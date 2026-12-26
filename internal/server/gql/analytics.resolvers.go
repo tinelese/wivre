@@ -15,6 +15,7 @@ import (
 	"github.com/samber/lo"
 	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/ent/usagelog"
 	"github.com/tinelese/wivre/internal/pkg/xtime"
 	"github.com/tinelese/wivre/internal/scopes"
@@ -22,19 +23,28 @@ import (
 
 // AnalyticsMetadata is the resolver for the analyticsMetadata field.
 func (r *queryResolver) AnalyticsMetadata(ctx context.Context) (*AnalyticsMetadata, error) {
-	// Find earliest created_at
-	first, err := r.client.UsageLog.Query().Order(ent.Asc(usagelog.FieldCreatedAt)).First(ctx)
-	if err != nil {
-		if ent.IsNotFound(err) {
-			return &AnalyticsMetadata{}, nil
-		}
-
+	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	result := &AnalyticsMetadata{}
+	first, err := r.client.UsageLog.Query().Select(usagelog.FieldCreatedAt).Order(ent.Asc(usagelog.FieldCreatedAt)).First(ctx)
+	if err != nil && !ent.IsNotFound(err) {
 		return nil, err
 	}
-
-	// Return the instant itself so clients are not forced to reinterpret a
-	// calendar date in their own timezone.
-	return &AnalyticsMetadata{EarliestTime: &first.CreatedAt}, nil
+	if first != nil {
+		result.EarliestTime = &first.CreatedAt
+		result.EarliestActivityTime = &first.CreatedAt
+	}
+	// A failed or cancelled request may be older than the first usage log.
+	// Read only the timestamp so the first prompt never enters this result.
+	if analyticsFieldRequested(ctx, "earliestActivityTime") {
+		req, err := r.client.Request.Query().Select(request.FieldCreatedAt).Order(ent.Asc(request.FieldCreatedAt)).First(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return nil, err
+		}
+		if req != nil && (result.EarliestActivityTime == nil || req.CreatedAt.Before(*result.EarliestActivityTime)) {
+			result.EarliestActivityTime = &req.CreatedAt
+		}
+	}
+	return result, nil
 }
 
 // AnalyticsOverview is the resolver for the analyticsOverview field.
@@ -48,6 +58,7 @@ func (r *queryResolver) AnalyticsOverview(ctx context.Context, filter *Analytics
 		TotalCachedTokens int64   `json:"total_cached_tokens"`
 		TotalOutputTokens int64   `json:"total_output_tokens"`
 		TotalTokens       int64   `json:"total_tokens"`
+		PricedRecords     int     `json:"priced_records"`
 		TotalCost         float64 `json:"total_cost"`
 	}
 
@@ -63,6 +74,7 @@ func (r *queryResolver) AnalyticsOverview(ctx context.Context, filter *Analytics
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "total_cached_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "total_output_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "total_cost"),
 			)
 		}).
@@ -71,20 +83,34 @@ func (r *queryResolver) AnalyticsOverview(ctx context.Context, filter *Analytics
 		return nil, fmt.Errorf("failed to get analytics overview: %w", err)
 	}
 
-	if len(results) == 0 {
-		return &AnalyticsOverview{}, nil
+	var r0 overviewResult
+	if len(results) > 0 {
+		r0 = results[0]
 	}
-
-	r0 := results[0]
-	return &AnalyticsOverview{
+	overview := &AnalyticsOverview{
+		Timezone:                 r.systemService.TimeLocation(ctx).String(),
 		TotalTokens:              safeIntFromInt64(r0.TotalTokens),
 		TotalInputTokens:         safeIntFromInt64(r0.TotalInputTokens),
 		TotalCachedInputTokens:   safeIntFromInt64(r0.TotalCachedTokens),
 		TotalUncachedInputTokens: safeIntFromInt64(r0.TotalInputTokens - r0.TotalCachedTokens),
 		TotalOutputTokens:        safeIntFromInt64(r0.TotalOutputTokens),
 		TotalRequests:            r0.TotalRequests,
+		PricedRecords:            r0.PricedRecords,
 		TotalCost:                r0.TotalCost,
-	}, nil
+	}
+	if analyticsFieldRequested(ctx, "requestVolume") {
+		counts := &DashboardOverview{RequestVolume: &RequestStats{}}
+		// The time and dimension columns are shared by usage_logs and requests.
+		// Use the selected entity's own created_at and resolved API key set.
+		err := r.queryRequestTotals(ctx, counts, nil, func(s *sql.Selector) {
+			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
+		})
+		if err != nil {
+			return nil, fmt.Errorf("failed to get analytics request volume: %w", err)
+		}
+		overview.RequestVolume = &AnalyticsRequestVolume{Total: counts.TotalRequests, Completed: counts.CompletedRequests, Failed: counts.FailedRequests}
+	}
+	return overview, nil
 }
 
 // AnalyticsDailyStats is the resolver for the analyticsDailyStats field.
@@ -112,13 +138,14 @@ func (r *queryResolver) AnalyticsDailyStats(ctx context.Context, filter *Analyti
 	}
 
 	type dailyStats struct {
-		Date         string  `json:"date"`
-		InputTokens  int64   `json:"input_tokens"`
-		CachedTokens int64   `json:"cached_tokens"`
-		OutputTokens int64   `json:"output_tokens"`
-		TotalTokens  int64   `json:"total_tokens"`
-		RequestCount int     `json:"request_count"`
-		Cost         float64 `json:"cost"`
+		Date          string  `json:"date"`
+		InputTokens   int64   `json:"input_tokens"`
+		CachedTokens  int64   `json:"cached_tokens"`
+		OutputTokens  int64   `json:"output_tokens"`
+		TotalTokens   int64   `json:"total_tokens"`
+		RequestCount  int     `json:"request_count"`
+		PricedRecords int     `json:"priced_records"`
+		Cost          float64 `json:"cost"`
 	}
 
 	var results []dailyStats
@@ -150,6 +177,7 @@ func (r *queryResolver) AnalyticsDailyStats(ctx context.Context, filter *Analyti
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
 				sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
 			).
 				GroupBy(dateExpr).
@@ -180,6 +208,7 @@ func (r *queryResolver) AnalyticsDailyStats(ctx context.Context, filter *Analyti
 				OutputTokens:        safeIntFromInt64(stats.OutputTokens),
 				TotalTokens:         safeIntFromInt64(stats.TotalTokens),
 				RequestCount:        stats.RequestCount,
+				PricedRecords:       stats.PricedRecords,
 				Cost:                stats.Cost,
 			})
 		} else {

@@ -460,7 +460,7 @@ export function RequestDetailContent({ requestId, projectId, previewRequest, isP
           const hasWriteCache = writeCachedTokens > 0;
           const cacheHitRate = hasReadCache ? ((cachedTokens / promptTokens) * 100).toFixed(1) : '0.0';
           const writeCacheRate = hasWriteCache ? ((writeCachedTokens / promptTokens) * 100).toFixed(1) : '0.0';
-          const cost = usage.totalCost ?? 0;
+          const cost = usage.totalCost;
           // Cost resolved from the model library price because the channel had no
           // explicit price for this model (see computeUsageCost fallback).
           const isModelLibraryPrice = (usage.costPriceReferenceID ?? '').startsWith('model_library:');
@@ -481,8 +481,7 @@ export function RequestDetailContent({ requestId, projectId, previewRequest, isP
             });
 
           const renderCost = (val: number | null | undefined) => {
-            if (cost <= 0) return '-';
-            if (val == null || val <= 0) return '-';
+            if (val == null) return '—';
             return formatCurrency(val);
           };
 
@@ -561,7 +560,7 @@ export function RequestDetailContent({ requestId, projectId, previewRequest, isP
                         </p>
                       )}
                       <p className='text-muted-foreground text-xs'>
-                        {renderCost(cost > 0 ? (cacheReadCost || 0) + (cacheWriteCost || 0) : null)}
+                        {renderCost(cacheReadCost == null && cacheWriteCost == null ? null : (cacheReadCost ?? 0) + (cacheWriteCost ?? 0))}
                       </p>
                     </div>
                   </div>
@@ -569,7 +568,7 @@ export function RequestDetailContent({ requestId, projectId, previewRequest, isP
                     <span className='text-muted-foreground text-xs font-medium'>{t('usageLogs.columns.totalTokens')}</span>
                     <div className='mt-1'>
                       <p className='text-sm font-semibold'>{usage.totalTokens.toLocaleString()}</p>
-                      <p className='text-muted-foreground text-xs'>{renderCost(cost)}</p>
+                      <p className='text-muted-foreground text-xs'>{cost == null ? t('usageCost.noPrice') : renderCost(cost)}</p>
                     </div>
                   </div>
                 </div>

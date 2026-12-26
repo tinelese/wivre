@@ -756,7 +756,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
       cell: ({ row }) => {
         const usageLog = row.original.usageLogs?.edges?.[0]?.node;
         const cost = usageLog?.totalCost;
-        if (cost == null) return <span className='font-mono text-xs'>-</span>;
+        if (cost == null) return <span className='text-muted-foreground text-xs'>{usageLog ? t('usageCost.noPrice') : '—'}</span>;
 
         const isModelLibraryPrice = (usageLog?.costPriceReferenceID ?? '').startsWith('model_library:');
 

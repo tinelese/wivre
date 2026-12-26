@@ -209,7 +209,7 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
           <Button variant='outline' size='sm' className='h-8 text-xs' onClick={setQuickYear}>
             {t('analytics.filter.thisYear')}
           </Button>
-          <Button variant='outline' size='sm' className='h-8 text-xs' onClick={setAllTime}>
+          <Button variant='outline' size='sm' className='h-8 text-xs' disabled={!earliestTime} onClick={setAllTime}>
             {t('analytics.filter.allTime')}
           </Button>
         </div>

@@ -2,6 +2,8 @@
 
 Internal evaluation snapshot based on AxonHub 6a11623f. Wivre adds shared desktop and web navigation, mobile request and channel cards, an Android HTTPS manager, three lossless storage preferences, a backup-copy tool, signed plugin catalogs and declarative channel presets. See [validation notes](WIVRE-STATUS.md).
 
+The analytics page now reports filtered request outcomes separately from usage log entries. It identifies the timezones for selection and daily grouping, the currency and the number of priced records. Unpriced records leave gaps in cost charts. A recorded zero remains a valid price. Mobile pagination shows the visible row count or selection count.
+
 # Inherited AxonHub history
 
 The historical entries below describe the source project before Wivre diverged.

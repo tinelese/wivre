@@ -989,6 +989,8 @@ type GCS {
 }
 
 type UsageMetadata {
+  usageRecords: Int!
+  pricedRecords: Int!
   totalInputTokens: Int!
   totalOutputTokens: Int!
   totalTokens: Int!

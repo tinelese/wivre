@@ -1,3 +1,4 @@
+import { displayCost } from '@/utils/recorded-cost';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts';
@@ -74,7 +75,9 @@ export function TokensByUserChart({ timePeriod }: TokensByUserChartProps) {
           </div>
           <div className='flex justify-between gap-4'>
             <span className='text-muted-foreground'>{t('dashboard.stats.userCost')}:</span>
-            <span className='font-medium'>{formatCurrency(d.totalCost)} ({totalCost ? ((d.totalCost / totalCost) * 100).toFixed(0) : 0}%)</span>
+            <span className='font-medium'>{
+              displayCost(d.totalCost, d.pricedRecords, d.requestCount, formatCurrency, t)
+            }{d.pricedRecords > 0 && totalCost > 0 && ' (' + ((d.totalCost / totalCost) * 100).toFixed(0) + '%)'}</span>
           </div>
         </div>
       </div>
@@ -86,7 +89,7 @@ export function TokensByUserChart({ timePeriod }: TokensByUserChartProps) {
     index: index + 1,
     color: COLORS[index % COLORS.length],
     primaryValue: formatNumber(item.totalTokens),
-    secondaryValue: formatCurrency(item.totalCost),
+    secondaryValue: displayCost(item.totalCost, item.pricedRecords, item.requestCount, formatCurrency, t),
   }));
 
   return (

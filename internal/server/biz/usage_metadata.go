@@ -14,6 +14,8 @@ import (
 )
 
 type UsageMetadata struct {
+	UsageRecords           int
+	PricedRecords          int
 	TotalInputTokens       int
 	TotalOutputTokens      int
 	TotalTokens            int
@@ -23,6 +25,8 @@ type UsageMetadata struct {
 }
 
 type usageMetadataAgg struct {
+	UsageRecords           int             `json:"usage_records"`
+	PricedRecords          int             `json:"priced_records"`
 	TotalInputTokens       sql.NullInt64   `json:"total_input_tokens"`
 	TotalOutputTokens      sql.NullInt64   `json:"total_output_tokens"`
 	TotalTokens            sql.NullInt64   `json:"total_tokens"`
@@ -36,6 +40,8 @@ func aggregateUsageMetadata(ctx context.Context, q *ent.UsageLogQuery) (*UsageMe
 
 	err := q.Modify(func(s *entsql.Selector) {
 		s.Select(
+			entsql.As(entsql.Count(s.C(usagelog.FieldID)), "usage_records"),
+			entsql.As(entsql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 			entsql.As(entsql.Sum(usagelog.FieldPromptTokens), "total_input_tokens"),
 			entsql.As(entsql.Sum(usagelog.FieldCompletionTokens), "total_output_tokens"),
 			entsql.As(entsql.Sum(usagelog.FieldTotalTokens), "total_tokens"),
@@ -58,6 +64,8 @@ func aggregateUsageMetadata(ctx context.Context, q *ent.UsageLogQuery) (*UsageMe
 	}
 
 	return &UsageMetadata{
+		UsageRecords:           rows[0].UsageRecords,
+		PricedRecords:          rows[0].PricedRecords,
 		TotalInputTokens:       int(rows[0].TotalInputTokens.Int64),
 		TotalOutputTokens:      int(rows[0].TotalOutputTokens.Int64),
 		TotalTokens:            int(rows[0].TotalTokens.Int64),

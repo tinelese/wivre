@@ -62,6 +62,8 @@ function buildTraceDetailQuery() {
             totalInputTokens
             totalOutputTokens
             totalTokens
+            usageRecords
+            pricedRecords
             totalCost
             totalCachedTokens
             totalCachedWriteTokens
@@ -93,6 +95,8 @@ function buildTraceWithRequestTracesQuery() {
             totalInputTokens
             totalOutputTokens
             totalTokens
+            usageRecords
+            pricedRecords
             totalCost
             totalCachedTokens
             totalCachedWriteTokens

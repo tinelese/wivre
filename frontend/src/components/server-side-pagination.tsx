@@ -44,7 +44,7 @@ export function ServerSidePagination({
           ? t('pagination.selectedInfoWithTotal', { selectedRows, dataLength, totalCount })
           : t('pagination.selectedInfo', { selectedRows, dataLength })}
       </div>
-      <div className='flex flex-wrap items-center gap-0 sm:gap-6 lg:gap-8'>
+      <div className='flex w-full flex-wrap items-center justify-between gap-x-1 gap-y-2 sm:w-auto sm:justify-start sm:gap-5 lg:gap-8'>
         <div className='flex items-center space-x-2'>
           <p className='hidden text-sm font-medium sm:block'>{t('pagination.rowsPerPage')}</p>
           <Select
@@ -53,7 +53,7 @@ export function ServerSidePagination({
               onPageSizeChange(Number(value));
             }}
           >
-            <SelectTrigger aria-label={t('pagination.rowsPerPage')} className='h-8 w-[70px]'>
+            <SelectTrigger aria-label={t('pagination.rowsPerPage')} className='w-[70px] data-[size=default]:h-12 sm:data-[size=default]:h-8'>
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side='top'>
@@ -65,15 +65,9 @@ export function ServerSidePagination({
             </SelectContent>
           </Select>
         </div>
-        <div className='flex items-center justify-center text-sm font-medium'>
-          <div className='flex items-center space-x-1'>
-            <span className='text-muted-foreground'>
-              {pageInfo?.hasPreviousPage ? t('pagination.hasPrevious') : t('pagination.firstPage')}
-            </span>
-            <span className='text-muted-foreground'>|</span>
-            <span className='text-muted-foreground'>{pageInfo?.hasNextPage ? t('pagination.hasNext') : t('pagination.lastPage')}</span>
-          </div>
-        </div>
+        <span className='text-muted-foreground text-sm tabular-nums sm:hidden' aria-live='polite' data-testid='page-result-count'>
+          {selectedRows > 0 ? t('pagination.selected', { rows: selectedRows }) : t('pagination.shown', { rows: dataLength })}
+        </span>
         <div className='flex items-center space-x-2'>
           <Button
             variant='outline'
@@ -84,24 +78,14 @@ export function ServerSidePagination({
             <span className='sr-only'>{t('pagination.firstPage')}</span>
             <DoubleArrowLeftIcon className='h-4 w-4' />
           </Button>
-          <Button variant='outline' className='h-8 w-8 p-0' onClick={onPreviousPage} disabled={!pageInfo?.hasPreviousPage}>
+          <Button variant='outline' className='size-12 p-0 sm:size-8' onClick={onPreviousPage} disabled={!pageInfo?.hasPreviousPage}>
             <span className='sr-only'>{t('pagination.previousPage')}</span>
             <ChevronLeftIcon className='h-4 w-4' />
           </Button>
-          <Button variant='outline' className='h-8 w-8 p-0' onClick={onNextPage} disabled={!pageInfo?.hasNextPage}>
+          <Button variant='outline' className='size-12 p-0 sm:size-8' onClick={onNextPage} disabled={!pageInfo?.hasNextPage}>
             <span className='sr-only'>{t('pagination.nextPage')}</span>
             <ChevronRightIcon className='h-4 w-4' />
           </Button>
-          {/* NOT SUPPORTED */}
-          {/* <Button
-            variant='outline'
-            className='hidden h-8 w-8 p-0 lg:flex'
-            onClick={onNextPage}
-            disabled={!pageInfo?.hasNextPage}
-          >
-            <span className='sr-only'>{t('pagination.lastPage')}</span>
-            <DoubleArrowRightIcon className='h-4 w-4' />
-          </Button> */}
         </div>
       </div>
     </div>

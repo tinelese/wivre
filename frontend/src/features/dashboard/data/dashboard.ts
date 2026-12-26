@@ -29,17 +29,23 @@ export const dashboardStatsSchema = z.object({
 export const requestsByChannelSchema = z.object({
   channelName: z.string(),
   count: z.number(),
+  pricedRecords: z.number(),
+  cost: z.number(),
 });
 
 export const requestsByModelSchema = z.object({
   modelId: z.string(),
   count: z.number(),
+  pricedRecords: z.number(),
+  cost: z.number(),
 });
 
 export const requestsByAPIKeySchema = z.object({
   apiKeyId: z.string(),
   apiKeyName: z.string(),
   count: z.number(),
+  pricedRecords: z.number(),
+  cost: z.number(),
 });
 
 export const tokensByAPIKeySchema = z.object({
@@ -73,17 +79,20 @@ export const tokensByModelSchema = z.object({
 
 export const costByChannelSchema = z.object({
   channelName: z.string(),
+  pricedRecords: z.number(),
   cost: z.number(),
 });
 
 export const costByModelSchema = z.object({
   modelId: z.string(),
+  pricedRecords: z.number(),
   cost: z.number(),
 });
 
 export const costByAPIKeySchema = z.object({
   apiKeyId: z.string(),
   apiKeyName: z.string(),
+  pricedRecords: z.number(),
   cost: z.number(),
 });
 
@@ -91,6 +100,7 @@ export const dailyRequestStatsSchema = z.object({
   date: z.string(),
   count: z.number(),
   tokens: z.number(),
+  pricedRecords: z.number(),
   cost: z.number(),
 });
 
@@ -193,6 +203,8 @@ const REQUESTS_BY_CHANNEL_QUERY = `
     requestStatsByChannel(timeWindow: $timeWindow) {
       channelName
       count
+      pricedRecords
+      cost
     }
   }
 `;
@@ -202,6 +214,8 @@ const REQUESTS_BY_MODEL_QUERY = `
     requestStatsByModel(timeWindow: $timeWindow) {
       modelId
       count
+      pricedRecords
+      cost
     }
   }
 `;
@@ -212,6 +226,8 @@ const REQUESTS_BY_API_KEY_QUERY = `
       apiKeyId
       apiKeyName
       count
+      pricedRecords
+      cost
     }
   }
 `;
@@ -261,6 +277,7 @@ const COST_BY_CHANNEL_QUERY = `
   query GetCostByChannel($timeWindow: String) {
     costStatsByChannel(timeWindow: $timeWindow) {
       channelName
+      pricedRecords
       cost
     }
   }
@@ -270,6 +287,7 @@ const COST_BY_MODEL_QUERY = `
   query GetCostByModel($timeWindow: String) {
     costStatsByModel(timeWindow: $timeWindow) {
       modelId
+      pricedRecords
       cost
     }
   }
@@ -280,6 +298,7 @@ const COST_BY_API_KEY_QUERY = `
     costStatsByAPIKey(timeWindow: $timeWindow) {
       apiKeyId
       apiKeyName
+      pricedRecords
       cost
     }
   }
@@ -291,6 +310,7 @@ const DAILY_REQUEST_STATS_QUERY = `
       date
       count
       tokens
+      pricedRecords
       cost
     }
   }
@@ -336,6 +356,7 @@ export const usageStatsByUserSchema = z.object({
   userName: z.string(),
   requestCount: z.number(),
   totalTokens: z.number(),
+  pricedRecords: z.number(),
   totalCost: z.number(),
 });
 
@@ -348,6 +369,7 @@ const USAGE_STATS_BY_USER_QUERY = `
       userName
       requestCount
       totalTokens
+      pricedRecords
       totalCost
     }
   }

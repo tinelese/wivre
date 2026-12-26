@@ -40,6 +40,7 @@ type dashboardUsageAggregate struct {
 	OutputTokens    int64   `json:"output_tokens"`
 	CachedTokens    int64   `json:"cached_tokens"`
 	ReasoningTokens int64   `json:"reasoning_tokens"`
+	PricedRecords   int     `json:"priced_records"`
 	TotalCost       float64 `json:"total_cost"`
 }
 
@@ -248,6 +249,7 @@ func dashboardUsageAggregateSelects(s *sql.Selector) []string {
 		sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
 		sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
 		sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionReasoningTokens)), "reasoning_tokens"),
+		sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 		sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "total_cost"),
 	}
 }

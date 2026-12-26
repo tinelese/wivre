@@ -1,3 +1,4 @@
+import { RecordedCost } from '@/components/recorded-cost';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { useParams, useNavigate } from '@tanstack/react-router';
@@ -265,19 +266,8 @@ export default function ThreadDetailPage() {
               <p className='text-base sm:text-lg font-semibold'>{(thread.usageMetadata?.totalCachedWriteTokens ?? 0).toLocaleString()}</p>
             </div>
             <div className='bg-muted/30 rounded-lg px-3 py-2'>
-              <p className='text-muted-foreground text-xs sm:text-sm'>{t('usageLogs.columns.totalCost')}</p>
-              {thread.usageMetadata?.totalCost ? (
-                <p className='text-base sm:text-lg font-semibold'>
-                  {t('currencies.format', {
-                    val: thread.usageMetadata.totalCost,
-                    currency: settings?.currencyCode ?? 'USD',
-                    locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
-                    minimumFractionDigits: 6,
-                  })}
-                </p>
-              ) : (
-                <p className='text-muted-foreground text-base sm:text-lg font-semibold'>-</p>
-              )}
+              <p className='text-muted-foreground text-xs sm:text-sm'>{t('usageCost.known')}</p>
+              <RecordedCost usage={thread.usageMetadata} currency={settings?.currencyCode ?? 'USD'} />
             </div>
           </div>
         </div>

@@ -1,5 +1,6 @@
 'use client';
 
+import { knownCost } from '@/utils/recorded-cost';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip, Area, AreaChart, Legend } from 'recharts';
@@ -35,7 +36,7 @@ export function DailyRequestStats() {
   const tooltipFormatter = useCallback(
     (value: unknown, name: unknown): [string, string] => {
       if (typeof name !== 'string' || value == null) return ['—', String(name ?? '')];
-      if (name === t('dashboard.stats.totalCost')) {
+      if (name === t('usageCost.known')) {
         return [formatCurrency(Number(value), Math.abs(Number(value)) < 1 ? 3 : 2), name];
       }
       return [formatNumber(Number(value)), name];
@@ -72,14 +73,14 @@ export function DailyRequestStats() {
         }),
         requests: stat.count,
         tokens: stat.tokens,
-        cost: stat.cost,
+        cost: knownCost(stat.cost, stat.pricedRecords),
       };
     }) || [];
 
   // Calculate max values for Y-axis domains
   const maxRequests = Math.max(...chartData.map((d) => d.requests), 0);
   const maxTokens = Math.max(...chartData.map((d) => d.tokens), 0);
-  const maxCost = Math.max(...chartData.map((d) => d.cost), 0);
+  const maxCost = Math.max(...chartData.map((d) => d.cost ?? 0), 0);
 
   if (!maxRequests && !maxTokens && !maxCost) {
     return <div className='m-3 grid min-h-32 place-items-center rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground'>{t('wivre.noTrend')}</div>;
@@ -190,7 +191,7 @@ export function DailyRequestStats() {
           yAxisId='cost'
           type='monotone'
           dataKey='cost'
-          name={t('dashboard.stats.totalCost')}
+          name={t('usageCost.known')}
           stroke='var(--chart-3)'
           strokeWidth={2}
           fillOpacity={1}

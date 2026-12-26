@@ -23,6 +23,9 @@ export const analyticsOverviewSchema = z.object({
   totalUncachedInputTokens: z.number(),
   totalOutputTokens: z.number(),
   totalRequests: z.number(),
+  requestVolume: z.object({ total: z.number(), completed: z.number(), failed: z.number() }).nullable(),
+  timezone: z.string(),
+  pricedRecords: z.number(),
   totalCost: z.number(),
 });
 
@@ -36,6 +39,7 @@ export const analyticsDailyStatSchema = z.object({
   outputTokens: z.number(),
   totalTokens: z.number(),
   requestCount: z.number(),
+  pricedRecords: z.number(),
   cost: z.number(),
 });
 
@@ -49,6 +53,7 @@ export const analyticsDimensionStatSchema = z.object({
   cachedInputTokens: z.number(),
   outputTokens: z.number(),
   totalTokens: z.number(),
+  pricedRecords: z.number(),
   cost: z.number(),
   tokensPerSecond: z.number().nullable(),
   ttftMs: z.number().nullable(),
@@ -58,6 +63,7 @@ export type AnalyticsDimensionStat = z.infer<typeof analyticsDimensionStatSchema
 
 export const analyticsMetadataSchema = z.object({
   earliestTime: z.string().nullable().optional(),
+  earliestActivityTime: z.string().nullable().optional(),
 });
 
 export type AnalyticsMetadata = z.infer<typeof analyticsMetadataSchema>;
@@ -68,6 +74,7 @@ const ANALYTICS_METADATA_QUERY = `
   query GetAnalyticsMetadata {
     analyticsMetadata {
       earliestTime
+      earliestActivityTime
     }
   }
 `;
@@ -81,6 +88,9 @@ const ANALYTICS_OVERVIEW_QUERY = `
       totalUncachedInputTokens
       totalOutputTokens
       totalRequests
+      requestVolume { total completed failed }
+      timezone
+      pricedRecords
       totalCost
     }
   }
@@ -96,6 +106,7 @@ const ANALYTICS_DAILY_STATS_QUERY = `
       outputTokens
       totalTokens
       requestCount
+      pricedRecords
       cost
     }
   }
@@ -111,6 +122,7 @@ const ANALYTICS_DIMENSION_STATS_QUERY = `
       cachedInputTokens
       outputTokens
       totalTokens
+      pricedRecords
       cost
       tokensPerSecond
       ttftMs

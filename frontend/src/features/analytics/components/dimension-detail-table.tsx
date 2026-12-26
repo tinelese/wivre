@@ -1,3 +1,4 @@
+import { displayCost } from '@/utils/recorded-cost';
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -142,7 +143,7 @@ export function DimensionDetailTable({
                     <td className='whitespace-nowrap px-4 py-2 text-right text-sm tabular-nums'>
                       {item.ttftMs == null ? '—' : Math.round(item.ttftMs).toLocaleString()}
                     </td>
-                    <td className='whitespace-nowrap px-4 py-2 text-right text-sm tabular-nums'>{formatCurrency(item.cost)}</td>
+                    <td className='whitespace-nowrap px-4 py-2 text-right text-sm tabular-nums'>{displayCost(item.cost, item.pricedRecords, item.requestCount, formatCurrency, t)}</td>
                   </tr>
                 ))}
               </tbody>

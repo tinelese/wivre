@@ -1,5 +1,6 @@
 'use client';
 
+import { displayCost, knownCost } from '@/utils/recorded-cost';
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis, type TooltipContentProps } from 'recharts';
@@ -7,7 +8,7 @@ import { Loader2 } from 'lucide-react';
 import { formatNumber } from '@/utils/format-number';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGeneralSettings } from '../../system/data/system';
-import { useRequestsByModel, useCostByModel } from '../data/dashboard';
+import { useRequestsByModel } from '../data/dashboard';
 import type { TimePeriod } from '@/components/time-period-selector';
 import { ChartLegend } from './chart-legend';
 
@@ -20,12 +21,11 @@ interface RequestsByModelChartProps {
 export function RequestsByModelChart({ timePeriod }: RequestsByModelChartProps) {
   const { t, i18n } = useTranslation();
   const { data: modelData, isLoading: isRequestsLoading, isFetching: isRequestsFetching, error: requestsError } = useRequestsByModel(timePeriod);
-  const { data: costData, isLoading: isCostLoading, isFetching: isCostFetching, error: costError } = useCostByModel(timePeriod);
   const { data: generalSettings, isLoading: isSettingsLoading, isFetching: isSettingsFetching } = useGeneralSettings();
 
-  const isLoading = isRequestsLoading || isCostLoading || isSettingsLoading;
-  const isFetching = isRequestsFetching || isCostFetching || isSettingsFetching;
-  const error = requestsError || costError;
+  const isLoading = isRequestsLoading || isSettingsLoading;
+  const isFetching = isRequestsFetching || isSettingsFetching;
+  const error = requestsError;
 
   const currencyCode = generalSettings?.currencyCode || 'USD';
   const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
@@ -45,22 +45,21 @@ export function RequestsByModelChart({ timePeriod }: RequestsByModelChartProps) 
   const { chartData, totalRequests, totalCost } = useMemo(() => {
     if (!modelData) return { chartData: [], totalRequests: 0, totalCost: 0 };
 
-    const costMap = new Map((costData ?? []).map((item) => [item.modelId, item.cost]));
-
     const data = modelData
       .map((item) => ({
         name: item.modelId,
         requests: item.count,
-        cost: costMap.get(item.modelId) ?? 0,
+        pricedRecords: item.pricedRecords,
+        cost: knownCost(item.cost, item.pricedRecords),
       }))
       .sort((a, b) => b.requests - a.requests)
       .slice(0, 10);
 
     const totalReq = data.reduce((sum, item) => sum + item.requests, 0);
-    const totalC = data.reduce((sum, item) => sum + item.cost, 0);
+    const totalC = data.reduce((sum, item) => sum + (item.cost ?? 0), 0);
 
     return { chartData: data, totalRequests: totalReq, totalCost: totalC };
-  }, [modelData, costData]);
+  }, [modelData]);
 
   if (isLoading) {
     return (
@@ -77,7 +76,7 @@ export function RequestsByModelChart({ timePeriod }: RequestsByModelChartProps) 
     index: index + 1,
     color: COLORS[index % COLORS.length],
     primaryValue: formatNumber(item.requests),
-    secondaryValue: formatCurrency(item.cost, 4),
+    secondaryValue: displayCost(item.cost, item.pricedRecords, item.requests, (amount) => formatCurrency(amount, 4), t),
   }));
 
 
@@ -100,8 +99,10 @@ export function RequestsByModelChart({ timePeriod }: RequestsByModelChartProps) 
             <span className='font-medium'>{formatNumber(data.requests)} ({reqPercent.toFixed(0)}%)</span>
           </div>
           <div className='flex justify-between gap-4'>
-            <span className='text-muted-foreground'>{t('dashboard.stats.totalCost')}:</span>
-            <span className='font-medium'>{formatCurrency(data.cost, 4)} ({costPercent.toFixed(0)}%)</span>
+            <span className='text-muted-foreground'>{t('usageCost.known')}:</span>
+            <span className='font-medium'>{
+              displayCost(data.cost, data.pricedRecords, data.requests, (amount) => formatCurrency(amount, 4), t)
+            }{data.pricedRecords > 0 && totalCost > 0 && ' (' + costPercent.toFixed(0) + '%)'}</span>
           </div>
         </div>
       </div>

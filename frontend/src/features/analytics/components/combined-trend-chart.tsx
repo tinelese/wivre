@@ -1,3 +1,4 @@
+import { displayCost, knownCost } from '@/utils/recorded-cost';
 import { useTranslation } from 'react-i18next';
 import {
   ComposedChart,
@@ -44,7 +45,8 @@ export function CombinedTrendChart({ data, isLoading, currencyCode }: CombinedTr
       output: stat.outputTokens,
       totalTokens: stat.totalTokens,
       requests: stat.requestCount,
-      cost: stat.cost,
+      cost: knownCost(stat.cost, stat.pricedRecords),
+      pricedRecords: stat.pricedRecords,
     };
   });
 
@@ -63,7 +65,7 @@ export function CombinedTrendChart({ data, isLoading, currencyCode }: CombinedTr
 
   const maxTokens = Math.max(...chartData.map((d) => d.cachedInput + d.uncachedInput + d.output), 0);
   const maxRequests = Math.max(...chartData.map((d) => d.requests), 0);
-  const maxCost = Math.max(...chartData.map((d) => d.cost), 0);
+  const maxCost = Math.max(...chartData.map((d) => d.cost ?? 0), 0);
 
   const tokensMax = Math.max(1000, Math.ceil(maxTokens * 1.1));
   const requestsMax = Math.max(10, Math.ceil(maxRequests * 1.1));
@@ -143,7 +145,7 @@ export function CombinedTrendChart({ data, isLoading, currencyCode }: CombinedTr
                         <span>{entry.name}</span>
                         <span className='font-medium'>
                           {entry.name === t('analytics.chart.cost')
-                            ? formatCurrencySimple(Number(entry.value), currencyCode)
+                            ? displayCost(Number(entry.value), raw?.pricedRecords ?? 0, raw?.requests ?? 0, (value) => formatCurrencySimple(value, currencyCode), t)
                             : formatExactNumber(Number(entry.value))}
                         </span>
                       </p>

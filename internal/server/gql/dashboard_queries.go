@@ -32,10 +32,11 @@ func (r *queryResolver) dailyRequestStats(ctx context.Context) ([]*DailyRequestS
 
 	// Use GROUP BY aggregation for efficient database-level computation
 	type dailyStats struct {
-		Date   string  `json:"date"`
-		Count  int     `json:"total_count"`
-		Tokens int     `json:"total_tokens"`
-		Cost   float64 `json:"total_cost"`
+		Date          string  `json:"date"`
+		Count         int     `json:"total_count"`
+		Tokens        int     `json:"total_tokens"`
+		PricedRecords int     `json:"priced_records"`
+		Cost          float64 `json:"total_cost"`
 	}
 
 	var results []dailyStats
@@ -69,6 +70,7 @@ func (r *queryResolver) dailyRequestStats(ctx context.Context) ([]*DailyRequestS
 				sql.As(dateExpr, "date"),
 				sql.As(sql.Count(s.C(usagelog.FieldID)), "total_count"),
 				sql.As(sql.Sum(s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "total_cost"),
 			).
 				GroupBy(dateExpr).
@@ -94,10 +96,11 @@ func (r *queryResolver) dailyRequestStats(ctx context.Context) ([]*DailyRequestS
 		if stats, exists := statsMap[dateStr]; exists {
 			// Use aggregated data from database
 			response = append(response, &DailyRequestStats{
-				Date:   dateStr,
-				Count:  stats.Count,
-				Tokens: stats.Tokens,
-				Cost:   stats.Cost,
+				Date:          dateStr,
+				Count:         stats.Count,
+				Tokens:        stats.Tokens,
+				PricedRecords: stats.PricedRecords,
+				Cost:          stats.Cost,
 			})
 		} else {
 			// Fill missing dates with zero values

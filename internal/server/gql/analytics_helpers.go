@@ -3,10 +3,12 @@ package gql
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"entgo.io/ent/dialect/sql"
+	"github.com/99designs/gqlgen/graphql"
 	"github.com/samber/lo"
 
 	"github.com/tinelese/wivre/internal/ent"
@@ -17,6 +19,14 @@ import (
 	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/internal/server/biz"
 )
+
+// Avoid querying requests for clients that only ask for usage logs.
+func analyticsFieldRequested(ctx context.Context, field string) bool {
+	if !graphql.HasOperationContext(ctx) || graphql.GetFieldContext(ctx) == nil {
+		return true
+	}
+	return slices.Contains(graphql.CollectAllFields(ctx), field)
+}
 
 // startOfDay returns the local midnight of t in loc.
 // It keeps the loc timezone because the fill-missing-dates loop of the daily
@@ -89,13 +99,13 @@ func (r *queryResolver) resolveFilterAPIKeyIDs(ctx context.Context, filter *Anal
 
 	if hasUserFilter {
 		userIDs := lo.Map(filter.UserIDs, func(g *objects.GUID, _ int) int { return g.ID })
-		apiKeys, err := r.client.APIKey.Query().
+		ids, err := r.client.APIKey.Query().
 			Where(apikey.UserIDIn(userIDs...)).
-			All(ctx)
+			IDs(ctx)
 		if err != nil {
 			return nil, hasUserFilter
 		}
-		userKeyIDs = lo.Map(apiKeys, func(ak *ent.APIKey, _ int) int { return ak.ID })
+		userKeyIDs = ids
 	}
 
 	explicitKeyIDs := lo.Map(filter.APIKeyIDs, func(g *objects.GUID, _ int) int { return g.ID })
@@ -135,6 +145,7 @@ type dimStats struct {
 	CachedTokens    int64    `json:"cached_tokens"`
 	OutputTokens    int64    `json:"output_tokens"`
 	TotalTokens     int64    `json:"total_tokens"`
+	PricedRecords   int      `json:"priced_records"`
 	Cost            float64  `json:"cost"`
 	TokensPerSecond *float64 `json:"tokens_per_second"`
 	TtftMs          *float64 `json:"ttft_ms"`
@@ -271,14 +282,15 @@ func (r *queryResolver) queryDimensionPerformanceStats(
 
 func (r *queryResolver) queryChannelStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
 	type channelStatsRaw struct {
-		ChannelID    int     `json:"channel_id"`
-		Name         string  `json:"name"`
-		RequestCount int     `json:"request_count"`
-		InputTokens  int64   `json:"input_tokens"`
-		CachedTokens int64   `json:"cached_tokens"`
-		OutputTokens int64   `json:"output_tokens"`
-		TotalTokens  int64   `json:"total_tokens"`
-		Cost         float64 `json:"cost"`
+		ChannelID     int     `json:"channel_id"`
+		Name          string  `json:"name"`
+		RequestCount  int     `json:"request_count"`
+		InputTokens   int64   `json:"input_tokens"`
+		CachedTokens  int64   `json:"cached_tokens"`
+		OutputTokens  int64   `json:"output_tokens"`
+		TotalTokens   int64   `json:"total_tokens"`
+		PricedRecords int     `json:"priced_records"`
+		Cost          float64 `json:"cost"`
 	}
 
 	var rawResults []channelStatsRaw
@@ -302,6 +314,7 @@ func (r *queryResolver) queryChannelStats(ctx context.Context, filter *Analytics
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
 			).
 				GroupBy(s.C(usagelog.FieldChannelID), channelTable.C(channel.FieldName)).
@@ -316,14 +329,15 @@ func (r *queryResolver) queryChannelStats(ctx context.Context, filter *Analytics
 
 	for _, raw := range rawResults {
 		results = append(results, dimStats{
-			ID:           fmt.Sprintf("%d", raw.ChannelID),
-			Name:         raw.Name,
-			RequestCount: raw.RequestCount,
-			InputTokens:  raw.InputTokens,
-			CachedTokens: raw.CachedTokens,
-			OutputTokens: raw.OutputTokens,
-			TotalTokens:  raw.TotalTokens,
-			Cost:         raw.Cost,
+			ID:            fmt.Sprintf("%d", raw.ChannelID),
+			Name:          raw.Name,
+			RequestCount:  raw.RequestCount,
+			InputTokens:   raw.InputTokens,
+			CachedTokens:  raw.CachedTokens,
+			OutputTokens:  raw.OutputTokens,
+			TotalTokens:   raw.TotalTokens,
+			PricedRecords: raw.PricedRecords,
+			Cost:          raw.Cost,
 		})
 	}
 
@@ -345,6 +359,7 @@ func (r *queryResolver) queryModelStats(ctx context.Context, filter *AnalyticsFi
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
 			).
 				GroupBy(s.C(usagelog.FieldModelID)).
@@ -360,13 +375,14 @@ func (r *queryResolver) queryModelStats(ctx context.Context, filter *AnalyticsFi
 
 func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
 	type apiKeyStatsRaw struct {
-		APIKeyID     int     `json:"api_key_id"`
-		RequestCount int     `json:"request_count"`
-		InputTokens  int64   `json:"input_tokens"`
-		CachedTokens int64   `json:"cached_tokens"`
-		OutputTokens int64   `json:"output_tokens"`
-		TotalTokens  int64   `json:"total_tokens"`
-		Cost         float64 `json:"cost"`
+		APIKeyID      int     `json:"api_key_id"`
+		RequestCount  int     `json:"request_count"`
+		InputTokens   int64   `json:"input_tokens"`
+		CachedTokens  int64   `json:"cached_tokens"`
+		OutputTokens  int64   `json:"output_tokens"`
+		TotalTokens   int64   `json:"total_tokens"`
+		PricedRecords int     `json:"priced_records"`
+		Cost          float64 `json:"cost"`
 	}
 
 	var rawResults []apiKeyStatsRaw
@@ -383,6 +399,7 @@ func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsF
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
 			).
 				GroupBy(s.C(usagelog.FieldAPIKeyID)).
@@ -397,7 +414,8 @@ func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsF
 
 	if len(rawResults) > 0 {
 		akIDs := lo.Map(rawResults, func(item apiKeyStatsRaw, _ int) int { return item.APIKeyID })
-		apiKeys, qErr := r.client.APIKey.Query().Where(apikey.IDIn(akIDs...)).All(ctx)
+		apiKeys, qErr := r.client.APIKey.Query().Where(apikey.IDIn(akIDs...)).
+			Select(apikey.FieldID, apikey.FieldName).All(ctx)
 		if qErr != nil {
 			return nil, fmt.Errorf("failed to get API key details: %w", qErr)
 		}
@@ -409,14 +427,15 @@ func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsF
 				name = ak.Name
 			}
 			results = append(results, dimStats{
-				ID:           fmt.Sprintf("%d", raw.APIKeyID),
-				Name:         name,
-				RequestCount: raw.RequestCount,
-				InputTokens:  raw.InputTokens,
-				CachedTokens: raw.CachedTokens,
-				OutputTokens: raw.OutputTokens,
-				TotalTokens:  raw.TotalTokens,
-				Cost:         raw.Cost,
+				ID:            fmt.Sprintf("%d", raw.APIKeyID),
+				Name:          name,
+				RequestCount:  raw.RequestCount,
+				InputTokens:   raw.InputTokens,
+				CachedTokens:  raw.CachedTokens,
+				OutputTokens:  raw.OutputTokens,
+				TotalTokens:   raw.TotalTokens,
+				PricedRecords: raw.PricedRecords,
+				Cost:          raw.Cost,
 			})
 		}
 	}
@@ -426,16 +445,17 @@ func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsF
 
 func (r *queryResolver) queryUserStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
 	type userStatsRaw struct {
-		UserID       int     `json:"user_id"`
-		FirstName    string  `json:"first_name"`
-		LastName     string  `json:"last_name"`
-		Email        string  `json:"email"`
-		RequestCount int     `json:"request_count"`
-		InputTokens  int64   `json:"input_tokens"`
-		CachedTokens int64   `json:"cached_tokens"`
-		OutputTokens int64   `json:"output_tokens"`
-		TotalTokens  int64   `json:"total_tokens"`
-		Cost         float64 `json:"cost"`
+		UserID        int     `json:"user_id"`
+		FirstName     string  `json:"first_name"`
+		LastName      string  `json:"last_name"`
+		Email         string  `json:"email"`
+		RequestCount  int     `json:"request_count"`
+		InputTokens   int64   `json:"input_tokens"`
+		CachedTokens  int64   `json:"cached_tokens"`
+		OutputTokens  int64   `json:"output_tokens"`
+		TotalTokens   int64   `json:"total_tokens"`
+		PricedRecords int     `json:"priced_records"`
+		Cost          float64 `json:"cost"`
 	}
 
 	var rawResults []userStatsRaw
@@ -468,6 +488,7 @@ func (r *queryResolver) queryUserStats(ctx context.Context, filter *AnalyticsFil
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
 			).
 				GroupBy(
@@ -492,14 +513,15 @@ func (r *queryResolver) queryUserStats(ctx context.Context, filter *AnalyticsFil
 			userName = raw.Email
 		}
 		results = append(results, dimStats{
-			ID:           fmt.Sprintf("%d", raw.UserID),
-			Name:         userName,
-			RequestCount: raw.RequestCount,
-			InputTokens:  raw.InputTokens,
-			CachedTokens: raw.CachedTokens,
-			OutputTokens: raw.OutputTokens,
-			TotalTokens:  raw.TotalTokens,
-			Cost:         raw.Cost,
+			ID:            fmt.Sprintf("%d", raw.UserID),
+			Name:          userName,
+			RequestCount:  raw.RequestCount,
+			InputTokens:   raw.InputTokens,
+			CachedTokens:  raw.CachedTokens,
+			OutputTokens:  raw.OutputTokens,
+			TotalTokens:   raw.TotalTokens,
+			PricedRecords: raw.PricedRecords,
+			Cost:          raw.Cost,
 		})
 	}
 
@@ -516,6 +538,7 @@ func dimStatsToDimensionStats(items []dimStats) []*AnalyticsDimensionStat {
 			CachedInputTokens: safeIntFromInt64(item.CachedTokens),
 			OutputTokens:      safeIntFromInt64(item.OutputTokens),
 			TotalTokens:       safeIntFromInt64(item.TotalTokens),
+			PricedRecords:     item.PricedRecords,
 			Cost:              item.Cost,
 			TokensPerSecond:   item.TokensPerSecond,
 			TtftMs:            item.TtftMs,

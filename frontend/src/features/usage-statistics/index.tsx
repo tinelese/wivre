@@ -1,3 +1,4 @@
+import { displayCost } from '@/utils/recorded-cost';
 import { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, Loader2 } from 'lucide-react';
@@ -138,7 +139,7 @@ export default function UsageStatisticsPage() {
                     <TableCell className='font-medium border-0 bg-inherit px-4 py-3'>{item.userName}</TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatNumber(item.requestCount)}</TableCell>
                     <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatNumber(item.totalTokens)}</TableCell>
-                    <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{formatCurrency(item.totalCost)}</TableCell>
+                    <TableCell className='text-right font-mono text-sm border-0 bg-inherit px-4 py-3'>{displayCost(item.totalCost, item.pricedRecords, item.requestCount, formatCurrency, t)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

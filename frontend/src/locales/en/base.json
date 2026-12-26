@@ -1,4 +1,8 @@
 {
+  "usageCost.noPrice": "No price available",
+  "usageCost.partial": "{{amount}} (partial)",
+  "usageCost.coverage": "{{priced}} of {{total}} usage records priced",
+  "usageCost.known": "Known cost",
   "sidebar.modules.admin": "Admin",
   "sidebar.modules.project": "Project",
   "sidebar.modules.plugins": "Plugins",
@@ -76,6 +80,8 @@
   "pagination.selectedInfo": "{{selectedRows}} of {{dataLength}} row(s) selected",
   "pagination.selectedInfoWithTotal": "{{selectedRows}} of {{dataLength}} row(s) selected / Total {{totalCount}} row(s)",
   "pagination.rowsPerPage": "Rows per page",
+  "pagination.selected": "{{rows}} selected",
+  "pagination.shown": "{{rows}} shown",
   "pagination.currentPage": "Page {{current}} of {{total}}",
   "pagination.firstPage": "First page",
   "pagination.lastPage": "Last page",

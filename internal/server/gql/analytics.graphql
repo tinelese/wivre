@@ -27,6 +27,8 @@ Metadata for the analytics page (independent of filters)
 type AnalyticsMetadata {
   "Timestamp of the earliest usage log, null if no data"
   earliestTime: Time
+  "Timestamp of the earliest visible request or usage log, null when both are empty."
+  earliestActivityTime: Time
 }
 
 """
@@ -38,8 +40,15 @@ type AnalyticsOverview {
   totalCachedInputTokens: Int!
   totalUncachedInputTokens: Int!
   totalOutputTokens: Int!
+  "Legacy usage log count, distinct from requestVolume.total."
   totalRequests: Int!
+  "Requests matching the selected time range and dimensions."
+  requestVolume: AnalyticsRequestVolume
+  "Server timezone used to group daily usage."
+  timezone: String!
   totalCost: Float!
+  "Number of usage logs with a recorded cost, including explicit zero prices."
+  pricedRecords: Int!
 }
 
 """
@@ -54,6 +63,8 @@ type AnalyticsDailyStat {
   totalTokens: Int!
   requestCount: Int!
   cost: Float!
+  "Number of usage logs with a recorded cost, including explicit zero prices."
+  pricedRecords: Int!
 }
 
 """
@@ -72,6 +83,14 @@ type AnalyticsDimensionStat {
   tokensPerSecond: Float
   "Average time to first token in milliseconds, null when no streaming request recorded a first token"
   ttftMs: Float
+  "Number of usage logs with a recorded cost, including explicit zero prices."
+  pricedRecords: Int!
+}
+
+type AnalyticsRequestVolume {
+  total: Int!
+  completed: Int!
+  failed: Int!
 }
 
 extend type Query {

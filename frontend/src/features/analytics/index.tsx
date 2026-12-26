@@ -35,7 +35,7 @@ export default function AnalyticsPage() {
         {t('dashboard.channelSuccessRates.backToDashboard')}
       </Button>
       </div>
-      <AnalyticsFilterBar earliestTime={metadata?.earliestTime} />
+      <AnalyticsFilterBar earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
       <OverviewCards overview={overview} isLoading={isOverviewLoading} />
       <CombinedTrendChart data={dailyStats || []} isLoading={isDailyLoading} currencyCode={currencyCode} />
       <DimensionPieCharts

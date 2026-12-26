@@ -1,4 +1,5 @@
 """Run only on generated fixtures. No production database paths are accepted."""
+
 import hashlib
 import shutil
 import sqlite3
@@ -17,8 +18,15 @@ class CleanupGuard(unittest.TestCase):
         self.root = Path(tmp.name)
 
     def run_script(self, *args, answer="n"):
-        return subprocess.run(["bash", str(SCRIPT), *args], cwd=self.root, input=answer,
-                              text=True, capture_output=True, timeout=15, check=False)
+        return subprocess.run(
+            ["bash", str(SCRIPT), *args],
+            cwd=self.root,
+            input=answer,
+            text=True,
+            capture_output=True,
+            timeout=15,
+            check=False,
+        )
 
     def fixture(self, name, chunked=False):
         file = self.root / name

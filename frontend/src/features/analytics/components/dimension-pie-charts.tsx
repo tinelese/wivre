@@ -1,3 +1,4 @@
+import { displayCost } from '@/utils/recorded-cost';
 import { instanceKey } from '../../../lib/app-path.ts';
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, BarChart4, Activity, DollarSign } from 'lucide-react';
@@ -113,13 +114,16 @@ function PieChartCard({ title, data, valueKey, valueFormatter, otherLabel }: Pie
   }, []);
 
   if (total === 0) {
+    const note = valueKey === 'cost' && data.length
+      ? displayCost(0, data.reduce((n, item) => n + item.pricedRecords, 0), data.reduce((n, item) => n + item.requestCount, 0), valueFormatter, t)
+      : t('analytics.table.noData');
     return (
       <Card className='hover-card'>
         <CardHeader className='pb-2'>
           <CardTitle>{title}</CardTitle>
         </CardHeader>
         <CardContent className='flex h-[250px] items-center justify-center'>
-          <p className='text-muted-foreground text-xs'>{t('analytics.table.noData')}</p>
+          <p className='text-muted-foreground text-xs'>{note}</p>
         </CardContent>
       </Card>
     );

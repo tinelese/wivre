@@ -211,6 +211,8 @@ export const usageMetadataSchema = z
     totalInputTokens: z.number(),
     totalOutputTokens: z.number(),
     totalTokens: z.number(),
+    usageRecords: z.number(),
+    pricedRecords: z.number(),
     totalCost: z.coerce.number(),
     totalCachedTokens: z.number().nullable().optional(),
     totalCachedWriteTokens: z.number().nullable().optional(),

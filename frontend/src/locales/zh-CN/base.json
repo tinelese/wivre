@@ -1,4 +1,8 @@
 {
+  "usageCost.noPrice": "暂无价格",
+  "usageCost.partial": "{{amount}}（部分）",
+  "usageCost.coverage": "已计价 {{priced}} / {{total}} 条用量记录",
+  "usageCost.known": "已知费用",
   "sidebar.modules.admin": "管理",
   "sidebar.modules.project": "项目",
   "sidebar.modules.plugins": "插件",
@@ -76,6 +80,8 @@
   "pagination.selectedInfo": "已选择 {{selectedRows}} / {{dataLength}} 行",
   "pagination.selectedInfoWithTotal": "已选择 {{selectedRows}} / {{dataLength}} 行 / 总计 {{totalCount}} 行",
   "pagination.rowsPerPage": "每页行数",
+  "pagination.selected": "已选 {{rows}} 条",
+  "pagination.shown": "本页 {{rows}} 条",
   "pagination.currentPage": "第 {{current}} 页，共 {{total}} 页",
   "pagination.firstPage": "首页",
   "pagination.lastPage": "末页",

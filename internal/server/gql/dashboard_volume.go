@@ -13,6 +13,12 @@ import (
 // cannot be counted in just one of the two. Do not load any request bodies.
 // Existing usage-log consumers can still request the separate requestStats field.
 func (r *queryResolver) countDashboardRequests(ctx context.Context, stats *DashboardOverview, periods *xtime.CalendarPeriods) error {
+	return r.queryRequestTotals(ctx, stats, periods, nil)
+}
+
+// apply allows analytics to use the same status definitions and an explicit
+// time range. The base query retains the request entity's access policies.
+func (r *queryResolver) queryRequestTotals(ctx context.Context, stats *DashboardOverview, periods *xtime.CalendarPeriods, apply func(*sql.Selector)) error {
 	var groups []struct {
 		Status   request.Status `json:"status"`
 		Total    int            `json:"total_count"`
@@ -22,6 +28,9 @@ func (r *queryResolver) countDashboardRequests(ctx context.Context, stats *Dashb
 		Month    int            `json:"month_count"`
 	}
 	err := r.client.Request.Query().Modify(func(s *sql.Selector) {
+		if apply != nil {
+			apply(s)
+		}
 		status := s.C(request.FieldStatus)
 		s.Select(status, sql.As(sql.Count("*"), "total_count")).GroupBy(status)
 		if periods == nil {

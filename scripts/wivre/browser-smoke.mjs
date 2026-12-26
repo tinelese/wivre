@@ -851,7 +851,52 @@ try {
       await expect(page.getByTestId('dashboard-today')).toHaveText(String(info.requestVolume.requestsToday), { timeout: 16000 });
       await expect(page.getByTestId('dashboard-total')).toHaveText('3');
       await expect(page.getByTestId('dashboard-success')).toHaveText('66.7%');
+      await visit('/analytics');
+      await expect(page.getByTestId('usage-record-count')).toHaveText('2', { timeout: 16000 });
+      await expect(page.getByText('Usage records', { exact: true }).first()).toBeVisible();
+      await expect(page.getByText('Only logged usage is counted.', { exact: false })).toBeVisible();
+      await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
+      await expect(page.getByText('2 completed · 1 failed · 66.7% success')).toBeVisible();
+      const analysis = (await gql(`{ analyticsOverview {
+        requestVolume { total completed failed } totalRequests totalTokens pricedRecords timezone
+      } }`)).analyticsOverview;
+      assert.deepEqual(analysis.requestVolume, { total: 3, completed: 2, failed: 1 });
+      assert.equal(analysis.totalRequests, 2);
+      assert.equal(analysis.totalTokens, 120);
+      assert.ok(analysis.pricedRecords >= 0 && analysis.pricedRecords <= 2);
+      const units = page.getByTestId('analytics-units');
+      await expect(units).toContainText(analysis.timezone);
+      await expect(units).toContainText('USD');
+      await expect(page.getByText(analysis.pricedRecords + ' of 2 usage records priced')).toBeVisible();
+      const cost = page.getByTestId('analytics-priced-cost');
+      if (analysis.pricedRecords === 0) await expect(cost).toHaveText('No price available');
+      else if (analysis.pricedRecords === 1) await expect(cost).toContainText('(partial)');
+      else await expect(cost).not.toHaveText('No price available');
+      console.log('PASS scoped requests and usage, explicit currency, server timezone and cost coverage', analysis.pricedRecords);
+
+      const metadata = (await gql('{ analyticsMetadata { earliestTime earliestActivityTime } }')).analyticsMetadata;
+      assert.ok(Date.parse(metadata.earliestActivityTime) <= Date.parse(metadata.earliestTime));
+      const since = page.waitForResponse((response) => {
+        const content = response.request().postData() ?? '';
+        return response.url().endsWith('/admin/graphql') && content.includes('GetAnalyticsOverview') &&
+          content.includes('startTime') && content.includes('endTime');
+      });
+      await page.getByRole('button', { name: 'Since First Use', exact: true }).click();
+      const filtered = (await (await since).json()).data.analyticsOverview;
+      assert.equal(filtered.requestVolume.total, 3);
+      assert.equal(filtered.totalRequests, 2);
+      const clear = page.getByRole('button', { name: 'Reset Filters', exact: true });
+      await clear.click();
+      await expect(clear).not.toBeVisible();
+      await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
+      console.log('PASS earliest activity range, usage and request counts, reset');
+      await visit('/project/requests');
+      await expect(page.getByTestId('page-result-count')).toHaveText('3 shown', { timeout: 16000 });
+      await expect(page.getByTestId('page-result-count')).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Go to previous page' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Go to next page' })).toBeDisabled();
       console.log('PASS request volume, usage records and terminal success rate');
+      console.log('PASS mobile pagination and analytics count distinct from all gateway requests');
       await visit('/settings/appearance');
       await checkRefraction();
       const opacity = page.getByRole('switch', { name: 'Reduce transparency' });

@@ -78,6 +78,8 @@ function buildThreadDetailQuery() {
             totalInputTokens
             totalOutputTokens
             totalTokens
+            usageRecords
+            pricedRecords
             totalCost
             totalCachedTokens
             totalCachedWriteTokens

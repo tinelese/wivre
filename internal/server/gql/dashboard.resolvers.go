@@ -135,8 +135,10 @@ func (r *queryResolver) RequestStatsByChannel(ctx context.Context, timeWindow *s
 
 	return lo.Map(top, func(item dashboardUsageAggregate, _ int) *RequestStatsByChannel {
 		return &RequestStatsByChannel{
-			ChannelName: item.Name,
-			Count:       item.RequestCount,
+			ChannelName:   item.Name,
+			Count:         item.RequestCount,
+			Cost:          item.TotalCost,
+			PricedRecords: item.PricedRecords,
 		}
 	}), nil
 }
@@ -158,8 +160,10 @@ func (r *queryResolver) RequestStatsByModel(ctx context.Context, timeWindow *str
 
 	return lo.Map(top, func(item dashboardUsageAggregate, _ int) *RequestStatsByModel {
 		return &RequestStatsByModel{
-			ModelID: item.Name,
-			Count:   item.RequestCount,
+			ModelID:       item.Name,
+			Count:         item.RequestCount,
+			Cost:          item.TotalCost,
+			PricedRecords: item.PricedRecords,
 		}
 	}), nil
 }
@@ -181,9 +185,11 @@ func (r *queryResolver) RequestStatsByAPIKey(ctx context.Context, timeWindow *st
 
 	return lo.Map(top, func(item dashboardUsageAggregate, _ int) *RequestStatsByAPIKey {
 		return &RequestStatsByAPIKey{
-			APIKeyID:   objects.GUID{Type: "APIKey", ID: item.ID},
-			APIKeyName: item.Name,
-			Count:      item.RequestCount,
+			APIKeyID:      objects.GUID{Type: "APIKey", ID: item.ID},
+			APIKeyName:    item.Name,
+			Count:         item.RequestCount,
+			Cost:          item.TotalCost,
+			PricedRecords: item.PricedRecords,
 		}
 	}), nil
 }
@@ -750,8 +756,9 @@ func (r *queryResolver) CostStatsByChannel(ctx context.Context, timeWindow *stri
 
 	return lo.Map(top, func(item dashboardUsageAggregate, _ int) *CostStatsByChannel {
 		return &CostStatsByChannel{
-			ChannelName: item.Name,
-			Cost:        item.TotalCost,
+			ChannelName:   item.Name,
+			PricedRecords: item.PricedRecords,
+			Cost:          item.TotalCost,
 		}
 	}), nil
 }
@@ -771,8 +778,9 @@ func (r *queryResolver) CostStatsByModel(ctx context.Context, timeWindow *string
 
 	return lo.Map(top, func(item dashboardUsageAggregate, _ int) *CostStatsByModel {
 		return &CostStatsByModel{
-			ModelID: item.Name,
-			Cost:    item.TotalCost,
+			ModelID:       item.Name,
+			PricedRecords: item.PricedRecords,
+			Cost:          item.TotalCost,
 		}
 	}), nil
 }
@@ -792,9 +800,10 @@ func (r *queryResolver) CostStatsByAPIKey(ctx context.Context, timeWindow *strin
 
 	return lo.Map(top, func(item dashboardUsageAggregate, _ int) *CostStatsByAPIKey {
 		return &CostStatsByAPIKey{
-			APIKeyID:   objects.GUID{Type: "APIKey", ID: item.ID},
-			APIKeyName: item.Name,
-			Cost:       item.TotalCost,
+			APIKeyID:      objects.GUID{Type: "APIKey", ID: item.ID},
+			APIKeyName:    item.Name,
+			PricedRecords: item.PricedRecords,
+			Cost:          item.TotalCost,
 		}
 	}), nil
 }
@@ -854,13 +863,14 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 	}
 
 	type userUsageStats struct {
-		UserID      int     `json:"user_id"`
-		FirstName   string  `json:"first_name"`
-		LastName    string  `json:"last_name"`
-		Email       string  `json:"email"`
-		Count       int     `json:"request_count"`
-		TotalTokens int64   `json:"total_tokens"`
-		TotalCost   float64 `json:"total_cost"`
+		UserID        int     `json:"user_id"`
+		FirstName     string  `json:"first_name"`
+		LastName      string  `json:"last_name"`
+		Email         string  `json:"email"`
+		Count         int     `json:"request_count"`
+		TotalTokens   int64   `json:"total_tokens"`
+		PricedRecords int     `json:"priced_records"`
+		TotalCost     float64 `json:"total_cost"`
 	}
 
 	var results []userUsageStats
@@ -898,6 +908,7 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 			sql.As(userTable.C("email"), "email"),
 			sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
 			sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
+			sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
 			sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "total_cost"),
 		).
 			GroupBy(
@@ -919,11 +930,12 @@ func (r *queryResolver) UsageStatsByUser(ctx context.Context, timeWindow *string
 			userName = item.Email
 		}
 		return &UsageStatsByUser{
-			UserID:       objects.GUID{Type: ent.TypeUser, ID: item.UserID},
-			UserName:     userName,
-			RequestCount: item.Count,
-			TotalTokens:  int(item.TotalTokens),
-			TotalCost:    item.TotalCost,
+			UserID:        objects.GUID{Type: ent.TypeUser, ID: item.UserID},
+			UserName:      userName,
+			RequestCount:  item.Count,
+			TotalTokens:   int(item.TotalTokens),
+			PricedRecords: item.PricedRecords,
+			TotalCost:     item.TotalCost,
 		}
 	}), nil
 }
