@@ -106,6 +106,7 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |backend|Root module, LLM, packaging and desktop tests, storage measurements and offline client checks|
 |integration|Embedded UI, signed catalog, local mock provider, browser interactions, route coverage and accessibility|
 |migration|Compare protocol behavior and restore a disposable reference database using a synthetic project key|
+|history|Resume a paced 1,800-row synthetic copy and read every request and response through the management API|
 |linux and portable|Desktop builds, package contents and available Linux window tests|
 |candidate|Assemble Linux, Windows, macOS and Android packages, an offline component inventory and SHA-256 list from the same checkout|
 |snapshot|Match archive contents, modes and revision to a clean checkout|

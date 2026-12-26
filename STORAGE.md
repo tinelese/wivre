@@ -72,3 +72,14 @@ node scripts/wivre/provider-e2e.mjs ./wivre --minimal-fields
 ```
 
 网关演练使用合成所有者、仅回环的 TLS 供应商、测试目录和临时数据库。校验两次流式响应及合计 42 tokens，复制中断并续跑，重新登录副本后对照历史内容，第三次调用后合计 63 tokens。测试用量来自模拟供应商固定回包。
+
+## 分页回读演练
+
+在隔离的测试环境运行同一版本的两个命令。私有 CI 里的 `migration` 阶段包含 18 条样本，`history` 阶段单独执行 1,800 条样本。每次创建新的临时目录、回环模拟供应商和独立的合成身份。大样本逐次写入，每次之间至少间隔 250 毫秒。
+
+```bash
+node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/reference --replay --quick --output=small.json
+node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/reference --replay --output=history.json
+```
+
+脚本记录源文件摘要，先复制一批并暂停，再恢复处理。核对请求、响应、用量、令牌、首页统计和分析统计。回读时跟踪游标和样本编号，逐条比较正文内容，最后用同一个测试项目密钥发起新请求并复核原库摘要。大样本还要求迁移前后均超过在线明细阈值，并验证在线页面跳过大库逐表扫描。输出路径必须为空。多轮结果的耗时受限于执行环境，真实实例的节省幅度需要另用一致快照验证。

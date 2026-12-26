@@ -20,6 +20,7 @@ on:
           - desktop
           - integration
           - migration
+          - history
           - snapshot
           - portable
           - candidate

@@ -178,8 +178,14 @@ migration() {
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
     check baseline-build go -C "$ref" build -buildvcs=false -mod=readonly -tags=nomsgpack -ldflags='-s -w' \
         -o "$OUT/reference" ./cmd/axonhub || return 1
-    check migration node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" --quick \
-        --output="$OUT/migration.json"
+    local flags=(--replay)
+    if [[ "$phase" == migration ]]; then
+        check migration node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" --quick \
+            --output="$OUT/migration.json" || :
+        flags+=(--quick)
+    fi
+    check readback node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" "${flags[@]}" \
+        --output="$OUT/readback.json"
 }
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
@@ -292,7 +298,7 @@ case "$phase" in
     linux) pack_web || exit 1; server || exit 1; desktop || exit 1; native_tests ;;
     desktop) pack_web || exit 1; desktop ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
-    migration) pack_web || exit 1; server || exit 1; migration ;;
+    migration|history) pack_web || exit 1; server || exit 1; migration ;;
     snapshot) source_snapshot ;;
     portable) pack_web || exit 1; portable ;;
     *) echo "Unknown phase"; exit 2 ;;

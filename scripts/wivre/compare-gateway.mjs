@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createHash, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { get as httpsGet } from 'node:https';
 import { createServer as createTCP } from 'node:net';
@@ -13,6 +13,7 @@ import { join, resolve } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { replayHistory } from './acceptance/history.mjs';
 
 const candidate = resolve(process.argv[2] || './wivre');
 const reference = process.argv[3] && !process.argv[3].startsWith('--') ? resolve(process.argv[3]) : null;
@@ -22,10 +23,24 @@ const login = { email: 'gateway-test@example.org', password: randomBytes(18).toS
 const upstreamKey = randomBytes(20).toString('hex');
 const agents = [];
 const model = 'demo-model';
-const answer = 'local reply';
+const replay = process.argv.includes('--replay');
+const answer = replay ? 'Synthetic status. ' + 'Each fixture is checked and logged. '.repeat(482) : 'local reply';
 const history = 'word '.repeat(17000);
 const report = { versions: {}, results: {}, rounds: [], medians: {}, comparison: {} };
-const hash = (file) => createHash('sha256').update(readFileSync(file)).digest('hex');
+function hash(file) {
+  const fd = openSync(file, 'r');
+  const buf = Buffer.alloc(1 << 20);
+  const sum = createHash('sha256');
+  try {
+    for (;;) {
+      const n = readSync(fd, buf, 0, buf.length, null);
+      if (!n) return sum.digest('hex');
+      sum.update(buf.subarray(0, n));
+    }
+  } finally {
+    closeSync(fd);
+  }
+}
 const listen = async (s) => {
   s.listen(0, '127.0.0.1');
   await once(s, 'listening');
@@ -145,7 +160,7 @@ async function start(binary, name, origin, oldKey) {
   );
   const child = spawn(binary, [], {
     cwd: dir,
-    env: { PATH: process.env.PATH, HOME: dir, GOMAXPROCS: '2' },
+    env: { PATH: process.env.PATH, HOME: dir, GOMAXPROCS: process.env.GOMAXPROCS || '2' },
     stdio: 'ignore',
   });
   const agent = { name, dir, db, base, child, count: 0 };
@@ -217,7 +232,7 @@ async function start(binary, name, origin, oldKey) {
       })
     ).createAPIKey.key;
     await gql(
-      'mutation {updateStoragePolicy(input:{storeRequestBody:true,storeResponseBody:true,requestBodyZstd:true})}',
+      'mutation {updateStoragePolicy(input:{storeRequestBody:true,storeResponseBody:true,requestBodyZstd:' + !replay + '})}',
     );
   } else agent.key = oldKey;
   assert.ok(agent.key);
@@ -393,29 +408,7 @@ async function migrate(first, origin) {
   assert.equal(hash(first.db), dbHash);
   console.log('PASS baseline database copy, history and unchanged project key', report.migration);
 }
-try {
-  execFileSync(
-    'openssl',
-    [
-      'req',
-      '-x509',
-      '-newkey',
-      'rsa:2048',
-      '-nodes',
-      '-days',
-      '1',
-      '-subj',
-      '/CN=localhost',
-      '-addext',
-      'subjectAltName=IP:127.0.0.1',
-      '-keyout',
-      'key.pem',
-      '-out',
-      'cert.pem',
-    ],
-    { cwd: root, stdio: 'ignore' },
-  );
-  const origin = 'http://127.0.0.1:' + (await listen(upstream));
+async function compare(origin) {
   const list = reference
     ? [
         ['reference', reference],
@@ -460,6 +453,38 @@ try {
     report.results[agent.name].accounting = accounting(agent);
   }
   if (reference) await migrate(agents[0], origin);
+}
+try {
+  execFileSync(
+    'openssl',
+    [
+      'req',
+      '-x509',
+      '-newkey',
+      'rsa:2048',
+      '-nodes',
+      '-days',
+      '1',
+      '-subj',
+      '/CN=localhost',
+      '-addext',
+      'subjectAltName=IP:127.0.0.1',
+      '-keyout',
+      'key.pem',
+      '-out',
+      'cert.pem',
+    ],
+    { cwd: root, stdio: 'ignore' },
+  );
+  const origin = 'http://127.0.0.1:' + (await listen(upstream));
+  if (replay) {
+    report.history = await replayHistory({
+      reference, candidate, root, quick, start, stop, origin, chat, invoke, answer, hash, accounting,
+    });
+    assert.equal(hits, report.history.count + 1);
+  } else {
+    await compare(origin);
+  }
   report.upstreamCalls = hits;
   const target = process.argv.find((a) => a.startsWith('--output='))?.slice('--output='.length);
   if (target) writeFileSync(target, JSON.stringify(report, null, 2) + '\n', { flag: 'wx', mode: 0o600 });
