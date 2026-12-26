@@ -117,7 +117,7 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |candidate|Assemble Linux, Windows, macOS and Android packages, an offline component inventory and SHA-256 list from the same checkout|
 |readability|Check keyboard stops, text contrast samples and layout with the root font doubled on small and large screens|
 |history-10g|Migrate a full synthetic gateway database with 33,000 requests, verify the copy and reopen a separate rollback snapshot|
-|snapshot|Match archive contents, modes and revision to a clean checkout|
+|snapshot|Match archive contents, modes and revision to a clean checkout. Hosted runs also reproduce the [change register](MODIFICATIONS.md#regenerating-the-register) from the pinned reference tree.|
 
 For migration on the dedicated runner, export the files under `cmd/axonhub/`, `internal/`, `llm/` and `conf/` and the root files `go.mod`, `go.sum`, `NOTICE` and `LICENSE` when present from the trusted AxonHub baseline `6a11623f8f9b77339b3a3f7154dc701bec9448fe` to `/usr/local/share/wivre-ci/reference-6a11623f`. The runner checks the aggregate digest before compiling. The short comparison uses only synthetic data on loopback. It provides a functional regression check. Hardware performance conclusions require repeated trials with an appropriate test setup.
 

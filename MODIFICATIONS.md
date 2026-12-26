@@ -9,3 +9,25 @@ Wivre is independently maintained from the AxonHub source snapshot at `6a11623f8
 - Upstream workflows, private settings, demo-only chat and reset templates and obsolete catalog or logo files are excluded. Documentation, smoke checks and test fixtures are included to reproduce the review.
 
 Refer to [NOTICE](NOTICE), [LICENSE](LICENSE), [frontend/NOTICE](frontend/NOTICE), [web notices](frontend/THIRD-PARTY-NOTICES.md), [llm/LICENSE](llm/LICENSE), [llm/COPYING](llm/COPYING) and [llm/bedrock/NOTICE](llm/bedrock/NOTICE). The supplied Wivre artwork is used for this evaluation. Confirm branding and distribution rights before public release.
+
+## Regenerating the register
+
+Use Python 3.10 or later from a development checkout. The reference can be any Git repository containing the pinned AxonHub commit and its trees. To prepare one without checking out files or fetching earlier history, run the following commands on the development server.
+
+```sh
+git init --bare ../wivre-baseline.git
+git -C ../wivre-baseline.git fetch --depth=1 --filter=blob:none --no-tags \
+  https://github.com/StarTrai1/axonhub.git 6a11623f8f9b77339b3a3f7154dc701bec9448fe
+python3 scripts/wivre/source-changes.py --baseline ../wivre-baseline.git
+```
+
+The tool compares paths, object IDs and executable modes with Wivre's Git index. By default it checks the staged register without writing files. After staging the intended changes, update the register and review the result before committing.
+
+```sh
+python3 scripts/wivre/source-changes.py --baseline ../wivre-baseline.git --write
+git add MODIFICATIONS.tsv
+python3 scripts/wivre/source-changes.py --baseline ../wivre-baseline.git
+git diff --cached --stat
+```
+
+For offline use, save the unmodified binary output of `git -C ../wivre-baseline.git ls-tree -rz --full-tree 6a11623f8f9b77339b3a3f7154dc701bec9448fe` outside the repository. Supply that file using `--tree-list PATH` in place of `--baseline`. Both paths verify the same SHA-256 digest of the original tree listing. The hosted `snapshot` check uses the fixed upstream tree independently and reports the register digest.

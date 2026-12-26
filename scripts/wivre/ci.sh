@@ -389,7 +389,12 @@ case "$phase" in
         check ten-gib python3 -B scripts/wivre/acceptance/storage-volume.py \
             "$OUT/evidence/storage-volume.json" --gib 10 || exit 1
         ;;
-    snapshot) source_snapshot ;;
+    snapshot)
+        source_snapshot || exit 1
+        if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
+            check source-register python3 -B scripts/wivre/source-changes.py --baseline "$RUNNER_TEMP/source-baseline"
+        fi
+        ;;
     portable) pack_web || exit 1; portable ;;
     *) echo "Unknown phase"; exit 2 ;;
 esac

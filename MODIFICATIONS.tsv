@@ -2705,6 +2705,7 @@ added	-	scripts/wivre/compare-gateway.mjs
 added	-	scripts/wivre/desktop-smoke.py
 added	-	scripts/wivre/inventory.py
 added	-	scripts/wivre/provider-e2e.mjs
+added	-	scripts/wivre/source-changes.py
 added	-	scripts/wivre/storage-copy.py
 added	-	scripts/wivre/test_cleanup_guard.py
 added	-	scripts/wivre/test_storage_copy.py

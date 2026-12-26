@@ -111,6 +111,16 @@ jobs:
           ref: 6a11623f8f9b77339b3a3f7154dc701bec9448fe
           persist-credentials: false
           path: .baseline-checkout
+      - name: Load the original tree for the change register
+        if: inputs.phase == 'snapshot'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: StarTrai1/axonhub
+          ref: 6a11623f8f9b77339b3a3f7154dc701bec9448fe
+          path: .baseline-checkout
+          sparse-checkout: /NOTICE
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
       - name: Prepare tool and reference directories
         run: |
           set -euo pipefail
@@ -120,6 +130,8 @@ jobs:
             mkdir "$tools/reference-6a11623f"
             git -C .baseline-checkout archive HEAD cmd/axonhub internal llm conf go.mod go.sum NOTICE LICENSE |
               tar -xf - -C "$tools/reference-6a11623f"
+          fi
+          if [[ -d .baseline-checkout ]]; then
             mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
           fi
           case "$PHASE" in
@@ -185,7 +197,7 @@ jobs:
               grep -E '^PASS [[:alnum:] ._,:/+()<>-]+$' "$out/logs/$item.log" | cut -c1-192 > "$dest/$item.txt" || :
             fi
           done
-          for item in source-check verify-windows verify-linux verify-macos; do
+          for item in source-check source-register verify-windows verify-linux verify-macos; do
             if [[ -s "$out/logs/$item.log" ]] && grep -q "^$item"$'\t0\t' "$out/results.tsv"; then
               cp "$out/logs/$item.log" "$dest/$item.json"
             fi

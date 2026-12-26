@@ -42,6 +42,10 @@ git push origin HEAD:main
 test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
 ```
 
+## 换机后更新变更清单
+
+维护者可用主仓库中的 [source-changes.py](scripts/wivre/source-changes.py) 从固定的 AxonHub 树和 Wivre 暂存区重新生成 [MODIFICATIONS.tsv](MODIFICATIONS.tsv)。[生成方法](MODIFICATIONS.md#regenerating-the-register)包含只读核对和更新命令。原始文件名、模式及对象编号清单的摘要已固定。工具只需原仓库的树信息，不需要旧开发机上的脚本或完整 Git 历史。普通使用与重新构建应用无需这一步。
+
 ## 已安装旧插件时
 
 重新签发目录会用到签名私钥。私钥与源码分开保管，另存一份只有所有者能读取的离线备份。勿把私钥放到仓库、构建日志和安装包里。索引有效期取自签名文件 `registry.json` 的 `expires` 字段。新签名应先在内部验证，再整体替换快照。
