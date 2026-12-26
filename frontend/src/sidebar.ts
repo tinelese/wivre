@@ -162,7 +162,7 @@ export function useSidebarData(): SidebarData {
         let groups = applyHiddenNavItems(filterNavGroups(module.groups), hiddenItems).filter((group) =>
           group.items.some((item) => !item.isDisabled)
         );
-        if ((module.id === 'plugins' || module.id === 'admin') && pageItems.length > 0) {
+        if ((module.id === 'plugins') && pageItems.length > 0) {
           groups = mergePluginPages(groups, pageItems, t('plugins.nav.group'));
         }
         return { ...module, groups };

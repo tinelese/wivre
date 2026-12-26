@@ -425,7 +425,7 @@ func TestPluginMarket(t *testing.T) {
 	    "description": "Notify and disable channels on failover storms",
 	    "versions": [{
 	      "version": "1.2.0",
-	      "url": "https://example.com/failover-guard-1.2.0.axplugin",
+	      "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/failover-guard-1.2.0.axplugin",
 	      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	      "axonhubVersion": "^1.0.0"
 	    }]

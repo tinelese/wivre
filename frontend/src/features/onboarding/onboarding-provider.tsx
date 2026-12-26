@@ -3,10 +3,10 @@
 import React, { useEffect, useState } from 'react';
 import { useOnboardingInfo } from '@/features/system/data/system';
 import { useAuthStore } from '@/stores/authStore';
-import { AutoDisableChannelOnboardingFlow } from './auto-disable-channel-onboarding-flow';
+import { useLocation } from '@tanstack/react-router';
 import { OnboardingFlow } from './onboarding-flow';
 
-type OnboardingMode = 'none' | 'main' | 'autoDisableChannel';
+type OnboardingMode = 'none' | 'main';
 
 interface OnboardingProviderProps {
   children: React.ReactNode;
@@ -18,21 +18,17 @@ export function OnboardingProvider({ children, showOnboarding = true, onComplete
   const { data: onboardingInfo, isLoading } = useOnboardingInfo();
   const [mode, setMode] = useState<OnboardingMode>('none');
   const user = useAuthStore((state) => state.auth.user);
+  const atHome = useLocation({ select: location => location.pathname === '/' });
   const isOwner = user?.isOwner ?? false;
 
   useEffect(() => {
-    if (!isLoading && showOnboarding && isOwner) {
-      if (!onboardingInfo || !onboardingInfo.onboarded) {
-        setMode('main');
-      } else if (!onboardingInfo.autoDisableChannel?.onboarded) {
-        setMode('autoDisableChannel');
-      } else {
-        setMode('none');
-      }
-    } else if (!showOnboarding || !isOwner) {
+    // Offer the guided setup on the dashboard. Leave direct links and other tasks unobstructed.
+    if (!showOnboarding || !isOwner || onboardingInfo?.onboarded) {
       setMode('none');
+    } else if (!isLoading && atHome && onboardingInfo) {
+      setMode('main');
     }
-  }, [onboardingInfo, isLoading, showOnboarding, isOwner]);
+  }, [onboardingInfo, isLoading, showOnboarding, isOwner, atHome]);
 
   const handleComplete = () => {
     setMode('none');
@@ -43,7 +39,6 @@ export function OnboardingProvider({ children, showOnboarding = true, onComplete
     <>
       {children}
       {mode === 'main' && <OnboardingFlow onComplete={handleComplete} />}
-      {mode === 'autoDisableChannel' && <AutoDisableChannelOnboardingFlow onComplete={handleComplete} />}
     </>
   );
 }

@@ -12,7 +12,7 @@
 :root {
   color-scheme: light;
   --radius: 0.75rem;
-  --logo-accent: #a8844e; /* AxonHub logo champagne gold */
+  --logo-accent: #a8844e; /* Wivre logo accent */
   --background: oklch(0.95 0.005 90);
   --foreground: oklch(0.129 0.042 264.695);
   --card: oklch(0.97 0.003 90);
@@ -1681,8 +1681,11 @@ html, body, #root {
   }
 }
 @media (max-width: 767px) {
-  #content { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom)); }
-  #content:has(main.fixed-main) { padding-bottom: 0; }
+  /* Reserve the whole pill and its gap outside internal scroll areas. */
+  #content { padding-bottom: calc(4.5rem + max(.5rem, env(safe-area-inset-bottom))); }
+  #content :where(input, textarea, [contenteditable]) { scroll-margin-block: 5rem; }
+  #content :where(button, [role=button], a) { touch-action: manipulation; }
+  #content :where(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: max(1rem, 16px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

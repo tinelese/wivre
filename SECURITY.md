@@ -10,7 +10,7 @@ Please do not report security vulnerabilities in public issues, discussions, or 
 
 Use GitHub private vulnerability reporting for this repository:
 
-https://github.com/looplj/axonhub/security/advisories/new
+https://github.com/tinelese/wivre/security/advisories/new
 
 If private vulnerability reporting is unavailable, open a public issue that only asks for a private security contact. Do not include exploit details, credentials, logs, tokens, or proof-of-concept payloads in the public issue.
 
@@ -30,7 +30,7 @@ Include enough information for maintainers to reproduce and assess the issue:
 Reports are especially useful when they involve:
 
 - Authentication or authorization bypass.
-- Exposure or misuse of provider API keys, OAuth tokens, or AxonHub API keys.
+- Exposure or misuse of provider API keys, OAuth tokens, or Wivre API keys.
 - Server-side request forgery or unsafe outbound requests.
 - Cross-project or cross-user data access.
 - Leakage of request traces, prompts, responses, logs, or usage data.

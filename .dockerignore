@@ -18,3 +18,14 @@ build
 .env
 .env.local
 .env.*.local
+.wivre
+.agent/summary
+wivre
+wivre.db*
+*.key
+*.pem
+*.keystore
+*.jks
+android/.gradle
+android/app/build
+config.yml

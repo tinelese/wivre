@@ -1,8 +1,8 @@
 import { useId, type SVGProps } from 'react';
 import { cn } from '@/lib/utils';
 
-// Compatibility export retained while existing call sites migrate.
-export function AxonHubLogo({ className, ...props }: SVGProps<SVGSVGElement>) {
+// The supplied line art uses its red channel for alpha. Keep the background clear.
+export function WivreLogo({ className, ...props }: SVGProps<SVGSVGElement>) {
   const filterId = useId().replace(/:/g, '');
   return (
     <svg viewBox='0 0 1254 1254' aria-label='Wivre' role='img' className={cn('size-8', className)} {...props}>

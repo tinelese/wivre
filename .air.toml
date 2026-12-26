@@ -7,11 +7,11 @@ tmp_dir = "tmp"
 
 [build]
 # Just plain old shell command. You could use `make` as well.
-cmd = "go build -o ./tmp/axonhub cmd/axonhub/main.go"
+cmd = "go build -o ./tmp/wivre cmd/wivre/main.go"
 # Binary file yields from `cmd`.
-bin = "./tmp/axonhub"
+bin = "./tmp/wivre"
 # Customize binary.
-full_bin = "APP_USER=air ./tmp/axonhub"
+full_bin = "APP_USER=air ./tmp/wivre"
 # Watch these filename extensions.
 include_ext = ["go","yml"]
 # Ignore these filename extensions or directories.

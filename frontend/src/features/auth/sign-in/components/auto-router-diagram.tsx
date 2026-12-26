@@ -1,4 +1,4 @@
-import { AxonHubLogo } from '@/components/axonhub-logo';
+import { WivreLogo } from '@/components/wivre-logo';
 
 /**
  * AutoRouterDiagram
@@ -54,7 +54,7 @@ export default function AutoRouterDiagram() {
         <g className='ar-pulse'>
           <circle cx='360' cy='180' r='78' fill='none' stroke='#ffffff22' strokeWidth='1.5' />
           <circle cx='360' cy='180' r='52' fill='none' stroke='#ffffff33' strokeWidth='1.5' />
-          <circle cx='360' cy='180' r='30' fill='rgba(212,185,138,0.08)' stroke='#D4B98A' strokeWidth='1.5' />
+          <circle cx='360' cy='180' r='30' fill='rgba(255,104,86,0.08)' stroke='#ff725e' strokeWidth='1.5' />
         </g>
 
         {/* Curved text: Auto Router */}
@@ -66,19 +66,19 @@ export default function AutoRouterDiagram() {
         </defs>
         <text fontFamily='ui-sans-serif, system-ui, -apple-system' fontSize='18' fill='#e2e8f0'>
           <textPath href='#ar-curve' startOffset='30%'>
-            AxonHub
+            Wivre
           </textPath>
         </text>
 
-        {/* Center AxonHub mark */}
-        <AxonHubLogo x='346' y='166' width='28' height='28' className='size-[28px] text-[#F3EEE3] [--logo-accent:#D4B98A]' />
+        {/* Center Wivre mark */}
+        <WivreLogo x='346' y='166' width='28' height='28' className='size-[28px] text-[#F3EEE3] [--logo-accent:#ff725e]' />
 
         {/* Left source badges (no fade) */}
         <g>
-          {/* Deepseek */}
+          {/* DeepSeek */}
           <rect x='70' y='98' rx='10' ry='10' width='120' height='44' fill='rgba(255,255,255,0.06)' stroke='rgba(255,255,255,0.18)' />
           <text x='130' y='125' textAnchor='middle' fontSize='16' fill='#e2e8f0' fontFamily='ui-sans-serif, system-ui'>
-            Deepseek
+            DeepSeek
           </text>
 
           {/* OpenAI */}
@@ -98,7 +98,7 @@ export default function AutoRouterDiagram() {
         <path
           d='M190 120 C 240 120, 280 144, 328 164'
           fill='none'
-          stroke='#cbd5e1'
+          stroke='#ffc4bc'
           strokeOpacity='0.7'
           strokeWidth='1.5'
           className='ar-dash'
@@ -106,7 +106,7 @@ export default function AutoRouterDiagram() {
         <path
           d='M190 190 C 240 190, 280 184, 328 184'
           fill='none'
-          stroke='#cbd5e1'
+          stroke='#ffc4bc'
           strokeOpacity='0.7'
           strokeWidth='1.5'
           className='ar-dash'
@@ -114,7 +114,7 @@ export default function AutoRouterDiagram() {
         <path
           d='M190 260 C 240 260, 280 216, 328 196'
           fill='none'
-          stroke='#cbd5e1'
+          stroke='#ffc4bc'
           strokeOpacity='0.7'
           strokeWidth='1.5'
           className='ar-dash'
@@ -127,7 +127,7 @@ export default function AutoRouterDiagram() {
           <path
             d='M588 104 a5 5 0 1 0 0.0001 0 M578 120 c0-5 20-5 20 0'
             fill='none'
-            stroke='#cbd5e1'
+            stroke='#ffc4bc'
             strokeWidth='1.2'
             strokeLinecap='round'
           />
@@ -136,7 +136,7 @@ export default function AutoRouterDiagram() {
           <path
             d='M588 174 a5 5 0 1 0 0.0001 0 M578 190 c0-5 20-5 20 0'
             fill='none'
-            stroke='#cbd5e1'
+            stroke='#ffc4bc'
             strokeWidth='1.2'
             strokeLinecap='round'
           />
@@ -145,7 +145,7 @@ export default function AutoRouterDiagram() {
           <path
             d='M588 244 a5 5 0 1 0 0.0001 0 M578 260 c0-5 20-5 20 0'
             fill='none'
-            stroke='#cbd5e1'
+            stroke='#ffc4bc'
             strokeWidth='1.2'
             strokeLinecap='round'
           />
@@ -155,7 +155,7 @@ export default function AutoRouterDiagram() {
         <path
           d='M392 180 C 436 180, 470 180, 568 180'
           fill='none'
-          stroke='#cbd5e1'
+          stroke='#ffc4bc'
           strokeOpacity='0.75'
           strokeWidth='1.6'
           className='ar-dash'
@@ -164,7 +164,7 @@ export default function AutoRouterDiagram() {
         <path
           d='M392 176 C 440 152, 520 128, 568 110'
           fill='none'
-          stroke='#cbd5e1'
+          stroke='#ffc4bc'
           strokeOpacity='0.35'
           strokeWidth='1.3'
           className='ar-dash'
@@ -173,7 +173,7 @@ export default function AutoRouterDiagram() {
         <path
           d='M392 184 C 440 208, 520 232, 568 250'
           fill='none'
-          stroke='#cbd5e1'
+          stroke='#ffc4bc'
           strokeOpacity='0.35'
           strokeWidth='1.3'
           className='ar-dash'

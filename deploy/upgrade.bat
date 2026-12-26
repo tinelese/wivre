@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-REM AxonHub Windows upgrade wrapper (.bat)
+REM Wivre Windows upgrade wrapper (.bat)
 
 where powershell >NUL 2>NUL
 if %ERRORLEVEL% NEQ 0 (

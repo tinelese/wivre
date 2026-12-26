@@ -1,10 +1,10 @@
 import type { Model } from '@/features/models/data/schema';
 
 /**
- * Pi's thinking levels. Pi talks to AxonHub over the OpenAI-compatible
- * `/v1` endpoint, and AxonHub carries these same labels as a
+ * Pi's thinking levels. Pi talks to Wivre over the OpenAI-compatible
+ * `/v1` endpoint, and Wivre carries these same labels as a
  * protocol-independent reasoning effort (see llm/reasoning.go), so every level
- * keeps its name and only `off` needs the AxonHub spelling `none`.
+ * keeps its name and only `off` needs the Wivre spelling `none`.
  */
 export const PI_THINKING_LEVELS = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 
@@ -20,10 +20,10 @@ const PI_LEVEL_TO_EFFORT: Record<PiThinkingLevel, string> = {
   max: 'max',
 };
 
-/** Pi only understands text and image inputs, while AxonHub models may declare more. */
+/** Pi only understands text and image inputs, while Wivre models may declare more. */
 const PI_MODEL_INPUTS = ['text', 'image'] as const;
 
-export const PI_PROVIDER_KEY = 'axonhub';
+export const PI_PROVIDER_KEY = 'wivre';
 
 export interface PiThinkingLevelMap {
   off?: string | null;
@@ -72,7 +72,7 @@ export interface BuildPiModelsConfigParams {
  * Derives Pi's thinking level map from the reasoning effort levels a model accepts.
  *
  * Pi reads the map as: an explicit `null` hides that level, and `xhigh`/`max`
- * stay hidden unless they are declared. AxonHub effort names double as the values
+ * stay hidden unless they are declared. Wivre effort names double as the values
  * Pi sends, so a level is either passed through or hidden. Unknown levels stay
  * unknown: no map at all, which leaves Pi's own defaults in place.
  */

@@ -1,12 +1,12 @@
 apiVersion: v2
-name: axonhub
+name: wivre
 version: 0.1.0
 appVersion: "latest"
-description: A Helm chart for deploying AxonHub on Kubernetes
+description: A Helm chart for deploying Wivre on Kubernetes
 type: application
-home: https://github.com/looplj/axonhub
+home: https://github.com/tinelese/wivre
 sources:
-  - https://github.com/looplj/axonhub
+  - https://github.com/tinelese/wivre
 maintainers:
-  - name: AxonHub Team
-    email: team@axonhub.ai
+  - name: Wivre Team
+    url: https://github.com/tinelese

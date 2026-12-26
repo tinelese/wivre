@@ -194,3 +194,16 @@ superpowers/**
 *.sqlite
 *.sqlite3
 *.db
+
+# Wivre build outputs and local-only import material
+/build/
+/.wivre/
+/.agent/summary/
+!android/gradlew
+!android/gradle/wrapper/gradle-wrapper.jar
+!llm/bedrock/NOTICE
+*.jks
+*.keystore
+*.p12
+*.key
+*.pem

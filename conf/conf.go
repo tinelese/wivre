@@ -56,7 +56,7 @@ type Loader struct {
 
 // explicitConfigFile, when set, is the only file Load and NewLoader read.
 // The desktop process sets it before starting the server. An empty value
-// keeps the historical search paths, which cmd/axonhub relies on.
+// keeps the historical search paths, which cmd/wivre relies on.
 var explicitConfigFile string
 
 // SetConfigFile selects the configuration file for Load and NewLoader.
@@ -115,8 +115,8 @@ func loadConfig(configFile string) (Config, string, error) {
 		v.SetConfigName("config")
 		v.SetConfigType("yml")
 		v.AddConfigPath(".")
-		v.AddConfigPath("/etc/axonhub/")
-		v.AddConfigPath("$HOME/.config/axonhub/")
+		v.AddConfigPath("/etc/wivre/")
+		v.AddConfigPath("$HOME/.config/wivre/")
 		v.AddConfigPath("./conf")
 	}
 
@@ -293,7 +293,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.pid_file", "")
 	v.SetDefault("server.public_url", "")
 	v.SetDefault("server.trusted_proxies", []string{})
-	v.SetDefault("server.name", "AxonHub")
+	v.SetDefault("server.name", "Wivre")
 	v.SetDefault("server.base_path", "")
 	v.SetDefault("server.request_timeout", "30s")
 	v.SetDefault("server.llm_request_timeout", "600s")
@@ -358,7 +358,7 @@ func setDefaults(v *viper.Viper) {
 
 	// Database defaults
 	v.SetDefault("db.dialect", "sqlite3")
-	v.SetDefault("db.dsn", "file:axonhub.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)")
+	v.SetDefault("db.dsn", "file:wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)")
 	v.SetDefault("db.disable_auto_migration", false)
 	v.SetDefault("db.disable_sqlite_auto_wal", false)
 	v.SetDefault("db.debug", false)
@@ -371,7 +371,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("db.read_replica.read_max_idle_conns", 0)
 
 	// Log defaults
-	v.SetDefault("log.name", "axonhub")
+	v.SetDefault("log.name", "wivre")
 	v.SetDefault("log.debug", false)
 	v.SetDefault("log.skip_level", 1)
 	v.SetDefault("log.level", "info")
@@ -384,7 +384,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("log.includes", []string{})
 	v.SetDefault("log.excludes", []string{})
 	v.SetDefault("log.output", "stdio")
-	v.SetDefault("log.file.path", "logs/axonhub.log")
+	v.SetDefault("log.file.path", "logs/wivre.log")
 	v.SetDefault("log.file.max_size", 100)   // MB
 	v.SetDefault("log.file.max_age", 30)     // days
 	v.SetDefault("log.file.max_backups", 10) // files

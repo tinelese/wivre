@@ -37,7 +37,7 @@ func runAgentRecovery(args []string) error {
 		return err
 	}
 	if *database == "" || *bundlePath == "" || flags.NArg() != 0 {
-		return errors.New("usage: axonhub agent-recovery --database axonhub.db --file recovery.json [--apply] [--remove]")
+		return errors.New("usage: wivre agent-recovery --database wivre.db --file recovery.json [--apply] [--remove]")
 	}
 	path, err := filepath.Abs(*database)
 	if err != nil {

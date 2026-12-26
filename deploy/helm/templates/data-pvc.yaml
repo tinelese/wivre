@@ -1,18 +1,18 @@
-{{- if .Values.axonhub.persistence.enabled }}
+{{- if .Values.wivre.persistence.enabled }}
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: {{ include "axonhub.fullname" . }}-data
+  name: {{ include "wivre.fullname" . }}-data
   labels:
-    {{- include "axonhub.labels" . | nindent 4 }}
-    app.kubernetes.io/component: axonhub
+    {{- include "wivre.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wivre
 spec:
   accessModes:
-    {{- toYaml .Values.axonhub.persistence.accessModes | nindent 4 }}
+    {{- toYaml .Values.wivre.persistence.accessModes | nindent 4 }}
   resources:
     requests:
-      storage: {{ .Values.axonhub.persistence.size }}
-  {{- if .Values.axonhub.persistence.storageClass }}
-  storageClassName: {{ .Values.axonhub.persistence.storageClass }}
+      storage: {{ .Values.wivre.persistence.size }}
+  {{- if .Values.wivre.persistence.storageClass }}
+  storageClassName: {{ .Values.wivre.persistence.storageClass }}
   {{- end }}
 {{- end }}

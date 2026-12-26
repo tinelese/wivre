@@ -25,7 +25,7 @@ function AccountDocumentTitleSync() {
   const { data: brandSettings } = useBrandSettings({ enabled: hasToken });
 
   useEffect(() => {
-    document.title = (hasToken && brandSettings?.title) || 'AxonHub';
+    document.title = (hasToken && brandSettings?.title) || 'Wivre';
   }, [brandSettings?.title, hasToken]);
 
   return null;
@@ -36,13 +36,15 @@ function DocumentTitleSync() {
     select: (location) => location.pathname === '/api-key-usage',
   });
 
+  const signedIn = useAuthStore((state) => Boolean(state.auth.accessToken));
+
   useEffect(() => {
-    if (isAPIKeyUsagePage) document.title = 'AxonHub';
-  }, [isAPIKeyUsagePage]);
+    if (!signedIn || isAPIKeyUsagePage) document.title = 'Wivre';
+  }, [signedIn, isAPIKeyUsagePage]);
 
   // Unmount this branch entirely for credential-only usage. usePermissions
   // calls useMe unconditionally, and an expired user JWT must not affect this page.
-  return isAPIKeyUsagePage ? null : <AccountDocumentTitleSync />;
+  return !signedIn || isAPIKeyUsagePage ? null : <AccountDocumentTitleSync />;
 }
 
 export const Route = createRootRouteWithContext<{

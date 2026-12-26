@@ -2,15 +2,15 @@
 apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
-  name: {{ include "axonhub.fullname" . }}
+  name: {{ include "wivre.fullname" . }}
   labels:
-    {{- include "axonhub.labels" . | nindent 4 }}
-    app.kubernetes.io/component: axonhub
+    {{- include "wivre.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wivre
 spec:
   scaleTargetRef:
     apiVersion: apps/v1
     kind: Deployment
-    name: {{ include "axonhub.fullname" . }}
+    name: {{ include "wivre.fullname" . }}
   minReplicas: {{ .Values.autoscaling.minReplicas }}
   maxReplicas: {{ .Values.autoscaling.maxReplicas }}
   metrics:

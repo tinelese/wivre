@@ -39,7 +39,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     GOTOOLCHAIN=auto go build \
     -tags=nomsgpack \
-    -ldflags "-s -w -X 'github.com/looplj/axonhub/internal/build.Version=$(cat internal/build/VERSION 2>/dev/null || echo dev)' -X 'github.com/looplj/axonhub/internal/build.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)'" \
+    -ldflags "-s -w -X 'github.com/tinelese/wivre/internal/build.Version=$(cat internal/build/VERSION 2>/dev/null || echo dev)' -X 'github.com/tinelese/wivre/internal/build.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)'" \
     -o wivre \
     ./cmd/wivre && \
     ./scripts/verify-go-sse-dependency-test.sh && \
@@ -48,11 +48,11 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 FROM alpine
 
 RUN apk add --no-cache ca-certificates tzdata
-RUN addgroup -S -g 65532 axonhub \
-    && adduser -S -D -H -u 65532 -G axonhub axonhub
+RUN addgroup -S -g 65532 wivre \
+    && adduser -S -D -H -u 65532 -G wivre wivre
 
 WORKDIR /app
-COPY --from=backend-builder --chown=axonhub:axonhub /build/axonhub /app/wivre
+COPY --from=backend-builder --chown=wivre:wivre /build/wivre /app/wivre
 
 # Keep root as the image default for backward compatibility with SQLite data
 # directories created by older images. Deployments that have prepared writable

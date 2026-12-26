@@ -183,12 +183,10 @@ func flowCanvas(c *ui.Context, p panelPalette, flow panelFlow) {
 		}
 		side(flow.Callers, r.X+flowLinkGap, cx-flowHub-flowLinkGap, true)
 		side(flow.Channels, r.X+r.W-flowLinkGap, cx+flowHub+flowLinkGap, false)
-		// The hub sits on a quiet ring, as magpie's hub card does.
-		var ring ui.Path
-		ring.Circle(cx, cy, flowHub+3)
-		pt.FillPath(&ring, p.raised)
-		paintLogo(pt, ui.Rect{X: cx - flowHub + 2, Y: cy - flowHub + 2, W: 2*flowHub - 4, H: 2*flowHub - 4}, p.logo, p.gold)
-	})
+    })
+    canvas.AlignItems(ui.Center).Justify(ui.Center).Children(func(){
+        ui.Image(c, desktopMark).Size(2*flowHub-4, 2*flowHub-4).Shrink(0)
+    })
 }
 
 // flowLink is one curve between a node and the hub, in the direction a

@@ -167,8 +167,7 @@ func (s *shell) settingsView(c *ui.Context, p panelPalette) {
 			}
 		} else {
 			ui.Box(c).Size(6, 1)
-			logo := ui.Box(c).Size(24, 24).Shrink(0)
-			logo.Draw(func(pt *ui.Painter, r ui.Rect) { paintLogo(pt, r, p.logo, p.gold) })
+			ui.Image(c, desktopMark).Size(24, 24).Shrink(0)
 			ui.Box(c).Size(4, 1)
 		}
 		ui.Text(c, locales.Settings()).FontSize(15).FontWeight(600).LetterSpacing(-0.15).SingleLine()

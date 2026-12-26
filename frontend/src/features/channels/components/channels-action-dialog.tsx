@@ -32,6 +32,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import { useHorizontalScroll } from '@/hooks/use-horizontal-scroll';
+import { usePlugins, type PluginProvider } from '@/features/plugins/data/plugins';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -713,6 +714,10 @@ export function ChannelsActionDialog({
   const { t } = useTranslation();
   const isEdit = !!currentRow;
   const isDuplicate = !!duplicateFromRow && !isEdit;
+  const { hasSystemScope, channelPermissions } = usePermissions();
+  const { data: installedPlugins } = usePlugins(open && !isEdit && !isDuplicate && hasSystemScope('read_plugins'));
+  const presets = (installedPlugins?.plugins ?? []).filter((plugin) => plugin.enabled)
+    .flatMap((plugin) => (plugin.providers ?? []).map((provider) => ({ key: plugin.pluginID + '/' + provider.id, plugin: plugin.name, provider })));
   const initialRow: Channel | undefined = currentRow || duplicateFromRow;
   const createChannel = useCreateChannel();
   const duplicateChannel = useDuplicateChannel();
@@ -723,7 +728,6 @@ export function ChannelsActionDialog({
   const { data: allTags = [], isLoading: isLoadingTags } = useAllChannelTags();
   const { data: proxyPresets = [] } = useProxyPresets();
   const saveProxyPreset = useSaveProxyPreset();
-  const { hasSystemScope, channelPermissions } = usePermissions();
   const { data: quotaRoutingSettings } = useQuotaRoutingSettings();
   const canReadSystemSettings = hasSystemScope('read_settings');
   const { data: userAgentPassThroughSettings } = useUserAgentPassThroughSettings({ enabled: canReadSystemSettings });
@@ -1456,6 +1460,28 @@ export function ChannelsActionDialog({
   }, [activeChannelType, authMode, claudeCredential, watchedBaseURL, currentRow?.id, open, resetFetchedCatalog]);
   const codexResponsesWebSocketURL =
     isCodexType && codexResponsesWebSocket ? getCodexResponsesWebSocketURL(watchedBaseURL, initialRow?.endpoints) : undefined;
+
+  function applyProviderPreset(provider: PluginProvider) {
+    if (isEdit || isDuplicate || form.getValues('credentials.apiKeys')?.some((key) => key?.trim())) return;
+    const format = provider.protocol === 'anthropic' ? 'anthropic/messages' : OPENAI_CHAT_COMPLETIONS;
+    const type = getChannelTypeForApiFormat(provider.protocol, format);
+    if (!type) return;
+    setSelectedProvider(provider.protocol);
+    setSelectedApiFormat(format);
+    setUseAnthropicAws(false);
+    setUseGeminiVertex(false);
+    setUseKimiCoding(false);
+    setResponsesTransport('http');
+    setAuthMode('official');
+    setFetchedModels([]);
+    setUseFetchedModels(false);
+    setSupportedModels([...provider.models]);
+    form.setValue('type', type, { shouldDirty: true });
+    form.setValue('name', provider.name, { shouldDirty: true });
+    form.setValue('baseURL', provider.baseURL, { shouldDirty: true });
+    form.setValue('supportedModels', [...provider.models], { shouldDirty: true });
+    form.setValue('defaultTestModel', provider.models[0] ?? '', { shouldDirty: true });
+  }
 
   // Sync form type when provider or API format changes
   const handleProviderChange = useCallback(
@@ -2705,8 +2731,24 @@ export function ChannelsActionDialog({
             <div
               className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden py-1 transition-all duration-300 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'hidden xl:flex xl:pr-2' : 'flex'}`}
             >
+              {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
+                <label className='mb-3 grid shrink-0 gap-1.5 px-1 text-sm font-medium'>
+                  {t('channels.pluginProvider.label')}
+                  <select className='border-input bg-background h-11 rounded-xl border px-3' defaultValue=''
+                    disabled={Boolean(form.watch('credentials.apiKeys')?.some((key) => key?.trim()))}
+                    onChange={(event) => {
+                      const preset = presets.find(({ key }) => key === event.currentTarget.value);
+                      if (preset) applyProviderPreset(preset.provider);
+                      event.currentTarget.value = '';
+                    }}>
+                    <option value=''>{t('channels.pluginProvider.choose')}</option>
+                    {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
+                  </select>
+                  <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
+                </label>
+              )}
               <Form {...form}>
-                <form id='channel-form' noValidate onSubmit={form.handleSubmit(onSubmit)} className='flex min-h-0 flex-1 flex-col space-y-6 p-0.5'>
+                <form id='channel-form'  noValidate onSubmit={form.handleSubmit(onSubmit)} className='flex min-h-0 flex-1 flex-col space-y-6 p-0.5'>
                   {/* Provider Selection - Left Side */}
                   <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row md:gap-6'>
                     <div className='flex max-h-48 min-h-0 w-full flex-shrink-0 flex-col md:max-h-none md:w-56'>

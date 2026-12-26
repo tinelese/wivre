@@ -11,17 +11,17 @@ function Write-Success([string]$m){ Write-Host "[SUCCESS] $m" -ForegroundColor G
 function Write-Warn([string]$m){ Write-Host "[WARNING] $m" -ForegroundColor Yellow }
 function Write-Err([string]$m){ Write-Host "[ERROR] $m" -ForegroundColor Red }
 
-$Repo = 'looplj/axonhub'
+$Repo = 'tinelese/wivre'
 $Api = "https://api.github.com/repos/$Repo"
 
 $IncludeBeta = $false
 $IncludeRC   = $false
 $VerboseFlag = $false
-$Version     = $env:AXONHUB_VERSION
+$Version     = $env:WIVRE_VERSION
 
 function Show-Usage {
   Write-Host @'
-AxonHub Installer (Windows)
+Wivre Installer (Windows)
 
 Usage:
   install.bat [options] [version]
@@ -58,7 +58,7 @@ function Invoke-GHApi([string]$url){
   $headers = @{
     'Accept'='application/vnd.github+json'
     'X-GitHub-Api-Version'='2022-11-28'
-    'User-Agent'='axonhub-installer'
+    'User-Agent'='wivre-installer'
   }
   if($env:GITHUB_TOKEN){ $headers['Authorization'] = "Bearer $($env:GITHUB_TOKEN)" }
   return Invoke-RestMethod -Method GET -Uri $url -Headers $headers -ErrorAction Stop
@@ -72,7 +72,7 @@ function Get-LatestReleaseTag {
     # Fallback to HTML redirect (best-effort)
     Write-Warn "API failed or rate-limited, falling back to HTML redirect..."
     try {
-      $resp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -Headers @{ 'User-Agent'='axonhub-installer' } -MaximumRedirection 0 -ErrorAction Stop
+      $resp = Invoke-WebRequest -Uri "https://github.com/$Repo/releases/latest" -Headers @{ 'User-Agent'='wivre-installer' } -MaximumRedirection 0 -ErrorAction Stop
     } catch { $resp = $_.Exception.Response }
     if($resp -and $resp.Headers['Location']){
       $loc = $resp.Headers['Location']
@@ -118,7 +118,7 @@ function Get-AssetUrl([string]$version,[string]$platform){
   } catch {}
   # Fallback by pattern
   $clean = $version.TrimStart('v')
-  $file = "axonhub_${clean}_${platform}.zip"
+  $file = "wivre_${clean}_${platform}.zip"
   $candidate = "https://github.com/$Repo/releases/download/$version/$file"
   try {
     $head = Invoke-WebRequest -Uri $candidate -Method Head -ErrorAction Stop
@@ -132,17 +132,17 @@ function Get-AssetUrl([string]$version,[string]$platform){
 function Ensure-Dirs([string]$path){ if(-not (Test-Path $path)){ New-Item -ItemType Directory -Force -Path $path | Out-Null } }
 
 # Main
-Write-Info 'Starting AxonHub installation...'
+Write-Info 'Starting Wivre installation...'
 
-$BaseDir   = Join-Path $env:LOCALAPPDATA 'AxonHub'
+$BaseDir   = Join-Path $env:LOCALAPPDATA 'Wivre'
 $ConfigDir = $BaseDir
 $DataDir   = $BaseDir
 $LogDir    = $BaseDir
 Ensure-Dirs $BaseDir
 Ensure-Dirs (Join-Path $BaseDir 'logs')
 
-$TargetBinary = Join-Path $BaseDir 'axonhub.exe'
-$BundledBinary = Join-Path $PSScriptRoot 'axonhub.exe'
+$TargetBinary = Join-Path $BaseDir 'wivre.exe'
+$BundledBinary = Join-Path $PSScriptRoot 'wivre.exe'
 $UseBundledBinary = (Test-Path -LiteralPath $BundledBinary -PathType Leaf) -and -not $Version -and -not $IncludeBeta -and -not $IncludeRC
 
 if($UseBundledBinary){
@@ -163,15 +163,15 @@ if($UseBundledBinary){
 
   $AssetUrl = Get-AssetUrl $Version $Platform
   $TempDir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())) -Force
-  $ZipPath = Join-Path $TempDir 'axonhub.zip'
+  $ZipPath = Join-Path $TempDir 'wivre.zip'
   Write-Info "Downloading: $AssetUrl"
   Invoke-WebRequest -Uri $AssetUrl -OutFile $ZipPath -UseBasicParsing
 
   Write-Info 'Extracting archive...'
   Expand-Archive -Path $ZipPath -DestinationPath $TempDir -Force
 
-  $BinaryPath = Get-ChildItem -Path $TempDir -Recurse -Filter 'axonhub.exe' -File | Select-Object -First 1 | ForEach-Object { $_.FullName }
-  if(-not $BinaryPath){ Write-Err 'axonhub.exe not found in archive'; exit 1 }
+  $BinaryPath = Get-ChildItem -Path $TempDir -Recurse -Filter 'wivre.exe' -File | Select-Object -First 1 | ForEach-Object { $_.FullName }
+  if(-not $BinaryPath){ Write-Err 'wivre.exe not found in archive'; exit 1 }
 
   Copy-Item -Path $BinaryPath -Destination $TargetBinary -Force
 }
@@ -184,12 +184,12 @@ if(-not (Test-Path $ConfigFile)){
   @"
 server:
   port: 8090
-  name: "AxonHub"
+  name: "Wivre"
   debug: false
 
 db:
   dialect: "sqlite3"
-  dsn: "$baseForDSN/axonhub.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
+  dsn: "$baseForDSN/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
 
 cache:
   mode: "memory"
@@ -202,7 +202,7 @@ log:
   encoding: "json"
   output: "file"
   file:
-    path: "$baseForDSN/logs/axonhub.log"
+    path: "$baseForDSN/logs/wivre.log"
     max_size: 100
     max_age: 30
     max_backups: 10
@@ -210,7 +210,7 @@ log:
 "@ | Set-Content -Path $ConfigFile -Encoding UTF8
 }
 
-Write-Success 'AxonHub installation completed!'
+Write-Success 'Wivre installation completed!'
 
 # Get configured port for display
 $port = 8090
@@ -230,8 +230,8 @@ if(Test-Path $TargetBinary){
 
 Write-Info "Next steps:"
 Write-Host "  1. Edit configuration: $ConfigFile"
-Write-Host "  2. Start AxonHub: start.bat"
-Write-Host "  3. Stop AxonHub: stop.bat"
-Write-Host "  4. View logs: $BaseDir\axonhub.log (or logs\axonhub.log in config)"
+Write-Host "  2. Start Wivre: start.bat"
+Write-Host "  3. Stop Wivre: stop.bat"
+Write-Host "  4. View logs: $BaseDir\wivre.log (or logs\wivre.log in config)"
 Write-Host "  5. Access web interface: http://localhost:$port"
 Write-Host "  6. Setup auto-start: setup.bat install-autostart"

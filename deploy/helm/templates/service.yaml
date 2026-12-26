@@ -1,17 +1,17 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: {{ include "axonhub.fullname" . }}
+  name: {{ include "wivre.fullname" . }}
   labels:
-    {{- include "axonhub.labels" . | nindent 4 }}
-    app.kubernetes.io/component: axonhub
+    {{- include "wivre.labels" . | nindent 4 }}
+    app.kubernetes.io/component: wivre
 spec:
-  type: {{ .Values.axonhub.service.type }}
+  type: {{ .Values.wivre.service.type }}
   ports:
-    - port: {{ .Values.axonhub.service.port }}
+    - port: {{ .Values.wivre.service.port }}
       targetPort: http
       protocol: TCP
       name: http
   selector:
-    {{- include "axonhub.selectorLabels" . | nindent 4 }}
-    app.kubernetes.io/component: axonhub
+    {{- include "wivre.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: wivre

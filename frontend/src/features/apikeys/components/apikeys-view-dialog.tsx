@@ -111,31 +111,31 @@ export function ApiKeysViewDialog() {
       codex: {
         baseUrl: `${serverURL}/v1`,
         display: `# Set your API key as an environment variable
-export AXONHUB_API_KEY="${maskedApiKey}"
+export WIVRE_API_KEY="${maskedApiKey}"
 
-# Edit \${HOME}/.codex/config.toml and configure AxonHub:
+# Edit \${HOME}/.codex/config.toml and configure Wivre:
 model = "gpt-6.3-astra"
-model_provider = "axonhub-responses"
+model_provider = "wivre-responses"
 
-[model_providers.axonhub-responses]
-name = "AxonHub Responses"
+[model_providers.wivre-responses]
+name = "Wivre Responses"
 base_url = "${serverURL}/v1"
-env_key = "AXONHUB_API_KEY"
+env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 query_params = {}
 
 # Restart Codex to apply the configuration`,
         real: `# Set your API key as an environment variable
-export AXONHUB_API_KEY="${apiKey}"
+export WIVRE_API_KEY="${apiKey}"
 
-# Edit \${HOME}/.codex/config.toml and configure AxonHub:
+# Edit \${HOME}/.codex/config.toml and configure Wivre:
 model = "gpt-6.3-astra"
-model_provider = "axonhub-responses"
+model_provider = "wivre-responses"
 
-[model_providers.axonhub-responses]
-name = "AxonHub Responses"
+[model_providers.wivre-responses]
+name = "Wivre Responses"
 base_url = "${serverURL}/v1"
-env_key = "AXONHUB_API_KEY"
+env_key = "WIVRE_API_KEY"
 wire_api = "responses"
 query_params = {}
 
@@ -218,7 +218,7 @@ client = OpenAI(
 
 response = client.responses.create(
     model="gpt-6.3-astra",
-    input="Hello, AxonHub!"
+    input="Hello, Wivre!"
 )
 
 print(response.output_text)`,
@@ -231,7 +231,7 @@ client = OpenAI(
 
 response = client.responses.create(
     model="gpt-6.3-astra",
-    input="Hello, AxonHub!"
+    input="Hello, Wivre!"
 )
 
 print(response.output_text)`,

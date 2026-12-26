@@ -35,8 +35,8 @@ export interface FormBounds {
   formBottom: number;
 }
 
-const LEFT_PARTICLE_FILL_STYLE = 'rgba(148, 163, 184, 0.4)';
-const RIGHT_PARTICLE_FILL_STYLE = 'rgba(100, 116, 139, 0.3)';
+const LEFT_PARTICLE_FILL_STYLE = 'rgba(240, 135, 117, 0.4)';
+const RIGHT_PARTICLE_FILL_STYLE = 'rgba(169, 88, 76, 0.3)';
 
 function getLineIntersectsForm(startX: number, startY: number, endX: number, endY: number, bounds: FormBounds): boolean {
   return (
@@ -69,7 +69,7 @@ function drawConnection(
   const ratio = (targetMax - dis) / targetMax;
   const avgX = (dot.x + targetX) / 2;
   const isLeftSide = avgX < canvasWidth / 2;
-  const lineColor = isLeftSide ? `rgba(148, 163, 184, ${ratio * 0.4 + 0.1})` : `rgba(100, 116, 139, ${ratio * 0.3 + 0.1})`;
+  const lineColor = isLeftSide ? `rgba(240, 135, 117, ${ratio * 0.4 + 0.1})` : `rgba(169, 88, 76, ${ratio * 0.3 + 0.1})`;
 
   ctx.beginPath();
   ctx.lineWidth = ratio / 2 + 0.5;

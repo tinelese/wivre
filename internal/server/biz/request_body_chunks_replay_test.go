@@ -343,13 +343,15 @@ func runPayloadReplay(t *testing.T, input io.Reader, source, pgDSN string) paylo
 	}
 	require.NotEmpty(t, durations, "replay requires at least one pair")
 	var storedUnique, storedReferences int64
-	lengthFunction := "length"
-	if backend == dialect.Postgres {
-		lengthFunction = "octet_length"
+	storedChunks, err := client.RequestBodyChunk.Query().All(ctx)
+	require.NoError(t, err)
+	for _, chunk := range storedChunks {
+		raw, err := decodeRequestBodyChunk(chunk.Data, chunk.Encoding)
+		require.NoError(t, err)
+		storedUnique += int64(len(raw))
 	}
-	require.NoError(t, db.QueryRowContext(ctx, "SELECT coalesce(sum("+lengthFunction+"(data)), 0) FROM request_body_chunks").Scan(&storedUnique))
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM request_body_chunk_refs").Scan(&storedReferences))
-	require.Equal(t, metrics.unique, storedUnique, "logical unique payload must match committed chunk data")
+	require.Equal(t, metrics.unique, storedUnique, "logical unique payload must match committed chunk data after decoding")
 	require.Equal(t, metrics.references, storedReferences, "reference count must match committed rows")
 	after := payloadReplayAllocatedBytes(t, ctx, db, backend)
 	slices.Sort(durations)

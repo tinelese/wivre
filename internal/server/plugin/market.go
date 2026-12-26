@@ -179,6 +179,9 @@ func (m *Manager) InstallFromRegistry(ctx context.Context, registryID, pluginID,
 	if !ok {
 		return nil, nil, fmt.Errorf("plugin %q version %q is not available in the market index", pluginID, version)
 	}
+	if err := validateMarketPackageURL(match.URL, source.IndexURL); err != nil {
+		return nil, nil, fmt.Errorf("market package URL is not allowed: %w", err)
+	}
 	body, err := m.fetchMarket(ctx, match.URL, MaxPackageBytes)
 	if err != nil {
 		return nil, nil, err
@@ -207,7 +210,7 @@ func (m *Manager) readMarketIndex(ctx context.Context, source MarketSource) (*ma
 	cached := m.marketCache[source]
 	m.marketMu.Unlock()
 	if cached != nil && !now.Before(cached.fetchedAt) && now.Sub(cached.fetchedAt) < marketIndexTTL {
-		return parseMarketIndex(cached.body, build.Version)
+		return parseMarketIndex(cached.body, build.Version, source.IndexURL)
 	}
 	body, err := m.fetchMarket(ctx, source.IndexURL, marketIndexMaxBytes)
 	if err != nil {
@@ -225,7 +228,7 @@ func (m *Manager) readMarketIndex(ctx context.Context, source MarketSource) (*ma
 	if err != nil || !ed25519.Verify(public, body, sig) {
 		return nil, errors.New("registry signature verification failed")
 	}
-	index, err := parseMarketIndex(body, build.Version)
+	index, err := parseMarketIndex(body, build.Version, source.IndexURL)
 	if err != nil {
 		return nil, err
 	}
@@ -355,7 +358,7 @@ func marketUpdateFrom(installed, offered string) *string {
 	return nil
 }
 
-func parseMarketIndex(body []byte, runtime string) (*marketIndexData, error) {
+func parseMarketIndex(body []byte, runtime, indexURL string) (*marketIndexData, error) {
 	var envelope struct {
 		SchemaVersion json.RawMessage `json:"schemaVersion"`
 		Plugins       json.RawMessage `json:"plugins"`
@@ -379,7 +382,7 @@ func parseMarketIndex(body []byte, runtime string) (*marketIndexData, error) {
 			continue
 		}
 		for _, rawVersion := range versions {
-			parsed, sem, accept := acceptMarketVersion(rawVersion, runtime)
+			parsed, sem, accept := acceptMarketVersion(rawVersion, runtime, indexURL)
 			if !accept {
 				continue
 			}
@@ -461,7 +464,7 @@ func decodeMarketPlugin(raw json.RawMessage) (string, string, string, []json.Raw
 	return id, name, plugin.Description, versions, true
 }
 
-func acceptMarketVersion(raw json.RawMessage, runtime string) (marketVersion, *semver.Version, bool) {
+func acceptMarketVersion(raw json.RawMessage, runtime, indexURL string) (marketVersion, *semver.Version, bool) {
 	var item struct {
 		Version        string `json:"version"`
 		URL            string `json:"url"`
@@ -478,7 +481,7 @@ func acceptMarketVersion(raw json.RawMessage, runtime string) (marketVersion, *s
 	if item.Version == "" || item.URL == "" || item.SHA256 == "" || item.AxonhubVersion == "" {
 		return marketVersion{}, nil, false
 	}
-	if !validSHA(item.SHA256) || validateMarketURL(item.URL) != nil {
+	if !validSHA(item.SHA256) || validateMarketPackageURL(item.URL, indexURL) != nil {
 		return marketVersion{}, nil, false
 	}
 	parsed, err := semver.NewVersion(item.Version)
@@ -494,4 +497,29 @@ func acceptMarketVersion(raw json.RawMessage, runtime string) (marketVersion, *s
 		SHA256:         item.SHA256,
 		AxonhubVersion: item.AxonhubVersion,
 	}, parsed, true
+}
+
+// validateMarketPackageURL limits package downloads to GitHub's HTTPS
+// namespace or the same host that served the signed registry. A signed index
+// may point to a release asset on GitHub or to an operator-controlled mirror,
+// while arbitrary cross-host downloads are rejected to keep the marketplace
+// from becoming an SSRF primitive.
+func validateMarketPackageURL(raw, indexURL string) error {
+	if err := validateMarketURL(raw); err != nil {
+		return err
+	}
+	pkg, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || pkg.Path == "" || pkg.RawQuery != "" || pkg.ForceQuery {
+		return errors.New("market package URL must not contain a query or empty path")
+	}
+	registry, err := url.Parse(strings.TrimSpace(indexURL))
+	if err != nil || registry.Hostname() == "" {
+		return errors.New("market registry URL is invalid")
+	}
+	host := strings.ToLower(strings.TrimSuffix(pkg.Hostname(), "."))
+	registryHost := strings.ToLower(strings.TrimSuffix(registry.Hostname(), "."))
+	if host != registryHost && !githubMarketHost(host) {
+		return errors.New("market package host is not trusted")
+	}
+	return nil
 }

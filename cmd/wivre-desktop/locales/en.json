@@ -56,7 +56,7 @@
   "show_dsn": "Show DSN",
   "hide_dsn": "Hide DSN",
   "dsn_example": "e.g. {example}",
-  "sqlite_hint": "Empty uses axonhub.db in the data folder.",
+  "sqlite_hint": "Empty uses wivre.db in the data folder.",
   "test_connection": "Test connection",
   "connecting": "Connecting…",
   "connected": "Connected",

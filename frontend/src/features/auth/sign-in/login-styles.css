@@ -1,39 +1,29 @@
-/* ===== AUTH PAGE STYLES ===== */
-
+.wivre-auth {
+  background:
+    radial-gradient(85% 70% at 100% 90%, var(--volcano-glow), transparent 74%),
+    radial-gradient(55% 68% at 51% 30%, var(--volcano-glow), transparent 76%),
+    var(--background);
+}
+.wivre-auth-brand {
+  background: radial-gradient(100% 80% at 0% 86%, #69251e80, transparent 72%),
+    linear-gradient(150deg, #100d10f7, #1b0e10e8 70%, #0e0b0df7);
+}
+.wivre-auth-brand::before {
+  content: '';
+  position: absolute;
+  inset: -32%;
+  background: radial-gradient(43% 25% at 43% 70%, #ef311c24, transparent),
+    radial-gradient(55% 17% at 37% 86%, #ff59372d, transparent);
+  transform: rotate(-22deg);
+  animation: wivre-glow 18s ease-in-out infinite alternate;
+}
+@keyframes wivre-glow {
+  to { transform: translate3d(14%, -6%, 0) rotate(-32deg); }
+}
 @keyframes fade-in-up {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(10px); }
 }
-
-.animate-fade-in-up {
-  animation: fade-in-up 0.8s ease-out;
-}
-
-/* Staggered delays for the background data-flow lines */
-.animation-delay-1000 {
-  animation-delay: 1s;
-}
-
-.animation-delay-2000 {
-  animation-delay: 2s;
-}
-
-.animation-delay-3000 {
-  animation-delay: 3s;
-}
-
-/* Respect the OS "reduce motion" setting across all auth pages */
+.animate-fade-in-up { animation: fade-in-up 280ms ease-out; }
 @media (prefers-reduced-motion: reduce) {
-  .tech *,
-  .tech *::before,
-  .tech *::after {
-    animation: none !important;
-    transition: none !important;
-  }
+  .wivre-auth-brand::before, .animate-fade-in-up { animation: none; }
 }

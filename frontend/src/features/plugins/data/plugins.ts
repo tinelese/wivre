@@ -19,6 +19,7 @@ const PLUGIN_FIELDS = `
   manifestPermissions
   grantedNetwork
   manifestNetwork
+  providers { id name protocol baseURL models }
   manifestHooks {
     request { enabled requestTypes }
     attempt { enabled apiFormats }
@@ -183,7 +184,16 @@ export interface PluginManifestHooks {
   attempt: PluginManifestAttemptHook | null;
 }
 
+export interface PluginProvider {
+  id: string;
+  name: string;
+  protocol: 'openai' | 'anthropic';
+  baseURL: string;
+  models: string[];
+}
+
 export interface Plugin {
+  providers: PluginProvider[];
   id: string;
   pluginID: string;
   name: string;
@@ -251,9 +261,10 @@ export interface PluginMarketQueryResult {
   pluginMarket: PluginMarketEntry[];
 }
 
-export function usePlugins() {
+export function usePlugins(enabled = true) {
   return useQuery({
     queryKey: ['plugins'],
+    enabled,
     queryFn: () => graphqlRequest<PluginsQueryResult>(PLUGINS_QUERY),
   });
 }

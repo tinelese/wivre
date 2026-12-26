@@ -17,7 +17,7 @@ This file provides guidance to AI coding assistants when working with code in th
 
 ## Project Overview
 
-AxonHub is an all-in-one AI development platform that serves as a unified API gateway for multiple AI providers. It provides OpenAI and Anthropic-compatible API interfaces with automatic request transformation, enabling seamless communication between clients and various AI providers through a sophisticated bidirectional data transformation pipeline.
+Wivre is an all-in-one AI development platform that serves as a unified API gateway for multiple AI providers. It provides OpenAI and Anthropic-compatible API interfaces with automatic request transformation, enabling seamless communication between clients and various AI providers through a sophisticated bidirectional data transformation pipeline.
 
 ## Technology Stack
 
@@ -26,7 +26,7 @@ AxonHub is an all-in-one AI development platform that serves as a unified API ga
 
 ## Backend Structure
 
-- `cmd/axonhub/main.go` — Application entry point
+- `cmd/wivre/main.go` — Application entry point
 - `internal/server/` — HTTP server and route handling with Gin
 - `internal/server/biz/` — Core business logic and services
 - `internal/server/api/` — REST and GraphQL API handlers
@@ -42,8 +42,8 @@ AxonHub is an all-in-one AI development platform that serves as a unified API ga
 
 ## Go Modules
 
-- The repository root (`/`) is the main Go module: `github.com/looplj/axonhub`.
-- `llm/` is a separate Go module: `github.com/looplj/axonhub/llm`.
+- The repository root (`/`) is the main Go module: `github.com/tinelese/wivre`.
+- `llm/` is a separate Go module: `github.com/tinelese/wivre/llm`.
 
 ### `llm/` Module Notes
 

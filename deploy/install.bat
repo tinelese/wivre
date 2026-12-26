@@ -1,7 +1,7 @@
 @echo off
 setlocal
 
-REM AxonHub Windows installer wrapper (.bat)
+REM Wivre Windows installer wrapper (.bat)
 
 where powershell >NUL 2>NUL
 if %ERRORLEVEL% NEQ 0 (

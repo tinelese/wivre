@@ -55,6 +55,7 @@ test('flattened nav urls keep the full set of sidebar routes', () => {
     [...NAV_ITEM_URLS].sort(),
     [
       '/',
+      '/analytics',
       '/channels',
       '/data-storages',
       '/models',

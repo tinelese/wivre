@@ -1,4 +1,4 @@
-# Default values for axonhub.
+# Default values for wivre.
 # This is a YAML-formatted file.
 # Declare variables to be passed into your templates.
 
@@ -6,23 +6,23 @@ global:
   # Global image pull secrets
   imagePullSecrets: []
 
-# AxonHub application configuration
-axonhub:
+# Wivre application configuration
+wivre:
   replicaCount: 1
   
   image:
-    repository: looplj/axonhub
+    repository: tinelese/wivre
     pullPolicy: IfNotPresent
     # Overrides the image tag. Defaults to the chart appVersion when empty.
     tag: ""
   
-  # Environment variables for AxonHub
+  # Environment variables for Wivre
   env:
-    AXONHUB_DB_DIALECT: postgres
+    WIVRE_DB_DIALECT: postgres
     # Full database connection string - customize this for your environment
-    AXONHUB_DB_DSN: postgres://axonhub:axonhub_password@axonhub-postgresql:5432/axonhub?sslmode=disable
-    # Read replica DSN - leave empty to disable read-write separation (env: AXONHUB_DB_READ_REPLICA_READ_DSN)
-    # AXONHUB_DB_READ_REPLICA_READ_DSN: postgres://axonhub:axonhub_password@axonhub-postgresql:5432/axonhub?sslmode=disable
+    WIVRE_DB_DSN: postgres://wivre:wivre_password@wivre-postgresql:5432/wivre?sslmode=disable
+    # Read replica DSN - leave empty to disable read-write separation (env: WIVRE_DB_READ_REPLICA_READ_DSN)
+    # WIVRE_DB_READ_REPLICA_READ_DSN: postgres://wivre:wivre_password@wivre-postgresql:5432/wivre?sslmode=disable
   
   # Service configuration
   service:
@@ -91,10 +91,10 @@ postgresql:
   
   # Database credentials
   auth:
-    postgresPassword: "axonhub_password"  # Should be overridden in production
-    username: "axonhub"
-    password: "axonhub_password"  # Should be overridden in production
-    database: "axonhub"
+    postgresPassword: "wivre_password"  # Should be overridden in production
+    username: "wivre"
+    password: "wivre_password"  # Should be overridden in production
+    database: "wivre"
   
   # Service configuration
   service:
@@ -125,7 +125,7 @@ postgresql:
       command:
         - pg_isready
         - -U
-        - axonhub
+        - wivre
     initialDelaySeconds: 30
     periodSeconds: 10
     timeoutSeconds: 5
@@ -136,7 +136,7 @@ postgresql:
       command:
         - pg_isready
         - -U
-        - axonhub
+        - wivre
     initialDelaySeconds: 5
     periodSeconds: 10
     timeoutSeconds: 5
@@ -148,7 +148,7 @@ ingress:
   className: ""
   annotations: {}
   hosts:
-    - host: axonhub.local
+    - host: wivre.local
       paths:
         - path: /
           pathType: Prefix

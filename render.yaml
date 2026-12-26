@@ -1,22 +1,22 @@
 services:
   - type: web
-    name: axonhub
+    name: wivre
     runtime: docker
     plan: free
     envVars:
-      - key: AXONHUB_SERVER_PORT
+      - key: WIVRE_SERVER_PORT
         value: 8090
-      - key: AXONHUB_DB_DIALECT
+      - key: WIVRE_DB_DIALECT
         value: postgres
-      - key: AXONHUB_DB_DSN
+      - key: WIVRE_DB_DSN
         fromDatabase:
-          name: axonhub-db
+          name: wivre-db
           property: connectionString
-      - key: AXONHUB_LOG_LEVEL
+      - key: WIVRE_LOG_LEVEL
         value: info
     healthCheckPath: /health
     autoDeploy: true
 
 databases:
-  - name: axonhub-db
+  - name: wivre-db
     plan: free

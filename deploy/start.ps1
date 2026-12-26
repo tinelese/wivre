@@ -11,25 +11,25 @@ function Write-Success([string]$m){ Write-Host "[SUCCESS] $m" -ForegroundColor G
 function Write-Warn([string]$m){ Write-Host "[WARNING] $m" -ForegroundColor Yellow }
 function Write-Err([string]$m){ Write-Host "[ERROR] $m" -ForegroundColor Red }
 
-$ServiceName = 'axonhub'
-$BaseDir = Join-Path $env:LOCALAPPDATA 'AxonHub'
+$ServiceName = 'wivre'
+$BaseDir = Join-Path $env:LOCALAPPDATA 'Wivre'
 $ConfigFile = Join-Path $BaseDir 'config.yml'
-$InstalledBinaryPath = Join-Path $BaseDir 'axonhub.exe'
-$BundledBinaryPath = Join-Path $PSScriptRoot 'axonhub.exe'
+$InstalledBinaryPath = Join-Path $BaseDir 'wivre.exe'
+$BundledBinaryPath = Join-Path $PSScriptRoot 'wivre.exe'
 $BinaryPath = $InstalledBinaryPath
 # Prefer the installed binary so upgrades take effect, but allow release archives to run in place.
 if(-not (Test-Path -LiteralPath $InstalledBinaryPath -PathType Leaf) -and (Test-Path -LiteralPath $BundledBinaryPath -PathType Leaf)){
   $BinaryPath = $BundledBinaryPath
 }
-$PidFile = Join-Path $BaseDir 'axonhub.pid'
-$LogFile = Join-Path $BaseDir 'axonhub.log'
+$PidFile = Join-Path $BaseDir 'wivre.pid'
+$LogFile = Join-Path $BaseDir 'wivre.log'
 $DefaultPort = 8090
 
 function Show-Usage {
   Write-Host @" 
 Usage: start.bat
 
-This script starts AxonHub directly (no service manager).
+This script starts Wivre directly (no service manager).
 Logs: $LogFile
 PID file: $PidFile
 "@
@@ -76,13 +76,13 @@ function Check-Port([int]$port){
   return $true
 }
 
-$stdoutTempFile = Join-Path $env:TEMP ("axonhub-" + [guid]::NewGuid().ToString() + '-stdout.log')
-$stderrTempFile = Join-Path $env:TEMP ("axonhub-" + [guid]::NewGuid().ToString() + '-stderr.log')
+$stdoutTempFile = Join-Path $env:TEMP ("wivre-" + [guid]::NewGuid().ToString() + '-stdout.log')
+$stderrTempFile = Join-Path $env:TEMP ("wivre-" + [guid]::NewGuid().ToString() + '-stderr.log')
 
-Write-Info 'Starting AxonHub...'
+Write-Info 'Starting Wivre...'
 
 if(-not (Test-Path -LiteralPath $BinaryPath -PathType Leaf)){
-  Write-Err "AxonHub binary not found at $InstalledBinaryPath or $BundledBinaryPath"
+  Write-Err "Wivre binary not found at $InstalledBinaryPath or $BundledBinaryPath"
   Write-Info 'Please run the installer first: install.bat'
   exit 1
 }
@@ -95,8 +95,8 @@ if(Test-Path $PidFile){
     $processId = Get-Content -Path $PidFile -ErrorAction Stop
     # A live PID alone does not prove it is our process: Windows recycles PIDs, so a PID
     # left over from a previous run (typically after a reboot) can belong to anything.
-    if($processId -and (Get-Process -Id $processId -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'axonhub' })){
-      Write-Warn "AxonHub is already running (PID: $processId)"
+    if($processId -and (Get-Process -Id $processId -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'wivre' })){
+      Write-Warn "Wivre is already running (PID: $processId)"
       exit 0
     } else {
       Write-Info 'Removing stale PID file'
@@ -110,7 +110,7 @@ if(Test-Path $PidFile){
 # Check configured port
 $port = Get-ConfiguredPort
 if(-not (Check-Port $port)){
-  Write-Err "Cannot start AxonHub: port $port is already in use"
+  Write-Err "Cannot start Wivre: port $port is already in use"
   exit 1
 }
 
@@ -122,7 +122,7 @@ if(Test-Path $ConfigFile){
   Write-Warn "Configuration not found at $ConfigFile, starting with defaults" 
 }
 
-Write-Info 'Starting AxonHub process...'
+Write-Info 'Starting Wivre process...'
 try {
   if($ConfigArgs.Count -gt 0){
     $p = Start-Process -FilePath $BinaryPath -ArgumentList $ConfigArgs -WorkingDirectory $BaseDir -RedirectStandardOutput $stdoutTempFile -RedirectStandardError $stderrTempFile -PassThru -WindowStyle Hidden
@@ -133,17 +133,17 @@ try {
   if($p -and (Get-Process -Id $p.Id -ErrorAction SilentlyContinue)){
     $p.Id | Out-File -FilePath $PidFile -Encoding ascii -Force
     Remove-Item -Force $stdoutTempFile,$stderrTempFile -ErrorAction SilentlyContinue
-    Write-Success "AxonHub started successfully (PID: $($p.Id))"
+    Write-Success "Wivre started successfully (PID: $($p.Id))"
     Write-Info 'Process information:'
     Write-Host "  • PID: $($p.Id)"
     Write-Host "  • Log file: $LogFile"
     Write-Host "  • Config: " -NoNewline; if(Test-Path $ConfigFile){ Write-Host $ConfigFile } else { Write-Host 'default' }
     Write-Host "  • Web interface: http://localhost:$port"
     Write-Host ''
-    Write-Info 'To stop AxonHub: stop.bat'
+    Write-Info 'To stop Wivre: stop.bat'
     Write-Info "To view logs: Get-Content -Path '$LogFile' -Tail 100 -Wait"
   } else {
-    Write-Err 'AxonHub failed to start'
+    Write-Err 'Wivre failed to start'
     if(Test-Path $LogFile){
       Write-Info 'Last few log lines:'
       Get-Content -Path $LogFile -Tail 20

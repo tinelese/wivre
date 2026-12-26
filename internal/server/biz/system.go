@@ -1248,14 +1248,16 @@ func (s *SystemService) StoragePolicyOrDefault(ctx context.Context) *StoragePoli
 // RequestBodyZstdEnabled resolves the override in the policy already loaded by the caller.
 func (s *SystemService) RequestBodyZstdEnabled(policy *StoragePolicy) bool {
 	if policy != nil {
+		// A present legacy override remains authoritative. This keeps existing
+		// API clients deterministic while new clients use OptimizationMode.
+		if policy.RequestBodyZstd != nil {
+			return *policy.RequestBodyZstd
+		}
 		switch policy.OptimizationMode {
 		case StorageOptimizationSpeed:
 			return false
 		case StorageOptimizationBalanced, StorageOptimizationSpace:
 			return true
-		}
-		if policy.RequestBodyZstd != nil {
-			return *policy.RequestBodyZstd
 		}
 	}
 	return s.requestBodyZstd

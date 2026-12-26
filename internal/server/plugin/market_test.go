@@ -223,7 +223,7 @@ func TestMarket(t *testing.T) {
 		t.Run("github redirect off github", func(t *testing.T) {
 			zip := marketZip(t, "1.2.0", nil)
 			pkgURL := "https://github.com/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin"
-			evilURL := marketPackageURL("evil.axplugin")
+			evilURL := "https://downloads.example.com" + marketPackagePath("evil.axplugin")
 			index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
 				marketVersionSpec("1.2.0", pkgURL, sha256Hex(zip), "^1.0.0"),
 			))
@@ -244,7 +244,7 @@ func TestMarket(t *testing.T) {
 		t.Run("redirect", func(t *testing.T) {
 			zip := marketZip(t, "1.2.0", nil)
 			pkgURL := marketPackageURL("guard.axplugin")
-			evilURL := marketPackageURL("evil.axplugin")
+			evilURL := "https://downloads.example.com" + marketPackagePath("evil.axplugin")
 			index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
 				marketVersionSpec("1.2.0", pkgURL, sha256Hex(zip), "^1.0.0"),
 			))
@@ -549,7 +549,7 @@ func marketIndexPath(t *testing.T) string {
 }
 
 func marketPackageURL(name string) string {
-	return "https://downloads.example.com" + marketPackagePath(name)
+	return "https://raw.githubusercontent.com" + marketPackagePath(name)
 }
 
 func marketPackagePath(name string) string {

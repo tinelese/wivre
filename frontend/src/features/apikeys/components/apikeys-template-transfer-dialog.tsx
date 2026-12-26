@@ -28,11 +28,11 @@ import {
 } from '../data/apikeys';
 import { apiKeyProfileSchema, type ApiKeyProfile, type ApiKeyProfileTemplate } from '../data/schema';
 
-const TEMPLATE_EXPORT_TYPE = 'axonhub-api-key-profile-template';
+const TEMPLATE_EXPORT_TYPE = 'wivre-api-key-profile-template';
 
 const templateExportSchema = z.object({
   version: z.literal(1),
-  type: z.literal(TEMPLATE_EXPORT_TYPE),
+  type: z.enum([TEMPLATE_EXPORT_TYPE, 'axonhub-api-key-profile-template']),
   exportedAt: z.string().optional(),
   sourceProjectID: z.string().optional().nullable(),
   template: z.object({
@@ -66,7 +66,7 @@ export function exportApiKeyProfileTemplate(template: ApiKeyProfileTemplate) {
   const anchor = document.createElement('a');
   const safeName = template.name.trim().replace(/[^\p{L}\p{N}._-]+/gu, '-').replace(/^-+|-+$/g, '') || 'template';
   anchor.href = url;
-  anchor.download = `${safeName}.axonhub-template.json`;
+  anchor.download = `${safeName}.wivre-template.json`;
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();

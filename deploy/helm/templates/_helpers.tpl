@@ -1,7 +1,7 @@
 {{/*
 Expand the name of the chart.
 */}}
-{{- define "axonhub.name" -}}
+{{- define "wivre.name" -}}
 {{- default .Chart.Name .Values.nameOverride | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
@@ -10,7 +10,7 @@ Create a default fully qualified app name.
 We truncate at 63 chars because some Kubernetes name fields are limited to this (by the DNS naming spec).
 If release name contains chart name it will be used as a full name.
 */}}
-{{- define "axonhub.fullname" -}}
+{{- define "wivre.fullname" -}}
 {{- if .Values.fullnameOverride }}
 {{- .Values.fullnameOverride | trunc 63 | trimSuffix "-" }}
 {{- else }}
@@ -26,16 +26,16 @@ If release name contains chart name it will be used as a full name.
 {{/*
 Create chart name and version as used by the chart label.
 */}}
-{{- define "axonhub.chart" -}}
+{{- define "wivre.chart" -}}
 {{- printf "%s-%s" .Chart.Name .Chart.Version | replace "+" "_" | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 Common labels
 */}}
-{{- define "axonhub.labels" -}}
-helm.sh/chart: {{ include "axonhub.chart" . }}
-{{ include "axonhub.selectorLabels" . }}
+{{- define "wivre.labels" -}}
+helm.sh/chart: {{ include "wivre.chart" . }}
+{{ include "wivre.selectorLabels" . }}
 {{- if .Chart.AppVersion }}
 app.kubernetes.io/version: {{ .Chart.AppVersion | quote }}
 {{- end }}
@@ -45,17 +45,17 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{/*
 Selector labels
 */}}
-{{- define "axonhub.selectorLabels" -}}
-app.kubernetes.io/name: {{ include "axonhub.name" . }}
+{{- define "wivre.selectorLabels" -}}
+app.kubernetes.io/name: {{ include "wivre.name" . }}
 app.kubernetes.io/instance: {{ .Release.Name }}
 {{- end }}
 
 {{/*
 Create the name of the service account to use
 */}}
-{{- define "axonhub.serviceAccountName" -}}
+{{- define "wivre.serviceAccountName" -}}
 {{- if .Values.serviceAccount.create }}
-{{- default (include "axonhub.fullname" .) .Values.serviceAccount.name }}
+{{- default (include "wivre.fullname" .) .Values.serviceAccount.name }}
 {{- else }}
 {{- default "default" .Values.serviceAccount.name }}
 {{- end }}
@@ -64,13 +64,13 @@ Create the name of the service account to use
 {{/*
 PostgreSQL fullname
 */}}
-{{- define "axonhub.postgresql.fullname" -}}
-{{- printf "%s-postgresql" (include "axonhub.fullname" .) | trunc 63 | trimSuffix "-" }}
+{{- define "wivre.postgresql.fullname" -}}
+{{- printf "%s-postgresql" (include "wivre.fullname" .) | trunc 63 | trimSuffix "-" }}
 {{- end }}
 
 {{/*
 PostgreSQL service name
 */}}
-{{- define "axonhub.postgresql.serviceName" -}}
-{{- include "axonhub.postgresql.fullname" . }}
+{{- define "wivre.postgresql.serviceName" -}}
+{{- include "wivre.postgresql.fullname" . }}
 {{- end }}

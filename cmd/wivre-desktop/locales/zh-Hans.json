@@ -56,7 +56,7 @@
   "show_dsn": "显示 DSN",
   "hide_dsn": "隐藏 DSN",
   "dsn_example": "例如 {example}",
-  "sqlite_hint": "留空则使用数据目录里的 axonhub.db。",
+  "sqlite_hint": "留空则使用数据目录里的 wivre.db。",
   "test_connection": "测试连接",
   "connecting": "正在连接…",
   "connected": "已连接",
