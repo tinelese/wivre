@@ -178,7 +178,7 @@ class Device:
         self.submit_address(name, url)
         return self.wait_for(name)
 
-    def submit_address(self, name, url, confirm="Add"):
+    def submit_address(self, name, url, confirm="Add", check_focus=False):
         # Showing the IME moves the entire dialog. Never reuse the second
         # field's screen coordinates from before the first field had focus.
         for index, value in enumerate((name, url)):
@@ -186,7 +186,7 @@ class Device:
             edits = [e for e in form if e.get("class") == "android.widget.EditText"]
             assert len(edits) == 2
             self.tap(edits[index])
-            if confirm == "添加":
+            if check_focus:
                 ready = self.wait_for(confirm)
                 fields = [el for el in ready if el.get("class") == "android.widget.EditText"]
                 print("Chinese editor focus", index,

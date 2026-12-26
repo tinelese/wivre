@@ -9,11 +9,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.LocaleList;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
@@ -453,10 +455,16 @@ public final class MainActivity extends ComponentActivity {
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(16), dp(8), dp(16), dp(4));
 
+        // Instructions can scroll offscreen with the fields. At large font
+        // scales they must not consume the space left above the keyboard.
+        TextView hint = label(getString(R.string.address_hint), 15, colorSecondary, false);
+        hint.setPadding(dp(4), 0, dp(4), dp(10));
+        form.addView(hint, matchWrap());
+
         EditText nameField = new EditText(this);
         nameField.setSingleLine(true);
         nameField.setMinHeight(dp(48));
-        nameField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
+        nameField.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         nameField.setTextSize(16);
         nameField.setHint(getString(R.string.name));
         nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -467,10 +475,14 @@ public final class MainActivity extends ComponentActivity {
         EditText urlField = new EditText(this);
         urlField.setSingleLine(true);
         urlField.setMinHeight(dp(48));
-        urlField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
+        // Ask for URL punctuation without changing the language of the name
+        // field or silently rewriting the address supplied by the user.
+        urlField.setImeOptions(EditorInfo.IME_ACTION_DONE | EditorInfo.IME_FLAG_FORCE_ASCII);
+        urlField.setImeHintLocales(new LocaleList(Locale.US));
         urlField.setTextSize(16);
         urlField.setHint("https://gateway.example.com/team/wivre/");
-        urlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        urlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI
+                | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         urlField.setText(editing ? current.url : "");
         LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -483,7 +495,6 @@ public final class MainActivity extends ComponentActivity {
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(editing ? getString(R.string.edit) : getString(R.string.add))
-                .setMessage(getString(R.string.address_hint))
                 .setView(fields)
                 .setNegativeButton(getString(R.string.cancel), null)
                 .setPositiveButton(editing ? getString(R.string.save) : getString(R.string.confirm_add), null)
@@ -491,7 +502,7 @@ public final class MainActivity extends ComponentActivity {
         dialog.setOnShowListener(ignored -> {
             applyDialogMaterial(dialog);
             urlField.setOnEditorActionListener((field, action, event) -> {
-                if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+                if (action != EditorInfo.IME_ACTION_DONE) return false;
                 return dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
             });
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -899,7 +910,8 @@ public final class MainActivity extends ComponentActivity {
         DialogMaterial.attach(this, dialog, enabled -> {
             try {
                 window.setBackgroundBlurRadius(enabled ? dp(42) : 0);
-                int surface = enabled ? withAlpha(colorSurface, dark ? 177 : 204) : colorSurface;
+                int surface = enabled && getResources().getConfiguration().fontScale < 1.5f
+                        ? withAlpha(colorSurface, dark ? 177 : 204) : colorSurface;
                 window.setBackgroundDrawable(rounded(surface, colorBorder, 26));
             } catch (RuntimeException unsupported) {
                 window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));

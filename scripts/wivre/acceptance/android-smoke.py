@@ -30,7 +30,9 @@ if device.sdk in ("35", "36"):
         device.screenshot("zh-large-start")
         device.pass_check("Chinese instance list at double system font setting")
         device.click(data, "添加网关地址")
-        device.submit_address("Lab", "http://127.0.0.1", confirm="添加")
+        # A numeric label is independent of which phonetic composition is
+        # active in the Chinese name editor. The URL must remain exact.
+        device.submit_address("2026", "http://127.0.0.1", confirm="添加", check_focus=True)
         invalid = "请输入有效的 HTTPS 网关地址，不要附带凭据、查询参数或片段。"
         data = device.wait_for(invalid)
         for title in ("添加", "取消"):
