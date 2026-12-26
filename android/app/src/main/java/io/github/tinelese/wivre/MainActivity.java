@@ -9,7 +9,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -418,11 +420,38 @@ public final class MainActivity extends ComponentActivity {
         }
     }
 
+    // An EditText error popup can cover both dialog actions when the IME
+    // is visible. Keep validation in the scrollable form and announce it.
+    private TextView addFieldError(LinearLayout form, EditText field) {
+        TextView error = label("", 13, colorAccent, false);
+        error.setPadding(dp(4), dp(3), dp(4), dp(4));
+        error.setVisibility(View.GONE);
+        error.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        form.addView(error, matchWrap());
+        field.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+            @Override public void afterTextChanged(Editable text) {
+                error.setVisibility(View.GONE);
+                error.setText("");
+            }
+        });
+        return error;
+    }
+
+    private void showFieldError(EditText field, TextView error, int message) {
+        field.requestFocus();
+        error.setVisibility(View.VISIBLE);
+        error.setText(message);
+        error.post(() -> error.requestRectangleOnScreen(
+                new android.graphics.Rect(0, 0, error.getWidth(), error.getHeight())));
+    }
+
     private void editInstance(GatewayInstance current) {
         boolean editing = current != null;
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(4), dp(8), dp(4), dp(4));
+        form.setPadding(dp(16), dp(8), dp(16), dp(4));
 
         EditText nameField = new EditText(this);
         nameField.setSingleLine(true);
@@ -433,6 +462,7 @@ public final class MainActivity extends ComponentActivity {
         nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         nameField.setText(editing ? current.name : "");
         form.addView(nameField, matchWrap());
+        TextView nameError = addFieldError(form, nameField);
 
         EditText urlField = new EditText(this);
         urlField.setSingleLine(true);
@@ -446,6 +476,7 @@ public final class MainActivity extends ComponentActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         urlParams.topMargin = dp(9);
         form.addView(urlField, urlParams);
+        TextView urlError = addFieldError(form, urlField);
         ScrollView fields = new ScrollView(this);
         fields.addView(form, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -466,22 +497,19 @@ public final class MainActivity extends ComponentActivity {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
                 String displayName = nameField.getText().toString().trim();
                 if (displayName.isEmpty()) {
-                    nameField.requestFocus();
-                    nameField.setError(getString(R.string.no_name));
+                    showFieldError(nameField, nameError, R.string.no_name);
                     return;
                 }
                 final String normalized;
                 try {
                     normalized = GatewayUrl.normalize(urlField.getText().toString());
                 } catch (IllegalArgumentException error) {
-                    urlField.requestFocus();
-                    urlField.setError(getString(R.string.invalid_address));
+                    showFieldError(urlField, urlError, R.string.invalid_address);
                     return;
                 }
                 for (GatewayInstance item : instances) {
                     if ((current == null || !item.id.equals(current.id)) && item.url.equals(normalized)) {
-                        urlField.requestFocus();
-                        urlField.setError(getString(R.string.duplicate));
+                        showFieldError(urlField, urlError, R.string.duplicate);
                         return;
                     }
                 }

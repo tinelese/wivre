@@ -225,7 +225,7 @@ def exercise(stack):
         "package:" + plain.package
         in plain.shell("pm", "list", "packages", plain.package).splitlines()
     )
-    plain.shell("cmd", "uimode", "night", "no")
+    plain.night(False)
     plain.start()
     plain.add("LocalTest", origin + prefixes[0], True)
     data = plain.wait_for("Gateway identity not verified")

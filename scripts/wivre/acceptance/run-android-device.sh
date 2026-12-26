@@ -11,6 +11,10 @@ adb_device=(adb -s "$serial")
 emulator_pid=
 cleanup() {
     if [[ -n "$emulator_pid" ]]; then
+        if [[ ! -s "$evidence/https/android-workspace.png" ]]; then
+            tail -15 "$RUNNER_TEMP/emulator.log" | cut -c1-160 || :
+            "${adb_device[@]}" shell getprop sys.boot_completed || :
+        fi
         "${adb_device[@]}" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
         wait "$emulator_pid" || :
     fi
@@ -34,7 +38,7 @@ if adb devices | grep -q '^emulator-5586[[:space:]]'; then
     echo "The emulator serial is in use."
     exit 1
 fi
-"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5586 -partition-size 8192 -no-window -no-snapshot -no-audio \
+"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5586 -partition-size 8192 -memory 4096 -no-window -no-snapshot -no-audio \
     -gpu swiftshader_indirect -no-boot-anim -accel on -camera-back none -camera-front none \
     -prop persist.sys.locale=en-US >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
@@ -56,9 +60,17 @@ device_ready() {
         "${shell[@]}" dumpsys activity users | grep -Eq "#?$user:.*RUNNING_UNLOCKED" || return 1
     fi
     "${shell[@]}" settings get system screen_off_timeout >/dev/null || return 1
+    "${shell[@]}" cmd uimode night no >/dev/null || return 1
+    "${shell[@]}" am get-config | grep -E '^config:' >/dev/null || return 1
 }
 deadline=$((SECONDS+480))
-until device_ready 2>"$RUNNER_TEMP/boot-check.log"; do
+stable=0
+while ((stable < 3)); do
+    if device_ready 2>"$RUNNER_TEMP/boot-check.log"; then
+        stable=$((stable+1))
+    else
+        stable=0
+    fi
     if ! kill -0 "$emulator_pid" 2>/dev/null || ((SECONDS > deadline)); then
         tail -12 "$RUNNER_TEMP/boot-check.log" | cut -c1-155
         tail -24 "$RUNNER_TEMP/emulator.log" | cut -c1-155

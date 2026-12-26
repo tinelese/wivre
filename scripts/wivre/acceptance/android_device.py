@@ -59,8 +59,24 @@ class Device:
         assert b"Success" in result, result[:120]
         self.shell("wm", "dismiss-keyguard")
         self.shell("settings", "put", "system", "screen_off_timeout", "3600000")
-        self.shell("cmd", "uimode", "night", "no")
+        self.night(False)
         self.start()
+
+    def night(self, enabled):
+        # A first boot may briefly restart UiModeManager. Check the applied
+        # resource configuration instead of assuming the setting took effect.
+        mode = "yes" if enabled else "no"
+        for _ in range(10):
+            try:
+                self.shell("cmd", "uimode", "night", mode, timeout=20)
+                time.sleep(1)
+                config = self.shell("am", "get-config", timeout=15).splitlines()[0]
+                if bool(re.search(r"(?:^|-)night(?:-|$)", config)) == enabled and "config:" in config:
+                    return
+            except (IndexError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                pass
+            time.sleep(2)
+        raise RuntimeError("Could not apply Android night mode " + mode)
 
     def run(self, *cmd, timeout=200):
         return subprocess.check_output([*self.adb, *cmd], timeout=timeout)

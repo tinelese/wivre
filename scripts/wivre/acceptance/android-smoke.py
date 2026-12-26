@@ -15,15 +15,13 @@ edits = [e for e in form if e.get("class") == "android.widget.EditText"]
 assert len(edits) == 2
 device.screenshot("android-editor")
 device.submit_address("Lab", "http://127.0.0.1")
-# setError may put a transient accessibility window over the editor.
-time.sleep(0.8)
-data = device.ui()
-if not device.matches(data, "Add"):
-    device.shell("input", "keyevent", "KEYCODE_BACK")
-form = device.wait_for("Add")
+form = device.wait_for(
+    "Enter a valid HTTPS gateway address without credentials, query parameters, or fragments."
+)
 assert len([e for e in form if e.get("class") == "android.widget.EditText"]) == 2
-assert device.matches(form, "http://127.0.0.1")
-device.pass_check("cleartext URL refused and editor retained")
+assert device.matches(form, "http://127.0.0.1") and device.matches(form, "Add")
+device.screenshot("android-validation")
+device.pass_check("cleartext URL refused with inline guidance and both actions available")
 device.click(form, "Cancel")
 device.add("Lab", "https://127.0.0.1:65429/team/wivre/", True)
 data = device.wait_for("Gateway identity not verified")
@@ -45,7 +43,7 @@ assert b"Success" in device.run("install", "-r", "-t", str(device.apk), timeout=
 device.start()
 device.wait_for("Lab")
 device.pass_check("debug reinstall retains saved profile")
-device.shell("cmd", "uimode", "night", "yes")
+device.night(True)
 data = device.wait_for("Lab")
 device.screenshot("android-dark")
 device.click(data, "Remove")
