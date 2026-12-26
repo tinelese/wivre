@@ -49,7 +49,9 @@ fi
 # installation when gfxstream advertises its direct-memory readback path.
 # Only adjust the disposable host emulator, never the app or device policy.
 graphics=(-gpu swiftshader_indirect)
-if [[ "$API" == "37.0" ]]; then
+if [[ "$API" == "36" ]]; then
+    graphics=(-gpu software)
+elif [[ "$API" == "37.0" ]]; then
     graphics=(-gpu angle_indirect)
 fi
 echo "Testing API $API with ${graphics[*]}"

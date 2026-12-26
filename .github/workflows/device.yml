@@ -8,9 +8,8 @@ on:
         type: choice
         required: true
         options:
-          - '24'
-          - '30'
           - '35'
+          - '36'
           - '37.0'
       candidate_run:
         description: Hosted candidate run ID (optional, exercise the exact distributed debug APK)
@@ -115,7 +114,6 @@ jobs:
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$RUNNER_TEMP"/wivre-packages/*-debug.apk
       - name: Prepare a loopback-only gateway with its built-in UI
-        if: inputs.api != '24' && inputs.api != '30'
         run: |
           set -euo pipefail
           npm install -g --ignore-scripts --no-fund --no-audit pnpm@12.31.0
