@@ -5,7 +5,7 @@ Wivre 1.0.0-beta9 is a private evaluation snapshot. The server and desktop embed
 ## Toolchain used for the evaluation build
 
 - Debian 13 amd64 with Go 1.27.5, a C compiler, pkg-config, GTK 3 development files, WebKitGTK 4.1 development files and Ayatana AppIndicator development files.
-- Node.js 26.15.1, pnpm 12.30.1, TypeScript 6.0.3 and Vite 8.4.2. The lockfile is `frontend/pnpm-lock.yaml`.
+- Node.js 26.15.1, pnpm 12.31.0, TypeScript 6.0.3 and Vite 8.4.6. The lockfile is `frontend/pnpm-lock.yaml`.
 - MyGo v0.11.1 is selected by `cmd/wivre-desktop/go.mod`. Its build and packaging tools run from that module.
 - Android builds used Temurin 27.0.1.1, Gradle 9.9.4, Android SDK 37, Build Tools 37.0.0, and Java source/target 17. Set `JAVA_HOME` and `ANDROID_HOME` to your installations. For a clean environment, acquire dependencies before using Gradle's offline mode.
 - Integration tests use a current Chromium binary, Linux Python 3 with SQLite and Pillow, the SQLite CLI, bubblewrap, libzstd, OpenSSL, zip, Xvfb, X11 utilities, libXtst and a temporary D-Bus session. Run the interactive tests as a dedicated unprivileged test user. No production key, owner account, database or external inference service is needed.
