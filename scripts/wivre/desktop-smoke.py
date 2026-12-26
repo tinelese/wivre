@@ -33,6 +33,40 @@ def window(width):
             return tuple(map(int, dims.groups()))
 
 
+def painted_launcher():
+    # xwininfo reports the initial (0, 0) geometry while GTK is still
+    # mapping the window. Wait for the button at its actual screen position.
+    bounds = window(480)
+    if not bounds:
+        return None
+    width, height, x, y = bounds
+    if width < 500 or height < 480:
+        return None
+    frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+    for offset in (width // 3, 2 * width // 3):
+        r, g, b = frame.getpixel((x + offset, y + 144))
+        if r <= 130 or r <= 2 * max(g, b):
+            return None
+    return bounds if bounds == window(480) else None
+
+
+def workspace_ready(remote=False):
+    bounds = window(1100)
+    if not bounds:
+        return None
+    width, height, x, y = bounds
+    frame = ImageGrab.grab(bbox=(x, y, x + width, y + height), xdisplay=os.environ["DISPLAY"])
+    shades = frame.convert("L").histogram()
+    if len(shades) - shades.count(0) <= 80:
+        return None
+    if remote:
+        # A primary action is visible on the gateway setup page.
+        pixels = frame.convert("RGB").getdata()
+        if sum(1 for r, g, b in pixels if r > 130 and r > 2 * max(g, b)) <= 2000:
+            return None
+    return bounds if bounds == window(1100) else None
+
+
 def click(x, y, *, enter=False):
     x11 = ct.CDLL(find_library("X11"))
     ext = ct.CDLL(find_library("Xtst"))
@@ -229,8 +263,7 @@ if sys.argv[3:4] == ["--remote"]:
         )
         stack.callback(finish, proc)
         try:
-            width, height, x, y = wait_for(lambda: window(480))
-            time.sleep(1.3)
+            width, height, x, y = wait_for(painted_launcher, 120)
             shot("remote-launcher")
             click(x + width // 2, y + 338)
 
@@ -238,7 +271,7 @@ if sys.argv[3:4] == ["--remote"]:
                 found = window(280)
                 return found if found and found[1] < 330 else None
 
-            dw, dh, dx, dy = wait_for(dialog, 25)
+            dw, dh, dx, dy = wait_for(dialog, 60)
             time.sleep(0.55)
             shot("remote-changed")
             assert json.loads(book.read_text())[0]["instanceId"] == original
@@ -248,7 +281,7 @@ if sys.argv[3:4] == ["--remote"]:
             assert json.loads(book.read_text())[0]["instanceId"] == original
             time.sleep(0.8)
             click(x + width // 2, y + 338)
-            dw, dh, dx, dy = wait_for(dialog, 25)
+            dw, dh, dx, dy = wait_for(dialog, 60)
             time.sleep(0.7)
             click(dx + 3 * dw // 4, dy + dh - 16)
             wait_for(lambda: json.loads(book.read_text())[0]["instanceId"] == identity, 30)
@@ -256,8 +289,8 @@ if sys.argv[3:4] == ["--remote"]:
             assert json.loads(book.read_text())[0]["address"] == base
             assert not (data / "owner.secret").exists()
             print("PASS cancelled and confirmed identity changes on a custom TLS port and path")
-            width, height, x, y = wait_for(lambda: window(1100), 40)
-            time.sleep(20)
+            width, height, x, y = wait_for(lambda: workspace_ready(remote=True), 120)
+            time.sleep(2)
             shot("remote-workspace")
             image = ImageGrab.grab(bbox=(x, y, x + width, y + height), xdisplay=os.environ["DISPLAY"])
             occupied = len(image.convert("L").histogram()) - image.convert("L").histogram().count(0)
@@ -312,8 +345,7 @@ else:
         )
         try:
             if not args:
-                width, height, x, y = wait_for(lambda: window(480))
-                time.sleep(1.2)
+                width, height, x, y = wait_for(painted_launcher, 120)
                 shot("native-launcher")
                 print("PASS launcher", width, height, flush=True)
                 # Target the filled area of the rendered button away from its
@@ -333,7 +365,7 @@ else:
                     if after.crop(box).tobytes() == frame.crop(box).tobytes():
                         print("Launcher still idle after initial focus", flush=True)
                         click(x + 2 * width // 3, ty, enter=True)
-            wait_for(ready, 65)
+            wait_for(ready, 120)
             with urllib.request.urlopen("http://127.0.0.1:18090/meta/wivre.json", timeout=5) as res:
                 meta = json.load(res)
                 assert (
@@ -355,8 +387,8 @@ else:
                 wait_for(lambda: (data / f).is_file(), 15)
                 assert (data / f).stat().st_mode & 0o077 == 0
             print("PASS temporary profile, local HTTP and file permissions", flush=True)
-            width, height, _, _ = wait_for(lambda: window(1100), 35)
-            time.sleep(16)
+            width, height, _, _ = wait_for(workspace_ready, 120)
+            time.sleep(4)
             shot("native-workspace")
             assert proc.poll() is None
             # A blank WebKit window should fail even if the listener has started.
