@@ -1,15 +1,14 @@
 FROM --platform=$BUILDPLATFORM node:26-alpine AS frontend-builder
 
 WORKDIR /build
-RUN npm install --global corepack@0.36.0 \
-    && corepack enable
+RUN npm install --global --ignore-scripts --no-audit --no-fund pnpm@12.31.0
+ENV HUSKY=0
 COPY frontend/package.json frontend/pnpm-lock.yaml frontend/pnpm-workspace.yaml ./
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm install --frozen-lockfile
 
 COPY ./frontend .
 COPY scripts/pack-frontend.mjs ./scripts/pack-frontend.mjs
-ENV NODE_OPTIONS="--max-old-space-size=4096"
 RUN pnpm build && node scripts/pack-frontend.mjs /build/dist /build/embedded-dist
 
 # Copy dist to a stage with the target platform to avoid architecture mismatch

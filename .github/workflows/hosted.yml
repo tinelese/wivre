@@ -19,6 +19,7 @@ on:
           - migration
           - history
           - storage-copy
+          - container
           - tools
           - snapshot
 
@@ -46,7 +47,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: inputs.phase != 'snapshot' && inputs.phase != 'web' && inputs.phase != 'storage-copy'
+        if: inputs.phase != 'snapshot' && inputs.phase != 'web' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -55,7 +56,7 @@ jobs:
             cmd/wivre-desktop/go.sum
             cmd/pack-plugin/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: inputs.phase != 'backend' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy'
+        if: inputs.phase != 'backend' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -104,7 +105,7 @@ jobs:
             mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
           fi
           case "$PHASE" in
-            backend|snapshot|tools|storage-copy) ;;
+            backend|snapshot|tools|storage-copy|container) ;;
             *) npm install --ignore-scripts --no-fund --no-audit --prefix "$tools/js" pnpm@12.31.0 axe-core@4.14.1 typescript@7.1.2 ;;
           esac
           df -h .

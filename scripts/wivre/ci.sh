@@ -36,7 +36,7 @@ check() {
         failed=1
         if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
             # Keep full logs and runtime data out of public workflow artifacts.
-            grep -E '^(bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
+            grep -E '^(ERROR: |.*failed to solve:|^.*: failed to resolve|bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
         fi
         echo "::error::$label failed. Consult the job summary."
     else
@@ -344,6 +344,7 @@ case "$phase" in
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
     migration|history) pack_web || exit 1; server || exit 1; migration ;;
+    container) check image bash scripts/wivre/acceptance/container.sh "$OUT/evidence" ;;
     storage-copy)
         [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1
         check sqlite-copy-tests python3 -B scripts/wivre/test_storage_copy.py -v || exit 1

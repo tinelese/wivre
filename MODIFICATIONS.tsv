@@ -2670,6 +2670,7 @@ added	-	scripts/wivre/acceptance/beta9-packages.sha256
 added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/container.sh
 added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
 added	-	scripts/wivre/acceptance/history.mjs
