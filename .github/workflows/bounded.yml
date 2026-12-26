@@ -19,6 +19,8 @@ on:
           - linux
           - desktop
           - integration
+          - migration
+          - snapshot
           - portable
 
 permissions:

@@ -97,6 +97,21 @@ android() {
     fi
     popd >/dev/null
 }
+source_snapshot() {
+    local name archive
+    name=$(basename "$PWD")
+    archive="$OUT/$name-$GITHUB_SHA.tar.gz"
+    check source-archive git archive --format=tar.gz --prefix="$name/" -o "$archive" HEAD || return 1
+    check source-check python3 -B scripts/wivre/acceptance/verify-archive.py "$PWD" "$archive"
+}
+migration() {
+    local ref="$tools/reference-6a11623f"
+    check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
+    check baseline-build go -C "$ref" build -buildvcs=false -mod=readonly -tags=nomsgpack -ldflags='-s -w' \
+        -o "$OUT/reference" ./cmd/axonhub || return 1
+    check migration node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" --quick \
+        --output="$OUT/migration.json"
+}
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
     if check storage-matrix env WIVRE_STORAGE_MATRIX=1 go test -mod=readonly -count=1 -v -timeout 10m \
@@ -161,13 +176,15 @@ case "$phase" in
     bindings) bindings ;;
     prepare) bindings || exit 1; plugin_tools ;;
     tools) plugin_tools ;;
-    clients) web || failed=1; android || failed=1 ;;
+    clients) source_snapshot || failed=1; web || failed=1; android || failed=1 ;;
     web) web ;;
     android) android ;;
     backend) offline_go ;;
     linux) pack_web || exit 1; server || exit 1; desktop || exit 1; native_tests ;;
     desktop) pack_web || exit 1; desktop ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
+    migration) pack_web || exit 1; server || exit 1; migration ;;
+    snapshot) source_snapshot ;;
     portable) pack_web || exit 1; portable ;;
     *) echo "Unknown phase"; exit 2 ;;
 esac

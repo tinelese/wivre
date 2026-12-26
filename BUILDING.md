@@ -91,3 +91,21 @@ python3 scripts/wivre/inventory.py --output inventory \
 Review the [supplemental frontend notices](frontend/THIRD-PARTY-NOTICES.md), the module-level texts and the remaining review items before redistribution. A mechanical inventory cannot resolve every notice requirement or establish rights in the supplied artwork.
 
 Validate files from the artifact directory with `sha256sum -c SHA256SUMS`. Protect the provenance of the digest list separately. Its hashes identify the copies in this delivery. A public release, registry upload, official signing and machine-specific installation are separate actions. For scope, licenses and known limitations see [WIVRE-STATUS.md](WIVRE-STATUS.md), [NOTICE](NOTICE) and [README](README.md).
+
+## Private CI
+
+The manual workflow in [bounded.yml](.github/workflows/bounded.yml) accepts jobs only for the private recovery repository, its owner and the main branch. Use one ephemeral Linux runner per dispatch under an unprivileged user. Keep deploy keys and catalog signing keys outside the runner. There is no timed job, automatic publication or change to the gateway's listening address.
+
+The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27`, `android-sdk` and externally installed JS tools in `js/node_modules`. Install pnpm, TypeScript 7 and axe-core in that tools directory. Keep the project TypeScript 6 package for the 6.x compiler API used by test fixtures. Install 7-Zip and bsdtar for installer inspection. The runner needs a writable home, a working directory and an output directory at `$HOME/output/$GITHUB_RUN_ID`. Review results.tsv before using an artifact. A build created from a working tree with a pending generated patch must be repeated after the patch has been reviewed and committed.
+
+|Phase|Scope|
+|---|---|
+|prepare|Generate Ent and GraphQL, record the patch, test the plugin tools, build the CLI|
+|clients|Verify a source archive, run web and storage tests, build the web assets and both Android variants|
+|backend|Root module, LLM, packaging and desktop tests, storage measurements and offline client checks|
+|integration|Embedded UI, signed catalog, local mock provider, browser interactions, route coverage and accessibility|
+|migration|Compare protocol behavior and restore a disposable reference database using a synthetic project key|
+|linux and portable|Desktop builds, package contents and available Linux window tests|
+|snapshot|Match archive contents, modes and revision to a clean checkout|
+
+For the private migration phase, export the files under `cmd/axonhub/`, `internal/`, `llm/` and `conf/` and the root files `go.mod`, `go.sum`, `NOTICE` and `LICENSE` when present from the trusted AxonHub baseline `6a11623f8f9b77339b3a3f7154dc701bec9448fe` to `/usr/local/share/wivre-ci/reference-6a11623f`. The runner checks the aggregate digest before compiling. The short comparison uses only synthetic data on loopback. It provides a functional regression check. Hardware performance conclusions require repeated trials with an appropriate test setup.
