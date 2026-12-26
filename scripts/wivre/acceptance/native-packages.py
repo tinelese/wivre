@@ -48,7 +48,13 @@ def stop(process):
 
 def run_app(app, home, profile):
     with socket.socket() as probe:
+        # The gateway can restart while its previous connections are in
+        # TIME_WAIT. Match the server's Unix reuse behavior and still refuse
+        # an active listener on this port.
+        if not WINDOWS:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         probe.bind(("127.0.0.1", PORT))
+        probe.listen(1)
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("GH_", "GITHUB_", "ACTIONS_", "RUNNER_"))}
     env["HOME"] = str(home)
