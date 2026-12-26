@@ -194,6 +194,16 @@ async function post(path, body) {
 const gql = (query, variables = {}) => post('/admin/graphql', { query, variables });
 let prefix = '';
 const shot = (name) => page.screenshot({ path: join(output, prefix + name + '.png'), animations: 'disabled' });
+async function selectChinese() {
+  await page.setViewportSize({ width: 1440, height: 940 });
+  await page.locator('header button[title=English]').click();
+  const changed = page.waitForResponse(
+    (r) => r.request().postData()?.includes('preferLanguage') && r.request().postData()?.includes('mutation'),
+  );
+  await page.getByRole('menuitem', { name: '中文' }).click();
+  assert.ok(!(await (await changed).json()).errors);
+  await expect(page.locator('header button[title=中文]')).toBeVisible();
+}
 async function visit(route) {
   await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 40000 });
   await page.locator('#content').waitFor({ timeout: 20000 });
@@ -931,16 +941,19 @@ try {
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
-      for (const width of [1440, 320]) {
-        await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
-        await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light', reducedMotion: 'reduce' });
-        for (const path of core) {
-          await visit(path);
-          await auditor.reviewPage(page, path, width, observations, output);
+      for (const language of ['en', 'zh']) {
+        if (language === 'zh') await selectChinese();
+        for (const width of [1440, 320]) {
+          await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
+          await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light', reducedMotion: 'reduce' });
+          for (const path of core) {
+            await visit(path);
+            await auditor.reviewPage(page, path, width, observations, output, language);
+          }
         }
       }
       auditor.checkReading(observations);
-      console.log('PASS 20 packaged views at original and double root font sizes');
+      console.log('PASS 38 views at original and double root font sizes');
     }
     for (const width of reading ? [] : auditMode ? [1440, 390] : quick ? [390] : [1440, 390, 768, 320]) {
       await page.setViewportSize({ width, height: width > 768 ? 940 : 844 });
@@ -963,14 +976,7 @@ try {
       writeFileSync(join(output, 'checks.json'), JSON.stringify({ checks, errors }, null, 2));
     }
     if (process.argv.includes('--extended')) {
-      await page.setViewportSize({ width: 1440, height: 940 });
-      await page.locator('header button[title=English]').click();
-      const changed = page.waitForResponse(
-        (r) => r.request().postData()?.includes('preferLanguage') && r.request().postData()?.includes('mutation'),
-      );
-      await page.getByRole('menuitem', { name: '中文' }).click();
-      assert.ok(!(await (await changed).json()).errors);
-      await expect(page.locator('header button[title=中文]')).toBeVisible();
+      await selectChinese();
       prefix = 'zh-';
       await visit('/plugins?tab=market');
       const search = page.getByPlaceholder('搜索插件');

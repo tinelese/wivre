@@ -45,7 +45,10 @@ export function ConnectClient() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant='outline' className='h-10 rounded-full'><PlugZap />{t('wivre.connect')}</Button>
+        <Button variant='outline' className='h-auto min-h-10 max-w-full rounded-full whitespace-normal'>
+          <PlugZap />
+          <span className='min-w-0 wrap-anywhere'>{t('wivre.connect')}</span>
+        </Button>
       </DialogTrigger>
       <DialogContent className='max-h-[90dvh] overflow-y-auto sm:max-w-md'>
         <DialogHeader>

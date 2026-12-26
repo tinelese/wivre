@@ -93,7 +93,7 @@ async function paintedText(page) {
 
 async function tabStops(page) {
   const blocked = [];
-  let stops = 0;
+  let stops = 0, skipFirst = false;
   for (let step = 1; step <= 12; step++) {
     await page.keyboard.press('Tab');
     await page.waitForTimeout(170);
@@ -106,17 +106,18 @@ async function tabStops(page) {
       const w = Math.min(innerWidth, r.right) - left, h = Math.min(innerHeight, r.bottom) - top;
       const visible = w > 0 && h > 0 && [0.2, 0.5, 0.8].some((x) => [0.25, 0.5, 0.75].some((y) =>
         el.contains(document.elementFromPoint(left + w*x, top + h*y))));
-      return { visible, tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
+      return { visible, skip: el.matches("a.wivre-skip-link"), tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
         rect: [r.x, r.y, r.width, r.height].map(Math.round) };
     });
     if (!sample) break;
     stops++;
+    if (step === 1) skipFirst = sample.skip;
     if (!sample.visible) blocked.push({ step, ...sample });
   }
-  return { stops, blocked };
+  return { stops, blocked, skipFirst };
 }
 
-export async function reviewPage(page, route, width, reports, output) {
+export async function reviewPage(page, route, width, reports, output, language = 'en') {
   await page.evaluate(() => document.fonts.ready);
   const base = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
   let contrast;
@@ -169,13 +170,25 @@ export async function reviewPage(page, route, width, reports, output) {
   }
   await page.waitForTimeout(200);
   const keyboard = await tabStops(page);
-  reports.push({ route, width, contrast, sizes, keyboard });
+  if (route === '/') {
+    const skip = page.locator('a.wivre-skip-link');
+    await skip.focus();
+    await skip.press('Enter');
+    await page.waitForTimeout(250);
+    keyboard.skipTarget = await page.evaluate(() => document.activeElement?.id === 'content');
+  }
+  reports.push({ route, language, width, contrast, sizes, keyboard });
   writeFileSync(join(output, 'reading.json'), JSON.stringify(reports, null, 2) + '\n');
 }
 
 export function checkReading(reports) {
-  assert.equal(reports.length, 20);
+  assert.equal(reports.length, 38);
+  assert.equal(new Set(reports.map((r) => [r.language, r.route, r.width].join(' '))).size, 38);
   for (const report of reports) {
+    if (report.route === '/') {
+      assert.ok(report.keyboard.skipFirst, 'Skip link must be first');
+      assert.ok(report.keyboard.skipTarget, 'Skip link must focus the content');
+    }
     assert.ok(report.contrast.samples > 0, 'No rendered text for ' + report.route);
     assert.equal(report.contrast.below, 0, 'Text contrast ' + report.route);
     assert.equal(report.keyboard.blocked.length, 0, 'Keyboard focus ' + report.route);
