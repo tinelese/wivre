@@ -116,6 +116,7 @@ desktop() {
     check desktop-build env SKIP_FRONTEND_BUILD=1 make build-desktop || return 1
     local build=build/linux-amd64
     check desktop-install bash scripts/wivre/check-linux-package.sh "$build" || :
+    check verify-linux python3 -B scripts/wivre/acceptance/verify-desktop.py linux "$build" || :
     cp -a "$build" "$OUT/linux-amd64"
 }
 native_tests() {
@@ -131,11 +132,19 @@ integration() {
     check flows node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/flows" --flows || :
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
     check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :
+    mkdir -p "$OUT/evidence"
+    check route-proof python3 -B scripts/wivre/acceptance/routes.py scripts/wivre/acceptance/reference-routes.tsv \
+        "$OUT/screen/checks.json" "$OUT/logs/browser.log" "$OUT/evidence/routes.tsv" || :
+    check browser-proof python3 -B scripts/wivre/acceptance/verify-browser.py "$OUT/screen" "$OUT/accessibility" \
+        "$OUT/logs/browser.log" "$OUT/evidence" || :
 }
 portable() {
-    local target
+    local target platform
     for target in windows/amd64 darwin/universal; do
         if check "build-${target%/*}" go -C cmd/wivre-desktop tool mygo build -skip-build-command -platform "$target"; then
+            platform=${target%/*}
+            if [[ "$platform" == darwin ]]; then platform=macos; fi
+            check "verify-$platform" python3 -B scripts/wivre/acceptance/verify-desktop.py "$platform" "build/${target/\//-}" || :
             cp -a "build/${target/\//-}" "$OUT/"
         fi
     done
