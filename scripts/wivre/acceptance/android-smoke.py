@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the debug APK using a new Android emulator profile."""
 
-import time
 from android_device import Device
 
 device = Device()
@@ -14,6 +13,9 @@ form = device.wait_for("Add a gateway")
 edits = [e for e in form if e.get("class") == "android.widget.EditText"]
 assert len(edits) == 2
 device.screenshot("android-editor")
+device.click(form, "Add")
+device.wait_for("Enter a name.")
+device.pass_check("missing name leaves the inline form available")
 device.submit_address("Lab", "http://127.0.0.1")
 form = device.wait_for(
     "Enter a valid HTTPS gateway address without credentials, query parameters, or fragments."
@@ -35,6 +37,20 @@ device.screenshot("android-unverified")
 device.click(confirm, "Cancel")
 device.wait_for("Lab")
 device.pass_check("unverified server prompt, intact subpath and safe cancellation")
+device.click(device.wait_for("Add another gateway"), "Add another gateway")
+device.submit_address("Duplicate", "https://127.0.0.1:65429/team/wivre")
+form = device.wait_for("This gateway address is already saved.")
+device.click(form, "Cancel")
+data = device.wait_for("Lab")
+assert len(device.matches(data, "Open management")) == 1
+device.pass_check("normalized duplicate blocked without adding a second gateway")
+device.click(data, "Gateway actions")
+form = device.wait_for("Edit gateway")
+fields = [e.get("text") for e in form if e.get("class") == "android.widget.EditText"]
+assert fields == ["Lab", "https://127.0.0.1:65429/team/wivre/"]
+device.click(form, "Cancel")
+device.wait_for("Lab")
+device.pass_check("edit form preserved the full normalized HTTPS path")
 device.shell("am", "force-stop", device.package)
 device.start()
 device.wait_for("Lab")

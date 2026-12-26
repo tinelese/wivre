@@ -264,7 +264,7 @@ def exercise(stack):
         open_index(0)
         check_script(0, "site-0")
         back(False)
-        dev.pass_check("legacy WebView offers the browser and retains the first isolated workspace")
+        dev.pass_check("legacy WebView offers the browser and retains the original workspace")
         return
     check_script(1, "fresh")
     back(False)
