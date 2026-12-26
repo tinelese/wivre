@@ -60,12 +60,65 @@ plugin_tools() {
 web_deps() {
     check web-deps pnpm --dir frontend install --frozen-lockfile --network-concurrency=3
 }
+# The test publisher is disposable. Only the unsigned payload leaves this step.
+catalog_candidate() (
+    set -eu
+    local scratch cli
+    cli="$OUT/wivre-plugin"
+    scratch=$(mktemp -d) || return 1
+    trap 'rm -rf -- "$scratch"' EXIT
+    "$cli" keygen "$scratch/test-publisher" || return 1
+    "$cli" publish "$scratch/preview" https://raw.githubusercontent.com/tinelese/wivre-plugins/main \
+        "$scratch/test-publisher/registry.key" "$OUT/packages/"*.axplugin || return 1
+    (cd "$scratch/preview" && sha256sum -c "$GITHUB_WORKSPACE/scripts/wivre/acceptance/beta9-packages.sha256") || return 1
+    cp "$scratch/preview/registry.json" "$OUT/unsigned.json"
+)
+# Reuse only the bundled static files, never node_modules or a signing key.
+# Release and client verification always perform a fresh build.
+web_cache_key() {
+    {
+        git rev-parse HEAD:frontend HEAD:scripts/pack-frontend.mjs HEAD:Makefile HEAD:scripts/wivre/ci.sh
+        node --version
+        pnpm --version
+        uname -sm
+        env | LC_ALL=C grep '^VITE_' | LC_ALL=C sort || :
+    } | sha256sum | cut -d ' ' -f1
+}
+snapshot_web() {
+    local folder=$1
+    mkdir -m700 "$folder" || return 1
+    tar -cf "$folder/packed.tar" frontend/dist/assets/wivre-notices.json internal/server/static/dist || return 1
+    (cd "$folder" && sha256sum packed.tar > packed.sha256)
+}
+restore_web() {
+    local folder=$1
+    (cd "$folder" && sha256sum --status -c packed.sha256) || return 1
+    tar -xf "$folder/packed.tar" --no-same-owner --no-same-permissions \
+        frontend/dist/assets/wivre-notices.json internal/server/static/dist || return 1
+    test -s internal/server/static/dist/index.html.gz || test -s internal/server/static/dist/index.html
+}
 pack_web() {
-    web_deps || return 1
-    check web-build make build-frontend || return 1
-    cp frontend/dist/assets/wivre-notices.json "$OUT/"
+    local cache="$HOME/.cache/wivre-web"
+    local folder
+    folder="$cache/$(web_cache_key)"
+    mkdir -p "$cache" || return 1
+    if [[ $phase == integration || $phase == clients || $phase == web || $phase == candidate ]]; then
+        web_deps || return 1
+    fi
+    if [[ $phase != web && $phase != clients && $phase != candidate && -s "$folder/packed.sha256" ]]; then
+        check web-restore restore_web "$folder" || return 1
+    else
+        if [[ $phase != integration && $phase != clients && $phase != web && $phase != candidate ]]; then
+            web_deps || return 1
+        fi
+        check web-build make build-frontend || return 1
+        git diff --binary -- frontend > "$OUT/web.patch"
+        if [[ ! -s "$OUT/web.patch" && ! -e "$folder" ]]; then
+            check web-save snapshot_web "$folder" || return 1
+        fi
+    fi
+    cp frontend/dist/assets/wivre-notices.json "$OUT/" || return 1
     check web-notices python3 -B scripts/wivre/acceptance/verify-web-notices.py "$OUT/wivre-notices.json" || :
-    git diff --binary -- frontend > "$OUT/web.patch"
 }
 web() {
     node -v
@@ -191,7 +244,7 @@ portable() {
 case "$phase" in
     bindings) bindings ;;
     prepare) bindings || exit 1; plugin_tools ;;
-    tools) plugin_tools ;;
+    tools) plugin_tools || exit 1; check catalog-preview catalog_candidate ;;
     clients) source_snapshot || failed=1; web || failed=1; android || failed=1 ;;
     web) web ;;
     android) android ;;
