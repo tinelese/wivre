@@ -197,6 +197,7 @@ migration() {
         return
     fi
     local flags=(--replay)
+    if [[ "$phase" == history-10g ]]; then flags+=(--large-copy); fi
     if [[ "$phase" == migration ]]; then
         check migration node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" --quick \
             --output="$OUT/migration.json" || :
@@ -353,7 +354,20 @@ case "$phase" in
         integration
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
-    migration|history|serial) pack_web || exit 1; server || exit 1; migration ;;
+    migration|history|history-10g|serial)
+        if [[ "$RUNNER_ENVIRONMENT" == github-hosted && -f "$RUNNER_TEMP/wivre-packages/candidate.json" ]]; then
+            mkdir -p "$OUT/evidence"
+            cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$OUT/evidence/candidate.json"
+            install -m 700 "$RUNNER_TEMP/wivre-packages/wivre" "$OUT/wivre"
+        elif [[ "$phase" == history-10g ]]; then
+            echo "::error::The 10 GiB rehearsal requires a verified hosted candidate"
+            exit 1
+        else
+            pack_web || exit 1
+            server || exit 1
+        fi
+        migration
+        ;;
     container) check image bash scripts/wivre/acceptance/container.sh "$OUT/evidence" ;;
     storage-copy)
         [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1

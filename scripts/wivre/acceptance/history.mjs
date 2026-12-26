@@ -1,7 +1,8 @@
 // Exercise a real copy, resume, reopen and replay with disposable loopback data.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { statSync, statfsSync } from 'node:fs';
+import { mkdirSync, statSync, statfsSync } from 'node:fs';
+import { backup, DatabaseSync } from 'node:sqlite';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -72,9 +73,14 @@ async function readBack(agent, count, answer, size) {
 export async function replayHistory(options) {
   const { reference, candidate, root, quick, start, stop, origin, chat, invoke, answer, hash, accounting } = options;
   assert.ok(reference, 'supply the reference executable for history replay');
-  const count = quick ? 18 : 3400;
+  const { large, latest } = options;
+  assert.ok(!(quick && large), 'Select one history size');
+  const count = quick ? 18 : large ? 33000 : 3400;
+  const sampleDelayMs = quick || large ? 0 : 250;
+  const testRollback = quick || large;
   const disk = statfsSync(root);
-  if (!quick) assert.ok(disk.bavail * disk.bsize >= 6 * 1024 ** 3, 'Allow 6 GiB for the history fixture');
+  const requiredGiB = large ? 40 : 6;
+  if (!quick) assert.ok(disk.bavail * disk.bsize >= requiredGiB * 1024 ** 3, 'Allow ' + requiredGiB + ' GiB free');
   const timings = {};
   async function timed(name, fn) {
     const started = performance.now();
@@ -88,18 +94,22 @@ export async function replayHistory(options) {
     assert.equal(res.usage.total_tokens, 21);
   };
   const old = await start(reference, 'reference', origin);
-  for (let i = 0; i < count; i++) {
-    await send(old, i);
-    if (i === 0 || (i + 1) % 100 === 0) console.log('collected', i + 1, 'synthetic requests');
-    if (!quick) await wait(250);
-  }
+  await timed('populateMs', async () => {
+    for (let i = 0; i < count; i++) {
+      await send(old, i);
+      if (i === 0 || (i + 1) % 100 === 0) console.log('collected', i + 1, 'synthetic requests');
+      if (sampleDelayMs) await wait(sampleDelayMs);
+    }
+  });
   await wait(1100);
+  const original = testRollback ? await latest(old) : null;
   await stop(old);
+  if (large) assert.ok(statSync(old.db).size >= 10 * 1024 ** 3, 'Expected a full 10 GiB database');
   const check = accounting(old);
   const beforeHash = hash(old.db);
   const tool = fileURLToPath(new URL('../storage-copy.py', import.meta.url));
   const run = (...args) => JSON.parse(execFileSync('python3', [tool, ...args], {
-    encoding: 'utf8', timeout: 1200000,
+    encoding: 'utf8', timeout: large ? 3600000 : 1200000,
   }));
   const inventory = await timed('inspectMs', () => run('--inspect', old.db));
   const target = join(root, 'snapshot');
@@ -117,6 +127,10 @@ export async function replayHistory(options) {
   assert.deepEqual(copied.before.tokens, copied.after.tokens);
   assert.ok(copied.verifiedManifests >= count && copied.verifiedResponses >= count);
   if (!quick) assert.ok(copied.after.pages > liveLimit);
+  if (large) {
+    assert.ok(copied.before.pages >= 10 * 1024 ** 3);
+    assert.ok(copied.after.pages < copied.before.pages);
+  }
   const cloned = await start(candidate, 'snapshot', origin, old.key);
   cloned.count = old.count;
   assert.deepEqual(accounting(cloned), check);
@@ -154,11 +168,38 @@ export async function replayHistory(options) {
   await wait(750);
   await stop(cloned);
   const total = accounting(cloned);
+  let rollback;
+  if (testRollback) {
+    // Reopen a separate pre-migration snapshot. Do not merge the independent
+    // writes from either rehearsal back into the source or the other copy.
+    const migratedHash = hash(cloned.db);
+    const dir = join(root, 'rollback');
+    mkdirSync(dir, { mode: 0o700 });
+    await timed('rollbackCopyMs', async () => {
+      const source = new DatabaseSync(old.db, { readOnly: true });
+      try {
+        await backup(source, join(dir, 'wivre.db'), { rate: 1024 });
+      } finally {
+        source.close();
+      }
+    });
+    const restored = await start(reference, 'rollback', origin, old.key);
+    restored.count = count;
+    assert.deepEqual(accounting(restored), check);
+    assert.deepEqual(await latest(restored), original, 'Original history changed on rollback');
+    await send(restored, count + 1);
+    await wait(750);
+    await stop(restored);
+    const written = accounting(restored);
+    assert.deepEqual(written, total);
+    assert.equal(hash(cloned.db), migratedHash);
+    rollback = { original: check, matchedRequests: original.size, afterIndependentWrite: written, migratedCopyUnchanged: true };
+  }
   assert.equal(hash(old.db), beforeHash);
   console.log('PASS', copied.before.pages, 'to', copied.after.pages, 'bytes');
   console.log('PASS history and new inference', total, 'large database breakdown available', footprint.breakdownAvailable);
   return {
-    count, timings, replay, analysis, volume, before: copied.before, after: copied.after,
+    count, sampleDelayMs, timings, replay, analysis, volume, rollback, before: copied.before, after: copied.after,
     chunkedRecords: copied.verifiedManifests, responseRecords: copied.verifiedResponses,
     responseBytesSaved: copied.responseBytesSaved, footprint, total, matchingSourceDigest: true, check,
     software: { reference: hash(reference), candidate: hash(candidate) }, inspected: inventory.counts,

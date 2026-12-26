@@ -18,14 +18,21 @@ on:
           - portable
           - migration
           - history
+          - history-10g
           - serial
           - storage-copy
           - container
           - tools
           - snapshot
+      candidate_run:
+        description: Original candidate run for migration or history-10g (required for history-10g)
+        type: string
+        required: false
+        default: ''
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   verify:
@@ -86,8 +93,17 @@ jobs:
             if ((attempt == 3)); then exit 1; fi
             sleep "$((90 * attempt))"
           done
+      - name: Load the exact gateway and verify the SQLite utility for a package rehearsal
+        if: inputs.phase == 'history-10g' || (inputs.phase == 'migration' && inputs.candidate_run != '')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+        run: |
+          set -euo pipefail
+          test -n "$CANDIDATE_RUN" || { echo "::error::Specify a successful candidate_run for history-10g"; exit 1; }
+          python3 -B scripts/wivre/acceptance/fetch_candidate.py
       - name: Load the fixed compatibility baseline
-        if: inputs.phase == 'migration' || inputs.phase == 'history' || inputs.phase == 'serial'
+        if: inputs.phase == 'migration' || inputs.phase == 'history' || inputs.phase == 'history-10g' || inputs.phase == 'serial'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: StarTrai1/axonhub
@@ -99,14 +115,14 @@ jobs:
           set -euo pipefail
           tools="$RUNNER_TEMP/wivre-tools"
           mkdir -p "$tools/js"
-          if [[ "$PHASE" == migration || "$PHASE" == history || "$PHASE" == serial ]]; then
+          if [[ "$PHASE" == migration || "$PHASE" == history || "$PHASE" == history-10g || "$PHASE" == serial ]]; then
             mkdir "$tools/reference-6a11623f"
             git -C .baseline-checkout archive HEAD cmd/axonhub internal llm conf go.mod go.sum NOTICE LICENSE |
               tar -xf - -C "$tools/reference-6a11623f"
             mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
           fi
           case "$PHASE" in
-            backend|snapshot|tools|storage-copy|container) ;;
+            backend|snapshot|tools|storage-copy|container|history-10g) ;;
             *) npm install --ignore-scripts --no-fund --no-audit --prefix "$tools/js" pnpm@12.31.0 axe-core@4.14.1 typescript@7.1.2 ;;
           esac
           df -h .

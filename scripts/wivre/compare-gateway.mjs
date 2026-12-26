@@ -236,7 +236,7 @@ async function start(binary, name, origin, oldKey) {
     );
   } else agent.key = oldKey;
   assert.ok(agent.key);
-  if (name !== 'reference') {
+  if (binary !== reference) {
     const r = await tlsRead(tls, '/meta/wivre.json');
     assert.equal(r.status, 200);
     assert.match(r.headers['cache-control'], /no-store/);
@@ -500,9 +500,10 @@ try {
   const origin = 'http://127.0.0.1:' + (await listen(upstream));
   if (replay) {
     report.history = await replayHistory({
-      reference, candidate, root, quick, start, stop, origin, chat, invoke, answer, hash, accounting,
+      reference, candidate, root, quick, start, stop, origin, chat, invoke, answer, hash, accounting, latest,
+      large: process.argv.includes('--large-copy'),
     });
-    assert.equal(hits, report.history.count + 1);
+    assert.equal(hits, report.history.count + (report.history.rollback ? 2 : 1));
   } else {
     await compare(origin);
   }
