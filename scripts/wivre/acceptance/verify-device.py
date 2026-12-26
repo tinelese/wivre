@@ -20,11 +20,14 @@ expected = {
     "debug/android-removal.png" if sdk == "24" else "debug/android-dark.png",
     "https/android-legacy-browser.png" if legacy else "https/android-workspace.png",
 }
+large_font = sdk in {"35", "36"}
+if large_font:
+    expected.update({"debug/zh-large-start.png", "debug/zh-large-validation.png"})
 actual = {p.relative_to(root).as_posix() for p in root.rglob("*.png")}
 if actual != expected:
     raise RuntimeError("Missing or unexpected device screenshots: " + str(actual ^ expected))
 summary = {}
-for path, variant, minimum in [("debug", "debug", 11), ("https", "deviceqa", 3 if legacy else 7)]:
+for path, variant, minimum in [("debug", "debug", 13 if large_font else 11), ("https", "deviceqa", 3 if legacy else 7)]:
     log = json.loads((root / path / "android.json").read_text())
     if log["sdk"] != sdk or log["package"] != "io.github.tinelese.wivre." + variant:
         raise ValueError("Unexpected emulator or application for " + variant)

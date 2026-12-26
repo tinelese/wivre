@@ -81,3 +81,53 @@ device.shell("am", "force-stop", device.package)
 device.start()
 device.wait_for("Add gateway address")
 device.pass_check("removal persisted after restart")
+
+# The standard Google APIs images include an input method. Keep this exercise
+# isolated to the test application and a throwaway emulator, never a user phone.
+if device.sdk in ("35", "36"):
+    import re
+    import time
+
+    device.night(False)
+    device.shell("am", "force-stop", device.package)
+    font = device.shell("settings", "get", "system", "font_scale")
+    keyboard = device.shell("settings", "get", "secure", "show_ime_with_hard_keyboard")
+    try:
+        device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "zh-CN")
+        device.shell("settings", "put", "system", "font_scale", "2.0")
+        device.shell("settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
+        time.sleep(2)
+        assert float(device.shell("settings", "get", "system", "font_scale")) == 2
+        device.start()
+        data = device.wait_for("添加网关地址")
+        assert device.matches(data, "AI 网关管理") and device.matches(data, "连接网关")
+        device.screenshot("zh-large-start")
+        device.pass_check("Chinese instance list at double system font setting")
+        device.click(data, "添加网关地址")
+        device.submit_address("Lab", "http://127.0.0.1", confirm="添加")
+        invalid = "请输入有效的 HTTPS 网关地址，不要附带凭据、查询参数或片段。"
+        data = device.wait_for(invalid)
+        for title in ("添加", "取消"):
+            control = device.matches(data, title)[0]
+            x, y, right, bottom = map(int, re.findall(r"\d+", control.get("bounds")))
+            assert right > x and bottom > y and control.get("enabled") == "true"
+        # Assert the keyboard is really up. A connected hardware keyboard can
+        # otherwise make this case look successful with a full-height dialog.
+        ime = device.shell("dumpsys", "input_method")
+        assert "mInputShown=true" in ime or "mIsInputViewShown=true" in ime, "Expected the input method on screen"
+        device.screenshot("zh-large-validation")
+        device.click(data, "取消")
+        device.wait_for("添加网关地址")
+        device.pass_check("Chinese inline error and cancellation with the keyboard at double system font setting")
+    finally:
+        device.shell("am", "force-stop", device.package)
+        device.shell("cmd", "locale", "set-app-locales", device.package)
+        for group, key, value in (
+            ("system", "font_scale", font),
+            ("secure", "show_ime_with_hard_keyboard", keyboard),
+        ):
+            if value in ("null", ""):
+                device.shell("settings", "delete", group, key)
+            else:
+                device.shell("settings", "put", group, key, value)
+        time.sleep(1)

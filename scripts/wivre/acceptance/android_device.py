@@ -178,11 +178,11 @@ class Device:
         self.submit_address(name, url)
         return self.wait_for(name)
 
-    def submit_address(self, name, url):
+    def submit_address(self, name, url, confirm="Add"):
         # Showing the IME moves the entire dialog. Never reuse the second
         # field's screen coordinates from before the first field had focus.
         for index, value in enumerate((name, url)):
-            form = self.wait_for("Add")
+            form = self.wait_for(confirm)
             edits = [e for e in form if e.get("class") == "android.widget.EditText"]
             assert len(edits) == 2
             self.tap(edits[index])
@@ -190,4 +190,4 @@ class Device:
         form = self.wait_for(url)
         fields = [e.get("text") for e in form if e.get("class") == "android.widget.EditText"]
         assert fields == [name, url], "Gateway editor did not receive both inputs"
-        self.click(form, "Add")
+        self.click(form, confirm)
