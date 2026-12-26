@@ -16,8 +16,12 @@
 
 - [Linux 与管理页面](https://github.com/tinelese/wivre-recovery/actions/runs/51933820505)通过本机和远程模式、API、插件及 182 次浏览器检查。20 个自动无障碍视图没有报告违规，透明效果上的文字对比度仍需人工核查。
 - [Windows Server 2025](https://github.com/tinelese/wivre-recovery/actions/runs/51935899886)实测候选包静默安装、启动、卸载保留资料、便携版重新打开同一网关。Windows 交互式安装和系统信誉提示另验。
+- [Intel macOS](https://github.com/tinelese/wivre-recovery/actions/runs/51937966308)验证通用包内两个架构、应用元数据和首次启动。移动应用后再次启动，实例标识保持一致。该任务直接运行应用程序，不代表已签署或公证。
+- [Linux 容器](https://github.com/tinelese/wivre-recovery/actions/runs/51937923536)在只读根文件系统和普通用户下创建、移除和重新创建容器，挂载目录保留同一实例。没有推送镜像。
+- [Android 11](https://github.com/tinelese/wivre-recovery/actions/runs/51937306453)验证旧 WebView 的外部浏览器提示，取消后重新打开原工作区。
 - [Android 15](https://github.com/tinelese/wivre-recovery/actions/runs/51936109281)验证调试包和单独的回环 HTTPS 测试应用。详见[设备演练](android/README.md#设备演练)。
 - [Web 与工具测试](https://github.com/tinelese/wivre-recovery/actions/runs/51936641940)通过 634 个 Web 单测、1 个静态资源测试、10 个存储及清理用例和两个版本的 TypeScript 检查。另有 [18 条完整网关数据迁移](https://github.com/tinelese/wivre-recovery/actions/runs/51936642574)和 [10 GiB 合成表副本续跑](https://github.com/tinelese/wivre-recovery/actions/runs/51936348146)。
+- [后端与独立模块](https://github.com/tinelese/wivre-recovery/actions/runs/51936642498)记录 106 条包测试通过结果。另有[生成代码一致性](https://github.com/tinelese/wivre-recovery/actions/runs/51936642954)和[插件在途升级、回退及追踪核对](https://github.com/tinelese/wivre-recovery/actions/runs/51937010321)。
 - 各项使用的提交和产物可在对应运行记录中查看。评审包中同一提交的详细结果见解压后的 ACCEPTANCE.md 与 evidence/build.json。
 
 ## 统计口径

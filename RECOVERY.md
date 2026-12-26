@@ -50,3 +50,23 @@ test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1
 ## 本次恢复的评审目录
 
 独立目录的配套提交为 [2ac6d8436b](https://github.com/tinelese/wivre-plugins-recovery/commit/2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e)。签名有效期至 2027-03-26 07:39:53 UTC。新公钥原始字节的 SHA-256 为 `cabc95ed1df3b3d60fc384da8f814fa208024ef1b7649c88cff577408183f7ad`。索引摘要为 `3cd388383b6aac15d6e297141914301261e31a0d3f5e36573bd6e1159859edc0`。五个插件包均通过[原始摘要清单](scripts/wivre/acceptance/beta9-packages.sha256)核对。
+
+## 在隔离容器验证服务端
+
+[容器演练](https://github.com/tinelese/wivre-recovery/actions/runs/51937923536)从本仓库的 Dockerfile 构建 Linux 镜像，并在只读根文件系统、非特权进程、独立 SQLite 目录的条件下启动。两次分别创建容器，核对健康接口、实例标识和内置管理页。该任务没有发布镜像。Compose 文件仅检查配置解析，数据库演练使用 SQLite。
+
+下面的示例适用于普通 Linux 用户和新的本地试用目录。请先在受信任的构建环境准备好镜像 `wivre:1.0.0-beta9`。目录为空时会生成新实例。
+
+```bash
+mkdir -m 700 wivre-trial
+docker run --rm --init --read-only --user "$(id -u):$(id -g)" \
+  --cap-drop=ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev \
+  --mount "type=bind,source=$PWD/wivre-trial,target=/data" --workdir /data \
+  --publish 127.0.0.1:8090:8090 \
+  --env WIVRE_SERVER_HOST=0.0.0.0 --env WIVRE_SERVER_PORT=8090 \
+  --env WIVRE_DB_DIALECT=sqlite3 \
+  --env 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  wivre:1.0.0-beta9
+```
+
+浏览器打开 `http://127.0.0.1:8090/`。正常停止后，保留目录并再次执行 `docker run` 部分即可复核。同一时间只运行一个写入该目录的实例。挂载目录只能保留本机数据，仍须另存异地一致备份。
