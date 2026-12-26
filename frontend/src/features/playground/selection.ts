@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 export type PlaygroundModelSource = 'channel' | 'model_gateway';
 
 export type PlaygroundSelection = {
@@ -12,7 +13,8 @@ export const defaultSelection: PlaygroundSelection = {
   model: '',
 };
 
-const storageKey = (projectId: string, userId: string) => `axonhub_playground_selection_v2_${JSON.stringify([userId, projectId])}`;
+const storageKey = (projectId: string, userId: string) =>
+  instanceKey('playground:selection:v2:' + JSON.stringify([userId, projectId]));
 
 export function readSelection(projectId: string | null, userId: string | null): PlaygroundSelection {
   if (!projectId || !userId) return { ...defaultSelection };

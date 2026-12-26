@@ -12,8 +12,8 @@ export const suffix = Date.now().toString().slice(-6)
 const CHANNEL_KEY_CANARY = `codex-key-canary-${suffix}`
 const UPSTREAM_BODY_CANARY = `codex-upstream-body-canary-${suffix}`
 const OWNER = {
-  email: process.env.AXONHUB_ADMIN_EMAIL || 'my@example.com',
-  password: process.env.AXONHUB_ADMIN_PASSWORD || 'pwd123456',
+  email: process.env.WIVRE_ADMIN_EMAIL || 'my@example.com',
+  password: process.env.WIVRE_ADMIN_PASSWORD || 'pwd123456',
 }
 
 type ChannelStatus = 'enabled' | 'disabled' | 'archived'

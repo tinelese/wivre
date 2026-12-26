@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 import { useIsMobile } from '@/hooks/use-mobile';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
@@ -162,7 +163,7 @@ export function ChannelsTable({
 
   // Save column visibility to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem('channels-table-column-visibility', JSON.stringify(columnVisibility));
+    localStorage.setItem(instanceKey('channels-table-column-visibility'), JSON.stringify(columnVisibility));
   }, [columnVisibility]);
 
   // Handle column filter changes and sync with server
@@ -240,6 +241,8 @@ export function ChannelsTable({
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
     getSortedRowModel: getSortedRowModel(),
+    // A detail panel is expandable even though the channel has no child rows.
+    getRowCanExpand: () => true,
     getExpandedRowModel: getExpandedRowModel(),
     // Enable server-side pagination and filtering
     manualPagination: true,
@@ -311,7 +314,7 @@ export function ChannelsTable({
           {t(fullTable?'wivre.cards':'wivre.table')}
         </button>
       )}
-      <div className='shadow-soft relative mt-2 sm:mt-4 min-w-0 min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+      <div className='shadow-soft relative mt-2 sm:mt-4 min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-36 rounded-2xl border border-[var(--table-border)]'>
         {isMobile && !fullTable ? (
         <div className='grid min-w-0 gap-2 p-2' data-testid='channel-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
@@ -361,6 +364,7 @@ export function ChannelsTable({
                       <TableHead
                         key={header.id}
                         colSpan={header.colSpan}
+                        data-pinned-actions={isAction || undefined}
                         className={`${header.column.columnDef.meta?.className ?? ''} ${isAction ? 'overflow-visible whitespace-nowrap' : 'overflow-hidden whitespace-nowrap'} text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase`}
                       >
                         {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
@@ -388,6 +392,7 @@ export function ChannelsTable({
                           return (
                             <TableCell
                               key={cell.id}
+                              data-pinned-actions={isAction || undefined}
                               className={`${cell.column.columnDef.meta?.className ?? ''} ${isAction ? 'overflow-visible whitespace-nowrap' : 'overflow-hidden'} border-0 bg-inherit px-2 py-3 transition-colors duration-200`}
                             >
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}

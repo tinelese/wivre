@@ -1,6 +1,9 @@
-import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import PermissionDemo from '@/features/permission-demo';
 
 export const Route = createFileRoute('/_authenticated/permission-demo/')({
-  component: PermissionDemo,
+  beforeLoad: () => {
+    if (!import.meta.env.DEV) throw redirect({ to: '/roles', replace: true });
+  },
+  component: import.meta.env.DEV ? PermissionDemo : () => null,
 });

@@ -1,20 +1,6 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import ts from 'typescript';
-
-// metric-colors.ts is deliberately React-free, so it can be transpiled and
-// imported as-is instead of stubbing the app around it.
-async function loadModule() {
-  const source = readFileSync(new URL('./metric-colors.ts', import.meta.url), 'utf8');
-  const { outputText } = ts.transpileModule(source, {
-    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
-  });
-
-  return import(`data:text/javascript;base64,${Buffer.from(outputText).toString('base64')}`);
-}
-
-const m = await loadModule();
+import * as m from './metric-colors.ts';
 
 const rule = (cuts, enabled = true) => ({ enabled, cuts });
 

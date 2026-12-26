@@ -7,26 +7,26 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-E2E_DB="${SCRIPT_DIR}/axonhub-e2e.db"
+E2E_DB="${SCRIPT_DIR}/wivre-e2e.db"
 E2E_PORT=8099
-BINARY_NAME="axonhub-e2e"
+BINARY_NAME="wivre-e2e"
 BINARY_PATH="${SCRIPT_DIR}/${BINARY_NAME}"
 PID_FILE="${SCRIPT_DIR}/.e2e-backend.pid"
 LOG_FILE="${SCRIPT_DIR}/e2e-backend.log"
 DB_TYPE_FILE="${SCRIPT_DIR}/.e2e-backend-db-type"
-DB_TYPE="${AXONHUB_E2E_DB_TYPE:-sqlite}"
-MYSQL_CONTAINER="axonhub-e2e-mysql"
+DB_TYPE="${WIVRE_E2E_DB_TYPE:-sqlite}"
+MYSQL_CONTAINER="wivre-e2e-mysql"
 MYSQL_PORT=13306
-MYSQL_ROOT_PASSWORD="axonhub_test_root"
-MYSQL_DATABASE="axonhub_e2e"
-MYSQL_USER="axonhub"
-MYSQL_PASSWORD="axonhub_test"
-POSTGRES_CONTAINER="axonhub-e2e-postgres"
+MYSQL_ROOT_PASSWORD="wivre_test_root"
+MYSQL_DATABASE="wivre_e2e"
+MYSQL_USER="wivre"
+MYSQL_PASSWORD="wivre_test"
+POSTGRES_CONTAINER="wivre-e2e-postgres"
 POSTGRES_PORT=15432
-POSTGRES_DATABASE="axonhub_e2e"
-POSTGRES_USER="axonhub"
-POSTGRES_PASSWORD="axonhub_test"
-USE_EXISTING_DB="${AXONHUB_E2E_USE_EXISTING_DB:-false}"
+POSTGRES_DATABASE="wivre_e2e"
+POSTGRES_USER="wivre"
+POSTGRES_PASSWORD="wivre_test"
+USE_EXISTING_DB="${WIVRE_E2E_USE_EXISTING_DB:-false}"
 
 check_docker() {
   if ! command -v docker >/dev/null 2>&1; then
@@ -53,7 +53,7 @@ setup_mysql() {
     -e MYSQL_DATABASE="$MYSQL_DATABASE" \
     -e MYSQL_USER="$MYSQL_USER" \
     -e MYSQL_PASSWORD="$MYSQL_PASSWORD" \
-    -p "${MYSQL_PORT}:3306" \
+    -p "127.0.0.1:${MYSQL_PORT}:3306" \
     mysql:8.0 \
     --character-set-server=utf8mb4 \
     --collation-server=utf8mb4_unicode_ci \
@@ -83,7 +83,7 @@ setup_postgres() {
     -e POSTGRES_DB="$POSTGRES_DATABASE" \
     -e POSTGRES_USER="$POSTGRES_USER" \
     -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-    -p "${POSTGRES_PORT}:5432" \
+    -p "127.0.0.1:${POSTGRES_PORT}:5432" \
     postgres:15-alpine \
     >/dev/null
 
@@ -104,17 +104,17 @@ cleanup_database() {
 
   case "$type" in
     mysql)
-      if [ "$USE_EXISTING_DB" != "true" ] && [ "${AXONHUB_E2E_KEEP_DB:-false}" != "true" ] && command -v docker >/dev/null 2>&1; then
+      if [ "$USE_EXISTING_DB" != "true" ] && [ "${WIVRE_E2E_KEEP_DB:-false}" != "true" ] && command -v docker >/dev/null 2>&1; then
         docker rm -f "$MYSQL_CONTAINER" >/dev/null 2>&1 || true
       fi
       ;;
     postgres)
-      if [ "$USE_EXISTING_DB" != "true" ] && [ "${AXONHUB_E2E_KEEP_DB:-false}" != "true" ] && command -v docker >/dev/null 2>&1; then
+      if [ "$USE_EXISTING_DB" != "true" ] && [ "${WIVRE_E2E_KEEP_DB:-false}" != "true" ] && command -v docker >/dev/null 2>&1; then
         docker rm -f "$POSTGRES_CONTAINER" >/dev/null 2>&1 || true
       fi
       ;;
     sqlite)
-      if [ "${AXONHUB_E2E_KEEP_DB:-false}" != "true" ]; then
+      if [ "${WIVRE_E2E_KEEP_DB:-false}" != "true" ]; then
         rm -f "$E2E_DB"
       fi
       ;;
@@ -125,7 +125,7 @@ load_db_type() {
   if [ -f "$DB_TYPE_FILE" ]; then
     DB_TYPE=$(cat "$DB_TYPE_FILE")
   else
-    DB_TYPE="${AXONHUB_E2E_DB_TYPE:-sqlite}"
+    DB_TYPE="${WIVRE_E2E_DB_TYPE:-sqlite}"
   fi
 }
 
@@ -165,9 +165,9 @@ case "${1:-}" in
           echo "Preparing MySQL database for E2E..."
           setup_mysql
         fi
-        DB_DIALECT="${AXONHUB_E2E_DB_DIALECT:-mysql}"
-        if [ -n "${AXONHUB_E2E_DB_DSN:-}" ]; then
-          DB_DSN="$AXONHUB_E2E_DB_DSN"
+        DB_DIALECT="${WIVRE_E2E_DB_DIALECT:-mysql}"
+        if [ -n "${WIVRE_E2E_DB_DSN:-}" ]; then
+          DB_DSN="$WIVRE_E2E_DB_DSN"
         else
           DB_DSN="${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(localhost:${MYSQL_PORT})/${MYSQL_DATABASE}?charset=utf8mb4&parseTime=True&loc=Local"
         fi
@@ -179,9 +179,9 @@ case "${1:-}" in
           echo "Preparing PostgreSQL database for E2E..."
           setup_postgres
         fi
-        DB_DIALECT="${AXONHUB_E2E_DB_DIALECT:-postgres}"
-        if [ -n "${AXONHUB_E2E_DB_DSN:-}" ]; then
-          DB_DSN="$AXONHUB_E2E_DB_DSN"
+        DB_DIALECT="${WIVRE_E2E_DB_DIALECT:-postgres}"
+        if [ -n "${WIVRE_E2E_DB_DSN:-}" ]; then
+          DB_DSN="$WIVRE_E2E_DB_DSN"
         else
           DB_DSN="host=localhost port=${POSTGRES_PORT} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD} dbname=${POSTGRES_DATABASE} sslmode=disable"
         fi
@@ -212,19 +212,20 @@ case "${1:-}" in
     if [ "$SHOULD_BUILD" = true ]; then
       echo "Building E2E backend..."
       cd "$PROJECT_ROOT"
-      go build -o "$BINARY_PATH" ./cmd/axonhub
+      go build -o "$BINARY_PATH" ./cmd/wivre
       cd "$SCRIPT_DIR"
     fi
     
-    echo "Using $DB_DSN database for E2E..."
+    echo "Using isolated $DB_TYPE database for E2E..."
     # Start backend server with E2E configuration
     echo "Starting backend on port $E2E_PORT using $DB_TYPE database..."
-    AXONHUB_SERVER_PORT=$E2E_PORT \
-    AXONHUB_DB_DIALECT="$DB_DIALECT" \
-    AXONHUB_DB_DSN="$DB_DSN" \
-    AXONHUB_LOG_OUTPUT="stdio" \
-    AXONHUB_LOG_LEVEL="debug" \
-    AXONHUB_LOG_ENCODING="console" \
+    WIVRE_SERVER_HOST=127.0.0.1 \
+    WIVRE_SERVER_PORT=$E2E_PORT \
+    WIVRE_DB_DIALECT="$DB_DIALECT" \
+    WIVRE_DB_DSN="$DB_DSN" \
+    WIVRE_LOG_OUTPUT="stdio" \
+    WIVRE_LOG_LEVEL="debug" \
+    WIVRE_LOG_ENCODING="console" \
     nohup "$BINARY_PATH" > "$LOG_FILE" 2>&1 &
     
     BACKEND_PID=$!
@@ -285,7 +286,7 @@ case "${1:-}" in
 
     rm -f "$PID_FILE"
 
-    if [ "${AXONHUB_E2E_KEEP_DB:-false}" != "true" ]; then
+    if [ "${WIVRE_E2E_KEEP_DB:-false}" != "true" ]; then
       cleanup_database "$DB_TYPE"
       rm -f "$DB_TYPE_FILE"
     else

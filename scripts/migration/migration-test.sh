@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# AxonHub Migration Test Script
+# AxonHub to Wivre Migration Test Script
 # Tests database migration from a specified tag to current branch
 # Usage: ./migration-test.sh <from-tag> [options]
 
@@ -27,25 +27,25 @@ E2E_PORT=8099
 
 # Database configuration
 DB_TYPE="sqlite"  # Default: sqlite, mysql, postgres
-MYSQL_CONTAINER="axonhub-migration-mysql"
+MYSQL_CONTAINER="wivre-migration-mysql"
 MYSQL_PORT=13306
-MYSQL_ROOT_PASSWORD="axonhub_test_root"
-MYSQL_DATABASE="axonhub_e2e"
-MYSQL_USER="axonhub"
-MYSQL_PASSWORD="axonhub_test"
+MYSQL_ROOT_PASSWORD="wivre_test_root"
+MYSQL_DATABASE="wivre_e2e"
+MYSQL_USER="wivre"
+MYSQL_PASSWORD="wivre_test"
 
-POSTGRES_CONTAINER="axonhub-migration-postgres"
+POSTGRES_CONTAINER="wivre-migration-postgres"
 POSTGRES_PORT=15432
-POSTGRES_DATABASE="axonhub_e2e"
-POSTGRES_USER="axonhub"
-POSTGRES_PASSWORD="axonhub_test"
+POSTGRES_DATABASE="wivre_e2e"
+POSTGRES_USER="wivre"
+POSTGRES_PASSWORD="wivre_test"
 
-# System initialization defaults (override via AXONHUB_INIT_* env vars)
-INIT_OWNER_EMAIL="${AXONHUB_INIT_OWNER_EMAIL:-owner@example.com}"
-INIT_OWNER_PASSWORD="${AXONHUB_INIT_OWNER_PASSWORD:-InitPassword123!}"
-INIT_OWNER_FIRST_NAME="${AXONHUB_INIT_OWNER_FIRST_NAME:-System}"
-INIT_OWNER_LAST_NAME="${AXONHUB_INIT_OWNER_LAST_NAME:-Owner}"
-INIT_BRAND_NAME="${AXONHUB_INIT_BRAND_NAME:-AxonHub Migration Test}"
+# System initialization defaults (override via WIVRE_INIT_* env vars)
+INIT_OWNER_EMAIL="${WIVRE_INIT_OWNER_EMAIL:-owner@example.com}"
+INIT_OWNER_PASSWORD="${WIVRE_INIT_OWNER_PASSWORD:-InitPassword123!}"
+INIT_OWNER_FIRST_NAME="${WIVRE_INIT_OWNER_FIRST_NAME:-System}"
+INIT_OWNER_LAST_NAME="${WIVRE_INIT_OWNER_LAST_NAME:-Owner}"
+INIT_BRAND_NAME="${WIVRE_INIT_BRAND_NAME:-AxonHub to Wivre Migration Test}"
 
 # GitHub repository
 REPO="looplj/axonhub"
@@ -74,7 +74,7 @@ print_step() {
 
 usage() {
     cat <<EOF
-AxonHub Migration Test Script
+AxonHub to Wivre Migration Test Script
 
 Usage:
   ./migration-test.sh <from-tag> [options]
@@ -147,7 +147,7 @@ setup_mysql() {
         -e MYSQL_DATABASE="$MYSQL_DATABASE" \
         -e MYSQL_USER="$MYSQL_USER" \
         -e MYSQL_PASSWORD="$MYSQL_PASSWORD" \
-        -p "${MYSQL_PORT}:3306" \
+        -p "127.0.0.1:${MYSQL_PORT}:3306" \
         mysql:8.0 \
         --character-set-server=utf8mb4 \
         --collation-server=utf8mb4_unicode_ci \
@@ -186,7 +186,7 @@ setup_postgres() {
         -e POSTGRES_DB="$POSTGRES_DATABASE" \
         -e POSTGRES_USER="$POSTGRES_USER" \
         -e POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
-        -p "${POSTGRES_PORT}:5432" \
+        -p "127.0.0.1:${POSTGRES_PORT}:5432" \
         postgres:15-alpine \
         >/dev/null
     
@@ -304,7 +304,7 @@ curl_gh() {
     local headers=(
         -H "Accept: application/vnd.github+json"
         -H "X-GitHub-Api-Version: 2022-11-28"
-        -H "User-Agent: axonhub-migration-test"
+        -H "User-Agent: wivre-migration-test"
     )
     if [[ -n "$GITHUB_TOKEN" ]]; then
         headers+=( -H "Authorization: Bearer $GITHUB_TOKEN" )
@@ -418,12 +418,12 @@ download_binary() {
 }
 
 build_current_binary() {
-    local binary_path="${WORK_DIR}/axonhub-current"
+    local binary_path="${WORK_DIR}/wivre-current"
     
     print_info "Building current branch binary..." >&2
     cd "$PROJECT_ROOT"
     
-    if ! go build -o "$binary_path" ./cmd/axonhub; then
+    if ! go build -o "$binary_path" ./cmd/wivre; then
         print_error "Failed to build current branch binary" >&2
         exit 1
     fi
@@ -461,19 +461,27 @@ initialize_database() {
     
     local db_dsn
     db_dsn=$(get_db_dsn)
-    print_info "Database DSN: $db_dsn" >&2
+    print_info "Using isolated $DB_TYPE database" >&2
     
     local db_dialect
     db_dialect=$(get_db_dialect)
     
     # Start server to initialize database
     print_info "Starting server for initialization (PID will be captured)..." >&2
+    AXONHUB_SERVER_HOST=127.0.0.1 \
     AXONHUB_SERVER_PORT=$E2E_PORT \
     AXONHUB_DB_DIALECT="$db_dialect" \
     AXONHUB_DB_DSN="$db_dsn" \
     AXONHUB_LOG_OUTPUT="file" \
     AXONHUB_LOG_FILE_PATH="$LOG_FILE" \
     AXONHUB_LOG_LEVEL="info" \
+    WIVRE_SERVER_HOST=127.0.0.1 \
+    WIVRE_SERVER_PORT=$E2E_PORT \
+    WIVRE_DB_DIALECT="$db_dialect" \
+    WIVRE_DB_DSN="$db_dsn" \
+    WIVRE_LOG_OUTPUT="file" \
+    WIVRE_LOG_FILE_PATH="$LOG_FILE" \
+    WIVRE_LOG_LEVEL="info" \
     "$binary_path" > /dev/null 2>&1 &
 
     local pid=$!
@@ -523,19 +531,27 @@ run_migration() {
     
     local db_dsn
     db_dsn=$(get_db_dsn)
-    print_info "Database DSN: $db_dsn" >&2
+    print_info "Using isolated $DB_TYPE database" >&2
     
     local db_dialect
     db_dialect=$(get_db_dialect)
     
     # Run migration by starting and stopping the server
     print_info "Starting server for migration (PID will be captured)..." >&2
+    AXONHUB_SERVER_HOST=127.0.0.1 \
     AXONHUB_SERVER_PORT=$E2E_PORT \
     AXONHUB_DB_DIALECT="$db_dialect" \
     AXONHUB_DB_DSN="$db_dsn" \
     AXONHUB_LOG_OUTPUT="file" \
     AXONHUB_LOG_FILE_PATH="$LOG_FILE" \
     AXONHUB_LOG_LEVEL="debug" \
+    WIVRE_SERVER_HOST=127.0.0.1 \
+    WIVRE_SERVER_PORT=$E2E_PORT \
+    WIVRE_DB_DIALECT="$db_dialect" \
+    WIVRE_DB_DSN="$db_dsn" \
+    WIVRE_LOG_OUTPUT="file" \
+    WIVRE_LOG_FILE_PATH="$LOG_FILE" \
+    WIVRE_LOG_LEVEL="debug" \
     "$binary_path" > /dev/null 2>&1 &
     
     local pid=$!
@@ -801,13 +817,13 @@ run_e2e_tests() {
     db_dialect=$(get_db_dialect)
 
     if [[ "$DB_TYPE" == "sqlite" ]]; then
-        local e2e_db="${SCRIPT_DIR}/../e2e/axonhub-e2e.db"
+        local e2e_db="${SCRIPT_DIR}/../e2e/wivre-e2e.db"
         cp "$DB_FILE" "$e2e_db"
         print_info "Database copied to e2e location: $e2e_db" >&2
         cd "$PROJECT_ROOT"
         if env \
-            AXONHUB_E2E_DB_TYPE="$DB_TYPE" \
-            AXONHUB_E2E_DB_DIALECT="$db_dialect" \
+            WIVRE_E2E_DB_TYPE="$DB_TYPE" \
+            WIVRE_E2E_DB_DIALECT="$db_dialect" \
             ./scripts/e2e/e2e-test.sh; then
             print_success "E2E tests passed!" >&2
             return 0
@@ -821,10 +837,10 @@ run_e2e_tests() {
 
     cd "$PROJECT_ROOT"
     if env \
-        AXONHUB_E2E_DB_TYPE="$DB_TYPE" \
-        AXONHUB_E2E_DB_DIALECT="$db_dialect" \
-        AXONHUB_E2E_DB_DSN="$db_dsn" \
-        AXONHUB_E2E_USE_EXISTING_DB="true" \
+        WIVRE_E2E_DB_TYPE="$DB_TYPE" \
+        WIVRE_E2E_DB_DIALECT="$db_dialect" \
+        WIVRE_E2E_DB_DSN="$db_dsn" \
+        WIVRE_E2E_USE_EXISTING_DB="true" \
         ./scripts/e2e/e2e-test.sh; then
         print_success "E2E tests passed!" >&2
         return 0
@@ -848,7 +864,7 @@ cleanup() {
 }
 
 main() {
-    print_info "AxonHub Migration Test Script" >&2
+    print_info "AxonHub to Wivre Migration Test Script" >&2
     echo "" >&2
     
     # Parse arguments
@@ -990,17 +1006,11 @@ main() {
             echo "  MySQL Container: $MYSQL_CONTAINER" >&2
             echo "  MySQL Port: $MYSQL_PORT" >&2
             echo "  MySQL Database: $MYSQL_DATABASE" >&2
-            if [[ "$KEEP_DB" == "true" ]]; then
-                echo "  MySQL DSN: ${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(localhost:${MYSQL_PORT})/${MYSQL_DATABASE}" >&2
-            fi
             ;;
         postgres)
             echo "  PostgreSQL Container: $POSTGRES_CONTAINER" >&2
             echo "  PostgreSQL Port: $POSTGRES_PORT" >&2
             echo "  PostgreSQL Database: $POSTGRES_DATABASE" >&2
-            if [[ "$KEEP_DB" == "true" ]]; then
-                echo "  PostgreSQL DSN: host=localhost port=${POSTGRES_PORT} user=${POSTGRES_USER} password=${POSTGRES_PASSWORD} dbname=${POSTGRES_DATABASE}" >&2
-            fi
             ;;
     esac
     echo "  Log: $LOG_FILE" >&2

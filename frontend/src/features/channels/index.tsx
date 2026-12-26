@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
 import { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +60,7 @@ function ChannelsContent() {
   const [selectedTypeTab, setSelectedTypeTab] = useState<string>('all');
   const [showErrorOnly, setShowErrorOnly] = useState<boolean>(false);
   const [sorting, setSorting] = useState<SortingState>(() => {
-    const stored = localStorage.getItem('channels-table-sorting');
+    const stored = localStorage.getItem(instanceKey('channels-table-sorting'));
     if (stored) {
       try {
         return JSON.parse(stored);
@@ -70,7 +71,7 @@ function ChannelsContent() {
     return [{ id: 'createdAt', desc: true }];
   });
   const [columnVisibility, setColumnVisibility] = useState<ChannelListColumnVisibility>(() => {
-    const stored = localStorage.getItem('channels-table-column-visibility');
+    const stored = localStorage.getItem(instanceKey('channels-table-column-visibility'));
     if (!stored) return DEFAULT_CHANNEL_COLUMN_VISIBILITY;
     try {
       return parseChannelColumnVisibility(JSON.parse(stored));
@@ -80,7 +81,7 @@ function ChannelsContent() {
   });
 
   useEffect(() => {
-    localStorage.setItem('channels-table-sorting', JSON.stringify(sorting));
+    localStorage.setItem(instanceKey('channels-table-sorting'), JSON.stringify(sorting));
   }, [sorting]);
 
   useEffect(() => {

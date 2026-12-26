@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 import { useEffect, useMemo, useState } from 'react';
 import {
   ColumnFiltersState,
@@ -26,7 +27,7 @@ import { DEFAULT_TRACES_COLUMN_VISIBILITY, parseTracesColumnVisibility, useTrace
 const MotionTableRow = motion.create(TableRow);
 
 
-const COLUMN_VISIBILITY_STORAGE_KEY = 'traces-table-column-visibility';
+const COLUMN_VISIBILITY_STORAGE_KEY = instanceKey('traces-table-column-visibility');
 
 function readColumnVisibility(): VisibilityState {
   try {

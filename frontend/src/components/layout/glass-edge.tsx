@@ -93,7 +93,9 @@ export function GlassEdge() {
     };
   }, [id, opaque]);
   return (
-    <svg width='0' height='0' aria-hidden='true' focusable='false' className='pointer-events-none absolute'>
+    // Chromium resolves feImage percentages against the SVG viewport.
+    // A zero-sized SVG drops the map and translates the entire backdrop.
+    <svg width='100%' height='100%' aria-hidden='true' focusable='false' className='pointer-events-none absolute inset-0 overflow-hidden'>
       <defs>
         <filter id={id} x='0' y='0' width='100%' height='100%' colorInterpolationFilters='sRGB'>
           <feImage ref={image} width='100%' height='100%' result='surface' preserveAspectRatio='none' />

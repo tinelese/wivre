@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import base64
 import contextlib
 import ctypes
 import ctypes.util
@@ -129,7 +130,90 @@ def check(db):
         raise ValueError('orphaned chunk reference')
 
 
-def copy(source, folder, mode):
+RESPONSE_TABLES = ('requests','request_executions')
+
+
+def response_envelope(raw, codec, level):
+    # Same versioned envelope as internal/server/biz/payload_codec.go.
+    if b'"_axonhub_payload"' in raw:
+        return None
+    try:
+        payload=json.loads(raw.decode('utf8'))
+    except (UnicodeError,ValueError,RecursionError):
+        return None
+    if not isinstance(payload, (dict,list)) or (isinstance(payload,dict) and '_axonhub_payload' in payload):
+        return None
+    packed=codec.convert(raw,level)
+    if len(packed)*4//3>=len(raw):
+        return None
+    envelope=dict(_axonhub_payload='axonhub.payload',codec='zstd',version=1,
+                  raw_bytes=len(raw),sha256=digest(raw),
+                  data=base64.b64encode(packed).decode('ascii').rstrip('='))
+    encoded=json.dumps(envelope,separators=(',',':')).encode('ascii')
+    if len(encoded)*100>len(raw)*97:
+        return None
+    if codec.convert(packed)!=raw:
+        raise ValueError('response compression round trip failed')
+    return encoded
+
+
+def response_batch(db, codec, mode, batch):
+    threshold={'space':4096,'balanced':16384,'speed':24576}[mode]
+    level=3 if mode=='space' else 1
+    for table in RESPONSE_TABLES:
+        row=db.execute('select cursor from wivre_copy_responses where kind=? and done=0',(table,)).fetchone()
+        if not row:
+            continue
+        # Limit by row ID first so pause/resume stays responsive on sparse tables.
+        columns={r[1] for r in db.execute(f'pragma table_info({table})')}
+        eligible=[]
+        if 'format' in columns: eligible.append("format != 'openai/realtime'")
+        if 'status' in columns: eligible.append("status = 'completed'")
+        where=' and '.join(eligible) or '1'
+        rows=db.execute(f"""select id,typeof(response_body),
+            case when {where} and length(cast(response_body as blob)) between ? and ?
+                 then cast(response_body as blob) end
+            from {table} where id>? order by id limit ?""",(threshold,MAX,row[0],batch)).fetchall()
+        if not rows:
+            db.execute('update wivre_copy_responses set done=1 where kind=?',(table,))
+            continue
+        for idx,storage,raw in rows:
+            if raw is None or storage not in ('text','blob'):
+                continue
+            encoded=response_envelope(raw,codec,level)
+            if encoded is None:
+                continue
+            db.execute(f'update {table} set response_body=? where id=?',
+                       (encoded.decode('ascii') if storage=='text' else encoded,idx))
+            db.execute('insert into wivre_copy_checks values(?,?,?,?,?)',
+                       (table,idx,digest(raw),len(raw),len(encoded)))
+        cursor=rows[-1][0]
+        db.execute('update wivre_copy_responses set cursor=? where kind=?',(cursor,table))
+        return table,cursor
+    return None
+
+
+def check_responses(db,codec):
+    verified=0
+    saved=0
+    for table in RESPONSE_TABLES:
+        for idx,expected,size,packed in db.execute('select id,sha,original,packed from wivre_copy_checks where kind=?',(table,)):
+            row=db.execute(f'select substr(cast(response_body as blob),1,?) from {table} where id=?',(MAX+1,idx)).fetchone()
+            if not row or not row[0] or len(row[0])!=packed:
+                raise ValueError(f'missing or invalid response {table} {idx}')
+            envelope=json.loads(row[0])
+            data=envelope['data']
+            raw=codec.convert(base64.b64decode(data+'='*(-len(data)%4),validate=True))
+            if (envelope['_axonhub_payload']!='axonhub.payload' or envelope['codec']!='zstd' or
+                envelope['version']!=1 or envelope['raw_bytes']!=size or len(raw)!=size or
+                digest(raw)!=expected or envelope['sha256']!=expected):
+                raise ValueError(f'check failed for response {table} {idx}')
+            verified+=1
+            saved+=size-packed
+    return verified,saved
+
+
+def copy(source, folder, mode, include_responses=False):
     folder.mkdir(mode=0o700)
     with contextlib.closing(readonly(source)) as src:
         page = src.execute('pragma page_size').fetchone()[0]
@@ -139,11 +223,19 @@ def copy(source, folder, mode):
             src.backup(dst,pages=512,sleep=.05)
             dst.execute('pragma journal_mode=delete')
             check(dst)
+            if dst.execute("select 1 from sqlite_master where name glob 'wivre_copy_*'").fetchone():
+                raise ValueError('source contains unfinished copy metadata')
             before = summary(dst)
             # The cursor and each batch of changes commit together on the private copy.
             with dst:
                 dst.execute('create table wivre_copy_progress (cursor integer, mode text, snapshot text, changes integer)')
                 dst.execute('insert into wivre_copy_progress values(0,?,?,0)',(mode,json.dumps(before)))
+                if include_responses:
+                    dst.execute('create table wivre_copy_responses(kind text primary key,cursor integer,done integer)')
+                    dst.execute('create table wivre_copy_checks(kind text,id integer,sha text,original integer,packed integer,primary key(kind,id)) without rowid')
+                    for table in RESPONSE_TABLES:
+                        if 'response_body' in {r[1] for r in dst.execute(f'pragma table_info({table})')}:
+                            dst.execute('insert into wivre_copy_responses values(?,0,0)',(table,))
     (folder/'ready').write_text('Wivre copy v1\n')
 
 
@@ -197,11 +289,30 @@ def run_job(folder, batch, pause, max_batches):
             if max_batches and batches>=max_batches:
                 return dict(status='paused',cursor=cursor,changes=changes)
             if pause: time.sleep(pause)
+        response_mode=bool(db.execute("select 1 from sqlite_master where name='wivre_copy_responses'").fetchone())
+        verified_responses,saved_responses=0,0
+        while response_mode:
+            free_guard(folder,batch*MAX*2)
+            with db:
+                db.execute('begin immediate')
+                step=response_batch(db,codec,mode,batch)
+            if not step:
+                break
+            batches+=1
+            if max_batches and batches>=max_batches:
+                return dict(status='paused',stage=step[0],cursor=step[1],changes=changes)
+            if pause: time.sleep(pause)
         free_guard(folder, working.stat().st_size)
         candidate=folder/('candidate-'+os.urandom(8).hex()+'.db')
         db.execute('vacuum into ?', (str(candidate),))
         with contextlib.closing(sqlite3.connect(candidate)) as final:
+            final.execute('pragma trusted_schema=off')
             with final:
+                final.execute('begin immediate')
+                if response_mode:
+                    verified_responses,saved_responses=check_responses(final,codec)
+                    final.execute('drop table wivre_copy_responses')
+                    final.execute('drop table wivre_copy_checks')
                 final.execute('drop table wivre_copy_progress')
             check(final)
             after = summary(final)
@@ -213,7 +324,7 @@ def run_job(folder, batch, pause, max_batches):
             manifests=check_manifests(final,codec)
         os.link(candidate,output)
         candidate.unlink()
-        result=dict(status='verified',mode=mode,verifiedManifests=manifests,before=before,after=after,changes=changes)
+        result=dict(status='verified',mode=mode,verifiedManifests=manifests,verifiedResponses=verified_responses,responseBytesSaved=saved_responses,before=before,after=after,changes=changes)
         with (folder/'report.json').open('x') as report:
             report.write(json.dumps(result,indent=2)+'\n')
         return result
@@ -227,6 +338,7 @@ def main():
     group.add_argument('--resume',type=Path,metavar='JOB')
     p.add_argument('--output',type=Path,metavar='NEW_JOB_DIR')
     p.add_argument('--mode',choices=['speed','balanced','space'],default='balanced')
+    p.add_argument('--include-responses',action='store_true',help='also re-encode eligible inline response bodies on the copy')
     p.add_argument('--batch',type=int,default=64)
     p.add_argument('--pause-ms',type=int,default=20)
     p.add_argument('--max-batches',type=int,default=0)
@@ -239,7 +351,8 @@ def main():
             src.execute('begin')
             print(json.dumps(inspect(src,args.inspect),indent=2))
         return
-    if args.copy: copy(args.copy,args.output,args.mode)
+    if args.include_responses and not args.copy: p.error('--include-responses is set when starting a copy')
+    if args.copy: copy(args.copy,args.output,args.mode,args.include_responses)
     print(json.dumps(optimize(args.output or args.resume,args.batch,args.pause_ms/1000,args.max_batches),indent=2))
 
 

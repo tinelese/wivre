@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   ColumnFiltersState,
@@ -29,10 +30,10 @@ import { DataTableToolbar } from './data-table-toolbar';
 import { RequestBodyDrawer } from './request-body-drawer';
 import { DEFAULT_HIDDEN_COLUMN_IDS, DEFAULT_MOBILE_HIDDEN_COLUMN_IDS, useRequestsColumns } from './requests-columns';
 
-const COLUMN_VISIBILITY_STORAGE_KEY = 'requests-table-column-visibility';
+const COLUMN_VISIBILITY_STORAGE_KEY = instanceKey('requests-table-column-visibility');
 const COLUMN_VISIBILITY_STORAGE_VERSION = 6;
 
-const COLUMN_ORDER_STORAGE_KEY = 'requests-table-column-order';
+const COLUMN_ORDER_STORAGE_KEY = instanceKey('requests-table-column-order');
 const COLUMN_ORDER_STORAGE_VERSION = 1;
 
 const MotionTableRow = motion.create(TableRow);

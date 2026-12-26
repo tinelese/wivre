@@ -1,0 +1,55 @@
+name: Wivre private Linux checks
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        type: choice
+        required: true
+        options:
+          - bindings
+          - tools
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    if: github.repository == 'tinelese/wivre-recovery' && github.ref == 'refs/heads/main' && github.actor == 'tinelese'
+    runs-on: [self-hosted, linux, x64, wivre-bounded]
+    timeout-minutes: 160
+    env:
+      GOMEMLIMIT: 2700MiB
+      GOMAXPROCS: 1
+      GOFLAGS: -p=1
+      GOTOOLCHAIN: local
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          clean: true
+      - name: Prepare isolated outputs
+        run: |
+          root="$HOME/output/$GITHUB_RUN_ID"
+          mkdir -p "$root"
+          echo "OUT=$root" >> "$GITHUB_ENV"
+          echo "/usr/local/share/wivre-ci/go/bin" >> "$GITHUB_PATH"
+          git rev-parse HEAD > "$root/head"
+          mkdir -p internal/server/plugin/catalog
+          if [ ! -f internal/server/plugin/catalog/registry.json ]; then
+            touch internal/server/plugin/catalog/BUILDING
+          fi
+      - name: Regenerate Ent and GraphQL code
+        if: inputs.phase == 'bindings'
+        run: |
+          go version
+          make generate
+          git add -A -- internal/ent internal/server/gql go.mod go.sum
+          git diff --cached --stat | tail -20
+          git diff --binary --cached > "$OUT/bindings.patch"
+      - name: Test and build plugin tools
+        if: inputs.phase == 'tools'
+        run: |
+          go test -count=1 ./cmd/wivre-plugin
+          go build -ldflags='-s -w' -o "$OUT/wivre-plugin" ./cmd/wivre-plugin
+          cd "$OUT" && sha256sum wivre-plugin > wivre-plugin.sha256

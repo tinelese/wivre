@@ -1,0 +1,128 @@
+version: 2
+
+project_name: wivre
+
+dist: .builds
+
+before:
+  hooks:
+    - /bin/sh -c 'cd deploy && chmod +x *.sh'
+    # Release CI builds the frontend once and sets SKIP_FRONTEND_BUILD=1.
+    # A local goreleaser run still builds it here.
+    - /bin/sh -c 'if [ "{{ .Env.SKIP_FRONTEND_BUILD }}" = 1 ]; then echo "Using the prebuilt frontend"; test -f internal/server/static/dist/index.html || test -f internal/server/static/dist/index.html.gz; else make build-frontend; fi'
+    - make generate-schema
+    - go mod tidy
+    - ./scripts/verify-go-sse-dependency-test.sh
+    - ./scripts/verify-go-sse-dependency.sh
+
+builds:
+  - id: build
+    main: ./cmd/wivre
+    binary: wivre
+    flags:
+      - -tags=nomsgpack
+    ldflags:
+      - -s -w -X github.com/tinelese/wivre/internal/build.Version={{ .Tag }}
+      - -s -w -X github.com/tinelese/wivre/internal/build.Commit={{ .Commit }}
+      - -s -w -X github.com/tinelese/wivre/internal/build.BuildTime={{ .Date }}
+    env:
+      - CGO_ENABLED=0
+    hooks:
+      post:
+        - ./scripts/verify-go-sse-dependency.sh "{{ .Path }}"
+    goos:
+      - linux
+      - windows
+      - darwin
+      - freebsd
+    goarch:
+      - amd64
+      - arm64
+      - loong64
+    goarm:
+      - 7
+    ignore:
+      - goos: windows
+        goarch: arm
+      - goos: windows
+        goarch: s390x
+      - goos: windows
+        goarch: loong64
+      - goos: darwin
+        goarch: arm
+      - goos: darwin
+        goarch: s390x
+      - goos: darwin
+        goarch: loong64
+      - goos: freebsd
+        goarch: arm
+      - goos: freebsd
+        goarch: s390x
+      - goos: freebsd
+        goarch: loong64
+
+release:
+  draft: true
+  extra_files:
+    - glob: ./config.schema.json
+
+archives:
+  - id: archive
+    ids: [build]
+    formats: [zip]
+    files:
+      - LICENSE
+      - NOTICE
+      - MODIFICATIONS.md
+      - frontend/NOTICE
+      - llm/LICENSE
+      - llm/COPYING
+      - llm/bedrock/NOTICE
+      - BUILDING.md
+      - STORAGE.md
+      - CHANGELOG.md
+      - src: deploy/install.sh
+        dst: install.sh
+      - src: deploy/start.sh
+        dst: start.sh
+      - src: deploy/stop.sh
+        dst: stop.sh
+      - src: deploy/restart.sh
+        dst: restart.sh
+      - src: deploy/upgrade.sh
+        dst: upgrade.sh
+        
+      - src: deploy/install.ps1
+        dst: install.ps1
+      - src: deploy/start.ps1
+        dst: start.ps1
+      - src: deploy/stop.ps1
+        dst: stop.ps1
+      - src: deploy/restart.ps1
+        dst: restart.ps1
+      - src: deploy/upgrade.ps1
+        dst: upgrade.ps1
+
+      - src: deploy/install.bat
+        dst: install.bat
+      - src: deploy/start.bat
+        dst: start.bat
+      - src: deploy/stop.bat
+        dst: stop.bat
+      - src: deploy/restart.bat
+        dst: restart.bat
+      - src: deploy/upgrade.bat
+        dst: upgrade.bat
+
+checksum:
+  name_template: 'checksums.txt'
+
+snapshot:
+  version_template: '{{ incpatch .Version }}-snapshot'
+
+changelog:
+  sort: asc
+  filters:
+    exclude:
+      - '^examples:'
+      - '^ui:'

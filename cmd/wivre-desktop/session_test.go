@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -16,7 +15,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/gin-gonic/gin"
 	"github.com/gin-gonic/gin/binding"
+	"github.com/tinelese/wivre/internal/server"
 
 	"github.com/tinelese/wivre/internal/server/api"
 )
@@ -280,23 +281,48 @@ func TestRenewDesktopSession(t *testing.T) {
 	}
 }
 
-func TestWaitUntilListening(t *testing.T) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+func TestDesktopOwnsConfiguredListener(t *testing.T) {
+	reserved, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := waitUntilListening(t.Context(), ln.Addr().String(), nil); err != nil {
-		ln.Close()
+	defer reserved.Close()
+	cfg := server.Config{Host: desktopHost, Port: reserved.Addr().(*net.TCPAddr).Port, BasePath: "/studio"}
+	// A listening process on this port cannot impersonate our own ready server.
+	unexpected := make(chan error, 1)
+	fail := func(err error) { unexpected <- err }
+	occupied := server.New(cfg)
+	if _, err := bindDesktopServer(t.Context(), occupied, fail); err == nil {
+		t.Fatal("an occupied port must fail")
+	}
+	want := reserved.Addr().String()
+	if err := reserved.Close(); err != nil {
 		t.Fatal(err)
 	}
-	addr := ln.Addr().String()
-	ln.Close()
-
-	listenErr := make(chan error, 1)
-	listenErr <- errors.New("bind: address already in use")
-	err = waitUntilListening(t.Context(), addr, listenErr)
-	if err == nil || !strings.Contains(err.Error(), "address already in use") {
-		t.Fatalf("error = %v", err)
+	srv := server.New(cfg)
+	srv.GET("/ready", func(c *gin.Context) { c.String(http.StatusOK, "Wivre") })
+	addr, err := bindDesktopServer(t.Context(), srv, fail)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Shutdown(context.Background())
+	if addr != want {
+		t.Fatalf("address %q, want %q", addr, want)
+	}
+	httpClient := &http.Client{Timeout: 5 * time.Second}
+	resp, err := httpClient.Get("http://" + addr + "/studio/ready")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	payload, err := io.ReadAll(resp.Body)
+	if err != nil || resp.StatusCode != http.StatusOK || string(payload) != "Wivre" {
+		t.Fatalf("unexpected response %d %q %v", resp.StatusCode, payload, err)
+	}
+	select {
+	case err := <-unexpected:
+		t.Fatal(err)
+	default:
 	}
 }
 

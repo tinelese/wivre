@@ -63,6 +63,46 @@ class StorageCopy(unittest.TestCase):
         self.assertEqual(second['after']['counts'],snap['counts'])
         self.assertEqual(second['changes'],0)
 
+    def test_skip_live_and_realtime_metadata(self):
+        self.db.execute("create table requests(id integer primary key,status text,format text,response_body text)")
+        body=json.dumps({'audit':'live'*5000})
+        self.db.executemany("insert into requests values(?,?,?,?)",[
+            (1,'completed','openai/realtime',body),
+            (2,'processing','openai/chat_completions',body),
+            (3,'failed','anthropic/messages',body),
+            (4,'completed','anthropic/messages',body)])
+        self.db.commit()
+        result=self.run_cli('--copy',self.src,'--output',self.dest,'--include-responses','--mode','space')
+        self.assertEqual(result['verifiedResponses'],1)
+        final=sqlite3.connect(self.dest/'wivre.db')
+        self.addCleanup(final.close)
+        self.assertEqual(final.execute('select count(*) from requests where id<4 and response_body=?',(body,)).fetchone()[0],3)
+
+    def test_response_resume_and_reserved_fields(self):
+        self.db.executescript("create table requests(id integer primary key,response_body); create table request_executions(id integer primary key,response_body);")
+        raw=json.dumps({'message':'Test migration bytes, not actual prompts. '*500})
+        reserved=json.dumps({'_axonhub_payload':'unknown','contents':'x'*8000})
+        for table in ('requests','request_executions'):
+            for idx,value in enumerate([raw,raw.encode(),reserved,None,'[]','broken'*800,raw*6],start=1):
+                self.db.execute(f'insert into {table} values(?,?)',(idx,value))
+        self.db.commit()
+        paused=self.run_cli('--copy',self.src,'--output',self.dest,'--include-responses','--batch',10,'--max-batches',6)
+        self.assertEqual(paused['stage'],'requests')
+        self.assertEqual(self.db.execute('select response_body from requests where id=1').fetchone()[0],raw)
+        done=self.run_cli('--resume',self.dest)
+        self.assertEqual(done['verifiedResponses'],4)
+        self.assertGreater(done['responseBytesSaved'],60000)
+        final=sqlite3.connect(self.dest/'wivre.db')
+        self.addCleanup(final.close)
+        self.assertEqual(final.execute("select count(*) from sqlite_master where name like 'wivre_copy_%'").fetchone()[0],0)
+        for table in ('requests','request_executions'):
+            rows=final.execute(f'select response_body from {table} order by id').fetchall()
+            self.assertIsInstance(rows[0][0],str)
+            self.assertIsInstance(rows[1][0],bytes)
+            self.assertEqual(rows[2][0],reserved)
+        again=self.run_cli('--copy',self.dest/'wivre.db','--output',self.src.parent/'again','--include-responses')
+        self.assertEqual(again['verifiedResponses'],0)
+
     def test_busy_job(self):
         self.run_cli('--copy',self.src,'--output',self.dest,'--batch',1,'--max-batches',1)
         with (self.dest/'ready').open('rb') as marker:

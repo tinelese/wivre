@@ -1450,6 +1450,12 @@ func TestSystemService_SetSystemValue_ClearsMissingMarker(t *testing.T) {
 	require.True(t, policy.StoreChunks)
 }
 
+func TestSQLiteLiveFootprintBound(t *testing.T) {
+	require.False(t, skipLiveBreakdown(sqliteLiveBreakdownLimit, 42))
+	require.True(t, skipLiveBreakdown(10<<30, 0))
+	require.True(t, skipLiveBreakdown(1<<20, sqliteLiveBreakdownLimit+1))
+}
+
 func TestSystemServiceStorageFootprintSQLite(t *testing.T) {
 	dsn := "file:" + filepath.Join(t.TempDir(), "footprint.db") + "?_fk=0"
 	client := enttest.NewEntClient(t, "sqlite3", dsn)

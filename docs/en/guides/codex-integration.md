@@ -1,21 +1,24 @@
 # Codex Integration Guide
 
+> Copy the configuration for the current instance from **Connect a client** on the Wivre dashboard. Preserve the deployment path and review your user-level configuration. See the [official client guide](https://developers.openai.com/codex/config-advanced/).
+
+
 ---
 
 ## Overview
-AxonHub can act as a drop-in replacement for OpenAI endpoints, letting Codex connect through your own infrastructure. This guide explains how to configure Codex and how to combine it with AxonHub model profiles for flexible routing.
+Wivre can act as a drop-in replacement for OpenAI endpoints, letting Codex connect through your own infrastructure. This guide explains how to configure Codex and how to combine it with Wivre model profiles for flexible routing.
 
 ### Key Points
-- AxonHub performs AI protocol/format transformation. You can configure multiple upstream channels (providers) and expose a single OpenAI-compatible interface for Codex.
+- Wivre performs AI protocol/format transformation. You can configure multiple upstream channels (providers) and expose a single OpenAI-compatible interface for Codex.
 - You can aggregate Codex requests from the same conversation by enabling `server.trace.codex_trace_enabled` (uses `Session_id`) or adding extra headers via `server.trace.extra_trace_headers`.
 
-### Prerequisites and AxonHub setup
-- AxonHub instance reachable from your development machine.
-- Valid AxonHub API key with project access.
+### Prerequisites and Wivre setup
+- Wivre instance reachable from your development machine.
+- Valid Wivre API key with project access.
 - Access to Codex (OpenAI compatible) application.
-- An existing Codex channel in AxonHub. The channel supplies the upstream base URL, credentials, and HTTP transport.
+- An existing Codex channel in Wivre. The channel supplies the upstream base URL, credentials, and HTTP transport.
 
-Before configuring Codex, open the **Codex Compatibility** settings in AxonHub:
+Before configuring Codex, open the **Codex Compatibility** settings in Wivre:
 
 1. Enable the compatibility switch.
 2. Select the Codex channel to use for the native model catalog.
@@ -27,19 +30,19 @@ The switch is off by default. Saving an enabled configuration requires a selecte
 
 Choose a Responses or Codex channel whose upstream offers `gpt-6.3-astra`. Refresh its models and check the project and API key allowlists. The example below selects Astra for new sessions. Existing channel mappings, test models, billing settings and saved conversations keep their original values. Check the model when resuming an older thread.
 
-- Use `gpt-6.3-astra-fast` on Codex or set `service_tier` to `fast` on Responses. AxonHub maps Ultrafast to Fast for this model, including channel defaults. Official Codex uses `priority` for Fast. The gateway removes `reasoning.mode = "pro"` from requests and ordered configuration updates. See the [migration guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra).
-- Fixed efforts are `low`, `medium`, `high`, `xhigh` and `max`. Older `none` and `minimal` values map to `low`. For [persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning), send the hosted `clock` tool and `reasoning.experimental.persistent.deadline = "24h"`. AxonHub omits a conflicting fixed effort and leaves persistent mode off unless requested.
+- Use `gpt-6.3-astra-fast` on Codex or set `service_tier` to `fast` on Responses. Wivre maps Ultrafast to Fast for this model, including channel defaults. Official Codex uses `priority` for Fast. The gateway removes `reasoning.mode = "pro"` from requests and ordered configuration updates. See the [migration guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra).
+- Fixed efforts are `low`, `medium`, `high`, `xhigh` and `max`. Older `none` and `minimal` values map to `low`. For [persistent reasoning](https://developers.openai.com/api/docs/guides/persistent-reasoning), send the hosted `clock` tool and `reasoning.experimental.persistent.deadline = "24h"`. Wivre omits a conflicting fixed effort and leaves persistent mode off unless requested.
 - Use Responses for tools, [audio](https://developers.openai.com/api/docs/guides/audio-understanding) and [video references](https://developers.openai.com/api/docs/guides/tools-video-understanding). A client-managed video needs a client that can answer the metadata and read calls. The gateway does not host the video.
 - The [public model limits](https://developers.openai.com/api/docs/models/gpt-6.3-astra) are 1,050,000 context tokens, 922,000 input and 128,000 output. Codex uses its own account catalog. Bundled [Standard and Fast pricing](https://developers.openai.com/api/docs/pricing) includes 30-minute cache writes and the higher rates above 272,000 input tokens.
 
 ### Choose the client version for model discovery
 
-In the Codex channel's request header overrides, add an unconditional `set` for `Version` with a value such as `0.160.0` to pin the catalog to that version. Without a valid `Version` override, AxonHub uses the version from a recognized Codex `User-Agent` override, then the automatic version. A valid `client_version` supplied by a client to `/codex/models` takes precedence for that request.
+In the Codex channel's request header overrides, add an unconditional `set` for `Version` with a value such as `0.160.0` to pin the catalog to that version. Without a valid `Version` override, Wivre uses the version from a recognized Codex `User-Agent` override, then the automatic version. A valid `client_version` supplied by a client to `/codex/models` takes precedence for that request.
 
-AxonHub checks the `latest` metadata for `@openai/codex` at `registry.npmjs.org` on startup, even before any Codex channel exists. It checks again when you click **Fetch Models** for a channel that can query its catalog, or manually request a model sync for such a channel. The npm request only reads package metadata and carries no channel credentials. If npm is unreachable, AxonHub uses the last known stable version or the built-in version and can still query the upstream account catalog.
+Wivre checks the `latest` metadata for `@openai/codex` at `registry.npmjs.org` on startup, even before any Codex channel exists. It checks again when you click **Fetch Models** for a channel that can query its catalog, or manually request a model sync for such a channel. The npm request only reads package metadata and carries no channel credentials. If npm is unreachable, Wivre uses the last known stable version or the built-in version and can still query the upstream account catalog.
 
 ### Configure Codex authentication and routes
-1. For Codex 0.172.0, set the AxonHub key in `${HOME}/.codex/auth.json` as shown below. An existing `"auth_mode": "apikey"` in that JSON file takes precedence over the PAT field. Remove the explicit mode when migrating.
+1. For Codex 0.172.0, set the Wivre key in `${HOME}/.codex/auth.json` as shown below. An existing `"auth_mode": "apikey"` in that JSON file takes precedence over the PAT field. Remove the explicit mode when migrating.
    ```json
    {
      "personal_access_token": "ah-***"
@@ -91,11 +94,11 @@ server:
   https:
     enabled: true
     port: 8443
-    cert_file: "C:/AxonHub/tls/server.pem"
-    key_file: "C:/AxonHub/tls/server-key.pem"
+    cert_file: "C:/Wivre/tls/server.pem"
+    key_file: "C:/Wivre/tls/server-key.pem"
 ```
 
-Restart AxonHub to serve the same routes and channel policies on both ports. For a LAN gateway at `10.8.0.30`, set all three client URLs to `https://10.8.0.30:8443/codex` and allow the client to reach TCP 8443. Restart the service after replacing its certificate.
+Restart Wivre to serve the same routes and channel policies on both ports. For a LAN gateway at `10.8.0.30`, set all three client URLs to `https://10.8.0.30:8443/codex` and allow the client to reach TCP 8443. Restart the service after replacing its certificate.
 
 The compatibility surface used by this guide is:
 
@@ -118,7 +121,7 @@ server:
     codex_trace_enabled: true
 ```
 
-If Codex sends a different stable conversation identifier header (for example `Conversation_id`), you can configure AxonHub to use it as a fallback trace header in `config.yml`:
+If Codex sends a different stable conversation identifier header (for example `Conversation_id`), you can configure Wivre to use it as a fallback trace header in `config.yml`:
 
 ```yaml
 server:
@@ -130,13 +133,13 @@ server:
 **Note**: Enabling this also ensures that requests from the same trace are prioritized to be sent to the same upstream channel, significantly improving provider-side cache hit rates (e.g., Anthropic Prompt Caching).
 
 #### Testing
-- Start Codex and send a sample prompt; AxonHub's request logs should show `/codex/responses`.
+- Start Codex and send a sample prompt; Wivre's request logs should show `/codex/responses`.
 - Confirm that the model list loads from `/codex/models` and that the selected channel remains available for inference.
 - Under **API Keys → View → Codex (native)**, use **Check model access** to see which models this key can select and their advertised speed tiers. The catalog test in system settings reports the upstream catalog before caller filtering.
 - For a private CA, set `CODEX_CA_CERTIFICATE` to its PEM bundle in the launching environment. The HTTPS server presents a server certificate signed by that CA. A `CaUsedAsEndEntity` error indicates that the server presented a CA certificate as its leaf.
 - If your Codex client uses account discovery, confirm `/codex/api/codex/accounts/check` is reachable with the same API key.
 - Image generation and editing use `/codex/images/generations` and `/codex/images/edits`; the routed inference channel—not necessarily the catalog channel—must expose the corresponding native image endpoint and model.
-- Enable tracing in AxonHub to inspect prompts, responses, and latency.
+- Enable tracing in Wivre to inspect prompts, responses, and latency.
 
 Codex 0.172.0 uses `compaction_trigger` on `/codex/responses` for native V2 compaction. Clients that request a standalone compaction can use `/codex/responses/compact`. History notes require a separate service. Fast and Ultrafast controls follow the model catalog and the eligible inference channels. For GIF generation, enable `features.image_generation_animation` and select a channel that supports the requested output.
 
@@ -146,21 +149,21 @@ For a new local task, `codex exec --effort low --verbosity high --reasoning-summ
 
 For a Codex relay configured for WebSocket, a rejected HTTP 426 handshake can fall back once to HTTP at the same HTTP(S) endpoint. A request with `previous_response_id`, a frame already sent over the socket, or a failure after the handshake never triggers this fallback. If a relay only supports HTTP, select the HTTP transport to avoid the initial handshake.
 
-Codex CLI 0.179.0 reuses HTTP connections within a turn. AxonHub forwards `client_metadata.originator` on Responses requests. Connection reuse requires no gateway setting. Optional catalog fields `defer_skill_tools`, `short_skill_tool_descriptions`, and `defer_environment_context` follow the upstream model configuration.
+Codex CLI 0.179.0 reuses HTTP connections within a turn. Wivre forwards `client_metadata.originator` on Responses requests. Connection reuse requires no gateway setting. Optional catalog fields `defer_skill_tools`, `short_skill_tool_descriptions`, and `defer_environment_context` follow the upstream model configuration.
 
-The bundled Codex catalog defaults to GPT-6.3 Astra. AxonHub passes through the upstream catalog for models visible to the current key. Options such as Ultra, Persistent, and the clock tool depend on the provider. When a Chat upstream omits the phase, text preceding a tool call is marked as `commentary` and text ending with `stop` as `final_answer`.
+The bundled Codex catalog defaults to GPT-6.3 Astra. Wivre passes through the upstream catalog for models visible to the current key. Options such as Ultra, Persistent, and the clock tool depend on the provider. When a Chat upstream omits the phase, text preceding a tool call is marked as `commentary` and text ending with `stop` as `final_answer`.
 
-Codex CLI 0.179.0 resumes a thread with its saved model, provider, and reasoning effort unless you override them. Piped input is appended to the explicit prompt in `codex exec resume`. Custom providers can use a trusted `usage_url` to report monthly spending in USD. Leave this field unset for AxonHub’s `GET /v1/usage`, which reports lifetime totals for the current key.
+Codex CLI 0.179.0 resumes a thread with its saved model, provider, and reasoning effort unless you override them. Piped input is appended to the explicit prompt in `codex exec resume`. Custom providers can use a trusted `usage_url` to report monthly spending in USD. Leave this field unset for Wivre’s `GET /v1/usage`, which reports lifetime totals for the current key.
 
 Codex 0.179.0 reads the optional `model_messages.persistent_turn_budget` from the upstream catalog. The Responses stream also forwards the upstream `safety_buffering_released` metadata event so the CLI can clear its buffering indicator.
 
-Since Codex 0.175.0, configure custom provider tables in `config.toml`. The CLI deprecates `-c` and still accepts the legacy `model_provider` selector used above. For Codex request diagnostics, set AxonHub’s `server.trace.request_header` to `X-Request-Id` to expose the gateway-generated ID under the header preferred by the CLI.
+Since Codex 0.175.0, configure custom provider tables in `config.toml`. The CLI deprecates `-c` and still accepts the legacy `model_provider` selector used above. For Codex request diagnostics, set Wivre’s `server.trace.request_header` to `X-Request-Id` to expose the gateway-generated ID under the header preferred by the CLI.
 
 A custom gateway provider with an HTTPS base URL ending in `/codex` can discover its caller-visible model catalog automatically. The gateway forwards the separate Responses and stream-field exclusion headers and preserves cached and indexed web search settings.
 
 ### Working with Model Profiles
-AxonHub model profiles remap incoming model names to provider-specific equivalents:
-- Create a profile in the AxonHub console and add mapping rules (exact name or regex).
+Wivre model profiles remap incoming model names to provider-specific equivalents:
+- Create a profile in the Wivre console and add mapping rules (exact name or regex).
 - Assign the profile to your API key.
 - Switch active profiles to alter Codex behavior without changing tool settings.
 
@@ -203,7 +206,7 @@ Local encrypted agent messages and tool arguments are authenticated before check
 
 New local bridge results carry an authenticated, encrypted summary in their `axonhub-local-v2` reference. They can be restored after a restart or request-log cleanup without generating another summary. References are bound to their item ID, API key, project, and installation secret. Preserve the installation secret when restoring a database backup; replacing it invalidates previously sealed references.
 
-For older `axonhub-local-v1` references, AxonHub first uses an existing checkpoint or the original compaction record. If that record has expired, recovery can use a completed continuation only when its thread, compaction window, full retained input prefix, and tool identities match. Client-only execution metadata and absent/null reasoning content do not prevent this comparison. The exact recovered summary is encrypted and saved separately from request logs. Missing or divergent history returns an explicit error; it is not replaced with a guessed summary.
+For older `axonhub-local-v1` references, Wivre first uses an existing checkpoint or the original compaction record. If that record has expired, recovery can use a completed continuation only when its thread, compaction window, full retained input prefix, and tool identities match. Client-only execution metadata and absent/null reasoning content do not prevent this comparison. The exact recovered summary is encrypted and saved separately from request logs. Missing or divergent history returns an explicit error; it is not replaced with a guessed summary.
 
 ### Background memory costs after a foreground failure
 
@@ -225,7 +228,7 @@ The gateway preserves `partial_answer` message phases and explicit `end_turn: fa
 
 Generated stream failures use `response.failed`, with validated retry timing under `response.error.headers`. Nested WebSocket error advice is retained as well. Existing retry budgets and hard-quota handling still apply. Provider misalignment details, including opaque `review_target` values, survive normal Responses error conversion; hidden/custom error policies continue to omit those details.
 
-Codex 0.162.0 adds custom-provider capability overrides. If the selected AxonHub channels support native compaction or have local compaction bridging enabled, this optional client configuration enables the V2 `compaction_trigger` protocol:
+Codex 0.162.0 adds custom-provider capability overrides. If the selected Wivre channels support native compaction or have local compaction bridging enabled, this optional client configuration enables the V2 `compaction_trigger` protocol:
 
 ```toml
 [model_providers.axonhub-responses.capabilities]
@@ -241,24 +244,24 @@ The [0.163.0 release](https://github.com/openai/codex/releases/tag/rust-v0.163.0
 
 #### Instant steering
 
-Codex 0.162.0 enables the existing `instant_interrupt` client feature by default. For Responses Lite over WebSocket, the client sends `response.interrupt` with `mode: "discard_partial_items"`, drains the interrupted response, and continues with the new input. AxonHub already forwards this control event on the active connection, preserves completed output and usage, and excludes unfinished items from the interrupted snapshot. HTTP cancellation follows the existing cancellation path; a gateway cannot provide graceful upstream interruption when the selected upstream lacks it.
+Codex 0.162.0 enables the existing `instant_interrupt` client feature by default. For Responses Lite over WebSocket, the client sends `response.interrupt` with `mode: "discard_partial_items"`, drains the interrupted response, and continues with the new input. Wivre already forwards this control event on the active connection, preserves completed output and usage, and excludes unfinished items from the interrupted snapshot. HTTP cancellation follows the existing cancellation path; a gateway cannot provide graceful upstream interruption when the selected upstream lacks it.
 
 The public [mid-turn steering API](https://developers.openai.com/api/docs/guides/steering) still accepts only `type`, `previous_response_id`, and `input` for `response.steer`. Do not add an `instant` field. This public queued-steering flow and the Codex client interrupt flow retain their respective completion and tool-result rules.
 
 ### Troubleshooting
-- **Codex reports authentication errors**: ensure `${HOME}/.codex/auth.json` contains a valid AxonHub API key in `personal_access_token`, and that `CODEX_AUTHAPI_BASE_URL` points to the same `/codex` base as `openai_base_url` and `chatgpt_base_url`.
+- **Codex reports authentication errors**: ensure `${HOME}/.codex/auth.json` contains a valid Wivre API key in `personal_access_token`, and that `CODEX_AUTHAPI_BASE_URL` points to the same `/codex` base as `openai_base_url` and `chatgpt_base_url`.
 - **The model list is empty or unavailable**: confirm that the compatibility switch is enabled, a Codex channel is selected, and the channel's `/models` endpoint passes the settings-page test. Catalog filtering is not a substitute for inference authorization.
-- **Unexpected model responses**: review active profile mappings in the AxonHub console; disable or adjust rules if necessary.
+- **Unexpected model responses**: review active profile mappings in the Wivre console; disable or adjust rules if necessary.
 
 ---
 
 ## Provider Quota Tracking
 
-AxonHub automatically tracks quota usage for Codex provider channels, displaying the current status with battery icons in the interface.
+Wivre automatically tracks quota usage for Codex provider channels, displaying the current status with battery icons in the interface.
 
 ### How It Works
 
-- **Automatic Polling**: AxonHub periodically polls your Codex account to check quota status
+- **Automatic Polling**: Wivre periodically polls your Codex account to check quota status
 - **Storage**: Quota data is stored in the database and updated based on the configured check interval
 - **Visual Indicators**: Battery icons show your remaining quota at a glance.
 
@@ -282,7 +285,7 @@ provider_quota:
 Or via environment variable:
 
 ```bash
-export AXONHUB_PROVIDER_QUOTA_CHECK_INTERVAL="30m"
+export WIVRE_PROVIDER_QUOTA_CHECK_INTERVAL="30m"
 ```
 
 Supported intervals: `1m`, `2m`, `3m`, `4m`, `5m`, `6m`, `10m`, `12m`, `15m`, `20m`, `30m`, `1h`, `2h`, etc.
@@ -326,9 +329,9 @@ Mid-turn `response.steer` is accepted for the GPT-6 family, including Sol 6.1 an
 
 ## GPT-6.2 Astra and Sol
 
-Add `gpt-6.2-astra` or `gpt-6.2-sol` to a Responses or Codex channel that exposes the model. Chat Completions can still serve requests without tools. For tool requests, AxonHub prefers a configured Responses HTTP or WebSocket endpoint for the resolved model; a Chat-only endpoint rejects tool requests locally. Existing model mappings, API keys, account entitlements, and channel scopes are unchanged. The `-fast` and `-ultrafast` names are gateway aliases for Codex speed selection, not API model IDs; an explicit tier still takes precedence.
+Add `gpt-6.2-astra` or `gpt-6.2-sol` to a Responses or Codex channel that exposes the model. Chat Completions can still serve requests without tools. For tool requests, Wivre prefers a configured Responses HTTP or WebSocket endpoint for the resolved model; a Chat-only endpoint rejects tool requests locally. Existing model mappings, API keys, account entitlements, and channel scopes are unchanged. The `-fast` and `-ultrafast` names are gateway aliases for Codex speed selection, not API model IDs; an explicit tier still takes precedence.
 
-For both 6.2 models, AxonHub maps `none` and `minimal` to `low`, removes unsupported sampling and logprob options, and migrates a supplied `prompt_cache_retention` to `prompt_cache_options.ttl: "30m"` on public OpenAI endpoints unless an explicit TTL is set. Use `"12h"` only on public Responses. These public cache fields are not sent to the private Codex endpoint. See the [OpenAI migration guide](https://developers.openai.com/api/docs/guides/latest-model#migration-quickstart).
+For both 6.2 models, Wivre maps `none` and `minimal` to `low`, removes unsupported sampling and logprob options, and migrates a supplied `prompt_cache_retention` to `prompt_cache_options.ttl: "30m"` on public OpenAI endpoints unless an explicit TTL is set. Use `"12h"` only on public Responses. These public cache fields are not sent to the private Codex endpoint. See the [OpenAI migration guide](https://developers.openai.com/api/docs/guides/latest-model#migration-quickstart).
 
 To preserve reasoning, append `configuration_update`, `additional_tools`, and new messages instead of editing the history prefix; replay opaque encrypted reasoning with its original items and order. The gateway does not restore reasoning invalidated upstream by a model, user, organization, or prefix change. On compatible native channels, enable body pass-through to avoid unnecessary re-encoding of valid requests. See [Keep the prefix unchanged](https://developers.openai.com/api/docs/guides/keep-prefix-unchanged).
 
@@ -352,13 +355,13 @@ Stored **Compatible** policies normalize to native search. GPT-5.5 Responses sea
 
 Codex can now drain an interrupted WebSocket response before applying queued
 agent messages. A delivered `response.incomplete` with reason `interrupted`
-retains its response ID for the next delta. AxonHub records this as canceled,
+retains its response ID for the next delta. Wivre records this as canceled,
 keeps the terminal response's accepted output, and does not mark the task as
 successfully completed. Token limits and other incomplete reasons remain failures.
 
 The request's optional `prompt_cache_key` is independent of `Session-Id`: an
 explicit custom key is preserved and an omitted key is not synthesized. Client
-metadata patches are composed by Codex before transmission; AxonHub forwards the
+metadata patches are composed by Codex before transmission; Wivre forwards the
 resulting metadata. The CI compatibility matrix includes the real 0.164.0 CLI
 against local synthetic upstreams; it makes no paid provider calls.
 

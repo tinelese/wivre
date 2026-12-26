@@ -7,6 +7,10 @@ import tanstackRouter from '@tanstack/router-plugin/vite';
 // https://vite.dev/config/
 export default defineConfig({
   base: './',
+  build: {
+    // Include the notices of dependencies that actually reach the web bundle.
+    license: { fileName: 'assets/wivre-notices.json' },
+  },
   experimental: {
     // Keep Vite preview working on deep routes. The server prefixes these URLs when it serves index.html.
     renderBuiltUrl(filename, { hostType }) {

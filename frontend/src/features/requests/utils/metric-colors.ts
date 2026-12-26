@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 /**
  * Metric colour thresholds for the request list.
  *
@@ -7,7 +8,7 @@
  * would add upstream-conflicting GraphQL surface for a purely visual feature).
  */
 
-export const METRIC_COLOR_STORAGE_KEY = 'axonhub:metric-colors';
+export const METRIC_COLOR_STORAGE_KEY = instanceKey('metric-colors');
 export const METRIC_COLOR_STORAGE_VERSION = 1;
 
 /** Extra headroom kept on the band so the last tier is always visible. */

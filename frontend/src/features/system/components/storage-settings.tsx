@@ -100,7 +100,9 @@ export function StorageSettings() {
               ))}
               <p className='text-muted-foreground sm:col-span-2 lg:col-span-3 text-xs'>
                 {t('system.storage.footprint.source', { type: footprintQuery.data.databaseType })}
-                {footprintQuery.data.message ? ' ' + footprintQuery.data.message : ''}
+                {footprintQuery.data.databaseType.startsWith('sqlite') && !footprintQuery.data.breakdownAvailable
+                  ? ' ' + t('system.storage.footprint.inspect')
+                  : footprintQuery.data.message ? ' ' + footprintQuery.data.message : ''}
               </p>
             </div>
           ) : (

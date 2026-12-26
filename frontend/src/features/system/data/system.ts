@@ -551,7 +551,10 @@ export function useBrandSettings(options?: { enabled?: boolean }) {
 }
 
 export function useStorageFootprint() {
+  const { hasSystemScope } = usePermissions();
   return useQuery({
+    enabled: hasSystemScope('read_settings'),
+    refetchOnWindowFocus: false,
     queryKey: ['storageFootprint'],
     queryFn: async () => {
       const data = await graphqlRequest<{ storageFootprint: StorageFootprint }>(STORAGE_FOOTPRINT_QUERY);

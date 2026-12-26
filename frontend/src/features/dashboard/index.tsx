@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { BarChart3, Brain, Key, Users, Zap, ChevronDown, ChevronRight, TrendingUp } from 'lucide-react';
@@ -39,7 +40,7 @@ interface CollapsibleSectionProps {
 function CollapsibleSection({ title, icon, children, storageKey, defaultOpen = false }: CollapsibleSectionProps) {
   const [isOpen, setIsOpen] = useState(() => {
     try {
-      const stored = localStorage.getItem(`dashboard-section-${storageKey}`);
+      const stored = localStorage.getItem(instanceKey(`dashboard-section-${storageKey}`));
       return stored !== null ? stored === 'true' : defaultOpen;
     } catch {
       return defaultOpen;
@@ -53,7 +54,7 @@ function CollapsibleSection({ title, icon, children, storageKey, defaultOpen = f
 
   useEffect(() => {
     try {
-      localStorage.setItem(`dashboard-section-${storageKey}`, isOpen.toString());
+      localStorage.setItem(instanceKey(`dashboard-section-${storageKey}`), isOpen.toString());
     } catch {
       // Silently fail - persistence is a nice-to-have, not critical
     }

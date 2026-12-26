@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer as serve} from 'node:http';
 import {spawn} from 'node:child_process';
 import {randomBytes} from 'node:crypto';
-import {mkdirSync,mkdtempSync,writeFileSync,rmSync} from 'node:fs';
+import {mkdirSync,mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 import {createServer} from 'node:net';
@@ -21,14 +21,85 @@ listen.close();
 const base='http://127.0.0.1:'+port+'/studio';
 const credentials={email:'demo@example.org',password:randomBytes(16).toString('hex')};
 const errors=[],checks=[];
-const extras=process.argv.includes('--features')||process.argv.includes('--extended');
+const auditMode=process.argv.includes('--audit');
+const accessibility=[];
+// Backdrop blur and gradients can prevent selector-only contrast checks.
+// Sample the rendered background with text paint suppressed but layout intact.
+// This covers the named element only, not all text on the page.
+async function sampleTextContrast(selector){
+ const element=page.locator('css='+selector).first();
+ const info=await element.evaluate(el=>{
+   const style=getComputedStyle(el);
+   const canvas=document.createElement('canvas');canvas.width=1;canvas.height=1;
+   const ctx=canvas.getContext('2d');ctx.fillStyle=style.color;ctx.fillRect(0,0,1,1);
+   const rgba=[...ctx.getImageData(0,0,1,1).data];
+   return {color:rgba,size:parseFloat(style.fontSize),weight:parseInt(style.fontWeight,10),
+     brand:el.textContent.trim()==='Wivre',plain:el.childElementCount===0,opacity:parseFloat(style.opacity)};
+ });
+ if(!info.brand||!info.plain||info.opacity!==1)return {selector,skipped:true};
+ const bytes=await element.screenshot({animations:'disabled',style:'*{-webkit-text-fill-color:transparent !important;text-shadow:none !important}'});
+ const ratio=await page.evaluate(async({data,color})=>{
+   const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();
+   const canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;
+   const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);
+   const values=ctx.getImageData(0,0,image.width,image.height).data;
+   const line=n=>{const f=n/255;return f<=.04045?f/12.92:((f+.055)/1.055)**2.4};
+   const luminance=rgb=>.2126*line(rgb[0])+.7152*line(rgb[1])+.0722*line(rgb[2]);
+   const alpha=color[3]/255;
+   let minimum=21;
+   for(let i=0;i<values.length;i+=4){
+     const bg=[values[i],values[i+1],values[i+2]];
+     const text=bg.map((v,k)=>alpha*color[k]+(1-alpha)*v);
+     const [a,b]=[luminance(bg),luminance(text)];
+     minimum=Math.min(minimum,(Math.max(a,b)+.05)/(Math.min(a,b)+.05));
+   }
+   return minimum;
+ },{data:Buffer.from(bytes).toString('base64'),color:info.color});
+ const minRequired=(info.size>=24||info.weight>=700&&info.size>=18.67)?3:4.5;
+ return {selector,minRequired,minimum:Number(ratio.toFixed(3)),passed:ratio>=minRequired};
+}
+async function audit(route){
+ if(!auditMode)return;
+ if(!process.env.WIVRE_AXE_SOURCE)throw Error('Set WIVRE_AXE_SOURCE to the local axe.min.js file.');
+ await page.addScriptTag({path:resolve(process.env.WIVRE_AXE_SOURCE)});
+ const result=await page.evaluate(async()=>{
+   const report=await window.axe.run(document,{
+     runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']},
+     resultTypes:['violations'],
+   });
+   return {
+    version:report.testEngine.version,width:innerWidth,
+    passedRules:report.passes.length,manualReview:report.incomplete.length,
+    incompleteRules:report.incomplete.map(v=>({id:v.id,help:v.help,selectors:v.nodes.slice(0,5).map(n=>n.target)})),
+    violations:report.violations.map(v=>({
+      id:v.id,impact:v.impact,help:v.help,nodes:v.nodes.map(n=>({selector:n.target,reason:n.failureSummary?.slice(0,280)}))
+    })),
+   };
+ });
+ const sample=result.incompleteRules.find(i=>i.id==='color-contrast')?.selectors[0];
+ if(sample?.length===1){
+   result.sampledContrast=await sampleTextContrast(sample[0]);
+   if(result.sampledContrast.passed===false)errors.push({route,contrast:result.sampledContrast});
+ }
+ accessibility.push({route,...result});
+ writeFileSync(join(output,'accessibility.json'),JSON.stringify(accessibility,null,2));
+ console.log('audit',route,result.width,result.violations.map(v=>v.id+' '+v.nodes.length).join(', ')||'clear');
+}
+const publicOnly=process.argv.includes('--public');
+const flows=process.argv.includes('--flows');
+const extras=publicOnly||flows||process.argv.includes('--features')||process.argv.includes('--extended');
 let browser,page,token,projectID;
 const mockKey='sk-qa-'+randomBytes(16).toString('hex');
 let calls=0;
 const upstream=serve(async(req,res)=>{
  const chunks=[];for await(const part of req)chunks.push(part);
  if(req.url!='/v1/chat/completions'||req.headers.authorization!=='Bearer '+mockKey){res.writeHead(404);res.end();return;}
- const {model}=JSON.parse(Buffer.concat(chunks));
+ const {model,messages}=JSON.parse(Buffer.concat(chunks));
+ if(messages?.some(m=>m.content==='fixture-unavailable')){
+  res.writeHead(400,{'Content-Type':'application/json'});
+  res.end(JSON.stringify({error:{message:'Demo request rejected by fixture',type:'invalid_request_error',code:'fixture_rejected'}}));
+  return;
+ }
  calls++;
  res.writeHead(200,{'Content-Type':'application/json'});
  res.end(JSON.stringify({id:'chatcmpl-wivre-ui',object:'chat.completion',created:Math.floor(Date.now()/1000),model,choices:[{index:0,message:{role:'assistant',content:'Hello Wivre'},finish_reason:'stop'}],usage:{prompt_tokens:48,completion_tokens:12,total_tokens:60}}));
@@ -53,6 +124,16 @@ async function visit(route){
 }
 async function check(route,width){
  await visit(route);
+ if(width>=1024 && route==='/channels'){
+  const actions=page.getByTestId('channels-table').locator('td[data-pinned-actions]').first();
+  await expect(actions).toBeInViewport({ratio:.94,timeout:16000});
+  const all=page.getByRole('checkbox',{name:/Select all|全选/}).first();
+  await expect(all).toBeVisible();
+  assert.ok(await all.evaluate(el=>{
+    const r=el.getBoundingClientRect();
+    return r.width>=24&&r.height>=24&&[.12,.5,.88].every(dx=>el.contains(document.elementFromPoint(r.left+dx*r.width,r.top+r.height/2)));
+  }),'select all is obstructed');
+ }
  if(width<768 && route==='/channels')await expect(page.getByTestId('channel-cards')).toContainText('Studio test');
  if(width<768 && route==='/project/requests')await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
  const state=await page.evaluate(()=>{
@@ -66,11 +147,12 @@ async function check(route,width){
     contentOverflow:content ? content.scrollWidth-content.clientWidth : null,
     pagerBlocked:!!(pager&&bottom&&pager.getBoundingClientRect().bottom>bottom),
     nav:!!nav,rawKeys:(text.match(/\b(?:wivre|sidebar|system|channels|plugins|requests|dashboard|common)\.[a-zA-Z]+\.[a-zA-Z.]+/g)??[]).slice(0,5),
-    fault:/Something went wrong|Unexpected Application Error|This page does not exist|404 Page Not Found|Cannot read properties/.test(text),
+    fault:!!document.querySelector('[role=alert] h1,[data-testid="status-401"],[data-testid="status-403"],[data-testid="status-404"],[data-testid="status-500"],[data-testid="status-503"]')||/Something went wrong|Unexpected Application Error|This page does not exist|404 Page Not Found|Cannot read properties/.test(text),
     heading:content?.querySelector('h1,h2,[data-slot="tabs-trigger"][aria-selected="true"]')?.textContent?.slice(0,50)
   };
  });
  checks.push({route,locale:prefix?'zh':'en',...state});
+ await audit(route);
  if(state.path!=='/studio'+route.split('?')[0]||state.contentOverflow>1||state.overflow>1||state.fault||state.pagerBlocked||state.nav!==(width<768)||state.rawKeys.length) errors.push({route,...state});
  if(['/', '/channels','/analytics','/plugins?tab=market','/project/requests','/system/operations?tab=storage'].includes(route)){
   await shot(width+'-'+(route.split('?')[0].replaceAll('/','-').slice(1)||'home'));
@@ -78,22 +160,26 @@ async function check(route,width){
 }
 async function checkRefraction(){
  const nav=page.locator('nav.wivre-glass');
+ await expect(nav.locator('svg:has(feDisplacementMap)')).toBeVisible();
  await expect(nav).toHaveAttribute('data-refraction','');
  const box=await nav.boundingBox();
  assert.ok(box);
  await page.evaluate(()=>{
   const stripes=document.createElement('div');
   stripes.id='test-stripes';
-  stripes.style.cssText='position:fixed;inset:0;z-index:39;pointer-events:none;background:repeating-linear-gradient(0deg,#111 0 17px,#ddd 17px 34px)';
-  document.body.append(stripes);
+  stripes.style.cssText='position:fixed;inset:0;z-index:39;pointer-events:none;background:repeating-linear-gradient(70deg,#111 0 55px,#eee 55px 110px)';
+  document.querySelector('nav.wivre-glass').before(stripes);
  });
  await page.waitForTimeout(300);
  const capture=async()=>Buffer.from(await page.screenshot({clip:box,animations:'disabled'})).toString('base64');
  const original=await capture();
- await nav.evaluate(el=>{el.style.backdropFilter='blur(13px) saturate(155%)'});
+ writeFileSync(join(output,'edge.png'),Buffer.from(original,'base64'));
+ console.log('Glass filter',await nav.evaluate(el=>getComputedStyle(el).backdropFilter));
+ await nav.evaluate(el=>el.querySelector('feDisplacementMap').setAttribute('scale','0'));
  await page.waitForTimeout(300);
  const baseline=await capture();
- await nav.evaluate(el=>el.style.removeProperty('backdrop-filter'));
+ writeFileSync(join(output,'plain.png'),Buffer.from(baseline,'base64'));
+ await nav.evaluate(el=>el.querySelector('feDisplacementMap').setAttribute('scale','34'));
  await page.evaluate(()=>document.getElementById('test-stripes')?.remove());
  const delta=await page.evaluate(async([a,b])=>{
   const decode=async raw=>{
@@ -107,7 +193,9 @@ async function checkRefraction(){
   for(let y=0;y<first.height;y++)for(let x=0;x<first.width;x++){
     const k=(y*first.width+x)*4;
     const diff=Math.max(...[0,1,2].map(i=>Math.abs(first.data[k+i]-second.data[k+i])));
-    if(diff>=1){
+    // Ignore the one or two RGB levels of rounding introduced by converting
+    // an 8-bit neutral displacement map to fractional sample coordinates.
+    if(diff>=3){
       if(Math.min(x,y,first.width-1-x,first.height-1-y)<15)edge++;else center++;
     }
   }
@@ -115,21 +203,114 @@ async function checkRefraction(){
  },[original,baseline]);
  console.log('Glass pixel difference',delta);
  assert.ok(delta.edge>25,'no visible refraction in Chromium');
+ assert.ok(delta.center<delta.edge/4,'unexpected center displacement');
 }
 try{
  for(let i=0;i<130;i++){if(gateway.exitCode!==null)throw Error('startup failed');if(await fetch(base+'/admin/system/status').then(r=>r.ok).catch(()=>false))break;await delay(160);}
- await post('/admin/system/initialize',{ownerEmail:credentials.email,ownerPassword:credentials.password,ownerFirstName:'Ada',ownerLastName:'Chen',brandName:'Wivre',preferLanguage:'en'});
+ if(!extras||flows)await post('/admin/system/initialize',{ownerEmail:credentials.email,ownerPassword:credentials.password,ownerFirstName:'Ada',ownerLastName:'Chen',brandName:'Wivre',preferLanguage:'en'});
  browser=await chromium.launch({executablePath:process.env.CHROMIUM||'/usr/bin/chromium',args:['--disable-dev-shm-usage']});
  const context=await browser.newContext({locale:'en-US',viewport:{width:1440,height:940},colorScheme:'dark',reducedMotion:'reduce'});
- await context.route('**/*',r=>r.request().url().startsWith(base+'/')?r.continue():r.abort());
+ const localDist=process.argv.includes('--local-dist');
+ const assets=new URL('../../frontend/dist/',import.meta.url);
+ const index=localDist ? readFileSync(new URL('index.html',assets),'utf8')
+   .replaceAll('="/assets/','="/studio/assets/').replace('href="/favicon"','href="/studio/favicon"')
+   .replace('<head>','<head><meta name="axonhub-base-path" content="/studio">') : '';
+ await context.route('**/*',r=>{
+   const url=r.request().url();
+   if(!url.startsWith(base+'/'))return r.abort();
+   if(localDist){
+     if(r.request().resourceType()==='document' && r.request().frame().parentFrame()===null){
+       return r.fulfill({contentType:'text/html; charset=utf-8',body:index});
+     }
+     const path=new URL(url).pathname.slice('/studio/'.length);
+     if(/^assets\/[a-zA-Z0-9_.-]+$/.test(path))return r.fulfill({path:new URL(path,assets).pathname});
+   }
+   return r.continue();
+ });
  page=await context.newPage();
- page.setDefaultTimeout(14000);
+ page.setDefaultTimeout(26000);
  page.on('pageerror',e=>errors.push({fault:'pageerror',message:e.message.slice(0,160)}));
+ if(extras&&!flows){
+   const verifyPublic=async(route,selector)=>{
+     await page.goto(base+route,{waitUntil:'domcontentloaded',timeout:45000});
+     await page.locator(selector).first().waitFor();
+     const state=await page.evaluate(()=>({
+       path:location.pathname, overflow:document.documentElement.scrollWidth-document.documentElement.clientWidth,
+       rawKeys:document.body.innerText.match(/\b(?:wivre|auth|initialization|users|apiKeyUsage)\.[a-zA-Z]+\.[a-zA-Z.]+/g)??[],
+     }));
+     assert.equal(state.path,'/studio'+route);
+     assert.ok(state.overflow<=1,route+' overflows by '+state.overflow);
+     assert.deepEqual(state.rawKeys,[]);
+     checks.push({route,locale:'en',width:page.viewportSize().width,public:true,...state});
+   };
+   await page.setViewportSize({width:360,height:840});
+   await verifyPublic('/initialization','input[name=ownerEmail]');
+   await expect(page.locator('input[name=brandName]')).toHaveValue('Wivre');
+   await shot('initialization');
+   for(const [name,value] of Object.entries({ownerEmail:credentials.email,ownerPassword:credentials.password,ownerFirstName:'Ada',ownerLastName:'Chen'})){
+     await page.locator('input[name='+name+']').fill(value);
+   }
+   const init=page.waitForResponse(r=>r.url().endsWith('/admin/system/initialize'));
+   await page.locator('form button[type=submit]').click();
+   assert.ok((await init).ok());
+   await page.getByTestId('sign-in-email').waitFor();
+   await page.goto(base+'/initialization');
+   await page.getByTestId('sign-in-email').waitFor();
+   assert.equal(new URL(page.url()).pathname,'/studio/sign-in');
+   await page.locator('a[href$="/forgot-password"]').click();
+   await expect(page.getByTestId('account-help')).toBeVisible();
+   await page.getByTestId('account-help').getByRole('link').click();
+   await page.getByTestId('sign-in-email').waitFor();
+   console.log('PASS first-run form, completed setup redirect and recovery round trip');
+   for(const width of [1440,320]){
+     await page.setViewportSize({width,height:width===320?820:940});
+     await verifyPublic('/sign-in','[data-testid=sign-in-email]');
+     await verifyPublic('/sign-up','a[href$="/sign-in"]');
+     await verifyPublic('/forgot-password','[data-testid=account-help]');
+     await verifyPublic('/api-key-usage','[data-testid=api-key-usage-key-input]');
+     await expect(page.getByTestId('api-key-usage-submit')).toBeDisabled();
+     for(const code of [401,403,404,500,503]){
+       await verifyPublic('/'+code,'[data-testid=status-'+code+']');
+       if(code===404){
+         await page.getByRole('searchbox').fill('playground');
+         await expect(page.locator('a[href$="/project/playground"]')).toBeVisible();
+       }
+     }
+     console.log('PASS public screens',width);
+   }
+   await page.setViewportSize({width:1440,height:940});
+ }
  await page.goto(base+'/sign-in');
  await page.getByTestId('sign-in-email').waitFor();
  await shot('signin');
+ if(extras){
+  await page.getByRole('button',{name:'Show password'}).click();
+  await expect(page.getByTestId('sign-in-password')).toHaveAttribute('type','text');
+  await page.getByRole('button',{name:'Hide password'}).click();
+  await expect(page.getByTestId('sign-in-password')).toHaveAttribute('type','password');
+ }
+ await audit('/sign-in');
+ if(auditMode){
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});
+  await page.waitForTimeout(500);await audit('/sign-in');
+  await page.setViewportSize({width:1440,height:940});
+  await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
+ }
  await page.evaluate(()=>{localStorage.setItem('axonhub_access_token','legacy-fixture');sessionStorage.setItem('wivre:/other:access_token','other-fixture')});
  await page.reload();
+ if(extras){
+   const formEmail=page.getByTestId('sign-in-email');
+   const formPassword=page.getByTestId('sign-in-password');
+   for(const field of [formEmail,formPassword])assert.equal(await field.getAttribute('aria-describedby'),null);
+   await page.getByTestId('sign-in-submit').click();
+   for(const field of [formEmail,formPassword]){
+     await expect(field).toHaveAttribute('aria-invalid','true');
+     await expect(field).toHaveAttribute('aria-describedby',/-message$/);
+     assert.ok(await field.evaluate(input=>input.getAttribute('aria-describedby').split(' ').every(id=>document.getElementById(id)?.innerText.trim())));
+   }
+   console.log('PASS login validation announces only rendered messages');
+ }
  await page.getByTestId('sign-in-email').fill(credentials.email);
  await page.getByTestId('sign-in-password').fill(credentials.password);
  const signin=page.waitForResponse(r=>r.url().endsWith('/admin/auth/signin'));
@@ -140,6 +321,26 @@ try{
  assert.ok(await page.evaluate(()=>!!sessionStorage.getItem('wivre:/studio:access_token')&&sessionStorage.getItem('wivre:/other:access_token')==='other-fixture'&&localStorage.getItem('axonhub_access_token')==='legacy-fixture'));
  const other=await context.newPage();await other.goto(base+'/');await other.getByTestId('sign-in-email').waitFor();await other.close();
  console.log('PASS isolated login and reload');
+ if(extras&&!flows){
+   await visit('/help-center');
+   await expect(page.getByTestId('wivre-help').locator('article')).toHaveCount(6);
+   await expect(page.getByTestId('wivre-help').locator('a[href*="operations"]')).toHaveAttribute('href',/operations\?tab=storage/);
+   await shot('help');
+   for(const [legacy,target] of [['/chats','/project/playground'],['/permission','/roles'],['/permission-demo','/roles']]){
+     await page.goto(base+legacy,{waitUntil:'domcontentloaded'});
+     await page.waitForURL(u=>u.pathname==='/studio'+target);
+     await page.locator('#content').waitFor();
+   }
+   console.log('PASS help topics, storage shortcut and compatibility redirects');
+   await visit('/');
+ }
+ if(publicOnly){
+   assert.deepEqual(errors,[]);
+   console.log('PASS',checks.length,'public checks');
+ }else if(process.argv.includes('--optics')){
+   await page.setViewportSize({width:390,height:844});await visit('/settings/appearance');
+   await checkRefraction();
+ }else{
  await page.getByRole('button',{name:'Connect a client'}).click();
  await expect(page.getByRole('dialog')).toContainText(base+'/v1');
  await shot('client');
@@ -171,6 +372,20 @@ try{
  assert.equal(plugin.version,'1.0.0');
  const enabled=await gql('mutation Enable($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled}}',{id:plugin.id});assert.ok(enabled.enablePlugin.enabled);
  console.log('PASS bundled market selection, digest and enable');
+ if(extras){
+   const catalog=(await gql('{pluginMarket{id registryID version sha256}}')).pluginMarket;
+   for(const [pluginID,permissions] of [['wivre.diagnostics',[]],['wivre.quota',['read_channels']],['wivre.alerts',['webhook']]]){
+     const entry=catalog.find(e=>e.id===pluginID);
+     assert.ok(entry);
+     const {installPluginFromMarket:{plugin:receipt}}=await gql(
+       'mutation($id:String!,$registry:String!,$version:String!,$sha:String!){installPluginFromMarket(registryID:$registry,pluginID:$id,version:$version,expectedSHA256:$sha){plugin{id version enabled}}}',
+       {id:entry.id,registry:entry.registryID,version:entry.version,sha:entry.sha256});
+     assert.equal(receipt.enabled,false);
+     const {enablePlugin:result}=await gql('mutation($id:ID!,$p:[String!]!){enablePlugin(id:$id,grantedPermissions:$p,grantedNetwork:[]){enabled}}',{id:receipt.id,p:permissions});
+     assert.equal(result.enabled,true);
+   }
+   console.log('PASS all four marketplace packages installed with scoped grants');
+ }
  await visit('/channels');
  await page.getByTestId('add-channel-button').click();
  const selector=page.getByRole('combobox',{name:/Plugin provider preset/});
@@ -200,6 +415,19 @@ try{
  assert.equal((await upstreamResult.json()).choices[0].message.content,'Hello Wivre');
  assert.equal(calls,1);
  console.log('PASS local API call for populated dashboard');
+ if(extras){
+   await visit('/plugins/wivre.diagnostics/pages/log');
+   const diagnostics=page.frameLocator('[data-testid=plugin-frame]');
+   await expect(diagnostics.locator('#events')).toContainText('request.completed',{timeout:14000});
+   await shot('diagnostics');
+   await visit('/');
+   await page.getByRole('button',{name:'Quota overview'}).click();
+   const quota=page.frameLocator('[data-testid=plugin-frame]');
+   await expect(quota.locator('#rows')).toContainText('Studio test',{timeout:14000});
+   await shot('quota');
+   await page.keyboard.press('Escape');
+   console.log('PASS diagnostic event delivery and quota UI bridge');
+ }
  const read='query {storagePolicy{optimizationMode requestBodyZstd storeRequestBody storeResponseBody} storageFootprint{databaseBytes available}}';
  const before=await gql(read);assert.ok(before.storageFootprint.available&&before.storageFootprint.databaseBytes>0);
  for(const mode of ['speed','space','balanced']){
@@ -209,7 +437,7 @@ try{
  }
  console.log('PASS storage policy and footprint');
  const core=['/','/channels','/models','/project/api-keys','/project/requests','/analytics','/project/playground','/plugins?tab=market','/system/operations?tab=storage'];
- const more=['/projects','/prompt-protection-rules','/data-storages','/users','/roles','/plugins','/project/prompts','/project/traces','/project/threads','/project/usage-stats','/project/users','/project/roles','/settings/profile','/settings/appearance','/settings/display','/settings/notifications','/help-center','/dashboard/channel-success-rates'];
+ const more=['/api-keys','/projects','/prompt-protection-rules','/data-storages','/users','/roles','/plugins','/project/prompts','/project/traces','/project/threads','/project/usage-stats','/project/users','/project/roles','/settings/profile','/settings/appearance','/settings/display','/settings/notifications','/help-center','/dashboard/channel-success-rates'];
  for(const [section,tabs] of Object.entries({'':['general','security','brand','about'],'/requests':['retry','forwarding','proxy','quota'],'/integrations':['webhook','claude-code','codex'],'/operations':['diagnostics','backup']})){
    for(const tab of tabs)more.push('/system'+section+'?tab='+tab);
  }
@@ -224,6 +452,17 @@ try{
   assert.deepEqual(persisted,{...before.storagePolicy,optimizationMode:'space',requestBodyZstd:true});
   await page.reload();await expect(mode).toBeChecked();
   console.log('PASS storage settings form, reload and retention');
+  await visit('/');
+  const periods=page.locator('[role=radiogroup]').filter({has:page.locator('input[type=radio][value=thisDay]')});
+  await expect(periods.getByRole('radio',{checked:true})).toHaveAttribute('value','thisDay');
+  await periods.getByRole('radio',{checked:true}).press('ArrowLeft');
+  await expect(periods.getByRole('radio',{checked:true})).toHaveAttribute('value','thisWeek');
+  await periods.getByRole('radio',{checked:true}).press('ArrowRight');
+  await expect(periods.getByRole('radio',{checked:true})).toHaveAttribute('value','thisDay');
+  console.log('PASS dashboard period selection with arrow keys');
+  const probe=async(content)=>fetch(base+'/v1/chat/completions',{method:'POST',headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:JSON.stringify({model:'deepseek-chat',messages:[{role:'user',content}]}),signal:AbortSignal.timeout(18000)});
+  const rejection=await probe('fixture-unavailable');
+  assert.equal(rejection.status,400);await rejection.text();
   await page.setViewportSize({width:390,height:844});
   await visit('/channels');
   await page.getByTestId('channel-more').click();
@@ -241,11 +480,34 @@ try{
   await page.getByTestId('request-view').click();
   await expect(page.getByTestId('requests-table')).toBeVisible();
   await page.getByTestId('request-view').click();
-  await page.getByTestId('request-cards').getByRole('button').first().click();
+  await page.getByTestId('request-cards').getByRole('button',{name:/Completed/}).first().click();
   await page.waitForURL(/\/project\/requests\/[^/?]+/);
   await expect(page.locator('#content')).toContainText('deepseek-chat');
   await shot('mobile-request-details');
   console.log('PASS channel menu, expansion, both table switches and request drilldown');
+  await visit('/project/requests');
+  await page.getByTestId('request-cards').getByRole('button',{name:/Failed/}).first().click();
+  await page.waitForURL(/\/project\/requests\/[^/?]+/);
+  await page.getByRole('tab',{name:/Executions/}).click();
+  const execution=page.getByRole('tabpanel',{name:/Executions/});
+  await expect(execution).toContainText('Studio test',{timeout:16000});
+  await expect(execution).toContainText('400',{timeout:16000});
+  const detail=await execution.innerText();
+  assert.ok(!detail.includes(mockKey)&&!detail.includes(key),'private test values present in execution summary');
+  console.log('PASS failed mobile request, execution channel and upstream status');
+  await visit('/channels');
+  const toggle=page.getByTestId('channel-status-switch').first();
+  await expect(toggle).toHaveAttribute('aria-checked','true');
+  for(const title of ['Disable','Enable']){
+    await toggle.click();
+    await page.getByRole('alertdialog').getByRole('button',{name:title,exact:true}).click();
+    await expect(toggle).toHaveAttribute('aria-checked',title==='Disable'?'false':'true',{timeout:16000});
+  }
+  await delay(1250);
+  const recovered=await probe('The fixture is ready');
+  assert.equal(recovered.status,200);
+  assert.equal((await recovered.json()).choices[0].message.content,'Hello Wivre');
+  console.log('PASS mobile confirmation, disable, re-enable and recovered inference');
   await visit('/settings/appearance');
   await checkRefraction();
   const opacity=page.getByRole('switch',{name:'Reduce transparency'});
@@ -260,11 +522,11 @@ try{
   console.log('PASS transparency fallback and motion preferences');
  }
  const quick=process.argv.includes('--quick');
- for(const width of (quick?[390]:[1440,390,768,320])){
+ for(const width of (auditMode?[1440,390]:quick?[390]:[1440,390,768,320])){
   await page.setViewportSize({width,height:width>768?940:844});
   if(width===390||width===768)await page.emulateMedia({colorScheme:'light',reducedMotion:'reduce'});
   else await page.emulateMedia({colorScheme:'dark',reducedMotion:'reduce'});
-  for(const path of (quick?['/channels','/project/requests','/analytics']:width===1440||width===390?[...core,...more]:core)){
+  for(const path of (auditMode?core:quick?['/channels','/project/requests','/analytics']:width===1440||width===390?[...core,...more]:core)){
    try{await check(path,width)}catch(e){errors.push({width,path,failed:e.message.slice(0,170)})}
   }
   console.log('checked',width,checks.length,'errors',errors.length);writeFileSync(join(output,'checks.json'),JSON.stringify({checks,errors},null,2));
@@ -288,7 +550,9 @@ try{
   }
  }
  if(errors.length)throw Error('route or layout checks failed');
+ if(auditMode&&accessibility.some(item=>item.violations.length))throw Error('see accessibility.json for automated findings');
  console.log('PASS',checks.length,'browser checks');
+ }
 }catch(e){
  console.error(e.message.slice(0,600));
  if(page&& !page.isClosed()){await shot('failure').catch(()=>{});console.error('failure path',new URL(page.url()).pathname)}

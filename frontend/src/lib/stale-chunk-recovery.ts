@@ -1,4 +1,5 @@
-const CHUNK_RELOAD_KEY = 'axonhub:chunk-reload-attempted';
+import { instanceKey } from './app-path.ts';
+const CHUNK_RELOAD_KEY = instanceKey('chunk-reload-attempted');
 
 // A long-lived tab can reference chunks removed by a deployment. The entry
 // module URL contains the build hash, so each build gets one recovery attempt

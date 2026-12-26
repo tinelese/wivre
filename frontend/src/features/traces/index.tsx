@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +20,7 @@ import { useTraces } from './data';
 
 const DEFAULT_SORTING: SortingState = [{ id: 'lastRequestAt', desc: true }];
 const SORTABLE_COLUMN_IDS = new Set(['id', 'createdAt', 'lastRequestAt']);
-const SORTING_STORAGE_KEY = 'traces-table-sorting';
+const SORTING_STORAGE_KEY = instanceKey('traces-table-sorting');
 
 function loadSorting(): SortingState {
   const fallback = () => DEFAULT_SORTING.map((item) => ({ ...item }));

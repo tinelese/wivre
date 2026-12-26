@@ -10,6 +10,14 @@ import (
 	entsql "entgo.io/ent/dialect/sql"
 )
 
+// dbstat visits every b-tree page. Keep the interactive path bounded and
+// leave large-file analysis to an explicit scan of a backup.
+const sqliteLiveBreakdownLimit int64 = 128 << 20
+
+func skipLiveBreakdown(logical, onDisk int64) bool {
+	return max(logical, onDisk) > sqliteLiveBreakdownLimit
+}
+
 type StorageFootprint struct {
 	Available          bool
 	BreakdownAvailable bool
@@ -94,6 +102,10 @@ func sqliteStorageFootprint(ctx context.Context, db *sql.DB, result *StorageFoot
 	result.MainFileBytes = mainBytes
 	result.DatabaseBytes = mainBytes + result.WALBytes + result.SharedMemoryBytes
 	result.ReusableBytes = freePages * pageSize
+	if skipLiveBreakdown(pageSize*pageCount, result.DatabaseBytes) {
+		result.Message = textPointer("Detailed SQLite scan skipped for a large database. Use storage-copy.py --inspect on a backup.")
+		return result, nil
+	}
 
 	rows, err = db.QueryContext(ctx, `
 		SELECT coalesce(m.type, 'table'), sum(d.pgsize)

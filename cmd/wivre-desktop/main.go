@@ -182,25 +182,18 @@ func startServer() (desktopServer, *serverStop, error) {
 								log.Warn(context.Background(), "failed to cancel stale processing records on startup", log.Cause(err))
 							}
 						}()
-						listenErr := make(chan error, 1)
-						go func() {
-							defer recoverLog("http server")
-							if err := srv.Run(); err != nil {
-								log.Error(context.Background(), "server run error", log.Cause(err))
-								listenErr <- err
-							}
-						}()
+						addr, err := bindDesktopServer(ctx, srv, func(err error) {
+							log.Error(context.Background(), "desktop HTTP server stopped unexpectedly", log.Cause(err))
+							go stop.stop()
+						})
+						if err != nil {
+							started <- desktopStart{err: err}
+							return nil
+						}
 						go func() {
 							defer recoverLog("antigravity version")
 							antigravity.InitVersion(context.Background())
 						}()
-						// The panel always talks to the server over loopback,
-						// also when it listens on every interface.
-						addr := net.JoinHostPort(panelHost(srv.Config.Host), strconv.Itoa(srv.Config.Port))
-						if err := waitUntilListening(ctx, addr, listenErr); err != nil {
-							started <- desktopStart{err: fmt.Errorf("listen on %s: %w", addr, err)}
-							return nil
-						}
 						started <- desktopStart{
 							server: desktopServer{
 								baseURL:  "http://" + addr + srv.Config.BasePath,
@@ -303,44 +296,15 @@ func clearWivreEnv() {
 	}
 }
 
-// waitUntilListening reports when addr accepts a connection, or the error
-// from the listener if it fails first. A busy port therefore reaches the
-// panel instead of ending the process.
-func waitUntilListening(ctx context.Context, addr string, listenErr <-chan error) error {
-	deadline := time.NewTimer(5 * time.Second)
-	defer deadline.Stop()
-	ticker := time.NewTicker(20 * time.Millisecond)
-	defer ticker.Stop()
-	var last error
-	for {
-		select {
-		case err := <-listenErr:
-			if err != nil {
-				return err
-			}
-		default:
-		}
-		select {
-		case err := <-listenErr:
-			if err != nil {
-				return err
-			}
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-deadline.C:
-			if last != nil {
-				return last
-			}
-			return fmt.Errorf("timed out waiting for %s", addr)
-		case <-ticker.C:
-			conn, err := net.DialTimeout("tcp", addr, 200*time.Millisecond)
-			if err == nil {
-				conn.Close()
-				return nil
-			}
-			last = err
-		}
+// bindDesktopServer returns only after this gateway owns the configured
+// listener. The embedded Gin engine also exposes Run, which uses an unrelated
+// address and bypasses the configured HTTP server and its base path.
+func bindDesktopServer(ctx context.Context, srv *server.Server, onFailure func(error)) (string, error) {
+	addr := net.JoinHostPort(panelHost(srv.Config.Host), strconv.Itoa(srv.Config.Port))
+	if err := srv.Start(ctx, onFailure); err != nil {
+		return "", fmt.Errorf("start desktop gateway on %s: %w", addr, err)
 	}
+	return addr, nil
 }
 
 // lanHost reports whether host is the every-interface address the LAN

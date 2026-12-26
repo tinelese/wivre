@@ -15,6 +15,7 @@ const dir = mkdtempSync(join(tmpdir(), 'wivre-provider-'));
 const backend = resolve(process.argv[2] || 'wivre');
 const credentials = {email:'qa@example.org',password:randomBytes(16).toString('hex')};
 const synthetic = 'sk-test-'+randomBytes(16).toString('hex');
+const answer = 'Wivre'+' · synthetic receipt'.repeat(440);
 const files = new Map();
 let server, gateway, db, calls = 0, log = '';
 const listen = async s => { s.listen(0,'127.0.0.1'); await once(s,'listening'); return s.address().port; };
@@ -30,7 +31,7 @@ try {
     calls++;
     res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
     const frame={id:'chatcmpl-wivre'+calls,object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:'demo-model'};
-    for(const delta of [{role:'assistant',content:'Wi'},{content:'vre'},{}]){
+    for(const delta of [{role:'assistant',content:'Wi'},{content:answer.slice(2)},{}]){
       res.write('data: '+JSON.stringify({...frame,choices:[{index:0,delta,finish_reason:delta.content?null:'stop'}]})+'\n\n');
       await delay(12);
     }
@@ -100,7 +101,7 @@ try {
     if(!r.ok)throw Error('SSE HTTP '+r.status+' '+content.slice(0,260));
     const lines=content.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim());
     assert.equal(lines.pop(),'[DONE]');const events=lines.map(l=>JSON.parse(l));
-    assert.equal(events.map(e=>e.choices?.[0]?.delta?.content).join(''),'Wivre');
+    assert.equal(events.map(e=>e.choices?.[0]?.delta?.content).join(''),answer);
     assert.equal(events.find(e=>e.usage)?.usage.total_tokens,21);
   };
   await delay(1300);await infer();
@@ -116,16 +117,19 @@ try {
   const rows=db.prepare('select prompt_tokens, completion_tokens, total_tokens from usage_logs').all();
   assert.equal(rows.length,2);for(const row of rows)assert.deepEqual(Object.values(row),[17,4,21]);
   console.log('PASS SQLite accounting',rows.length,'records, 42 tokens');
+  const old=await gql('query {queryRequests(input:{first:10}){edges{node{id status format dataStorageID responseBody}}}}');
+  const oldBodies=new Map(old.queryRequests.edges.map(({node})=>[node.id,node.responseBody]));
   const count=db.prepare('select count(*) n from request_body_chunks').get().n;
   assert.ok(count>0,'request body did not use the chunk store');
   const copyTool=fileURLToPath(new URL('./storage-copy.py',import.meta.url));
   const job=join(dir,'copy');
   const runCopy=(...args)=>JSON.parse(execFileSync('python3',[copyTool,...args],{encoding:'utf8',timeout:30000}));
-  const progress=runCopy('--copy',join(dir,'qa.db'),'--output',job,'--mode','space','--batch','1','--max-batches','1');
+  const progress=runCopy('--copy',join(dir,'qa.db'),'--output',job,'--mode','space','--include-responses','--batch','1','--max-batches','1');
   assert.equal(progress.status,'paused');
   const report=runCopy('--resume',job);
   assert.equal(report.status,'verified');
   assert.ok(report.verifiedManifests>=2);
+  assert.ok(report.verifiedResponses>=2,'copy did not transform the stored responses');
   assert.deepEqual(report.before.tokens,[34,8,42]);
   assert.ok(report.after.stored<report.before.stored);
   assert.equal(db.prepare('select sum(encoding) n from request_body_chunks').get().n,0);
@@ -136,16 +140,29 @@ try {
   startGateway();await ready();token='';
   const refreshed=await post('/admin/auth/signin',credentials);
   token=refreshed.token??refreshed.data?.token;
-  const history=await gql('query {queryRequests(input:{first:10}){edges{node{id requestBody}}}}');
+  const history=await gql('query {queryRequests(input:{first:10}){edges{node{id status format dataStorageID requestBody responseBody}}}}');
   assert.equal(history.queryRequests.edges.length,2);
   for(const {node} of history.queryRequests.edges){
     const body=typeof node.requestBody==='string'?JSON.parse(node.requestBody):node.requestBody;
+    const response=typeof node.responseBody==='string'?JSON.parse(node.responseBody):node.responseBody;
+    const previous=oldBodies.get(node.id);
+    assert.deepEqual(node.responseBody,previous,'response shape changed during migration');
+    assert.ok(response.choices?.[0].message.content===answer,'gateway could not reconstruct the original response');
     assert.ok(body.messages[0].content===prompt,'gateway could not reconstruct the original prompt');
+  }
+  if(process.argv.includes('--minimal-fields')){
+    const minimal=await gql('query {queryRequests(input:{first:10}){edges{node{id responseBody executions(first:2){edges{node{responseBody}}}}}}}');
+    for(const {node} of minimal.queryRequests.edges){
+      assert.deepEqual(node.responseBody,oldBodies.get(node.id),'response requires status to be selected');
+      assert.ok(node.executions.edges.length>0);
+      for(const item of node.executions.edges)assert.ok(item.node.responseBody?.choices?.[0]?.message?.content===answer,'execution response requires extra fields');
+    }
+    console.log('PASS GraphQL response fields without sibling metadata');
   }
   await infer();await delay(700);assert.equal(calls,3);
   db=new DatabaseSync(join(job,'wivre.db'),{readOnly:true});
   assert.equal(db.prepare('select sum(total_tokens) as n from usage_logs').get().n,63);
-  console.log('PASS WAL copy, resume, restart, history and post-copy billing',report.before.stored,'->',report.after.stored,'bytes');
+  console.log('PASS WAL copy, resume, restart, history and post-copy billing',report.before.stored,'->',report.after.stored,'chunk bytes,',report.verifiedResponses,'responses,',report.responseBytesSaved,'inline bytes saved');
 } catch(error){console.error(error.message.replaceAll(synthetic,'[redacted]'));console.error(log.split('\n').filter(l=>l.includes('ERROR')).slice(-2).map(l=>l.slice(0,210).replaceAll(synthetic,'[redacted]')));process.exitCode=1;}
 finally {
  db?.close();if(gateway?.exitCode===null){gateway.kill('SIGTERM');await once(gateway,'exit');}

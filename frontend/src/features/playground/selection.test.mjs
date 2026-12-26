@@ -22,14 +22,14 @@ test('stores only the selection for its project', () => {
   writeSelection('project-a', selected, 'user-a');
   assert.deepEqual(readSelection('project-a', 'user-a'), selected);
   assert.deepEqual(readSelection('project-b', 'user-a'), defaultSelection);
-  assert.deepEqual(JSON.parse(values.get('axonhub_playground_selection_v2_["user-a","project-a"]')), selected);
+  assert.deepEqual(JSON.parse(values.get('wivre::playground:selection:v2:["user-a","project-a"]')), selected);
 });
 
 test('corrupt and unavailable storage fall back without throwing', () => {
   const values = storage();
-  values.set('axonhub_playground_selection_v2_["user-a","project-a"]', '{broken');
+  values.set('wivre::playground:selection:v2:["user-a","project-a"]', '{broken');
   assert.deepEqual(readSelection('project-a', 'user-a'), defaultSelection);
-  values.set('axonhub_playground_selection_v2_["user-a","project-a"]', JSON.stringify({ modelSource: 'unknown', model: 'a' }));
+  values.set('wivre::playground:selection:v2:["user-a","project-a"]', JSON.stringify({ modelSource: 'unknown', model: 'a' }));
   assert.deepEqual(readSelection('project-a', 'user-a'), defaultSelection);
   globalThis.localStorage = {
     getItem: () => {
@@ -84,4 +84,24 @@ test('isolates accounts in the same project and ignores ownerless legacy state',
   writeSelection('project-a', selected, null);
   writeSelection(null, selected, 'user-a');
   assert.equal(values.size, count);
+});
+
+test('the same user and project IDs at two gateway roots have independent selections', () => {
+  const previous = globalThis.document;
+  const values = storage();
+  let root = '/gateway-a';
+  try {
+    globalThis.document = { querySelector: () => ({ content: root }) };
+    const selected = { modelSource: 'channel', selectedChannel: 'gateway-a', model: 'first' };
+    writeSelection('same-project', selected, 'same-user');
+    root = '/gateway-b';
+    assert.deepEqual(readSelection('same-project', 'same-user'), defaultSelection);
+    writeSelection('same-project', { ...selected, model: 'second' }, 'same-user');
+    root = '/gateway-a';
+    assert.deepEqual(readSelection('same-project', 'same-user'), selected);
+    assert.equal(values.size, 2);
+  } finally {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
 });

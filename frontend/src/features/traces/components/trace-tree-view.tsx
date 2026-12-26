@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -489,7 +490,7 @@ export function TraceTreeTimeline(props: TraceTreeTimelineProps) {
     if (initializedTraceIdRef.current === trace.id) return;
     initializedTraceIdRef.current = trace.id;
 
-    const storageKey = `axonhub_traces_tree_expanded_nodes_${trace.id}`;
+    const storageKey = instanceKey('traces:tree:' + trace.id);
     const allNodes = collectAllNodes(treeData);
     const expandableNodes = allNodes.filter((n) => n.spans.length > 0 || n.children.length > 0).map((n) => n.id);
     const expandableSet = new Set(expandableNodes);
@@ -518,7 +519,7 @@ export function TraceTreeTimeline(props: TraceTreeTimelineProps) {
   useEffect(() => {
     if (initializedTraceIdRef.current !== trace.id) return;
 
-    const storageKey = `axonhub_traces_tree_expanded_nodes_${trace.id}`;
+    const storageKey = instanceKey('traces:tree:' + trace.id);
     try {
       localStorage.setItem(storageKey, JSON.stringify(Array.from(expandedNodes)));
     } catch {

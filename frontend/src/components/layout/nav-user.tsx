@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { BadgeCheck, ChevronsUpDown, LogOut, SlidersHorizontal } from 'lucide-react';
+import { BadgeCheck, CircleHelp, ChevronsUpDown, LogOut, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -83,6 +83,12 @@ export function NavUser({
                   <Link to='/settings/profile' search={{ oidc_link: undefined }}>
                     <BadgeCheck />
                     {t('sidebar.userMenu.account')}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link to='/help-center'>
+                    <CircleHelp />
+                    {t('wivre.help')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem onSelect={() => setTimeout(() => setCustomizeOpen(true), 0)}>

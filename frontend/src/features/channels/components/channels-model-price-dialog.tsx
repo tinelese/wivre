@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useFieldArray, useForm, useWatch, type Control } from 'react-hook-form';
@@ -49,7 +50,7 @@ const priceItemCodes = [
 const pricingModes = ['flat_fee', 'usage_per_unit', 'usage_tiered', 'usage_volume'] as const;
 const promptWriteCacheVariantCodes = ['five_min', 'one_hour'] as const;
 
-const EXCHANGE_RATE_STORAGE_KEY = 'channels-model-price-default-exchange-rate';
+const EXCHANGE_RATE_STORAGE_KEY = instanceKey('channels-model-price-default-exchange-rate');
 
 function readDefaultExchangeRate(currencyCode?: string): number | null {
   try {

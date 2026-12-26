@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import React, { useState } from 'react';
 import type { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -5,7 +6,7 @@ import { type DateTimeRangeValue } from '@/utils/date-range';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { usePermissions } from '@/hooks/usePermissions';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { createColumns } from './components/apikeys-columns';
@@ -24,7 +25,7 @@ const SORTABLE_COLUMN_IDS = new Set(['name', 'createdAt', 'updatedAt']);
 function loadSorting(): SortingState {
   const fallback = () => DEFAULT_SORTING.map((item) => ({ ...item }));
   try {
-    const stored = localStorage.getItem('apikeys-table-sorting');
+    const stored = localStorage.getItem(instanceKey('apikeys-table-sorting'));
     if (!stored) return fallback();
 
     const parsed: unknown = JSON.parse(stored);
@@ -71,7 +72,7 @@ function ApiKeysContent() {
 
   React.useEffect(() => {
     try {
-      localStorage.setItem('apikeys-table-sorting', JSON.stringify(sorting));
+      localStorage.setItem(instanceKey('apikeys-table-sorting'), JSON.stringify(sorting));
     } catch {
       // Storage may be unavailable; sorting still works for the current session.
     }
@@ -207,25 +208,23 @@ function ApiKeysContent() {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-      <Tabs value={activeTab} onValueChange={handleTabChange} className='w-full'>
-        <TabsList className='shadow-soft border-border bg-background grid w-full grid-cols-5 rounded-2xl border'>
-          <TabsTrigger value='all' data-value='all'>
-            {t('apikeys.tabs.all')}
-          </TabsTrigger>
-          <TabsTrigger value='mine' data-value='mine'>
-            {t('apikeys.tabs.mine')}
-          </TabsTrigger>
-          <TabsTrigger value='user' data-value='user'>
-            {t('apikeys.type.user')}
-          </TabsTrigger>
-          <TabsTrigger value='personal' data-value='personal'>
-            {t('apikeys.type.personal')}
-          </TabsTrigger>
-          <TabsTrigger value='service_account' data-value='service_account'>
-            {t('apikeys.type.service_account')}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <SegmentedFilter aria-label={t('apikeys.columns.type')} value={activeTab} onValueChange={handleTabChange} className='grid w-full shrink-0 grid-cols-5 border bg-background max-sm:grid-cols-3'>
+        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='all' data-value='all'>
+          {t('apikeys.tabs.all')}
+        </FilterOption>
+        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='mine' data-value='mine'>
+          {t('apikeys.tabs.mine')}
+        </FilterOption>
+        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='user' data-value='user'>
+          {t('apikeys.type.user')}
+        </FilterOption>
+        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='personal' data-value='personal'>
+          {t('apikeys.type.personal')}
+        </FilterOption>
+        <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='service_account' data-value='service_account'>
+          {t('apikeys.type.service_account')}
+        </FilterOption>
+      </SegmentedFilter>
       <div className='mt-6 flex min-h-0 flex-1 flex-col overflow-hidden'>
         <ApiKeysTable
           data={tableData}

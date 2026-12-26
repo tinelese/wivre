@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 
 import { Skeleton } from '@/components/ui/skeleton';
 function formatExactNumber(value: number): string {
@@ -72,22 +72,20 @@ export function DimensionDetailTable({
     <Card className='hover-card'>
       <CardHeader className='flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 sm:px-6'>
         <CardTitle>{t('analytics.table.title')}</CardTitle>
-        <Tabs className='min-w-0 max-w-full' value={dimension} onValueChange={(v) => setDimension(v as Dimension)}>
-          <TabsList className='h-auto max-w-full flex-wrap gap-1'>
-            <TabsTrigger value='channel' className='min-h-9 text-xs'>
-              {t('analytics.table.channel')}
-            </TabsTrigger>
-            <TabsTrigger value='model' className='min-h-9 text-xs'>
-              {t('analytics.table.model')}
-            </TabsTrigger>
-            <TabsTrigger value='apiKey' className='min-h-9 text-xs'>
-              {t('analytics.table.apiKey')}
-            </TabsTrigger>
-            <TabsTrigger value='user' className='min-h-9 text-xs'>
-              {t('analytics.table.user')}
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <SegmentedFilter aria-label={t('analytics.table.title')} value={dimension} onValueChange={(v) => setDimension(v as Dimension)} className='flex-wrap'>
+          <FilterOption value='channel' className='min-h-9 text-xs'>
+            {t('analytics.table.channel')}
+          </FilterOption>
+          <FilterOption value='model' className='min-h-9 text-xs'>
+            {t('analytics.table.model')}
+          </FilterOption>
+          <FilterOption value='apiKey' className='min-h-9 text-xs'>
+            {t('analytics.table.apiKey')}
+          </FilterOption>
+          <FilterOption value='user' className='min-h-9 text-xs'>
+            {t('analytics.table.user')}
+          </FilterOption>
+        </SegmentedFilter>
       </CardHeader>
       <CardContent>
         {currentData.length === 0 ? (
@@ -95,7 +93,7 @@ export function DimensionDetailTable({
             {t('analytics.table.noData')}
           </div>
         ) : (
-          <div className='overflow-x-auto'>
+          <div className='overflow-x-auto focus-visible:outline-2 focus-visible:outline-ring' tabIndex={0} role='region' aria-label={t('analytics.table.title')}>
             <table className='w-full min-w-[1100px] table-fixed caption-bottom text-sm'>
               <colgroup>
                 <col className='w-[20%]' />

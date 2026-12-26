@@ -368,6 +368,7 @@ export function StoragePolicySettings() {
                         </div>
                       </div>
                       <Switch
+                        aria-label={t(`system.storage.policy.resourceTypes.${option.resourceType}`, { defaultValue: option.resourceType })}
                         checked={option.enabled}
                         onCheckedChange={(checked) => handleCleanupOptionChange(index, 'enabled', checked)}
                         disabled={storagePolicyDisabled}

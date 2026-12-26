@@ -1,3 +1,4 @@
+import { useExperience } from '@/stores/experience';
 import { type FC, useCallback, useEffect, useRef } from 'react';
 import type { FormBounds, MouseArea, Particle } from './animated-line-background.engine';
 import {
@@ -54,7 +55,7 @@ const getParticleChecksum = (particles: Particle[]): number => {
   }, 0);
 };
 
-const prefersReducedMotion = (): boolean => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+const prefersReducedMotion = (): boolean => useExperience.getState().reduce || Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
 
 const shouldExposeAnimationDiagnostics = (): boolean => {
   if (!import.meta.env.DEV || typeof window === 'undefined') {
@@ -380,7 +381,7 @@ const AnimatedLineBackground: FC = () => {
     const handleMotionChange = () => {
       stopAnimation();
       resetFrameTimingState();
-      if (mediaQuery?.matches) {
+      if (prefersReducedMotion()) {
         renderFrame();
       } else {
         startAnimation();
@@ -388,7 +389,13 @@ const AnimatedLineBackground: FC = () => {
     };
 
     mediaQuery?.addEventListener('change', handleMotionChange);
-    return () => mediaQuery?.removeEventListener('change', handleMotionChange);
+    const unsubscribe = useExperience.subscribe((next, previous) => {
+      if (next.reduce !== previous.reduce) handleMotionChange();
+    });
+    return () => {
+      mediaQuery?.removeEventListener('change', handleMotionChange);
+      unsubscribe();
+    };
   }, [renderFrame, resetFrameTimingState, startAnimation, stopAnimation]);
 
   useEffect(() => {

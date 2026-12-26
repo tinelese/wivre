@@ -94,11 +94,11 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           {!isMobile && (
             <>
               <PermissionGuard requiredSystemScope='read_settings'>
-                <Link to='/system'>
-                  <Button variant='ghost' size='icon' className='size-8'>
-                    <IconSettings className='h-4 w-4' />
-                  </Button>
-                </Link>
+                <Button asChild variant='ghost' size='icon' className='size-9'>
+                  <Link to='/system' aria-label={t('system.title')} title={t('system.title')}>
+                    <IconSettings className='h-4 w-4' aria-hidden='true' />
+                  </Link>
+                </Button>
               </PermissionGuard>
               <LanguageSwitch />
               <ThemeSwitch />

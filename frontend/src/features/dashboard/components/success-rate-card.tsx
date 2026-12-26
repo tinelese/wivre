@@ -66,7 +66,7 @@ export function SuccessRateCard() {
               {stats?.totalRequests ? successRate + '%' : '—'}
             </div>
           </div>
-          <Progress value={parseFloat(successRate)} className='h-2' />
+          <Progress aria-label={t('dashboard.cards.successRate')} value={parseFloat(successRate)} className='h-2' />
           <div className='flex justify-between text-xs'>
             <span className='text-muted-foreground'>
               {formatNumber(stats?.failedRequests || 0)} {t('dashboard.stats.failedRequests')}

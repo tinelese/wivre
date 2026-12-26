@@ -363,8 +363,24 @@ func (r *queryResolver) Node(ctx context.Context, id objects.GUID) (ent.Noder, e
 
 // Nodes is the resolver for the nodes field.
 func (r *queryResolver) Nodes(ctx context.Context, ids []*objects.GUID) ([]ent.Noder, error) {
-	if len(ids)>100{return nil,fmt.Errorf("at most 100 nodes may be requested")}
- out:=make([]ent.Noder,len(ids));for i,id:=range ids{if id==nil{continue}; node,err:=r.Node(ctx,*id);if err!=nil {if ent.IsNotFound(err){continue};return nil,err};out[i]=node};return out,nil
+	if len(ids) > 100 {
+		return nil, fmt.Errorf("at most 100 nodes may be requested")
+	}
+	out := make([]ent.Noder, len(ids))
+	for i, id := range ids {
+		if id == nil {
+			continue
+		}
+		node, err := r.Node(ctx, *id)
+		if err != nil {
+			if ent.IsNotFound(err) {
+				continue
+			}
+			return nil, err
+		}
+		out[i] = node
+	}
+	return out, nil
 }
 
 // APIKeys is the resolver for the apiKeys field.
@@ -670,7 +686,11 @@ func (r *requestResolver) RequestBody(ctx context.Context, obj *ent.Request) (ob
 
 // ResponseBody is the resolver for the responseBody field.
 func (r *requestResolver) ResponseBody(ctx context.Context, obj *ent.Request) (objects.JSONRawMessage, error) {
-	value, err := r.requestService.LoadResponseBody(ctx, obj)
+	metadata, err := r.responseMetadata(ctx, obj, false)
+	if err != nil {
+		return nil, err
+	}
+	value, err := r.requestService.LoadResponseBody(ctx, metadata)
 	if err != nil {
 		log.Error(ctx, "Failed to load request response body", log.Cause(err), log.Int("request_id", obj.ID))
 		return nil, fmt.Errorf("failed to load response body: %w", err)
@@ -681,7 +701,11 @@ func (r *requestResolver) ResponseBody(ctx context.Context, obj *ent.Request) (o
 
 // ResponseChunks is the resolver for the responseChunks field.
 func (r *requestResolver) ResponseChunks(ctx context.Context, obj *ent.Request) ([]objects.JSONRawMessage, error) {
-	value, err := r.requestService.LoadResponseChunks(ctx, obj)
+	metadata, err := r.responseMetadata(ctx, obj, true)
+	if err != nil {
+		return nil, err
+	}
+	value, err := r.requestService.LoadResponseChunks(ctx, metadata)
 	if err != nil {
 		log.Error(ctx, "Failed to load request response chunks", log.Cause(err), log.Int("request_id", obj.ID))
 
@@ -805,7 +829,11 @@ func (r *requestExecutionResolver) RequestBody(ctx context.Context, obj *ent.Req
 
 // ResponseBody is the resolver for the responseBody field.
 func (r *requestExecutionResolver) ResponseBody(ctx context.Context, obj *ent.RequestExecution) (objects.JSONRawMessage, error) {
-	value, err := r.requestService.LoadRequestExecutionResponseBody(ctx, obj)
+	metadata, err := r.responseMetadata(ctx, obj, false)
+	if err != nil {
+		return nil, err
+	}
+	value, err := r.requestService.LoadRequestExecutionResponseBody(ctx, metadata)
 	if err != nil {
 		log.Error(ctx, "Failed to load execution response body", log.Cause(err), log.Int("request_execution_id", obj.ID))
 		return nil, fmt.Errorf("failed to load response body: %w", err)
@@ -816,7 +844,11 @@ func (r *requestExecutionResolver) ResponseBody(ctx context.Context, obj *ent.Re
 
 // ResponseChunks is the resolver for the responseChunks field.
 func (r *requestExecutionResolver) ResponseChunks(ctx context.Context, obj *ent.RequestExecution) ([]objects.JSONRawMessage, error) {
-	value, err := r.requestService.LoadRequestExecutionResponseChunks(ctx, obj)
+	metadata, err := r.responseMetadata(ctx, obj, true)
+	if err != nil {
+		return nil, err
+	}
+	value, err := r.requestService.LoadRequestExecutionResponseChunks(ctx, metadata)
 	if err != nil {
 		log.Error(ctx, "Failed to load execution response chunks", log.Cause(err), log.Int("request_execution_id", obj.ID))
 		return []objects.JSONRawMessage{}, fmt.Errorf("failed to load response chunks: %w", err)

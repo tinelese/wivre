@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 import { useState, useEffect, useRef } from 'react';
 import { ChevronDown, BarChart4, Activity, DollarSign } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -23,7 +24,7 @@ interface CollapsibleSectionProps {
 function CollapsibleSection({ title, icon, children, storageKey, defaultOpen = false }: CollapsibleSectionProps) {
   const [isOpen, setIsOpen] = useState(() => {
     try {
-      const stored = localStorage.getItem(`analytics-section-${storageKey}`);
+      const stored = localStorage.getItem(instanceKey(`analytics-section-${storageKey}`));
       return stored !== null ? stored === 'true' : defaultOpen;
     } catch {
       return defaultOpen;
@@ -32,7 +33,7 @@ function CollapsibleSection({ title, icon, children, storageKey, defaultOpen = f
 
   useEffect(() => {
     try {
-      localStorage.setItem(`analytics-section-${storageKey}`, isOpen.toString());
+      localStorage.setItem(instanceKey(`analytics-section-${storageKey}`), isOpen.toString());
     } catch {
       // Silently fail
     }

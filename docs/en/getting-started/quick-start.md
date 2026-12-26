@@ -2,15 +2,13 @@
 
 ## Overview
 
-This guide explains how to configure a channel, create an API key, and make a first request in an AxonHub instance that is already running and initialized.
+This guide explains how to configure a channel, create an API key, and make a first request in an Wivre instance that is already running and initialized.
 
 Prepare a valid API key from an AI provider such as OpenAI or Anthropic.
 
-## Desktop and Server downloads
+## Evaluation builds
 
-A tagged release of this fork contains the standalone server ZIPs and Desktop installers. Choose the Windows setup executable or a Linux DEB, RPM or tar.gz for your CPU. A manual release can also include macOS disk images. Verify Desktop downloads with `desktop-checksums.txt` and server archives with `checksums.txt`. Install Desktop updates manually from the same repository.
-
-Desktop starts an embedded server on `127.0.0.1:18090` by default. It creates its own configuration and SQLite database on first launch. An existing standalone server keeps its database and channels. Use the server ZIP to upgrade that installation. Avoid running both processes against the same database.
+This snapshot provides Linux amd64 server and desktop builds plus the Android remote manager. The desktop uses `127.0.0.1:18090` by default. See the [delivery notes](../../../README.en-US.md) for scope.
 
 ## First Steps
 
@@ -49,7 +47,7 @@ client = OpenAI(
 # Call OpenAI model
 response = client.responses.create(
     model="gpt-6.3-astra",
-    input="Hello, AxonHub!"
+    input="Hello, Wivre!"
 )
 print(response.output_text)
 
@@ -113,7 +111,7 @@ print(response.json()["content"][0]["text"])
 
 - **API Interoperability**: Use OpenAI API to call Anthropic models, or Anthropic API to call OpenAI models
 - **Zero Code Changes**: Keep using your existing OpenAI or Anthropic client SDKs
-- **Automatic Translation**: AxonHub handles API format conversion automatically
+- **Automatic Translation**: Wivre handles API format conversion automatically
 - **Provider Flexibility**: Access any supported AI provider with your preferred API format
 
 ### 4. Advanced Channel Configuration
@@ -304,7 +302,7 @@ settings:
 
 ## What's Next?
 
-Now that you have AxonHub running, explore these advanced features:
+Now that you have Wivre running, explore these advanced features:
 
 - Set up multiple channels for failover
 - Configure model mappings for cost optimization

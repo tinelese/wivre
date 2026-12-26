@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useState } from 'react';
 import { useLocation, useRouter } from '@tanstack/react-router';
 import { useAuthStore } from '@/stores/authStore';
+import { StatusPage } from '@/features/errors/status-page';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useSystemStatus } from '@/features/auth/data/initialization';
 
@@ -20,8 +21,7 @@ export function InitializationGuard({ children }: InitializationGuardProps) {
     // Only redirect if we have data and system is not initialized
     if (systemStatus && !systemStatus.isInitialized && !isInitializationPage) {
       setIsNavigating(true);
-      //@ts-ignore
-      router.navigate({ to: '/initialization' }).finally(() => {
+      void router.navigate({ to: '/initialization' }).finally(() => {
         setIsNavigating(false);
       });
     }
@@ -48,17 +48,7 @@ export function InitializationGuard({ children }: InitializationGuardProps) {
     );
   }
 
-  // Show error if failed to check system status
-  if (error) {
-    return (
-      <div className='flex h-screen items-center justify-center'>
-        <div className='text-center'>
-          <h1 className='text-2xl font-bold text-red-600'>System Error</h1>
-          <p className='text-muted-foreground'>Failed to check system status</p>
-        </div>
-      </div>
-    );
-  }
+  if (error) return <StatusPage code={503} />;
 
   // If system is not initialized and we're not on initialization page, don't render children
   // But allow navigation to complete naturally

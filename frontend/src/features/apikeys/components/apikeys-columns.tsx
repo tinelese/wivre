@@ -182,9 +182,9 @@ export const createColumns = (
 
       const typeColor =
         {
-          user: 'text-blue-600',
-          personal: 'text-emerald-600',
-          service_account: 'text-purple-600',
+          user: 'text-blue-700 dark:text-blue-300',
+          personal: 'text-emerald-800 dark:text-emerald-300',
+          service_account: 'text-purple-700 dark:text-purple-300',
         }[type] || 'text-muted-foreground';
 
       return <div className={`text-sm ${typeColor}`}>{typeText}</div>;

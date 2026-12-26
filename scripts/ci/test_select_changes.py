@@ -13,7 +13,7 @@ class SelectionTests(unittest.TestCase):
         self.assertFalse(result["backend"])
 
     def test_desktop_uses_the_embedded_frontend(self):
-        for path in ("cmd/axonhub-desktop/main.go", "cmd/axonhub-desktop/resources/icon.png", "internal/server/desktop_login.go"):
+        for path in ("cmd/wivre-desktop/main.go", "cmd/wivre-desktop/resources/icon.png", "internal/server/desktop_login.go"):
             with self.subTest(path=path):
                 result = select([path])
                 self.assertTrue(result["desktop"])

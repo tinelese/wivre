@@ -1848,7 +1848,7 @@ html, body, #root {
 /* Refraction is confined to navigation. All opaque and contrast modes win. */
 @media (forced-colors: none) {
   :root:not(.wivre-solid) [data-refraction] {
-    backdrop-filter: var(--wivre-lens) blur(13px) saturate(155%);
+    backdrop-filter: blur(13px) saturate(155%) var(--wivre-lens);
     box-shadow: inset 0 1px 1px var(--wivre-rim), inset 0 -1px 1px var(--glass-highlight), 0 10px 28px -16px var(--glass-shadow);
   }
 }
@@ -1864,3 +1864,15 @@ html, body, #root {
   nav.wivre-glass {background:var(--card)}
 }
 :root.wivre-solid nav.wivre-glass {background:var(--card)}
+
+/* Keep channel editing and testing within reach as wide tables scroll. */
+@media (min-width: 1024px) {
+  [data-slot='table'] [data-pinned-actions] {
+    position: sticky;
+    right: 0;
+    z-index: 2;
+    box-shadow: -1px 0 var(--table-border), -12px 0 16px -16px var(--glass-shadow);
+    background-color: var(--card);
+  }
+  [data-slot='table'] th[data-pinned-actions] { background-color: var(--table-header); }
+}

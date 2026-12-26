@@ -2,7 +2,7 @@
 
 ---
 
-An AxonHub plugin is a `.axplugin` zip. An owner uploads it under **Plugins** (`/plugins`), grants a subset of the manifest, and enables it. This guide describes the revised, unpublished contract. Hook signatures, registration, and return handling are implemented in the runtime and example scripts; see the [implementation status](../../solutions/plugin-system/README.md#9-任务管理). pluginApiVersion remains 1.
+A Wivre plugin is a `.axplugin` zip. An owner uploads it under **Plugins** (`/plugins`), grants a subset of the manifest, and enables it. This guide describes the revised, unpublished contract. Hook signatures, registration, and return handling are implemented in the runtime and example scripts; see the [implementation status](../../solutions/plugin-system/README.md#9-任务管理). pluginApiVersion remains 1.
 
 ## What a plugin can do
 
@@ -97,11 +97,11 @@ These names are rejected or absent. They have no author API in this version:
 
 - Response hooks (`onResponse`, `onStreamChunk`)
 - Dashboard slots
-- Custom channel providers
+- Custom provider transports beyond the OpenAI and Anthropic preset protocols
 - Project, API-key, or model scope on request hooks
 - Builtin plugins
 - `ctx.models`
-- Package signatures
+- Standalone package signatures. The catalog signature covers package digests.
 - Browser connections to external URLs
 
 ## Package layout
@@ -120,30 +120,18 @@ A page-only plugin omits `plugin.js`. Page scripts run in the browser. They are 
 
 ## Packing
 
-The packer is the standalone module `github.com/looplj/axonhub/cmd/pack-plugin`. It depends only on moejs. It copies the server's zip read and static-import compile, and it does not execute the plugin. Install still checks the manifest, the AxonHub version range, and named exports, so a zip that packs can still be rejected at install.
-
-Install the packer from the `unstable` branch:
+See the [Wivre plugin SDK](../../../plugins/README.md) for a signed catalog walkthrough. Run these commands at the repository root. Only load trusted packages.
 
 ```bash
-go install github.com/looplj/axonhub/cmd/pack-plugin@unstable
-pack-plugin <plugin-directory> -o <outside>.axplugin
+go run ./cmd/wivre-plugin validate plugins/wivre/deepseek
+go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.axplugin
 ```
-
-`@unstable` selects the current commit on that branch. Go records it as a pseudo-version `v0.0.0-<timestamp>-<commit>`. After a `cmd/pack-plugin/vX.Y.Z` tag is published, `@latest` selects the newest of those subdirectory tags. An AxonHub root tag `vX.Y.Z` does not version this module. Install the matching `cmd/pack-plugin/vX.Y.Z` when the checks should match a specific AxonHub release.
-
-From this repository:
-
-```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/<name>
-```
-
-The default output is `<directory-name>.axplugin` next to the plugin directory. The output must be outside that directory; a path inside it fails. `*.axplugin` is gitignored. The package contains only `manifest.json`, files under `ui/`, root `plugin.js`, and files that `plugin.js` reaches through static relative imports. Every other file, such as `README.md`, `.git`, `.github`, `.claude`, `node_modules`, tests, and `package.json`, is left out, and the command prints the skipped paths. A directory that holds no packed file is listed once, for example `.git/`. Files loaded only through dynamic `import()` are not collected, so check the skipped list before you upload. A symlink fails the pack only when it would be packed: `manifest.json`, `plugin.js`, anything under `ui/`, or an imported file.
-
-Upload that zip on `/plugins` to try it. Publishing it on the official index is a separate step, below.
 
 ## manifest.json
 
-Fields use camelCase. A field that is not open is rejected at install and is not stored. That includes `hooks.response`, `hooks.streamChunk`, `ui.panels`, `providers`, the permission name `fetch`, and any unknown field.
+An optional `providers` array declares 1 to 32 HTTPS presets with `id`, `name`, `protocol`, `baseURL` and `models`. Supported protocols are `openai` and `anthropic`. Only enabled presets are available to new channels. The user supplies credentials separately.
+
+Fields use camelCase. A field that is not open is rejected at install and is not stored. That includes `hooks.response`, `hooks.streamChunk`, `ui.panels`, the permission name `fetch`, and any unknown field.
 
 | Field | Required | Rule |
 | --- | --- | --- |
@@ -152,7 +140,7 @@ Fields use camelCase. A field that is not open is rejected at install and is not
 | `name` | yes | Non-empty string |
 | `version` | yes | Semantic version |
 | `description` | no | String |
-| `axonhubVersion` | yes | npm-style version range. Prefer `^1.0.0`. A prerelease suffix on the running AxonHub version is removed before the check, so `v1.0.0-beta9` satisfies `^1.0.0` |
+| `axonhubVersion` | yes | npm-style version range. Prefer `^1.0.0`. A prerelease suffix on the running Wivre version is removed before the check, so `v1.0.0-beta9` satisfies `^1.0.0` |
 | `pluginApiVersion` | yes | `1` |
 | `permissions` | no | Names from the list below. Omitted means `[]` |
 | `network` | no | At most 32 rules. Omitted means `[]` |
@@ -254,7 +242,7 @@ ctx.request uses camelCase: projectId, apiKeyId, model, requestType, and apiForm
 
 ## Managed tables
 
-Declare tables in `manifest.json` and request the `tables` permission. AxonHub
+Declare tables in `manifest.json` and request the `tables` permission. Wivre
 creates the physical tables on enable and resolves their names from the current
 installation. The same manifest ID resumes its existing data automatically after
 reinstall. Uninstall retains managed table data by default. Select **Also
@@ -370,7 +358,7 @@ Use `type: "page"` and the page key to display a badge in the sidebar. The top b
 
 ### Dynamic SQL
 
-An Owner can grant `sql` to give `plugin.js` **all SQL privileges of the AxonHub primary database account**, including reads, writes, and DDL. This includes access to credentials and metadata visible to that account. Owner access is required to configure a plugin with this grant. The host checks the current activation status and grant before each call.
+An Owner can grant `sql` to give `plugin.js` **all SQL privileges of the Wivre primary database account**, including reads, writes, and DDL. This includes access to credentials and metadata visible to that account. Owner access is required to configure a plugin with this grant. The host checks the current activation status and grant before each call.
 
 `ctx.sql.query(statement, params?)` returns `{ columns, rows }`, with rows represented by arrays in column order. `ctx.sql.exec(statement, params?)` returns `{ rowsAffected }`. Both methods use the same grant and accept SQL generated at runtime. Bound values can be numbers, strings, booleans, or null. Integers beyond JavaScript’s safe range are decimal strings, and binary values are Base64 strings.
 
@@ -692,35 +680,7 @@ The owner enables a plugin with a subset of `permissions` and a subset of `netwo
 
 ## Publishing
 
-AxonHub reads the [community plugin index](https://raw.githubusercontent.com/looplj/axonhub-plugins/main/registry.json). The index updates independently of AxonHub releases.
-
-For centralized packaging and release, submit the source under [`plugins/community/`](../../../plugins/community/) in AxonHub and bump the plugin version in `manifest.json`. After the change merges to `unstable`, AxonHub sends a `community-plugins` event to [axonhub-plugins](https://github.com/looplj/axonhub-plugins) with that commit SHA. The workflow there checks out the commit, packages new versions, creates tags and GitHub Releases, and updates the market index.
-
-If you maintain your plugin in a separate repository, publish the zip at an HTTPS URL, such as a GitHub Release. Compute `sha256` as 64 lowercase hex characters of the raw zip bytes:
-
-```bash
-shasum -a 256 temperature-cap-1.0.0.axplugin
-```
-
-To list a plugin maintained separately, open a pull request in [axonhub-plugins](https://github.com/looplj/axonhub-plugins) that adds a plugin object to the `plugins` array in `external-plugins.json`. Merging it to `main` rewrites the index from that file. Each `versions` item needs `version`, `url`, `sha256`, and `axonhubVersion`:
-
-```json
-{
-  "id": "acme.temperature-cap",
-  "name": "Temperature Cap",
-  "description": "Caps temperature on chat requests.",
-  "versions": [
-    {
-      "version": "1.0.0",
-      "url": "https://github.com/acme/temperature-cap/releases/download/v1.0.0/temperature-cap-1.0.0.axplugin",
-      "sha256": "64 lowercase hex characters of the zip",
-      "axonhubVersion": "^1.0.0"
-    }
-  ]
-}
-```
-
-AxonHub uses the index to verify the downloaded package's SHA-256, plugin ID and version. The owner grants permissions and network access when enabling a plugin.
+The bundled signed catalog works offline until its stated expiry. Configure `WIVRE_PLUGIN_MARKETS` to replace it with up to 16 trusted HTTPS sources. The gateway verifies the index signature and expiration, then checks the selected package SHA-256. `wivre-plugin keygen` creates a private directory. `publish` prepares a local release without uploading it. See [publishing](../../../plugins/README.md) for the source format, permissions and rollback limits.
 
 ## Examples
 

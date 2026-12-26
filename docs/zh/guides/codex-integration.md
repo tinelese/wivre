@@ -1,21 +1,24 @@
 # Codex 集成指南
 
+> Wivre 评审版可从概览的“接入客户端”复制当前实例的配置。请合并到用户自己的设置并保留部署子路径。参阅[客户端官方指南](https://developers.openai.com/codex/config-advanced/)。
+
+
 ---
 
 ## 概览
-AxonHub 可以作为 OpenAI 接口的直接替代方案，使 Codex 能够通过您自己的基础设施连接。本文将介绍配置方法，并说明如何结合 AxonHub 的模型配置文件功能实现灵活路由。
+Wivre 可以作为 OpenAI 接口的直接替代方案，使 Codex 能够通过您自己的基础设施连接。本文将介绍配置方法，并说明如何结合 Wivre 的模型配置文件功能实现灵活路由。
 
 ### 关键点
-- AxonHub 支持多种 AI 协议/格式转换。你可以配置多个上游渠道（provider/channel），对外提供统一的 OpenAI 兼容接口，供 Codex 使用。
+- Wivre 支持多种 AI 协议/格式转换。你可以配置多个上游渠道（provider/channel），对外提供统一的 OpenAI 兼容接口，供 Codex 使用。
 - 你可以开启 `server.trace.codex_trace_enabled`（使用 `Session_id`）或配置 `server.trace.extra_trace_headers` 将 Codex 同一次对话的请求聚合到同一条 Trace。
 
-### 前置要求与 AxonHub 设置
-- 开发机可以访问 AxonHub 实例。
-- 拥有项目访问权限的 AxonHub API Key。
+### 前置要求与 Wivre 设置
+- 开发机可以访问 Wivre 实例。
+- 拥有项目访问权限的 Wivre API Key。
 - 可以使用 Codex（OpenAI 兼容工具）。
-- AxonHub 中已有一个 Codex 渠道。该渠道提供上游地址、凭据和 HTTP 传输配置。
+- Wivre 中已有一个 Codex 渠道。该渠道提供上游地址、凭据和 HTTP 传输配置。
 
-配置 Codex 前，请在 AxonHub 的 **Codex 兼容**设置页中：
+配置 Codex 前，请在 Wivre 的 **Codex 兼容**设置页中：
 
 1. 开启兼容开关。
 2. 选择用于原生模型目录的 Codex 渠道。
@@ -34,12 +37,12 @@ AxonHub 可以作为 OpenAI 接口的直接替代方案，使 Codex 能够通过
 
 ### 选择模型目录使用的客户端版本
 
-在 Codex 渠道的请求头覆盖中，添加一条无条件的 `set` 操作，把 `Version` 设为 `0.160.0` 之类的版本号，即可固定目录查询所用的版本。没有合法的 `Version` 覆盖时，AxonHub 依次尝试从可识别的 Codex `User-Agent` 覆盖提取版本，再使用自动版本。客户端访问 `/codex/models` 时，如果显式传入合法的 `client_version`，本次请求优先使用该值。
+在 Codex 渠道的请求头覆盖中，添加一条无条件的 `set` 操作，把 `Version` 设为 `0.160.0` 之类的版本号，即可固定目录查询所用的版本。没有合法的 `Version` 覆盖时，Wivre 依次尝试从可识别的 Codex `User-Agent` 覆盖提取版本，再使用自动版本。客户端访问 `/codex/models` 时，如果显式传入合法的 `client_version`，本次请求优先使用该值。
 
-AxonHub 启动时会访问 `registry.npmjs.org`，查询 `@openai/codex` 的 `latest` 元数据，即使尚未配置 Codex 渠道也是如此。对可以查询目录的渠道，点击**获取模型**或手动发起模型同步时会再次检查。npm 请求仅读取包元数据，不携带渠道凭据。npm 不可用时，AxonHub 仍可用缓存中的稳定版本或内置版本查询上游账号目录。
+Wivre 启动时会访问 `registry.npmjs.org`，查询 `@openai/codex` 的 `latest` 元数据，即使尚未配置 Codex 渠道也是如此。对可以查询目录的渠道，点击**获取模型**或手动发起模型同步时会再次检查。npm 请求仅读取包元数据，不携带渠道凭据。npm 不可用时，Wivre 仍可用缓存中的稳定版本或内置版本查询上游账号目录。
 
 ### 配置 Codex 认证与路由
-1. 使用 Codex 0.172.0 时，在 `${HOME}/.codex/auth.json` 中按下例填写 AxonHub API Key。迁移时删除原有的 `auth_mode` 字段，否则显式的 `apikey` 模式会优先于 PAT 字段。
+1. 使用 Codex 0.172.0 时，在 `${HOME}/.codex/auth.json` 中按下例填写 Wivre API Key。迁移时删除原有的 `auth_mode` 字段，否则显式的 `apikey` 模式会优先于 PAT 字段。
    ```json
    {
      "personal_access_token": "ah-***"
@@ -83,7 +86,7 @@ codex resume -c 'model_provider="OpenAI"' THREAD_ID
 
 试迁移时可使用独立的 `CODEX_HOME`，在 CLI 或编辑器读取凭据之前，先给它的启动进程设置 `CODEX_AUTHAPI_BASE_URL`。0.172.0 会把传给 `login --with-access-token` 的 `ah-` 密钥识别为 Agent Identity JWT，此网关应使用上面的 PAT 文件配置。交互式 Codex 在账户查询成功后还会校验工作区地址，要求 HTTPS，包括局域网和回环地址。
 
-可在 AxonHub 的 `config.yml` 中启用原生 HTTPS。证书的 SAN 应包含客户端实际访问的域名或 IP；局域网用 IP 连接时签发包含该 IP SAN 的服务端证书。私钥留在网关，Mac 只需信任签发它的根 CA，或给 Codex 设置 `CODEX_CA_CERTIFICATE` 指向该 CA 的 PEM 文件。
+可在 Wivre 的 `config.yml` 中启用原生 HTTPS。证书的 SAN 应包含客户端实际访问的域名或 IP；局域网用 IP 连接时签发包含该 IP SAN 的服务端证书。私钥留在网关，Mac 只需信任签发它的根 CA，或给 Codex 设置 `CODEX_CA_CERTIFICATE` 指向该 CA 的 PEM 文件。
 
 ```yaml
 server:
@@ -91,8 +94,8 @@ server:
   https:
     enabled: true
     port: 8443
-    cert_file: "C:/AxonHub/tls/server.pem"
-    key_file: "C:/AxonHub/tls/server-key.pem"
+    cert_file: "C:/Wivre/tls/server.pem"
+    key_file: "C:/Wivre/tls/server-key.pem"
 ```
 
 重启后两个端口共用路由、鉴权和渠道策略。若网关的局域网 IP 为 `10.8.0.30`，客户端的三个地址均填写 `https://10.8.0.30:8443/codex`，并允许客户端访问 TCP 8443。更换证书后重启服务以加载新证书。
@@ -110,7 +113,7 @@ server:
 - `GET /codex/responses`：Responses WebSocket 推理。
 
 #### 按对话聚合 Trace（重要）
-开启内置 Codex 追踪提取后，AxonHub 会将 `Session_id` header 作为 trace ID 使用：
+开启内置 Codex 追踪提取后，Wivre 会将 `Session_id` header 作为 trace ID 使用：
 
 ```yaml
 server:
@@ -127,16 +130,16 @@ server:
       - Conversation_id
 ```
 
-**提示**：开启此功能后，AxonHub 会将同一个 Trace 的请求优先转发到同一个上游渠道，从而大幅提高提供商端的缓存命中率（例如 Anthropic 的 Prompt Caching）。
+**提示**：开启此功能后，Wivre 会将同一个 Trace 的请求优先转发到同一个上游渠道，从而大幅提高提供商端的缓存命中率（例如 Anthropic 的 Prompt Caching）。
 
 #### 验证
-- 启动 Codex 并发送测试 Prompt，AxonHub 日志中应出现 `/codex/responses`。
+- 启动 Codex 并发送测试 Prompt，Wivre 日志中应出现 `/codex/responses`。
 - 确认模型列表从 `/codex/models` 加载，且选定渠道仍可用于推理。
 - 在「API 密钥 → 查看 → Codex（原生兼容）」中点击「验证模型访问」，可以查看该密钥实际可选的模型和目录声明的加速档位。系统设置中的目录测试显示上游返回的模型数。
 - 使用私有 CA 时，给启动进程设置 `CODEX_CA_CERTIFICATE`，指向 CA 的 PEM 文件。HTTPS 服务端需要提供由该 CA 签发的站点证书。`CaUsedAsEndEntity` 表示服务端误将 CA 证书当作站点证书。
 - 如果 Codex 客户端使用账户发现功能，请确认使用同一 API Key 可以访问 `/codex/api/codex/accounts/check`。
 - 图片生成和编辑分别使用 `/codex/images/generations` 与 `/codex/images/edits`；实际路由到的推理渠道不一定是目录渠道，但必须提供对应的原生图片端点和模型。
-- 启用 AxonHub 的追踪功能可查看提示词、回复及延迟信息。
+- 启用 Wivre 的追踪功能可查看提示词、回复及延迟信息。
 
 Codex 0.172.0 的原生 V2 压缩通过 `/codex/responses` 发送 `compaction_trigger`，需要独立压缩的客户端可使用 `/codex/responses/compact`。历史笔记需要单独的服务。Fast 和 Ultrafast 的显示取决于模型目录，实际执行取决于可用推理渠道。使用 GIF 生图时可启用 `features.image_generation_animation`，并选择支持所需输出的渠道。
 
@@ -148,19 +151,19 @@ Codex 0.172.0 的原生 V2 压缩通过 `/codex/responses` 发送 `compaction_tr
 
 若 Codex 中转渠道配置了 WebSocket，HTTP(S) 端点在握手时返回 426，网关可向同一端点回退一次 HTTP。带 `previous_response_id` 的续接请求、已写入 WebSocket 的请求及握手后发生的错误都不会触发此回退。如果中转服务只支持 HTTP，可直接选择 HTTP 传输，省去握手。
 
-Codex CLI 0.179.0 会在同一回合内复用 HTTP 连接，无需在网关额外配置。AxonHub 会透传 Responses 请求中的 `client_metadata.originator`。模型目录中的 `defer_skill_tools`、`short_skill_tool_descriptions` 和 `defer_environment_context` 可选字段沿用上游模型配置。
+Codex CLI 0.179.0 会在同一回合内复用 HTTP 连接，无需在网关额外配置。Wivre 会透传 Responses 请求中的 `client_metadata.originator`。模型目录中的 `defer_skill_tools`、`short_skill_tool_descriptions` 和 `defer_environment_context` 可选字段沿用上游模型配置。
 
-Codex 内置目录默认使用 GPT-6.3 Astra。AxonHub 按当前密钥可见的模型转发上游目录。Ultra、Persistent 和时钟工具是否可用由提供商决定。Chat 上游未指定消息阶段时，网关会将工具调用前的文字标为 `commentary`，将以 `stop` 结束的文字标为 `final_answer`。
+Codex 内置目录默认使用 GPT-6.3 Astra。Wivre 按当前密钥可见的模型转发上游目录。Ultra、Persistent 和时钟工具是否可用由提供商决定。Chat 上游未指定消息阶段时，网关会将工具调用前的文字标为 `commentary`，将以 `stop` 结束的文字标为 `final_answer`。
 
-Codex CLI 0.179.0 续接会话时沿用已保存的模型、提供商和推理强度，除非显式覆盖。使用 `codex exec resume` 时，管道输入会追加到命令行提示。自定义提供商可用可信的 `usage_url` 查询本月美元消费。AxonHub 的 `GET /v1/usage` 返回当前密钥的累计用量，请勿将其填入该配置项。
+Codex CLI 0.179.0 续接会话时沿用已保存的模型、提供商和推理强度，除非显式覆盖。使用 `codex exec resume` 时，管道输入会追加到命令行提示。自定义提供商可用可信的 `usage_url` 查询本月美元消费。Wivre 的 `GET /v1/usage` 返回当前密钥的累计用量，请勿将其填入该配置项。
 
 Codex 0.179.0 可从上游模型目录读取可选的 `model_messages.persistent_turn_budget` 回合时间预算。Responses 流会转发上游的 `safety_buffering_released` 元数据事件，CLI 收到后即可收起缓冲提示。
 
-自 Codex 0.175.0 起，自定义提供商表应写入 `config.toml`。CLI 已弃用 `-c`，上例的旧配置项 `model_provider` 仍可使用。要在 Codex 诊断信息中查看网关请求 ID，可将 AxonHub 的 `server.trace.request_header` 设为 `X-Request-Id`，让 CLI 通过首选响应头读取该 ID。
+自 Codex 0.175.0 起，自定义提供商表应写入 `config.toml`。CLI 已弃用 `-c`，上例的旧配置项 `model_provider` 仍可使用。要在 Codex 诊断信息中查看网关请求 ID，可将 Wivre 的 `server.trace.request_header` 设为 `X-Request-Id`，让 CLI 通过首选响应头读取该 ID。
 
 ### 使用模型配置文件
-AxonHub 的模型配置文件支持将请求模型映射到具体提供商模型：
-- 在 AxonHub 控制台创建配置文件并添加映射规则（精确名称或正则）。
+Wivre 的模型配置文件支持将请求模型映射到具体提供商模型：
+- 在 Wivre 控制台创建配置文件并添加映射规则（精确名称或正则）。
 - 将配置文件绑定到 API Key。
 - 切换活动配置文件即可更改 Codex 的行为，无需调整本地工具设置。
 
@@ -200,7 +203,7 @@ Codex 的 5 小时、7 天及上游已报告的 GPT-Reserve 窗口显示浏览�
 
 新的本地桥接结果通过 `axonhub-local-v2` 引用携带经过认证加密的摘要。服务重启或请求日志清理后，可以直接恢复，不需要重新生成摘要。引用绑定压缩项 ID、API key、项目和安装实例密钥。恢复数据库备份时应一并保留安装实例密钥；更换该密钥会使此前的加密引用失效。
 
-对于旧的 `axonhub-local-v1` 引用，AxonHub 先使用已有检查点或原压缩记录。原记录过期后，仅在线程、压缩窗口、完整的已有输入前缀及工具身份均匹配时，才从已完成的后续请求恢复。客户端内部执行元数据，以及 reasoning content 缺省与 null 的区别，不阻断该比较。恢复的原始摘要会加密保存，并与普通请求日志分开保留。历史缺失或分支不匹配时明确报错，不推测生成替代摘要。
+对于旧的 `axonhub-local-v1` 引用，Wivre 先使用已有检查点或原压缩记录。原记录过期后，仅在线程、压缩窗口、完整的已有输入前缀及工具身份均匹配时，才从已完成的后续请求恢复。客户端内部执行元数据，以及 reasoning content 缺省与 null 的区别，不阻断该比较。恢复的原始摘要会加密保存，并与普通请求日志分开保留。历史缺失或分支不匹配时明确报错，不推测生成替代摘要。
 
 ### 前台失败后的后台记忆费用控制
 
@@ -222,7 +225,7 @@ Codex 的 5 小时、7 天及上游已报告的 GPT-Reserve 窗口显示浏览�
 
 网关生成的流终止错误使用 `response.failed`，合法重试时间位于 `response.error.headers`，也保留 WebSocket 嵌套错误中的重试提示。原有重试预算和硬额度处理继续生效。正常 Responses 错误转换保留提供商的 misalignment 详情及不透明 `review_target`；隐藏/自定义错误策略继续省略这些详情。
 
-Codex 0.162.0 新增自定义提供商能力覆盖。如果所选 AxonHub 渠道支持原生压缩或已启用本地压缩桥接，可选用以下客户端配置启用 V2 `compaction_trigger` 协议：
+Codex 0.162.0 新增自定义提供商能力覆盖。如果所选 Wivre 渠道支持原生压缩或已启用本地压缩桥接，可选用以下客户端配置启用 V2 `compaction_trigger` 协议：
 
 ```toml
 [model_providers.axonhub-responses.capabilities]
@@ -238,14 +241,14 @@ external_web_access = true
 
 #### Instant steering
 
-Codex 0.162.0 默认启用已有的 `instant_interrupt` 客户端功能。在 Responses Lite WebSocket 模式下，客户端发送 `response.interrupt` 和 `mode: "discard_partial_items"`，读取被中断响应的终态后再携带新输入继续。AxonHub 已在当前连接转发该控制事件，保留已完成输出与用量，并从中断快照中排除未完成项目。HTTP 模式走已有取消路径；所选上游不支持主动中断时，网关不能替它实现同等能力。
+Codex 0.162.0 默认启用已有的 `instant_interrupt` 客户端功能。在 Responses Lite WebSocket 模式下，客户端发送 `response.interrupt` 和 `mode: "discard_partial_items"`，读取被中断响应的终态后再携带新输入继续。Wivre 已在当前连接转发该控制事件，保留已完成输出与用量，并从中断快照中排除未完成项目。HTTP 模式走已有取消路径；所选上游不支持主动中断时，网关不能替它实现同等能力。
 
 公开的[轮内 steering API](https://developers.openai.com/api/docs/guides/steering) 仍只允许 `response.steer` 携带 `type`、`previous_response_id`、`input`，不应额外添加 `instant` 字段。公开 API 的排队 steering 与 Codex 客户端中断流程分别遵循各自的终态和工具结果处理规则。
 
 ### 常见问题
-- **Codex 认证失败**：确认 `${HOME}/.codex/auth.json` 的 `personal_access_token` 是有效的 AxonHub API Key，并确认 `CODEX_AUTHAPI_BASE_URL`、`openai_base_url` 和 `chatgpt_base_url` 指向同一个 `/codex` 入口。
+- **Codex 认证失败**：确认 `${HOME}/.codex/auth.json` 的 `personal_access_token` 是有效的 Wivre API Key，并确认 `CODEX_AUTHAPI_BASE_URL`、`openai_base_url` 和 `chatgpt_base_url` 指向同一个 `/codex` 入口。
 - **模型列表为空或不可用**：确认兼容开关已开启、已选择 Codex 渠道，且该渠道的 `/models` 接口通过设置页测试。目录过滤不代替推理授权。
-- **模型结果异常**：检查 AxonHub 控制台中当前启用的配置文件映射，必要时禁用或调整规则。
+- **模型结果异常**：检查 Wivre 控制台中当前启用的配置文件映射，必要时禁用或调整规则。
 
 ### 相关文档
 - [追踪指南](tracing.md)
@@ -269,7 +272,7 @@ DevDay 的 Agents API 浏览器会话使用独立 `/v1/agents/sessions` 生命�
 
 ## GPT-6.2 Astra 与 Sol
 
-将 `gpt-6.2-astra` 或 `gpt-6.2-sol` 添加到上游确实提供该模型的 Responses 或 Codex 渠道。Chat Completions 仍可处理无工具请求；有工具时，AxonHub 优先选择实际模型已配置的 Responses HTTP 或 WebSocket 出口，只配置 Chat 的出口会在本地拒绝工具请求。既有模型映射、API Key、账号授权和渠道范围不变。`-fast` 和 `-ultrafast` 是 Codex 档位的网关别名，不是公开 API 模型 ID；显式指定的档位优先。
+将 `gpt-6.2-astra` 或 `gpt-6.2-sol` 添加到上游确实提供该模型的 Responses 或 Codex 渠道。Chat Completions 仍可处理无工具请求；有工具时，Wivre 优先选择实际模型已配置的 Responses HTTP 或 WebSocket 出口，只配置 Chat 的出口会在本地拒绝工具请求。既有模型映射、API Key、账号授权和渠道范围不变。`-fast` 和 `-ultrafast` 是 Codex 档位的网关别名，不是公开 API 模型 ID；显式指定的档位优先。
 
 两款模型的 `none` / `minimal` 均迁移为 `low`，并移除不支持的采样及 logprob 参数。公开 OpenAI 出口将旧 `prompt_cache_retention` 迁移为 `prompt_cache_options.ttl: "30m"`，已有显式 TTL 时不覆盖。`"12h"` 只用于公开 Responses。这些公开缓存字段不会发给 Codex 私有出口。参见 [OpenAI 迁移指南](https://developers.openai.com/api/docs/guides/latest-model#migration-quickstart)。
 
@@ -295,11 +298,11 @@ DevDay 的 Agents API 浏览器会话使用独立 `/v1/agents/sessions` 生命�
 
 Codex 可在处理排队的 agent 消息之前，读完被中断的 WebSocket 响应。
 已交付的 `response.incomplete` 若原因是 `interrupted`，会保留响应 ID 供下一次
-增量续接。AxonHub 将其记录为已取消，保留终态确认的输出，不把中断当成任务成功。
+增量续接。Wivre 将其记录为已取消，保留终态确认的输出，不把中断当成任务成功。
 Token 上限及其他未完成原因仍按失败处理。
 
 可选的 `prompt_cache_key` 与 `Session-Id` 相互独立：显式自定义键原样保留，
-省略时不补造缓存键。客户端 metadata 补丁由 Codex 合并后发送，AxonHub 转发其结果。
+省略时不补造缓存键。客户端 metadata 补丁由 Codex 合并后发送，Wivre 转发其结果。
 CI 兼容矩阵包含真实 0.164.0 CLI，使用本地模拟上游，不调用付费模型。
 
 ### GPT-6.1 Terra 与资源不匹配恢复

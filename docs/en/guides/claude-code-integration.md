@@ -1,32 +1,35 @@
 # Claude Code Integration Guide
 
+> Copy the configuration for the current instance from **Connect a client** on the Wivre dashboard. Preserve the deployment path and review your user-level configuration. See the [official client guide](https://code.claude.com/docs/en/llm-gateway-connect).
+
+
 ---
 
 ## Overview
-AxonHub can act as a drop-in replacement for Anthropic endpoints, letting Claude Code connect through your own infrastructure. This guide explains how to configure Claude Code and how to combine it with AxonHub model profiles for flexible routing.
+Wivre can act as a drop-in replacement for Anthropic endpoints, letting Claude Code connect through your own infrastructure. This guide explains how to configure Claude Code and how to combine it with Wivre model profiles for flexible routing.
 
 ### Key Points
-- AxonHub performs AI protocol/format transformation. You can configure multiple upstream channels (providers) and expose a single Anthropic-compatible interface for Claude Code.
+- Wivre performs AI protocol/format transformation. You can configure multiple upstream channels (providers) and expose a single Anthropic-compatible interface for Claude Code.
 - You can aggregate Claude Code requests from the same session into one trace (see "Configure Claude Code").
 
-For Anthropic streaming responses whose initial input usage is missing or zero (with no reported cache usage), AxonHub supplies an `o200k_base` estimate from request text and tool definitions in `message_start`. This helps Claude Code show progress before upstream usage arrives, without buffering the response. Encoded images/audio and control metadata are excluded, so the estimate is approximate. Final provider usage remains unchanged and authoritative for stored usage and cost accounting; the initial estimate is applied only to the client-facing stream.
+For Anthropic streaming responses whose initial input usage is missing or zero (with no reported cache usage), Wivre supplies an `o200k_base` estimate from request text and tool definitions in `message_start`. This helps Claude Code show progress before upstream usage arrives, without buffering the response. Encoded images/audio and control metadata are excluded, so the estimate is approximate. Final provider usage remains unchanged and authoritative for stored usage and cost accounting; the initial estimate is applied only to the client-facing stream.
 
 ### Prerequisites
-- AxonHub instance reachable from your development machine.
-- Valid AxonHub API key with project access.
+- Wivre instance reachable from your development machine.
+- Valid Wivre API key with project access.
 - Access to Claude Code (Anthropic) application.
-- Optional: one or more model profiles configured in the AxonHub console.
+- Optional: one or more model profiles configured in the Wivre console.
 
 ### Configure Claude Code
-1. Open your shell environment and export the AxonHub credentials:
+1. Open your shell environment and export the Wivre credentials:
    ```bash
    export ANTHROPIC_AUTH_TOKEN="<your-axonhub-api-key>"
    export ANTHROPIC_BASE_URL="http://localhost:8090/anthropic"
    # Or using the root path:
    # export ANTHROPIC_BASE_URL="http://localhost:8090"
    ```
-2. Launch Claude Code. It will read the environment variables and route all Anthropic requests through AxonHub.
-3. (Optional) Confirm the integration by triggering a chat completion and checking AxonHub traces.
+2. Launch Claude Code. It will read the environment variables and route all Anthropic requests through Wivre.
+3. (Optional) Confirm the integration by triggering a chat completion and checking Wivre traces.
 
 #### Trace aggregation (important)
 To aggregate requests from the same Claude Code session into a single trace, enable the following in `config.yml`:
@@ -41,11 +44,11 @@ server:
 
 #### Tips
 - Keep your API key secret; store it in a shell profile or secret manager.
-- If your AxonHub endpoint uses HTTPS with a self-signed certificate, configure trust settings in your OS.
+- If your Wivre endpoint uses HTTPS with a self-signed certificate, configure trust settings in your OS.
 
 ### Server-side auto-mode reviewer
 
-AxonHub can review proposed tool calls for Claude Code auto mode using a separate model. This is disabled by default and is independent of the main conversation model. Configure a channel that exposes the reviewer model and make that model accessible to the calling API key and project. For example, use `codex-auto-review` through a Codex channel with `gemini-3.8-flash` on a separate channel as a backup:
+Wivre can review proposed tool calls for Claude Code auto mode using a separate model. This is disabled by default and is independent of the main conversation model. Configure a channel that exposes the reviewer model and make that model accessible to the calling API key and project. For example, use `codex-auto-review` through a Codex channel with `gemini-3.8-flash` on a separate channel as a backup:
 
 ```yaml
 server:
@@ -59,15 +62,15 @@ server:
     transcript_char_budget: 24000
 ```
 
-YAML/environment changes require restarting AxonHub; they are not applied by SIGHUP reload and take effect only when no saved UI override exists. The equivalent environment variables are:
+YAML/environment changes require restarting Wivre; they are not applied by SIGHUP reload and take effect only when no saved UI override exists. The equivalent environment variables are:
 
 ```bash
-export AXONHUB_SERVER_SAFEGUARDS_CLASSIFIER_MODEL="codex-auto-review"
-export AXONHUB_SERVER_SAFEGUARDS_FALLBACK_MODELS='["gemini-3.8-flash"]'
-export AXONHUB_SERVER_SAFEGUARDS_ATTEMPT_TIMEOUT="10s"
-export AXONHUB_SERVER_SAFEGUARDS_TIMEOUT="30s"
-export AXONHUB_SERVER_SAFEGUARDS_MAX_TOKENS="4096"
-export AXONHUB_SERVER_SAFEGUARDS_TRANSCRIPT_CHAR_BUDGET="24000"
+export WIVRE_SERVER_SAFEGUARDS_CLASSIFIER_MODEL="codex-auto-review"
+export WIVRE_SERVER_SAFEGUARDS_FALLBACK_MODELS='["gemini-3.8-flash"]'
+export WIVRE_SERVER_SAFEGUARDS_ATTEMPT_TIMEOUT="10s"
+export WIVRE_SERVER_SAFEGUARDS_TIMEOUT="30s"
+export WIVRE_SERVER_SAFEGUARDS_MAX_TOKENS="4096"
+export WIVRE_SERVER_SAFEGUARDS_TRANSCRIPT_CHAR_BUDGET="24000"
 ```
 
 In a Claude Code version supporting server-side auto mode, enable the server option and select auto mode:
@@ -77,7 +80,7 @@ export CLAUDE_CODE_AUTO_MODE_SERVER=1
 claude --permission-mode auto
 ```
 
-Requests must include the `dangerous_tool_use` safeguard. AxonHub creates the reviewer request itself, evaluates the main model's proposed tools, and returns `safeguard_results` keyed by tool-use ID (on the response, or the final message delta when streaming). The reviewer model is selected by the server, not by client-supplied reviewer configuration. Ordinary requests without the safeguard do not incur reviewer calls.
+Requests must include the `dangerous_tool_use` safeguard. Wivre creates the reviewer request itself, evaluates the main model's proposed tools, and returns `safeguard_results` keyed by tool-use ID (on the response, or the final message delta when streaming). The reviewer model is selected by the server, not by client-supplied reviewer configuration. Ordinary requests without the safeguard do not incur reviewer calls.
 
 Each reviewer attempt adds a separate model request and its token cost. The reviewer uses the caller's project and model-access restrictions. It has no tools and cannot execute proposed commands. Reviewer requests follow the configured channel retry policy; `attempt_timeout` bounds each model attempt including channel retries, and `timeout` bounds the entire review across all models. Retries can add token cost. Select a suitably capable low-cost model, monitor its verdicts and timeouts, and adjust the transcript budget before reducing output tokens too aggressively. Defaults are 30 seconds, 4,096 output tokens, and 24,000 UTF-8 bytes of transcript. Allowed ranges are a positive timeout up to two minutes, 1–16,384 output tokens, and 1–1,000,000 transcript bytes.
 
@@ -85,7 +88,7 @@ Despite the setting name `transcript_char_budget`, the transcript limit is measu
 
 `fallback_models` is an ordered list tried after `classifier_model`. A provider error, attempt timeout, or missing/invalid verdict triggers the next reviewer for unresolved tool calls only. By default (`escalate_on_denial: false`), valid verdicts are final: both flagged and not-flagged results are preserved, including valid entries from a partially usable response. In this default mode, a flagged result never triggers a second opinion. Duplicate JSON keys or a malformed response invalidate the response. Client cancellation stops the chain immediately.
 
-Set `server.safeguards.escalate_on_denial: true` (or `AXONHUB_SERVER_SAFEGUARDS_ESCALATE_ON_DENIAL=true`) to also send primary-reviewer denials to the backups for independent reassessment. Approvals remain final. The next valid assessment is final, whether it approves or confirms the denial; additional backups are used only if that assessment fails. Backups receive original evidence without the primary verdict. If all backups fail, time out, or return invalid verdicts, the original denial and explanation are preserved. The same overall and per-attempt deadlines apply. Verdict transitions are logged without prompts or tool arguments; individual reviewer requests remain visible in usage records. This mode can reduce false denials but permits a backup to override a correct primary denial. For YAML/environment changes, restart the service and ensure there is no saved UI override.
+Set `server.safeguards.escalate_on_denial: true` (or `WIVRE_SERVER_SAFEGUARDS_ESCALATE_ON_DENIAL=true`) to also send primary-reviewer denials to the backups for independent reassessment. Approvals remain final. The next valid assessment is final, whether it approves or confirms the denial; additional backups are used only if that assessment fails. Backups receive original evidence without the primary verdict. If all backups fail, time out, or return invalid verdicts, the original denial and explanation are preserved. The same overall and per-attempt deadlines apply. Verdict transitions are logged without prompts or tool arguments; individual reviewer requests remain visible in usage records. This mode can reduce false denials but permits a backup to override a correct primary denial. For YAML/environment changes, restart the service and ensure there is no saved UI override.
 
 The example allows each reviewer up to 10 seconds, with a 30-second overall ceiling; it does not reserve 20 seconds for the backup. A shorter remaining overall deadline always wins. `attempt_timeout` defaults to zero, meaning each attempt can use the remaining overall budget; set a positive value to leave time for fallback after a stalled request. Its allowed range is 0–2 minutes. `fallback_models` defaults to an empty list, preserving single-reviewer behavior; entries must be nonempty and distinct from each other and the primary model. A disabled primary also disables its backups.
 
@@ -97,9 +100,9 @@ Configure these settings in **System Settings → Claude Code → Auto-mode safe
 
 Set `server.safeguards.policy` to replace the entire built-in decision policy. Missing, empty, or whitespace-only values use the default. This is server-wide administrator configuration, applied to the primary reviewer and every fallback; clients cannot override it through request bodies.
 
-Use `AXONHUB_SERVER_SAFEGUARDS_POLICY` for the equivalent environment override (multiline text is supported). For YAML/environment changes, restart AxonHub and return to server defaults in the UI; SIGHUP does not reload this setting.
+Use `WIVRE_SERVER_SAFEGUARDS_POLICY` for the equivalent environment override (multiline text is supported). For YAML/environment changes, restart Wivre and return to server defaults in the UI; SIGHUP does not reload this setting.
 
-An empty environment variable (`AXONHUB_SERVER_SAFEGUARDS_POLICY=""`) is treated as unset, so a custom YAML policy remains active. To override a YAML policy with the built-in policy, use a whitespace-only value such as `AXONHUB_SERVER_SAFEGUARDS_POLICY=" "`.
+An empty environment variable (`WIVRE_SERVER_SAFEGUARDS_POLICY=""`) is treated as unset, so a custom YAML policy remains active. To override a YAML policy with the built-in policy, use a whitespace-only value such as `WIVRE_SERVER_SAFEGUARDS_POLICY=" "`.
 
 The policy controls which actions are flagged, so you can relax individual rules. For example, edit the default below to permit force-pushing user-owned feature branches while retaining explicit authorization for shared branches. A replacement does not inherit omitted default rules: start with the complete default and edit it as needed.
 
@@ -123,8 +126,8 @@ server:
 ```
 
 ### Working with Model Profiles
-AxonHub model profiles remap incoming model names to provider-specific equivalents:
-- Create a profile in the AxonHub console and add mapping rules (exact name or regex).
+Wivre model profiles remap incoming model names to provider-specific equivalents:
+- Create a profile in the Wivre console and add mapping rules (exact name or regex).
 - Assign the profile to your API key.
 - Switch active profiles to alter Claude Code/Codex behavior without changing tool settings.
 
@@ -146,7 +149,7 @@ AxonHub model profiles remap incoming model names to provider-specific equivalen
 
 ### Troubleshooting
 - **Claude Code cannot connect**: verify `ANTHROPIC_BASE_URL` points to the `/anthropic` path and that your firewall allows outbound calls.
-- **Unexpected model responses**: review active profile mappings in the AxonHub console; disable or adjust rules if necessary.
+- **Unexpected model responses**: review active profile mappings in the Wivre console; disable or adjust rules if necessary.
 
 ---
 
@@ -156,12 +159,12 @@ AxonHub model profiles remap incoming model names to provider-specific equivalen
 > 
 > Due to the complexity of Claude Code's risk control mechanisms and the scope of this project, we will no longer prioritize maintaining this channel. If you have related needs, we recommend using alternative projects like CLIProxyAPI or sub2api. Existing functionality may not receive updates or optimizations. Please use with caution.
 
-AxonHub can also use your Claude Code subscription as a backend provider, allowing non-Claude Code tools to leverage Claude Code's capabilities. This is useful when you want to route requests from other applications (OpenAI-compatible clients, custom tools, etc.) through Claude Code.
+Wivre can also use your Claude Code subscription as a backend provider, allowing non-Claude Code tools to leverage Claude Code's capabilities. This is useful when you want to route requests from other applications (OpenAI-compatible clients, custom tools, etc.) through Claude Code.
 
 ### Prerequisites
 - Claude Code CLI installed (https://claude.com/claude-code)
 - Valid Anthropic account with Claude Code subscription
-- AxonHub instance with channel management access
+- Wivre instance with channel management access
 
 ### Getting an Authentication Token
 
@@ -179,16 +182,16 @@ To configure Claude Code as a provider channel, you need a long-lived authentica
    Your authentication token: sk-ant-api03-xyz...
    ```
 
-4. Copy this token - you'll use it in the AxonHub channel configuration
+4. Copy this token - you'll use it in the Wivre channel configuration
 
 ### Configuring the Channel
 
-1. Navigate to the **Channels** section in the AxonHub management interface
+1. Navigate to the **Channels** section in the Wivre management interface
 
 2. Create a new channel with the following configuration:
    - **Type**: `claude-code`
    - **Name**: A descriptive name (e.g., "Claude Code Provider")
-   - **Base URL**: Defaults to `https://api.anthropic.com/v1`. You can point this to a reverse proxy or compatible gateway; AxonHub will send requests to `{baseURL}/messages` (or `{baseURL}/v1/messages` depending on whether your base URL ends with `/v1`).
+   - **Base URL**: Defaults to `https://api.anthropic.com/v1`. You can point this to a reverse proxy or compatible gateway; Wivre will send requests to `{baseURL}/messages` (or `{baseURL}/v1/messages` depending on whether your base URL ends with `/v1`).
    - **API Key**: The token from `claude setup-token` (starts with `sk-ant`)
    - **Supported Models**: Add the Claude models you want to expose:
      - `claude-haiku-4-5`
@@ -203,7 +206,7 @@ To configure Claude Code as a provider channel, you need a long-lived authentica
 
 ### Use Cases
 
-- **Multi-Tool Access**: Allow multiple applications to share your Claude Code subscription through AxonHub
+- **Multi-Tool Access**: Allow multiple applications to share your Claude Code subscription through Wivre
 - **Cost Management**: Use Claude Code alongside other providers with load balancing and failover
 - **Extended Context**: Route requests requiring large context windows through Claude Code
 - **Model Flexibility**: Combine Claude Code with other providers using model profiles for intelligent routing
@@ -219,11 +222,11 @@ To configure Claude Code as a provider channel, you need a long-lived authentica
 
 ## Provider Quota Tracking
 
-AxonHub automatically tracks quota usage for Claude Code provider channels, displaying the current status with battery icons in the interface.
+Wivre automatically tracks quota usage for Claude Code provider channels, displaying the current status with battery icons in the interface.
 
 ### How It Works
 
-- **Automatic Polling**: AxonHub periodically polls your Claude Code account to check quota status
+- **Automatic Polling**: Wivre periodically polls your Claude Code account to check quota status
 - **Storage**: Quota data is stored in the database and updated based on the configured check interval
 - **Visual Indicators**: Battery icons show your remaining quota at a glance.
 
@@ -247,7 +250,7 @@ provider_quota:
 Or via environment variable:
 
 ```bash
-export AXONHUB_PROVIDER_QUOTA_CHECK_INTERVAL="30m"
+export WIVRE_PROVIDER_QUOTA_CHECK_INTERVAL="30m"
 ```
 
 Supported intervals: `1m`, `2m`, `3m`, `4m`, `5m`, `6m`, `10m`, `12m`, `15m`, `20m`, `30m`, `1h`, `2h`, etc.

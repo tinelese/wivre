@@ -59,15 +59,21 @@ const useFormField = () => {
 
 type FormItemContextValue = {
   id: string;
+  descriptionId?: string;
+  messageId?: string;
+  setDescriptionId: (id?: string) => void;
+  setMessageId: (id?: string) => void;
 };
 
 const FormItemContext = React.createContext<FormItemContextValue>({} as FormItemContextValue);
 
 function FormItem({ className, ...props }: React.ComponentProps<'div'>) {
   const id = React.useId();
+  const [descriptionId, setDescriptionId] = React.useState<string>();
+  const [messageId, setMessageId] = React.useState<string>();
 
   return (
-    <FormItemContext.Provider value={{ id }}>
+    <FormItemContext.Provider value={{ id, descriptionId, messageId, setDescriptionId, setMessageId }}>
       <div data-slot='form-item' className={cn('grid gap-2', className)} {...props} />
     </FormItemContext.Provider>
   );
@@ -88,13 +94,17 @@ function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPri
 }
 
 function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
-  const { error, formItemId, formDescriptionId, formMessageId } = useFormField();
+  const { error, formItemId } = useFormField();
+  // A description and an error message are both optional. Only refer to
+  // mounted elements, including when an error is cleared during editing.
+  const { descriptionId, messageId } = React.useContext(FormItemContext);
+  const describedBy = [descriptionId, messageId].filter(Boolean).join(' ') || undefined;
 
   return (
     <Slot
       data-slot='form-control'
       id={formItemId}
-      aria-describedby={!error ? `${formDescriptionId}` : `${formDescriptionId} ${formMessageId}`}
+      aria-describedby={describedBy}
       aria-invalid={!!error}
       {...props}
     />
@@ -103,6 +113,12 @@ function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
 
 function FormDescription({ className, asChild, ...props }: React.ComponentProps<'p'> & { asChild?: boolean }) {
   const { formDescriptionId } = useFormField();
+  const { setDescriptionId } = React.useContext(FormItemContext);
+  const id = props.id ?? formDescriptionId;
+  React.useLayoutEffect(() => {
+    setDescriptionId(id);
+    return () => setDescriptionId();
+  }, [id, setDescriptionId]);
   const Comp = asChild ? Slot : 'p';
 
   return <Comp data-slot='form-description' id={formDescriptionId} className={cn('text-muted-foreground text-sm', className)} {...props} />;
@@ -111,6 +127,14 @@ function FormDescription({ className, asChild, ...props }: React.ComponentProps<
 function FormMessage({ className, ...props }: React.ComponentProps<'p'>) {
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message ?? '') : props.children;
+
+  const { setMessageId } = React.useContext(FormItemContext);
+  const visibleId = body ? (props.id ?? formMessageId) : undefined;
+  React.useLayoutEffect(() => {
+    if (!visibleId) return;
+    setMessageId(visibleId);
+    return () => setMessageId();
+  }, [visibleId, setMessageId]);
 
   if (!body) {
     return null;

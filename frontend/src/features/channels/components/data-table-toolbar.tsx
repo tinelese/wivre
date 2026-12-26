@@ -85,9 +85,10 @@ export function DataTableToolbar<TData>({
 
   return (
     <div ref={scrollRef} className='flex flex-wrap items-center gap-2 md:gap-4'>
-      <div className='relative w-[150px] shrink-0 lg:flex-1 lg:w-auto'>
+      <div className='relative min-w-0 flex-1 basis-[calc(100%-8rem)] md:w-[180px] md:flex-none lg:w-auto lg:flex-1'>
         <IconSearch className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
         <Input
+          aria-label={t('channels.filters.filterByName')}
           placeholder={t('channels.filters.filterByName')}
           value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
           onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}

@@ -68,6 +68,7 @@ const clampWeight = (value: number) => formatWeight(Math.min(MAX_WEIGHT, Math.ma
 
 // Status Switch Cell Component to handle status toggle with confirmation dialog
 const StatusSwitchCell = memo(({ row }: { row: Row<Channel> }) => {
+  const { t } = useTranslation();
   const channel = row.original;
   const [dialogOpen, setDialogOpen] = useState(false);
   const { skipStatusConfirmation } = useChannels();
@@ -96,6 +97,7 @@ const StatusSwitchCell = memo(({ row }: { row: Row<Channel> }) => {
         checked={isEnabled}
         onCheckedChange={handleSwitchClick}
         disabled={isArchived || updateChannelStatus.isPending}
+        aria-label={t('common.columns.status') + ' · ' + channel.name}
         data-testid='channel-status-switch'
       />
       {dialogOpen && <ChannelsStatusDialog open={dialogOpen} onOpenChange={setDialogOpen} currentRow={channel} />}
@@ -135,15 +137,15 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
 
   return (
     <div className='flex items-center justify-center gap-1'>
-      <Button size='sm' variant='outline' className='h-8 w-8 p-0' onClick={handleEdit}>
+      <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('common.buttons.edit') + ' · ' + channel.name} title={t('common.buttons.edit')} onClick={handleEdit}>
         <IconEdit className='h-3 w-3' />
       </Button>
-      <Button size='sm' variant='outline' className='h-8 px-3' onClick={handleDefaultTest} disabled={testChannel.isPending}>
+      <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('channels.actions.test') + ' · ' + channel.name} title={t('channels.actions.test')} onClick={handleDefaultTest} disabled={testChannel.isPending}>
         <IconPlayerPlay className='mr-1 h-3 w-3' />
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button size='sm' variant='outline' className='h-8 w-8 p-0' data-testid='row-actions'>
+          <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('wivre.more') + ' · ' + channel.name} title={t('wivre.more')} data-testid='row-actions'>
             <DotsHorizontalIcon className='h-3 w-3' />
           </Button>
         </DropdownMenuTrigger>
@@ -313,23 +315,26 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
 
 ActionCell.displayName = 'ActionCell';
 
-const ExpandCell = ({ row }: { row: any }) => (
-  <div className='flex justify-center'>
-    <Button
-      variant='ghost'
-      size='sm'
-      className='h-6 w-6 p-0'
-      onClick={(e) => {
-        e.stopPropagation();
-        row.toggleExpanded();
-      }}
-    >
-      {row.getIsExpanded() ? <IconChevronDown className='h-4 w-4' /> : <IconChevronRight className='h-4 w-4' />}
-    </Button>
-  </div>
-);
-
-// ExpandCell.displayName = 'ExpandCell'; // Removed since it's not memoized now, but can keep if desired
+function ExpandCell({ row }: { row: Row<Channel> }) {
+  const { t } = useTranslation();
+  return (
+    <div className='flex justify-center'>
+      <Button
+        variant='ghost'
+        size='icon'
+        className='size-8 p-0'
+        aria-label={t('wivre.expand') + ' · ' + row.original.name}
+        aria-expanded={row.getIsExpanded()}
+        onClick={(e) => {
+          e.stopPropagation();
+          row.toggleExpanded();
+        }}
+      >
+        {row.getIsExpanded() ? <IconChevronDown className='h-4 w-4' /> : <IconChevronRight className='h-4 w-4' />}
+      </Button>
+    </div>
+  );
+}
 
 function getChannelWebsiteURL(baseURL: string): string | null {
   try {
@@ -781,7 +786,7 @@ export const createColumns = (
                   checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
                   onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
                   aria-label={t('common.columns.selectAll')}
-                  className='translate-y-[2px]'
+                  className='size-6'
                 />
               </div>
             ),
@@ -791,12 +796,12 @@ export const createColumns = (
                   checked={row.getIsSelected()}
                   onCheckedChange={(value) => row.toggleSelected(!!value)}
                   aria-label={t('common.columns.selectRow')}
-                  className='translate-y-[2px]'
+                  className='size-6'
                 />
               </div>
             ),
             meta: {
-              className: 'w-10 text-center',
+              className: 'w-11 min-w-11 text-center',
             },
             enableSorting: false,
             enableHiding: false,
@@ -832,7 +837,7 @@ export const createColumns = (
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('common.columns.status')} className='justify-center' />,
       cell: StatusSwitchCell,
       meta: {
-        className: 'w-[8%] min-w-20 text-center',
+        className: 'w-[8%] min-w-24 text-center',
       },
       enableSorting: true,
       enableHiding: false,
@@ -959,7 +964,7 @@ export const createColumns = (
             ),
             cell: ActionCell,
             meta: {
-              className: 'w-44 min-w-44 text-center',
+              className: 'w-36 min-w-36 text-center',
             },
             enableSorting: false,
             enableHiding: false,

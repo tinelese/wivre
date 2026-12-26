@@ -20,7 +20,7 @@ def select(paths, full=False):
             continue
         dependency = path in ("go.mod", "go.sum", "llm/go.mod", "llm/go.sum", "cmd/schema/go.mod", "cmd/schema/go.sum", ".go-version")
         backend = dependency or path.endswith(".go") or path.startswith(("conf/", "deploy/", "scripts/verify-go-"))
-        desktop = path.startswith(("cmd/axonhub-desktop/", "internal/server/desktop_login"))
+        desktop = path.startswith(("cmd/wivre-desktop/", "internal/server/desktop_login"))
         frontend = desktop or path.startswith(("frontend/", "scripts/pack-frontend", "internal/server/static/"))
         protocol = dependency or path == "internal/server/routes.go" or path.startswith((
             "llm/", "internal/server/codex_", "internal/server/orchestrator/", "internal/server/api/",
@@ -34,7 +34,7 @@ def select(paths, full=False):
         result["frontend"] |= frontend
         result["desktop"] |= desktop
         result["protocol"] |= protocol
-        result["windows"] |= protocol or path.startswith(("cmd/axonhub/", "internal/server/biz/", "internal/ent/"))
+        result["windows"] |= protocol or path.startswith(("cmd/wivre/", "internal/server/biz/", "internal/ent/"))
         result["generation"] |= generation
         result["dependencies"] |= dependency
     return result

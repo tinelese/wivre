@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { SortingState } from '@tanstack/react-table';
 import { IconPlus, IconDownload, IconSettings, IconAlertCircle } from '@tabler/icons-react';
@@ -25,7 +26,7 @@ function ModelsContent() {
   const { modelPermissions } = usePermissions();
   const [nameFilter, setNameFilter] = useState<string>('');
   const [sorting, setSorting] = useState<SortingState>(() => {
-    const stored = localStorage.getItem('models-table-sorting');
+    const stored = localStorage.getItem(instanceKey('models-table-sorting'));
     if (stored) {
       try {
         return JSON.parse(stored);
@@ -37,7 +38,7 @@ function ModelsContent() {
   });
 
   useEffect(() => {
-    localStorage.setItem('models-table-sorting', JSON.stringify(sorting));
+    localStorage.setItem(instanceKey('models-table-sorting'), JSON.stringify(sorting));
   }, [sorting]);
 
   const debouncedNameFilter = useDebounce(nameFilter, 300);

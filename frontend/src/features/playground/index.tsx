@@ -17,7 +17,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Switch } from '@/components/ui/switch';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 import { Textarea } from '@/components/ui/textarea';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { Actions, Action } from '@/components/ai-elements/actions';
@@ -453,12 +453,10 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
             <div className='space-y-6'>
               <div className='space-y-3'>
                 <Label className='text-xs font-semibold'>{t('playground.settings.modelSource')}</Label>
-                <Tabs value={modelSource} onValueChange={handleModelSourceChange}>
-                  <TabsList className={cn('grid w-full', canUseModelGateway ? 'grid-cols-2' : 'grid-cols-1')}>
-                    <TabsTrigger value='channel'>{t('playground.settings.channel')}</TabsTrigger>
-                    {canUseModelGateway && <TabsTrigger value='model_gateway'>{t('playground.settings.modelGateway')}</TabsTrigger>}
-                  </TabsList>
-                </Tabs>
+                <SegmentedFilter aria-label={t('playground.settings.modelSource')} value={modelSource} onValueChange={handleModelSourceChange} className={cn('grid w-full', canUseModelGateway ? 'grid-cols-2' : 'grid-cols-1')}>
+                  <FilterOption value='channel'>{t('playground.settings.channel')}</FilterOption>
+                  {canUseModelGateway && <FilterOption value='model_gateway'>{t('playground.settings.modelGateway')}</FilterOption>}
+                </SegmentedFilter>
               </div>
 
               {modelSource === 'channel' && (

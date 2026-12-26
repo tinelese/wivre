@@ -24,3 +24,9 @@ export function appRoutePath(pathname: string): string | undefined {
   if (pathname.startsWith(`${basePath}/`)) return pathname.slice(basePath.length);
   return undefined;
 }
+
+// localStorage is already origin-bound. Include the deployment root so two
+// gateways sharing one reverse proxy cannot inherit each other's preferences.
+export function instanceKey(name: string): string {
+  return 'wivre:' + getBasePath() + ':' + name;
+}

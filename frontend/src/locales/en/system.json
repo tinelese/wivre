@@ -664,6 +664,7 @@
   "system.storage.policy.optimizationMode.balanced": "Balanced",
   "system.storage.policy.optimizationMode.speed": "Speed",
   "system.storage.policy.optimizationMode.space": "Space",
+  "system.storage.footprint.inspect": "For a detailed breakdown of larger databases or SQLite builds without dbstat, inspect a backup with storage-copy.py --inspect.",
   "system.storage.footprint.title": "Current database footprint",
   "system.storage.footprint.description": "Live database file and reusable-page measurements from this gateway.",
   "system.storage.footprint.database": "Database files, WAL and shared memory",

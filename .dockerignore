@@ -29,3 +29,6 @@ wivre.db*
 android/.gradle
 android/app/build
 config.yml
+frontend/.env.development
+scripts/codex-probes
+scripts/sync/.github_faq_state.json

@@ -1,31 +1,56 @@
-# AxonHub Plugin
+# Wivre 插件开发与发布
 
-插件开发工具和示例的统一入口。开发指南见 [中文文档](../docs/zh/development/plugins.md)和 [English documentation](../docs/en/development/plugins.md)。
+Wivre 1.0.0-beta9 使用独立签名目录。默认目录随网关一起分发，离线可用，有效期见 [registry.json](../internal/server/plugin/catalog/registry.json)。客户端只向当前网关请求目录。所有示例都需要所有者明确安装和启用。
 
-## 目录
+|插件|可验证的功能|权限与限制|
+|---|---|---|
+|[DeepSeek](wivre/deepseek/manifest.json)|在新增渠道时填写 OpenAI 兼容协议、服务地址和模型候选|没有凭据。必须核实模型名称，在渠道中自行输入 API 密钥。保留 [1.0.0](wivre/deepseek-v1/manifest.json) 供回退|
+|[额度概览](wivre/quota/manifest.json)|页头工具打开额度状态和重置时间，分页读取|需要 `read_channels`。没有上报额度的渠道会标为未知|
+|[请求诊断](wivre/diagnostics/)|查看经过裁剪的事件，控制保留条数|使用安装实例的 KV，可能含渠道名、模型名和脱敏的凭据标识|
+|[故障切换提醒](wivre/alerts/manifest.json)|按渠道合并一分钟内的切换提醒|需要 `webhook` 及管理员已配置的目标名称。留空不发送|
 
-- [`community/`](community/) 存放由 AxonHub 维护的市场插件源码和测试。合并到 `unstable` 后，workflow 向 [`axonhub-plugins`](https://github.com/looplj/axonhub-plugins) 发送事件，由那边打包、发布和更新市场索引。本目录的 [`registry.json`](registry.json) 是供仍读取旧地址的 AxonHub 版本使用的兼容快照。
-- [`../cmd/pack-plugin`](../cmd/pack-plugin)：独立 Go 模块的打包器。`go install github.com/looplj/axonhub/cmd/pack-plugin@unstable` 安装 `unstable` 分支上的当前提交。
-- [`examples/notes/`](examples/notes/README.md)：可安装的 Notes UI 插件示例。
-- [`examples/event-log/`](examples/event-log/README.md)：可安装的事件记录示例，用来确认事件已经送达。
-- [`examples/failover-guard/`](examples/failover-guard/README.md)：可安装的故障转移事件插件示例。
-- [`examples/star-history/`](examples/star-history/README.md)：可安装的 Star 历史示例，用来演示宿主代发的出站请求。
-- [`examples/temperature-cap/`](examples/temperature-cap/README.md)：可安装的请求钩子示例，按配置写入 `temperature`。
-- [`examples/model-catalog-check/`](examples/model-catalog-check/README.md)：定时检查模型目录，用顶部角标显示待复核数量。
+## 从空目录接入一个供应商
 
-## 打包示例
-
-在仓库根目录执行：
+在仓库根目录构建工具，或使用发行物中的 Linux 可执行文件。先在隔离工作区演练。
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/notes
-go run -C cmd/pack-plugin . ../../plugins/examples/event-log
-go run -C cmd/pack-plugin . ../../plugins/examples/failover-guard
-go run -C cmd/pack-plugin . ../../plugins/examples/star-history
-go run -C cmd/pack-plugin . ../../plugins/examples/temperature-cap
-go run -C cmd/pack-plugin . ../../plugins/examples/notes -o /tmp/notes.axplugin
+go build -o /tmp/wivre-plugin ./cmd/wivre-plugin
+/tmp/wivre-plugin init ./sample-provider example.provider
+/tmp/wivre-plugin validate ./sample-provider
+/tmp/wivre-plugin test ./sample-provider
+/tmp/wivre-plugin pack ./sample-provider ./example.provider-1.0.0.axplugin
+sha256sum ./example.provider-1.0.0.axplugin
 ```
 
-默认生成插件目录旁边的 `<目录名>.axplugin`，已被 Git 忽略。输出必须在插件目录外面。包内包含 `manifest.json`、`ui/` 下的文件、根目录 `plugin.js`，以及从 `plugin.js` 静态相对 import 到的文件。其他文件（例如 README、`.git`、`.claude`、`node_modules`、测试文件）不会进入包，命令会列出被跳过的路径。安装步骤见 [Notes 示例](examples/notes/README.md#安装)、[Event Log 示例](examples/event-log/README.md#安装和验收)、[Failover Guard 示例](examples/failover-guard/README.md#安装) 和 [Star 历史示例](examples/star-history/README.md#安装)。
+模板地址 `example.invalid` 不能用于推理。将 `manifest.json` 中的地址、协议和模型换成供应商给出的实际值。`providers` 可含 1 至 32 个预设，每个预设需要唯一 ID、名称、协议、纯 HTTPS 地址和 1 至 128 个不重复的模型 ID。支持 `openai` 与 `anthropic`。插件不能用这个字段携带密钥或注入自定义传输。现有 `axonhubVersion`、`.axplugin` 和 `window.axonhub` 名称作为兼容接口保留。
 
-打包器是独立模块，复制了服务端的 moejs 解析和模块链接来收集静态依赖，不执行插件代码，也不转换或合并源码。动态 `import()` 不会额外收集文件。服务端仍在安装时校验 manifest 兼容性和插件导出。
+`validate` 与 `test` 共用服务端包解析器，涵盖清单、资源、模块和声明导出检查。`dev DIRECTORY` 每秒检查一次变化。它们会加载已声明的服务端 JS，请只在可信且隔离的环境中使用。运行时验证需要另外执行 [网关集成演练](../scripts/wivre/provider-e2e.mjs)。`pack` 按稳定顺序打包 `manifest.json`、可选的 `plugin.js`、`lib/*.js` 和 `ui/` 资源。`verify FILE EXPECTED-SHA256` 在加载模块前先校验完整包的摘要。摘要应来自可信的已签名索引。
+
+## 独立发布
+
+```bash
+/tmp/wivre-plugin keygen "$HOME/.wivre-catalog-keys"
+/tmp/wivre-plugin publish ./release-candidate https://plugins.example.org/catalog \
+  "$HOME/.wivre-catalog-keys/registry.key" ./example.provider-1.0.0.axplugin
+```
+
+密钥目录须为新目录。保护其权限，只分发 `registry.pub`。`publish` 生成一个新目录，包含包、注册表、公钥和分离签名。它不推送 Git，也不发送网络请求。每次发布应列出需保留的所有版本。相同 ID 和版本的包内容不可替换。先在自己的 HTTPS 站点准备包，再一致地切换索引和签名。索引按签发日期加三个月到期，过期后不能新装或升级。已保存的渠道仍可工作。预先续签并通过旧的可信通道验证目录身份。
+
+在网关启动环境中显式设置市场来源。例如下方的公钥和 URL 均为占位，须换成实际值。
+
+```json
+[
+  {
+    "id": "example",
+    "name": "Example",
+    "indexURL": "https://plugins.example.org/catalog/registry.json",
+    "verificationKey": "<raw-base64-ed25519-public-key>"
+  }
+]
+```
+
+变量名为 `WIVRE_PLUGIN_MARKETS`，值为上述 JSON 数组。缺省使用内置目录，显式数组替换默认来源，空数组关闭市场。最多 16 个来源。仅配置运营者信任的目录和公钥。每次变更前检查来源、目标版本和权限。安装时校验目录签名、有效期和包摘要。来源身份包括 ID、索引 URL 和验证公钥。跨来源替换会被拒绝。不要直接删除仍有数据的插件以绕开来源检查。
+
+在市场选择旧版本即可请求切换。仍需审查新增权限、网络范围、供应商或表定义的变化。先保存配置及插件数据副本。降级包不能撤销外部动作或自动逆转数据库迁移。停用供应商预设不会改写已有渠道。第三方程序化扩展将获得所授能力，尤其要审慎评估 `sql`、网络、请求正文和 Webhook 权限。签名验证发布来源，无法替代代码审查。
+
+[完整扩展契约](../docs/zh/development/plugins.md) · [English reference](../docs/en/development/plugins.md) · [兼容示例](examples/)。`community/` 保留上游示例源码，不会自动加入市场。Wivre 不承诺直接运行 Magpie 包。

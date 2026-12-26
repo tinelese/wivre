@@ -1,0 +1,72 @@
+# Build and verification guide
+
+Wivre 1.0.0-beta9 is a private evaluation snapshot. The server and desktop embed the same frontend. The Android application opens the gateway's administration URL. There is no separate Android copy of the gateway database.
+
+## Toolchain used for the evaluation build
+
+- Debian 13 amd64 with Go 1.27.5, a C compiler, pkg-config, GTK 3 development files, WebKitGTK 4.1 development files and Ayatana AppIndicator development files.
+- Node.js 26.15.1, pnpm 12.30.1, TypeScript 6.0.3 and Vite 8.4.2. The lockfile is `frontend/pnpm-lock.yaml`.
+- MyGo v0.11.1 is selected by `cmd/wivre-desktop/go.mod`. Its build and packaging tools run from that module.
+- Android builds used Temurin 27.0.1.1, Gradle 9.9.4, Android SDK 37, Build Tools 37.0.0, and Java source/target 17. Set `JAVA_HOME` and `ANDROID_HOME` to your installations. For a clean environment, acquire dependencies before using Gradle's offline mode.
+- Integration tests use a current Chromium binary, Linux Python 3 with SQLite and Pillow, the SQLite CLI, bubblewrap, libzstd, OpenSSL, zip, Xvfb, X11 utilities, libXtst and a temporary D-Bus session. Run the interactive tests as a dedicated unprivileged test user. No production key, owner account, database or external inference service is needed.
+
+## Rebuild
+
+Start at the source root. Dependencies are pinned in the Go modules, the pnpm lockfile and the Android build definition. Use a machine with adequate free space for compiler caches and intermediate archives.
+
+```bash
+export GOMAXPROCS=2
+export GOFLAGS=-p=1
+pnpm --dir frontend install --frozen-lockfile
+make build-frontend
+make build-backend
+go build -ldflags '-s -w' -o /tmp/wivre-plugin ./cmd/wivre-plugin
+SKIP_FRONTEND_BUILD=1 make build-desktop
+(cd android && ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease)
+```
+
+The server executable is `./wivre`. The packaging target uses the `nomsgpack` build tag. The desktop executable, resources and Linux packages are under `build/linux-amd64/`. Use the desktop tarball with its resources or a matching package. APKs are under `android/app/build/outputs/apk/`. Only the debug APK has a test signature.
+
+Generated Ent and GraphQL files are included in the source. If their inputs change, run `make generate` before testing, review the diff, and run the client and server builds again. The source snapshot supplies the embedded catalog including its original signatures. There is no need for the registry private key to rebuild.
+
+### Replacing the LLM module
+
+The server's `go.mod` resolves `github.com/tinelese/wivre/llm` to `./llm`. The desktop module's replacements refer to the same directory. Keep its module name, public interfaces, license and notices in place. Edit or substitute a compatible copy there, run `go -C llm test ./...`, and repeat both Go build commands after building the web client. This produces newly linked executables with the replacement implementation. The source tree includes the application, private application modules, build recipes, resource inputs and dependency manifests needed for that process. Network access or a populated package cache is needed for third-party dependencies.
+
+## Test the snapshot
+
+```bash
+go test -p 1 ./...
+go -C llm test -p 1 ./...
+go -C cmd/pack-plugin test -p 1 ./...
+go -C cmd/wivre-desktop test -p 1 ./...
+pnpm --dir frontend exec tsc -b --pretty false
+TZ=America/New_York pnpm --dir frontend test:unit
+python3 -B -m unittest discover -s scripts/wivre -p 'test_*.py' -v
+node --test scripts/pack-frontend.test.mjs
+node scripts/wivre/catalog-smoke.mjs /tmp/wivre-plugin
+node scripts/wivre/compare-gateway.mjs ./wivre
+node scripts/wivre/provider-e2e.mjs ./wivre --minimal-fields
+node scripts/wivre/browser-smoke.mjs ./wivre /tmp/wivre-ui --extended
+WIVRE_TEST_DISPLAY=isolated dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24' \
+  python3 scripts/wivre/desktop-smoke.py build/linux-amd64/wivre-desktop /tmp/wivre-native
+WIVRE_TEST_DISPLAY=isolated dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24' \
+  python3 scripts/wivre/desktop-smoke.py build/linux-amd64/wivre-desktop /tmp/wivre-tls --remote ./wivre
+bash scripts/wivre/check-linux-package.sh build/linux-amd64
+```
+
+The provider test creates an ephemeral local TLS mock, its own signed registry and scoped SQLite gateway. It validates the stream, plugin lifecycle, copy and restart. The browser test launches its own loopback gateway and a mock provider. Default mode checks English screens at four widths. `--quick --features` exercises interactive controls. `--extended` includes the full English matrix and additional Chinese views. `--local-dist` is for iteration on freshly built Vite files only. Never use this override to validate an embedded distribution.
+
+The desktop test reserves an isolated X display and a temporary home directory. Port 18090 must be free. It validates the product metadata and the test process's listener address, then captures a native window. Inspect that screenshot for the actual management content. A window handle alone does not establish WebKit rendered the dashboard.
+
+The remote desktop check uses bubblewrap to expose a short-lived test certificate only in a separate mount namespace. It starts an actual Wivre server under a nested base path, cancels and then accepts a change in gateway identity and checks the saved entry. The user installer test creates a fresh home, installs twice and uninstalls. A fixture in the test profile must survive all three operations.
+
+To run an optional accessibility check, set `WIVRE_AXE_SOURCE` to a local `axe.min.js` from axe-core and pass `--audit` to the browser script. This checks the sign-in page and nine core routes in both desktop dark and mobile light layouts. Review the machine-readable `accessibility.json` and any incomplete checks with a person using the application.
+
+To compare with the AxonHub reference, provide its trusted executable as the second argument to `compare-gateway.mjs`, after the Wivre binary. Use `--output=/path/to/new-report.json` to retain results. Both services bind only to loopback. Their inputs, SQLite databases, channel keys, temporary certificates and project keys are generated for the test. The comparison exercises four API formats, a long prompt, text and tool-call streams, then measures a single client against the same mock. It reopens a copy of the reference database under Wivre and checks historical bodies and usage totals. `--quick` is a functional rehearsal only. For a timing comparison, use matching build tags and run without competing builds.
+
+The configuration schema is generated by `go -C cmd/schema run .`. The OpenAPI example and the three provider SDK integration modules can be compile-checked with `go -C MODULE test -c -o /dev/null ./...` on Linux. Avoid running their provider tests without an approved endpoint and account.
+
+## Distribution
+
+Validate files from the artifact directory with `sha256sum -c SHA256SUMS`. Protect the provenance of the digest list separately. Its hashes identify the copies in this delivery. A public release, registry upload, official signing and machine-specific installation are separate actions. For scope, licenses and known limitations see [WIVRE-STATUS.md](WIVRE-STATUS.md), [NOTICE](NOTICE) and [README](README.md).

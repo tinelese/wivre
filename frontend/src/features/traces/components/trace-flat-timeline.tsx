@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -554,7 +555,7 @@ export function TraceFlatTimeline({ trace, onSelectSpan, selectedSpanId }: Trace
 
     initializedTraceIdRef.current = trace.id;
 
-    const storageKey = `axonhub_traces_flat_timeline_expanded_segments_${trace.id}`;
+    const storageKey = instanceKey('traces:timeline:' + trace.id);
     const expandableSegments = timelineData.flatSegments.filter((seg) => seg.spans.length > 0).map((seg) => seg.segment.id);
     const expandableSegmentSet = new Set(expandableSegments);
 
@@ -585,7 +586,7 @@ export function TraceFlatTimeline({ trace, onSelectSpan, selectedSpanId }: Trace
     if (!timelineData) return;
     if (initializedTraceIdRef.current !== trace.id) return;
 
-    const storageKey = `axonhub_traces_flat_timeline_expanded_segments_${trace.id}`;
+    const storageKey = instanceKey('traces:timeline:' + trace.id);
     const next = Array.from(expandedSegments);
     try {
       localStorage.setItem(storageKey, JSON.stringify(next));

@@ -29,8 +29,11 @@ export default function SignIn() {
       >
         <div className='space-y-4'>
           <UserAuthForm redirect={redirect} />
-          <p className='text-center text-sm'>
-            <Link to='/api-key-usage' className='text-primary underline-offset-4 hover:underline' data-testid='sign-in-api-key-usage-link'>
+          <p className='flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm'>
+            <Link to='/forgot-password' className='inline-flex min-h-12 items-center text-muted-foreground underline-offset-4 hover:underline'>
+              {t('wivre.recovery')}
+            </Link>
+            <Link to='/api-key-usage' className='inline-flex min-h-12 items-center text-primary underline-offset-4 hover:underline' data-testid='sign-in-api-key-usage-link'>
               {t('apiKeyUsage.form.submit')}
             </Link>
           </p>

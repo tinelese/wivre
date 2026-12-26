@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# AxonHub SQLite Database Cleanup Script
+# Wivre SQLite Database Cleanup Script
 # Issue: https://github.com/looplj/axonhub/issues/1905
 #
 # Usage:
-#   ./scripts/cleanup-sqlite.sh [DB_PATH] [RETENTION_DAYS]
+#   ./scripts/cleanup-sqlite.sh DB_PATH [RETENTION_DAYS]
 #
 # Examples:
-#   ./scripts/cleanup-sqlite.sh                          # uses default path, 30 days
-#   ./scripts/cleanup-sqlite.sh ./axonhub.db 7           # custom path, keep 7 days
-#   ./scripts/cleanup-sqlite.sh ./axonhub.db 0           # delete ALL historical data
+#   ./scripts/cleanup-sqlite.sh ./disposable-copy.db    # 30 days
+#   ./scripts/cleanup-sqlite.sh ./disposable-copy.db 7           # custom path, keep 7 days
+#   ./scripts/cleanup-sqlite.sh ./disposable-copy.db 0           # delete ALL historical data
 
 set -euo pipefail
 
-DB_PATH="${1:-axonhub.db}"
+DB_PATH="${1:-}"
 RETENTION_DAYS="${2:-30}"
 BATCH_SIZE=5000
 
@@ -23,7 +23,7 @@ fi
 
 if [ ! -f "$DB_PATH" ]; then
     echo "Error: Database file not found: $DB_PATH"
-    echo "Usage: $0 [DB_PATH] [RETENTION_DAYS]"
+    echo "Usage: $0 DB_PATH [RETENTION_DAYS]"
     exit 1
 fi
 
@@ -34,8 +34,15 @@ if ! command -v sqlite3 &>/dev/null; then
     exit 1
 fi
 
+# The historical direct DELETE statements cannot maintain chunk references.
+# Current databases need the gateway retention jobs and their reference GC.
+if [ "$(sqlite3 -readonly "$DB_PATH" "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name IN ('request_body_chunks','request_body_chunk_refs');")" != "0" ]; then
+    echo "Chunked database detected. Use Wivre retention settings, or scripts/wivre/storage-copy.py for non-destructive optimization." >&2
+    exit 2
+fi
+
 echo "============================================"
-echo "  AxonHub SQLite Cleanup"
+echo "  Wivre SQLite Cleanup"
 echo "============================================"
 echo "Database:  $DB_PATH"
 echo "Retention: ${RETENTION_DAYS} days"
@@ -90,12 +97,13 @@ echo ""
 
 if [ "$RETENTION_DAYS" -eq 0 ]; then
     echo "WARNING: Retention=0 means ALL historical data will be deleted!"
-    read -p "Continue? (y/N) " -n 1 -r
-    echo
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        echo "Aborted."
-        exit 0
-    fi
+fi
+echo "This legacy operation deletes records. Confirm this is an isolated, backed-up database."
+read -p "Continue? (y/N) " -n 1 -r
+echo
+if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+    echo "Aborted."
+    exit 0
 fi
 
 echo "--- Starting cleanup ---"
@@ -244,7 +252,7 @@ echo " done (${TOTAL} rows)"
 echo ""
 echo "--- Running VACUUM to reclaim disk space ---"
 echo "  WARNING: VACUUM requires exclusive access to the database."
-echo "  If AxonHub is running, stop it first to avoid lock contention."
+echo "  If Wivre is running, stop it first to avoid lock contention."
 read -p "  Continue with VACUUM? (y/N) " -n 1 -r
 echo
 if [[ ! $REPLY =~ ^[Yy]$ ]]; then
@@ -276,7 +284,7 @@ echo "============================================"
 echo "  Cleanup complete!"
 echo "============================================"
 echo ""
-echo "IMPORTANT: Enable auto-cleanup in AxonHub to prevent this from happening again:"
+echo "IMPORTANT: Enable auto-cleanup in Wivre to prevent this from happening again:"
 echo "  1. Go to Settings > Storage Policy"
 echo "  2. Enable cleanup for 'requests' (recommended: 7-30 days)"
 echo "  3. Enable cleanup for 'usage_logs' (recommended: 30-90 days)"

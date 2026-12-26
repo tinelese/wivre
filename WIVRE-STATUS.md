@@ -1,13 +1,18 @@
-# Wivre implementation baseline
+# Wivre 1.0.0-beta9 评审范围
 
-Source snapshot from AxonHub commit 6a11623f8f9b77339b3a3f7154dc701bec9448fe.
-Independent source directory /opt/wivre. Design inputs /opt/wivre-design.
-Upstream publication workflows quarantined under .wivre/upstream-workflows.
-No GitHub remote, release, deployment, database migration or service start performed.
-Licenses and notices retained. Module paths intentionally unchanged until import/code-generation migration.
+这是供个人评审的独立快照。源码基于 [AxonHub 6a11623f](https://github.com/StarTrai1/axonhub/commit/6a11623f8f9b77339b3a3f7154dc701bec9448fe)。原有版权和许可说明见 [NOTICE](NOTICE) 与 [修改清单](MODIFICATIONS.md)。产品源码与插件目录分别维护，未设置远程发布目标。当前版本没有自动发布工作流。
 
-Implemented initial Wivre logo component and warm-light/volcanic-dark theme tokens.
-Desktop identity and frontend package name changed. Original publication workflows quarantined.
-Static review corrected logo asset URL. No compiler or runtime validation performed.
-Next required gate: install toolchain and run frontend type checking/build on this VPS, then browser inspection.
-Full page reconstruction, storage engine, plugin SDK and Android remain outstanding.
+## 可评审的内容
+
+- Linux 桌面启动器可在本机运行网关，或连接受信任的 HTTPS 管理地址。默认本机监听 `127.0.0.1:18090`。远程连接保留端口和部署子路径，展示网关身份，支持最近地址与忘记操作。桌面、浏览器和 Android 使用同一套管理页面。
+- 桌面采用透明品牌标志、侧边导航和顶栏。手机提供底部导航与渠道、请求卡片，保留完整表格切换。支持深浅主题、减少动效、降低透明度和中英文。共享的基础控件覆盖保留的高级页面。部分复杂表格仍需要横向滚动。
+- 项目密钥、模型、工作台、请求、逐次执行、统计、集成、账户、权限与系统设置沿用原有业务能力。接入页提供保留当前子路径的 Codex 和 Claude Code 配置预览和复制。没有修改宿主机上的客户端配置。
+- [Android 客户端](android/README.md) 使用系统 WebView 管理已有网关。设备端保存地址和浏览配置，网关数据库仍保留在服务端。调试包有调试签名，发行包未签名。
+- [插件 SDK](plugins/README.md) 包含独立签名目录、发布前本地打包验证、供应商预设、页面、入口和事件示例。随附四个插件共五个版本。内置签名快照于 2027-03-25 21:18:43 UTC 到期。到期前需要重新签发并更新快照。公开下载地址尚未启用。不要安装来源未经审查的代码插件。
+- [存储](STORAGE.md) 将压缩档位和数据保留分开。旧 SQLite 库可只读清点，复制后分批优化、恢复进度、复核数据并生成独立文件。源库保持原状。完整迁移还需处理外部对象、证书、配置、插件和日志。
+
+## 复核方法与限制
+
+按照 [构建说明](BUILDING.md) 复测。交付目录的 `ACCEPTANCE.md` 与 `SHA256SUMS` 记录对应二进制的测试结果和文件摘要。对照使用固定版本、合成 SQLite 数据和本地模拟供应商。浏览器测试会真实提交表单并完成请求。静态检查、自动化页面检查和虚拟显示器无法替代真实设备与实际使用者验收。
+
+仍需使用目标 Android 设备确认不同系统材质、手势、软键盘、跨站登录、断线与恢复、升级和功耗。Windows 与 macOS 原生安装未验收。真实供应商的推理、费用与额度需有可用的专用测试账户。现有 10 GB 数据库的空间收益、耗时、数据完整性及回切须在一致备份上验证。本版没有直接修改生产库、切换生产流量、签署发行 APK 或上传公开仓库。

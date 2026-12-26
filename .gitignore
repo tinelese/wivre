@@ -145,6 +145,8 @@ coverage.out
 # E2E testing artifacts
 scripts/e2e/.e2e-backend.pid
 scripts/e2e/axonhub-e2e.db
+scripts/e2e/wivre-e2e.db
+scripts/e2e/wivre-e2e
 scripts/e2e/e2e-backend.log
 scripts/e2e/axonhub-e2e
 scripts/e2e/.e2e-backend-db-type
@@ -209,3 +211,15 @@ superpowers/**
 *.pem
 
 !internal/server/plugin/catalog/*.axplugin
+
+# Preserve shipped notices and the standalone utility.
+!frontend/NOTICE
+!llm/tools/
+!llm/tools/main.go
+!llm/tools/README.md
+!llm/COPYING
+!plugins/NOTICE
+# Local fixtures and maintainer-only tools have no place in release archives.
+/frontend/.env.development
+/scripts/codex-probes/
+/scripts/sync/.github_faq_state.json

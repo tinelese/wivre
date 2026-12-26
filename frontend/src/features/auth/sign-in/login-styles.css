@@ -27,3 +27,10 @@
 @media (prefers-reduced-motion: reduce) {
   .wivre-auth-brand::before, .animate-fade-in-up { animation: none; }
 }
+
+.wivre-auth canvas[data-testid='sign-in-animation-canvas'] {
+  mask-image: linear-gradient(to bottom, transparent 4.5rem, black 10rem);
+}
+@media (max-width: 767px) {
+  .wivre-auth canvas[data-testid='sign-in-animation-canvas'] { opacity: .46; }
+}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
+import { createStore } from 'zustand/vanilla';
 
 const code = ts
   .transpileModule(readFileSync(new URL('./animated-line-background.tsx', import.meta.url), 'utf8'), {
@@ -16,6 +17,7 @@ const code = ts
     "import { useCallback, useEffect, useRef } from 'react';",
     'const { useCallback, useEffect, useRef, createElement } = globalThis.animationTest;'
   )
+  .replace("import { useExperience } from '@/stores/experience';", 'const { useExperience } = globalThis.animationTest;')
   .replace("'./animated-line-background.engine'", JSON.stringify(new URL('./animated-line-background.engine.ts', import.meta.url).href))
   .replaceAll('import.meta.env.DEV', 'true');
 let moduleIndex = 0;
@@ -25,6 +27,7 @@ async function setup(t, reduced = false) {
   const previous = new Map(names.map((name) => [name, Object.getOwnPropertyDescriptor(globalThis, name)]));
   const effects = [];
   const frames = new Map();
+  const experience = createStore(() => ({ reduce: false }));
   let frameId = 0;
   const mediaQuery = new EventTarget();
   mediaQuery.matches = reduced;
@@ -49,6 +52,7 @@ async function setup(t, reduced = false) {
     },
     cancelAnimationFrame: (id) => frames.delete(id),
     animationTest: {
+      useExperience: experience,
       useCallback: (callback) => callback,
       useRef: (current) => ({ current }),
       useEffect: (effect) => effects.push(effect),
@@ -73,6 +77,7 @@ async function setup(t, reduced = false) {
   effects.forEach((effect) => cleanups.push(effect()));
   return {
     frames,
+    preference: (reduce) => experience.setState({ reduce }),
     snapshot: () => browserWindow.__AXONHUB_SIGNIN_ANIMATION__.snapshot(),
     motion: (matches) => {
       mediaQuery.matches = matches;
@@ -125,5 +130,27 @@ test('initial reduced motion renders a static frame and hidden pages never resum
   animation.unmount();
   animation.motion(true);
   animation.motion(false);
+  assert.equal(animation.frames.size, 0);
+});
+
+test('either the Wivre preference or the OS can stop the canvas and unmount releases both subscriptions', async (t) => {
+  const animation = await setup(t);
+  assert.equal(animation.frames.size, 1);
+  animation.preference(true);
+  assert.equal(animation.frames.size, 0);
+  animation.motion(true);
+  animation.preference(false);
+  assert.equal(animation.frames.size, 0);
+  animation.motion(false);
+  assert.equal(animation.frames.size, 1);
+  animation.visibility('hidden');
+  animation.preference(true);
+  animation.visibility('visible');
+  assert.equal(animation.frames.size, 0);
+  animation.preference(false);
+  assert.equal(animation.frames.size, 1);
+  animation.unmount();
+  animation.preference(true);
+  animation.preference(false);
   assert.equal(animation.frames.size, 0);
 });

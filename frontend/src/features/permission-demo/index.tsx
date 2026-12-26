@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useEffect } from 'react';
 import { IconShield, IconEyeOff, IconLock, IconLockOpen, IconRefresh } from '@tabler/icons-react';
 import { routeConfigs } from '@/config/route-permission';
@@ -11,8 +12,8 @@ import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 
 // 演示用的本地存储键
-const DEMO_USER_KEY = 'axonhub_demo_user';
-const DEMO_ORIGINAL_USER_KEY = 'axonhub_demo_original_user';
+const DEMO_USER_KEY = instanceKey('demo_user');
+const DEMO_ORIGINAL_USER_KEY = instanceKey('demo_original_user');
 
 export default function PermissionDemo() {
   const { user, setUser } = useAuthStore((state) => state.auth);
@@ -41,8 +42,8 @@ export default function PermissionDemo() {
 
   // 初始化演示模式
   useEffect(() => {
-    const savedDemoUser = localStorage.getItem(DEMO_USER_KEY);
-    const savedOriginalUser = localStorage.getItem(DEMO_ORIGINAL_USER_KEY);
+    const savedDemoUser = sessionStorage.getItem(DEMO_USER_KEY);
+    const savedOriginalUser = sessionStorage.getItem(DEMO_ORIGINAL_USER_KEY);
 
     if (savedDemoUser && savedOriginalUser) {
       try {
@@ -53,8 +54,8 @@ export default function PermissionDemo() {
         setIsDemoMode(true);
         setUser(demoUser);
       } catch (error) {
-        localStorage.removeItem(DEMO_USER_KEY);
-        localStorage.removeItem(DEMO_ORIGINAL_USER_KEY);
+        sessionStorage.removeItem(DEMO_USER_KEY);
+        sessionStorage.removeItem(DEMO_ORIGINAL_USER_KEY);
       }
     } else if (user) {
       setDemoScopes(user.scopes || []);
@@ -65,7 +66,7 @@ export default function PermissionDemo() {
   const enterDemoMode = () => {
     if (user && !isDemoMode) {
       setOriginalUser(user);
-      localStorage.setItem(DEMO_ORIGINAL_USER_KEY, JSON.stringify(user));
+      sessionStorage.setItem(DEMO_ORIGINAL_USER_KEY, JSON.stringify(user));
       setIsDemoMode(true);
 
       const demoUser = {
@@ -73,7 +74,7 @@ export default function PermissionDemo() {
         scopes: demoScopes,
       };
       setUser(demoUser);
-      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(demoUser));
+      sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(demoUser));
     }
   };
 
@@ -83,8 +84,8 @@ export default function PermissionDemo() {
       setUser(originalUser);
       setIsDemoMode(false);
       setOriginalUser(null);
-      localStorage.removeItem(DEMO_USER_KEY);
-      localStorage.removeItem(DEMO_ORIGINAL_USER_KEY);
+      sessionStorage.removeItem(DEMO_USER_KEY);
+      sessionStorage.removeItem(DEMO_ORIGINAL_USER_KEY);
       setDemoScopes(originalUser.scopes || []);
     }
   };
@@ -100,7 +101,7 @@ export default function PermissionDemo() {
         scopes: newScopes,
       };
       setUser(updatedUser);
-      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(updatedUser));
+      sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(updatedUser));
     }
   };
 
@@ -116,7 +117,7 @@ export default function PermissionDemo() {
         scopes: isOwnerMode ? [] : demoScopes,
       };
       setUser(updatedUser);
-      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(updatedUser));
+      sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(updatedUser));
     }
   };
 
@@ -131,7 +132,7 @@ export default function PermissionDemo() {
         scopes: defaultScopes,
       };
       setUser(updatedUser);
-      localStorage.setItem(DEMO_USER_KEY, JSON.stringify(updatedUser));
+      sessionStorage.setItem(DEMO_USER_KEY, JSON.stringify(updatedUser));
     }
   };
 

@@ -2,15 +2,13 @@
 
 ## 概述
 
-本指南介绍如何在一个已经运行并完成初始化的 AxonHub 实例中配置渠道、创建 API 密钥并发出第一个请求。
+本指南介绍如何在一个已经运行并完成初始化的 Wivre 实例中配置渠道、创建 API 密钥并发出第一个请求。
 
 准备一个有效的 AI 提供商 API 密钥（例如 OpenAI 或 Anthropic）。
 
-## Desktop 与 Server 下载
+## 评审版交付
 
-本分支的同一版本提供独立服务端 ZIP 和 Desktop 安装包。根据 CPU 架构选择 Windows 安装程序，或 Linux 的 DEB、RPM、tar.gz。手动发布时可选 macOS 磁盘映像。Desktop 使用 `desktop-checksums.txt` 校验，服务端使用 `checksums.txt` 校验。Desktop 需要从本仓库手动下载安装更新。
-
-Desktop 默认在 `127.0.0.1:18090` 启动内置服务，首次运行会创建独立配置和 SQLite 数据库。原有独立服务端的数据库和渠道仍保留在原处。要升级现有服务，请使用服务端 ZIP。避免两个进程同时连接同一个数据库。
+本版提供 Linux amd64 服务端、桌面包和 Android 管理应用。桌面本机模式默认监听 `127.0.0.1:18090`。请从[版本入口](../../../README.md)核对本次实际交付内容。
 
 ## 第一步
 
@@ -49,7 +47,7 @@ client = OpenAI(
 # 调用 OpenAI 模型
 response = client.responses.create(
     model="gpt-6.3-astra",
-    input="Hello, AxonHub!"
+    input="Hello, Wivre!"
 )
 print(response.output_text)
 
@@ -113,7 +111,7 @@ print(response.json()["content"][0]["text"])
 
 - **API 互操作性**：使用 OpenAI API 调用 Anthropic 模型，或使用 Anthropic API 调用 OpenAI 模型
 - **零代码更改**：继续使用您现有的 OpenAI 或 Anthropic 客户端 SDK
-- **自动翻译**：AxonHub 自动处理 API 格式转换
+- **自动翻译**：Wivre 自动处理 API 格式转换
 - **提供商灵活性**：使用您首选的 API 格式访问任何支持的 AI 提供商
 
 ### 4. 高级渠道配置
@@ -304,7 +302,7 @@ settings:
 
 ## 下一步是什么？
 
-现在您已经运行了 AxonHub，探索这些高级功能：
+现在您已经运行了 Wivre，探索这些高级功能：
 
 - 设置多个渠道以实现故障转移
 - 配置模型映射以优化成本

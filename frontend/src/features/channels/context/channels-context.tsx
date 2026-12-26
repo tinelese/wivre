@@ -1,3 +1,4 @@
+import { instanceKey } from '../../../lib/app-path.ts';
 import React, { useRef, useState, useEffect } from 'react';
 import useDialogState from '@/hooks/use-dialog-state';
 import { Channel } from '../data/schema';
@@ -65,7 +66,7 @@ export default function ChannelsProvider({ children }: Props) {
   const [selectedChannels, setSelectedChannels] = useState<Channel[]>([]);
   const [showTypeTabs, setShowTypeTabs] = useState<boolean>(() => {
     try {
-      const stored = localStorage.getItem('channels-show-type-tabs');
+      const stored = localStorage.getItem(instanceKey('channels-show-type-tabs'));
       if (stored !== null) {
         const parsed = JSON.parse(stored);
         return typeof parsed === 'boolean' ? parsed : true;
@@ -78,7 +79,7 @@ export default function ChannelsProvider({ children }: Props) {
 
   useEffect(() => {
     try {
-      localStorage.setItem('channels-show-type-tabs', JSON.stringify(showTypeTabs));
+      localStorage.setItem(instanceKey('channels-show-type-tabs'), JSON.stringify(showTypeTabs));
     } catch {
       // Ignore storage failures; the in-memory preference still works.
     }
@@ -86,7 +87,7 @@ export default function ChannelsProvider({ children }: Props) {
   const [skipStatusConfirmation, setSkipStatusConfirmation] = useState(() => {
     try {
       // Keep the existing storage key so the combined preference retains the user's choice.
-      return localStorage.getItem('channels-skip-enable-confirmation') === 'true';
+      return localStorage.getItem(instanceKey('channels-skip-enable-confirmation')) === 'true';
     } catch {
       return false;
     }
@@ -94,7 +95,7 @@ export default function ChannelsProvider({ children }: Props) {
 
   useEffect(() => {
     try {
-      localStorage.setItem('channels-skip-enable-confirmation', JSON.stringify(skipStatusConfirmation));
+      localStorage.setItem(instanceKey('channels-skip-enable-confirmation'), JSON.stringify(skipStatusConfirmation));
     } catch {
       // Ignore storage failures; the in-memory preference still works.
     }

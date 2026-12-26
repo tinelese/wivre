@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/utils/format-number';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useTokenStats } from '../data/dashboard';
@@ -166,7 +166,7 @@ export function TokenStatsCard() {
           </div>
           <CardTitle className='text-sm leading-tight font-medium'>{t('dashboard.cards.tokenStats')}</CardTitle>
         </div>
-        <div className='ml-auto flex shrink-0 items-center gap-1 whitespace-nowrap'>
+        <div className='ml-auto flex max-w-full flex-wrap items-center gap-1'>
           {/* <span className='text-xs text-muted-foreground'>{t('dashboard.stats.this')}</span> */}
           {timeRange === 'allTime' && (
             <LastUpdatedInfo
@@ -175,22 +175,20 @@ export function TokenStatsCard() {
               t={t}
             />
           )}
-          <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as TimeRange)}>
-            <TabsList className='h-6 p-0.5'>
-              <TabsTrigger value='allTime' className='h-5 px-1.5 text-[10px]'>
-                {t('dashboard.stats.all')}
-              </TabsTrigger>
-              <TabsTrigger value='thisMonth' className='h-5 px-1.5 text-[10px]'>
-                {t('dashboard.stats.month')}
-              </TabsTrigger>
-              <TabsTrigger value='thisWeek' className='h-5 px-1.5 text-[10px]'>
-                {t('dashboard.stats.week')}
-              </TabsTrigger>
-              <TabsTrigger value='thisDay' className='h-5 px-1.5 text-[10px]'>
-                {t('dashboard.stats.day')}
-              </TabsTrigger>
-            </TabsList>
-          </Tabs>
+          <SegmentedFilter aria-label={t('dashboard.cards.tokenStats')} value={timeRange} onValueChange={(v) => setTimeRange(v as TimeRange)} className='gap-0.5 p-0.5'>
+            <FilterOption value='allTime' className='min-h-8 shrink-0 px-2 text-xs'>
+              {t('dashboard.stats.all')}
+            </FilterOption>
+            <FilterOption value='thisMonth' className='min-h-8 shrink-0 px-2 text-xs'>
+              {t('dashboard.stats.month')}
+            </FilterOption>
+            <FilterOption value='thisWeek' className='min-h-8 shrink-0 px-2 text-xs'>
+              {t('dashboard.stats.week')}
+            </FilterOption>
+            <FilterOption value='thisDay' className='min-h-8 shrink-0 px-2 text-xs'>
+              {t('dashboard.stats.day')}
+            </FilterOption>
+          </SegmentedFilter>
         </div>
       </CardHeader>
       <CardContent>

@@ -663,6 +663,7 @@
   "system.storage.policy.optimizationMode.balanced": "平衡",
   "system.storage.policy.optimizationMode.speed": "速度",
   "system.storage.policy.optimizationMode.space": "空间",
+  "system.storage.footprint.inspect": "较大数据库会跳过在线逐页扫描。需要查看表和索引明细时，用支持 dbstat 的 SQLite 环境对备份执行 storage-copy.py --inspect。",
   "system.storage.footprint.title": "当前数据库占用",
   "system.storage.footprint.description": "此网关实时读取数据库文件和可复用页的大小。",
   "system.storage.footprint.database": "数据库文件、WAL 与共享内存",

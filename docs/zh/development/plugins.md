@@ -2,7 +2,7 @@
 
 ---
 
-AxonHub 插件是一个 `.axplugin` 压缩包。Owner 在「插件」页（`/plugins`）上传，按 manifest 的子集授权，然后启用。本文描述发布前修订的目标契约；钩子签名、注册和返回值已同步到运行时及示例脚本，见 [实现状态](../../solutions/plugin-system/README.md#9-任务管理)。pluginApiVersion 保持 1。
+Wivre 插件是一个 `.axplugin` 压缩包。Owner 在「插件」页（`/plugins`）上传，按 manifest 的子集授权，然后启用。本文描述发布前修订的目标契约；钩子签名、注册和返回值已同步到运行时及示例脚本，见 [实现状态](../../solutions/plugin-system/README.md#9-任务管理)。pluginApiVersion 保持 1。
 
 ## 插件能做什么
 
@@ -97,11 +97,11 @@ export function onEvent(ctx, event) {
 
 - 响应钩子（`onResponse`、`onStreamChunk`）
 - Dashboard 插槽
-- 自定义渠道 Provider
+- 在 OpenAI 与 Anthropic 预设之外自定义协议传输
 - 按 project、API Key 或模型收窄请求钩子
 - 内置插件
 - `ctx.models`
-- 包签名
+- 单独的包签名。已签名目录包含每个包的摘要。
 - 浏览器直接连接外部 URL
 
 ## 包结构
@@ -120,30 +120,18 @@ ui/**              html、js、css、svg、png、woff2
 
 ## 打包
 
-打包器是独立模块 `github.com/looplj/axonhub/cmd/pack-plugin`，只依赖 moejs。它复制了服务端的 zip 读取和静态 import 编译，不执行插件。安装时的检查仍会再看 manifest、AxonHub 版本范围和命名导出，打包通过的 zip 仍可能被安装拒绝。
-
-安装 `unstable` 分支上的打包器：
+Wivre 作者工具和签名目录见 [插件开发与发布](../../../plugins/README.md)。从仓库根目录运行以下命令。只加载你信任的包。
 
 ```bash
-go install github.com/looplj/axonhub/cmd/pack-plugin@unstable
-pack-plugin <plugin-directory> -o <outside>.axplugin
+go run ./cmd/wivre-plugin validate plugins/wivre/deepseek
+go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.axplugin
 ```
-
-`@unstable` 选择该分支的当前提交，Go 把它记成 `v0.0.0-<时间>-<提交>`。打包器发布子目录标签 `cmd/pack-plugin/vX.Y.Z` 之后，`@latest` 选择这些标签里的最新一个。AxonHub 根模块的 `vX.Y.Z` 不会成为这个模块的版本；要和某次 AxonHub 发布用同一套检查时，安装同号的 `cmd/pack-plugin/vX.Y.Z`。
-
-在本仓库里：
-
-```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/<name>
-```
-
-默认产物是插件目录旁边的 `<目录名>.axplugin`。输出必须写在插件目录外面，写进目录里会失败。`*.axplugin` 已被 Git 忽略。包里只有 `manifest.json`、`ui/` 下的文件、根目录 `plugin.js`，以及 `plugin.js` 通过静态相对 import 到达的文件。其他文件，例如 `README.md`、`.git`、`.github`、`.claude`、`node_modules`、测试文件和 `package.json`，都不会进包，命令会列出这些被跳过的路径。整个目录都没有文件进包时只列一行，例如 `.git/`。只通过动态 `import()` 加载的文件不会被收集，上传前请检查跳过列表。符号链接只有在会进包的位置才会让打包失败：`manifest.json`、`plugin.js`、`ui/` 下的任意路径，或被 import 的文件。
-
-本地试用时，把这个 zip 上传到 `/plugins`。发布到官方索引是后面的另一步。
 
 ## manifest.json
 
-字段使用 camelCase。未开放的字段在安装时被拒绝，不会写入。这包括 `hooks.response`、`hooks.streamChunk`、`ui.panels`、`providers`、权限名 `fetch`，以及任何未知字段。
+可选字段 `providers` 声明 1 至 32 个 HTTPS 渠道预设。每项包含 `id`、`name`、`protocol`、`baseURL` 和 `models`。协议可选 `openai`、`anthropic`。启用后才可在新增渠道时使用，密钥由用户单独填写。
+
+字段使用 camelCase。未开放的字段在安装时被拒绝，不会写入。这包括 `hooks.response`、`hooks.streamChunk`、`ui.panels`、权限名 `fetch`，以及任何未知字段。
 
 | 字段 | 必填 | 规则 |
 | --- | --- | --- |
@@ -152,7 +140,7 @@ go run -C cmd/pack-plugin . ../../plugins/examples/<name>
 | `name` | 是 | 非空字符串 |
 | `version` | 是 | 语义化版本 |
 | `description` | 否 | 字符串 |
-| `axonhubVersion` | 是 | npm 风格的版本范围。建议写 `^1.0.0`。比较前会去掉正在运行的 AxonHub 版本的预发布后缀，因此 `v1.0.0-beta9` 满足 `^1.0.0` |
+| `axonhubVersion` | 是 | npm 风格的版本范围。建议写 `^1.0.0`。比较前会去掉正在运行的 Wivre 版本的预发布后缀，因此 `v1.0.0-beta9` 满足 `^1.0.0` |
 | `pluginApiVersion` | 是 | `1` |
 | `permissions` | 否 | 取下面的权限名。省略为 `[]` |
 | `network` | 否 | 最多 32 条。省略为 `[]` |
@@ -254,7 +242,7 @@ ctx.request 使用 camelCase：projectId、apiKeyId、model、requestType、apiF
 
 ## 托管数据表
 
-在 `manifest.json` 声明表并申请 `tables` 权限。AxonHub 在启用时创建物理表，
+在 `manifest.json` 声明表并申请 `tables` 权限。Wivre 在启用时创建物理表，
 插件通过当前安装访问自己的表。同一个 manifest ID 重装后会自动接回保留的数据。
 卸载默认保留托管表，勾选「同时永久删除托管表数据」可清除。
 
@@ -361,7 +349,7 @@ export function onTask(ctx) {
 
 ### 动态 SQL
 
-Owner 授予 `sql` 后，`plugin.js` 可以使用 AxonHub **主数据库应用账号的全部 SQL 权限**，包括查询、写入和 DDL。它可以访问该账号可见的凭证和元数据。Owner 负责配置有此授权的插件，宿主在每次执行前复核当前启用状态和授权。
+Owner 授予 `sql` 后，`plugin.js` 可以使用 Wivre **主数据库应用账号的全部 SQL 权限**，包括查询、写入和 DDL。它可以访问该账号可见的凭证和元数据。Owner 负责配置有此授权的插件，宿主在每次执行前复核当前启用状态和授权。
 
 `ctx.sql.query(statement, params?)` 返回 `{ columns, rows }`，每行是按列顺序排列的数组。`ctx.sql.exec(statement, params?)` 返回 `{ rowsAffected }`。两个方法共享同一个授权，接受运行时生成的 SQL 文本。数字、字符串、布尔值和 `null` 可作为绑定参数。超出 JS 安全整数范围的结果以十进制字符串返回，二进制结果以 Base64 返回。
 
@@ -685,35 +673,7 @@ Owner 启用插件时，授予的是 `permissions` 的子集和 `network` 的子
 
 ## 发布
 
-AxonHub 读取[社区插件索引](https://raw.githubusercontent.com/looplj/axonhub-plugins/main/registry.json)。索引可以独立于 AxonHub 版本更新。
-
-需要集中打包和发版时，向 AxonHub 的 [`plugins/community/`](../../../plugins/community/) 提交源码，在 `manifest.json` 中递增插件版本。合并到 `unstable` 后，AxonHub 向 [axonhub-plugins](https://github.com/looplj/axonhub-plugins) 发送 `community-plugins` 事件，带上这个提交的 SHA。那边的 workflow 检出该提交，为新版本打包、创建 tag 和 GitHub Release，并更新市场索引。
-
-如果插件在独立仓库维护，把 zip 发布到 HTTPS 地址，例如 GitHub Release。对 zip 原始字节计算 `sha256`，使用 64 位小写十六进制：
-
-```bash
-shasum -a 256 temperature-cap-1.0.0.axplugin
-```
-
-要收录独立维护的插件，向 [axonhub-plugins](https://github.com/looplj/axonhub-plugins) 提交 PR，在 `external-plugins.json` 的 `plugins` 数组里添加条目。合并到 `main` 后，索引会按这份登记重写。`versions` 里每一项都要有 `version`、`url`、`sha256` 和 `axonhubVersion`：
-
-```json
-{
-  "id": "acme.temperature-cap",
-  "name": "Temperature Cap",
-  "description": "Caps temperature on chat requests.",
-  "versions": [
-    {
-      "version": "1.0.0",
-      "url": "https://github.com/acme/temperature-cap/releases/download/v1.0.0/temperature-cap-1.0.0.axplugin",
-      "sha256": "zip 的 64 位小写十六进制",
-      "axonhubVersion": "^1.0.0"
-    }
-  ]
-}
-```
-
-AxonHub 根据索引核对下载包的 SHA-256、插件 ID 和版本。Owner 在启用时授予权限和网络访问。
+网关默认使用随包签发的离线目录，`WIVRE_PLUGIN_MARKETS` 可替换来源。先校验目录签名和有效期，再核对所选版本的 SHA-256。工具、密钥、发布流程和回退限制见 [插件发布指南](../../../plugins/README.md)。
 
 ## 示例
 

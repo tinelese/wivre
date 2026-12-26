@@ -1,3 +1,11 @@
+# Wivre 1.0.0-beta9
+
+Internal evaluation snapshot based on AxonHub 6a11623f. Wivre adds shared desktop and web navigation, mobile request and channel cards, an Android HTTPS manager, three lossless storage preferences, a backup-copy tool, signed plugin catalogs and declarative channel presets. See [validation notes](WIVRE-STATUS.md).
+
+# Inherited AxonHub history
+
+The historical entries below describe the source project before Wivre diverged.
+
 ## [Unreleased]
 
 ### Added

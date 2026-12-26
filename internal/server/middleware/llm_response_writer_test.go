@@ -15,20 +15,24 @@ import (
 )
 
 func TestUnlimitedLLMWaitBeyondServerWriteTimeout(t *testing.T) {
+	// net/http also applies WriteTimeout to the TLS handshake. Leave time for
+	// key exchange on loaded builders, then wait twice that deadline in the
+	// handler. The separate blocked-write tests still use a 25 ms limit.
+	const writeTimeout = 250 * time.Millisecond
 	for _, http2 := range []bool{false, true} {
 		t.Run(map[bool]string{false: "HTTP1", true: "HTTP2"}[http2], func(t *testing.T) {
 			router := gin.New()
 			router.Use(WithLLMTimeout(0, 0))
 			router.GET("/", func(c *gin.Context) {
-				c.Writer.(*llmResponseWriter).timeout = 25 * time.Millisecond
+				c.Writer.(*llmResponseWriter).timeout = writeTimeout
 				_, _ = c.Writer.WriteString("start ")
 				c.Writer.Flush()
 				// Simulate upstream work beyond the ordinary route's deadline.
-				time.Sleep(100 * time.Millisecond)
+				time.Sleep(2 * writeTimeout)
 				c.String(http.StatusOK, "done")
 			})
 			server := httptest.NewUnstartedServer(router)
-			server.Config.WriteTimeout = 25 * time.Millisecond
+			server.Config.WriteTimeout = writeTimeout
 			server.EnableHTTP2 = http2
 			server.StartTLS()
 			defer server.Close()

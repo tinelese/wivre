@@ -1,3 +1,4 @@
+import { instanceKey } from '../../lib/app-path.ts';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SortingState } from '@tanstack/react-table';
 import { IconPlus } from '@tabler/icons-react';
@@ -24,7 +25,7 @@ function RulesContent() {
   });
   const [nameFilter, setNameFilter] = useState('');
   const [sorting, setSorting] = useState<SortingState>(() => {
-    const stored = localStorage.getItem('prompt-protection-rules-table-sorting');
+    const stored = localStorage.getItem(instanceKey('prompt-protection-rules-table-sorting'));
     if (stored) {
       try {
         return JSON.parse(stored);
@@ -36,7 +37,7 @@ function RulesContent() {
   });
 
   useEffect(() => {
-    localStorage.setItem('prompt-protection-rules-table-sorting', JSON.stringify(sorting));
+    localStorage.setItem(instanceKey('prompt-protection-rules-table-sorting'), JSON.stringify(sorting));
   }, [sorting]);
 
   const debouncedNameFilter = useDebounce(nameFilter, 300);
