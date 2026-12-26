@@ -608,6 +608,7 @@ edited	internal/ent/migrate/datamigrate/v1.0.0-beta8.go	internal/ent/migrate/dat
 edited	internal/ent/migrate/datamigrate/v1.0.0-beta8_test.go	internal/ent/migrate/datamigrate/v1.0.0-beta8_test.go
 edited	internal/ent/migrate/datamigrate/v1.0.0-beta9.go	internal/ent/migrate/datamigrate/v1.0.0-beta9.go
 edited	internal/ent/migrate/datamigrate/v1.0.0-beta9_test.go	internal/ent/migrate/datamigrate/v1.0.0-beta9_test.go
+edited	internal/ent/migrate/schema.go	internal/ent/migrate/schema.go
 edited	internal/ent/model.go	internal/ent/model.go
 edited	internal/ent/model/model.go	internal/ent/model/model.go
 edited	internal/ent/model/where.go	internal/ent/model/where.go

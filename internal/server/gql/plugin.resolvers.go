@@ -45,7 +45,7 @@ func (r *mutationResolver) InstallPlugin(ctx context.Context, file graphql.Uploa
 }
 
 // InstallPluginFromMarket is the resolver for the installPluginFromMarket field.
-func (r *mutationResolver) InstallPluginFromMarket(ctx context.Context, registryID *string, pluginID string, version string, grantedPermissions []string, grantedNetwork []string) (*plugin.InstallView, error) {
+func (r *mutationResolver) InstallPluginFromMarket(ctx context.Context, registryID *string, expectedSha256 *string, pluginID string, version string, grantedPermissions []string, grantedNetwork []string) (*plugin.InstallView, error) {
 	if err := requirePluginOwner(ctx); err != nil {
 		return nil, err
 	}

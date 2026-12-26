@@ -33,6 +33,8 @@ const (
 	FieldManifest = "manifest"
 	// FieldPackage holds the string denoting the package field in the database.
 	FieldPackage = "package"
+	// FieldRegistryIdentity holds the string denoting the registry_identity field in the database.
+	FieldRegistryIdentity = "registry_identity"
 	// FieldPackageSha256 holds the string denoting the package_sha256 field in the database.
 	FieldPackageSha256 = "package_sha256"
 	// FieldEnabled holds the string denoting the enabled field in the database.
@@ -61,6 +63,7 @@ var Columns = []string{
 	FieldDescription,
 	FieldManifest,
 	FieldPackage,
+	FieldRegistryIdentity,
 	FieldPackageSha256,
 	FieldEnabled,
 	FieldPriority,
@@ -112,6 +115,10 @@ var (
 	DescriptionValidator func(string) error
 	// DefaultManifest holds the default value on creation for the "manifest" field.
 	DefaultManifest objects.PluginManifest
+	// DefaultRegistryIdentity holds the default value on creation for the "registry_identity" field.
+	DefaultRegistryIdentity string
+	// RegistryIdentityValidator is a validator for the "registry_identity" field. It is called by the builders before save.
+	RegistryIdentityValidator func(string) error
 	// DefaultPackageSha256 holds the default value on creation for the "package_sha256" field.
 	DefaultPackageSha256 string
 	// PackageSha256Validator is a validator for the "package_sha256" field. It is called by the builders before save.
@@ -169,6 +176,11 @@ func ByVersion(opts ...sql.OrderTermOption) OrderOption {
 // ByDescription orders the results by the description field.
 func ByDescription(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDescription, opts...).ToFunc()
+}
+
+// ByRegistryIdentity orders the results by the registry_identity field.
+func ByRegistryIdentity(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRegistryIdentity, opts...).ToFunc()
 }
 
 // ByPackageSha256 orders the results by the package_sha256 field.

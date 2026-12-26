@@ -325,6 +325,7 @@ var schemaGraph = func() *sqlgraph.Schema {
 			plugin.FieldDescription:        {Type: field.TypeString, Column: plugin.FieldDescription},
 			plugin.FieldManifest:           {Type: field.TypeJSON, Column: plugin.FieldManifest},
 			plugin.FieldPackage:            {Type: field.TypeBytes, Column: plugin.FieldPackage},
+			plugin.FieldRegistryIdentity:   {Type: field.TypeString, Column: plugin.FieldRegistryIdentity},
 			plugin.FieldPackageSha256:      {Type: field.TypeString, Column: plugin.FieldPackageSha256},
 			plugin.FieldEnabled:            {Type: field.TypeBool, Column: plugin.FieldEnabled},
 			plugin.FieldPriority:           {Type: field.TypeInt, Column: plugin.FieldPriority},
@@ -3027,6 +3028,11 @@ func (f *PluginFilter) WhereManifest(p entql.BytesP) {
 // WherePackage applies the entql []byte predicate on the package field.
 func (f *PluginFilter) WherePackage(p entql.BytesP) {
 	f.Where(p.Field(plugin.FieldPackage))
+}
+
+// WhereRegistryIdentity applies the entql string predicate on the registry_identity field.
+func (f *PluginFilter) WhereRegistryIdentity(p entql.StringP) {
+	f.Where(p.Field(plugin.FieldRegistryIdentity))
 }
 
 // WherePackageSha256 applies the entql string predicate on the package_sha256 field.

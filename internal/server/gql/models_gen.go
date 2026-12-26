@@ -68,6 +68,8 @@ type AnalyticsDailyStat struct {
 	TotalTokens         int     `json:"totalTokens"`
 	RequestCount        int     `json:"requestCount"`
 	Cost                float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 // Statistics for a single item in a dimension breakdown (channel/model/apiKey/user)
@@ -84,6 +86,8 @@ type AnalyticsDimensionStat struct {
 	TokensPerSecond *float64 `json:"tokensPerSecond,omitempty"`
 	// Average time to first token in milliseconds, null when no streaming request recorded a first token
 	TtftMs *float64 `json:"ttftMs,omitempty"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 // Filter input for analytics queries. All fields are optional and support multi-select.
@@ -109,17 +113,32 @@ type AnalyticsFilter struct {
 type AnalyticsMetadata struct {
 	// Timestamp of the earliest usage log, null if no data
 	EarliestTime *time.Time `json:"earliestTime,omitempty"`
+	// Timestamp of the earliest visible request or usage log, null when both are empty.
+	EarliestActivityTime *time.Time `json:"earliestActivityTime,omitempty"`
 }
 
 // Overview statistics for the analytics page
 type AnalyticsOverview struct {
-	TotalTokens              int     `json:"totalTokens"`
-	TotalInputTokens         int     `json:"totalInputTokens"`
-	TotalCachedInputTokens   int     `json:"totalCachedInputTokens"`
-	TotalUncachedInputTokens int     `json:"totalUncachedInputTokens"`
-	TotalOutputTokens        int     `json:"totalOutputTokens"`
-	TotalRequests            int     `json:"totalRequests"`
-	TotalCost                float64 `json:"totalCost"`
+	TotalTokens              int `json:"totalTokens"`
+	TotalInputTokens         int `json:"totalInputTokens"`
+	TotalCachedInputTokens   int `json:"totalCachedInputTokens"`
+	TotalUncachedInputTokens int `json:"totalUncachedInputTokens"`
+	TotalOutputTokens        int `json:"totalOutputTokens"`
+	// Legacy usage log count, distinct from requestVolume.total.
+	TotalRequests int `json:"totalRequests"`
+	// Requests matching the selected time range and dimensions.
+	RequestVolume *AnalyticsRequestVolume `json:"requestVolume,omitempty"`
+	// Server timezone used to group daily usage.
+	Timezone  string  `json:"timezone"`
+	TotalCost float64 `json:"totalCost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
+}
+
+type AnalyticsRequestVolume struct {
+	Total     int `json:"total"`
+	Completed int `json:"completed"`
+	Failed    int `json:"failed"`
 }
 
 type ApplyChannelOverrideTemplateInput struct {
@@ -274,18 +293,24 @@ type CostStatsByAPIKey struct {
 	APIKeyID   objects.GUID `json:"apiKeyId"`
 	APIKeyName string       `json:"apiKeyName"`
 	Cost       float64      `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 // Cost statistics grouped by channel
 type CostStatsByChannel struct {
 	ChannelName string  `json:"channelName"`
 	Cost        float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 // Cost statistics grouped by model
 type CostStatsByModel struct {
 	ModelID string  `json:"modelId"`
 	Cost    float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 type CountChannelsByTypeInput struct {
@@ -298,13 +323,20 @@ type DailyRequestStats struct {
 	Count  int     `json:"count"`
 	Tokens int     `json:"tokens"`
 	Cost   float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 type DashboardOverview struct {
-	TotalRequests       int           `json:"totalRequests"`
-	RequestStats        *RequestStats `json:"requestStats"`
-	FailedRequests      int           `json:"failedRequests"`
-	AverageResponseTime *float64      `json:"averageResponseTime,omitempty"`
+	TotalRequests int `json:"totalRequests"`
+	// All requests in the configured calendar periods, including failures and cancellations.
+	RequestVolume *RequestStats `json:"requestVolume"`
+	// Usage log counts retained for existing clients.
+	RequestStats *RequestStats `json:"requestStats"`
+	// Successful terminal requests. For success rate divide by completed plus failed.
+	CompletedRequests   int      `json:"completedRequests"`
+	FailedRequests      int      `json:"failedRequests"`
+	AverageResponseTime *float64 `json:"averageResponseTime,omitempty"`
 }
 
 type FastestChannel struct {
@@ -485,16 +517,28 @@ type RequestStatsByAPIKey struct {
 	APIKeyID   objects.GUID `json:"apiKeyId"`
 	APIKeyName string       `json:"apiKeyName"`
 	Count      int          `json:"count"`
+	// Sum of known costs for the same group, independent of its rank by cost.
+	Cost float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 type RequestStatsByChannel struct {
 	ChannelName string `json:"channelName"`
 	Count       int    `json:"count"`
+	// Sum of known costs for the same group, independent of its rank by cost.
+	Cost float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 type RequestStatsByModel struct {
 	ModelID string `json:"modelId"`
 	Count   int    `json:"count"`
+	// Sum of known costs for the same group, independent of its rank by cost.
+	Cost float64 `json:"cost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 type RestorePayload struct {
@@ -715,6 +759,8 @@ type UsageStatsByUser struct {
 	RequestCount int          `json:"requestCount"`
 	TotalTokens  int          `json:"totalTokens"`
 	TotalCost    float64      `json:"totalCost"`
+	// Number of usage logs with a recorded cost, including explicit zero prices.
+	PricedRecords int `json:"pricedRecords"`
 }
 
 type UserAgentPassThroughSettings struct {

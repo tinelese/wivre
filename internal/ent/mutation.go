@@ -12046,6 +12046,7 @@ type PluginMutation struct {
 	description               *string
 	manifest                  *objects.PluginManifest
 	_package                  *[]byte
+	registry_identity         *string
 	package_sha256            *string
 	enabled                   *bool
 	priority                  *int
@@ -12568,6 +12569,55 @@ func (m *PluginMutation) ResetPackage() {
 	delete(m.clearedFields, plugin.FieldPackage)
 }
 
+// SetRegistryIdentity sets the "registry_identity" field.
+func (m *PluginMutation) SetRegistryIdentity(s string) {
+	m.registry_identity = &s
+}
+
+// RegistryIdentity returns the value of the "registry_identity" field in the mutation.
+func (m *PluginMutation) RegistryIdentity() (r string, exists bool) {
+	v := m.registry_identity
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldRegistryIdentity returns the old "registry_identity" field's value of the Plugin entity.
+// If the Plugin object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *PluginMutation) OldRegistryIdentity(ctx context.Context) (v string, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldRegistryIdentity is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldRegistryIdentity requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRegistryIdentity: %w", err)
+	}
+	return oldValue.RegistryIdentity, nil
+}
+
+// ClearRegistryIdentity clears the value of the "registry_identity" field.
+func (m *PluginMutation) ClearRegistryIdentity() {
+	m.registry_identity = nil
+	m.clearedFields[plugin.FieldRegistryIdentity] = struct{}{}
+}
+
+// RegistryIdentityCleared returns if the "registry_identity" field was cleared in this mutation.
+func (m *PluginMutation) RegistryIdentityCleared() bool {
+	_, ok := m.clearedFields[plugin.FieldRegistryIdentity]
+	return ok
+}
+
+// ResetRegistryIdentity resets all changes to the "registry_identity" field.
+func (m *PluginMutation) ResetRegistryIdentity() {
+	m.registry_identity = nil
+	delete(m.clearedFields, plugin.FieldRegistryIdentity)
+}
+
 // SetPackageSha256 sets the "package_sha256" field.
 func (m *PluginMutation) SetPackageSha256(s string) {
 	m.package_sha256 = &s
@@ -12922,7 +12972,7 @@ func (m *PluginMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *PluginMutation) Fields() []string {
-	fields := make([]string, 0, 15)
+	fields := make([]string, 0, 16)
 	if m.created_at != nil {
 		fields = append(fields, plugin.FieldCreatedAt)
 	}
@@ -12949,6 +12999,9 @@ func (m *PluginMutation) Fields() []string {
 	}
 	if m._package != nil {
 		fields = append(fields, plugin.FieldPackage)
+	}
+	if m.registry_identity != nil {
+		fields = append(fields, plugin.FieldRegistryIdentity)
 	}
 	if m.package_sha256 != nil {
 		fields = append(fields, plugin.FieldPackageSha256)
@@ -12994,6 +13047,8 @@ func (m *PluginMutation) Field(name string) (ent.Value, bool) {
 		return m.Manifest()
 	case plugin.FieldPackage:
 		return m.Package()
+	case plugin.FieldRegistryIdentity:
+		return m.RegistryIdentity()
 	case plugin.FieldPackageSha256:
 		return m.PackageSha256()
 	case plugin.FieldEnabled:
@@ -13033,6 +13088,8 @@ func (m *PluginMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldManifest(ctx)
 	case plugin.FieldPackage:
 		return m.OldPackage(ctx)
+	case plugin.FieldRegistryIdentity:
+		return m.OldRegistryIdentity(ctx)
 	case plugin.FieldPackageSha256:
 		return m.OldPackageSha256(ctx)
 	case plugin.FieldEnabled:
@@ -13116,6 +13173,13 @@ func (m *PluginMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetPackage(v)
+		return nil
+	case plugin.FieldRegistryIdentity:
+		v, ok := value.(string)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRegistryIdentity(v)
 		return nil
 	case plugin.FieldPackageSha256:
 		v, ok := value.(string)
@@ -13231,6 +13295,9 @@ func (m *PluginMutation) ClearedFields() []string {
 	if m.FieldCleared(plugin.FieldPackage) {
 		fields = append(fields, plugin.FieldPackage)
 	}
+	if m.FieldCleared(plugin.FieldRegistryIdentity) {
+		fields = append(fields, plugin.FieldRegistryIdentity)
+	}
 	if m.FieldCleared(plugin.FieldPackageSha256) {
 		fields = append(fields, plugin.FieldPackageSha256)
 	}
@@ -13271,6 +13338,9 @@ func (m *PluginMutation) ClearField(name string) error {
 		return nil
 	case plugin.FieldPackage:
 		m.ClearPackage()
+		return nil
+	case plugin.FieldRegistryIdentity:
+		m.ClearRegistryIdentity()
 		return nil
 	case plugin.FieldPackageSha256:
 		m.ClearPackageSha256()
@@ -13318,6 +13388,9 @@ func (m *PluginMutation) ResetField(name string) error {
 		return nil
 	case plugin.FieldPackage:
 		m.ResetPackage()
+		return nil
+	case plugin.FieldRegistryIdentity:
+		m.ResetRegistryIdentity()
 		return nil
 	case plugin.FieldPackageSha256:
 		m.ResetPackageSha256()

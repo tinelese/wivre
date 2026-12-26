@@ -555,30 +555,36 @@ func init() {
 	pluginDescManifest := pluginFields[4].Descriptor()
 	// plugin.DefaultManifest holds the default value on creation for the manifest field.
 	plugin.DefaultManifest = pluginDescManifest.Default.(objects.PluginManifest)
+	// pluginDescRegistryIdentity is the schema descriptor for registry_identity field.
+	pluginDescRegistryIdentity := pluginFields[6].Descriptor()
+	// plugin.DefaultRegistryIdentity holds the default value on creation for the registry_identity field.
+	plugin.DefaultRegistryIdentity = pluginDescRegistryIdentity.Default.(string)
+	// plugin.RegistryIdentityValidator is a validator for the "registry_identity" field. It is called by the builders before save.
+	plugin.RegistryIdentityValidator = pluginDescRegistryIdentity.Validators[0].(func(string) error)
 	// pluginDescPackageSha256 is the schema descriptor for package_sha256 field.
-	pluginDescPackageSha256 := pluginFields[6].Descriptor()
+	pluginDescPackageSha256 := pluginFields[7].Descriptor()
 	// plugin.DefaultPackageSha256 holds the default value on creation for the package_sha256 field.
 	plugin.DefaultPackageSha256 = pluginDescPackageSha256.Default.(string)
 	// plugin.PackageSha256Validator is a validator for the "package_sha256" field. It is called by the builders before save.
 	plugin.PackageSha256Validator = pluginDescPackageSha256.Validators[0].(func(string) error)
 	// pluginDescEnabled is the schema descriptor for enabled field.
-	pluginDescEnabled := pluginFields[7].Descriptor()
+	pluginDescEnabled := pluginFields[8].Descriptor()
 	// plugin.DefaultEnabled holds the default value on creation for the enabled field.
 	plugin.DefaultEnabled = pluginDescEnabled.Default.(bool)
 	// pluginDescPriority is the schema descriptor for priority field.
-	pluginDescPriority := pluginFields[8].Descriptor()
+	pluginDescPriority := pluginFields[9].Descriptor()
 	// plugin.DefaultPriority holds the default value on creation for the priority field.
 	plugin.DefaultPriority = pluginDescPriority.Default.(int)
 	// pluginDescGrantedPermissions is the schema descriptor for granted_permissions field.
-	pluginDescGrantedPermissions := pluginFields[9].Descriptor()
+	pluginDescGrantedPermissions := pluginFields[10].Descriptor()
 	// plugin.DefaultGrantedPermissions holds the default value on creation for the granted_permissions field.
 	plugin.DefaultGrantedPermissions = pluginDescGrantedPermissions.Default.([]string)
 	// pluginDescGrantedNetwork is the schema descriptor for granted_network field.
-	pluginDescGrantedNetwork := pluginFields[10].Descriptor()
+	pluginDescGrantedNetwork := pluginFields[11].Descriptor()
 	// plugin.DefaultGrantedNetwork holds the default value on creation for the granted_network field.
 	plugin.DefaultGrantedNetwork = pluginDescGrantedNetwork.Default.([]string)
 	// pluginDescConfig is the schema descriptor for config field.
-	pluginDescConfig := pluginFields[11].Descriptor()
+	pluginDescConfig := pluginFields[12].Descriptor()
 	// plugin.DefaultConfig holds the default value on creation for the config field.
 	plugin.DefaultConfig = pluginDescConfig.Default.(map[string]interface{})
 	pluginschedule.Policy = privacy.NewPolicies(schema.PluginSchedule{})

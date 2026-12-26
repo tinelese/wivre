@@ -37,6 +37,8 @@ type Plugin struct {
 	Manifest objects.PluginManifest `json:"manifest,omitempty"`
 	// Original .axplugin ZIP bytes. Empty for builtin plugins. SQLite uses blob and PostgreSQL uses bytea.
 	Package []byte `json:"package,omitempty"`
+	// Fingerprint of the registry ID, URL and publisher key. Local uploads leave this empty.
+	RegistryIdentity string `json:"registry_identity,omitempty"`
 	// Lowercase hex sha256 of the original ZIP. Empty for builtin plugins.
 	PackageSha256 string `json:"package_sha256,omitempty"`
 	// Enabled holds the value of the "enabled" field.
@@ -63,7 +65,7 @@ func (*Plugin) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case plugin.FieldID, plugin.FieldDeletedAt, plugin.FieldPriority:
 			values[i] = new(sql.NullInt64)
-		case plugin.FieldPluginID, plugin.FieldName, plugin.FieldVersion, plugin.FieldDescription, plugin.FieldPackageSha256:
+		case plugin.FieldPluginID, plugin.FieldName, plugin.FieldVersion, plugin.FieldDescription, plugin.FieldRegistryIdentity, plugin.FieldPackageSha256:
 			values[i] = new(sql.NullString)
 		case plugin.FieldCreatedAt, plugin.FieldUpdatedAt:
 			values[i] = new(sql.NullTime)
@@ -143,6 +145,12 @@ func (_m *Plugin) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field package", values[i])
 			} else if value != nil {
 				_m.Package = *value
+			}
+		case plugin.FieldRegistryIdentity:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field registry_identity", values[i])
+			} else if value.Valid {
+				_m.RegistryIdentity = value.String
 			}
 		case plugin.FieldPackageSha256:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -248,6 +256,9 @@ func (_m *Plugin) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("package=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Package))
+	builder.WriteString(", ")
+	builder.WriteString("registry_identity=")
+	builder.WriteString(_m.RegistryIdentity)
 	builder.WriteString(", ")
 	builder.WriteString("package_sha256=")
 	builder.WriteString(_m.PackageSha256)

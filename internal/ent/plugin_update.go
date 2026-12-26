@@ -150,6 +150,26 @@ func (_u *PluginUpdate) ClearPackage() *PluginUpdate {
 	return _u
 }
 
+// SetRegistryIdentity sets the "registry_identity" field.
+func (_u *PluginUpdate) SetRegistryIdentity(v string) *PluginUpdate {
+	_u.mutation.SetRegistryIdentity(v)
+	return _u
+}
+
+// SetNillableRegistryIdentity sets the "registry_identity" field if the given value is not nil.
+func (_u *PluginUpdate) SetNillableRegistryIdentity(v *string) *PluginUpdate {
+	if v != nil {
+		_u.SetRegistryIdentity(*v)
+	}
+	return _u
+}
+
+// ClearRegistryIdentity clears the value of the "registry_identity" field.
+func (_u *PluginUpdate) ClearRegistryIdentity() *PluginUpdate {
+	_u.mutation.ClearRegistryIdentity()
+	return _u
+}
+
 // SetPackageSha256 sets the "package_sha256" field.
 func (_u *PluginUpdate) SetPackageSha256(v string) *PluginUpdate {
 	_u.mutation.SetPackageSha256(v)
@@ -322,6 +342,11 @@ func (_u *PluginUpdate) check() error {
 			return &ValidationError{Name: "manifest", err: fmt.Errorf(`ent: validator failed for field "Plugin.manifest": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RegistryIdentity(); ok {
+		if err := plugin.RegistryIdentityValidator(v); err != nil {
+			return &ValidationError{Name: "registry_identity", err: fmt.Errorf(`ent: validator failed for field "Plugin.registry_identity": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.PackageSha256(); ok {
 		if err := plugin.PackageSha256Validator(v); err != nil {
 			return &ValidationError{Name: "package_sha256", err: fmt.Errorf(`ent: validator failed for field "Plugin.package_sha256": %w`, err)}
@@ -386,6 +411,12 @@ func (_u *PluginUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.PackageCleared() {
 		_spec.ClearField(plugin.FieldPackage, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.RegistryIdentity(); ok {
+		_spec.SetField(plugin.FieldRegistryIdentity, field.TypeString, value)
+	}
+	if _u.mutation.RegistryIdentityCleared() {
+		_spec.ClearField(plugin.FieldRegistryIdentity, field.TypeString)
 	}
 	if value, ok := _u.mutation.PackageSha256(); ok {
 		_spec.SetField(plugin.FieldPackageSha256, field.TypeString, value)
@@ -568,6 +599,26 @@ func (_u *PluginUpdateOne) SetPackage(v []byte) *PluginUpdateOne {
 // ClearPackage clears the value of the "package" field.
 func (_u *PluginUpdateOne) ClearPackage() *PluginUpdateOne {
 	_u.mutation.ClearPackage()
+	return _u
+}
+
+// SetRegistryIdentity sets the "registry_identity" field.
+func (_u *PluginUpdateOne) SetRegistryIdentity(v string) *PluginUpdateOne {
+	_u.mutation.SetRegistryIdentity(v)
+	return _u
+}
+
+// SetNillableRegistryIdentity sets the "registry_identity" field if the given value is not nil.
+func (_u *PluginUpdateOne) SetNillableRegistryIdentity(v *string) *PluginUpdateOne {
+	if v != nil {
+		_u.SetRegistryIdentity(*v)
+	}
+	return _u
+}
+
+// ClearRegistryIdentity clears the value of the "registry_identity" field.
+func (_u *PluginUpdateOne) ClearRegistryIdentity() *PluginUpdateOne {
+	_u.mutation.ClearRegistryIdentity()
 	return _u
 }
 
@@ -756,6 +807,11 @@ func (_u *PluginUpdateOne) check() error {
 			return &ValidationError{Name: "manifest", err: fmt.Errorf(`ent: validator failed for field "Plugin.manifest": %w`, err)}
 		}
 	}
+	if v, ok := _u.mutation.RegistryIdentity(); ok {
+		if err := plugin.RegistryIdentityValidator(v); err != nil {
+			return &ValidationError{Name: "registry_identity", err: fmt.Errorf(`ent: validator failed for field "Plugin.registry_identity": %w`, err)}
+		}
+	}
 	if v, ok := _u.mutation.PackageSha256(); ok {
 		if err := plugin.PackageSha256Validator(v); err != nil {
 			return &ValidationError{Name: "package_sha256", err: fmt.Errorf(`ent: validator failed for field "Plugin.package_sha256": %w`, err)}
@@ -837,6 +893,12 @@ func (_u *PluginUpdateOne) sqlSave(ctx context.Context) (_node *Plugin, err erro
 	}
 	if _u.mutation.PackageCleared() {
 		_spec.ClearField(plugin.FieldPackage, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.RegistryIdentity(); ok {
+		_spec.SetField(plugin.FieldRegistryIdentity, field.TypeString, value)
+	}
+	if _u.mutation.RegistryIdentityCleared() {
+		_spec.ClearField(plugin.FieldRegistryIdentity, field.TypeString)
 	}
 	if value, ok := _u.mutation.PackageSha256(); ok {
 		_spec.SetField(plugin.FieldPackageSha256, field.TypeString, value)

@@ -243,6 +243,7 @@ type ComplexityRoot struct {
 		Date                func(childComplexity int) int
 		InputTokens         func(childComplexity int) int
 		OutputTokens        func(childComplexity int) int
+		PricedRecords       func(childComplexity int) int
 		RequestCount        func(childComplexity int) int
 		TotalTokens         func(childComplexity int) int
 		UncachedInputTokens func(childComplexity int) int
@@ -255,6 +256,7 @@ type ComplexityRoot struct {
 		InputTokens       func(childComplexity int) int
 		Name              func(childComplexity int) int
 		OutputTokens      func(childComplexity int) int
+		PricedRecords     func(childComplexity int) int
 		RequestCount      func(childComplexity int) int
 		TokensPerSecond   func(childComplexity int) int
 		TotalTokens       func(childComplexity int) int
@@ -262,10 +264,14 @@ type ComplexityRoot struct {
 	}
 
 	AnalyticsMetadata struct {
-		EarliestTime func(childComplexity int) int
+		EarliestActivityTime func(childComplexity int) int
+		EarliestTime         func(childComplexity int) int
 	}
 
 	AnalyticsOverview struct {
+		PricedRecords            func(childComplexity int) int
+		RequestVolume            func(childComplexity int) int
+		Timezone                 func(childComplexity int) int
 		TotalCachedInputTokens   func(childComplexity int) int
 		TotalCost                func(childComplexity int) int
 		TotalInputTokens         func(childComplexity int) int
@@ -273,6 +279,12 @@ type ComplexityRoot struct {
 		TotalRequests            func(childComplexity int) int
 		TotalTokens              func(childComplexity int) int
 		TotalUncachedInputTokens func(childComplexity int) int
+	}
+
+	AnalyticsRequestVolume struct {
+		Completed func(childComplexity int) int
+		Failed    func(childComplexity int) int
+		Total     func(childComplexity int) int
 	}
 
 	ApplyChannelOverrideTemplatePayload struct {
@@ -819,26 +831,30 @@ type ComplexityRoot struct {
 	}
 
 	CostStatsByAPIKey struct {
-		APIKeyID   func(childComplexity int) int
-		APIKeyName func(childComplexity int) int
-		Cost       func(childComplexity int) int
+		APIKeyID      func(childComplexity int) int
+		APIKeyName    func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
 	}
 
 	CostStatsByChannel struct {
-		ChannelName func(childComplexity int) int
-		Cost        func(childComplexity int) int
+		ChannelName   func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
 	}
 
 	CostStatsByModel struct {
-		Cost    func(childComplexity int) int
-		ModelID func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		ModelID       func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
 	}
 
 	DailyRequestStats struct {
-		Cost   func(childComplexity int) int
-		Count  func(childComplexity int) int
-		Date   func(childComplexity int) int
-		Tokens func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		Count         func(childComplexity int) int
+		Date          func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
+		Tokens        func(childComplexity int) int
 	}
 
 	DailyTimeRange struct {
@@ -848,8 +864,10 @@ type ComplexityRoot struct {
 
 	DashboardOverview struct {
 		AverageResponseTime func(childComplexity int) int
+		CompletedRequests   func(childComplexity int) int
 		FailedRequests      func(childComplexity int) int
 		RequestStats        func(childComplexity int) int
+		RequestVolume       func(childComplexity int) int
 		TotalRequests       func(childComplexity int) int
 	}
 
@@ -1240,7 +1258,7 @@ type ComplexityRoot struct {
 		EnablePlugin                          func(childComplexity int, id objects.GUID, grantedPermissions []string, grantedNetwork []string) int
 		EnableSelectedChannelAPIKeys          func(childComplexity int, channelID objects.GUID, keys []string) int
 		InstallPlugin                         func(childComplexity int, file graphql.Upload, grantedPermissions []string, grantedNetwork []string) int
-		InstallPluginFromMarket               func(childComplexity int, registryID *string, pluginID string, version string, grantedPermissions []string, grantedNetwork []string) int
+		InstallPluginFromMarket               func(childComplexity int, registryID *string, expectedSha256 *string, pluginID string, version string, grantedPermissions []string, grantedNetwork []string) int
 		LoadAPIKeyProfileTemplate             func(childComplexity int, input LoadAPIKeyProfileTemplateInput) int
 		PluginTableOperation                  func(childComplexity int, table string, operation PluginTableCommand, args []objects.JSONRawMessage) int
 		PreviewPromptProtectionRule           func(childComplexity int, input PromptProtectionRulePreviewInput) int
@@ -1477,8 +1495,10 @@ type ComplexityRoot struct {
 		RegistryID       func(childComplexity int) int
 		RegistryName     func(childComplexity int) int
 		SHA256           func(childComplexity int) int
+		SourceConflict   func(childComplexity int) int
 		UpdateFrom       func(childComplexity int) int
 		Version          func(childComplexity int) int
+		VersionDigests   func(childComplexity int) int
 		Versions         func(childComplexity int) int
 	}
 
@@ -1996,19 +2016,25 @@ type ComplexityRoot struct {
 	}
 
 	RequestStatsByAPIKey struct {
-		APIKeyID   func(childComplexity int) int
-		APIKeyName func(childComplexity int) int
-		Count      func(childComplexity int) int
+		APIKeyID      func(childComplexity int) int
+		APIKeyName    func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		Count         func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
 	}
 
 	RequestStatsByChannel struct {
-		ChannelName func(childComplexity int) int
-		Count       func(childComplexity int) int
+		ChannelName   func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		Count         func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
 	}
 
 	RequestStatsByModel struct {
-		Count   func(childComplexity int) int
-		ModelID func(childComplexity int) int
+		Cost          func(childComplexity int) int
+		Count         func(childComplexity int) int
+		ModelID       func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
 	}
 
 	RestorePayload struct {
@@ -2440,20 +2466,23 @@ type ComplexityRoot struct {
 	}
 
 	UsageMetadata struct {
+		PricedRecords          func(childComplexity int) int
 		TotalCachedTokens      func(childComplexity int) int
 		TotalCachedWriteTokens func(childComplexity int) int
 		TotalCost              func(childComplexity int) int
 		TotalInputTokens       func(childComplexity int) int
 		TotalOutputTokens      func(childComplexity int) int
 		TotalTokens            func(childComplexity int) int
+		UsageRecords           func(childComplexity int) int
 	}
 
 	UsageStatsByUser struct {
-		RequestCount func(childComplexity int) int
-		TotalCost    func(childComplexity int) int
-		TotalTokens  func(childComplexity int) int
-		UserID       func(childComplexity int) int
-		UserName     func(childComplexity int) int
+		PricedRecords func(childComplexity int) int
+		RequestCount  func(childComplexity int) int
+		TotalCost     func(childComplexity int) int
+		TotalTokens   func(childComplexity int) int
+		UserID        func(childComplexity int) int
+		UserName      func(childComplexity int) int
 	}
 
 	User struct {
@@ -2795,7 +2824,7 @@ type MutationResolver interface {
 	PreviewPromptProtectionRule(ctx context.Context, input PromptProtectionRulePreviewInput) (*PromptProtectionRulePreviewResult, error)
 	SaveChannelModelPrices(ctx context.Context, channelID objects.GUID, input []*biz.SaveChannelModelPriceInput) ([]*ent.ChannelModelPrice, error)
 	InstallPlugin(ctx context.Context, file graphql.Upload, grantedPermissions []string, grantedNetwork []string) (*plugin.InstallView, error)
-	InstallPluginFromMarket(ctx context.Context, registryID *string, pluginID string, version string, grantedPermissions []string, grantedNetwork []string) (*plugin.InstallView, error)
+	InstallPluginFromMarket(ctx context.Context, registryID *string, expectedSha256 *string, pluginID string, version string, grantedPermissions []string, grantedNetwork []string) (*plugin.InstallView, error)
 	EnablePlugin(ctx context.Context, id objects.GUID, grantedPermissions []string, grantedNetwork []string) (*plugin.InstalledPlugin, error)
 	DisablePlugin(ctx context.Context, id objects.GUID) (*plugin.InstalledPlugin, error)
 	UpdatePluginSettings(ctx context.Context, id objects.GUID, priority int, config map[string]any) (*plugin.InstalledPlugin, error)
@@ -3593,6 +3622,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.AnalyticsDailyStat.OutputTokens(childComplexity), true
+	case "AnalyticsDailyStat.pricedRecords":
+		if e.complexity.AnalyticsDailyStat.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsDailyStat.PricedRecords(childComplexity), true
 	case "AnalyticsDailyStat.requestCount":
 		if e.complexity.AnalyticsDailyStat.RequestCount == nil {
 			break
@@ -3648,6 +3683,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.AnalyticsDimensionStat.OutputTokens(childComplexity), true
+	case "AnalyticsDimensionStat.pricedRecords":
+		if e.complexity.AnalyticsDimensionStat.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsDimensionStat.PricedRecords(childComplexity), true
 	case "AnalyticsDimensionStat.requestCount":
 		if e.complexity.AnalyticsDimensionStat.RequestCount == nil {
 			break
@@ -3673,6 +3714,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.AnalyticsDimensionStat.TtftMs(childComplexity), true
 
+	case "AnalyticsMetadata.earliestActivityTime":
+		if e.complexity.AnalyticsMetadata.EarliestActivityTime == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsMetadata.EarliestActivityTime(childComplexity), true
 	case "AnalyticsMetadata.earliestTime":
 		if e.complexity.AnalyticsMetadata.EarliestTime == nil {
 			break
@@ -3680,6 +3727,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.AnalyticsMetadata.EarliestTime(childComplexity), true
 
+	case "AnalyticsOverview.pricedRecords":
+		if e.complexity.AnalyticsOverview.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsOverview.PricedRecords(childComplexity), true
+	case "AnalyticsOverview.requestVolume":
+		if e.complexity.AnalyticsOverview.RequestVolume == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsOverview.RequestVolume(childComplexity), true
+	case "AnalyticsOverview.timezone":
+		if e.complexity.AnalyticsOverview.Timezone == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsOverview.Timezone(childComplexity), true
 	case "AnalyticsOverview.totalCachedInputTokens":
 		if e.complexity.AnalyticsOverview.TotalCachedInputTokens == nil {
 			break
@@ -3722,6 +3787,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.AnalyticsOverview.TotalUncachedInputTokens(childComplexity), true
+
+	case "AnalyticsRequestVolume.completed":
+		if e.complexity.AnalyticsRequestVolume.Completed == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsRequestVolume.Completed(childComplexity), true
+	case "AnalyticsRequestVolume.failed":
+		if e.complexity.AnalyticsRequestVolume.Failed == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsRequestVolume.Failed(childComplexity), true
+	case "AnalyticsRequestVolume.total":
+		if e.complexity.AnalyticsRequestVolume.Total == nil {
+			break
+		}
+
+		return e.complexity.AnalyticsRequestVolume.Total(childComplexity), true
 
 	case "ApplyChannelOverrideTemplatePayload.channels":
 		if e.complexity.ApplyChannelOverrideTemplatePayload.Channels == nil {
@@ -5858,6 +5942,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.CostStatsByAPIKey.Cost(childComplexity), true
+	case "CostStatsByAPIKey.pricedRecords":
+		if e.complexity.CostStatsByAPIKey.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.CostStatsByAPIKey.PricedRecords(childComplexity), true
 
 	case "CostStatsByChannel.channelName":
 		if e.complexity.CostStatsByChannel.ChannelName == nil {
@@ -5871,6 +5961,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.CostStatsByChannel.Cost(childComplexity), true
+	case "CostStatsByChannel.pricedRecords":
+		if e.complexity.CostStatsByChannel.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.CostStatsByChannel.PricedRecords(childComplexity), true
 
 	case "CostStatsByModel.cost":
 		if e.complexity.CostStatsByModel.Cost == nil {
@@ -5884,6 +5980,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.CostStatsByModel.ModelID(childComplexity), true
+	case "CostStatsByModel.pricedRecords":
+		if e.complexity.CostStatsByModel.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.CostStatsByModel.PricedRecords(childComplexity), true
 
 	case "DailyRequestStats.cost":
 		if e.complexity.DailyRequestStats.Cost == nil {
@@ -5903,6 +6005,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.DailyRequestStats.Date(childComplexity), true
+	case "DailyRequestStats.pricedRecords":
+		if e.complexity.DailyRequestStats.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.DailyRequestStats.PricedRecords(childComplexity), true
 	case "DailyRequestStats.tokens":
 		if e.complexity.DailyRequestStats.Tokens == nil {
 			break
@@ -5929,6 +6037,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.DashboardOverview.AverageResponseTime(childComplexity), true
+	case "DashboardOverview.completedRequests":
+		if e.complexity.DashboardOverview.CompletedRequests == nil {
+			break
+		}
+
+		return e.complexity.DashboardOverview.CompletedRequests(childComplexity), true
 	case "DashboardOverview.failedRequests":
 		if e.complexity.DashboardOverview.FailedRequests == nil {
 			break
@@ -5941,6 +6055,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.DashboardOverview.RequestStats(childComplexity), true
+	case "DashboardOverview.requestVolume":
+		if e.complexity.DashboardOverview.RequestVolume == nil {
+			break
+		}
+
+		return e.complexity.DashboardOverview.RequestVolume(childComplexity), true
 	case "DashboardOverview.totalRequests":
 		if e.complexity.DashboardOverview.TotalRequests == nil {
 			break
@@ -7896,7 +8016,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.complexity.Mutation.InstallPluginFromMarket(childComplexity, args["registryID"].(*string), args["pluginID"].(string), args["version"].(string), args["grantedPermissions"].([]string), args["grantedNetwork"].([]string)), true
+		return e.complexity.Mutation.InstallPluginFromMarket(childComplexity, args["registryID"].(*string), args["expectedSHA256"].(*string), args["pluginID"].(string), args["version"].(string), args["grantedPermissions"].([]string), args["grantedNetwork"].([]string)), true
 	case "Mutation.loadApiKeyProfileTemplate":
 		if e.complexity.Mutation.LoadAPIKeyProfileTemplate == nil {
 			break
@@ -9306,6 +9426,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PluginMarketEntry.SHA256(childComplexity), true
+	case "PluginMarketEntry.sourceConflict":
+		if e.complexity.PluginMarketEntry.SourceConflict == nil {
+			break
+		}
+
+		return e.complexity.PluginMarketEntry.SourceConflict(childComplexity), true
 	case "PluginMarketEntry.updateFrom":
 		if e.complexity.PluginMarketEntry.UpdateFrom == nil {
 			break
@@ -9318,6 +9444,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PluginMarketEntry.Version(childComplexity), true
+	case "PluginMarketEntry.versionDigests":
+		if e.complexity.PluginMarketEntry.VersionDigests == nil {
+			break
+		}
+
+		return e.complexity.PluginMarketEntry.VersionDigests(childComplexity), true
 	case "PluginMarketEntry.versions":
 		if e.complexity.PluginMarketEntry.Versions == nil {
 			break
@@ -11878,12 +12010,24 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RequestStatsByAPIKey.APIKeyName(childComplexity), true
+	case "RequestStatsByAPIKey.cost":
+		if e.complexity.RequestStatsByAPIKey.Cost == nil {
+			break
+		}
+
+		return e.complexity.RequestStatsByAPIKey.Cost(childComplexity), true
 	case "RequestStatsByAPIKey.count":
 		if e.complexity.RequestStatsByAPIKey.Count == nil {
 			break
 		}
 
 		return e.complexity.RequestStatsByAPIKey.Count(childComplexity), true
+	case "RequestStatsByAPIKey.pricedRecords":
+		if e.complexity.RequestStatsByAPIKey.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.RequestStatsByAPIKey.PricedRecords(childComplexity), true
 
 	case "RequestStatsByChannel.channelName":
 		if e.complexity.RequestStatsByChannel.ChannelName == nil {
@@ -11891,13 +12035,31 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RequestStatsByChannel.ChannelName(childComplexity), true
+	case "RequestStatsByChannel.cost":
+		if e.complexity.RequestStatsByChannel.Cost == nil {
+			break
+		}
+
+		return e.complexity.RequestStatsByChannel.Cost(childComplexity), true
 	case "RequestStatsByChannel.count":
 		if e.complexity.RequestStatsByChannel.Count == nil {
 			break
 		}
 
 		return e.complexity.RequestStatsByChannel.Count(childComplexity), true
+	case "RequestStatsByChannel.pricedRecords":
+		if e.complexity.RequestStatsByChannel.PricedRecords == nil {
+			break
+		}
 
+		return e.complexity.RequestStatsByChannel.PricedRecords(childComplexity), true
+
+	case "RequestStatsByModel.cost":
+		if e.complexity.RequestStatsByModel.Cost == nil {
+			break
+		}
+
+		return e.complexity.RequestStatsByModel.Cost(childComplexity), true
 	case "RequestStatsByModel.count":
 		if e.complexity.RequestStatsByModel.Count == nil {
 			break
@@ -11910,6 +12072,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.RequestStatsByModel.ModelID(childComplexity), true
+	case "RequestStatsByModel.pricedRecords":
+		if e.complexity.RequestStatsByModel.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.RequestStatsByModel.PricedRecords(childComplexity), true
 
 	case "RestorePayload.message":
 		if e.complexity.RestorePayload.Message == nil {
@@ -13559,6 +13727,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.UsageLogEdge.Node(childComplexity), true
 
+	case "UsageMetadata.pricedRecords":
+		if e.complexity.UsageMetadata.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.UsageMetadata.PricedRecords(childComplexity), true
 	case "UsageMetadata.totalCachedTokens":
 		if e.complexity.UsageMetadata.TotalCachedTokens == nil {
 			break
@@ -13595,7 +13769,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.UsageMetadata.TotalTokens(childComplexity), true
+	case "UsageMetadata.usageRecords":
+		if e.complexity.UsageMetadata.UsageRecords == nil {
+			break
+		}
 
+		return e.complexity.UsageMetadata.UsageRecords(childComplexity), true
+
+	case "UsageStatsByUser.pricedRecords":
+		if e.complexity.UsageStatsByUser.PricedRecords == nil {
+			break
+		}
+
+		return e.complexity.UsageStatsByUser.PricedRecords(childComplexity), true
 	case "UsageStatsByUser.requestCount":
 		if e.complexity.UsageStatsByUser.RequestCount == nil {
 			break
@@ -15629,26 +15815,31 @@ func (ec *executionContext) field_Mutation_installPluginFromMarket_args(ctx cont
 		return nil, err
 	}
 	args["registryID"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "pluginID", ec.unmarshalNString2string)
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "expectedSHA256", ec.unmarshalOString2ᚖstring)
 	if err != nil {
 		return nil, err
 	}
-	args["pluginID"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "version", ec.unmarshalNString2string)
+	args["expectedSHA256"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "pluginID", ec.unmarshalNString2string)
 	if err != nil {
 		return nil, err
 	}
-	args["version"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "grantedPermissions", ec.unmarshalOString2ᚕstringᚄ)
+	args["pluginID"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "version", ec.unmarshalNString2string)
 	if err != nil {
 		return nil, err
 	}
-	args["grantedPermissions"] = arg3
-	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "grantedNetwork", ec.unmarshalOString2ᚕstringᚄ)
+	args["version"] = arg3
+	arg4, err := graphql.ProcessArgField(ctx, rawArgs, "grantedPermissions", ec.unmarshalOString2ᚕstringᚄ)
 	if err != nil {
 		return nil, err
 	}
-	args["grantedNetwork"] = arg4
+	args["grantedPermissions"] = arg4
+	arg5, err := graphql.ProcessArgField(ctx, rawArgs, "grantedNetwork", ec.unmarshalOString2ᚕstringᚄ)
+	if err != nil {
+		return nil, err
+	}
+	args["grantedNetwork"] = arg5
 	return args, nil
 }
 
@@ -21316,6 +21507,35 @@ func (ec *executionContext) fieldContext_AnalyticsDailyStat_cost(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _AnalyticsDailyStat_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *AnalyticsDailyStat) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsDailyStat_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsDailyStat_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsDailyStat",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AnalyticsDimensionStat_id(ctx context.Context, field graphql.CollectedField, obj *AnalyticsDimensionStat) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21606,6 +21826,35 @@ func (ec *executionContext) fieldContext_AnalyticsDimensionStat_ttftMs(_ context
 	return fc, nil
 }
 
+func (ec *executionContext) _AnalyticsDimensionStat_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *AnalyticsDimensionStat) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsDimensionStat_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsDimensionStat_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsDimensionStat",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AnalyticsMetadata_earliestTime(ctx context.Context, field graphql.CollectedField, obj *AnalyticsMetadata) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21623,6 +21872,35 @@ func (ec *executionContext) _AnalyticsMetadata_earliestTime(ctx context.Context,
 }
 
 func (ec *executionContext) fieldContext_AnalyticsMetadata_earliestTime(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsMetadata",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnalyticsMetadata_earliestActivityTime(ctx context.Context, field graphql.CollectedField, obj *AnalyticsMetadata) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsMetadata_earliestActivityTime,
+		func(ctx context.Context) (any, error) {
+			return obj.EarliestActivityTime, nil
+		},
+		nil,
+		ec.marshalOTime2ᚖtimeᚐTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsMetadata_earliestActivityTime(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "AnalyticsMetadata",
 		Field:      field,
@@ -21809,6 +22087,72 @@ func (ec *executionContext) fieldContext_AnalyticsOverview_totalRequests(_ conte
 	return fc, nil
 }
 
+func (ec *executionContext) _AnalyticsOverview_requestVolume(ctx context.Context, field graphql.CollectedField, obj *AnalyticsOverview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsOverview_requestVolume,
+		func(ctx context.Context) (any, error) {
+			return obj.RequestVolume, nil
+		},
+		nil,
+		ec.marshalOAnalyticsRequestVolume2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐAnalyticsRequestVolume,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsOverview_requestVolume(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsOverview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "total":
+				return ec.fieldContext_AnalyticsRequestVolume_total(ctx, field)
+			case "completed":
+				return ec.fieldContext_AnalyticsRequestVolume_completed(ctx, field)
+			case "failed":
+				return ec.fieldContext_AnalyticsRequestVolume_failed(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type AnalyticsRequestVolume", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnalyticsOverview_timezone(ctx context.Context, field graphql.CollectedField, obj *AnalyticsOverview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsOverview_timezone,
+		func(ctx context.Context) (any, error) {
+			return obj.Timezone, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsOverview_timezone(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsOverview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _AnalyticsOverview_totalCost(ctx context.Context, field graphql.CollectedField, obj *AnalyticsOverview) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -21833,6 +22177,122 @@ func (ec *executionContext) fieldContext_AnalyticsOverview_totalCost(_ context.C
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnalyticsOverview_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *AnalyticsOverview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsOverview_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsOverview_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsOverview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnalyticsRequestVolume_total(ctx context.Context, field graphql.CollectedField, obj *AnalyticsRequestVolume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsRequestVolume_total,
+		func(ctx context.Context) (any, error) {
+			return obj.Total, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsRequestVolume_total(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsRequestVolume",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnalyticsRequestVolume_completed(ctx context.Context, field graphql.CollectedField, obj *AnalyticsRequestVolume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsRequestVolume_completed,
+		func(ctx context.Context) (any, error) {
+			return obj.Completed, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsRequestVolume_completed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsRequestVolume",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AnalyticsRequestVolume_failed(ctx context.Context, field graphql.CollectedField, obj *AnalyticsRequestVolume) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_AnalyticsRequestVolume_failed,
+		func(ctx context.Context) (any, error) {
+			return obj.Failed, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_AnalyticsRequestVolume_failed(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AnalyticsRequestVolume",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -33236,6 +33696,35 @@ func (ec *executionContext) fieldContext_CostStatsByAPIKey_cost(_ context.Contex
 	return fc, nil
 }
 
+func (ec *executionContext) _CostStatsByAPIKey_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *CostStatsByAPIKey) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CostStatsByAPIKey_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CostStatsByAPIKey_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CostStatsByAPIKey",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _CostStatsByChannel_channelName(ctx context.Context, field graphql.CollectedField, obj *CostStatsByChannel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -33294,6 +33783,35 @@ func (ec *executionContext) fieldContext_CostStatsByChannel_cost(_ context.Conte
 	return fc, nil
 }
 
+func (ec *executionContext) _CostStatsByChannel_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *CostStatsByChannel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CostStatsByChannel_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CostStatsByChannel_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CostStatsByChannel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _CostStatsByModel_modelId(ctx context.Context, field graphql.CollectedField, obj *CostStatsByModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -33347,6 +33865,35 @@ func (ec *executionContext) fieldContext_CostStatsByModel_cost(_ context.Context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _CostStatsByModel_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *CostStatsByModel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_CostStatsByModel_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_CostStatsByModel_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "CostStatsByModel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -33468,6 +34015,35 @@ func (ec *executionContext) fieldContext_DailyRequestStats_cost(_ context.Contex
 	return fc, nil
 }
 
+func (ec *executionContext) _DailyRequestStats_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *DailyRequestStats) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_DailyRequestStats_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_DailyRequestStats_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "DailyRequestStats",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _DailyTimeRange_start(ctx context.Context, field graphql.CollectedField, obj *objects.DailyTimeRange) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -33555,6 +34131,45 @@ func (ec *executionContext) fieldContext_DashboardOverview_totalRequests(_ conte
 	return fc, nil
 }
 
+func (ec *executionContext) _DashboardOverview_requestVolume(ctx context.Context, field graphql.CollectedField, obj *DashboardOverview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_DashboardOverview_requestVolume,
+		func(ctx context.Context) (any, error) {
+			return obj.RequestVolume, nil
+		},
+		nil,
+		ec.marshalNRequestStats2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐRequestStats,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_DashboardOverview_requestVolume(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "DashboardOverview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "requestsToday":
+				return ec.fieldContext_RequestStats_requestsToday(ctx, field)
+			case "requestsThisWeek":
+				return ec.fieldContext_RequestStats_requestsThisWeek(ctx, field)
+			case "requestsLastWeek":
+				return ec.fieldContext_RequestStats_requestsLastWeek(ctx, field)
+			case "requestsThisMonth":
+				return ec.fieldContext_RequestStats_requestsThisMonth(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type RequestStats", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _DashboardOverview_requestStats(ctx context.Context, field graphql.CollectedField, obj *DashboardOverview) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -33589,6 +34204,35 @@ func (ec *executionContext) fieldContext_DashboardOverview_requestStats(_ contex
 				return ec.fieldContext_RequestStats_requestsThisMonth(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type RequestStats", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _DashboardOverview_completedRequests(ctx context.Context, field graphql.CollectedField, obj *DashboardOverview) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_DashboardOverview_completedRequests,
+		func(ctx context.Context) (any, error) {
+			return obj.CompletedRequests, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_DashboardOverview_completedRequests(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "DashboardOverview",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -46536,7 +47180,7 @@ func (ec *executionContext) _Mutation_installPluginFromMarket(ctx context.Contex
 		ec.fieldContext_Mutation_installPluginFromMarket,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.resolvers.Mutation().InstallPluginFromMarket(ctx, fc.Args["registryID"].(*string), fc.Args["pluginID"].(string), fc.Args["version"].(string), fc.Args["grantedPermissions"].([]string), fc.Args["grantedNetwork"].([]string))
+			return ec.resolvers.Mutation().InstallPluginFromMarket(ctx, fc.Args["registryID"].(*string), fc.Args["expectedSHA256"].(*string), fc.Args["pluginID"].(string), fc.Args["version"].(string), fc.Args["grantedPermissions"].([]string), fc.Args["grantedNetwork"].([]string))
 		},
 		nil,
 		ec.marshalNPluginInstallResult2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋpluginᚐInstallView,
@@ -50152,6 +50796,64 @@ func (ec *executionContext) fieldContext_PluginMarketEntry_versions(_ context.Co
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginMarketEntry_versionDigests(ctx context.Context, field graphql.CollectedField, obj *plugin.MarketEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginMarketEntry_versionDigests,
+		func(ctx context.Context) (any, error) {
+			return obj.VersionDigests, nil
+		},
+		nil,
+		ec.marshalNString2ᚕstringᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginMarketEntry_versionDigests(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginMarketEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginMarketEntry_sourceConflict(ctx context.Context, field graphql.CollectedField, obj *plugin.MarketEntry) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginMarketEntry_sourceConflict,
+		func(ctx context.Context) (any, error) {
+			return obj.SourceConflict, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginMarketEntry_sourceConflict(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginMarketEntry",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
 		},
 	}
 	return fc, nil
@@ -57102,8 +57804,12 @@ func (ec *executionContext) fieldContext_Query_dashboardOverview(_ context.Conte
 			switch field.Name {
 			case "totalRequests":
 				return ec.fieldContext_DashboardOverview_totalRequests(ctx, field)
+			case "requestVolume":
+				return ec.fieldContext_DashboardOverview_requestVolume(ctx, field)
 			case "requestStats":
 				return ec.fieldContext_DashboardOverview_requestStats(ctx, field)
+			case "completedRequests":
+				return ec.fieldContext_DashboardOverview_completedRequests(ctx, field)
 			case "failedRequests":
 				return ec.fieldContext_DashboardOverview_failedRequests(ctx, field)
 			case "averageResponseTime":
@@ -57183,6 +57889,10 @@ func (ec *executionContext) fieldContext_Query_requestStatsByChannel(ctx context
 				return ec.fieldContext_RequestStatsByChannel_channelName(ctx, field)
 			case "count":
 				return ec.fieldContext_RequestStatsByChannel_count(ctx, field)
+			case "cost":
+				return ec.fieldContext_RequestStatsByChannel_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_RequestStatsByChannel_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type RequestStatsByChannel", field.Name)
 		},
@@ -57230,6 +57940,10 @@ func (ec *executionContext) fieldContext_Query_requestStatsByModel(ctx context.C
 				return ec.fieldContext_RequestStatsByModel_modelId(ctx, field)
 			case "count":
 				return ec.fieldContext_RequestStatsByModel_count(ctx, field)
+			case "cost":
+				return ec.fieldContext_RequestStatsByModel_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_RequestStatsByModel_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type RequestStatsByModel", field.Name)
 		},
@@ -57279,6 +57993,10 @@ func (ec *executionContext) fieldContext_Query_requestStatsByAPIKey(ctx context.
 				return ec.fieldContext_RequestStatsByAPIKey_apiKeyName(ctx, field)
 			case "count":
 				return ec.fieldContext_RequestStatsByAPIKey_count(ctx, field)
+			case "cost":
+				return ec.fieldContext_RequestStatsByAPIKey_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_RequestStatsByAPIKey_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type RequestStatsByAPIKey", field.Name)
 		},
@@ -57441,6 +58159,8 @@ func (ec *executionContext) fieldContext_Query_dailyRequestStats(_ context.Conte
 				return ec.fieldContext_DailyRequestStats_tokens(ctx, field)
 			case "cost":
 				return ec.fieldContext_DailyRequestStats_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_DailyRequestStats_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type DailyRequestStats", field.Name)
 		},
@@ -57944,6 +58664,8 @@ func (ec *executionContext) fieldContext_Query_costStatsByChannel(ctx context.Co
 				return ec.fieldContext_CostStatsByChannel_channelName(ctx, field)
 			case "cost":
 				return ec.fieldContext_CostStatsByChannel_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_CostStatsByChannel_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type CostStatsByChannel", field.Name)
 		},
@@ -57991,6 +58713,8 @@ func (ec *executionContext) fieldContext_Query_costStatsByModel(ctx context.Cont
 				return ec.fieldContext_CostStatsByModel_modelId(ctx, field)
 			case "cost":
 				return ec.fieldContext_CostStatsByModel_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_CostStatsByModel_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type CostStatsByModel", field.Name)
 		},
@@ -58040,6 +58764,8 @@ func (ec *executionContext) fieldContext_Query_costStatsByAPIKey(ctx context.Con
 				return ec.fieldContext_CostStatsByAPIKey_apiKeyName(ctx, field)
 			case "cost":
 				return ec.fieldContext_CostStatsByAPIKey_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_CostStatsByAPIKey_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type CostStatsByAPIKey", field.Name)
 		},
@@ -58093,6 +58819,8 @@ func (ec *executionContext) fieldContext_Query_usageStatsByUser(ctx context.Cont
 				return ec.fieldContext_UsageStatsByUser_totalTokens(ctx, field)
 			case "totalCost":
 				return ec.fieldContext_UsageStatsByUser_totalCost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_UsageStatsByUser_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type UsageStatsByUser", field.Name)
 		},
@@ -59890,6 +60618,8 @@ func (ec *executionContext) fieldContext_Query_analyticsMetadata(_ context.Conte
 			switch field.Name {
 			case "earliestTime":
 				return ec.fieldContext_AnalyticsMetadata_earliestTime(ctx, field)
+			case "earliestActivityTime":
+				return ec.fieldContext_AnalyticsMetadata_earliestActivityTime(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type AnalyticsMetadata", field.Name)
 		},
@@ -59934,8 +60664,14 @@ func (ec *executionContext) fieldContext_Query_analyticsOverview(ctx context.Con
 				return ec.fieldContext_AnalyticsOverview_totalOutputTokens(ctx, field)
 			case "totalRequests":
 				return ec.fieldContext_AnalyticsOverview_totalRequests(ctx, field)
+			case "requestVolume":
+				return ec.fieldContext_AnalyticsOverview_requestVolume(ctx, field)
+			case "timezone":
+				return ec.fieldContext_AnalyticsOverview_timezone(ctx, field)
 			case "totalCost":
 				return ec.fieldContext_AnalyticsOverview_totalCost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_AnalyticsOverview_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type AnalyticsOverview", field.Name)
 		},
@@ -59995,6 +60731,8 @@ func (ec *executionContext) fieldContext_Query_analyticsDailyStats(ctx context.C
 				return ec.fieldContext_AnalyticsDailyStat_requestCount(ctx, field)
 			case "cost":
 				return ec.fieldContext_AnalyticsDailyStat_cost(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_AnalyticsDailyStat_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type AnalyticsDailyStat", field.Name)
 		},
@@ -60058,6 +60796,8 @@ func (ec *executionContext) fieldContext_Query_analyticsDimensionStats(ctx conte
 				return ec.fieldContext_AnalyticsDimensionStat_tokensPerSecond(ctx, field)
 			case "ttftMs":
 				return ec.fieldContext_AnalyticsDimensionStat_ttftMs(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_AnalyticsDimensionStat_pricedRecords(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type AnalyticsDimensionStat", field.Name)
 		},
@@ -60247,6 +60987,10 @@ func (ec *executionContext) fieldContext_Query_pluginMarket(_ context.Context, f
 				return ec.fieldContext_PluginMarketEntry_registryName(ctx, field)
 			case "versions":
 				return ec.fieldContext_PluginMarketEntry_versions(ctx, field)
+			case "versionDigests":
+				return ec.fieldContext_PluginMarketEntry_versionDigests(ctx, field)
+			case "sourceConflict":
+				return ec.fieldContext_PluginMarketEntry_sourceConflict(ctx, field)
 			case "sha256":
 				return ec.fieldContext_PluginMarketEntry_sha256(ctx, field)
 			case "id":
@@ -63932,6 +64676,64 @@ func (ec *executionContext) fieldContext_RequestStatsByAPIKey_count(_ context.Co
 	return fc, nil
 }
 
+func (ec *executionContext) _RequestStatsByAPIKey_cost(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByAPIKey) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RequestStatsByAPIKey_cost,
+		func(ctx context.Context) (any, error) {
+			return obj.Cost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RequestStatsByAPIKey_cost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RequestStatsByAPIKey",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RequestStatsByAPIKey_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByAPIKey) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RequestStatsByAPIKey_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RequestStatsByAPIKey_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RequestStatsByAPIKey",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _RequestStatsByChannel_channelName(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByChannel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -63990,6 +64792,64 @@ func (ec *executionContext) fieldContext_RequestStatsByChannel_count(_ context.C
 	return fc, nil
 }
 
+func (ec *executionContext) _RequestStatsByChannel_cost(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByChannel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RequestStatsByChannel_cost,
+		func(ctx context.Context) (any, error) {
+			return obj.Cost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RequestStatsByChannel_cost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RequestStatsByChannel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RequestStatsByChannel_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByChannel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RequestStatsByChannel_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RequestStatsByChannel_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RequestStatsByChannel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _RequestStatsByModel_modelId(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByModel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -64036,6 +64896,64 @@ func (ec *executionContext) _RequestStatsByModel_count(ctx context.Context, fiel
 }
 
 func (ec *executionContext) fieldContext_RequestStatsByModel_count(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RequestStatsByModel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RequestStatsByModel_cost(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByModel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RequestStatsByModel_cost,
+		func(ctx context.Context) (any, error) {
+			return obj.Cost, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RequestStatsByModel_cost(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RequestStatsByModel",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RequestStatsByModel_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *RequestStatsByModel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_RequestStatsByModel_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_RequestStatsByModel_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "RequestStatsByModel",
 		Field:      field,
@@ -68709,6 +69627,10 @@ func (ec *executionContext) fieldContext_Thread_usageMetadata(_ context.Context,
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
+			case "usageRecords":
+				return ec.fieldContext_UsageMetadata_usageRecords(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_UsageMetadata_pricedRecords(ctx, field)
 			case "totalInputTokens":
 				return ec.fieldContext_UsageMetadata_totalInputTokens(ctx, field)
 			case "totalOutputTokens":
@@ -70698,6 +71620,10 @@ func (ec *executionContext) fieldContext_Trace_usageMetadata(_ context.Context, 
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
+			case "usageRecords":
+				return ec.fieldContext_UsageMetadata_usageRecords(ctx, field)
+			case "pricedRecords":
+				return ec.fieldContext_UsageMetadata_pricedRecords(ctx, field)
 			case "totalInputTokens":
 				return ec.fieldContext_UsageMetadata_totalInputTokens(ctx, field)
 			case "totalOutputTokens":
@@ -72607,6 +73533,64 @@ func (ec *executionContext) fieldContext_UsageLogEdge_cursor(_ context.Context, 
 	return fc, nil
 }
 
+func (ec *executionContext) _UsageMetadata_usageRecords(ctx context.Context, field graphql.CollectedField, obj *biz.UsageMetadata) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UsageMetadata_usageRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.UsageRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UsageMetadata_usageRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UsageMetadata",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UsageMetadata_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *biz.UsageMetadata) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UsageMetadata_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UsageMetadata_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UsageMetadata",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _UsageMetadata_totalInputTokens(ctx context.Context, field graphql.CollectedField, obj *biz.UsageMetadata) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -72921,6 +73905,35 @@ func (ec *executionContext) fieldContext_UsageStatsByUser_totalCost(_ context.Co
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _UsageStatsByUser_pricedRecords(ctx context.Context, field graphql.CollectedField, obj *UsageStatsByUser) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_UsageStatsByUser_pricedRecords,
+		func(ctx context.Context) (any, error) {
+			return obj.PricedRecords, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_UsageStatsByUser_pricedRecords(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "UsageStatsByUser",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -106370,6 +107383,11 @@ func (ec *executionContext) _AnalyticsDailyStat(ctx context.Context, sel ast.Sel
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "pricedRecords":
+			out.Values[i] = ec._AnalyticsDailyStat_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -106448,6 +107466,11 @@ func (ec *executionContext) _AnalyticsDimensionStat(ctx context.Context, sel ast
 			out.Values[i] = ec._AnalyticsDimensionStat_tokensPerSecond(ctx, field, obj)
 		case "ttftMs":
 			out.Values[i] = ec._AnalyticsDimensionStat_ttftMs(ctx, field, obj)
+		case "pricedRecords":
+			out.Values[i] = ec._AnalyticsDimensionStat_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -106484,6 +107507,8 @@ func (ec *executionContext) _AnalyticsMetadata(ctx context.Context, sel ast.Sele
 			out.Values[i] = graphql.MarshalString("AnalyticsMetadata")
 		case "earliestTime":
 			out.Values[i] = ec._AnalyticsMetadata_earliestTime(ctx, field, obj)
+		case "earliestActivityTime":
+			out.Values[i] = ec._AnalyticsMetadata_earliestActivityTime(ctx, field, obj)
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -106548,8 +107573,69 @@ func (ec *executionContext) _AnalyticsOverview(ctx context.Context, sel ast.Sele
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "requestVolume":
+			out.Values[i] = ec._AnalyticsOverview_requestVolume(ctx, field, obj)
+		case "timezone":
+			out.Values[i] = ec._AnalyticsOverview_timezone(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "totalCost":
 			out.Values[i] = ec._AnalyticsOverview_totalCost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._AnalyticsOverview_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var analyticsRequestVolumeImplementors = []string{"AnalyticsRequestVolume"}
+
+func (ec *executionContext) _AnalyticsRequestVolume(ctx context.Context, sel ast.SelectionSet, obj *AnalyticsRequestVolume) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, analyticsRequestVolumeImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AnalyticsRequestVolume")
+		case "total":
+			out.Values[i] = ec._AnalyticsRequestVolume_total(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "completed":
+			out.Values[i] = ec._AnalyticsRequestVolume_completed(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "failed":
+			out.Values[i] = ec._AnalyticsRequestVolume_failed(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -111251,6 +112337,11 @@ func (ec *executionContext) _CostStatsByAPIKey(ctx context.Context, sel ast.Sele
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "pricedRecords":
+			out.Values[i] = ec._CostStatsByAPIKey_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -111295,6 +112386,11 @@ func (ec *executionContext) _CostStatsByChannel(ctx context.Context, sel ast.Sel
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "pricedRecords":
+			out.Values[i] = ec._CostStatsByChannel_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -111336,6 +112432,11 @@ func (ec *executionContext) _CostStatsByModel(ctx context.Context, sel ast.Selec
 			}
 		case "cost":
 			out.Values[i] = ec._CostStatsByModel_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._CostStatsByModel_pricedRecords(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -111390,6 +112491,11 @@ func (ec *executionContext) _DailyRequestStats(ctx context.Context, sel ast.Sele
 			}
 		case "cost":
 			out.Values[i] = ec._DailyRequestStats_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._DailyRequestStats_pricedRecords(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -111476,8 +112582,18 @@ func (ec *executionContext) _DashboardOverview(ctx context.Context, sel ast.Sele
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "requestVolume":
+			out.Values[i] = ec._DashboardOverview_requestVolume(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "requestStats":
 			out.Values[i] = ec._DashboardOverview_requestStats(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "completedRequests":
+			out.Values[i] = ec._DashboardOverview_completedRequests(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -116292,6 +117408,16 @@ func (ec *executionContext) _PluginMarketEntry(ctx context.Context, sel ast.Sele
 			}
 		case "versions":
 			out.Values[i] = ec._PluginMarketEntry_versions(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "versionDigests":
+			out.Values[i] = ec._PluginMarketEntry_versionDigests(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sourceConflict":
+			out.Values[i] = ec._PluginMarketEntry_sourceConflict(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -122772,6 +123898,16 @@ func (ec *executionContext) _RequestStatsByAPIKey(ctx context.Context, sel ast.S
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "cost":
+			out.Values[i] = ec._RequestStatsByAPIKey_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._RequestStatsByAPIKey_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -122816,6 +123952,16 @@ func (ec *executionContext) _RequestStatsByChannel(ctx context.Context, sel ast.
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "cost":
+			out.Values[i] = ec._RequestStatsByChannel_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._RequestStatsByChannel_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -122857,6 +124003,16 @@ func (ec *executionContext) _RequestStatsByModel(ctx context.Context, sel ast.Se
 			}
 		case "count":
 			out.Values[i] = ec._RequestStatsByModel_count(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "cost":
+			out.Values[i] = ec._RequestStatsByModel_cost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._RequestStatsByModel_pricedRecords(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -127094,6 +128250,16 @@ func (ec *executionContext) _UsageMetadata(ctx context.Context, sel ast.Selectio
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("UsageMetadata")
+		case "usageRecords":
+			out.Values[i] = ec._UsageMetadata_usageRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._UsageMetadata_pricedRecords(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "totalInputTokens":
 			out.Values[i] = ec._UsageMetadata_totalInputTokens(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -127180,6 +128346,11 @@ func (ec *executionContext) _UsageStatsByUser(ctx context.Context, sel ast.Selec
 			}
 		case "totalCost":
 			out.Values[i] = ec._UsageStatsByUser_totalCost(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "pricedRecords":
+			out.Values[i] = ec._UsageStatsByUser_pricedRecords(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -137676,6 +138847,13 @@ func (ec *executionContext) unmarshalOAnalyticsFilter2ᚖgithubᚗcomᚋtinelese
 	}
 	res, err := ec.unmarshalInputAnalyticsFilter(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOAnalyticsRequestVolume2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐAnalyticsRequestVolume(ctx context.Context, sel ast.SelectionSet, v *AnalyticsRequestVolume) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._AnalyticsRequestVolume(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalOAny2interface(ctx context.Context, v any) (any, error) {

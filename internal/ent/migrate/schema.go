@@ -411,6 +411,7 @@ var (
 		{Name: "description", Type: field.TypeString, Nullable: true, Size: 4096, Default: ""},
 		{Name: "manifest", Type: field.TypeJSON, Nullable: true},
 		{Name: "package", Type: field.TypeBytes, Nullable: true, SchemaType: map[string]string{"mysql": "longblob"}},
+		{Name: "registry_identity", Type: field.TypeString, Nullable: true, Size: 64, Default: ""},
 		{Name: "package_sha256", Type: field.TypeString, Nullable: true, Size: 64, Default: ""},
 		{Name: "enabled", Type: field.TypeBool, Default: false},
 		{Name: "priority", Type: field.TypeInt, Default: 100},

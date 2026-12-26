@@ -133,6 +133,20 @@ func (_c *PluginCreate) SetPackage(v []byte) *PluginCreate {
 	return _c
 }
 
+// SetRegistryIdentity sets the "registry_identity" field.
+func (_c *PluginCreate) SetRegistryIdentity(v string) *PluginCreate {
+	_c.mutation.SetRegistryIdentity(v)
+	return _c
+}
+
+// SetNillableRegistryIdentity sets the "registry_identity" field if the given value is not nil.
+func (_c *PluginCreate) SetNillableRegistryIdentity(v *string) *PluginCreate {
+	if v != nil {
+		_c.SetRegistryIdentity(*v)
+	}
+	return _c
+}
+
 // SetPackageSha256 sets the "package_sha256" field.
 func (_c *PluginCreate) SetPackageSha256(v string) *PluginCreate {
 	_c.mutation.SetPackageSha256(v)
@@ -264,6 +278,10 @@ func (_c *PluginCreate) defaults() error {
 		v := plugin.DefaultManifest
 		_c.mutation.SetManifest(v)
 	}
+	if _, ok := _c.mutation.RegistryIdentity(); !ok {
+		v := plugin.DefaultRegistryIdentity
+		_c.mutation.SetRegistryIdentity(v)
+	}
 	if _, ok := _c.mutation.PackageSha256(); !ok {
 		v := plugin.DefaultPackageSha256
 		_c.mutation.SetPackageSha256(v)
@@ -322,6 +340,11 @@ func (_c *PluginCreate) check() error {
 	if v, ok := _c.mutation.Manifest(); ok {
 		if err := v.Validate(); err != nil {
 			return &ValidationError{Name: "manifest", err: fmt.Errorf(`ent: validator failed for field "Plugin.manifest": %w`, err)}
+		}
+	}
+	if v, ok := _c.mutation.RegistryIdentity(); ok {
+		if err := plugin.RegistryIdentityValidator(v); err != nil {
+			return &ValidationError{Name: "registry_identity", err: fmt.Errorf(`ent: validator failed for field "Plugin.registry_identity": %w`, err)}
 		}
 	}
 	if v, ok := _c.mutation.PackageSha256(); ok {
@@ -397,6 +420,10 @@ func (_c *PluginCreate) createSpec() (*Plugin, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Package(); ok {
 		_spec.SetField(plugin.FieldPackage, field.TypeBytes, value)
 		_node.Package = value
+	}
+	if value, ok := _c.mutation.RegistryIdentity(); ok {
+		_spec.SetField(plugin.FieldRegistryIdentity, field.TypeString, value)
+		_node.RegistryIdentity = value
 	}
 	if value, ok := _c.mutation.PackageSha256(); ok {
 		_spec.SetField(plugin.FieldPackageSha256, field.TypeString, value)
@@ -591,6 +618,24 @@ func (u *PluginUpsert) UpdatePackage() *PluginUpsert {
 // ClearPackage clears the value of the "package" field.
 func (u *PluginUpsert) ClearPackage() *PluginUpsert {
 	u.SetNull(plugin.FieldPackage)
+	return u
+}
+
+// SetRegistryIdentity sets the "registry_identity" field.
+func (u *PluginUpsert) SetRegistryIdentity(v string) *PluginUpsert {
+	u.Set(plugin.FieldRegistryIdentity, v)
+	return u
+}
+
+// UpdateRegistryIdentity sets the "registry_identity" field to the value that was provided on create.
+func (u *PluginUpsert) UpdateRegistryIdentity() *PluginUpsert {
+	u.SetExcluded(plugin.FieldRegistryIdentity)
+	return u
+}
+
+// ClearRegistryIdentity clears the value of the "registry_identity" field.
+func (u *PluginUpsert) ClearRegistryIdentity() *PluginUpsert {
+	u.SetNull(plugin.FieldRegistryIdentity)
 	return u
 }
 
@@ -881,6 +926,27 @@ func (u *PluginUpsertOne) UpdatePackage() *PluginUpsertOne {
 func (u *PluginUpsertOne) ClearPackage() *PluginUpsertOne {
 	return u.Update(func(s *PluginUpsert) {
 		s.ClearPackage()
+	})
+}
+
+// SetRegistryIdentity sets the "registry_identity" field.
+func (u *PluginUpsertOne) SetRegistryIdentity(v string) *PluginUpsertOne {
+	return u.Update(func(s *PluginUpsert) {
+		s.SetRegistryIdentity(v)
+	})
+}
+
+// UpdateRegistryIdentity sets the "registry_identity" field to the value that was provided on create.
+func (u *PluginUpsertOne) UpdateRegistryIdentity() *PluginUpsertOne {
+	return u.Update(func(s *PluginUpsert) {
+		s.UpdateRegistryIdentity()
+	})
+}
+
+// ClearRegistryIdentity clears the value of the "registry_identity" field.
+func (u *PluginUpsertOne) ClearRegistryIdentity() *PluginUpsertOne {
+	return u.Update(func(s *PluginUpsert) {
+		s.ClearRegistryIdentity()
 	})
 }
 
@@ -1354,6 +1420,27 @@ func (u *PluginUpsertBulk) UpdatePackage() *PluginUpsertBulk {
 func (u *PluginUpsertBulk) ClearPackage() *PluginUpsertBulk {
 	return u.Update(func(s *PluginUpsert) {
 		s.ClearPackage()
+	})
+}
+
+// SetRegistryIdentity sets the "registry_identity" field.
+func (u *PluginUpsertBulk) SetRegistryIdentity(v string) *PluginUpsertBulk {
+	return u.Update(func(s *PluginUpsert) {
+		s.SetRegistryIdentity(v)
+	})
+}
+
+// UpdateRegistryIdentity sets the "registry_identity" field to the value that was provided on create.
+func (u *PluginUpsertBulk) UpdateRegistryIdentity() *PluginUpsertBulk {
+	return u.Update(func(s *PluginUpsert) {
+		s.UpdateRegistryIdentity()
+	})
+}
+
+// ClearRegistryIdentity clears the value of the "registry_identity" field.
+func (u *PluginUpsertBulk) ClearRegistryIdentity() *PluginUpsertBulk {
+	return u.Update(func(s *PluginUpsert) {
+		s.ClearRegistryIdentity()
 	})
 }
 

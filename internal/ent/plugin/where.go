@@ -94,6 +94,11 @@ func Package(v []byte) predicate.Plugin {
 	return predicate.Plugin(sql.FieldEQ(FieldPackage, v))
 }
 
+// RegistryIdentity applies equality check predicate on the "registry_identity" field. It's identical to RegistryIdentityEQ.
+func RegistryIdentity(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldEQ(FieldRegistryIdentity, v))
+}
+
 // PackageSha256 applies equality check predicate on the "package_sha256" field. It's identical to PackageSha256EQ.
 func PackageSha256(v string) predicate.Plugin {
 	return predicate.Plugin(sql.FieldEQ(FieldPackageSha256, v))
@@ -577,6 +582,81 @@ func PackageIsNil() predicate.Plugin {
 // PackageNotNil applies the NotNil predicate on the "package" field.
 func PackageNotNil() predicate.Plugin {
 	return predicate.Plugin(sql.FieldNotNull(FieldPackage))
+}
+
+// RegistryIdentityEQ applies the EQ predicate on the "registry_identity" field.
+func RegistryIdentityEQ(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldEQ(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityNEQ applies the NEQ predicate on the "registry_identity" field.
+func RegistryIdentityNEQ(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldNEQ(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityIn applies the In predicate on the "registry_identity" field.
+func RegistryIdentityIn(vs ...string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldIn(FieldRegistryIdentity, vs...))
+}
+
+// RegistryIdentityNotIn applies the NotIn predicate on the "registry_identity" field.
+func RegistryIdentityNotIn(vs ...string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldNotIn(FieldRegistryIdentity, vs...))
+}
+
+// RegistryIdentityGT applies the GT predicate on the "registry_identity" field.
+func RegistryIdentityGT(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldGT(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityGTE applies the GTE predicate on the "registry_identity" field.
+func RegistryIdentityGTE(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldGTE(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityLT applies the LT predicate on the "registry_identity" field.
+func RegistryIdentityLT(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldLT(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityLTE applies the LTE predicate on the "registry_identity" field.
+func RegistryIdentityLTE(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldLTE(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityContains applies the Contains predicate on the "registry_identity" field.
+func RegistryIdentityContains(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldContains(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityHasPrefix applies the HasPrefix predicate on the "registry_identity" field.
+func RegistryIdentityHasPrefix(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldHasPrefix(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityHasSuffix applies the HasSuffix predicate on the "registry_identity" field.
+func RegistryIdentityHasSuffix(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldHasSuffix(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityIsNil applies the IsNil predicate on the "registry_identity" field.
+func RegistryIdentityIsNil() predicate.Plugin {
+	return predicate.Plugin(sql.FieldIsNull(FieldRegistryIdentity))
+}
+
+// RegistryIdentityNotNil applies the NotNil predicate on the "registry_identity" field.
+func RegistryIdentityNotNil() predicate.Plugin {
+	return predicate.Plugin(sql.FieldNotNull(FieldRegistryIdentity))
+}
+
+// RegistryIdentityEqualFold applies the EqualFold predicate on the "registry_identity" field.
+func RegistryIdentityEqualFold(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldEqualFold(FieldRegistryIdentity, v))
+}
+
+// RegistryIdentityContainsFold applies the ContainsFold predicate on the "registry_identity" field.
+func RegistryIdentityContainsFold(v string) predicate.Plugin {
+	return predicate.Plugin(sql.FieldContainsFold(FieldRegistryIdentity, v))
 }
 
 // PackageSha256EQ applies the EQ predicate on the "package_sha256" field.
