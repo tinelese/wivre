@@ -17,6 +17,13 @@ public final class GatewayUrlTest {
     }
 
     @Test
+    public void doesNotGuessAnAddressFromInputMethodPunctuation() {
+        assertRejected("https：／／gateway.example");
+        assertRejected("https://gateway。example/team/");
+        assertRejected("HTTP：／／127。0。0。1");
+    }
+
+    @Test
     public void rejectsHttp() {
         assertRejected("http://gateway.example");
     }

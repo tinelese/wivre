@@ -906,12 +906,14 @@ public final class MainActivity extends ComponentActivity {
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(dark ? 0.34f : 0.17f);
         window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
-        if (Build.VERSION.SDK_INT < 31) return;
+        // The activity is recreated when the font scale changes. An opaque
+        // window needs neither a blur layer nor listeners for blur capability.
+        if (Build.VERSION.SDK_INT < 31
+                || MaterialPolicy.prefersOpaqueText(getResources().getConfiguration().fontScale)) return;
         DialogMaterial.attach(this, dialog, enabled -> {
             try {
                 window.setBackgroundBlurRadius(enabled ? dp(42) : 0);
-                int surface = enabled && getResources().getConfiguration().fontScale < 1.5f
-                        ? withAlpha(colorSurface, dark ? 177 : 204) : colorSurface;
+                int surface = enabled ? withAlpha(colorSurface, dark ? 177 : 204) : colorSurface;
                 window.setBackgroundDrawable(rounded(surface, colorBorder, 26));
             } catch (RuntimeException unsupported) {
                 window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));

@@ -5,6 +5,13 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public final class MaterialPolicyTest {
+    @Test public void largeTextUsesAnOpaqueSurface() {
+        assertFalse(MaterialPolicy.prefersOpaqueText(1f));
+        assertFalse(MaterialPolicy.prefersOpaqueText(1.4f));
+        assertTrue(MaterialPolicy.prefersOpaqueText(1.5f));
+        assertTrue(MaterialPolicy.prefersOpaqueText(2f));
+    }
+
     @Test public void platformGates() {
         assertFalse(MaterialPolicy.allowsBlur(30, true, false, false, 0f, false));
         assertTrue(MaterialPolicy.allowsBlur(31, true, false, false, 0f, false));
