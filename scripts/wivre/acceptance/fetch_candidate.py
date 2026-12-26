@@ -8,6 +8,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import zipfile
 
 
@@ -63,7 +64,7 @@ def main():
     targets = {
         "win32": ("wivre-desktop-setup-1.0.0-beta9-amd64.exe", "wivre-desktop-1.0.0-beta9-windows-amd64-portable.zip"),
         "darwin": ("wivre-desktop-1.0.0-beta9-macos-universal.zip",),
-        "linux": ("wivre-1.0.0-beta9-debug.apk",),
+        "linux": ("wivre-1.0.0-beta9-debug.apk", "wivre-1.0.0-beta9-linux-amd64.tar.gz"),
     }[sys.platform]
     checked = {}
     with zipfile.ZipFile(archive) as kit:
@@ -77,6 +78,18 @@ def main():
             checked[name] = digest(dest / name)
             require(checked[name] == sums[name], name + " checksum mismatch")
     archive.unlink()
+    if sys.platform == "linux":
+        # Run the gateway shipped with this APK. Only materialize the expected
+        # executable from the verified archive, never its paths or links.
+        with tarfile.open(dest / targets[1], "r:gz") as tar:
+            files = [m for m in tar.getmembers() if m.name == "wivre"]
+            require(len(files) == 1 and files[0].isfile(), "Invalid gateway archive")
+            require(0 < files[0].size < 512 * 1024 * 1024, "Unexpected gateway size")
+            binary = dest / "wivre"
+            with tar.extractfile(files[0]) as src, binary.open("xb") as output:
+                shutil.copyfileobj(src, output)
+            require(binary.stat().st_size == files[0].size, "Incomplete gateway")
+            binary.chmod(0o700)
     report = {"run": run, "source": sha, "artifact": asset["id"], "digest": asset["digest"], "sha256": checked}
     (dest / "candidate.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Verified", len(checked), "files from run", run, "at", sha)

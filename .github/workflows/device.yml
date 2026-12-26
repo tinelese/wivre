@@ -8,9 +8,12 @@ on:
         type: choice
         required: true
         options:
+          - '24'
+          - '30'
           - '35'
           - '36'
           - '37.0'
+          - '37.2'
       candidate_run:
         description: Hosted candidate run ID (optional, exercise the exact distributed debug APK)
         type: string
@@ -50,10 +53,12 @@ jobs:
             android/app/build.gradle
             android/gradle/wrapper/gradle-wrapper.properties
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.candidate_run == '' && inputs.api != '24' && inputs.api != '30'
         with:
           node-version: 26.15.1
           package-manager-cache: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.candidate_run == '' && inputs.api != '24' && inputs.api != '30'
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -68,18 +73,32 @@ jobs:
             sudo chmod g+rw /dev/kvm
           fi
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
-          image="system-images;android-$API;google_apis;x86_64"
+          model=pixel_6
+          case "$API" in
+            24) image="system-images;android-24;google_apis;x86"; model=pixel_2_xl ;;
+            30|35|36) image="system-images;android-$API;google_apis;x86_64" ;;
+            # The google_apis 37.0 compositor aborts during host readback.
+            37.0) image="system-images;android-$API;default;x86_64" ;;
+            37.2) image="system-images;android-$API;google_atd;x86_64" ;;
+            *) exit 2 ;;
+          esac
+          "$tools/sdkmanager" "cmdline-tools;24.0"
+          tools="$ANDROID_HOME/cmdline-tools/24.0/bin"
           "$tools/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "emulator" "platform-tools" "$image"
+          echo "WIVRE_ANDROID_IMAGE=$image" >> "$GITHUB_ENV"
           export ANDROID_AVD_HOME="$RUNNER_TEMP/wivre-avd"
           mkdir -p "$ANDROID_AVD_HOME"
           profile="$ANDROID_AVD_HOME/wivre-test.avd"
-          "$tools/avdmanager" create avd -n wivre-test -k "$image" -d pixel_6 -p "$profile" <<< no
+          "$tools/avdmanager" create avd -n wivre-test -k "$image" -d "$model" -p "$profile" <<< no
           test -s "$profile/config.ini"
           sed -i '/^disk\.dataPartition\.size[[:space:]]*=/d' "$profile/config.ini"
-          printf '\ndisk.dataPartition.size=8G\n' >> "$profile/config.ini"
+          if [[ "$API" != 24 ]]; then
+            printf '\ndisk.dataPartition.size=8G\n' >> "$profile/config.ini"
+          fi
           if [[ ! -e "$ANDROID_AVD_HOME/wivre-test.ini" ]]; then
             printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-%s\n' "$profile" "$API" > "$ANDROID_AVD_HOME/wivre-test.ini"
           fi
+          grep '^target=' "$ANDROID_AVD_HOME/wivre-test.ini"
           echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
           test -x "$ANDROID_HOME/emulator/emulator"
           "$ANDROID_HOME/emulator/emulator" -list-avds | grep -Fx wivre-test
@@ -114,6 +133,7 @@ jobs:
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$RUNNER_TEMP"/wivre-packages/*-debug.apk
       - name: Prepare a loopback-only gateway with its built-in UI
+        if: inputs.candidate_run == '' && inputs.api != '24' && inputs.api != '30'
         run: |
           set -euo pipefail
           npm install -g --ignore-scripts --no-fund --no-audit pnpm@12.31.0

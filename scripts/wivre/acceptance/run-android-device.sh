@@ -33,6 +33,8 @@ out="$HOME/output/$GITHUB_RUN_ID"
 debug_apk="$out/android/wivre-debug.apk"
 if [[ -n "${CANDIDATE_RUN:-}" ]]; then
     cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$evidence/"
+    export WIVRE_TEST_GATEWAY="$RUNNER_TEMP/wivre-packages/wivre"
+    test -x "$WIVRE_TEST_GATEWAY"
     debug_apk="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk"
 fi
 test -s "$debug_apk"
@@ -45,17 +47,26 @@ if adb devices | grep -q '^emulator-5554[[:space:]]'; then
     echo "The emulator serial is in use."
     exit 1
 fi
-# On this system image the graphics service repeatedly aborts before APK
-# installation when gfxstream advertises its direct-memory readback path.
-# Only adjust the disposable host emulator, never the app or device policy.
+# Keep the Android 7 image within its native address and userdata sizes.
+hardware=(-partition-size 8192 -memory 4096)
 graphics=(-gpu swiftshader_indirect)
-if [[ "$API" == "36" ]]; then
-    graphics=(-gpu software)
-elif [[ "$API" == "37.0" ]]; then
-    graphics=(-gpu angle_indirect)
-fi
-echo "Testing API $API with ${graphics[*]}"
-"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5554 -partition-size 8192 -memory 4096 -no-window -no-snapshot -no-audio \
+case "$API" in
+    24) hardware=(-memory 2048 -cores 2) ;;
+    36|37.*) graphics=(-gpu software) ;;
+esac
+{
+    echo "image=$WIVRE_ANDROID_IMAGE"
+    echo "options=${hardware[*]} ${graphics[*]}"
+    image_path=$(tr ";" "/" <<< "$WIVRE_ANDROID_IMAGE")
+    for item in emulator "$image_path"; do
+        info="$ANDROID_HOME/$item/source.properties"
+        if [[ -f "$info" ]]; then
+            printf '%s ' "$item"
+            grep -E '^Pkg.Revision' "$info" || :
+        fi
+    done
+} | tee "$evidence/emulator.txt"
+"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5554 "${hardware[@]}" -no-window -no-snapshot -no-audio \
     "${graphics[@]}" -no-boot-anim -accel on -camera-back none -camera-front none \
     -prop persist.sys.locale=en-US >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
@@ -87,12 +98,15 @@ device_ready() {
 }
 deadline=$((SECONDS+480))
 required=3
-if [[ "${API:-}" == "37.0" ]]; then required=13; fi
+if [[ "$API" == 37.* ]]; then required=13; fi
 stable=0
 previous=
 while ((stable < required)); do
     if device_ready 2>"$RUNNER_TEMP/boot-check.log"; then
         server=$("${adb_device[@]}" shell pidof system_server | tr -d '\r') || server=
+        if [[ "$API" == 24 && -z "$server" ]]; then
+            server=$("${adb_device[@]}" shell ps | tr -d '\r' | awk '$NF=="system_server"{print $2}') || server=
+        fi
         if [[ -n "$server" && "$server" == "$previous" ]]; then
             stable=$((stable+1))
         else
@@ -110,6 +124,9 @@ while ((stable < required)); do
     fi
     if ! kill -0 "$emulator_pid" 2>/dev/null || ((SECONDS > deadline)); then
         tail -12 "$RUNNER_TEMP/boot-check.log" | cut -c1-155
+        "${adb_device[@]}" shell getprop init.svc.bootanim || :
+        "${adb_device[@]}" shell getprop init.svc.zygote || :
+        "${adb_device[@]}" shell getprop sys.boot_completed || :
         tail -24 "$RUNNER_TEMP/emulator.log" | cut -c1-155
         "${adb_device[@]}" shell df -k /data || :
         exit 1
@@ -122,7 +139,9 @@ for anim in window_animation_scale transition_animation_scale animator_duration_
     "${adb_device[@]}" shell settings put global "$anim" 0
 done
 "${adb_device[@]}" shell getprop ro.build.version.release
-"${adb_device[@]}" shell getprop ro.build.version.sdk
+sdk=$("${adb_device[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
+[[ "$sdk" == "${API%%.*}" ]]
+echo "sdk=$sdk" >> "$evidence/emulator.txt"
 options=(--serial "$serial" --port 5037)
 if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
     "$evidence/debug" "${options[@]}"; then
@@ -136,4 +155,13 @@ if [[ "$API" == 24 || "$API" == 30 ]]; then
     test -s "$evidence/https/android-legacy-browser.png"
 else
     test -s "$evidence/https/android-workspace.png"
+fi
+
+# Fail on a crash even if a restarted framework briefly let the UI test finish.
+if [[ "$API" == 37.* ]]; then
+    "${adb_device[@]}" logcat -b crash -d -v brief > "$RUNNER_TEMP/device-crashes.txt"
+    if grep -q 'hasReadColorBufferDma' "$RUNNER_TEMP/device-crashes.txt"; then
+        echo "::error::The guest renderer aborted during the device checks"
+        exit 1
+    fi
 fi
