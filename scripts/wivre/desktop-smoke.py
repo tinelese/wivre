@@ -181,25 +181,42 @@ if sys.argv[3:4] == ["--remote"]:
         assert identity != original
         # Trust this fixture only in the child process's mount namespace.
         # The host certificate store and the original profile stay untouched.
-        args = [
-            "bwrap",
-            "--ro-bind",
-            "/",
-            "/",
-            "--dev-bind",
-            "/dev",
-            "/dev",
-            "--proc",
-            "/proc",
-            "--bind",
-            home,
-            home,
-            "--ro-bind",
-            cert,
-            "/etc/ssl/certs/ca-certificates.crt",
-            "--",
-            str(binary),
-        ]
+        anchor = os.getenv("WIVRE_TEST_ANCHOR")
+        if anchor:
+            # Only write the pre-created, user-owned temporary file. The
+            # test VM exposes its inode read-only inside this namespace.
+            temporary = Path(anchor)
+            trust = Path("/etc/ssl/certs/ca-certificates.crt")
+            if (
+                not temporary.is_file() or temporary.is_symlink()
+                or not temporary.name.startswith("wivre-test-anchor.")
+                or temporary.stat().st_uid != os.getuid() or temporary.stat().st_size != 0
+                or not temporary.samefile(trust)
+            ):
+                raise RuntimeError("The test CA is not mounted in an isolated namespace.")
+            temporary.write_bytes(Path(cert).read_bytes())
+            assert trust.read_bytes() == Path(cert).read_bytes()
+            args = [str(binary)]
+        else:
+            args = [
+                "bwrap",
+                "--ro-bind",
+                "/",
+                "/",
+                "--dev-bind",
+                "/dev",
+                "/dev",
+                "--proc",
+                "/proc",
+                "--bind",
+                home,
+                home,
+                "--ro-bind",
+                cert,
+                "/etc/ssl/certs/ca-certificates.crt",
+                "--",
+                str(binary),
+            ]
         stderr = stack.enter_context(tempfile.TemporaryFile(dir=home))
         proc = subprocess.Popen(
             args, cwd=home, env=env, start_new_session=True, stdout=subprocess.DEVNULL, stderr=stderr

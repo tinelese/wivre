@@ -238,7 +238,11 @@ native_tests() {
     local xvfb=(env -u XDG_RUNTIME_DIR dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24')
     local native="$OUT/linux-amd64/wivre-desktop"
     check desktop-local "${xvfb[@]}" python3 -B scripts/wivre/desktop-smoke.py "$native" "$OUT/native" || :
-    check desktop-remote "${xvfb[@]}" python3 -B scripts/wivre/desktop-smoke.py "$native" "$OUT/remote" --remote "$OUT/wivre" || :
+    if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+        check desktop-remote bash scripts/wivre/acceptance/hosted-desktop-remote.sh "$native" "$OUT/remote" "$OUT/wivre" || :
+    else
+        check desktop-remote "${xvfb[@]}" python3 -B scripts/wivre/desktop-smoke.py "$native" "$OUT/remote" --remote "$OUT/wivre" || :
+    fi
 }
 integration() {
     catalog_checks || failed=1
