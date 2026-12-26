@@ -1,11 +1,8 @@
 package io.github.tinelese.wivre;
 
 import android.app.AlertDialog;
-import android.content.Context;
-import android.content.DialogInterface;
 import android.content.res.Configuration;
 import android.graphics.Color;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -72,7 +69,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.function.Consumer;
 
 public final class MainActivity extends ComponentActivity {
     private static final String PREFS = "wivre.instances";
@@ -870,44 +866,17 @@ public final class MainActivity extends ComponentActivity {
         if (window == null) return;
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(dark ? 0.34f : 0.17f);
-        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        if (Build.VERSION.SDK_INT < 31 || !canUseBlur()) {
-            window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
-            return;
-        }
-        WindowManager manager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        Consumer<Boolean> listener = enabled -> {
-            if (!dialog.isShowing()) return;
-            try { setDialogBlur(window, enabled); }
-            catch (RuntimeException unsupported) { window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26)); }
-        };
-        try {
-            manager.addCrossWindowBlurEnabledListener(listener);
-            dialog.setOnDismissListener(ignored -> manager.removeCrossWindowBlurEnabledListener(listener));
-            setDialogBlur(window, manager.isCrossWindowBlurEnabled());
-        } catch (RuntimeException error) {
-            window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
-        }
-    }
-
-    private boolean canUseBlur() {
-        android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
-        android.app.ActivityManager memory = getSystemService(android.app.ActivityManager.class);
-        android.app.UiModeManager ui = getSystemService(android.app.UiModeManager.class);
-        float contrast = Build.VERSION.SDK_INT >= 34 && ui != null ? ui.getContrast() : 0f;
-        return MaterialPolicy.allowsBlur(Build.VERSION.SDK_INT, power != null && power.isPowerSaveMode(),
-                memory != null && memory.isLowRamDevice(), contrast);
-    }
-
-    @androidx.annotation.RequiresApi(31)
-    private void setDialogBlur(Window window, boolean enabled) {
-        if (enabled && canUseBlur()) {
-            window.setBackgroundDrawable(rounded(withAlpha(colorSurface, dark ? 177 : 204), colorBorder, 26));
-            window.setBackgroundBlurRadius(dp(42));
-        } else {
-            window.setBackgroundBlurRadius(0);
-            window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
-        }
+        window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
+        if (Build.VERSION.SDK_INT < 31) return;
+        DialogMaterial.attach(this, dialog, enabled -> {
+            try {
+                window.setBackgroundBlurRadius(enabled ? dp(42) : 0);
+                int surface = enabled ? withAlpha(colorSurface, dark ? 177 : 204) : colorSurface;
+                window.setBackgroundDrawable(rounded(surface, colorBorder, 26));
+            } catch (RuntimeException unsupported) {
+                window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
+            }
+        });
     }
 
     private void saveInstances() {

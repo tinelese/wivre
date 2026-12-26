@@ -15,3 +15,9 @@ Android 12 及以上的原生弹窗使用系统公开的跨窗口模糊能力并
 应用使用 [AndroidX 返回回调](https://developer.android.com/guide/navigation/custom-back)协调系统按键与手势。Android 12 及以上的[数据导出规则](https://developer.android.com/identity/data/autobackup)排除云备份和设备间转移。旧系统沿用禁用备份配置。图标按 Android 版本提供普通、圆形、自适应与[单色图层](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)。
 
 Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScript。只连接你信任的 HTTPS 服务。客户端禁用文件与内容访问，无原生脚本桥，证书验证失败时取消加载。
+
+## 原生材质切换验收
+
+保持添加网关弹窗打开，分别切换系统模糊与节电设置。在 Android 14 及以上切换对比度，在 Android 16 及以上同时检查高对比度文字。任一限制生效时应切回实色，全部解除时再按系统窗口能力恢复。应用退到后台或弹窗关闭后不再监听。需要在目标 ROM 上实测。
+
+使用 Android 公开的[跨窗口模糊](https://source.android.com/docs/core/display/window-blurs)、[系统对比度](https://developer.android.com/reference/android/app/UiModeManager)和[高对比度文字](https://developer.android.com/reference/android/view/accessibility/AccessibilityManager)接口。WebView 内部导航的材质由网页处理。
