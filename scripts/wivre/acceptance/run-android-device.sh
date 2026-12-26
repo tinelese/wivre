@@ -27,7 +27,7 @@ if adb devices | grep -q '^emulator-5586[[:space:]]'; then
     echo "The emulator serial is in use."
     exit 1
 fi
-"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5586 -no-window -no-snapshot -no-audio \
+"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5586 -partition-size 8192 -no-window -no-snapshot -no-audio \
     -gpu swiftshader_indirect -no-boot-anim -accel on -camera-back none -camera-front none \
     -prop persist.sys.locale=en-US >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
@@ -39,7 +39,16 @@ while [[ "$("${adb_device[@]}" shell getprop sys.boot_completed 2>/dev/null | tr
     fi
     sleep 4
 done
+"${adb_device[@]}" shell input keyevent KEYCODE_WAKEUP
 "${adb_device[@]}" shell wm dismiss-keyguard
+# The boot property can be set while the package manager is still mounting user storage.
+deadline=$((SECONDS+120))
+until "${adb_device[@]}" shell cmd user is-user-unlocked 0 2>/dev/null | tr -d '\r' | grep -qx true; do
+    if ((SECONDS > deadline)); then echo "User storage was not unlocked"; exit 1; fi
+    sleep 3
+done
+"${adb_device[@]}" shell df -k /data
+"${adb_device[@]}" shell pm path android
 "${adb_device[@]}" shell settings put system screen_off_timeout 3600000
 for anim in window_animation_scale transition_animation_scale animator_duration_scale; do
     "${adb_device[@]}" shell settings put global "$anim" 0

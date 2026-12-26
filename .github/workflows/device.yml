@@ -68,6 +68,8 @@ jobs:
           profile="$ANDROID_AVD_HOME/wivre-test.avd"
           "$tools/avdmanager" create avd -n wivre-test -k "$image" -d pixel_6 -p "$profile" <<< no
           test -s "$profile/config.ini"
+          sed -i '/^disk\.dataPartition\.size[[:space:]]*=/d' "$profile/config.ini"
+          printf '\ndisk.dataPartition.size=8G\n' >> "$profile/config.ini"
           if [[ ! -e "$ANDROID_AVD_HOME/wivre-test.ini" ]]; then
             printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-%s\n' "$profile" "$API" > "$ANDROID_AVD_HOME/wivre-test.ini"
           fi
