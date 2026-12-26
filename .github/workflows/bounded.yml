@@ -1,13 +1,25 @@
 name: Wivre private Linux checks
+run-name: Wivre ${{ inputs.phase }} at ${{ github.ref_name }}
+
 on:
   workflow_dispatch:
     inputs:
       phase:
+        description: Run one verification phase
         type: choice
         required: true
         options:
+          - prepare
           - bindings
           - tools
+          - clients
+          - web
+          - android
+          - backend
+          - linux
+          - desktop
+          - integration
+          - portable
 
 permissions:
   contents: read
@@ -16,40 +28,30 @@ jobs:
   linux:
     if: github.repository == 'tinelese/wivre-recovery' && github.ref == 'refs/heads/main' && github.actor == 'tinelese'
     runs-on: [self-hosted, linux, x64, wivre-bounded]
-    timeout-minutes: 160
+    timeout-minutes: 340
     env:
-      GOMEMLIMIT: 2700MiB
+      GOMEMLIMIT: 2650MiB
       GOMAXPROCS: 1
       GOFLAGS: -p=1
       GOTOOLCHAIN: local
       HUSKY: 0
+      UV_THREADPOOL_SIZE: 2
+      RAYON_NUM_THREADS: 1
+      NODE_OPTIONS: --max-old-space-size=2660
+      PHASE: ${{ inputs.phase }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           clean: true
-      - name: Prepare isolated outputs
+      - name: Run checks in a dedicated unprivileged workspace
+        run: bash scripts/wivre/ci.sh "$PHASE"
+      - name: Summarize completed checks
+        if: always()
         run: |
-          root="$HOME/output/$GITHUB_RUN_ID"
-          mkdir -p "$root"
-          echo "OUT=$root" >> "$GITHUB_ENV"
-          echo "/usr/local/share/wivre-ci/go/bin" >> "$GITHUB_PATH"
-          git rev-parse HEAD > "$root/head"
-          mkdir -p internal/server/plugin/catalog
-          if [ ! -f internal/server/plugin/catalog/registry.json ]; then
-            touch internal/server/plugin/catalog/BUILDING
+          if [[ -s "$HOME/output/$GITHUB_RUN_ID/results.tsv" ]]; then
+            echo '### Checks' >> "$GITHUB_STEP_SUMMARY"
+            echo ' ```' >> "$GITHUB_STEP_SUMMARY"
+            cat "$HOME/output/$GITHUB_RUN_ID/results.tsv" >> "$GITHUB_STEP_SUMMARY"
+            echo ' ```' >> "$GITHUB_STEP_SUMMARY"
           fi
-      - name: Regenerate Ent and GraphQL code
-        if: inputs.phase == 'bindings'
-        run: |
-          go version
-          make generate
-          git add -A -- internal/ent internal/server/gql go.mod go.sum
-          git diff --cached --stat | tail -20
-          git diff --binary --cached > "$OUT/bindings.patch"
-      - name: Test and build plugin tools
-        if: inputs.phase == 'tools'
-        run: |
-          go test -count=1 ./cmd/wivre-plugin
-          go build -ldflags='-s -w' -o "$OUT/wivre-plugin" ./cmd/wivre-plugin
-          cd "$OUT" && sha256sum wivre-plugin > wivre-plugin.sha256

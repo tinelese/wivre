@@ -2650,6 +2650,7 @@ edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
 added	-	scripts/wivre/browser-smoke.mjs
 added	-	scripts/wivre/catalog-smoke.mjs
 added	-	scripts/wivre/check-linux-package.sh
+added	-	scripts/wivre/ci.sh
 added	-	scripts/wivre/compare-gateway.mjs
 added	-	scripts/wivre/desktop-smoke.py
 added	-	scripts/wivre/inventory.py
