@@ -2670,9 +2670,11 @@ added	-	scripts/wivre/acceptance/beta9-packages.sha256
 added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
 added	-	scripts/wivre/acceptance/history.mjs
 added	-	scripts/wivre/acceptance/hosted-desktop-remote.sh
+added	-	scripts/wivre/acceptance/native-packages.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/reference-routes.tsv

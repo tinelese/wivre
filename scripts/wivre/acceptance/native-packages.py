@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Exercise the actual Windows installer or macOS bundle on a disposable GitHub VM."""
+import json
+import os
+from pathlib import Path
+import platform
+import shutil
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+import uuid
+import zipfile
+
+from fetch_candidate import digest, require
+
+WINDOWS = sys.platform == "win32"
+PORT = 18090
+opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def fetch(path):
+    with opener.open(f"http://127.0.0.1:{PORT}/" + path, timeout=4) as response:
+        require(response.status == 200, "Unexpected HTTP status")
+        return response.read(1024 * 1024)
+
+
+def wait_until(check, seconds, description):
+    deadline = time.monotonic() + seconds
+    while time.monotonic() < deadline:
+        if check():
+            return
+        time.sleep(0.5)
+    raise TimeoutError(description)
+
+
+def stop(process):
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=12)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=12)
+
+
+def run_app(app, home, profile):
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", PORT))
+    env = {k: v for k, v in os.environ.items()
+           if not k.upper().startswith(("GH_", "GITHUB_", "ACTIONS_", "RUNNER_"))}
+    env["HOME"] = str(home)
+    if WINDOWS:
+        env["APPDATA"] = str(profile.parent)
+    process = subprocess.Popen(
+        [str(app), "--local"], cwd=home, env=env,
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+    def running():
+        require(process.poll() is None, f"Desktop exited ({process.returncode})")
+        try:
+            return bool(json.loads(fetch("admin/system/status"))) and (profile / "owner.secret").is_file()
+        except (OSError, urllib.error.URLError, ValueError):
+            return False
+
+    try:
+        wait_until(running, 135, "Local gateway not ready in a clean profile")
+        meta = json.loads(fetch("meta/wivre.json"))
+        require(meta["product"] == "wivre" and meta["managementProtocolVersion"] == 1, "Wrong gateway")
+        instance = uuid.UUID(meta["instanceId"])
+        html = fetch("").lower()
+        require(b"<html" in html and b"<script" in html and b"wivre" in html, "Missing embedded UI")
+        files = [profile / n for n in ("config.yml", "owner.secret", "wivre.db")]
+        require(all(f.is_file() and f.stat().st_size > 0 for f in files), "Incomplete local profile")
+        if not WINDOWS:
+            require(all(f.stat().st_mode & 0o077 == 0 for f in files[:2]), "Profile permissions")
+        time.sleep(8)
+        require(running(), "Gateway failed once the desktop had loaded")
+        return instance
+    finally:
+        stop(process)
+
+
+def main():
+    require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Hosted runners only")
+    require(WINDOWS or sys.platform == "darwin", "Requires Windows or macOS")
+    require(not os.environ.get("GH_TOKEN"), "Keep the GitHub token out of the launch step")
+    temp = Path(os.environ["RUNNER_TEMP"])
+    kit = temp / "wivre-packages"
+    result = temp / "native-evidence"
+    result.mkdir()
+    shutil.copyfile(kit / "candidate.json", result / "candidate.json")
+    (result / "revision.txt").write_text(os.environ["GITHUB_SHA"] + "\n")
+    report = {"os": platform.system(), "release": platform.release(), "arch": platform.machine(), "checks": []}
+
+    def passed(label):
+        print("PASS", label, flush=True)
+        report["checks"].append(label)
+        (result / "native.json").write_text(json.dumps(report, indent=2) + "\n")
+
+    root = temp / "wivre-native-test"
+    root.mkdir()
+    home = root / "Temporary user"
+    home.mkdir()
+    apps = root / "Applications"
+    apps.mkdir()
+    if WINDOWS:
+        profile = home / "Roaming" / "Wivre"
+        profile.parent.mkdir()
+        installer = next(kit.glob("*.exe"))
+        target = apps / "Wivre"
+        app = target / "Wivre.exe"
+        with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as archive:
+            portable = root / "Portable"
+            portable.mkdir()
+            for name in ("Wivre.exe", "icon.png", "tray-template.png", "tray.png", ".mygo-files"):
+                with archive.open(name) as src, (portable / name).open("xb") as dest:
+                    shutil.copyfileobj(src, dest)
+        require(not target.exists(), "Installation directory must be new")
+        # NSIS requires an unquoted /D= argument at the very end.
+        command = subprocess.list2cmdline([str(installer), "/S"]) + " /D=" + str(target)
+        subprocess.run(command, check=True, timeout=130)
+        require((target / "Uninstall.exe").is_file(), "Missing uninstaller")
+        for name in ("Wivre.exe", "icon.png", "tray-template.png", "tray.png"):
+            require(digest(portable / name) == digest(target / name), "Installer mismatch " + name)
+        passed("Per-user NSIS installation matches the portable executable and resources")
+        second = portable / "Wivre.exe"
+    else:
+        profile = home / "Library" / "Application Support" / "Wivre"
+        archive = next(kit.glob("*universal.zip"))
+        bundle = apps / "Wivre.app"
+        app = bundle / "Contents" / "MacOS" / "Wivre"
+        subprocess.run(["ditto", "-x", "-k", str(archive), str(apps)], check=True, timeout=100)
+        subprocess.run(["plutil", "-lint", str(bundle / "Contents" / "Info.plist")], check=True)
+        subprocess.run(["lipo", "-verify_arch", "arm64", "x86_64", str(app)], check=True)
+        require(os.access(app, os.X_OK), "Bundle executable is not runnable")
+        passed("Original universal app extracted with both architectures and valid metadata")
+        second = app
+    require(not profile.exists(), "Test profile must be clean")
+    first = run_app(app, home, profile)
+    passed("Local gateway, v1 identity, embedded HTML, new SQLite profile and live desktop process")
+    if WINDOWS:
+        subprocess.run([str(target / "Uninstall.exe"), "/S"], timeout=120, check=True)
+        wait_until(lambda: not target.exists(), 60, "Uninstall left application files")
+        require((profile / "wivre.db").is_file(), "Uninstall removed the profile")
+        passed("Silent uninstall removed application files and retained user data")
+    else:
+        relocated = root / "Moved app"
+        relocated.mkdir()
+        bundle.rename(relocated / bundle.name)
+        second = relocated / bundle.name / "Contents" / "MacOS" / "Wivre"
+        passed("Moved the original app after first launch")
+    require(run_app(second, home, profile) == first, "Instance identity was lost")
+    passed("Second launch from a different location retained the same gateway identity")
+
+
+if __name__ == "__main__":
+    main()
