@@ -56,7 +56,11 @@ class Proxy(BaseHTTPRequestHandler):
             self.reply(
                 200,
                 json.dumps(
-                    {"product": "wivre", "managementProtocolVersion": 1, "instanceId": ids[n]}
+                    {
+                        "product": "wivre",
+                        "managementProtocolVersion": 1,
+                        "instanceId": ids[n],
+                    }
                 ).encode(),
                 "application/json",
             )
@@ -95,7 +99,8 @@ class Proxy(BaseHTTPRequestHandler):
             headers = {
                 k: v
                 for k, v in self.headers.items()
-                if k.lower() in ["content-type", "host", "accept", "accept-language", "user-agent"]
+                if k.lower()
+                in ["content-type", "host", "accept", "accept-language", "user-agent"]
             }
             headers["X-Forwarded-Proto"] = "https"
             conn.request(self.command, self.path, body, headers)
@@ -130,7 +135,9 @@ def start_gateway(stack):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         state["port"] = sock.getsockname()[1]
-    d = Path(stack.enter_context(tempfile.TemporaryDirectory(prefix="wivre-android-web-")))
+    d = Path(
+        stack.enter_context(tempfile.TemporaryDirectory(prefix="wivre-android-web-"))
+    )
     (d / "config.yml").write_text(
         f"server:\n  host: 127.0.0.1\n  port: {state['port']}\n  base_path: /team/wivre\ndb:\n  dsn: 'file:qa.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)'\nlog:\n  level: warn\n  file:\n    enabled: false\n"
     )
@@ -179,7 +186,8 @@ def accept(n, changed=False, identity=None):
     title = "Gateway identity changed" if changed else "Trust this gateway?"
     confirm = dev.wait_for(title)
     assert any(
-        (identity or ids[n]) in node.get("text", "") and prefixes[n] in node.get("text", "")
+        (identity or ids[n]) in node.get("text", "")
+        and prefixes[n] in node.get("text", "")
         for node in confirm
     )
     dev.click(confirm, "Continue")
@@ -213,7 +221,10 @@ def exercise(stack):
     dev.run("reverse", "--no-rebind", addr, addr)
     stack.callback(dev.run, "reverse", "--remove", addr)
     plain = Device()
-    assert "package:" + plain.package in plain.shell("pm", "list", "packages", plain.package).splitlines()
+    assert (
+        "package:" + plain.package
+        in plain.shell("pm", "list", "packages", plain.package).splitlines()
+    )
     plain.shell("cmd", "uimode", "night", "no")
     plain.start()
     plain.add("LocalTest", origin + prefixes[0], True)
@@ -234,7 +245,9 @@ def exercise(stack):
     accept(0)
     check_script(0, "fresh")
     back()
-    dev.pass_check("QA APK checked identity, loaded a trusted local page and handled system Back")
+    dev.pass_check(
+        "QA APK checked identity, loaded a trusted local page and handled system Back"
+    )
     dev.add("Studio", origin + prefixes[1], False)
     dev.wait_for("Wivre gateway verified")
     open_index(1)
@@ -244,7 +257,9 @@ def exercise(stack):
     open_index(0)
     check_script(0, "site-0")
     back()
-    dev.pass_check("same-origin path profiles kept separate and previous profile retained")
+    dev.pass_check(
+        "same-origin path profiles kept separate and previous profile retained"
+    )
     open_index(1)
     check_script(1, "site-1")
     state["respond"] = False
@@ -273,7 +288,9 @@ def exercise(stack):
     dev.wait_for("Refresh management page")
     time.sleep(12)
     dev.screenshot("android-workspace")
-    dev.pass_check("actual Wivre subpath, assets and first-run status via loopback TLS relay")
+    dev.pass_check(
+        "actual Wivre subpath, assets and first-run status via loopback TLS relay"
+    )
     for _ in range(3):
         dev.shell("input", "keyevent", "KEYCODE_BACK")
         time.sleep(1)

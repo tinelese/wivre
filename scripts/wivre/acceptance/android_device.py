@@ -21,7 +21,9 @@ class Device:
         parser.add_argument("--port", default="5055")
         args = parser.parse_args()
         if not re.fullmatch(r"emulator-\d+", args.serial) or os.getuid() == 0:
-            raise SystemExit("Run as an ordinary user with an isolated Android emulator.")
+            raise SystemExit(
+                "Run as an ordinary user with an isolated Android emulator."
+            )
         if variant not in ("debug", "deviceqa"):
             raise ValueError("Unknown test package")
         self.package = "io.github.tinelese.wivre." + variant
@@ -31,7 +33,10 @@ class Device:
         self.out.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.adb = [args.adb, "-P", args.port, "-s", args.serial]
         self.passed = []
-        if self.shell("getprop", "ro.kernel.qemu") != "1" and self.shell("getprop", "ro.boot.qemu") != "1":
+        if (
+            self.shell("getprop", "ro.kernel.qemu") != "1"
+            and self.shell("getprop", "ro.boot.qemu") != "1"
+        ):
             raise SystemExit("Not an Android emulator.")
         self.sdk = self.shell("getprop", "ro.build.version.sdk")
 
@@ -45,7 +50,10 @@ class Device:
         sys.excepthook = failure
 
     def install(self):
-        if "package:" + self.package in self.shell("pm", "list", "packages", self.package).splitlines():
+        if (
+            "package:" + self.package
+            in self.shell("pm", "list", "packages", self.package).splitlines()
+        ):
             raise RuntimeError("Use a clean virtual profile")
         result = self.run("install", "-t", str(self.apk), timeout=420)
         assert b"Success" in result, result[:120]
@@ -67,36 +75,43 @@ class Device:
         (self.out / (name + ".png")).write_bytes(data)
 
     def ui(self):
-        raw = self.run(
-            "exec-out",
-            "sh",
-            "-c",
-            "'uiautomator dump /data/local/tmp/wivre-view.xml >/dev/null && cat /data/local/tmp/wivre-view.xml'",
-        )
-        start = raw.find(b"<hierarchy")
-        end = raw.rfind(b"</hierarchy>")
-        if start < 0 or end < 0:
-            raise RuntimeError("no view hierarchy")
-        return list(ET.fromstring(raw[start : end + 12]).iter("node"))
+        # ADB exec-out escapes its arguments. Use separate operations to avoid
+        # making the XML dump depend on nested shell quotation.
+        target = "/data/local/tmp/wivre-view.xml"
+        result = self.shell("uiautomator", "dump", target, timeout=40)
+        if target not in result:
+            raise RuntimeError("UI dump did not finish: " + result[:110])
+        raw = self.run("exec-out", "cat", target, timeout=20)
+        return list(ET.fromstring(raw).iter("node"))
 
     def matches(self, data, label):
         return [
             e
             for e in data
             if e.get("package") == self.package
-            and label.casefold() in (e.get("text", "").casefold(), e.get("content-desc", "").casefold())
+            and label.casefold()
+            in (e.get("text", "").casefold(), e.get("content-desc", "").casefold())
         ]
 
     def wait_for(self, label):
-        for _ in range(6):
-            time.sleep(1)
+        reason = "No matching control"
+        for _ in range(8):
+            time.sleep(0.8)
             try:
                 data = self.ui()
-            except (RuntimeError, subprocess.CalledProcessError, ET.ParseError):
+            except (
+                RuntimeError,
+                subprocess.CalledProcessError,
+                subprocess.TimeoutExpired,
+                ET.ParseError,
+            ) as exc:
+                reason = str(exc)[:150]
                 continue
             if self.matches(data, label):
                 return data
-        raise RuntimeError("Not visible: " + label)
+            visible = sum(e.get("package") == self.package for e in data)
+            reason = f"App nodes {visible}, total nodes {len(data)}"
+        raise RuntimeError(f"Not visible: {label}. {reason}")
 
     def tap(self, el):
         x, y, r, b = map(int, re.findall(r"\d+", el.get("bounds")))
@@ -108,7 +123,11 @@ class Device:
 
     def start(self):
         status = self.shell(
-            "am", "start", "-W", "-n", self.package + "/io.github.tinelese.wivre.MainActivity"
+            "am",
+            "start",
+            "-W",
+            "-n",
+            self.package + "/io.github.tinelese.wivre.MainActivity",
         )
         assert "Error:" not in status, status[:120]
 
@@ -117,7 +136,12 @@ class Device:
         print("PASS", label, flush=True)
         (self.out / "android.json").write_text(
             json.dumps(
-                {"sdk": self.sdk, "hardware": self.device, "package": self.package, "passed": self.passed},
+                {
+                    "sdk": self.sdk,
+                    "hardware": self.device,
+                    "package": self.package,
+                    "passed": self.passed,
+                },
                 indent=2,
             )
             + "\n"
