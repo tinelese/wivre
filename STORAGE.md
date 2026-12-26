@@ -1,5 +1,13 @@
 # 存储偏好与安全迁移
 
+## 完整网关大库迁移与回退
+
+[本轮复核记录](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md#完整网关迁移)使用公开 beta9 构建和其中的 SQLite 复制工具，在固定旧网关上合成 33,000 条请求。主文件从 11,001,188,352 B 变为 3,975,892,992 B，逐条核对 33,000 条请求和响应，分页读回共 1,650 批。源库摘要不变，另从预迁移快照演练独立回退和一次新请求。结果只适用于该合成 SQLite 样本。外部对象、日志、真实供应商凭据和业务流量没有参与。
+
+本轮建立了完整网关数据的测试证据，不会产生或恢复旧 VPS 的业务数据库。按提供商暂停规定，已暂停 VPS 的文件不能由用户或支持团队导出。
+
+## 存储偏好与安全迁移
+
 Wivre 的采集开关、保留时间和压缩偏好彼此独立。切换偏好仅影响后续的数据库写入。不会删除历史记录、改变凭据、修改路由或降低 SQLite 的持久化策略。Android 只管理远端实例，不同步全库到手机。
 
 ## 三档选择
@@ -86,7 +94,7 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/reference --repla
 
 ## 10 GiB 合成库的两段续跑
 
-[2026 年 12 月 26 日的副本演练](https://github.com/tinelese/wivre-recovery/actions/runs/51936348146)使用 GitHub 托管 Ubuntu、SQLite 3.45.1 和[固定种子 609241](scripts/wivre/acceptance/storage-volume.py)。单独生成两项目、共享前缀、原始和已压缩数据块、合成工具输出、可压缩与失败响应。只创建副本工具依赖的五张表。该样本没有包含完整业务库、外部对象或真实请求。
+[2026 年 12 月 26 日的副本演练](https://github.com/tinelese/wivre-recovery/actions/runs/51936348146)使用 GitHub 托管 Ubuntu、SQLite 3.45.1 和[固定种子 609241](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/scripts/wivre/acceptance/storage-volume.py)。单独生成两项目、共享前缀、原始和已压缩数据块、合成工具输出、可压缩与失败响应。只创建副本工具依赖的五张表。该样本没有包含完整业务库、外部对象或真实请求。
 
 |核对项|观测值|
 |---|---:|

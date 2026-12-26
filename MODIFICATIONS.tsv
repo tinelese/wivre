@@ -41,6 +41,8 @@ added	-	MODIFICATIONS.tsv
 edited	Makefile	Makefile
 edited	NOTICE	NOTICE
 added	-	PREVIEW.SHA256SUMS
+added	-	PREVIEW.json
+added	-	PREVIEW.md
 edited	README.en-US.md	README.en-US.md
 edited	README.ja-JP.md	README.ja-JP.md
 edited	README.md	README.md

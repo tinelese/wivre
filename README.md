@@ -2,13 +2,13 @@
 
 # Wivre
 
-[English](README.en-US.md) · [日本語](README.ja-JP.md) · [版本与验收范围](WIVRE-STATUS.md) · [插件开发](plugins/README.md) · [存储与迁移](STORAGE.md)
+[English](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.ja-JP.md) · [beta9 安装包与核验记录](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/STORAGE.md)
 
 Wivre 是以桌面为中心的个人 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。管理界面可查看实际经过的渠道、每次尝试、请求详情、计量、额度和成本。桌面、浏览器和 Android 使用同一套管理页面。
 
 **1.0.0-beta9 为预览版。** 可在新目录试用。请保留原有网关及其数据副本，先在隔离环境完成迁移演练。
 
-[下载 beta9 安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](PREVIEW.SHA256SUMS) · [换机与恢复资料](RECOVERY.md)
+[下载 beta9 安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.SHA256SUMS) · [换机与恢复资料](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md)
 
 这批安装包对应[提交 b89579796d](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be)。下载时请先登录 GitHub。按[构建记录](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850)的保留设置，预计可下载至 2027 年 1 月 25 日 20:58 UTC。需要长期使用时，请另存安装包和清单。
 
@@ -38,17 +38,17 @@ cd wivre-data
 WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre
 ```
 
-浏览器打开 `http://127.0.0.1:8090/` 完成初始化。默认 SQLite 文件为 `wivre.db`。可将 [示例](config.example.yml) 保存为工作目录下的 `config.yml` 并按需修改。请先在受控网络设置所有者，再发布受信任的 HTTPS 入口。
+浏览器打开 `http://127.0.0.1:8090/` 完成初始化。默认 SQLite 文件为 `wivre.db`。可将 [示例](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/config.example.yml) 保存为工作目录下的 `config.yml` 并按需修改。请先在受控网络设置所有者，再发布受信任的 HTTPS 入口。
 
-Android 是远程管理应用。添加地址时填写管理根路径，例如 `https://gateway.example.org/team/`。不要附加 `/v1`、查询参数、URL 凭据或片段。应用验证实例身份并在变化时请求确认。管理数据保存在网关端。旧版 WebView 无法隔离多个实例时，应用会提供浏览器入口。详见 [Android 说明](android/README.md)。
+Android 是远程管理应用。添加地址时填写管理根路径，例如 `https://gateway.example.org/team/`。不要附加 `/v1`、查询参数、URL 凭据或片段。应用验证实例身份并在变化时请求确认。管理数据保存在网关端。旧版 WebView 无法隔离多个实例时，应用会提供浏览器入口。详见 [Android 说明](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/android/README.md)。
 
 ## 维护与构建
 
-[主仓库](https://github.com/tinelese/wivre-recovery) 提供完整应用源码和已经签名的插件快照。更换开发服务器、恢复签名目录或迁移旧插件前，请参阅[恢复说明](RECOVERY.md)。[GitHub Actions](https://github.com/tinelese/wivre-recovery/actions) 按提交记录每次手动验证的结果。
+[主仓库](https://github.com/tinelese/wivre-recovery) 提供完整应用源码和已经签名的插件快照。更换开发服务器、恢复签名目录或迁移旧插件前，请参阅[恢复说明](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md)。[GitHub Actions](https://github.com/tinelese/wivre-recovery/actions) 按提交记录每次手动验证的结果。
 
-- [存储与迁移](STORAGE.md) 包含三档策略、合成样本和只读清点、可中断的副本重压缩与回退步骤。
-- [扩展开发](plugins/README.md) 包含 SDK、独立签名市场、更新和回退。默认内置四个示例，程序化插件需要代码审查。
-- [源码构建与验证](BUILDING.md) 包含四个 Go 模块、前端、Android、隔离测试和重建材料。
-- [版本范围](WIVRE-STATUS.md) 说明已经验证的能力和仍需设备或授权的项目。`docs/` 中继承的协议文档保留历史术语，命名与交付以本版本入口为准。
+- [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/STORAGE.md) 包含三档策略、合成样本和只读清点、可中断的副本重压缩与回退步骤。
+- [扩展开发](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/plugins/README.md) 包含 SDK、独立签名市场、更新和回退。默认内置四个示例，程序化插件需要代码审查。
+- [源码构建与验证](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/BUILDING.md) 包含四个 Go 模块、前端、Android、隔离测试和重建材料。
+- [版本范围](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/WIVRE-STATUS.md) 说明已经验证的能力和仍需设备或授权的项目。`docs/` 中继承的协议文档保留历史术语，命名与交付以本版本入口为准。
 
-Wivre 从 [AxonHub 6a11623f](https://github.com/StarTrai1/axonhub/commit/6a11623f8f9b77339b3a3f7154dc701bec9448fe) 的代码快照独立维护。版权与变更见 [NOTICE](NOTICE)、[LICENSE](LICENSE)、[前端声明](frontend/NOTICE)、[llm/LICENSE](llm/LICENSE)、[llm/COPYING](llm/COPYING) 和 [Bedrock 声明](llm/bedrock/NOTICE)。Wivre 名称和图标是单独提供的品牌素材。公开分发前需确认相应权利。
+Wivre 从 [AxonHub 6a11623f](https://github.com/StarTrai1/axonhub/commit/6a11623f8f9b77339b3a3f7154dc701bec9448fe) 的代码快照独立维护。版权与变更见 [NOTICE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/NOTICE)、[LICENSE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/LICENSE)、[前端声明](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/frontend/NOTICE)、[llm/LICENSE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/llm/LICENSE)、[llm/COPYING](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/llm/COPYING) 和 [Bedrock 声明](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/llm/bedrock/NOTICE)。Wivre 名称和图标是单独提供的品牌素材。公开分发前需确认相应权利。

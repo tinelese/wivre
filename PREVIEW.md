@@ -1,0 +1,76 @@
+# Wivre 1.0.0-beta9 preview and recovery
+
+The downloadable package is [artifact 17935685517](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) from source commit [`b89579796d`](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be). GitHub sign-in is required. Its ZIP SHA-256 is `de11230ac755ef7979c1e95047fa0f7856b069e9360196571eb64c5ff2730958`. The artifact is scheduled to expire at **2027-01-25 20:58 UTC**. Save an offline copy if you need it past that date.
+
+The original artifact contains eleven files. Compare its `SHA256SUMS` with [the tracked package manifest](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.SHA256SUMS), then run `sha256sum -c SHA256SUMS` inside `1.0.0-beta9`. On macOS, use `shasum -a 256 -c SHA256SUMS`. Windows users can check each file with `Get-FileHash -Algorithm SHA256`.
+
+## Choose a package
+
+|Platform|File|
+|---|---|
+|Windows x64|`wivre-desktop-setup-1.0.0-beta9-amd64.exe` or `wivre-desktop-1.0.0-beta9-windows-amd64-portable.zip`|
+|macOS|`wivre-desktop-1.0.0-beta9-macos-universal.zip` for Apple or Intel Macs|
+|Linux x64 desktop|DEB, RPM, or `install.sh` beside `wivre-desktop-1.0.0-beta9-linux-amd64.tar.gz`|
+|Linux x64 service|`wivre-1.0.0-beta9-linux-amd64.tar.gz`|
+|Android test|`wivre-1.0.0-beta9-debug.apk`. The release APK is unsigned.|
+|Offline review|`wivre-review-1.0.0-beta9.zip`, including screenshots, migration tooling, license files and the original acceptance notes|
+
+## Verification
+
+The exact source commit and run are listed for every record. The earlier history and storage samples are labeled separately.
+
+|Check|Source|GitHub run|Saved record|
+|---|---|---|---|
+|同一批安装包与界面验收|b89579796d|[52005553850](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850)|[Desktop-Evidence/browser.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Windows 安装与便携版|b89579796d|[52007823198](https://github.com/tinelese/wivre-recovery/actions/runs/52007823198)|[Windows/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Apple 芯片通用包|b89579796d|[52007823173](https://github.com/tinelese/wivre-recovery/actions/runs/52007823173)|[macOS-Apple/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Intel 通用包|b89579796d|[52007823286](https://github.com/tinelese/wivre-recovery/actions/runs/52007823286)|[macOS-Intel/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Windows 替换构建与换目录恢复|a006be6569|[52009925596](https://github.com/tinelese/wivre-recovery/actions/runs/52009925596)|[Restore-Windows/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Linux 替换构建与换目录恢复|a006be6569|[52009937579](https://github.com/tinelese/wivre-recovery/actions/runs/52009937579)|[Restore-Linux/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Apple 芯片 替换构建与换目录恢复|a006be6569|[52009933772](https://github.com/tinelese/wivre-recovery/actions/runs/52009933772)|[Restore-Apple/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Intel Mac 替换构建与换目录恢复|a006be6569|[52009929528](https://github.com/tinelese/wivre-recovery/actions/runs/52009929528)|[Restore-Intel/native.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Android API 24|b89579796d|[52007829999](https://github.com/tinelese/wivre-recovery/actions/runs/52007829999)|[Android-24/debug/android.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Android API 30|b89579796d|[52007830003](https://github.com/tinelese/wivre-recovery/actions/runs/52007830003)|[Android-30/debug/android.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Android API 35|b89579796d|[52007833407](https://github.com/tinelese/wivre-recovery/actions/runs/52007833407)|[Android-35/debug/android.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Android API 36|b89579796d|[52007833434](https://github.com/tinelese/wivre-recovery/actions/runs/52007833434)|[Android-36/debug/android.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Android API 37.0|b89579796d|[52007833410](https://github.com/tinelese/wivre-recovery/actions/runs/52007833410)|[Android-37.0/debug/android.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Android API 37.2|b89579796d|[52007836658](https://github.com/tinelese/wivre-recovery/actions/runs/52007836658)|[Android-37.2/debug/android.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Web 单测与类型检查|b89579796d|[52005952246](https://github.com/tinelese/wivre-recovery/actions/runs/52005952246)|[Frontend/web-unit.txt](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|Go 各模块及离线用例|b89579796d|[52005510307](https://github.com/tinelese/wivre-recovery/actions/runs/52005510307)|[Backend/results.tsv](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|串行回环性能对照|b89579796d|[52007826479](https://github.com/tinelese/wivre-recovery/actions/runs/52007826479)|[Serial/serial.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|容器保存实例资料|b89579796d|[52005952208](https://github.com/tinelese/wivre-recovery/actions/runs/52005952208)|[Container/container.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|前期完整表结构历史样本|3b774dea32|[51931154047](https://github.com/tinelese/wivre-recovery/actions/runs/51931154047)|[History/storage-scale.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|前期 10 GiB 合成表续跑|ff55b8ddcc|[51936348146](https://github.com/tinelese/wivre-recovery/actions/runs/51936348146)|[Storage-volume/storage-volume.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|小规模迁移和回退|b89579796d|[52007826416](https://github.com/tinelese/wivre-recovery/actions/runs/52007826416)|[Recovery-18/readback.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|10 GiB 完整网关迁移及回退|b89579796d|[52007826397](https://github.com/tinelese/wivre-recovery/actions/runs/52007826397)|[Full-recovery/readback.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+|大字号、键盘和对比度检查|b89579796d|[52007829997](https://github.com/tinelese/wivre-recovery/actions/runs/52007829997)|[Reading/reading.json](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.json)|
+
+The candidate passed 182 browser checks across setup, provider channels, streaming, accounting, tracing, plugin lifecycle, mobile request flows and offline state. The web suite passed 634 tests and the backend modules reported 106 passing Go package groups. The accessibility review covered 38 Chinese and English views at normal and doubled text scale. It recorded 446 visible keyboard stops and checked 3,536 background samples. No tested view overflowed horizontally.
+
+The Android debug APK ran on API 24, 30, 35, 36, 37.0 and 37.2 emulator images. It passed 70 checks in the original debug package and 34 checks with a separate HTTPS test variant. API 35 and 36 included Chinese text at double system size with the software keyboard open. The test variant trusts a temporary loopback certificate and is not part of the downloaded package.
+
+Four hosted desktop checks replaced one beta9 build with a different beta9 build on Windows, Linux, Apple silicon and Intel Mac. Each checked an isolated restored profile in a different home. The original and restored profiles kept independent project changes, the same instance identity, and distinct database and log paths. The previous main database and backup hashes stayed unchanged. These checks do not cover an installer upgrade between different public version numbers.
+
+## Synthetic migration
+
+The full-gateway run used a fixed reference gateway and a synthetic database. It copied and optimized the database while preserving the source, paused after the first copy batch, resumed, then read every saved request and reply through the candidate management API. It opened a separate pre-migration snapshot in the reference gateway and verified an independent write.
+
+|Measure|Result|
+|---|---:|
+|Requests and replies checked|33,000 each, in 1,650 pages|
+|SQLite main file before|11,001,188,352 B, 10.25 GiB|
+|SQLite main file after|3,975,892,992 B, 3.70 GiB|
+|Main file reduction|63.9%|
+|Accounting|33,000 records, 693,000 tokens, before and after|
+|Independent rollback copy|33,000 original records plus a separate new request|
+|Source database|SHA-256 unchanged|
+|Copy, pause and resume|124 s, 707 s|
+|Management API read-back|5,960 s|
+
+This is one synthetic SQLite workload. It does not predict a production database's space reduction or migration time. External object storage, logs, credentials and later writes must be backed up and restored separately. No user production database or credentials were involved. The provider suspension policy made old VPS files inaccessible, so this deliverable does not include an old instance database or its secrets.
+
+The release is a preview. Real provider billing, Android manufacturer behavior and battery use, accessibility with a real screen reader, interactive platform trust prompts, signing and notarization remain unverified. Do not use the synthetic result to justify replacing a live database.
+
+## Offline bundle
+
+The maintainer also saves an offline bundle named `Wivre-1.0.0-beta9-b89579796d-offline.zip`. Its top-level `Wivre-Delivery/SHA256SUMS` covers package files, screenshots and test evidence. The ZIP checksum is kept in a separate `.zip.sha256` file. The retained copy is on the VPS, not in this repository.
