@@ -31,24 +31,28 @@ fi
     -gpu swiftshader_indirect -no-boot-anim -accel on -camera-back none -camera-front none \
     -prop persist.sys.locale=en-US >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
+# Check the services used by the driver. Some images restart the framework
+# after first boot while sys.boot_completed still reports one.
+device_ready() {
+    local shell=("${adb_device[@]}" shell)
+    "${shell[@]}" getprop sys.boot_completed | tr -d '\r' | grep -qx 1 || return 1
+    "${shell[@]}" pm path android | grep -q '^package:' || return 1
+    "${shell[@]}" input keyevent KEYCODE_WAKEUP || return 1
+    "${shell[@]}" wm dismiss-keyguard || return 1
+    "${shell[@]}" cmd user is-user-unlocked 0 | tr -d '\r' | grep -qx true || return 1
+    "${shell[@]}" settings get system screen_off_timeout >/dev/null || return 1
+}
 deadline=$((SECONDS+480))
-while [[ "$("${adb_device[@]}" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || :)" != 1 ]]; do
+until device_ready 2>"$RUNNER_TEMP/boot-check.log"; do
     if ! kill -0 "$emulator_pid" 2>/dev/null || ((SECONDS > deadline)); then
-        tail -32 "$RUNNER_TEMP/emulator.log" | cut -c1-155
+        tail -12 "$RUNNER_TEMP/boot-check.log" | cut -c1-155
+        tail -24 "$RUNNER_TEMP/emulator.log" | cut -c1-155
+        "${adb_device[@]}" shell df -k /data || :
         exit 1
     fi
     sleep 4
 done
-"${adb_device[@]}" shell input keyevent KEYCODE_WAKEUP
-"${adb_device[@]}" shell wm dismiss-keyguard
-# The boot property can be set while the package manager is still mounting user storage.
-deadline=$((SECONDS+120))
-until "${adb_device[@]}" shell cmd user is-user-unlocked 0 2>/dev/null | tr -d '\r' | grep -qx true; do
-    if ((SECONDS > deadline)); then echo "User storage was not unlocked"; exit 1; fi
-    sleep 3
-done
 "${adb_device[@]}" shell df -k /data
-"${adb_device[@]}" shell pm path android
 "${adb_device[@]}" shell settings put system screen_off_timeout 3600000
 for anim in window_animation_scale transition_animation_scale animator_duration_scale; do
     "${adb_device[@]}" shell settings put global "$anim" 0
