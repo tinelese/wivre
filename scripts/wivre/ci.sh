@@ -185,7 +185,17 @@ migration() {
         flags+=(--quick)
     fi
     check readback node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" "${flags[@]}" \
-        --output="$OUT/readback.json"
+        --output="$OUT/readback.json" || return 1
+    if [[ "$phase" == history ]]; then
+        local trial
+        mkdir -p "$OUT/evidence"
+        for trial in 1 2 3 4 5; do
+            check "observation-$trial" node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" \
+                --output="$OUT/perf-$trial.json" || return 1
+        done
+        check observations python3 -B scripts/wivre/acceptance/verify-metrics.py \
+            "$OUT/reference" "$OUT/wivre" "$OUT" "$OUT/readback.json" "$OUT/evidence" || return 1
+    fi
 }
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :

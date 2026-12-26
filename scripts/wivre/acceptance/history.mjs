@@ -1,7 +1,7 @@
 // Exercise a real copy, resume, reopen and replay with disposable loopback data.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { statSync } from 'node:fs';
+import { statSync, statfsSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -72,7 +72,9 @@ async function readBack(agent, count, answer, size) {
 export async function replayHistory(options) {
   const { reference, candidate, root, quick, start, stop, origin, chat, invoke, answer, hash, accounting } = options;
   assert.ok(reference, 'supply the reference executable for history replay');
-  const count = quick ? 18 : 1800;
+  const count = quick ? 18 : 3400;
+  const disk = statfsSync(root);
+  if (!quick) assert.ok(disk.bavail * disk.bsize >= 6 * 1024 ** 3, 'Allow 6 GiB for the history fixture');
   const timings = {};
   async function timed(name, fn) {
     const started = performance.now();

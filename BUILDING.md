@@ -106,7 +106,7 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |backend|Root module, LLM, packaging and desktop tests, storage measurements and offline client checks|
 |integration|Embedded UI, signed catalog, local mock provider, browser interactions, route coverage and accessibility|
 |migration|Compare protocol behavior and restore a disposable reference database using a synthetic project key|
-|history|Resume a paced 1,800-row synthetic copy and read every request and response through the management API|
+|history|Resume a paced 3,400-row synthetic copy and read every request and response through the management API|
 |linux and portable|Desktop builds, package contents and available Linux window tests|
 |candidate|Assemble Linux, Windows, macOS and Android packages, an offline component inventory and SHA-256 list from the same checkout|
 |snapshot|Match archive contents, modes and revision to a clean checkout|
@@ -116,3 +116,5 @@ For the private migration phase, export the files under `cmd/axonhub/`, `interna
 For the private registry comparison, export just the three registry files and five release packages from the plugin commit named in `scripts/wivre/acceptance/catalog-revision.txt` to `/usr/local/share/wivre-ci/registry-<commit>`. The runner needs read-only access. The `tools` phase never signs a trusted release. Its preview key is removed in the same step. Independently check package hashes, descriptions, timestamps and URLs before signing the index on the trusted publisher's machine.
 
 Client and candidate jobs always rebuild the web assets. Other roles may reuse a checksum-verified bundle keyed by the frontend tree, packing scripts, build definition, tool versions and Vite environment. The candidate phase rejects a changed checkout, missing platform checks, absent Android test results or a mismatch between independent and bundled catalogs. It writes a private review kit under the job output directory. It does not publish a release, contact real providers or sign a distribution APK.
+
+The private history phase also runs five paired observations. Each alternates which process goes first, with five rounds of 120 serial requests per binary. Samples wait 500 ms before each call, and use only a loopback fixture. The throughput field includes all pacing time. The activeRate field is 1,000 divided by the mean service time in milliseconds. Neither is an estimate of production throughput. This CPU-limited environment is suitable for checking compatibility, timings and data retention. Repeat performance measurements on a representative machine before making deployment decisions.

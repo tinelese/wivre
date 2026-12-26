@@ -75,7 +75,7 @@ node scripts/wivre/provider-e2e.mjs ./wivre --minimal-fields
 
 ## 分页回读演练
 
-在隔离的测试环境运行同一版本的两个命令。私有 CI 里的 `migration` 阶段包含 18 条样本，`history` 阶段单独执行 1,800 条样本。每次创建新的临时目录、回环模拟供应商和独立的合成身份。大样本逐次写入，每次之间至少间隔 250 毫秒。
+在隔离的测试环境运行同一版本的两个命令。私有 CI 里的 `migration` 阶段包含 18 条样本，`history` 阶段单独执行 3,400 条样本。每次创建新的临时目录、回环模拟供应商和独立的合成身份。大样本逐次写入，每次之间至少间隔 250 毫秒。
 
 ```bash
 node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/reference --replay --quick --output=small.json

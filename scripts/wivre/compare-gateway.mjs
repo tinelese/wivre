@@ -341,11 +341,15 @@ async function functional(agent) {
   console.log('PASS', agent.name, 'Chat, long context, Responses, Messages, Gemini and two SSE sequences');
   return results;
 }
+// Only serial loopback samples. Record service time and the actual paced
+// wall rate separately. Neither result estimates a production capacity.
+const sampleDelayMs = 500;
 async function sample(agent, count) {
   const latencies = [];
   const n = hits;
   const start = performance.now();
   for (let i = 0; i < count; i++) {
+    await wait(sampleDelayMs);
     const t = performance.now();
     const response = await invoke(agent, '/v1/chat/completions', chat('Benchmark message ' + i));
     latencies.push(performance.now() - t);
@@ -356,7 +360,14 @@ async function sample(agent, count) {
   assert.equal(hits - n, count);
   latencies.sort((a, b) => a - b);
   const percentile = (p) => latencies[Math.ceil(latencies.length * p) - 1];
-  return { throughput: (1000 * count) / elapsed, p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99) };
+  const activeMs = latencies.reduce((sum, time) => sum + time, 0);
+  return {
+    throughput: (1000 * count) / elapsed,
+    activeRate: (1000 * count) / activeMs,
+    p50: percentile(0.5),
+    p95: percentile(0.95),
+    p99: percentile(0.99),
+  };
 }
 function accounting(agent) {
   const db = new DatabaseSync(agent.db, { readOnly: true });
@@ -424,6 +435,7 @@ async function compare(origin) {
   const runCount = quick ? 1 : 5;
   const perRound = quick ? 8 : 120;
   report.requestsPerRound = perRound;
+  report.sampleDelayMs = sampleDelayMs;
   if (reference) {
     for (const agent of agents) await sample(agent, quick ? 4 : 24);
     for (let i = 0; i < runCount; i++) {
@@ -435,12 +447,13 @@ async function compare(origin) {
     const median = (a) => a.sort((x, y) => x - y)[Math.floor(a.length / 2)];
     for (const agent of agents) {
       report.medians[agent.name] = Object.fromEntries(
-        ['throughput', 'p50', 'p95', 'p99'].map((k) => [k, median(report.rounds.map((r) => r[agent.name][k]))]),
+        ['throughput', 'activeRate', 'p50', 'p95', 'p99'].map((k) => [k, median(report.rounds.map((r) => r[agent.name][k]))]),
       );
     }
     const { reference: old, candidate: now } = report.medians;
     report.comparison = {
       throughputDeltaPercent: 100 * (now.throughput / old.throughput - 1),
+      activeRateDeltaPercent: 100 * (now.activeRate / old.activeRate - 1),
       p95DeltaMs: now.p95 - old.p95,
     };
   }
