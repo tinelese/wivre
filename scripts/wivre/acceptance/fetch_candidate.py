@@ -66,7 +66,7 @@ def main():
         "darwin": ("wivre-desktop-1.0.0-beta9-macos-universal.zip",),
         "linux": ("wivre-1.0.0-beta9-debug.apk", "wivre-1.0.0-beta9-linux-amd64.tar.gz"),
     }[sys.platform]
-    rehearsal = sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability")
+    rehearsal = sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
     if rehearsal:
         targets = ("wivre-review-1.0.0-beta9.zip", targets[1])
     checked = {}
@@ -86,6 +86,7 @@ def main():
             script = "scripts/wivre/storage-copy.py"
             if os.environ["PHASE"] != "readability":
                 require(review.read(script) == Path(script).read_bytes(), "The SQLite tool differs from the candidate")
+            inventory = json.loads(review.read("inventory/go-binaries.json"))
             build = json.loads(review.read("evidence/build.json"))
             require(build["source"] == sha and build["run"] == run, "Unrelated review kit")
             require(build["sha256"][targets[1]] == checked[targets[1]], "Mismatched server")
@@ -102,6 +103,10 @@ def main():
             require(binary.stat().st_size == files[0].size, "Incomplete gateway")
             binary.chmod(0o700)
     report = {"run": run, "source": sha, "artifact": asset["id"], "digest": asset["digest"], "sha256": checked}
+    if sys.platform == "linux":
+        report["gatewaySHA256"] = digest(binary)
+        if rehearsal:
+            require(inventory["wivre"]["sha256"] == report["gatewaySHA256"], "Wrong gateway executable")
     (dest / "candidate.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Verified", len(checked), "files from run", run, "at", sha)
 

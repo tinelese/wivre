@@ -111,6 +111,7 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |integration|Embedded UI, signed catalog, local mock provider, browser interactions, route coverage and accessibility|
 |review|Run the integration suite plus the native Linux app and package approved screenshots in an offline gallery|
 |migration|Compare protocol behavior and restore a disposable reference database using a synthetic project key|
+|serial|Run five unpaced serial comparisons with 6,000 measured calls per server and verify their order and accounting|
 |history|Resume a paced 3,400-row synthetic copy and read every request and response through the management API|
 |linux and portable|Desktop builds, package contents and available Linux window tests|
 |candidate|Assemble Linux, Windows, macOS and Android packages, an offline component inventory and SHA-256 list from the same checkout|
@@ -139,6 +140,9 @@ Select a successful manual `candidate` run from this repository's main branch. S
 |Device|Select 24, 30, 35, 36, 37.0 or 37.2. Check `debug-sha256.txt`, the image revision, both scenario lists and `display.json`. Each required screenshot must decode, contain varying pixels outside the system bars and differ from the other scenes.|
 |Readability|Use `readability` to check the packaged server, or omit the candidate ID for a new build. Inspect `reading.json` alongside the standard browser and axe reports. The tests sample visible text against backgrounds rendered without glyphs. They do not certify every contrast condition or assistive technology.|
 |Migration|An optional candidate ID pins the gateway and matches the copy utility byte for byte against the review archive. The small test verifies protocol equivalence and an 18-record migration, then reopens the old version on a separate backup and makes a new local call.|
+|Serial performance|Set an optional candidate ID to measure the exact gateway. Compare the candidate hash in `serial.json` against `gatewaySHA256` in `candidate.json`. Report variation across the five trials. This single-client loopback exercise cannot establish production capacity.|
 |Large recovery|The `history-10g` check requires a candidate ID and at least 40 GiB free. It populates the reference gateway through the API without an artificial pause between calls. It checks the 10 GiB minimum, interrupts and resumes the copy, reads every request and response through the candidate's management API and verifies the independent rollback. Only summary files are uploaded.|
+
+The migration, serial and readability checks verify the Linux binary against the component inventory when given a candidate ID. A matching archive also protects the program and plugin tool together. Retain the verification records separately from disposable runner workspaces.
 
 The restoration exercise uses a disposable gateway and a local provider. The old and new instances do not write to one another's database. Real cutovers require a plan to reconcile any subsequent writes as well as separate configuration, secrets, external objects and backups.

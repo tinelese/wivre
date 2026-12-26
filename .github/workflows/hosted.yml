@@ -26,7 +26,7 @@ on:
           - tools
           - snapshot
       candidate_run:
-        description: Candidate run for migration, history-10g or readability (required for history-10g)
+        description: Candidate run for migration, history-10g, serial or readability (required for history-10g)
         type: string
         required: false
         default: ''
@@ -95,7 +95,7 @@ jobs:
             sleep "$((90 * attempt))"
           done
       - name: Verify the original gateway and review materials for a package rehearsal
-        if: inputs.phase == 'history-10g' || ((inputs.phase == 'migration' || inputs.phase == 'readability') && inputs.candidate_run != '')
+        if: inputs.phase == 'history-10g' || ((inputs.phase == 'migration' || inputs.phase == 'serial' || inputs.phase == 'readability') && inputs.candidate_run != '')
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
