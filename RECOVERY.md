@@ -1,24 +1,29 @@
 # 换机恢复 Wivre
 
-这份说明针对私有开发环境。运行中的实例还需要独立保存数据、配置和密钥。
+公开主仓库已经包含重建应用所需的源码和已签名的插件快照。运行中的实例还需要独立保存数据、配置和密钥。此仓库从存留的源码和变更记录重建，历史从恢复快照开始。
 
 ## 恢复源码
 
-在新的受信任服务器上使用有权限的账户读取两个仓库。先在干净目录检出选定版本，记录提交号。
+在受信任的开发服务器上执行。保留选定提交号，便于与对应的验证记录和二进制核对。
 
 ```bash
-git clone --branch main --single-branch git@github.com:tinelese/wivre-recovery.git wivre
-git clone --branch main --single-branch git@github.com:tinelese/wivre-plugins-recovery.git wivre-plugins
+git clone --branch main --single-branch https://github.com/tinelese/wivre-recovery.git wivre
 git -C wivre rev-parse HEAD
-git -C wivre-plugins rev-parse HEAD
+```
+
+仅目录维护者需要第二个仓库。从应用版本读取配套目录的提交号，按该提交检出。仅需构建和使用应用时跳过这一步。
+
+```bash
+git clone --branch main --single-branch git@github.com:tinelese/wivre-plugins-recovery.git wivre-plugins
+git -C wivre-plugins switch --detach "$(cat wivre/scripts/wivre/acceptance/catalog-revision.txt)"
 ```
 
 主仓库存放服务端、网页、桌面、Android、插件开发工具和示例。独立仓库存放可分发的目录、签名、公钥和五个插件包。Go 模块标识与目录中的逻辑地址保留 Wivre 的正式名称，默认市场从服务端自带快照读取。
 
 1. 按 [构建说明](BUILDING.md) 准备环境。在有完整内置目录的提交上可直接重新构建，无需签名私钥。
-2. 在隔离测试环境执行 `node scripts/wivre/catalog-smoke.mjs /path/to/wivre-plugin ../wivre-plugins`，核对两份目录、包摘要和签名。若两仓库的最新版本不同，先找回匹配同一快照的提交。
+2. 从主仓库根目录执行 `node scripts/wivre/catalog-smoke.mjs /path/to/wivre-plugin`，复核包摘要、签名和有效期。已检出配套仓库时，可在命令末尾追加 `../wivre-plugins` 逐字节比对。
 3. 用新的空数据目录做首次启动演练。确认 Web、桌面与移动管理入口，再对实例的备份副本做恢复演练。不要在原库上试运行新版本。
-4. 每次修改完成后先推送到相应私有仓库，比较当前提交与远端分支。发布新目录时，两个仓库应使用同一套签名文件。
+4. 维护者每次修改完成后先推送到相应仓库，比较当前提交与远端分支。发布新目录时，两个仓库应使用同一套签名文件。
 
 ```bash
 git push origin HEAD:main

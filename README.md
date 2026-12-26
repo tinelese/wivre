@@ -6,7 +6,7 @@
 
 Wivre 是以桌面为中心的个人 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。管理界面可查看实际经过的渠道、每次尝试、请求详情、计量、额度和成本。桌面、浏览器和 Android 使用同一套管理页面。
 
-**1.0.0-beta9 为内部评审版本。** 可在新目录试用。请保留原有网关及其数据副本，先在隔离环境完成迁移演练。
+**1.0.0-beta9 为预览版。** 可在新目录试用。请保留原有网关及其数据副本，先在隔离环境完成迁移演练。
 
 ## 从第一条请求开始
 
@@ -29,7 +29,7 @@ Wivre 是以桌面为中心的个人 AI 网关。一个渠道连接上游供应�
 ```bash
 mkdir -m 700 wivre-data
 cd wivre-data
-WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre-backend-linux-amd64
+WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre
 ```
 
 浏览器打开 `http://127.0.0.1:8090/` 完成初始化。默认 SQLite 文件为 `wivre.db`。可将 [示例](config.example.yml) 保存为工作目录下的 `config.yml` 并按需修改。请先在受控网络设置所有者，再发布受信任的 HTTPS 入口。
@@ -38,7 +38,7 @@ Android 是远程管理应用。添加地址时填写管理根路径，例如 `h
 
 ## 维护与构建
 
-更换开发服务器、恢复签名目录或迁移旧插件前，请参阅[恢复说明](RECOVERY.md)。
+[主仓库](https://github.com/tinelese/wivre-recovery) 提供完整应用源码和已经签名的插件快照。更换开发服务器、恢复签名目录或迁移旧插件前，请参阅[恢复说明](RECOVERY.md)。[GitHub Actions](https://github.com/tinelese/wivre-recovery/actions) 按提交记录每次手动验证的结果。
 
 - [存储与迁移](STORAGE.md) 包含三档策略、合成样本和只读清点、可中断的副本重压缩与回退步骤。
 - [扩展开发](plugins/README.md) 包含 SDK、独立签名市场、更新和回退。默认内置四个示例，程序化插件需要代码审查。

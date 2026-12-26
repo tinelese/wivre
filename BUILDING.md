@@ -1,6 +1,6 @@
 # Build and verification guide
 
-Wivre 1.0.0-beta9 is a private evaluation snapshot. The server and desktop embed the same frontend. The Android application opens the gateway's administration URL. There is no separate Android copy of the gateway database.
+Wivre 1.0.0-beta9 is a preview snapshot. The server and desktop embed the same frontend. The Android application opens the gateway's administration URL. There is no separate Android copy of the gateway database.
 
 ## Toolchain used for the evaluation build
 
@@ -15,14 +15,12 @@ Wivre 1.0.0-beta9 is a private evaluation snapshot. The server and desktop embed
 Start at the source root. Dependencies are pinned in the Go modules, the pnpm lockfile and the Android build definition. Use a machine with adequate free space for compiler caches and intermediate archives.
 
 ```bash
-export GOMAXPROCS=2
-export GOFLAGS=-p=1
 pnpm --dir frontend install --frozen-lockfile
 make build-frontend
 make build-backend
 go build -ldflags '-s -w' -o /tmp/wivre-plugin ./cmd/wivre-plugin
 SKIP_FRONTEND_BUILD=1 make build-desktop
-(cd android && ./gradlew --no-daemon --max-workers=2 :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease)
+(cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease)
 ```
 
 The server executable is `./wivre`. The packaging target uses the `nomsgpack` build tag. The desktop executable, resources and Linux packages are under `build/linux-amd64/`. Use the desktop tarball with its resources or a matching package. APKs are under `android/app/build/outputs/apk/`. Only the debug APK has a test signature.
@@ -92,9 +90,15 @@ Review the [supplemental frontend notices](frontend/THIRD-PARTY-NOTICES.md), the
 
 Validate files from the artifact directory with `sha256sum -c SHA256SUMS`. Protect the provenance of the digest list separately. Its hashes identify the copies in this delivery. A public release, registry upload, official signing and machine-specific installation are separate actions. For scope, licenses and known limitations see [WIVRE-STATUS.md](WIVRE-STATUS.md), [NOTICE](NOTICE) and [README](README.md).
 
-## Private CI
+## GitHub Actions
 
-The manual workflow in [bounded.yml](.github/workflows/bounded.yml) accepts jobs only for the private recovery repository, its owner and the main branch. Use one ephemeral Linux runner per dispatch under an unprivileged user. Keep deploy keys and catalog signing keys outside the runner. There is no timed job, automatic publication or change to the gateway's listening address.
+The public source repository accepts manual CI runs from its owner on the main branch. All workflow tokens are read-only. Workflows do not listen for pull requests or publish releases. Use the [Actions page](https://github.com/tinelese/wivre-recovery/actions) to select a phase. Check the commit and the exit status before relying on artifacts.
+
+- [Hosted verification](.github/workflows/hosted.yml) runs on Ubuntu with pinned dependencies. The migration jobs fetch the public AxonHub reference and verify its content. Registry checks use the signed snapshot included with the checkout.
+- [Generated code](.github/workflows/tooling.yml) regenerates Ent and GraphQL. It fails on an unexpected difference and provides the patch for inspection.
+- [Native desktop tests](.github/workflows/native.yml) use Windows or macOS for desktop and localization tests. Package structure and interactive installation are separate checks.
+- [Android emulator](.github/workflows/device.yml) builds both APKs, uses a clean virtual profile and exercises the unchanged debug client. A second test variant trusts a temporary certificate for loopback only. The workflow deletes that test fixture and retains only synthetic device evidence.
+- [Dedicated checks](.github/workflows/bounded.yml) use an unprivileged single-job Linux runner with the local SDKs and an independently exported plugin catalog. Register it only for an approved, queued run of the reviewed main revision. Keep deploy keys, signing keys and persistent server data inaccessible to this account. Parallelism follows the tools and available host resources.
 
 The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27`, `android-sdk` and externally installed JS tools in `js/node_modules`. Install pnpm, TypeScript 7 and axe-core in that tools directory. Keep the project TypeScript 6 package for the 6.x compiler API used by test fixtures. Install 7-Zip and bsdtar for installer inspection. The runner needs a writable home, a working directory and an output directory at `$HOME/output/$GITHUB_RUN_ID`. Review results.tsv before using an artifact. A build created from a working tree with a pending generated patch must be repeated after the patch has been reviewed and committed.
 
@@ -112,12 +116,12 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |candidate|Assemble Linux, Windows, macOS and Android packages, an offline component inventory and SHA-256 list from the same checkout|
 |snapshot|Match archive contents, modes and revision to a clean checkout|
 
-For the private migration phase, export the files under `cmd/axonhub/`, `internal/`, `llm/` and `conf/` and the root files `go.mod`, `go.sum`, `NOTICE` and `LICENSE` when present from the trusted AxonHub baseline `6a11623f8f9b77339b3a3f7154dc701bec9448fe` to `/usr/local/share/wivre-ci/reference-6a11623f`. The runner checks the aggregate digest before compiling. The short comparison uses only synthetic data on loopback. It provides a functional regression check. Hardware performance conclusions require repeated trials with an appropriate test setup.
+For migration on the dedicated runner, export the files under `cmd/axonhub/`, `internal/`, `llm/` and `conf/` and the root files `go.mod`, `go.sum`, `NOTICE` and `LICENSE` when present from the trusted AxonHub baseline `6a11623f8f9b77339b3a3f7154dc701bec9448fe` to `/usr/local/share/wivre-ci/reference-6a11623f`. The runner checks the aggregate digest before compiling. The short comparison uses only synthetic data on loopback. It provides a functional regression check. Hardware performance conclusions require repeated trials with an appropriate test setup.
 
-For the private registry comparison, export just the three registry files and five release packages from the plugin commit named in `scripts/wivre/acceptance/catalog-revision.txt` to `/usr/local/share/wivre-ci/registry-<commit>`. The runner needs read-only access. The `tools` phase never signs a trusted release. Its preview key is removed in the same step. Independently check package hashes, descriptions, timestamps and URLs before signing the index on the trusted publisher's machine.
+For the independent registry comparison, export just the three registry files and five release packages from the plugin commit named in `scripts/wivre/acceptance/catalog-revision.txt` to `/usr/local/share/wivre-ci/registry-<commit>`. The runner needs read-only access. The `tools` phase never signs a trusted release. Its preview key is removed in the same step. Independently check package hashes, descriptions, timestamps and URLs before signing the index on the trusted publisher's machine.
 
 Client and candidate jobs always rebuild the web assets. Other roles may reuse a checksum-verified bundle keyed by the frontend tree, packing scripts, build definition, tool versions and Vite environment. The candidate phase rejects a changed checkout, missing platform checks, absent Android test results or a mismatch between independent and bundled catalogs. It writes a private review kit under the job output directory. It does not publish a release, contact real providers or sign a distribution APK.
 
-The private history phase also runs five paired observations. Each alternates which process goes first, with five rounds of 120 serial requests per binary. Samples wait 500 ms before each call, and use only a loopback fixture. The throughput field includes all pacing time. The activeRate field is 1,000 divided by the mean service time in milliseconds. Neither is an estimate of production throughput. This CPU-limited environment is suitable for checking compatibility, timings and data retention. Repeat performance measurements on a representative machine before making deployment decisions.
+The history phase also runs five paired observations. Each alternates which process goes first, with five rounds of 120 serial requests per binary. Samples wait 500 ms before each call, and use only a loopback fixture. The throughput field includes all pacing time. The activeRate field is 1,000 divided by the mean service time in milliseconds. Neither is an estimate of production throughput. The simulated environment checks compatibility, timings and data retention. Repeat performance measurements on a representative machine before making deployment decisions.
 
-Use the standard SDK package names `platforms;android-37.0` and `build-tools;37.0.0`. The platform archive uses a fractional API level in its package path. A read-only SDK needs the official package metadata as well as the platform libraries. Check that Gradle can discover the installation before relying on an offline build. Keep the JVM processor and Gradle worker counts low and allow space for JVM service threads. The Android check verifies the debug signature, release alignment, both application identifiers and the two JUnit suites.
+Use the standard SDK package names `platforms;android-37.0` and `build-tools;37.0.0`. The platform archive uses a fractional API level in its package path. A read-only SDK needs the official package metadata as well as the platform libraries. Check that Gradle can discover the installation before relying on an offline build. Allow space for JVM service threads when sizing the build machine. The Android check verifies the debug signature, release alignment, both application identifiers and the two JUnit suites.
