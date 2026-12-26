@@ -4,6 +4,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -42,8 +43,25 @@ func TestDBConfigRoundTripKeepsOtherKeys(t *testing.T) {
 			t.Fatalf("config lost %q:\n%s", kept, data)
 		}
 	}
-	if info, err := os.Stat(path); err != nil || info.Mode().Perm() != 0o600 {
-		t.Fatalf("config mode = %v, %v", info.Mode().Perm(), err)
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !info.Mode().IsRegular() {
+		t.Fatalf("replacement config is not a regular file: %v", info.Mode())
+	}
+	if runtime.GOOS == "windows" {
+		// Go reports the Windows read-only attribute as 0444 or 0666.
+		// Exercise the owner's actual access to the replaced file.
+		f, err := os.OpenFile(path, os.O_RDWR, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	} else if info.Mode().Perm() != 0o600 {
+		t.Fatalf("config mode = %o, want 600", info.Mode().Perm())
 	}
 }
 
