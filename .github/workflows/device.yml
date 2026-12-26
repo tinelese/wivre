@@ -78,8 +78,8 @@ jobs:
             24) image="system-images;android-24;google_apis;x86"; model=pixel_2_xl ;;
             30|35|36) image="system-images;android-$API;google_apis;x86_64" ;;
             # The google_apis 37.0 compositor aborts during host readback.
-            37.0) image="system-images;android-$API;default;x86_64" ;;
-            37.2) image="system-images;android-$API;google_atd;x86_64" ;;
+            # ATD can deliver a black frame after a successful interaction.
+            37.0|37.2) image="system-images;android-$API;default;x86_64" ;;
             *) exit 2 ;;
           esac
           "$tools/sdkmanager" "cmdline-tools;24.0"
@@ -144,6 +144,14 @@ jobs:
         env:
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
         run: bash scripts/wivre/acceptance/run-android-device.sh
+      - name: Check device reports and the content of every screenshot
+        run: |
+          set -euo pipefail
+          if ! /usr/bin/python3 -c 'from PIL import Image, ImageStat' 2>/dev/null; then
+            sudo apt-get -qq update
+            sudo apt-get install -y --no-install-recommends python3-pil
+          fi
+          /usr/bin/python3 -B scripts/wivre/acceptance/verify-device.py "$RUNNER_TEMP/device-evidence"
       - name: Save synthetic test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

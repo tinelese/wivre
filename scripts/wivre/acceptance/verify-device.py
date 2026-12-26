@@ -1,0 +1,59 @@
+"""Validate the expected Android scenes before retaining a passing UI report."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+from PIL import Image, ImageStat
+
+root = Path(sys.argv[1])
+api = os.environ["API"]
+sdk = api.split(".")[0]
+legacy = sdk in {"24", "30"}
+expected = {
+    "debug/android-start.png",
+    "debug/android-editor.png",
+    "debug/android-validation.png",
+    "debug/android-offline.png",
+    "debug/android-unverified.png",
+    "debug/android-removal.png" if sdk == "24" else "debug/android-dark.png",
+    "https/android-legacy-browser.png" if legacy else "https/android-workspace.png",
+}
+actual = {p.relative_to(root).as_posix() for p in root.rglob("*.png")}
+if actual != expected:
+    raise RuntimeError("Missing or unexpected device screenshots: " + str(actual ^ expected))
+summary = {}
+for path, variant, minimum in [("debug", "debug", 11), ("https", "deviceqa", 3 if legacy else 7)]:
+    log = json.loads((root / path / "android.json").read_text())
+    if log["sdk"] != sdk or log["package"] != "io.github.tinelese.wivre." + variant:
+        raise ValueError("Unexpected emulator or application for " + variant)
+    if len(set(log["passed"])) < minimum:
+        raise ValueError("Incomplete test scenarios for " + variant)
+    summary[variant] = len(log["passed"])
+
+screens = {}
+for name in sorted(expected):
+    file = root / name
+    with Image.open(file) as im:
+        im.load()
+        width, height = im.size
+        if im.format != "PNG" or min(width, height) < 320:
+            raise ValueError("Invalid or too small screenshot: " + name)
+        # Exclude the OS bars. A solid display with only a status bar also fails.
+        middle = im.crop((0, height // 8, width, height * 7 // 8))
+        if "A" in middle.getbands() and middle.getchannel("A").getextrema()[1] == 0:
+            raise ValueError("Fully transparent screenshot: " + name)
+        sigma = max(ImageStat.Stat(middle.convert("RGB")).stddev)
+        if sigma < 2.0:
+            raise ValueError("Empty emulator display: " + name)
+        screens[name] = {
+            "size": [width, height],
+            "maxChannelStdDev": round(sigma, 2),
+            "sha256": hashlib.sha256(file.read_bytes()).hexdigest(),
+        }
+if len({v["sha256"] for v in screens.values()}) != len(screens):
+    raise ValueError("The emulator repeated an identical frame for different actions")
+report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "screens": screens}
+(root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
+print("PASS", len(screens), "distinct Android screenshots with non-uniform content")
