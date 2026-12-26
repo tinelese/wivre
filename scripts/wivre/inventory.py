@@ -65,6 +65,15 @@ def collect_go(paths, out, record):
                     for file in sorted(directory.iterdir()):
                         if file.is_file() and not file.is_symlink() and NOTICE.match(file.name):
                             files.append({"file": file.name, "text": record(file.read_bytes())})
+                if not files and directory.is_dir():
+                    for source in sorted(directory.glob("*.go")):
+                        if source.is_symlink():
+                            continue
+                        with source.open("rb") as stream:
+                            header = stream.read(8192).split(b"\npackage ", 1)[0].strip()
+                        if len(header) < 8192 and b"Licensed under" in header and b"Copyright" in header:
+                            files.append({"file": source.name + " header", "text": record(header + b"\n")})
+                            break
                 modules[key] = {"name": name, "version": version, "sum": actual.get("Sum"), "notices": files}
         binaries[path.name] = {
             "sha256": digest(path.read_bytes()),
@@ -100,7 +109,18 @@ def collect_android(tree, out, record):
         for path in folder.glob("*/*"):
             if path.suffix == ".pom":
                 pom = ElementTree.parse(path)
-                for license in pom.findall(".//{*}licenses/{*}license"):
+                declarations = pom.findall(".//{*}licenses/{*}license")
+                parent = pom.find("{*}parent")
+                if not declarations and parent is not None:
+                    parts = [
+                        parent.findtext("{*}" + attr) or "" for attr in ("groupId", "artifactId", "version")
+                    ]
+                    if all(re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", part) for part in parts):
+                        for inherited in cache.joinpath(*parts).glob("*/*.pom"):
+                            declarations.extend(
+                                ElementTree.parse(inherited).findall(".//{*}licenses/{*}license")
+                            )
+                for license in declarations:
                     for key, values in [("name", labels), ("url", links)]:
                         value = license.findtext("{*}" + key)
                         if value:

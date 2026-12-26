@@ -76,6 +76,7 @@ archives:
       - MODIFICATIONS.md
       - MODIFICATIONS.tsv
       - frontend/NOTICE
+      - frontend/THIRD-PARTY-NOTICES.md
       - llm/LICENSE
       - llm/COPYING
       - llm/bedrock/NOTICE

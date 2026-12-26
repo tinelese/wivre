@@ -190,6 +190,7 @@ edited	docs/zh/getting-started/quick-start.md	docs/zh/getting-started/quick-star
 edited	docs/zh/guides/claude-code-integration.md	docs/zh/guides/claude-code-integration.md
 edited	docs/zh/guides/codex-integration.md	docs/zh/guides/codex-integration.md
 omitted	frontend/.env.development	-
+added	-	frontend/THIRD-PARTY-NOTICES.md
 edited	frontend/index.html	frontend/index.html
 edited	frontend/package.json	frontend/package.json
 edited	frontend/playwright.config.ts	frontend/playwright.config.ts
@@ -2659,6 +2660,7 @@ added	-	scripts/wivre/acceptance/verify-archive.py
 added	-	scripts/wivre/acceptance/verify-browser.py
 added	-	scripts/wivre/acceptance/verify-desktop.py
 added	-	scripts/wivre/acceptance/verify-inventory.py
+added	-	scripts/wivre/acceptance/verify-web-notices.py
 added	-	scripts/wivre/browser-smoke.mjs
 added	-	scripts/wivre/catalog-smoke.mjs
 added	-	scripts/wivre/check-linux-package.sh

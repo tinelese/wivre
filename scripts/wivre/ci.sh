@@ -59,6 +59,7 @@ pack_web() {
     web_deps || return 1
     check web-build make build-frontend || return 1
     cp frontend/dist/assets/wivre-notices.json "$OUT/"
+    check web-notices python3 -B scripts/wivre/acceptance/verify-web-notices.py "$OUT/wivre-notices.json" || :
     git diff --binary -- frontend > "$OUT/web.patch"
 }
 web() {
