@@ -19,6 +19,7 @@ on:
           - linux
           - desktop
           - integration
+          - review
           - migration
           - history
           - snapshot

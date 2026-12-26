@@ -102,13 +102,13 @@ pack_web() {
     local folder
     folder="$cache/$(web_cache_key)"
     mkdir -p "$cache" || return 1
-    if [[ $phase == integration || $phase == clients || $phase == web || $phase == candidate ]]; then
+    if [[ $phase == integration || $phase == review || $phase == clients || $phase == web || $phase == candidate ]]; then
         web_deps || return 1
     fi
     if [[ $phase != web && $phase != clients && $phase != candidate && -s "$folder/packed.sha256" ]]; then
         check web-restore restore_web "$folder" || return 1
     else
-        if [[ $phase != integration && $phase != clients && $phase != web && $phase != candidate ]]; then
+        if [[ $phase != integration && $phase != review && $phase != clients && $phase != web && $phase != candidate ]]; then
             web_deps || return 1
         fi
         check web-build make build-frontend || return 1
@@ -244,6 +244,9 @@ integration() {
         "$OUT/screen/checks.json" "$OUT/logs/browser.log" "$OUT/evidence/routes.tsv" || :
     check browser-proof python3 -B scripts/wivre/acceptance/verify-browser.py "$OUT/screen" "$OUT/accessibility" \
         "$OUT/logs/browser.log" "$OUT/evidence" || :
+    local -a gallery=()
+    if [[ "$phase" == review ]]; then gallery=(--native); fi
+    check gallery python3 -B scripts/wivre/acceptance/gallery.py "$OUT" "${gallery[@]}" || :
 }
 portable() {
     local target platform
@@ -307,6 +310,14 @@ case "$phase" in
     backend) offline_go ;;
     linux) pack_web || exit 1; server || exit 1; desktop || exit 1; native_tests ;;
     desktop) pack_web || exit 1; desktop ;;
+    review)
+        pack_web || exit 1
+        server || exit 1
+        plugin_tools || exit 1
+        desktop || exit 1
+        native_tests
+        integration
+        ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
     migration|history) pack_web || exit 1; server || exit 1; migration ;;
     snapshot) source_snapshot ;;

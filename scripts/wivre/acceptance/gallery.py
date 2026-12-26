@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Build an offline, script-free Chinese review page from the approved screenshots."""
+
+import hashlib
+import html
+import json
+import re
+import shutil
+import sys
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+
+run = Path(sys.argv[1]).resolve()
+native = sys.argv[2:] == ["--native"]
+revision = (run / "head").read_text().strip()
+assert re.fullmatch(r"[0-9a-f]{40}", revision)
+passed = {
+    row.split("\t")[0]
+    for row in (run / "results.tsv").read_text().splitlines()
+    if row.split("\t")[1] == "0"
+}
+required = {
+    "browser",
+    "browser-proof",
+    "accessibility",
+    "flows",
+    "route-proof",
+    "mock-provider",
+    "registry",
+}
+if native:
+    required.update({"verify-linux", "desktop-local", "desktop-remote"})
+assert passed >= required, sorted(required - passed)
+root = run / "gallery"
+(root / "previews").mkdir(parents=True)
+(root / "evidence").mkdir()
+for name in ("routes.tsv", "browser.json", "accessibility.json", "views.json"):
+    shutil.copyfile(run / "evidence" / name, root / "evidence" / name)
+metrics = json.loads((root / "evidence/browser.json").read_text())
+widths = {item["width"] for item in metrics["layouts"]}
+assert metrics["total"] and not metrics["errors"] and not metrics["automatedViolations"]
+links = []
+
+
+def shot(file, subtitle):
+    name = file + ".png"
+    source = (
+        "native"
+        if name.startswith("native-")
+        else "remote"
+        if name.startswith("remote-")
+        else "screen"
+    )
+    image = run / source / name
+    assert image.is_file() and not image.is_symlink()
+    with image.open("rb") as f:
+        assert f.read(8) == b"\x89PNG\r\n\x1a\n"
+    src = root / "previews" / name
+    shutil.copyfile(image, src)
+    url = html.escape("previews/" + src.name)
+    caption = html.escape(subtitle)
+    return (
+        '<figure><a href="'
+        + url
+        + '"><img alt="'
+        + caption
+        + '" loading="lazy" src="'
+        + url
+        + '"></a><figcaption>'
+        + caption
+        + "</figcaption></figure>"
+    )
+
+
+sections = []
+for id, title, copy, items in [
+    (
+        "desktop",
+        "桌面工作区",
+        "页面由网关内嵌的同一份前端提供。左侧是主导航，顶栏显示实例与项目。",
+        [
+            ("zh-1440-home", "概览 · 请求量和成功率"),
+            ("zh-1440-channels", "渠道 · 模型、端点与健康状态"),
+            ("zh-1440-project-requests", "请求日志 · 成功和失败记录"),
+            ("zh-1440-analytics", "用量 · 请求、费用和词元"),
+            ("zh-1440-plugins", "插件市场 · 来源和版本"),
+            ("zh-1440-system-operations", "存储与运维 · 优化档位"),
+        ],
+    ),
+    (
+        "mobile",
+        "手机浏览器",
+        "以下是 Chromium 的 390 像素视口。底栏可切换常用页面，渠道和请求保留完整表格入口。",
+        [
+            ("zh-390-home", "浅色概览"),
+            ("zh-390-channels", "渠道快捷操作"),
+            ("zh-390-project-requests", "请求状态"),
+            ("zh-390-analytics", "用量分析"),
+            ("zh-390-plugins", "内置插件"),
+            ("zh-390-system-operations", "存储策略"),
+        ],
+    ),
+    (
+        "native",
+        "Linux 桌面程序",
+        "使用构建后的应用、独立测试资料和虚拟显示器。远程连接使用测试证书及本机回环地址。",
+        [
+            ("native-launcher", "启动与实例选择"),
+            ("native-workspace", "本机管理界面"),
+            ("remote-changed", "实例标识变化确认"),
+            ("remote-workspace", "远程工作区"),
+        ],
+    ),
+]:
+    if id == "native" and not native:
+        continue
+    links.append('<a href="#' + id + '">' + title + "</a>")
+    kind = "phones" if id in ["mobile", "android"] else "screens"
+    sections.append(
+        '<section id="'
+        + id
+        + '"><h2>'
+        + title
+        + "</h2><p>"
+        + copy
+        + '</p><div class="'
+        + kind
+        + '">'
+        + "".join(shot(*row) for row in items)
+        + "</div></section>"
+    )
+
+template = """<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wivre 1.0.0-beta9 · 实测图册</title>
+<style>
+:root{color-scheme:dark;--fg:#fcf6f4;--muted:#c1b7b7;--card:#191719;--line:#393336;--accent:#ff8b7a;--bg:#0d0c0e;--top:#171517f5}
+*{box-sizing:border-box}body{margin:0;font:16px/1.7 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;background:radial-gradient(ellipse 70% 530px at 12% -4%,#dc362728,transparent),var(--bg);color:var(--fg)}
+a{color:inherit;text-decoration:none}a:hover{color:var(--accent)}a:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+header{position:sticky;top:0;z-index:2;background:var(--top);border-bottom:1px solid var(--line)}
+.wrap{width:min(1400px,93%);margin:auto}nav{display:flex;gap:23px;align-items:center;overflow:auto;white-space:nowrap}nav a{display:flex;min-height:54px;align-items:center}nav strong{font-size:1.28rem;letter-spacing:-.03em;margin-right:auto}
+.intro{padding:58px 0 14px}.eyebrow{font-weight:600;color:var(--accent);font-size:.9rem;letter-spacing:.055em}h1,h2{line-height:1.24;margin:.3em 0 .4em;letter-spacing:-.035em}h1{font-size:clamp(2.15rem,5vw,4rem)}h2{font-size:clamp(1.6rem,3.05vw,2.55rem)}
+p,figcaption,footer{color:var(--muted)}p{margin:.4em 0 1.45em;max-width:72ch}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}article{padding:17px 22px;border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--muted);font-size:.94rem}article strong{display:block;font:600 clamp(1.65rem,3vw,2.25rem)/1.35 system-ui;color:var(--fg);font-variant-numeric:tabular-nums}
+section{padding:36px 0 30px;scroll-margin-top:58px}figure{margin:0;min-width:0}figure a{border-radius:14px;display:block;overflow:hidden;box-shadow:0 0 0 1px var(--line);background:var(--card)}img{width:100%;display:block}figcaption{font-size:.925rem;padding:9px 2px 4px}
+.screens,.phones{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:25px 18px}.phones{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;max-width:1150px}
+footer{border-top:1px solid var(--line);padding:22px 0 48px;font-size:.92rem}footer a{color:var(--accent);text-decoration:underline;display:inline-flex;align-items:center;min-height:48px;margin-right:18px}
+@media(max-width:820px){.intro{padding-top:30px}.screens{grid-template-columns:1fr}.metrics,.phones{grid-template-columns:repeat(2,minmax(0,1fr))}nav{gap:16px;font-size:.94rem}article{padding:14px}.phones{gap:20px 14px}}
+@media(max-width:540px){.phones{grid-template-columns:1fr;max-width:370px;margin:auto}section{padding:25px 0}nav strong{font-size:1rem}article{font-size:.86rem}}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--fg:#251f1f;--muted:#685957;--line:#ddd0cb;--accent:#aa2e21;--card:#fffdfc;--bg:#f7f4f1;--top:#fffdfcf5}}
+@media print{header{position:static}figure{break-inside:avoid}.wrap{width:100%}nav a{display:none}}
+</style></head><body>
+<header><nav class="wrap"><strong>Wivre</strong>@links@</nav></header>
+<main class="wrap">
+<div class="intro"><div class="eyebrow">1.0.0-beta9　/　@rev@　/　私有评审</div>
+<h1>Wivre 实测图册</h1>
+<p>点击画面查看原图。所有请求、用户、渠道和费用来自隔离的测试实例。手机画面来自浏览器视口，Android 设备的系统材质、键盘与手势仍待实机确认。</p>
+<div class="metrics"><article><strong>@web@</strong>浏览器视图检查</article><article><strong>@widths@</strong>视口宽度</article><article><strong>4</strong>内置插件，共 5 个版本</article><article><strong>@a11y@</strong>辅助功能检查视图</article></div></div>
+@sections@
+<footer>网页自动检查无法覆盖所有使用场景。辅助功能记录中列出了待人工复核的规则。<br>
+<a href="evidence/browser.json">操作与视图</a><a href="evidence/accessibility.json">辅助功能</a><a href="evidence/routes.tsv">路由清单</a><a href="SHA256SUMS">文件摘要</a></footer></main></body></html>"""
+for key, value in dict(
+    links="".join(links),
+    sections="".join(sections),
+    rev=revision[:10],
+    web=metrics["total"],
+    widths=len(widths),
+    a11y=metrics["axeViews"],
+).items():
+    template = template.replace("@" + key + "@", str(value))
+(root / "index.html").write_text(template)
+
+(root / "evidence/revision.txt").write_text(revision + "\n")
+members = sorted(f for f in root.rglob("*") if f.is_file())
+for link in re.findall(r'(?:src|href)="([^"]+)"', template):
+    if link.startswith("#"):
+        assert 'id="' + link[1:] + '"' in template
+    elif link != "SHA256SUMS":
+        assert root / link in members, link
+
+
+def digest(file):
+    with file.open("rb") as f:
+        return hashlib.file_digest(f, "sha256").hexdigest()
+
+
+(root / "SHA256SUMS").write_text(
+    "".join(digest(f) + "  " + f.relative_to(root).as_posix() + "\n" for f in members)
+)
+members.append(root / "SHA256SUMS")
+target = run / ("wivre-gallery-" + revision[:10] + ".zip")
+with ZipFile(target, "x", compression=ZIP_DEFLATED, compresslevel=1) as archive:
+    for file in members:
+        archive.write(file, file.relative_to(root).as_posix())
+with ZipFile(target) as archive:
+    assert archive.testzip() is None
+    assert len(archive.namelist()) == len(members)
+print(
+    len(list((root / "previews").glob("*.png"))), "screenshots verified in", target.name
+)
