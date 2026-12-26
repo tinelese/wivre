@@ -6,7 +6,7 @@ umask 077
 export WIVRE_ANDROID_TEST_DIR="$RUNNER_TEMP/disposable-device-fixture"
 export WIVRE_TEST_GATEWAY="$RUNNER_TEMP/wivre"
 evidence="$RUNNER_TEMP/device-evidence"
-serial=emulator-5586
+serial=emulator-5554
 adb_device=(adb -s "$serial")
 emulator_pid=
 cleanup() {
@@ -14,6 +14,12 @@ cleanup() {
         if [[ ! -s "$evidence/https/android-workspace.png" ]]; then
             tail -15 "$RUNNER_TEMP/emulator.log" | cut -c1-160 || :
             "${adb_device[@]}" shell getprop sys.boot_completed || :
+            timeout 12 "${adb_device[@]}" logcat -b crash -d -v brief -t 180 \
+              | grep -E 'FATAL|Process: |system_server|Exception|Caused by|Abort message|backtrace:' \
+              | cut -c1-205 | tail -28 || :
+            timeout 12 "${adb_device[@]}" logcat -b events -d -v brief -t 900 \
+              | grep -E '(boot_progress_(start|ams_ready)|am_crash|watchdog|am_anr)' \
+              | cut -c1-150 | tail -15 || :
         fi
         "${adb_device[@]}" emu kill >/dev/null 2>&1 || kill "$emulator_pid" 2>/dev/null || true
         wait "$emulator_pid" || :
@@ -34,11 +40,11 @@ cp "$out/logs/android-tests.log" "$evidence/unit.json"
 git rev-parse HEAD > "$evidence/revision.txt"
 bash scripts/wivre/acceptance/prepare-android-fixture.sh
 adb start-server
-if adb devices | grep -q '^emulator-5586[[:space:]]'; then
+if adb devices | grep -q '^emulator-5554[[:space:]]'; then
     echo "The emulator serial is in use."
     exit 1
 fi
-"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5586 -partition-size 8192 -memory 4096 -no-window -no-snapshot -no-audio \
+"$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5554 -partition-size 8192 -memory 4096 -no-window -no-snapshot -no-audio \
     -gpu swiftshader_indirect -no-boot-anim -accel on -camera-back none -camera-front none \
     -prop persist.sys.locale=en-US >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
@@ -64,10 +70,20 @@ device_ready() {
     "${shell[@]}" am get-config | grep -E '^config:' >/dev/null || return 1
 }
 deadline=$((SECONDS+480))
+required=3
+if [[ "${API:-}" == "37.0" ]]; then required=13; fi
 stable=0
-while ((stable < 3)); do
+previous=
+while ((stable < required)); do
     if device_ready 2>"$RUNNER_TEMP/boot-check.log"; then
-        stable=$((stable+1))
+        server=$("${adb_device[@]}" shell pidof system_server | tr -d '\r') || server=
+        if [[ -n "$server" && "$server" == "$previous" ]]; then
+            stable=$((stable+1))
+        else
+            stable=0
+            previous=$server
+            echo "Waiting for a stable Android framework process"
+        fi
     else
         stable=0
     fi

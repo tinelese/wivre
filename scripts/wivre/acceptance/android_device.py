@@ -55,7 +55,9 @@ class Device:
             in self.shell("pm", "list", "packages", self.package).splitlines()
         ):
             raise RuntimeError("Use a clean virtual profile")
-        result = self.run("install", "-t", str(self.apk), timeout=420)
+        # Stage the complete package before asking PackageManager to install it.
+        # This avoids a long-lived binder pipe while the image is finishing boot.
+        result = self.run("install", "--no-streaming", "-t", str(self.apk), timeout=420)
         assert b"Success" in result, result[:120]
         self.shell("wm", "dismiss-keyguard")
         self.shell("settings", "put", "system", "screen_off_timeout", "3600000")
