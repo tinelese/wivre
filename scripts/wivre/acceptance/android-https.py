@@ -137,7 +137,7 @@ def start_gateway(stack):
     p = subprocess.Popen(
         [str(gateway)],
         cwd=d,
-        env={"PATH": os.environ["PATH"], "HOME": str(d), "GOMEMLIMIT": "192MiB", "GOMAXPROCS": "1"},
+        env={"PATH": os.environ["PATH"], "HOME": str(d)},
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )

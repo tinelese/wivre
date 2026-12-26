@@ -160,7 +160,7 @@ async function start(binary, name, origin, oldKey) {
   );
   const child = spawn(binary, [], {
     cwd: dir,
-    env: { PATH: process.env.PATH, HOME: dir, GOMAXPROCS: process.env.GOMAXPROCS || '2' },
+    env: { PATH: process.env.PATH, HOME: dir },
     stdio: 'ignore',
   });
   const agent = { name, dir, db, base, child, count: 0 };
