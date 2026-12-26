@@ -1,5 +1,5 @@
-name: Wivre private Linux checks
-run-name: Wivre ${{ inputs.phase }} at ${{ github.ref_name }}
+name: Wivre dedicated Linux checks
+run-name: Dedicated ${{ inputs.phase }} at ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -31,18 +31,19 @@ permissions:
 
 jobs:
   linux:
-    if: github.event.repository.private && github.repository == 'tinelese/wivre-recovery' && github.ref == 'refs/heads/main' && github.actor == 'tinelese'
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese'
     runs-on: [self-hosted, linux, x64, wivre-bounded]
     timeout-minutes: 340
     env:
-      GOMEMLIMIT: 2650MiB
-      GOMAXPROCS: 1
-      GOFLAGS: -p=1
       GOTOOLCHAIN: local
       HUSKY: 0
-      UV_THREADPOOL_SIZE: 2
-      RAYON_NUM_THREADS: 1
-      NODE_OPTIONS: --max-old-space-size=2660
       PHASE: ${{ inputs.phase }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

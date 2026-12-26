@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
-# Single-use private runner. All outputs stay outside the checkout.
+# Manual Actions jobs on a hosted or dedicated runner. Keep output outside the checkout.
 set -euo pipefail
 [[ $EUID != 0 && "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == tinelese/wivre-recovery ]]
 [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
 umask 077
-tools=/usr/local/share/wivre-ci
-export JAVA_HOME="$tools/java27" ANDROID_HOME="$tools/android-sdk"
-export PATH="$tools/go/bin:$tools/node/bin:$tools/js/node_modules/.bin:$tools:$JAVA_HOME/bin:$ANDROID_HOME/build-tools/37.0.0:$PATH"
+[[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_ACTOR" == tinelese ]]
+if [[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]; then
+    tools="$RUNNER_TEMP/wivre-tools"
+else
+    tools=/usr/local/share/wivre-ci
+    export JAVA_HOME="$tools/java27" ANDROID_HOME="$tools/android-sdk"
+fi
+export PATH="$tools/go/bin:$tools/node/bin:$tools/js/node_modules/.bin:$tools:${JAVA_HOME:-}/bin:${ANDROID_HOME:-}/build-tools/37.0.0:$PATH"
 export WIVRE_AXE_SOURCE="$tools/js/node_modules/axe-core/axe.min.js"
 export TMPDIR="$HOME/tmp" GOTMPDIR="$HOME/tmp" GRADLE_USER_HOME="$HOME/.gradle"
-export JAVA_TOOL_OPTIONS="-XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8"
+export JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8"
 export WIVRE_TEST_DISPLAY=isolated
 export NODE_COMPILE_CACHE="$HOME/.cache/wivre-node"
 export CI=true
@@ -29,7 +34,11 @@ check() {
     printf '%s\t%s\t%ss\n' "$label" "$rc" "$((SECONDS-start))" | tee -a "$OUT/results.tsv"
     if ((rc)); then
         failed=1
-        echo "::error::$label failed. Consult the private runner log."
+        if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+            # Keep full logs and runtime data out of public workflow artifacts.
+            grep -E '^(FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
+        fi
+        echo "::error::$label failed. Consult the job summary."
     else
         echo "Passed $label"
     fi
@@ -58,7 +67,7 @@ plugin_tools() {
     check pack-beta9 python3 -B scripts/wivre/acceptance/pack-beta9.py "$OUT/wivre-plugin" "$OUT/packages" || return 1
 }
 web_deps() {
-    check web-deps pnpm --dir frontend install --frozen-lockfile --network-concurrency=3
+    check web-deps pnpm --dir frontend install --frozen-lockfile
 }
 # The test publisher is disposable. Only the unsigned payload leaves this step.
 catalog_candidate() (
@@ -131,7 +140,7 @@ web() {
     pack_web || return 1
     check web-types pnpm --dir frontend exec tsc -b --pretty false || :
     check web-current "$tools/js/node_modules/.bin/tsc" -b frontend --force --pretty false || :
-    check web-unit env TZ=America/New_York pnpm --dir frontend exec node --test --test-concurrency=1 'src/**/*.test.mjs' || :
+    check web-unit env TZ=America/New_York pnpm --dir frontend exec node --test 'src/**/*.test.mjs' || :
 }
 android() {
     local executable=./gradlew archive checksum
@@ -145,8 +154,7 @@ android() {
         unzip -q "$tools/$archive" -d "$OUT/gradle" || return 1
         executable="$OUT/gradle/${archive%-bin.zip}/bin/gradle"
     fi
-    local gradle=("$executable" --no-daemon --max-workers=1 --no-parallel --console=plain
-        '-Dorg.gradle.jvmargs=-Xmx1900m -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8')
+    local gradle=("$executable" --no-daemon --console=plain)
     pushd android >/dev/null
     # Share one single-use daemon and SDK scan across the three Android targets.
     check android-build "${gradle[@]}" --continue :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease || :
@@ -270,7 +278,11 @@ catalog_checks() {
     revision=$(cat scripts/wivre/acceptance/catalog-revision.txt) || return 1
     [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
     ref="$tools/registry-$revision"
-    check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" "$ref" || return 1
+    if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+        check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" || return 1
+    else
+        check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" "$ref" || return 1
+    fi
 }
 kit() {
     mkdir -p "$OUT/evidence"

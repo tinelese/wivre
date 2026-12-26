@@ -1,0 +1,139 @@
+name: Wivre hosted verification
+run-name: Hosted ${{ inputs.phase }} at ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      phase:
+        description: Verification phase
+        type: choice
+        required: true
+        options:
+          - backend
+          - web
+          - review
+          - integration
+          - linux
+          - portable
+          - migration
+          - history
+          - tools
+          - snapshot
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    env:
+      PHASE: ${{ inputs.phase }}
+      GOTOOLCHAIN: local
+      HUSKY: 0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.phase != 'snapshot' && inputs.phase != 'web'
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            llm/go.sum
+            cmd/wivre-desktop/go.sum
+            cmd/pack-plugin/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: inputs.phase != 'backend' && inputs.phase != 'snapshot' && inputs.phase != 'tools'
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Load the fixed compatibility baseline
+        if: inputs.phase == 'migration' || inputs.phase == 'history'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: StarTrai1/axonhub
+          ref: 6a11623f8f9b77339b3a3f7154dc701bec9448fe
+          persist-credentials: false
+          path: .baseline-checkout
+      - name: Prepare tool and reference directories
+        run: |
+          set -euo pipefail
+          tools="$RUNNER_TEMP/wivre-tools"
+          mkdir -p "$tools/js"
+          if [[ "$PHASE" == migration || "$PHASE" == history ]]; then
+            mkdir "$tools/reference-6a11623f"
+            git -C .baseline-checkout archive HEAD cmd/axonhub internal llm conf go.mod go.sum NOTICE LICENSE |
+              tar -xf - -C "$tools/reference-6a11623f"
+            mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
+          fi
+          case "$PHASE" in
+            backend|snapshot|tools) ;;
+            *) npm install --ignore-scripts --no-fund --no-audit --prefix "$tools/js" pnpm@12.31.0 axe-core@4.14.1 typescript@7.1.2 ;;
+          esac
+          df -h .
+      - name: Install Linux desktop and verification dependencies
+        if: contains(fromJSON('["backend","review","integration","linux","portable","web"]'), inputs.phase)
+        run: |
+          set -euo pipefail
+          packages=(libzstd1 sqlite3)
+          case "$PHASE" in
+            backend|linux|review|portable)
+              packages+=(libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm libarchive-tools nsis p7zip-full)
+              ;;
+          esac
+          case "$PHASE" in
+            linux|review|integration)
+              packages+=(python3-pil xvfb xauth x11-utils xdotool dbus-x11 libxtst6 bubblewrap fonts-noto-cjk)
+              echo "CHROMIUM=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
+              ;;
+          esac
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends "${packages[@]}"
+      - name: Run the selected checks
+        run: bash scripts/wivre/ci.sh "$PHASE"
+      - name: Collect non-sensitive summaries
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$HOME/output/$GITHUB_RUN_ID"
+          dest="$RUNNER_TEMP/results"
+          mkdir -p "$dest"
+          test -e "$out/results.tsv" || exit 0
+          {
+            echo "### $PHASE"
+            echo ' ```'
+            cat "$out/results.tsv"
+            echo ' ```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for file in "$out"/{head,results.tsv,storage-matrix.json,readback.json,migration.json} \
+                      "$out"/wivre-gallery-*.zip "$out"/evidence/*; do
+            if [[ -f $file ]]; then cp "$file" "$dest/"; fi
+          done
+          for item in main-unit llm-unit pack-unit desktop-unit offline-go; do
+            if [[ -s "$out/logs/$item.log" ]]; then
+              grep -E '^(ok[[:space:]]|FAIL[[:space:]])github.com/tinelese/wivre' "$out/logs/$item.log" > "$dest/$item.txt" || :
+            fi
+          done
+          for item in source-check verify-windows verify-linux verify-macos; do
+            if [[ -s "$out/logs/$item.log" ]] && grep -q "^$item"$'\t0\t' "$out/results.tsv"; then
+              cp "$out/logs/$item.log" "$dest/$item.json"
+            fi
+          done
+      - name: Save verification records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wivre-${{ inputs.phase }}-${{ github.sha }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+          if-no-files-found: ignore
