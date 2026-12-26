@@ -21,3 +21,11 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 保持添加网关弹窗打开，分别切换系统模糊与节电设置。在 Android 14 及以上切换对比度，在 Android 16 及以上同时检查高对比度文字。任一限制生效时应切回实色，全部解除时再按系统窗口能力恢复。应用退到后台或弹窗关闭后不再监听。需要在目标 ROM 上实测。
 
 使用 Android 公开的[跨窗口模糊](https://source.android.com/docs/core/display/window-blurs)、[系统对比度](https://developer.android.com/reference/android/app/UiModeManager)和[高对比度文字](https://developer.android.com/reference/android/view/accessibility/AccessibilityManager)接口。WebView 内部导航的材质由网页处理。
+
+## 设备演练
+
+[API 35 模拟器记录](https://github.com/tinelese/wivre-recovery/actions/runs/51936109281)覆盖调试 APK 的安装、HTTP 拒绝、输入错误时的按钮可达性、离线子路径、未验证实例提示、重启、覆盖安装及深色模式的移除操作。点击添加时，校验信息显示在输入项下方。键盘弹出时仍可修改内容或点取消。
+
+同一任务还验证了调试包拒绝临时证书。另一个仅用于本次隔离模拟器的 `deviceqa` 测试变体 信任指向 127.0.0.1 的临时证书，测试同域子路径隔离、系统与工具栏返回、HTTP 503 后重试、实例身份变化，以及实际网关的首次设置页。该包不进入交付目录。普通调试包和发行包的信任设置保持不变。
+
+[设备工作流](../.github/workflows/device.yml)可填写 `candidate_run` 复测指定评审包，报告使用 `candidate.json` 和 `debug-sha256.txt` 关联原始 APK。任务临时编译的调试包与其他构建不保证使用相同的调试签名。
