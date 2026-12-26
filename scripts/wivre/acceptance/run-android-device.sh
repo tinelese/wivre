@@ -19,6 +19,13 @@ cleanup() {
 trap cleanup EXIT
 mkdir -m700 "$evidence"
 out="$HOME/output/$GITHUB_RUN_ID"
+debug_apk="$out/android/wivre-debug.apk"
+if [[ -n "${CANDIDATE_RUN:-}" ]]; then
+    cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$evidence/"
+    debug_apk="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk"
+fi
+test -s "$debug_apk"
+sha256sum "$debug_apk" | cut -c1-64 > "$evidence/debug-sha256.txt"
 cp "$out/logs/android-tests.log" "$evidence/unit.json"
 git rev-parse HEAD > "$evidence/revision.txt"
 bash scripts/wivre/acceptance/prepare-android-fixture.sh
@@ -68,7 +75,7 @@ done
 "${adb_device[@]}" shell getprop ro.build.version.release
 "${adb_device[@]}" shell getprop ro.build.version.sdk
 options=(--serial "$serial" --port 5037)
-if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$out/android/wivre-debug.apk" \
+if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
     "$evidence/debug" "${options[@]}"; then
     "${adb_device[@]}" exec-out screencap -p >"$evidence/failure.png" || :
     exit 1

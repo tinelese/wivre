@@ -10,8 +10,14 @@ on:
         options:
           - '35'
           - '37.0'
+      candidate_run:
+        description: Hosted candidate run ID (optional, exercise the exact distributed debug APK)
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
+  actions: read
 
 jobs:
   emulator:
@@ -97,6 +103,15 @@ jobs:
             exit 1
           done
           cat "$HOME/output/$GITHUB_RUN_ID/logs/android-tests.log"
+      - name: Verify the original debug APK from the specified candidate
+        if: inputs.candidate_run != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/wivre/acceptance/fetch_candidate.py
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$RUNNER_TEMP"/wivre-packages/*-debug.apk
       - name: Prepare a loopback-only gateway with its built-in UI
         run: |
           set -euo pipefail
@@ -105,6 +120,8 @@ jobs:
           make build-frontend
           go build -mod=readonly -tags=nomsgpack -ldflags='-s -w' -o "$RUNNER_TEMP/wivre" ./cmd/wivre
       - name: Exercise the unchanged debug app and a separate local HTTPS fixture
+        env:
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
         run: bash scripts/wivre/acceptance/run-android-device.sh
       - name: Save synthetic test evidence
         if: always()
