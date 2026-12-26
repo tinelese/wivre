@@ -2655,6 +2655,7 @@ added	-	scripts/wivre/acceptance/android-https.py
 added	-	scripts/wivre/acceptance/android-smoke.py
 added	-	scripts/wivre/acceptance/android_device.py
 added	-	scripts/wivre/acceptance/beta9-packages.sha256
+added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/reference-routes.tsv

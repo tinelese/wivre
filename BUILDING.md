@@ -101,11 +101,17 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |Phase|Scope|
 |---|---|
 |prepare|Generate Ent and GraphQL, record the patch, test the plugin tools, build the CLI|
+|tools|Verify five archived plugin hashes and produce an unsigned catalog payload with a disposable test publisher|
 |clients|Verify a source archive, run web and storage tests, build the web assets and both Android variants|
 |backend|Root module, LLM, packaging and desktop tests, storage measurements and offline client checks|
 |integration|Embedded UI, signed catalog, local mock provider, browser interactions, route coverage and accessibility|
 |migration|Compare protocol behavior and restore a disposable reference database using a synthetic project key|
 |linux and portable|Desktop builds, package contents and available Linux window tests|
+|candidate|Assemble Linux, Windows, macOS and Android packages, an offline component inventory and SHA-256 list from the same checkout|
 |snapshot|Match archive contents, modes and revision to a clean checkout|
 
 For the private migration phase, export the files under `cmd/axonhub/`, `internal/`, `llm/` and `conf/` and the root files `go.mod`, `go.sum`, `NOTICE` and `LICENSE` when present from the trusted AxonHub baseline `6a11623f8f9b77339b3a3f7154dc701bec9448fe` to `/usr/local/share/wivre-ci/reference-6a11623f`. The runner checks the aggregate digest before compiling. The short comparison uses only synthetic data on loopback. It provides a functional regression check. Hardware performance conclusions require repeated trials with an appropriate test setup.
+
+For the private registry comparison, export just the three registry files and five release packages from the plugin commit named in `scripts/wivre/acceptance/catalog-revision.txt` to `/usr/local/share/wivre-ci/registry-<commit>`. The runner needs read-only access. The `tools` phase never signs a trusted release. Its preview key is removed in the same step. Independently check package hashes, descriptions, timestamps and URLs before signing the index on the trusted publisher's machine.
+
+Client and candidate jobs always rebuild the web assets. Other roles may reuse a checksum-verified bundle keyed by the frontend tree, packing scripts, build definition, tool versions and Vite environment. The candidate phase rejects a changed checkout, missing platform checks, absent Android test results or a mismatch between independent and bundled catalogs. It writes a private review kit under the job output directory. It does not publish a release, contact real providers or sign a distribution APK.

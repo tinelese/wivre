@@ -217,7 +217,7 @@ native_tests() {
     check desktop-remote "${xvfb[@]}" python3 -B scripts/wivre/desktop-smoke.py "$native" "$OUT/remote" --remote "$OUT/wivre" || :
 }
 integration() {
-    check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" || :
+    catalog_checks || failed=1
     check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields || :
     check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :
     check flows node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/flows" --flows || :
@@ -231,17 +231,57 @@ integration() {
 }
 portable() {
     local target platform
+    local -a options
     for target in windows/amd64 darwin/universal; do
         if check "build-${target%/*}" go -C cmd/wivre-desktop tool mygo build -skip-build-command -platform "$target"; then
             platform=${target%/*}
-            if [[ "$platform" == darwin ]]; then platform=macos; fi
-            check "verify-$platform" python3 -B scripts/wivre/acceptance/verify-desktop.py "$platform" "build/${target/\//-}" || :
+            options=()
+            if [[ "$platform" == darwin ]]; then
+                platform=macos
+                options=(--save-slices "$OUT/slices")
+            fi
+            check "verify-$platform" python3 -B scripts/wivre/acceptance/verify-desktop.py "$platform" "build/${target/\//-}" "${options[@]}" || :
             cp -a "build/${target/\//-}" "$OUT/"
         fi
     done
 }
 
+catalog_checks() {
+    local revision ref
+    revision=$(cat scripts/wivre/acceptance/catalog-revision.txt) || return 1
+    [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
+    ref="$tools/registry-$revision"
+    check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" "$ref" || return 1
+}
+kit() {
+    mkdir -p "$OUT/evidence"
+    check inventory python3 -B scripts/wivre/inventory.py --output "$OUT/inventory" \
+        --web "$OUT/wivre-notices.json" --android "$OUT/logs/android-deps.log" \
+        "$OUT/wivre" "$OUT/wivre-plugin" "$OUT/linux-amd64/wivre-desktop" "$OUT/windows-amd64/Wivre.exe" \
+        "$OUT/slices/Wivre-darwin-amd64" "$OUT/slices/Wivre-darwin-arm64" || return 1
+    check notice-index python3 -B scripts/wivre/acceptance/verify-inventory.py "$OUT/inventory" \
+        "$PWD" "$OUT/evidence" || return 1
+    check assemble python3 -B scripts/wivre/acceptance/bundle-review.py "$OUT" || return 1
+    check checksums sha256sum_in_kit || return 1
+}
+sha256sum_in_kit() (
+    cd "$OUT/kit" && sha256sum -c SHA256SUMS
+)
+candidate() {
+    source_snapshot || return 1
+    pack_web || return 1
+    plugin_tools || return 1
+    catalog_checks || return 1
+    server || return 1
+    desktop || return 1
+    android || return 1
+    portable || return 1
+    ((failed == 0)) || return 1
+    kit
+}
+
 case "$phase" in
+    candidate) candidate ;;
     bindings) bindings ;;
     prepare) bindings || exit 1; plugin_tools ;;
     tools) plugin_tools || exit 1; check catalog-preview catalog_candidate ;;
