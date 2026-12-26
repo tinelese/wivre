@@ -148,9 +148,8 @@ android() {
     local gradle=("$executable" --no-daemon --max-workers=1 --no-parallel --console=plain
         '-Dorg.gradle.jvmargs=-Xmx1900m -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8')
     pushd android >/dev/null
-    check android-tests "${gradle[@]}" :app:testDebugUnitTest || :
-    check android-debug "${gradle[@]}" :app:assembleDebug || :
-    check android-release "${gradle[@]}" :app:assembleRelease || :
+    # Share one single-use daemon and SDK scan across the three Android targets.
+    check android-build "${gradle[@]}" --continue :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease || :
     check android-deps "${gradle[@]}" :app:dependencies --configuration releaseRuntimeClasspath || :
     mkdir -p "$OUT/android"
     if [[ -e app/build/outputs/apk/debug/app-debug.apk ]]; then
@@ -165,6 +164,7 @@ android() {
         cp -R app/build/test-results/testDebugUnitTest "$OUT/android/tests"
     fi
     popd >/dev/null
+    check android-tests python3 -B scripts/wivre/acceptance/verify-android.py "$OUT/android" || :
 }
 source_snapshot() {
     local name archive
