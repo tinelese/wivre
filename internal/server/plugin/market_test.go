@@ -16,6 +16,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/enttest"
 )
 
 var testRegistryKey = ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize))
@@ -59,7 +60,10 @@ func TestMarket(t *testing.T) {
 		require.Nil(t, result.Preview)
 		require.Equal(t, zip, body)
 
-		directDB := newPluginDB(t)
+		// newPluginDB derives the shared SQLite DSN from t.Name(). Use an
+		// independent database to compare installs without crossing publishers.
+		directDB := enttest.NewEntClient(t, "sqlite3", "file:market_direct_compare?mode=memory&cache=shared&_fk=0")
+		t.Cleanup(func() { require.NoError(t, directDB.Close()) })
 		directManager := newTestManager(t, directDB)
 		direct, err := directManager.Install(ctx, zip, nil, nil)
 		require.NoError(t, err)
@@ -70,6 +74,8 @@ func TestMarket(t *testing.T) {
 		require.Equal(t, fromUpload.PluginID, fromMarket.PluginID)
 		require.Equal(t, fromUpload.Version, fromMarket.Version)
 		require.Equal(t, fromUpload.PackageSha256, fromMarket.PackageSha256)
+		require.Empty(t, fromUpload.RegistryIdentity)
+		require.Equal(t, manager.marketSources[0].identity(), fromMarket.RegistryIdentity)
 		require.Equal(t, "acme.failover-guard", fromMarket.PluginID)
 		require.Equal(t, "1.2.0", fromMarket.Version)
 		require.False(t, fromMarket.Enabled)
@@ -423,7 +429,9 @@ func TestMarket(t *testing.T) {
 			marketIndexPath(t): {body: index},
 			pkgPath:            {body: newZip},
 		})
-		installed := installUI(t, manager, oldZip)
+		initial, err := manager.installFromSource(ctx, oldZip, nil, nil, manager.marketSources[0].identity())
+		require.NoError(t, err)
+		installed := initial.Plugin
 		require.NoError(t, manager.Enable(ctx, installed.ID, []string{"read_channels", "webhook"}, nil))
 
 		preview, _, err := manager.InstallFromMarket(ctx, "acme.failover-guard", "1.1.0", nil, nil)
@@ -534,6 +542,7 @@ func newMarket(t *testing.T, routes map[string]marketRoute) (*Manager, *ent.Clie
 
 	db := newPluginDB(t)
 	manager := newTestManager(t, db)
+	manager.marketSources[0].Bundled = false
 	manager.marketSources[0].VerificationKey = base64.RawStdEncoding.EncodeToString(testRegistryKey.Public().(ed25519.PublicKey))
 	manager.SetMarketClient(client)
 	frozen := time.Date(2026, 11, 7, 0, 0, 0, 0, time.UTC)
@@ -560,7 +569,7 @@ func marketIndex(t *testing.T, plugins ...any) []byte {
 	t.Helper()
 	body, err := json.Marshal(map[string]any{
 		"schemaVersion": 1,
-		"generatedAt":   "ignored-by-this-hub",
+		"expires":       "2027-11-07T00:00:00Z",
 		"plugins":       plugins,
 	})
 	require.NoError(t, err)

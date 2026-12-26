@@ -8,10 +8,10 @@ const bootstrap = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 test('first paint respects saved preferences and survives unavailable or invalid storage', () => {
   for (const [saved, systemDark, expected] of [
-    [{ 'axonhub-ui-theme': 'light', 'axonhub-ui-color-scheme': 'starry' }, true, ['light', 'starry']],
-    [{ 'axonhub-ui-theme': 'dark', 'axonhub-ui-color-scheme': 'blue' }, false, ['dark', 'blue']],
-    [{ 'axonhub-ui-theme': 'system' }, true, ['dark', 'claude']],
-    [{ 'axonhub-ui-theme': 'invalid', 'axonhub-ui-color-scheme': 'invalid' }, false, ['light', 'claude']],
+    [{ 'wivre-ui-theme': 'light', 'wivre-ui-color-scheme': 'starry' }, true, ['light', 'starry']],
+    [{ 'wivre-ui-theme': 'dark', 'wivre-ui-color-scheme': 'blue' }, false, ['dark', 'blue']],
+    [{ 'wivre-ui-theme': 'system' }, true, ['dark', 'claude']],
+    [{ 'wivre-ui-theme': 'invalid', 'wivre-ui-color-scheme': 'invalid' }, false, ['light', 'claude']],
     [null, true, ['dark', 'claude']],
   ]) {
     const classes = [];

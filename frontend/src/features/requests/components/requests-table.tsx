@@ -118,6 +118,7 @@ export function RequestsTable({
   onAutoRefreshIntervalChange,
 }: RequestsTableProps) {
   const { t } = useTranslation();
+  const [fullTable, setFullTable] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerInitialRequestId, setDrawerInitialRequestId] = useState<string | null>(null);
@@ -335,11 +336,34 @@ export function RequestsTable({
         showRefresh={showRefresh}
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
+        mobileCards={isMobile && !fullTable}
+        onSwitchView={isMobile ? () => setFullTable(!fullTable) : undefined}
         enableColumnOrdering
         enableMetricColors
         getColumnLabel={(id) => t(`requests.columns.${id}`, { defaultValue: id })}
       />
       <div className='shadow-soft relative mt-2 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)] sm:mt-4'>
+        {isMobile && !fullTable ? (
+        <div className='grid min-w-0 gap-2 p-2' data-testid='request-cards'>
+          {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
+            table.getRowModel().rows.length ? table.getRowModel().rows.map(({original:item})=>(
+              <button type='button' key={item.id} onClick={()=>onViewDetail(item.id)} className='grid min-w-0 gap-2 rounded-2xl border bg-card p-4 text-left text-sm active:bg-accent'>
+                <span className='flex min-w-0 justify-between gap-3'>
+                  <strong className='min-w-0 flex-1 truncate'>{item.modelID}</strong>
+                  <span className={item.status==='failed'?'text-destructive':item.status==='completed'?'text-emerald-700 dark:text-emerald-300':'text-muted-foreground'}>{t('requests.status.'+item.status)}</span>
+                </span>
+                <span className='flex min-w-0 justify-between gap-3 tabular-nums text-muted-foreground'>
+                  <span className='truncate'>{item.channel?.name || item.source || '—'}</span>
+                  <span>{item.metricsLatencyMs == null ? '—' : item.metricsLatencyMs+' ms'}</span>
+                </span>
+                <span className='flex justify-between text-xs text-muted-foreground'>
+                  <time dateTime={String(item.createdAt)}>{new Date(item.createdAt).toLocaleString()}</time>
+                  <span className='text-primary'>{t('wivre.view')} ›</span>
+                </span>
+              </button>
+            )) : <p className='px-3 py-8 text-center text-sm text-muted-foreground'>{t('common.noData')}</p>}
+        </div>
+      ) : (
         <div className='min-w-max'>
           <Table data-testid='requests-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
             <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
@@ -402,6 +426,7 @@ export function RequestsTable({
             </TableBody>
           </Table>
         </div>
+      )}
       </div>
       <div className='mt-2 flex-shrink-0 sm:mt-4'>
         <ServerSidePagination

@@ -20,7 +20,7 @@ build
 .env.*.local
 .wivre
 .agent/summary
-wivre
+/wivre
 wivre.db*
 *.key
 *.pem

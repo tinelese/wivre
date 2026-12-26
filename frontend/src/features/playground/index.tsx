@@ -684,7 +684,7 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
               accept='image/*'
               multiple
               className='relative mt-4 w-full'
-              onError={({ code, message }) => toast.error(message)}
+              onError={({ message }) => toast.error(message)}
             >
               <PlaygroundAttachments />
               <PromptInputTextarea

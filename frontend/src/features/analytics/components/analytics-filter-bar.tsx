@@ -177,7 +177,7 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
     filter.startTime || filter.endTime || filter.projectIDs || filter.channelIDs || filter.modelIDs || filter.apiKeyIDs || filter.userIDs;
 
   return (
-    <div className='bg-card space-y-3 rounded-lg border p-4'>
+    <div className='wivre-glass-card space-y-3 rounded-2xl border p-4'>
       {/* Date Filters */}
       <div className='flex flex-wrap items-center gap-2'>
         <div className='flex items-center gap-1.5 text-sm font-medium'>

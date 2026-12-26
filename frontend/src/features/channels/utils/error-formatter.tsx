@@ -1,4 +1,4 @@
-import React from 'react';
+
 
 /**
  * Formats a raw error message from the backend by extracting request IDs

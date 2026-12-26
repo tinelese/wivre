@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Switch } from '@/components/ui/switch';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
+import { Collapsible, CollapsibleContent } from '@/components/ui/collapsible';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { GMTTimeZoneOptions } from '@/features/system/data/timezones';
 import { Clock } from 'lucide-react';
@@ -303,7 +303,7 @@ const OverrideCard = memo(function OverrideCard({
   const { setValue } = useFormContext<ScheduleFormValues>();
 
   const base = `prices.${priceIndex}.price.schedule.overrides.${overrideIndex}`;
-  const when = useScheduleWatch<ScheduleFormValues['prices'][number]['price']['schedule']['overrides'][number]['when']>(
+  const when = useScheduleWatch<NonNullable<ScheduleFormValues['prices'][number]['price']['schedule']>['overrides'][number]['when']>(
     control,
     `${base}.when`
   );
@@ -794,7 +794,7 @@ const DateRangeSinglePicker = memo(function DateRangeSinglePicker({
                     !field.value && 'text-muted-foreground'
                   }`}
                 >
-                  {field.value || placeholder}
+                  {typeof field.value === 'string' && field.value ? field.value : placeholder}
                   <IconCalendar className='ml-auto h-3.5 w-3.5 opacity-50' />
                 </Button>
               </FormControl>
@@ -804,7 +804,7 @@ const DateRangeSinglePicker = memo(function DateRangeSinglePicker({
                 mode='single'
                 selected={field.value ? parseCalendarDate(field.value as string) : undefined}
                 onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                initialFocus
+                autoFocus
               />
             </PopoverContent>
           </Popover>
@@ -835,7 +835,7 @@ const OverrideItemsEditor = memo(function OverrideItemsEditor({
     control,
     name: asFieldPath(`prices.${priceIndex}.price.schedule.overrides.${overrideIndex}.items`) as FieldPath<ScheduleFormValues>,
     compute: (value) => value,
-  }) as unknown as ScheduleFormValues['prices'][number]['price']['schedule']['overrides'][number]['items'] | undefined;
+  }) as unknown as NonNullable<ScheduleFormValues['prices'][number]['price']['schedule']>['overrides'][number]['items'] | undefined;
 
   const handleAddItem = useCallback(() => {
     const currentItems = items || [];
@@ -872,7 +872,7 @@ const OverrideItemsEditor = memo(function OverrideItemsEditor({
         </Button>
       </div>
 
-      {(items || []).map((item, itemIndex) => (
+      {(items || []).map((_, itemIndex) => (
         <OverrideItemRow
           key={itemIndex}
           control={control}

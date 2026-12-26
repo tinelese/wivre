@@ -1,3 +1,5 @@
+import { GlassEdge } from '@/components/layout/glass-edge';
+import { getBasePath } from '@/lib/app-path';
 import { useState, useCallback } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { IconSettings } from '@tabler/icons-react';
@@ -13,7 +15,6 @@ import { PermissionGuard } from '@/components/permission-guard';
 import { checkProviderQuotas } from '@/features/system/data/quotas';
 import { useBrandSettings } from '@/features/system/data/system';
 import { BrandLogo } from './brand-logo';
-import { NavModuleTabs } from './nav-module-tabs';
 import { ProjectSwitcher } from './project-switcher';
 import { type SidebarData } from './types';
 import { toast } from 'sonner';
@@ -26,7 +27,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const queryClient = useQueryClient();
   const { isMobile } = useSidebar();
   const displayName = brandSettings?.brandName || 'Wivre';
-  const showProjectSwitcher = pathname.startsWith('/project/');
+  const showProjectSwitcher = pathname.startsWith('/project/') || (pathname === '/' && sidebarData.modules.some(module => module.id === 'project'));
 
   const refreshMutation = useMutation({
     mutationFn: async () => {
@@ -52,27 +53,26 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
 
   return (
     <header className='wivre-glass fixed top-0 z-50 w-full'>
+      <GlassEdge />
       <div className='flex h-14 items-center justify-between'>
         {/* Logo + Project Switcher - 左侧对齐 */}
-        <div className='flex items-center gap-2 pl-6'>
+        <div className='flex items-center min-w-0 gap-1 pl-4 sm:gap-2 sm:pl-6'>
           {/* Sidebar Toggle - 与侧边栏图标垂直对齐 */}
-          <SidebarTrigger className='-ml-4 size-8' />
+          <SidebarTrigger className='-ml-3 size-10' />
 
           {/* Logo */}
           <div className='flex items-center gap-2'>
             <div className='flex size-10 shrink-0 items-center justify-center'>
               <BrandLogo brandLogo={brandSettings?.brandLogo} />
             </div>
-            <span className='text-foreground text-sm leading-none font-semibold'>{displayName}</span>
+            <span className={showProjectSwitcher ? 'text-foreground hidden max-w-40 truncate text-lg font-semibold min-[425px]:inline' : 'text-foreground max-w-[34vw] truncate text-lg font-semibold md:max-w-40'}>{displayName}</span>
           </div>
 
-          {/* Module tabs - desktop only, the mobile sidebar has its own switcher */}
           {!isMobile && (
-            <NavModuleTabs modules={sidebarData.modules} activeModuleId={sidebarData.activeModuleId} className='ml-4' />
+            <span className='text-muted-foreground ml-4 hidden max-w-[32vw] truncate border-l pl-5 text-sm lg:block' dir='ltr'>
+              {location.host + getBasePath()}
+            </span>
           )}
-
-          {/* Project Switcher - only meaningful for project-scoped pages. Placed after
-              the tabs so toggling it never shifts them. */}
           {showProjectSwitcher && (
             <>
               <span className='text-muted-foreground/60 mx-0.5 text-sm select-none'>/</span>
@@ -82,7 +82,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
         </div>
 
         {/* 右侧控件 */}
-        <div className='flex items-center gap-2 pr-6'>
+        <div className='flex items-center shrink-0 gap-1 pr-2 sm:gap-2 sm:pr-6'>
           {/* Quota Badges - only visible to users with channel read permission */}
           <PermissionGuard requiredSystemScope='read_channels'>
             <QuotaBadges onRefresh={handleRefresh} isRefreshing={isRefreshing} />

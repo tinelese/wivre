@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import { Type } from 'lucide-react';
 import { IconCheck, IconMoon, IconSun, IconPalette } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -35,12 +34,6 @@ export function ThemeSwitch() {
     { name: 'starry', label: t('theme.colors.starry'), color: 'bg-blue-600' },
   ] as const;
 
-  /* Update theme-color meta tag when theme is updated */
-  useEffect(() => {
-    const themeColor = theme === 'dark' ? '#020817' : '#fff';
-    const metaThemeColor = document.querySelector("meta[name='theme-color']");
-    if (metaThemeColor) metaThemeColor.setAttribute('content', themeColor);
-  }, [theme]);
 
   return (
     <DropdownMenu modal={false}>

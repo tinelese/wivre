@@ -1,4 +1,4 @@
-import * as React from 'react'
+
 import { cn } from '@/lib/utils'
 import type { TimeValue } from '@/utils/date-range'
 

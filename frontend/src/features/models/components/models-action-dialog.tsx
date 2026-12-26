@@ -314,7 +314,7 @@ export function ModelsActionDialog() {
                   <FormField
                     control={form.control}
                     name='developer'
-                    render={({ field }) => (
+                    render={() => (
                       <FormItem>
                         <FormLabel>{t('models.fields.developer')}</FormLabel>
                         <FormControl>
@@ -337,7 +337,7 @@ export function ModelsActionDialog() {
                   <FormField
                     control={form.control}
                     name='modelID'
-                    render={({ field }) => (
+                    render={() => (
                       <FormItem>
                         <FormLabel>{t('models.fields.modelId')}</FormLabel>
                         <FormControl>
@@ -755,7 +755,7 @@ export function ModelsActionDialog() {
                                   mode='single'
                                   selected={field.value ? parseCalendarDate(field.value) : undefined}
                                   onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : undefined)}
-                                  initialFocus
+                                  autoFocus
                                 />
                               </PopoverContent>
                             </Popover>
@@ -786,7 +786,7 @@ export function ModelsActionDialog() {
                                   mode='single'
                                   selected={field.value ? parseCalendarDate(field.value) : undefined}
                                   onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : undefined)}
-                                  initialFocus
+                                  autoFocus
                                 />
                               </PopoverContent>
                             </Popover>
@@ -817,7 +817,7 @@ export function ModelsActionDialog() {
                                   mode='single'
                                   selected={field.value ? parseCalendarDate(field.value) : undefined}
                                   onSelect={(date) => field.onChange(date ? format(date, 'yyyy-MM-dd') : undefined)}
-                                  initialFocus
+                                  autoFocus
                                 />
                               </PopoverContent>
                             </Popover>

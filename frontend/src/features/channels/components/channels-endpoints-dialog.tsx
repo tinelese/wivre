@@ -51,10 +51,8 @@ import {
 import {
   QWEN_REALTIME_API_FORMAT,
   QWEN_REALTIME_REGIONS,
-  buildQwenRealtimeBaseURL,
   buildQwenRealtimeEndpoint,
   isQwenRealtimeEndpointAllowed,
-  isValidQwenRealtimeRegion,
   isValidQwenRealtimeWorkspace,
   parseQwenRealtimeBaseURL,
   type QwenRealtimeRegion,
@@ -340,19 +338,6 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   );
   const codexWebSocketURL =
     isCodexChannel && codexResponsesWebSocket ? getCodexResponsesWebSocketURL(toHttpBaseURL(channel.baseURL), endpoints) : undefined;
-
-  const isQwenRealtimeFormat = newApiFormat === QWEN_REALTIME_API_FORMAT;
-  const isOpenAIRealtimeFormat = newApiFormat === OPENAI_REALTIME_WEBSOCKET;
-
-  const qwenRealtimePreview = useMemo(() => {
-    if (!isQwenRealtimeFormat) return undefined;
-    if (!isValidQwenRealtimeWorkspace(newQwenWorkspace) || !isValidQwenRealtimeRegion(newQwenRegion)) return undefined;
-    try {
-      return buildQwenRealtimeBaseURL(newQwenWorkspace, newQwenRegion);
-    } catch {
-      return undefined;
-    }
-  }, [isQwenRealtimeFormat, newQwenRegion, newQwenWorkspace]);
 
   const handleNewApiFormatChange = useCallback((format: string) => {
     if (isRealtimeProtocol(format)) { setError(t('channels.realtime.legacyEndpoint')); return; }
@@ -903,7 +888,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
                   <label htmlFor='endpoint-api-format' className='text-muted-foreground block text-xs'>
                     {t('channels.endpoints.apiFormat')}
                   </label>
-                  <Select value={newApiFormat} onValueChange={setNewApiFormat}>
+                  <Select value={newApiFormat} onValueChange={handleNewApiFormatChange}>
                     <SelectTrigger id='endpoint-api-format' className='w-full'>
                       <SelectValue placeholder={t('channels.endpoints.apiFormat')} />
                     </SelectTrigger>

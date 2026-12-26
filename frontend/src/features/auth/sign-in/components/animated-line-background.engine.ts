@@ -238,11 +238,11 @@ export function renderParticles(
     ctx.fill();
   }
 
-  const hasMouseArea = mouseArea.x !== null && mouseArea.y !== null;
+
   for (let index = 0; index < particles.length; index += 1) {
     const dot = particles[index];
 
-    if (hasMouseArea) {
+    if (mouseArea.x !== null && mouseArea.y !== null) {
       drawConnection(ctx, canvasWidth, bounds, dot, mouseArea.x, mouseArea.y, mouseArea.max);
     }
 

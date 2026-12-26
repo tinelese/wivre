@@ -1,47 +1,22 @@
-import { Outlet } from '@tanstack/react-router';
-import { IconBrowserCheck, IconNotification, IconPalette } from '@tabler/icons-react';
+import { Link, Outlet } from '@tanstack/react-router';
+import { useTranslation } from 'react-i18next';
 import { Main } from '@/components/layout/main';
 
-export default function Settings() {
-  return (
-    <>
-      <Main fixed>
-        {/* <div className='space-y-0.5'>
-          <h1 className='text-2xl font-bold tracking-tight md:text-3xl'>
-            {t('settings.title')}
-          </h1>
-          <p className='text-muted-foreground'>
-            {t('settings.description')}
-          </p>
-        </div> */}
-        {/* <Separator className='my-4 lg:my-6' /> */}
-        <div className='flex flex-1 flex-col space-y-2 overflow-hidden md:space-y-2 lg:flex-row lg:space-y-0 lg:space-x-12'>
-          {/* <aside className='top-0 lg:sticky lg:w-1/5'>
-            <SidebarNav items={sidebarNavItems} />
-          </aside> */}
-          <div className='flex w-full overflow-y-hidden p-1'>
-            <Outlet />
-          </div>
-        </div>
-      </Main>
-    </>
-  );
-}
+const destinations=[
+  ['/settings/profile','profile.title'],
+  ['/settings/appearance','settings.nav.appearance'],
+  ['/settings/display','settings.nav.display'],
+  ['/settings/notifications','settings.nav.notifications'],
+] as const;
 
-const sidebarNavItems = [
-  {
-    title: 'settings.nav.appearance',
-    icon: <IconPalette size={18} />,
-    href: '/settings/appearance',
-  },
-  {
-    title: 'settings.nav.notifications',
-    icon: <IconNotification size={18} />,
-    href: '/settings/notifications',
-  },
-  {
-    title: 'settings.nav.display',
-    icon: <IconBrowserCheck size={18} />,
-    href: '/settings/display',
-  },
-];
+export default function Settings(){
+  const {t}=useTranslation();
+  return <Main fixed className='mx-auto w-full max-w-6xl gap-4'>
+    <nav className='flex flex-wrap gap-2'>
+      {destinations.map(([path,key])=>(
+        <Link key={path} to={path} search={{oidc_link:undefined}} className='inline-flex min-h-11 items-center rounded-full border px-4 text-sm hover:bg-accent' activeProps={{className:'bg-accent text-accent-foreground font-medium'}}>{t(key)}</Link>
+      ))}
+    </nav>
+    <div className='wivre-glass-card flex min-h-0 min-w-0 flex-1 p-4 sm:p-6'><Outlet/></div>
+  </Main>;
+}

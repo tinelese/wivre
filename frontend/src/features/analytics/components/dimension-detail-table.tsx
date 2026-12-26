@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+
 import { Skeleton } from '@/components/ui/skeleton';
 function formatExactNumber(value: number): string {
   return Math.round(value).toLocaleString();
@@ -70,20 +70,20 @@ export function DimensionDetailTable({
 
   return (
     <Card className='hover-card'>
-      <CardHeader className='flex flex-row items-center justify-between'>
+      <CardHeader className='flex min-w-0 flex-wrap items-center justify-between gap-3 px-3 sm:px-6'>
         <CardTitle>{t('analytics.table.title')}</CardTitle>
-        <Tabs value={dimension} onValueChange={(v) => setDimension(v as Dimension)}>
-          <TabsList className='h-8'>
-            <TabsTrigger value='channel' className='text-xs'>
+        <Tabs className='min-w-0 max-w-full' value={dimension} onValueChange={(v) => setDimension(v as Dimension)}>
+          <TabsList className='h-auto max-w-full flex-wrap gap-1'>
+            <TabsTrigger value='channel' className='min-h-9 text-xs'>
               {t('analytics.table.channel')}
             </TabsTrigger>
-            <TabsTrigger value='model' className='text-xs'>
+            <TabsTrigger value='model' className='min-h-9 text-xs'>
               {t('analytics.table.model')}
             </TabsTrigger>
-            <TabsTrigger value='apiKey' className='text-xs'>
+            <TabsTrigger value='apiKey' className='min-h-9 text-xs'>
               {t('analytics.table.apiKey')}
             </TabsTrigger>
-            <TabsTrigger value='user' className='text-xs'>
+            <TabsTrigger value='user' className='min-h-9 text-xs'>
               {t('analytics.table.user')}
             </TabsTrigger>
           </TabsList>

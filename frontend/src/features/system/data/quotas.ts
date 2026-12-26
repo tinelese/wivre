@@ -845,6 +845,7 @@ function parseClaudeQuotaData(quotaData: unknown, limits: ProviderQuotaLimit[]):
 }
 
 export type ProviderQuotaChannel = {
+  providerType?: string;
   id: string;
   name: string;
   // Display-sort rank set via the channels page "Order channels" dialog; the
@@ -1330,7 +1331,7 @@ function parseChannelNode(node: QueryChannelNodeWithQuota): ProviderQuotaChannel
   }
   return {
     ...base,
-    type: node.type as ProviderQuotaChannel['type'],
+    type: node.type as 'mistral_studio' | 'mistral_vibe',
     quotaStatus: { ...base.quotaStatus, quotaData: node.providerQuotaStatus.quotaData as ProviderQuotaDataCommon },
   };
 }

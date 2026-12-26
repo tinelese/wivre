@@ -93,8 +93,8 @@ export function mergeOverrideOperations(existing: OverrideOperation[], template:
   return result;
 }
 
-function isReplacingBodyOverrideOperation(op: OverrideOperation): boolean {
-  return op.op === 'set' || op.op === 'set_if_absent' || op.op === 'delete';
+function isReplacingBodyOverrideOperation(op: OverrideOperation): op is OverrideOperation & { path: string } {
+  return typeof op.path === 'string' && (op.op === 'set' || op.op === 'set_if_absent' || op.op === 'delete');
 }
 
 export function mergeChannelSettingsForUpdate(

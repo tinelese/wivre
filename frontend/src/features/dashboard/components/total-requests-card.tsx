@@ -9,17 +9,10 @@ export function TotalRequestsCard() {
   const { t } = useTranslation();
   const { data: stats, isLoading, error } = useDashboardStats();
 
-  const calculateGrowth = (current: number, previous: number): { percentage: number; isPositive: boolean } => {
-    if (previous === 0) {
-      return { percentage: current > 0 ? 100 : 0, isPositive: current > 0 };
-    }
-    const percentage = ((current - previous) / previous) * 100;
-    return { percentage, isPositive: percentage >= 0 };
-  };
-
-  const growth = stats?.requestStats
-    ? calculateGrowth(stats.requestStats.requestsThisWeek, stats.requestStats.requestsLastWeek)
-    : { percentage: 0, isPositive: true };
+  const weekly = stats?.requestStats;
+  const growth = weekly && weekly.requestsLastWeek > 0
+    ? ((weekly.requestsThisWeek - weekly.requestsLastWeek) / weekly.requestsLastWeek) * 100
+    : null;
 
   if (isLoading) {
     return (
@@ -69,14 +62,15 @@ export function TotalRequestsCard() {
       <CardContent>
         <div className='space-y-2'>
           <div className='font-mono text-3xl font-bold'>{formatNumber(stats?.totalRequests || 0)}</div>
-          <div className={`flex items-center gap-1 text-xs font-medium ${growth.isPositive ? 'text-primary' : 'text-red-500'}`}>
-            <span
-              className={`rounded-md px-1.5 py-0.5 ${growth.isPositive ? 'bg-primary/10 border-primary/20 border' : 'border border-red-500/20 bg-red-500/10'}`}
-            >
-              {growth.isPositive ? '+' : ''}
-              {growth.percentage.toFixed(0)}%
-            </span>
-            <span className='text-muted-foreground'>{t('dashboard.stats.vsLastWeek')}</span>
+          <div className='flex items-center gap-1 text-xs font-medium text-muted-foreground'>
+            {growth === null ? t('wivre.noBaseline') : (
+              <>
+                <span className='rounded-md border bg-accent px-1.5 py-0.5 tabular-nums text-foreground'>
+                  {growth > 0 ? '+' : ''}{growth.toFixed(0)}%
+                </span>
+                <span>{t('dashboard.stats.vsLastWeek')}</span>
+              </>
+            )}
           </div>
         </div>
       </CardContent>

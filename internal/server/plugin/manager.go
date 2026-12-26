@@ -75,6 +75,7 @@ var pluginMetaColumns = []string{
 	entplugin.FieldVersion,
 	entplugin.FieldDescription,
 	entplugin.FieldManifest,
+	entplugin.FieldRegistryIdentity,
 	entplugin.FieldPackageSha256,
 	entplugin.FieldEnabled,
 	entplugin.FieldPriority,
@@ -566,6 +567,10 @@ func (m *Manager) RuntimeStatuses() []RuntimeStatusEntry {
 // A new install has no previous grant, so that result is empty. A non-nil network
 // slice is the full new grant and must be a subset of manifest.network.
 func (m *Manager) Install(ctx context.Context, zip []byte, submitted *[]string, submittedNetwork *[]string) (*InstallResult, error) {
+	return m.installFromSource(ctx, zip, submitted, submittedNetwork, "")
+}
+
+func (m *Manager) installFromSource(ctx context.Context, zip []byte, submitted, submittedNetwork *[]string, identity string) (*InstallResult, error) {
 	pkg, err := ParsePackage(zip)
 	if err != nil {
 		return nil, err
@@ -577,15 +582,15 @@ func (m *Manager) Install(ctx context.Context, zip []byte, submitted *[]string, 
 		return nil, err
 	}
 	if len(rows) == 0 {
-		return m.insertPlugin(ctx, zip, pkg, submittedNetwork)
+		return m.insertPlugin(ctx, zip, pkg, submittedNetwork, identity)
 	}
 	if len(rows) > 1 {
 		return nil, fmt.Errorf("plugin %q has more than one active row", pkg.Manifest.ID)
 	}
-	return m.upgradePlugin(ctx, rows[0], zip, pkg, submitted, submittedNetwork)
+	return m.upgradePlugin(ctx, rows[0], zip, pkg, submitted, submittedNetwork, identity)
 }
 
-func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, submittedNetwork *[]string) (*InstallResult, error) {
+func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, submittedNetwork *[]string, identity string) (*InstallResult, error) {
 	network := []string{}
 	if submittedNetwork != nil {
 		normalized, err := networkSubset(*submittedNetwork, pkg.Manifest.NetworkGrants())
@@ -604,6 +609,7 @@ func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, su
 			SetManifest(pkg.Manifest).
 			SetPackage(zip).
 			SetPackageSha256(pkg.SHA256).
+			SetRegistryIdentity(identity).
 			SetEnabled(false).
 			SetGrantedPermissions([]string{}).
 			SetGrantedNetwork(network).
@@ -630,7 +636,7 @@ func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, su
 	return &InstallResult{Plugin: saved}, nil
 }
 
-func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, zip []byte, pkg *Package, submitted *[]string, submittedNetwork *[]string) (*InstallResult, error) {
+func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, zip []byte, pkg *Package, submitted *[]string, submittedNetwork *[]string, identity string) (*InstallResult, error) {
 	var (
 		saved   *ent.Plugin
 		preview *UpgradePreview
@@ -642,6 +648,13 @@ func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, zip [
 		row, err := m.oneRecord(txCtx, current.ID)
 		if err != nil {
 			return err
+		}
+		// Re-check under the installation lock, including file uploads.
+		if row.RegistryIdentity != identity {
+			return errors.New("plugin is bound to another source; uninstall it before changing publishers")
+		}
+		if identity != "" && row.Version == pkg.Manifest.Version && row.PackageSHA256 != pkg.SHA256 {
+			return errors.New("registry cannot replace an installed version with different bytes")
 		}
 		plan, err := PrepareUpgrade(&row.Manifest, &pkg.Manifest, row.Granted, row.GrantedNetwork, row.Config, submitted, submittedNetwork)
 		if err != nil {
@@ -670,6 +683,7 @@ func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, zip [
 			SetManifest(pkg.Manifest).
 			SetPackage(zip).
 			SetPackageSha256(pkg.SHA256).
+			SetRegistryIdentity(identity).
 			SetGrantedPermissions(plan.Granted).
 			SetGrantedNetwork(plan.GrantedNetwork).
 			SetConfig(plan.Config).
@@ -1673,21 +1687,22 @@ type fingerprintRow struct {
 }
 
 type pluginRecord struct {
-	ID             int
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
-	DeletedAt      int
-	PluginID       string
-	Name           string
-	Version        string
-	Description    string
-	Manifest       objects.PluginManifest
-	PackageSHA256  string
-	Enabled        bool
-	Priority       int
-	Granted        []string
-	GrantedNetwork []string
-	Config         map[string]any
+	ID               int
+	CreatedAt        time.Time
+	UpdatedAt        time.Time
+	DeletedAt        int
+	PluginID         string
+	Name             string
+	Version          string
+	Description      string
+	Manifest         objects.PluginManifest
+	PackageSHA256    string
+	RegistryIdentity string
+	Enabled          bool
+	Priority         int
+	Granted          []string
+	GrantedNetwork   []string
+	Config           map[string]any
 }
 
 func (row pluginRecord) loaded() *LoadedPlugin {
@@ -1730,6 +1745,7 @@ func (row pluginRecord) entity() *ent.Plugin {
 		Description:        item.Description,
 		Manifest:           item.Manifest,
 		PackageSha256:      item.PackageSHA256,
+		RegistryIdentity:   row.RegistryIdentity,
 		Enabled:            item.Enabled,
 		Priority:           item.Priority,
 		GrantedPermissions: item.GrantedPermissions,

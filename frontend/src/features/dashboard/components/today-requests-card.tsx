@@ -45,18 +45,18 @@ export function TodayRequestsCard() {
   }
 
   return (
-    <Card className='bg-primary text-primary-foreground hover-card'>
+    <Card className='hover-card'>
       <CardHeader className='flex flex-row items-center justify-between space-y-0 pb-2'>
         <div className='flex items-center gap-2'>
-          <Activity className='text-primary-foreground/70 h-4 w-4' />
-          <CardTitle className='text-primary-foreground/90 text-sm font-medium'>{t('dashboard.stats.todayRequests')}</CardTitle>
+          <Activity className='text-primary h-4 w-4' />
+          <CardTitle className='text-foreground text-sm font-medium'>{t('dashboard.stats.todayRequests')}</CardTitle>
         </div>
-        <div className='bg-primary-foreground h-2 w-2 animate-ping rounded-full' />
+
       </CardHeader>
       <CardContent>
         <div className='space-y-4'>
-          <div className='mt-2 font-mono text-4xl font-bold tracking-tight'>{formatNumber(stats?.requestStats?.requestsToday || 0)}</div>
-          <div className='border-primary-foreground/10 text-primary-foreground/70 mt-4 flex justify-between border-t pt-3 text-xs'>
+          <div className='font-mono text-3xl font-bold tracking-tight'>{formatNumber(stats?.requestStats?.requestsToday || 0)}</div>
+          <div className='border-border text-muted-foreground mt-4 flex justify-between border-t pt-3 text-xs'>
             <span>
               {t('dashboard.stats.thisWeek')}: {formatNumber(stats?.requestStats?.requestsThisWeek || 0)}
             </span>

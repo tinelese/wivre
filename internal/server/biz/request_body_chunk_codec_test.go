@@ -204,3 +204,17 @@ func requestBodyChunkTestNoise(size int) []byte {
 	_, _ = random.Read(data)
 	return data
 }
+
+func TestSpaceNeverExpandsBalanced(t *testing.T) {
+	for _, raw := range [][]byte{requestBodyChunkTestNoise(16384), bytes.Repeat([]byte("role: system"), 3072), chunkTestBody()[:requestBodyChunkMax]} {
+		light, _ := encodeRequestBodyChunk(raw, 1)
+		dense, kind := encodeRequestBodyChunk(raw, 3)
+		if len(dense) > len(light) {
+			t.Fatal("space mode expanded a block")
+		}
+		decoded, err := decodeRequestBodyChunk(dense, kind)
+		if err != nil || !bytes.Equal(raw, decoded) {
+			t.Fatal("mixed level round trip failed")
+		}
+	}
+}

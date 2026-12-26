@@ -38,8 +38,8 @@ func TestDesktopLoginFirstRedeemSetsSession(t *testing.T) {
 	projectJS := mustJSONString(t, projectID)
 	nextJS := mustJSONString(t, nextPath)
 	for _, want := range []string{
-		`localStorage.setItem("axonhub_access_token", ` + tokenJS + `);`,
-		`localStorage.setItem("axonhub_selected_project_id", ` + projectJS + `);`,
+		`sessionStorage.setItem("wivre::access_token", ` + tokenJS + `);`,
+		`sessionStorage.setItem("wivre::selected_project_id", ` + projectJS + `);`,
 		`location.replace(` + nextJS + `);`,
 	} {
 		if !strings.Contains(body, want) {
@@ -144,6 +144,9 @@ func TestDesktopLoginRedirectsUnderBasePath(t *testing.T) {
 
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status = %d, want 200", rec.Code)
+	}
+	if !strings.Contains(rec.Body.String(), "wivre:"+basePath+":access_token") {
+		t.Fatal("missing scoped session key")
 	}
 	want := `location.replace(` + mustJSONString(t, basePath+nextPath) + `);`
 	if !strings.Contains(rec.Body.String(), want) {

@@ -1,6 +1,6 @@
 'use client';
 
-import { forwardRef, useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useImperativeHandle, forwardRef, useEffect, useRef, useState, useMemo } from 'react';
 import { Check } from 'lucide-react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -24,6 +24,7 @@ export const TagsAutocompleteInput = forwardRef<HTMLDivElement, TagsAutocomplete
     const [open, setOpen] = useState(false);
     const [isComposing, setIsComposing] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
+    useImperativeHandle(ref, () => containerRef.current!, []);
     const inputRef = useRef<HTMLInputElement>(null);
 
 

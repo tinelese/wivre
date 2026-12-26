@@ -22,7 +22,6 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useSystemContext } from '../context/system-context';
 import {
@@ -33,7 +32,6 @@ import {
   usePreviewStorageCleanup,
   useStartStorageCleanup,
   useStorageCleanupJob,
-  useStorageFootprint,
   useStoragePolicy,
   useUpdateStoragePolicy,
 } from '../data/system';
@@ -84,7 +82,6 @@ export function StoragePolicySettings() {
   const { hasSystemScope } = usePermissions();
   const canWrite = hasSystemScope('write_settings');
   const policyQuery = useStoragePolicy();
-  const footprintQuery = useStorageFootprint();
   const updateStoragePolicy = useUpdateStoragePolicy();
   const { mutateAsync: previewCleanupAsync, isPending: isPreviewPending } = usePreviewStorageCleanup();
   const startCleanup = useStartStorageCleanup();
@@ -157,8 +154,6 @@ export function StoragePolicySettings() {
 
   const storagePolicyState = { ...storagePolicy, ...draft };
   const storagePolicyDisabled = !canWrite || isLoading || updateStoragePolicy.isPending;
-  const requestBodyZstd = draft.requestBodyZstd ?? storagePolicy.requestBodyZstd;
-  const requestBodyZstdChanged = storagePolicyState.storeRequestBody && requestBodyZstd !== storagePolicy.requestBodyZstd;
 
   const handleCleanupOptionChange = (index: number, field: keyof CleanupOption, value: boolean | number) => {
     const cleanupOptions = [...storagePolicyState.cleanupOptions];
@@ -170,12 +165,11 @@ export function StoragePolicySettings() {
     setIsLoading(true);
     try {
       await updateStoragePolicy.mutateAsync({
-        optimizationMode: storagePolicyState.optimizationMode,
+        ...(storagePolicyState.optimizationMode !== storagePolicy.optimizationMode ? { optimizationMode: storagePolicyState.optimizationMode } : {}),
         storeChunks: storagePolicyState.storeChunks,
         livePreview: storagePolicyState.livePreview,
         storeRequestBody: storagePolicyState.storeRequestBody,
         discardBase64Media: storagePolicyState.discardBase64Media,
-        ...(requestBodyZstdChanged ? { requestBodyZstd } : {}),
         storeResponseBody: storagePolicyState.storeResponseBody,
         cleanupOptions: storagePolicyState.cleanupOptions.map((option) => ({
           resourceType: option.resourceType,
@@ -277,45 +271,6 @@ export function StoragePolicySettings() {
           </Button>
         </CardHeader>
         <CardContent className='space-y-7'>
-          <section aria-labelledby='storage-footprint-heading' className='bg-muted/35 rounded-xl border p-4'>
-            <div className='mb-4 flex items-start justify-between gap-4'>
-              <div>
-                <h3 id='storage-footprint-heading' className='font-medium'>{t('system.storage.footprint.title')}</h3>
-                <p className='text-muted-foreground mt-1 text-sm'>{t('system.storage.footprint.description')}</p>
-              </div>
-              <Button variant='ghost' size='sm' onClick={() => void footprintQuery.refetch()} disabled={footprintQuery.isFetching}>
-                {footprintQuery.isFetching ? <Loader2 className='h-4 w-4 animate-spin' /> : t('system.storage.footprint.refresh')}
-              </Button>
-            </div>
-            {footprintQuery.isPending ? (
-              <div className='text-muted-foreground flex items-center gap-2 text-sm'><Loader2 className='h-4 w-4 animate-spin' />{t('common.loading')}</div>
-            ) : footprintQuery.data?.available ? (
-              <>
-                <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-4'>
-                  {[
-                    ['databaseBytes', footprintQuery.data.databaseBytes],
-                    ['mainFileBytes', footprintQuery.data.mainFileBytes],
-                    ['walBytes', footprintQuery.data.walBytes],
-                    ['reusableBytes', footprintQuery.data.reusableBytes],
-                  ].map(([key, bytes]) => (
-                    <div key={String(key)} className='rounded-lg border bg-background/70 px-3 py-2.5'>
-                      <div className='text-muted-foreground text-xs'>{t('system.storage.footprint.' + String(key))}</div>
-                      <div className='mt-1 font-mono text-lg tabular-nums'>{formatBytes(Number(bytes))}</div>
-                    </div>
-                  ))}
-                </div>
-                <p className='text-muted-foreground mt-3 text-xs'>
-                  {t('system.storage.footprint.scope', { databaseType: footprintQuery.data.databaseType })}
-                  {footprintQuery.data.message ? ' ' + footprintQuery.data.message : ''}
-                </p>
-              </>
-            ) : (
-              <div className='text-muted-foreground text-sm' role={footprintQuery.isError ? 'alert' : undefined}>
-                {footprintQuery.isError ? t('system.storage.footprint.failed') : t('system.storage.footprint.unavailable')}
-              </div>
-            )}
-          </section>
-
           {cleanupJob && (
             <Alert variant={cleanupJob.status === 'failed' ? 'destructive' : 'default'}>
               {cleanupRunning ? <Loader2 className='animate-spin' /> : <Clock3 />}
@@ -328,28 +283,20 @@ export function StoragePolicySettings() {
             </Alert>
           )}
 
-          <div className='space-y-2'>
-            <Label htmlFor='storage-optimization-mode'>{t('system.storage.policy.optimizationMode.label')}</Label>
+          <fieldset disabled={storagePolicyDisabled} id='storage-optimization-mode' aria-describedby='storage-optimization-mode-help'>
+            <legend className='font-medium'>{t('system.storage.policy.optimizationMode.label')}</legend>
+            <div className='my-3 grid grid-cols-3 gap-2'>
+              {(['speed','balanced','space'] as const).map(mode => (
+                <label key={mode} className='flex min-h-12 cursor-pointer flex-wrap items-center justify-center gap-2 rounded-2xl border p-2 text-sm font-medium has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-2'>
+                  <input type='radio' name='optimization' value={mode} className='accent-primary'
+                    checked={storagePolicyState.optimizationMode===mode}
+                    onChange={() => setDraft(current => ({...current, optimizationMode: mode}))} />
+                  {t('system.storage.policy.optimizationMode.'+mode)}
+                </label>
+              ))}
+            </div>
             <p id='storage-optimization-mode-help' className='text-muted-foreground text-sm'>{t('system.storage.policy.optimizationMode.description')}</p>
-            <Select
-              value={storagePolicyState.optimizationMode}
-              onValueChange={(value) => {
-                if (value === 'balanced' || value === 'speed' || value === 'space') {
-                  setDraft((current) => ({ ...current, optimizationMode: value, requestBodyZstd: value === 'speed' ? false : true }));
-                }
-              }}
-              disabled={storagePolicyDisabled}
-            >
-              <SelectTrigger id='storage-optimization-mode' aria-describedby='storage-optimization-mode-help' className='w-full sm:w-72'>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value='balanced'>{t('system.storage.policy.optimizationMode.balanced')}</SelectItem>
-                <SelectItem value='speed'>{t('system.storage.policy.optimizationMode.speed')}</SelectItem>
-                <SelectItem value='space'>{t('system.storage.policy.optimizationMode.space')}</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          </fieldset>
 
           <div className='grid gap-5 md:grid-cols-2'>
             {([

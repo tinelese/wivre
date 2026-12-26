@@ -418,6 +418,7 @@ func TestPluginMarket(t *testing.T) {
 	})
 
 	const index = `{
+	  "expires": "2027-11-07T00:00:00Z",
 	  "schemaVersion": 1,
 	  "plugins": [{
 	    "id": "acme.failover-guard",

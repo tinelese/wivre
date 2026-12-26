@@ -207,3 +207,5 @@ superpowers/**
 *.p12
 *.key
 *.pem
+
+!internal/server/plugin/catalog/*.axplugin

@@ -1,7 +1,8 @@
+import { getBasePath } from '@/lib/app-path';
 import { create } from 'zustand';
 
-export const ACCESS_TOKEN = 'axonhub_access_token';
-const USER_INFO = 'axonhub_user_info';
+export const ACCESS_TOKEN = `wivre:${getBasePath()}:access_token`;
+const USER_INFO = `wivre:${getBasePath()}:user_info`;
 
 interface Role {
   code: string;
@@ -42,10 +43,10 @@ interface AuthState {
   };
 }
 
-// Helper functions for localStorage
+// Helper functions for sessionStorage
 export const getTokenFromStorage = (): string => {
   try {
-    return localStorage.getItem(ACCESS_TOKEN) || '';
+    return sessionStorage.getItem(ACCESS_TOKEN) || '';
     } catch (error) {
       return '';
     }
@@ -53,21 +54,21 @@ export const getTokenFromStorage = (): string => {
 
 export const setTokenToStorage = (token: string): void => {
   try {
-    localStorage.setItem(ACCESS_TOKEN, token);
+    sessionStorage.setItem(ACCESS_TOKEN, token);
   } catch (error) {
   }
 };
 
 export const removeTokenFromStorage = (): void => {
   try {
-    localStorage.removeItem(ACCESS_TOKEN);
+    sessionStorage.removeItem(ACCESS_TOKEN);
   } catch (error) {
   }
 };
 
 const getUserFromStorage = (): AuthUser | null => {
   try {
-    const userStr = localStorage.getItem(USER_INFO);
+    const userStr = sessionStorage.getItem(USER_INFO);
     return userStr ? JSON.parse(userStr) : null;
   } catch (error) {
     return null;
@@ -77,9 +78,9 @@ const getUserFromStorage = (): AuthUser | null => {
 const setUserToStorage = (user: AuthUser | null): void => {
   try {
     if (user) {
-      localStorage.setItem(USER_INFO, JSON.stringify(user));
+      sessionStorage.setItem(USER_INFO, JSON.stringify(user));
     } else {
-      localStorage.removeItem(USER_INFO);
+      sessionStorage.removeItem(USER_INFO);
     }
   } catch (error) {
   }
@@ -87,7 +88,7 @@ const setUserToStorage = (user: AuthUser | null): void => {
 
 const removeUserFromStorage = (): void => {
   try {
-    localStorage.removeItem(USER_INFO);
+    sessionStorage.removeItem(USER_INFO);
   } catch (error) {
   }
 };

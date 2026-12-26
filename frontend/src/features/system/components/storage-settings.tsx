@@ -68,7 +68,12 @@ export function StorageSettings() {
     <div className='space-y-6'>
       <Card>
         <CardHeader>
-          <CardTitle>{t('system.storage.footprint.title')}</CardTitle>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <CardTitle>{t('system.storage.footprint.title')}</CardTitle>
+            <Button variant='outline' size='sm' onClick={() => void footprintQuery.refetch()} disabled={footprintQuery.isFetching}>
+              {footprintQuery.isFetching && <Loader2 className='animate-spin'/>}{t('system.storage.footprint.refresh')}
+            </Button>
+          </div>
           <CardDescription>{t('system.storage.footprint.description')}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -77,19 +82,23 @@ export function StorageSettings() {
           ) : footprintQuery.isError ? (
             <div className='flex items-center gap-3'><p role='alert'>{t('common.errors.loadFailed')}</p><Button variant='outline' size='sm' onClick={() => void footprintQuery.refetch()}>{t('common.buttons.retry')}</Button></div>
           ) : footprintQuery.data?.available ? (
-            <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+            <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
               {[
                 [t('system.storage.footprint.database'), footprintQuery.data.databaseBytes],
-                [t('system.storage.footprint.tables'), footprintQuery.data.tableBytes],
-                [t('system.storage.footprint.indexes'), footprintQuery.data.indexBytes],
-                [t('system.storage.footprint.reusable'), footprintQuery.data.reusableBytes],
+                ...(footprintQuery.data.databaseType.startsWith('sqlite') ? [
+                  [t('system.storage.footprint.mainFileBytes'),footprintQuery.data.mainFileBytes],
+                  [t('system.storage.footprint.walBytes'),footprintQuery.data.walBytes],
+                ] : []),
+                [t('system.storage.footprint.tables'), footprintQuery.data.breakdownAvailable ? footprintQuery.data.tableBytes : null],
+                [t('system.storage.footprint.indexes'), footprintQuery.data.breakdownAvailable ? footprintQuery.data.indexBytes : null],
+                [t('system.storage.footprint.reusable'), footprintQuery.data.databaseType.startsWith('sqlite') ? footprintQuery.data.reusableBytes : null],
               ].map(([label, bytes]) => (
                 <div key={String(label)} className='rounded-xl border p-4'>
                   <div className='text-muted-foreground text-sm'>{label}</div>
-                  <div className='mt-1 text-lg font-semibold'>{formatStorageBytes(Number(bytes))}</div>
+                  <div className='mt-1 text-lg font-semibold'>{bytes == null ? '—' : formatStorageBytes(Number(bytes))}</div>
                 </div>
               ))}
-              <p className='text-muted-foreground sm:col-span-2 lg:col-span-4 text-xs'>
+              <p className='text-muted-foreground sm:col-span-2 lg:col-span-3 text-xs'>
                 {t('system.storage.footprint.source', { type: footprintQuery.data.databaseType })}
                 {footprintQuery.data.message ? ' ' + footprintQuery.data.message : ''}
               </p>

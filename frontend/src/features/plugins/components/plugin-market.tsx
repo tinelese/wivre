@@ -14,6 +14,10 @@ interface PluginMarketProps {
   onInstall: (entry: PluginMarketEntry, intent: 'install' | 'upgrade') => Promise<unknown>;
 }
 
+function marketKey(entry: PluginMarketEntry) {
+  return entry.registryID + '/' + entry.id;
+}
+
 function isSet(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
 }
@@ -23,11 +27,22 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
   const marketQuery = usePluginMarket();
   const [activeID, setActiveID] = useState<string | null>(null);
 
-  const entries = marketQuery.data?.pluginMarket ?? [];
-  const visible = entries.filter((entry) => matchesPluginSearch(search, entry.name, entry.id, entry.description));
+  const [selections, setSelections] = useState<Record<string, string>>({});
+  const entries = (marketQuery.data?.pluginMarket ?? []).map((entry) => {
+    const selected = selections[marketKey(entry)];
+    const index = entry.versions.indexOf(selected);
+    if (index < 0 || !entry.versionDigests[index]) return entry;
+    return {
+      ...entry,
+      version: selected,
+      sha256: entry.versionDigests[index],
+      updateFrom: entry.installedVersion !== selected ? entry.installedVersion : null,
+    };
+  });
+  const visible = entries.filter((entry) => matchesPluginSearch(search, entry.name, entry.id, entry.description, entry.registryName, entry.registryID));
 
   const begin = async (entry: PluginMarketEntry, intent: 'install' | 'upgrade') => {
-    setActiveID(entry.id);
+    setActiveID(marketKey(entry));
     try {
       await onInstall(entry, intent);
     } finally {
@@ -63,7 +78,7 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
     <PluginGrid>
       {visible.map((entry) => (
         <div
-          key={entry.id}
+          key={marketKey(entry)}
           data-testid='plugin-market-entry'
           className='bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs transition-all hover:shadow-md'
         >
@@ -76,12 +91,29 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
               </div>
               <span className='text-muted-foreground bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px]'>{entry.version}</span>
             </div>
+            <div className='flex flex-wrap items-center justify-between gap-2 text-xs'>
+              <span className='truncate' title={entry.registryID}>{entry.registryName} · {entry.registryID}</span>
+              {entry.versions.length > 1 && (
+                <select className='bg-background min-h-10 rounded-lg border px-2' aria-label={t('plugins.market.selectVersion', {name:entry.name})}
+                  value={entry.version} disabled={busy} onChange={(event) => {
+                    const next = event.target.value;
+                    setSelections((prev) => ({ ...prev, [marketKey(entry)]: next }));
+                  }}>
+                  {entry.versions.map(version => <option key={version} value={version}>{version}</option>)}
+                </select>
+              )}
+            </div>
+            <details className='text-muted-foreground text-xs'>
+              <summary className='cursor-pointer py-1'>SHA-256 · {entry.sha256.slice(0, 12)}…</summary>
+              <code className='select-all break-all'>{entry.sha256}</code>
+            </details>
+            {entry.sourceConflict && <p className='text-destructive text-xs'>{t('plugins.market.sourceConflict')}</p>}
             <p className='text-muted-foreground line-clamp-3 min-h-10 text-sm'>{entry.description}</p>
           </div>
           <div className='bg-muted/30 flex min-h-[52px] items-center gap-3 border-t px-4 py-2.5'>
             <MarketState entry={entry} />
             <div className='ml-auto'>
-              <MarketAction entry={entry} canManage={canManage} busy={busy} active={activeID === entry.id} onBegin={begin} />
+              <MarketAction entry={entry} canManage={canManage} busy={busy} active={activeID === marketKey(entry)} onBegin={begin} />
             </div>
           </div>
         </div>
@@ -127,7 +159,7 @@ function MarketAction({
 }) {
   const { t } = useTranslation();
 
-  if (!canManage || (isSet(entry.installedVersion) && !isSet(entry.updateFrom))) {
+  if (entry.sourceConflict || !canManage || (isSet(entry.installedVersion) && !isSet(entry.updateFrom))) {
     return null;
   }
 
@@ -140,10 +172,13 @@ function MarketAction({
       size='sm'
       variant={upgrade ? 'default' : 'outline'}
       disabled={busy}
-      onClick={() => onBegin(entry, upgrade ? 'upgrade' : 'install')}
+      onClick={() => {
+        if (upgrade && !window.confirm(t('plugins.market.confirmChange', {name:entry.name, source:entry.registryName, from:entry.installedVersion, to:entry.version}))) return;
+        onBegin(entry, upgrade ? 'upgrade' : 'install');
+      }}
     >
       <Icon className={active ? 'size-4 animate-spin' : 'size-4'} />
-      {upgrade ? t('plugins.market.upgrade') : t('plugins.market.install')}
+      {upgrade ? t('plugins.market.change') : t('plugins.market.install')}
     </Button>
   );
 }

@@ -369,9 +369,9 @@ func redact(message, secret string) string {
 }
 
 // sessionPreloadScript runs before the page's own scripts and writes the
-// two keys the UI reads from localStorage.
+// two keys the UI reads from sessionStorage.
 func sessionPreloadScript(session desktopSession) (string, error) {
-	tokenKey, err := json.Marshal("axonhub_access_token")
+	tokenKey, err := json.Marshal("wivre::access_token")
 	if err != nil {
 		return "", err
 	}
@@ -379,7 +379,7 @@ func sessionPreloadScript(session desktopSession) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	projectKey, err := json.Marshal("axonhub_selected_project_id")
+	projectKey, err := json.Marshal("wivre::selected_project_id")
 	if err != nil {
 		return "", err
 	}
@@ -388,7 +388,7 @@ func sessionPreloadScript(session desktopSession) (string, error) {
 		return "", err
 	}
 	return fmt.Sprintf(
-		"localStorage.setItem(%s, %s); localStorage.setItem(%s, %s);",
+		"sessionStorage.setItem(%s, %s); sessionStorage.setItem(%s, %s);",
 		tokenKey, tokenValue, projectKey, projectValue,
 	), nil
 }

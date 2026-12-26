@@ -114,7 +114,8 @@ export function ApiKeyCreateTemplateDialog({ open, onOpenChange }: ApiKeyCreateT
 
   const handleSubmit = async (values: FormValues) => {
     try {
-      await createTemplate.mutateAsync({
+      if (!selectedProjectId) return;
+    await createTemplate.mutateAsync({
         name: values.name,
         description: values.description || '',
         projectID: selectedProjectId,

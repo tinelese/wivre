@@ -1,3 +1,4 @@
+import { useIsMobile } from '@/hooks/use-mobile';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ColumnDef,
@@ -109,6 +110,8 @@ export function ChannelsTable({
   canWrite = true,
 }: DataTableProps) {
   const { t } = useTranslation();
+  const [fullTable, setFullTable] = useState(false);
+  const isMobile = useIsMobile();
   const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
   const bulkDisableChannels = useBulkDisableChannels();
@@ -303,7 +306,47 @@ export function ChannelsTable({
         showErrorOnly={showErrorOnly}
         onExitErrorOnlyMode={onExitErrorOnlyMode}
       />
+      {isMobile && (
+        <button type='button' data-testid='channel-view' className='mt-1 min-h-10 self-end rounded-full border px-4 text-sm' aria-pressed={fullTable} onClick={()=>setFullTable(!fullTable)}>
+          {t(fullTable?'wivre.cards':'wivre.table')}
+        </button>
+      )}
       <div className='shadow-soft relative mt-2 sm:mt-4 min-w-0 min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+        {isMobile && !fullTable ? (
+        <div className='grid min-w-0 gap-2 p-2' data-testid='channel-cards'>
+          {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
+            table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
+              const channel=row.original;
+              const cells=row.getVisibleCells();
+              function value(id:string) {
+                const cell=cells.find(cell=>cell.column.id===id);
+                return cell ? flexRender(cell.column.columnDef.cell,cell.getContext()) : null;
+              }
+              return <article className='min-w-0 space-y-3 rounded-2xl border bg-card p-3' key={row.id}>
+                <div className='flex items-center gap-2'>
+                  {value('select')}
+                  <h3 className='min-w-0 flex-1 truncate font-semibold'>{channel.name}</h3>
+                  <span className='text-xs'>{t('channels.status.'+channel.status)}</span>
+                  {value('status')}
+                </div>
+                <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
+                  <span>{t('channels.types.'+channel.type,{defaultValue:channel.type})}</span>
+                  <span className='min-w-0 flex-1 truncate'>{channel.supportedModels.join(', ') || '—'}</span>
+                </div>
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <button className='min-h-11 rounded-xl border px-3 text-sm' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>{t('wivre.details')}</button>
+                  {value('action')}
+                </div>
+                {row.getIsExpanded() && <div className='min-w-0 overflow-x-auto'><ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/></div>}
+              </article>;
+            }) : <div className='grid gap-3 p-4 text-center text-sm'>
+              {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <>
+                <strong>{t('wivre.channelsEmpty')}</strong>
+                <p className='text-muted-foreground'>{t('wivre.channelHint')}</p>
+                <Button onClick={()=>setOpen('add')}>{t('channels.addChannel')}</Button></> : t('wivre.noMatch')}
+            </div>}
+        </div>
+      ) : (
         <div className='min-w-max'>
           <Table
             data-testid='channels-table'
@@ -381,13 +424,20 @@ export function ChannelsTable({
               ) : (
                 <TableRow className='!bg-[var(--table-background)]'>
                   <TableCell colSpan={columns.length} className='h-24 !bg-[var(--table-background)] text-center'>
-                    {t('common.noData')}
+                    {canWrite && !nameFilter && !typeFilter.length && !statusFilter.length && !tagFilter && !modelFilter && !showErrorOnly && selectedTypeTab === 'all' ? (
+                      <div className='mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-9 whitespace-normal'>
+                        <strong>{t('wivre.channelsEmpty')}</strong>
+                        <p className='text-muted-foreground'>{t('wivre.channelHint')}</p>
+                        <Button variant='outline' onClick={() => setOpen('add')}>{t('channels.addChannel')}</Button>
+                      </div>
+                    ) : t('common.noData')}
                   </TableCell>
                 </TableRow>
               )}
             </TableBody>
           </Table>
         </div>
+      )}
       </div>
       <div className='mt-2 sm:mt-4 flex-shrink-0'>
         <ServerSidePagination

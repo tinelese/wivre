@@ -10,8 +10,8 @@
         let theme = 'system';
         let colorScheme = 'claude';
         try {
-          const savedTheme = localStorage.getItem('axonhub-ui-theme');
-          const savedColorScheme = localStorage.getItem('axonhub-ui-color-scheme');
+          const savedTheme = localStorage.getItem('wivre-ui-theme');
+          const savedColorScheme = localStorage.getItem('wivre-ui-color-scheme');
           if (['light', 'dark', 'system'].includes(savedTheme)) theme = savedTheme;
           if (['blue', 'green', 'purple', 'orange', 'red', 'black', 'cream', 'claude', 'starry'].includes(savedColorScheme)) {
             colorScheme = savedColorScheme;

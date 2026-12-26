@@ -1,0 +1,154 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawn } from 'node:child_process';
+import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:https';
+import { createServer as createTCP } from 'node:net';
+import { join, resolve } from 'node:path';
+import { tmpdir } from 'node:os';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+const dir = mkdtempSync(join(tmpdir(), 'wivre-provider-'));
+const backend = resolve(process.argv[2] || 'wivre');
+const credentials = {email:'qa@example.org',password:randomBytes(16).toString('hex')};
+const synthetic = 'sk-test-'+randomBytes(16).toString('hex');
+const files = new Map();
+let server, gateway, db, calls = 0, log = '';
+const listen = async s => { s.listen(0,'127.0.0.1'); await once(s,'listening'); return s.address().port; };
+const raw = b => b.toString('base64').replace(/=+$/,'');
+try {
+  execFileSync('openssl',['req','-x509','-newkey','rsa:2048','-nodes','-days','1','-subj','/CN=localhost','-addext','subjectAltName=IP:127.0.0.1','-keyout','key.pem','-out','cert.pem'],{cwd:dir,stdio:'ignore'});
+  server=createServer({key:readFileSync(join(dir,'key.pem')),cert:readFileSync(join(dir,'cert.pem'))},async(req,res)=>{
+    if(files.has(req.url)){res.end(files.get(req.url)); return;}
+    if(req.url!='/v1/chat/completions' || req.headers.authorization!=='Bearer '+synthetic){console.error('unexpected upstream route or credentials',req.url);res.writeHead(404);res.end();return;}
+    const chunks=[]; for await (const b of req) chunks.push(b);
+    const body=JSON.parse(Buffer.concat(chunks));
+    if(!body.stream || body.model!=='demo-model'){res.writeHead(400);res.end();return;}
+    calls++;
+    res.writeHead(200,{'Content-Type':'text/event-stream','Cache-Control':'no-cache'});
+    const frame={id:'chatcmpl-wivre'+calls,object:'chat.completion.chunk',created:Math.floor(Date.now()/1000),model:'demo-model'};
+    for(const delta of [{role:'assistant',content:'Wi'},{content:'vre'},{}]){
+      res.write('data: '+JSON.stringify({...frame,choices:[{index:0,delta,finish_reason:delta.content?null:'stop'}]})+'\n\n');
+      await delay(12);
+    }
+    res.end('data: '+JSON.stringify({...frame,choices:[],usage:{prompt_tokens:17,completion_tokens:4,total_tokens:21}})+'\n\ndata: [DONE]\n\n');
+  });
+  const origin='https://127.0.0.1:'+await listen(server);
+  const slot=createTCP(), port=await listen(slot);
+  slot.close();
+  const base='http://127.0.0.1:'+port+'/check';
+  const pluginID='qa.streaming';
+  const versions=['1.0.0','1.1.0'].map(version=>{
+    const manifest={schemaVersion:1,id:pluginID,name:'Streaming fixture',version,axonhubVersion:'^1.0.0',pluginApiVersion:1,providers:[{id:'test',name:'Test Gateway',protocol:'openai',baseURL:origin+'/v1',models:version==='1.0.0'?['demo-model']:['demo-model','demo-extra']}]};
+    writeFileSync(join(dir,'manifest.json'),JSON.stringify(manifest));
+    const file=execFileSync('zip',['-q','-','manifest.json'],{cwd:dir});
+    const path='/'+version+'.axplugin'; files.set(path,file);
+    return {version,url:origin+path,sha256:createHash('sha256').update(file).digest('hex'),axonhubVersion:'^1.0.0'};
+  });
+  const {privateKey,publicKey}=generateKeyPairSync('ed25519');
+  const body=Buffer.from(JSON.stringify({schemaVersion:1,expires:new Date(Date.now()+3600000).toISOString(),plugins:[{id:pluginID,name:'Streaming fixture',description:'Local QA',versions}]}));
+  files.set('/index.json',body);
+  files.set('/index.json.sig',raw(sign(null,body,privateKey)));
+  const source={id:'qa',name:'QA',indexURL:origin+'/index.json',verificationKey:raw(publicKey.export({type:'spki',format:'der'}).subarray(-32))};
+  writeFileSync(join(dir,'config.yml'),"server:\n  host: 127.0.0.1\n  port: "+port+"\n  base_path: /check\ndb:\n  dsn: 'file:qa.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)'\nlog:\n  level: warn\n  file:\n    enabled: false\n");
+  function startGateway(){
+  gateway=spawn(backend,[],{cwd:dir,env:{PATH:process.env.PATH,HOME:dir,SSL_CERT_FILE:join(dir,'cert.pem'),WIVRE_PLUGIN_MARKETS:JSON.stringify([source])}});
+  for(const stream of [gateway.stdout,gateway.stderr])stream.on('data',b=>{log=(log+b).slice(-8000)});
+  }
+  startGateway();
+  let token='',projectID='';
+  async function post(path,body) {
+    const r=await fetch(base+path,{method:'POST',signal:AbortSignal.timeout(16000),headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(projectID?{'X-Project-ID':projectID}:{})},body:JSON.stringify(body)});
+    const value=await r.json();if(!r.ok||value.errors)throw Error(path+' '+JSON.stringify(value.errors??value.message??r.status).slice(0,560));
+    return value;
+  }
+  async function ready(){for(let i=0;i<100;i++){if(gateway.exitCode!==null)throw Error('gateway exited');if(await fetch(base+'/admin/system/status').then(r=>r.ok).catch(()=>false))return;await delay(180);}throw Error('gateway timeout');}
+  await ready();
+  await post('/admin/system/initialize',{ownerEmail:credentials.email,ownerPassword:credentials.password,ownerFirstName:'Wivre',ownerLastName:'QA',brandName:'Wivre',preferLanguage:'en'});
+  const login=await post('/admin/auth/signin',credentials);
+  token=login.token??login.data?.token;assert.ok(token);
+  const gql=async(query,variables={})=>(await post('/admin/graphql',{query,variables})).data;
+  const projects=await gql('{projects(first:1){edges{node{id}}}}');
+  projectID=projects.projects.edges[0].node.id;
+  const {pluginMarket}=await gql('{pluginMarket{registryID id version versions sha256}}');
+  assert.equal(pluginMarket[0].registryID,source.id);
+  assert.equal(pluginMarket[0].sha256,versions[1].sha256);
+  assert.deepEqual(pluginMarket[0].versions.sort(),versions.map(v=>v.version));
+  const install=async(version,confirm=false)=>{
+    const result=await gql('mutation($v:String!,$p:[String!]) {installPluginFromMarket(registryID:"qa",pluginID:"qa.streaming",version:$v,grantedPermissions:$p,grantedNetwork:$p){plugin{id version enabled} upgradePreview{newVersion}}}',{v:version,...(confirm?{p:[]}:{} )});
+    const {plugin,upgradePreview}=result.installPluginFromMarket;
+    if(upgradePreview&&!confirm){assert.equal(upgradePreview.newVersion,version);return install(version,true);}
+    assert.equal(plugin.version,version);return plugin;
+  };
+  const {id}=await install('1.0.0');
+  const {enablePlugin}=await gql('mutation($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled providers{id name protocol baseURL models}}}',{id});
+  assert.ok(enablePlugin.enabled);
+  const p=enablePlugin.providers[0];assert.equal(p.baseURL,origin+'/v1');
+  console.log('PASS signed index, install, enable, provider');
+  const {createChannel:channel}=await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}',{input:{name:p.name,type:p.protocol,baseURL:p.baseURL,supportedModels:p.models,defaultTestModel:p.models[0],credentials:{apiKeys:[synthetic]}}});
+  if(channel.status!=='enabled') await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}',{id:channel.id});
+  const {createAPIKey:key}=await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}',{input:{name:'Wivre smoke',projectID}});
+  assert.ok(key.key);
+  const prompt='synthetic Wivre copy test '+Array.from({length:9300},(_,i)=>'word'+(i%153)).join(' - ');
+  await gql('mutation {updateStoragePolicy(input:{storeRequestBody:true,storeResponseBody:true,requestBodyZstd:false})}');
+  const infer=async()=>{
+    const r=await fetch(base+'/v1/chat/completions',{method:'POST',signal:AbortSignal.timeout(15000),headers:{Authorization:'Bearer '+key.key,'Content-Type':'application/json'},body:JSON.stringify({model:p.models[0],stream:true,stream_options:{include_usage:true},messages:[{role:'user',content:prompt}]})});
+    const content=await r.text();
+    if(!r.ok)throw Error('SSE HTTP '+r.status+' '+content.slice(0,260));
+    const lines=content.split(/\r?\n/).filter(l=>l.startsWith('data:')).map(l=>l.slice(5).trim());
+    assert.equal(lines.pop(),'[DONE]');const events=lines.map(l=>JSON.parse(l));
+    assert.equal(events.map(e=>e.choices?.[0]?.delta?.content).join(''),'Wivre');
+    assert.equal(events.find(e=>e.usage)?.usage.total_tokens,21);
+  };
+  await delay(1300);await infer();
+  console.log('PASS channel + key, SSE order, DONE, token totals');
+  await install('1.1.0');await install('1.0.0');
+  await gql('mutation($id:ID!){disablePlugin(id:$id){enabled}}',{id});
+  await gql('mutation($id:ID!){deletePlugin(id:$id)}',{id});
+  assert.equal((await gql('{plugins{pluginID}}')).plugins.some(v=>v.pluginID===pluginID),false);
+  files.clear();await infer();assert.equal(calls,2);
+  console.log('PASS upgrade, rollback, disable, uninstall, offline snapshot');
+  db=new DatabaseSync(join(dir,'qa.db'),{readOnly:true});
+  await delay(700);
+  const rows=db.prepare('select prompt_tokens, completion_tokens, total_tokens from usage_logs').all();
+  assert.equal(rows.length,2);for(const row of rows)assert.deepEqual(Object.values(row),[17,4,21]);
+  console.log('PASS SQLite accounting',rows.length,'records, 42 tokens');
+  const count=db.prepare('select count(*) n from request_body_chunks').get().n;
+  assert.ok(count>0,'request body did not use the chunk store');
+  const copyTool=fileURLToPath(new URL('./storage-copy.py',import.meta.url));
+  const job=join(dir,'copy');
+  const runCopy=(...args)=>JSON.parse(execFileSync('python3',[copyTool,...args],{encoding:'utf8',timeout:30000}));
+  const progress=runCopy('--copy',join(dir,'qa.db'),'--output',job,'--mode','space','--batch','1','--max-batches','1');
+  assert.equal(progress.status,'paused');
+  const report=runCopy('--resume',job);
+  assert.equal(report.status,'verified');
+  assert.ok(report.verifiedManifests>=2);
+  assert.deepEqual(report.before.tokens,[34,8,42]);
+  assert.ok(report.after.stored<report.before.stored);
+  assert.equal(db.prepare('select sum(encoding) n from request_body_chunks').get().n,0);
+  db.close();db=null;
+  gateway.kill('SIGTERM');await once(gateway,'exit');
+  const cfg=join(dir,'config.yml');
+  writeFileSync(cfg,readFileSync(cfg,'utf8').replace('file:qa.db','file:copy/wivre.db'));
+  startGateway();await ready();token='';
+  const refreshed=await post('/admin/auth/signin',credentials);
+  token=refreshed.token??refreshed.data?.token;
+  const history=await gql('query {queryRequests(input:{first:10}){edges{node{id requestBody}}}}');
+  assert.equal(history.queryRequests.edges.length,2);
+  for(const {node} of history.queryRequests.edges){
+    const body=typeof node.requestBody==='string'?JSON.parse(node.requestBody):node.requestBody;
+    assert.ok(body.messages[0].content===prompt,'gateway could not reconstruct the original prompt');
+  }
+  await infer();await delay(700);assert.equal(calls,3);
+  db=new DatabaseSync(join(job,'wivre.db'),{readOnly:true});
+  assert.equal(db.prepare('select sum(total_tokens) as n from usage_logs').get().n,63);
+  console.log('PASS WAL copy, resume, restart, history and post-copy billing',report.before.stored,'->',report.after.stored,'bytes');
+} catch(error){console.error(error.message.replaceAll(synthetic,'[redacted]'));console.error(log.split('\n').filter(l=>l.includes('ERROR')).slice(-2).map(l=>l.slice(0,210).replaceAll(synthetic,'[redacted]')));process.exitCode=1;}
+finally {
+ db?.close();if(gateway?.exitCode===null){gateway.kill('SIGTERM');await once(gateway,'exit');}
+ server?.closeAllConnections();server?.close();
+ rmSync(dir,{recursive:true,force:true});
+}

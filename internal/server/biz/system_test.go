@@ -1472,7 +1472,7 @@ func TestStorageOptimizationModes(t *testing.T) {
 		compression bool
 		level       int
 	}{
-		{StorageOptimizationSpeed, false, 1},
+		{StorageOptimizationSpeed, true, 1},
 		{StorageOptimizationBalanced, true, 1},
 		{StorageOptimizationSpace, true, 3},
 	} {
@@ -1500,7 +1500,7 @@ func TestSystemService_StoragePolicyZstdPersistence(t *testing.T) {
 		mode string
 		want bool
 	}{
-		{StorageOptimizationSpeed, false},
+		{StorageOptimizationSpeed, true},
 		{StorageOptimizationBalanced, true},
 		{StorageOptimizationSpace, true},
 	} {

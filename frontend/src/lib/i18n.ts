@@ -46,18 +46,6 @@ i18n
 
     interpolation: {
       escapeValue: false, // React 已经默认转义了
-      format: (value, format, lng, options) => {
-        if (format === 'currency') {
-          return new Intl.NumberFormat(options?.locale || lng, {
-            style: 'currency',
-            currency: options?.currency || 'USD',
-            currencyDisplay: 'narrowSymbol',
-            minimumFractionDigits: options?.minimumFractionDigits,
-            maximumFractionDigits: options?.maximumFractionDigits,
-          }).format(value);
-        }
-        return value;
-      },
     },
 
     detection: {
@@ -72,5 +60,15 @@ i18n
       },
     },
   });
+
+i18n.services.formatter?.add('currency', (value, lng, options) =>
+  new Intl.NumberFormat(options?.locale ?? lng, {
+    style: 'currency',
+    currency: options?.currency ?? 'USD',
+    currencyDisplay: 'narrowSymbol',
+    minimumFractionDigits: options?.minimumFractionDigits,
+    maximumFractionDigits: options?.maximumFractionDigits,
+  }).format(value)
+);
 
 export default i18n;

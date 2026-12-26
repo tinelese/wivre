@@ -63,8 +63,7 @@ export function SuccessRateCard() {
         <div className='space-y-3'>
           <div className='flex items-end justify-between'>
             <div className='font-mono text-3xl font-bold'>
-              {successRate}
-              <span className='text-muted-foreground text-lg'>%</span>
+              {stats?.totalRequests ? successRate + '%' : '—'}
             </div>
           </div>
           <Progress value={parseFloat(successRate)} className='h-2' />
@@ -72,7 +71,7 @@ export function SuccessRateCard() {
             <span className='text-muted-foreground'>
               {formatNumber(stats?.failedRequests || 0)} {t('dashboard.stats.failedRequests')}
             </span>
-            <span className='text-primary font-medium'>{t('dashboard.stats.average')}</span>
+
           </div>
         </div>
       </CardContent>

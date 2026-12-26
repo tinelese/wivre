@@ -111,6 +111,12 @@ const DELETE_PLUGIN_MUTATION = `
 const PLUGIN_MARKET_QUERY = `
   query PluginMarket {
     pluginMarket {
+      registryID
+      registryName
+      versions
+      versionDigests
+      sourceConflict
+      sha256
       id
       name
       description
@@ -123,8 +129,8 @@ const PLUGIN_MARKET_QUERY = `
 `;
 
 const INSTALL_PLUGIN_FROM_MARKET_MUTATION = `
-  mutation InstallPluginFromMarket($pluginID: String!, $version: String!, $grantedPermissions: [String!], $grantedNetwork: [String!]) {
-    installPluginFromMarket(pluginID: $pluginID, version: $version, grantedPermissions: $grantedPermissions, grantedNetwork: $grantedNetwork) {
+  mutation InstallPluginFromMarket($registryID: String!, $expectedSHA256: String!, $pluginID: String!, $version: String!, $grantedPermissions: [String!], $grantedNetwork: [String!]) {
+    installPluginFromMarket(registryID: $registryID, expectedSHA256: $expectedSHA256, pluginID: $pluginID, version: $version, grantedPermissions: $grantedPermissions, grantedNetwork: $grantedNetwork) {
       plugin {
         ${PLUGIN_FIELDS}
       }
@@ -248,6 +254,12 @@ export interface PluginsQueryResult {
 }
 
 export interface PluginMarketEntry {
+  registryID: string;
+  registryName: string;
+  versions: string[];
+  versionDigests: string[];
+  sourceConflict: boolean;
+  sha256: string;
   id: string;
   name: string;
   description: string;
@@ -340,17 +352,23 @@ export function useInstallPluginFromMarket() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
+      registryID,
+      expectedSHA256,
       pluginID,
       version,
       grantedPermissions,
       grantedNetwork,
     }: {
+      registryID: string;
+      expectedSHA256: string;
       pluginID: string;
       version: string;
       grantedPermissions: string[] | null;
       grantedNetwork: string[] | null;
     }) =>
       graphqlRequest<{ installPluginFromMarket: PluginInstallResult }>(INSTALL_PLUGIN_FROM_MARKET_MUTATION, {
+        registryID,
+        expectedSHA256,
         pluginID,
         version,
         grantedPermissions,

@@ -225,21 +225,22 @@ func recordFromEntity(row *ent.Plugin) pluginRecord {
 		return pluginRecord{}
 	}
 	return pluginRecord{
-		ID:             row.ID,
-		CreatedAt:      row.CreatedAt,
-		UpdatedAt:      row.UpdatedAt,
-		DeletedAt:      row.DeletedAt,
-		PackageSHA256:  row.PackageSha256,
-		PluginID:       row.PluginID,
-		Name:           row.Name,
-		Version:        row.Version,
-		Description:    row.Description,
-		Manifest:       row.Manifest,
-		Enabled:        row.Enabled,
-		Priority:       row.Priority,
-		Granted:        cloneStrings(row.GrantedPermissions),
-		GrantedNetwork: cloneStrings(row.GrantedNetwork),
-		Config:         cloneConfig(row.Config),
+		ID:               row.ID,
+		CreatedAt:        row.CreatedAt,
+		UpdatedAt:        row.UpdatedAt,
+		DeletedAt:        row.DeletedAt,
+		PackageSHA256:    row.PackageSha256,
+		RegistryIdentity: row.RegistryIdentity,
+		PluginID:         row.PluginID,
+		Name:             row.Name,
+		Version:          row.Version,
+		Description:      row.Description,
+		Manifest:         row.Manifest,
+		Enabled:          row.Enabled,
+		Priority:         row.Priority,
+		Granted:          cloneStrings(row.GrantedPermissions),
+		GrantedNetwork:   cloneStrings(row.GrantedNetwork),
+		Config:           cloneConfig(row.Config),
 	}
 }
 

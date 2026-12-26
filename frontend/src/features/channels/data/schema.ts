@@ -1115,22 +1115,13 @@ export const updateChannelInputSchema = z
       effectiveType === 'github_copilot' ||
       effectiveType === 'xai_subscription';
 
-    // Derive type from parent context if not available
-    let derivedType = effectiveType;
-    if (!derivedType && hasApiKey) {
-      // Try to get type from parent context
-      const parent = ctx.parent;
-      if (parent && typeof parent === 'object' && 'type' in parent) {
-        derivedType = (parent as { type?: string }).type;
-      }
-    }
-
+    const derivedType = effectiveType;
     // If we have an OAuth key but no type, check if it looks like Copilot credentials
     const isCopilotKey = hasApiKey && data.credentials?.apiKey?.trim().startsWith('{');
     const usesThirdPartyKeys = (effectiveType === 'codex' || effectiveType === 'claudecode') && hasApiKeys;
 
     if (!usesThirdPartyKeys && (isOAuthType || derivedType === 'github_copilot' || isCopilotKey)) {
-      if (isCopilotKey && !derivedType) {
+      if (isCopilotKey && !derivedType && data.credentials?.apiKey) {
         try {
           const parsed = JSON.parse(data.credentials.apiKey);
           if (!parsed.access_token) {
@@ -1149,7 +1140,7 @@ export const updateChannelInputSchema = z
         }
         return;
       }
-      validateOAuthCredentials(derivedType, data.credentials?.apiKey, ctx);
+      if (derivedType) validateOAuthCredentials(derivedType, data.credentials?.apiKey, ctx);
     }
 
     // 如果是 anthropic_gcp 类型且提供了 credentials，GCP 字段必填（字段级报错）

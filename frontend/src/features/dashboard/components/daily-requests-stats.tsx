@@ -30,12 +30,13 @@ export function DailyRequestStats() {
     [currencyCode, locale, t]
   );
 
-  const formatCostTick = useCallback((value: number | string) => formatCurrency(Number(value), 0), [formatCurrency]);
+  const formatCostTick = useCallback((value: number | string) => formatCurrency(Number(value), Math.abs(Number(value)) < 1 ? 3 : 2), [formatCurrency]);
 
   const tooltipFormatter = useCallback(
-    (value: number | string, name: string) => {
+    (value: unknown, name: unknown): [string, string] => {
+      if (typeof name !== 'string' || value == null) return ['—', String(name ?? '')];
       if (name === t('dashboard.stats.totalCost')) {
-        return [formatCurrency(Number(value), 0), name];
+        return [formatCurrency(Number(value), Math.abs(Number(value)) < 1 ? 3 : 2), name];
       }
       return [formatNumber(Number(value)), name];
     },
@@ -79,6 +80,10 @@ export function DailyRequestStats() {
   const maxRequests = Math.max(...chartData.map((d) => d.requests), 0);
   const maxTokens = Math.max(...chartData.map((d) => d.tokens), 0);
   const maxCost = Math.max(...chartData.map((d) => d.cost), 0);
+
+  if (!maxRequests && !maxTokens && !maxCost) {
+    return <div className='m-3 grid min-h-32 place-items-center rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground'>{t('wivre.noTrend')}</div>;
+  }
 
   const requestsMax = Math.max(10, Math.ceil(maxRequests * 1.1));
   const tokensMax = Math.max(1000, Math.ceil(maxTokens * 1.1));

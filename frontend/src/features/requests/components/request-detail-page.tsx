@@ -204,6 +204,7 @@ export default function RequestDetailPage() {
       return;
     }
 
+    const previewProjectID = selectedProjectId;
     const requestIdNumber = extractNumberID(requestData.id);
     if (!requestIdNumber) {
       return;
@@ -263,7 +264,7 @@ export default function RequestDetailPage() {
         const response = await fetch(appPath(`/admin/requests/${encodeURIComponent(requestIdNumber)}/preview`), {
           headers: {
             Authorization: `Bearer ${currentToken}`,
-            'X-Project-ID': selectedProjectId,
+            'X-Project-ID': previewProjectID,
           },
           signal: controller.signal,
         });
@@ -347,7 +348,7 @@ export default function RequestDetailPage() {
           return;
         }
 
-        if (requestData.status === 'processing' && requestData.stream) {
+        if (requestData?.status === 'processing' && requestData.stream) {
           setIsPreviewStreaming(false);
           scheduleReconnect();
         } else {

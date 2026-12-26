@@ -1,6 +1,20 @@
 package main
+
 import "testing"
-func TestWorkspaceBoundary(t *testing.T){base,err:=remoteBase("Example.COM:9443/team");if err!=nil||base!="https://example.com:9443/team/"||!insideWorkspace(base,base+"channels?x=1"){t.Fatal(base,err)}
-for _,raw:=range []string{"http://example.org","https://user@example.org", "https://a/?x", "https://a/#t", "https://a/../b", "https://a/%2e%2e/", "https://a:0"}{if _,e:=remoteBase(raw);e==nil{t.Fatal(raw)}}
-for _,raw:=range []string{"https://example.com/team/",base+"../b",base+"%2f",base+"%2E%2E/admin","https://example.com:9443/team2/"}{if insideWorkspace(base,raw){t.Fatal(raw)}}
+
+func TestWorkspaceBoundary(t *testing.T) {
+	base, err := remoteBase("Example.COM:9443/team")
+	if err != nil || base != "https://example.com:9443/team/" || !insideWorkspace(base, base+"channels?x=1") {
+		t.Fatal(base, err)
+	}
+	for _, raw := range []string{"http://example.org", "https://user@example.org", "https://a/?x", "https://a/#t", "https://a/../b", "https://a/%2e%2e/", "https://a:0"} {
+		if _, e := remoteBase(raw); e == nil {
+			t.Fatal(raw)
+		}
+	}
+	for _, raw := range []string{"https://example.com/team/", base + "../b", base + "%2f", base + "%2E%2E/admin", "https://example.com:9443/team2/"} {
+		if insideWorkspace(base, raw) {
+			t.Fatal(raw)
+		}
+	}
 }

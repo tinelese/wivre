@@ -1,3 +1,4 @@
+import { GlassEdge } from '@/components/layout/glass-edge';
 import * as React from 'react';
 import { Slot } from '@radix-ui/react-slot';
 import { VariantProps, cva } from 'class-variance-authority';
@@ -223,6 +224,7 @@ function Sidebar({
           data-slot='sidebar-inner'
           className='bg-sidebar flex h-full w-full flex-col group-data-[variant=floating]:rounded-lg group-data-[variant=floating]:shadow-sm'
         >
+          <GlassEdge />
           {children}
         </div>
       </div>

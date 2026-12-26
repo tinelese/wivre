@@ -12,7 +12,7 @@ import {
   type PluginUpgradePreview,
 } from '../data/plugins';
 
-export type PluginInstallSource = { kind: 'file'; file: File } | { kind: 'market'; pluginID: string; version: string };
+export type PluginInstallSource = { kind: 'file'; file: File } | { kind: 'market'; registryID: string; expectedSHA256: string; pluginID: string; version: string };
 
 export type PluginGrantMode = 'install' | 'upgrade' | 'edit';
 
@@ -41,7 +41,7 @@ export function usePluginGrantFlow() {
   const submit = (source: PluginInstallSource, grantedPermissions: string[] | null, grantedNetwork: string[] | null) =>
     source.kind === 'file'
       ? installPlugin.mutateAsync({ file: source.file, grantedPermissions, grantedNetwork })
-      : installFromMarket.mutateAsync({ pluginID: source.pluginID, version: source.version, grantedPermissions, grantedNetwork });
+      : installFromMarket.mutateAsync({ registryID: source.registryID, expectedSHA256: source.expectedSHA256, pluginID: source.pluginID, version: source.version, grantedPermissions, grantedNetwork });
 
   const showPreview = (result: PluginInstallResult, source: PluginInstallSource) => {
     if (!result.upgradePreview || !result.plugin) {
@@ -98,7 +98,7 @@ export function usePluginGrantFlow() {
         if (showPreview(result, grant.source)) {
           return;
         }
-        toast.success(t('plugins.market.upgraded'));
+        toast.success(t('plugins.market.changed'));
         setGrant(null);
       } catch (error) {
         toast.error(error instanceof Error ? error.message : t('plugins.actions.failed'));

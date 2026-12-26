@@ -215,7 +215,7 @@ function CompactPolicyMenu<T extends string>({
           className='h-8 max-w-full gap-1.5 px-2.5 font-normal shadow-none'
           data-testid={testId}
         >
-          <span className='truncate'>{t(`${translationPrefix}.${value}.label`)}</span>
+          <span className='truncate'>{t(String(`${translationPrefix}.${value}.label`))}</span>
           <ChevronDown className='text-muted-foreground size-3 shrink-0' />
         </Button>
       </DropdownMenuTrigger>
@@ -224,9 +224,9 @@ function CompactPolicyMenu<T extends string>({
           {options.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value} data-testid={`${testId}-${option.value}`}>
               <span className='min-w-0'>
-                <span className='block'>{t(`${translationPrefix}.${option.value}.label`)}</span>
+                <span className='block'>{t(String(`${translationPrefix}.${option.value}.label`))}</span>
                 <span className='text-muted-foreground mt-0.5 block text-xs whitespace-normal'>
-                  {t(`${translationPrefix}.${option.value}.description`)}
+                  {t(String(`${translationPrefix}.${option.value}.description`))}
                 </span>
               </span>
             </DropdownMenuRadioItem>
@@ -1165,7 +1165,7 @@ export function ChannelsActionDialog({
 
   const formSchema = isEdit ? updateChannelInputSchema : createChannelInputSchema;
 
-  const form = useForm<z.infer<typeof formSchema>>({
+  const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues:
       isEdit && currentRow
@@ -1461,8 +1461,20 @@ export function ChannelsActionDialog({
   const codexResponsesWebSocketURL =
     isCodexType && codexResponsesWebSocket ? getCodexResponsesWebSocketURL(watchedBaseURL, initialRow?.endpoints) : undefined;
 
+  function hasPresetCredentials(credentials: z.input<typeof formSchema>['credentials']) {
+    return Boolean(
+      xaiSSOToken.trim() ||
+      credentials?.apiKey?.trim() ||
+      credentials?.apiKeys?.some(key => key.trim()) ||
+      credentials?.managementApiKey?.trim() ||
+      credentials?.gcp?.jsonData?.trim() ||
+      credentials?.vertexApiKeys?.some(row => row.apiKey?.trim()) ||
+      credentials?.vertexServiceAccounts?.some(row => row.jsonData?.trim())
+    );
+  }
+
   function applyProviderPreset(provider: PluginProvider) {
-    if (isEdit || isDuplicate || form.getValues('credentials.apiKeys')?.some((key) => key?.trim())) return;
+    if (isEdit || isDuplicate || hasPresetCredentials(form.getValues('credentials'))) return;
     const format = provider.protocol === 'anthropic' ? 'anthropic/messages' : OPENAI_CHAT_COMPLETIONS;
     const type = getChannelTypeForApiFormat(provider.protocol, format);
     if (!type) return;
@@ -2013,6 +2025,7 @@ export function ChannelsActionDialog({
         effectiveChannelType === 'codex' && authMode !== 'third-party' ? (dataWithModels.policies?.codexIdentity ?? 'off') : 'off';
       dataWithModels.policies = {
         ...dataWithModels.policies,
+        routingTier: dataWithModels.policies?.routingTier ?? 'standard',
         remoteCompaction: remoteCompactionPolicy,
         supportsRemoteCompaction: remoteCompactionPolicy === 'native',
         webSearch: webSearchPolicy,
@@ -2196,10 +2209,10 @@ export function ChannelsActionDialog({
           ...webSocketPreferencePatch,
         });
 
-        const createInput = {
-          ...(dataWithModels as z.infer<typeof createChannelInputSchema>),
+        const createInput = createChannelInputSchema.parse({
+          ...dataWithModels,
           settings: nextSettings,
-        } as z.infer<typeof createChannelInputSchema>;
+        });
         if (currentRealtime && !matchingRealtime && createInput.settings) createInput.settings.modelProtocols = withoutRealtimeModelProtocols(createInput.settings.modelProtocols);
 
         if (isDuplicate && duplicateFromRow) {
@@ -2309,7 +2322,7 @@ export function ChannelsActionDialog({
     const oauthApiKey = form.getValues('credentials.apiKey');
     const vertexApiKeys = channelType === 'gemini_vertex' ? form.getValues('credentials.vertexApiKeys') : undefined;
     const selectedVertexCredential = vertexApiKeys?.find(
-      (credential) => credential.apiKey.trim().length > 0 && credential.projectID.trim().length > 0 && credential.region.trim().length > 0
+      (credential) => credential.apiKey.trim().length > 0 && credential.projectID.trim().length > 0 && Boolean(credential.region?.trim())
     );
 
     if (!channelType || !baseURL) {
@@ -2343,7 +2356,7 @@ export function ChannelsActionDialog({
           ? { type: proxyType, ...proxyConfig, disableConnectionReuse: currentRow?.settings?.proxy?.disableConnectionReuse ?? undefined }
           : undefined,
         projectID: selectedVertexCredential?.projectID.trim() || undefined,
-        region: selectedVertexCredential?.region.trim() || undefined,
+        region: selectedVertexCredential?.region?.trim() || undefined,
         channelID: includeChannelID ? currentRow?.id : undefined,
       });
 
@@ -2735,7 +2748,7 @@ export function ChannelsActionDialog({
                 <label className='mb-3 grid shrink-0 gap-1.5 px-1 text-sm font-medium'>
                   {t('channels.pluginProvider.label')}
                   <select className='border-input bg-background h-11 rounded-xl border px-3' defaultValue=''
-                    disabled={Boolean(form.watch('credentials.apiKeys')?.some((key) => key?.trim()))}
+                    disabled={hasPresetCredentials(form.watch('credentials'))}
                     onChange={(event) => {
                       const preset = presets.find(({ key }) => key === event.currentTarget.value);
                       if (preset) applyProviderPreset(preset.provider);
@@ -2905,7 +2918,7 @@ export function ChannelsActionDialog({
                             )}
                             {codexResponsesWebSocket && (
                               <div className='flex items-center justify-between gap-4 py-2'>
-                                <PolicyFieldHeader label={t('channels.endpoints.preferResponsesWebSocket.label')} description={t('channels.endpoints.preferResponsesWebSocket.description')} />
+                                <PolicyFieldHeader testId='prefer-responses-websocket-tip' label={t('channels.endpoints.preferResponsesWebSocket.label')} description={t('channels.endpoints.preferResponsesWebSocket.description')} />
                                 <Switch
                                   checked={preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket ?? false}
                                   onCheckedChange={setPreferResponsesWebSocket}
@@ -4154,7 +4167,7 @@ export function ChannelsActionDialog({
                                       />
                                       <FormControl>
                                         <CompactPolicyMenu
-                                          value={field.value ?? 'native'}
+                                          value={field.value === 'other_channels' || field.value === 'mcp_only' ? field.value : 'native'}
                                           onValueChange={(value) => {
                                             field.onChange(value);
                                             if (value === 'other_channels') setCodexSearchOnly(false);

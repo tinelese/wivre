@@ -131,7 +131,7 @@ export const modelAssociationSchema = z.object({
 });
 export type ModelAssociation = z.infer<typeof modelAssociationSchema>;
 
-export function normalizeModelRoutingPolicyValue(value?: string | null): string {
+export function normalizeModelRoutingPolicyValue<T extends string>(value?: T | null): T | 'default' {
   if (!value || value === 'system_default') {
     return 'default';
   }

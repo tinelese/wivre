@@ -18,7 +18,7 @@ export function LanguageSwitch() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant='ghost' size='sm' className='h-8 w-8 px-0' disabled={isUpdating}>
+        <Button variant='ghost' size='sm' className='h-8 w-8 px-0' title={currentLanguageInfo.name} disabled={isUpdating}>
           <IconLanguage className='h-4 w-4' />
           <span className='sr-only'>{t('language.toggle')}</span>
         </Button>

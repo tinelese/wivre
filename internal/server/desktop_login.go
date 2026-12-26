@@ -107,12 +107,20 @@ func desktopLoginPage(grant desktopLoginGrant, basePath string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	scopeJS, err := jsString("wivre:" + basePath + ":access_token")
+	if err != nil {
+		return "", err
+	}
+	projectKeyJS, err := jsString("wivre:" + basePath + ":selected_project_id")
+	if err != nil {
+		return "", err
+	}
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html><head><meta charset="utf-8"></head><body><script>
-localStorage.setItem("axonhub_access_token", %s);
-localStorage.setItem("axonhub_selected_project_id", %s);
+sessionStorage.setItem(%s, %s);
+sessionStorage.setItem(%s, %s);
 location.replace(%s);
-</script></body></html>`, tokenJS, projectJS, nextJS), nil
+</script></body></html>`, scopeJS, tokenJS, projectKeyJS, projectJS, nextJS), nil
 }
 
 func jsString(value string) (string, error) {

@@ -77,6 +77,7 @@ export function ApiKeySaveTemplateDialog({ open, onOpenChange, profileData, proj
   }, [matchingTemplate, form]);
 
   const saveNewTemplate = async (values: FormValues) => {
+    if (!projectID) return;
     await createTemplate.mutateAsync({
       name: values.name.trim(),
       description: values.description || '',

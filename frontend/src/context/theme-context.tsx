@@ -50,8 +50,8 @@ export function ThemeProvider({
   children,
   defaultTheme = 'system',
   defaultColorScheme = 'claude',
-  storageKey = 'axonhub-ui-theme',
-  colorSchemeStorageKey = 'axonhub-ui-color-scheme',
+  storageKey = 'wivre-ui-theme',
+  colorSchemeStorageKey = 'wivre-ui-color-scheme',
   ...props
 }: ThemeProviderProps) {
   const [theme, _setTheme] = useState<Theme>(() => readPreference(storageKey, defaultTheme, ['dark', 'light', 'system']));
@@ -83,6 +83,7 @@ export function ThemeProvider({
       // Add theme and color scheme classes with transition
       root.style.transition = 'background-color 0.3s ease, color 0.3s ease';
       root.classList.add(effectiveTheme, colorScheme);
+      document.querySelector('meta[name="theme-color"]')?.setAttribute('content', effectiveTheme==='dark'?'#09090b':'#f4f0eb');
 
       // Remove transition after animation completes
       setTimeout(() => {

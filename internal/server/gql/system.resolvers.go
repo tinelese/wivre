@@ -95,6 +95,9 @@ func (r *mutationResolver) UpdateStoragePolicy(ctx context.Context, input biz.Up
 	updated := *policy
 	if input.OptimizationMode != nil {
 		updated.OptimizationMode = *input.OptimizationMode
+		// A preset supersedes a previous legacy request_body_zstd value.
+		// An explicit override sent in this same mutation still wins below.
+		updated.RequestBodyZstd = lo.ToPtr(true)
 	} else if input.RequestBodyZstd != nil {
 		if *input.RequestBodyZstd {
 			updated.OptimizationMode = biz.StorageOptimizationBalanced

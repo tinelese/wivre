@@ -85,6 +85,7 @@ public final class MainActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView webView;
+    private Runnable unregisterBack;
     private GatewayInstance activeInstance;
     private String lastLegacyProfileID;
     private int generation;
@@ -135,15 +136,31 @@ public final class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        if (webView != null) {
-            if (webView.canGoBack()) {
-                webView.goBack();
-                return;
-            }
-            showInstances();
-            return;
+        if (webView != null) navigateBack();
+        else super.onBackPressed();
+    }
+
+    private void navigateBack() {
+        if (webView != null && webView.canGoBack()) webView.goBack();
+        else showInstances();
+    }
+
+    // Keep the API 33 platform types outside the class loaded on older devices.
+    @androidx.annotation.RequiresApi(33)
+    private static final class SystemBack {
+        static Runnable register(MainActivity activity) {
+            android.window.OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
+            android.window.OnBackInvokedCallback callback = activity::navigateBack;
+            dispatcher.registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+            return () -> dispatcher.unregisterOnBackInvokedCallback(callback);
         }
-        super.onBackPressed();
+    }
+
+    private void releaseBackHandler() {
+        if (unregisterBack == null) return;
+        unregisterBack.run();
+        unregisterBack = null;
     }
 
     private void updatePalette() {
@@ -261,7 +278,7 @@ public final class MainActivity extends Activity {
         nameBlock.setOrientation(LinearLayout.VERTICAL);
         nameBlock.setPadding(dp(11), 0, 0, 0);
         TextView title = label("Wivre", 22, colorForeground, true);
-        TextView subtitle = label("AI gateway manager", 12, colorSecondary, false);
+        TextView subtitle = label(getString(R.string.subtitle), 12, colorSecondary, false);
         nameBlock.addView(title);
         LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -272,7 +289,7 @@ public final class MainActivity extends Activity {
         Button topAdd = actionButton("+", true);
         topAdd.setTextSize(22);
         topAdd.setPadding(dp(12), 0, dp(12), 0);
-        topAdd.setContentDescription("Add a gateway");
+        topAdd.setContentDescription(getString(R.string.add));
         topAdd.setOnClickListener(view -> editInstance(null));
         header.addView(topAdd, new LinearLayout.LayoutParams(dp(48), dp(46)));
         page.addView(header);
@@ -286,9 +303,9 @@ public final class MainActivity extends Activity {
 
         if (instances.isEmpty()) {
             LinearLayout empty = glassCard();
-            TextView titleText = label("Connect a gateway", 19, colorForeground, true);
+            TextView titleText = label(getString(R.string.connect), 19, colorForeground, true);
             TextView body = label(
-                    "Add a gateway address to open its management workspace. Remote gateways work over HTTPS from any network.",
+                    getString(R.string.intro),
                     14, colorSecondary, false);
             body.setLineSpacing(dp(4), 1f);
             LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
@@ -300,7 +317,7 @@ public final class MainActivity extends Activity {
             empty.addView(body, bodyParams);
             list.addView(empty, matchWrap());
         } else {
-            TextView section = label("Your gateways", 14, colorSecondary, true);
+            TextView section = label(getString(R.string.gateways), 14, colorSecondary, true);
             section.setPadding(dp(2), 0, 0, dp(10));
             list.addView(section);
             for (GatewayInstance instance : instances) {
@@ -315,10 +332,10 @@ public final class MainActivity extends Activity {
         LinearLayout footer = new LinearLayout(this);
         footer.setOrientation(LinearLayout.VERTICAL);
         footer.setPadding(0, dp(10), 0, dp(3));
-        Button add = actionButton(instances.isEmpty() ? "Add gateway address" : "Add another gateway", true);
+        Button add = actionButton(instances.isEmpty() ? getString(R.string.add_address) : getString(R.string.add_another), true);
         add.setOnClickListener(view -> editInstance(null));
         footer.addView(add, matchWrap());
-        TextView note = label("HTTPS is required for remote gateways.", 12, colorSecondary, false);
+        TextView note = label(getString(R.string.note), 12, colorSecondary, false);
         note.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -350,8 +367,8 @@ public final class MainActivity extends Activity {
         top.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         Button more = actionButton("•••", false);
-        more.setContentDescription("Gateway actions");
-        more.setMinHeight(dp(44));
+        more.setContentDescription(getString(R.string.actions));
+        more.setMinHeight(dp(48));
         more.setPadding(dp(12), 0, dp(12), 0);
         more.setOnClickListener(view -> editInstance(instance));
         top.addView(more);
@@ -359,8 +376,8 @@ public final class MainActivity extends Activity {
 
         Boolean isVerified = verified.get(instance.id);
         String statusText = isVerified == null
-                ? "Checking gateway identity…"
-                : Boolean.TRUE.equals(isVerified) ? "Wivre gateway verified" : "Gateway identity not verified";
+                ? getString(R.string.checking)
+                : Boolean.TRUE.equals(isVerified) ? getString(R.string.verified) : getString(R.string.unverified);
         TextView status = label(statusText, 12, Boolean.TRUE.equals(isVerified) ? colorAccent : colorSecondary, false);
         LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -374,11 +391,11 @@ public final class MainActivity extends Activity {
         LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         actionsParams.topMargin = dp(15);
-        Button open = actionButton("Open management", true);
+        Button open = actionButton(getString(R.string.manage), true);
         open.setOnClickListener(view -> openInstance(instance));
         actions.addView(open, new LinearLayout.LayoutParams(0, dp(48), 1));
 
-        Button remove = actionButton("Remove", false);
+        Button remove = actionButton(getString(R.string.remove), false);
         remove.setOnClickListener(view -> confirmRemove(instance));
         LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
@@ -420,7 +437,7 @@ public final class MainActivity extends Activity {
         EditText nameField = new EditText(this);
         nameField.setSingleLine(true);
         nameField.setTextSize(16);
-        nameField.setHint("Gateway name");
+        nameField.setHint(getString(R.string.name));
         nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         nameField.setText(editing ? current.name : "");
         form.addView(nameField, matchWrap());
@@ -437,35 +454,35 @@ public final class MainActivity extends Activity {
         form.addView(urlField, urlParams);
 
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle(editing ? "Edit gateway" : "Add a gateway")
-                .setMessage("Use the management address shown by your Wivre server. HTTPS protects your sign-in on any network.")
+                .setTitle(editing ? getString(R.string.edit) : getString(R.string.add))
+                .setMessage(getString(R.string.address_hint))
                 .setView(form)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton(editing ? "Save" : "Add", null)
+                .setNegativeButton(getString(R.string.cancel), null)
+                .setPositiveButton(editing ? getString(R.string.save) : getString(R.string.confirm_add), null)
                 .create();
         dialog.setOnShowListener(ignored -> {
             applyDialogMaterial(dialog);
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
                 String displayName = nameField.getText().toString().trim();
                 if (displayName.isEmpty()) {
-                    nameField.setError("Enter a name.");
+                    nameField.setError(getString(R.string.no_name));
                     return;
                 }
                 final String normalized;
                 try {
                     normalized = GatewayUrl.normalize(urlField.getText().toString());
                 } catch (IllegalArgumentException error) {
-                    urlField.setError(error.getMessage());
+                    urlField.setError(getString(R.string.invalid_address));
                     return;
                 }
                 for (GatewayInstance item : instances) {
                     if ((current == null || !item.id.equals(current.id)) && item.url.equals(normalized)) {
-                        urlField.setError("This gateway address is already saved.");
+                        urlField.setError(getString(R.string.duplicate));
                         return;
                     }
                 }
                 if (!editing && instances.size() >= MAX_INSTANCES) {
-                    Toast.makeText(this, "Remove an unused gateway before adding another.", Toast.LENGTH_LONG).show();
+                    Toast.makeText(this, getString(R.string.limit), Toast.LENGTH_LONG).show();
                     return;
                 }
                 if (editing) {
@@ -491,13 +508,13 @@ public final class MainActivity extends Activity {
     private void confirmRemove(GatewayInstance instance) {
         boolean canIsolate = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE);
         String detail = canIsolate
-                ? "This removes the saved address and its local WebView profile. The remote gateway and its data are unchanged."
-                : "This removes the saved address. Your WebView sign-in data is shared on this device and may be cleared when another gateway opens.";
+                ? getString(R.string.remove_profile)
+                : getString(R.string.remove_legacy);
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Remove " + instance.name + "?")
+                .setTitle(getString(R.string.remove_title, instance.name))
                 .setMessage(detail)
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Remove", (d, which) -> {
+                .setNegativeButton(getString(R.string.cancel), null)
+                .setPositiveButton(getString(R.string.remove), (d, which) -> {
                     instances.removeIf(item -> item.id.equals(instance.id));
                     verified.remove(instance.id);
                     saveInstances();
@@ -529,7 +546,7 @@ public final class MainActivity extends Activity {
                     TextView status = findViewById(android.R.id.content).findViewWithTag(instance.id);
                     if (status != null) {
                         boolean valid = Boolean.TRUE.equals(verified.get(instance.id));
-                        status.setText(valid ? "Wivre gateway verified" : "Gateway identity not verified");
+                        status.setText(valid ? getString(R.string.verified) : getString(R.string.unverified));
                         status.setTextColor(valid ? colorAccent : colorSecondary);
                     }
                 });
@@ -579,14 +596,14 @@ public final class MainActivity extends Activity {
             mainHandler.post(() -> {
                 if (attempt != generation || isDestroyed() || !instances.contains(instance)) return;
                 if (server == null) {
-                    showGlassDialog(new AlertDialog.Builder(this).setTitle("Gateway identity could not be verified")
-                        .setMessage(url).setNegativeButton("Cancel", null)
-                        .setPositiveButton("Open in browser", (d, w) -> openExternal(Uri.parse(url))).create());
+                    showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.verify_error))
+                        .setMessage(url).setNegativeButton(getString(R.string.cancel), null)
+                        .setPositiveButton(getString(R.string.browser), (d, w) -> openExternal(Uri.parse(url))).create());
                 } else if (!server.equals(instance.serverId)) {
                     boolean changed = !instance.serverId.isEmpty();
-                    showGlassDialog(new AlertDialog.Builder(this).setTitle(changed ? "Gateway identity changed" : "Trust this gateway?")
-                        .setMessage(url + "\n\n" + server).setNegativeButton("Cancel", null)
-                        .setPositiveButton("Continue", (d, w) -> {
+                    showGlassDialog(new AlertDialog.Builder(this).setTitle(changed ? getString(R.string.changed) : getString(R.string.trust))
+                        .setMessage(url + "\n\n" + server).setNegativeButton(getString(R.string.cancel), null)
+                        .setPositiveButton(getString(R.string.proceed), (d, w) -> {
                             if (changed) { forgetProfile(instance); instance.id = UUID.randomUUID().toString(); }
                             instance.serverId = server;
                             saveInstances();
@@ -600,9 +617,9 @@ public final class MainActivity extends Activity {
     private void openWebView(GatewayInstance instance) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
                 && lastLegacyProfileID != null && !lastLegacyProfileID.equals(instance.id)) {
-            showGlassDialog(new AlertDialog.Builder(this).setTitle("Open in browser")
-                .setMessage("Update Android System WebView for isolated accounts.")
-                .setNegativeButton("Cancel", null).setPositiveButton("Open in browser", (d,w) -> openExternal(Uri.parse(instance.url))).create());
+            showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.browser))
+                .setMessage(getString(R.string.upgrade_webview))
+                .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.browser), (d,w) -> openExternal(Uri.parse(instance.url))).create());
             return;
         }
         createAndLoadWebView(instance);
@@ -648,12 +665,9 @@ public final class MainActivity extends Activity {
         Button back = actionButton("‹", false);
         back.setTextSize(28);
         back.setPadding(dp(13), 0, dp(13), dp(3));
-        back.setContentDescription("Back");
-        back.setOnClickListener(view -> {
-            if (webView != null && webView.canGoBack()) webView.goBack();
-            else showInstances();
-        });
-        toolbar.addView(back, new LinearLayout.LayoutParams(dp(46), dp(44)));
+        back.setContentDescription(getString(R.string.back));
+        back.setOnClickListener(view -> navigateBack());
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
@@ -670,11 +684,11 @@ public final class MainActivity extends Activity {
 
         Button refresh = actionButton("↻", false);
         refresh.setTextSize(23);
-        refresh.setContentDescription("Refresh management page");
+        refresh.setContentDescription(getString(R.string.refresh));
         refresh.setOnClickListener(view -> {
             if (webView != null) webView.reload();
         });
-        toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
         column.addView(toolbar);
 
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -685,6 +699,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
 
         webView = new WebView(this);
+        if (Build.VERSION.SDK_INT >= 33) unregisterBack = SystemBack.register(this);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             WebViewCompat.setProfile(webView, profileName(instance));
         }
@@ -745,9 +760,9 @@ public final class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return false;
                 if (GatewayUrl.contains(instance.url, uri.toString())) return false;
                 if ("https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
-                    showGlassDialog(new AlertDialog.Builder(MainActivity.this).setTitle("Open externally?")
-                        .setMessage(uri.getHost() == null ? scheme : uri.getAuthority()).setNegativeButton("Cancel",null)
-                        .setPositiveButton("Continue", (d,w) -> openExternal(uri)).create());
+                    showGlassDialog(new AlertDialog.Builder(MainActivity.this).setTitle(getString(R.string.external))
+                        .setMessage(uri.getHost() == null ? scheme : uri.getAuthority()).setNegativeButton(getString(R.string.cancel),null)
+                        .setPositiveButton(getString(R.string.proceed), (d,w) -> openExternal(uri)).create());
                 }
                 return true;
             }
@@ -756,7 +771,7 @@ public final class MainActivity extends Activity {
             public void onReceivedSslError(WebView target, SslErrorHandler handler,
                                            android.net.http.SslError error) {
                 handler.cancel();
-                Toast.makeText(MainActivity.this, "The gateway certificate could not be trusted.", Toast.LENGTH_LONG).show();
+                Toast.makeText(MainActivity.this, getString(R.string.ssl), Toast.LENGTH_LONG).show();
             }
 
             @Override
@@ -785,8 +800,11 @@ public final class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView target, RenderProcessGoneDetail detail) {
                 if (target == webView) {
-                    target.destroy();
+                    releaseBackHandler();
+                    if (target.getParent() instanceof ViewGroup) ((ViewGroup) target.getParent()).removeView(target);
                     webView = null;
+                    target.destroy();
+                    showInstances(false);
                     showConnectionError(instance);
                 }
                 return true;
@@ -794,21 +812,21 @@ public final class MainActivity extends Activity {
         });
         view.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
             if (!"https".equalsIgnoreCase(Uri.parse(url).getScheme())) return;
-            new AlertDialog.Builder(this)
-                    .setTitle("Open download")
-                    .setMessage("Files are opened outside Wivre so they do not expand the app's local cache.")
-                    .setNegativeButton("Cancel", null)
-                    .setPositiveButton("Open in browser", (dialog, which) -> openExternal(Uri.parse(url)))
-                    .show();
+            showGlassDialog(new AlertDialog.Builder(this)
+                    .setTitle(getString(R.string.download))
+                    .setMessage(getString(R.string.download_desc))
+                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setPositiveButton(getString(R.string.browser), (dialog, which) -> openExternal(Uri.parse(url)))
+                    .create());
         });
     }
 
     private void showConnectionError(GatewayInstance instance) {
         AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("Gateway did not respond")
-                .setMessage("Check the address, network, and HTTPS certificate, then retry.")
-                .setNegativeButton("Back to gateways", (d, which) -> showInstances())
-                .setPositiveButton("Retry", (d, which) -> openInstance(instance))
+                .setTitle(getString(R.string.offline))
+                .setMessage(getString(R.string.check))
+                .setNegativeButton(getString(R.string.home), (d, which) -> showInstances())
+                .setPositiveButton(getString(R.string.retry), (d, which) -> openInstance(instance))
                 .create();
         showGlassDialog(dialog);
     }
@@ -817,7 +835,7 @@ public final class MainActivity extends Activity {
         try {
             startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, uri));
         } catch (RuntimeException error) {
-            Toast.makeText(this, "No app can open this link.", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, getString(R.string.unsupported), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -826,6 +844,7 @@ public final class MainActivity extends Activity {
     }
 
     private void destroyWebView() {
+        releaseBackHandler();
         if (webView == null) return;
         WebView old = webView;
         webView = null;
@@ -847,13 +866,15 @@ public final class MainActivity extends Activity {
         window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
         window.setDimAmount(dark ? 0.34f : 0.17f);
         window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-        if (Build.VERSION.SDK_INT < 31) {
+        if (Build.VERSION.SDK_INT < 31 || !canUseBlur()) {
             window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
             return;
         }
         WindowManager manager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
         Consumer<Boolean> listener = enabled -> {
-            if (dialog.isShowing()) setDialogBlur(window, enabled);
+            if (!dialog.isShowing()) return;
+            try { setDialogBlur(window, enabled); }
+            catch (RuntimeException unsupported) { window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26)); }
         };
         try {
             manager.addCrossWindowBlurEnabledListener(listener);
@@ -864,8 +885,17 @@ public final class MainActivity extends Activity {
         }
     }
 
+    private boolean canUseBlur() {
+        android.os.PowerManager power = getSystemService(android.os.PowerManager.class);
+        android.app.ActivityManager memory = getSystemService(android.app.ActivityManager.class);
+        android.app.UiModeManager ui = getSystemService(android.app.UiModeManager.class);
+        float contrast = Build.VERSION.SDK_INT >= 34 && ui != null ? ui.getContrast() : 0f;
+        return MaterialPolicy.allowsBlur(Build.VERSION.SDK_INT, power != null && power.isPowerSaveMode(),
+                memory != null && memory.isLowRamDevice(), contrast);
+    }
+
     private void setDialogBlur(Window window, boolean enabled) {
-        if (enabled) {
+        if (enabled && canUseBlur()) {
             window.setBackgroundDrawable(rounded(withAlpha(colorSurface, dark ? 177 : 204), colorBorder, 26));
             window.setBackgroundBlurRadius(dp(42));
         } else {

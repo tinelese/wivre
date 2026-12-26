@@ -189,10 +189,10 @@ func TestSessionPreloadScriptSetsUIStorageKeys(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(script, `localStorage.setItem("axonhub_access_token", "tok\"en")`) {
+	if !strings.Contains(script, `sessionStorage.setItem("wivre::access_token", "tok\"en")`) {
 		t.Fatalf("token was not stored as a JavaScript string: %s", script)
 	}
-	if !strings.Contains(script, `localStorage.setItem("axonhub_selected_project_id", "gid://axonhub/Project/4")`) {
+	if !strings.Contains(script, `sessionStorage.setItem("wivre::selected_project_id", "gid://axonhub/Project/4")`) {
 		t.Fatalf("project id was not stored: %s", script)
 	}
 }

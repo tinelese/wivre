@@ -45,7 +45,7 @@ interface Props {
 }
 
 interface UserFieldPickerProps {
-  field: { value: string; onChange: (value: string) => void };
+  field: { value?: string; onChange: (value: string) => void };
   options: { value: string; label: string }[];
   isLoading: boolean;
   hasMore: boolean;

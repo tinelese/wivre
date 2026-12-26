@@ -65,11 +65,16 @@ func encodeRequestBodyChunk(raw []byte, level int) (data []byte, encoding int16)
 	if len(raw) <= 14 {
 		return raw, requestBodyChunkEncodingRaw
 	}
-	encoder := requestBodyChunkEncoderFast()
-	if level >= 3 {
-		encoder = requestBodyChunkEncoderDense()
+	data = requestBodyChunkEncoderFast().EncodeAll(raw, nil)
+	// Dense frames can be larger on structured records. Limit the second
+	// pass to nontrivial compressible chunks and keep it only on a real win.
+	// Very small results offer little absolute gain. Near-random strings
+	// (including base64 media) have already benefited from entropy coding.
+	if level >= 3 && len(raw) >= 2*requestBodyChunkMin && len(data) >= 1024 && len(data)*3 <= len(raw)*2 {
+		if candidate := requestBodyChunkEncoderDense().EncodeAll(raw, nil); len(candidate)*100 <= len(data)*97 {
+			data = candidate
+		}
 	}
-	data = encoder.EncodeAll(raw, nil)
 	if len(data) >= len(raw) {
 		return raw, requestBodyChunkEncodingRaw
 	}

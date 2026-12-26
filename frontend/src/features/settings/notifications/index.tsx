@@ -1,10 +1,8 @@
+import { useTranslation } from 'react-i18next';
 import ContentSection from '../components/content-section';
 import { NotificationsForm } from './notifications-form';
 
-export default function SettingsNotifications() {
-  return (
-    <ContentSection title='Notifications' desc='Configure how you receive notifications.'>
-      <NotificationsForm />
-    </ContentSection>
-  );
+export default function SettingsPage() {
+  const {t}=useTranslation();
+  return <ContentSection title={t('wivre.notify')} desc={t('wivre.notifyHint')}><NotificationsForm /></ContentSection>;
 }

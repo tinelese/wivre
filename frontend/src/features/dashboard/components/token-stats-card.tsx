@@ -28,7 +28,7 @@ function formatLastUpdated(timestamp: string | null, locale: string): string {
 interface LastUpdatedInfoProps {
   lastUpdated: string | null;
   locale: string;
-  t: (key: string, options?: Record<string, string>) => string;
+  t: import('i18next').TFunction;
 }
 
 function LastUpdatedInfo({ lastUpdated, locale, t }: LastUpdatedInfoProps) {

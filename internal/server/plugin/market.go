@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"embed"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -33,6 +34,9 @@ const (
 	marketFetchTimeout      = 15 * time.Second
 )
 
+//go:embed catalog/*
+var bundledCatalog embed.FS
+
 // MarketEntry is one compatible plugin from the official index.
 // Only the highest compatible version is offered. UpdateFrom is the installed
 // version when that version is older than the offer, or when it is not valid
@@ -42,6 +46,8 @@ type MarketEntry struct {
 	RegistryID       string
 	RegistryName     string
 	Versions         []string
+	VersionDigests   []string
+	SourceConflict   bool
 	SHA256           string
 	ID               string
 	Name             string
@@ -95,15 +101,21 @@ func (m *Manager) SetMarketClock(now func() time.Time) {
 
 // MarketSource binds a registry to a trusted key supplied by the operator.
 type MarketSource struct {
+	Bundled         bool   `json:"-"`
 	ID              string `json:"id"`
 	Name            string `json:"name"`
 	IndexURL        string `json:"indexURL"`
 	VerificationKey string `json:"verificationKey"`
 }
 
+func (s MarketSource) identity() string {
+	return sha256Hex([]byte(s.ID + "\x00" + s.IndexURL + "\x00" + s.VerificationKey))
+}
+
 func marketSources() ([]MarketSource, error) {
-	sources := []MarketSource{{ID: "wivre-community", Name: "Wivre Community", IndexURL: MarketIndexURL, VerificationKey: marketRegistryPublicKey}}
+	sources := []MarketSource{{Bundled: true, ID: "wivre-community", Name: "Wivre", IndexURL: MarketIndexURL, VerificationKey: marketRegistryPublicKey}}
 	if raw := os.Getenv("WIVRE_PLUGIN_MARKETS"); raw != "" {
+		sources = nil
 		if err := json.Unmarshal([]byte(raw), &sources); err != nil {
 			return nil, fmt.Errorf("WIVRE_PLUGIN_MARKETS: %w", err)
 		}
@@ -147,11 +159,13 @@ func (m *Manager) MarketCatalog(ctx context.Context) ([]*MarketEntry, error) {
 			for _, v := range index.versions[offer.ID] {
 				if !slices.Contains(entry.Versions, v.Version) {
 					entry.Versions = append(entry.Versions, v.Version)
+					entry.VersionDigests = append(entry.VersionDigests, v.SHA256)
 				}
 			}
 			if current, ok := installed[offer.ID]; ok {
-				entry.InstalledVersion = lo.ToPtr(current)
-				entry.UpdateFrom = marketUpdateFrom(current, offer.Best.Version)
+				entry.SourceConflict = current.RegistryIdentity != source.identity()
+				entry.InstalledVersion = lo.ToPtr(current.Version)
+				entry.UpdateFrom = marketUpdateFrom(current.Version, offer.Best.Version)
 			}
 			out = append(out, entry)
 		}
@@ -167,6 +181,13 @@ func (m *Manager) InstallFromMarket(ctx context.Context, pluginID, version strin
 }
 
 func (m *Manager) InstallFromRegistry(ctx context.Context, registryID, pluginID, version string, submitted, submittedNetwork *[]string) (*InstallResult, []byte, error) {
+	return m.InstallPinned(ctx, registryID, pluginID, version, "", submitted, submittedNetwork)
+}
+
+func (m *Manager) InstallPinned(ctx context.Context, registryID, pluginID, version, digest string, submitted, submittedNetwork *[]string) (*InstallResult, []byte, error) {
+	if registryID == "" && len(m.marketSources) > 1 {
+		return nil, nil, errors.New("select a plugin registry")
+	}
 	source, ok := lo.Find(m.marketSources, func(src MarketSource) bool { return registryID == "" || src.ID == registryID })
 	if !ok {
 		return nil, nil, fmt.Errorf("unknown plugin registry %q", registryID)
@@ -179,10 +200,13 @@ func (m *Manager) InstallFromRegistry(ctx context.Context, registryID, pluginID,
 	if !ok {
 		return nil, nil, fmt.Errorf("plugin %q version %q is not available in the market index", pluginID, version)
 	}
+	if digest != "" && match.SHA256 != digest {
+		return nil, nil, errors.New("package changed since preview; refresh the market")
+	}
 	if err := validateMarketPackageURL(match.URL, source.IndexURL); err != nil {
 		return nil, nil, fmt.Errorf("market package URL is not allowed: %w", err)
 	}
-	body, err := m.fetchMarket(ctx, match.URL, MaxPackageBytes)
+	body, err := source.read(ctx, m, match.URL, MaxPackageBytes)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -197,7 +221,7 @@ func (m *Manager) InstallFromRegistry(ctx context.Context, registryID, pluginID,
 	if pkg.Manifest.ID != pluginID || pkg.Manifest.Version != match.Version {
 		return nil, nil, fmt.Errorf("market package manifest does not match plugin %q version %q", pluginID, version)
 	}
-	result, err := m.Install(ctx, body, submitted, submittedNetwork)
+	result, err := m.installFromSource(ctx, body, submitted, submittedNetwork, source.identity())
 	if err != nil {
 		return nil, nil, err
 	}
@@ -210,13 +234,13 @@ func (m *Manager) readMarketIndex(ctx context.Context, source MarketSource) (*ma
 	cached := m.marketCache[source]
 	m.marketMu.Unlock()
 	if cached != nil && !now.Before(cached.fetchedAt) && now.Sub(cached.fetchedAt) < marketIndexTTL {
-		return parseMarketIndex(cached.body, build.Version, source.IndexURL)
+		return parseFreshIndex(cached.body, source.IndexURL, now)
 	}
-	body, err := m.fetchMarket(ctx, source.IndexURL, marketIndexMaxBytes)
+	body, err := source.read(ctx, m, source.IndexURL, marketIndexMaxBytes)
 	if err != nil {
 		return nil, err
 	}
-	signature, err := m.fetchMarket(ctx, source.IndexURL+".sig", 256)
+	signature, err := source.read(ctx, m, source.IndexURL+".sig", 256)
 	if err != nil {
 		return nil, fmt.Errorf("fetch registry signature: %w", err)
 	}
@@ -228,7 +252,7 @@ func (m *Manager) readMarketIndex(ctx context.Context, source MarketSource) (*ma
 	if err != nil || !ed25519.Verify(public, body, sig) {
 		return nil, errors.New("registry signature verification failed")
 	}
-	index, err := parseMarketIndex(body, build.Version, source.IndexURL)
+	index, err := parseFreshIndex(body, source.IndexURL, now)
 	if err != nil {
 		return nil, err
 	}
@@ -291,6 +315,25 @@ func githubMarketHost(host string) bool {
 	return strings.HasSuffix(host, ".github.com") || strings.HasSuffix(host, ".githubusercontent.com")
 }
 
+func (s MarketSource) read(ctx context.Context, m *Manager, rawURL string, limit int) ([]byte, error) {
+	if !s.Bundled {
+		return m.fetchMarket(ctx, rawURL, limit)
+	}
+	prefix := strings.TrimSuffix(MarketIndexURL, "registry.json")
+	name, ok := strings.CutPrefix(rawURL, prefix)
+	if !ok || name == "" || strings.ContainsAny(name, "/\\") {
+		return nil, errors.New("invalid bundled package location")
+	}
+	b, err := bundledCatalog.ReadFile("catalog/" + name)
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > limit {
+		return nil, errors.New("bundled file exceeds size limit")
+	}
+	return b, nil
+}
+
 func (m *Manager) fetchMarket(ctx context.Context, rawURL string, limit int) ([]byte, error) {
 	if err := validateMarketURL(rawURL); err != nil {
 		return nil, err
@@ -328,17 +371,17 @@ func validateMarketURL(raw string) error {
 	return nil
 }
 
-func (m *Manager) installedMarketVersions(ctx context.Context) (map[string]string, error) {
+func (m *Manager) installedMarketVersions(ctx context.Context) (map[string]pluginRecord, error) {
 	rows, err := m.queryRecords(ctx)
 	if err != nil {
 		return nil, err
 	}
-	installed := make(map[string]string, len(rows))
+	installed := make(map[string]pluginRecord, len(rows))
 	for _, row := range rows {
 		if _, exists := installed[row.PluginID]; exists {
 			continue
 		}
-		installed[row.PluginID] = row.Version
+		installed[row.PluginID] = row
 	}
 	return installed, nil
 }
@@ -356,6 +399,18 @@ func marketUpdateFrom(installed, offered string) *string {
 		return lo.ToPtr(installed)
 	}
 	return nil
+}
+
+func parseFreshIndex(body []byte, indexURL string, now time.Time) (*marketIndexData, error) {
+	index, err := parseMarketIndex(body, build.Version, indexURL)
+	if err != nil {
+		return nil, err
+	}
+	var envelope struct{ Expires time.Time }
+	if err := json.Unmarshal(body, &envelope); err != nil || !now.Before(envelope.Expires) {
+		return nil, errors.New("registry expiration missing, invalid or expired")
+	}
+	return index, nil
 }
 
 func parseMarketIndex(body []byte, runtime, indexURL string) (*marketIndexData, error) {
@@ -384,6 +439,12 @@ func parseMarketIndex(body []byte, runtime, indexURL string) (*marketIndexData, 
 		for _, rawVersion := range versions {
 			parsed, sem, accept := acceptMarketVersion(rawVersion, runtime, indexURL)
 			if !accept {
+				continue
+			}
+			if prev, exists := data.find(id, parsed.Version); exists {
+				if prev != parsed {
+					return nil, fmt.Errorf("ambiguous package for %s %s", id, parsed.Version)
+				}
 				continue
 			}
 			offer := data.offerFor(id, name, description)

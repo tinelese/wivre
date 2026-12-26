@@ -7,7 +7,7 @@ import { formatNumber } from '@/utils/format-number';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Header } from '@/components/layout/header';
+import { ConnectClient, RecentRequests } from './components/gateway-activity';
 import { TimePeriodSelector, type TimePeriod } from '@/components/time-period-selector';
 import { ChannelPerformanceStats } from './components/channel-performance-stats';
 import { ChannelSuccessRate } from './components/channel-success-rate';
@@ -88,6 +88,7 @@ function CollapsibleSection({ title, icon, children, storageKey, defaultOpen = f
     <div ref={containerRef} className='space-y-4'>
       <button
         type='button'
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className='bg-card hover:bg-accent/50 flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors'
       >
@@ -171,17 +172,20 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className='flex-1 space-y-6 p-8 pt-6'>
-      <Header />
+    <div className='mx-auto w-full max-w-[1700px] min-w-0 flex-1 space-y-5 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
+      <div className='flex flex-wrap items-center justify-between gap-3'>
+        <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('sidebar.items.dashboard')}</h1>
+        <ConnectClient />
+      </div>
 
       {/* 概览部分 - 始终展示 */}
       <section className='space-y-4'>
         {/* <h2 className='text-2xl font-bold tracking-tight'>{t('dashboard.sections.overview')}</h2> */}
-        <div className='grid gap-6 md:grid-cols-2 lg:grid-cols-4'>
-          <TotalRequestsCard />
+        <div className='wivre-metrics grid grid-cols-1 gap-3 min-[560px]:grid-cols-2 xl:grid-cols-4'>
+          <TodayRequestsCard />
           <SuccessRateCard />
           <TokenStatsCard />
-          <TodayRequestsCard />
+          <TotalRequestsCard />
         </div>
         <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-7'>
           <Card className='hover-card col-span-1 lg:col-span-4'>
@@ -208,6 +212,8 @@ export default function DashboardPage() {
           </Card>
         </div>
       </section>
+
+      <RecentRequests />
 
       {/* 使用详情分析 - 导航卡片 */}
       <Link

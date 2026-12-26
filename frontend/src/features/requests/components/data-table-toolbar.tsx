@@ -35,6 +35,8 @@ interface DataTableToolbarProps<TData> {
   showRefresh?: boolean;
   autoRefreshInterval?: AutoRefreshInterval;
   onAutoRefreshIntervalChange?: (interval: AutoRefreshInterval) => void;
+  mobileCards?: boolean;
+  onSwitchView?: () => void;
   enableColumnOrdering?: boolean;
   enableMetricColors?: boolean;
   getColumnLabel?: (columnId: string) => string;
@@ -214,6 +216,8 @@ export function DataTableToolbar<TData>({
   showRefresh = false,
   autoRefreshInterval = null,
   onAutoRefreshIntervalChange,
+  mobileCards,
+  onSwitchView,
   enableColumnOrdering,
   enableMetricColors,
   getColumnLabel,
@@ -464,11 +468,16 @@ export function DataTableToolbar<TData>({
         handleToggleShowArchivedApiKeys={handleToggleShowArchivedApiKeys}
       />
       <div className='hidden flex-1 sm:block' />
-      <div className='flex shrink-0 flex-wrap items-center gap-2'>
+      <div className='flex w-full min-w-0 flex-wrap items-center gap-2 md:w-auto'>
         {showRefresh && onRefresh && onAutoRefreshIntervalChange && (
           <AutoRefreshControl interval={autoRefreshInterval} onIntervalChange={onAutoRefreshIntervalChange} onRefresh={onRefresh} />
         )}
-        {enableColumnOrdering && (
+        {onSwitchView && (
+          <Button type='button' variant='outline' className='ml-auto min-h-10 rounded-full' data-testid='request-view' onClick={onSwitchView}>
+            {t(mobileCards ? 'wivre.table' : 'wivre.cards')}
+          </Button>
+        )}
+        {!mobileCards && enableColumnOrdering && (
           <>
             <Button variant='outline' size='sm' className='h-8' onClick={() => setColumnOrderOpen(true)}>
               <GripVertical className='mr-2 h-4 w-4' />
@@ -482,7 +491,7 @@ export function DataTableToolbar<TData>({
             />
           </>
         )}
-        {enableMetricColors && (
+        {!mobileCards && enableMetricColors && (
           <>
             <Button variant='outline' size='sm' className='h-8' onClick={() => setMetricColorOpen(true)}>
               <Palette className='mr-2 h-4 w-4' />
@@ -491,7 +500,7 @@ export function DataTableToolbar<TData>({
             <MetricColorDialog open={metricColorOpen} onOpenChange={setMetricColorOpen} />
           </>
         )}
-        <DataTableViewOptions table={table} />
+        {!mobileCards && <DataTableViewOptions table={table} />}
       </div>
     </div>
   );

@@ -288,11 +288,13 @@ export function ModelsBatchCreateDialog() {
         limit: { context: 0, output: 0 },
       },
       settings: {
+        disableDeveloperSettingsInheritance: false,
         loadBalancerStrategy: 'default',
         traceStickyMode: 'default',
         associations: [
           {
             type: 'model',
+            disabled: false,
             priority: 0,
             modelId: {
               modelId: row.modelId,

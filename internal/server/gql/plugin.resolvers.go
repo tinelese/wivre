@@ -63,7 +63,7 @@ func (r *mutationResolver) InstallPluginFromMarket(ctx context.Context, registry
 		network := append([]string(nil), grantedNetwork...)
 		submittedNetwork = &network
 	}
-	result, data, err := manager.InstallFromRegistry(ctx, lo.FromPtr(registryID), pluginID, version, submitted, submittedNetwork)
+	result, data, err := manager.InstallPinned(ctx, lo.FromPtr(registryID), pluginID, version, lo.FromPtr(expectedSha256), submitted, submittedNetwork)
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +234,9 @@ func (r *mutationResolver) CreatePluginUISession(ctx context.Context, pluginID s
 
 // Providers is the resolver for the providers field.
 func (r *pluginResolver) Providers(ctx context.Context, obj *plugin.InstalledPlugin) ([]*PluginProvider, error) {
-	return lo.Map(obj.Providers,func(item objects.PluginProviderSpec,_ int)*PluginProvider{return &PluginProvider{ID:item.ID,Name:item.Name,BaseURL:item.BaseURL,Protocol:item.Protocol,Models:item.Models}}), nil
+	return lo.Map(obj.Providers, func(item objects.PluginProviderSpec, _ int) *PluginProvider {
+		return &PluginProvider{ID: item.ID, Name: item.Name, BaseURL: item.BaseURL, Protocol: item.Protocol, Models: item.Models}
+	}), nil
 }
 
 // Plugins is the resolver for the plugins field.

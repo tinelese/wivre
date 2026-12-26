@@ -1186,7 +1186,6 @@ func (s *SystemService) StoragePolicy(ctx context.Context) (*StoragePolicy, erro
 			if !*policy.RequestBodyZstd {
 				policy.OptimizationMode = StorageOptimizationSpeed
 			}
-			policy.RequestBodyZstd = nil
 		}
 	}
 
@@ -1254,9 +1253,7 @@ func (s *SystemService) RequestBodyZstdEnabled(policy *StoragePolicy) bool {
 			return *policy.RequestBodyZstd
 		}
 		switch policy.OptimizationMode {
-		case StorageOptimizationSpeed:
-			return false
-		case StorageOptimizationBalanced, StorageOptimizationSpace:
+		case StorageOptimizationSpeed, StorageOptimizationBalanced, StorageOptimizationSpace:
 			return true
 		}
 	}

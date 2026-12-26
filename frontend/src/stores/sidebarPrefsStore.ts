@@ -4,7 +4,7 @@ import type { NavModuleId } from '@/config/nav-items';
 // Persisted per browser, like the other UI-level preferences (column
 // visibility, table sorting, sidebar collapsed state). Items are identified by
 // their route path so translations can change without losing the preference.
-export const HIDDEN_NAV_ITEMS_STORAGE_KEY = 'axonhub_hidden_nav_items';
+export const HIDDEN_NAV_ITEMS_STORAGE_KEY = 'wivre_hidden_nav_items';
 
 export function getHiddenNavItems(): string[] {
   try {
@@ -35,7 +35,7 @@ function persistHiddenNavItems(items: string[]): void {
 
 // Remembers the module the user was last in and the last page visited in each
 // module, so switching tabs returns to where the user left off.
-export const LAST_NAV_MODULE_STORAGE_KEY = 'axonhub_nav_last_module';
+export const LAST_NAV_MODULE_STORAGE_KEY = 'wivre_nav_last_module';
 
 interface LastNavModuleState {
   lastModuleId: NavModuleId | null;

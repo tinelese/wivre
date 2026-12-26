@@ -83,7 +83,7 @@ type shell struct {
 	sessionMu  sync.Mutex
 	secretPath string
 	win        *mygo.Window
- workspace *mygo.Window
+	workspace  *mygo.Window
 	tray       *mygo.Tray
 	quitting   bool
 
@@ -404,13 +404,18 @@ func (s *shell) applyOpen(path, errMsg string) {
 		s.loadErr = errMsg
 		return
 	}
-	if s.workspace!=nil && !s.workspace.IsDestroyed(){
- if err:=s.workspace.Page().LoadURL(s.origin+path);err!=nil{s.loadErr=panelOpenError;s.show();return}
- s.workspace.Show();s.workspace.Focus()
- }else{
- s.workspace=managementWindow(s.origin+"/",s.origin+path,"local")
- }
- if s.loadErr == panelOpenError || s.loadErr == panelBrowserError {
+	if s.workspace != nil && !s.workspace.IsDestroyed() {
+		if err := s.workspace.Page().LoadURL(s.origin + path); err != nil {
+			s.loadErr = panelOpenError
+			s.show()
+			return
+		}
+		s.workspace.Show()
+		s.workspace.Focus()
+	} else {
+		s.workspace = managementWindow(s.origin+"/", s.origin+path, "local")
+	}
+	if s.loadErr == panelOpenError || s.loadErr == panelBrowserError {
 		s.loadErr = ""
 	}
 }
@@ -510,7 +515,11 @@ func (s *shell) ready() {
 		})
 	}
 	s.watchChrome()
- if s.offline{s.show()} else {s.openAdmin()}
+	if s.offline {
+		s.show()
+	} else {
+		s.openAdmin()
+	}
 	if s.prefs.Notify {
 		s.startWatch()
 	}

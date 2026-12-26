@@ -75,7 +75,7 @@ export function useSignIn(redirect?: string) {
       return await authApi.signIn(input);
     },
     onSuccess: (data) => {
-      // Store token in localStorage
+      // Store token in sessionStorage
       setTokenToStorage(data.token);
 
       const userLanguage = data.user.preferLanguage || 'en';
@@ -123,7 +123,7 @@ export function useSignOut() {
   const queryClient = useQueryClient();
 
   return () => {
-    // Clear token from localStorage
+    // Clear token from sessionStorage
     removeTokenFromStorage();
 
     // Clear auth store
@@ -181,7 +181,7 @@ export function useOIDCExchange() {
     onSuccess: (response) => {
       const data = response.data;
 
-      // Store token in localStorage
+      // Store token in sessionStorage
       setTokenToStorage(data.token);
 
       const userLanguage = data.user.preferLanguage || 'en';

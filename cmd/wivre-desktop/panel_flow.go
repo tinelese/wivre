@@ -183,10 +183,10 @@ func flowCanvas(c *ui.Context, p panelPalette, flow panelFlow) {
 		}
 		side(flow.Callers, r.X+flowLinkGap, cx-flowHub-flowLinkGap, true)
 		side(flow.Channels, r.X+r.W-flowLinkGap, cx+flowHub+flowLinkGap, false)
-    })
-    canvas.AlignItems(ui.Center).Justify(ui.Center).Children(func(){
-        ui.Image(c, desktopMark).Size(2*flowHub-4, 2*flowHub-4).Shrink(0)
-    })
+	})
+	canvas.AlignItems(ui.Center).Justify(ui.Center).Children(func() {
+		ui.Image(c, desktopMark).Size(2*flowHub-4, 2*flowHub-4).Shrink(0)
+	})
 }
 
 // flowLink is one curve between a node and the hub, in the direction a

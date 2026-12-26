@@ -59,7 +59,7 @@ export function RulesActionDialog() {
   const isOpen = open === 'create' || open === 'edit';
   const formSchema = useMemo(() => createFormSchema(t), [t]);
 
-  const form = useForm<FormData>({
+  const form = useForm<z.input<typeof formSchema>, unknown, FormData>({
     resolver: zodResolver(formSchema),
     defaultValues,
   });
@@ -263,8 +263,8 @@ export function RulesActionDialog() {
                                 checked={field.value?.includes(scope)}
                                 onCheckedChange={(checked) => {
                                   const next = checked
-                                    ? [...field.value, scope]
-                                    : field.value.filter((value) => value !== scope);
+                                    ? [...(field.value ?? []), scope]
+                                    : (field.value ?? []).filter((value) => value !== scope);
                                   field.onChange(next);
                                 }}
                               />

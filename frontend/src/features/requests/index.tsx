@@ -259,6 +259,7 @@ function RequestsContent() {
   const updateRequestSearch = useCallback(
     (apply: (draft: Record<string, unknown>) => void) => {
       navigate({
+        to: '/project/requests',
         search: (prev: Record<string, unknown> | undefined) => {
           const draft = { ...((prev ?? {}) as Record<string, unknown>) };
           apply(draft);

@@ -9,9 +9,9 @@
 //   未携带凭证的 401 不是过期会话，不能跳转 /sign-in。
 //   路径以 /oauth/ 开头时，401 必须留在当前页。离开页面会取消 /oauth/oidc/exchange。
 //   登录回跳使用浏览器路径，必须位于当前部署路径内。
-import { appRoutePath } from './app-path.ts';
+import { appRoutePath, getBasePath } from './app-path.ts';
 
-const OIDC_REDIRECT_KEY = 'axonhub:oidc-redirect';
+const redirectKey = () => `wivre:${getBasePath()}:oidc-redirect`;
 
 export function isAuthExchangePath(pathname: string): boolean {
   return pathname.startsWith('/oauth/');
@@ -51,9 +51,9 @@ export function storeOIDCRedirect(redirect?: string): void {
   try {
     const safeRedirect = getSafeRedirect(redirect);
     if (safeRedirect) {
-      window.sessionStorage.setItem(OIDC_REDIRECT_KEY, safeRedirect);
+      window.sessionStorage.setItem(redirectKey(), safeRedirect);
     } else {
-      window.sessionStorage.removeItem(OIDC_REDIRECT_KEY);
+      window.sessionStorage.removeItem(redirectKey());
     }
   } catch {
     // Storage may be unavailable; authentication can still use the default page.
@@ -62,8 +62,8 @@ export function storeOIDCRedirect(redirect?: string): void {
 
 export function consumeOIDCRedirect(): string | undefined {
   try {
-    const redirect = window.sessionStorage.getItem(OIDC_REDIRECT_KEY);
-    window.sessionStorage.removeItem(OIDC_REDIRECT_KEY);
+    const redirect = window.sessionStorage.getItem(redirectKey());
+    window.sessionStorage.removeItem(redirectKey());
     return getSafeRedirect(redirect ?? undefined);
   } catch {
     return undefined;

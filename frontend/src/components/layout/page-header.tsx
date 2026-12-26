@@ -141,7 +141,7 @@ export function PageHeader({
     >
       <div className={styles.layout}>
         <div className={styles.text}>
-          <h2 className={cn(styles.title, 'text-xl font-bold tracking-tight')}>{title}</h2>
+          <h2 className={cn(styles.title, 'text-2xl font-semibold tracking-tight lg:text-3xl')}>{title}</h2>
 
           {hasDescription && (
             <div className={styles.descriptionArea}>

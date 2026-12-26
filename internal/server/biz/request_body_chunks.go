@@ -55,6 +55,7 @@ type ChunkedRequestBody struct {
 	chunks           [][]byte
 	compress         bool
 	compressionLevel int
+	skipSmall        bool
 }
 
 // PrepareChunkedRequestBody applies the already-loaded storage policy to new chunks.
@@ -63,6 +64,7 @@ func (s *SystemService) PrepareChunkedRequestBody(body []byte, policy *StoragePo
 	if plan != nil {
 		plan.compress = s.RequestBodyZstdEnabled(policy)
 		plan.compressionLevel = s.RequestBodyZstdLevel(policy)
+		plan.skipSmall = policy != nil && policy.OptimizationMode == StorageOptimizationSpeed
 	}
 	return plan
 }
@@ -234,7 +236,7 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 			creates := make([]*ent.RequestBodyChunkCreate, len(keys))
 			for i, hash := range keys {
 				data, encoding := byHash[hash], requestBodyChunkEncodingRaw
-				if p.compress && chunkIDs[hash] == 0 {
+				if p.compress && chunkIDs[hash] == 0 && (!p.skipSmall || len(data) >= requestBodyChunkMin) {
 					data, encoding = encodeRequestBodyChunk(data, p.compressionLevel)
 				}
 				// A snapshot hit is only a hint. If GC has since removed it, the

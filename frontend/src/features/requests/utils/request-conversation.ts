@@ -91,7 +91,7 @@ function normalizeToolCalls(toolCalls: unknown): ConversationToolCall[] | undefi
         arguments: prettyJson(fn.arguments),
       };
     })
-    .filter((c): c is ConversationToolCall => c !== null);
+    .filter((c) => c !== null);
   return calls.length > 0 ? calls : undefined;
 }
 

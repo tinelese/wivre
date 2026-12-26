@@ -1,6 +1,7 @@
+import { getBasePath } from '@/lib/app-path';
 import { create } from 'zustand';
 
-const PROJECT_STORAGE_KEY = 'axonhub_selected_project_id';
+const PROJECT_STORAGE_KEY = `wivre:${getBasePath()}:selected_project_id`;
 
 interface ProjectState {
   selectedProjectId: string | null;
@@ -8,10 +9,10 @@ interface ProjectState {
   clearSelectedProjectId: () => void;
 }
 
-// Helper functions for localStorage
+// Helper functions for sessionStorage
 export const getProjectIdFromStorage = (): string | null => {
   try {
-    return localStorage.getItem(PROJECT_STORAGE_KEY);
+    return sessionStorage.getItem(PROJECT_STORAGE_KEY);
   } catch (error) {
         return null;
       }
@@ -19,14 +20,14 @@ export const getProjectIdFromStorage = (): string | null => {
 
 const setProjectIdToStorage = (projectId: string): void => {
   try {
-    localStorage.setItem(PROJECT_STORAGE_KEY, projectId);
+    sessionStorage.setItem(PROJECT_STORAGE_KEY, projectId);
   } catch (error) {
   }
 };
 
 const removeProjectIdFromStorage = (): void => {
   try {
-    localStorage.removeItem(PROJECT_STORAGE_KEY);
+    sessionStorage.removeItem(PROJECT_STORAGE_KEY);
   } catch (error) {
   }
 };

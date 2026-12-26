@@ -80,7 +80,7 @@ func (s *shell) trafficPage(c *ui.Context, p panelPalette) {
 
 func (s *shell) header(c *ui.Context, p panelPalette) {
 	ui.Row(c).Shrink(0).Height(40).Padding(0, 2, 0, 6).Gap(8).AlignItems(ui.Center).Children(func() {
-		ui.Image(c,desktopMark).Size(28,28).Shrink(0)
+		ui.Image(c, desktopMark).Size(28, 28).Shrink(0)
 		ui.Text(c, "Wivre").FontSize(15).FontWeight(600).LetterSpacing(-0.15).SingleLine()
 		if s.loadErr == panelRefreshError && s.hasSnapshot {
 			statusPill(c, p, locales.DataStale(), toneActive)

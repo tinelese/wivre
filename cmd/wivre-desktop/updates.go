@@ -61,7 +61,13 @@ func languageChoices(current string) (codes, names []string, chosen string) {
 // change or a newly found update is in the next menu.
 func (s *shell) trayMenu() *mygo.Menu {
 	items := []*mygo.MenuItem{
- {Label:locales.OpenAdmin(),Click:func(*mygo.MenuItem,*mygo.Window){if s.offline{s.show();return}; s.openAdmin()}},
+		{Label: locales.OpenAdmin(), Click: func(*mygo.MenuItem, *mygo.Window) {
+			if s.offline {
+				s.show()
+				return
+			}
+			s.openAdmin()
+		}},
 		{Label: locales.OpenPanel(), Click: func(*mygo.MenuItem, *mygo.Window) { s.show() }},
 		{Label: locales.CopyApiBaseUrl(), Click: func(*mygo.MenuItem, *mygo.Window) {
 			mygo.Clipboard.WriteText(openAIBaseURL(s.origin))

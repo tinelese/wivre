@@ -15,5 +15,5 @@ export function BrandLogo({ brandLogo, className }: BrandLogoProps) {
     return <img src={brandLogo} alt='Brand Logo' className={cn('size-8 object-cover', className)} onError={() => setFailedSrc(brandLogo)} />;
   }
 
-  return <WivreLogo className={cn('text-foreground size-7', className)} />;
+  return <WivreLogo className={cn('text-foreground size-10', className)} />;
 }

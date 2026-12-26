@@ -145,7 +145,7 @@ export const ReasoningContent = memo(({ className, children, ...props }: Reasoni
     )}
     {...props}
   >
-    <Streamdown rehypePlugins={markdownRehypePlugins} plugins={themedMarkdownPlugins} {...props}>
+    <Streamdown rehypePlugins={markdownRehypePlugins} plugins={themedMarkdownPlugins}>
       {children}
     </Streamdown>
   </CollapsibleContent>

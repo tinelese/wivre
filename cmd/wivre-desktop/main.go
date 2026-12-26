@@ -34,9 +34,13 @@ func main() {
 	// client. App.Run returns immediately in that mode, so the server and
 	// the desktop data directory stay untouched.
 	if os.Getenv("MYGO_GENERATE") == "" {
-		if len(os.Args)>1 && os.Args[1]=="--local" {
- if err:=startDesktop();err!=nil{fatal(err)}
- }else{mygo.App.WhenReady(showLauncher)}
+		if len(os.Args) > 1 && os.Args[1] == "--local" {
+			if err := startDesktop(); err != nil {
+				fatal(err)
+			}
+		} else {
+			mygo.App.WhenReady(showLauncher)
+		}
 	}
 	if err := mygo.App.Run(); err != nil {
 		fatal(err)
@@ -72,13 +76,12 @@ func startDesktop() error {
 	// the tray menu and the application menu.
 	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { shell.quitting = true })
-	
 
 	if err := openDesktop(shell, dir, configPath); err != nil {
 		log.Warn(context.Background(), "desktop starts in settings", log.Cause(err))
 		shell.startOffline(err)
 	}
- mygo.App.WhenReady(shell.ready)
+	mygo.App.WhenReady(shell.ready)
 	return nil
 }
 
@@ -293,7 +296,7 @@ func clearWivreEnv() {
 	for _, entry := range os.Environ() {
 		key, _, ok := strings.Cut(entry, "=")
 		upper := strings.ToUpper(key)
-		if !ok || upper=="WIVRE_PLUGIN_MARKETS" || !strings.HasPrefix(upper, "AXONHUB_") && !strings.HasPrefix(upper, "WIVRE_") {
+		if !ok || upper == "WIVRE_PLUGIN_MARKETS" || !strings.HasPrefix(upper, "AXONHUB_") && !strings.HasPrefix(upper, "WIVRE_") {
 			continue
 		}
 		_ = os.Unsetenv(key)

@@ -52,8 +52,27 @@ var (
 
 // CompressStoredPayload losslessly encodes large or JSON-NUL-containing payloads for database persistence.
 func CompressStoredPayload(raw []byte) (objects.JSONRawMessage, error) {
+	return compressPayload(raw, databasePayloadCompressionThreshold)
+}
+
+// Apply response preferences only to new database records. Keep the same
+// self-describing envelope for old readers and required JSON-escape handling.
+func responseCompressionThreshold(mode string) int {
+	switch mode {
+	case StorageOptimizationSpeed:
+		return 24 * 1024
+	case StorageOptimizationBalanced:
+		return 16 * 1024
+	case StorageOptimizationSpace:
+		return 4 * 1024
+	default:
+		return databasePayloadCompressionThreshold
+	}
+}
+
+func compressPayload(raw []byte, threshold int) (objects.JSONRawMessage, error) {
 	needsEnvelope := hasJSONNulEscape(raw) || containsJSONSurrogateEscape(raw)
-	if (len(raw) < databasePayloadCompressionThreshold && !needsEnvelope) || isCompressedStoredPayload(raw) {
+	if (len(raw) < threshold && !needsEnvelope) || isCompressedStoredPayload(raw) {
 		return objects.JSONRawMessage(raw), nil
 	}
 
@@ -92,7 +111,7 @@ func CompressStoredPayload(raw []byte) (objects.JSONRawMessage, error) {
 	if err != nil {
 		return nil, fmt.Errorf("marshal compressed payload envelope: %w", err)
 	}
-	if !needsEnvelope && len(envelope) >= len(raw) {
+	if !needsEnvelope && (len(envelope) >= len(raw) || len(raw) < databasePayloadCompressionThreshold && len(envelope)*100 > len(raw)*97) {
 		return objects.JSONRawMessage(raw), nil
 	}
 
@@ -339,7 +358,11 @@ func storedPayloadHasMarker(raw, prefix []byte, marker string) bool {
 }
 
 func compressStoredPayloadForDatabase(ctx context.Context, raw objects.JSONRawMessage) objects.JSONRawMessage {
-	compressed, err := CompressStoredPayload(raw)
+	return compressStoredResponseForDatabase(ctx, raw, "")
+}
+
+func compressStoredResponseForDatabase(ctx context.Context, raw objects.JSONRawMessage, mode string) objects.JSONRawMessage {
+	compressed, err := compressPayload(raw, responseCompressionThreshold(mode))
 	if err != nil {
 		log.Warn(ctx, "Failed to compress database payload; storing original data", log.Cause(err))
 		return raw

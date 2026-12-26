@@ -66,6 +66,11 @@ func (Plugin) Fields() []ent.Field {
 				dialect.MySQL: "longblob",
 			}).
 			Comment("Original .axplugin ZIP bytes. Empty for builtin plugins. SQLite uses blob and PostgreSQL uses bytea."),
+		field.String("registry_identity").
+			Optional().
+			MaxLen(64).
+			Default("").
+			Comment("Fingerprint of the registry ID, URL and publisher key. Local uploads leave this empty."),
 		field.String("package_sha256").
 			Optional().
 			MaxLen(64).

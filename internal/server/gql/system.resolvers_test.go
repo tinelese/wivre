@@ -115,14 +115,14 @@ func TestStoragePolicyOptimizationGraphQL(t *testing.T) {
 	assertRead("balanced", true, true, true)
 	require.Contains(t, execute(mutation("{optimizationMode:\"speed\"}"), "read_settings"), "errors")
 	require.NotContains(t, execute(mutation("{optimizationMode:\"speed\"}"), "write_settings"), "errors")
-	assertRead("speed", false, true, true)
+	assertRead("speed", true, true, true)
 
 	for _, tc := range []struct {
 		input      string
 		mode       string
 		compressed bool
 	}{
-		{"{optimizationMode:\"speed\"}", "speed", false},
+		{"{optimizationMode:\"speed\"}", "speed", true},
 		{"{optimizationMode:\"balanced\"}", "balanced", true},
 		{"{optimizationMode:\"space\"}", "space", true},
 	} {
@@ -137,6 +137,12 @@ func TestStoragePolicyOptimizationGraphQL(t *testing.T) {
 	assertRead("speed", false, false, true)
 	require.NotContains(t, execute(mutation("{requestBodyZstd:true}"), "write_settings"), "errors")
 	assertRead("balanced", true, false, true)
+	require.NotContains(t, execute(mutation(`{optimizationMode:"speed"}`), "write_settings"), "errors")
+	assertRead("speed", true, false, true)
+	require.NotContains(t, execute(mutation(`{optimizationMode:"space"}`), "write_settings"), "errors")
+	assertRead("space", true, false, true)
+	require.Contains(t, execute(mutation(`{optimizationMode:"invalid"}`), "write_settings"), "errors")
+	assertRead("space", true, false, true)
 }
 
 func TestMutationResolver_TriggerGcCleanupUsesFreshTransactions(t *testing.T) {

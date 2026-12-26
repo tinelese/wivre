@@ -127,7 +127,7 @@ export function ApiKeyProfilesDialog({ open, onOpenChange, onSubmit, loading = f
     []
   );
 
-  const form = useForm<UpdateApiKeyProfilesInput>({
+  const form = useForm<import('zod').input<ReturnType<typeof updateApiKeyProfilesInputSchemaFactory>>, unknown, UpdateApiKeyProfilesInput>({
     resolver: zodResolver(updateApiKeyProfilesInputSchemaFactory(t)),
     defaultValues,
   });
@@ -440,7 +440,7 @@ export function ApiKeyProfilesDialog({ open, onOpenChange, onSubmit, loading = f
               setSaveTemplateOpen(open);
               if (!open) setSaveTemplateProfileIndex(null);
             }}
-            profileData={form.watch(`profiles.${saveTemplateProfileIndex}`)}
+            profileData={{ ...form.watch(`profiles.${saveTemplateProfileIndex}`), channelTagsMatchMode: form.watch(`profiles.${saveTemplateProfileIndex}.channelTagsMatchMode`) || 'any' }}
             projectID={selectedProjectId}
           />
         )}
@@ -451,7 +451,7 @@ export function ApiKeyProfilesDialog({ open, onOpenChange, onSubmit, loading = f
 
 interface ProfileCardProps {
   profileIndex: number;
-  form: ReturnType<typeof useForm<UpdateApiKeyProfilesInput>>;
+  form: ReturnType<typeof useForm<import('zod').input<ReturnType<typeof updateApiKeyProfilesInputSchemaFactory>>, unknown, UpdateApiKeyProfilesInput>>;
   onRemove: () => void;
   canRemove: boolean;
   availableModels: string[];
@@ -533,8 +533,8 @@ function ProfileCard({
         return;
       }
 
-      const otherProfiles = allProfiles.filter((_profile: ApiKeyProfile, idx: number) => idx !== profileIndex);
-      const isDuplicate = otherProfiles.some((p: ApiKeyProfile) => p.name && p.name.trim().toLowerCase() === trimmedValue);
+      const otherProfiles = allProfiles.filter((_profile, idx) => idx !== profileIndex);
+      const isDuplicate = otherProfiles.some((p) => p.name && p.name.trim().toLowerCase() === trimmedValue);
 
       if (isDuplicate) {
         form.setError(`profiles.${profileIndex}.name`, {
@@ -1136,7 +1136,7 @@ function ProfileCard({
 interface MappingRowProps {
   profileIndex: number;
   mappingIndex: number;
-  form: ReturnType<typeof useForm<UpdateApiKeyProfilesInput>>;
+  form: ReturnType<typeof useForm<import('zod').input<ReturnType<typeof updateApiKeyProfilesInputSchemaFactory>>, unknown, UpdateApiKeyProfilesInput>>;
   onRemove: () => void;
   availableModels: string[];
   t: (key: string) => string;

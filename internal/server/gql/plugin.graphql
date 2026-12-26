@@ -8,7 +8,7 @@ extend type Query {
 
 extend type Mutation {
   installPlugin(file: Upload!, grantedPermissions: [String!], grantedNetwork: [String!]): PluginInstallResult!
-  installPluginFromMarket(registryID: String, pluginID: String!, version: String!, grantedPermissions: [String!], grantedNetwork: [String!]): PluginInstallResult!
+  installPluginFromMarket(registryID: String, expectedSHA256: String, pluginID: String!, version: String!, grantedPermissions: [String!], grantedNetwork: [String!]): PluginInstallResult!
   enablePlugin(id: ID!, grantedPermissions: [String!]!, grantedNetwork: [String!]!): Plugin!
   disablePlugin(id: ID!): Plugin!
   updatePluginSettings(id: ID!, priority: Int!, config: Map!): Plugin!
@@ -121,6 +121,8 @@ type PluginMarketEntry {
   registryID: String!
   registryName: String!
   versions: [String!]!
+  versionDigests: [String!]!
+  sourceConflict: Boolean!
   sha256: String!
   id: String!
   name: String!

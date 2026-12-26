@@ -70,7 +70,7 @@ const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
 
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild isActive={checkIsActive(href, item)} tooltip={item.title} className='h-8 rounded-lg transition-all'>
+      <SidebarMenuButton asChild isActive={checkIsActive(href, item)} tooltip={item.title} className='h-11 rounded-xl transition-colors md:h-10'>
         <Link {...navLinkProps(item)} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon className='text-xl' />}
           <span className='min-w-0 truncate'>{item.title}</span>
@@ -94,7 +94,7 @@ const SidebarMenuCollapsible = ({ item, href }: { item: NavCollapsible; href: st
     <Collapsible asChild defaultOpen={checkIsActive(href, item, true)} className='group/collapsible'>
       <SidebarMenuItem>
         <CollapsibleTrigger asChild>
-          <SidebarMenuButton tooltip={item.title} className='h-8 rounded-lg transition-all'>
+          <SidebarMenuButton tooltip={item.title} className='h-11 rounded-xl transition-colors md:h-10'>
             {item.icon && <item.icon className='text-xl' />}
             <span>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}
@@ -129,7 +129,7 @@ const SidebarMenuCollapsedDropdown = ({ item, href }: { item: NavCollapsible; hr
     <SidebarMenuItem>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <SidebarMenuButton tooltip={item.title} isActive={checkIsActive(href, item)} className='h-8 rounded-lg transition-all'>
+          <SidebarMenuButton tooltip={item.title} isActive={checkIsActive(href, item)} className='h-11 rounded-xl transition-colors md:h-10'>
             {item.icon && <item.icon className='text-xl' />}
             <span>{item.title}</span>
             {item.badge && <NavBadge>{item.badge}</NavBadge>}

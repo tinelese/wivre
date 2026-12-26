@@ -633,8 +633,16 @@ func (s *RequestService) CreateRequestExecution(
 	// Determine if we should store in database or external storage
 	useExternalStorage := storeRequestBody && s.shouldUseExternalStorage(ctx, dataStorage)
 
+	var chunked *ChunkedRequestBody
+	if request.ProjectID > 0 && storeRequestBody && !useExternalStorage && json.Valid(requestBodyBytes) {
+		// Match CreateRequest: the archive preserves the policy-filtered bytes.
+		chunked = s.SystemService.PrepareChunkedRequestBody(requestBodyBytes, policy)
+	}
+
 	var requestBodyForDB objects.JSONRawMessage
-	if useExternalStorage {
+	if chunked != nil {
+		requestBodyForDB = chunked.Manifest
+	} else if useExternalStorage {
 		// Set empty JSON for database, actual data will be in external storage
 		requestBodyForDB = []byte("{}")
 	} else {
@@ -653,11 +661,6 @@ func (s *RequestService) CreateRequestExecution(
 		}
 	}
 
-	var chunked *ChunkedRequestBody
-	if request.ProjectID > 0 && storeRequestBody && !useExternalStorage && json.Valid(requestBodyBytes) {
-		// Match CreateRequest: the archive preserves the policy-filtered bytes.
-		chunked = s.SystemService.PrepareChunkedRequestBody(requestBodyBytes, policy)
-	}
 	var execution *ent.RequestExecution
 	create := func(ctx context.Context) error {
 		client := s.entFromContext(ctx)
@@ -673,7 +676,7 @@ func (s *RequestService) CreateRequestExecution(
 			SetRequestHeaders(requestHeadersBytes).
 			SetPassThroughApplied(passThroughApplied)
 		if chunked != nil {
-			mut.SetRequestBody(chunked.Manifest).SetRequestBodyChunked(true)
+			mut.SetRequestBodyChunked(true)
 		}
 
 		if tier := requestedSpeedTier(format, channelRequest.Body); tier != "" {
@@ -918,7 +921,9 @@ func (s *RequestService) UpdateRequestFinalized(
 ) error {
 	// Decide whether to store the final response body
 	storeResponseBody := true
+	mode := ""
 	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+		mode = policy.OptimizationMode
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -970,7 +975,7 @@ func (s *RequestService) UpdateRequestFinalized(
 			}
 		} else {
 			// Store in database
-			upd = upd.SetResponseBody(compressStoredPayloadForDatabase(ctx, responseBodyBytes))
+			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
 		}
 	}
 
@@ -1116,7 +1121,9 @@ func (s *RequestService) UpdateRequestCompletedWithAudio(
 ) error {
 	// Decide whether to store the final response body metadata.
 	storeResponseBody := true
+	mode := ""
 	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+		mode = policy.OptimizationMode
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1161,7 +1168,7 @@ func (s *RequestService) UpdateRequestCompletedWithAudio(
 				upd = upd.SetResponseBody(ExternalResponseBodyMarker)
 			}
 		} else {
-			upd = upd.SetResponseBody(compressStoredPayloadForDatabase(ctx, responseBodyBytes))
+			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
 		}
 	}
 
@@ -1203,7 +1210,9 @@ func (s *RequestService) UpdateRequestStatusExternalIDAndResponseBody(
 ) error {
 	// Decide whether to store the final response body
 	storeResponseBody := true
+	mode := ""
 	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+		mode = policy.OptimizationMode
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1255,7 +1264,7 @@ func (s *RequestService) UpdateRequestStatusExternalIDAndResponseBody(
 			}
 		} else {
 			// Store in database
-			upd = upd.SetResponseBody(compressStoredPayloadForDatabase(ctx, responseBodyBytes))
+			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
 		}
 	}
 
@@ -1286,7 +1295,9 @@ func (s *RequestService) UpdateRequestExecutionFinalized(
 ) error {
 	// Decide whether to store the final response body for execution
 	storeResponseBody := true
+	mode := ""
 	if policy, err := s.SystemService.StoragePolicy(ctx); err == nil {
+		mode = policy.OptimizationMode
 		storeResponseBody = policy.StoreResponseBody
 	} else {
 		log.Warn(ctx, "Failed to get storage policy, defaulting to store response body", log.Cause(err))
@@ -1354,7 +1365,7 @@ func (s *RequestService) UpdateRequestExecutionFinalized(
 			}
 		} else {
 			// Store in database
-			upd = upd.SetResponseBody(compressStoredPayloadForDatabase(ctx, responseBodyBytes))
+			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
 		}
 	}
 
