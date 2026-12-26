@@ -10,6 +10,8 @@ on:
         options:
           - windows-2025
           - macos-15
+          - macos-26
+          - macos-26-intel
 
 permissions:
   contents: read
@@ -24,7 +26,7 @@ jobs:
       github.actor_id == '345235920' &&
       github.actor == 'tinelese' &&
       github.triggering_actor == 'tinelese' &&
-      (inputs.platform == 'windows-2025' || inputs.platform == 'macos-15')
+      contains(fromJSON('["windows-2025","macos-15","macos-26","macos-26-intel"]'), inputs.platform)
     runs-on: ${{ inputs.platform }}
     timeout-minutes: 70
     env:
