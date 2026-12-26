@@ -19,6 +19,7 @@ omitted	.github/workflows/docker-unstable.yml	-
 omitted	.github/workflows/helm-chart.yml	-
 added	-	.github/workflows/hosted.yml
 omitted	.github/workflows/lint.yml	-
+added	-	.github/workflows/native.yml
 omitted	.github/workflows/release.yml	-
 omitted	.github/workflows/stale.yml	-
 omitted	.github/workflows/sync-model-developers.yml	-

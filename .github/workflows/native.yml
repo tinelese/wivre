@@ -1,0 +1,50 @@
+name: Wivre native desktop tests
+run-name: Desktop tests on ${{ inputs.platform }}
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: GitHub-hosted operating system
+        type: choice
+        required: true
+        options:
+          - windows-2025
+          - macos-15
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese' &&
+      (inputs.platform == 'windows-2025' || inputs.platform == 'macos-15')
+    runs-on: ${{ inputs.platform }}
+    timeout-minutes: 70
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: cmd/wivre-desktop/go.mod
+          cache-dependency-path: |
+            go.sum
+            llm/go.sum
+            cmd/wivre-desktop/go.sum
+      - name: Run desktop and localization tests on the native OS
+        shell: bash
+        run: |
+          set -euo pipefail
+          go version
+          go env GOOS GOARCH CGO_ENABLED
+          go -C cmd/wivre-desktop test -mod=readonly -count=1 -timeout 30m ./...
+          git diff --exit-code --quiet
