@@ -229,6 +229,7 @@ edited	frontend/src/components/quota-badges.test.mjs	frontend/src/components/quo
 edited	frontend/src/components/quota-badges.tsx	frontend/src/components/quota-badges.tsx
 added	-	frontend/src/components/recorded-cost.tsx
 edited	frontend/src/components/server-side-pagination.tsx	frontend/src/components/server-side-pagination.tsx
+edited	frontend/src/components/skip-to-main.tsx	frontend/src/components/skip-to-main.tsx
 edited	frontend/src/components/theme-switch.tsx	frontend/src/components/theme-switch.tsx
 edited	frontend/src/components/time-period-selector.tsx	frontend/src/components/time-period-selector.tsx
 edited	frontend/src/components/ui/calendar.tsx	frontend/src/components/ui/calendar.tsx
@@ -290,6 +291,7 @@ edited	frontend/src/features/channels/components/channels-proxy-dialog.tsx	front
 edited	frontend/src/features/channels/components/channels-table.tsx	frontend/src/features/channels/components/channels-table.tsx
 edited	frontend/src/features/channels/components/channels-test-dialog.tsx	frontend/src/features/channels/components/channels-test-dialog.tsx
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
+edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend/src/features/channels/components/channels-type-tabs.tsx
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts

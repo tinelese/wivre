@@ -75,7 +75,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           )}
           {showProjectSwitcher && (
             <>
-              <span className='text-muted-foreground/60 mx-0.5 text-sm select-none'>/</span>
+              <span aria-hidden='true' className='text-muted-foreground mx-0.5 text-sm select-none'>/</span>
               <ProjectSwitcher />
             </>
           )}

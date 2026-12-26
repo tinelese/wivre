@@ -37,6 +37,7 @@
   "wivre.customize": "Customize navigation",
   "sidebar.items.projectUsers": "Project members",
   "sidebar.items.projectRoles": "Project roles",
+  "wivre.skipToMain": "Skip to main content",
   "wivre.home": "Home",
   "wivre.channels": "Channels",
   "wivre.requests": "Requests",

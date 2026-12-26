@@ -1897,3 +1897,21 @@ html, body, #root {
   }
   [data-slot='table'] th[data-pinned-actions] { background-color: var(--table-header); }
 }
+
+/* Put the first keyboard stop above the fixed header without a moving target. */
+.wivre-skip-link {
+  position: fixed;
+  z-index: 100;
+  left: max(12px, env(safe-area-inset-left));
+  top: max(12px, env(safe-area-inset-top));
+  max-width: calc(100vw - 24px);
+  overflow-wrap: anywhere;
+}
+.wivre-skip-link:not(:focus) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

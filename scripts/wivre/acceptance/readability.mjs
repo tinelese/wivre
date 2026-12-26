@@ -84,13 +84,16 @@ async function tabStops(page) {
   let stops = 0;
   for (let step = 1; step <= 12; step++) {
     await page.keyboard.press('Tab');
-    await page.waitForTimeout(60);
+    await page.waitForTimeout(170);
     const sample = await page.evaluate(() => {
       const el = document.activeElement;
       if (!el || el === document.body) return null;
       const r = el.getBoundingClientRect();
-      const visible = [0.2, 0.5, 0.8].some((x) => [0.25, 0.5, 0.75].some((y) =>
-        el.contains(document.elementFromPoint(r.left + r.width*x, r.top + r.height*y))));
+      // A focused panel can be taller than the viewport. Hit-test its visible part.
+      const left = Math.max(0, r.left), top = Math.max(0, r.top);
+      const w = Math.min(innerWidth, r.right) - left, h = Math.min(innerHeight, r.bottom) - top;
+      const visible = w > 0 && h > 0 && [0.2, 0.5, 0.8].some((x) => [0.25, 0.5, 0.75].some((y) =>
+        el.contains(document.elementFromPoint(left + w*x, top + h*y))));
       return { visible, tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
         rect: [r.x, r.y, r.width, r.height].map(Math.round) };
     });
@@ -104,7 +107,12 @@ async function tabStops(page) {
 export async function reviewPage(page, route, width, reports, output) {
   await page.evaluate(() => document.fonts.ready);
   const base = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-  const contrast = await paintedText(page);
+  let contrast;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    contrast = await paintedText(page);
+    if (contrast.samples > 0) break;
+    await page.waitForTimeout(350);
+  }
   const sizes = [];
   for (const zoom of [1, 2]) {
     const scale = await page.addStyleTag({ content: 'html{font-size:' + base * zoom + 'px!important}' });
@@ -120,7 +128,24 @@ export async function reviewPage(page, route, width, reports, output) {
         const x = r.left + r.width/2, y = r.top + r.height/2;
         if (!el.contains(document.elementFromPoint(x,y))) covered.push(index);
       }
-      return { width: innerWidth, rootSize: parseFloat(getComputedStyle(doc).fontSize),
+      const spill = [];
+      if (content && content.scrollWidth > content.clientWidth + 1) {
+        const right = content.getBoundingClientRect().right;
+        for (const el of content.querySelectorAll('*')) {
+          const r = el.getBoundingClientRect();
+          if (r.right <= right + 1 || r.width < 1) continue;
+          let nested = false;
+          for (let p = el.parentElement; p && p !== content; p = p.parentElement) {
+            if (getComputedStyle(p).overflowX !== 'visible') { nested = true; break; }
+          }
+          if (nested) continue;
+          const part = (node) => node.localName + '.' + [...node.classList].slice(0,6).join('.');
+          spill.push({ right: Math.round(r.right), tag: part(el), parent: part(el.parentElement),
+            grandparent: part(el.parentElement.parentElement) });
+        }
+        spill.sort((a, b) => b.right - a.right);
+      }
+      return { width: innerWidth, rootSize: parseFloat(getComputedStyle(doc).fontSize), spill: spill.slice(0, 6),
         overflow: doc.scrollWidth - doc.clientWidth,
         contentOverflow: content ? content.scrollWidth - content.clientWidth : 0,
         mobileNav: controls.length, covered };

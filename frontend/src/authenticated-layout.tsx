@@ -39,12 +39,13 @@ export function AuthenticatedLayout({ children }: Props) {
 
   return (
     <SidebarProvider defaultOpen={defaultOpen} className='fixed inset-0 min-h-0 flex-col overflow-hidden'>
+      <SkipToMain />
       <AppHeader sidebarData={sidebarData} />
       <div className='flex flex-1 overflow-hidden'>
-        <SkipToMain />
         <AppSidebar sidebarData={sidebarData} />
         <div
           id='content'
+          tabIndex={-1}
           className={cn(
             'ml-auto w-full max-w-full',
             'peer-data-[state=collapsed]:w-[calc(100%-var(--sidebar-width-icon)-1rem)]',

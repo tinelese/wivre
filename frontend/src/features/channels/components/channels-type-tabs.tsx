@@ -98,7 +98,7 @@ export const ChannelsTypeTabs = memo(function ChannelsTypeTabs({ typeCounts, sel
           <span
             className={cn(
               'bg-muted text-muted-foreground ml-1 rounded-full px-1.5 text-xs',
-              selectedTab === 'all' && 'bg-primary-foreground/20 text-primary-foreground'
+              selectedTab === 'all' && 'bg-black/20 text-primary-foreground'
             )}
           >
             {totalCount}
@@ -124,7 +124,7 @@ export const ChannelsTypeTabs = memo(function ChannelsTypeTabs({ typeCounts, sel
               <span
                 className={cn(
                   'bg-muted text-muted-foreground rounded-full px-1.5 text-xs',
-                  selectedTab === prefix && 'bg-primary-foreground/20 text-primary-foreground'
+                  selectedTab === prefix && 'bg-black/20 text-primary-foreground'
                 )}
               >
                 {totalCount}
