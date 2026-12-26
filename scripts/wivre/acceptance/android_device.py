@@ -186,6 +186,13 @@ class Device:
             edits = [e for e in form if e.get("class") == "android.widget.EditText"]
             assert len(edits) == 2
             self.tap(edits[index])
+            if confirm == "添加":
+                ready = self.wait_for(confirm)
+                fields = [el for el in ready if el.get("class") == "android.widget.EditText"]
+                print("Chinese editor focus", index,
+                      [(el.get("focused"), el.get("bounds")) for el in fields], flush=True)
+                if len(fields) != 2 or fields[index].get("focused") != "true":
+                    raise RuntimeError("Input focus missed the requested field")
             self.shell("input", "text", value)
         form = self.wait_for(url)
         fields = [e.get("text") for e in form if e.get("class") == "android.widget.EditText"]
