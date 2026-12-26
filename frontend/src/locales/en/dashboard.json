@@ -50,6 +50,8 @@
   "dashboard.stats.week": "WK",
   "dashboard.stats.day": "Day",
   "dashboard.stats.all": "All",
+  "dashboard.stats.completedCount": "{{value}} completed",
+  "dashboard.stats.failedCount": "{{value}} failed",
   "dashboard.stats.failedRequests": "Failed requests",
   "dashboard.stats.requests": "Requests",
   "dashboard.stats.inputTokens": "Input Tokens",

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <size android:width="48dp" android:height="48dp" />
+            <corners android:radius="11dp" />
+            <solid android:color="@color/wivre_icon_background" />
+        </shape>
+    </item>
+    <item android:drawable="@drawable/wivre_mark" android:left="6dp" android:right="6dp"
+        android:top="6dp" android:bottom="6dp" />
+</layer-list>

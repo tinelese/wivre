@@ -55,13 +55,13 @@ export function TodayRequestsCard() {
       </CardHeader>
       <CardContent>
         <div className='space-y-4'>
-          <div className='font-mono text-3xl font-bold tracking-tight'>{formatNumber(stats?.requestStats?.requestsToday || 0)}</div>
+          <div data-testid='dashboard-today' className='font-mono text-3xl font-bold tracking-tight'>{formatNumber(stats?.requestVolume?.requestsToday || 0)}</div>
           <div className='border-border text-muted-foreground mt-4 flex justify-between border-t pt-3 text-xs'>
             <span>
-              {t('dashboard.stats.thisWeek')}: {formatNumber(stats?.requestStats?.requestsThisWeek || 0)}
+              {t('dashboard.stats.thisWeek')}: {formatNumber(stats?.requestVolume?.requestsThisWeek || 0)}
             </span>
             <span>
-              {t('dashboard.stats.thisMonth')}: {formatNumber(stats?.requestStats?.requestsThisMonth || 0)}
+              {t('dashboard.stats.thisMonth')}: {formatNumber(stats?.requestVolume?.requestsThisMonth || 0)}
             </span>
           </div>
         </div>

@@ -1834,7 +1834,26 @@ html, body, #root {
 :root.black { --chart-1:#958b88 }
 :root.cream { --chart-1:#be9461 }
 :root.starry { --chart-1:#899ded }
-[data-testid='channel-cards'] [data-slot='button'] {min-width:2.65rem;min-height:2.75rem}
+/* Keep compact switches and checkboxes visually distinct from their touch areas. */
+[data-testid='channel-cards'] :is([data-slot='button'],[data-testid='row-actions'],button[aria-expanded]) {
+  min-width: 3rem;
+  min-height: 3rem;
+}
+[data-testid='channel-cards'] article > :first-child {min-height: 3rem}
+[data-testid='channel-cards'] :is([data-slot='checkbox'],[data-testid='channel-status-switch']) {
+  position: relative;
+  overflow: visible;
+}
+[data-testid='channel-cards'] [data-slot='checkbox'] {margin-inline-end: .25rem}
+[data-testid='channel-cards'] :is([data-slot='checkbox'],[data-testid='channel-status-switch'])::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3rem;
+  height: 3rem;
+  transform: translate(-50%, -50%);
+}
 @media (max-width: 559px) {
   .wivre-metrics {grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
   .wivre-metrics > [data-slot='card'] {padding-block:.9rem;gap:.5rem}
@@ -1858,6 +1877,8 @@ html, body, #root {
   }
   nav.wivre-glass :is(a,button), [data-testid='add-channel-button'], [data-testid='channel-more'],
   [data-testid='request-view'], [data-testid='channel-view'], [data-slot='dropdown-menu-item'] { min-height: 3rem }
+  [data-testid='plugin-market-entry'] button {min-height:3rem}
+  [data-testid='plugin-market-entry'] summary {min-height:3rem;align-content:center}
   input:not([type='checkbox'],[type='radio']), textarea {font-size: max(1rem,16px)}
 }
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {

@@ -1,4 +1,8 @@
 {
+  "wivre.signInFinishing": "Completing sign-in",
+  "wivre.signInVerifying": "Verifying your account…",
+  "wivre.signInCancelled": "Sign-in was interrupted. Choose an account to try again.",
+  "wivre.signInMissing": "No authorization code was returned. Please sign in again.",
   "wivre.connect": "Connect a client",
   "wivre.description": "Use a dedicated project key. Provider credentials stay in Channels.",
   "wivre.copy": "Copy base URL",

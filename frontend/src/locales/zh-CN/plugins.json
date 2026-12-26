@@ -1,4 +1,12 @@
 {
+  "plugins.examples.wivre.alerts.name": "故障切换提醒",
+  "plugins.examples.wivre.alerts.description": "渠道发生故障切换时，向已配置的 Webhook 发送通知。插件不会修改渠道状态。",
+  "plugins.examples.wivre.deepseek.name": "DeepSeek",
+  "plugins.examples.wivre.deepseek.description": "OpenAI 兼容渠道预设。请在渠道中填写自己的 API 密钥，并向供应商核实模型 ID。",
+  "plugins.examples.wivre.diagnostics.name": "请求诊断",
+  "plugins.examples.wivre.diagnostics.description": "查看近期请求结果和词元用量，不含提示词或响应正文。",
+  "plugins.examples.wivre.quota.name": "额度概览",
+  "plugins.examples.wivre.quota.description": "显示供应商上报的可用额度和重置时间。无需读取 API 密钥。",
   "plugins.upload.title": "上传插件包",
   "plugins.upload.description": "上传 .axplugin 插件包。",
   "plugins.upload.button": "上传",

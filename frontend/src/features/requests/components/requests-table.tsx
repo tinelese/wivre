@@ -15,6 +15,7 @@ import {
   getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
+import { format } from 'date-fns';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, isReorderableColumn } from '@/lib/column-order';
@@ -358,7 +359,7 @@ export function RequestsTable({
                   <span>{item.metricsLatencyMs == null ? '—' : item.metricsLatencyMs+' ms'}</span>
                 </span>
                 <span className='flex justify-between text-xs text-muted-foreground'>
-                  <time dateTime={String(item.createdAt)}>{new Date(item.createdAt).toLocaleString()}</time>
+                  <time dateTime={String(item.createdAt)}>{format(new Date(item.createdAt), 'yyyy-MM-dd HH:mm:ss')}</time>
                   <span className='text-primary'>{t('wivre.view')} ›</span>
                 </span>
               </button>

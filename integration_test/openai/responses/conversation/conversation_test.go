@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tinelese/wivre/openai_test/internal/testutil"
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
+	"github.com/tinelese/wivre/openai_test/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
@@ -429,7 +429,7 @@ func TestConversationWithTools(t *testing.T) {
 			}
 
 			t.Logf("Tool %s (call_id=%s) result: %s", fc.Name, fc.CallID, result)
-			toolResults = append(toolResults, responses.ResponseInputItemParamOfFunctionCallOutput(fc.CallID, result))
+			toolResults = append(toolResults, functionOutput(fc.CallID, result))
 		}
 
 		// Second turn with tool results using PreviousResponseID
@@ -698,4 +698,28 @@ func simulateWeatherFunction(args map[string]interface{}) string {
 
 	return fmt.Sprintf("Current weather in %s: %s°C, %s, humidity %s",
 		location, weather["temp"], weather["condition"], weather["humidity"])
+}
+
+// The SDK sets the output union. The original call ID is a separate optional
+// field and must be sent on both stateful and stateless follow-up requests.
+func functionOutput(callID, result string) responses.ResponseInputItemUnionParam {
+	item := responses.ResponseInputItemParamOfFunctionCallOutput(result)
+	item.OfFunctionCallOutput.CallID = openai.String(callID)
+	return item
+}
+
+func TestOfflineFunctionOutputCarriesCallID(t *testing.T) {
+	for _, result := range []string{"", "345", `{"ok":true}`} {
+		payload, err := json.Marshal(functionOutput("call_test_4", result))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var obj map[string]any
+		if err := json.Unmarshal(payload, &obj); err != nil {
+			t.Fatal(err)
+		}
+		if obj["type"] != "function_call_output" || obj["call_id"] != "call_test_4" || obj["output"] != result {
+			t.Fatalf("function result was not preserved: %s", payload)
+		}
+	}
 }

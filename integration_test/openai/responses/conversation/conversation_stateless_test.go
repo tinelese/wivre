@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tinelese/wivre/openai_test/internal/testutil"
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
+	"github.com/tinelese/wivre/openai_test/internal/testutil"
 )
 
 // Helper function
@@ -478,7 +478,7 @@ func TestConversationWithToolsStateless(t *testing.T) {
 			// Add function call to history
 			history = append(history, responses.ResponseInputItemParamOfFunctionCall(fc.Arguments, fc.CallID, fc.Name))
 			// Add function call output to history
-			history = append(history, responses.ResponseInputItemParamOfFunctionCallOutput(fc.CallID, result))
+			history = append(history, functionOutput(fc.CallID, result))
 		}
 
 		// Second turn with tool results using stateless history

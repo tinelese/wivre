@@ -11,7 +11,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import type { Plugin } from '../data/plugins';
 import { PluginConfigForm } from './plugin-config-form';
 import { PluginTasks } from './plugin-tasks';
-import { PluginAvatar, PluginStatus } from './plugin-visuals';
+import { examplePluginText, PluginAvatar, PluginStatus } from './plugin-visuals';
 
 interface PluginDetailSheetProps {
   plugin: Plugin | null;
@@ -23,6 +23,7 @@ interface PluginDetailSheetProps {
 
 export function PluginDetailSheet({ plugin, canWrite, canManage, onEditPermissions, onOpenChange }: PluginDetailSheetProps) {
   const { t } = useTranslation();
+  const text = plugin ? examplePluginText(t, plugin.pluginID, plugin.name, plugin.description) : null;
 
   return (
     <Sheet open={plugin !== null} onOpenChange={onOpenChange}>
@@ -34,7 +35,7 @@ export function PluginDetailSheet({ plugin, canWrite, canManage, onEditPermissio
                 <PluginAvatar id={plugin.pluginID} name={plugin.name} className='size-12 text-lg' />
                 <div className='min-w-0 flex-1 space-y-1'>
                   <SheetTitle className='flex items-center gap-2'>
-                    <span className='truncate'>{plugin.name || plugin.pluginID}</span>
+                    <span className='truncate' title={plugin.name}>{text?.name}</span>
                     {plugin.builtin && (
                       <Badge variant='outline' className='h-5'>
                         {t('plugins.builtin')}
@@ -48,7 +49,7 @@ export function PluginDetailSheet({ plugin, canWrite, canManage, onEditPermissio
                   </div>
                 </div>
               </div>
-              {plugin.description && <SheetDescription>{plugin.description}</SheetDescription>}
+              {plugin.description && <SheetDescription>{text?.description}</SheetDescription>}
             </SheetHeader>
 
             <ScrollArea className='min-h-0 flex-1'>

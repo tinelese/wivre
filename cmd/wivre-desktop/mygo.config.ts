@@ -11,6 +11,14 @@ export default {
   main: ".",
   out: "../../build",
   icon: "resources/icon.png",
+  macos: {
+    infoPlist: {
+      // Finder uses numeric versions. Keep the public prerelease label separately.
+      CFBundleShortVersionString: version.split("-")[0],
+      CFBundleVersion: "1009",
+      WivreReleaseVersion: version,
+    },
+  },
   // Catalogs in locales/: en.json is the source, zh-Hans.json the translation.
   // `mygo generate` writes locales/catalog_gen.go, and the app's languages
   // are those files.

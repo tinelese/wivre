@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/tinelese/wivre/openai_test/internal/testutil"
 	"github.com/openai/openai-go/v3"
 	"github.com/openai/openai-go/v3/responses"
 	"github.com/openai/openai-go/v3/shared"
+	"github.com/tinelese/wivre/openai_test/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
@@ -139,43 +139,10 @@ func TestReasoningEncryptedContentWithMultiRoundToolsStreamingAndMultiModels(t *
 				outputText.WriteString(event.Delta)
 			}
 
-			if event.Type == "response.function_call_arguments.done" {
-				ev := event.AsResponseFunctionCallArgumentsDone()
-				call := functionCallsByID[ev.ItemID]
-				if call == nil {
-					call = &functionCall{ID: ev.ItemID, Type: "function_call"}
-					functionCallsByID[ev.ItemID] = call
-				}
-				if ev.Name != "" {
-					call.Name = ev.Name
-				}
-				call.Arguments = ev.Arguments
-			}
-
-			if event.Type == "response.output_item.added" || event.Type == "response.output_item.done" {
-				if event.Item.Type == "reasoning" && event.Item.EncryptedContent != "" {
-					roundHasEncrypted = true
-				}
-				if event.Item.Type == "function_call" || event.Item.Type == "custom_tool_call" {
-					id := event.Item.ID
-					if id != "" {
-						call := functionCallsByID[id]
-						if call == nil {
-							call = &functionCall{ID: id}
-							functionCallsByID[id] = call
-						}
-						call.Type = event.Item.Type
-						if event.Item.Name != "" {
-							call.Name = event.Item.Name
-						}
-						if event.Item.Arguments != "" {
-							call.Arguments = event.Item.Arguments
-						}
-						if event.Item.Input != "" {
-							call.Input = event.Item.Input
-						}
-					}
-				}
+			recordToolEvent(functionCallsByID, event)
+			if (event.Type == "response.output_item.added" || event.Type == "response.output_item.done") &&
+				event.Item.Type == "reasoning" && event.Item.EncryptedContent != "" {
+				roundHasEncrypted = true
 			}
 
 			if event.Type == "response.completed" {
@@ -324,5 +291,74 @@ func requireFunctionCallArgEquals(
 	}
 	if !gotAny {
 		t.Fatalf("%s: expected %q tool call arg %q=%q, but key was missing", roundName, functionName, argKey, want)
+	}
+}
+
+// Responses sends the name on the output item, while the arguments can also
+// arrive in a separate completion event. Merge by the output item's ID.
+func recordToolEvent(calls map[string]*functionCall, event responses.ResponseStreamEventUnion) {
+	var part functionCall
+	switch event.Type {
+	case "response.function_call_arguments.done":
+		details := event.AsResponseFunctionCallArgumentsDone()
+		part = functionCall{ID: details.ItemID, Type: "function_call", Arguments: details.Arguments}
+	case "response.output_item.added", "response.output_item.done":
+		item := event.Item
+		if item.Type != "function_call" && item.Type != "custom_tool_call" {
+			return
+		}
+		part = functionCall{ID: item.ID, Type: item.Type, Name: item.Name, Arguments: item.Arguments.OfString, Input: item.Input}
+	default:
+		return
+	}
+	if part.ID == "" {
+		return
+	}
+	call := calls[part.ID]
+	if call == nil {
+		calls[part.ID] = &part
+		return
+	}
+	if part.Name != "" {
+		call.Name = part.Name
+	}
+	if part.Arguments != "" {
+		call.Arguments = part.Arguments
+	}
+	if part.Input != "" {
+		call.Input = part.Input
+	}
+}
+
+func TestOfflineMergeResponsesToolEvents(t *testing.T) {
+	calls := map[string]*functionCall{}
+	for _, raw := range []string{
+		`{"type":"response.output_item.added","item":{"id":"a","type":"function_call","name":"calc","arguments":""}}`,
+		`{"type":"response.function_call_arguments.done","item_id":"b","arguments":"{\"city\":\"Paris\"}"}`,
+		`{"type":"response.function_call_arguments.done","item_id":"a","arguments":"{\"x\":1}"}`,
+		`{"type":"response.output_item.done","item":{"id":"b","type":"function_call","name":"weather"}}`,
+		`{"type":"response.output_item.done","item":{"id":"c","type":"function_call","name":"search","arguments":"{}"}}`,
+		`{"type":"response.output_item.done","item":{"id":"d","type":"custom_tool_call","name":"note","input":"red"}}`,
+		`{"type":"response.output_item.done","item":{"id":"skip","type":"message"}}`,
+	} {
+		var event responses.ResponseStreamEventUnion
+		if err := json.Unmarshal([]byte(raw), &event); err != nil {
+			t.Fatal(err)
+		}
+		recordToolEvent(calls, event)
+	}
+	want := []functionCall{
+		{ID: "a", Type: "function_call", Name: "calc", Arguments: `{"x":1}`},
+		{ID: "b", Type: "function_call", Name: "weather", Arguments: `{"city":"Paris"}`},
+		{ID: "c", Type: "function_call", Name: "search", Arguments: "{}"},
+		{ID: "d", Type: "custom_tool_call", Name: "note", Input: "red"},
+	}
+	if len(calls) != len(want) {
+		t.Fatalf("received %d calls, want %d", len(calls), len(want))
+	}
+	for _, expected := range want {
+		if got := calls[expected.ID]; got == nil || *got != expected {
+			t.Fatalf("got %+v, want %+v", got, expected)
+		}
 	}
 }

@@ -1,4 +1,8 @@
 {
+  "wivre.signInFinishing": "正在完成登录",
+  "wivre.signInVerifying": "正在验证你的账户…",
+  "wivre.signInCancelled": "登录中断，请选择账户重试。",
+  "wivre.signInMissing": "未收到授权码，请重新登录。",
   "wivre.connect": "接入客户端",
   "wivre.description": "请使用独立的项目密钥。供应商密钥只填写在渠道里。",
   "wivre.copy": "复制接口地址",

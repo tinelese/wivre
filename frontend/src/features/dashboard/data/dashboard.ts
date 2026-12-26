@@ -20,7 +20,8 @@ export const requestStatsSchema = z.object({
 
 export const dashboardStatsSchema = z.object({
   totalRequests: z.number(),
-  requestStats: requestStatsSchema,
+  requestVolume: requestStatsSchema,
+  completedRequests: z.number(),
   failedRequests: z.number(),
   averageResponseTime: z.number().nullable(),
 });
@@ -174,7 +175,8 @@ const DASHBOARD_STATS_QUERY = `
   query GetDashboardStats {
     dashboardOverview {
       totalRequests
-      requestStats {
+      completedRequests
+      requestVolume {
         requestsToday
         requestsThisWeek
         requestsLastWeek

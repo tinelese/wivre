@@ -98,6 +98,19 @@ export function PluginEmptyState({
   );
 }
 
+// Only translate the original wording of the bundled examples. Display
+// metadata supplied by other publishers and future versions verbatim.
+export function examplePluginText(t: TFunction, id: string, name: string, description: string, registry?: string) {
+  const original = { name: name || id, description };
+  if (registry !== undefined && registry !== 'wivre-community') return original;
+  if (!['wivre.alerts', 'wivre.quota', 'wivre.diagnostics', 'wivre.deepseek'].includes(id)) return original;
+  const key = 'plugins.examples.' + id;
+  if (name !== t(key + '.name', { lng: 'en' }) || description !== t(key + '.description', { lng: 'en' })) {
+    return original;
+  }
+  return { name: t(key + '.name'), description: t(key + '.description') };
+}
+
 export function matchesPluginSearch(search: string, ...fields: (string | null | undefined)[]) {
   const query = search.trim().toLowerCase();
   if (!query) {

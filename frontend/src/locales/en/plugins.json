@@ -1,4 +1,12 @@
 {
+  "plugins.examples.wivre.alerts.name": "Failover alerts",
+  "plugins.examples.wivre.alerts.description": "Notify a configured webhook target on channel failover. Never changes channel state.",
+  "plugins.examples.wivre.deepseek.name": "DeepSeek",
+  "plugins.examples.wivre.deepseek.description": "OpenAI-compatible channel preset. Add your own API key in Channels. Verify model IDs with your provider.",
+  "plugins.examples.wivre.diagnostics.name": "Request diagnostics",
+  "plugins.examples.wivre.diagnostics.description": "Recent request outcomes and token counts. No prompt or response bodies.",
+  "plugins.examples.wivre.quota.name": "Quota overview",
+  "plugins.examples.wivre.quota.description": "View reported provider availability and reset times without retrieving API keys.",
   "plugins.upload.title": "Upload package",
   "plugins.upload.description": "Upload a .axplugin package.",
   "plugins.upload.button": "Upload",

@@ -199,6 +199,7 @@ superpowers/**
 
 # Wivre build outputs and local-only import material
 /build/
+/cmd/wivre-desktop/mygo_windows_*.syso
 /.wivre/
 /.agent/summary/
 !android/gradlew

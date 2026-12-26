@@ -50,6 +50,8 @@
   "dashboard.stats.week": "周",
   "dashboard.stats.day": "日",
   "dashboard.stats.all": "全部",
+  "dashboard.stats.completedCount": "成功 {{value}}",
+  "dashboard.stats.failedCount": "失败 {{value}}",
   "dashboard.stats.failedRequests": "失败请求",
   "dashboard.stats.requests": "请求",
   "dashboard.stats.inputTokens": "输入Token",

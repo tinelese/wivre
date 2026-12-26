@@ -9,7 +9,7 @@ export function TotalRequestsCard() {
   const { t } = useTranslation();
   const { data: stats, isLoading, error } = useDashboardStats();
 
-  const weekly = stats?.requestStats;
+  const weekly = stats?.requestVolume;
   const growth = weekly && weekly.requestsLastWeek > 0
     ? ((weekly.requestsThisWeek - weekly.requestsLastWeek) / weekly.requestsLastWeek) * 100
     : null;
@@ -61,7 +61,7 @@ export function TotalRequestsCard() {
       </CardHeader>
       <CardContent>
         <div className='space-y-2'>
-          <div className='font-mono text-3xl font-bold'>{formatNumber(stats?.totalRequests || 0)}</div>
+          <div data-testid='dashboard-total' className='font-mono text-3xl font-bold'>{formatNumber(stats?.totalRequests || 0)}</div>
           <div className='flex items-center gap-1 text-xs font-medium text-muted-foreground'>
             {growth === null ? t('wivre.noBaseline') : (
               <>

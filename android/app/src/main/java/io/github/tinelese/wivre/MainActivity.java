@@ -1,6 +1,5 @@
 package io.github.tinelese.wivre;
 
-import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -44,6 +43,8 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
@@ -73,7 +74,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
-public final class MainActivity extends Activity {
+public final class MainActivity extends ComponentActivity {
     private static final String PREFS = "wivre.instances";
     private static final String INSTANCES_KEY = "items_v1";
     private static final int MAX_INSTANCES = 8;
@@ -85,7 +86,11 @@ public final class MainActivity extends Activity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView webView;
-    private Runnable unregisterBack;
+    private final OnBackPressedCallback workspaceBack = new OnBackPressedCallback(false) {
+        @Override public void handleOnBackPressed() {
+            navigateBack();
+        }
+    };
     private GatewayInstance activeInstance;
     private String lastLegacyProfileID;
     private int generation;
@@ -95,11 +100,13 @@ public final class MainActivity extends Activity {
     private int colorForeground;
     private int colorSecondary;
     private int colorAccent;
+    private int colorPrimaryButton;
     private int colorBorder;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        getOnBackPressedDispatcher().addCallback(this, workspaceBack);
         dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
                 == Configuration.UI_MODE_NIGHT_YES;
         updatePalette();
@@ -133,34 +140,9 @@ public final class MainActivity extends Activity {
         super.onDestroy();
     }
 
-    @Override
-    @SuppressWarnings("deprecation")
-    public void onBackPressed() {
-        if (webView != null) navigateBack();
-        else super.onBackPressed();
-    }
-
     private void navigateBack() {
         if (webView != null && webView.canGoBack()) webView.goBack();
         else showInstances();
-    }
-
-    // Keep the API 33 platform types outside the class loaded on older devices.
-    @androidx.annotation.RequiresApi(33)
-    private static final class SystemBack {
-        static Runnable register(MainActivity activity) {
-            android.window.OnBackInvokedDispatcher dispatcher = activity.getOnBackInvokedDispatcher();
-            android.window.OnBackInvokedCallback callback = activity::navigateBack;
-            dispatcher.registerOnBackInvokedCallback(
-                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
-            return () -> dispatcher.unregisterOnBackInvokedCallback(callback);
-        }
-    }
-
-    private void releaseBackHandler() {
-        if (unregisterBack == null) return;
-        unregisterBack.run();
-        unregisterBack = null;
     }
 
     private void updatePalette() {
@@ -168,12 +150,14 @@ public final class MainActivity extends Activity {
         colorSurface = dark ? Color.rgb(26, 22, 24) : Color.rgb(255, 253, 250);
         colorForeground = dark ? Color.rgb(248, 244, 242) : Color.rgb(33, 25, 26);
         colorSecondary = dark ? Color.rgb(185, 174, 176) : Color.rgb(104, 88, 89);
-        colorAccent = dark ? Color.rgb(238, 66, 48) : Color.rgb(169, 40, 29);
+        colorAccent = dark ? Color.rgb(255, 117, 100) : Color.rgb(169, 40, 29);
+        colorPrimaryButton = dark ? Color.rgb(201, 49, 34) : colorAccent;
         colorBorder = dark ? Color.rgb(65, 39, 37) : Color.rgb(226, 212, 207);
 
         Window window = getWindow();
         window.setStatusBarColor(colorBackground);
-        window.setNavigationBarColor(colorBackground);
+        // Dark navigation icons are available from Android 8 onward.
+        window.setNavigationBarColor(Build.VERSION.SDK_INT < 26 ? Color.BLACK : colorBackground);
         WindowCompat.setDecorFitsSystemWindows(window, false);
         WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
         controller.setAppearanceLightStatusBars(!dark);
@@ -218,10 +202,26 @@ public final class MainActivity extends Activity {
         button.setTextSize(14);
         button.setTypeface(button.getTypeface(), android.graphics.Typeface.BOLD);
         button.setMinHeight(dp(48));
+        button.setMinWidth(dp(48));
         button.setPadding(dp(18), dp(10), dp(18), dp(10));
         button.setTextColor(primary ? Color.WHITE : colorForeground);
-        button.setBackground(rounded(primary ? colorAccent : colorSurface, primary ? Color.TRANSPARENT : colorBorder, 18));
+        int ripple = primary || dark ? 0x33ffffff : 0x1f000000;
+        button.setBackground(new android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(ripple),
+                rounded(primary ? colorPrimaryButton : colorSurface, primary ? Color.TRANSPARENT : colorBorder, 18),
+                rounded(Color.WHITE, Color.TRANSPARENT, 18)));
         button.setElevation(dp(primary ? 5 : 1));
+        return button;
+    }
+
+    private Button iconButton(String symbol, int size, String description, boolean primary) {
+        Button button = actionButton(symbol, primary);
+        // The glyph is an icon. The accessible name follows the user's language.
+        button.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, size);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(0, 0, 0, 0);
+        button.setSingleLine(true);
+        button.setContentDescription(description);
         return button;
     }
 
@@ -286,12 +286,9 @@ public final class MainActivity extends Activity {
         nameBlock.addView(subtitle, subtitleParams);
         header.addView(nameBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        Button topAdd = actionButton("+", true);
-        topAdd.setTextSize(22);
-        topAdd.setPadding(dp(12), 0, dp(12), 0);
-        topAdd.setContentDescription(getString(R.string.add));
+        Button topAdd = iconButton("+", 22, getString(R.string.add), true);
         topAdd.setOnClickListener(view -> editInstance(null));
-        header.addView(topAdd, new LinearLayout.LayoutParams(dp(48), dp(46)));
+        header.addView(topAdd, new LinearLayout.LayoutParams(dp(48), dp(48)));
         page.addView(header);
 
         ScrollView scroll = new ScrollView(this);
@@ -366,12 +363,9 @@ public final class MainActivity extends Activity {
         names.addView(url, urlParams);
         top.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        Button more = actionButton("•••", false);
-        more.setContentDescription(getString(R.string.actions));
-        more.setMinHeight(dp(48));
-        more.setPadding(dp(12), 0, dp(12), 0);
+        Button more = iconButton("•••", 14, getString(R.string.actions), false);
         more.setOnClickListener(view -> editInstance(instance));
-        top.addView(more);
+        top.addView(more, new LinearLayout.LayoutParams(dp(48), dp(48)));
         card.addView(top);
 
         Boolean isVerified = verified.get(instance.id);
@@ -393,12 +387,12 @@ public final class MainActivity extends Activity {
         actionsParams.topMargin = dp(15);
         Button open = actionButton(getString(R.string.manage), true);
         open.setOnClickListener(view -> openInstance(instance));
-        actions.addView(open, new LinearLayout.LayoutParams(0, dp(48), 1));
+        actions.addView(open, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
         Button remove = actionButton(getString(R.string.remove), false);
         remove.setOnClickListener(view -> confirmRemove(instance));
         LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         removeParams.leftMargin = dp(9);
         actions.addView(remove, removeParams);
         card.addView(actions, actionsParams);
@@ -436,6 +430,8 @@ public final class MainActivity extends Activity {
 
         EditText nameField = new EditText(this);
         nameField.setSingleLine(true);
+        nameField.setMinHeight(dp(48));
+        nameField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_NEXT);
         nameField.setTextSize(16);
         nameField.setHint(getString(R.string.name));
         nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
@@ -444,6 +440,8 @@ public final class MainActivity extends Activity {
 
         EditText urlField = new EditText(this);
         urlField.setSingleLine(true);
+        urlField.setMinHeight(dp(48));
+        urlField.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_DONE);
         urlField.setTextSize(16);
         urlField.setHint("https://gateway.example.com/team/wivre/");
         urlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
@@ -452,19 +450,27 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         urlParams.topMargin = dp(9);
         form.addView(urlField, urlParams);
+        ScrollView fields = new ScrollView(this);
+        fields.addView(form, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(editing ? getString(R.string.edit) : getString(R.string.add))
                 .setMessage(getString(R.string.address_hint))
-                .setView(form)
+                .setView(fields)
                 .setNegativeButton(getString(R.string.cancel), null)
                 .setPositiveButton(editing ? getString(R.string.save) : getString(R.string.confirm_add), null)
                 .create();
         dialog.setOnShowListener(ignored -> {
             applyDialogMaterial(dialog);
+            urlField.setOnEditorActionListener((field, action, event) -> {
+                if (action != android.view.inputmethod.EditorInfo.IME_ACTION_DONE) return false;
+                return dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick();
+            });
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
                 String displayName = nameField.getText().toString().trim();
                 if (displayName.isEmpty()) {
+                    nameField.requestFocus();
                     nameField.setError(getString(R.string.no_name));
                     return;
                 }
@@ -472,11 +478,13 @@ public final class MainActivity extends Activity {
                 try {
                     normalized = GatewayUrl.normalize(urlField.getText().toString());
                 } catch (IllegalArgumentException error) {
+                    urlField.requestFocus();
                     urlField.setError(getString(R.string.invalid_address));
                     return;
                 }
                 for (GatewayInstance item : instances) {
                     if ((current == null || !item.id.equals(current.id)) && item.url.equals(normalized)) {
+                        urlField.requestFocus();
                         urlField.setError(getString(R.string.duplicate));
                         return;
                     }
@@ -486,6 +494,7 @@ public final class MainActivity extends Activity {
                     return;
                 }
                 if (editing) {
+                    verified.remove(current.id);
                     current.name = displayName;
                     if (!current.url.equals(normalized)) {
                         forgetProfile(current);
@@ -496,7 +505,6 @@ public final class MainActivity extends Activity {
                 } else {
                     instances.add(new GatewayInstance(UUID.randomUUID().toString(), displayName, normalized));
                 }
-                if (editing) verified.remove(current.id);
                 saveInstances();
                 dialog.dismiss();
                 showInstances();
@@ -662,10 +670,7 @@ public final class MainActivity extends Activity {
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
         toolbar.setPadding(dp(12), dp(5), dp(12), dp(8));
 
-        Button back = actionButton("‹", false);
-        back.setTextSize(28);
-        back.setPadding(dp(13), 0, dp(13), dp(3));
-        back.setContentDescription(getString(R.string.back));
+        Button back = iconButton("‹", 28, getString(R.string.back), false);
         back.setOnClickListener(view -> navigateBack());
         toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
@@ -682,9 +687,7 @@ public final class MainActivity extends Activity {
         titleBlock.addView(secure, secureParams);
         toolbar.addView(titleBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        Button refresh = actionButton("↻", false);
-        refresh.setTextSize(23);
-        refresh.setContentDescription(getString(R.string.refresh));
+        Button refresh = iconButton("↻", 23, getString(R.string.refresh), false);
         refresh.setOnClickListener(view -> {
             if (webView != null) webView.reload();
         });
@@ -699,7 +702,7 @@ public final class MainActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
 
         webView = new WebView(this);
-        if (Build.VERSION.SDK_INT >= 33) unregisterBack = SystemBack.register(this);
+        workspaceBack.setEnabled(true);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             WebViewCompat.setProfile(webView, profileName(instance));
         }
@@ -712,6 +715,8 @@ public final class MainActivity extends Activity {
 
     private void configureWebView(WebView view, GatewayInstance instance) {
         WebSettings settings = view.getSettings();
+        // The gateway is a JavaScript application. Keep file and content access
+        // disabled, restrict navigation to the selected gateway and expose no native bridge.
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(false);
@@ -800,7 +805,7 @@ public final class MainActivity extends Activity {
             @Override
             public boolean onRenderProcessGone(WebView target, RenderProcessGoneDetail detail) {
                 if (target == webView) {
-                    releaseBackHandler();
+                    workspaceBack.setEnabled(false);
                     if (target.getParent() instanceof ViewGroup) ((ViewGroup) target.getParent()).removeView(target);
                     webView = null;
                     target.destroy();
@@ -844,7 +849,7 @@ public final class MainActivity extends Activity {
     }
 
     private void destroyWebView() {
-        releaseBackHandler();
+        workspaceBack.setEnabled(false);
         if (webView == null) return;
         WebView old = webView;
         webView = null;
@@ -894,6 +899,7 @@ public final class MainActivity extends Activity {
                 memory != null && memory.isLowRamDevice(), contrast);
     }
 
+    @androidx.annotation.RequiresApi(31)
     private void setDialogBlur(Window window, boolean enabled) {
         if (enabled && canUseBlur()) {
             window.setBackgroundDrawable(rounded(withAlpha(colorSurface, dark ? 177 : 204), colorBorder, 26));

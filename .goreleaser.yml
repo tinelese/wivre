@@ -74,6 +74,7 @@ archives:
       - LICENSE
       - NOTICE
       - MODIFICATIONS.md
+      - MODIFICATIONS.tsv
       - frontend/NOTICE
       - llm/LICENSE
       - llm/COPYING
@@ -91,7 +92,7 @@ archives:
         dst: restart.sh
       - src: deploy/upgrade.sh
         dst: upgrade.sh
-        
+
       - src: deploy/install.ps1
         dst: install.ps1
       - src: deploy/start.ps1

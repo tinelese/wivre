@@ -53,7 +53,7 @@ RUN addgroup -S -g 65532 wivre \
 
 WORKDIR /app
 COPY --from=backend-builder --chown=wivre:wivre /build/wivre /app/wivre
-COPY LICENSE NOTICE MODIFICATIONS.md BUILDING.md /app/licenses/
+COPY LICENSE NOTICE MODIFICATIONS.md MODIFICATIONS.tsv BUILDING.md /app/licenses/
 COPY frontend/NOTICE /app/licenses/frontend/NOTICE
 COPY llm/LICENSE llm/COPYING /app/licenses/llm/
 COPY llm/bedrock/NOTICE /app/licenses/llm/bedrock/NOTICE

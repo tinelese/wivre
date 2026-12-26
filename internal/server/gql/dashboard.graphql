@@ -2,7 +2,12 @@
 
 type DashboardOverview {
   totalRequests: Int!
+  "All requests in the configured calendar periods, including failures and cancellations."
+  requestVolume: RequestStats!
+  "Usage log counts retained for existing clients."
   requestStats: RequestStats!
+  "Successful terminal requests. For success rate divide by completed plus failed."
+  completedRequests: Int!
   failedRequests: Int!
   averageResponseTime: Float
 }

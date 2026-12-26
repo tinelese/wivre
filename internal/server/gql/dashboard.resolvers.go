@@ -8,6 +8,7 @@ package gql
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,7 +20,6 @@ import (
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/apikey"
 	"github.com/tinelese/wivre/internal/ent/project"
-	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/ent/usagelog"
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/objects"
@@ -38,49 +38,28 @@ func (r *queryResolver) DashboardOverview(ctx context.Context) (*DashboardOvervi
 	// returns zero values with a nil error. Do not cache it until that error
 	// contract changes; a cached partial result would hide a transient failure
 	// from every later viewer.
-	// Initialize response with defaults to handle partial failures gracefully
-	stats := &DashboardOverview{
-		TotalRequests:       0,
-		FailedRequests:      0,
-		AverageResponseTime: nil,
+	needVolume, needUsage := true, true
+	if graphql.HasOperationContext(ctx) && graphql.GetFieldContext(ctx) != nil {
+		fields := graphql.CollectAllFields(ctx)
+		needVolume = slices.Contains(fields, "requestVolume")
+		needUsage = slices.Contains(fields, "requestStats")
 	}
-
-	// Get total and failed requests in a single query by status grouping
-	var statusCounts []struct {
-		Status request.Status `json:"status"`
-		Count  int            `json:"count"`
+	stats := &DashboardOverview{RequestVolume: &RequestStats{}, RequestStats: &RequestStats{}}
+	var periods *xtime.CalendarPeriods
+	if needVolume {
+		calendar := xtime.GetCalendarPeriods(r.systemService.TimeLocation(ctx))
+		periods = &calendar
 	}
-	if err := r.client.Request.Query().
-		GroupBy(request.FieldStatus).
-		Aggregate(ent.Count()).
-		Scan(ctx, &statusCounts); err != nil {
+	if err := r.countDashboardRequests(ctx, stats, periods); err != nil {
 		log.Warn(ctx, "failed to count requests by status", log.Cause(err))
-	} else {
-		for _, sc := range statusCounts {
-			stats.TotalRequests += sc.Count
-			if sc.Status == request.StatusFailed {
-				stats.FailedRequests = sc.Count
-			}
+	}
+	if needUsage {
+		if usage, err := r.RequestStats(ctx); err != nil {
+			log.Warn(ctx, "failed to get usage counts", log.Cause(err))
+		} else {
+			stats.RequestStats = usage
 		}
 	}
-
-	// Get request stats using the dedicated resolver
-	if requestStats, err := r.RequestStats(ctx); err != nil {
-		log.Warn(ctx, "failed to get request stats", log.Cause(err))
-		// Set a default empty RequestStats if there's an error
-		stats.RequestStats = &RequestStats{
-			RequestsToday:     0,
-			RequestsThisWeek:  0,
-			RequestsLastWeek:  0,
-			RequestsThisMonth: 0,
-		}
-	} else {
-		stats.RequestStats = requestStats
-	}
-
-	// TODO: Calculate average response time from request execution data
-	// This would require additional database schema changes to store response times
-
 	return stats, nil
 }
 

@@ -23,7 +23,7 @@ import { PluginDetailSheet } from './components/plugin-detail-sheet';
 import { PluginGrantDialog } from './components/plugin-grant-dialog';
 import { PluginInstallDialog } from './components/plugin-install-dialog';
 import { PluginMarket } from './components/plugin-market';
-import { matchesPluginSearch, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './components/plugin-visuals';
+import { examplePluginText, matchesPluginSearch, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './components/plugin-visuals';
 import { useDeletePlugin, useDisablePlugin, usePluginMarket, usePlugins, type Plugin } from './data/plugins';
 import { usePluginGrantFlow } from './hooks/use-plugin-grant-flow';
 
@@ -63,7 +63,10 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
   });
   // Resolved from the query on every render so the sheet shows fresh data after a save.
   const detailPlugin = plugins.find((plugin) => plugin.id === detailId) ?? null;
-  const visiblePlugins = plugins.filter((plugin) => matchesPluginSearch(search, plugin.name, plugin.pluginID, plugin.description));
+  const visiblePlugins = plugins.filter((plugin) => {
+    const text = examplePluginText(t, plugin.pluginID, plugin.name, plugin.description);
+    return matchesPluginSearch(search, plugin.name, plugin.pluginID, plugin.description, text.name, text.description);
+  });
 
   const upload = async () => {
     if (!selectedFile) {

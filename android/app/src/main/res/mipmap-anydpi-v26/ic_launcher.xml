@@ -2,4 +2,5 @@
 <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@color/wivre_icon_background" />
     <foreground android:drawable="@drawable/wivre_foreground" />
+    <monochrome android:drawable="@drawable/wivre_foreground" />
 </adaptive-icon>

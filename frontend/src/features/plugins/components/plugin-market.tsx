@@ -5,7 +5,7 @@ import { IconArrowUp, IconCircleCheckFilled, IconDownload, IconLoader2, IconBuil
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { usePluginMarket, type PluginMarketEntry } from '../data/plugins';
-import { matchesPluginSearch, PluginAvatar, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './plugin-visuals';
+import { examplePluginText, matchesPluginSearch, PluginAvatar, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './plugin-visuals';
 
 interface PluginMarketProps {
   search: string;
@@ -39,7 +39,11 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
       updateFrom: entry.installedVersion !== selected ? entry.installedVersion : null,
     };
   });
-  const visible = entries.filter((entry) => matchesPluginSearch(search, entry.name, entry.id, entry.description, entry.registryName, entry.registryID));
+  const visible = entries
+    .map((entry) => ({ entry, text: examplePluginText(t, entry.id, entry.name, entry.description, entry.registryID) }))
+    .filter(({ entry, text }) =>
+      matchesPluginSearch(search, entry.name, entry.id, entry.description, entry.registryName, entry.registryID, text.name, text.description)
+    );
 
   const begin = async (entry: PluginMarketEntry, intent: 'install' | 'upgrade') => {
     setActiveID(marketKey(entry));
@@ -76,7 +80,7 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
 
   return (
     <PluginGrid>
-      {visible.map((entry) => (
+      {visible.map(({ entry, text }) => (
         <div
           key={marketKey(entry)}
           data-testid='plugin-market-entry'
@@ -86,7 +90,7 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
             <div className='flex items-start gap-3'>
               <PluginAvatar id={entry.id} name={entry.name} />
               <div className='min-w-0 flex-1'>
-                <div className='truncate font-semibold'>{entry.name || entry.id}</div>
+                <div className='truncate font-semibold' title={entry.name}>{text.name}</div>
                 <div className='text-muted-foreground truncate font-mono text-xs'>{entry.id}</div>
               </div>
               <span className='text-muted-foreground bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px]'>{entry.version}</span>
@@ -94,7 +98,7 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
             <div className='flex flex-wrap items-center justify-between gap-2 text-xs'>
               <span className='truncate' title={entry.registryID}>{entry.registryName} · {entry.registryID}</span>
               {entry.versions.length > 1 && (
-                <select className='bg-background min-h-10 rounded-lg border px-2' aria-label={t('plugins.market.selectVersion', {name:entry.name})}
+                <select className='bg-background min-h-12 md:min-h-10 rounded-lg border px-2' aria-label={t('plugins.market.selectVersion', {name:entry.name})}
                   value={entry.version} disabled={busy} onChange={(event) => {
                     const next = event.target.value;
                     setSelections((prev) => ({ ...prev, [marketKey(entry)]: next }));
@@ -108,7 +112,7 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
               <code className='select-all break-all'>{entry.sha256}</code>
             </details>
             {entry.sourceConflict && <p className='text-destructive text-xs'>{t('plugins.market.sourceConflict')}</p>}
-            <p className='text-muted-foreground line-clamp-3 min-h-10 text-sm'>{entry.description}</p>
+            <p className='text-muted-foreground min-h-10 text-sm break-words'>{text.description}</p>
           </div>
           <div className='bg-muted/30 flex min-h-[52px] items-center gap-3 border-t px-4 py-2.5'>
             <MarketState entry={entry} />

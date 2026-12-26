@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useDashboardStats } from '../data/dashboard';
+import { terminalSuccessRate } from '../data/terminal-success-rate';
 
 export function SuccessRateCard() {
   const { t } = useTranslation();
@@ -46,8 +47,9 @@ export function SuccessRateCard() {
     );
   }
 
-  const successRate =
-    stats && stats.totalRequests > 0 ? (((stats.totalRequests - stats.failedRequests) / stats.totalRequests) * 100).toFixed(1) : '0.0';
+  const completed = stats?.completedRequests ?? 0;
+  const failed = stats?.failedRequests ?? 0;
+  const successRate = terminalSuccessRate(completed, failed);
 
   return (
     <Card className='hover-card'>
@@ -62,16 +64,14 @@ export function SuccessRateCard() {
       <CardContent>
         <div className='space-y-3'>
           <div className='flex items-end justify-between'>
-            <div className='font-mono text-3xl font-bold'>
-              {stats?.totalRequests ? successRate + '%' : '—'}
+            <div data-testid='dashboard-success' className='font-mono text-3xl font-bold'>
+              {successRate === null ? '—' : successRate.toFixed(1) + '%'}
             </div>
           </div>
-          <Progress aria-label={t('dashboard.cards.successRate')} value={parseFloat(successRate)} className='h-2' />
-          <div className='flex justify-between text-xs'>
-            <span className='text-muted-foreground'>
-              {formatNumber(stats?.failedRequests || 0)} {t('dashboard.stats.failedRequests')}
-            </span>
-
+          {successRate !== null && <Progress aria-label={t('dashboard.cards.successRate')} value={successRate} className='h-2' />}
+          <div className='text-muted-foreground flex flex-wrap justify-between gap-x-2 gap-y-1 text-xs tabular-nums'>
+            <span>{t('dashboard.stats.completedCount', { value: formatNumber(completed) })}</span>
+            <span>{t('dashboard.stats.failedCount', { value: formatNumber(failed) })}</span>
           </div>
         </div>
       </CardContent>

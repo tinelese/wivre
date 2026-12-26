@@ -3,13 +3,16 @@ package main
 import (
 	"bytes"
 	"fmt"
+	"io"
+	"mime"
+	"mime/multipart"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/tinelese/wivre/openai_test/internal/testutil"
 	"github.com/openai/openai-go/v3"
+	"github.com/tinelese/wivre/openai_test/internal/testutil"
 )
 
 func TestMain(m *testing.M) {
@@ -74,7 +77,7 @@ func TestVideoCreate_WithImage(t *testing.T) {
 
 	video, err := helper.Client.Videos.New(ctx, openai.VideoNewParams{
 		Prompt:         "A cat walking on the beach at sunset",
-		InputReference: newNamedBytesReader(t, referenceImage, "image/png"),
+		InputReference: inputReference(t, referenceImage),
 		Model:          openai.VideoModel(videoModel),
 		Seconds:        seconds,
 		Size:           openai.VideoSize(size),
@@ -125,3 +128,50 @@ func newNamedBytesReader(t *testing.T, fp, contentType string) namedBytesReader 
 
 func (b namedBytesReader) Filename() string    { return b.filename }
 func (b namedBytesReader) ContentType() string { return b.contentType }
+
+func inputReference(t *testing.T, file string) openai.VideoNewParamsInputReferenceUnion {
+	t.Helper()
+	return openai.VideoNewParamsInputReferenceUnion{OfFile: newNamedBytesReader(t, file, "image/png")}
+}
+
+func TestOfflineVideoReferenceForm(t *testing.T) {
+	fixture := []byte("local multipart fixture\x00")
+	path := filepath.Join(t.TempDir(), "reference.png")
+	if err := os.WriteFile(path, fixture, 0600); err != nil {
+		t.Fatal(err)
+	}
+	params := openai.VideoNewParams{Prompt: "fixture", InputReference: inputReference(t, path)}
+	data, contentType, err := params.MarshalMultipart()
+	if err != nil {
+		t.Fatal(err)
+	}
+	media, opts, err := mime.ParseMediaType(contentType)
+	if err != nil || media != "multipart/form-data" {
+		t.Fatalf("bad media type %q: %v", contentType, err)
+	}
+	reader := multipart.NewReader(bytes.NewReader(data), opts["boundary"])
+	found := 0
+	for {
+		part, err := reader.NextPart()
+		if err == io.EOF {
+			break
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part.FormName() != "input_reference" {
+			continue
+		}
+		payload, err := io.ReadAll(part)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if part.FileName() != "reference.png" || part.Header.Get("Content-Type") != "image/png" || !bytes.Equal(payload, fixture) {
+			t.Fatalf("incorrect file part: name %q type %q bytes %d", part.FileName(), part.Header.Get("Content-Type"), len(payload))
+		}
+		found++
+	}
+	if found != 1 {
+		t.Fatalf("got %d file parts, want one", found)
+	}
+}

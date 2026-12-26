@@ -1,14 +1,8 @@
 <resources>
-    <style name="Theme.Wivre" parent="@android:style/Theme.Material.Light.NoActionBar">
-        <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#C53A29</item>
-        <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:windowBackground">#09090B</item>
-        <item name="android:windowSplashScreenBackground">#09090B</item>
-        <item name="android:windowSplashScreenAnimatedIcon">@drawable/wivre_mark</item>
-        <item name="android:windowLightStatusBar">false</item>
+    <style name="Theme.Wivre" parent="@style/WivreBase">
+        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>
         <item name="android:forceDarkAllowed">false</item>
-        <item name="android:statusBarColor">#09090B</item>
-        <item name="android:navigationBarColor">#09090B</item>
+        <item name="android:windowSplashScreenBackground">@color/wivre_icon_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/wivre_mark</item>
     </style>
 </resources>

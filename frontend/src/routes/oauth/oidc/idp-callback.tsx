@@ -1,9 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { useOIDCExchange } from '@/features/auth/data/auth';
-import { consumeOIDCRedirect } from '@/lib/auth-redirect';
 import { Loader2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { consumeOIDCRedirect } from '@/lib/auth-redirect';
+import AuthLayout from '@/features/auth/auth-layout';
+import TwoColumnAuth from '@/features/auth/components/two-column-auth';
+import { useOIDCExchange } from '@/features/auth/data/auth';
 
 export const Route = createFileRoute('/oauth/oidc/idp-callback')({
   component: OIDCCallback,
@@ -11,13 +14,13 @@ export const Route = createFileRoute('/oauth/oidc/idp-callback')({
     return {
       code: (search.code as string) || '',
       error: search.error as string | undefined,
-      error_description: search.error_description as string | undefined,
     };
   },
 });
 
 function OIDCCallback() {
-  const { code, error, error_description } = Route.useSearch();
+  const { t } = useTranslation();
+  const { code, error } = Route.useSearch();
   const navigate = useNavigate();
   const exchangeMutation = useOIDCExchange();
   const hasAttemptedRef = useRef(false);
@@ -27,33 +30,22 @@ function OIDCCallback() {
     if (hasAttemptedRef.current) return;
     hasAttemptedRef.current = true;
 
-    if (error) {
-      console.error('OIDC Error:', error, error_description);
-      toast.error(error_description || error || 'Authentication failed');
-      navigate({ to: '/sign-in', search: { redirect: consumeOIDCRedirect() } });
+    if (error || !code) {
+      toast.error(t(error ? 'wivre.signInCancelled' : 'wivre.signInMissing'));
+      navigate({ to: '/sign-in', search: { redirect: consumeOIDCRedirect() }, replace: true });
       return;
     }
-
-    if (!code) {
-      toast.error('Missing authorization code');
-      navigate({ to: '/sign-in', search: { redirect: consumeOIDCRedirect() } });
-      return;
-    }
-
     exchangeMutation.mutate(code);
-  }, [code, error, error_description, navigate, exchangeMutation]);
+  }, [code, error, navigate, exchangeMutation, t]);
 
   return (
-    <div className="flex h-screen w-full flex-col items-center justify-center bg-slate-50">
-      <div className="flex flex-col items-center space-y-4 rounded-xl bg-white p-8 text-center shadow-lg">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-slate-100">
-          <Loader2 className="h-8 w-8 animate-spin text-slate-800" />
+    <AuthLayout>
+      <TwoColumnAuth title={t('wivre.signInFinishing')}>
+        <div role='status' className='text-muted-foreground flex items-center justify-center gap-3 text-sm'>
+          <Loader2 aria-hidden className='text-primary size-6 shrink-0 animate-spin motion-reduce:animate-none' />
+          <span>{t('wivre.signInVerifying')}</span>
         </div>
-        <div className="space-y-2">
-          <h2 className="text-xl font-semibold text-slate-900">Completing Sign In</h2>
-          <p className="text-sm text-slate-500">Please wait while we verify your credentials...</p>
-        </div>
-      </div>
-    </div>
+      </TwoColumnAuth>
+    </AuthLayout>
   );
 }
