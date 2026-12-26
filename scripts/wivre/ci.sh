@@ -342,6 +342,11 @@ case "$phase" in
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
     migration|history) pack_web || exit 1; server || exit 1; migration ;;
+    storage-copy)
+        [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1
+        check sqlite-copy-tests python3 -B scripts/wivre/test_storage_copy.py -v || exit 1
+        check ten-gib python3 -B scripts/wivre/acceptance/storage-volume.py             "$OUT/evidence/storage-volume.json" --gib 10 || exit 1
+        ;;
     snapshot) source_snapshot ;;
     portable) pack_web || exit 1; portable ;;
     *) echo "Unknown phase"; exit 2 ;;
