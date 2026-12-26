@@ -2678,6 +2678,7 @@ added	-	scripts/wivre/acceptance/hosted-desktop-remote.sh
 added	-	scripts/wivre/acceptance/native-packages.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
+added	-	scripts/wivre/acceptance/readability.mjs
 added	-	scripts/wivre/acceptance/reference-routes.tsv
 added	-	scripts/wivre/acceptance/routes.py
 added	-	scripts/wivre/acceptance/run-android-device.sh

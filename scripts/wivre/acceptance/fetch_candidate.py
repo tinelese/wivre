@@ -66,7 +66,7 @@ def main():
         "darwin": ("wivre-desktop-1.0.0-beta9-macos-universal.zip",),
         "linux": ("wivre-1.0.0-beta9-debug.apk", "wivre-1.0.0-beta9-linux-amd64.tar.gz"),
     }[sys.platform]
-    rehearsal = sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g")
+    rehearsal = sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability")
     if rehearsal:
         targets = ("wivre-review-1.0.0-beta9.zip", targets[1])
     checked = {}
@@ -84,7 +84,8 @@ def main():
     if rehearsal:
         with zipfile.ZipFile(dest / targets[0]) as review:
             script = "scripts/wivre/storage-copy.py"
-            require(review.read(script) == Path(script).read_bytes(), "The SQLite tool differs from the candidate")
+            if os.environ["PHASE"] != "readability":
+                require(review.read(script) == Path(script).read_bytes(), "The SQLite tool differs from the candidate")
             build = json.loads(review.read("evidence/build.json"))
             require(build["source"] == sha and build["run"] == run, "Unrelated review kit")
             require(build["sha256"][targets[1]] == checked[targets[1]], "Mismatched server")

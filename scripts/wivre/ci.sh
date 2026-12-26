@@ -354,6 +354,14 @@ case "$phase" in
         integration
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
+    readability)
+        [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] || exit 1
+        web_deps || exit 1
+        mkdir -p "$OUT/evidence"
+        cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$OUT/evidence/candidate.json"
+        check readability node scripts/wivre/browser-smoke.mjs "$RUNNER_TEMP/wivre-packages/wivre" "$OUT/reading" --reading || :
+        if [[ -s "$OUT/reading/reading.json" ]]; then cp "$OUT/reading/reading.json" "$OUT/evidence/reading.json"; fi
+        ;;
     migration|history|history-10g|serial)
         if [[ "$RUNNER_ENVIRONMENT" == github-hosted && -f "$RUNNER_TEMP/wivre-packages/candidate.json" ]]; then
             mkdir -p "$OUT/evidence"

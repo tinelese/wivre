@@ -1,0 +1,149 @@
+// Observe the actual packaged UI in an isolated Chromium page. No field
+// values, generated keys or screenshots are included in the JSON summary.
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+async function paintedText(page) {
+  // Leave the geometry, blur, borders, gradients and background layers intact.
+  const bytes = await page.screenshot({
+    animations: 'disabled',
+    style: '*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}',
+  });
+  return page.evaluate(async (data) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + data;
+    await image.decode();
+    const canvas = document.createElement('canvas');
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0);
+    const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    const linear = (byte) => {
+      const v = byte / 255;
+      return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = (rgb) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
+    const walked = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = new Range();
+    let samples = 0, points = 0, minimum = 21, below = 0;
+    const review = [];
+    for (let node; (node = walked.nextNode());) {
+      const el = node.parentElement;
+      if (!node.nodeValue.trim() || !el || el.closest('svg,script,style,noscript,[hidden],[inert],[disabled],[aria-disabled=true]')) continue;
+      const css = getComputedStyle(el);
+      if (css.visibility !== 'visible' || css.textShadow !== 'none' || parseFloat(css.fontSize) < 8) continue;
+      let solid = true;
+      for (let p = el; p; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        if (style.opacity !== '1' || style.mixBlendMode !== 'normal') { solid = false; break; }
+      }
+      if (!solid) continue;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = css.webkitTextFillColor || css.color;
+      ctx.fillRect(0, 0, 1, 1);
+      const rgba = ctx.getImageData(0, 0, 1, 1).data;
+      if (!rgba[3]) continue;
+      const size = parseFloat(css.fontSize);
+      const threshold = size >= 24 || (size >= 18.67 && parseFloat(css.fontWeight) >= 700) ? 3 : 4.5;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.height < 4 || r.width < 2) continue;
+        const y = Math.floor(r.top + r.height / 2);
+        if (y < 0 || y >= image.height) continue;
+        let worst = 22;
+        for (const fraction of [0.2, 0.5, 0.8]) {
+          const x = Math.floor(r.left + r.width * fraction);
+          if (x < 0 || x >= image.width || !el.contains(document.elementFromPoint(x, y))) continue;
+          const i = (y * image.width + x) * 4;
+          const bg = [pixels[i],pixels[i+1],pixels[i+2]];
+          const fg = bg.map((v, k) => v + (rgba[k] - v) * rgba[3] / 255);
+          const a = luminance(bg), b = luminance(fg);
+          worst = Math.min(worst, (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05));
+          points++;
+        }
+        if (worst > 21) continue;
+        minimum = Math.min(minimum, worst);
+        samples++;
+        if (worst < threshold) {
+          below++;
+          if (review.length < 12) review.push({
+            tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
+            x: Math.round(r.x), y, size, threshold, ratio: +worst.toFixed(2),
+          });
+        }
+      }
+    }
+    return { samples, points, minimum: +minimum.toFixed(3), below, review };
+  }, bytes.toString('base64'));
+}
+
+async function tabStops(page) {
+  const blocked = [];
+  let stops = 0;
+  for (let step = 1; step <= 12; step++) {
+    await page.keyboard.press('Tab');
+    await page.waitForTimeout(60);
+    const sample = await page.evaluate(() => {
+      const el = document.activeElement;
+      if (!el || el === document.body) return null;
+      const r = el.getBoundingClientRect();
+      const visible = [0.2, 0.5, 0.8].some((x) => [0.25, 0.5, 0.75].some((y) =>
+        el.contains(document.elementFromPoint(r.left + r.width*x, r.top + r.height*y))));
+      return { visible, tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
+        rect: [r.x, r.y, r.width, r.height].map(Math.round) };
+    });
+    if (!sample) break;
+    stops++;
+    if (!sample.visible) blocked.push({ step, ...sample });
+  }
+  return { stops, blocked };
+}
+
+export async function reviewPage(page, route, width, reports, output) {
+  await page.evaluate(() => document.fonts.ready);
+  const base = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+  const contrast = await paintedText(page);
+  const sizes = [];
+  for (const zoom of [1, 2]) {
+    const scale = await page.addStyleTag({ content: 'html{font-size:' + base * zoom + 'px!important}' });
+    await page.waitForTimeout(300);
+    const layout = await page.evaluate(() => {
+      const doc = document.documentElement;
+      const content = document.querySelector('#content');
+      const nav = document.querySelector('nav.wivre-glass');
+      const covered = [];
+      const controls = [...(nav?.querySelectorAll('a,button') ?? [])];
+      for (const [index, el] of controls.entries()) {
+        const r = el.getBoundingClientRect();
+        const x = r.left + r.width/2, y = r.top + r.height/2;
+        if (!el.contains(document.elementFromPoint(x,y))) covered.push(index);
+      }
+      return { width: innerWidth, rootSize: parseFloat(getComputedStyle(doc).fontSize),
+        overflow: doc.scrollWidth - doc.clientWidth,
+        contentOverflow: content ? content.scrollWidth - content.clientWidth : 0,
+        mobileNav: controls.length, covered };
+    });
+    assert.equal(layout.rootSize, base * zoom);
+    assert.equal(layout.width, width);
+    sizes.push({ zoom, ...layout });
+    await scale.evaluate((el) => el.remove());
+  }
+  await page.waitForTimeout(200);
+  const keyboard = await tabStops(page);
+  reports.push({ route, width, contrast, sizes, keyboard });
+  writeFileSync(join(output, 'reading.json'), JSON.stringify(reports, null, 2) + '\n');
+}
+
+export function checkReading(reports) {
+  assert.equal(reports.length, 20);
+  for (const report of reports) {
+    assert.ok(report.contrast.samples > 0, 'No rendered text for ' + report.route);
+    assert.ok(report.keyboard.stops > 0, 'No keyboard stops for ' + report.route);
+    for (const layout of report.sizes) {
+      assert.ok(layout.overflow <= 1, 'Document overflow ' + report.route);
+      assert.equal(layout.covered.length, 0, 'Obstructed navigation ' + report.route);
+    }
+  }
+}

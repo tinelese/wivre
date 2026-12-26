@@ -23,6 +23,9 @@ const base = 'http://127.0.0.1:' + port + '/studio';
 const credentials = { email: 'demo@example.org', password: randomBytes(16).toString('hex') };
 const errors = [],
   checks = [];
+const reading = process.argv.includes('--reading');
+const observations = [];
+const auditor = reading ? await import('./acceptance/readability.mjs') : null;
 const auditMode = process.argv.includes('--audit');
 const accessibility = [];
 // Backdrop blur and gradients can prevent selector-only contrast checks.
@@ -478,6 +481,18 @@ try {
     await expect(page.getByTestId('sign-in-password')).toHaveAttribute('type', 'password');
   }
   await audit('/sign-in');
+  if (reading) {
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
+      await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light', reducedMotion: 'reduce' });
+      await page.reload();
+      await page.getByTestId('sign-in-email').waitFor();
+      await page.waitForTimeout(500);
+      await auditor.reviewPage(page, '/sign-in', width, observations, output);
+    }
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  }
   if (auditMode) {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
@@ -915,7 +930,19 @@ try {
       console.log('PASS transparency fallback and motion preferences');
     }
     const quick = process.argv.includes('--quick');
-    for (const width of auditMode ? [1440, 390] : quick ? [390] : [1440, 390, 768, 320]) {
+    if (reading) {
+      for (const width of [1440, 320]) {
+        await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
+        await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light', reducedMotion: 'reduce' });
+        for (const path of core) {
+          await visit(path);
+          await auditor.reviewPage(page, path, width, observations, output);
+        }
+      }
+      auditor.checkReading(observations);
+      console.log('PASS 20 packaged views at original and double root font sizes');
+    }
+    for (const width of reading ? [] : auditMode ? [1440, 390] : quick ? [390] : [1440, 390, 768, 320]) {
       await page.setViewportSize({ width, height: width > 768 ? 940 : 844 });
       if (width === 390 || width === 768) await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
       else await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });

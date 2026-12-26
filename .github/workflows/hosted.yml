@@ -19,13 +19,14 @@ on:
           - migration
           - history
           - history-10g
+          - readability
           - serial
           - storage-copy
           - container
           - tools
           - snapshot
       candidate_run:
-        description: Original candidate run for migration or history-10g (required for history-10g)
+        description: Candidate run for migration, history-10g and readability (optional for migration)
         type: string
         required: false
         default: ''
@@ -55,7 +56,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: inputs.phase != 'snapshot' && inputs.phase != 'web' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
+        if: inputs.phase != 'readability' && inputs.phase != 'snapshot' && inputs.phase != 'web' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -93,14 +94,14 @@ jobs:
             if ((attempt == 3)); then exit 1; fi
             sleep "$((90 * attempt))"
           done
-      - name: Load the exact gateway and verify the SQLite utility for a package rehearsal
-        if: inputs.phase == 'history-10g' || (inputs.phase == 'migration' && inputs.candidate_run != '')
+      - name: Verify the original gateway and review materials for a package rehearsal
+        if: inputs.phase == 'history-10g' || inputs.phase == 'readability' || (inputs.phase == 'migration' && inputs.candidate_run != '')
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
         run: |
           set -euo pipefail
-          test -n "$CANDIDATE_RUN" || { echo "::error::Specify a successful candidate_run for history-10g"; exit 1; }
+          test -n "$CANDIDATE_RUN" || { echo "::error::Specify a successful candidate_run for this phase"; exit 1; }
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
       - name: Load the fixed compatibility baseline
         if: inputs.phase == 'migration' || inputs.phase == 'history' || inputs.phase == 'history-10g' || inputs.phase == 'serial'
@@ -127,7 +128,7 @@ jobs:
           esac
           df -h .
       - name: Install Linux desktop and verification dependencies
-        if: contains(fromJSON('["candidate","backend","review","integration","linux","portable","web","storage-copy"]'), inputs.phase)
+        if: contains(fromJSON('["candidate","backend","review","integration","readability","linux","portable","web","storage-copy"]'), inputs.phase)
         run: |
           set -euo pipefail
           packages=(libzstd1 sqlite3)
@@ -137,7 +138,7 @@ jobs:
               ;;
           esac
           case "$PHASE" in
-            candidate|linux|review|integration)
+            candidate|linux|review|integration|readability)
               packages+=(python3-pil xvfb xauth x11-utils xdotool dbus-x11 libxtst6 bubblewrap fonts-noto-cjk)
               echo "CHROMIUM=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
               ;;
