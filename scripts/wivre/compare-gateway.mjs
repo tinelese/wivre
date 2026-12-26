@@ -343,13 +343,19 @@ async function functional(agent) {
 }
 // Only serial loopback samples. Record service time and the actual paced
 // wall rate separately. Neither result estimates a production capacity.
-const sampleDelayMs = 500;
+const trialInput = process.argv.find((arg) => arg.startsWith('--serial-trial='));
+const serialTrial = trialInput ? Number(trialInput.split('=')[1]) : 0;
+if (trialInput) {
+  assert.ok(reference && !quick && !replay && Number.isInteger(serialTrial) && serialTrial >= 1 && serialTrial <= 5);
+  report.serialTrial = serialTrial;
+}
+const sampleDelayMs = serialTrial ? 0 : 500;
 async function sample(agent, count) {
   const latencies = [];
   const n = hits;
   const start = performance.now();
   for (let i = 0; i < count; i++) {
-    await wait(sampleDelayMs);
+    if (sampleDelayMs) await wait(sampleDelayMs);
     const t = performance.now();
     const response = await invoke(agent, '/v1/chat/completions', chat('Benchmark message ' + i));
     latencies.push(performance.now() - t);
@@ -362,6 +368,7 @@ async function sample(agent, count) {
   const percentile = (p) => latencies[Math.ceil(latencies.length * p) - 1];
   const activeMs = latencies.reduce((sum, time) => sum + time, 0);
   return {
+    elapsedMs: elapsed,
     throughput: (1000 * count) / elapsed,
     activeRate: (1000 * count) / activeMs,
     p50: percentile(0.5),
@@ -433,14 +440,15 @@ async function compare(origin) {
   }
   if (reference) assert.deepEqual(report.results.candidate.functional, report.results.reference.functional);
   const runCount = quick ? 1 : 5;
-  const perRound = quick ? 8 : 120;
+  const perRound = quick ? 8 : serialTrial ? 240 : 120;
   report.requestsPerRound = perRound;
   report.sampleDelayMs = sampleDelayMs;
   if (reference) {
-    for (const agent of agents) await sample(agent, quick ? 4 : 24);
+    for (const agent of agents) await sample(agent, quick ? 4 : serialTrial ? 48 : 24);
     for (let i = 0; i < runCount; i++) {
       const row = {};
-      for (const agent of i % 2 ? [...agents].reverse() : agents) row[agent.name] = await sample(agent, perRound);
+      const swap = (i + (serialTrial ? serialTrial - 1 : 0)) % 2;
+      for (const agent of swap ? [...agents].reverse() : agents) row[agent.name] = await sample(agent, perRound);
       report.rounds.push(row);
       console.log('PASS alternating round', i + 1);
     }

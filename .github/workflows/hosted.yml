@@ -18,6 +18,7 @@ on:
           - portable
           - migration
           - history
+          - serial
           - storage-copy
           - container
           - tools
@@ -86,7 +87,7 @@ jobs:
             sleep "$((90 * attempt))"
           done
       - name: Load the fixed compatibility baseline
-        if: inputs.phase == 'migration' || inputs.phase == 'history'
+        if: inputs.phase == 'migration' || inputs.phase == 'history' || inputs.phase == 'serial'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: StarTrai1/axonhub
@@ -98,7 +99,7 @@ jobs:
           set -euo pipefail
           tools="$RUNNER_TEMP/wivre-tools"
           mkdir -p "$tools/js"
-          if [[ "$PHASE" == migration || "$PHASE" == history ]]; then
+          if [[ "$PHASE" == migration || "$PHASE" == history || "$PHASE" == serial ]]; then
             mkdir "$tools/reference-6a11623f"
             git -C .baseline-checkout archive HEAD cmd/axonhub internal llm conf go.mod go.sum NOTICE LICENSE |
               tar -xf - -C "$tools/reference-6a11623f"

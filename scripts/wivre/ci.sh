@@ -186,6 +186,16 @@ migration() {
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
     check baseline-build go -C "$ref" build -buildvcs=false -mod=readonly -tags=nomsgpack -ldflags='-s -w' \
         -o "$OUT/reference" ./cmd/axonhub || return 1
+    if [[ "$phase" == serial ]]; then
+        local n
+        mkdir -p "$OUT/evidence"
+        for n in 1 2 3 4 5; do
+            check "serial-$n" node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" \
+                --serial-trial="$n" --output="$OUT/perf-$n.json" || return 1
+        done
+        check serial-report python3 -B scripts/wivre/acceptance/verify-serial.py "$OUT"
+        return
+    fi
     local flags=(--replay)
     if [[ "$phase" == migration ]]; then
         check migration node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" --quick \
@@ -343,7 +353,7 @@ case "$phase" in
         integration
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
-    migration|history) pack_web || exit 1; server || exit 1; migration ;;
+    migration|history|serial) pack_web || exit 1; server || exit 1; migration ;;
     container) check image bash scripts/wivre/acceptance/container.sh "$OUT/evidence" ;;
     storage-copy)
         [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1

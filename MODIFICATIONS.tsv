@@ -2690,6 +2690,7 @@ added	-	scripts/wivre/acceptance/verify-desktop.py
 added	-	scripts/wivre/acceptance/verify-inventory.py
 added	-	scripts/wivre/acceptance/verify-metrics.py
 added	-	scripts/wivre/acceptance/verify-reference.py
+added	-	scripts/wivre/acceptance/verify-serial.py
 added	-	scripts/wivre/acceptance/verify-web-notices.py
 added	-	scripts/wivre/browser-smoke.mjs
 added	-	scripts/wivre/catalog-smoke.mjs
