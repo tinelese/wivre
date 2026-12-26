@@ -41,3 +41,7 @@ test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1
 数据库、上传对象、外部存储、实例配置、证书和用户密钥不在源码仓库里。使用数据库自身支持的一致性备份，连同需要的外部对象和密钥在另一处受控存储保存。SQLite 的 WAL 中可能还有已提交内容。使用在线备份接口或停机后的一致副本，避免单独复制运行中的主文件。空间优化与验证步骤见 [STORAGE.md](STORAGE.md)。
 
 回退时配对使用原应用版本、数据库快照和外部文件。在副本验证项目、渠道、插件、权限和代表性请求，再决定切换流量。归档的 SHA-256 只能证明文件内容与清单相符，仍需单独验证业务恢复。
+
+## 本次恢复的评审目录
+
+独立目录的配套提交为 [2ac6d8436b](https://github.com/tinelese/wivre-plugins-recovery/commit/2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e)。签名有效期至 2027-03-26 07:39:53 UTC。新公钥原始字节的 SHA-256 为 `cabc95ed1df3b3d60fc384da8f814fa208024ef1b7649c88cff577408183f7ad`。索引摘要为 `3cd388383b6aac15d6e297141914301261e31a0d3f5e36573bd6e1159859edc0`。五个插件包均通过[原始摘要清单](scripts/wivre/acceptance/beta9-packages.sha256)核对。

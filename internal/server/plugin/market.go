@@ -28,7 +28,7 @@ import (
 
 const (
 	MarketIndexURL          = "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/registry.json"
-	marketRegistryPublicKey = "vOVu3RpYXr4nXw0fSSC78TfVlHFNOEYEfeYfhFBfU2k"
+	marketRegistryPublicKey = "eso5rn4JYggiG7O9cxfJvG/rLU8LIlpOjjMFEq5DaCc"
 	marketIndexMaxBytes     = 1 << 20
 	marketIndexTTL          = 5 * time.Minute
 	marketFetchTimeout      = 15 * time.Second

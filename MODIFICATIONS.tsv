@@ -1914,6 +1914,14 @@ edited	internal/server/orchestrator/xai_tool_choice_test.go	internal/server/orch
 edited	internal/server/orchestrator/zenmux_quota_test.go	internal/server/orchestrator/zenmux_quota_test.go
 edited	internal/server/orchestrator/zenmux_video_routing_test.go	internal/server/orchestrator/zenmux_video_routing_test.go
 edited	internal/server/plugin/attempt_hook.go	internal/server/plugin/attempt_hook.go
+added	-	internal/server/plugin/catalog/registry.json
+added	-	internal/server/plugin/catalog/registry.json.sig
+added	-	internal/server/plugin/catalog/registry.pub
+added	-	internal/server/plugin/catalog/wivre.alerts-1.0.0.axplugin
+added	-	internal/server/plugin/catalog/wivre.deepseek-1.0.0.axplugin
+added	-	internal/server/plugin/catalog/wivre.deepseek-1.1.0.axplugin
+added	-	internal/server/plugin/catalog/wivre.diagnostics-1.0.0.axplugin
+added	-	internal/server/plugin/catalog/wivre.quota-1.0.0.axplugin
 added	-	internal/server/plugin/catalog_alerts_test.go
 added	-	internal/server/plugin/catalog_test.go
 edited	internal/server/plugin/config_mask.go	internal/server/plugin/config_mask.go
@@ -2657,6 +2665,7 @@ added	-	scripts/wivre/acceptance/android-smoke.py
 added	-	scripts/wivre/acceptance/android_device.py
 added	-	scripts/wivre/acceptance/beta9-packages.sha256
 added	-	scripts/wivre/acceptance/bundle-review.py
+added	-	scripts/wivre/acceptance/catalog-revision.txt
 added	-	scripts/wivre/acceptance/gallery.py
 added	-	scripts/wivre/acceptance/history.mjs
 added	-	scripts/wivre/acceptance/pack-beta9.py
