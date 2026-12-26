@@ -504,11 +504,11 @@ func (msgs Messages) SaveRestart() string {
 	return Catalog.Format(msgs.locale, "save_restart", nil)
 }
 
-// CouldntStart says "AxonHub couldn't start"
+// CouldntStart says "Wivre couldn't start"
 // in the language the app shows.
 func CouldntStart() string { return In(i18n.Locale()).CouldntStart() }
 
-// CouldntStart says "AxonHub couldn't start"
+// CouldntStart says "Wivre couldn't start"
 // in the language of msgs.
 func (msgs Messages) CouldntStart() string {
 	return Catalog.Format(msgs.locale, "couldnt_start", nil)
@@ -524,11 +524,11 @@ func (msgs Messages) Port() string {
 	return Catalog.Format(msgs.locale, "port", nil)
 }
 
-// PortHint says "Empty uses 18090. Saving restarts AxonHub."
+// PortHint says "Empty uses 18090. Saving restarts Wivre."
 // in the language the app shows.
 func PortHint() string { return In(i18n.Locale()).PortHint() }
 
-// PortHint says "Empty uses 18090. Saving restarts AxonHub."
+// PortHint says "Empty uses 18090. Saving restarts Wivre."
 // in the language of msgs.
 func (msgs Messages) PortHint() string {
 	return Catalog.Format(msgs.locale, "port_hint", nil)
@@ -594,11 +594,11 @@ func (msgs Messages) DsnExample(example string) string {
 	return Catalog.Format(msgs.locale, "dsn_example", map[string]any{"example": example})
 }
 
-// SqliteHint says "Empty uses axonhub.db in the data folder."
+// SqliteHint says "Empty uses wivre.db in the data folder."
 // in the language the app shows.
 func SqliteHint() string { return In(i18n.Locale()).SqliteHint() }
 
-// SqliteHint says "Empty uses axonhub.db in the data folder."
+// SqliteHint says "Empty uses wivre.db in the data folder."
 // in the language of msgs.
 func (msgs Messages) SqliteHint() string {
 	return Catalog.Format(msgs.locale, "sqlite_hint", nil)
@@ -644,11 +644,11 @@ func (msgs Messages) SavedRestarting() string {
 	return Catalog.Format(msgs.locale, "saved_restarting", nil)
 }
 
-// SaveNote says "Saving restarts AxonHub on this database. It keeps its data; AxonHub Desktop adds its own account, project and API key."
+// SaveNote says "Saving restarts Wivre on this database. It keeps its data; Wivre Desktop adds its own account, project and API key."
 // in the language the app shows.
 func SaveNote() string { return In(i18n.Locale()).SaveNote() }
 
-// SaveNote says "Saving restarts AxonHub on this database. It keeps its data; AxonHub Desktop adds its own account, project and API key."
+// SaveNote says "Saving restarts Wivre on this database. It keeps its data; Wivre Desktop adds its own account, project and API key."
 // in the language of msgs.
 func (msgs Messages) SaveNote() string {
 	return Catalog.Format(msgs.locale, "save_note", nil)
@@ -1244,11 +1244,11 @@ func (msgs Messages) LanAccess() string {
 	return Catalog.Format(msgs.locale, "lan_access", nil)
 }
 
-// LanNote says "Other devices on your network can reach AxonHub with an API key. The admin sign-in page becomes reachable too. Saving…"
+// LanNote says "Other devices on your network can reach Wivre with an API key. The admin sign-in page becomes reachable too. Saving r…"
 // in the language the app shows.
 func LanNote() string { return In(i18n.Locale()).LanNote() }
 
-// LanNote says "Other devices on your network can reach AxonHub with an API key. The admin sign-in page becomes reachable too. Saving…"
+// LanNote says "Other devices on your network can reach Wivre with an API key. The admin sign-in page becomes reachable too. Saving r…"
 // in the language of msgs.
 func (msgs Messages) LanNote() string {
 	return Catalog.Format(msgs.locale, "lan_note", nil)
