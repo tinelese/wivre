@@ -191,3 +191,16 @@
     display: none;
   }
 }
+
+/* Allow long actions to move to a second line within their own button. */
+@container page-header (max-width: 20rem) {
+  .actionsWrap :is(button, [data-slot='button']) {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 48px;
+    height: auto;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-block: .4rem;
+  }
+}

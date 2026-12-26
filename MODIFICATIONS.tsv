@@ -220,6 +220,7 @@ added	-	frontend/src/components/layout/glass-edge.tsx
 added	-	frontend/src/components/layout/mobile-bottom-nav.tsx
 edited	frontend/src/components/layout/nav-group.tsx	frontend/src/components/layout/nav-group.tsx
 edited	frontend/src/components/layout/nav-user.tsx	frontend/src/components/layout/nav-user.tsx
+edited	frontend/src/components/layout/page-header.module.css	frontend/src/components/layout/page-header.module.css
 edited	frontend/src/components/layout/page-header.tsx	frontend/src/components/layout/page-header.tsx
 edited	frontend/src/components/layout/project-switcher.tsx	frontend/src/components/layout/project-switcher.tsx
 edited	frontend/src/components/password-input.tsx	frontend/src/components/password-input.tsx

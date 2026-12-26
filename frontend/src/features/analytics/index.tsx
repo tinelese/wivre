@@ -28,7 +28,7 @@ export default function AnalyticsPage() {
   const { data: userStats, isLoading: isUserLoading } = useAnalyticsDimensionStats(filter, 'user');
 
   return (
-    <div className='mx-auto w-full min-w-0 max-w-[1700px] flex-1 space-y-5 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
+    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1700px] flex-1 space-y-5 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('analytics.title')}</h1>
       <Button onClick={() => navigate({ to: '/' })} variant='outline' className='self-start'>

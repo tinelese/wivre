@@ -5,19 +5,63 @@ import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 async function paintedText(page) {
-  // Leave the geometry, blur, borders, gradients and background layers intact.
+  // Read the font and paint color before suppressing the glyphs for the
+  // background screenshot. A transition can otherwise report transparent ink.
+  const capture = await page.evaluate(() => {
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const range = new Range();
+    const rows = [];
+    const counts = { text: 0, plain: 0, opaque: 0, painted: 0, inView: 0 };
+    for (let node; (node = walker.nextNode());) {
+      const el = node.parentElement;
+      if (!node.nodeValue.trim() || !el || el.closest('svg,script,style,noscript,[hidden],[inert],[disabled],[aria-disabled=true]')) continue;
+      counts.text++;
+      const css = getComputedStyle(el);
+      if (css.visibility !== 'visible' || css.textShadow !== 'none' || parseFloat(css.fontSize) < 8) continue;
+      counts.plain++;
+      let solid = true;
+      for (let p = el; p; p = p.parentElement) {
+        const style = getComputedStyle(p);
+        if (style.opacity !== '1' || style.mixBlendMode !== 'normal') { solid = false; break; }
+      }
+      if (!solid) continue;
+      counts.opaque++;
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = css.webkitTextFillColor || css.color;
+      ctx.fillRect(0, 0, 1, 1);
+      const rgba = [...ctx.getImageData(0, 0, 1, 1).data];
+      if (!rgba[3]) continue;
+      counts.painted++;
+      const size = parseFloat(css.fontSize);
+      const threshold = size >= 24 || (size >= 18.67 && parseFloat(css.fontWeight) >= 700) ? 3 : 4.5;
+      range.selectNodeContents(node);
+      for (const r of range.getClientRects()) {
+        if (r.height < 4 || r.width < 2) continue;
+        const y = Math.floor(r.top + r.height / 2);
+        if (y < 0 || y >= innerHeight) continue;
+        counts.inView++;
+        const xs = [0.2, 0.5, 0.8].map(f => Math.floor(r.left + r.width * f))
+          .filter(x => x >= 0 && x < innerWidth && el.contains(document.elementFromPoint(x, y)));
+        if (xs.length) rows.push({ tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
+          x: Math.round(r.x), y, xs, size, threshold, rgba });
+      }
+    }
+    return { rows, counts, width: innerWidth, height: innerHeight };
+  });
   const bytes = await page.screenshot({
-    animations: 'disabled',
+    animations: 'disabled', scale: 'css',
     style: '*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}',
   });
-  return page.evaluate(async (data) => {
+  return page.evaluate(async ({ capture, data }) => {
     const image = new Image();
     image.src = 'data:image/png;base64,' + data;
     await image.decode();
+    if (image.width !== capture.width || image.height !== capture.height) throw Error('Viewport geometry changed');
     const canvas = document.createElement('canvas');
     canvas.width = image.width;
     canvas.height = image.height;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext('2d');
     ctx.drawImage(image, 0, 0);
     const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
     const linear = (byte) => {
@@ -25,58 +69,26 @@ async function paintedText(page) {
       return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
     };
     const luminance = (rgb) => 0.2126 * linear(rgb[0]) + 0.7152 * linear(rgb[1]) + 0.0722 * linear(rgb[2]);
-    const walked = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    const range = new Range();
-    let samples = 0, points = 0, minimum = 21, below = 0;
+    let points = 0, minimum = 21, below = 0;
     const review = [];
-    for (let node; (node = walked.nextNode());) {
-      const el = node.parentElement;
-      if (!node.nodeValue.trim() || !el || el.closest('svg,script,style,noscript,[hidden],[inert],[disabled],[aria-disabled=true]')) continue;
-      const css = getComputedStyle(el);
-      if (css.visibility !== 'visible' || css.textShadow !== 'none' || parseFloat(css.fontSize) < 8) continue;
-      let solid = true;
-      for (let p = el; p; p = p.parentElement) {
-        const style = getComputedStyle(p);
-        if (style.opacity !== '1' || style.mixBlendMode !== 'normal') { solid = false; break; }
+    for (const { rgba, xs, ...item } of capture.rows) {
+      let worst = 21;
+      for (const x of xs) {
+        const i = (item.y * image.width + x) * 4;
+        const bg = [pixels[i], pixels[i + 1], pixels[i + 2]];
+        const fg = bg.map((v, k) => v + (rgba[k] - v) * rgba[3] / 255);
+        const a = luminance(bg), b = luminance(fg);
+        worst = Math.min(worst, (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05));
+        points++;
       }
-      if (!solid) continue;
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = css.webkitTextFillColor || css.color;
-      ctx.fillRect(0, 0, 1, 1);
-      const rgba = ctx.getImageData(0, 0, 1, 1).data;
-      if (!rgba[3]) continue;
-      const size = parseFloat(css.fontSize);
-      const threshold = size >= 24 || (size >= 18.67 && parseFloat(css.fontWeight) >= 700) ? 3 : 4.5;
-      range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
-        if (r.height < 4 || r.width < 2) continue;
-        const y = Math.floor(r.top + r.height / 2);
-        if (y < 0 || y >= image.height) continue;
-        let worst = 22;
-        for (const fraction of [0.2, 0.5, 0.8]) {
-          const x = Math.floor(r.left + r.width * fraction);
-          if (x < 0 || x >= image.width || !el.contains(document.elementFromPoint(x, y))) continue;
-          const i = (y * image.width + x) * 4;
-          const bg = [pixels[i],pixels[i+1],pixels[i+2]];
-          const fg = bg.map((v, k) => v + (rgba[k] - v) * rgba[3] / 255);
-          const a = luminance(bg), b = luminance(fg);
-          worst = Math.min(worst, (Math.max(a,b) + 0.05) / (Math.min(a,b) + 0.05));
-          points++;
-        }
-        if (worst > 21) continue;
-        minimum = Math.min(minimum, worst);
-        samples++;
-        if (worst < threshold) {
-          below++;
-          if (review.length < 12) review.push({
-            tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
-            x: Math.round(r.x), y, size, threshold, ratio: +worst.toFixed(2),
-          });
-        }
+      minimum = Math.min(minimum, worst);
+      if (worst < item.threshold) {
+        below++;
+        if (review.length < 12) review.push({ ...item, ratio: +worst.toFixed(2) });
       }
     }
-    return { samples, points, minimum: +minimum.toFixed(3), below, review };
-  }, bytes.toString('base64'));
+    return { samples: capture.rows.length, points, minimum: +minimum.toFixed(3), below, review, counts: capture.counts };
+  }, { capture, data: bytes.toString('base64') });
 }
 
 async function tabStops(page) {
@@ -116,7 +128,7 @@ export async function reviewPage(page, route, width, reports, output) {
   const sizes = [];
   for (const zoom of [1, 2]) {
     const scale = await page.addStyleTag({ content: 'html{font-size:' + base * zoom + 'px!important}' });
-    await page.waitForTimeout(300);
+    await page.waitForTimeout(650);
     const layout = await page.evaluate(() => {
       const doc = document.documentElement;
       const content = document.querySelector('#content');
@@ -165,9 +177,12 @@ export function checkReading(reports) {
   assert.equal(reports.length, 20);
   for (const report of reports) {
     assert.ok(report.contrast.samples > 0, 'No rendered text for ' + report.route);
+    assert.equal(report.contrast.below, 0, 'Text contrast ' + report.route);
+    assert.equal(report.keyboard.blocked.length, 0, 'Keyboard focus ' + report.route);
     assert.ok(report.keyboard.stops > 0, 'No keyboard stops for ' + report.route);
     for (const layout of report.sizes) {
       assert.ok(layout.overflow <= 1, 'Document overflow ' + report.route);
+      assert.ok(layout.contentOverflow <= 1, 'Content overflow ' + report.route);
       assert.equal(layout.covered.length, 0, 'Obstructed navigation ' + report.route);
     }
   }

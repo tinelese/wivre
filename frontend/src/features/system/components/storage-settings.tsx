@@ -65,7 +65,7 @@ export function StorageSettings() {
   }
 
   return (
-    <div className='space-y-6'>
+    <div className='wivre-storage space-y-6'>
       <Card>
         <CardHeader>
           <div className='flex flex-wrap items-center justify-between gap-2'>

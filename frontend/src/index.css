@@ -1915,3 +1915,73 @@ html, body, #root {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+/* Reflow the page controls when text is large relative to available space.
+   Keep scrollable tables and editors independent of the surrounding cards. */
+.wivre-overview, .wivre-usage, .wivre-storage {
+  container: wivre-page / inline-size;
+  min-width: 0;
+}
+.wivre-overview .recharts-legend-wrapper, .wivre-usage .recharts-legend-wrapper {
+  max-width: 100%;
+}
+.wivre-overview .recharts-legend-item, .wivre-usage .recharts-legend-item {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@container wivre-page (max-width: 20rem) {
+  :is(.wivre-overview,.wivre-usage,.wivre-storage) :is(section, .grid, [data-slot='card'], [data-slot='card-header'], [data-slot='card-content']) {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  :is(.wivre-overview,.wivre-usage,.wivre-storage) .grid {
+    grid-auto-columns: minmax(0,1fr);
+  }
+  :is(.wivre-overview,.wivre-usage,.wivre-storage) .grid > * {min-width:0}
+  :is(.wivre-overview,.wivre-usage,.wivre-storage) :is([data-slot='card-header'], [data-slot='card-content'], [data-slot='card-footer']) {
+    padding-inline: min(1rem, 5cqi);
+  }
+  :is(.wivre-overview,.wivre-usage,.wivre-storage) :is([data-slot='button'], [data-slot='select-trigger']):not([aria-haspopup='menu']) {
+    max-width: 100%;
+    height: auto;
+    min-height: 48px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding-inline: min(.8rem, 4cqi);
+    padding-block: .375rem;
+  }
+  .wivre-storage [data-slot='badge'] {
+    max-width:100%;
+    white-space:normal;
+  }
+  .wivre-storage [id^='storage-cleanup-option-'] {
+    padding: min(.8rem, 4cqi);
+  }
+  .wivre-storage [id^='storage-cleanup-option-'] > div {
+    flex-wrap:wrap;
+    gap: .5rem;
+  }
+  .wivre-storage [id^='storage-cleanup-option-'] input {max-width:100%}
+  .wivre-storage [data-slot='card-header'] {grid-template-columns: minmax(0, 1fr)}
+  .wivre-storage [data-slot='card-header'] > * {min-width:0;max-width:100%}
+}
+@container wivre-page (max-width: 16rem) {
+  .wivre-overview .wivre-metrics {grid-template-columns: minmax(0,1fr)}
+  .wivre-overview .wivre-metrics > [data-slot='card']:nth-child(3) {order:initial}
+  .wivre-overview .wivre-metrics [data-slot='card-header'] {display:flex;flex-wrap:wrap;gap:.45rem}
+  :is(.wivre-overview,.wivre-usage) .wivre-section-link {
+    flex-wrap:wrap;
+    padding: min(1rem, 5cqi);
+    gap: .25rem;
+  }
+  :is(.wivre-overview,.wivre-usage) .wivre-section-link > :first-child {
+    min-width: 0;
+    flex-wrap:wrap;
+    gap:.4rem;
+  }
+  .wivre-storage [data-slot='card-content'] > .flex,
+  .wivre-storage .flex:has(> [role='switch']) {
+    flex-wrap:wrap;
+    gap:.55rem;
+  }
+}

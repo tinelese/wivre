@@ -91,11 +91,11 @@ function CollapsibleSection({ title, icon, children, storageKey, defaultOpen = f
         type='button'
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className='bg-card hover:bg-accent/50 flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors'
+        className='wivre-section-link wrap-anywhere bg-card hover:bg-accent/50 flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors'
       >
         <div className='flex items-center gap-3'>
           <div className='bg-primary/10 flex h-8 w-8 items-center justify-center rounded-md'>{icon}</div>
-          <span className='text-lg font-semibold'>{title}</span>
+          <span className='min-w-0 text-lg font-semibold'>{title}</span>
         </div>
         <motion.div animate={{ rotate: isOpen ? 180 : 0 }} transition={{ duration: 0.2, ease: 'easeInOut' }}>
           <ChevronDown className='text-muted-foreground h-5 w-5' />
@@ -173,7 +173,7 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className='mx-auto w-full max-w-[1700px] min-w-0 flex-1 space-y-5 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
+    <div className='wivre-overview mx-auto w-full max-w-[1700px] min-w-0 flex-1 space-y-5 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
       <div className='flex flex-wrap items-center justify-between gap-3'>
         <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('sidebar.items.dashboard')}</h1>
         <ConnectClient />
@@ -219,7 +219,7 @@ export default function DashboardPage() {
       {/* 使用详情分析 - 导航卡片 */}
       <Link
         to='/analytics'
-        className='bg-card hover:bg-accent/50 flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors'
+        className='wivre-section-link wrap-anywhere bg-card hover:bg-accent/50 flex w-full items-center justify-between rounded-lg border p-4 text-left transition-colors'
       >
         <div className='flex items-center gap-3'>
           <div className='bg-primary/10 flex h-8 w-8 items-center justify-center rounded-md'>
