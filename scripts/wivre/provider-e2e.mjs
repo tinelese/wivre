@@ -17,6 +17,8 @@ const credentials = { email: 'qa@example.org', password: randomBytes(16).toStrin
 const synthetic = 'sk-test-' + randomBytes(16).toString('hex');
 const answer = 'Wivre' + ' · synthetic receipt'.repeat(440);
 const files = new Map();
+const release = Promise.withResolvers();
+let paused = false;
 let server,
   gateway,
   db,
@@ -85,6 +87,13 @@ try {
             JSON.stringify({ ...frame, choices: [{ index: 0, delta, finish_reason: delta.content ? null : 'stop' }] }) +
             '\n\n',
         );
+        // Keep one real upstream stream open until the client observes its
+        // first text delta and finishes the confirmed marketplace upgrade.
+        if (calls === 1 && delta.content === 'Wi') {
+          paused = true;
+          await Promise.race([release.promise, delay(20000, undefined, { ref: false })]);
+          paused = false;
+        }
         await delay(12);
       }
       res.end(
@@ -269,11 +278,28 @@ try {
   await gql(
     'mutation {updateStoragePolicy(input:{storeRequestBody:true,storeResponseBody:true,requestBodyZstd:false})}',
   );
-  const infer = async () => {
+  const discover = async () => {
+    const res = await fetch(base + '/v1/models', {
+      headers: { Authorization: 'Bearer ' + key.key },
+      signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(res.status, 200);
+    const models = (await res.json()).data.map((entry) => entry.id);
+    assert.ok(models.includes(p.models[0]), 'project key could not discover its channel model');
+    assert.ok(!models.includes('demo-extra'), 'updating a preset must not change saved channel models');
+  };
+  let requested = 0;
+  const infer = async (duringStream) => {
+    const serial = ++requested;
     const r = await fetch(base + '/v1/chat/completions', {
       method: 'POST',
-      signal: AbortSignal.timeout(15000),
-      headers: { Authorization: 'Bearer ' + key.key, 'Content-Type': 'application/json' },
+      signal: AbortSignal.timeout(30000),
+      headers: {
+        Authorization: 'Bearer ' + key.key,
+        'Content-Type': 'application/json',
+        'AH-Trace-Id': 'wivre-stream-' + serial,
+        'AH-Thread-Id': 'wivre-market-thread',
+      },
       body: JSON.stringify({
         model: p.models[0],
         stream: true,
@@ -281,8 +307,24 @@ try {
         messages: [{ role: 'user', content: prompt }],
       }),
     });
-    const content = await r.text();
-    if (!r.ok) throw Error('SSE HTTP ' + r.status + ' ' + content.slice(0, 260));
+    if (!r.ok) throw Error('SSE HTTP ' + r.status);
+    let content = '';
+    let upgraded = false;
+    try {
+      for await (const segment of r.body.pipeThrough(new TextDecoderStream())) {
+        content += segment;
+        if (duringStream && !upgraded && /"content"\s*:\s*"Wi"/.test(content)) {
+          assert.ok(paused, 'first output did not arrive while the upstream stream was open');
+          await duringStream();
+          assert.ok(paused, 'upgrade did not finish before the upstream stream resumed');
+          upgraded = true;
+          release.resolve();
+        }
+      }
+    } finally {
+      release.resolve();
+    }
+    if (duringStream) assert.ok(upgraded, 'missing upgrade during first delta');
     const lines = content
       .split(/\r?\n/)
       .filter((l) => l.startsWith('data:'))
@@ -293,10 +335,17 @@ try {
     assert.equal(events.find((e) => e.usage)?.usage.total_tokens, 21);
   };
   await delay(1300);
-  await infer();
-  console.log('PASS channel + key, SSE order, DONE, token totals');
-  await install('1.1.0');
-  await install('1.0.0');
+  await discover();
+  await infer(async () => {
+    const next = await install('1.1.0');
+    assert.equal(next.id, id);
+    assert.equal(next.enabled, true);
+    await discover();
+  });
+  console.log('PASS model discovery, live upgrade during first delta, SSE order, DONE, token totals');
+  const previousVersion = await install('1.0.0');
+  assert.equal(previousVersion.id, id);
+  assert.equal(previousVersion.enabled, true);
   await gql('mutation($id:ID!){disablePlugin(id:$id){enabled}}', { id });
   await gql('mutation($id:ID!){deletePlugin(id:$id)}', { id });
   assert.equal(
@@ -304,6 +353,7 @@ try {
     false,
   );
   files.clear();
+  await discover();
   await infer();
   assert.equal(calls, 2);
   console.log('PASS upgrade, rollback, disable, uninstall, offline snapshot');
@@ -313,6 +363,30 @@ try {
   assert.equal(rows.length, 2);
   for (const row of rows) assert.deepEqual(Object.values(row), [17, 4, 21]);
   console.log('PASS SQLite accounting', rows.length, 'records, 42 tokens');
+  const reconcile = (expected) => {
+    const records = db.prepare(`
+      select r.id, t.trace_id, th.thread_id, ch.name, e.model_id, u.total_tokens
+      from requests r
+      join request_executions e on e.request_id=r.id and e.channel_id=r.channel_id
+      join channels ch on ch.id=e.channel_id
+      join usage_logs u on u.request_id=r.id and u.channel_id=e.channel_id and u.api_key_id=r.api_key_id
+      join traces t on t.id=r.trace_id
+      join threads th on th.id=t.thread_id
+      where e.project_id=r.project_id and u.project_id=r.project_id
+        and t.project_id=r.project_id and th.project_id=r.project_id
+        and e.status='completed' and r.status='completed'
+      order by r.id`).all();
+    assert.equal(records.length, expected, 'request, execution and metering links');
+    assert.equal(new Set(records.map((record) => record.id)).size, expected);
+    for (const [index, record] of records.entries()) {
+      assert.equal(record.trace_id, 'wivre-stream-' + (index + 1));
+      assert.equal(record.thread_id, 'wivre-market-thread');
+      assert.equal(record.name, p.name);
+      assert.equal(record.model_id, p.models[0]);
+      assert.equal(record.total_tokens, 21);
+    }
+  };
+  reconcile(2);
   const old = await gql(
     'query {queryRequests(input:{first:10}){edges{node{id status format dataStorageID responseBody}}}}',
   );
@@ -387,6 +461,8 @@ try {
   assert.equal(calls, 3);
   db = new DatabaseSync(join(job, 'wivre.db'), { readOnly: true });
   assert.equal(db.prepare('select sum(total_tokens) as n from usage_logs').get().n, 63);
+  reconcile(3);
+  console.log('PASS routing, trace, thread and usage linkage across migration');
   console.log(
     'PASS WAL copy, resume, restart, history and post-copy billing',
     report.before.stored,
