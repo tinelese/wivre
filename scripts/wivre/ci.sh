@@ -48,6 +48,10 @@ bindings() {
     git diff --stat --cached | tail -20
 }
 plugin_tools() {
+    if [[ ! -e internal/server/plugin/catalog/registry.json ]]; then
+        mkdir -p internal/server/plugin/catalog
+        touch internal/server/plugin/catalog/BUILDING
+    fi
     check plugin-unit go test -mod=readonly -count=1 ./cmd/wivre-plugin || return 1
     check plugin-cli go build -mod=readonly -ldflags='-s -w' -o "$OUT/wivre-plugin" ./cmd/wivre-plugin || return 1
     (cd "$OUT" && sha256sum wivre-plugin > wivre-plugin.sha256)
@@ -77,7 +81,18 @@ web() {
     check web-unit env TZ=America/New_York pnpm --dir frontend exec node --test --test-concurrency=1 'src/**/*.test.mjs' || :
 }
 android() {
-    local gradle=(./gradlew --no-daemon --max-workers=1 --no-parallel --console=plain
+    local executable=./gradlew archive checksum
+    archive=$(sed -n 's|^distributionUrl=.*/\(gradle-[0-9.]*-bin.zip\)$|\1|p' android/gradle/wrapper/gradle-wrapper.properties)
+    checksum=$(sed -n 's/^distributionSha256Sum=//p' android/gradle/wrapper/gradle-wrapper.properties)
+    if [[ -n "$archive" && -f "$tools/$archive" && "$checksum" =~ ^[0-9a-f]{64}$ ]]; then
+        if ! printf '%s  %s\n' "$checksum" "$tools/$archive" | sha256sum -c -; then
+            echo "::error::The supplied Gradle distribution does not match the wrapper"
+            return 1
+        fi
+        unzip -q "$tools/$archive" -d "$OUT/gradle" || return 1
+        executable="$OUT/gradle/${archive%-bin.zip}/bin/gradle"
+    fi
+    local gradle=("$executable" --no-daemon --max-workers=1 --no-parallel --console=plain
         '-Dorg.gradle.jvmargs=-Xmx1900m -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8')
     pushd android >/dev/null
     check android-tests "${gradle[@]}" :app:testDebugUnitTest || :

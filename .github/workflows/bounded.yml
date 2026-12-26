@@ -28,7 +28,7 @@ permissions:
 
 jobs:
   linux:
-    if: github.repository == 'tinelese/wivre-recovery' && github.ref == 'refs/heads/main' && github.actor == 'tinelese'
+    if: github.event.repository.private && github.repository == 'tinelese/wivre-recovery' && github.ref == 'refs/heads/main' && github.actor == 'tinelese'
     runs-on: [self-hosted, linux, x64, wivre-bounded]
     timeout-minutes: 340
     env:
