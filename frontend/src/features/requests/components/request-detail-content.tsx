@@ -5,7 +5,6 @@ import { zhCN, enUS } from 'date-fns/locale';
 import { Copy, Clock, Key, Database, FileText, Layers, Download, Terminal, CircleDollarSign } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { getTokenFromStorage } from '@/stores/authStore';
 import { ensureFreshAccessToken } from '@/lib/auth-session';
 import { appPath } from '@/lib/app-path';
 import { copyTextToClipboard } from '@/lib/clipboard';
