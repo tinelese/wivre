@@ -8,6 +8,7 @@ on:
         type: choice
         required: true
         options:
+          - ubuntu-24.04
           - windows-2025
           - macos-15
           - macos-26
@@ -15,6 +16,12 @@ on:
 
       candidate_run:
         description: Successful hosted candidate run ID (leave empty for native source tests)
+        type: string
+        required: false
+        default: ''
+
+      previous_run:
+        description: Optional earlier candidate for in-place update and isolated profile recovery
         type: string
         required: false
         default: ''
@@ -33,7 +40,7 @@ jobs:
       github.actor_id == '345235920' &&
       github.actor == 'tinelese' &&
       github.triggering_actor == 'tinelese' &&
-      contains(fromJSON('["windows-2025","macos-15","macos-26","macos-26-intel"]'), inputs.platform)
+      contains(fromJSON('["ubuntu-24.04","windows-2025","macos-15","macos-26","macos-26-intel"]'), inputs.platform)
     runs-on: ${{ inputs.platform }}
     timeout-minutes: 70
     env:
@@ -42,6 +49,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check the requested desktop rehearsal
+        if: inputs.previous_run != '' && inputs.candidate_run == ''
+        shell: bash
+        run: |
+          echo '::error::A previous run requires a candidate run.'
+          exit 1
+      - name: Install native Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev xvfb xauth dbus-x11
       - if: inputs.candidate_run == ''
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -65,15 +83,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          PREVIOUS_RUN: ${{ inputs.previous_run }}
+          NATIVE_DESKTOP: '1'
         run: |
           if [[ $RUNNER_OS == Windows ]]; then py=python; else py=python3; fi
           "$py" -B scripts/wivre/acceptance/fetch_candidate.py
-      - name: Install the candidate and verify two launches with the same test profile
+      - name: Verify native installation, relaunch and requested profile recovery
         if: inputs.candidate_run != ''
         shell: bash
         run: |
           if [[ $RUNNER_OS == Windows ]]; then py=python; else py=python3; fi
-          "$py" -B scripts/wivre/acceptance/native-packages.py
+          if [[ $RUNNER_OS == Linux ]]; then
+            dbus-run-session -- xvfb-run -a "$py" -B scripts/wivre/acceptance/native-packages.py
+          else
+            "$py" -B scripts/wivre/acceptance/native-packages.py
+          fi
       - name: Upload native checks without the sample profile
         if: always() && inputs.candidate_run != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

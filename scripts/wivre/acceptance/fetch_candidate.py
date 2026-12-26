@@ -34,9 +34,7 @@ def api(endpoint, dest=None):
         return json.loads(subprocess.check_output(args, timeout=90))
 
 
-def main():
-    require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Hosted runners only")
-    run = os.environ["CANDIDATE_RUN"]
+def fetch_run(run, folder, desktop):
     require(re.fullmatch("[0-9]{1,20}", run), "Expected a candidate run ID")
     info = api("runs/" + run)
     require(
@@ -56,7 +54,7 @@ def main():
     require(len(assets) == 1, "Expected exactly one unexpired installation kit")
     asset = assets[0]
     require(asset["workflow_run"]["head_sha"] == sha, "Different source revision")
-    dest = Path(os.environ["RUNNER_TEMP"]) / "wivre-packages"
+    dest = Path(os.environ["RUNNER_TEMP"]) / folder
     dest.mkdir(mode=0o700)
     archive = dest / "kit.zip"
     api("artifacts/" + str(asset["id"]) + "/zip", archive)
@@ -66,7 +64,10 @@ def main():
         "darwin": ("wivre-desktop-1.0.0-beta9-macos-universal.zip",),
         "linux": ("wivre-1.0.0-beta9-debug.apk", "wivre-1.0.0-beta9-linux-amd64.tar.gz"),
     }[sys.platform]
-    rehearsal = sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
+    linux_desktop = desktop and sys.platform == "linux"
+    if linux_desktop:
+        targets = ("install.sh", "wivre-desktop-1.0.0-beta9-linux-amd64.tar.gz")
+    rehearsal = not desktop and sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
     if rehearsal:
         targets = ("wivre-review-1.0.0-beta9.zip", targets[1])
     checked = {}
@@ -90,7 +91,7 @@ def main():
             build = json.loads(review.read("evidence/build.json"))
             require(build["source"] == sha and build["run"] == run, "Unrelated review kit")
             require(build["sha256"][targets[1]] == checked[targets[1]], "Mismatched server")
-    if sys.platform == "linux":
+    if sys.platform == "linux" and not linux_desktop:
         # Run the gateway shipped with this kit. Only materialize the expected
         # executable from the verified archive, never its paths or links.
         with tarfile.open(dest / targets[1], "r:gz") as tar:
@@ -103,12 +104,24 @@ def main():
             require(binary.stat().st_size == files[0].size, "Incomplete gateway")
             binary.chmod(0o700)
     report = {"run": run, "source": sha, "artifact": asset["id"], "digest": asset["digest"], "sha256": checked}
-    if sys.platform == "linux":
+    if sys.platform == "linux" and not linux_desktop:
         report["gatewaySHA256"] = digest(binary)
         if rehearsal:
             require(inventory["wivre"]["sha256"] == report["gatewaySHA256"], "Wrong gateway executable")
     (dest / "candidate.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Verified", len(checked), "files from run", run, "at", sha)
+    return info["created_at"], sha
+
+
+def main():
+    require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Hosted runners only")
+    desktop = os.environ.get("NATIVE_DESKTOP") == "1"
+    current_time, current_source = fetch_run(os.environ["CANDIDATE_RUN"], "wivre-packages", desktop)
+    previous = os.environ.get("PREVIOUS_RUN", "")
+    if previous:
+        require(desktop and previous != os.environ["CANDIDATE_RUN"], "Specify a different, earlier desktop candidate")
+        when, source = fetch_run(previous, "wivre-previous", True)
+        require(when < current_time and source != current_source, "Expected an older run from different source")
 
 
 if __name__ == "__main__":

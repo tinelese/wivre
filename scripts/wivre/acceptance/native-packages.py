@@ -60,6 +60,13 @@ def run_app(app, home, profile):
     env["HOME"] = str(home)
     if WINDOWS:
         env["APPDATA"] = str(profile.parent)
+    elif sys.platform == "linux":
+        env.update(
+            XDG_CONFIG_HOME=str(home / ".config"), XDG_DATA_HOME=str(home / ".local/share"),
+            XDG_CACHE_HOME=str(home / ".cache"), XDG_STATE_HOME=str(home / ".local/state"),
+            XDG_RUNTIME_DIR=str(home), LIBGL_ALWAYS_SOFTWARE="1",
+            WEBKIT_DISABLE_DMABUF_RENDERER="1", GDK_BACKEND="x11",
+        )
     process = subprocess.Popen(
         [str(app), "--local"], cwd=home, env=env,
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -92,7 +99,7 @@ def run_app(app, home, profile):
 
 def main():
     require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Hosted runners only")
-    require(WINDOWS or sys.platform == "darwin", "Requires Windows or macOS")
+    require(sys.platform in ("win32", "darwin", "linux"), "Unsupported OS")
     require(not os.environ.get("GH_TOKEN"), "Keep the GitHub token out of the launch step")
     temp = Path(os.environ["RUNNER_TEMP"])
     kit = temp / "wivre-packages"
@@ -106,6 +113,14 @@ def main():
         print("PASS", label, flush=True)
         report["checks"].append(label)
         (result / "native.json").write_text(json.dumps(report, indent=2) + "\n")
+
+    previous = temp / "wivre-previous"
+    if previous.is_dir() or sys.platform == "linux":
+        from desktop_restore import rehearse
+        if previous.is_dir():
+            shutil.copyfile(previous / "candidate.json", result / "previous.json")
+        rehearse(temp, kit, previous if previous.is_dir() else None, report, passed, run_app)
+        return
 
     root = temp / "wivre-native-test"
     root.mkdir()
