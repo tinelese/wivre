@@ -33,18 +33,24 @@ def window(width):
             return tuple(map(int, dims.groups()))
 
 
-def click(x, y):
+def click(x, y, *, enter=False):
     x11 = ct.CDLL(find_library("X11"))
     ext = ct.CDLL(find_library("Xtst"))
     x11.XOpenDisplay.restype = ct.c_void_p
     display = ct.c_void_p(x11.XOpenDisplay(None))
     assert display.value
     try:
-        ext.XTestFakeMotionEvent(display, -1, x, y, 0)
+        # With no window manager the pointer may already be inside the new
+        # launcher when it maps. Give GTK a real leave/enter event pair.
+        if enter:
+            assert ext.XTestFakeMotionEvent(display, -1, 1, 1, 0)
+            x11.XSync(display, 0)
+            time.sleep(0.25)
+        assert ext.XTestFakeMotionEvent(display, -1, x, y, 0)
         x11.XSync(display, 0)
         time.sleep(0.25)
         for state in (1, 0):
-            ext.XTestFakeButtonEvent(display, 1, state, 0)
+            assert ext.XTestFakeButtonEvent(display, 1, state, 0)
             x11.XSync(display, 0)
             time.sleep(0.2)
     finally:
@@ -310,7 +316,23 @@ else:
                 time.sleep(1.2)
                 shot("native-launcher")
                 print("PASS launcher", width, height, flush=True)
-                click(x + width // 2, y + 147)
+                # Target the filled area of the rendered button away from its
+                # label. A blank or obscured launcher must fail this check.
+                tx, ty = x + width // 3, y + 144
+                frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+                r, g, b = frame.getpixel((tx, ty))
+                assert r > 130 and r > 2 * max(g, b), (tx, ty, r, g, b)
+                click(tx, ty, enter=True)
+                # A first click can just focus a newly mapped X11 window. Only
+                # try once more if there is no startup or visual state change.
+                time.sleep(3)
+                if (not ready() and not (data / "config.yml").exists()
+                        and window(480) == (width, height, x, y)):
+                    box = (x, y + 194, x + width, y + height)
+                    after = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+                    if after.crop(box).tobytes() == frame.crop(box).tobytes():
+                        print("Launcher still idle after initial focus", flush=True)
+                        click(x + 2 * width // 3, ty, enter=True)
             wait_for(ready, 65)
             with urllib.request.urlopen("http://127.0.0.1:18090/meta/wivre.json", timeout=5) as res:
                 meta = json.load(res)
