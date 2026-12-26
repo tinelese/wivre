@@ -62,9 +62,14 @@ device.pass_check("debug reinstall retains saved profile")
 if int(device.sdk) >= 29:
     device.night(True)
 data = device.wait_for("Lab")
-device.screenshot("android-dark" if int(device.sdk) >= 29 else "android-removal")
+if int(device.sdk) >= 29:
+    device.screenshot("android-dark")
 device.click(data, "Remove")
 confirmation = device.wait_for("Remove Lab?")
+if int(device.sdk) < 29:
+    # There is no system dark mode on Android 7. Capture the confirmation,
+    # otherwise a second frame of the offline list repeats android-offline.
+    device.screenshot("android-removal")
 device.click(confirmation, "Cancel")
 data = device.wait_for("Lab")
 device.click(data, "Remove")
