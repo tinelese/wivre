@@ -51,6 +51,7 @@ plugin_tools() {
     check plugin-unit go test -mod=readonly -count=1 ./cmd/wivre-plugin || return 1
     check plugin-cli go build -mod=readonly -ldflags='-s -w' -o "$OUT/wivre-plugin" ./cmd/wivre-plugin || return 1
     (cd "$OUT" && sha256sum wivre-plugin > wivre-plugin.sha256)
+    check pack-beta9 python3 -B scripts/wivre/acceptance/pack-beta9.py "$OUT/wivre-plugin" "$OUT/packages" || return 1
 }
 web_deps() {
     check web-deps pnpm --dir frontend install --frozen-lockfile --network-concurrency=3

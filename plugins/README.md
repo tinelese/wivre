@@ -54,3 +54,13 @@ sha256sum ./example.provider-1.0.0.axplugin
 在市场选择旧版本即可请求切换。仍需审查新增权限、网络范围、供应商或表定义的变化。先保存配置及插件数据副本。降级包不能撤销外部动作或自动逆转数据库迁移。停用供应商预设不会改写已有渠道。第三方程序化扩展将获得所授能力，尤其要审慎评估 `sql`、网络、请求正文和 Webhook 权限。签名验证发布来源，无法替代代码审查。
 
 [完整扩展契约](../docs/zh/development/plugins.md) · [English reference](../docs/en/development/plugins.md) · [兼容示例](examples/)。`community/` 保留上游示例源码，不会自动加入市场。Wivre 不承诺直接运行 Magpie 包。
+
+## 核对恢复包
+
+使用经构建验证的 CLI 在仓库根目录执行以下命令，输出目录应为新目录。
+
+```bash
+python3 -B scripts/wivre/acceptance/pack-beta9.py /path/to/wivre-plugin /tmp/wivre-beta9-check
+```
+
+它重新打包四个插件的五个原始版本，对照 2026 年 12 月恢复前留存的 [SHA-256 清单](../scripts/wivre/acceptance/beta9-packages.sha256)，并逐个调用 CLI 校验。包内容的比对与当前签名验证分开进行。若校验失败，先比对源码、文件清单、编译工具和归档格式，不要覆盖旧版本的记录。发布新功能时使用新版本号和对应的新清单。
