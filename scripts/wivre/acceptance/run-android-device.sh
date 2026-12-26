@@ -11,7 +11,7 @@ adb_device=(adb -s "$serial")
 emulator_pid=
 cleanup() {
     if [[ -n "$emulator_pid" ]]; then
-        if [[ ! -s "$evidence/https/android-workspace.png" ]]; then
+        if [[ ! -s "$evidence/https/android-workspace.png" && ! -s "$evidence/https/android-legacy-browser.png" ]]; then
             tail -15 "$RUNNER_TEMP/emulator.log" | cut -c1-160 || :
             "${adb_device[@]}" shell getprop sys.boot_completed || :
             timeout 12 "${adb_device[@]}" logcat -b crash -d -v brief -t 180 \
@@ -55,6 +55,11 @@ device_ready() {
     "${shell[@]}" getprop sys.boot_completed | tr -d '\r' | grep -qx 1 || return 1
     "${shell[@]}" pm path android | grep -q '^package:' || return 1
     "${shell[@]}" input keyevent KEYCODE_WAKEUP || return 1
+    if [[ "$API" == 24 ]]; then
+        "${shell[@]}" input keyevent KEYCODE_MENU || return 1
+        "${shell[@]}" settings get system screen_off_timeout >/dev/null || return 1
+        return 0
+    fi
     "${shell[@]}" wm dismiss-keyguard || return 1
     # Prefer the active user's lifecycle reported by ActivityManager. The
     # "cmd user" interface varies across platform releases.
@@ -111,4 +116,8 @@ fi
 python3 -B scripts/wivre/acceptance/android-https.py "$WIVRE_ANDROID_TEST_DIR/fixture.apk" \
     "$evidence/https" "${options[@]}"
 test -s "$evidence/debug/android.json" && test -s "$evidence/https/android.json"
-test -s "$evidence/https/android-workspace.png"
+if [[ "$API" == 24 || "$API" == 30 ]]; then
+    test -s "$evidence/https/android-legacy-browser.png"
+else
+    test -s "$evidence/https/android-workspace.png"
+fi

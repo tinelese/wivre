@@ -59,7 +59,10 @@ class Device:
         # This avoids a long-lived binder pipe while the image is finishing boot.
         result = self.run("install", "--no-streaming", "-t", str(self.apk), timeout=420)
         assert b"Success" in result, result[:120]
-        self.shell("wm", "dismiss-keyguard")
+        if int(self.sdk) >= 26:
+            self.shell("wm", "dismiss-keyguard")
+        else:
+            self.shell("input", "keyevent", "KEYCODE_MENU")
         self.shell("settings", "put", "system", "screen_off_timeout", "3600000")
         self.night(False)
         self.start()
@@ -67,6 +70,10 @@ class Device:
     def night(self, enabled):
         # A first boot may briefly restart UiModeManager. Check the applied
         # resource configuration instead of assuming the setting took effect.
+        if int(self.sdk) < 29:
+            if enabled:
+                raise RuntimeError("System dark theme requires Android 10 or newer")
+            return
         mode = "yes" if enabled else "no"
         for _ in range(10):
             try:

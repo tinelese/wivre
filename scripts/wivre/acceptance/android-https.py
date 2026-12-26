@@ -252,6 +252,20 @@ def exercise(stack):
     dev.wait_for("Wivre gateway verified")
     open_index(1)
     accept(1)
+    if dev.sdk in ("24", "30"):
+        # These images predate multi-profile WebView. A second gateway must
+        # not inherit the existing profile, even on another path of one host.
+        alert = dev.wait_for("Update Android System WebView for isolated accounts.")
+        assert dev.matches(alert, "Open in browser")
+        dev.screenshot("android-legacy-browser")
+        dev.click(alert, "Cancel")
+        dev.wait_for("Open management")
+        assert not reports, "Second gateway used the shared WebView"
+        open_index(0)
+        check_script(0, "site-0")
+        back(False)
+        dev.pass_check("legacy WebView offers the browser and retains the first isolated workspace")
+        return
     check_script(1, "fresh")
     back(False)
     open_index(0)
