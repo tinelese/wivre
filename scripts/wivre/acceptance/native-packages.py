@@ -135,7 +135,7 @@ def main():
         app = bundle / "Contents" / "MacOS" / "Wivre"
         subprocess.run(["ditto", "-x", "-k", str(archive), str(apps)], check=True, timeout=100)
         subprocess.run(["plutil", "-lint", str(bundle / "Contents" / "Info.plist")], check=True)
-        subprocess.run(["lipo", "-verify_arch", "arm64", "x86_64", str(app)], check=True)
+        subprocess.run(["lipo", str(app), "-verify_arch", "arm64", "x86_64"], check=True)
         require(os.access(app, os.X_OK), "Bundle executable is not runnable")
         passed("Original universal app extracted with both architectures and valid metadata")
         second = app
