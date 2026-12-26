@@ -50,7 +50,7 @@ fi
 # Only adjust the disposable host emulator, never the app or device policy.
 graphics=(-gpu swiftshader_indirect)
 if [[ "$API" == "37.0" ]]; then
-    graphics=(-gpu swiftshader -feature -GLDirectMem)
+    graphics=(-gpu angle_indirect)
 fi
 echo "Testing API $API with ${graphics[*]}"
 "$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5554 -partition-size 8192 -memory 4096 -no-window -no-snapshot -no-audio \
