@@ -8,6 +8,12 @@ Wivre 是以桌面为中心的个人 AI 网关。一个渠道连接上游供应�
 
 **1.0.0-beta9 为预览版。** 可在新目录试用。请保留原有网关及其数据副本，先在隔离环境完成迁移演练。
 
+[下载 beta9 安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](PREVIEW.SHA256SUMS) · [换机与恢复资料](RECOVERY.md)
+
+这批安装包对应[提交 b89579796d](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be)。下载时请先登录 GitHub。按[构建记录](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850)的保留设置，预计可下载至 2027 年 1 月 25 日 20:58 UTC。需要长期使用时，请另存安装包和清单。
+
+解压后在同一目录运行 `sha256sum -c SHA256SUMS`。macOS 可用 `shasum -a 256 -c SHA256SUMS`，Windows 可用 `Get-FileHash -Algorithm SHA256 文件名` 与本仓库清单核对。Android 试用选 `debug.apk` 结尾的文件。发行 APK 尚未签名。
+
 ## 从第一条请求开始
 
 1. **启动网关**。Windows 可用当前用户安装包，或解压后运行 `Wivre.exe`。macOS 解压通用包后得到 `Wivre.app`。Linux 从应用菜单打开或运行 `wivre-desktop`。桌面版选择“启动本机网关”时默认监听 `127.0.0.1:18090`。也可连接已有的 Wivre HTTPS 管理地址，保留端口和部署子路径。

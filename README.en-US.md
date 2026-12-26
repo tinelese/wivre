@@ -4,6 +4,10 @@
 
 Wivre is a desktop-first personal AI gateway. The local desktop window, the browser, and the Android remote client share the administration interface. **1.0.0-beta9** is a preview build. Use new data directories or verified backup copies.
 
+[Download the beta9 preview](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 checksums](PREVIEW.SHA256SUMS) · [Recovery guide in Chinese](RECOVERY.md)
+
+Sign in to GitHub to download the [build for b89579796d](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850). The archive is scheduled to expire on January 25, 2027 at 20:58 UTC. Keep a copy and verify the files against the checksums. The Android debug APK is for testing. The release APK is unsigned.
+
 ## Quick start
 
 1. Use the Windows installer or extract the portable ZIP and open `Wivre.exe`. On macOS, extract the universal `Wivre.app`. On Linux, open Wivre from the application menu or run `wivre-desktop`. Launch a local gateway on `127.0.0.1:18090` or connect to an existing HTTPS management root such as `https://gateway.example.org/team/`.
