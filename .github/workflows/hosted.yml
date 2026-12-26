@@ -9,6 +9,7 @@ on:
         type: choice
         required: true
         options:
+          - candidate
           - backend
           - web
           - review
@@ -57,6 +58,31 @@ jobs:
         with:
           node-version: 26.15.1
           package-manager-cache: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: inputs.phase == 'candidate'
+        with:
+          distribution: temurin
+          java-version: '27'
+          cache: gradle
+          cache-dependency-path: |
+            android/*.gradle
+            android/app/build.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Prepare Android and prime its release dependencies
+        if: inputs.phase == 'candidate'
+        working-directory: android
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          for attempt in 1 2 3; do
+            if bash gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/gradle-resolve.log" 2>&1 &&
+               ! grep -q 'FAILED' "$RUNNER_TEMP/gradle-resolve.log"; then
+              break
+            fi
+            tail -24 "$RUNNER_TEMP/gradle-resolve.log" | cut -c1-220
+            if ((attempt == 3)); then exit 1; fi
+            sleep "$((90 * attempt))"
+          done
       - name: Load the fixed compatibility baseline
         if: inputs.phase == 'migration' || inputs.phase == 'history'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -82,12 +108,12 @@ jobs:
           esac
           df -h .
       - name: Install Linux desktop and verification dependencies
-        if: contains(fromJSON('["backend","review","integration","linux","portable","web"]'), inputs.phase)
+        if: contains(fromJSON('["candidate","backend","review","integration","linux","portable","web"]'), inputs.phase)
         run: |
           set -euo pipefail
           packages=(libzstd1 sqlite3)
           case "$PHASE" in
-            backend|linux|review|portable)
+            candidate|backend|linux|review|portable)
               packages+=(libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm libarchive-tools nsis p7zip-full)
               ;;
           esac
@@ -140,3 +166,12 @@ jobs:
           path: ${{ runner.temp }}/results
           retention-days: 14
           if-no-files-found: ignore
+      - name: Upload only the verified preview packages
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta9-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/kit
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30

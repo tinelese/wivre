@@ -129,6 +129,8 @@ required = {
     "plugin-unit",
     "pack-beta9",
     "registry",
+    "catalog-digests",
+    "android-build",
     "sse-check",
     "inventory",
     "notice-index",
@@ -180,6 +182,7 @@ for name in ["source-check", "verify-linux", "verify-windows", "verify-macos"]:
 catalog = Path("internal/server/plugin/catalog")
 copy(Path("scripts/wivre/acceptance/beta9-packages.sha256"), info / "evidence")
 copy(Path("scripts/wivre/acceptance/catalog-revision.txt"), info / "evidence")
+copy(Path("scripts/wivre/acceptance/catalog-files.sha256"), info / "evidence")
 for name in ["registry.pub", "registry.json", "registry.json.sig"]:
     copy(catalog / name, info / "catalog")
 for pkg in sorted((root / "packages").glob("*.axplugin")):

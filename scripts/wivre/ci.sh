@@ -36,7 +36,7 @@ check() {
         failed=1
         if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
             # Keep full logs and runtime data out of public workflow artifacts.
-            grep -E '^(FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
+            grep -E '^(bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
         fi
         echo "::error::$label failed. Consult the job summary."
     else
@@ -273,11 +273,16 @@ portable() {
     done
 }
 
+catalog_digests() (
+    cd internal/server/plugin/catalog || return 1
+    sha256sum -c "$GITHUB_WORKSPACE/scripts/wivre/acceptance/catalog-files.sha256"
+)
 catalog_checks() {
     local revision ref
     revision=$(cat scripts/wivre/acceptance/catalog-revision.txt) || return 1
     [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
     ref="$tools/registry-$revision"
+    check catalog-digests catalog_digests || return 1
     if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
         check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" || return 1
     else
@@ -306,6 +311,7 @@ candidate() {
     server || return 1
     desktop || return 1
     android || return 1
+    ((failed == 0)) || return 1
     portable || return 1
     ((failed == 0)) || return 1
     kit
