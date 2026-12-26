@@ -6,7 +6,7 @@ Wivre is a desktop-first personal AI gateway. The local desktop window, the brow
 
 ## Quick start
 
-1. Run `wivre-desktop` on Linux. Start the local gateway on `127.0.0.1:18090` or enter a trusted HTTPS management root such as `https://gateway.example.org/team/`. Linux stores local desktop data in `~/.config/wivre-desktop/`.
+1. Use the Windows installer or extract the portable ZIP and open `Wivre.exe`. On macOS, extract the universal `Wivre.app`. On Linux, open Wivre from the application menu or run `wivre-desktop`. Launch a local gateway on `127.0.0.1:18090` or connect to an existing HTTPS management root such as `https://gateway.example.org/team/`.
 2. Alternatively, run `WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre` from an empty directory and open `http://127.0.0.1:8090/`. Complete owner setup before exposing a remote endpoint. Set the bind address explicitly. The standalone server otherwise defaults to all interfaces.
 3. Add a provider in Channels. Check the model and routing, then generate a project key for the client. Provider credentials stay in Channels.
 4. From Dashboard, open **Connect a client**. The API URL includes the deployment subpath. The Codex and Claude Code snippets refer to `WIVRE_API_KEY`. Review changes before applying them yourself. Verify the model supports the chosen protocol.

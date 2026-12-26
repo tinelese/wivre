@@ -10,7 +10,7 @@ Wivre 是以桌面为中心的个人 AI 网关。一个渠道连接上游供应�
 
 ## 从第一条请求开始
 
-1. **启动网关**。Linux 桌面运行 `wivre-desktop` 并选择“启动本机网关”。桌面独立配置目录为 `~/.config/wivre-desktop/`，默认监听 `127.0.0.1:18090`。也可连接已有的 Wivre HTTPS 地址，保留端口和部署子路径。
+1. **启动网关**。Windows 可用当前用户安装包，或解压后运行 `Wivre.exe`。macOS 解压通用包后得到 `Wivre.app`。Linux 从应用菜单打开或运行 `wivre-desktop`。桌面版选择“启动本机网关”时默认监听 `127.0.0.1:18090`。也可连接已有的 Wivre HTTPS 管理地址，保留端口和部署子路径。
 2. **添加渠道**。进入“渠道”选择协议、上游地址、模型和默认测试模型。供应商密钥仅保存在渠道中。也可先在插件市场启用供应商预设。请核对预设和供应商当前可用模型。测试上游可能计费。
 3. **选择模型和项目**。确认模型可通过目标渠道路由。切换到目标项目，创建只供当前客户端使用的 API 密钥。
 4. **接入客户端**。在概览打开“接入客户端”，复制 API 地址、Codex 配置片段或 Claude Code 环境变量示例。把项目密钥保存在本机的 `WIVRE_API_KEY` 环境变量中。示例保留当前部署子路径，不读取或修改本地配置文件。[Codex 配置](https://developers.openai.com/codex/config-advanced/)与 [Claude Code 网关配置](https://code.claude.com/docs/en/llm-gateway-connect)分别使用 Responses 和 Messages。
