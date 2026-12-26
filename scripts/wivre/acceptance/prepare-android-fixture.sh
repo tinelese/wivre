@@ -42,11 +42,7 @@ EOF
 grep -Fq "applicationIdSuffix '.deviceqa'" app/build.gradle
 grep -Fq 'android:networkSecurityConfig="@xml/wivre_device_qa"' app/src/main/AndroidManifest.xml
 diff -qr app/src/main/java "$root/android/app/src/main/java"
-if command -v gradle > /dev/null;then
-  gradle --no-daemon --max-workers=1 :app:assembleDebug
-else
-  bash ./gradlew --no-daemon --max-workers=1 :app:assembleDebug
-fi
+bash ./gradlew --no-daemon :app:assembleDebug
 diff -qr app/src/main/java "$root/android/app/src/main/java"
 cp app/build/outputs/apk/debug/app-debug.apk "$qa/fixture.apk"
 echo 'Use the deviceqa APK only with the disposable emulator. Discard the entire test directory afterwards.'

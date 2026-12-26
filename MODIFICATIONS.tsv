@@ -11,6 +11,7 @@ omitted	.github/workflows/build.yml	-
 omitted	.github/workflows/ci-changes.yml	-
 omitted	.github/workflows/community-plugins.yml	-
 omitted	.github/workflows/desktop-release.yml	-
+added	-	.github/workflows/device.yml
 omitted	.github/workflows/docker-build.yml	-
 omitted	.github/workflows/docker-pr.yml	-
 omitted	.github/workflows/docker-publish.yml	-
@@ -2673,6 +2674,7 @@ added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/reference-routes.tsv
 added	-	scripts/wivre/acceptance/routes.py
+added	-	scripts/wivre/acceptance/run-android-device.sh
 added	-	scripts/wivre/acceptance/storage-report.py
 added	-	scripts/wivre/acceptance/verify-android.py
 added	-	scripts/wivre/acceptance/verify-archive.py
