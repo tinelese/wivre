@@ -96,7 +96,7 @@
   "plugins.editPermissions": "编辑权限",
   "plugins.market.changed": "版本已切换",
   "plugins.market.selectVersion": "选择 {{name}} 的版本",
-  "plugins.market.sourceConflict": "已安装的同名插件来自其他来源，无法直接覆盖。",
+  "plugins.market.sourceConflict": "此插件的来源或签名公钥已变化，无法直接覆盖。请保留当前安装，核实发布者并备份插件数据。",
   "plugins.market.confirmChange": "将 {{name}} 从 {{from}} 切换至 {{source}} 中的 {{to}}？插件数据将保留，旧版可能无法读取新版数据。",
   "plugins.market.change": "切换版本",
   "plugins.market.refresh": "刷新",

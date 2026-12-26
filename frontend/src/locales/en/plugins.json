@@ -96,7 +96,7 @@
   "plugins.editPermissions": "Edit permissions",
   "plugins.market.changed": "Version changed",
   "plugins.market.selectVersion": "Choose a version for {{name}}",
-  "plugins.market.sourceConflict": "A plugin with this ID is installed from another source. It cannot be overwritten.",
+  "plugins.market.sourceConflict": "The installed plugin has a different source or signing key. Keep it installed while you verify the publisher and back up plugin data.",
   "plugins.market.confirmChange": "Change {{name}} from {{from}} to {{to}} from {{source}}? Plugin data is retained. An earlier version may be unable to read newer data.",
   "plugins.market.change": "Change version",
   "plugins.market.refresh": "Refresh",

@@ -40,6 +40,7 @@ edited	NOTICE	NOTICE
 edited	README.en-US.md	README.en-US.md
 edited	README.ja-JP.md	README.ja-JP.md
 edited	README.md	README.md
+added	-	RECOVERY.md
 edited	SECURITY.md	SECURITY.md
 added	-	STORAGE.md
 added	-	WIVRE-STATUS.md
@@ -1953,6 +1954,7 @@ edited	internal/server/plugin/outbound.go	internal/server/plugin/outbound.go
 edited	internal/server/plugin/package.go	internal/server/plugin/package.go
 edited	internal/server/plugin/protected_fields.go	internal/server/plugin/protected_fields.go
 edited	internal/server/plugin/protected_fields_test.go	internal/server/plugin/protected_fields_test.go
+added	-	internal/server/plugin/publisher_change_test.go
 edited	internal/server/plugin/realtime_protection_test.go	internal/server/plugin/realtime_protection_test.go
 edited	internal/server/plugin/request_payload.go	internal/server/plugin/request_payload.go
 edited	internal/server/plugin/request_payload_test.go	internal/server/plugin/request_payload_test.go
