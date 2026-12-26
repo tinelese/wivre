@@ -150,11 +150,19 @@ class Device:
     def add(self, name, url, first):
         button = "Add gateway address" if first else "Add another gateway"
         self.click(self.wait_for(button), button)
-        form = self.wait_for("Add a gateway")
-        edits = [e for e in form if e.get("class") == "android.widget.EditText"]
-        assert len(edits) == 2
-        for field, value in zip(edits, [name, url]):
-            self.tap(field)
-            self.shell("input", "text", value)
-        self.click(self.wait_for("Add"), "Add")
+        self.submit_address(name, url)
         return self.wait_for(name)
+
+    def submit_address(self, name, url):
+        # Showing the IME moves the entire dialog. Never reuse the second
+        # field's screen coordinates from before the first field had focus.
+        for index, value in enumerate((name, url)):
+            form = self.wait_for("Add")
+            edits = [e for e in form if e.get("class") == "android.widget.EditText"]
+            assert len(edits) == 2
+            self.tap(edits[index])
+            self.shell("input", "text", value)
+        form = self.wait_for(url)
+        fields = [e.get("text") for e in form if e.get("class") == "android.widget.EditText"]
+        assert fields == [name, url], "Gateway editor did not receive both inputs"
+        self.click(form, "Add")

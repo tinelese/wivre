@@ -14,36 +14,18 @@ form = device.wait_for("Add a gateway")
 edits = [e for e in form if e.get("class") == "android.widget.EditText"]
 assert len(edits) == 2
 device.screenshot("android-editor")
-device.tap(edits[0])
-device.shell("input", "text", "Lab")
-device.tap(edits[1])
-device.shell("input", "text", "http://127.0.0.1")
-device.click(device.wait_for("Add"), "Add")
-assert (
-    len(
-        [
-            e
-            for e in device.wait_for("Add a gateway")
-            if e.get("class") == "android.widget.EditText"
-        ]
-    )
-    == 2
-)
-device.pass_check("cleartext URL refused and editor retained")
-device.shell("input", "keyevent", "KEYCODE_BACK")
-time.sleep(1)
+device.submit_address("Lab", "http://127.0.0.1")
+# setError may put a transient accessibility window over the editor.
+time.sleep(0.8)
 data = device.ui()
-if device.matches(data, "Cancel"):
-    device.click(data, "Cancel")
-data = device.wait_for("Add gateway address")
-device.click(data, "Add gateway address")
-form = device.wait_for("Add a gateway")
-edits = [e for e in form if e.get("class") == "android.widget.EditText"]
-device.tap(edits[0])
-device.shell("input", "text", "Lab")
-device.tap(edits[1])
-device.shell("input", "text", "https://127.0.0.1:65429/team/wivre/")
-device.click(device.wait_for("Add"), "Add")
+if not device.matches(data, "Add"):
+    device.shell("input", "keyevent", "KEYCODE_BACK")
+form = device.wait_for("Add")
+assert len([e for e in form if e.get("class") == "android.widget.EditText"]) == 2
+assert device.matches(form, "http://127.0.0.1")
+device.pass_check("cleartext URL refused and editor retained")
+device.click(form, "Cancel")
+device.add("Lab", "https://127.0.0.1:65429/team/wivre/", True)
 data = device.wait_for("Gateway identity not verified")
 assert device.matches(data, "Lab")
 device.screenshot("android-offline")
