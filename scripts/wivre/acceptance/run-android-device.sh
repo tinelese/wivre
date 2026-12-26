@@ -45,40 +45,7 @@ device_ready() {
     user=$("${shell[@]}" am get-current-user | tr -d '\r') || return 1
     [[ "$user" =~ ^[0-9]+$ ]] || return 1
     if ! "${shell[@]}" am get-started-user-state "$user" | grep -q RUNNING_UNLOCKED &&
-       ! "${shell[@]}" getprop "sys.user.$user.ce_available" | tr -d '\r' | grep -Eq '^(true|1)
-    "${shell[@]}" settings get system screen_off_timeout >/dev/null || return 1
-}
-deadline=$((SECONDS+480))
-until device_ready 2>"$RUNNER_TEMP/boot-check.log"; do
-    if ! kill -0 "$emulator_pid" 2>/dev/null || ((SECONDS > deadline)); then
-        tail -12 "$RUNNER_TEMP/boot-check.log" | cut -c1-155
-        tail -24 "$RUNNER_TEMP/emulator.log" | cut -c1-155
-        "${adb_device[@]}" shell am get-started-user-state 0 || :
-        "${adb_device[@]}" shell getprop sys.boot_completed || :
-        "${adb_device[@]}" shell dumpsys activity users | grep -E "RUNNING_|[Ss]tarted users" | head -12 || :
-        "${adb_device[@]}" shell df -k /data || :
-        exit 1
-    fi
-    sleep 4
-done
-"${adb_device[@]}" shell df -k /data
-"${adb_device[@]}" shell settings put system screen_off_timeout 3600000
-for anim in window_animation_scale transition_animation_scale animator_duration_scale; do
-    "${adb_device[@]}" shell settings put global "$anim" 0
-done
-"${adb_device[@]}" shell getprop ro.build.version.release
-"${adb_device[@]}" shell getprop ro.build.version.sdk
-options=(--serial "$serial" --port 5037)
-if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$out/android/wivre-debug.apk" \
-    "$evidence/debug" "${options[@]}"; then
-    "${adb_device[@]}" exec-out screencap -p >"$evidence/failure.png" || :
-    exit 1
-fi
-python3 -B scripts/wivre/acceptance/android-https.py "$WIVRE_ANDROID_TEST_DIR/fixture.apk" \
-    "$evidence/https" "${options[@]}"
-test -s "$evidence/debug/android.json" && test -s "$evidence/https/android.json"
-test -s "$evidence/https/android-workspace.png"
-; then
+       ! "${shell[@]}" getprop "sys.user.$user.ce_available" | tr -d '\r' | grep -Exq '(true|1)'; then
         "${shell[@]}" dumpsys activity users | grep -Eq "#?$user:.*RUNNING_UNLOCKED" || return 1
     fi
     "${shell[@]}" settings get system screen_off_timeout >/dev/null || return 1
