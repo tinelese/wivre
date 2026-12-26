@@ -31,9 +31,13 @@ for name in ("debug", "release-unsigned"):
     )
     assert attrs["versionCode"] == "1009"
     assert attrs["versionName"] == "1.0.0-beta9" + ("-debug" if debug else "")
-    for field, expected in [("sdkVersion", "24"), ("targetSdkVersion", "37")]:
-        value = re.search(r"^" + field + r":\s*'([^']+)'", out, re.M)
-        assert value and value[1] in {expected, expected + ".0"}, (field, value)
+    # AAPT2 calls this field minSdkVersion in new build tools and sdkVersion in older ones.
+    for field, expected in [
+        (r"(?:minSdkVersion|sdkVersion)", "24"),
+        ("targetSdkVersion", "37"),
+    ]:
+        values = re.findall(r"^" + field + r":\s*'([^']+)'", out, re.M)
+        assert values and set(values) <= {expected, expected + ".0"}, (field, values)
     assert ("application-debuggable" in out.splitlines()) == debug
     report[name] = {key: attrs[key] for key in ["name", "versionCode", "versionName"]}
 
