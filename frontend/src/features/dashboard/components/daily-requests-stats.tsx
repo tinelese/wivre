@@ -162,7 +162,11 @@ export function DailyRequestStats() {
           }}
           itemStyle={{ padding: '2px 0' }}
         />
-        <Legend verticalAlign='top' height={36} />
+        <Legend
+          verticalAlign='top'
+          wrapperStyle={{ paddingBottom: '0.5rem' }}
+          formatter={(value) => <span className='text-foreground'>{value}</span>}
+        />
         <Area
           yAxisId='left'
           type='monotone'

@@ -1682,7 +1682,12 @@ html, body, #root {
 }
 @media (max-width: 767px) {
   /* Reserve the whole pill and its gap outside internal scroll areas. */
-  #content { padding-bottom: calc(4.5rem + max(.5rem, env(safe-area-inset-bottom))); }
+  #content {
+    padding-bottom: calc(4.5rem + max(.5rem, env(safe-area-inset-bottom)));
+    scroll-padding-top: calc(4rem + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(5rem + max(.5rem, env(safe-area-inset-bottom)));
+  }
+  #content :where(button, a, [tabindex]):focus-visible { scroll-margin-block: .5rem; }
   #content :where(input, textarea, [contenteditable]) { scroll-margin-block: 5rem; }
   #content :where(button, [role=button], a) { touch-action: manipulation; }
   #content :where(input:not([type=checkbox],[type=radio]), textarea, select) { font-size: max(1rem, 16px); }

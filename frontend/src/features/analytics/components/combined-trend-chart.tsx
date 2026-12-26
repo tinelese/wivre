@@ -170,7 +170,8 @@ export function CombinedTrendChart({ data, isLoading, currencyCode }: CombinedTr
             />
             <Legend
               verticalAlign='top'
-              height={36}
+              wrapperStyle={{ paddingBottom: '0.5rem' }}
+              formatter={(value) => <span className='text-foreground'>{value}</span>}
               itemSorter={null}
             />
             <Bar yAxisId='tokens' dataKey='cachedInput' name={t('analytics.chart.cachedInput')} stackId='tokens' fill='var(--chart-1)' isAnimationActive={false} />
