@@ -1,0 +1,249 @@
+package anthropic
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+
+	"github.com/kaptinlin/jsonrepair"
+	"github.com/samber/lo"
+	"github.com/tidwall/gjson"
+
+	"github.com/tinelese/wivre/llm"
+	"github.com/tinelese/wivre/llm/httpclient"
+)
+
+//nolint:maintidx // TODO: fix this.
+func AggregateStreamChunks(ctx context.Context, chunks []*httpclient.StreamEvent, platformType PlatformType) ([]byte, llm.ResponseMeta, error) {
+	if len(chunks) == 0 {
+		return nil, llm.ResponseMeta{}, errors.New("empty stream chunks")
+	}
+
+	var (
+		messageStart      *StreamEvent
+		contentBlocks     []MessageContentBlock
+		usage             *Usage
+		stopReason        *string
+		messageDeltaUsage bool
+		streamError       bool
+		usageEvidence     = llm.AccountingEvidenceUnavailable
+	)
+
+	toolInputStarted := make(map[int]bool)
+	for _, chunk := range chunks {
+		var event StreamEvent
+
+		err := json.Unmarshal(chunk.Data, &event)
+		if err != nil {
+			continue // Skip invalid chunks
+		}
+
+		// log.Debug(ctx, "chat stream event", log.Any("event", event))
+		if event.Index != nil && *event.Index < 0 {
+			continue
+		}
+
+		switch event.Type {
+		case "message_start":
+			if event.Message != nil {
+				messageStart = &event
+				if event.Message.Usage != nil {
+					usage = event.Message.Usage
+				}
+			}
+		case "content_block_start":
+			if event.ContentBlock != nil {
+				block := *event.ContentBlock
+				// Preserve inline tool input unless a real delta supersedes it.
+				// redacted_thinking blocks come complete in content_block_start
+				// with their Data field already populated.
+				// *_tool_result blocks also arrive complete (content + caller);
+				// we preserve them as-is.
+
+				contentBlocks = append(contentBlocks, block)
+			}
+		case "content_block_delta":
+			if event.Index != nil {
+				index := int(*event.Index)
+				// Ensure we have enough content blocks
+				for len(contentBlocks) <= index {
+					contentBlocks = append(contentBlocks, MessageContentBlock{Type: "text", Text: lo.ToPtr("")})
+				}
+
+				if event.Delta != nil {
+					if event.Delta.Text != nil {
+						if contentBlocks[index].Type == "text" {
+							if contentBlocks[index].Text == nil {
+								contentBlocks[index].Text = lo.ToPtr("")
+							}
+
+							*contentBlocks[index].Text += *event.Delta.Text
+						}
+					}
+
+					if event.Delta.Citation != nil {
+						if contentBlocks[index].Type == "text" {
+							contentBlocks[index].Citations = append(contentBlocks[index].Citations, *event.Delta.Citation)
+						}
+					}
+
+					if event.Delta.Thinking != nil {
+						if contentBlocks[index].Type == "thinking" {
+							if contentBlocks[index].Thinking == nil {
+								contentBlocks[index].Thinking = lo.ToPtr("")
+							}
+
+							*contentBlocks[index].Thinking += *event.Delta.Thinking
+						} else {
+							// Convert to thinking block if it's not already
+							contentBlocks[index].Type = "thinking"
+							contentBlocks[index].Thinking = event.Delta.Thinking
+						}
+					}
+
+					if event.Delta.Signature != nil {
+						// Handle signature delta - append to thinking block signature
+						if contentBlocks[index].Type == "thinking" {
+							if event.Delta.Signature != nil {
+								if contentBlocks[index].Signature == nil {
+									contentBlocks[index].Signature = event.Delta.Signature
+								} else {
+									contentBlocks[index].Signature = lo.ToPtr(*contentBlocks[index].Signature + *event.Delta.Signature)
+								}
+							}
+						} else {
+							// Convert to thinking block if it's not already
+							contentBlocks[index].Type = "thinking"
+							contentBlocks[index].Signature = event.Delta.Signature
+						}
+					}
+
+					if event.Delta.PartialJSON != nil {
+						switch {
+						case isAnthropicToolUseLike(contentBlocks[index].Type):
+							if *event.Delta.PartialJSON == "" {
+								break
+							}
+							if !toolInputStarted[index] {
+								contentBlocks[index].Input = nil
+								toolInputStarted[index] = true
+							}
+							if contentBlocks[index].Input == nil {
+								contentBlocks[index].Input = []byte(*event.Delta.PartialJSON)
+							} else {
+								contentBlocks[index].Input = append(contentBlocks[index].Input, []byte(*event.Delta.PartialJSON)...)
+							}
+						case contentBlocks[index].Type == "text":
+							if contentBlocks[index].Text == nil {
+								contentBlocks[index].Text = lo.ToPtr("")
+							}
+
+							*contentBlocks[index].Text += *event.Delta.PartialJSON
+						}
+					}
+				}
+			}
+		case "message_delta":
+			if event.Delta != nil {
+				if event.Delta.StopReason != nil {
+					stopReason = event.Delta.StopReason
+				}
+			}
+
+			if event.Usage != nil {
+				messageDeltaUsage = true
+				usage = mergeAnthropicUsage(usage, event.Usage, gjson.GetBytes(chunk.Data, "usage"))
+			}
+		case "content_block_stop":
+			if event.Index != nil && int(*event.Index) < len(contentBlocks) {
+				index := int(*event.Index)
+
+				block := &contentBlocks[index]
+				if isAnthropicToolUseLike(block.Type) {
+					if !json.Valid(block.Input) {
+						slog.WarnContext(ctx, "invalid tool use input", slog.String("input", string(block.Input)))
+
+						repaired, err := jsonrepair.Repair(string(block.Input))
+						if err == nil {
+							block.Input = []byte(repaired)
+						}
+					}
+				}
+			}
+		case "message_stop":
+			if messageStart != nil && messageDeltaUsage && !streamError {
+				usageEvidence = llm.AccountingEvidenceExplicitFinal
+			}
+		case "error":
+			streamError = true
+			// An error before message_stop means the message never completed, so
+			// its usage may be partial. An error after message_stop cannot retract
+			// usage the provider already delivered with a completed message.
+			if usageEvidence != llm.AccountingEvidenceExplicitFinal {
+				usageEvidence = llm.AccountingEvidenceUnavailable
+			}
+		}
+	}
+
+	// If no message_start event, create a default message
+	var message *Message
+
+	if messageStart != nil {
+		// Ensure we have at least one content block
+		if len(contentBlocks) == 0 {
+			contentBlocks = []MessageContentBlock{
+				{Type: "text", Text: lo.ToPtr("")},
+			}
+		}
+
+		message = &Message{
+			ID:         messageStart.Message.ID,
+			Type:       messageStart.Message.Type,
+			Role:       messageStart.Message.Role,
+			Content:    contentBlocks,
+			Model:      messageStart.Message.Model,
+			StopReason: stopReason,
+			Usage:      usage,
+		}
+	} else {
+		// Ensure we have at least one content block
+		if len(contentBlocks) == 0 {
+			contentBlocks = []MessageContentBlock{
+				{Type: "text", Text: lo.ToPtr("")},
+			}
+		}
+
+		// Create a default message when no message_start event is received
+		message = &Message{
+			ID:         "msg_unknown",
+			Type:       "message",
+			Role:       "assistant",
+			Content:    contentBlocks,
+			Model:      "claude-3-sonnet-20240229",
+			StopReason: stopReason,
+			Usage:      usage,
+		}
+	}
+
+	data, err := json.Marshal(message)
+	if err != nil {
+		return nil, llm.ResponseMeta{}, err
+	}
+
+	// Convert and return usage if available
+	if usage != nil {
+		return data, llm.ResponseMeta{
+			ID:                 message.ID,
+			Usage:              convertToLlmUsage(usage, platformType),
+			Completed:          messageStart != nil && stopReason != nil && *stopReason != "",
+			AccountingEvidence: usageEvidence,
+		}, nil
+	}
+
+	return data, llm.ResponseMeta{
+		ID:                 message.ID,
+		Completed:          messageStart != nil && stopReason != nil && *stopReason != "",
+		AccountingEvidence: llm.AccountingEvidenceUnavailable,
+	}, nil
+}

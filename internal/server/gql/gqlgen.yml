@@ -1,0 +1,937 @@
+# schema tells gqlgen where the GraphQL schema is located.
+schema:
+  # axonhub.graphql must be loaded before ent.graphql because it defines DisabledAPIKey
+  # which is referenced by the disabled_api_keys field in Channel schema
+  - axonhub.graphql
+  - ent.graphql
+  - dashboard.graphql
+  - scopes.graphql
+  - me.graphql
+  - system.graphql
+  - filter.graphql
+  - model.graphql
+  - backup.graphql
+  - channel_probe.graphql
+  - prompt.graphql
+  - prompt_protection_rule.graphql
+  - price.graphql
+  - cost.graphql
+  - analytics.graphql
+  - plugin.graphql
+
+omit_gqlgen_version_in_file_notice: true
+
+#exec:
+#  layout: follow-schema
+#  dir: ./graph
+#  package: graph
+
+# resolver reports where the resolver implementations go.
+resolver:
+  layout: follow-schema
+  dir: .
+
+# gqlgen will search for any type names in the schema in these go packages
+# if they match it will use them, otherwise it will generate them.
+
+# autobind tells gqngen to search for any type names in the GraphQL schema in the
+# provided package. If they match it will use them, otherwise it will generate new.
+autobind:
+  - github.com/99designs/gqlgen/graphql/introspection
+  - github.com/tinelese/wivre/internal/ent
+  - github.com/tinelese/wivre/internal/ent/user
+  - github.com/tinelese/wivre/internal/ent/apikey
+  - github.com/tinelese/wivre/internal/ent/request
+  - github.com/tinelese/wivre/internal/ent/requestexecution
+  - github.com/tinelese/wivre/internal/ent/channel
+  - github.com/tinelese/wivre/internal/server/biz
+
+converters:
+  - from: "*github.com/tinelese/wivre/internal/objects.GUID"
+    to: "int"
+    with: "github.com/tinelese/wivre/internal/objects.ConvertGUIDPtrToInt"
+
+  - from: "github.com/tinelese/wivre/internal/objects.GUID"
+    to: "int"
+    with: "github.com/tinelese/wivre/internal/objects.ConvertGUIDPtrToInt"
+
+  - from: "github.com/tinelese/wivre/internal/objects.GUID"
+    to: "*int"
+    with: "github.com/tinelese/wivre/internal/objects.ConvertGUIDPtrToIntPtr"
+
+  - from: "*github.com/tinelese/wivre/internal/objects.GUID"
+    to: "*int"
+    with: "github.com/tinelese/wivre/internal/objects.ConvertGUIDPtrToIntPtr"
+
+  - from: "[]*github.com/tinelese/wivre/internal/objects.GUID"
+    to: "[]*int"
+    with: "github.com/tinelese/wivre/internal/objects.ConvertGUIDPtrsToIntPtrs"
+
+  - from: "[]*github.com/tinelese/wivre/internal/objects.GUID"
+    to: "[]int"
+    with: "github.com/tinelese/wivre/internal/objects.ConvertGUIDPtrsToInts"
+
+# This section declares type mapping between the GraphQL and Go type systems.
+models:
+  ModelCatalogFallbackReason:
+    model: github.com/tinelese/wivre/internal/server/biz.ModelCatalogFallbackReason
+  ReferencePriceField:
+    model: github.com/tinelese/wivre/internal/server/biz.ReferencePriceField
+  CatalogImportStatus:
+    model: github.com/tinelese/wivre/internal/server/biz.CatalogImportStatus
+  CatalogPriceAction:
+    model: github.com/tinelese/wivre/internal/server/biz.CatalogPriceAction
+  CatalogImportMemberInput:
+    model: github.com/tinelese/wivre/internal/server/biz.CatalogImportMember
+  CodexCatalogVersion:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.CodexCatalogVersion
+  ChannelRealtimeConfig:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelRealtimeConfig
+  ChannelRealtimeConfigInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelRealtimeConfig
+  ClaudeCodeSafeguardsSettings:
+    model: github.com/tinelese/wivre/internal/server/biz.ClaudeCodeSafeguardsSettings
+  ClaudeCodeSafeguardsConfig:
+    model: github.com/tinelese/wivre/internal/server/biz.ClaudeCodeSafeguardsConfig
+  UpdateClaudeCodeSafeguardsInput:
+    model: github.com/tinelese/wivre/internal/server/biz.ClaudeCodeSafeguardsConfig
+  CodexCompatibilitySettings:
+    model: github.com/tinelese/wivre/internal/server/biz.CodexCompatibilitySettings
+  UpdateCodexCompatibilitySettingsInput:
+    model: github.com/tinelese/wivre/internal/server/biz.CodexCompatibilitySettings
+  # Defines the ID field as Go 'int'.
+  ID:
+    model:
+      - github.com/tinelese/wivre/internal/objects.GUID
+  Node:
+    model:
+      - github.com/tinelese/wivre/internal/ent.Noder
+  Cursor:
+    model:
+      - github.com/tinelese/wivre/internal/server/gql.Cursor
+  JSONRawMessage:
+    model:
+      - github.com/tinelese/wivre/internal/objects.JSONRawMessage
+  JSONRawMessageInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.JSONRawMessage
+  Any:
+    model:
+      - github.com/99designs/gqlgen/graphql.Any
+  Decimal:
+    model:
+      - github.com/tinelese/wivre/internal/objects.Decimal
+  DecimalInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.Decimal
+  ModelMapping:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelMapping
+  ModelMappingInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelMapping
+  ModelProtocol:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelProtocol
+  ModelProtocolInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelProtocol
+  ReasoningEffortMapping:
+    model:
+      - github.com/tinelese/wivre/llm.ReasoningEffortMapping
+  ReasoningEffortMappingInput:
+    model:
+      - github.com/tinelese/wivre/llm.ReasoningEffortMapping
+  ProxyType:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProxyType
+  ProxyConfig:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProxyConfig
+  ProxyConfigInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProxyConfig
+  CapabilityPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CapabilityPolicy
+  ImageGenerationPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ImageGenerationPolicy
+  CodexSpeedPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CodexSpeedPolicy
+  CodexMemoryPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CodexMemoryPolicy
+  WebSearchPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.WebSearchPolicy
+  RemoteCompactionPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RemoteCompactionPolicy
+  CodexIdentityPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CodexIdentityPolicy
+  ChannelEndpoint:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelEndpoint
+  ChannelEndpointInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelEndpoint
+  ChannelPolicies:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelPolicies
+  ChannelPoliciesInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelPolicies
+  RoutingTier:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RoutingTier
+  APIKeyAutoDisableRule:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyAutoDisableRule
+  APIKeyAutoDisableRuleInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyAutoDisableRule
+  APIKeyAutoDisableAction:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyAutoDisableAction
+  APIKeyAutoDisableMode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyAutoDisableMode
+  ChannelScheduledDisable:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelScheduledDisable
+  ChannelScheduledDisableInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelScheduledDisable
+  ChannelSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelSettings
+  ChannelSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelSettings
+  RetryableErrorPattern:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RetryableErrorPattern
+  RetryableErrorPatternInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RetryableErrorPattern
+  ChannelQuotaReserve:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelQuotaReserve
+  ChannelQuotaReserveInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelQuotaReserve
+  ChannelProviderQuotaSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelProviderQuotaSettings
+  ChannelProviderQuotaSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelProviderQuotaSettings
+  CommandCodeQuotaSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CommandCodeQuotaSettings
+  CommandCodeQuotaSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CommandCodeQuotaSettings
+  OllamaQuotaSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OllamaQuotaSettings
+  OllamaQuotaSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OllamaQuotaSettings
+  ChannelRateLimit:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelRateLimit
+  ChannelRateLimitInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelRateLimit
+  ChannelResponseTimeout:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelResponseTimeoutSettings
+  ChannelResponseTimeoutInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelResponseTimeoutSettings
+  ChannelResponseTimeoutMode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelResponseTimeoutMode
+  ChannelCredentials:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelCredentials
+  ChannelCredentialsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelCredentials
+  OAuthCredentials:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OAuthCredentials
+  OAuthCredentialsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OAuthCredentials
+  BulkCreateChannelsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.BulkCreateChannelsInput
+  BulkUpdateChannelAutoDisableInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.BulkUpdateChannelAutoDisableInput
+  BulkAutoDisableAction:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.BulkAutoDisableAction
+  SaveChannelEndpointsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SaveChannelEndpointsInput
+  DetectChannelEndpointsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.DetectChannelEndpointsInput
+  DetectedChannelEndpoint:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.DetectedChannelEndpoint
+  DetectChannelEndpointsPayload:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.DetectChannelEndpointsPayload
+  QueryChannelInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.QueryChannelsInput
+  QueryRequestInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.QueryRequestsInput
+  StoragePolicy:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.StoragePolicy
+    fields:
+      requestBodyZstd:
+        resolver: true
+  CleanupOption:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.CleanupOption
+  UpdateStoragePolicyInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UpdateStoragePolicyInput
+  CleanupOptionInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.CleanupOption
+  RetryPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.RetryPolicy
+  UpdateRetryPolicyInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.RetryPolicy
+  WebhookNotifierConfig:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.WebhookNotifierConfig
+  WebhookNotifierConfigInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.WebhookNotifierConfig
+  WebhookTarget:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.WebhookTarget
+  WebhookTargetInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.WebhookTarget
+  WebhookSubscription:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.WebhookSubscription
+  WebhookSubscriptionInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.WebhookSubscription
+  AutoDisableChannel:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.AutoDisableChannel
+  AutoDisableChannelInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.AutoDisableChannel
+  UpstreamErrorPolicy:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UpstreamErrorPolicy
+  UpstreamErrorPolicyInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UpstreamErrorPolicy
+  UpdateAPIKeyProfilesInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyProfiles
+  APIKeyProfileInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyProfile
+  APIKeyProfiles:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyProfiles
+  APIKeyProfile:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyProfile
+  UpdateProjectProfilesInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProjectProfiles
+  ProjectProfileInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProjectProfile
+  ProjectProfiles:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProjectProfiles
+  ProjectProfile:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ProjectProfile
+  ChannelTagsMatchMode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelTagsMatchMode
+  APIKeyQuotaInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuota
+  APIKeyQuota:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuota
+  APIKeyQuotaPeriodInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaPeriod
+  APIKeyQuotaPeriod:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaPeriod
+  APIKeyQuotaPeriodType:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaPeriodType
+  APIKeyQuotaPastDurationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaPastDuration
+  APIKeyQuotaPastDuration:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaPastDuration
+  APIKeyQuotaPastDurationUnit:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaPastDurationUnit
+  APIKeyQuotaCalendarDurationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaCalendarDuration
+  APIKeyQuotaCalendarDuration:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaCalendarDuration
+  APIKeyQuotaCalendarDurationUnit:
+    model:
+      - github.com/tinelese/wivre/internal/objects.APIKeyQuotaCalendarDurationUnit
+  BackupOptionsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/backup.BackupOptions
+  RestoreOptionsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/backup.RestoreOptions
+  BackupConflictStrategy:
+    model:
+      - github.com/tinelese/wivre/internal/server/backup.ConflictStrategy
+  GCPCredential:
+    model:
+      - github.com/tinelese/wivre/internal/objects.GCPCredential
+  GCPCredentialInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.GCPCredential
+  VertexAPIKey:
+    model:
+      - github.com/tinelese/wivre/internal/objects.VertexAPIKey
+  VertexAPIKeyInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.VertexAPIKey
+  ModelIdentify:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ModelIdentify
+  UserInfo:
+    model:
+      - github.com/tinelese/wivre/internal/objects.UserInfo
+  RoleInfo:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RoleInfo
+  UserProjectInfo:
+    model:
+      - github.com/tinelese/wivre/internal/objects.UserProjectInfo
+  DataStorageSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DataStorageSettings
+  DataStorageSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DataStorageSettings
+  S3:
+    model:
+      - github.com/tinelese/wivre/internal/objects.S3
+  S3Input:
+    model:
+      - github.com/tinelese/wivre/internal/objects.S3
+  GCS:
+    model:
+      - github.com/tinelese/wivre/internal/objects.GCS
+  GCSInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.GCS
+  WebDAV:
+    model:
+      - github.com/tinelese/wivre/internal/objects.WebDAV
+  WebDAVInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.WebDAV
+  Segment:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.Segment
+  RequestMetadata:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.RequestMetadata
+  UsageMetadata:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UsageMetadata
+  Span:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.Span
+  SpanValue:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanValue
+  SpanUserQuery:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanUserQuery
+  SpanUserImageURL:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanUserImageURL
+  SpanThinking:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanThinking
+  SpanText:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanText
+  SpanImageURL:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanImageURL
+  SpanFunctionCall:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanFunctionCall
+  SpanFunctionResult:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanFunctionResult
+  SpanToolUse:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanToolUse
+  SpanToolResult:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanToolResult
+  SpanSystemInstruction:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SpanSystemInstruction
+  SpanType:
+    model:
+      - string
+  ModelIdentityWithStatus:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ModelIdentityWithStatus
+  SaveChannelModelPriceInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SaveChannelModelPriceInput
+  ModelPrice:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelPrice
+  ModelPriceInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelPrice
+  ModelPriceItem:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelPriceItem
+  ModelPriceItemInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelPriceItem
+  Pricing:
+    model:
+      - github.com/tinelese/wivre/internal/objects.Pricing
+  PricingInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.Pricing
+  TieredPricing:
+    model:
+      - github.com/tinelese/wivre/internal/objects.TieredPricing
+  TieredPricingInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.TieredPricing
+  PriceTier:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceTier
+  PriceTierInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceTier
+  PromptWriteCacheVariant:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptWriteCacheVariant
+  PromptWriteCacheVariantInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptWriteCacheVariant
+  PriceSchedule:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceSchedule
+  PriceScheduleInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceSchedule
+  PriceOverride:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceOverride
+  PriceOverrideInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceOverride
+  OverrideWhen:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OverrideWhen
+  OverrideWhenInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OverrideWhen
+  DailyTimeRange:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DailyTimeRange
+  DailyTimeRangeInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DailyTimeRange
+  DateRange:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DateRange
+  DateRangeInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DateRange
+  PricingMode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PricingMode
+  PriceItemCode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PriceItemCode
+  PromptWriteCacheVariantCode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptWriteCacheVariantCode
+  ModelCard:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCard
+  ModelCardInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCard
+  ModelCardReasoning:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardReasoning
+  ModelCardReasoningInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardReasoning
+  ModelCardModalities:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardModalities
+  ModelCardModalitiesInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardModalities
+  ModelCardCost:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardCost
+  ModelCardCostInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardCost
+  ModelCardLimit:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardLimit
+  ModelCardLimitInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelCardLimit
+  ModelSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelSettings
+  ModelSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelSettings
+  ModelAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelAssociation
+  ModelAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelAssociation
+  ModelAssociationWhen:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelAssociationWhen
+  ModelAssociationWhenInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelAssociationWhen
+  FilterConditionType:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ConditionType
+  FilterCondition:
+    model:
+      - github.com/tinelese/wivre/internal/objects.Condition
+  FilterConditionInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.Condition
+  ChannelModelAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelModelAssociation
+  ChannelModelAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelModelAssociation
+  ChannelRegexAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelRegexAssociation
+  ChannelRegexAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelRegexAssociation
+  RegexAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RegexAssociation
+  RegexAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.RegexAssociation
+  ModelIDAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelIDAssociation
+  ModelIDAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ModelIDAssociation
+  ExcludeAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ExcludeAssociation
+  ExcludeAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ExcludeAssociation
+  ChannelTagsModelAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelTagsModelAssociation
+  ChannelTagsModelAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelTagsModelAssociation
+  ChannelTagsRegexAssociation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelTagsRegexAssociation
+  ChannelTagsRegexAssociationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.ChannelTagsRegexAssociation
+  ModelChannelConnection:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ModelChannelConnection
+  ChannelModelEntry:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelModelEntry
+  UnassociatedChannel:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UnassociatedChannel
+  HeaderEntry:
+    model:
+      - github.com/tinelese/wivre/internal/objects.HeaderEntry
+  HeaderEntryInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.HeaderEntry
+  OverrideOperation:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OverrideOperation
+  OverrideOperationInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OverrideOperation
+  OverrideMatch:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OverrideMatch
+  OverrideMatchInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.OverrideMatch
+  TierCost:
+    model:
+      - github.com/tinelese/wivre/internal/objects.TierCost
+  CostItem:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CostItem
+  TierCostInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.TierCost
+  CostItemInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.CostItem
+  TransformOptions:
+    model:
+      - github.com/tinelese/wivre/internal/objects.TransformOptions
+  TransformOptionsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.TransformOptions
+  SystemVersion:
+    model:
+      - github.com/tinelese/wivre/internal/build.Info
+  SystemModelSettings:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SystemModelSettings
+  UpdateSystemModelSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SystemModelSettings
+  DeveloperModelSettings:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.DeveloperModelSettings
+  DeveloperModelSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.DeveloperModelSettings
+  SystemChannelSettings:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SystemChannelSettings
+  UpdateSystemChannelSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UpdateSystemChannelSettings
+  UpdateChannelSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.UpdateChannelSettingsInput
+    fields:
+      quotaReserve:
+        resolver: true
+  SystemGeneralSettings:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SystemGeneralSettings
+  UpdateSystemGeneralSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.SystemGeneralSettings
+  VideoStorageSettings:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.VideoStorageSettings
+  UpdateVideoStorageSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.VideoStorageSettings
+  ProxyPreset:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ProxyPreset
+  SaveProxyPresetInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ProxyPreset
+  ChannelProbeSetting:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelProbeSetting
+  UpdateChannelProbeSettingInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelProbeSetting
+  ChannelModelAutoSyncSetting:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelModelAutoSyncSetting
+  UpdateChannelModelAutoSyncSettingInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelModelAutoSyncSetting
+  ChannelProbePoint:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelProbePoint
+  ChannelProbeData:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelProbeData
+  GetChannelProbeDataInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.GetChannelProbeDataInput
+  ProbeFrequency:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ProbeFrequency
+  AutoSyncFrequency:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.AutoSyncFrequency
+  QuotaRoutingMode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.QuotaRoutingMode
+  QuotaRoutingSettings:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.QuotaRoutingSettings
+  ChannelQuotaRoutingMode:
+    model:
+      - github.com/tinelese/wivre/internal/objects.QuotaRoutingMode
+  TraceStickyMode:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.TraceStickyMode
+  TriggerGcCleanupInput:
+    model:
+      - github.com/tinelese/wivre/internal/server/gc.TriggerGcCleanupInput
+  GcCleanupPreviewItem:
+    model:
+      - github.com/tinelese/wivre/internal/server/gc.GcCleanupPreviewItem
+  PromptSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptSettings
+  PromptSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptSettings
+  PromptProtectionSettings:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptProtectionSettings
+  PromptProtectionSettingsInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptProtectionSettings
+  PromptProtectionAction:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptProtectionAction
+  PromptProtectionScope:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptProtectionScope
+  PromptAction:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptAction
+  PromptActionInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptAction
+  PromptActivationCondition:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptActivationCondition
+  PromptActivationConditionInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptActivationCondition
+  PromptActionType:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptActionType
+  PromptActivationConditionType:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptActivationConditionType
+  PromptActivationConditionComposite:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptActivationConditionComposite
+  PromptActivationConditionCompositeInput:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PromptActivationConditionComposite
+  DisabledAPIKey:
+    model:
+      - github.com/tinelese/wivre/internal/objects.DisabledAPIKey
+  DeleteDisabledAPIKeysPayload:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.DeleteDisabledAPIKeysResult
+  # Plugin is not ent.Plugin. The DTO has no package bytes.
+  Plugin:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.InstalledPlugin
+  PluginManifestHooks:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.ManifestHooks
+  PluginManifestRequestHook:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.ManifestRequestHook
+  PluginManifestAttemptHook:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.ManifestAttemptHook
+  PluginConfigField:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.ConfigField
+  PluginRuntimeStatus:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.RuntimeStatusView
+  PluginUpgradePreview:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UpgradePreview
+  PluginInstallResult:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.InstallView
+  PluginMarketEntry:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.MarketEntry
+  PluginKVPage:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.KVPage
+  PluginKVEntry:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.KVEntry
+  PluginUIPage:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UIPage
+  PluginUIBadge:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UIBadge
+  PluginUIBadgeTone:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UIBadgeTone
+  ModelCatalogOffersPage:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ModelCatalogOffersPage
+  PluginUIAction:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UIAction
+  PluginUIActionEffect:
+    model:
+      - github.com/tinelese/wivre/internal/objects.PluginUIActionEffect
+  PluginUIEntries:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UIEntries
+  PluginUISession:
+    model:
+      - github.com/tinelese/wivre/internal/server/plugin.UISession

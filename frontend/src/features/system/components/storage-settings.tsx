@@ -1,0 +1,152 @@
+'use client';
+
+import React, { useState } from 'react';
+import { Loader2, Save } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useDataStorages } from '@/features/data-storages/data/data-storages';
+import { useSystemContext } from '../context/system-context';
+import { useDefaultDataStorageID, useStorageFootprint, useUpdateDefaultDataStorage } from '../data/system';
+import { StoragePolicySettings } from './storage-policy-settings';
+import { VideoStorageSettings } from './video-storage-settings';
+
+function formatStorageBytes(bytes: number) {
+  if (!bytes) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const index = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+  return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+}
+
+export function StorageSettings() {
+  const { t } = useTranslation();
+  const { data: defaultDataStorageID, isLoading: isLoadingDefaultDataStorage } = useDefaultDataStorageID();
+  const footprintQuery = useStorageFootprint();
+  const { data: dataStorages } = useDataStorages({
+    first: 100,
+    where: { statusIn: ['active'] },
+  });
+  const updateDefaultDataStorage = useUpdateDefaultDataStorage();
+  const { isLoading, setIsLoading } = useSystemContext();
+
+  const [selectedDataStorageID, setSelectedDataStorageID] = useState<string | undefined>(defaultDataStorageID || undefined);
+
+  // Update selected data storage when loaded
+  React.useEffect(() => {
+    if (defaultDataStorageID) {
+      setSelectedDataStorageID(defaultDataStorageID);
+    }
+  }, [defaultDataStorageID]);
+
+  const handleSaveDefaultDataStorage = async () => {
+    if (!selectedDataStorageID) return;
+
+    setIsLoading(true);
+    try {
+      await updateDefaultDataStorage.mutateAsync({
+        dataStorageID: selectedDataStorageID,
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const hasDataStorageChanges = defaultDataStorageID !== selectedDataStorageID;
+
+  if (isLoadingDefaultDataStorage) {
+    return (
+      <div className='flex h-32 items-center justify-center'>
+        <Loader2 className='h-6 w-6 animate-spin' />
+        <span className='text-muted-foreground ml-2'>{t('common.loading')}</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className='space-y-6'>
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('system.storage.footprint.title')}</CardTitle>
+          <CardDescription>{t('system.storage.footprint.description')}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          {footprintQuery.isPending ? (
+            <div role='status'>{t('common.loading')}</div>
+          ) : footprintQuery.isError ? (
+            <div className='flex items-center gap-3'><p role='alert'>{t('common.errors.loadFailed')}</p><Button variant='outline' size='sm' onClick={() => void footprintQuery.refetch()}>{t('common.buttons.retry')}</Button></div>
+          ) : footprintQuery.data?.available ? (
+            <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-4'>
+              {[
+                [t('system.storage.footprint.database'), footprintQuery.data.databaseBytes],
+                [t('system.storage.footprint.tables'), footprintQuery.data.tableBytes],
+                [t('system.storage.footprint.indexes'), footprintQuery.data.indexBytes],
+                [t('system.storage.footprint.reusable'), footprintQuery.data.reusableBytes],
+              ].map(([label, bytes]) => (
+                <div key={String(label)} className='rounded-xl border p-4'>
+                  <div className='text-muted-foreground text-sm'>{label}</div>
+                  <div className='mt-1 text-lg font-semibold'>{formatStorageBytes(Number(bytes))}</div>
+                </div>
+              ))}
+              <p className='text-muted-foreground sm:col-span-2 lg:col-span-4 text-xs'>
+                {t('system.storage.footprint.source', { type: footprintQuery.data.databaseType })}
+                {footprintQuery.data.message ? ' ' + footprintQuery.data.message : ''}
+              </p>
+            </div>
+          ) : (
+            <p className='text-muted-foreground'>{t('system.storage.footprint.unavailable', { type: footprintQuery.data?.databaseType ?? 'unknown' })}</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Data Storage Selection */}
+      <Card>
+        <CardHeader>
+          <CardTitle>{t('system.storage.dataStorage.title')}</CardTitle>
+          <CardDescription>{t('system.storage.dataStorage.description')}</CardDescription>
+        </CardHeader>
+        <CardContent className='space-y-4'>
+          <div className='grid gap-2'>
+            <Label htmlFor='default-data-storage'>{t('system.storage.dataStorage.label')}</Label>
+            <Select value={selectedDataStorageID} onValueChange={setSelectedDataStorageID} disabled={isLoading}>
+              <SelectTrigger id='default-data-storage'>
+                <SelectValue placeholder={t('system.storage.dataStorage.placeholder')} />
+              </SelectTrigger>
+              <SelectContent>
+                {dataStorages?.edges?.map((edge) => (
+                  <SelectItem key={edge.node.id} value={edge.node.id}>
+                    {edge.node.name} ({edge.node.type})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {hasDataStorageChanges && (
+            <div className='flex justify-end'>
+              <Button onClick={handleSaveDefaultDataStorage} disabled={isLoading || updateDefaultDataStorage.isPending} size='sm'>
+                {isLoading || updateDefaultDataStorage.isPending ? (
+                  <>
+                    <Loader2 className='mr-2 h-4 w-4 animate-spin' />
+                    {t('system.buttons.saving')}
+                  </>
+                ) : (
+                  <>
+                    <Save className='mr-2 h-4 w-4' />
+                    {t('system.buttons.save')}
+                  </>
+                )}
+              </Button>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <StoragePolicySettings />
+
+      <VideoStorageSettings />
+
+    </div>
+  );
+}

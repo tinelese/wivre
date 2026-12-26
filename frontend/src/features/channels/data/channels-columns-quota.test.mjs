@@ -1,0 +1,348 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import ts from 'typescript';
+import { loadChannelSchema } from './load-channel-schema.mjs';
+
+const dataDir = import.meta.dirname;
+const srcRoot = join(dataDir, '..', '..', '..');
+
+function read(relativePath) {
+  return readFileSync(join(srcRoot, relativePath), 'utf8');
+}
+
+// Load the quota parser through TypeScript transpilation. Bare
+// imports are resolved by stubbing the imported bindings on globalThis before
+// evaluation via an injected prelude.
+function loadModule(relativePath, transform = (s) => s) {
+  const source = transform(read(relativePath)).replace(/^import[^\n]*\n/gm, '');
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
+  }).outputText;
+  const prelude = 'const { z, pageInfoSchema } = globalThis.__importStubs;\n';
+  return import(`data:text/javascript;base64,${Buffer.from(prelude + transpiled).toString('base64')}`);
+}
+
+const { z } = await import('zod');
+globalThis.__importStubs = { z, pageInfoSchema: undefined };
+const paginationSource = read('gql/pagination.ts').replace(/^import[^\n]*\n/gm, '');
+const paginationTranspiled = ts.transpileModule(paginationSource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
+}).outputText;
+const { pageInfoSchema } = await import(
+  `data:text/javascript;base64,${Buffer.from('const { z } = globalThis.__importStubs;\n' + paginationTranspiled).toString('base64')}`
+);
+globalThis.__importStubs = { z, pageInfoSchema };
+
+const { parseAPIKeyQuotas, parseQuotaBalances, parseQuotaLimits, applyDisabledKeyOwnershipSync } = await loadModule(
+  'features/system/data/quotas.ts',
+  (s) => s.replace(/export function useProviderQuotaStatuses[\s\S]*$/m, '')
+);
+
+const { channelSchema } = await loadChannelSchema();
+
+const channelQuerySource = read('features/channels/data/channels.ts').replace(/^import(?:.|\n)*?;\n/gm, '');
+const channelQueryTranspiled = ts.transpileModule(channelQuerySource, {
+  compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
+}).outputText;
+const { buildQueryChannelsQuery } = await import(
+  `data:text/javascript;base64,${Buffer.from(
+    'const { z, pageInfoSchema } = globalThis.__importStubs;\n' + channelQueryTranspiled
+  ).toString('base64')}`
+);
+
+const columnsSource = read('features/channels/components/channels-columns.tsx');
+
+function channelFixture({ type, providerQuotaStatus }) {
+  return {
+    id: 'channel-1',
+    createdAt: '2026-01-01T00:00:00Z',
+    updatedAt: '2026-01-01T00:00:00Z',
+    type,
+    baseURL: 'https://example.com',
+    name: 'fixture',
+    status: 'enabled',
+    supportedModels: ['gpt-5'],
+    defaultTestModel: 'gpt-5',
+    providerQuotaStatus,
+  };
+}
+
+test('normalized limits: parser returns every _limits entry without fabrication', () => {
+  const limits = parseQuotaLimits({
+    _limits: [
+      { type: 'token', window: '5h', usageRatio: 0.4, status: 'available', ready: true },
+      { type: 'token', window: '7d', usageRatio: 0.2, status: 'warning', ready: true, nextResetAt: '2026-09-13T00:00:00Z' },
+    ],
+  });
+
+  assert.equal(limits.length, 2);
+  assert.deepEqual(
+    limits.map((l) => l.window),
+    ['5h', '7d']
+  );
+});
+
+test('normalized quota does not restore the removed duplicate quota column', () => {
+  assert.doesNotMatch(columnsSource, /id:\s*['"]quota['"]/);
+  assert.match(columnsSource, /CodexUsageCell channel=\{row.original\}/);
+});
+
+test('Codex Pro seven-day-only data keeps its seven-day label', () => {
+  const limits = parseQuotaLimits({
+    _limits: [{ type: 'token', window: '7d', usageRatio: 0.4, status: 'available', ready: true }],
+  });
+
+  assert.deepEqual(limits.map((limit) => limit.window), ['7d']);
+  assert.notEqual(limits[0].window, '5h');
+});
+
+test('normalized limits: unknown window strings pass through neutrally', () => {
+  const limits = parseQuotaLimits({
+    _limits: [{ type: 'token', window: 'custom_provider_window', usageRatio: 0.5, status: 'available', ready: true }],
+  });
+
+  assert.equal(limits.length, 1);
+  assert.equal(limits[0].window, 'custom_provider_window');
+});
+
+test('normalized limits: malformed entries do not throw and are defensively typed', () => {
+  const limits = parseQuotaLimits({
+    _limits: [null, 42, 'broken', { window: 7, usageRatio: 'lots' }, { type: 'token', window: 'daily', usageRatio: 0.1, status: 'available' }],
+  });
+
+  assert.ok(Array.isArray(limits));
+  const daily = limits.find((l) => l.window === 'daily');
+  assert.ok(daily, 'the well-formed entry should survive');
+});
+
+test('normalized limits: malformed _limits containers fail closed', () => {
+  for (const rawLimits of [null, {}, 'broken', 42]) {
+    assert.deepEqual(parseQuotaLimits({ _limits: rawLimits }), [], `malformed _limits value ${String(rawLimits)} must be unavailable`);
+  }
+});
+
+test('normalized limits: invalid reset timestamps fail closed', () => {
+  assert.deepEqual(
+    parseQuotaLimits({
+      _limits: [{ type: 'token', window: '7d', usageRatio: 0.4, status: 'available', ready: true, nextResetAt: 'not-a-date' }],
+    }),
+    []
+  );
+});
+
+test('normalized limits: malformed required fields produce no rendered limits', () => {
+  // Given entries with malformed identity, status, or usage fields,
+  // When the provider quota payload is parsed,
+  // Then every malformed entry is omitted instead of becoming a fabricated row.
+  const limits = parseQuotaLimits({
+    _limits: [
+      { type: '', window: '5h', usageRatio: 0.1, status: 'available' },
+      { type: 'token', window: ' ', usageRatio: 0.1, status: 'available' },
+      { type: 42, window: '5h', usageRatio: 0.1, status: 'available' },
+      { type: 'token', window: 5, usageRatio: 0.1, status: 'available' },
+      { type: 'token', window: '5h', usageRatio: '0.5', status: 'available' },
+      { type: 'token', window: '5h', usageRatio: -0.1, status: 'available' },
+      { type: 'token', window: '5h', usageRatio: 1.1, status: 'available' },
+      { type: 'token', window: '5h', usageRatio: Number.NaN, status: 'available' },
+      { type: 'token', window: '5h', usageRatio: 0.1, status: 'invalid' },
+    ],
+  });
+
+  assert.deepEqual(limits, []);
+});
+
+test('channel schemas preserve normalized quota for every supported provider', () => {
+  // Given a non-allowlisted channel type whose quota status carries _limits,
+  // When the quota cell decides whether to render rows,
+  // Then eligibility must depend on the quota data, not the channel type.
+  for (const type of [
+    'zenmux',
+    'zenmux_responses',
+    'zenmux_anthropic',
+    'zenmux_gemini',
+    'zenmux_video',
+    'cline',
+    'nanogpt',
+    'minimax',
+    'openai',
+  ]) {
+    const parsed = channelSchema.safeParse(
+      channelFixture({
+        type,
+        providerQuotaStatus: {
+          status: 'available',
+          ready: true,
+          providerType: type,
+          quotaData: { _limits: [{ type: 'token', window: '5h', usageRatio: 0.5, status: 'available', ready: true }] },
+        },
+      })
+    );
+    assert.ok(parsed.success, `channel schema should accept ${type} with normalized limits`);
+
+    const limits = parseQuotaLimits(parsed.data.providerQuotaStatus.quotaData);
+    assert.equal(limits.length, 1, `${type} should yield its normalized limit row`);
+  }
+
+  assert.doesNotMatch(
+    columnsSource,
+    /OAUTH_CHANNEL_TYPES/,
+    'the channel table must not gate quota rendering behind an OAuth channel allowlist'
+  );
+});
+
+test('legacy quota visibility cannot duplicate health quota selection', () => {
+  const query = buildQueryChannelsQuery({ quota: true, health: true });
+  assert.equal((query.match(/providerQuotaStatus/g) ?? []).length, 1);
+  const hiddenHealthQuery = buildQueryChannelsQuery({ quota: true, health: false });
+  assert.equal((hiddenHealthQuery.match(/providerQuotaStatus/g) ?? []).length, 1);
+  assert.doesNotMatch(hiddenHealthQuery, /nextResetAt|liveLimiterStats/);
+});
+
+test('no provider fallback: raw-only provider payloads without _limits yield unavailable, not special parsing', () => {
+  // Given raw provider payloads in the pre-normalization shapes,
+  // When parsed through the provider-neutral parser,
+  // Then no limits are produced (the UI shows unavailable) — the frontend must
+  // never reconstruct windows from raw provider data.
+  const rawPayloads = {
+    codex: { rate_limit: { primary_window: { used_percent: 42 }, secondary_window: { used_percent: 10 } } },
+    xai_subscription: { billing: { weekly: { usage_percent: 30 }, monthly: { usage_percent: 55 } } },
+    claudecode: { windows: { '5h': { utilization: 0.4 }, '7d': { utilization: 0.2 } } },
+    antigravity: { models: { 'gemini-2.5-pro': { remainingPercentage: 80, displayName: 'Gemini 2.5 Pro' } } },
+    github_copilot: { quota_snapshots: { chat: { percent_remaining: 50 } } },
+  };
+
+  for (const [provider, raw] of Object.entries(rawPayloads)) {
+    assert.deepEqual(parseQuotaLimits(raw), [], `${provider} raw-only payload must not be parsed into limits by the frontend`);
+  }
+});
+
+test('unknown usage: limits with missing usage fail closed without rendering exhausted', () => {
+  for (const usageRatio of [undefined, Number.NaN, Number.POSITIVE_INFINITY]) {
+    const limits = parseQuotaLimits({
+      _limits: [{ type: 'token', window: '7d', status: 'exhausted', ready: false, usageRatio }],
+    });
+
+    assert.equal(limits.length, 0, `usage ratio ${String(usageRatio)} must be unavailable to the quota cell`);
+  }
+});
+
+test('hidden health selection retains routing state without reset details', () => {
+  const visibleQuery = buildQueryChannelsQuery({ health: true, tags: false });
+  const hiddenQuery = buildQueryChannelsQuery({ health: false, tags: false });
+
+  assert.match(visibleQuery, /providerQuotaStatus/);
+  assert.match(hiddenQuery, /providerQuotaStatus/);
+  assert.match(hiddenQuery, /status/);
+  assert.doesNotMatch(hiddenQuery, /nextResetAt/);
+  assert.match(hiddenQuery, /supportedModels/);
+  assert.match(visibleQuery, /liveLimiterStats/);
+});
+
+test('normalized parser preserves every limit without a five-row cap', () => {
+  const limits = parseQuotaLimits({
+    _limits: [
+      { type: 'token', window: '5h', usageRatio: 0.1, status: 'available' },
+      { type: 'token', window: '7d', usageRatio: 0.2, status: 'available' },
+      { type: 'token', window: '30d', usageRatio: 0.3, status: 'available' },
+      { type: 'token', window: 'daily', usageRatio: 0.4, status: 'available' },
+      { type: 'token', window: 'weekly', usageRatio: 0.5, status: 'available' },
+      { type: 'token', window: 'monthly', usageRatio: 0.6, status: 'available' },
+    ],
+  });
+
+  assert.equal(limits.length, 6);
+  assert.deepEqual(limits.slice(0, 5).map((limit) => limit.window), ['5h', '7d', '30d', 'daily', 'weekly']);
+  assert.deepEqual(limits.map((limit) => limit.window), ['5h', '7d', '30d', 'daily', 'weekly', 'monthly']);
+});
+
+test('the search quota reaches the shared provider popover with its production label', () => {
+  const quotaSource = read('components/quota-badges.tsx');
+  assert.match(quotaSource, /const searchHourly = qd\.search\?\.hourly/);
+  assert.match(
+    quotaSource,
+    /t\('quota\.label\.search_requests'\)/,
+    'the shared provider popover must translate the hourly search label'
+  );
+
+  const limits = parseQuotaLimits({
+    _limits: [{ type: 'search', window: 'search_hourly', status: 'available', ready: true, usageRatio: 0.4 }],
+  });
+  assert.deepEqual(
+    limits.map(({ type, window, usageRatio }) => ({ type, window, usageRatio })),
+    [{ type: 'search', window: 'search_hourly', usageRatio: 0.4 }]
+  );
+});
+
+test('channels table container allows horizontal scroll and wraps in min-w-max without table-fixed', () => {
+  const tableSource = read('features/channels/components/channels-table.tsx');
+  assert.doesNotMatch(tableSource, /overflow-x-hidden/, 'table container must not disable horizontal scroll');
+  assert.match(tableSource, /min-w-max/, 'table must be wrapped in min-w-max to preserve column widths');
+  assert.doesNotMatch(tableSource, /table-fixed/, 'table must not be table-fixed which crushes columns to 0');
+});
+
+test('channel columns have minimum widths and are not hidden by responsive display gates', () => {
+  const columnsSource = read('features/channels/components/channels-columns.tsx');
+
+  const columnMeta = (columnId) => {
+    const idIndex = columnsSource.indexOf("id: '" + columnId + "'");
+    const keyIndex = idIndex === -1 ? columnsSource.indexOf("accessorKey: '" + columnId + "'") : idIndex;
+    assert.notEqual(keyIndex, -1, columnId + ' column should exist');
+    const columnEnd = columnsSource.indexOf('\n    },', keyIndex);
+    assert.notEqual(columnEnd, -1, columnId + ' column boundary should be found');
+    const metaIndex = columnsSource.indexOf('meta: {', keyIndex);
+    assert.notEqual(metaIndex, -1, columnId + ' column should define meta');
+    assert.ok(metaIndex < columnEnd, columnId + ' meta should belong to the column');
+    const classNameIndex = columnsSource.indexOf('className:', metaIndex);
+    assert.notEqual(classNameIndex, -1, columnId + ' column should define meta.className');
+    assert.ok(classNameIndex < columnEnd, columnId + ' className should belong to the column');
+    const end = columnsSource.indexOf('\n', classNameIndex);
+    return columnsSource.slice(classNameIndex, end);
+  };
+
+  for (const columnId of ['provider', 'tags', 'proxy', 'createdAt']) {
+    const meta = columnMeta(columnId);
+    assert.doesNotMatch(meta, /\bhidden\b/, columnId + ' must not be hidden by responsive display gate');
+    assert.doesNotMatch(meta, /(?:xl|2xl):table-cell/, columnId + ' must not be gated by a responsive breakpoint');
+  }
+
+  for (const columnId of ['name', 'provider', 'status', 'supportedModels']) {
+    const meta = columnMeta(columnId);
+    assert.doesNotMatch(meta, /min-w-0/, columnId + ' must have a non-zero minimum width');
+    assert.match(meta, /min-w-\d+/, columnId + ' must have an explicit min-w-* class to prevent collapse');
+  }
+});
+
+test('supported models cell bounds badge container width to prevent horizontal stretching', () => {
+  const columnsSource = read('features/channels/components/channels-columns.tsx');
+  assert.match(
+    columnsSource,
+    /max-w-(?:72|80|xs|sm)[^']*flex-wrap/,
+    'supported models badge container must have a max-width wrapper so badges wrap instead of stretching the table'
+  );
+});
+
+test('normalized balances: parser returns every _balances entry without fabrication', () => {
+  const balances = parseQuotaBalances({
+    _balances: [
+      { currency: 'CNY', total: 110, granted: 10, topped_up: 100 },
+      { currency: 'USD', total: 5 },
+    ],
+  });
+
+  assert.equal(balances.length, 2);
+  assert.deepEqual(balances[0], { account: undefined, currency: 'CNY', total: 110, granted: 10, topped_up: 100 });
+  assert.deepEqual(balances[1], { account: undefined, currency: 'USD', total: 5, granted: undefined, topped_up: undefined });
+});
+
+test('normalized balances: malformed entries fail closed', () => {
+  for (const rawBalances of [null, {}, 'broken', 42]) {
+    assert.deepEqual(parseQuotaBalances({ _balances: rawBalances }), [], `malformed _balances value ${String(rawBalances)} must be unavailable`);
+  }
+
+  const balances = parseQuotaBalances({
+    _balances: [null, 42, { currency: 'CNY' }, { total: '110' }, { total: 10, granted: 'x', topped_up: 5 }],
+  });
+  assert.deepEqual(balances, [{ account: undefined, currency: undefined, total: 10, granted: undefined, topped_up: 5 }]);
+});

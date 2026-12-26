@@ -1,0 +1,77 @@
+package io.github.tinelese.wivre;
+
+import java.net.URI;
+import java.net.URISyntaxException;
+import java.util.Locale;
+
+public final class GatewayUrl {
+    private GatewayUrl() {}
+
+    public static String normalize(String input) {
+        if (input == null || input.trim().isEmpty()) {
+            throw new IllegalArgumentException("Enter a gateway URL.");
+        }
+        String value = input.trim();
+        if (!value.contains("://")) {
+            value = "https://" + value;
+        }
+        final URI uri;
+        try {
+            uri = new URI(value);
+        } catch (URISyntaxException error) {
+            throw new IllegalArgumentException("Enter a valid gateway URL.", error);
+        }
+        if (!"https".equalsIgnoreCase(uri.getScheme())) {
+            throw new IllegalArgumentException("Gateway addresses must use HTTPS.");
+        }
+        if (uri.getHost() == null || uri.getRawUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null) {
+            throw new IllegalArgumentException("Use an HTTPS address without credentials, query parameters, or a fragment.");
+        }
+        if (uri.getPort() == 0 || uri.getRawAuthority().endsWith(":") || uri.getPort() > 65535) {
+            throw new IllegalArgumentException("The port is invalid.");
+        }
+        String path = uri.getRawPath();
+        if (!safePath(uri)) throw new IllegalArgumentException("Use an unambiguous gateway path.");
+        if (path == null || path.isEmpty()) {
+            path = "/";
+        } else if (!path.endsWith("/")) {
+            path += "/";
+        }
+        String authority = uri.getRawAuthority();
+        if (authority == null || authority.isEmpty()) {
+            throw new IllegalArgumentException("Enter a valid gateway host.");
+        }
+        String normalized = "https://" + authority.toLowerCase(Locale.ROOT) + path;
+        try {
+            return new URI(normalized).normalize().toASCIIString();
+        } catch (URISyntaxException error) {
+            throw new IllegalArgumentException("Enter a valid gateway URL.", error);
+        }
+    }
+
+    private static boolean safePath(URI uri) {
+        String path = uri.getRawPath().toLowerCase(Locale.ROOT);
+        if (path.contains("%2f") || path.contains("%5c") || path.contains("%25") || path.contains("//")) return false;
+        for (String part : uri.getPath().split("/")) if (part.equals(".") || part.equals("..")) return false;
+        return true;
+    }
+
+    private static int port(URI uri) { return uri.getPort() < 0 ? 443 : uri.getPort(); }
+
+    public static boolean contains(String base, String link) {
+        try {
+            URI a = URI.create(base), b = URI.create(link);
+            return "https".equalsIgnoreCase(b.getScheme()) && b.getRawUserInfo() == null &&
+                    a.getHost().equalsIgnoreCase(b.getHost()) && port(a) == port(b) && safePath(b) &&
+                    (b.getPath().isEmpty() ? "/" : b.getPath()).startsWith(a.getPath());
+        } catch (IllegalArgumentException e) { return false; }
+    }
+
+    public static String metadataUrl(String normalizedBaseUrl) {
+        return normalizedBaseUrl + "meta/wivre.json";
+    }
+
+    public static String adminUrl(String normalizedBaseUrl) {
+        return normalizedBaseUrl;
+    }
+}

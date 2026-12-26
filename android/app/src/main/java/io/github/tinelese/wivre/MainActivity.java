@@ -1,0 +1,926 @@
+package io.github.tinelese.wivre;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Context;
+import android.content.DialogInterface;
+import android.content.res.Configuration;
+import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
+import android.webkit.CookieManager;
+import android.webkit.DownloadListener;
+import android.webkit.HttpAuthHandler;
+import android.webkit.RenderProcessGoneDetail;
+import android.webkit.SafeBrowsingResponse;
+import android.webkit.SslErrorHandler;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebStorage;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.ScrollView;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.webkit.Profile;
+import androidx.webkit.ProfileStore;
+import androidx.webkit.WebSettingsCompat;
+import androidx.webkit.WebViewCompat;
+import androidx.webkit.WebViewFeature;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.Consumer;
+
+public final class MainActivity extends Activity {
+    private static final String PREFS = "wivre.instances";
+    private static final String INSTANCES_KEY = "items_v1";
+    private static final int MAX_INSTANCES = 8;
+    private static final long PROFILE_CACHE_QUOTA = 16L * 1024L * 1024L;
+
+    private final ArrayList<GatewayInstance> instances = new ArrayList<>();
+    private final Map<String, Boolean> verified = new HashMap<>();
+    private final ExecutorService probes = Executors.newFixedThreadPool(2);
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private WebView webView;
+    private GatewayInstance activeInstance;
+    private String lastLegacyProfileID;
+    private int generation;
+    private boolean dark;
+    private int colorBackground;
+    private int colorSurface;
+    private int colorForeground;
+    private int colorSecondary;
+    private int colorAccent;
+    private int colorBorder;
+
+    @Override
+    protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK)
+                == Configuration.UI_MODE_NIGHT_YES;
+        updatePalette();
+        lastLegacyProfileID = getSharedPreferences(PREFS, MODE_PRIVATE).getString("profile", null);
+        loadInstances();
+        showInstances();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (webView != null) {
+            webView.onResume();
+        }
+    }
+
+    @Override
+    protected void onPause() {
+        if (webView != null) {
+            webView.onPause();
+        }
+        super.onPause();
+    }
+
+    @Override
+    protected void onDestroy() {
+        generation++;
+        probes.shutdownNow();
+        mainHandler.removeCallbacksAndMessages(null);
+        destroyWebView();
+        super.onDestroy();
+    }
+
+    @Override
+    @SuppressWarnings("deprecation")
+    public void onBackPressed() {
+        if (webView != null) {
+            if (webView.canGoBack()) {
+                webView.goBack();
+                return;
+            }
+            showInstances();
+            return;
+        }
+        super.onBackPressed();
+    }
+
+    private void updatePalette() {
+        colorBackground = dark ? Color.rgb(9, 9, 11) : Color.rgb(244, 240, 235);
+        colorSurface = dark ? Color.rgb(26, 22, 24) : Color.rgb(255, 253, 250);
+        colorForeground = dark ? Color.rgb(248, 244, 242) : Color.rgb(33, 25, 26);
+        colorSecondary = dark ? Color.rgb(185, 174, 176) : Color.rgb(104, 88, 89);
+        colorAccent = dark ? Color.rgb(238, 66, 48) : Color.rgb(169, 40, 29);
+        colorBorder = dark ? Color.rgb(65, 39, 37) : Color.rgb(226, 212, 207);
+
+        Window window = getWindow();
+        window.setStatusBarColor(colorBackground);
+        window.setNavigationBarColor(colorBackground);
+        WindowCompat.setDecorFitsSystemWindows(window, false);
+        WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, window.getDecorView());
+        controller.setAppearanceLightStatusBars(!dark);
+        controller.setAppearanceLightNavigationBars(!dark);
+        if (Build.VERSION.SDK_INT >= 29) {
+            window.setNavigationBarContrastEnforced(false);
+            window.setStatusBarContrastEnforced(false);
+        }
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
+    }
+
+    private TextView label(String value, float size, int color, boolean bold) {
+        TextView view = new TextView(this);
+        view.setText(value);
+        view.setTextSize(size);
+        view.setTextColor(color);
+        view.setGravity(Gravity.CENTER_VERTICAL);
+        view.setIncludeFontPadding(false);
+        if (bold) {
+            view.setTypeface(view.getTypeface(), android.graphics.Typeface.BOLD);
+        }
+        return view;
+    }
+
+    private GradientDrawable rounded(int fill, int stroke, float radius) {
+        GradientDrawable drawable = new GradientDrawable();
+        drawable.setColor(fill);
+        drawable.setCornerRadius(dp(radius));
+        if (stroke != Color.TRANSPARENT) {
+            drawable.setStroke(dp(1), stroke);
+        }
+        return drawable;
+    }
+
+    private Button actionButton(String text, boolean primary) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTypeface(button.getTypeface(), android.graphics.Typeface.BOLD);
+        button.setMinHeight(dp(48));
+        button.setPadding(dp(18), dp(10), dp(18), dp(10));
+        button.setTextColor(primary ? Color.WHITE : colorForeground);
+        button.setBackground(rounded(primary ? colorAccent : colorSurface, primary ? Color.TRANSPARENT : colorBorder, 18));
+        button.setElevation(dp(primary ? 5 : 1));
+        return button;
+    }
+
+    private LinearLayout glassCard() {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(rounded(withAlpha(colorSurface, dark ? 242 : 246), colorBorder, 24));
+        card.setElevation(dp(dark ? 5 : 2));
+        card.setPadding(dp(18), dp(17), dp(18), dp(17));
+        return card;
+    }
+
+    private int withAlpha(int color, int alpha) {
+        return Color.argb(alpha, Color.red(color), Color.green(color), Color.blue(color));
+    }
+
+    private void applyInsets(View root) {
+        final int left = dp(18);
+        final int right = dp(18);
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, windowInsets) -> {
+            Insets insets = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(left + insets.left, insets.top + dp(10), right + insets.right, insets.bottom + dp(10));
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(root);
+    }
+
+    private void showInstances() {
+        showInstances(true);
+    }
+
+    private void showInstances(boolean checkGateways) {
+        destroyWebView();
+        generation++;
+        activeInstance = null;
+
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setBackgroundColor(colorBackground);
+        applyInsets(page);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(0, dp(10), 0, dp(18));
+
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(io.github.tinelese.wivre.R.drawable.wivre_mark);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
+
+        LinearLayout nameBlock = new LinearLayout(this);
+        nameBlock.setOrientation(LinearLayout.VERTICAL);
+        nameBlock.setPadding(dp(11), 0, 0, 0);
+        TextView title = label("Wivre", 22, colorForeground, true);
+        TextView subtitle = label("AI gateway manager", 12, colorSecondary, false);
+        nameBlock.addView(title);
+        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        subtitleParams.topMargin = dp(4);
+        nameBlock.addView(subtitle, subtitleParams);
+        header.addView(nameBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Button topAdd = actionButton("+", true);
+        topAdd.setTextSize(22);
+        topAdd.setPadding(dp(12), 0, dp(12), 0);
+        topAdd.setContentDescription("Add a gateway");
+        topAdd.setOnClickListener(view -> editInstance(null));
+        header.addView(topAdd, new LinearLayout.LayoutParams(dp(48), dp(46)));
+        page.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setClipToPadding(false);
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        list.setPadding(0, dp(4), 0, dp(18));
+
+        if (instances.isEmpty()) {
+            LinearLayout empty = glassCard();
+            TextView titleText = label("Connect a gateway", 19, colorForeground, true);
+            TextView body = label(
+                    "Add a gateway address to open its management workspace. Remote gateways work over HTTPS from any network.",
+                    14, colorSecondary, false);
+            body.setLineSpacing(dp(4), 1f);
+            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            empty.addView(titleText, titleParams);
+            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            bodyParams.topMargin = dp(10);
+            empty.addView(body, bodyParams);
+            list.addView(empty, matchWrap());
+        } else {
+            TextView section = label("Your gateways", 14, colorSecondary, true);
+            section.setPadding(dp(2), 0, 0, dp(10));
+            list.addView(section);
+            for (GatewayInstance instance : instances) {
+                list.addView(instanceCard(instance), cardParams());
+            }
+        }
+        scroll.addView(list, new ScrollView.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        page.addView(scroll, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setPadding(0, dp(10), 0, dp(3));
+        Button add = actionButton(instances.isEmpty() ? "Add gateway address" : "Add another gateway", true);
+        add.setOnClickListener(view -> editInstance(null));
+        footer.addView(add, matchWrap());
+        TextView note = label("HTTPS is required for remote gateways.", 12, colorSecondary, false);
+        note.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        noteParams.topMargin = dp(12);
+        footer.addView(note, noteParams);
+        page.addView(footer);
+
+        setContentView(page);
+        if (checkGateways) verifyInstances();
+    }
+
+    private LinearLayout instanceCard(GatewayInstance instance) {
+        LinearLayout card = glassCard();
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setOrientation(LinearLayout.HORIZONTAL);
+
+        LinearLayout names = new LinearLayout(this);
+        names.setOrientation(LinearLayout.VERTICAL);
+        TextView name = label(instance.name, 17, colorForeground, true);
+        TextView url = label(displayHost(instance.url), 12, colorSecondary, false);
+        url.setSingleLine(true);
+        url.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        names.addView(name);
+        LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        urlParams.topMargin = dp(7);
+        names.addView(url, urlParams);
+        top.addView(names, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Button more = actionButton("•••", false);
+        more.setContentDescription("Gateway actions");
+        more.setMinHeight(dp(44));
+        more.setPadding(dp(12), 0, dp(12), 0);
+        more.setOnClickListener(view -> editInstance(instance));
+        top.addView(more);
+        card.addView(top);
+
+        Boolean isVerified = verified.get(instance.id);
+        String statusText = isVerified == null
+                ? "Checking gateway identity…"
+                : Boolean.TRUE.equals(isVerified) ? "Wivre gateway verified" : "Gateway identity not verified";
+        TextView status = label(statusText, 12, Boolean.TRUE.equals(isVerified) ? colorAccent : colorSecondary, false);
+        LinearLayout.LayoutParams statusParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        statusParams.topMargin = dp(13);
+        status.setTag(instance.id);
+        card.addView(status, statusParams);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams actionsParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        actionsParams.topMargin = dp(15);
+        Button open = actionButton("Open management", true);
+        open.setOnClickListener(view -> openInstance(instance));
+        actions.addView(open, new LinearLayout.LayoutParams(0, dp(48), 1));
+
+        Button remove = actionButton("Remove", false);
+        remove.setOnClickListener(view -> confirmRemove(instance));
+        LinearLayout.LayoutParams removeParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+        removeParams.leftMargin = dp(9);
+        actions.addView(remove, removeParams);
+        card.addView(actions, actionsParams);
+        return card;
+    }
+
+    private LinearLayout.LayoutParams cardParams() {
+        LinearLayout.LayoutParams params = matchWrap();
+        params.bottomMargin = dp(12);
+        return params;
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    private String displayHost(String value) {
+        try {
+            Uri uri = Uri.parse(value);
+            String host = uri.getAuthority();
+            String path = uri.getPath();
+            if (path == null || path.equals("/")) return host == null ? value : host;
+            return (host == null ? "" : host) + path;
+        } catch (RuntimeException ignored) {
+            return value;
+        }
+    }
+
+    private void editInstance(GatewayInstance current) {
+        boolean editing = current != null;
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(4), dp(8), dp(4), dp(4));
+
+        EditText nameField = new EditText(this);
+        nameField.setSingleLine(true);
+        nameField.setTextSize(16);
+        nameField.setHint("Gateway name");
+        nameField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        nameField.setText(editing ? current.name : "");
+        form.addView(nameField, matchWrap());
+
+        EditText urlField = new EditText(this);
+        urlField.setSingleLine(true);
+        urlField.setTextSize(16);
+        urlField.setHint("https://gateway.example.com/team/wivre/");
+        urlField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        urlField.setText(editing ? current.url : "");
+        LinearLayout.LayoutParams urlParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        urlParams.topMargin = dp(9);
+        form.addView(urlField, urlParams);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle(editing ? "Edit gateway" : "Add a gateway")
+                .setMessage("Use the management address shown by your Wivre server. HTTPS protects your sign-in on any network.")
+                .setView(form)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton(editing ? "Save" : "Add", null)
+                .create();
+        dialog.setOnShowListener(ignored -> {
+            applyDialogMaterial(dialog);
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
+                String displayName = nameField.getText().toString().trim();
+                if (displayName.isEmpty()) {
+                    nameField.setError("Enter a name.");
+                    return;
+                }
+                final String normalized;
+                try {
+                    normalized = GatewayUrl.normalize(urlField.getText().toString());
+                } catch (IllegalArgumentException error) {
+                    urlField.setError(error.getMessage());
+                    return;
+                }
+                for (GatewayInstance item : instances) {
+                    if ((current == null || !item.id.equals(current.id)) && item.url.equals(normalized)) {
+                        urlField.setError("This gateway address is already saved.");
+                        return;
+                    }
+                }
+                if (!editing && instances.size() >= MAX_INSTANCES) {
+                    Toast.makeText(this, "Remove an unused gateway before adding another.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                if (editing) {
+                    current.name = displayName;
+                    if (!current.url.equals(normalized)) {
+                        forgetProfile(current);
+                        current.id = UUID.randomUUID().toString();
+                        current.serverId = "";
+                        current.url = normalized;
+                    }
+                } else {
+                    instances.add(new GatewayInstance(UUID.randomUUID().toString(), displayName, normalized));
+                }
+                if (editing) verified.remove(current.id);
+                saveInstances();
+                dialog.dismiss();
+                showInstances();
+            });
+        });
+        dialog.show();
+    }
+
+    private void confirmRemove(GatewayInstance instance) {
+        boolean canIsolate = WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE);
+        String detail = canIsolate
+                ? "This removes the saved address and its local WebView profile. The remote gateway and its data are unchanged."
+                : "This removes the saved address. Your WebView sign-in data is shared on this device and may be cleared when another gateway opens.";
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Remove " + instance.name + "?")
+                .setMessage(detail)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Remove", (d, which) -> {
+                    instances.removeIf(item -> item.id.equals(instance.id));
+                    verified.remove(instance.id);
+                    saveInstances();
+                    forgetProfile(instance);
+                    showInstances();
+                })
+                .create();
+        showGlassDialog(dialog);
+    }
+
+    private void forgetProfile(GatewayInstance instance) {
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            try { ProfileStore.getInstance().deleteProfile(profileName(instance)); }
+            catch (RuntimeException ignored) { /* A profile may not exist yet. */ }
+        } else if (instance.id.equals(lastLegacyProfileID)) {
+            clearSharedWebViewData(() -> {});
+        }
+    }
+
+    private void verifyInstances() {
+        int attempt = generation;
+        for (GatewayInstance instance : new ArrayList<>(instances)) {
+            String url = instance.url;
+            probes.execute(() -> {
+                String server = probeGateway(url);
+                mainHandler.post(() -> {
+                    if (attempt != generation || isDestroyed() || !instances.contains(instance)) return;
+                    verified.put(instance.id, server != null && (instance.serverId.isEmpty() || instance.serverId.equals(server)));
+                    TextView status = findViewById(android.R.id.content).findViewWithTag(instance.id);
+                    if (status != null) {
+                        boolean valid = Boolean.TRUE.equals(verified.get(instance.id));
+                        status.setText(valid ? "Wivre gateway verified" : "Gateway identity not verified");
+                        status.setTextColor(valid ? colorAccent : colorSecondary);
+                    }
+                });
+            });
+        }
+    }
+
+    private String probeGateway(String baseUrl) {
+        HttpURLConnection connection = null;
+        try {
+            URL url = new URL(GatewayUrl.metadataUrl(baseUrl));
+            connection = (HttpURLConnection) url.openConnection();
+            connection.setConnectTimeout(3500);
+            connection.setReadTimeout(3500);
+            connection.setRequestMethod("GET");
+            connection.setInstanceFollowRedirects(false);
+            connection.setRequestProperty("Accept", "application/json");
+            connection.setRequestProperty("Cache-Control", "no-store");
+            int status = connection.getResponseCode();
+            if (status != HttpURLConnection.HTTP_OK || connection.getContentLengthLong() > 32768) {
+                return null;
+            }
+            try (InputStream input = connection.getInputStream();
+                 ByteArrayOutputStream output = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[2048];
+                int read;
+                while ((read = input.read(buffer)) != -1) {
+                    if (output.size() + read > 32768) return null;
+                    output.write(buffer, 0, read);
+                }
+                JSONObject json = new JSONObject(new String(output.toByteArray(), StandardCharsets.UTF_8));
+                return "wivre".equalsIgnoreCase(json.optString("product"))
+                        && json.optInt("managementProtocolVersion", 0) == 1 ? UUID.fromString(json.getString("instanceId")).toString() : null;
+            }
+        } catch (Exception ignored) {
+            return null;
+        } finally {
+            if (connection != null) connection.disconnect();
+        }
+    }
+
+    private void openInstance(GatewayInstance instance) {
+        int attempt = ++generation;
+        String url = instance.url;
+        probes.execute(() -> {
+            String server = probeGateway(url);
+            mainHandler.post(() -> {
+                if (attempt != generation || isDestroyed() || !instances.contains(instance)) return;
+                if (server == null) {
+                    showGlassDialog(new AlertDialog.Builder(this).setTitle("Gateway identity could not be verified")
+                        .setMessage(url).setNegativeButton("Cancel", null)
+                        .setPositiveButton("Open in browser", (d, w) -> openExternal(Uri.parse(url))).create());
+                } else if (!server.equals(instance.serverId)) {
+                    boolean changed = !instance.serverId.isEmpty();
+                    showGlassDialog(new AlertDialog.Builder(this).setTitle(changed ? "Gateway identity changed" : "Trust this gateway?")
+                        .setMessage(url + "\n\n" + server).setNegativeButton("Cancel", null)
+                        .setPositiveButton("Continue", (d, w) -> {
+                            if (changed) { forgetProfile(instance); instance.id = UUID.randomUUID().toString(); }
+                            instance.serverId = server;
+                            saveInstances();
+                            openWebView(instance);
+                        }).create());
+                } else openWebView(instance);
+            });
+        });
+    }
+
+    private void openWebView(GatewayInstance instance) {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
+                && lastLegacyProfileID != null && !lastLegacyProfileID.equals(instance.id)) {
+            showGlassDialog(new AlertDialog.Builder(this).setTitle("Open in browser")
+                .setMessage("Update Android System WebView for isolated accounts.")
+                .setNegativeButton("Cancel", null).setPositiveButton("Open in browser", (d,w) -> openExternal(Uri.parse(instance.url))).create());
+            return;
+        }
+        createAndLoadWebView(instance);
+    }
+
+    private void clearSharedWebViewData(Runnable afterClear) {
+        CookieManager manager = CookieManager.getInstance();
+        manager.removeAllCookies(value -> {
+            manager.flush();
+            WebStorage.getInstance().deleteAllData();
+            WebView.clearClientCertPreferences(() -> mainHandler.post(afterClear));
+        });
+    }
+
+    private void createAndLoadWebView(GatewayInstance instance) {
+        destroyWebView();
+        activeInstance = instance;
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            lastLegacyProfileID = instance.id;
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString("profile", instance.id).apply();
+        }
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackgroundColor(colorBackground);
+        ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
+            Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
+            v.setPadding(i.left, i.top, i.right, i.bottom);
+            return insets;
+        });
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setBackgroundColor(colorBackground);
+        FrameLayout.LayoutParams columnParams = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+        frame.addView(column, columnParams);
+
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setOrientation(LinearLayout.HORIZONTAL);
+        toolbar.setGravity(Gravity.CENTER_VERTICAL);
+        toolbar.setPadding(dp(12), dp(5), dp(12), dp(8));
+
+        Button back = actionButton("‹", false);
+        back.setTextSize(28);
+        back.setPadding(dp(13), 0, dp(13), dp(3));
+        back.setContentDescription("Back");
+        back.setOnClickListener(view -> {
+            if (webView != null && webView.canGoBack()) webView.goBack();
+            else showInstances();
+        });
+        toolbar.addView(back, new LinearLayout.LayoutParams(dp(46), dp(44)));
+
+        LinearLayout titleBlock = new LinearLayout(this);
+        titleBlock.setOrientation(LinearLayout.VERTICAL);
+        titleBlock.setPadding(dp(10), 0, dp(5), 0);
+        titleBlock.addView(label(instance.name, 15, colorForeground, true));
+        TextView secure = label("HTTPS  ·  " + displayHost(instance.url), 11, colorSecondary, false);
+        secure.setSingleLine(true);
+        secure.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        LinearLayout.LayoutParams secureParams = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        secureParams.topMargin = dp(4);
+        titleBlock.addView(secure, secureParams);
+        toolbar.addView(titleBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+
+        Button refresh = actionButton("↻", false);
+        refresh.setTextSize(23);
+        refresh.setContentDescription("Refresh management page");
+        refresh.setOnClickListener(view -> {
+            if (webView != null) webView.reload();
+        });
+        toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(44)));
+        column.addView(toolbar);
+
+        ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(100);
+        progress.setProgressTintList(android.content.res.ColorStateList.valueOf(colorAccent));
+        progress.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(colorAccent));
+        column.addView(progress, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
+
+        webView = new WebView(this);
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            WebViewCompat.setProfile(webView, profileName(instance));
+        }
+        configureWebView(webView, instance);
+        column.addView(webView, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        setContentView(frame);
+        webView.loadUrl(GatewayUrl.adminUrl(instance.url));
+    }
+
+    private void configureWebView(WebView view, GatewayInstance instance) {
+        WebSettings settings = view.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setDatabaseEnabled(false);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setJavaScriptCanOpenWindowsAutomatically(false);
+        settings.setSupportMultipleWindows(false);
+        settings.setGeolocationEnabled(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setLoadsImagesAutomatically(true);
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.SAFE_BROWSING_ENABLE)) {
+            WebSettingsCompat.setSafeBrowsingEnabled(settings, true);
+        }
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
+            try {
+                Profile profile = WebViewCompat.getProfile(view);
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.HTTP_CACHE_MANAGER)) {
+                    profile.getHttpCache().setQuotaBytes(PROFILE_CACHE_QUOTA);
+                }
+            } catch (RuntimeException ignored) {
+                // Profiles still isolate storage when an older WebView lacks cache quota control.
+            }
+        }
+
+        view.setBackgroundColor(colorBackground);
+        view.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView target, int newProgress) {
+                if (target == webView && target.getParent() instanceof ViewGroup) {
+                    ViewGroup parent = (ViewGroup) target.getParent();
+                    if (parent instanceof LinearLayout && parent.getChildCount() > 1) {
+                        View maybeProgress = ((LinearLayout) parent).getChildAt(1);
+                        if (maybeProgress instanceof ProgressBar) {
+                            maybeProgress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                            ((ProgressBar) maybeProgress).setProgress(newProgress);
+                        }
+                    }
+                }
+            }
+        });
+        view.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView target, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+                if (!request.isForMainFrame()) return false;
+                if (GatewayUrl.contains(instance.url, uri.toString())) return false;
+                if ("https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
+                    showGlassDialog(new AlertDialog.Builder(MainActivity.this).setTitle("Open externally?")
+                        .setMessage(uri.getHost() == null ? scheme : uri.getAuthority()).setNegativeButton("Cancel",null)
+                        .setPositiveButton("Continue", (d,w) -> openExternal(uri)).create());
+                }
+                return true;
+            }
+
+            @Override
+            public void onReceivedSslError(WebView target, SslErrorHandler handler,
+                                           android.net.http.SslError error) {
+                handler.cancel();
+                Toast.makeText(MainActivity.this, "The gateway certificate could not be trusted.", Toast.LENGTH_LONG).show();
+            }
+
+            @Override
+            public void onReceivedError(WebView target, WebResourceRequest request, WebResourceError error) {
+                if (request.isForMainFrame()) {
+                    mainHandler.post(() -> {
+                        if (target == webView) {
+                            showConnectionError(instance);
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView target, WebResourceRequest request,
+                                            WebResourceResponse response) {
+                if (request.isForMainFrame() && response.getStatusCode() >= 500) {
+                    mainHandler.post(() -> {
+                        if (target == webView) {
+                            showConnectionError(instance);
+                        }
+                    });
+                }
+            }
+
+            @Override
+            public boolean onRenderProcessGone(WebView target, RenderProcessGoneDetail detail) {
+                if (target == webView) {
+                    target.destroy();
+                    webView = null;
+                    showConnectionError(instance);
+                }
+                return true;
+            }
+        });
+        view.setDownloadListener((url, userAgent, contentDisposition, mimeType, contentLength) -> {
+            if (!"https".equalsIgnoreCase(Uri.parse(url).getScheme())) return;
+            new AlertDialog.Builder(this)
+                    .setTitle("Open download")
+                    .setMessage("Files are opened outside Wivre so they do not expand the app's local cache.")
+                    .setNegativeButton("Cancel", null)
+                    .setPositiveButton("Open in browser", (dialog, which) -> openExternal(Uri.parse(url)))
+                    .show();
+        });
+    }
+
+    private void showConnectionError(GatewayInstance instance) {
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("Gateway did not respond")
+                .setMessage("Check the address, network, and HTTPS certificate, then retry.")
+                .setNegativeButton("Back to gateways", (d, which) -> showInstances())
+                .setPositiveButton("Retry", (d, which) -> openInstance(instance))
+                .create();
+        showGlassDialog(dialog);
+    }
+
+    private void openExternal(Uri uri) {
+        try {
+            startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, uri));
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "No app can open this link.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String profileName(GatewayInstance instance) {
+        return "wivre-" + instance.id.replace("-", "").toLowerCase(Locale.ROOT);
+    }
+
+    private void destroyWebView() {
+        if (webView == null) return;
+        WebView old = webView;
+        webView = null;
+        if (old.getParent() instanceof ViewGroup) ((ViewGroup)old.getParent()).removeView(old);
+        old.stopLoading();
+        old.onPause();
+        old.removeAllViews();
+        old.destroy();
+    }
+
+    private void showGlassDialog(AlertDialog dialog) {
+        dialog.setOnShowListener(ignored -> applyDialogMaterial(dialog));
+        dialog.show();
+    }
+
+    private void applyDialogMaterial(AlertDialog dialog) {
+        Window window = dialog.getWindow();
+        if (window == null) return;
+        window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        window.setDimAmount(dark ? 0.34f : 0.17f);
+        window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        if (Build.VERSION.SDK_INT < 31) {
+            window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
+            return;
+        }
+        WindowManager manager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
+        Consumer<Boolean> listener = enabled -> {
+            if (dialog.isShowing()) setDialogBlur(window, enabled);
+        };
+        try {
+            manager.addCrossWindowBlurEnabledListener(listener);
+            dialog.setOnDismissListener(ignored -> manager.removeCrossWindowBlurEnabledListener(listener));
+            setDialogBlur(window, manager.isCrossWindowBlurEnabled());
+        } catch (RuntimeException error) {
+            window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
+        }
+    }
+
+    private void setDialogBlur(Window window, boolean enabled) {
+        if (enabled) {
+            window.setBackgroundDrawable(rounded(withAlpha(colorSurface, dark ? 177 : 204), colorBorder, 26));
+            window.setBackgroundBlurRadius(dp(42));
+        } else {
+            window.setBackgroundBlurRadius(0);
+            window.setBackgroundDrawable(rounded(colorSurface, colorBorder, 26));
+        }
+    }
+
+    private void saveInstances() {
+        JSONArray array = new JSONArray();
+        for (GatewayInstance instance : instances) {
+            JSONObject item = new JSONObject();
+            try {
+                item.put("id", instance.id);
+                item.put("serverId", instance.serverId);
+                item.put("name", instance.name);
+                item.put("url", instance.url);
+                array.put(item);
+            } catch (JSONException ignored) {
+                // The values above are always strings.
+            }
+        }
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(INSTANCES_KEY, array.toString()).apply();
+    }
+
+    private void loadInstances() {
+        String value = getSharedPreferences(PREFS, MODE_PRIVATE).getString(INSTANCES_KEY, "[]");
+        try {
+            JSONArray array = new JSONArray(value);
+            for (int i = 0; i < Math.min(array.length(), MAX_INSTANCES); i++) {
+                JSONObject item = array.getJSONObject(i);
+                String id = item.optString("id");
+                String name = item.optString("name");
+                String url = GatewayUrl.normalize(item.optString("url"));
+                if (!id.isEmpty() && !name.isEmpty()) {
+                    GatewayInstance restored = new GatewayInstance(id, name, url);
+                    restored.serverId = item.optString("serverId", "");
+                    instances.add(restored);
+                }
+            }
+        } catch (JSONException | IllegalArgumentException ignored) {
+            instances.clear();
+        }
+    }
+
+    private static final class GatewayInstance {
+        String id;
+        String serverId = "";
+        String name;
+        String url;
+
+        GatewayInstance(String id, String name, String url) {
+            this.id = id;
+            this.name = name;
+            this.url = url;
+        }
+    }
+}
