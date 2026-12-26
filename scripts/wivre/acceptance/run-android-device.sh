@@ -44,8 +44,13 @@ if adb devices | grep -q '^emulator-5554[[:space:]]'; then
     echo "The emulator serial is in use."
     exit 1
 fi
+# Use a current Mesa renderer on API 37. Its graphics service can reset
+# during first boot with the legacy indirect renderer.
+gpu=swiftshader_indirect
+if [[ "$API" == "37.0" ]]; then gpu=lavapipe; fi
+echo "Testing API $API with $gpu"
 "$ANDROID_HOME/emulator/emulator" -avd wivre-test -port 5554 -partition-size 8192 -memory 4096 -no-window -no-snapshot -no-audio \
-    -gpu swiftshader_indirect -no-boot-anim -accel on -camera-back none -camera-front none \
+    -gpu "$gpu" -no-boot-anim -accel on -camera-back none -camera-front none \
     -prop persist.sys.locale=en-US >"$RUNNER_TEMP/emulator.log" 2>&1 &
 emulator_pid=$!
 # Check the services used by the driver. Some images restart the framework
@@ -88,6 +93,11 @@ while ((stable < required)); do
             stable=0
             previous=$server
             echo "Waiting for a stable Android framework process"
+            if ((SECONDS > 105)) && "${adb_device[@]}" logcat -b crash -d -v brief \
+                | grep -F 'Abort message:' | grep -F 'hasReadColorBufferDma' >/dev/null; then
+                echo "Emulator graphics failed before the app was installed."
+                exit 1
+            fi
         fi
     else
         stable=0
