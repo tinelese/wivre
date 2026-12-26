@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Collect a private review kit from the successful jobs in this checkout."""
+"""Collect a review kit from the successful jobs in this checkout."""
 
 import hashlib
 import json
@@ -126,6 +126,16 @@ required = {
     "verify-windows",
     "verify-macos",
     "desktop-install",
+    "desktop-local",
+    "desktop-remote",
+    "mock-provider",
+    "sample",
+    "flows",
+    "browser",
+    "accessibility",
+    "route-proof",
+    "browser-proof",
+    "gallery",
     "plugin-unit",
     "pack-beta9",
     "registry",
@@ -155,12 +165,38 @@ for document in [
     "BUILDING.md",
     "RECOVERY.md",
     "STORAGE.md",
+    "scripts/wivre/storage-copy.py",
     "android/README.md",
     "plugins/README.md",
     "MODIFICATIONS.md",
     "MODIFICATIONS.tsv",
 ]:
     copy(Path(document), info, document)
+for item in sorted((root / "gallery").rglob("*")):
+    if item.is_file():
+        copy(item, info, item.relative_to(root))
+metrics = json.loads((info / "gallery/evidence/browser.json").read_text())
+require((info / "gallery/evidence/revision.txt").read_text().strip() == commit, "Gallery revision mismatch")
+require(not metrics["errors"] and not metrics["automatedViolations"], "Review did not pass")
+repo = "https://github.com/tinelese/wivre-recovery"
+(info / "ACCEPTANCE.md").write_text(f"""# Wivre {version} 评审包
+
+对应[源码提交]({repo}/commit/{commit})与[构建记录]({repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]})。将评审包完整解压，打开[界面图集](gallery/index.html)可离线查看中英文界面、桌面启动及远程实例确认。
+
+## 已随本次构建验证
+
+- Linux 安装、重装和卸载保留测试资料。实际打开本机桌面工作区和隔离的 HTTPS 子路径，核对实例标识与绑定地址。
+- 浏览器完成 {metrics["total"]} 次检查，覆盖初次设置、市场、渠道预设、请求、故障恢复、统计和存储。见[场景清单](gallery/evidence/browser.json)与[路由对照](gallery/evidence/routes.tsv)。
+- 自动无障碍检查覆盖 {metrics["axeViews"]} 个视图，报告 {metrics["automatedViolations"]} 项违规，{metrics["viewsNeedingReview"]} 个视图仍需人工复核。截图使用合成数据和回环服务。
+- 签名插件目录与五个包均已核对。模拟供应商实测安装、启用、流式顺序、用量、升级与回退。没有连接计费上游。
+- Android 单元测试通过 {tests} 项，检查调试签名和未签名发行包对齐。Windows 对照安装程序和便携包，macOS 验证通用应用的两个架构。
+
+## 复核与恢复
+
+下载目录的 SHA256SUMS 包含各平台产物和本评审压缩包。详见[各项耗时与程序摘要](evidence/build.json)、[组件清单](evidence/components.tsv)和 licenses 目录。请用对应运行记录核对摘要。另行执行的设备、原生系统和迁移演练可从[工作流]({repo}/actions)查询。
+
+此包为预览版本，未签署正式发行凭据。先在新目录试用。详见[恢复指南](RECOVERY.md)与[存储说明](STORAGE.md)。随附 scripts/wivre/storage-copy.py 仅用于已有一致备份的受控副本。请妥善保管原库、外部对象及私钥。
+""", encoding="utf-8")
 for notice in [
     "LICENSE",
     "NOTICE",
@@ -224,4 +260,4 @@ provenance = {
 write_zip(kit / ("wivre-review-" + version + ".zip"), info, info.rglob("*"))
 sums = [digest(file) + "  " + file.name + "\n" for file in sorted(kit.iterdir())]
 (kit / "SHA256SUMS").write_text("".join(sums))
-print(len(sums), "assets prepared for private review at", commit)
+print(len(sums), "assets prepared for review at", commit)

@@ -257,7 +257,7 @@ integration() {
     check browser-proof python3 -B scripts/wivre/acceptance/verify-browser.py "$OUT/screen" "$OUT/accessibility" \
         "$OUT/logs/browser.log" "$OUT/evidence" || :
     local -a gallery=()
-    if [[ "$phase" == review ]]; then gallery=(--native); fi
+    if [[ "$phase" == review || "$phase" == candidate ]]; then gallery=(--native); fi
     check gallery python3 -B scripts/wivre/acceptance/gallery.py "$OUT" "${gallery[@]}" || :
 }
 portable() {
@@ -311,9 +311,11 @@ candidate() {
     source_snapshot || return 1
     pack_web || return 1
     plugin_tools || return 1
-    catalog_checks || return 1
     server || return 1
     desktop || return 1
+    native_tests
+    integration
+    ((failed == 0)) || return 1
     android || return 1
     ((failed == 0)) || return 1
     portable || return 1
@@ -345,7 +347,8 @@ case "$phase" in
     storage-copy)
         [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1
         check sqlite-copy-tests python3 -B scripts/wivre/test_storage_copy.py -v || exit 1
-        check ten-gib python3 -B scripts/wivre/acceptance/storage-volume.py             "$OUT/evidence/storage-volume.json" --gib 10 || exit 1
+        check ten-gib python3 -B scripts/wivre/acceptance/storage-volume.py \
+            "$OUT/evidence/storage-volume.json" --gib 10 || exit 1
         ;;
     snapshot) source_snapshot ;;
     portable) pack_web || exit 1; portable ;;

@@ -119,7 +119,7 @@ jobs:
               ;;
           esac
           case "$PHASE" in
-            linux|review|integration)
+            candidate|linux|review|integration)
               packages+=(python3-pil xvfb xauth x11-utils xdotool dbus-x11 libxtst6 bubblewrap fonts-noto-cjk)
               echo "CHROMIUM=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
               ;;
