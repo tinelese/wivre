@@ -329,6 +329,8 @@ sha256sum_in_kit() (
 candidate() {
     source_snapshot || return 1
     pack_web || return 1
+    check web-types pnpm --dir frontend exec tsc -b --pretty false || return 1
+    check web-current "$tools/js/node_modules/.bin/tsc" -b frontend --force --pretty false || return 1
     plugin_tools || return 1
     server || return 1
     desktop || return 1
