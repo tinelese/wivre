@@ -2724,7 +2724,7 @@ added	-	scripts/wivre/acceptance/verify-reference.py
 added	-	scripts/wivre/acceptance/verify-serial.py
 added	-	scripts/wivre/acceptance/verify-web-notices.py
 added	-	scripts/wivre/acceptance/workspace.mjs
-added	-	scripts/wivre/android-32-overlay.py
+added	-	scripts/wivre/android-32-modfile.py
 added	-	scripts/wivre/android-gateway.sh
 added	-	scripts/wivre/browser-smoke.mjs
 added	-	scripts/wivre/catalog-smoke.mjs

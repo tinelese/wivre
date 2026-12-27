@@ -8,6 +8,7 @@ handling code are unchanged. Never edit the shared module cache.
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
 assert os.environ["GOOS"] == "android" and os.environ["GOARCH"] in ("386", "arm")
@@ -25,8 +26,16 @@ for before, after in [
 ]:
     assert patched.count(before) == 1, "Review Ent generator changes before using the 32-bit overlay"
     patched = patched.replace(before, after)
-dest = temp / source.name
-dest.write_text(patched)
-overlay = temp / "overlay.json"
-overlay.write_text(json.dumps({"Replace": {str(source): str(dest)}}))
-print(overlay)
+# Recent Go toolchains prohibit overlays inside GOMODCACHE. Use an
+# isolated, disposable copy plus an alternate modfile on the hosted runner.
+dest = temp / "ent"
+if not dest.exists():
+    shutil.copytree(module["Dir"], dest)
+patched_file = dest / "entc/gen/globalid.go"
+patched_file.chmod(0o600)
+patched_file.write_text(patched)
+modfile = temp / "wivre32.mod"
+shutil.copyfile("go.mod", modfile)
+shutil.copyfile("go.sum", modfile.with_suffix(".sum"))
+subprocess.run(["go", "mod", "edit", "-modfile=" + str(modfile), "-replace=entgo.io/ent=" + str(dest)], check=True)
+print(modfile)
