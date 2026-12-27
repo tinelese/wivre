@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { IconEye, IconEyeOff, IconRotate } from '@tabler/icons-react';
 import { useRawNavModules } from '@/sidebar';
 import { useTranslation } from 'react-i18next';
+import { visibleNavItems } from '@/config/nav-items';
+import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { useSidebarPrefsStore } from '@/stores/sidebarPrefsStore';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Button } from '@/components/ui/button';
@@ -22,6 +24,7 @@ export function MenuCustomizeDialog({ open, onOpenChange }: MenuCustomizeDialogP
   const hiddenItems = useSidebarPrefsStore((state) => state.hiddenItems);
   const toggleItem = useSidebarPrefsStore((state) => state.toggleItem);
   const reset = useSidebarPrefsStore((state) => state.reset);
+  const workspaceMode = useWorkspaceModeStore((state) => state.mode);
 
   // Only offer items the current user can actually reach.
   const modules = useMemo<NavModule[]>(
@@ -29,12 +32,16 @@ export function MenuCustomizeDialog({ open, onOpenChange }: MenuCustomizeDialogP
       rawNavModules
         .map((module) => ({
           ...module,
-          groups: filterNavGroups(module.groups)
+          groups: filterNavGroups(
+            workspaceMode === 'personal'
+              ? module.groups.map((group) => ({ ...group, items: visibleNavItems(group.items, workspaceMode) })).filter((group) => group.items.length > 0)
+              : module.groups
+          )
             .map((group) => ({ ...group, items: group.items.filter((item) => !item.isDisabled) }))
             .filter((group) => group.items.length > 0),
         }))
         .filter((module) => module.groups.length > 0),
-    [filterNavGroups, rawNavModules]
+    [filterNavGroups, rawNavModules, workspaceMode]
   );
 
   const hasItems = modules.length > 0;

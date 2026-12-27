@@ -32,7 +32,7 @@ func newAccountHarness(t *testing.T) accountHarness {
 		ctx:     authz.WithTestBypass(ent.NewContext(t.Context(), db)),
 		db:      db,
 		system:  biz.NewSystemService(biz.SystemServiceParams{Ent: db, CacheConfig: cache}),
-		account: desktopAccount{client: db, projects: biz.NewProjectService(biz.ProjectServiceParams{Ent: db, CacheConfig: cache})},
+		account: desktopAccount{client: db, projects: biz.NewProjectService(biz.ProjectServiceParams{Ent: db, CacheConfig: cache}), preferredLanguage: "en"},
 	}
 }
 
@@ -134,5 +134,25 @@ func TestEnsureRepairsExistingDesktopRecords(t *testing.T) {
 	}
 	if !h.isMember(t, owner, archived) {
 		t.Fatal("the desktop owner must join the existing desktop project")
+	}
+}
+
+func TestEnsureSetsDesktopPreferredLanguage(t *testing.T) {
+	h := newAccountHarness(t)
+	h.account.preferredLanguage = "zh-CN"
+	h.initialize(t, ownerEmail, "fresh-secret-0123")
+	if err := h.account.ensure(t.Context(), "fresh-secret-0123", true); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.owner(t).PreferLanguage; got != "zh-CN" {
+		t.Fatalf("owner language = %q, want zh-CN", got)
+	}
+
+	h.account.preferredLanguage = "en"
+	if err := h.account.ensure(t.Context(), "fresh-secret-0123", false); err != nil {
+		t.Fatal(err)
+	}
+	if got := h.owner(t).PreferLanguage; got != "en" {
+		t.Fatalf("owner language after explicit app preference = %q, want en", got)
 	}
 }

@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { useLocation } from '@tanstack/react-router';
-import { NAV_MODULE_DEFS, PLUGINS_NAV_GROUP_ID, resolveNavModule, type NavModuleId } from '@/config/nav-items';
+import { NAV_MODULE_DEFS, PLUGINS_NAV_GROUP_ID, resolveNavModule, visibleNavItems, type NavModuleId } from '@/config/nav-items';
 import { IconAppWindow } from '@tabler/icons-react';
 import { Command } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/authStore';
 import { useSidebarPrefsStore } from '@/stores/sidebarPrefsStore';
+import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { formatUserName, isCJKName } from '@/lib/utils';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
@@ -35,6 +36,7 @@ export function useRawNavModules(): NavModule[] {
                 url: item.url,
                 icon: item.icon,
                 mobileOnly: item.mobileOnly,
+                teamOnly: item.teamOnly,
               }) as NavLink
           ),
         })),
@@ -100,6 +102,7 @@ export function useSidebarData(): SidebarData {
   const { filterNavGroups } = useRoutePermissions();
   const hiddenItems = useSidebarPrefsStore((state) => state.hiddenItems);
   const lastModuleId = useSidebarPrefsStore((state) => state.lastModuleId);
+  const workspaceMode = useWorkspaceModeStore((state) => state.mode);
   const pathname = useLocation({ select: (location) => location.pathname });
   const isMobile = useIsMobile();
 
@@ -159,7 +162,10 @@ export function useSidebarData(): SidebarData {
 
     return rawNavModules
       .map((module) => {
-        let groups = applyHiddenNavItems(filterNavGroups(module.groups), hiddenItems).filter((group) =>
+        const modeGroups = workspaceMode === 'personal'
+          ? module.groups.map((group) => ({ ...group, items: visibleNavItems(group.items, workspaceMode) })).filter((group) => group.items.length > 0)
+          : module.groups;
+        let groups = applyHiddenNavItems(filterNavGroups(modeGroups), hiddenItems).filter((group) =>
           group.items.some((item) => !item.isDisabled)
         );
         if ((module.id === 'plugins') && pageItems.length > 0) {
@@ -172,7 +178,7 @@ export function useSidebarData(): SidebarData {
       .filter((module) =>
         module.groups.some((group) => group.items.some((item) => !item.isDisabled && (isMobile || !(item as NavLink).mobileOnly)))
       );
-  }, [filterNavGroups, rawNavModules, hiddenItems, isMobile, pluginEntries, i18n.language, t]);
+  }, [filterNavGroups, rawNavModules, hiddenItems, isMobile, pluginEntries, i18n.language, t, workspaceMode]);
 
   const activeModuleId = pickActiveModuleId(
     modules.map((module) => module.id),

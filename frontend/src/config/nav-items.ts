@@ -26,6 +26,7 @@ export interface NavItemDef {
   url: string;
   icon: React.ElementType;
   mobileOnly?: boolean;
+  teamOnly?: boolean;
 }
 export interface NavGroupDef {
   id: string;
@@ -49,7 +50,7 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
     groups: [
       { id: 'overview', items: [
         { titleKey: 'sidebar.items.dashboard', url: '/', icon: IconLayoutDashboard },
-        { titleKey: 'sidebar.items.projects', url: '/projects', icon: IconPackages },
+        { titleKey: 'sidebar.items.projects', url: '/projects', icon: IconPackages, teamOnly: true },
       ] },
       { id: 'gateway', titleKey: 'sidebar.groups.gateway', items: [
         { titleKey: 'sidebar.items.channels', url: '/channels', icon: IconAi },
@@ -61,8 +62,8 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
         { titleKey: 'sidebar.items.usageLogs', url: '/analytics', icon: IconChartBar },
       ] },
       { id: 'access-control', titleKey: 'sidebar.groups.accessControl', items: [
-        { titleKey: 'sidebar.items.users', url: '/users', icon: IconUsers },
-        { titleKey: 'sidebar.items.roles', url: '/roles', icon: IconUserShield },
+        { titleKey: 'sidebar.items.users', url: '/users', icon: IconUsers, teamOnly: true },
+        { titleKey: 'sidebar.items.roles', url: '/roles', icon: IconUserShield, teamOnly: true },
       ] },
       { id: 'settings', titleKey: 'sidebar.groups.settings', items: [
         { titleKey: 'sidebar.items.system', url: '/system', icon: IconSettings },
@@ -89,8 +90,8 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
         { titleKey: 'sidebar.items.usageStats', url: '/project/usage-stats', icon: IconChartBar },
       ] },
       { id: 'access-control', titleKey: 'sidebar.groups.members', items: [
-        { titleKey: 'sidebar.items.projectUsers', url: '/project/users', icon: IconUsers },
-        { titleKey: 'sidebar.items.projectRoles', url: '/project/roles', icon: IconUserShield },
+        { titleKey: 'sidebar.items.projectUsers', url: '/project/users', icon: IconUsers, teamOnly: true },
+        { titleKey: 'sidebar.items.projectRoles', url: '/project/roles', icon: IconUserShield, teamOnly: true },
       ] },
     ],
   },
@@ -109,6 +110,10 @@ function moduleItemUrls(id: NavModuleId): string[] {
   return (NAV_MODULE_DEFS.find((module) => module.id === id)?.groups ?? []).flatMap((group) => group.items.map((item) => item.url));
 }
 export const PROJECT_NAV_ITEM_URLS: string[] = moduleItemUrls('project');
+
+export function visibleNavItems<T extends { teamOnly?: boolean }>(items: T[], mode: 'personal' | 'team' | null): T[] {
+  return mode === 'personal' ? items.filter((item) => !item.teamOnly) : items;
+}
 const EXTRA_ADMIN_PATHS = ['/dashboard', '/api-keys'];
 const ADMIN_PATHS: string[] = [...moduleItemUrls('admin'), ...EXTRA_ADMIN_PATHS];
 const PROJECT_PATHS: string[] = moduleItemUrls('project');

@@ -36,7 +36,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
           <NavModuleTabs modules={sidebarData.modules} activeModuleId={sidebarData.activeModuleId} variant='sidebar' />
         </SidebarHeader>
       )}
-      <SidebarContent>
+      <SidebarContent className='pt-[var(--mygo-titlebar-controls-bottom,0px)]'>
         {!isMobile && <NavGroup items={quick} title='' />}
         {(isMobile ? sidebarData.navGroups : secondary).map((props) => (
           <NavGroup key={props.id ?? props.title} {...props} />

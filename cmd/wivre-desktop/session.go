@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"time"
 
@@ -38,6 +39,30 @@ const (
 type desktopSession struct {
 	Token     string
 	ProjectID string
+}
+
+// desktopPreferredLanguage uses an explicit Wivre Desktop language when set,
+// and otherwise follows the locale returned by the operating system.
+func desktopPreferredLanguage(configured, system string) string {
+	if strings.TrimSpace(configured) != "" {
+		return normalizeDesktopLanguage(configured)
+	}
+	if strings.TrimSpace(system) != "" {
+		return normalizeDesktopLanguage(system)
+	}
+	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		if locale := strings.TrimSpace(os.Getenv(key)); locale != "" {
+			return normalizeDesktopLanguage(locale)
+		}
+	}
+	return "en"
+}
+
+func normalizeDesktopLanguage(locale string) string {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(locale)), "zh") {
+		return "zh-CN"
+	}
+	return "en"
 }
 
 type projectRef struct {

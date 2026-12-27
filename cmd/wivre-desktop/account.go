@@ -25,8 +25,9 @@ const initProjectName = "Default"
 // database the server runs on. The desktop process runs it in process,
 // after the server answers and before it signs in.
 type desktopAccount struct {
-	client   *ent.Client
-	projects *biz.ProjectService
+	client           *ent.Client
+	projects         *biz.ProjectService
+	preferredLanguage string
 }
 
 // ensure makes desktop@wivre.local a system owner whose password is
@@ -48,7 +49,7 @@ func (a desktopAccount) ensure(ctx context.Context, secret string, fresh bool) (
 	}()
 	ctx = ent.NewContext(ent.NewTxContext(ctx, tx), tx.Client())
 
-	owner, err := ensureDesktopOwner(ctx, tx.Client(), secret)
+	owner, err := ensureDesktopOwner(ctx, tx.Client(), secret, a.preferredLanguage)
 	if err != nil {
 		return err
 	}
@@ -61,7 +62,7 @@ func (a desktopAccount) ensure(ctx context.Context, secret string, fresh bool) (
 	return nil
 }
 
-func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret string) (*ent.User, error) {
+func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret, preferredLanguage string) (*ent.User, error) {
 	existing, err := client.User.Query().Where(user.EmailEQ(ownerEmail)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, fmt.Errorf("load desktop owner: %w", err)
@@ -103,6 +104,10 @@ func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret string) 
 	}
 	if existing.Status != user.StatusActivated {
 		update.SetStatus(user.StatusActivated)
+		changed = true
+	}
+	if preferredLanguage != "" && existing.PreferLanguage != preferredLanguage {
+		update.SetPreferLanguage(preferredLanguage)
 		changed = true
 	}
 	if !lo.Contains(existing.Scopes, "*") {

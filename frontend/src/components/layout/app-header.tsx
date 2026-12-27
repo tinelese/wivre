@@ -16,6 +16,8 @@ import { checkProviderQuotas } from '@/features/system/data/quotas';
 import { useBrandSettings } from '@/features/system/data/system';
 import { BrandLogo } from './brand-logo';
 import { ProjectSwitcher } from './project-switcher';
+import { FeatureNavigator } from './feature-navigator';
+import { WorkspaceModeControl } from './workspace-mode-control';
 import { type SidebarData } from './types';
 import { toast } from 'sonner';
 
@@ -52,11 +54,11 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   }, [refreshMutation]);
 
   return (
-    <header className='wivre-glass fixed top-0 z-50 w-full'>
+    <header className='wivre-glass wivre-native-titlebar fixed top-0 z-50 h-[calc(3.5rem+var(--mygo-titlebar-controls-bottom,0px))] w-full'>
       <GlassEdge />
-      <div className='flex h-14 items-center justify-between'>
+      <div className='mt-[var(--mygo-titlebar-controls-bottom,0px)] flex h-14 items-center justify-between'>
         {/* Logo + Project Switcher - 左侧对齐 */}
-        <div className='flex items-center min-w-0 gap-1 pl-4 sm:gap-2 sm:pl-6'>
+        <div className='flex min-w-0 items-center gap-1 sm:gap-2' style={{ paddingLeft: 'max(1rem, var(--mygo-titlebar-inset-left, 0px))' }}>
           {/* Sidebar Toggle - 与侧边栏图标垂直对齐 */}
           <SidebarTrigger className='-ml-3 size-10' />
 
@@ -82,7 +84,10 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
         </div>
 
         {/* 右侧控件 */}
-        <div className='flex items-center shrink-0 gap-1 pr-2 sm:gap-2 sm:pr-6'>
+        <div className='flex shrink-0 items-center gap-1 sm:gap-2' style={{ paddingRight: 'max(0.5rem, var(--mygo-titlebar-inset-right, 0px))' }}>
+          {!isMobile && <FeatureNavigator sidebarData={sidebarData} />}
+          <WorkspaceModeControl />
+
           {/* Quota Badges - only visible to users with channel read permission */}
           <PermissionGuard requiredSystemScope='read_channels'>
             <QuotaBadges onRefresh={handleRefresh} isRefreshing={isRefreshing} />

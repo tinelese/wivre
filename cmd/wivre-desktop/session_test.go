@@ -331,3 +331,23 @@ func TestRedactRemovesSecret(t *testing.T) {
 		t.Fatalf("redact = %q", got)
 	}
 }
+
+func TestDesktopPreferredLanguage(t *testing.T) {
+	tests := []struct {
+		configured string
+		system     string
+		want       string
+	}{
+		{system: "zh-CN", want: "zh-CN"},
+		{system: "zh-Hans-CN", want: "zh-CN"},
+		{system: "en-US", want: "en"},
+		{configured: "en", system: "zh-CN", want: "en"},
+		{configured: "zh-Hans", system: "en-US", want: "zh-CN"},
+		{want: "en"},
+	}
+	for _, test := range tests {
+		if got := desktopPreferredLanguage(test.configured, test.system); got != test.want {
+			t.Errorf("desktopPreferredLanguage(%q, %q) = %q, want %q", test.configured, test.system, got, test.want)
+		}
+	}
+}

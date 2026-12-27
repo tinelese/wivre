@@ -382,5 +382,20 @@
   "settings.nav.notifications": "通知",
   "sidebar.mobileNavigation": "主导航",
   "sidebar.moreNavigation": "更多",
-  "sidebar.mobileNavigationDescription": "打开设置、模型、密钥、项目工具及其他页面。"
+  "sidebar.mobileNavigationDescription": "打开设置、模型、密钥、项目工具及其他页面。",
+  "sidebar.openNavigator": "查找功能",
+  "sidebar.featureSearch": "搜索所有可用功能…",
+  "sidebar.featureNoResults": "没有匹配的功能。",
+  "sidebar.allFeatures": "全部功能",
+  "workspaceMode.choose": "选择工作区模式",
+  "workspaceMode.title": "选择适合你的 Wivre 模式",
+  "workspaceMode.description": "按你的工作方式整理界面，之后可随时切换。",
+  "workspaceMode.personal": "个人版",
+  "workspaceMode.personalDescription": "突出日常网关和开发工具，隐藏团队及成员权限管理入口。",
+  "workspaceMode.team": "团队版",
+  "workspaceMode.teamDescription": "在网关工具之外显示项目、成员、角色和团队管理。",
+  "workspaceMode.note": "此选项只调整导航显示，账号权限和服务端访问控制仍然生效。",
+  "workspaceMode.desktopSecurity": "桌面端已为本机自动创建随机凭据并完成登录，本机无需输入密码。Wivre 目前尚未内置 Passkey。多人或远程访问请创建具名用户，并使用 HTTPS 保护网关。现阶段可通过已有的 OIDC 集成接入支持 Passkey 的身份提供方。待账号恢复方式和稳定域名处理完善后，建议再把 Wivre 原生 Passkey 作为首选登录方式。",
+  "sidebar.navigatorShortcut": "在任意页面按 Ctrl+K 或 ⌘K 可快速打开。",
+  "workspaceMode.current": "当前模式：{{mode}}"
 }

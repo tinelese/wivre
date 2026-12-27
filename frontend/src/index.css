@@ -1990,3 +1990,16 @@ html, body, #root {
     gap:.55rem;
   }
 }
+
+/* MyGo lets the existing glass header act as the frameless window's drag area. */
+.wivre-native-titlebar {
+  --app-region: drag;
+}
+
+.wivre-native-titlebar button,
+.wivre-native-titlebar a,
+.wivre-native-titlebar input,
+.wivre-native-titlebar [role='button'],
+.wivre-native-titlebar [data-slot='select-trigger'] {
+  --app-region: no-drag;
+}

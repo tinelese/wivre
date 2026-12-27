@@ -28,6 +28,7 @@ type NavLink = BaseNavItem & {
   url: LinkProps['to'];
   items?: never;
   mobileOnly?: boolean;
+  teamOnly?: boolean;
 };
 
 type NavCollapsible = BaseNavItem & {

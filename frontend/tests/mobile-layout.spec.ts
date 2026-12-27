@@ -15,6 +15,13 @@ test.describe('Mobile Header Layout', () => {
       await page.waitForSelector('header', { timeout: 10000 }).catch(() => {});
     });
 
+    test('desktop feature search opens with the keyboard shortcut', async ({ page }) => {
+      await page.setViewportSize({ width: 1280, height: 720 });
+      await gotoAndEnsureAuth(page, '/channels');
+      await page.keyboard.press('Control+k');
+      await expect(page.getByRole('heading', { name: /find a feature|查找功能/i })).toBeVisible();
+    });
+
     test('shows all controls in header', async ({ page }) => {
       // Check if we're on an error page first
       const errorPage = await page.getByRole('heading', { name: /system error/i }).isVisible().catch(() => false);
@@ -100,6 +107,59 @@ test.describe('Mobile Header Layout', () => {
       const sidebarThemeSwitch = page.getByRole('button').filter({ has: page.locator('svg').first() }).nth(1);
       await expect(sidebarThemeSwitch).toBeVisible();
     });
+  });
+
+
+  test('mobile feature navigator reaches a desktop feature without opening a long menu', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await gotoAndEnsureAuth(page, '/channels');
+
+    const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    const search = page.getByPlaceholder(/search all available features|搜索所有可用功能/i);
+    const promptProtection = page.getByRole('option', { name: /Prompt Protection|提示保护/i });
+    await search.fill('Prompt Protection');
+    if (!(await promptProtection.isVisible())) await search.fill('提示保护');
+    await promptProtection.click();
+    await expect(page).toHaveURL(/.*prompt-protection-rules.*/);
+  });
+
+  test('mobile exposes the same feature destinations as desktop', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await gotoAndEnsureAuth(page, '/channels');
+    await page.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    const desktopFeatures = await page.getByRole('option').allTextContents();
+    expect(desktopFeatures.length).toBeGreaterThan(0);
+    await page.keyboard.press('Escape');
+
+    await page.setViewportSize({ width: 375, height: 667 });
+    const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    const mobileFeatures = await page.getByRole('option').allTextContents();
+    expect(mobileFeatures).toEqual(desktopFeatures);
+  });
+
+  test('personal workspace hides team routes in the shared feature navigator', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    await gotoAndEnsureAuth(page, '/channels');
+    const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    const teamOnlyLink = page.getByRole('option', { name: /Project Users|项目用户/i });
+    await expect(teamOnlyLink).toBeVisible();
+    const teamOnlyLabel = (await teamOnlyLink.innerText()).trim();
+    await page.keyboard.press('Escape');
+
+    const basePath = await page.locator('meta[name="axonhub-base-path"]').getAttribute('content');
+    await page.evaluate((base) => localStorage.removeItem('wivre:' + (base ?? '') + ':workspace_mode'), basePath);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+
+    await page.getByRole('heading', { name: /set up Wivre for you|选择适合你的 Wivre 模式/i }).waitFor();
+    await page.getByRole('button', { name: /personal|个人版/i }).click();
+    await expect(page.getByRole('dialog')).toBeHidden();
+
+    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    await page.getByPlaceholder(/search all available features|搜索所有可用功能/i).fill(teamOnlyLabel);
+    await expect(page.getByText(/no matching features|没有匹配的功能/i)).toBeVisible();
   });
 
   test.describe('Mobile sidebar controls functionality', () => {

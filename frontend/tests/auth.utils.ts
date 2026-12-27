@@ -15,6 +15,21 @@ const defaultCredentials: AdminCredentials = {
   password: process.env.WIVRE_ADMIN_PASSWORD || 'pwd123456',
 }
 
+
+async function useTeamWorkspaceMode(page: Page) {
+  const changed = await page.evaluate(() => {
+    const basePath = document.querySelector<HTMLMetaElement>('meta[name="axonhub-base-path"]')?.content ?? ''
+    const key = 'wivre:' + basePath + ':workspace_mode'
+    if (localStorage.getItem(key) === 'team') return false
+    localStorage.setItem(key, 'team')
+    return true
+  })
+  if (changed) {
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => {})
+  }
+}
+
 export async function signInAsAdmin(page: Page, credentials: AdminCredentials = defaultCredentials) {
   // Listen for console errors
   page.on('console', (msg) => {
@@ -98,6 +113,7 @@ export async function signInAsAdmin(page: Page, credentials: AdminCredentials = 
 
   // Verify we're no longer on the sign-in page
   await expect(page.url()).not.toContain('/sign-in')
+  await useTeamWorkspaceMode(page)
 }
 
 export async function ensureSignedIn(page: Page) {
@@ -120,6 +136,7 @@ export async function ensureSignedIn(page: Page) {
 export async function gotoAndEnsureAuth(page: Page, path: string) {
   // Navigate to the target path - let the app handle auth redirects naturally
   await page.goto(path, { waitUntil: 'domcontentloaded', timeout: 30000 })
+  await useTeamWorkspaceMode(page)
 
   // Wait for potential redirects and React to mount
   await page.waitForTimeout(2000)

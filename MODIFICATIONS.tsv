@@ -60,6 +60,7 @@ added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayUrl.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/MainActivity.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/MaterialPolicy.java
 added	-	android/app/src/main/res/drawable-nodpi/wivre_foreground.png
+added	-	android/app/src/main/res/drawable-nodpi/wivre_foreground_safe.xml
 added	-	android/app/src/main/res/drawable-nodpi/wivre_mark.png
 added	-	android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 added	-	android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
@@ -219,13 +220,17 @@ edited	frontend/src/components/language-switch.tsx	frontend/src/components/langu
 edited	frontend/src/components/layout/app-header.tsx	frontend/src/components/layout/app-header.tsx
 edited	frontend/src/components/layout/app-sidebar.tsx	frontend/src/components/layout/app-sidebar.tsx
 edited	frontend/src/components/layout/brand-logo.tsx	frontend/src/components/layout/brand-logo.tsx
+added	-	frontend/src/components/layout/feature-navigator.tsx
 added	-	frontend/src/components/layout/glass-edge.tsx
+edited	frontend/src/components/layout/menu-customize-dialog.tsx	frontend/src/components/layout/menu-customize-dialog.tsx
 added	-	frontend/src/components/layout/mobile-bottom-nav.tsx
 edited	frontend/src/components/layout/nav-group.tsx	frontend/src/components/layout/nav-group.tsx
 edited	frontend/src/components/layout/nav-user.tsx	frontend/src/components/layout/nav-user.tsx
 edited	frontend/src/components/layout/page-header.module.css	frontend/src/components/layout/page-header.module.css
 edited	frontend/src/components/layout/page-header.tsx	frontend/src/components/layout/page-header.tsx
 edited	frontend/src/components/layout/project-switcher.tsx	frontend/src/components/layout/project-switcher.tsx
+edited	frontend/src/components/layout/types.ts	frontend/src/components/layout/types.ts
+added	-	frontend/src/components/layout/workspace-mode-control.tsx
 edited	frontend/src/components/password-input.tsx	frontend/src/components/password-input.tsx
 edited	frontend/src/components/price-schedule-editor.tsx	frontend/src/components/price-schedule-editor.tsx
 edited	frontend/src/components/project-guard.tsx	frontend/src/components/project-guard.tsx
@@ -245,6 +250,7 @@ edited	frontend/src/components/ui/sonner.tsx	frontend/src/components/ui/sonner.t
 edited	frontend/src/components/ui/tags-autocomplete-input.tsx	frontend/src/components/ui/tags-autocomplete-input.tsx
 added	-	frontend/src/components/wivre-logo.tsx
 edited	frontend/src/config/nav-items.test.mjs	frontend/src/config/nav-items.test.mjs
+added	-	frontend/src/config/nav-items.test.ts
 edited	frontend/src/config/nav-items.ts	frontend/src/config/nav-items.ts
 edited	frontend/src/context/theme-bootstrap.test.mjs	frontend/src/context/theme-bootstrap.test.mjs
 edited	frontend/src/context/theme-context.tsx	frontend/src/context/theme-context.tsx
@@ -442,11 +448,13 @@ edited	frontend/src/stores/authStore.ts	frontend/src/stores/authStore.ts
 added	-	frontend/src/stores/experience.ts
 edited	frontend/src/stores/projectStore.ts	frontend/src/stores/projectStore.ts
 edited	frontend/src/stores/sidebarPrefsStore.ts	frontend/src/stores/sidebarPrefsStore.ts
+added	-	frontend/src/stores/workspaceModeStore.ts
 added	-	frontend/src/utils/recorded-cost.test.mjs
 added	-	frontend/src/utils/recorded-cost.ts
 edited	frontend/tests/auth.utils.ts	frontend/tests/auth.utils.ts
 edited	frontend/tests/channels.spec.ts	frontend/tests/channels.spec.ts
 edited	frontend/tests/codex-compat.utils.ts	frontend/tests/codex-compat.utils.ts
+edited	frontend/tests/mobile-layout.spec.ts	frontend/tests/mobile-layout.spec.ts
 edited	frontend/tests/setup.spec.ts	frontend/tests/setup.spec.ts
 edited	frontend/tsconfig.app.json	frontend/tsconfig.app.json
 edited	frontend/tsconfig.json	frontend/tsconfig.json

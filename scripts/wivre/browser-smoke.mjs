@@ -513,6 +513,7 @@ try {
   }
   await page.evaluate(() => {
     localStorage.setItem('axonhub_access_token', 'legacy-fixture');
+    localStorage.setItem('wivre:/studio:workspace_mode', 'team');
     sessionStorage.setItem('wivre:/other:access_token', 'other-fixture');
   });
   await page.reload();

@@ -94,7 +94,8 @@ func openDesktop(shell *shell, dir, configPath string) error {
 		return fmt.Errorf("connect to the %s database: %w", dbKinds[dbKindIndex(cfg.Dialect)].Label, err)
 	}
 
-	started, stop, err := startServer()
+	preferredLanguage := desktopPreferredLanguage(shell.prefs.Language, mygo.App.Locale())
+	started, stop, err := startServer(preferredLanguage)
 	shell.serverStop = stop
 	if err != nil {
 		return err
@@ -123,7 +124,6 @@ func applicationMenu() *mygo.Menu {
 			{Role: mygo.RoleQuit},
 		}},
 		{Role: mygo.RoleEditMenu},
-		{Role: mygo.RoleWindowMenu},
 	})
 }
 
@@ -140,7 +140,7 @@ type desktopStart struct {
 	err    error
 }
 
-func startServer() (desktopServer, *serverStop, error) {
+func startServer(preferredLanguage string) (desktopServer, *serverStop, error) {
 	stop := newServerStop()
 	started := make(chan desktopStart, 1)
 	go func() {
@@ -198,7 +198,7 @@ func startServer() (desktopServer, *serverStop, error) {
 							server: desktopServer{
 								baseURL:  "http://" + addr + srv.Config.BasePath,
 								basePath: srv.Config.BasePath,
-								account:  desktopAccount{client: client, projects: projectSvc},
+								account:  desktopAccount{client: client, projects: projectSvc, preferredLanguage: preferredLanguage},
 							},
 						}
 						return nil
