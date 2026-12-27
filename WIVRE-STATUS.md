@@ -1,15 +1,22 @@
 # Wivre 版本与验收范围
 
-## Beta10 当前状态
+## Beta11 正在验收
 
-- 最新完整预览候选为 1.0.0-beta10，源码提交 [5331574a02a0a05a194494be60b3431262e25278](https://github.com/tinelese/wivre-recovery/commit/5331574a02a0a05a194494be60b3431262e25278)，[GitHub Actions 构建成功](https://github.com/tinelese/wivre-recovery/actions/runs/52120070464)。已生成 Linux、Windows、macOS 通用版、Android 四种架构调试及未签名发行包和评审包。正式 Android 发行 APK 尚未签署。
-- 本轮前端浏览器 182 项检查、TypeScript、插件工具、服务器、桌面构建、Windows/macOS 包结构、Linux 安装与隔离工作区检查均通过。自动无障碍检查覆盖 20 个视图，0 项自动违规，20 个视图仍需人工复核。查看 PREVIEW.md 和对应 run artifacts。
-- 语言选择优先使用原生桌面系统语言，再回退到浏览器/设备语言与用户明确设置。中文系统首屏、桌面工作区和 Android 首次使用均有自动化覆盖。
-- 桌面和 Android 共用完整管理工作区。移动端通过响应式导航、底部常用功能栏及可搜索的“全部功能”面板访问同一组业务页面。Android 旧版与自适应启动器资源现均指向品牌红龙标，Android 安装信息页已加入实际图像检查。API 24 和 35 的最终候选设备验证、Windows/macOS 的最终候选原生安装及启动验证仍待重新触发和完成。
-- 首次使用可选个人版或团队版并可随时调整。此选择只筛选导航项目，不替代服务器端账号权限。重复“全部功能”入口已去掉，1024px 宽的桌面标签现已列入真实截图采样及断言。
-- 默认系统 Wivre/Edit/Window 菜单已从桌面启动器及集成工作区移除，控制入口集中在玻璃风格工具栏和系统托盘。桌面第一次打开会自动使用设备本地所有者身份，避免另设和记忆本机密码。当前没有第一方 WebAuthn/passkey 登录。团队远程登录建议经 HTTPS OIDC 接入支持 passkey 的身份提供方，正式启用前还需完成恢复、来源验证及设备撤销测试。
-- 新 VPS 当前仍运行早期恢复候选 61f51b9994921d0fce5d947cdd2942fdaccc40e7，只监听 127.0.0.1:18090。最新成功候选 5331574 尚未替换到 VPS。数据库是空库，没有创建所有者或导入旧资料。旧 VPS 文件和托管备份因服务商第 9 条无法访问。详见 RECOVERY.md。
-- [10 GiB 合成存储续跑演练](https://github.com/tinelese/wivre-recovery/actions/runs/52118845287)的 7 项复制测试通过，41,728 条合成请求/用量记录经两次暂停后续跑并完成校验；源摘要不变、回复序列一致。此数字仅为合成样本，不代表 VPS 真实数据或预期节省。
+- 当前开发提交为 [58948e6](https://github.com/tinelese/wivre-recovery/commit/58948e6)，尚无 Beta11 候选包。已完成的界面目标包括深色玄武岩黑与熔岩红、暖白浅色主题、品牌登录和首次启动页、个人版与团队版首页、设置分类、桌面侧栏、手机底部常用操作，以及共用全量管理页面。模式筛选只改变呈现内容，不扩展用户权限。
+- 该提交在隔离 VPS 工作区通过前端构建、633 项单测、两套 TypeScript 检查、假网关创建后登录和登出入口检查、个人/团队模式操作、中文系统语言夹具、移动及桌面多宽度布局和自动无障碍检查。工作区检查 0 条无障碍违规、无横向溢出、顶部栏高度 57 px。交互截图留在 VPS 的 `~/quick-log/58948e6-design-YbLwp4`，不包含在公开仓库中。
+- 整体 Go 后端重测中 `internal/server` 与 `internal/mobile` 通过。一个 Responses API 压缩续传子测试在整套 API 中失败，原样单独运行通过。还需要一次完整 API 复测，确认结果稳定后再宣布后端验证通过。
+- Beta11 的 Android 调试包使用独立包名 `io.github.tinelese.wivre.debug.beta11`、标签 Beta 11 和 `versionCode 1011`，预期与 Beta10 并装。Android 桌面图标沿用红龙图形。Beta11 全平台候选仍未构建，精确候选的 Android 模拟器、Windows/macOS/Linux 原生安装验收均待候选生成后运行。正式 APK 未签名。
+- 网页远程账号仍使用已有账户认证。桌面本地网关在设备上使用本机所有者身份，不暴露密码给浏览器。当前没有内建 passkey。团队远程身份建议以 HTTPS OIDC 加 passkey 身份提供方为首选，同时保留可审计的恢复流程。必须先配置重置和设备撤销，才适合要求完全无密码。
+
+## Beta10 上一个完整候选
+
+- 最新完整可下载预览包为 1.0.0-beta10，源码提交 [5331574a02a0a05a194494be60b3431262e25278](https://github.com/tinelese/wivre-recovery/commit/5331574a02a0a05a194494be60b3431262e25278)，[GitHub Actions 构建成功](https://github.com/tinelese/wivre-recovery/actions/runs/52120070464)。已生成 Linux、Windows、macOS 通用版、Android 四种架构调试及未签名发行包和评审包。正式 Android 发行 APK 尚未签署。
+- 这一轮旧 UI 的浏览器 182 项检查、TypeScript、插件工具、服务器、桌面构建、Windows/macOS 包结构、Linux 安装与隔离工作区检查均通过。语言与完整工作区能力说明见下方及 [PREVIEW.md](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md)。这些旧包不包含 Beta11 当前设计提交。
+- 原生桌面系统语言优先于浏览器或设备语言，用户可另选并记住界面语言。该启动策略保留于 Beta11。
+- Android Beta10 的安装图标为红龙标。Beta11 正在将同一红龙标纳入新版候选。API 24 和 35 及 Windows/macOS 最新候选安装结果待 Beta11 构建。
+- Beta10 桌面第一次启动会自动使用设备本地所有者身份。远程网页登录有独立账户密码。当前推荐团队使用支持 passkey 的 HTTPS OIDC 身份提供方，并保留账户恢复流程。
+- 新 VPS 仍运行早期恢复候选 61f51b9994921d0fce5d947cdd2942fdaccc40e7，仅监听 127.0.0.1:18090。Beta11 候选尚未部署。数据库为空，没有创建所有者或导入旧资料。旧 VPS 文件和托管备份因服务商第 9 条不可访问。详见 RECOVERY.md。
+- [10 GiB 合成存储续跑演练](https://github.com/tinelese/wivre-recovery/actions/runs/52118845287)的 7 项复制测试通过，41,728 条合成请求/用量记录经两次暂停后续跑并完成校验；源摘要不变、回复序列一致。此结果不代表 VPS 真实数据。
 
 ## Beta9 历史评审范围
 

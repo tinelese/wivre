@@ -1,6 +1,12 @@
 # Wivre preview and recovery
 
-## Latest beta10 candidate
+## Beta11 UI and recovery work in progress
+
+Source commit [`58948e6`](https://github.com/tinelese/wivre-recovery/commit/58948e6) contains the volcanic brand palette, the account sign-in fixes, the first-launch personal/team choice, workspace changes and a shared touch layout. VPS checks on that revision passed the production web build, 633 frontend unit tests, TypeScript 6 and 7 checks, a fresh-gateway login round trip, the Chinese workspace, both modes, 320–1440 px layouts and automated accessibility checks. Screenshots and test output remain on the dedicated VPS. No beta11 package artifact exists yet.
+
+The last complete, downloadable candidate remains beta10 below. The latest full Go run passed `internal/server` and `internal/mobile`. One Responses API compaction-relay subtest failed once in the full run and passed when run alone, so the complete API suite still needs another clean pass. Desktop installer tests, Android API 24/35 emulator checks and the beta11 package checks depend on completing the single final candidate build.
+
+## Latest complete beta10 candidate
 
 The latest complete candidate is source commit [5331574a02a0a05a194494be60b3431262e25278](https://github.com/tinelese/wivre-recovery/commit/5331574a02a0a05a194494be60b3431262e25278), built successfully by [GitHub Actions run 52120070464](https://github.com/tinelese/wivre-recovery/actions/runs/52120070464). Sign in to the repository to download its artifacts. Downloads are retained for 30 days. Save an offline copy if you need it longer.
 
