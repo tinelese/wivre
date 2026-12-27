@@ -35,7 +35,7 @@ check() {
     if ((rc)); then
         failed=1
         case "$label" in
-            mobile-library|android-build|android-tests|apk-layout)
+            mobile-library|android-build|android-tests|apk-layout|web-build)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
             flows|browser|accessibility)
                 report="$OUT/$label/checks.json"
