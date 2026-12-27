@@ -7,7 +7,7 @@ bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 root=$PWD/android/app/build/gateway
 mkdir -p "$root"
 export CGO_ENABLED=1 GOOS=android
-targets=(arm64:arm64-v8a:aarch64 amd64:x86_64:x86_64)
+targets=(arm64:arm64-v8a:aarch64 amd64:x86_64:x86_64 arm:armeabi-v7a:armv7a 386:x86:i686)
 case "${WIVRE_DEVICE_ABI:-}" in
     x86_64) targets=(amd64:x86_64:x86_64) ;;
     x86) targets=(386:x86:i686) ;;

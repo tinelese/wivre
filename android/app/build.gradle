@@ -4,6 +4,18 @@ plugins {
 
 android {
     namespace 'io.github.tinelese.wivre'
+
+    // Release and debug users download only the Go runtime for their device.
+    // Keeping four verified ABI-specific APKs avoids a large universal APK.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+            universalApk false
+        }
+    }
+
     compileSdk 37
     buildToolsVersion '37.0.0'
 
