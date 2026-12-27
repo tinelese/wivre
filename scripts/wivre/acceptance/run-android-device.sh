@@ -15,8 +15,12 @@ cleanup() {
             tail -15 "$RUNNER_TEMP/emulator.log" | cut -c1-160 || :
             "${adb_device[@]}" shell getprop sys.boot_completed || :
             crash="$RUNNER_TEMP/device-frames.txt"
-            timeout 12 "${adb_device[@]}" logcat -b crash -d -v brief -t 240 > "$crash" || :
+            timeout 12 "${adb_device[@]}" logcat -b crash -d -v threadtime -t 500 > "$crash" || :
             grep -E 'signal [0-9]|SYS_SECCOMP|syscall|Bad system call|^.*#[0-9]+ pc .*lib(wivre|c[.])' "$crash" | cut -c1-220 | head -32 || :
+            cp "$crash" "$evidence/native-crash-logcat.txt" || :
+            timeout 15 adb -s "$serial" shell dumpsys dropbox --print data_app_native_crash > "$evidence/native-crash-dropbox.txt" 2>/dev/null || :
+            timeout 8 adb -s "$serial" shell ls -l /data/tombstones > "$RUNNER_TEMP/tombstone-access.txt" 2>&1 || :
+            if grep -Eq 'Permission denied|not found' "$RUNNER_TEMP/tombstone-access.txt"; then sed -n '1,3p' "$RUNNER_TEMP/tombstone-access.txt"; fi
             symbols="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line"
             lib="android/app/build/gateway/${WIVRE_DEVICE_ABI:-x86_64}/libwivre.so"
             if [[ "$API" == 24 ]]; then lib=android/app/build/gateway/x86/libwivre.so; fi
