@@ -301,7 +301,11 @@ func (s *shell) footer(c *ui.Context, p panelPalette) {
 		if textButton(c, p, locales.OpenAdmin(), p.primary, p.onPrimary).FontWeight(600).Clicked() {
 			s.openAdmin()
 		}
-		if s.tab == tabTraffic {
+		if !s.interactive && !s.offline {
+			if textButton(c.Key("open-browser"), p, browserActionLabel(), p.raised, p.text).Clicked() {
+				s.openBrowser()
+			}
+		} else if s.tab == tabTraffic {
 			ui.Text(c, locales.RefreshesEvery("5")).FontSize(11).TextColor(p.muted).SingleLine().Shrink(1)
 		}
 		ui.Spacer(c)

@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/netip"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/gin-gonic/gin"
@@ -35,13 +37,15 @@ func NewSystemHandlers(params SystemHandlersParams) *SystemHandlers {
 }
 
 type SystemHandlers struct {
-	SystemService *biz.SystemService
-	GCWorker      *gc.Worker
+	desktopBrowser atomic.Bool
+	SystemService  *biz.SystemService
+	GCWorker       *gc.Worker
 }
 
 // SystemStatusResponse 系统状态响应.
 type SystemStatusResponse struct {
-	IsInitialized bool `json:"isInitialized"`
+	IsInitialized  bool `json:"isInitialized"`
+	DesktopBrowser bool `json:"desktopBrowser,omitempty"`
 }
 
 // HealthResponse 健康检查响应.
@@ -77,6 +81,17 @@ type WebhookDebugResponse struct {
 	Body    json.RawMessage     `json:"body"`
 }
 
+// EnableDesktopBrowser announces a tray action after the native owner has
+// signed in. This presentation hint does not grant any rights.
+func (h *SystemHandlers) EnableDesktopBrowser() {
+	h.desktopBrowser.Store(true)
+}
+
+func (h *SystemHandlers) showDesktopBrowser(remoteAddr string) bool {
+	peer, err := netip.ParseAddrPort(remoteAddr)
+	return err == nil && peer.Addr().IsLoopback() && h.desktopBrowser.Load()
+}
+
 // GetSystemStatus returns the system initialization status.
 func (h *SystemHandlers) GetSystemStatus(c *gin.Context) {
 	isInitialized, err := h.SystemService.IsInitialized(c.Request.Context())
@@ -87,7 +102,8 @@ func (h *SystemHandlers) GetSystemStatus(c *gin.Context) {
 	}
 
 	c.JSON(http.StatusOK, SystemStatusResponse{
-		IsInitialized: isInitialized,
+		IsInitialized:  isInitialized,
+		DesktopBrowser: isInitialized && h.showDesktopBrowser(c.Request.RemoteAddr),
 	})
 }
 

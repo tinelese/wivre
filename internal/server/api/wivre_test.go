@@ -34,3 +34,13 @@ func TestWivreMetadata(t *testing.T) {
 		previous = result.InstanceID
 	}
 }
+
+func TestBrowserHintRequiresNativeSignInAndLocalPeer(t *testing.T) {
+	var h SystemHandlers
+	require.False(t, h.showDesktopBrowser("127.0.0.1:9010"))
+	h.EnableDesktopBrowser()
+	require.True(t, h.showDesktopBrowser("127.0.0.1:9010"))
+	require.True(t, h.showDesktopBrowser("[::1]:9010"))
+	require.False(t, h.showDesktopBrowser("192.0.2.10:9010"))
+	require.False(t, h.showDesktopBrowser(""))
+}

@@ -26,6 +26,7 @@ import (
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/metrics"
 	"github.com/tinelese/wivre/internal/server"
+	"github.com/tinelese/wivre/internal/server/api"
 	"github.com/tinelese/wivre/internal/server/biz"
 	"github.com/tinelese/wivre/llm/transformer/antigravity"
 )
@@ -118,16 +119,19 @@ func openDesktop(shell *shell, dir, configPath string) error {
 		shell.lanPort = settings.Port
 	}
 	shell.session = session
+	if !shell.interactive {
+		started.systemHandlers.EnableDesktopBrowser()
+	}
 	return nil
 }
-
 
 // desktopServer is the running server: where it listens, and the services
 // that make the desktop account ready in its database.
 type desktopServer struct {
-	baseURL  string
-	basePath string
-	account  desktopAccount
+	systemHandlers *api.SystemHandlers
+	baseURL        string
+	basePath       string
+	account        desktopAccount
 }
 
 type desktopStart struct {
@@ -150,7 +154,7 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 			}),
 			conf.Module,
 			fx.Provide(metrics.NewProvider),
-			fx.Invoke(func(lc fx.Lifecycle, srv *server.Server, provider *sdk.MeterProvider, client *ent.Client, requestSvc *biz.RequestService, projectSvc *biz.ProjectService, system *biz.SystemService) {
+			fx.Invoke(func(lc fx.Lifecycle, srv *server.Server, provider *sdk.MeterProvider, client *ent.Client, requestSvc *biz.RequestService, projectSvc *biz.ProjectService, system *biz.SystemService, handlers *api.SystemHandlers) {
 				lc.Append(fx.Hook{
 					OnStart: func(ctx context.Context) error {
 						// Returning an error from OnStart makes fx exit the
@@ -196,9 +200,10 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 						}()
 						started <- desktopStart{
 							server: desktopServer{
-								baseURL:  "http://" + addr + srv.Config.BasePath,
-								basePath: srv.Config.BasePath,
-								account:  account,
+								systemHandlers: handlers,
+								baseURL:        "http://" + addr + srv.Config.BasePath,
+								basePath:       srv.Config.BasePath,
+								account:        account,
 							},
 						}
 						return nil

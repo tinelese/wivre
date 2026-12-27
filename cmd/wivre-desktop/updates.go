@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 
@@ -73,6 +74,9 @@ func (s *shell) trayMenu() *mygo.Menu {
 			mygo.Clipboard.WriteText(openAIBaseURL(s.origin))
 		}},
 		mygo.Separator(),
+	}
+	if !s.interactive && !s.offline {
+		items = slices.Insert(items, 1, &mygo.MenuItem{Label: browserActionLabel(), Click: func(*mygo.MenuItem, *mygo.Window) { s.openBrowser() }})
 	}
 	items = append(items, &mygo.MenuItem{Role: mygo.RoleQuit})
 	return mygo.NewMenu(items)

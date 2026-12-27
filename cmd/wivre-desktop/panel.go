@@ -105,15 +105,16 @@ type shell struct {
 	watch       watchState
 	// lanPort is the listen port while LAN access is on, else 0. lanIP is
 	// this machine's LAN address as of the last time the panel opened.
-	lanPort       int
-	lanIP         string
-	form          settingsForm
-	offline       bool
-	interactive   bool
-	startErr      string
-	serverStop    *serverStop
-	refreshCancel context.CancelFunc
-	loadSeq       atomic.Uint64
+	lanPort        int
+	lanIP          string
+	form           settingsForm
+	offline        bool
+	interactive    bool
+	openingBrowser bool
+	startErr       string
+	serverStop     *serverStop
+	refreshCancel  context.CancelFunc
+	loadSeq        atomic.Uint64
 }
 
 func newShell(origin string, session desktopSession) *shell {
