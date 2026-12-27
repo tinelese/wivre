@@ -19,6 +19,7 @@ cleanup() {
             grep -E 'signal [0-9]|SYS_SECCOMP|syscall|Bad system call|^.*#[0-9]+ pc .*lib(wivre|c[.])' "$crash" | cut -c1-220 | head -32 || :
             symbols="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line"
             lib="android/app/build/gateway/${WIVRE_DEVICE_ABI:-x86_64}/libwivre.so"
+            if [[ "$API" == 24 ]]; then lib=android/app/build/gateway/x86/libwivre.so; fi
             if [[ -x "$symbols" && -s "$lib" ]]; then
                 awk '/#[0-9]+ pc / && /libwivre/ {for(i=1;i<NF;i++)if($i=="pc") print "0x" $(i+1)}' "$crash" |
                   head -16 | "$symbols" -f -C -e "$lib" | cut -c1-220 || :

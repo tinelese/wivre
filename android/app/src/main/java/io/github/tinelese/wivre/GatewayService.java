@@ -72,6 +72,10 @@ public final class GatewayService extends Service {
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        // Android 7 may not deliver onBind for a connection established
+        // before startService. Retain the explicit caller for stop events too.
+        final Messenger reply = intent == null ? null : intent.getParcelableExtra("reply");
+        if (reply != null) watcher = reply;
         if (intent == null || !OPEN.equals(intent.getAction())) {
             if (intent != null && STOP.equals(intent.getAction())) {
                 update(STOPPING);
@@ -85,7 +89,6 @@ public final class GatewayService extends Service {
             return START_NOT_STICKY;
         }
 
-        final Messenger reply = intent.getParcelableExtra("reply");
         final int request = intent.getIntExtra("request", 0);
         final boolean chinese = intent.getBooleanExtra("chinese", false);
         final String home = getNoBackupFilesDir().getAbsolutePath();

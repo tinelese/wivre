@@ -114,7 +114,7 @@ jobs:
           make build-frontend
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
           export WIVRE_DEVICE_ABI=x86_64
-          if [[ "$API" == 24 ]]; then export WIVRE_DEVICE_ABI=x86; fi
+          if [[ "$API" == 24 ]]; then export WIVRE_DEVICE_ABI=legacy; fi
           echo "WIVRE_DEVICE_ABI=$WIVRE_DEVICE_ABI" >> "$GITHUB_ENV"
           bash scripts/wivre/android-gateway.sh
           go build -mod=readonly -tags=nomsgpack -ldflags='-s -w' -o "$RUNNER_TEMP/wivre" ./cmd/wivre

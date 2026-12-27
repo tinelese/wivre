@@ -158,7 +158,7 @@ public final class MainActivity extends ComponentActivity {
         generation++;
         updateGateway(GatewayService.STOPPING);
         try {
-            startService(new Intent(this, GatewayService.class).setAction(GatewayService.STOP));
+            startService(new Intent(this, GatewayService.class).setAction(GatewayService.STOP).putExtra("reply", replies));
         } catch (IllegalStateException | SecurityException error) {
             updateGateway(GatewayService.RUNNING);
             Toast.makeText(this, R.string.device_stop_failed, Toast.LENGTH_LONG).show();
