@@ -65,8 +65,13 @@ def target_list(version, desktop, abi, rehearsal):
             "wivre-review-" + version + ".zip",
             "wivre-" + version + "-linux-amd64.tar.gz",
         ]
+    apk = (
+        "wivre-" + version + "-debug.apk"
+        if version == "1.0.0-beta9"
+        else "wivre-" + version + "-" + abi + "-debug.apk"
+    )
     return [
-        "wivre-" + version + "-" + abi + "-debug.apk",
+        apk,
         "wivre-" + version + "-linux-amd64.tar.gz",
     ]
 
