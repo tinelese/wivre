@@ -75,8 +75,8 @@ func startDesktop() error {
 	shell.prefsPath = panelPrefsPath(dir)
 	shell.prefs = readPanelPrefs(shell.prefsPath)
 	useAccessoryPolicy()
-	// Hiding the panel must not end the process. Quit still comes from
-	// the tray menu and the application menu.
+	// Hiding the panel must not end the process. Quit remains available
+	// from the tray menu while the integrated workspace is in use.
 	mygo.App.OnWindowAllClosed(func() {})
 	mygo.App.OnBeforeQuit(func(*mygo.QuitEvent) { shell.quitting = true })
 

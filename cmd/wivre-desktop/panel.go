@@ -148,18 +148,18 @@ func openAIBaseURL(baseURL string) string {
 	return strings.TrimRight(baseURL, "/") + "/v1"
 }
 
-// macWindowPolicy keeps the native workspace free of a second system menu.
-// The status item and integrated workspace toolbar provide its visible controls.
+// macWindowPolicy keeps the desktop workspace out of the macOS Dock.
 func macWindowPolicy() mygo.ActivationPolicy {
 	return mygo.ActivationPolicyAccessory
 }
 
+// useAccessoryPolicy keeps the integrated workspace free of the default
+// native application menu on every desktop platform.
 func useAccessoryPolicy() {
-	if runtime.GOOS != "darwin" {
-		return
-	}
 	mygo.App.SetMenu(nil)
-	mygo.App.SetActivationPolicy(macWindowPolicy())
+	if runtime.GOOS == "darwin" {
+		mygo.App.SetActivationPolicy(macWindowPolicy())
+	}
 }
 
 // panelAnchor places the panel next to the tray icon, inside the work
