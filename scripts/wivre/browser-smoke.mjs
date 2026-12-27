@@ -1034,7 +1034,8 @@ try {
     .replace(/\b(?:[A-Fa-f0-9]{32,}|[A-Za-z0-9_-]{40,})\b/g, '[redacted-id]')
     .replace(/(?:password|token|secret|api[_ -]?key)\s*[:=]\s*[^\s,;)]+/gi, '[credential redacted]')
     .slice(0, 700);
-  console.error((e?.name || 'Error') + ': ' + safeMessage);
+  const safePath = page && !page.isClosed() ? new URL(page.url()).pathname : '[no active page]';
+  console.error((e?.name || 'Error') + ' at ' + safePath + ': ' + safeMessage);
   if (page && !page.isClosed()) {
     await shot('failure').catch(() => {});
     console.error('failure path', new URL(page.url()).pathname);
