@@ -1,3 +1,4 @@
+import { RecordList, SelectionBar } from '@/components/layout/record-list';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
 import {
@@ -209,7 +210,7 @@ export function ModelsTable({
   }, [data, rowSelection]);
 
   return (
-    <div className='flex flex-1 flex-col overflow-hidden'>
+    <div className='wivre-models flex min-w-0 flex-1 flex-col overflow-hidden'>
       <div className='mb-4 flex items-center justify-between'>
         <div className='flex flex-1 items-center space-x-2'>
           <Input
@@ -219,7 +220,7 @@ export function ModelsTable({
             className='h-8 w-[150px] lg:w-[250px]'
           />
         </div>
-        <div className='flex items-center gap-2'>
+        <div className='wivre-model-groups flex items-center gap-2'>
           {!loading && data.length > 0 && (
             <>
               <span className='text-muted-foreground text-sm'>
@@ -235,6 +236,7 @@ export function ModelsTable({
       </div>
 
       <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+        <RecordList kind='models' table={table} loading={loading}>
         <div className='min-w-max'>
           <Table data-testid='models-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
             <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
@@ -545,13 +547,14 @@ export function ModelsTable({
             </TableBody>
           </Table>
         </div>
+        </RecordList>
       </div>
 
       {selectedCount > 0 && canWrite && (
-        <div className='fixed bottom-6 left-1/2 z-50 -translate-x-1/2'>
+        <SelectionBar>
           <div className='flex items-center gap-2 rounded-lg border bg-[var(--table-background)] px-4 py-2 shadow-lg'>
             <div className='bg-border mx-2 h-6 w-px' />
-            <Button variant='ghost' size='icon' className='h-8 w-8' onClick={() => setRowSelection({})}>
+            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('home.clear')} onClick={() => setRowSelection({})}>
               <IconX className='h-4 w-4' />
             </Button>
             <div className='flex items-center gap-1.5 px-2'>
@@ -593,7 +596,7 @@ export function ModelsTable({
               </>
             </PermissionGuard>
           </div>
-        </div>
+        </SelectionBar>
       )}
     </div>
   );

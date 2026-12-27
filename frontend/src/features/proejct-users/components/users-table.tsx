@@ -1,3 +1,4 @@
+import { RecordList } from '@/components/layout/record-list';
 import React, { useState } from 'react';
 import {
   ColumnDef,
@@ -131,7 +132,8 @@ export function UsersTable({
   return (
     <div className='flex flex-1 flex-col overflow-hidden' data-testid='users-table'>
       <DataTableToolbar table={table} />
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto overflow-x-hidden rounded-2xl border border-[var(--table-border)]'>
+      <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+        <RecordList kind='users' table={table} loading={loading}>
         <Table className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -176,6 +178,7 @@ export function UsersTable({
             )}
           </TableBody>
         </Table>
+        </RecordList>
       </div>
       {pageInfo && pageSize && onNextPage && onPreviousPage && onPageSizeChange && (
         <div className='mt-4 flex-shrink-0'>

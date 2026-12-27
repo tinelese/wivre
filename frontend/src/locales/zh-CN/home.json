@@ -16,5 +16,7 @@
   "home.records": "按累计用量记录数排序，最多显示五个项目。",
   "home.noUsage": "产生第一条用量记录后，这里将显示各项目的使用情况。",
   "home.members": "成员",
-  "home.usage": "用量分析"
+  "home.usage": "用量分析",
+  "home.layout": "列表布局",
+  "home.clear": "取消选择"
 }

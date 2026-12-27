@@ -16,5 +16,7 @@
   "home.records": "Top 5 projects by recorded usage entries, all time.",
   "home.noUsage": "Project activity will appear after the first usage record.",
   "home.members": "Members",
-  "home.usage": "Usage"
+  "home.usage": "Usage",
+  "home.layout": "List layout",
+  "home.clear": "Clear selection"
 }

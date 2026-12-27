@@ -65,3 +65,47 @@
   .wivre-shell :is(.wivre-native-titlebar,[data-slot=sidebar-inner]) {background:var(--card)}
 }
 :root.wivre-solid .wivre-shell :is(.wivre-native-titlebar,[data-slot=sidebar-inner]) {background:var(--card)}
+
+.wivre-view-switch {
+  position:sticky;
+  left:0;
+  display:flex;
+  padding:.25rem;
+  gap:.25rem;
+  border-bottom:1px solid var(--border);
+  background:var(--card);
+}
+.wivre-view-switch button {
+  flex:1;
+  height:auto;
+  min-height:48px;
+  min-width:0;
+  border-radius:.875rem;
+  white-space:normal;
+  overflow-wrap:anywhere;
+}
+.wivre-view-switch [aria-pressed=true] {background:var(--accent);color:var(--accent-foreground)}
+.wivre-record-list {display:grid;min-width:0;gap:.65rem;padding:.5rem;grid-template-columns:minmax(0,1fr)}
+.wivre-record-list > p {padding:1.5rem .75rem;text-align:center;font-size:.9rem;color:var(--muted-foreground)}
+.wivre-record-list article {min-width:0;padding:.625rem .85rem;border-radius:1rem;background:var(--card);border:1px solid var(--border);overflow-wrap:anywhere}
+.wivre-record-list article[data-selected=true] {border-color:var(--primary);background:color-mix(in srgb,var(--card) 95%,var(--primary))}
+.wivre-record-head,.wivre-record-status {display:flex;align-items:center;gap:.75rem;min-height:48px}
+.wivre-record-field {max-width:100%;min-width:0;font-size:.875rem;line-height:1.5;overflow-wrap:anywhere}
+.wivre-record-field:not(:empty) {padding-block:.25rem}
+.wivre-record-field > * {max-width:100%;min-width:0}
+.wivre-record-status {justify-content:space-between;flex-wrap:wrap;gap:.375rem;border-top:1px solid var(--border);margin-top:.55rem;font-size:.82rem}
+.wivre-record-status > span:first-child {color:var(--muted-foreground)}
+.wivre-record-list button:not([role=checkbox],[role=switch]) {min-height:48px;min-width:48px}
+.wivre-record-list :is([role=checkbox],[role=switch]) {position:relative;overflow:visible}
+.wivre-record-list :is([role=checkbox],[role=switch])::after {content:'';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:48px;height:48px}
+.wivre-record-list [role=checkbox] {margin-inline:.375rem}
+.wivre-phone-tools:has(.wivre-selection-bar) #wivre-mobile-actions {display:none}
+.wivre-selection-bar {overflow-x:auto;overscroll-behavior:contain;scroll-padding-inline:.5rem;padding-bottom:.5rem}
+.wivre-selection-bar > div {width:max-content;min-width:100%;padding:.25rem .5rem;gap:.25rem}
+.wivre-selection-bar button {width:auto;min-width:48px;height:auto;min-height:48px}
+.wivre-selection-bar button:first-child {position:sticky;left:0;background:var(--card);z-index:1}
+@media (max-width:767px) {
+  .wivre-models:has([data-testid=models-cards]) .wivre-model-groups {display:none}
+  .wivre-shell [data-testid=channel-view], .wivre-shell [data-testid=request-view] {min-height:48px}
+  .wivre-shell [data-testid=channel-cards] article {border-radius:1rem}
+}

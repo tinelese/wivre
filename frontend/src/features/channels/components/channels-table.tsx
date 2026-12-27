@@ -1,3 +1,4 @@
+import { SelectionBar } from '@/components/layout/record-list';
 import { instanceKey } from '../../../lib/app-path.ts';
 import { useIsMobile } from '@/hooks/use-mobile';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
@@ -346,7 +347,7 @@ export function ChannelsTable({
               {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <>
                 <strong>{t('wivre.channelsEmpty')}</strong>
                 <p className='text-muted-foreground'>{t('wivre.channelHint')}</p>
-                <Button onClick={()=>setOpen('add')}>{t('channels.addChannel')}</Button></> : t('wivre.noMatch')}
+                </> : t('wivre.noMatch')}
             </div>}
         </div>
       ) : (
@@ -459,9 +460,9 @@ export function ChannelsTable({
       </div>
       {/* Floating Bulk Actions Bar */}
       {selectedCount > 0 && canWrite && (
-        <div className='fixed bottom-6 left-1/2 z-50 -translate-x-1/2'>
+        <SelectionBar>
           <div className='bg-background flex items-center gap-2 rounded-lg border px-4 py-2 shadow-lg'>
-            <Button variant='ghost' size='icon' className='h-8 w-8' onClick={() => setRowSelection({})}>
+            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('home.clear')} onClick={() => setRowSelection({})}>
               <IconX className='h-4 w-4' />
             </Button>
             <div className='flex items-center gap-1.5 px-2'>
@@ -558,7 +559,7 @@ export function ChannelsTable({
               <IconTrash className='h-4 w-4' />
             </Button>
           </div>
-        </div>
+        </SelectionBar>
       )}
     </div>
   );

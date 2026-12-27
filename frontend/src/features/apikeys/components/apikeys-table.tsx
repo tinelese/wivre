@@ -1,3 +1,4 @@
+import { RecordList, SelectionBar } from '@/components/layout/record-list';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   ColumnDef,
@@ -194,6 +195,7 @@ export function ApiKeysTable({
         canViewCreators={canViewCreators}
       />
       <div data-testid='api-keys-table-scroll' className='shadow-soft relative mt-4 min-h-0 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+        <RecordList kind='apikeys' table={table} loading={loading}>
         <Table className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -238,6 +240,7 @@ export function ApiKeysTable({
             )}
           </TableBody>
         </Table>
+        </RecordList>
       </div>
       <div data-testid='api-keys-pagination' className='mt-4 flex-shrink-0'>
         <ServerSidePagination
@@ -253,9 +256,9 @@ export function ApiKeysTable({
       </div>
       {/* Floating Bulk Actions Bar */}
       {selectedCount > 0 && canWrite && (
-        <div className='fixed bottom-6 left-1/2 z-50 -translate-x-1/2'>
+        <SelectionBar>
           <div className='bg-background flex items-center gap-2 rounded-lg border px-4 py-2 shadow-lg'>
-            <Button variant='ghost' size='icon' className='h-8 w-8' onClick={() => setRowSelection({})}>
+            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('home.clear')} onClick={() => setRowSelection({})}>
               <IconX className='h-4 w-4' />
             </Button>
             <div className='flex items-center gap-1.5 px-2'>
@@ -293,7 +296,7 @@ export function ApiKeysTable({
               <IconArchive className='h-4 w-4' />
             </Button>
           </div>
-        </div>
+        </SelectionBar>
       )}
     </div>
   );

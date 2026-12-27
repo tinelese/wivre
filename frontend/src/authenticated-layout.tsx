@@ -64,6 +64,7 @@ export function AuthenticatedLayout({ children }: Props) {
         </div>
       </div>
       <div className='wivre-phone-tools md:hidden'>
+        <div id='wivre-selection' />
         <div id='wivre-mobile-actions' />
         <MobileBottomNav sidebarData={sidebarData} />
       </div>
