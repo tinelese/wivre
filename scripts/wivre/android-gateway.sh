@@ -37,7 +37,7 @@ for target in "${targets[@]}"; do
         mkdir -p "$patched_libc_dir"
         cp -R "$libc_dir/." "$patched_libc_dir/"
         chmod -R u+w "$patched_libc_dir"
-        # Android's x86_64 seccomp denies legacy lstat syscall 6.
+        # Android's x86_64 seccomp denies legacy stat, lstat, unlink, and rmdir syscalls.
         python3 -B scripts/wivre/patch-modernc-android-libc.py \
             "$patched_libc_dir/ccgo_linux_amd64.go"
         amd64_modfile="$overlay_dir/android-amd64.mod"
