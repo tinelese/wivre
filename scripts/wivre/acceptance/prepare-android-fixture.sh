@@ -23,7 +23,7 @@ cd "$qa"
 openssl req -new -newkey rsa:2048 -x509 -noenc -days 2 -subj "/CN=Local Wivre QA" -addext "subjectAltName=IP:127.0.0.1" -addext "basicConstraints=critical,CA:TRUE" -addext "extendedKeyUsage=serverAuth" -keyout test-only.key -out localhost.crt
 cd "$work"
 sed -i "s/applicationIdSuffix '.debug'/applicationIdSuffix '.deviceqa'/" app/build.gradle
-sed -i '/<application$/a\        android:networkSecurityConfig="@xml/wivre_device_qa"' app/src/main/AndroidManifest.xml
+sed -i 's|@xml/network_security_config|@xml/wivre_device_qa|' app/src/main/AndroidManifest.xml
 mkdir -p app/src/main/res/raw
 cp "$qa/localhost.crt" app/src/main/res/raw/wivre_device_qa.crt
 cat > app/src/main/res/xml/wivre_device_qa.xml <<'EOF'

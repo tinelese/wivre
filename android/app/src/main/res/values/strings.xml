@@ -44,4 +44,17 @@
     <string name="unsupported">No app can open this link.</string>
     <string name="invalid_address">Enter a valid HTTPS gateway address without credentials, query parameters, or fragments.</string>
     <string name="remove_title">Remove %1$s?</string>
+    <string name="device_label">On this device</string>
+    <string name="device_running">Running · 127.0.0.1:18090</string>
+    <string name="device_help">Run Wivre here, with local channels, keys and history. No other computer required.</string>
+    <string name="device_start">Start local gateway</string>
+    <string name="device_open">Open workspace</string>
+    <string name="device_stop">Stop gateway</string>
+    <string name="device_stopping">Stopping…</string>
+    <string name="device_starting">Starting local gateway…</string>
+    <string name="device_notify">Show controls in notifications</string>
+    <string name="device_failed">Could not start the local gateway. Your data has been kept.</string>
+    <string name="device_busy">Port 18090 is in use. Close the other listener and try again.</string>
+    <string name="device_unsupported">This build does not include a gateway for this CPU.</string>
+    <string name="device_storage">Cannot access private storage. Check available space.</string>
 </resources>

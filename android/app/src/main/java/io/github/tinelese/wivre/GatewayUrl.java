@@ -5,6 +5,23 @@ import java.net.URISyntaxException;
 import java.util.Locale;
 
 public final class GatewayUrl {
+    static final int DEVICE_PORT = 18090;
+    static final String DEVICE_URL = "http://127.0.0.1:" + DEVICE_PORT + "/";
+
+    static boolean isDeviceEntry(String entry) {
+        return "/sign-in".equals(entry) ||
+                (entry != null && entry.matches("/admin/desktop-login[?]code=[0-9a-f]{64}"));
+    }
+
+    static boolean containsDevice(String link) {
+        if (link == null || !link.startsWith(DEVICE_URL)) return false;
+        try {
+            return safePath(URI.create(link));
+        } catch (IllegalArgumentException e) {
+            return false;
+        }
+    }
+
     private GatewayUrl() {}
 
     public static String normalize(String input) {

@@ -44,4 +44,17 @@
     <string name="unsupported">没有可打开此链接的应用。</string>
     <string name="invalid_address">请输入有效的 HTTPS 网关地址，不要附带凭据、查询参数或片段。</string>
     <string name="remove_title">移除“%1$s”？</string>
+    <string name="device_label">本机网关</string>
+    <string name="device_running">运行中 · 127.0.0.1:18090</string>
+    <string name="device_help">直接在手机运行 Wivre。渠道、密钥和请求记录保存在本机，无需连接电脑。</string>
+    <string name="device_start">启动本机网关</string>
+    <string name="device_open">进入工作区</string>
+    <string name="device_stop">停止网关</string>
+    <string name="device_stopping">正在停止…</string>
+    <string name="device_starting">正在启动本机网关…</string>
+    <string name="device_notify">在通知栏显示网关控制</string>
+    <string name="device_failed">本机网关启动失败，已保留原有数据。</string>
+    <string name="device_busy">端口 18090 已被占用，请关闭占用该端口的程序后重试。</string>
+    <string name="device_unsupported">此安装包未包含适用于当前处理器的网关。</string>
+    <string name="device_storage">无法访问应用存储，请检查可用空间。</string>
 </resources>

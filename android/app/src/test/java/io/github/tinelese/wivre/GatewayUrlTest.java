@@ -56,6 +56,19 @@ public final class GatewayUrlTest {
         assertRejected("https://example.org/team/%2froot");
     }
 
+    @Test public void loopbackOnlyForBuiltInGateway() {
+        assertRejected(GatewayUrl.DEVICE_URL);
+        assertEquals(true, GatewayUrl.containsDevice(GatewayUrl.DEVICE_URL + "channels?all=1"));
+        assertEquals(true, GatewayUrl.isDeviceEntry("/admin/desktop-login?code=" + "b".repeat(64)));
+        assertEquals(true, GatewayUrl.isDeviceEntry("/sign-in"));
+        for (String link : new String[]{"http://127.0.0.1:18091/", "http://127.0.0.1:18090@evil.example/",
+                "http://localhost:18090/", "http://127.0.0.1:18090/%2f", "//elsewhere/",
+                "/admin/desktop-login?code=bad", "/sign-in?next=evil"}) {
+            assertEquals(false, GatewayUrl.containsDevice(link));
+            assertEquals(false, GatewayUrl.isDeviceEntry(link));
+        }
+    }
+
     private static void assertRejected(String value) {
         try {
             GatewayUrl.normalize(value);

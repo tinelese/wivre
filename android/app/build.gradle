@@ -21,6 +21,9 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    sourceSets.main.jniLibs.srcDirs = [layout.buildDirectory.dir('gateway')]
+    packaging.jniLibs.useLegacyPackaging = false
+
     buildTypes {
         release {
             minifyEnabled true

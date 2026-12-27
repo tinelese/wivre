@@ -56,6 +56,7 @@ added	-	android/app/build.gradle
 added	-	android/app/proguard-rules.pro
 added	-	android/app/src/main/AndroidManifest.xml
 added	-	android/app/src/main/java/io/github/tinelese/wivre/DialogMaterial.java
+added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayService.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayUrl.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/MainActivity.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/MaterialPolicy.java
@@ -70,11 +71,12 @@ added	-	android/app/src/main/res/values-night/styles.xml
 added	-	android/app/src/main/res/values-v28/styles.xml
 added	-	android/app/src/main/res/values-v29/styles.xml
 added	-	android/app/src/main/res/values-v31/styles.xml
-added	-	android/app/src/main/res/values-zh-rCN/strings.xml
+added	-	android/app/src/main/res/values-zh/strings.xml
 added	-	android/app/src/main/res/values/colors.xml
 added	-	android/app/src/main/res/values/strings.xml
 added	-	android/app/src/main/res/values/styles.xml
 added	-	android/app/src/main/res/xml/data_extraction_rules.xml
+added	-	android/app/src/main/res/xml/network_security_config.xml
 added	-	android/app/src/test/java/io/github/tinelese/wivre/GatewayUrlTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/MaterialPolicyTest.java
 added	-	android/build.gradle
