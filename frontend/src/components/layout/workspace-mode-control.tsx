@@ -56,7 +56,7 @@ export function WorkspaceModeControl() {
         size='icon'
         className='wivre-switch-mode h-9 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
         data-testid='workspace-mode'
-        aria-label={mode ? t('workspaceMode.switchTo', { mode: t('workspaceMode.' + nextMode) }) : t('workspaceMode.choose')}
+        aria-label={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
         title={mode ? t('workspaceMode.switchTo', { mode: t('workspaceMode.' + nextMode) }) : t('workspaceMode.choose')}
         data-current-mode={mode ?? undefined}
         data-next-mode={mode ? nextMode : undefined}
