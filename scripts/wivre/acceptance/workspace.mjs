@@ -121,6 +121,16 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-actions').locator('a[href$="/project/users"]')).toBeVisible();
     await expect(teamHome.getByTestId('home-member')).toHaveAttribute('href', /users#new-member$/);
     await record('team-zh', true);
+    await page.goto(base + '/projects');
+    await expect(page.locator('#content').locator('h1')).toBeVisible();
+    await page.getByTestId('workspace-mode').click();
+    await page.getByTestId('mode-personal').click();
+    await page.waitForURL(base + '/');
+    await expect(personalHome).toBeVisible();
+    await expect(page.getByTestId('team-actions')).toHaveCount(0);
+    await page.getByTestId('workspace-mode').click();
+    await page.getByTestId('mode-team').click();
+    await expect(teamHome).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await record('team-mobile', true);
     await page.getByTestId('workspace-mode').click();
