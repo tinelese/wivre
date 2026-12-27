@@ -153,10 +153,16 @@ func macWindowPolicy() mygo.ActivationPolicy {
 	return mygo.ActivationPolicyAccessory
 }
 
+// hideNativeApplicationMenu removes MyGo's default Wivre/Edit/Window menu
+// without changing whether the launcher appears in the macOS Dock.
+func hideNativeApplicationMenu() {
+	mygo.App.SetMenu(nil)
+}
+
 // useAccessoryPolicy keeps the integrated workspace free of the default
 // native application menu on every desktop platform.
 func useAccessoryPolicy() {
-	mygo.App.SetMenu(nil)
+	hideNativeApplicationMenu()
 	if runtime.GOOS == "darwin" {
 		mygo.App.SetActivationPolicy(macWindowPolicy())
 	}

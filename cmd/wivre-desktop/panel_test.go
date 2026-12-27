@@ -93,6 +93,18 @@ func TestMacWindowPolicyOmitsSystemMenu(t *testing.T) {
 	}
 }
 
+func TestHideNativeApplicationMenuPreservesActivationPolicy(t *testing.T) {
+	before := mygo.App.ActivationPolicy()
+	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{{Label: "Temporary"}}))
+	hideNativeApplicationMenu()
+	if mygo.App.Menu() != nil {
+		t.Fatal("launcher should have no native application menu")
+	}
+	if mygo.App.ActivationPolicy() != before {
+		t.Fatal("hiding the launcher menu should preserve its activation policy")
+	}
+}
+
 func TestUseAccessoryPolicyRemovesNativeMenu(t *testing.T) {
 	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{{Label: "Temporary"}}))
 	if mygo.App.Menu() == nil {

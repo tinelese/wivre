@@ -222,6 +222,7 @@ func managementWindow(base, entry, profile string) *workspaceWindow {
 	return w
 }
 func showLauncher() {
+	hideNativeApplicationMenu()
 	var w *mygo.Window
 	var address, notice, chosen string
 	var busy bool
