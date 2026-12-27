@@ -427,7 +427,7 @@ func showLauncher() {
 							if busy {
 								label = localized("正在验证…", "Verifying…")
 							}
-							if textButton(c, p, label, p.raised, p.text).Height(42).Clicked() || field.Submitted() {
+							if textButton(c, p, label, p.primary, p.onPrimary).Height(42).Clicked() || field.Submitted() {
 								connect()
 							}
 							if notice != "" {
