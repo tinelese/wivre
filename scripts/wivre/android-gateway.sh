@@ -28,7 +28,9 @@ for target in "${targets[@]}"; do
         modfile=$(python3 -B scripts/wivre/android-32-modfile.py)
         flags+=("-modfile=$modfile" "-overlay=$RUNNER_TEMP/wivre-ent32/nodes.json")
     fi
-    go build "${flags[@]}" -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="-s -w -X github.com/tinelese/wivre/internal/build.Commit=$GITHUB_SHA" -o "$outfile" ./cmd/wivre-android
+    strip="-s -w"
+    if [[ "${GITHUB_WORKFLOW:-}" == *Android* ]]; then strip=""; fi
+    go build "${flags[@]}" -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="$strip -X github.com/tinelese/wivre/internal/build.Commit=$GITHUB_SHA" -o "$outfile" ./cmd/wivre-android
     rm -f "$root/$abi/libwivre.h"
     "$bin/llvm-readelf" -l "$outfile" | grep 'LOAD '
     "$bin/llvm-readelf" --dyn-syms --wide "$outfile" | grep -F 'Java_io_github_tinelese_wivre_GatewayService_nativeOpen'

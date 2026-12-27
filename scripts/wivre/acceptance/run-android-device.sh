@@ -14,6 +14,15 @@ cleanup() {
         if [[ ! -s "$evidence/https/android-workspace.png" && ! -s "$evidence/https/android-legacy-browser.png" ]]; then
             tail -15 "$RUNNER_TEMP/emulator.log" | cut -c1-160 || :
             "${adb_device[@]}" shell getprop sys.boot_completed || :
+            crash="$RUNNER_TEMP/device-frames.txt"
+            timeout 12 "${adb_device[@]}" logcat -b crash -d -v brief -t 240 > "$crash" || :
+            grep -E 'signal [0-9]|SYS_SECCOMP|syscall|Bad system call|^.*#[0-9]+ pc .*lib(wivre|c[.])' "$crash" | cut -c1-220 | head -32 || :
+            symbols="$ANDROID_HOME/ndk/28.2.13676358/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-addr2line"
+            lib="android/app/build/gateway/${WIVRE_DEVICE_ABI:-x86_64}/libwivre.so"
+            if [[ -x "$symbols" && -s "$lib" ]]; then
+                awk '/#[0-9]+ pc / && /libwivre/ {for(i=1;i<NF;i++)if($i=="pc") print "0x" $(i+1)}' "$crash" |
+                  head -16 | "$symbols" -f -C -e "$lib" | cut -c1-220 || :
+            fi
             timeout 12 "${adb_device[@]}" logcat -b crash -d -v brief -t 180 \
               | grep -E 'FATAL|Process: |system_server|Exception|Caused by|Abort message|backtrace:' \
               | cut -c1-205 | tail -28 || :

@@ -94,6 +94,8 @@ def exercise(device):
                 except (OSError, HTTPException):
                     if not running:
                         return
+                if running and int(device.sdk) >= 30 and "Bad system call" in device.shell("logcat","-b","crash","-d","-t","120"):
+                    raise RuntimeError("Android reported a native runtime compatibility error")
                 time.sleep(0.5)
             raise RuntimeError("Local gateway did not reach requested state " + str(running))
 
