@@ -336,7 +336,8 @@ candidate() {
 
 case "$phase" in
     mobile)
-        check mobile-deps bash scripts/wivre/android-gateway.sh --dependencies || exit 1
+        pack_web || exit 1
+        check mobile-library bash scripts/wivre/android-gateway.sh || exit 1
         ;;
     interface)
         pack_web || exit 1

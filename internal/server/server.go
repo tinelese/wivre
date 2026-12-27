@@ -156,6 +156,12 @@ func (srv *Server) Shutdown(ctx context.Context) error {
 }
 
 func Run(opts ...fx.Option) {
+	NewApplication(opts...).Run()
+}
+
+// NewApplication lets hosts with their own lifecycle start and stop the same
+// gateway without installing a signal loop or calling os.Exit.
+func NewApplication(opts ...fx.Option) *fx.App {
 	constructors := []any{
 		openapi.NewGraphqlHandlers,
 		gql.NewGraphqlHandlers,
@@ -164,7 +170,7 @@ func Run(opts ...fx.Option) {
 		NewIPAccessControlRuntime,
 	}
 
-	app := fx.New(
+	return fx.New(
 		append([]fx.Option{
 			fx.NopLogger,
 			fx.Provide(constructors...),
@@ -210,5 +216,4 @@ func Run(opts ...fx.Option) {
 			fx.Invoke(registerPprof),
 		}, opts...)...,
 	)
-	app.Run()
 }

@@ -87,6 +87,7 @@ added	-	android/settings.gradle
 edited	cmd/pack-plugin/go.mod	cmd/pack-plugin/go.mod
 edited	cmd/schema/go.mod	cmd/schema/go.mod
 edited	cmd/schema/main.go	cmd/schema/main.go
+added	-	cmd/wivre-android/main_android.go
 moved and edited	cmd/axonhub-desktop/account.go	cmd/wivre-desktop/account.go
 moved and edited	cmd/axonhub-desktop/account_test.go	cmd/wivre-desktop/account_test.go
 moved and edited	cmd/axonhub-desktop/data.go	cmd/wivre-desktop/data.go
@@ -834,6 +835,7 @@ edited	internal/ent/userrole_query.go	internal/ent/userrole_query.go
 edited	internal/ent/userrole_update.go	internal/ent/userrole_update.go
 edited	internal/metrics/metrics_test.go	internal/metrics/metrics_test.go
 edited	internal/metrics/realtime.go	internal/metrics/realtime.go
+added	-	internal/mobile/gateway.go
 edited	internal/objects/channel.go	internal/objects/channel.go
 edited	internal/objects/condition.go	internal/objects/condition.go
 edited	internal/objects/plugin.go	internal/objects/plugin.go

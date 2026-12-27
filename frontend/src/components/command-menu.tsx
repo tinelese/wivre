@@ -90,9 +90,9 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
               <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
                 {[
                   ['/settings/profile', t('sidebar.userMenu.account')],
-                  ['/settings/appearance', t('settings.appearance.title')],
-                  ['/settings/display', t('settings.display.title')],
-                  ['/settings/notifications', t('settings.notifications.title')],
+                  ['/settings/appearance', t('settings.nav.appearance')],
+                  ['/settings/display', t('settings.nav.display')],
+                  ['/settings/notifications', t('settings.nav.notifications')],
                   ['/help-center', t('wivre.help')],
                 ].map(([path, label]) => (
                   <CommandItem key={path} value={path} data-route={path} keywords={[label]} onSelect={() => openRoute(path)} className='min-h-12 cursor-pointer rounded-xl'>
