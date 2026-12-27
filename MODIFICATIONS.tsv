@@ -127,7 +127,7 @@ moved and edited	cmd/axonhub-desktop/panel_present.go	cmd/wivre-desktop/panel_pr
 moved and edited	cmd/axonhub-desktop/panel_present_test.go	cmd/wivre-desktop/panel_present_test.go
 moved and edited	cmd/axonhub-desktop/panel_settings.go	cmd/wivre-desktop/panel_settings.go
 moved and edited	cmd/axonhub-desktop/panel_settings_test.go	cmd/wivre-desktop/panel_settings_test.go
-moved	cmd/axonhub-desktop/panel_test.go	cmd/wivre-desktop/panel_test.go
+moved and edited	cmd/axonhub-desktop/panel_test.go	cmd/wivre-desktop/panel_test.go
 moved and edited	cmd/axonhub-desktop/panel_theme.go	cmd/wivre-desktop/panel_theme.go
 moved	cmd/axonhub-desktop/panel_theme_test.go	cmd/wivre-desktop/panel_theme_test.go
 moved and edited	cmd/axonhub-desktop/panel_view.go	cmd/wivre-desktop/panel_view.go

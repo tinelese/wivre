@@ -110,9 +110,7 @@ func (s *shell) applyLanguage() {
 }
 
 func (s *shell) watchChrome() {
-	mygo.App.SetMenu(applicationMenu())
 	mygo.App.OnLocaleChanged(func(string) {
-		mygo.App.SetMenu(applicationMenu())
 		s.refreshTrayMenu()
 	})
 }

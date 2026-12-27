@@ -87,11 +87,8 @@ func TestOpenAIBaseURLUsesSessionOrigin(t *testing.T) {
 	}
 }
 
-func TestDockPolicy(t *testing.T) {
-	if dockPolicy(false) != mygo.ActivationPolicyAccessory {
-		t.Fatal("hidden panel should be an accessory")
-	}
-	if dockPolicy(true) != mygo.ActivationPolicyRegular {
-		t.Fatal("visible panel should be a regular app")
+func TestMacWindowPolicyOmitsSystemMenu(t *testing.T) {
+	if macWindowPolicy() != mygo.ActivationPolicyAccessory {
+		t.Fatal("workspace should use the menu-free accessory policy")
 	}
 }

@@ -182,7 +182,7 @@ func (w *workspaceWindow) draw(c *ui.Context) {
 }
 
 func managementWindow(base, entry, profile string) *workspaceWindow {
-	useMenuBarPolicy(true)
+	useAccessoryPolicy()
 	page := mygo.PageOptions{Session: mygo.NewSession("wivre-" + profile), Untrusted: true, DevTools: mygo.DevToolsDisabled}
 	if profile == "local" {
 		page.PreloadScript = "window.__WIVRE_LOCALE__ = " + strconv.Quote(normalizeDesktopLanguage(mygo.App.Locale())) + ";"

@@ -36,7 +36,6 @@ func main() {
 	// client. App.Run returns immediately in that mode, so the server and
 	// the desktop data directory stay untouched.
 	if os.Getenv("MYGO_GENERATE") == "" {
-		mygo.App.SetMenu(applicationMenu())
 		if len(os.Args) > 1 && os.Args[1] == "--local" {
 			mygo.App.WhenReady(func() {
 				if err := startDesktop(); err != nil {
@@ -76,7 +75,7 @@ func startDesktop() error {
 	shell.secretPath = ownerSecretPath(dir)
 	shell.prefsPath = panelPrefsPath(dir)
 	shell.prefs = readPanelPrefs(shell.prefsPath)
-	useMenuBarPolicy(false)
+	useAccessoryPolicy()
 	// Hiding the panel must not end the process. Quit still comes from
 	// the tray menu and the application menu.
 	mygo.App.OnWindowAllClosed(func() {})
@@ -123,19 +122,6 @@ func openDesktop(shell *shell, dir, configPath string) error {
 	return nil
 }
 
-func applicationMenu() *mygo.Menu {
-	if runtime.GOOS != "darwin" {
-		return nil
-	}
-	return mygo.NewMenu([]*mygo.MenuItem{
-		{Label: "Wivre", Submenu: []*mygo.MenuItem{
-			{Role: mygo.RoleAbout},
-			mygo.Separator(),
-			{Role: mygo.RoleQuit},
-		}},
-		{Role: mygo.RoleEditMenu},
-	})
-}
 
 // desktopServer is the running server: where it listens, and the services
 // that make the desktop account ready in its database.

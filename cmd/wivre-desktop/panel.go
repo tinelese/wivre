@@ -148,21 +148,17 @@ func openAIBaseURL(baseURL string) string {
 	return strings.TrimRight(baseURL, "/") + "/v1"
 }
 
-// dockPolicy is the macOS activation policy. Accessory while the panel is
-// hidden, so the process stays a menu-bar app; regular while it is
-// visible, so the panel can take focus.
-func dockPolicy(windowVisible bool) mygo.ActivationPolicy {
-	if windowVisible {
-		return mygo.ActivationPolicyRegular
-	}
+// macWindowPolicy keeps the native workspace free of a second system menu.
+// The status item and integrated workspace toolbar provide its visible controls.
+func macWindowPolicy() mygo.ActivationPolicy {
 	return mygo.ActivationPolicyAccessory
 }
 
-func useMenuBarPolicy(windowVisible bool) {
+func useAccessoryPolicy() {
 	if runtime.GOOS != "darwin" {
 		return
 	}
-	mygo.App.SetActivationPolicy(dockPolicy(windowVisible))
+	mygo.App.SetActivationPolicy(macWindowPolicy())
 }
 
 // panelAnchor places the panel next to the tray icon, inside the work
@@ -187,7 +183,7 @@ func panelAnchor(anchor, panel, work mygo.Rectangle) (x, y int, center bool) {
 }
 
 func (s *shell) show() {
-	useMenuBarPolicy(true)
+	useAccessoryPolicy()
 	anchor := s.tray.Bounds()
 	panel := s.win.Bounds()
 	var area mygo.Rectangle
@@ -214,7 +210,7 @@ func (s *shell) hide() {
 	if s.win != nil {
 		s.win.Hide()
 	}
-	useMenuBarPolicy(false)
+	useAccessoryPolicy()
 }
 
 // startRefresh reloads Traffic about every 5 seconds while the panel is
