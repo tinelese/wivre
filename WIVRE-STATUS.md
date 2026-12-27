@@ -2,7 +2,7 @@
 
 ## Beta11 正在验收
 
-- 当前 Beta11 源码提交为 [410a5dbc7e](https://github.com/tinelese/wivre-recovery/commit/410a5dbc7e)。第一次候选构建 [Actions run 52162248878](https://github.com/tinelese/wivre-recovery/actions/runs/52162248878) 因 API 密钥启用状态的浅色文字对比度不足而取消，未生成可用包。最新提交 [0ca6e5f45f](https://github.com/tinelese/wivre-recovery/commit/0ca6e5f45f) 修复对比度；VPS 全页面无障碍检查覆盖 20 个视图，0 项违规。最终候选将用最新提交重新构建。已完成的界面目标包括深色玄武岩黑与熔岩红、暖白浅色主题、品牌登录和首次启动页、个人版与团队版首页、设置分类、桌面侧栏、手机底部常用操作，以及共用全量管理页面。模式筛选只改变呈现内容，不扩展用户权限。
+- 当前 Beta11 源码提交为 [410a5dbc7e](https://github.com/tinelese/wivre-recovery/commit/410a5dbc7e)。第一次候选构建 [Actions run 52162248878](https://github.com/tinelese/wivre-recovery/actions/runs/52162248878) 因 API 密钥启用状态的浅色文字对比度不足而取消，未生成可用包。最新提交 [0ca6e5f45f](https://github.com/tinelese/wivre-recovery/commit/0ca6e5f45f) 修复对比度；VPS 全页面无障碍检查覆盖 20 个视图，0 项违规。最终候选正在 [Actions run 52165440473](https://github.com/tinelese/wivre-recovery/actions/runs/52165440473) 中重新构建，所有平台验收通过前无可下载包。已完成的界面目标包括深色玄武岩黑与熔岩红、暖白浅色主题、品牌登录和首次启动页、个人版与团队版首页、设置分类、桌面侧栏、手机底部常用操作，以及共用全量管理页面。模式筛选只改变呈现内容，不扩展用户权限。
 - 隔离 VPS 工作区通过前端构建、633 项单测、两套 TypeScript 检查、假网关创建后登录和登出入口检查、个人/团队模式操作、团队路由转个人版、设置分类和浏览器历史、中文系统语言夹具、移动及桌面多宽度布局和自动无障碍检查。工作区检查 0 条无障碍违规、无横向溢出、顶部栏高度 57 px。交互截图留在 VPS 的 `~/quick-log/58948e6-design-YbLwp4`，不包含在公开仓库中。
 - 整体 Go 后端重测中 `internal/server`、`internal/server/api` 与 `internal/mobile` 均通过。Responses API 压缩续传子测试第一次整套运行偶发失败，隔离运行通过，第二次完整套件也通过。
 - Beta11 的 Android 调试包使用独立包名 `io.github.tinelese.wivre.debug.beta11`、标签 Beta 11 和 `versionCode 1011`，预期与 Beta10 并装。Android 桌面图标沿用红龙图形。Beta11 全平台候选仍未构建，精确候选的 Android 模拟器、Windows/macOS/Linux 原生安装验收均待候选生成后运行。正式 APK 未签名。
