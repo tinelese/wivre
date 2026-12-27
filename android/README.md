@@ -2,7 +2,7 @@
 
 Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta11 代码。beta11 调试包使用独立包名 <code>io.github.tinelese.wivre.debug.beta11</code>，可与 beta10 调试包并存，保留旧版保存的网关地址。发行版包名为 <code>io.github.tinelese.wivre</code>，最低 API 24、目标 API 37、版本号 1.0.0-beta11、versionCode 1011。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
+[beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta12 代码。Beta11 的 API 24 与 35 模拟器和指定包流程已通过。Beta12 调试包使用独立包名 <code>io.github.tinelese.wivre.debug.beta12</code>，可与 Beta11 调试包并存。发行版包名为 <code>io.github.tinelese.wivre</code>，最低 API 24、目标 API 37、版本号 1.0.0-beta12、versionCode 1012。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
 
 1. 选择运行方式。点击“启动本机网关”时，应用前台服务在 Android 设备本机启动网关，数据写入应用私有目录。连接远程实例时，先在服务器完成初始化，并为远程访问配置有效的 HTTPS 证书。
 2. 添加管理根 URL 和自定义名称。入口可使用域名、非默认端口或部署子路径。不要填入推理接口地址。
@@ -20,9 +20,9 @@ Android 12 及以上的原生弹窗使用系统公开的跨窗口模糊能力并
 
 Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScript。只连接你信任的 HTTPS 服务。客户端禁用文件与内容访问，无原生脚本桥，证书验证失败时取消加载。
 
-## Beta11 候选验证
+## Beta12 候选验证
 
-beta11 调试包将使用 `io.github.tinelese.wivre.debug.beta11`，可与 beta10 并存。候选尚未生成。完整候选包、API 35 网关启动和 API 24 侧装验证以 [GitHub Actions](https://github.com/tinelese/wivre-recovery/actions) 中标注 beta11 的通过记录为准。以下六个系统镜像与截图数据属于 beta9 历史记录。
+Beta12 调试包使用 `io.github.tinelese.wivre.debug.beta12`，可与 Beta11 并存。候选尚未生成。Beta11 的 API 24 与 35 模拟器验证已通过。Beta12 的网关启动、地址验证、系统返回和 HTTPS 隔离验收会在候选包完成后按指定 run 执行。以下六个系统镜像与截图数据属于 beta9 历史记录。
 
 ## 本轮六个系统镜像
 
@@ -42,8 +42,8 @@ beta11 调试包将使用 `io.github.tinelese.wivre.debug.beta11`，可与 beta1
 
 [设备工作流](https://github.com/tinelese/wivre-recovery/blob/main/.github/workflows/device.yml)可填写 `candidate_run` 复测指定评审包，报告使用 `candidate.json` 和 `debug-sha256.txt` 关联原始 APK。任务临时编译的调试包与其他构建不保证使用相同的调试签名。
 
-## Beta11 ABI packages and local gateway
+## Beta12 ABI packages and local gateway
 
-Debug and release APKs are split into `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`. Choose the APK matching the device ABI. Beta11 uses `versionCode` 1011, above beta10's 1010. CI-generated debug signatures may differ between runs, so an in-place update from an earlier CI build is not guaranteed. Beta11 uses a side-by-side debug package to preserve the beta10 installation. The release APK is unsigned until a distribution certificate is supplied.
+Debug and release APKs are split into `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`. Choose the APK matching the device ABI. Beta12 uses `versionCode` 1012, above beta11's 1011. CI-generated debug signatures may differ between runs, so an in-place update from an earlier CI build is not guaranteed. Beta12 uses a side-by-side debug package to preserve the Beta11 installation. The release APK is unsigned until a distribution certificate is supplied.
 
 The app can connect to remote gateways over HTTPS. Its optional local gateway is a user-started foreground service bound to `127.0.0.1:18090`, with the complete management workspace and an app-private persistent database. Stop it in the workspace or its ongoing notification. It does not start at boot.

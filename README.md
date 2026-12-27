@@ -6,7 +6,7 @@
 
 Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。桌面、手机和浏览器使用同一套管理工作区。Android 可以按需在设备本机启动网关，也可以连接使用 HTTPS 的远程网关。
 
-**1.0.0-beta11 的无障碍问题已修复，最终全平台候选待重跑。** 上一次构建因移动端 API 密钥状态文字对比度未达标准而取消，相关包不能使用。VPS 全页面审计已通过 20 个视图。最终候选构建见 [GitHub Actions run 52165440473](https://github.com/tinelese/wivre-recovery/actions/runs/52165440473)。该 run 通过全部平台检查前不会生成可下载包。beta10 是上一份完整候选。Android 和 macOS 构建号由 1010 升至 1011。Android 发布 APK 尚未签名。
+**Beta11 全平台候选已经通过，Beta12 正在进行界面重构。** Beta11 候选 [Actions run 52165440473](https://github.com/tinelese/wivre-recovery/actions/runs/52165440473) 的 Web、Go、Windows、macOS、Linux 和 Android 24/35 检查已通过。最新源代码将 Windows 启动选择页改为 Wivre 玻璃材质、修复桌面顶边黑条，并重排个人版/团队版工作区与 iPad 布局。Beta12 尚未构建，Android 和 macOS 构建号将使用 1012。Android 发布 APK 仍未签名。
 
 [beta9 历史安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS) · [换机与恢复资料](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)
 

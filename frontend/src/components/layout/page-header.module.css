@@ -12,15 +12,28 @@
 .root {
   --page-header-description-line-height: 1.25rem;
 
+  position:relative;
   box-sizing: border-box;
   display: block;
   flex: 0 0 auto;
   width: 100%;
   min-width: 0;
-  padding: 1rem;
+  padding: 1.25rem clamp(1rem,2vw,2rem) .875rem;
 
   container-type: inline-size;
   container-name: page-header;
+}
+
+.root::before {
+  content:'';
+  position:absolute;
+  top:1.45rem;
+  left:clamp(1rem,2vw,2rem);
+  width:3px;
+  height:2.55rem;
+  border-radius:99px;
+  background:linear-gradient(180deg,var(--primary),color-mix(in srgb,var(--primary) 28%,transparent));
+  box-shadow:0 0 20px -4px color-mix(in srgb,var(--primary) 70%,transparent);
 }
 
 .layout {
@@ -36,12 +49,14 @@
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
+  padding-inline-start:.8rem;
 }
 
 .title {
   margin: 0;
   min-width: 0;
   overflow-wrap: anywhere;
+  letter-spacing:-.035em;
 }
 
 .descriptionArea {
@@ -145,6 +160,11 @@
   align-items: center;
   gap: 0.5rem;
 }
+.actionsWrap :is(button,[data-slot='button']) {
+  border-radius:.9rem;
+  transition:transform 160ms ease,background-color 160ms ease,border-color 160ms ease;
+}
+.actionsWrap :is(button,[data-slot='button']):not(:disabled):active {transform:scale(.975)}
 
 /*
  * Scroll mode keeps the nested scroll container in the owning feature component
@@ -203,4 +223,6 @@
     overflow-wrap: anywhere;
     padding-block: .4rem;
   }
+  .text {padding-inline-start:.65rem}
+  .root::before {height:2.3rem}
 }

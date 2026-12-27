@@ -25,6 +25,7 @@ export function WorkspaceModeControl() {
   const local = isDeviceSession();
   const DeviceIcon = typeof navigator !== 'undefined' && navigator.userAgent.includes('WivreLocal/1')
     ? IconDeviceMobile : IconDeviceDesktop;
+  const nextMode: WorkspaceMode = mode === 'team' ? 'personal' : 'team';
 
   useEffect(() => {
     if (mode === null) setOpen(true);
@@ -55,12 +56,15 @@ export function WorkspaceModeControl() {
         size='icon'
         className='wivre-switch-mode h-9 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
         data-testid='workspace-mode'
-        aria-label={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
-        title={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
-        onClick={() => setOpen(true)}
+        aria-label={mode ? t('workspaceMode.switchTo', { mode: t('workspaceMode.' + nextMode) }) : t('workspaceMode.choose')}
+        title={mode ? t('workspaceMode.switchTo', { mode: t('workspaceMode.' + nextMode) }) : t('workspaceMode.choose')}
+        data-current-mode={mode ?? undefined}
+        data-next-mode={mode ? nextMode : undefined}
+        onClick={() => mode ? chooseMode(nextMode) : setOpen(true)}
       >
         {mode === 'team' ? <IconUsers className='size-4' aria-hidden='true' /> : <IconUser className='size-4' aria-hidden='true' />}
         {mode && <span className='hidden text-xs font-medium min-[360px]:max-md:inline min-[980px]:inline'>{t('workspaceMode.' + mode)}</span>}
+        {mode && <ChevronRight className='size-3 opacity-60' aria-hidden='true' />}
       </Button>
       <Dialog
         open={open}

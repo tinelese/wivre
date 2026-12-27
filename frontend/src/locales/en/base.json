@@ -404,5 +404,11 @@
   "workspaceMode.continue": "Continue on this device",
   "sidebar.navigatorShortcut": "Open from anywhere with Ctrl+K or ⌘K.",
   "workspaceMode.current": "Current mode: {{mode}}",
+  "workspaceMode.switchTo": "Switch to {{mode}}",
+  "wivre.navigation.gateway": "Gateway",
+  "wivre.navigation.build": "Build",
+  "wivre.navigation.observe": "Activity",
+  "wivre.navigation.settings": "Settings",
+  "wivre.navigation.team": "Team",
   "sidebar.modulesLabel": "Filter by section"
 }
