@@ -11,8 +11,8 @@ android {
         applicationId 'io.github.tinelese.wivre'
         minSdk 24
         targetSdk 37
-        versionCode 1009
-        versionName '1.0.0-beta9'
+        versionCode 1010
+        versionName '1.0.0-beta10'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 

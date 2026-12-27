@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the beta9 Android application IDs, version, payload and JUnit report."""
+"""Verify the beta10 Android IDs, version, embedded gateway and JUnit report."""
 
 import json
 import os
@@ -39,8 +39,8 @@ for name in ("debug", "release-unsigned"):
     assert attrs["name"] == "io.github.tinelese.wivre" + (".debug" if debug else ""), (
         package
     )
-    assert attrs["versionCode"] == "1009"
-    assert attrs["versionName"] == "1.0.0-beta9" + ("-debug" if debug else "")
+    assert attrs["versionCode"] == "1010"
+    assert attrs["versionName"] == "1.0.0-beta10" + ("-debug" if debug else "")
     # AAPT2 calls this field minSdkVersion in new build tools and sdkVersion in older ones.
     for field, expected in [
         (r"(?:minSdkVersion|sdkVersion)", "24"),

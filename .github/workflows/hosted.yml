@@ -219,7 +219,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta9-${{ github.sha }}
+          name: Wivre-beta10-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/kit
           compression-level: 0
           if-no-files-found: error

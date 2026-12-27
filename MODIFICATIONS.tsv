@@ -528,6 +528,7 @@ edited	internal/authz/principal.go	internal/authz/principal.go
 edited	internal/authz/scope.go	internal/authz/scope.go
 edited	internal/authz/scope_test.go	internal/authz/scope_test.go
 edited	internal/authz/system.go	internal/authz/system.go
+edited	internal/build/VERSION	internal/build/VERSION
 edited	internal/contexts/container.go	internal/contexts/container.go
 edited	internal/contexts/context.go	internal/contexts/context.go
 edited	internal/contexts/context_test.go	internal/contexts/context_test.go
