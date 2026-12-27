@@ -12,6 +12,7 @@ import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { useEnsureSelectedProject } from '@/components/layout/project-switcher';
 import SkipToMain from '@/components/skip-to-main';
 import { OnboardingProvider } from '@/features/onboarding';
+import { isDeviceSession } from '@/lib/device-language';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { useSidebarData } from './sidebar';
 
@@ -58,7 +59,7 @@ export function AuthenticatedLayout({ children }: Props) {
             'has-[main.fixed-main]:group-data-[scroll-locked=1]/body:h-svh'
           )}
         >
-          <OnboardingProvider showOnboarding={!!mode}>{children ? children : <Outlet />}</OnboardingProvider>
+          <OnboardingProvider showOnboarding={!!mode && !isDeviceSession()}>{children ? children : <Outlet />}</OnboardingProvider>
         </div>
       </div>
       <MobileBottomNav sidebarData={sidebarData} />
