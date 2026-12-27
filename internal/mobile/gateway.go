@@ -57,8 +57,11 @@ func New(dir string, port int, language string) (*Gateway, error) {
 		return nil, err
 	}
 	path := filepath.Join(dir, "config.yml")
+	// The Android gateway process changes into this app-private directory
+	// before New. Keep SQLite's file path relative so modernc's linux/amd64
+	// VFS uses fstatat rather than the legacy lstat syscall denied by Android.
 	data := fmt.Sprintf("server:\n  host: %s\n  port: %d\n  debug: false\n  pprof:\n    enabled: false\ndb:\n  dialect: sqlite3\n  dsn: %s\nlog:\n  level: warn\n  file:\n    enabled: false\n",
-		Loopback, port, strconv.Quote("file:"+filepath.ToSlash(filepath.Join(dir, "wivre.db"))+"?cache=shared&_fk=1&_pragma=journal_mode(WAL)"))
+		Loopback, port, strconv.Quote("file:wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"))
 	if err := os.WriteFile(path, []byte(data), 0600); err != nil {
 		return nil, err
 	}

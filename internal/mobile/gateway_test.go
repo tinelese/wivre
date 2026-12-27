@@ -49,6 +49,10 @@ func TestDeviceGateway(t *testing.T) {
 		}
 		return string(data)
 	}
+	databasePath := filepath.Join(dir, "wivre.db")
+	if info, err := os.Stat(databasePath); err != nil || !info.Mode().IsRegular() {
+		t.Fatal("device database not created in the private directory")
+	}
 	secretPath := filepath.Join(dir, "owner.secret")
 	info, err := os.Stat(secretPath)
 	if err != nil || info.Mode().Perm()&0077 != 0 {
