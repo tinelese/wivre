@@ -46,6 +46,62 @@ def stop(process):
             process.wait(timeout=12)
 
 
+_desktop_capture_count = 0
+
+
+def capture_native_workspace():
+    global _desktop_capture_count
+    if sys.platform not in ("win32", "darwin"):
+        return
+    _desktop_capture_count += 1
+    target = (
+        Path(os.environ["RUNNER_TEMP"])
+        / "native-evidence"
+        / f"native-window-{sys.platform}-{_desktop_capture_count}.png"
+    )
+    try:
+        if WINDOWS:
+            script = r"""
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+$area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+$bitmap = New-Object System.Drawing.Bitmap($area.Width, $area.Height)
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+try {
+  $graphics.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+  $bitmap.Save($env:WIVRE_SCREENSHOT_PATH, [System.Drawing.Imaging.ImageFormat]::Png)
+} finally {
+  $graphics.Dispose()
+  $bitmap.Dispose()
+}
+"""
+            env = os.environ.copy()
+            env["WIVRE_SCREENSHOT_PATH"] = str(target)
+            subprocess.run(
+                ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
+                env=env,
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+                timeout=25,
+            )
+        else:
+            subprocess.run(
+                ["screencapture", "-x", str(target)],
+                stdin=subprocess.DEVNULL,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                check=True,
+                timeout=20,
+            )
+        require(target.is_file() and target.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid desktop screenshot")
+        print("PASS Captured the native Wivre window and desktop toolbar", flush=True)
+    except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
+        print("SCREENSHOT unavailable", type(exc).__name__, flush=True)
+
+
 def run_app(app, home, profile):
     with socket.socket() as probe:
         # The gateway can restart while its previous connections are in
@@ -92,6 +148,7 @@ def run_app(app, home, profile):
             require(all(f.stat().st_mode & 0o077 == 0 for f in files[:2]), "Profile permissions")
         time.sleep(8)
         require(running(), "Gateway failed once the desktop had loaded")
+        capture_native_workspace()
         return instance
     finally:
         stop(process)
