@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 75
     env:
       API: ${{ inputs.api }}
+      WIVRE_DEVICE_ABI: ${{ inputs.api == '24' && 'x86' || 'x86_64' }}
       HUSKY: 0
       GOTOOLCHAIN: local
     steps:
@@ -113,9 +114,6 @@ jobs:
           pnpm --dir frontend install --frozen-lockfile
           make build-frontend
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
-          export WIVRE_DEVICE_ABI=x86_64
-          if [[ "$API" == 24 ]]; then export WIVRE_DEVICE_ABI=legacy; fi
-          echo "WIVRE_DEVICE_ABI=$WIVRE_DEVICE_ABI" >> "$GITHUB_ENV"
           bash scripts/wivre/android-gateway.sh
           go build -mod=readonly -tags=nomsgpack -ldflags='-s -w' -o "$RUNNER_TEMP/wivre" ./cmd/wivre
       - name: Compile both Android variants and verify unit reports

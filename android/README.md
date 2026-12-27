@@ -37,3 +37,9 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 同一任务还验证了调试包拒绝临时证书。另一个仅用于本次隔离模拟器的 `deviceqa` 测试变体信任指向 127.0.0.1 的临时证书，测试同域子路径隔离、系统与工具栏返回、HTTP 503 后重试、实例身份变化，以及实际网关的首次设置页。该包不进入交付目录。普通调试包和发行包的信任设置保持不变。
 
 [设备工作流](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/.github/workflows/device.yml)可填写 `candidate_run` 复测指定评审包，报告使用 `candidate.json` 和 `debug-sha256.txt` 关联原始 APK。任务临时编译的调试包与其他构建不保证使用相同的调试签名。
+
+## Beta10 ABI packages and local gateway
+
+Debug and release APKs are split into \`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`, and \`x86\`. Choose the APK matching the device ABI. \`versionCode\` 1010 supports an upgrade from beta9 \`versionCode\` 1009. The release APK is unsigned until a distribution certificate is supplied.
+
+The app can connect to remote gateways over HTTPS. Its optional local gateway is a user-started foreground service bound to \`127.0.0.1:18090\`, with the complete management workspace and an app-private persistent database. Stop it in the workspace or its ongoing notification. It does not start at boot.

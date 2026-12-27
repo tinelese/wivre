@@ -66,7 +66,7 @@ def fetch_run(run, folder, desktop):
     targets = {
         "win32": (f"wivre-desktop-setup-{version}-amd64.exe", f"wivre-desktop-{version}-windows-amd64-portable.zip"),
         "darwin": (f"wivre-desktop-{version}-macos-universal.zip",),
-        "linux": (f"wivre-{version}-debug.apk", f"wivre-{version}-linux-amd64.tar.gz"),
+        "linux": (f"wivre-{version}-{os.environ.get('WIVRE_DEVICE_ABI', 'x86_64')}-debug.apk", f"wivre-{version}-linux-amd64.tar.gz"),
     }[sys.platform]
     linux_desktop = desktop and sys.platform == "linux"
     if linux_desktop:

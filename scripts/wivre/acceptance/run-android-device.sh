@@ -40,12 +40,13 @@ cleanup() {
 trap cleanup EXIT
 mkdir -m700 "$evidence"
 out="$HOME/output/$GITHUB_RUN_ID"
-debug_apk="$out/android/wivre-debug.apk"
+abi="${WIVRE_DEVICE_ABI:-x86_64}"
+debug_apk="$out/android/wivre-$abi-debug.apk"
 if [[ -n "${CANDIDATE_RUN:-}" ]]; then
     cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$evidence/"
     export WIVRE_TEST_GATEWAY="$RUNNER_TEMP/wivre-packages/wivre"
     test -x "$WIVRE_TEST_GATEWAY"
-    debug_apk="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-debug.apk"
+    debug_apk="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-$abi-debug.apk"
 fi
 test -s "$debug_apk"
 sha256sum "$debug_apk" | cut -c1-64 > "$evidence/debug-sha256.txt"

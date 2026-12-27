@@ -44,5 +44,6 @@ grep -Fq 'android:networkSecurityConfig="@xml/wivre_device_qa"' app/src/main/And
 diff -qr app/src/main/java "$root/android/app/src/main/java"
 bash ./gradlew --no-daemon :app:assembleDebug
 diff -qr app/src/main/java "$root/android/app/src/main/java"
-cp app/build/outputs/apk/debug/app-debug.apk "$qa/fixture.apk"
+abi="${WIVRE_DEVICE_ABI:-x86_64}"
+cp "app/build/outputs/apk/debug/app-$abi-debug.apk" "$qa/fixture.apk"
 echo 'Use the deviceqa APK only with the disposable emulator. Discard the entire test directory afterwards.'

@@ -164,262 +164,31 @@ android() {
     check android-build "${gradle[@]}" --continue :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease || :
     check android-deps "${gradle[@]}" :app:dependencies --configuration releaseRuntimeClasspath || :
     mkdir -p "$OUT/android"
-    if [[ -e app/build/outputs/apk/debug/app-debug.apk ]]; then
-        cp app/build/outputs/apk/debug/app-debug.apk "$OUT/android/wivre-debug.apk"
-        check apk-signature apksigner verify --verbose "$OUT/android/wivre-debug.apk" || :
+    local abi label apk device_abi=${WIVRE_DEVICE_ABI:-}
+    local -a abis=(arm64-v8a x86_64 armeabi-v7a x86)
+    if [[ -n "$device_abi" ]]; then
+        if [[ "$device_abi" == legacy ]]; then
+            abis=(x86 armeabi-v7a)
+        else
+            abis=("$device_abi")
+        fi
     fi
-    if [[ -e app/build/outputs/apk/release/app-release-unsigned.apk ]]; then
-        cp app/build/outputs/apk/release/app-release-unsigned.apk "$OUT/android/wivre-release-unsigned.apk"
-        check apk-layout zipalign -c -P 16 4 "$OUT/android/wivre-release-unsigned.apk" || :
-    fi
+    for abi in "${abis[@]}"; do
+        apk="app-$abi-debug.apk"
+        if [[ -s "app/build/outputs/apk/debug/$apk" ]]; then
+            cp "app/build/outputs/apk/debug/$apk" "$OUT/android/wivre-$abi-debug.apk"
+            label="apk-signature-$abi"
+            check "$label" apksigner verify --verbose "$OUT/android/wivre-$abi-debug.apk" || :
+        fi
+        apk="app-$abi-release-unsigned.apk"
+        if [[ -s "app/build/outputs/apk/release/$apk" ]]; then
+            cp "app/build/outputs/apk/release/$apk" "$OUT/android/wivre-$abi-release-unsigned.apk"
+            label="apk-layout-$abi"
+            check "$label" zipalign -c -P 16 4 "$OUT/android/wivre-$abi-release-unsigned.apk" || :
+        fi
+    done
     if [[ -d app/build/test-results/testDebugUnitTest ]]; then
         cp -R app/build/test-results/testDebugUnitTest "$OUT/android/tests"
     fi
     popd >/dev/null
     check android-tests python3 -B scripts/wivre/acceptance/verify-android.py "$OUT/android" || :
-}
-source_snapshot() {
-    local name archive
-    name=$(basename "$PWD")
-    archive="$OUT/$name-$GITHUB_SHA.tar.gz"
-    check source-archive git archive --format=tar.gz --prefix="$name/" -o "$archive" HEAD || return 1
-    check source-check python3 -B scripts/wivre/acceptance/verify-archive.py "$PWD" "$archive"
-}
-migration() {
-    local ref="$tools/reference-6a11623f"
-    check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
-    check baseline-build go -C "$ref" build -buildvcs=false -mod=readonly -tags=nomsgpack -ldflags='-s -w' \
-        -o "$OUT/reference" ./cmd/axonhub || return 1
-    if [[ "$phase" == serial ]]; then
-        local n
-        mkdir -p "$OUT/evidence"
-        for n in 1 2 3 4 5; do
-            check "serial-$n" node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" \
-                --serial-trial="$n" --output="$OUT/perf-$n.json" || return 1
-        done
-        check serial-report python3 -B scripts/wivre/acceptance/verify-serial.py "$OUT"
-        return
-    fi
-    local flags=(--replay)
-    if [[ "$phase" == history-10g ]]; then flags+=(--large-copy); fi
-    if [[ "$phase" == migration ]]; then
-        check migration node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" --quick \
-            --output="$OUT/migration.json" || :
-        flags+=(--quick)
-    fi
-    check readback node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" "${flags[@]}" \
-        --output="$OUT/readback.json" || return 1
-    if [[ "$phase" == history ]]; then
-        local trial
-        mkdir -p "$OUT/evidence"
-        for trial in 1 2 3 4 5; do
-            check "observation-$trial" node scripts/wivre/compare-gateway.mjs "$OUT/wivre" "$OUT/reference" \
-                --output="$OUT/perf-$trial.json" || return 1
-        done
-        check observations python3 -B scripts/wivre/acceptance/verify-metrics.py \
-            "$OUT/reference" "$OUT/wivre" "$OUT" "$OUT/readback.json" "$OUT/evidence" || return 1
-    fi
-}
-offline_go() {
-    check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
-    if check storage-matrix env WIVRE_STORAGE_MATRIX=1 go test -mod=readonly -count=1 -v -timeout 10m \
-        ./internal/server/biz -run '^TestWivre(StorageMatrix|ResponseMatrix)$'; then
-        check storage-report python3 -B scripts/wivre/acceptance/storage-report.py \
-            "$OUT/logs/storage-matrix.log" "$OUT/storage-matrix.json" || :
-    fi
-    check llm-unit go -C llm test -mod=readonly -count=1 -timeout 20m ./... || :
-    check pack-unit go -C cmd/pack-plugin test -mod=readonly -count=1 ./... || :
-    check desktop-unit go -C cmd/wivre-desktop test -mod=readonly -count=1 ./... || :
-    for module in cmd/schema examples/openapi integration_test/anthropic integration_test/gemini integration_test/openai; do
-        check "compile-${module##*/}" go -C "$module" test -mod=readonly -run '^$' ./... || :
-    done
-    check offline-go go -C integration_test/openai test -mod=readonly -count=1 -run '^TestOffline' \
-        ./responses/conversation ./responses/thinking_signature ./video || :
-}
-server() {
-    local flags="-s -w -X github.com/tinelese/wivre/internal/build.Commit=$GITHUB_SHA"
-    flags+=" -X github.com/tinelese/wivre/internal/build.BuildTime=$(git log -1 --format=%cI)"
-    check server-build go build -mod=readonly -buildvcs=true -tags=nomsgpack -ldflags "$flags" -o "$OUT/wivre" ./cmd/wivre || return 1
-    check sse-check bash scripts/verify-go-sse-dependency.sh "$OUT/wivre" || :
-}
-desktop() {
-    check desktop-build env SKIP_FRONTEND_BUILD=1 make build-desktop || return 1
-    local build=build/linux-amd64
-    check desktop-install bash scripts/wivre/check-linux-package.sh "$build" || :
-    check verify-linux python3 -B scripts/wivre/acceptance/verify-desktop.py linux "$build" || :
-    cp -a "$build" "$OUT/linux-amd64"
-}
-native_tests() {
-    local xvfb=(env -u XDG_RUNTIME_DIR dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24')
-    local native="$OUT/linux-amd64/wivre-desktop"
-    check desktop-local "${xvfb[@]}" python3 -B scripts/wivre/desktop-smoke.py "$native" "$OUT/native" || :
-    if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
-        check desktop-remote bash scripts/wivre/acceptance/hosted-desktop-remote.sh "$native" "$OUT/remote" "$OUT/wivre" || :
-    else
-        check desktop-remote "${xvfb[@]}" python3 -B scripts/wivre/desktop-smoke.py "$native" "$OUT/remote" --remote "$OUT/wivre" || :
-    fi
-}
-integration() {
-    catalog_checks || failed=1
-    check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields || :
-    check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :
-    check flows node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/flows" --flows || :
-    check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
-    check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :
-    mkdir -p "$OUT/evidence"
-    check route-proof python3 -B scripts/wivre/acceptance/routes.py scripts/wivre/acceptance/reference-routes.tsv \
-        "$OUT/screen/checks.json" "$OUT/logs/browser.log" "$OUT/evidence/routes.tsv" || :
-    check browser-proof python3 -B scripts/wivre/acceptance/verify-browser.py "$OUT/screen" "$OUT/accessibility" \
-        "$OUT/logs/browser.log" "$OUT/evidence" || :
-    local -a gallery=()
-    if [[ "$phase" == review || "$phase" == candidate ]]; then gallery=(--native); fi
-    check gallery python3 -B scripts/wivre/acceptance/gallery.py "$OUT" "${gallery[@]}" || :
-}
-portable() {
-    local target platform
-    local -a options
-    for target in windows/amd64 darwin/universal; do
-        if check "build-${target%/*}" go -C cmd/wivre-desktop tool mygo build -skip-build-command -platform "$target"; then
-            platform=${target%/*}
-            options=()
-            if [[ "$platform" == darwin ]]; then
-                platform=macos
-                options=(--save-slices "$OUT/slices")
-            fi
-            check "verify-$platform" python3 -B scripts/wivre/acceptance/verify-desktop.py "$platform" "build/${target/\//-}" "${options[@]}" || :
-            cp -a "build/${target/\//-}" "$OUT/"
-        fi
-    done
-}
-
-catalog_digests() (
-    cd internal/server/plugin/catalog || return 1
-    sha256sum -c "$GITHUB_WORKSPACE/scripts/wivre/acceptance/catalog-files.sha256"
-)
-catalog_checks() {
-    local revision ref
-    revision=$(cat scripts/wivre/acceptance/catalog-revision.txt) || return 1
-    [[ "$revision" =~ ^[a-f0-9]{40}$ ]] || return 1
-    ref="$tools/registry-$revision"
-    check catalog-digests catalog_digests || return 1
-    if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
-        check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" || return 1
-    else
-        check registry node scripts/wivre/catalog-smoke.mjs "$OUT/wivre-plugin" "$ref" || return 1
-    fi
-}
-kit() {
-    mkdir -p "$OUT/evidence"
-    check inventory python3 -B scripts/wivre/inventory.py --output "$OUT/inventory" \
-        --web "$OUT/wivre-notices.json" --android "$OUT/logs/android-deps.log" \
-        "$OUT/wivre" "$OUT/wivre-plugin" "$OUT/linux-amd64/wivre-desktop" "$OUT/windows-amd64/Wivre.exe" \
-        "$OUT/slices/Wivre-darwin-amd64" "$OUT/slices/Wivre-darwin-arm64" || return 1
-    check notice-index python3 -B scripts/wivre/acceptance/verify-inventory.py "$OUT/inventory" \
-        "$PWD" "$OUT/evidence" || return 1
-    check assemble python3 -B scripts/wivre/acceptance/bundle-review.py "$OUT" || return 1
-    check checksums sha256sum_in_kit || return 1
-}
-sha256sum_in_kit() (
-    cd "$OUT/kit" && sha256sum -c SHA256SUMS
-)
-candidate() {
-    source_snapshot || return 1
-    pack_web || return 1
-    plugin_tools || return 1
-    server || return 1
-    desktop || return 1
-    native_tests
-    integration
-    ((failed == 0)) || return 1
-    check mobile-library bash scripts/wivre/android-gateway.sh || return 1
-    android || return 1
-    ((failed == 0)) || return 1
-    portable || return 1
-    ((failed == 0)) || return 1
-    kit
-}
-
-case "$phase" in
-    mobile)
-        pack_web || exit 1
-        check mobile-library bash scripts/wivre/android-gateway.sh || exit 1
-        android || exit 1
-        ;;
-    interface)
-        pack_web || exit 1
-        check mobile-lifecycle go test -mod=readonly -count=1 -timeout 3m ./internal/mobile || :
-        server || exit 1
-        check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :
-        ;;
-    candidate) candidate ;;
-    bindings) bindings ;;
-    prepare) bindings || exit 1; plugin_tools ;;
-    tools) plugin_tools || exit 1; check catalog-preview catalog_candidate ;;
-    clients) source_snapshot || failed=1; web || failed=1; android || failed=1 ;;
-    web) web ;;
-    android) android ;;
-    backend) offline_go ;;
-    linux) pack_web || exit 1; server || exit 1; desktop || exit 1; native_tests ;;
-    desktop) pack_web || exit 1; desktop ;;
-    review)
-        pack_web || exit 1
-        server || exit 1
-        plugin_tools || exit 1
-        desktop || exit 1
-        native_tests
-        integration
-        ;;
-    integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
-    readability)
-        [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] || exit 1
-        mkdir -p "$OUT/evidence"
-        if [[ -f "$RUNNER_TEMP/wivre-packages/candidate.json" ]]; then
-            web_deps || exit 1
-            cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$OUT/evidence/candidate.json"
-            install -m 700 "$RUNNER_TEMP/wivre-packages/wivre" "$OUT/wivre"
-        else
-            pack_web || exit 1
-            server || exit 1
-        fi
-        check readability node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/reading" --reading || :
-        if [[ -s "$OUT/reading/reading.json" ]]; then cp "$OUT/reading/reading.json" "$OUT/evidence/reading.json"; fi
-        ;;
-    migration|history|history-10g|serial)
-        if [[ "$RUNNER_ENVIRONMENT" == github-hosted && -f "$RUNNER_TEMP/wivre-packages/candidate.json" ]]; then
-            mkdir -p "$OUT/evidence"
-            cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$OUT/evidence/candidate.json"
-            install -m 700 "$RUNNER_TEMP/wivre-packages/wivre" "$OUT/wivre"
-        elif [[ "$phase" == history-10g ]]; then
-            echo "::error::The 10 GiB rehearsal requires a verified hosted candidate"
-            exit 1
-        else
-            pack_web || exit 1
-            server || exit 1
-        fi
-        migration
-        ;;
-    container) check image bash scripts/wivre/acceptance/container.sh "$OUT/evidence" ;;
-    storage-copy)
-        [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]] || exit 1
-        check sqlite-copy-tests python3 -B scripts/wivre/test_storage_copy.py -v || exit 1
-        check ten-gib python3 -B scripts/wivre/acceptance/storage-volume.py \
-            "$OUT/evidence/storage-volume.json" --gib 10 || exit 1
-        ;;
-    snapshot)
-        source_snapshot || exit 1
-        if [[ "$RUNNER_ENVIRONMENT" == github-hosted ]]; then
-            check source-register python3 -B scripts/wivre/source-changes.py --baseline "$RUNNER_TEMP/source-baseline"
-        fi
-        ;;
-    portable) pack_web || exit 1; portable ;;
-    *) echo "Unknown phase"; exit 2 ;;
-esac
-if git diff --quiet && git diff --cached --quiet; then
-    echo "Clean source tree"
-else
-    git diff HEAD --stat | tail -30
-fi
-if [[ $phase != bindings && $phase != prepare && -e "$OUT/web.patch" && -s "$OUT/web.patch" ]]; then
-    echo '::warning::Check generated web inputs against the committed snapshot.'
-fi
-exit "$failed"

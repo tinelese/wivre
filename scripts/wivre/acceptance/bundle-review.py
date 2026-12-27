@@ -120,8 +120,8 @@ required = {
     "web-notices",
     "android-deps",
     "android-tests",
-    "apk-layout",
-    "apk-signature",
+    "apk-layout-arm64-v8a", "apk-layout-x86_64", "apk-layout-armeabi-v7a", "apk-layout-x86",
+    "apk-signature-arm64-v8a", "apk-signature-x86_64", "apk-signature-armeabi-v7a", "apk-signature-x86",
     "verify-linux",
     "verify-windows",
     "verify-macos",
@@ -242,12 +242,13 @@ write_tar(
     root,
     [root / "wivre", root / "wivre-plugin"],
 )
-for build in ["debug", "release-unsigned"]:
-    copy(
-        root / "android" / ("wivre-" + build + ".apk"),
-        kit,
-        f"wivre-{version}-{build}.apk",
-    )
+for abi in ["arm64-v8a", "x86_64", "armeabi-v7a", "x86"]:
+    for build in ["debug", "release-unsigned"]:
+        copy(
+            root / "android" / ("wivre-" + abi + "-" + build + ".apk"),
+            kit,
+            f"wivre-{version}-{abi}-{build}.apk",
+        )
 provenance = {
     "source": commit,
     "registry": (info / "evidence/catalog-revision.txt").read_text().strip(),
