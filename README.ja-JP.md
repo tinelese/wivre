@@ -1,10 +1,10 @@
 # Wivre
 
-[中文](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.md) · [English](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.en-US.md) · [ビルド手順](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/BUILDING.md)
+[中文](https://github.com/tinelese/wivre-recovery/blob/main/README.md) · [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [ビルド手順](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md)
 
 Wivre はデスクトップを中心に設計した個人向け AI ゲートウェイです。ブラウザーと Android アプリからも同じ管理画面を利用できます。**1.0.0-beta9 はプレビュー版です。** 新しい作業ディレクトリか、検証済みのバックアップのコピーを使用してください。
 
-[beta9 のダウンロード](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 一覧](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.SHA256SUMS) · [検証記録（中国語）](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md) · [復元手順（中国語）](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md)
+[beta9 のダウンロード](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 一覧](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS) · [検証記録（中国語）](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [復元手順（中国語）](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)
 
 [コミット b89579796d のビルド](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850)を入手するには GitHub にログインしてください。アーカイブの保存期限は 2027 年 1 月 25 日 20:58 UTC の予定です。ファイルを手元に保存し、チェックサムを照合してください。Android の試用にはデバッグ版 APK を使用してください。リリース版 APK は未署名です。
 
@@ -14,6 +14,6 @@ Wivre はデスクトップを中心に設計した個人向け AI ゲートウ�
 4. ワークベンチで短いリクエストを送信し、履歴から結果と使用量を確認します。実際のプロバイダーでは料金が発生する場合があります。
 5. Android には管理用のベース URL を登録します。例は `https://gateway.example.org/team/` です。データベースはサーバーに保存されます。
 
-[検証状況](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/WIVRE-STATUS.md) · [プラグイン](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/plugins/README.md) · [データ移行](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/STORAGE.md)
+[検証状況](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [プラグイン](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [データ移行](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
-AxonHub のソーススナップショット `6a11623f` を基に独立して保守しています。[NOTICE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/NOTICE)、[LICENSE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/LICENSE)、[frontend/NOTICE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/frontend/NOTICE)、[llm/LICENSE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/llm/LICENSE)、[llm/COPYING](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/llm/COPYING)、[llm/bedrock/NOTICE](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/llm/bedrock/NOTICE) を参照してください。
+AxonHub のソーススナップショット `6a11623f` を基に独立して保守しています。[NOTICE](https://github.com/tinelese/wivre-recovery/blob/main/NOTICE)、[LICENSE](https://github.com/tinelese/wivre-recovery/blob/main/LICENSE)、[frontend/NOTICE](https://github.com/tinelese/wivre-recovery/blob/main/frontend/NOTICE)、[llm/LICENSE](https://github.com/tinelese/wivre-recovery/blob/main/llm/LICENSE)、[llm/COPYING](https://github.com/tinelese/wivre-recovery/blob/main/llm/COPYING)、[llm/bedrock/NOTICE](https://github.com/tinelese/wivre-recovery/blob/main/llm/bedrock/NOTICE) を参照してください。

@@ -1,8 +1,8 @@
 # 换机恢复 Wivre
 
-[beta9 安装包、文件清单和验证记录](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md) · [设备恢复演练](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md#用两次构建演练换机)
+[beta9 安装包、文件清单和验证记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [设备恢复演练](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#用两次构建演练换机)
 
-该版本的完整来源文件清单在 [PREVIEW.SHA256SUMS](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.SHA256SUMS)。Actions 下载保留 30 天，验证记录保留 14 天。需要长期保留时，请另存离线评审包和本文。
+该版本的完整来源文件清单在 [PREVIEW.SHA256SUMS](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS)。Actions 下载保留 30 天，验证记录保留 14 天。需要长期保留时，请另存离线评审包和本文。
 
 公开主仓库已经包含重建应用所需的源码和已签名的插件快照。运行中的实例还需要独立保存数据、配置和密钥。此仓库从存留的源码和变更记录重建，历史从恢复快照开始。
 
@@ -36,7 +36,7 @@ git -C wivre-plugins switch --detach "$(cat wivre/scripts/wivre/acceptance/catal
 
 主仓库存放服务端、网页、桌面、Android、插件开发工具和示例。独立仓库存放可分发的目录、签名、公钥和五个插件包。Go 模块标识与目录中的逻辑地址保留 Wivre 的正式名称，默认市场从服务端自带快照读取。
 
-1. 按 [构建说明](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/BUILDING.md) 准备环境。在有完整内置目录的提交上可直接重新构建，无需签名私钥。
+1. 按 [构建说明](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md) 准备环境。在有完整内置目录的提交上可直接重新构建，无需签名私钥。
 2. 从主仓库根目录执行 `node scripts/wivre/catalog-smoke.mjs /path/to/wivre-plugin`，复核包摘要、签名和有效期。已检出配套仓库时，可在命令末尾追加 `../wivre-plugins` 逐字节比对。
 3. 用新的空数据目录做首次启动演练。确认 Web、桌面与移动管理入口，再对实例的备份副本做恢复演练。不要在原库上试运行新版本。
 4. 维护者每次修改完成后先推送到相应仓库，比较当前提交与远端分支。发布新目录时，两个仓库应使用同一套签名文件。
@@ -48,7 +48,7 @@ test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1
 
 ## 换机后更新变更清单
 
-维护者可用主仓库中的 [source-changes.py](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/scripts/wivre/source-changes.py) 从固定的 AxonHub 树和 Wivre 暂存区重新生成 [MODIFICATIONS.tsv](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/MODIFICATIONS.tsv)。[生成方法](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/MODIFICATIONS.md#regenerating-the-register)包含只读核对和更新命令。原始文件名、模式及对象编号清单的摘要已固定。工具只需原仓库的树信息，不需要旧开发机上的脚本或完整 Git 历史。普通使用与重新构建应用无需这一步。
+维护者可用主仓库中的 [source-changes.py](https://github.com/tinelese/wivre-recovery/blob/main/scripts/wivre/source-changes.py) 从固定的 AxonHub 树和 Wivre 暂存区重新生成 [MODIFICATIONS.tsv](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.tsv)。[生成方法](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.md#regenerating-the-register)包含只读核对和更新命令。原始文件名、模式及对象编号清单的摘要已固定。工具只需原仓库的树信息，不需要旧开发机上的脚本或完整 Git 历史。普通使用与重新构建应用无需这一步。
 
 ## 已安装旧插件时
 
@@ -82,13 +82,13 @@ Windows 安装版与便携版使用同一用户资料目录。移动程序、重
 
 ## 实例资料与回退
 
-数据库、上传对象、外部存储、实例配置、证书和用户密钥不在源码仓库里。使用数据库自身支持的一致性备份，连同需要的外部对象和密钥在另一处受控存储保存。SQLite 的 WAL 中可能还有已提交内容。使用在线备份接口或停机后的一致副本，避免单独复制运行中的主文件。空间优化与验证步骤见 [STORAGE.md](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/STORAGE.md)。
+数据库、上传对象、外部存储、实例配置、证书和用户密钥不在源码仓库里。使用数据库自身支持的一致性备份，连同需要的外部对象和密钥在另一处受控存储保存。SQLite 的 WAL 中可能还有已提交内容。使用在线备份接口或停机后的一致副本，避免单独复制运行中的主文件。空间优化与验证步骤见 [STORAGE.md](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)。
 
 回退时配对使用原应用版本、数据库快照和外部文件。在副本验证项目、渠道、插件、权限和代表性请求，再决定切换流量。归档的 SHA-256 只能证明文件内容与清单相符，仍需单独验证业务恢复。
 
 ## 本次恢复的评审目录
 
-独立目录的配套提交为 [2ac6d8436b](https://github.com/tinelese/wivre-plugins-recovery/commit/2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e)。签名有效期至 2027-03-26 07:39:53 UTC。新公钥原始字节的 SHA-256 为 `cabc95ed1df3b3d60fc384da8f814fa208024ef1b7649c88cff577408183f7ad`。索引摘要为 `3cd388383b6aac15d6e297141914301261e31a0d3f5e36573bd6e1159859edc0`。五个插件包均通过[原始摘要清单](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/scripts/wivre/acceptance/beta9-packages.sha256)核对。
+独立目录的配套提交为 [2ac6d8436b](https://github.com/tinelese/wivre-plugins-recovery/commit/2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e)。签名有效期至 2027-03-26 07:39:53 UTC。新公钥原始字节的 SHA-256 为 `cabc95ed1df3b3d60fc384da8f814fa208024ef1b7649c88cff577408183f7ad`。索引摘要为 `3cd388383b6aac15d6e297141914301261e31a0d3f5e36573bd6e1159859edc0`。五个插件包均通过[原始摘要清单](https://github.com/tinelese/wivre-recovery/blob/main/scripts/wivre/acceptance/beta9-packages.sha256)核对。
 
 ## 在隔离容器验证服务端
 
