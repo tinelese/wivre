@@ -1,0 +1,18 @@
+{
+  "home.personal": "个人网关",
+  "home.team": "团队工作区",
+  "home.personalIntro": "查看近期请求，管理模型和客户端。",
+  "home.start": "添加渠道，确认模型，再到工作台试发第一条请求。",
+  "home.teamIntro": "管理项目和成员权限，查看各项目的用量。",
+  "home.providers": "渠道管理",
+  "home.try": "试发请求",
+  "home.projects": "项目管理",
+  "home.accounts": "全部账号",
+  "home.failed": "失败请求",
+  "home.allTime": "累计",
+  "home.change": "本周较上周 {{value}}%",
+  "home.month": "网关本月请求 {{value}} 次",
+  "home.projectUsage": "项目用量",
+  "home.records": "按累计用量记录数排序，最多显示五个项目。",
+  "home.noUsage": "产生第一条用量记录后，这里将显示各项目的使用情况。"
+}

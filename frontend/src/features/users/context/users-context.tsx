@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useLocation } from '@tanstack/react-router';
 import { useAuthStore } from '@/stores/authStore';
-import { isDeviceSession } from '@/lib/device-language';
 import useDialogState from '@/hooks/use-dialog-state';
 import { User } from '../data/schema';
 
@@ -23,7 +22,7 @@ interface Props {
 export default function UsersProvider({ children }: Props) {
   const isOwner = useAuthStore(state => state.auth.user?.isOwner);
   const hash = useLocation({ select: location => location.hash });
-  const create = isOwner && isDeviceSession() && hash === 'new-member';
+  const create = isOwner && hash === 'new-member';
   const [open, setOpen] = useDialogState<UsersDialogType>(create ? 'add' : null);
   const [currentRow, setCurrentRow] = useState<User | null>(null);
 

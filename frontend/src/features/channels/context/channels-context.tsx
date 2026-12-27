@@ -1,3 +1,5 @@
+import { useLocation } from '@tanstack/react-router';
+import { usePermissions } from '@/hooks/usePermissions';
 import { instanceKey } from '../../../lib/app-path.ts';
 import React, { useRef, useState, useEffect } from 'react';
 import useDialogState from '@/hooks/use-dialog-state';
@@ -61,7 +63,9 @@ interface Props {
 }
 
 export default function ChannelsProvider({ children }: Props) {
-  const [open, setOpen] = useDialogState<ChannelsDialogType>(null);
+  const { channelPermissions } = usePermissions();
+  const create = useLocation({ select: location => location.hash === 'new-channel' });
+  const [open, setOpen] = useDialogState<ChannelsDialogType>(create && channelPermissions.canCreate ? 'add' : null);
   const [currentRow, setCurrentRow] = useState<Channel | null>(null);
   const [selectedChannels, setSelectedChannels] = useState<Channel[]>([]);
   const [showTypeTabs, setShowTypeTabs] = useState<boolean>(() => {

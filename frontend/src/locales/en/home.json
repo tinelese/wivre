@@ -1,0 +1,18 @@
+{
+  "home.personal": "My gateway",
+  "home.team": "Team workspace",
+  "home.personalIntro": "Manage your models and review recent requests.",
+  "home.start": "Add a provider, choose a model and send your first request.",
+  "home.teamIntro": "Set up projects, assign access and review gateway usage.",
+  "home.providers": "Channels",
+  "home.try": "Try a request",
+  "home.projects": "Manage projects",
+  "home.accounts": "All accounts",
+  "home.failed": "Failed requests",
+  "home.allTime": "All time",
+  "home.change": "vs last week {{value}}%",
+  "home.month": "Gateway · {{value}} requests this month",
+  "home.projectUsage": "Usage by project",
+  "home.records": "Top 5 projects by recorded usage entries, all time.",
+  "home.noUsage": "Project activity will appear after the first usage record."
+}

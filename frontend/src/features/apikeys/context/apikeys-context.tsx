@@ -1,3 +1,6 @@
+import { useLocation } from '@tanstack/react-router';
+import { usePermissions } from '@/hooks/usePermissions';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import { createContext, useContext, useState, useRef } from 'react';
 import { ApiKey } from '../data/schema';
 
@@ -30,10 +33,13 @@ interface ApiKeysContextType {
 const ApiKeysContext = createContext<ApiKeysContextType | undefined>(undefined);
 
 export function ApiKeysProvider({ children }: { children: React.ReactNode }) {
+  const { apiKeyPermissions } = usePermissions();
+  const currentProject = useSelectedProjectId();
+  const create = useLocation({ select: location => location.hash === 'new-key' });
   const [selectedApiKey, setSelectedApiKey] = useState<ApiKey | null>(null);
   const [selectedApiKeys, setSelectedApiKeys] = useState<ApiKey[]>([]);
   const [isDialogOpen, setIsDialogOpen] = useState<Record<ApiKeyDialogType, boolean>>({
-    create: false,
+    create: create && !!currentProject && apiKeyPermissions.canCreate,
     edit: false,
     delete: false,
     status: false,

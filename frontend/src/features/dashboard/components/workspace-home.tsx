@@ -1,0 +1,181 @@
+import { Link } from '@tanstack/react-router';
+import { ArrowUpRight, ChevronRight, CircleCheck, FlaskConical, FolderKanban, KeyRound, Network, ShieldCheck, UserPlus, Users, Waypoints } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { VolcanicFlow } from '@/components/volcanic-flow';
+import { useChannelTypes } from '@/features/channels/data/channels';
+import { useMyProjects } from '@/features/projects/data/projects';
+import { usePermissions } from '@/hooks/usePermissions';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
+import { useSelectedProjectId } from '@/stores/projectStore';
+import { formatNumber } from '@/utils/format-number';
+import { useTopProjects, type DashboardStats } from '../data/dashboard';
+import { terminalSuccessRate } from '../data/terminal-success-rate';
+import { ConnectClient } from './gateway-activity';
+import './workspace-home.css';
+
+function ChannelAction() {
+  const { t } = useTranslation();
+  const { data } = useChannelTypes(['enabled', 'disabled']);
+  const { channelPermissions } = usePermissions();
+  const count = data?.reduce((sum, row) => sum + row.count, 0);
+  const add = count === 0 && channelPermissions.canWrite;
+  return (
+    <Link to='/channels' hash={add ? 'new-channel' : undefined} className='wivre-home-action' data-testid='home-channel'>
+      <Network aria-hidden='true' />
+      <span>{add ? t('wivre.channelsEmpty') : t('home.providers')}</span>
+      {count ? <small>{formatNumber(count)}</small> : null}
+      <ChevronRight aria-hidden='true' />
+    </Link>
+  );
+}
+
+function PersonalActions() {
+  const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
+  const { apiKeyPermissions } = usePermissions();
+  const project = useSelectedProjectId();
+  return (
+    <div className='wivre-home-links' data-testid='personal-actions'>
+      {checkRouteAccess('/channels').hasAccess && <ChannelAction />}
+      {checkRouteAccess('/models').hasAccess && (
+        <Link to='/models' className='wivre-home-action'>
+          <Waypoints aria-hidden='true' /><span>{t('wivre.model')}</span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+      {project && checkRouteAccess('/project/api-keys').hasAccess && (
+        <Link to='/project/api-keys' hash={apiKeyPermissions.canCreate ? 'new-key' : undefined} className='wivre-home-action' data-testid='home-key'>
+          <KeyRound aria-hidden='true' /><span>{t(apiKeyPermissions.canCreate ? 'wivre.key' : 'sidebar.items.apiKeys')}</span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+      {project && checkRouteAccess('/project/playground').hasAccess && (
+        <Link to='/project/playground' className='wivre-home-action'>
+          <FlaskConical aria-hidden='true' /><span>{t('home.try')}</span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+function TeamActions() {
+  const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
+  const projectId = useSelectedProjectId();
+  const { data } = useMyProjects();
+  const current = data?.find(project => project.id === projectId);
+  return (
+    <div className='wivre-home-links' data-testid='team-actions'>
+      {checkRouteAccess('/projects').hasAccess && (
+        <Link to='/projects' className='wivre-home-action'>
+          <FolderKanban aria-hidden='true' /><span>{t('home.projects')}</span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+      {current && checkRouteAccess('/project/users').hasAccess && (
+        <Link to='/project/users' className='wivre-home-action'>
+          <Users aria-hidden='true' /><span>{t('sidebar.items.projectUsers')}<small>{current.name}</small></span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+      {current && checkRouteAccess('/project/roles').hasAccess && (
+        <Link to='/project/roles' className='wivre-home-action'>
+          <ShieldCheck aria-hidden='true' /><span>{t('sidebar.items.projectRoles')}<small>{current.name}</small></span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+      {checkRouteAccess('/users').hasAccess && (
+        <Link to='/users' className='wivre-home-action'>
+          <Users aria-hidden='true' /><span>{t('home.accounts')}</span><ChevronRight aria-hidden='true' />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function WorkspaceHome({ team, stats }: { team: boolean; stats: DashboardStats }) {
+  const { t } = useTranslation();
+  const { isOwner, checkRouteAccess } = useRoutePermissions();
+  const { requestVolume, completedRequests, failedRequests, totalRequests } = stats;
+  const rate = terminalSuccessRate(completedRequests, failedRequests);
+  const period = requestVolume.requestsLastWeek;
+  const growth = period ? 100 * (requestVolume.requestsThisWeek - period) / period : null;
+  return (
+    <section className='wivre-home' data-testid={team ? 'team-overview' : 'personal-overview'}>
+      <div className='wivre-home-banner'>
+        <VolcanicFlow />
+        <div className='relative min-w-0'>
+          <h1>{t(team ? 'home.team' : 'home.personal')}</h1>
+          <p>{t(team ? 'home.teamIntro' : totalRequests === 0 ? 'home.start' : 'home.personalIntro')}</p>
+        </div>
+        <div className='relative flex max-w-full flex-wrap gap-2'>
+          {team && isOwner ? (
+            <Button asChild className='wivre-home-cta'>
+              <Link to='/users' hash='new-member' data-testid='home-member'>
+                <UserPlus aria-hidden='true' />{t('workspaceMode.newMember')}
+              </Link>
+            </Button>
+          ) : <ConnectClient />}
+        </div>
+      </div>
+      {team ? <TeamActions /> : <PersonalActions />}
+      <div className='wivre-home-numbers'>
+        <div>
+          <span>{t('dashboard.stats.todayRequests')}</span>
+          <strong data-testid='dashboard-today'>{formatNumber(requestVolume.requestsToday)}</strong>
+          <small>{t('dashboard.stats.thisWeek')} {formatNumber(requestVolume.requestsThisWeek)}</small>
+        </div>
+        <div>
+          <span>{t('dashboard.cards.successRate')}</span>
+          <strong data-testid='dashboard-success'>{rate === null ? '—' : rate.toFixed(1) + '%'}</strong>
+          <small>{t('dashboard.stats.completedCount', { value: formatNumber(completedRequests) })}</small>
+        </div>
+        <div>
+          <span>{t('home.failed')}</span>
+          <strong>{formatNumber(failedRequests)}</strong>
+          <small>{t('home.allTime')}</small>
+        </div>
+        <div>
+          <span>{t('dashboard.stats.allTimeRequests')}</span>
+          <strong data-testid='dashboard-total'>{formatNumber(totalRequests)}</strong>
+          <small>{growth === null ? t('wivre.noBaseline') : t('home.change', { value: growth.toFixed(1) })}</small>
+        </div>
+      </div>
+      <div className='wivre-home-period'>
+        <span>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</span>
+        {checkRouteAccess('/analytics').hasAccess && (
+          <Link to='/analytics'>{t('dashboard.sections.analytics')}<ArrowUpRight className='size-4' aria-hidden='true' /></Link>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// TopRequestsProjects counts usage-log records, which can differ from request volume.
+export function TeamProjects() {
+  const { t } = useTranslation();
+  const { isOwner } = useRoutePermissions();
+  const { data, isPending, isError } = useTopProjects();
+  const max = data?.[0]?.requestCount || 1;
+  return (
+    <section className='wivre-project-usage' data-testid='team-project-usage'>
+      <h2>{t('home.projectUsage')}</h2>
+      <p className='text-sm text-muted-foreground'>{t('home.records')}</p>
+      {isPending ? <p aria-busy='true'>…</p> : isError ? <p role='alert'>{t('wivre.loadFailed')}</p> :
+        data?.length ? (
+          <ol>
+            {data.slice(0, 5).map(project => (
+              <li key={project.projectId}>
+                <div className='flex items-center gap-3'>
+                  <span className='min-w-0 flex-1 truncate' title={project.projectName}>{project.projectName}</span>
+                  <strong className='tabular-nums'>{formatNumber(project.requestCount)}</strong>
+                </div>
+                <div className='mt-1 h-1 rounded-full bg-muted'>
+                  <div className='h-full rounded-full bg-primary' style={{ width: 100 * project.requestCount / max + '%' }} />
+                </div>
+              </li>
+            ))}
+          </ol>
+        ) : <div className='flex items-start gap-2 py-5 text-sm text-muted-foreground'>
+          <CircleCheck className='mt-0.5 size-4 shrink-0' aria-hidden='true' />{t('home.noUsage')}
+        </div>}
+      {isOwner && <ConnectClient />}
+    </section>
+  );
+}
