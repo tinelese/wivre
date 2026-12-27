@@ -113,12 +113,28 @@ class Device:
         return list(ET.fromstring(raw).iter("node"))
 
     def matches(self, data, label):
-        return [
+        needle = label.casefold()
+        nodes = [
             e
             for e in data
             if e.get("package") == self.package
-            and label.casefold()
-            in (e.get("text", "").casefold(), e.get("content-desc", "").casefold())
+            and (e.get("text") or e.get("content-desc"))
+        ]
+        exact = [
+            e for e in nodes
+            if needle in (
+                e.get("text", "").casefold(),
+                e.get("content-desc", "").casefold(),
+            )
+        ]
+        if exact:
+            return exact
+        # Android WebView can expose a whole card's title and description as
+        # one accessibility node, especially for nested React controls.
+        return [
+            e for e in nodes
+            if needle in e.get("text", "").casefold()
+            or needle in e.get("content-desc", "").casefold()
         ]
 
     def wait_for(self, label):
