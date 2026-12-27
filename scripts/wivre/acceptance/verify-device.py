@@ -21,6 +21,15 @@ expected = {
     "debug/android-removal.png" if sdk == "24" else "debug/android-dark.png",
     "https/android-legacy-browser.png" if legacy else "https/android-workspace.png",
 }
+tile_pixels = None
+if sdk == "35":
+    expected.add("debug/launcher-grid.png")
+    bounds = json.loads((root / "debug/launcher-bounds.json").read_text())["bounds"]
+    with Image.open(root / "debug/launcher-grid.png") as screen:
+        tile = screen.convert("RGB").crop(bounds)
+        tile_pixels = sum(1 for r, g, b in tile.getdata() if r >= 120 and r > 1.7 * g and r > 1.7 * b)
+        if tile_pixels < 25:
+            raise ValueError("The Wivre tile in the launcher did not contain the red mark")
 if not legacy:
     expected.update({"debug/device-welcome.png", "debug/device-identity.png", "debug/device-workspace.png"})
 large_font = sdk in {"35", "36"}
@@ -72,6 +81,6 @@ for name in sorted(expected):
         }
 if len({v["sha256"] for v in screens.values()}) != len(screens):
     raise ValueError("The emulator repeated an identical frame for different actions")
-report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "launcherIconRedPixels": red_pixels, "screens": screens}
+report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens}
 (root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
 print("PASS", len(screens), "distinct Android screenshots with non-uniform content")

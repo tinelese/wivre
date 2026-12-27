@@ -60,8 +60,12 @@ def exercise(device):
     time.sleep(2)
     device.screenshot("installed-icon")
     device.pass_check("Android App info shows Wivre before capturing the installed launcher icon")
-    device.shell("input", "keyevent", "KEYCODE_BACK")
-    device.start()
+    if device.sdk == "35":
+        from launcher_icon import capture_launcher
+        capture_launcher(device)
+    else:
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        device.start()
     device.wait_for(start_label)
     with ExitStack() as cleanup:
         proxy = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
