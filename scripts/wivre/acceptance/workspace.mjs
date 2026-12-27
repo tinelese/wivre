@@ -54,6 +54,7 @@ export async function exerciseWorkspace(browser, base, token, output) {
         listHeight: list?.clientHeight,
         rawKeys: document.body.innerText.match(/\b(?:workspaceMode|sidebar|command|settings\.nav)\.[a-zA-Z.]+/g) ?? [],
         dialogs: document.querySelectorAll('[role=dialog]').length,
+        featureControls: document.querySelectorAll('[data-testid=feature-navigator]').length,
       };
     });
     if (runAxe) {
@@ -77,6 +78,7 @@ export async function exerciseWorkspace(browser, base, token, output) {
     }
     assert.deepEqual(metrics.rawKeys, [], name + ' raw i18n keys');
     assert.ok(metrics.dialogs <= 1, name + ' stacked dialogs');
+    assert.equal(metrics.featureControls, 1, name + ' should expose one direct All Features entry');
     if (metrics.listHeight !== undefined) assert.ok(metrics.listHeight >= 112, name + ' empty tool list');
   };
   try {
