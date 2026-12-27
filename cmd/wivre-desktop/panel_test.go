@@ -92,3 +92,14 @@ func TestMacWindowPolicyOmitsSystemMenu(t *testing.T) {
 		t.Fatal("workspace should use the menu-free accessory policy")
 	}
 }
+
+func TestUseAccessoryPolicyRemovesNativeMenu(t *testing.T) {
+	mygo.App.SetMenu(mygo.NewMenu([]*mygo.MenuItem{{Label: "Temporary"}}))
+	if mygo.App.Menu() == nil {
+		t.Fatal("test menu was not installed")
+	}
+	useAccessoryPolicy()
+	if mygo.App.Menu() != nil {
+		t.Fatal("integrated desktop workspace should have no native application menu")
+	}
+}
