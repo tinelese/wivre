@@ -412,18 +412,19 @@ try {
         .replace('href="/favicon"', 'href="/studio/favicon"')
         .replace('<head>', '<head><meta name="axonhub-base-path" content="/studio">')
     : '';
-  await context.route('**/*', (r) => {
+  const routeFixture = (r) => {
     const url = r.request().url();
     if (!url.startsWith(base + '/')) return r.abort();
-    if (localDist) {
-      if (r.request().resourceType() === 'document' && r.request().frame().parentFrame() === null) {
+    if (localDist && r.request().method() === 'GET') {
+      if (!url.includes('/studio/admin/') && !url.includes('/studio/oauth/oidc/authorize/') && r.request().resourceType() === 'document' && r.request().frame().parentFrame() === null) {
         return r.fulfill({ contentType: 'text/html; charset=utf-8', body: index });
       }
       const path = new URL(url).pathname.slice('/studio/'.length);
       if (/^assets\/[a-zA-Z0-9_.-]+$/.test(path)) return r.fulfill({ path: new URL(path, assets).pathname });
     }
     return r.continue();
-  });
+  };
+  await context.route('**/*', routeFixture);
   page = await context.newPage();
   page.setDefaultTimeout(26000);
   page.on('pageerror', (e) => errors.push({ fault: 'pageerror', message: e.message.slice(0, 160) }));
@@ -567,9 +568,9 @@ try {
   await page.locator('#content').waitFor();
   await page.getByTestId('mode-team').click();
   await page.getByTestId('mode-team').waitFor({ state: 'hidden' });
-  if (auditMode) {
+  if (auditMode || process.argv.includes('--workspace')) {
     const { exerciseWorkspace } = await import('./acceptance/workspace.mjs');
-    await exerciseWorkspace(browser, base, token, output);
+    await exerciseWorkspace(browser, base, token, output, routeFixture);
   }
   await page.reload();
   await page.locator('#content').waitFor();
@@ -607,7 +608,7 @@ try {
     console.log('PASS help topics, storage shortcut and compatibility redirects');
     await visit('/');
   }
-  if (publicOnly) {
+  if (publicOnly || process.argv.includes('--workspace')) {
     assert.deepEqual(errors, []);
     console.log('PASS', checks.length, 'public checks');
   } else if (process.argv.includes('--optics')) {

@@ -16,8 +16,8 @@ export WIVRE_AXE_SOURCE="$tools/js/node_modules/axe-core/axe.min.js" WIVRE_TEST_
 export GOTOOLCHAIN=local GOMAXPROCS=3 GOMEMLIMIT=2900MiB CI=true HUSKY=0
 phase=${1:-web}
 case "$phase" in
-    unit|web|gateway|login|interface|flows|routes|reading|desktop|backend|mobile) ;;
-    *) echo "Choose unit, web, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
+    unit|web|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
+    *) echo "Choose design, entry, unit, web, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
 esac
 out=$(mktemp -d "$HOME/quick-log/${sha:0:10}-$phase-XXXXXX")
 echo "$sha" > "$out/head"
@@ -55,12 +55,26 @@ web() {
     fi
 }
 gateway() {
-    local binary="$HOME/quick-log/wivre-$sha"
+    local binary="$HOME/quick-log/wivre-$sha" key manifest="$HOME/quick-log/last-backend"
+    key=$( { git ls-tree HEAD -- go.mod go.sum cmd/wivre conf internal llm; go version; } | sha256sum)
+    # Design-only runs use the current Vite files in Playwright. They must not
+    # reuse the previous server across changes to backend inputs.
+    if [[ $phase == design || $phase == entry ]]; then
+        if [[ -s "$manifest" && $(head -1 "$manifest") == "$key" ]]; then
+            local previous
+            previous=$(tail -1 "$manifest")
+            if [[ $previous =~ ^[a-f0-9]{40}$ && -x "$HOME/quick-log/wivre-$previous" ]]; then
+                binary="$HOME/quick-log/wivre-$previous"
+            fi
+        fi
+    fi
     if [[ ! -x "$binary" ]]; then
         step gateway go build -mod=readonly -buildvcs=true -tags=nomsgpack \
             -ldflags "-s -w -X github.com/tinelese/wivre/internal/build.Commit=$sha" -o "$binary" ./cmd/wivre
     fi
     step sse bash scripts/verify-go-sse-dependency.sh "$binary"
+    printf '%s\n%s\n' "$key" "${binary##*-}" > "$manifest"
+    printf '%s\n' "${binary##*-}" > "$out/server-head"
     gateway_bin=$binary
 }
 case "$phase" in
@@ -73,6 +87,8 @@ case "$phase" in
         deps; web; gateway
         if [[ $phase != gateway ]]; then
             case "$phase" in
+                entry) flags=(--public --local-dist) ;;
+                design) flags=(--workspace --local-dist) ;;
                 login) flags=(--public) ;;
                 interface) flags=(--audit) ;;
                 flows) flags=(--flows) ;;

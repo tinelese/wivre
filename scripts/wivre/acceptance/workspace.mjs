@@ -6,14 +6,14 @@ import { expect } from '../../../frontend/node_modules/@playwright/test/index.mj
 // The separate Go lifecycle test verifies the single-use exchange. Here the
 // browser receives the same session keys in a fresh, isolated profile. This
 // fixture is an English account on a Chinese OS, including the upgrade case.
-export async function exerciseWorkspace(browser, base, token, output) {
+export async function exerciseWorkspace(browser, base, token, output, routeFixture) {
   const dest = resolve(output, '../evidence');
   mkdirSync(dest, { recursive: true, mode: 0o700 });
   const report = [];
   const context = await browser.newContext({
     locale: 'zh-CN', colorScheme: 'dark', reducedMotion: 'reduce', viewport: { width: 1440, height: 900 },
   });
-  await context.route('**/*', r => r.request().url().startsWith(base + '/') ? r.continue() : r.abort());
+  await context.route('**/*', routeFixture);
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   const faults = [];
@@ -106,7 +106,31 @@ export async function exerciseWorkspace(browser, base, token, output) {
     await page.locator('#content').waitFor();
     await expect(page.getByTestId('mode-personal')).toHaveCount(0);
     await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/个人版/);
-    await record('personal-zh');
+    const personalHome = page.getByTestId('personal-overview');
+    const teamHome = page.getByTestId('team-overview');
+    await expect(personalHome).toBeVisible();
+    await expect(personalHome.getByTestId('home-key')).toHaveAttribute('href', /api-keys#new-key$/);
+    await expect(page.getByTestId('team-actions')).toHaveCount(0);
+    await expect(page.getByTestId('team-project-usage')).toHaveCount(0);
+    await record('personal-zh', true);
+    await page.getByTestId('workspace-mode').click();
+    await page.getByTestId('mode-team').click();
+    await expect(teamHome).toBeVisible();
+    await expect(personalHome).toHaveCount(0);
+    await expect(page.getByTestId('team-project-usage')).toBeVisible();
+    await expect(page.getByTestId('team-actions').locator('a[href$="/project/users"]')).toBeVisible();
+    await expect(teamHome.getByTestId('home-member')).toHaveAttribute('href', /users#new-member$/);
+    await record('team-zh', true);
+    await page.setViewportSize({ width: 390, height: 844 });
+    await record('team-mobile', true);
+    await page.getByTestId('workspace-mode').click();
+    await page.getByTestId('mode-personal').click();
+    await expect(personalHome).toBeVisible();
+    await record('personal-mobile', true);
+    await page.emulateMedia({ colorScheme: 'light' });
+    await record('personal-day', true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ colorScheme: 'dark' });
     await page.keyboard.press('Control+k');
     await expect(root).toHaveCount(1);
     await expect(root.locator('[data-route="/channels"]')).toBeVisible();
