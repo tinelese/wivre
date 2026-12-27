@@ -64,7 +64,6 @@ jobs:
           node-version: 26.15.1
           package-manager-cache: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        if: inputs.candidate_run == ''
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -111,6 +110,12 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -accel-check
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           df -h .
+      - name: Build the target Android gateway library for package verification
+        if: inputs.candidate_run != ''
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
+          bash scripts/wivre/android-gateway.sh
       - name: Prepare a loopback-only gateway with its built-in UI
         if: inputs.candidate_run == ''
         run: |
@@ -174,8 +179,12 @@ jobs:
       - name: Preserve Android upgrade compatibility report
         if: always() && inputs.previous_run != ''
         run: |
-          mkdir -p "$RUNNER_TEMP/device-evidence"
-          cp "$RUNNER_TEMP/android-upgrade.json" "$RUNNER_TEMP/device-evidence/android-upgrade.json"
+          if [[ -s "$RUNNER_TEMP/android-upgrade.json" ]]; then
+            mkdir -p "$RUNNER_TEMP/device-evidence"
+            cp "$RUNNER_TEMP/android-upgrade.json" "$RUNNER_TEMP/device-evidence/android-upgrade.json"
+          else
+            echo "No upgrade report was produced because an earlier check failed."
+          fi
       - name: Check device reports and the content of every screenshot
         run: |
           set -euo pipefail
