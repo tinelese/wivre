@@ -52,7 +52,7 @@ _desktop_capture_count = 0
 def capture_native_workspace():
     global _desktop_capture_count
     if sys.platform not in ("win32", "darwin"):
-        return
+        return False
     _desktop_capture_count += 1
     target = (
         Path(os.environ["RUNNER_TEMP"])
@@ -98,19 +98,13 @@ try {
             )
         require(target.is_file() and target.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid desktop screenshot")
         print("PASS Captured the native Wivre window and desktop toolbar", flush=True)
+        return True
     except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
         print("SCREENSHOT unavailable", type(exc).__name__, flush=True)
+        return False
 
 
-def run_app(app, home, profile):
-    with socket.socket() as probe:
-        # The gateway can restart while its previous connections are in
-        # TIME_WAIT. Match the server's Unix reuse behavior and still refuse
-        # an active listener on this port.
-        if not WINDOWS:
-            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        probe.bind(("127.0.0.1", PORT))
-        probe.listen(1)
+def desktop_environment(home, profile):
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("GH_", "GITHUB_", "ACTIONS_", "RUNNER_"))}
     env["HOME"] = str(home)
@@ -123,8 +117,44 @@ def run_app(app, home, profile):
             XDG_RUNTIME_DIR=str(home), LIBGL_ALWAYS_SOFTWARE="1",
             WEBKIT_DISABLE_DMABUF_RENDERER="1", GDK_BACKEND="x11",
         )
+    return env
+
+
+def run_launcher(app, home, profile):
+    """Show the actual first-launch window without starting the gateway."""
+    profile.parent.mkdir(parents=True, exist_ok=True)
     process = subprocess.Popen(
-        [str(app), "--local"], cwd=home, env=env,
+        [str(app)], cwd=home, env=desktop_environment(home, profile),
+        stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    )
+
+    def visible():
+        require(process.poll() is None, f"Launcher exited ({process.returncode})")
+        if WINDOWS:
+            import ctypes
+            return bool(ctypes.windll.user32.FindWindowW(None, "Wivre"))
+        return True
+
+    try:
+        wait_until(visible, 20, "Native Wivre startup chooser did not appear")
+        time.sleep(2)
+        captured = capture_native_workspace()
+        require(not WINDOWS or captured, "Could not capture the Windows startup chooser")
+    finally:
+        stop(process)
+
+
+def run_app(app, home, profile):
+    with socket.socket() as probe:
+        # The gateway can restart while its previous connections are in
+        # TIME_WAIT. Match the server's Unix reuse behavior and still refuse
+        # an active listener on this port.
+        if not WINDOWS:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        probe.bind(("127.0.0.1", PORT))
+        probe.listen(1)
+    process = subprocess.Popen(
+        [str(app), "--local"], cwd=home, env=desktop_environment(home, profile),
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
@@ -218,6 +248,8 @@ def main():
         passed("Original universal app extracted with both architectures and valid metadata")
         second = app
     require(not profile.exists(), "Test profile must be clean")
+    run_launcher(app, home, profile)
+    passed("First launch shows the Wivre gateway chooser without starting a listener")
     first = run_app(app, home, profile)
     passed("Local gateway, v1 identity, embedded HTML, new SQLite profile and live desktop process")
     if WINDOWS:

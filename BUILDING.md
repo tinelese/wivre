@@ -1,6 +1,6 @@
 # Build and verification guide
 
-Beta10 is the latest complete downloadable candidate. Beta11 source is in UI and package verification. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
+Beta11 is the latest complete downloadable candidate. Beta12 source is in a Wivre design and responsive-layout pass, with exact-candidate builds pending. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
 
 ## Toolchain used for the evaluation build
 
@@ -36,7 +36,7 @@ After packing the frontend once, build from the desktop module. Keep the executa
 (cd cmd/wivre-desktop && go tool mygo build -skip-build-command -platform darwin/universal)
 ```
 
-The Windows directory contains the portable app and the installer when enabled. The universal app contains arm64 and x86-64 code. Before a new distribution build, increment `CFBundleVersion` in `cmd/wivre-desktop/mygo.config.ts` and Android `versionCode`. Beta11 uses 1011 for both, above beta10's 1010. Apple documents numeric [bundle build numbers](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion) and a [three-part marketing version](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring). `WivreReleaseVersion` retains the full prerelease label. A Linux build supplies no trusted Windows or Apple distribution signature, macOS notarization or native installation test. Check the host operating system, WebView runtime, updater settings and installer behavior before distributing a release.
+The Windows directory contains the portable app and the installer when enabled. The universal app contains arm64 and x86-64 code. Before a new distribution build, increment `CFBundleVersion` in `cmd/wivre-desktop/mygo.config.ts` and Android `versionCode`. Beta12 uses 1012 for both, above beta11's 1011. Apple documents numeric [bundle build numbers](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion) and a [three-part marketing version](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring). `WivreReleaseVersion` retains the full prerelease label. A Linux build supplies no trusted Windows or Apple distribution signature, macOS notarization or native installation test. Check the host operating system, WebView runtime, updater settings and installer behavior before distributing a release.
 
 ### Replacing the LLM module
 

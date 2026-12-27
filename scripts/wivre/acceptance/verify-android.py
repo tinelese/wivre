@@ -46,9 +46,9 @@ for abi in abis:
         package = next(line for line in out.splitlines() if line.startswith("package: "))
         attrs = dict(re.findall(r"(\w+)='([^']*)'", package))
         debug = name == "debug"
-        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta11" if debug else ""), package
-        assert attrs["versionCode"] == "1011"
-        assert attrs["versionName"] == "1.0.0-beta11" + ("-debug" if debug else "")
+        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta12" if debug else ""), package
+        assert attrs["versionCode"] == "1012"
+        assert attrs["versionName"] == "1.0.0-beta12" + ("-debug" if debug else "")
         for field, expected in [
             (r"(?:minSdkVersion|sdkVersion)", "24"),
             ("targetSdkVersion", "37"),

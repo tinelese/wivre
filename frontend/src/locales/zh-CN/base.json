@@ -404,5 +404,11 @@
   "workspaceMode.continue": "用本机身份继续",
   "sidebar.navigatorShortcut": "在任意页面按 Ctrl+K 或 ⌘K 可快速打开。",
   "workspaceMode.current": "当前模式：{{mode}}",
+  "workspaceMode.switchTo": "切换到{{mode}}",
+  "wivre.navigation.gateway": "网关",
+  "wivre.navigation.build": "搭建",
+  "wivre.navigation.observe": "用量与请求",
+  "wivre.navigation.settings": "设置",
+  "wivre.navigation.team": "团队",
   "sidebar.modulesLabel": "按功能分组筛选"
 }

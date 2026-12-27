@@ -63,7 +63,9 @@ export default function DashboardPage() {
     </div>;
   }
   const showUsers = team && isProjectOwner;
-  const sections = ['channels', 'models', 'apiKeys', ...(showUsers ? ['users'] : []), 'performance'];
+  const sections = team
+    ? [...(showUsers ? ['users'] : []), 'channels', 'models', 'performance']
+    : ['channels', 'models', 'apiKeys', 'performance'];
   return (
     <div className='wivre-overview mx-auto w-full max-w-[1540px] min-w-0 flex-1 space-y-5 px-3 pt-4 pb-8 sm:px-6 xl:px-8'>
       <WorkspaceHome team={team} stats={stats} />
@@ -93,7 +95,7 @@ export default function DashboardPage() {
           </Card>
         </div>
       </div>
-      <Tabs key={String(showUsers)} defaultValue='channels' className='min-w-0 gap-4'>
+      <Tabs key={String(showUsers) + ':' + String(team)} defaultValue={showUsers ? 'users' : 'channels'} className='min-w-0 gap-4'>
         <TabsList aria-label={t('dashboard.sections.analytics')} className='h-auto max-w-full flex-wrap justify-start gap-1 rounded-2xl p-1'>
           {sections.map(section => (
             <TabsTrigger key={section} value={section} className='min-h-12 flex-auto rounded-xl px-3 whitespace-normal md:min-h-10'>

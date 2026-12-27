@@ -2,15 +2,29 @@
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: radial-gradient(ellipse at 0 25%,var(--volcano-glow),transparent 63%), var(--background);
+  position:relative;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 0 12%,var(--volcano-glow),transparent 57%),
+    radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--primary) 7%,transparent),transparent 42%),
+    var(--background);
   color: var(--foreground);
 }
 .wivre-auth-header {
+  position:relative;
+  z-index:2;
   display: flex;
   align-items: center;
   gap: .5rem;
-  padding: env(safe-area-inset-top) max(1rem, var(--wivre-right, 0px), env(safe-area-inset-right)) 0
-    max(1rem, var(--wivre-left, 0px), env(safe-area-inset-left));
+  min-height:calc(3.75rem + env(safe-area-inset-top));
+  margin:0;
+  padding:env(safe-area-inset-top) max(1rem,var(--wivre-right,0px),env(safe-area-inset-right)) 0
+    max(1rem,var(--wivre-left,0px),env(safe-area-inset-left));
+  border-bottom:1px solid color-mix(in srgb,var(--primary) 12%,var(--border));
+  background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 8%,transparent),transparent 38%),color-mix(in srgb,var(--card) 72%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim),0 10px 30px -25px var(--glass-shadow);
+  -webkit-backdrop-filter:blur(24px) saturate(155%);
+  backdrop-filter:blur(24px) saturate(155%);
 }
 .wivre-auth > main {
   display: grid;
@@ -25,9 +39,9 @@
   min-width: 0;
   background: var(--card);
   border: 1px solid var(--border);
-  border-radius: 1.625rem;
+  border-radius: 1.75rem;
   overflow: hidden;
-  box-shadow: 0 24px 76px -40px #320e113d, inset 0 1px var(--wivre-rim);
+  box-shadow:0 28px 86px -48px color-mix(in srgb,var(--primary) 24%,transparent),inset 0 1px var(--wivre-rim);
 }
 .wivre-auth-brand {
   position: relative;
@@ -35,8 +49,10 @@
   display: none;
   padding: clamp(2rem, 4.2vw, 4rem);
   color: #fff9f7;
-  background: radial-gradient(ellipse at 20% 100%, #be220d5e, transparent 67%),
-    radial-gradient(ellipse at 95% 68%, #7a171166, transparent 50%), #100d10;
+  background:
+    radial-gradient(ellipse at 15% 105%,#c52d184d,transparent 62%),
+    radial-gradient(ellipse at 94% 32%,#7d1c2342,transparent 48%),
+    linear-gradient(142deg,#211617,#0e0b0c 72%);
 }
 .wivre-auth-form { min-width: 0; width: 100%; margin: auto; padding: clamp(1.5rem, 3vw, 2.75rem); }
 .wivre-auth-form input { background: var(--background); }
@@ -82,4 +98,8 @@
   .wivre-access-copy {display:none}
   :root:not(.dark) .wivre-auth-brand {opacity:.09}
   .wivre-auth > main {padding-bottom:max(6rem,env(safe-area-inset-bottom))}
+}
+
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .wivre-auth-header {background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
 }

@@ -1,23 +1,39 @@
 /* Navigation owns the translucent layer. Scrollable data and forms use solid surfaces. */
 .wivre-shell .wivre-native-titlebar {
-  background:linear-gradient(105deg,color-mix(in srgb,var(--primary) 8%,transparent),transparent 32%),
-    color-mix(in srgb,var(--card) 86%,transparent);
-  box-shadow:inset 0 1px var(--wivre-rim),0 1px var(--border),0 9px 38px -20px var(--glass-shadow);
+  background:linear-gradient(105deg,color-mix(in srgb,var(--primary) 11%,transparent),transparent 34%),
+    color-mix(in srgb,var(--card) 74%,transparent);
+  border-bottom:1px solid color-mix(in srgb,var(--primary) 16%,var(--border));
+  box-shadow:inset 0 1px var(--wivre-rim),0 8px 28px -20px var(--glass-shadow);
+  -webkit-backdrop-filter:blur(24px) saturate(155%);
+  backdrop-filter:blur(24px) saturate(155%);
 }
 .wivre-brand {letter-spacing:-.025em}
 .wivre-shell .wivre-switch-mode {color:var(--foreground)}
+.wivre-shell .wivre-switch-mode[data-next-mode] {border:1px solid color-mix(in srgb,var(--border) 75%,transparent);background:color-mix(in srgb,var(--card) 62%,transparent)}
+.wivre-shell .wivre-switch-mode[data-next-mode]:hover {border-color:color-mix(in srgb,var(--primary) 45%,var(--border));background:color-mix(in srgb,var(--primary) 9%,var(--card))}
+.wivre-shell .wivre-shortcuts [data-slot=sidebar-group-label] {
+  height:1.7rem;
+  padding-inline:.7rem;
+  color:var(--muted-foreground);
+  font-size:.66rem;
+  font-weight:700;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+}
 .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button] {
   min-height:2.375rem;
   height:clamp(2.375rem,calc((100dvh - 15rem) / 10),2.75rem);
   border:1px solid transparent;
+  border-radius:.9rem;
   font-weight:500;
-  transition: background-color 160ms, color 160ms, border-color 160ms;
+  transition:background-color 160ms,color 160ms,border-color 160ms,transform 160ms,box-shadow 160ms;
 }
+.wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button]:hover:not([data-active=true]) {transform:translateX(2px);background:color-mix(in srgb,var(--primary) 5%,var(--sidebar))}
 .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button][data-active=true] {
-  background:color-mix(in srgb,var(--primary) 12%,var(--card));
+  background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 17%,var(--card)),color-mix(in srgb,var(--primary) 7%,var(--card)));
   color:var(--accent-foreground);
-  border-color:color-mix(in srgb,var(--primary) 20%,transparent);
-  box-shadow:inset 0 1px var(--wivre-rim);
+  border-color:color-mix(in srgb,var(--primary) 24%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim),0 5px 16px -14px var(--primary);
   font-weight:600;
 }
 .dark .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button][data-active=true] {
@@ -57,6 +73,13 @@
   [data-mobile=true] .wivre-shortcuts [data-slot=sidebar-menu-button] {min-height:48px}
   [data-slot=dialog-footer] [data-slot=button], [data-slot=dropdown-menu-item], [data-slot=select-item] {min-height:48px}
   .wivre-shell .wivre-native-titlebar .wivre-actions {gap:0}
+}
+@media (min-width:768px) and (max-width:1023px) {
+  .wivre-shell .wivre-native-titlebar {padding-inline:calc(.35rem + var(--wivre-left,0px)) calc(.35rem + var(--wivre-right,0px))}
+  .wivre-shell .wivre-actions {gap:0!important}
+  .wivre-shell .wivre-actions > button {min-width:40px}
+  .wivre-shell .wivre-brand {gap:.25rem}
+  .wivre-shell .wivre-brand > span {max-width:6.5rem}
 }
 @media (max-height:600px) and (min-width:768px) {
   .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button] {height:2.25rem;min-height:2.25rem}

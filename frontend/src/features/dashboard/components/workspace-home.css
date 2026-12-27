@@ -1,118 +1,207 @@
 .wivre-home {
-  min-width: 0;
-  border-radius: 1.4rem;
-  overflow: hidden;
-  background: var(--card);
-  border: 1px solid var(--border);
-  box-shadow: 0 14px 42px -34px #2e08084d;
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:1.65rem;
+  background:var(--card);
+  box-shadow:inset 0 1px var(--wivre-rim),0 22px 56px -42px var(--glass-shadow);
 }
 .wivre-home-banner {
-  display:flex;
-  align-items:center;
-  flex-wrap:wrap;
-  gap:1rem;
-  justify-content:space-between;
-  isolation:isolate;
   position:relative;
+  isolation:isolate;
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:1.25rem;
+  min-height:10.75rem;
   overflow:hidden;
-  padding:1.55rem;
-  background:linear-gradient(110deg,#fff5ee,#fff9f5 48%,#ffdfce);
+  padding:clamp(1.35rem,3vw,2.2rem);
+  background:
+    radial-gradient(ellipse at 88% 115%,color-mix(in srgb,var(--primary) 17%,transparent),transparent 52%),
+    linear-gradient(110deg,#fff8f4 0%,#fffdfa 54%,#f8e7df 100%);
 }
 .dark .wivre-home-banner {
-  background:radial-gradient(ellipse at 95% 110%, #89170888, transparent 65%), linear-gradient(110deg, #1c1517, #100d10 55%, #2a1214);
+  background:
+    radial-gradient(ellipse at 92% 112%,color-mix(in srgb,var(--primary) 27%,transparent),transparent 57%),
+    linear-gradient(112deg,#211617 0%,#110d0e 54%,#241112 100%);
 }
 .wivre-home-banner .wivre-flow {
   z-index:-1;
-  height:132%;
-  width:68%;
+  right:-2%;
+  bottom:-36%;
   left:auto;
-  right:-4%;
-  bottom:-23%;
-  mask-image:linear-gradient(90deg,transparent,#000 45%);
-  opacity:.22;
+  width:58%;
+  height:160%;
+  opacity:.18;
+  mask-image:linear-gradient(90deg,transparent 0%,#000 52%);
 }
-.dark .wivre-home-banner .wivre-flow { opacity:.82; }
-.wivre-home-banner h1 { font-size:clamp(1.35rem, 2.2vw, 1.85rem); font-weight:650; line-height:1.25; letter-spacing:-.03em; }
-.wivre-home-banner p { font-size:.875rem; line-height:1.55; margin-top:.45rem; max-width:31rem; text-wrap:pretty; }
+.dark .wivre-home-banner .wivre-flow {opacity:.64}
+.wivre-home-kicker {
+  display:inline-flex;
+  align-items:center;
+  gap:.5rem;
+  margin-bottom:.6rem;
+  color:var(--accent-foreground);
+  font-size:.7rem;
+  font-weight:700;
+  letter-spacing:.11em;
+  text-transform:uppercase;
+}
+.wivre-home-kicker > span {
+  width:.42rem;
+  height:.42rem;
+  border-radius:999px;
+  background:var(--primary);
+  box-shadow:0 0 0 .24rem color-mix(in srgb,var(--primary) 14%,transparent);
+}
+.wivre-home-banner h1 {
+  font-size:clamp(1.65rem,3vw,2.35rem);
+  font-weight:680;
+  line-height:1.15;
+  letter-spacing:-.045em;
+}
+.wivre-home-banner p {
+  max-width:34rem;
+  margin-top:.55rem;
+  color:var(--muted-foreground);
+  font-size:.925rem;
+  line-height:1.6;
+  text-wrap:pretty;
+}
 .wivre-home-banner [data-slot=button] {
-  min-height:2.6rem;
+  min-height:2.8rem;
   height:auto;
   padding:.6rem 1rem;
-  border-radius:.875rem;
+  border:1px solid #ffffff38;
+  border-radius:1rem;
   background:var(--primary);
   color:var(--primary-foreground);
-  border:1px solid #ffffff38;
-  box-shadow:inset 0 1px #ffffff24,0 4px 12px -6px #9d1c1380;
+  box-shadow:inset 0 1px #ffffff35,0 8px 20px -10px color-mix(in srgb,var(--primary) 65%,transparent);
   white-space:normal;
   overflow-wrap:anywhere;
+  transition:transform 160ms ease,background-color 160ms ease,box-shadow 160ms ease;
 }
-.wivre-home-banner [data-slot=button]:hover { background:color-mix(in srgb,var(--primary),#000 12%); }
+.wivre-home-banner [data-slot=button]:hover {
+  transform:translateY(-1px);
+  background:color-mix(in srgb,var(--primary),#000 12%);
+  box-shadow:inset 0 1px #ffffff35,0 12px 22px -10px color-mix(in srgb,var(--primary) 72%,transparent);
+}
 .wivre-home-links {
   display:grid;
   grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:.65rem;
-  padding:1rem 1.4rem;
+  gap:.55rem;
+  padding:.9rem 1.25rem;
   border-bottom:1px solid var(--border);
+  background:color-mix(in srgb,var(--muted) 18%,var(--card));
 }
 .wivre-home-links:empty {display:none}
 .wivre-home-action {
   display:flex;
   align-items:center;
-  min-height:3.2rem;
-  padding:.5rem .75rem;
-  border-radius:.875rem;
-  gap:.625rem;
-  border:1px solid var(--border);
+  gap:.65rem;
+  min-width:0;
+  min-height:3.4rem;
+  padding:.55rem .8rem;
+  border:1px solid color-mix(in srgb,var(--border) 85%,transparent);
+  border-radius:1rem;
+  background:color-mix(in srgb,var(--card) 86%,transparent);
   font-size:.875rem;
   font-weight:550;
-  background:color-mix(in srgb,var(--muted) 36%,var(--card));
-  transition:background-color .18s,border-color .18s;
+  transition:background-color .18s,border-color .18s,transform .18s,box-shadow .18s;
 }
-.wivre-home-action:hover, .wivre-home-action:focus-visible {background:var(--accent);border-color:color-mix(in srgb,var(--primary) 55%,var(--border))}
+.wivre-home-action:hover,.wivre-home-action:focus-visible {
+  transform:translateY(-1px);
+  border-color:color-mix(in srgb,var(--primary) 55%,var(--border));
+  background:var(--accent);
+  box-shadow:0 6px 16px -13px var(--primary);
+}
 .wivre-home-action:active {background:var(--muted)}
-.wivre-home-action svg {width:1.125rem; height:1.125rem;flex-shrink:0;color:var(--accent-foreground)}
+.wivre-home-action svg:first-child {width:1.125rem;height:1.125rem;flex-shrink:0;color:var(--accent-foreground)}
 .wivre-home-action span {flex:1;min-width:0;overflow-wrap:anywhere}
-.wivre-home-action small {display:block;font-weight:400;color:var(--muted-foreground);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.wivre-home-action small {display:block;overflow:hidden;color:var(--muted-foreground);font-weight:400;text-overflow:ellipsis;white-space:nowrap}
 .wivre-home-action svg:last-child {width:1rem;color:var(--muted-foreground)}
-.wivre-home-numbers {display:grid;grid-template-columns:repeat(4,minmax(0,1fr)); padding:1.25rem 0 .625rem;row-gap:1.2rem}
-.wivre-home-numbers > div {display:flex;flex-direction:column;gap:.35rem;padding-inline:1.5rem;min-width:0;overflow-wrap:anywhere}
-.wivre-home-numbers > div + div {border-inline-start:1px solid var(--border)}
-.wivre-home-numbers span {font-size:.875rem;font-weight:500}
-.wivre-home-numbers strong {font-size:clamp(1.45rem,2.2vw,2rem);font-weight:650;line-height:1.25;font-variant-numeric:tabular-nums;letter-spacing:-.035em}
-.wivre-home-numbers small,.wivre-home-period {font-size:.78rem;color:var(--muted-foreground);line-height:1.45;}
-.wivre-home-period {display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;justify-content:space-between;padding:0 1.5rem .35rem}
-.wivre-home-period a {min-height:2.5rem;display:inline-flex;align-items:center;gap:.35rem;color:var(--accent-foreground);font-size:.875rem;font-weight:550}
-.wivre-home-period a:hover {text-decoration:underline}
-.wivre-project-usage {display:flex;flex-direction:column;align-items:flex-start;gap:.5rem;padding:1.25rem;border:1px solid var(--border);border-radius:1.3rem;background:var(--card)}
-.wivre-project-usage h2 {font-size:1rem;font-weight:600}
-.wivre-project-usage ol {width:100%;font-size:.875rem;padding-block:.375rem}
-.wivre-project-usage li+li {margin-top:.6rem}
-@container wivre-page (max-width: 55rem) {
-  .wivre-home-links {grid-template-columns:repeat(2,minmax(0,1fr));padding:1rem}
-  .wivre-home-numbers > div {padding-inline:1rem}
-  .wivre-home-banner {padding:1.2rem}
-  .wivre-home-banner .wivre-flow {opacity:.32; width:55%}
+.wivre-home-numbers {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  padding:1rem 1.25rem .75rem;
+  row-gap:.7rem;
 }
-@container wivre-page (max-width: 38rem) {
+.wivre-home-numbers > div {
+  display:flex;
+  flex-direction:column;
+  gap:.36rem;
+  min-width:0;
+  padding:.75rem 1rem;
+  overflow-wrap:anywhere;
+}
+.wivre-home-numbers > div + div {border-inline-start:1px solid var(--border)}
+.wivre-home-numbers span {color:var(--muted-foreground);font-size:.78rem;font-weight:550}
+.wivre-home-numbers strong {
+  font-size:clamp(1.55rem,2.3vw,2.15rem);
+  font-weight:680;
+  line-height:1.18;
+  letter-spacing:-.045em;
+  font-variant-numeric:tabular-nums;
+}
+.wivre-home-numbers small,.wivre-home-period {color:var(--muted-foreground);font-size:.78rem;line-height:1.45}
+.wivre-home-period {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:.4rem;
+  padding:0 1.5rem .35rem;
+}
+.wivre-home-period a {
+  display:inline-flex;
+  align-items:center;
+  gap:.35rem;
+  min-height:2.5rem;
+  color:var(--accent-foreground);
+  font-size:.875rem;
+  font-weight:550;
+}
+.wivre-home-period a:hover {text-decoration:underline}
+.wivre-project-usage {
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  gap:.5rem;
+  padding:1.25rem;
+  border:1px solid var(--border);
+  border-radius:1.3rem;
+  background:var(--card);
+}
+.wivre-project-usage h2 {font-size:1rem;font-weight:600}
+.wivre-project-usage ol {width:100%;padding-block:.375rem;font-size:.875rem}
+.wivre-project-usage li+li {margin-top:.6rem}
+@container wivre-page (max-width:55rem) {
+  .wivre-home-links {grid-template-columns:repeat(2,minmax(0,1fr));padding:.85rem}
+  .wivre-home-numbers > div {padding-inline:1rem}
+  .wivre-home-banner {padding:1.35rem}
+  .wivre-home-banner .wivre-flow {width:55%;opacity:.32}
+}
+@container wivre-page (max-width:38rem) {
   .wivre-home-numbers {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wivre-home-numbers > div {padding:.75rem .6rem}
   .wivre-home-numbers > div:nth-child(odd) {border-inline-start:0}
-  .wivre-home-links {gap:.5rem;padding:.875rem}
-  .wivre-home-action {gap:.35rem;padding:.55rem;font-size:.8rem;min-height:48px}
+  .wivre-home-links {grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;padding:.75rem}
+  .wivre-home-action {gap:.45rem;min-height:48px;padding:.55rem .6rem;font-size:.8rem}
   .wivre-home-action svg:first-child {width:1rem}
   .wivre-home-period {padding:.2rem 1rem .25rem}
-  .wivre-home-period a, .wivre-home-banner [data-slot=button] {min-height:48px}
-  .wivre-home-banner {gap:.85rem}
-  .wivre-home-banner .wivre-flow {width:72%;height:82%;bottom:-16%;opacity:.36}
+  .wivre-home-period a,.wivre-home-banner [data-slot=button] {min-height:48px}
+  .wivre-home-banner {grid-template-columns:minmax(0,1fr);gap:.85rem;padding:1.2rem 1rem}
+  .wivre-home-banner .wivre-flow {bottom:-16%;width:72%;height:82%;opacity:.36}
 }
-@container wivre-page (max-width: 20rem) {
+@container wivre-page (max-width:20rem) {
   .wivre-home-links {grid-template-columns:minmax(0,1fr)}
-  .wivre-home-numbers {grid-template-columns:repeat(auto-fit, minmax(min(100%,8rem),1fr))}
+  .wivre-home-numbers {grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));padding-inline:.65rem}
+  .wivre-home-numbers > div {padding:.6rem .45rem}
   .wivre-home-banner {padding:1rem}
 }
-
 .wivre-overview [role=radiogroup] {height:auto;flex-wrap:wrap;gap:.15rem;padding:.2rem;border-radius:.875rem}
-.wivre-overview [role=radiogroup] label {font-size:.8rem;min-width:2.15rem;min-height:2.15rem;padding:.3rem .5rem;border-radius:.7rem}
-.wivre-overview [data-slot=card-header]:has(.wivre-period) {display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.wivre-overview [role=radiogroup] label {min-width:2.15rem;min-height:2.15rem;padding:.3rem .5rem;border-radius:.7rem;font-size:.8rem}
+.wivre-overview [data-slot=card-header]:has(.wivre-period) {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem}
 .wivre-overview [data-slot=card-header]:has(.wivre-period) > [data-slot=card-description] {order:3;flex-basis:100%}
 .wivre-overview [data-slot=card-action] {max-width:100%;min-width:0}
 :root:not(.dark) .wivre-home-banner .wivre-flow {mix-blend-mode:soft-light;opacity:.72}
@@ -122,3 +211,7 @@
   .wivre-overview [data-slot=card-header] > div:has([role=radiogroup]) {margin-inline:0}
   .wivre-overview .wivre-home-banner .wivre-flow {mask-image:linear-gradient(90deg,transparent 3%,#000 75%),linear-gradient(transparent,#000 60%);mask-composite:intersect}
 }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.wivre-still) .wivre-home {animation:wivre-home-enter 280ms cubic-bezier(.2,.8,.2,1) both}
+}
+@keyframes wivre-home-enter {from {opacity:0;transform:translateY(6px)}to {opacity:1;transform:translateY(0)}}

@@ -92,6 +92,7 @@ function TeamActions() {
 export function WorkspaceHome({ team, stats }: { team: boolean; stats: DashboardStats }) {
   const { t } = useTranslation();
   const { isOwner, checkRouteAccess } = useRoutePermissions();
+  const { data: projects } = useMyProjects();
   const { requestVolume, completedRequests, failedRequests, totalRequests } = stats;
   const rate = terminalSuccessRate(completedRequests, failedRequests);
   const period = requestVolume.requestsLastWeek;
@@ -101,6 +102,10 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
       <div className='wivre-home-banner'>
         <VolcanicFlow />
         <div className='relative min-w-0'>
+          <span className='wivre-home-kicker'>
+            <span aria-hidden='true' />
+            {t(team ? 'home.kicker.team' : 'home.kicker.personal')}
+          </span>
           <h1>{t(team ? 'home.team' : 'home.personal')}</h1>
           <p>{t(team ? 'home.teamIntro' : totalRequests === 0 ? 'home.start' : 'home.personalIntro')}</p>
         </div>
@@ -127,15 +132,27 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
           <small>{t('dashboard.stats.completedCount', { value: formatNumber(completedRequests) })}</small>
         </div>
         <div>
-          <span>{t('home.failed')}</span>
-          <strong>{formatNumber(failedRequests)}</strong>
-          <small>{t('home.allTime')}</small>
+          <span>{team ? t('home.projects') : t('home.failed')}</span>
+          {team ? (
+            <strong data-testid='team-project-count'>{projects ? formatNumber(projects.length) : '—'}</strong>
+          ) : (
+            <strong>{formatNumber(failedRequests)}</strong>
+          )}
+          <small>{team ? t('home.projectCount', { value: projects ? formatNumber(projects.length) : '—' }) : t('home.allTime')}</small>
         </div>
-        <div>
-          <span>{t('dashboard.stats.allTimeRequests')}</span>
-          <strong data-testid='dashboard-total'>{formatNumber(totalRequests)}</strong>
-          <small>{growth === null ? t('wivre.noBaseline') : t('home.change', { value: growth.toFixed(1) })}</small>
-        </div>
+        {team ? (
+          <div>
+            <span>{t('home.failed')}</span>
+            <strong>{formatNumber(failedRequests)}</strong>
+            <small>{t('home.allTime')}</small>
+          </div>
+        ) : (
+          <div className='wivre-home-total'>
+            <span>{t('dashboard.stats.allTimeRequests')}</span>
+            <strong data-testid='dashboard-total'>{formatNumber(totalRequests)}</strong>
+            <small>{growth === null ? t('wivre.noBaseline') : t('home.change', { value: growth.toFixed(1) })}</small>
+          </div>
+        )}
       </div>
       <div className='wivre-home-period'>
         <span>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</span>

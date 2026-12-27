@@ -324,3 +324,93 @@ test.describe('Mobile Header Layout', () => {
     });
   });
 });
+
+test.describe('Wivre phone and iPad layouts', () => {
+  const profiles = [
+    { name: 'phone-360-3x', width: 360, height: 800, scale: 3 },
+    { name: 'phone-390-2_75x', width: 390, height: 844, scale: 2.75 },
+    { name: 'phone-412-3x', width: 412, height: 915, scale: 3 },
+    { name: 'ipad-mini-portrait', width: 744, height: 1133, scale: 2 },
+    { name: 'ipad-air-portrait', width: 820, height: 1180, scale: 2 },
+    { name: 'ipad-pro-portrait', width: 1024, height: 1366, scale: 2 },
+    { name: 'ipad-landscape', width: 1180, height: 820, scale: 2 },
+  ] as const;
+
+  test('common device sizes retain full feature access, useful targets and zero page overflow', async ({ browser }, testInfo) => {
+    for (const scale of [2, 2.75, 3]) {
+      const scaleProfiles = profiles.filter((profile) => profile.scale === scale);
+      if (scaleProfiles.length === 0) continue;
+
+      const context = await browser.newContext({
+        viewport: { width: scaleProfiles[0].width, height: scaleProfiles[0].height },
+        deviceScaleFactor: scale,
+        isMobile: true,
+        hasTouch: true,
+        locale: 'zh-CN',
+      });
+      const page = await context.newPage();
+      try {
+        await gotoAndEnsureAuth(page, '/');
+        await expect(page.locator('header').first()).toBeVisible();
+
+        for (const profile of scaleProfiles) {
+          await page.setViewportSize({ width: profile.width, height: profile.height });
+          await expect(page.getByTestId('team-overview')).toBeVisible();
+          const dimensions = await page.evaluate(() => ({
+            viewport: document.documentElement.clientWidth,
+            document: document.documentElement.scrollWidth,
+            body: document.body.scrollWidth,
+          }));
+          expect(dimensions.document, profile.name + ' document width').toBeLessThanOrEqual(dimensions.viewport + 1);
+          expect(dimensions.body, profile.name + ' body width').toBeLessThanOrEqual(dimensions.viewport + 1);
+
+          if (profile.width < 768) {
+            const nav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+            await expect(nav).toBeVisible();
+            const controls = nav.locator('a,button');
+            expect(await controls.count(), profile.name + ' primary destinations').toBeGreaterThanOrEqual(5);
+            const tooSmall = await controls.evaluateAll((elements) => elements.filter((element) => {
+              const rect = element.getBoundingClientRect();
+              return rect.width < 44 || rect.height < 44;
+            }).length);
+            expect(tooSmall, profile.name + ' touch targets smaller than 44 CSS px').toBe(0);
+          } else {
+            await expect(page.locator('[data-slot="sidebar-inner"]')).toBeVisible();
+            await expect(page.locator('header').getByTestId('feature-navigator')).toBeVisible();
+          }
+
+          if (profile.name === 'phone-390-2_75x' || profile.name === 'ipad-air-portrait') {
+            const featureButton = profile.width < 768
+              ? page.getByRole('navigation', { name: /primary navigation|主导航/i }).getByTestId('feature-navigator')
+              : page.locator('header').getByTestId('feature-navigator');
+            await featureButton.click();
+            const options = page.getByRole('option');
+            await expect(options.first()).toBeVisible();
+            expect(await options.count(), profile.name + ' feature destinations').toBeGreaterThan(10);
+            await page.keyboard.press('Escape');
+          }
+
+          if (profile.name === 'phone-360-3x') {
+            const modeButton = page.getByTestId('workspace-mode');
+            await expect(modeButton).toHaveAttribute('data-current-mode', 'team');
+            await modeButton.click();
+            await expect(modeButton).toHaveAttribute('data-current-mode', 'personal');
+            await expect(page.getByTestId('personal-actions')).toBeVisible();
+            await modeButton.click();
+            await expect(modeButton).toHaveAttribute('data-current-mode', 'team');
+            await expect(page.getByTestId('team-actions')).toBeVisible();
+          }
+
+          if (['phone-360-3x', 'ipad-mini-portrait', 'ipad-air-portrait', 'ipad-landscape'].includes(profile.name)) {
+            await testInfo.attach('layout-' + profile.name, {
+              body: await page.screenshot({ animations: 'disabled' }),
+              contentType: 'image/png',
+            });
+          }
+        }
+      } finally {
+        await context.close();
+      }
+    }
+  });
+});
