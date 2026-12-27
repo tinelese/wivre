@@ -208,7 +208,7 @@ export const createColumns = (
 
       const statusColor =
         {
-          enabled: 'text-green-600',
+          enabled: 'text-green-700 dark:text-green-400',
           disabled: 'text-red-600',
           archived: 'text-orange-600',
         }[status] || 'text-red-600';
