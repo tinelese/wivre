@@ -2,9 +2,9 @@
 
 ## Beta11 UI and recovery work in progress
 
-Source commit [`58948e6`](https://github.com/tinelese/wivre-recovery/commit/58948e6) contains the volcanic brand palette, the account sign-in fixes, the first-launch personal/team choice, workspace changes and a shared touch layout. VPS checks on that revision passed the production web build, 633 frontend unit tests, TypeScript 6 and 7 checks, a fresh-gateway login round trip, the Chinese workspace, both modes, 320–1440 px layouts and automated accessibility checks. Screenshots and test output remain on the dedicated VPS. No beta11 package artifact exists yet.
+Source commit [`410a5dbc7e`](https://github.com/tinelese/wivre-recovery/commit/410a5dbc7e) contains the volcanic brand palette, the account sign-in fixes, the first-launch personal/team choice, workspace changes and a shared touch layout. VPS checks passed the production web build, 633 frontend unit tests, TypeScript 6 and 7 checks, a fresh-gateway login round trip, the Chinese workspace, both modes, transitions from team-only routes to personal mode, settings URL/history behavior, 320–1440 px layouts and automated accessibility checks. Screenshots and test output remain on the dedicated VPS. A complete Beta11 candidate is running as [GitHub Actions run 52162248878](https://github.com/tinelese/wivre-recovery/actions/runs/52162248878). Its package artifacts are unavailable until every build and package gate passes.
 
-The last complete, downloadable candidate remains beta10 below. The latest full Go run passed `internal/server` and `internal/mobile`. One Responses API compaction-relay subtest failed once in the full run and passed when run alone, so the complete API suite still needs another clean pass. Desktop installer tests, Android API 24/35 emulator checks and the beta11 package checks depend on completing the single final candidate build.
+The last complete, downloadable candidate remains beta10 below. The latest full Go run passed `internal/server`, `internal/server/api` and `internal/mobile`. The Responses API compaction-relay subtest passed on the second full run after one earlier intermittent failure, and also passed when isolated. Desktop installer tests, Android API 24/35 emulator checks and the beta11 package checks depend on completing the single final candidate build.
 
 ## Latest complete beta10 candidate
 

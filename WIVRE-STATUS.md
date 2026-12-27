@@ -2,9 +2,9 @@
 
 ## Beta11 正在验收
 
-- 当前开发提交为 [58948e6](https://github.com/tinelese/wivre-recovery/commit/58948e6)，尚无 Beta11 候选包。已完成的界面目标包括深色玄武岩黑与熔岩红、暖白浅色主题、品牌登录和首次启动页、个人版与团队版首页、设置分类、桌面侧栏、手机底部常用操作，以及共用全量管理页面。模式筛选只改变呈现内容，不扩展用户权限。
-- 该提交在隔离 VPS 工作区通过前端构建、633 项单测、两套 TypeScript 检查、假网关创建后登录和登出入口检查、个人/团队模式操作、中文系统语言夹具、移动及桌面多宽度布局和自动无障碍检查。工作区检查 0 条无障碍违规、无横向溢出、顶部栏高度 57 px。交互截图留在 VPS 的 `~/quick-log/58948e6-design-YbLwp4`，不包含在公开仓库中。
-- 整体 Go 后端重测中 `internal/server` 与 `internal/mobile` 通过。一个 Responses API 压缩续传子测试在整套 API 中失败，原样单独运行通过。还需要一次完整 API 复测，确认结果稳定后再宣布后端验证通过。
+- 当前 Beta11 源码提交为 [410a5dbc7e](https://github.com/tinelese/wivre-recovery/commit/410a5dbc7e)。完整候选构建正在 [Actions run 52162248878](https://github.com/tinelese/wivre-recovery/actions/runs/52162248878) 中执行，尚未生成可下载包。已完成的界面目标包括深色玄武岩黑与熔岩红、暖白浅色主题、品牌登录和首次启动页、个人版与团队版首页、设置分类、桌面侧栏、手机底部常用操作，以及共用全量管理页面。模式筛选只改变呈现内容，不扩展用户权限。
+- 隔离 VPS 工作区通过前端构建、633 项单测、两套 TypeScript 检查、假网关创建后登录和登出入口检查、个人/团队模式操作、团队路由转个人版、设置分类和浏览器历史、中文系统语言夹具、移动及桌面多宽度布局和自动无障碍检查。工作区检查 0 条无障碍违规、无横向溢出、顶部栏高度 57 px。交互截图留在 VPS 的 `~/quick-log/58948e6-design-YbLwp4`，不包含在公开仓库中。
+- 整体 Go 后端重测中 `internal/server`、`internal/server/api` 与 `internal/mobile` 均通过。Responses API 压缩续传子测试第一次整套运行偶发失败，隔离运行通过，第二次完整套件也通过。
 - Beta11 的 Android 调试包使用独立包名 `io.github.tinelese.wivre.debug.beta11`、标签 Beta 11 和 `versionCode 1011`，预期与 Beta10 并装。Android 桌面图标沿用红龙图形。Beta11 全平台候选仍未构建，精确候选的 Android 模拟器、Windows/macOS/Linux 原生安装验收均待候选生成后运行。正式 APK 未签名。
 - 网页远程账号仍使用已有账户认证。桌面本地网关在设备上使用本机所有者身份，不暴露密码给浏览器。当前没有内建 passkey。团队远程身份建议以 HTTPS OIDC 加 passkey 身份提供方为首选，同时保留可审计的恢复流程。必须先配置重置和设备撤销，才适合要求完全无密码。
 
