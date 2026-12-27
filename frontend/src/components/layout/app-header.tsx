@@ -69,7 +69,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           <SidebarTrigger className='size-10 shrink-0 rounded-full' />
 
           {/* Logo */}
-          <Link to='/' className='wivre-brand flex min-w-0 items-center gap-2 rounded-xl' aria-label={t('wivre.home')}>
+          <Link to='/' className='wivre-brand flex min-w-0 items-center gap-2 rounded-xl' aria-label={displayName + ' ' + t('wivre.home')}>
             <div className='flex size-10 shrink-0 items-center justify-center'>
               <BrandLogo brandLogo={brandSettings?.brandLogo} />
             </div>
