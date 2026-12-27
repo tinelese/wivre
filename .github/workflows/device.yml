@@ -20,7 +20,7 @@ on:
         required: false
         default: ''
       previous_run:
-        description: Optional beta9 candidate run ID for an Android update-signature check
+        description: Optional beta9 or beta10 candidate run ID for an Android update-signature check
         type: string
         required: false
         default: ''
@@ -147,7 +147,7 @@ jobs:
       - name: Reject an Android comparison without a candidate
         if: inputs.previous_run != '' && inputs.candidate_run == ''
         run: |
-          echo '::error::A previous Android run requires a beta10 candidate.'
+          echo '::error::A previous Android run requires a beta11 candidate.'
           exit 1
       - name: Verify the original debug APK from the specified candidate
         if: inputs.candidate_run != ''
@@ -162,15 +162,17 @@ jobs:
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           if [[ -n "$BASELINE_RUN" ]]; then
             CANDIDATE_RUN="$BASELINE_RUN" python3 -B scripts/wivre/acceptance/fetch_candidate.py
-            cp "$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk" "$RUNNER_TEMP/android-beta9-debug.apk"
+            baseline="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-$WIVRE_DEVICE_ABI-debug.apk"
+            if [[ ! -s "$baseline" ]]; then baseline="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk"; fi
+            cp "$baseline" "$RUNNER_TEMP/android-prior-debug.apk"
             rm -rf "$RUNNER_TEMP/wivre-packages"
           fi
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
-          candidate="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-$WIVRE_DEVICE_ABI-debug.apk"
+          candidate="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta11-$WIVRE_DEVICE_ABI-debug.apk"
           "$apksigner" verify "$candidate"
           if [[ -n "$BASELINE_RUN" ]]; then
             python3 -B scripts/wivre/acceptance/verify-android-upgrade.py \
-              "$RUNNER_TEMP/android-beta9-debug.apk" "$candidate" "$RUNNER_TEMP/android-upgrade.json"
+              "$RUNNER_TEMP/android-prior-debug.apk" "$candidate" "$RUNNER_TEMP/android-upgrade.json"
           fi
       - name: Exercise the unchanged debug app and a separate local HTTPS fixture
         env:
