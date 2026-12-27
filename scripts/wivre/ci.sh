@@ -192,3 +192,5 @@ android() {
     fi
     popd >/dev/null
     check android-tests python3 -B scripts/wivre/acceptance/verify-android.py "$OUT/android" || :
+
+}
