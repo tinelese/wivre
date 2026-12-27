@@ -89,6 +89,8 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           )}
         </div>
 
+        <div aria-hidden='true' className='wivre-native-drag-zone h-14 min-w-2 flex-1' />
+
         {/* 右侧控件 */}
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
           {!isMobile && <FeatureNavigator />}

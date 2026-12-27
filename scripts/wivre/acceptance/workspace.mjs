@@ -40,6 +40,16 @@ export async function exerciseWorkspace(browser, base, token, output) {
       return {
         width: innerWidth,
         headerHeight: header?.offsetHeight,
+        dragZone: (() => {
+          const zone=header?.querySelector('.wivre-native-drag-zone');
+          if (!zone) return null;
+          const z=zone.getBoundingClientRect();
+          const overlap=[...header.querySelectorAll('button,a,input,[role=button]')].some(el=>{
+            const r=el.getBoundingClientRect();
+            return r.width>0&&z.width>0&&r.left<z.right&&r.right>z.left;
+          });
+          return {width:z.width,height:z.height,overlap};
+        })(),
         overflow: Math.max(...[document.documentElement, header, dialog, list].filter(Boolean).map(el => el.scrollWidth - el.clientWidth)),
         listHeight: list?.clientHeight,
         rawKeys: document.body.innerText.match(/\b(?:workspaceMode|sidebar|command|settings\.nav)\.[a-zA-Z.]+/g) ?? [],
@@ -61,6 +71,10 @@ export async function exerciseWorkspace(browser, base, token, output) {
     writeFileSync(join(dest, 'workspace.json'), JSON.stringify(report, null, 2));
     assert.ok(metrics.overflow <= 1, name + ' horizontal overflow ' + metrics.overflow);
     assert.ok(metrics.headerHeight <= 58, name + ' header height');
+    if (metrics.name.startsWith('layout-') || metrics.name === 'explicit-en') {
+      assert.ok(metrics.dragZone?.width >= 16 && metrics.dragZone.height >= 54, name + ' desktop drag area');
+      assert.equal(metrics.dragZone.overlap, false, name + ' desktop drag area covers controls');
+    }
     assert.deepEqual(metrics.rawKeys, [], name + ' raw i18n keys');
     assert.ok(metrics.dialogs <= 1, name + ' stacked dialogs');
     if (metrics.listHeight !== undefined) assert.ok(metrics.listHeight >= 112, name + ' empty tool list');

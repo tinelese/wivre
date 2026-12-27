@@ -107,6 +107,22 @@ func (w *workspaceWindow) updateInsets() {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		defer cancel()
+		value, err := mygo.EvalAs[struct {
+			Left   float64
+			Width  float64
+			Height float64
+		}](page, "(()=>{const e=document.querySelector('.wivre-native-drag-zone');if(!e)return null;const r=e.getBoundingClientRect();return {left:r.left,width:r.width,height:Math.min(r.height,56)}})()")
+		if err != nil || value.Width < 16 || value.Height < 12 {
+			return
+		}
+		w.Update(func() {
+			w.drag = &dragBounds{Left: value.Left, Width: value.Width, Height: value.Height}
+			w.Invalidate()
+		})
+	}()
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
 		_, _ = page.EvalContext(ctx, js)
 	}()
 }
@@ -152,6 +168,8 @@ func managementWindow(base, entry, profile string) *workspaceWindow {
 	} else {
 		w.web = view
 		w.web.Page().OnDOMReady(w.updateInsets)
+		w.web.Page().OnDidNavigate(func(string) { time.AfterFunc(750*time.Millisecond, w.updateInsets) })
+		w.Window.OnResize(func() { w.updateInsets() })
 		w.Window.Invalidate()
 	}
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
