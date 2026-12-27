@@ -2,6 +2,7 @@ import { Sidebar, SidebarContent, SidebarFooter, SidebarRail, useSidebar } from 
 import { NavGroup } from '@/components/layout/nav-group';
 import { NavUser } from '@/components/layout/nav-user';
 import { MobileHeaderControls } from './mobile-header-controls';
+import { useTranslation } from 'react-i18next';
 import { SidebarData, type NavLink } from './types';
 
 // Use the same permission-filtered links as the command menu. Plugin pages
@@ -14,6 +15,7 @@ type IProps = React.ComponentProps<typeof Sidebar> & {
 
 export function AppSidebar({ sidebarData, ...props }: IProps) {
   const { isMobile } = useSidebar();
+  const { t } = useTranslation();
   const all = sidebarData.modules.flatMap(module => module.groups.flatMap(group => group.items));
   const quick = pinned.flatMap(url => {
     const link = all.find((item): item is NavLink => item.url === url && !item.isDisabled);
