@@ -79,13 +79,81 @@ func probeRemote(ctx context.Context, base string) (string, error) {
 	}
 	return meta.InstanceID, nil
 }
-func managementWindow(base, entry, profile string) *mygo.Window {
+
+// A web page which cannot call native methods also cannot drag its window
+// through CSS. Keep the site isolated and let native UI own the drag handle.
+// Both the web toolbar and the OS caption buttons use the same top 56 DIPs.
+type workspaceWindow struct {
+	*mygo.Window
+	web *mygo.WebView
+	bar ui.TitleBar
+}
+
+func (w *workspaceWindow) Page() *mygo.Page {
+	if w.web != nil {
+		return w.web.Page()
+	}
+	return w.Window.Page()
+}
+
+func (w *workspaceWindow) updateInsets() {
+	if w.web == nil {
+		return
+	}
+	page := w.web.Page()
+	left, right := w.bar.Left, w.bar.Right
+	// No page strings enter this script and it returns no page data.
+	js := fmt.Sprintf("document.documentElement.style.setProperty('--wivre-left','%.2fpx');document.documentElement.style.setProperty('--wivre-right','%.2fpx');", left, right)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_, _ = page.EvalContext(ctx, js)
+	}()
+}
+
+func (w *workspaceWindow) draw(c *ui.Context) {
+	if w.web == nil {
+		return
+	}
+	bar := c.TitleBar()
+	if bar != w.bar {
+		w.bar = bar
+		w.updateInsets()
+	}
+	width, _ := c.Size()
+	ui.Column(c).Fill().Children(func() {
+		ui.WebView(c, w.web).Grow(1)
+		// Remain above the web surface, but never cover a clickable control.
+		// The brand and the clear strip above the action buttons are handles.
+		clear := ui.RGBA(0, 0, 0, 1)
+		ui.Row(c).Absolute().Top(0).Left(bar.Left).Right(bar.Right).Height(7).Background(clear).DragWindow()
+		if width >= 768 {
+			ui.Row(c).Absolute().Top(8).Left(bar.Left+56).Size(86, 40).Background(clear).DragWindow()
+		}
+	})
+}
+
+func managementWindow(base, entry, profile string) *workspaceWindow {
 	useMenuBarPolicy(true)
 	page := mygo.PageOptions{Session: mygo.NewSession("wivre-" + profile), Untrusted: true, DevTools: mygo.DevToolsDisabled}
 	if profile == "local" {
 		page.PreloadScript = "window.__WIVRE_LOCALE__ = " + strconv.Quote(normalizeDesktopLanguage(mygo.App.Locale())) + ";"
 	}
-	w := mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850, MinWidth: 600, MinHeight: 480, URL: entry, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 48, Page: page})
+	w := &workspaceWindow{}
+	w.Window = mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850,
+		MinWidth: 600, MinHeight: 480, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 56, Content: ui.View(w.draw)})
+	view, err := w.Window.NewWebView(mygo.WebViewOptions{URL: entry, Page: page})
+	if err != nil {
+		// A runtime without embedded WebViews still has a normal, movable
+		// system window. Never fall back to a privileged browsing context.
+		first := w.Window
+		w.Window = mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850, MinWidth: 600, MinHeight: 480, URL: entry, Page: page})
+		first.Close()
+	} else {
+		w.web = view
+		w.web.Page().OnDOMReady(w.updateInsets)
+		w.Window.Invalidate()
+	}
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
 		if insideWorkspace(base, e.URL) {
 			return
@@ -95,7 +163,7 @@ func managementWindow(base, entry, profile string) *mygo.Window {
 		if !e.UserInitiated || err != nil || dest.Scheme != "https" || dest.Hostname() == "" || dest.User != nil {
 			return
 		}
-		ans, err := mygo.Dialog.Message(mygo.MessageOptions{Parent: w, Title: "Wivre", Message: localized("在浏览器打开外部链接？", "Open external link in your browser?"), Detail: dest.Host, Buttons: []string{localized("取消", "Cancel"), localized("打开", "Open")}})
+		ans, err := mygo.Dialog.Message(mygo.MessageOptions{Parent: w.Window, Title: "Wivre", Message: localized("在浏览器打开外部链接？", "Open external link in your browser?"), Detail: dest.Host, Buttons: []string{localized("取消", "Cancel"), localized("打开", "Open")}})
 		if err == nil && ans.Button == 1 {
 			_ = mygo.Shell.OpenExternal(dest.String())
 		}

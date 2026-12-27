@@ -83,7 +83,7 @@ type shell struct {
 	sessionMu  sync.Mutex
 	secretPath string
 	win        *mygo.Window
-	workspace  *mygo.Window
+	workspace  *workspaceWindow
 	tray       *mygo.Tray
 	quitting   bool
 

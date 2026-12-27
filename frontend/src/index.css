@@ -1991,22 +1991,9 @@ html, body, #root {
   }
 }
 
-/* MyGo lets the existing glass header act as the frameless window's drag area. */
-.wivre-native-titlebar {
-  --app-region: drag;
-}
-
-.wivre-native-titlebar button,
-.wivre-native-titlebar a,
-.wivre-native-titlebar input,
-.wivre-native-titlebar [role='button'],
-.wivre-native-titlebar [data-slot='select-trigger'] {
-  --app-region: no-drag;
-}
-
 /* OS window controls and workspace commands share one 56px surface. */
 header.wivre-native-titlebar {
-  padding-inline: calc(.45rem + var(--mygo-titlebar-inset-left, 0px)) calc(.65rem + var(--mygo-titlebar-inset-right, 0px));
+  padding-inline: calc(.45rem + var(--wivre-left, var(--mygo-titlebar-inset-left, 0px))) calc(.65rem + var(--wivre-right, var(--mygo-titlebar-inset-right, 0px)));
   border: 0;
   border-bottom: 1px solid var(--glass-edge);
   background: linear-gradient(165deg, var(--glass-highlight), transparent 62%), color-mix(in srgb,var(--card) 70%,transparent);
