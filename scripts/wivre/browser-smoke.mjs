@@ -1033,7 +1033,7 @@ try {
     .replace(/\bBearer\s+[A-Za-z0-9._~+/-]+/gi, 'Bearer [redacted]')
     .replace(/\b(?:[A-Fa-f0-9]{32,}|[A-Za-z0-9_-]{40,})\b/g, '[redacted-id]')
     .replace(/(?:password|token|secret|api[_ -]?key)\s*[:=]\s*[^\s,;)]+/gi, '[credential redacted]')
-    .slice(0, 220);
+    .slice(0, 700);
   console.error((e?.name || 'Error') + ': ' + safeMessage);
   if (page && !page.isClosed()) {
     await shot('failure').catch(() => {});
