@@ -175,6 +175,14 @@ writeFileSync(
     "\n  base_path: /studio\ndb:\n  dsn: 'file:qa.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)'\nlog:\n  level: warn\n  file:\n    enabled: false\n",
 );
 const gateway = spawn(binary, [], { cwd: dir, env: { PATH: process.env.PATH, HOME: dir }, stdio: 'ignore' });
+gateway.on('error', (error) => {
+  console.error('gateway launch failed: ' + (error.code || error.name || 'unknown'));
+});
+gateway.on('exit', (code, signal) => {
+  if (code !== 0 && signal !== 'SIGTERM') {
+    console.error('gateway process exited: code=' + String(code) + ' signal=' + String(signal));
+  }
+});
 async function post(path, body) {
   const r = await fetch(base + path, {
     method: 'POST',
