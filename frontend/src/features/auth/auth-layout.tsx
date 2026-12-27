@@ -1,22 +1,23 @@
 import { WivreLogo } from '@/components/wivre-logo';
 import { LanguageSwitch } from '@/components/language-switch';
+import { ThemeSwitch } from '@/components/theme-switch';
 import './sign-in/login-styles.css';
 
-interface Props {
-  children: React.ReactNode;
-}
-
-export default function AuthLayout({ children }: Props) {
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className='wivre-auth relative isolate min-h-dvh overflow-hidden text-foreground'>
-      <nav className='absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-4 px-5 pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-9'>
-        <div className='flex items-center gap-2.5 lg:text-white'>
-          <WivreLogo className='size-9' />
-          <span className='text-2xl font-semibold tracking-tight'>Wivre</span>
+    <div className='wivre-auth'>
+      <header className='wivre-auth-header'>
+        <div className='flex items-center gap-2 font-semibold tracking-tight'>
+          <WivreLogo className='size-9' aria-hidden='true' />
+          <span className='text-xl'>Wivre</span>
         </div>
-        <LanguageSwitch />
-      </nav>
-      <main className='relative min-h-dvh'>{children}</main>
+        <div className='wivre-native-drag-zone h-14 flex-1' aria-hidden='true' />
+        <nav className='flex items-center gap-1'>
+          <LanguageSwitch />
+          <ThemeSwitch />
+        </nav>
+      </header>
+      <main>{children}</main>
     </div>
   );
 }

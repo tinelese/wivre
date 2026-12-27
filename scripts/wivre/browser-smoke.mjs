@@ -470,6 +470,10 @@ try {
     for (const width of [1440, 320]) {
       await page.setViewportSize({ width, height: width === 320 ? 820 : 940 });
       await verifyPublic('/sign-in', '[data-testid=sign-in-email]');
+      await expect(page.getByTestId('browser-login-guide')).toHaveCount(0);
+      await expect(page.locator('#auth-card-wrapper')).toContainText(new URL(base).host + '/studio');
+      await expect(page.locator('.wivre-flow-river')).toHaveCSS('animation-name', 'none');
+      await shot('entry-' + width);
       await verifyPublic('/sign-up', 'a[href$="/sign-in"]');
       await verifyPublic('/forgot-password', '[data-testid=account-help]');
       await verifyPublic('/api-key-usage', '[data-testid=api-key-usage-key-input]');
@@ -542,6 +546,16 @@ try {
       );
     }
     console.log('PASS login validation announces only rendered messages');
+  }
+  if (publicOnly) {
+    await page.getByTestId('sign-in-email').fill(credentials.email);
+    await page.getByTestId('sign-in-password').fill('short');
+    const rejected = page.waitForResponse(r => r.url().endsWith('/admin/auth/signin'));
+    await page.getByTestId('sign-in-submit').click();
+    assert.equal((await rejected).status(), 401);
+    await expect(page.getByTestId('sign-in-error')).toBeVisible();
+    await expect(page.getByTestId('sign-in-email')).toHaveValue(credentials.email);
+    console.log('PASS existing password reaches the server and a rejected login leaves a usable form');
   }
   await page.getByTestId('sign-in-email').fill(credentials.email);
   await page.getByTestId('sign-in-password').fill(credentials.password);

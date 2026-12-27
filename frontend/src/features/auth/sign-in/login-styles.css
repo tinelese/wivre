@@ -1,36 +1,65 @@
 .wivre-auth {
-  background:
-    radial-gradient(85% 70% at 100% 90%, var(--volcano-glow), transparent 74%),
-    radial-gradient(55% 68% at 51% 30%, var(--volcano-glow), transparent 76%),
-    var(--background);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 0 25%,var(--volcano-glow),transparent 63%), var(--background);
+  color: var(--foreground);
+}
+.wivre-auth-header {
+  display: flex;
+  align-items: center;
+  gap: .5rem;
+  padding: env(safe-area-inset-top) max(1rem, var(--wivre-right, 0px), env(safe-area-inset-right)) 0
+    max(1rem, var(--wivre-left, 0px), env(safe-area-inset-left));
+}
+.wivre-auth > main {
+  display: grid;
+  place-items: center;
+  flex: 1;
+  padding: clamp(1rem, 4vw, 4rem) clamp(.75rem, 3vw, 3rem) max(2rem, env(safe-area-inset-bottom));
+}
+.wivre-auth-panel {
+  display: grid;
+  align-items: stretch;
+  width: min(100%, 33rem);
+  min-width: 0;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 1.625rem;
+  overflow: hidden;
+  box-shadow: 0 24px 76px -40px #320e113d, inset 0 1px var(--wivre-rim);
 }
 .wivre-auth-brand {
-  background: radial-gradient(100% 80% at 0% 86%, #69251e80, transparent 72%),
-    linear-gradient(150deg, #100d10f7, #1b0e10e8 70%, #0e0b0df7);
+  position: relative;
+  overflow: hidden;
+  display: none;
+  padding: clamp(2rem, 4.2vw, 4rem);
+  color: #fff9f7;
+  background: radial-gradient(ellipse at 20% 100%, #be220d5e, transparent 67%),
+    radial-gradient(ellipse at 95% 68%, #7a171166, transparent 50%), #100d10;
 }
-.wivre-auth-brand::before {
-  content: '';
-  position: absolute;
-  inset: -32%;
-  background: radial-gradient(43% 25% at 43% 70%, #ef311c24, transparent),
-    radial-gradient(55% 17% at 37% 86%, #ff59372d, transparent);
-  transform: rotate(-22deg);
-  animation: wivre-glow 18s ease-in-out infinite alternate;
-}
-@keyframes wivre-glow {
-  to { transform: translate3d(14%, -6%, 0) rotate(-32deg); }
-}
-@keyframes fade-in-up {
-  from { opacity: 0; transform: translateY(10px); }
-}
-.animate-fade-in-up { animation: fade-in-up 280ms ease-out; }
-@media (prefers-reduced-motion: reduce) {
-  .wivre-auth-brand::before, .animate-fade-in-up { animation: none; }
-}
-
-.wivre-auth canvas[data-testid='sign-in-animation-canvas'] {
-  mask-image: linear-gradient(to bottom, transparent 4.5rem, black 10rem);
+.wivre-auth-form { min-width: 0; width: 100%; margin: auto; padding: clamp(1.5rem, 3vw, 2.75rem); }
+.wivre-auth-form input { background: var(--background); }
+.wivre-auth-form a { text-decoration: underline; text-underline-offset: .25em; }
+.wivre-auth-form a:hover { color: var(--accent-foreground); }
+@media (min-width: 960px) {
+  .wivre-auth-panel { width: min(100%, 64rem); grid-template-columns: 44% minmax(0,1fr); min-height: 37rem; }
+  .wivre-auth-brand { display: block; }
+  .wivre-auth-form { box-sizing: content-box; width: calc(100% - 6rem); }
+  .wivre-auth-form > * { min-width: 0; }
 }
 @media (max-width: 767px) {
-  .wivre-auth canvas[data-testid='sign-in-animation-canvas'] { opacity: .46; }
+  .wivre-auth-header button { min-width: 48px; min-height: 48px; }
+  .wivre-auth-form input { font-size: 1rem; }
+  .wivre-auth-form button[type='submit'] { min-height: 48px; }
 }
+@media (max-width: 480px) {
+  .wivre-auth > main { align-items: start; padding-inline: 0; }
+  .wivre-auth-panel { border: none; box-shadow: none; background: transparent; }
+  .wivre-auth-form { padding: 1.5rem 1.25rem; }
+  .wivre-auth-form input { background: var(--card); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.wivre-still) .wivre-auth-panel { animation: wivre-access 240ms ease-out both; }
+}
+@keyframes wivre-access { from { opacity: 0; transform: translateY(5px); } }
