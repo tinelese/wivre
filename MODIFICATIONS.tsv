@@ -2714,6 +2714,7 @@ added	-	scripts/wivre/acceptance/routes.py
 added	-	scripts/wivre/acceptance/run-android-device.sh
 added	-	scripts/wivre/acceptance/storage-report.py
 added	-	scripts/wivre/acceptance/storage-volume.py
+added	-	scripts/wivre/acceptance/verify-android-upgrade.py
 added	-	scripts/wivre/acceptance/verify-android.py
 added	-	scripts/wivre/acceptance/verify-archive.py
 added	-	scripts/wivre/acceptance/verify-browser.py

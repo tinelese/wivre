@@ -19,6 +19,11 @@ on:
         type: string
         required: false
         default: ''
+      previous_run:
+        description: Optional beta9 candidate run ID for an Android update-signature check
+        type: string
+        required: false
+        default: ''
 permissions:
   contents: read
   actions: read
@@ -139,10 +144,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          BASELINE_RUN: ${{ inputs.previous_run }}
+          WIVRE_DEVICE_ABI: ${{ inputs.api == '24' && 'x86' || 'x86_64' }}
         run: |
           set -euo pipefail
+          apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          if [[ -n "$BASELINE_RUN" ]]; then
+            CANDIDATE_RUN="$BASELINE_RUN" python3 -B scripts/wivre/acceptance/fetch_candidate.py
+            cp "$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-$WIVRE_DEVICE_ABI-debug.apk" "$RUNNER_TEMP/android-beta9-debug.apk"
+            rm -rf "$RUNNER_TEMP/wivre-packages"
+          fi
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify "$RUNNER_TEMP"/wivre-packages/*-debug.apk
+          candidate="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-$WIVRE_DEVICE_ABI-debug.apk"
+          "$apksigner" verify "$candidate"
+          if [[ -n "$BASELINE_RUN" ]]; then
+            mkdir -p "$RUNNER_TEMP/device-evidence"
+            python3 -B scripts/wivre/acceptance/verify-android-upgrade.py               "$RUNNER_TEMP/android-beta9-debug.apk" "$candidate" "$RUNNER_TEMP/device-evidence/android-upgrade.json"
+          fi
       - name: Exercise the unchanged debug app and a separate local HTTPS fixture
         env:
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
