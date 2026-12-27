@@ -513,7 +513,6 @@ try {
   }
   await page.evaluate(() => {
     localStorage.setItem('axonhub_access_token', 'legacy-fixture');
-    localStorage.setItem('wivre:/studio:workspace_mode', 'team');
     sessionStorage.setItem('wivre:/other:access_token', 'other-fixture');
   });
   await page.reload();
@@ -544,6 +543,12 @@ try {
   token = data.token ?? data.data?.token;
   assert.ok(token);
   await page.locator('#content').waitFor();
+  await page.getByTestId('mode-team').click();
+  await page.getByTestId('mode-team').waitFor({ state: 'hidden' });
+  if (auditMode) {
+    const { exerciseWorkspace } = await import('./acceptance/workspace.mjs');
+    await exerciseWorkspace(browser, base, token, output);
+  }
   await page.reload();
   await page.locator('#content').waitFor();
   assert.ok(

@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
+
+// The separate Go lifecycle test verifies the single-use exchange. Here the
+// browser receives the same session keys in a fresh, isolated profile. This
+// fixture is an English account on a Chinese OS, including the upgrade case.
+export async function exerciseWorkspace(browser, base, token, output) {
+  const dest = resolve(output, '../evidence');
+  mkdirSync(dest, { recursive: true, mode: 0o700 });
+  const report = [];
+  const context = await browser.newContext({
+    locale: 'zh-CN', colorScheme: 'dark', reducedMotion: 'reduce', viewport: { width: 1440, height: 900 },
+  });
+  await context.route('**/*', r => r.request().url().startsWith(base + '/') ? r.continue() : r.abort());
+  const page = await context.newPage();
+  page.setDefaultTimeout(12000);
+  const faults = [];
+  page.on('pageerror', e => faults.push(e.name));
+  const shot = async name => {
+    await page.waitForTimeout(320);
+    await page.screenshot({ path: join(dest, 'workspace-' + name + '.png'), animations: 'disabled' });
+  };
+  const root = page.locator('.wivre-directory');
+  const grid = root.locator('[data-route]');
+  const readRoutes = () => grid.evaluateAll(els => els.map(el => el.dataset.route).sort());
+  const record = async (name, runAxe = false) => {
+    await shot(name);
+    const metrics = await page.evaluate(() => {
+      const header = document.querySelector('header.wivre-native-titlebar');
+      const dialog = document.querySelector('[role=dialog]');
+      const list = dialog?.querySelector('[cmdk-list]');
+      return {
+        width: innerWidth,
+        headerHeight: header?.offsetHeight,
+        overflow: Math.max(...[document.documentElement, header, dialog, list].filter(Boolean).map(el => el.scrollWidth - el.clientWidth)),
+        listHeight: list?.clientHeight,
+        rawKeys: document.body.innerText.match(/\b(?:workspaceMode|sidebar|command|settings\.nav)\.[a-zA-Z.]+/g) ?? [],
+        dialogs: document.querySelectorAll('[role=dialog]').length,
+      };
+    });
+    if (runAxe) {
+      await page.addScriptTag({ path: resolve(process.env.WIVRE_AXE_SOURCE) });
+      const results = await page.evaluate(async () => {
+        const check = await window.axe.run(document, {
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'] },
+          resultTypes: ['violations'],
+        });
+        return check.violations.map(v => ({ id: v.id, nodes: v.nodes.map(n => n.target) }));
+      });
+      metrics.violations = results;
+    }
+    report.push({ name, ...metrics });
+    writeFileSync(join(dest, 'workspace.json'), JSON.stringify(report, null, 2));
+    assert.ok(metrics.overflow <= 1, name + ' horizontal overflow ' + metrics.overflow);
+    assert.ok(metrics.headerHeight <= 58, name + ' header height');
+    assert.deepEqual(metrics.rawKeys, [], name + ' raw i18n keys');
+    assert.ok(metrics.dialogs <= 1, name + ' stacked dialogs');
+    if (metrics.listHeight !== undefined) assert.ok(metrics.listHeight >= 112, name + ' empty tool list');
+  };
+  try {
+    await page.goto(base + '/sign-in', { waitUntil: 'domcontentloaded' });
+    await page.getByTestId('sign-in-email').waitFor();
+    await page.evaluate(value => {
+      sessionStorage.setItem('wivre:/studio:access_token', value);
+      sessionStorage.setItem('wivre:/studio:device_session', '1');
+    }, token);
+    await page.goto(base + '/');
+    await expect(page.getByTestId('mode-personal')).toContainText('个人版');
+    await expect(page.getByTestId('mode-team')).toContainText('团队版');
+    await record('first-zh', true);
+    await page.getByTestId('mode-personal').click();
+    await expect(page.getByTestId('device-continue')).toHaveText('用本机身份继续');
+    await record('identity-zh', true);
+    await page.getByTestId('device-continue').click();
+    await page.getByTestId('device-continue').waitFor({ state: 'hidden' });
+    await page.reload();
+    await page.locator('#content').waitFor();
+    await expect(page.getByTestId('mode-personal')).toHaveCount(0);
+    await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/个人版/);
+    await record('personal-zh');
+    await page.keyboard.press('Control+k');
+    await expect(root).toHaveCount(1);
+    await expect(root.locator('[data-route="/channels"]')).toBeVisible();
+    const personal = await readRoutes();
+    const admin = ['/roles', '/users', '/projects', '/project/users', '/project/roles'];
+    assert.ok(admin.every(path => !personal.includes(path)), 'personal mode retained a team shortcut');
+    for (const path of ['/channels', '/models', '/project/api-keys', '/project/requests', '/project/playground', '/plugins', '/system']) {
+      assert.ok(personal.includes(path), 'missing feature ' + path);
+    }
+    await record('tools-personal-zh', true);
+    await root.locator('input').fill('channels');
+    await root.locator('[data-route="/channels"]').click();
+    await page.waitForURL(base + '/channels');
+    await expect(root).toHaveCount(0);
+    await page.getByTestId('workspace-mode').click();
+    await page.getByTestId('mode-team').click();
+    await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/团队版/);
+    let desktop;
+    for (const [width, height] of [[1440,900], [820,600], [390,844], [320,568]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(450);
+      await record('layout-' + width);
+      if (width >= 768) await page.keyboard.press('Control+k');
+      else await page.locator('nav.wivre-glass button[aria-haspopup=dialog]').click();
+      await expect(root.locator('[data-route="/users"]')).toBeVisible();
+      await record('tools-team-' + width, true);
+      const paths = await readRoutes();
+      assert.ok(admin.every(path => paths.includes(path)), 'missing team links');
+      assert.equal(paths.length, new Set(paths).size, 'duplicate links');
+      desktop ??= paths;
+      assert.deepEqual(paths, desktop, 'feature set changes with viewport');
+      await page.keyboard.press('Escape');
+      await expect(root).toHaveCount(0);
+    }
+    await page.setViewportSize({width: 1440, height: 900});
+    await page.locator('header button[title=中文]').click();
+    await page.getByRole('menuitem', {name:'English'}).click();
+    await expect(page.locator('header button[title=English]')).toBeVisible();
+    await page.reload();
+    await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/Team/);
+    await record('explicit-en');
+    assert.deepEqual(faults, [], 'workspace browser exceptions');
+    assert.deepEqual(report.flatMap(item => item.violations ?? []), [], 'workspace accessibility');
+    console.log('PASS fresh Chinese device, owner guidance, mode persistence, keyboard and touch parity');
+  } catch (error) {
+    await shot('failure');
+    throw error;
+  } finally {
+    await context.close();
+  }
+}
