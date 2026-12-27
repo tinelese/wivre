@@ -1701,11 +1701,29 @@ html, body, #root {
   }
 }
 
-/* Wivre workspace. Keep moving light outside busy data tables. */
+/* Wivre workspace. Warm paper in light mode and basalt under red heat in dark mode. */
 :root:root {
+  --background: #f7f4f1;
+  --foreground: #211a18;
+  --card: #fffdfa;
+  --card-foreground: #2b211e;
+  --popover: #fffdfa;
+  --popover-foreground: #211a18;
+  --primary: #b33227;
+  --primary-foreground: #fff8f5;
+  --ring: #b33227;
+  --sidebar: #fffdfa;
+  --sidebar-foreground: #392d2e;
+  --sidebar-primary: #b33227;
+  --sidebar-primary-foreground: #fff8f5;
+  --sidebar-accent: #f4e4de;
+  --sidebar-accent-foreground: #7f251d;
+  --sidebar-border: #e6d7d2;
+  --sidebar-ring: #b33227;
   --accent: #f4e4de;
   --accent-foreground: #7f251d;
   --muted: #eee9e6;
+  --muted-foreground: #695854;
   --secondary: #f0e8e5;
   --secondary-foreground: #342a2a;
   --border: #40211b24;
@@ -1721,9 +1739,26 @@ html, body, #root {
   --wivre-rim: #ffffffd4;
 }
 :root.dark:root {
-  --primary: #cc392d;
+  --background: #100b0b;
+  --foreground: #f8efec;
+  --card: #191211;
+  --card-foreground: #f8efec;
+  --popover: #201614;
+  --popover-foreground: #f8efec;
+  --primary: #e45746;
+  --primary-foreground: #160806;
+  --ring: #e45746;
+  --sidebar: #191211;
+  --sidebar-foreground: #f6e8e4;
+  --sidebar-primary: #e45746;
+  --sidebar-primary-foreground: #160806;
+  --sidebar-accent: #31201e;
+  --sidebar-accent-foreground: #ffb1a3;
+  --sidebar-border: #ffe5df20;
+  --sidebar-ring: #f08a78;
   --accent: #3c2426;
   --accent-foreground: #ffb1a3;
+  --muted-foreground: #c2b1ad;
   --secondary: #2c2426;
   --secondary-foreground: #f5e8e6;
   --muted: #272326;
@@ -1792,7 +1827,7 @@ html, body, #root {
 [data-slot='button']:not(:disabled), [data-slot='tabs-trigger']:not(:disabled) {cursor:pointer}
 [data-slot='button']:not(:disabled):active {scale:.975}
 .dark .text-primary {color:var(--chart-1)}
-.dark .bg-primary.text-primary-foreground {color:white}
+.dark .bg-primary.text-primary-foreground {color:var(--primary-foreground)}
 .wivre-metrics > [data-slot='card'] {min-width:0;gap:.8rem;padding-block:1.15rem}
 .wivre-metrics :is([data-slot='card-header'], [data-slot='card-content']) {padding-inline:1rem}
 @media (min-width:1280px) {
