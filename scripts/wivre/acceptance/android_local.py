@@ -56,9 +56,10 @@ def exercise(device):
                 ]}).encode())
 
     device.shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", "package:" + device.package)
-    device.wait_for("Wivre Beta 10")
+    device.wait_for_system_text("Wivre Beta 10")
     time.sleep(2)
     device.screenshot("installed-icon")
+    device.pass_check("Android App info shows Wivre before capturing the installed launcher icon")
     device.shell("input", "keyevent", "KEYCODE_BACK")
     device.start()
     device.wait_for(start_label)

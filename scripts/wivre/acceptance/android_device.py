@@ -165,6 +165,30 @@ class Device:
             reason = f"App nodes {visible}, total nodes {len(data)}"
         raise RuntimeError(f"Not visible: {label}. {reason}")
 
+    def wait_for_system_text(self, label, timeout=20):
+        needle = label.casefold()
+        deadline = time.monotonic() + timeout
+        reason = "No matching system control"
+        while time.monotonic() < deadline:
+            time.sleep(0.5)
+            try:
+                data = self.ui()
+            except (
+                RuntimeError,
+                subprocess.CalledProcessError,
+                subprocess.TimeoutExpired,
+                ET.ParseError,
+            ) as exc:
+                reason = str(exc)[:150]
+                continue
+            if any(
+                needle in (node.get("text", "") + " " + node.get("content-desc", "")).casefold()
+                for node in data
+            ):
+                return data
+            reason = "System UI nodes " + str(len(data))
+        raise RuntimeError(f"System UI text not visible: {label}. {reason}")
+
     def tap(self, el):
         x, y, r, b = map(int, re.findall(r"\d+", el.get("bounds")))
         assert r > x and b > y, el.get("bounds")
