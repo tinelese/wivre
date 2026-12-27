@@ -261,4 +261,44 @@ provenance = {
 write_zip(kit / ("wivre-review-" + version + ".zip"), info, info.rglob("*"))
 sums = [digest(file) + "  " + file.name + "\n" for file in sorted(kit.iterdir())]
 (kit / "SHA256SUMS").write_text("".join(sums))
+
+# Publish platform and ABI slices as separate GitHub artifacts. Device and
+# desktop checks then download only the files they exercise.
+publish = root / "publish"
+publish.mkdir()
+groups = {
+    "linux": sorted(
+        file.name for file in kit.iterdir()
+        if file.name == "install.sh"
+        or file.suffix in (".deb", ".rpm")
+        or file.name.endswith("-linux-amd64.tar.gz")
+    ),
+    "windows": sorted(
+        file.name for file in kit.iterdir()
+        if file.name.endswith(".exe")
+        or file.name == desktop + "-windows-amd64-portable.zip"
+    ),
+    "macos": [desktop + "-macos-universal.zip"],
+    "review": ["wivre-review-" + version + ".zip"],
+}
+for abi in ["arm64-v8a", "x86_64", "armeabi-v7a", "x86"]:
+    groups["android-" + abi] = [
+        f"wivre-{version}-{abi}-debug.apk",
+        f"wivre-{version}-{abi}-release-unsigned.apk",
+    ]
+for category, names in groups.items():
+    require(names and len(names) == len(set(names)), "Empty or repeated " + category + " package")
+    folder = publish / category
+    folder.mkdir()
+    records = []
+    for name in names:
+        source = kit / name
+        copy(source, folder)
+        records.append(digest(source) + "  " + name + "\n")
+    manifest = folder / "SHA256SUMS"
+    manifest.write_text("".join(records))
+    for line in manifest.read_text().splitlines():
+        checksum, name = line.split("  ", 1)
+        require(digest(folder / name) == checksum, "Split package checksum mismatch")
+    print("Prepared", category, "with", len(names), "packages")
 print(len(sums), "assets prepared for review at", commit)
