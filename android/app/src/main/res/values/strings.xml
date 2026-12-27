@@ -58,4 +58,7 @@
     <string name="device_unsupported">This build does not include a gateway for this CPU.</string>
     <string name="device_storage">Cannot access private storage. Check available space.</string>
     <string name="device_stop_failed">Could not stop the local gateway. Try again.</string>
+    <string name="device_profile_title">Switch to on-device workspace</string>
+    <string name="device_profile_message">This older WebView can keep only one gateway session. Continuing clears this device’s saved remote web session before opening the local gateway. It does not change any account or data on the remote server.</string>
+    <string name="device_profile_continue">Clear session and continue</string>
 </resources>

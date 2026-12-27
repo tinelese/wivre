@@ -58,4 +58,7 @@
     <string name="device_unsupported">此安装包未包含适用于当前处理器的网关。</string>
     <string name="device_storage">无法访问应用存储，请检查可用空间。</string>
     <string name="device_stop_failed">无法停止本机网关，请重试。</string>
+    <string name="device_profile_title">切换到本机工作区</string>
+    <string name="device_profile_message">旧版 WebView 只能保留一个网关登录资料。继续会清除当前远程网关的本地网页会话，再打开本机网关。不会更改远程服务器上的账号或数据。</string>
+    <string name="device_profile_continue">清除当前会话并继续</string>
 </resources>

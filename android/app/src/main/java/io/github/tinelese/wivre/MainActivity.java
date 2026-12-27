@@ -781,9 +781,17 @@ public final class MainActivity extends ComponentActivity {
     private void openWebView(GatewayInstance instance, String entry) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
                 && lastLegacyProfileID != null && !lastLegacyProfileID.equals(instance.id)) {
-            showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.browser))
-                .setMessage(getString(R.string.upgrade_webview))
-                .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.browser), (d,w) -> openExternal(Uri.parse(instance.url))).create());
+            if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
+                showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.device_profile_title))
+                    .setMessage(getString(R.string.device_profile_message))
+                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setPositiveButton(getString(R.string.device_profile_continue), (d,w) ->
+                        clearSharedWebViewData(() -> createAndLoadWebView(instance, entry))).create());
+            } else {
+                showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.browser))
+                    .setMessage(getString(R.string.upgrade_webview))
+                    .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.browser), (d,w) -> openExternal(Uri.parse(instance.url))).create());
+            }
             return;
         }
         createAndLoadWebView(instance, entry);
