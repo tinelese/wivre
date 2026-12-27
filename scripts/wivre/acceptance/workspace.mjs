@@ -71,7 +71,7 @@ export async function exerciseWorkspace(browser, base, token, output) {
     writeFileSync(join(dest, 'workspace.json'), JSON.stringify(report, null, 2));
     assert.ok(metrics.overflow <= 1, name + ' horizontal overflow ' + metrics.overflow);
     assert.ok(metrics.headerHeight <= 58, name + ' header height');
-    if (metrics.name.startsWith('layout-') || metrics.name === 'explicit-en') {
+    if (name.startsWith('layout-') || name === 'explicit-en') {
       assert.ok(metrics.dragZone?.width >= 16 && metrics.dragZone.height >= 54, name + ' desktop drag area');
       assert.equal(metrics.dragZone.overlap, false, name + ' desktop drag area covers controls');
     }
