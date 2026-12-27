@@ -46,6 +46,7 @@ new_signers = certificate_fingerprints(current)
 assert (old_package["name"], old_package["versionName"], old_package["versionCode"]) in {
     ("io.github.tinelese.wivre.debug", "1.0.0-beta9-debug", 1009),
     ("io.github.tinelese.wivre.debug.beta10", "1.0.0-beta10-debug", 1010),
+    ("io.github.tinelese.wivre.debug.beta11", "1.0.0-beta11-debug", 1011),
 }
 assert new_package["name"] == "io.github.tinelese.wivre.debug.beta12"
 assert new_package["versionName"] == "1.0.0-beta12-debug"
