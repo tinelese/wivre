@@ -162,8 +162,10 @@ jobs:
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           if [[ -n "$BASELINE_RUN" ]]; then
             CANDIDATE_RUN="$BASELINE_RUN" python3 -B scripts/wivre/acceptance/fetch_candidate.py
-            baseline="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-$WIVRE_DEVICE_ABI-debug.apk"
-            if [[ ! -s "$baseline" ]]; then baseline="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk"; fi
+            baseline=$(find "$RUNNER_TEMP/wivre-packages" -maxdepth 1 -type f \
+              -name "wivre-1.0.0-beta*-$WIVRE_DEVICE_ABI-debug.apk" | sort -V | tail -n 1)
+            if [[ -z "$baseline" ]]; then baseline="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk"; fi
+            test -s "$baseline"
             cp "$baseline" "$RUNNER_TEMP/android-prior-debug.apk"
             rm -rf "$RUNNER_TEMP/wivre-packages"
           fi
