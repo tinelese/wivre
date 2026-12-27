@@ -157,6 +157,7 @@ moved	cmd/axonhub/reload_windows.go	cmd/wivre/reload_windows.go
 edited	conf/conf.go	conf/conf.go
 edited	conf/conf_test.go	conf/conf_test.go
 edited	config.example.yml	config.example.yml
+added	-	deploy/VPS-LOOPBACK.md
 edited	deploy/helm/Chart.yaml	deploy/helm/Chart.yaml
 edited	deploy/helm/install.bat	deploy/helm/install.bat
 edited	deploy/helm/install.sh	deploy/helm/install.sh
@@ -191,6 +192,7 @@ edited	deploy/stop.sh	deploy/stop.sh
 edited	deploy/upgrade.bat	deploy/upgrade.bat
 edited	deploy/upgrade.ps1	deploy/upgrade.ps1
 edited	deploy/upgrade.sh	deploy/upgrade.sh
+added	-	deploy/wivre-loopback.service
 edited	docker-compose.yml	docker-compose.yml
 edited	docs/en/development/plugins.md	docs/en/development/plugins.md
 edited	docs/en/getting-started/quick-start.md	docs/en/getting-started/quick-start.md
