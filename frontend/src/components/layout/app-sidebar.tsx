@@ -41,7 +41,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
         : link.title;
       return [{ ...link, title }];
     }),
-  });
+  }));
 
   return (
     <Sidebar collapsible='icon' variant='floating' {...props}>
