@@ -139,10 +139,10 @@ def exercise(device):
         assert http("/v1/models")[0] == 401
         device.pass_check("local gateway starts only on demand, initialized and authenticated")
         if modern:
-            data = device.wait_for("为你设置 Wivre")
+            data = device.wait_for("选择适合你的 Wivre 模式")
             device.screenshot("device-welcome")
             device.click(data, "个人版")
-            data = device.wait_for("使用本机身份继续")
+            data = device.wait_for("本机登录")
             device.screenshot("device-identity")
             device.click(data, "使用本机身份继续")
             device.wait_for(stop_label)
