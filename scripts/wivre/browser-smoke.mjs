@@ -1035,7 +1035,7 @@ try {
     .replace(/(?:password|token|secret|api[_ -]?key)\s*[:=]\s*[^\s,;)]+/gi, '[credential redacted]')
     .slice(0, 700);
   const safePath = page && !page.isClosed() ? new URL(page.url()).pathname : '[no active page]';
-  console.error((e?.name || 'Error') + ' at ' + safePath + ': ' + safeMessage);
+  console.error((e?.name || 'Error') + ': at ' + safePath + ': ' + safeMessage);
   if (page && !page.isClosed()) {
     await shot('failure').catch(() => {});
     console.error('failure path', new URL(page.url()).pathname);
