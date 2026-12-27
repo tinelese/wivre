@@ -25,7 +25,7 @@ cleanup() {
             lib="android/app/build/gateway/${WIVRE_DEVICE_ABI:-x86_64}/libwivre.so"
             if [[ "$API" == 24 ]]; then lib=android/app/build/gateway/x86/libwivre.so; fi
             if [[ -x "$symbols" && -s "$lib" ]]; then
-                awk '/#[0-9]+ pc / && /libwivre/ {for(i=1;i<NF;i++)if($i=="pc") print "0x" $(i+1)}' "$crash" |
+                awk '/#[0-9]+ pc / && /(libwivre|base[.]apk)/ {for(i=1;i<NF;i++)if($i=="pc") print "0x" $(i+1)}' "$crash" |
                   head -16 | "$symbols" -f -C -e "$lib" | cut -c1-220 || :
             fi
             timeout 12 "${adb_device[@]}" logcat -b crash -d -v brief -t 180 \
