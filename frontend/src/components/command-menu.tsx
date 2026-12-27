@@ -71,7 +71,8 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
           )}
           <CommandList className='min-h-0 max-h-none flex-1 overscroll-contain py-1'>
             <CommandEmpty>{t('sidebar.featureNoResults')}</CommandEmpty>
-            <div className='grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4'>
+            {/* cmdk reorders matching items inside its own group as the user types. */}
+            <CommandGroup value='features' className='p-0 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-1 sm:[&_[cmdk-group-items]]:grid-cols-3 lg:[&_[cmdk-group-items]]:grid-cols-4'>
               {entries.filter(entry => display === 'all' || display === entry.section).map(({ item, sectionTitle, group }) => {
                 const Icon = item.icon ?? IconLayoutGrid;
                 const path = item.matchPath || String(item.url);
@@ -85,7 +86,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
                   </CommandItem>
                 );
               })}
-            </div>
+            </CommandGroup>
             {display === 'all' && (
               <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
                 {[

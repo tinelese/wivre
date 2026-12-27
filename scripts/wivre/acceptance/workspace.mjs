@@ -17,6 +17,12 @@ export async function exerciseWorkspace(browser, base, token, output) {
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
   const faults = [];
+  const diagnostics = [];
+  const recordFault = message => {
+    const match = message.match(/(?:NotFoundError|removeChild|insertBefore|ReferenceError|TypeError|Minified React error #\d+|Cannot read properties of [a-z]+|maximum update depth exceeded)/i);
+    if (match) diagnostics.push(match[0]);
+  };
+  page.on('console', m => { if (m.type() === 'error') recordFault(m.text()); });
   page.on('pageerror', e => faults.push(e.name));
   const shot = async name => {
     await page.waitForTimeout(320);
@@ -126,6 +132,10 @@ export async function exerciseWorkspace(browser, base, token, output) {
     console.log('PASS fresh Chinese device, owner guidance, mode persistence, keyboard and touch parity');
   } catch (error) {
     await shot('failure');
+    const safe = { step: report.at(-1)?.name, diagnostics, faults, reason: error.name,
+      stack: error.stack?.match(/workspace\.mjs:\d+:\d+/g), path: new URL(page.url()).pathname };
+    writeFileSync(join(dest, 'workspace-failure.json'), JSON.stringify(safe, null, 2));
+    console.error('ERROR: workspace', JSON.stringify(safe));
     throw error;
   } finally {
     await context.close();
