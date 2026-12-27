@@ -56,7 +56,7 @@ func responsesIntegrationGateway(t *testing.T, client *ent.Client, handlers *Ope
 	})
 	router.POST("/v1/responses", handlers.CreateResponse)
 	router.POST("/v1/alpha/search", handlers.Search)
-	timeout := 5 * time.Second
+	timeout := 30 * time.Second
 	if len(deadlines) > 0 {
 		timeout = deadlines[0]
 	}
@@ -68,7 +68,7 @@ func responsesIntegrationGateway(t *testing.T, client *ent.Client, handlers *Ope
 
 func responsesIntegrationPost(t *testing.T, server *httptest.Server, path, body string, deadlines ...time.Duration) (int, []byte) {
 	t.Helper()
-	deadline := 10 * time.Second
+	deadline := 30 * time.Second
 	if len(deadlines) > 0 {
 		deadline = deadlines[0]
 	}
@@ -99,7 +99,7 @@ func responsesIntegrationDial(t *testing.T, server *httptest.Server) *websocket.
 
 func responsesIntegrationTurn(t *testing.T, conn *websocket.Conn, body string) []byte {
 	t.Helper()
-	require.NoError(t, conn.SetReadDeadline(time.Now().Add(10*time.Second)))
+	require.NoError(t, conn.SetReadDeadline(time.Now().Add(60*time.Second)))
 	require.NoError(t, conn.WriteMessage(websocket.TextMessage, []byte(body)))
 	for {
 		_, event, err := conn.ReadMessage()

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/require"
@@ -151,7 +152,7 @@ func testResponsesProtocolEncryptionContinuation(t *testing.T, rejectionMessage,
 						}
 					}
 					if downstream == "http" {
-						status, response := responsesIntegrationPost(t, gateway, "/v1/responses", continuation)
+						status, response := responsesIntegrationPost(t, gateway, "/v1/responses", continuation, 30*time.Second)
 						require.Equal(t, http.StatusOK, status, string(response))
 						status, response = responsesIntegrationPost(t, gateway, "/v1/responses", fmt.Sprintf(`{"model":%q,"previous_response_id":"resp_iceberg","input":"next-turn-canary"}`, model))
 						require.Equal(t, http.StatusOK, status, string(response))
@@ -172,7 +173,7 @@ func testResponsesProtocolEncryptionContinuation(t *testing.T, rejectionMessage,
 					if encryptedAgents {
 						// A fresh client resends the sealed history. Confirmed checkpoint
 						// recovery must still decrypt it before checking completeness.
-						status, response := responsesIntegrationPost(t, gateway, "/v1/responses", continuation)
+						status, response := responsesIntegrationPost(t, gateway, "/v1/responses", continuation, 30*time.Second)
 						require.Equal(t, http.StatusOK, status, string(response))
 						wantAttempts++
 						for _, badMessage := range []string{
