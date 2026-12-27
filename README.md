@@ -2,13 +2,13 @@
 
 # Wivre
 
-[English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [beta9 安装包与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
+[English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [版本与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
 Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。桌面、手机和浏览器使用同一套管理工作区。Android 可以按需在设备本机启动网关，也可以连接使用 HTTPS 的远程网关。
 
-**1.0.0-beta10 是预览候选。** Android 和 macOS 构建号由 1009 升至 1010。新版 Android 发布 APK 尚未用发行密钥签名，候选包正在 GitHub Actions 中验证。beta9 安装包及其校验清单作为旧版本记录保留。
+**1.0.0-beta10 是预览候选。** Android 和 macOS 构建号由 1009 升至 1010。新版 Android 发布 APK 尚未用发行密钥签名。完整候选包仍在 GitHub Actions 中验证，旧 beta9 安装包及校验清单只作为历史记录保留。
 
-[下载 beta9 安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS) · [换机与恢复资料](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)
+[beta9 历史安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS) · [换机与恢复资料](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)
 
 这批安装包对应[提交 b89579796d](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be)。下载时请先登录 GitHub。按[构建记录](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850)的保留设置，预计可下载至 2027 年 1 月 25 日 20:58 UTC。需要长期使用时，请另存安装包和清单。
 
@@ -40,7 +40,7 @@ WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre
 
 浏览器打开 `http://127.0.0.1:8090/` 完成初始化。默认 SQLite 文件为 `wivre.db`。可将 [示例](https://github.com/tinelese/wivre-recovery/blob/main/config.example.yml) 保存为工作目录下的 `config.yml` 并按需修改。请先在受控网络设置所有者，再发布受信任的 HTTPS 入口。
 
-Android 是远程管理应用。添加地址时填写管理根路径，例如 `https://gateway.example.org/team/`。不要附加 `/v1`、查询参数、URL 凭据或片段。应用验证实例身份并在变化时请求确认。管理数据保存在网关端。旧版 WebView 无法隔离多个实例时，应用会提供浏览器入口。详见 [Android 说明](https://github.com/tinelese/wivre-recovery/blob/main/android/README.md)。
+Android 与桌面使用同一套完整管理工作区。用户可在设备本机启动前台网关，也可填写 HTTPS 管理根路径连接远程实例。本机数据保存在应用私有目录，远程数据保留在服务器。应用验证实例身份并在变化时请求确认。旧版 WebView 无法隔离多个实例时，应用会提供浏览器入口。详见 [Android 说明](https://github.com/tinelese/wivre-recovery/blob/main/android/README.md)。
 
 ## 维护与构建
 

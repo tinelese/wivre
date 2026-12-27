@@ -4,11 +4,11 @@ Android 客户端可以在用户明确启动后运行仅供本机回环访问的
 
 [beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta10 代码。beta10 调试包使用独立包名 <code>io.github.tinelese.wivre.debug.beta10</code>，可与 beta9 调试包并存，避免清除旧版保存的网关地址。发行版包名为 <code>io.github.tinelese.wivre</code>，最低 API 24、目标 API 37、版本号 1.0.0-beta10、versionCode 1010。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
 
-1. 先在桌面或服务器完成初始化，为远程访问配置有效的 HTTPS 证书。
+1. 选择运行方式。点击“启动本机网关”时，应用前台服务在 Android 设备本机启动网关，数据写入应用私有目录。连接远程实例时，先在服务器完成初始化，并为远程访问配置有效的 HTTPS 证书。
 2. 添加管理根 URL 和自定义名称。入口可使用域名、非默认端口或部署子路径。不要填入推理接口地址。
-3. 核对首次连接的实例标识。如果服务器身份改变，先核实迁移或恢复情况，再确认重新连接。证书验证失败时不会继续载入。
+3. 连接远程实例时核对首次连接的实例标识。如果服务器身份改变，先核实迁移或恢复情况，再确认重新连接。证书验证失败时不会继续载入。
 4. WebView 支持多配置时，每个实例使用独立浏览器配置。旧内核不支持隔离时，切换到另一实例会提供外部浏览器入口。设备可记录至多八个实例。忘记地址与服务器端注销是独立操作。
-5. 系统返回键和顶部返回按钮优先浏览管理界面历史，没有可返回页面时进入实例列表。网页打开期间通过 AndroidX Activity 处理系统返回，离开网页后交回系统。外部链接和下载要在确认后交给浏览器。应用不保存网关数据库。
+5. 系统返回键和顶部返回按钮优先浏览管理界面历史，没有可返回页面时进入实例列表。网页打开期间通过 AndroidX Activity 处理系统返回，离开网页后交回系统。外部链接和下载要在确认后交给浏览器。远程模式不保存网关数据库，本机模式数据库由应用私有目录保存。
 
 网关名称支持中文输入。地址栏单独向输入法请求适用于网址的拉丁字母和半角符号，具体键盘布局取决于输入法。若输入法使用了中文标点，请核对管理地址，应用不会自动替换主机名。
 
@@ -19,6 +19,10 @@ Android 12 及以上的原生弹窗使用系统公开的跨窗口模糊能力并
 应用使用 [AndroidX 返回回调](https://developer.android.com/guide/navigation/custom-back)协调系统按键与手势。Android 12 及以上的[数据导出规则](https://developer.android.com/identity/data/autobackup)排除云备份和设备间转移。旧系统沿用禁用备份配置。图标按 Android 版本提供普通、圆形、自适应与[单色图层](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)。
 
 Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScript。只连接你信任的 HTTPS 服务。客户端禁用文件与内容访问，无原生脚本桥，证书验证失败时取消加载。
+
+## Beta10 当前验证
+
+beta10 调试包使用 `io.github.tinelese.wivre.debug.beta10`，可与 beta9 并存。这个包名改变是为了保留 beta9 已保存的地址列表。完整候选包、API 35 网关启动和 API 24 侧装验证仍以 [当前 GitHub Actions](https://github.com/tinelese/wivre-recovery/actions) 的通过记录为准。已有的六个系统镜像与截图数据属于 beta9 历史记录。
 
 ## 本轮六个系统镜像
 

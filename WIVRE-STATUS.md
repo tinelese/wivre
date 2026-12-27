@@ -1,6 +1,18 @@
-# Wivre 1.0.0-beta9 评审范围
+# Wivre 版本与验收范围
 
-这是供试用的独立快照。源码基于 [AxonHub 6a11623f](https://github.com/StarTrai1/axonhub/commit/6a11623f8f9b77339b3a3f7154dc701bec9448fe)。原有版权和许可说明见 [NOTICE](https://github.com/tinelese/wivre-recovery/blob/main/NOTICE) 与 [修改清单](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.md)。产品源码和已签名的插件快照可从[公开主仓库](https://github.com/tinelese/wivre-recovery)取得，独立的目录维护仓库保留为私有。仅手动启动验证，换机及旧版迁移请参考[恢复说明](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)。
+## Beta10 当前状态
+
+- 当前预览版本为 `1.0.0-beta10`，Android 与 macOS 版本号为 1010。完整候选包仍在 GitHub Actions 验证中。当前可访问的已通过完整候选是较早构建，包含集成工具栏和 macOS 无系统菜单改动，但早于 Android 测试包名修正。不要把它称作最终 beta10 包。
+- 桌面与 Android 共用同一套完整管理工作区。Android 可通过 HTTPS 管理远程实例，也可由用户主动启动绑定本机回环地址的前台网关服务，数据保存在应用私有目录。正式发行 APK 尚未签名。
+- 首次界面语言跟随系统语言，中文系统的首屏和界面已有自动截图覆盖。个人/团队模式首启可选，并可随时更改。此选择筛选导航项目，不替代服务器端账号权限。
+- 桌面和移动工具栏已合并为一体化玻璃外观。桌面以集成工具栏配合侧边导航，移动端使用底部导航，并提供带搜索和分类的“全部功能”面板，减少逐级下拉寻找页面的操作。macOS 原生 Wivre/Edit 菜单项已移除，Wivre 工作区工具栏仍然保留。
+- 安全边界方面，桌面使用设备本地随机所有者秘密和短时、一次性的回环交接，不会把凭据静默重置。桌面首启不再要求用户另设传统密码。独立 VPS 首次初始化仍走当前所有者密码流程。产品目前没有原生 WebAuthn/passkey 登录。面向团队的建议方案是通过 HTTPS 接入支持 passkey 的 OIDC 身份提供方，另行完成授权、恢复与设备撤销测试。
+- 2026-12-27 新 VPS 已部署 beta10 Linux 候选 `61f51b9994921d0fce5d947cdd2942fdaccc40e7`，仅监听 `127.0.0.1:18090`。目前是空数据库，尚未创建管理员或导入旧数据。旧 VPS 的文件和托管备份依服务商第 9 条无法取回。详见 [新 VPS 恢复记录](RECOVERY.md#新-vps-恢复现状) 和 [回环部署操作说明](deploy/VPS-LOOPBACK.md)。
+- 自动截图验证覆盖中文首启、个人/团队模式、320、390、820 和 1440 像素布局及完整功能面板。Linux、Windows、macOS 15 和 macOS 26 Intel 原生桌面任务已通过，包含应用首启截图。Android 15 最近一次设备运行暴露出测试工具仍使用旧 beta10 调试包名的问题，修正已推送，API 35 与 API 24 的复测在运行。过去一次 API 35 原生网关启动还出现过 seccomp 崩溃，因此 Android 本机网关仍须以修正后的真实设备记录关闭该项。
+
+## Beta9 历史评审范围
+
+以下是 beta9 的历史记录，不代表 beta10 验收。该独立快照源码基于 [AxonHub 6a11623f](https://github.com/StarTrai1/axonhub/commit/6a11623f8f9b77339b3a3f7154dc701bec9448fe)。原有版权和许可说明见 [NOTICE](https://github.com/tinelese/wivre-recovery/blob/main/NOTICE) 与 [修改清单](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.md)。产品源码和已签名的插件快照可从[公开主仓库](https://github.com/tinelese/wivre-recovery)取得，独立的目录维护仓库保留为私有。仅手动启动验证，换机及旧版迁移请参考[恢复说明](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)。
 
 ## 可评审的内容
 
@@ -12,7 +24,7 @@
 - [插件 SDK](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) 包含独立签名目录、发布前本地打包验证、供应商预设、页面、入口和事件示例。随附四个插件共五个版本。内置签名快照的到期时间保存在 registry.json 的 expires 字段。到期前需要重新签发并更新快照。公开下载地址尚未启用。不要安装来源未经审查的代码插件。
 - [存储](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md) 将压缩档位和数据保留分开。旧 SQLite 库可只读清点，复制后分批优化、恢复进度、复核数据并生成独立文件。源库保持原状。完整迁移还需处理外部对象、证书、配置、插件和日志。
 
-## 跨平台复测
+## Beta9 跨平台复测历史
 
 本轮安装包对应 [源码 b89579796d](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be)。平台选择、SHA-256 清单与逐项证据见[预览包核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md)。
 
