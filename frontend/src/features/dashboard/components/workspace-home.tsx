@@ -142,9 +142,9 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
         </div>
         {team ? (
           <div>
-            <span>{t('home.failed')}</span>
-            <strong>{formatNumber(failedRequests)}</strong>
-            <small>{t('home.allTime')}</small>
+            <span>{t('dashboard.stats.allTimeRequests')}</span>
+            <strong data-testid='dashboard-total'>{formatNumber(totalRequests)}</strong>
+            <small>{t('home.failed')}: {formatNumber(failedRequests)}</small>
           </div>
         ) : (
           <div className='wivre-home-total'>
