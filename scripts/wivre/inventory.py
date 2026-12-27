@@ -150,8 +150,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--web", type=Path, required=True)
-    parser.add_argument("--android", type=Path, required=True)
-    parser.add_argument("binary", type=Path, nargs="+")
+    parser.add_argument("--android", type=Path)
+    parser.add_argument("--records", type=Path)
+    parser.add_argument("binary", type=Path, nargs="*")
     args = parser.parse_args()
     out = args.output
     out.mkdir(mode=0o755)
@@ -163,8 +164,31 @@ def main():
         (texts / filename).write_bytes(content)
         return "texts/" + filename
 
-    go = collect_go(args.binary, out, record)
-    android = collect_android(args.android, out, record)
+    if args.records:
+        go, binaries = {}, {}
+        for folder in ("linux", "portable", "mobile"):
+            part = args.records / folder
+            for path in (part / "texts").glob("*.txt"):
+                if record(path.read_bytes()) != "texts/" + path.name:
+                    raise ValueError("Mismatched notice")
+            if folder == "mobile":
+                continue
+            for name, result in [("go-modules", go), ("go-binaries", binaries)]:
+                for key, item in json.loads((part / (name + ".json")).read_text()).items():
+                    if key in result and result[key] != item:
+                        raise ValueError("Mismatched component " + key)
+                    result[key] = item
+        android = json.loads((args.records / "mobile/android-runtime.json").read_text())
+        if len(binaries) != 6 or not go or not android:
+            raise ValueError("Incomplete candidate inventory")
+        write_json(out / "go-modules.json", go)
+        write_json(out / "go-binaries.json", binaries)
+        write_json(out / "android-runtime.json", android)
+    else:
+        if not args.binary or not args.android:
+            parser.error("provide --records or --android and all Go binaries")
+        go = collect_go(args.binary, out, record)
+        android = collect_android(args.android, out, record)
     browser = json.loads(args.web.read_text())
     if not isinstance(browser, list) or not browser:
         raise ValueError("missing web bundle metadata")

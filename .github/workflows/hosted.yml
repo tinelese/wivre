@@ -44,7 +44,7 @@ permissions:
   actions: read
 
 jobs:
-  verify:
+  frontend:
     if: >-
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'tinelese/wivre-recovery' &&
@@ -52,11 +52,57 @@ jobs:
       github.ref == 'refs/heads/main' &&
       github.actor_id == '345235920' &&
       github.actor == 'tinelese' &&
-      github.triggering_actor == 'tinelese'
+      github.triggering_actor == 'tinelese' &&
+      inputs.phase == 'candidate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      HUSKY: 0
+      WIVRE_PART: web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Build and check the shared UI once
+        run: |
+          npm install --ignore-scripts --no-fund --no-audit --prefix "$RUNNER_TEMP/wivre-tools/js" pnpm@12.31.0 typescript@7.1.2
+          bash scripts/wivre/ci.sh candidate
+      - name: Transfer verified candidate files
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stage-${{ github.sha }}-${{ env.WIVRE_PART }}
+          path: ${{ runner.temp }}/wivre-transfer/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+
+  verify:
+    needs: frontend
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(inputs.phase == 'candidate' && '["linux","mobile","portable"]' || '["single"]') }}
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese' &&
+      !cancelled() &&
+      (inputs.phase != 'candidate' || needs.frontend.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 330
     env:
       PHASE: ${{ inputs.phase }}
+      WIVRE_PART: ${{ matrix.part }}
       GOTOOLCHAIN: local
       HUSKY: 0
     steps:
@@ -78,7 +124,7 @@ jobs:
           node-version: 26.15.1
           package-manager-cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: inputs.phase == 'candidate' || inputs.phase == 'mobile'
+        if: matrix.part == 'mobile' || inputs.phase == 'mobile'
         with:
           distribution: temurin
           java-version: '27'
@@ -88,7 +134,7 @@ jobs:
             android/app/build.gradle
             android/gradle/wrapper/gradle-wrapper.properties
       - name: Prepare Android and prime its release dependencies
-        if: inputs.phase == 'candidate' || inputs.phase == 'mobile'
+        if: matrix.part == 'mobile' || inputs.phase == 'mobile'
         working-directory: android
         run: |
           set -euo pipefail
@@ -142,13 +188,13 @@ jobs:
           if [[ -d .baseline-checkout ]]; then
             mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
           fi
-          case "$PHASE" in
-            backend|snapshot|tools|storage-copy|container|history-10g) ;;
+          case "$PHASE-$WIVRE_PART" in
+            backend-*|snapshot-*|tools-*|storage-copy-*|container-*|history-10g-*|candidate-mobile|candidate-portable) ;;
             *) npm install --ignore-scripts --no-fund --no-audit --prefix "$tools/js" pnpm@12.31.0 axe-core@4.14.1 typescript@7.1.2 ;;
           esac
           df -h .
       - name: Install Linux desktop and verification dependencies
-        if: contains(fromJSON('["candidate","backend","review","integration","interface","readability","linux","portable","web","storage-copy"]'), inputs.phase)
+        if: matrix.part != 'mobile' && contains(fromJSON('["candidate","backend","review","integration","interface","readability","linux","portable","web","storage-copy"]'), inputs.phase)
         run: |
           set -euo pipefail
           packages=(libzstd1 sqlite3)
@@ -157,16 +203,111 @@ jobs:
               packages+=(libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm libarchive-tools nsis p7zip-full)
               ;;
           esac
-          case "$PHASE" in
-            candidate|linux|review|integration|interface|readability)
+          case "$PHASE-$WIVRE_PART" in
+            candidate-linux|linux-*|review-*|integration-*|interface-*|readability-*)
               packages+=(python3-pil xvfb xauth x11-utils xdotool dbus-x11 libxtst6 bubblewrap fonts-noto-cjk)
               echo "CHROMIUM=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
               ;;
           esac
           sudo apt-get -qq update
           sudo apt-get install -y --no-install-recommends "${packages[@]}"
+      - name: Get the checked frontend for this revision
+        if: inputs.phase == 'candidate'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: stage-${{ github.sha }}-web
+          path: ${{ runner.temp }}/wivre-input
       - name: Run the selected checks
         run: bash scripts/wivre/ci.sh "$PHASE"
+      - name: Transfer verified candidate files
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: stage-${{ github.sha }}-${{ env.WIVRE_PART }}
+          path: ${{ runner.temp }}/wivre-transfer/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+          overwrite: true
+      - name: Collect non-sensitive summaries
+        if: always()
+        run: |
+          set -euo pipefail
+          out="$HOME/output/$GITHUB_RUN_ID"
+          dest="$RUNNER_TEMP/results"
+          mkdir -p "$dest"
+          test -e "$out/results.tsv" || exit 0
+          {
+            echo "### $PHASE"
+            echo ' ```'
+            cat "$out/results.tsv"
+            echo ' ```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          for file in "$out"/{head,results.tsv,storage-matrix.json,readback.json,migration.json} \
+                      "$out"/wivre-gallery-*.zip "$out"/perf-*.json "$out"/evidence/*; do
+            if [[ -f $file ]]; then cp "$file" "$dest/"; fi
+          done
+          if [[ -s "$out/accessibility/accessibility.json" ]]; then
+            jq '[.[]|select(.violations|length>0)|{route,width,violations:[.violations[]|{id,nodes:[.nodes[]|{selector}]}]}]' "$out/accessibility/accessibility.json" > "$dest/automated-findings.json"
+          fi
+          for item in main-unit llm-unit pack-unit desktop-unit offline-go; do
+            if [[ -s "$out/logs/$item.log" ]]; then
+              grep -E '^(ok|FAIL)[[:space:]]+github.com/tinelese/wivre' "$out/logs/$item.log" > "$dest/$item.txt" || :
+            fi
+          done
+          for item in web-unit embed-tests; do
+            if [[ -s "$out/logs/$item.log" ]]; then
+              grep -E '^(ℹ|#) (tests|pass|fail|skipped|cancelled|suites|todo) [0-9]+' "$out/logs/$item.log" > "$dest/$item.txt" || :
+            fi
+          done
+          for item in storage sqlite-copy-tests; do
+            if [[ -s "$out/logs/$item.log" ]]; then
+              grep -E '^(Ran [0-9]+ tests? in|OK$|FAILED \()' "$out/logs/$item.log" > "$dest/$item.txt" || :
+            fi
+          done
+          for item in mock-provider desktop-local desktop-remote desktop-install; do
+            if [[ -s "$out/logs/$item.log" ]]; then
+              grep -E '^PASS [[:alnum:] ._,:/+()<>-]+$' "$out/logs/$item.log" | cut -c1-192 > "$dest/$item.txt" || :
+            fi
+          done
+          for item in source-check source-register verify-windows verify-linux verify-macos; do
+            if [[ -s "$out/logs/$item.log" ]] && grep -q "^$item"$'\t0\t' "$out/results.tsv"; then
+              cp "$out/logs/$item.log" "$dest/$item.json"
+            fi
+          done
+      - name: Save verification records
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wivre-${{ inputs.phase }}-${{ matrix.part != 'single' && format('{0}-', matrix.part) || '' }}${{ github.sha }}
+          path: ${{ runner.temp }}/results
+          retention-days: 14
+          if-no-files-found: ignore
+
+  assemble:
+    needs: verify
+    if: inputs.phase == 'candidate' && needs.verify.result == 'success'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PHASE: candidate
+      WIVRE_PART: join
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: stage-${{ github.sha }}-*
+          path: ${{ runner.temp }}/wivre-input
+          merge-multiple: true
+      - name: Verify the common revision, assets, test reports and component notices
+        run: bash scripts/wivre/ci.sh candidate
+      - name: Include browser and device-independent evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: wivre-candidate-linux-${{ github.sha }}
+          path: ${{ runner.temp }}/results
       - name: Collect non-sensitive summaries
         if: always()
         run: |

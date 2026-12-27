@@ -314,10 +314,15 @@ catalog_checks() {
 }
 kit() {
     mkdir -p "$OUT/evidence"
-    check inventory python3 -B scripts/wivre/inventory.py --output "$OUT/inventory" \
-        --web "$OUT/wivre-notices.json" --android "$OUT/logs/android-deps.log" \
-        "$OUT/wivre" "$OUT/wivre-plugin" "$OUT/linux-amd64/wivre-desktop" "$OUT/windows-amd64/Wivre.exe" \
-        "$OUT/slices/Wivre-darwin-amd64" "$OUT/slices/Wivre-darwin-arm64" || return 1
+    if [[ ${WIVRE_PART:-} == join ]]; then
+        check inventory python3 -B scripts/wivre/inventory.py --output "$OUT/inventory" \
+            --web "$OUT/wivre-notices.json" --records "$OUT/records" || return 1
+    else
+        check inventory python3 -B scripts/wivre/inventory.py --output "$OUT/inventory" \
+            --web "$OUT/wivre-notices.json" --android "$OUT/logs/android-deps.log" \
+            "$OUT/wivre" "$OUT/wivre-plugin" "$OUT/linux-amd64/wivre-desktop" "$OUT/windows-amd64/Wivre.exe" \
+            "$OUT/slices/Wivre-darwin-amd64" "$OUT/slices/Wivre-darwin-arm64" || return 1
+    fi
     check notice-index python3 -B scripts/wivre/acceptance/verify-inventory.py "$OUT/inventory" \
         "$PWD" "$OUT/evidence" || return 1
     check assemble python3 -B scripts/wivre/acceptance/bundle-review.py "$OUT" || return 1
@@ -326,11 +331,54 @@ kit() {
 sha256sum_in_kit() (
     cd "$OUT/kit" && sha256sum -c SHA256SUMS
 )
-candidate() {
+candidate_web() {
     source_snapshot || return 1
     pack_web || return 1
     check web-types pnpm --dir frontend exec tsc -b --pretty false || return 1
     check web-current "$tools/js/node_modules/.bin/tsc" -b frontend --force --pretty false || return 1
+}
+
+candidate_part() {
+    local part=$1 transfer="$RUNNER_TEMP/wivre-transfer" inputs="$RUNNER_TEMP/wivre-input"
+    [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] || return 1
+    mkdir -p "$transfer"
+    if [[ "$part" == join ]]; then
+        python3 -B scripts/wivre/candidate_parts.py join all "$OUT" "$inputs" || return 1
+        kit
+        return
+    fi
+    if [[ "$part" == web ]]; then
+        candidate_web || return 1
+        snapshot_web "$OUT/web-assets" || return 1
+    else
+        python3 -B scripts/wivre/candidate_parts.py restore web "$OUT" "$inputs" || return 1
+        restore_web "$OUT/web-assets" || return 1
+        case "$part" in
+            linux)
+                check browser-deps pnpm --dir frontend install --frozen-lockfile || return 1
+                plugin_tools || return 1
+                server || return 1
+                desktop || return 1
+                native_tests
+                integration ;;
+            mobile)
+                check mobile-library bash scripts/wivre/android-gateway.sh || return 1
+                android || return 1 ;;
+            portable) portable || return 1 ;;
+            *) return 2 ;;
+        esac
+    fi
+    ((failed == 0)) || return 1
+    git diff --exit-code --quiet && git diff --cached --exit-code --quiet || return 1
+    python3 -B scripts/wivre/candidate_parts.py pack "$part" "$OUT" "$transfer"
+}
+
+candidate() {
+    if [[ -n ${WIVRE_PART:-} ]]; then
+        candidate_part "$WIVRE_PART"
+        return
+    fi
+    candidate_web || return 1
     plugin_tools || return 1
     server || return 1
     desktop || return 1
