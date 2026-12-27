@@ -83,10 +83,16 @@ func probeRemote(ctx context.Context, base string) (string, error) {
 // A web page which cannot call native methods also cannot drag its window
 // through CSS. Keep the site isolated and let native UI own the drag handle.
 // Both the web toolbar and the OS caption buttons use the same top 56 DIPs.
+type dragBounds struct{ left, width, height float64 }
+
 type workspaceWindow struct {
 	*mygo.Window
-	web *mygo.WebView
-	bar ui.TitleBar
+	web     *mygo.WebView
+	mu      sync.Mutex
+	bar     ui.TitleBar
+	drag    *dragBounds
+	timer   *time.Timer
+	retries int
 }
 
 func (w *workspaceWindow) Page() *mygo.Page {
@@ -97,54 +103,79 @@ func (w *workspaceWindow) Page() *mygo.Page {
 }
 
 func (w *workspaceWindow) updateInsets() {
+	w.mu.Lock()
 	if w.web == nil {
+		w.mu.Unlock()
 		return
 	}
+	if w.timer != nil {
+		w.timer.Stop()
+	}
+	w.retries = 0
+	w.timer = time.AfterFunc(250*time.Millisecond, w.measureDragBounds)
+	w.mu.Unlock()
+}
+
+func (w *workspaceWindow) measureDragBounds() {
+	w.mu.Lock()
 	page := w.web.Page()
 	left, right := w.bar.Left, w.bar.Right
-	// No page strings enter this script and it returns no page data.
-	js := fmt.Sprintf("document.documentElement.style.setProperty('--wivre-left','%.2fpx');document.documentElement.style.setProperty('--wivre-right','%.2fpx');", left, right)
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		value, err := mygo.EvalAs[struct {
-			Left   float64
-			Width  float64
-			Height float64
-		}](page, "(()=>{const e=document.querySelector('.wivre-native-drag-zone');if(!e)return null;const r=e.getBoundingClientRect();return {left:r.left,width:r.width,height:Math.min(r.height,56)}})()")
-		if err != nil || value.Width < 16 || value.Height < 12 {
-			return
+	w.timer = nil
+	w.mu.Unlock()
+
+	js := fmt.Sprintf("(()=>{document.documentElement.style.setProperty('--wivre-left','%.2fpx');document.documentElement.style.setProperty('--wivre-right','%.2fpx');const e=document.querySelector('.wivre-native-drag-zone');if(!e)return {left:0,width:0,height:0};const r=e.getBoundingClientRect();return {left:r.left,width:r.width,height:Math.min(r.height,56)}})()", left, right)
+	value, err := mygo.EvalAs[struct{ Left, Width, Height float64 }](page, js)
+	if err != nil {
+		return
+	}
+	if value.Width < 16 || value.Height < 12 {
+		w.mu.Lock()
+		retry := w.retries < 8 && w.web != nil
+		if retry {
+			w.retries++
+			w.timer = time.AfterFunc(450*time.Millisecond, w.measureDragBounds)
 		}
-		w.Update(func() {
-			w.drag = &dragBounds{Left: value.Left, Width: value.Width, Height: value.Height}
-			w.Invalidate()
-		})
-	}()
-	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		defer cancel()
-		_, _ = page.EvalContext(ctx, js)
-	}()
+		w.mu.Unlock()
+		if !retry {
+			w.Update(func() {
+				w.mu.Lock()
+				w.drag = nil
+				w.mu.Unlock()
+				w.Invalidate()
+			})
+		}
+		return
+	}
+	w.Update(func() {
+		w.mu.Lock()
+		w.drag = &dragBounds{left: value.Left, width: value.Width, height: value.Height}
+		w.mu.Unlock()
+		w.Invalidate()
+	})
 }
 
 func (w *workspaceWindow) draw(c *ui.Context) {
-	if w.web == nil {
+	w.mu.Lock()
+	web, previousBar, drag := w.web, w.bar, w.drag
+	w.mu.Unlock()
+	if web == nil {
 		return
 	}
 	bar := c.TitleBar()
-	if bar != w.bar {
+	if bar != previousBar {
+		w.mu.Lock()
 		w.bar = bar
+		w.mu.Unlock()
 		w.updateInsets()
 	}
 	width, _ := c.Size()
 	ui.Column(c).Fill().Children(func() {
-		ui.WebView(c, w.web).Grow(1)
-		// Remain above the web surface, but never cover a clickable control.
-		// The brand and the clear strip above the action buttons are handles.
+		ui.WebView(c, web).Grow(1)
 		clear := ui.RGBA(0, 0, 0, 1)
 		ui.Row(c).Absolute().Top(0).Left(bar.Left).Right(bar.Right).Height(7).Background(clear).DragWindow()
-		if width >= 768 {
-			ui.Row(c).Absolute().Top(8).Left(bar.Left+56).Size(86, 40).Background(clear).DragWindow()
+		if width >= 768 && drag != nil && drag.width >= 16 {
+			ui.Row(c).Absolute().Top(0).Left(bar.Left+float32(drag.left)).
+				Size(float32(drag.width), float32(drag.height)).Background(clear).DragWindow()
 		}
 	})
 }
@@ -168,6 +199,7 @@ func managementWindow(base, entry, profile string) *workspaceWindow {
 	} else {
 		w.web = view
 		w.web.Page().OnDOMReady(w.updateInsets)
+		time.AfterFunc(time.Second, w.updateInsets)
 		w.web.Page().OnDidNavigate(func(string) { time.AfterFunc(750*time.Millisecond, w.updateInsets) })
 		w.Window.OnResize(func() { w.updateInsets() })
 		w.Window.Invalidate()

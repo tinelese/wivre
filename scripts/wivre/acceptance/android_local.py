@@ -125,11 +125,7 @@ def exercise(device):
 
         def stop():
             if modern:
-                device.click(device.wait_for(stop_label), stop_label)
-                expect_running(False)
-                device.wait_for(start_label)
-                return
-            device.shell("input", "keyevent", "KEYCODE_BACK")
+                device.shell("input", "keyevent", "KEYCODE_BACK")
             device.click(device.wait_for(stop_label), stop_label)
             expect_running(False)
             device.wait_for(start_label)
