@@ -114,7 +114,6 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-project-usage')).toHaveCount(0);
     await record('personal-zh', true);
     await page.getByTestId('workspace-mode').click();
-    await page.getByTestId('mode-team').click();
     await expect(teamHome).toBeVisible();
     await expect(personalHome).toHaveCount(0);
     await expect(page.getByTestId('team-project-usage')).toBeVisible();
@@ -124,12 +123,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.goto(base + '/projects');
     await expect(page.locator('#content').locator('h1')).toBeVisible();
     await page.getByTestId('workspace-mode').click();
-    await page.getByTestId('mode-personal').click();
     await page.waitForURL(base + '/');
     await expect(personalHome).toBeVisible();
     await expect(page.getByTestId('team-actions')).toHaveCount(0);
     await page.getByTestId('workspace-mode').click();
-    await page.getByTestId('mode-team').click();
     await expect(teamHome).toBeVisible();
     await page.goto(base + '/system');
     await page.locator('[data-testid=system-categories] a[href$="/system/integrations"]').click();
@@ -152,7 +149,6 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.setViewportSize({ width: 390, height: 844 });
     await record('team-mobile', true);
     await page.getByTestId('workspace-mode').click();
-    await page.getByTestId('mode-personal').click();
     await expect(personalHome).toBeVisible();
     await record('personal-mobile', true);
     await page.emulateMedia({ colorScheme: 'light' });
@@ -175,7 +171,6 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(root).toHaveCount(0);
     await expect(page.locator('#content')).toContainText('管理 AI 模型渠道', {timeout:12000});
     await page.getByTestId('workspace-mode').click();
-    await page.getByTestId('mode-team').click();
     await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/团队版/);
     let desktop;
     for (const [width, height] of [[1440,900], [1024,768], [820,600], [390,844], [320,568]]) {
