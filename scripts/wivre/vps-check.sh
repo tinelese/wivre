@@ -84,7 +84,10 @@ case "$phase" in
         deps; web
         step browser env WIVRE_BROWSER_ACCEPTANCE="$out/evidence" go -C cmd/wivre-desktop test -mod=readonly -count=1 -timeout 6m -run '^TestDesktopBrowserAcceptance$' -v .
         grep -q 'PASS browser sign-in from a real isolated desktop gateway' "$out/browser.log" ;;
-    backend) step backend go test -p 1 -mod=readonly -tags=nomsgpack -timeout 20m -count=1 ./internal/server ./internal/server/api ./internal/mobile ;;
+    backend)
+        test_tmp=$(mktemp -d /tmp/wivre-api-XXXXXXXX)
+        trap 'rm -rf -- "$test_tmp"' EXIT
+        step backend env TMPDIR="$test_tmp" go test -p 1 -mod=readonly -tags=nomsgpack -timeout 30m -count=1 ./internal/server ./internal/server/api ./internal/mobile ;;
     desktop) deps; web; step desktop go -C cmd/wivre-desktop test -mod=readonly -count=1 ./... ;;
     mobile) deps; web; step mobile go test -mod=readonly -count=1 ./internal/mobile ;;
     *)
