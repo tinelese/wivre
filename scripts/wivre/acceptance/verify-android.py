@@ -46,7 +46,7 @@ for abi in abis:
         package = next(line for line in out.splitlines() if line.startswith("package: "))
         attrs = dict(re.findall(r"(\w+)='([^']*)'", package))
         debug = name == "debug"
-        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug" if debug else ""), package
+        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta10" if debug else ""), package
         assert attrs["versionCode"] == "1010"
         assert attrs["versionName"] == "1.0.0-beta10" + ("-debug" if debug else "")
         for field, expected in [

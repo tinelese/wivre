@@ -45,6 +45,7 @@ old_signers = certificate_fingerprints(previous)
 new_signers = certificate_fingerprints(current)
 assert old_package["versionName"] == "1.0.0-beta9-debug"
 assert old_package["versionCode"] == 1009
+assert new_package["name"] == "io.github.tinelese.wivre.debug.beta10"
 assert new_package["versionName"] == "1.0.0-beta10-debug"
 assert new_package["versionCode"] == 1010
 same_package = old_package["name"] == new_package["name"]
@@ -57,10 +58,11 @@ report = {
     "sameSigner": same_signer,
     "higherVersionCode": higher_version,
     "canUpgradeInPlace": same_package and same_signer and higher_version,
+    "canInstallSideBySide": not same_package,
     "signerSha256": {"previous": old_signers, "candidate": new_signers},
 }
 if not same_package:
-    report["reason"] = "application_id_changed"
+    report["reason"] = "different_package_preserves_previous_install"
 elif not same_signer:
     report["reason"] = "signing_certificate_changed"
 elif not higher_version:

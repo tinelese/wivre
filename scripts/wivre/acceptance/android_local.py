@@ -9,7 +9,7 @@ import time
 
 
 def exercise(device):
-    assert device.package == "io.github.tinelese.wivre.debug"
+    assert device.package == "io.github.tinelese.wivre.debug.beta10"
     assert device.device.startswith("emulator-")
     modern = int(device.sdk) >= 35
     if modern:

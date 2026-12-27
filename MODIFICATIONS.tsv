@@ -54,6 +54,7 @@ added	-	android/.gitignore
 added	-	android/README.md
 added	-	android/app/build.gradle
 added	-	android/app/proguard-rules.pro
+added	-	android/app/src/debug/res/values/strings.xml
 added	-	android/app/src/main/AndroidManifest.xml
 added	-	android/app/src/main/java/io/github/tinelese/wivre/DialogMaterial.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayService.java
