@@ -2690,6 +2690,7 @@ edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
 added	-	scripts/wivre/acceptance/android-https.py
 added	-	scripts/wivre/acceptance/android-smoke.py
 added	-	scripts/wivre/acceptance/android_device.py
+added	-	scripts/wivre/acceptance/android_local.py
 added	-	scripts/wivre/acceptance/beta9-packages.sha256
 added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/catalog-files.sha256
