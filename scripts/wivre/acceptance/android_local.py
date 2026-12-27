@@ -12,6 +12,12 @@ def exercise(device):
     assert device.package == "io.github.tinelese.wivre.debug"
     assert device.device.startswith("emulator-")
     modern = int(device.sdk) >= 35
+    if modern:
+        device.shell("am", "force-stop", device.package)
+        device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "zh-CN")
+        device.start()
+    start_label = "启动本机网关" if modern else "Start local gateway"
+    stop_label = "停止网关" if modern else "Stop gateway"
     model = "wivre-device-test"
     upstream_key = "sk-" + secrets.token_hex(24)
     calls = []
@@ -54,7 +60,7 @@ def exercise(device):
     device.screenshot("installed-icon")
     device.shell("input", "keyevent", "KEYCODE_BACK")
     device.start()
-    device.wait_for("Start local gateway")
+    device.wait_for(start_label)
     with ExitStack() as cleanup:
         proxy = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
         cleanup.callback(proxy.server_close)
@@ -118,18 +124,18 @@ def exercise(device):
                 assert result["usage"]["total_tokens"] == 10
 
         def stop():
-            # Open the app's own home control. Older WebViews do not parse JS modules.
             if modern:
-                device.click(device.wait_for("Stop gateway"), "Stop gateway")
-            else:
-                device.shell("input", "keyevent", "KEYCODE_BACK")
-            data = device.wait_for("Stop gateway")
-            device.click(data, "Stop gateway")
+                device.click(device.wait_for(stop_label), stop_label)
+                expect_running(False)
+                device.wait_for(start_label)
+                return
+            device.shell("input", "keyevent", "KEYCODE_BACK")
+            device.click(device.wait_for(stop_label), stop_label)
             expect_running(False)
-            device.wait_for("Start local gateway")
+            device.wait_for(start_label)
 
         expect_running(False)
-        device.click(device.wait_for("Start local gateway"), "Start local gateway")
+        device.click(device.wait_for(start_label), start_label)
         expect_running(True)
         status, metadata = http("/meta/wivre.json")
         meta = json.loads(metadata)
@@ -137,13 +143,13 @@ def exercise(device):
         assert http("/v1/models")[0] == 401
         device.pass_check("local gateway starts only on demand, initialized and authenticated")
         if modern:
-            data = device.wait_for("Set up Wivre for you")
+            data = device.wait_for("为你设置 Wivre")
             device.screenshot("device-welcome")
-            device.click(data, "Personal")
-            data = device.wait_for("Continue on this device")
+            device.click(data, "个人版")
+            data = device.wait_for("使用本机身份继续")
             device.screenshot("device-identity")
-            device.click(data, "Continue on this device")
-            device.wait_for("Back to local gateway")
+            device.click(data, "使用本机身份继续")
+            device.wait_for(stop_label)
             time.sleep(1)
             device.screenshot("device-workspace")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
@@ -155,6 +161,9 @@ def exercise(device):
         status, raw = http("/admin/auth/signin", {"email": "mobile@wivre.local", "password": secret})
         assert status == 200, "Device owner login failed"
         owner = json.loads(raw)["token"]
+        self_user = gql("query {me{preferLanguage}}")["me"]
+        wanted = "zh" if modern else "en"
+        assert self_user["preferLanguage"] == wanted, "First run did not follow the device locale"
         project = gql("{projects(first:1){edges{node{id}}}}")["projects"]["edges"][0]["node"]["id"]
         channel = gql("mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}", {"input": {
             "name": "Phone loopback", "type": "openai", "baseURL": "http://127.0.0.1:" + str(proxy.server_port) + "/v1",
@@ -170,12 +179,17 @@ def exercise(device):
         assert calls == [False, True]
         device.pass_check("on-device channel, key, model discovery, normal and streaming inference")
         stop()
-        device.click(device.wait_for("Start local gateway"), "Start local gateway")
+        device.click(device.wait_for(start_label), start_label)
         expect_running(True)
         assert json.loads(http("/meta/wivre.json")[1])["instanceId"] == meta["instanceId"]
         infer(key, False)
         assert calls == [False, True, False]
         if modern:
-            device.wait_for("Back to local gateway")
+            device.wait_for(stop_label)
         stop()
-        device.pass_check("explicit stop closes listener and restart preserves identity, channel and key")
+        device.pass_check(("Chinese device language was used to initialize the owner" if modern else "English local bootstrap") +
+                          ", explicit stop closes listener and restart preserves identity, channel and key")
+        if modern:
+            device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "en-US")
+            device.shell("am", "force-stop", device.package)
+            device.start()
