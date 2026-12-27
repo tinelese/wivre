@@ -1,8 +1,8 @@
 # Wivre Android
 
-Android 客户端管理已有网关。
+Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[beta9 APK、校验摘要和六种系统镜像的逐项结果](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md#android)。本轮在 API 24、30、35、36、37.0 和 37.2 上完成 70 项原调试包检查、34 项独立 HTTPS 测试检查及 46 张截图核验。调试版包名为 `io.github.tinelese.wivre.debug`，发行版为 `io.github.tinelese.wivre`。最低 API 24，目标 API 37，版本号 1.0.0-beta9。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。调试包使用调试签名。发行 APK 必须由发布者正式签名后才能安装。
+[beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta10 代码。beta10 的当前包名仍为调试版 `io.github.tinelese.wivre.debug` 和发行版 `io.github.tinelese.wivre`，最低 API 24、目标 API 37、版本号 1.0.0-beta10、versionCode 1010。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
 
 1. 先在桌面或服务器完成初始化，为远程访问配置有效的 HTTPS 证书。
 2. 添加管理根 URL 和自定义名称。入口可使用域名、非默认端口或部署子路径。不要填入推理接口地址。
@@ -40,6 +40,6 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## Beta10 ABI packages and local gateway
 
-Debug and release APKs are split into \`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`, and \`x86\`. Choose the APK matching the device ABI. \`versionCode\` 1010 supports an upgrade from beta9 \`versionCode\` 1009. The release APK is unsigned until a distribution certificate is supplied.
+Debug and release APKs are split into \`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`, and \`x86\`. Choose the APK matching the device ABI. Beta10 uses \`versionCode\` 1010, above beta9's 1009. CI-generated debug signatures may differ between runs, so an in-place update from an earlier CI build is not guaranteed. The release APK is unsigned until a distribution certificate is supplied.
 
 The app can connect to remote gateways over HTTPS. Its optional local gateway is a user-started foreground service bound to \`127.0.0.1:18090\`, with the complete management workspace and an app-private persistent database. Stop it in the workspace or its ongoing notification. It does not start at boot.
