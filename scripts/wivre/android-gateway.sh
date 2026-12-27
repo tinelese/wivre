@@ -28,7 +28,7 @@ for target in "${targets[@]}"; do
         overlay=$(python3 -B scripts/wivre/android-32-overlay.py)
         flags+=("-overlay=$overlay")
     fi
-    go build "\${flags[@]}" -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="-s -w -X github.com/tinelese/wivre/internal/build.Commit=$GITHUB_SHA" -o "$outfile" ./cmd/wivre-android
+    go build "${flags[@]}" -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="-s -w -X github.com/tinelese/wivre/internal/build.Commit=$GITHUB_SHA" -o "$outfile" ./cmd/wivre-android
     rm -f "$root/$abi/libwivre.h"
     "$bin/llvm-readelf" -l "$outfile" | grep 'LOAD '
     "$bin/llvm-readelf" --dyn-syms --wide "$outfile" | grep -F 'Java_io_github_tinelese_wivre_GatewayService_nativeOpen'
