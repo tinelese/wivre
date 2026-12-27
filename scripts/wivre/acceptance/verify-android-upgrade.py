@@ -43,6 +43,10 @@ old_package = package_info(previous)
 new_package = package_info(current)
 old_signers = certificate_fingerprints(previous)
 new_signers = certificate_fingerprints(current)
+assert old_package["versionName"] == "1.0.0-beta9-debug"
+assert old_package["versionCode"] == 1009
+assert new_package["versionName"] == "1.0.0-beta10-debug"
+assert new_package["versionCode"] == 1010
 same_package = old_package["name"] == new_package["name"]
 same_signer = old_signers == new_signers
 higher_version = new_package["versionCode"] > old_package["versionCode"]
