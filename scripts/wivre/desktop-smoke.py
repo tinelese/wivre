@@ -55,6 +55,23 @@ def painted_launcher():
     return bounds if bounds == window(480) else None
 
 
+def launcher_action(bounds, side):
+    """Find the filled local action without depending on a font or DPI."""
+    width, height, x, y = bounds
+    frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
+    left, right = (0.04, 0.48) if side == "local" else (0.52, 0.96)
+    points = []
+    for py in range(int(height * 0.42), int(height * 0.92), 4):
+        for px in range(int(width * left), int(width * right), 4):
+            r, g, b = frame.getpixel((x + px, y + py))
+            if r > 130 and r > 1.35 * g and r > 1.2 * b:
+                points.append((x + px, y + py))
+    if points:
+        points.sort()
+        return points[len(points) // 2]
+    return x + (width // 4 if side == "local" else 3 * width // 4), y + height - 80
+
+
 def workspace_ready(remote=False):
     bounds = window(1100)
     if not bounds:
@@ -270,7 +287,7 @@ if sys.argv[3:4] == ["--remote"]:
         try:
             width, height, x, y = wait_for(painted_launcher, 120)
             shot("remote-launcher")
-            click(x + 3 * width // 4, y + height - 54)
+            click(*launcher_action((width, height, x, y), "remote"))
 
             def dialog():
                 found = window(280)
@@ -285,7 +302,7 @@ if sys.argv[3:4] == ["--remote"]:
             wait_for(lambda: dialog() is None, 12)
             assert json.loads(book.read_text())[0]["instanceId"] == original
             time.sleep(0.8)
-            click(x + 3 * width // 4, y + height - 54)
+            click(*launcher_action((width, height, x, y), "remote"))
             dw, dh, dx, dy = wait_for(dialog, 60)
             time.sleep(0.7)
             click(dx + 3 * dw // 4, dy + dh - 16)
@@ -355,7 +372,7 @@ else:
                 print("PASS launcher", width, height, flush=True)
                 # The local card action is at the bottom of the left card.
                 # Keep the click away from text so it works across DPI scales.
-                tx, ty = x + width // 4, y + height - 54
+                tx, ty = launcher_action((width, height, x, y), "local")
                 frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
                 click(tx, ty, enter=True)
                 # A first click can just focus a newly mapped X11 window. Only
@@ -367,7 +384,7 @@ else:
                     after = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
                     if after.crop(box).tobytes() == frame.crop(box).tobytes():
                         print("Launcher still idle after initial focus", flush=True)
-                        click(x + 3 * width // 4, y + height - 54, enter=True)
+                        click(*launcher_action((width, height, x, y), "remote"), enter=True)
             wait_for(ready, 120)
             with urllib.request.urlopen("http://127.0.0.1:18090/meta/wivre.json", timeout=5) as res:
                 meta = json.load(res)
