@@ -19,7 +19,7 @@ export default function TwoColumnAuth({ title, description, children, rightFoote
     <div className='wivre-auth-panel'>
       <aside className='wivre-auth-brand' aria-hidden='true'>
         <VolcanicFlow />
-        <div className='relative'>
+        <div className='relative wivre-access-copy'>
           <WivreLogo className='size-28' />
           <p className='mt-5 text-5xl font-semibold tracking-tight'>Wivre</p>
           <p className='mt-5 text-xl font-medium text-red-100'>{t('access.brand')}</p>

@@ -111,7 +111,7 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
                 <UserPlus aria-hidden='true' />{t('workspaceMode.newMember')}
               </Link>
             </Button>
-          ) : <ConnectClient />}
+          ) : <ConnectClient primary />}
         </div>
       </div>
       {team ? <TeamActions /> : <PersonalActions />}

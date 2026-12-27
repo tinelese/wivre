@@ -18,5 +18,8 @@
   "home.members": "成员",
   "home.usage": "用量分析",
   "home.layout": "列表布局",
-  "home.clear": "取消选择"
+  "home.clear": "取消选择",
+  "home.period": "统计周期",
+  "home.guide": "了解网关设置、重试策略和数据保留选项。",
+  "access.login": "登录网关"
 }

@@ -27,7 +27,7 @@ function ConfigSnippet({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function ConnectClient() {
+export function ConnectClient({ primary = false }: { primary?: boolean }) {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
   const root = location.origin + getBasePath();
@@ -45,7 +45,7 @@ export function ConnectClient() {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant='outline' className='h-auto min-h-10 max-w-full rounded-full whitespace-normal'>
+        <Button variant={primary ? 'default' : 'outline'} className='h-auto min-h-10 max-w-full rounded-xl whitespace-normal'>
           <PlugZap />
           <span className='min-w-0 wrap-anywhere'>{t('wivre.connect')}</span>
         </Button>

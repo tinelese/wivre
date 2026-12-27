@@ -22,8 +22,8 @@ export default function SignIn() {
   return (
     <AuthLayout>
       <TwoColumnAuth
-        title={t('auth.signIn.title')}
-        description={t('access.account')}
+        title={t('access.login')}
+        description={status?.desktopBrowser ? undefined : t('access.account')}
         rightFooter={<p className='text-xs leading-relaxed text-muted-foreground sm:text-sm'>{t('auth.signIn.footer.agreement')}</p>}
       >
         <div className='space-y-4'>

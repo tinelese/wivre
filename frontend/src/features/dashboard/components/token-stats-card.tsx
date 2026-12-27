@@ -43,7 +43,7 @@ function LastUpdatedInfo({ lastUpdated, locale, t }: LastUpdatedInfoProps) {
         <TooltipProvider delayDuration={0}>
           <Tooltip>
             <TooltipTrigger asChild>
-              <button type='button' className='text-muted-foreground hover:text-foreground flex h-5 w-5 items-center justify-center rounded-full transition-colors'>
+              <button type='button' aria-label={label} className='text-muted-foreground hover:text-foreground flex h-5 w-5 items-center justify-center rounded-full transition-colors'>
                 <IconInfoCircle className='h-3.5 w-3.5' />
               </button>
             </TooltipTrigger>
@@ -56,7 +56,7 @@ function LastUpdatedInfo({ lastUpdated, locale, t }: LastUpdatedInfoProps) {
       <div className='-my-2.5 h-11 w-11 sm:hidden'>
         <Popover>
           <PopoverTrigger asChild>
-            <button type='button' className='text-muted-foreground hover:text-foreground flex h-11 w-11 items-center justify-center rounded-full transition-colors'>
+            <button type='button' aria-label={label} className='text-muted-foreground hover:text-foreground flex h-11 w-11 items-center justify-center rounded-full transition-colors'>
               <IconInfoCircle className='h-4 w-4' />
             </button>
           </PopoverTrigger>
@@ -107,7 +107,7 @@ export function TokenStatsCard() {
 
   if (error) {
     return (
-      <Card className='hover-card min-w-0'>
+      <Card className='min-w-0'>
         <CardHeader className='flex flex-col sm:flex-row sm:items-center sm:justify-between space-y-2 sm:space-y-0 pb-2'>
           <div className='flex items-center gap-2 min-w-0'>
             <div className='bg-primary/10 text-primary dark:bg-primary/20 rounded-lg p-1.5 shrink-0'>
@@ -158,7 +158,7 @@ export function TokenStatsCard() {
   const tokens = getTokens(timeRange);
 
   return (
-    <Card className='hover-card min-w-0'>
+    <Card className='min-w-0'>
       <CardHeader className='flex flex-wrap items-start gap-2 pb-2 sm:items-center'>
         <div className='flex min-w-0 items-center gap-2'>
           <div className='bg-primary/10 text-primary dark:bg-primary/20 rounded-lg p-1.5 shrink-0'>

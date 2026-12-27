@@ -18,5 +18,8 @@
   "home.members": "Members",
   "home.usage": "Usage",
   "home.layout": "List layout",
-  "home.clear": "Clear selection"
+  "home.clear": "Clear selection",
+  "home.period": "Reporting period",
+  "home.guide": "Explore gateway settings, retry policies and data retention.",
+  "access.login": "Sign in to your gateway"
 }

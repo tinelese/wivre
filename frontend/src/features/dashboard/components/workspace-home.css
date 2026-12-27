@@ -109,3 +109,16 @@
   .wivre-home-numbers {grid-template-columns:repeat(auto-fit, minmax(min(100%,8rem),1fr))}
   .wivre-home-banner {padding:1rem}
 }
+
+.wivre-overview [role=radiogroup] {height:auto;flex-wrap:wrap;gap:.15rem;padding:.2rem;border-radius:.875rem}
+.wivre-overview [role=radiogroup] label {font-size:.8rem;min-width:2.15rem;min-height:2.15rem;padding:.3rem .5rem;border-radius:.7rem}
+.wivre-overview [data-slot=card-header]:has(.wivre-period) {display:flex;gap:.75rem;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.wivre-overview [data-slot=card-header]:has(.wivre-period) > [data-slot=card-description] {order:3;flex-basis:100%}
+.wivre-overview [data-slot=card-action] {max-width:100%;min-width:0}
+:root:not(.dark) .wivre-home-banner .wivre-flow {mix-blend-mode:soft-light;opacity:.72}
+@media (max-width:767px) {
+  .wivre-overview [role=radiogroup] label {min-width:48px;min-height:48px}
+  .wivre-overview [data-slot=card-header]:has([role=radiogroup]) {display:flex;flex-wrap:wrap;align-items:start}
+  .wivre-overview [data-slot=card-header] > div:has([role=radiogroup]) {margin-inline:0}
+  .wivre-overview .wivre-home-banner .wivre-flow {mask-image:linear-gradient(90deg,transparent 3%,#000 75%),linear-gradient(transparent,#000 60%);mask-composite:intersect}
+}

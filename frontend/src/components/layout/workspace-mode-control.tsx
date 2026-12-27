@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { IconArrowLeft, IconDeviceMobile, IconDeviceDesktop, IconUser, IconUsers } from '@tabler/icons-react';
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
+import { NAV_GROUP_DEFS } from '@/config/nav-items';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { useAuthStore } from '@/stores/authStore';
 import { isDeviceSession } from '@/lib/device-language';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +18,8 @@ export function WorkspaceModeControl() {
   const [pending, setPending] = useState<WorkspaceMode | null>(null);
   const user = useAuthStore(state => state.auth.user);
   const navigate = useNavigate();
+  const path = useLocation({ select: location => location.pathname });
+  const { checkRouteAccess } = useRoutePermissions();
   const local = isDeviceSession();
   const DeviceIcon = typeof navigator !== 'undefined' && navigator.userAgent.includes('WivreLocal/1')
     ? IconDeviceMobile : IconDeviceDesktop;
@@ -30,6 +34,13 @@ export function WorkspaceModeControl() {
       return;
     }
     setMode(next);
+    if (next === 'personal' && NAV_GROUP_DEFS.some(group =>
+      group.items.some(item => item.teamOnly && (path === item.url || path.startsWith(item.url + '/')))
+    )) {
+      const target = (['/', '/project/playground', '/project/requests', '/settings/profile'] as const)
+        .find(url => checkRouteAccess(url).hasAccess);
+      if (target) void navigate({ to: target });
+    }
     setPending(null);
     setOpen(false);
   };

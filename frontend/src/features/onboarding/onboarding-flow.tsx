@@ -1,15 +1,13 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { useLocation, useNavigate } from '@tanstack/react-router';
 import { driver } from 'driver.js';
 import 'driver.js/dist/driver.css';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCompleteOnboarding } from '@/features/system/data/system';
-import { isDeviceSession } from '@/lib/device-language';
 import { createTourNavigation, type TourStep } from './onboarding-tour';
 
 interface OnboardingFlowProps {
@@ -19,26 +17,13 @@ interface OnboardingFlowProps {
 export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const atHome = useLocation({ select: location => location.pathname === '/' });
   const completeOnboarding = useCompleteOnboarding();
   const [showPrompt, setShowPrompt] = useState(true);
   const completedRef = useRef(false);
   const cleanupTourRef = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => () => cleanupTourRef.current?.(), []);
-
-  useEffect(() => {
-    // Prevent body scroll when modal is open
-    if (showPrompt) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-
-    // Cleanup on unmount
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [showPrompt]);
 
   const markComplete = useCallback(
     (onSuccess?: () => void) => {
@@ -314,31 +299,16 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     markComplete(onComplete);
   }, [markComplete, onComplete]);
 
-  if (showPrompt === false) {
-    return null;
-  }
-
+  if (!showPrompt || !atHome) return null;
   return (
-    <div className={isDeviceSession()
-      ? 'pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-end sm:bottom-5'
-      : 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-black/50'}>
-      {!isDeviceSession() && <div className='absolute inset-0' />}
-      <Card className='pointer-events-auto relative z-10 mx-4 max-h-[60dvh] w-full max-w-md overflow-y-auto'>
-        <CardHeader className='text-center'>
-          <CardTitle className='text-2xl'>{t('system.onboarding.title')}</CardTitle>
-          <CardDescription className='text-lg'>{t('system.onboarding.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          <div className='flex flex-col gap-3'>
-            <Button onClick={startOnboarding} className='w-full' size='lg' data-testid='onboarding-start-tour'>
-              {t('system.onboarding.startTour')}
-            </Button>
-            <Button variant='outline' onClick={skipOnboarding} className='w-full' size='lg' data-testid='onboarding-skip-tour'>
-              {t('system.onboarding.skipTour')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <aside className='mx-auto flex w-full max-w-[1540px] flex-wrap items-center gap-3 px-4 pb-7 sm:px-6 xl:px-8'>
+      <p className='mr-auto text-sm text-muted-foreground'>{t('home.guide')}</p>
+      <Button onClick={startOnboarding} variant='outline' data-testid='onboarding-start-tour'>
+        {t('system.onboarding.startTour')}
+      </Button>
+      <Button variant='ghost' onClick={skipOnboarding} data-testid='onboarding-skip-tour'>
+        {t('system.onboarding.skipTour')}
+      </Button>
+    </aside>
   );
 }

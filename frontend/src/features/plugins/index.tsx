@@ -80,7 +80,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
 
   return (
     <>
-      <PageHeader
+      <PageHeader mobileActions
         title={t('plugins.page.title')}
         description={t('plugins.page.description')}
         actions={
@@ -96,8 +96,8 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
       <Main>
         <Tabs value={tab} onValueChange={(value) => onTabChange(value as PluginsTab)} className='w-full gap-4'>
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-            <TabsList>
-              <TabsTrigger value='installed' className='px-3'>
+            <TabsList className='h-auto rounded-2xl p-1 max-sm:w-full'>
+              <TabsTrigger value='installed' className='min-h-12 rounded-xl px-3 sm:min-h-9'>
                 <IconPlugConnected />
                 {t('plugins.tabs.installed')}
                 {/* bg-current keeps the pill legible on both the muted and the primary (active) tab background. */}
@@ -107,7 +107,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value='market' className='px-3'>
+              <TabsTrigger value='market' className='min-h-12 rounded-xl px-3 sm:min-h-9'>
                 <IconBuildingStore />
                 {t('plugins.tabs.market')}
               </TabsTrigger>

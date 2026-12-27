@@ -67,9 +67,9 @@ export default function DashboardPage() {
   return (
     <div className='wivre-overview mx-auto w-full max-w-[1540px] min-w-0 flex-1 space-y-5 px-3 pt-4 pb-8 sm:px-6 xl:px-8'>
       <WorkspaceHome team={team} stats={stats} />
-      <div className={team ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]' : ''}>
-        <RecentRequests />
+      <div className={team ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
         {team && <TeamProjects />}
+        <RecentRequests />
       </div>
       <div className='grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
         {stats.totalRequests > 0 && (
