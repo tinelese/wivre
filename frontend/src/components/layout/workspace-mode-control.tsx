@@ -7,6 +7,8 @@ import { useAuthStore } from '@/stores/authStore';
 import { isDeviceSession } from '@/lib/device-language';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { WivreLogo } from '@/components/wivre-logo';
+import { ChevronRight } from 'lucide-react';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useWorkspaceModeStore, type WorkspaceMode } from '@/stores/workspaceModeStore';
 
@@ -66,7 +68,7 @@ export function WorkspaceModeControl() {
           if (mode !== null) setOpen(next);
         }}
       >
-        <DialogContent className='max-h-[92dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-2xl sm:p-7' showCloseButton={mode !== null}>
+        <DialogContent data-testid='workspace-choice' className='max-h-[92dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-2xl sm:p-7' showCloseButton={mode !== null}>
           {pending ? (
             <>
               <DialogHeader className='text-left'>
@@ -99,7 +101,8 @@ export function WorkspaceModeControl() {
             </>
           ) : (
             <>
-              <DialogHeader className='pr-8'>
+              <DialogHeader className='items-start pr-8 text-left'>
+                {mode === null && <WivreLogo aria-hidden='true' className='mb-1 size-12' />}
                 <DialogTitle>{mode === null ? t('workspaceMode.title') : t('workspaceMode.choose')}</DialogTitle>
                 <DialogDescription>{t('workspaceMode.description')}</DialogDescription>
               </DialogHeader>
@@ -109,9 +112,9 @@ export function WorkspaceModeControl() {
                   data-testid='mode-personal'
                   onClick={() => chooseMode('personal')}
                   aria-pressed={mode === 'personal'}
-                  className={`group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'personal' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
+                  className={`wivre-mode-option group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'personal' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
                 >
-                  <span className='flex items-center gap-2 font-semibold text-foreground'><IconUser className='size-5' aria-hidden='true' />{t('workspaceMode.personal')}</span>
+                  <span className='flex w-full items-center gap-2 font-semibold text-foreground'><IconUser className='size-5' aria-hidden='true' />{t('workspaceMode.personal')}<ChevronRight className='ml-auto size-4' aria-hidden='true' /></span>
                   <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.personalDescription')}</span>
                 </button>
                 <button
@@ -119,9 +122,9 @@ export function WorkspaceModeControl() {
                   data-testid='mode-team'
                   onClick={() => chooseMode('team')}
                   aria-pressed={mode === 'team'}
-                  className={`group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'team' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
+                  className={`wivre-mode-option group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'team' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
                 >
-                  <span className='flex items-center gap-2 font-semibold text-foreground'><IconUsers className='size-5' aria-hidden='true' />{t('workspaceMode.team')}</span>
+                  <span className='flex w-full items-center gap-2 font-semibold text-foreground'><IconUsers className='size-5' aria-hidden='true' />{t('workspaceMode.team')}<ChevronRight className='ml-auto size-4' aria-hidden='true' /></span>
                   <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.teamDescription')}</span>
                 </button>
               </div>

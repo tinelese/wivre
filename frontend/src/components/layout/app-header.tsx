@@ -69,12 +69,12 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           <SidebarTrigger className='size-10 shrink-0 rounded-full' />
 
           {/* Logo */}
-          <div className='wivre-brand flex min-w-0 items-center gap-2'>
+          <Link to='/' className='wivre-brand flex min-w-0 items-center gap-2 rounded-xl' aria-label={t('wivre.home')}>
             <div className='flex size-10 shrink-0 items-center justify-center'>
               <BrandLogo brandLogo={brandSettings?.brandLogo} />
             </div>
             <span className={showProjectSwitcher ? 'text-foreground hidden max-w-40 truncate text-lg font-semibold min-[425px]:inline' : 'text-foreground max-w-[34vw] truncate text-lg font-semibold md:max-w-40'}>{displayName}</span>
-          </div>
+          </Link>
 
           {!isMobile && (
             <span className='text-muted-foreground ml-4 hidden max-w-[14vw] truncate text-xs min-[1360px]:block' dir='ltr'>

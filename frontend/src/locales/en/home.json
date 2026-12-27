@@ -21,5 +21,6 @@
   "home.clear": "Clear selection",
   "home.period": "Reporting period",
   "home.guide": "Explore gateway settings, retry policies and data retention.",
-  "access.login": "Sign in to your gateway"
+  "access.login": "Sign in to your gateway",
+  "home.gatewaySettings": "Gateway"
 }

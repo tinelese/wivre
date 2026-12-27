@@ -60,7 +60,7 @@ export function AuthenticatedLayout({ children }: Props) {
             'has-[main.fixed-main]:group-data-[scroll-locked=1]/body:h-svh'
           )}
         >
-          <OnboardingProvider showOnboarding={!!mode && !isDeviceSession()}>{children ? children : <Outlet />}</OnboardingProvider>
+          {mode && <OnboardingProvider showOnboarding={!isDeviceSession()}>{children ?? <Outlet />}</OnboardingProvider>}
         </div>
       </div>
       <div className='wivre-phone-tools md:hidden'>

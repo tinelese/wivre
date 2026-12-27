@@ -1,24 +1,18 @@
-'use client';
-
+import { Link } from '@tanstack/react-router';
+import { Cable, Database, SlidersHorizontal, Waypoints } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Header } from '@/components/layout/header';
 import { Main } from '@/components/layout/main';
+import { PageHeader } from '@/components/layout/page-header';
 import { SystemSettingsTabs, type SystemTabKey } from './components/tabs';
 import { SYSTEM_PAGES, type SystemPageKey } from './pages';
 import SystemProvider from './context/system-context';
 
-interface SystemContentProps {
-  page: SystemPageKey;
-  initialTab?: SystemTabKey;
-}
-
-function SystemContent({ page, initialTab }: SystemContentProps) {
-  return (
-    <div className='-mx-4 flex-1 px-4 py-1 lg:flex-row lg:space-y-0 lg:space-x-12'>
-      <SystemSettingsTabs page={page} initialTab={initialTab} />
-    </div>
-  );
-}
+const categories = [
+  ['general', SlidersHorizontal],
+  ['requests', Waypoints],
+  ['integrations', Cable],
+  ['operations', Database],
+] as const;
 
 interface SystemManagementProps {
   page?: SystemPageKey;
@@ -31,16 +25,18 @@ export default function SystemManagement({ page = 'general', initialTab }: Syste
 
   return (
     <SystemProvider>
-      <Header fixed></Header>
-
-      <Main>
-        <div className='mb-2 flex flex-wrap items-center justify-between space-y-2'>
-          <div id='system-title'>
-            <h2 className='text-2xl font-bold tracking-tight'>{t(titleKey)}</h2>
-            <p className='text-muted-foreground'>{t(descriptionKey)}</p>
-          </div>
-        </div>
-        <SystemContent page={page} initialTab={initialTab} />
+      <PageHeader id='system-title' title={t(titleKey)} description={t(descriptionKey)} />
+      <Main className='wivre-settings pt-1'>
+        <nav aria-label={t('system.title')} data-testid='system-categories'>
+          {categories.map(([id, Icon]) => {
+            const label = id === 'general' ? t('home.gatewaySettings') : t(SYSTEM_PAGES[id].titleKey);
+            const content = <><Icon aria-hidden='true' /><span>{label}</span></>;
+            return id === 'general'
+              ? <Link key={id} to='/system' aria-current={page === id ? 'page' : undefined} activeOptions={{ exact: true }}>{content}</Link>
+              : <Link key={id} to='/system/$section' params={{ section: id }} aria-current={page === id ? 'page' : undefined}>{content}</Link>;
+          })}
+        </nav>
+        <SystemSettingsTabs key={page} page={page} initialTab={initialTab} />
       </Main>
     </SystemProvider>
   );

@@ -1,10 +1,7 @@
-'use client';
-
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { useHorizontalScroll } from '@/hooks/use-horizontal-scroll';
 import { SYSTEM_PAGES, type SystemPageKey, type SystemTabKey } from '../pages';
 
 export type { SystemTabKey };
@@ -17,69 +14,33 @@ interface SystemSettingsTabsProps {
 export function SystemSettingsTabs({ page, initialTab }: SystemSettingsTabsProps) {
   const { t } = useTranslation();
   const { isOwner } = usePermissions();
-  const tabs = useMemo(() => SYSTEM_PAGES[page].tabs.filter((tab) => isOwner || !tab.ownerOnly), [page, isOwner]);
-  const defaultTab = tabs[0].key;
-  const [activeTab, setActiveTab] = useState<SystemTabKey>(defaultTab);
-  const tabListRef = useRef<HTMLDivElement>(null);
-  const horizontalScrollRef = useHorizontalScroll<HTMLDivElement>();
-  const setTabListRef = useCallback(
-    (node: HTMLDivElement | null) => {
-      tabListRef.current = node;
-      horizontalScrollRef(node);
-    },
-    [horizontalScrollRef]
-  );
+  const navigate = useNavigate();
+  const tabs = SYSTEM_PAGES[page].tabs.filter(tab => isOwner || !tab.ownerOnly);
+  // The URL is the single source of truth, including history and deep links.
+  const active = tabs.find(tab => tab.key === initialTab) ?? tabs[0];
 
-  const isAvailableTab = useCallback((value: string | undefined): value is SystemTabKey => tabs.some((tab) => tab.key === value), [tabs]);
-
-  useEffect(() => {
-    setActiveTab(isAvailableTab(initialTab) ? initialTab : defaultTab);
-  }, [initialTab, defaultTab, isAvailableTab]);
-
-  useEffect(() => {
-    const tabList = tabListRef.current;
-    if (!tabList) return;
-
-    const activeTrigger = Array.from(tabList.querySelectorAll<HTMLElement>('[data-value]')).find(
-      (trigger) => trigger.dataset.value === activeTab
-    );
-    if (!activeTrigger) return;
-
-    const listRect = tabList.getBoundingClientRect();
-    const triggerRect = activeTrigger.getBoundingClientRect();
-    if (triggerRect.left < listRect.left) {
-      tabList.scrollLeft -= listRect.left - triggerRect.left;
-    } else if (triggerRect.right > listRect.right) {
-      tabList.scrollLeft += triggerRect.right - listRect.right;
-    }
-  }, [activeTab]);
+  function select(value: string) {
+    const next = tabs.find(tab => tab.key === value);
+    if (!next || next === active) return;
+    const search = { tab: next.key };
+    if (page === 'general') void navigate({ to: '/system', search, resetScroll: false });
+    else void navigate({ to: '/system/$section', params: { section: page }, search, resetScroll: false });
+  }
 
   return (
-    <Tabs
-      value={activeTab}
-      onValueChange={(value) => {
-        if (!isAvailableTab(value)) return;
-        setActiveTab(value);
-      }}
-      className='w-full'
-    >
-      <TabsList
-        ref={setTabListRef}
-        className='shadow-soft border-border bg-background flex w-full justify-start overflow-x-auto rounded-2xl border sm:overflow-x-visible [&_[data-slot=tabs-trigger]]:flex-none [&_[data-slot=tabs-trigger]]:shrink-0 sm:[&_[data-slot=tabs-trigger]]:flex-1 sm:[&_[data-slot=tabs-trigger]]:shrink'
-      >
-        {tabs.map((tab) => (
-          <TabsTrigger key={tab.key} value={tab.key} data-value={tab.key}>
+    <Tabs value={active.key} onValueChange={select} className='min-w-0 gap-4'>
+      <TabsList className='h-auto w-full flex-wrap justify-start gap-1 rounded-2xl p-1' aria-label={t(SYSTEM_PAGES[page].titleKey)}>
+        {tabs.map(tab => (
+          <TabsTrigger key={tab.key} value={tab.key} data-value={tab.key} className='min-h-12 flex-auto rounded-xl px-3 py-2 whitespace-normal md:min-h-10'>
             {t(tab.labelKey)}
           </TabsTrigger>
         ))}
       </TabsList>
-      <div className='shadow-soft border-border bg-card mt-6 rounded-2xl border p-4 sm:p-6'>
-        {tabs.map((tab) => (
-          <TabsContent key={tab.key} value={tab.key} className='mt-0 p-0'>
-            <tab.component />
-          </TabsContent>
-        ))}
-      </div>
+      {tabs.map(tab => (
+        <TabsContent key={tab.key} value={tab.key} className='mt-0 min-w-0 rounded-2xl border bg-card p-4 sm:p-6'>
+          <tab.component />
+        </TabsContent>
+      ))}
     </Tabs>
   );
 }
