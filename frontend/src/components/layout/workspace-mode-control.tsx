@@ -40,14 +40,14 @@ export function WorkspaceModeControl() {
         type='button'
         variant='ghost'
         size='icon'
-        className='h-9 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
+        className='wivre-switch-mode h-9 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
         data-testid='workspace-mode'
         aria-label={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
         title={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
         onClick={() => setOpen(true)}
       >
         {mode === 'team' ? <IconUsers className='size-4' aria-hidden='true' /> : <IconUser className='size-4' aria-hidden='true' />}
-        {mode && <span className='hidden text-xs font-medium min-[1200px]:inline'>{t('workspaceMode.' + mode)}</span>}
+        {mode && <span className='hidden text-xs font-medium min-[360px]:max-md:inline min-[980px]:inline'>{t('workspaceMode.' + mode)}</span>}
       </Button>
       <Dialog
         open={open}
@@ -71,6 +71,7 @@ export function WorkspaceModeControl() {
                 {user?.email && <p className='mt-1 break-all' dir='ltr'>{user.email}</p>}
                 <p className='mt-3 leading-relaxed text-muted-foreground'>{t('workspaceMode.deviceScope')}</p>
               </div>
+              {DeviceIcon === IconDeviceDesktop && <p className='text-muted-foreground text-sm leading-relaxed'>{t('access.openBrowser')}</p>}
               {pending === 'team' && <p className='text-muted-foreground text-sm leading-relaxed'>{t('workspaceMode.memberHelp')}</p>}
               <div className='flex flex-col-reverse gap-2 sm:flex-row sm:items-center'>
                 <Button variant='ghost' className='sm:mr-auto' onClick={() => setPending(null)}>

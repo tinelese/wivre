@@ -97,7 +97,7 @@ export default function ProjectsPage() {
 
   return (
     <ProjectsProvider>
-      <PageHeader title={t('projects.title')} description={t('projects.description')} actions={<ProjectsPrimaryButtons />} />
+      <PageHeader mobileActions title={t('projects.title')} description={t('projects.description')} actions={<ProjectsPrimaryButtons />} />
 
       <Main fixed>
         <ProjectsContent />

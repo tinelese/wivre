@@ -329,7 +329,7 @@ export default function ChannelsManagement() {
 
   return (
     <ChannelsProvider>
-      <PageHeader title={t('channels.title')} description={t('channels.description')} actions={<ChannelsPrimaryButtons />} actionLayout='scroll' />
+      <PageHeader mobileActions title={t('channels.title')} description={t('channels.description')} actions={<ChannelsPrimaryButtons />} actionLayout='scroll' />
 
       <Main fixed className='py-2 sm:py-6 [--page-body-min-height:34rem]'>
         <ChannelsContent />

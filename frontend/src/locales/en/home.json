@@ -14,5 +14,7 @@
   "home.month": "Gateway · {{value}} requests this month",
   "home.projectUsage": "Usage by project",
   "home.records": "Top 5 projects by recorded usage entries, all time.",
-  "home.noUsage": "Project activity will appear after the first usage record."
+  "home.noUsage": "Project activity will appear after the first usage record.",
+  "home.members": "Members",
+  "home.usage": "Usage"
 }

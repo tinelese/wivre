@@ -260,7 +260,7 @@ export default function ApiKeysManagement() {
 
   return (
     <ApiKeysProvider>
-      <PageHeader title={t('apikeys.title')} description={t('apikeys.description')} actions={<ApiKeysPrimaryButtons />} />
+      <PageHeader mobileActions title={t('apikeys.title')} description={t('apikeys.description')} actions={<ApiKeysPrimaryButtons />} />
 
       <Main fixed className='[--page-body-min-height:22rem]'>
         <ApiKeysContent />

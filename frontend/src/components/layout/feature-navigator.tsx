@@ -19,7 +19,7 @@ export function FeatureNavigator({ mobile = false }: { mobile?: boolean }) {
       className={cn(
         'hover:bg-accent/60 focus-visible:ring-ring flex min-w-0 items-center rounded-2xl font-medium focus-visible:ring-2',
         mobile ? 'min-h-12 flex-col justify-center gap-0.5 text-[11px]' :
-          'h-9 shrink-0 justify-center gap-2 rounded-full px-2 text-sm'
+          'h-10 shrink-0 justify-center gap-2 rounded-full border bg-background/40 px-3 text-sm'
       )}
     >
       <IconLayoutGrid className='size-[1.15rem] shrink-0' aria-hidden='true' />

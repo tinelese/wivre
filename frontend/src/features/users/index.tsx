@@ -105,7 +105,7 @@ export default function UsersManagement() {
 
   return (
     <UsersProvider>
-      <PageHeader title={t('users.title')} description={t('users.description')} actions={<UsersPrimaryButtons />} />
+      <PageHeader mobileActions title={t('users.title')} description={t('users.description')} actions={<UsersPrimaryButtons />} />
 
       <Main fixed>
         <UsersContent />

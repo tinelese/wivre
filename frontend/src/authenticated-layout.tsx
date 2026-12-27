@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import './components/layout/workspace.css';
 import Cookies from 'js-cookie';
 import { Outlet, useLocation } from '@tanstack/react-router';
 import { resolveNavModule } from '@/config/nav-items';
@@ -41,7 +42,7 @@ export function AuthenticatedLayout({ children }: Props) {
   useVersionCheck();
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen} className='fixed inset-0 min-h-0 flex-col overflow-hidden'>
+    <SidebarProvider defaultOpen={defaultOpen} className='wivre-shell fixed inset-0 min-h-0 flex-col overflow-hidden'>
       <SkipToMain />
       <AppHeader sidebarData={sidebarData} />
       <div className='flex flex-1 overflow-hidden'>
@@ -62,7 +63,10 @@ export function AuthenticatedLayout({ children }: Props) {
           <OnboardingProvider showOnboarding={!!mode && !isDeviceSession()}>{children ? children : <Outlet />}</OnboardingProvider>
         </div>
       </div>
-      <MobileBottomNav sidebarData={sidebarData} />
+      <div className='wivre-phone-tools md:hidden'>
+        <div id='wivre-mobile-actions' />
+        <MobileBottomNav sidebarData={sidebarData} />
+      </div>
     </SidebarProvider>
   );
 }

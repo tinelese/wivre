@@ -1,0 +1,67 @@
+/* Navigation owns the translucent layer. Scrollable data and forms use solid surfaces. */
+.wivre-shell .wivre-native-titlebar {
+  background:linear-gradient(105deg,color-mix(in srgb,var(--primary) 8%,transparent),transparent 32%),
+    color-mix(in srgb,var(--card) 86%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim),0 1px var(--border),0 9px 38px -20px var(--glass-shadow);
+}
+.wivre-brand {letter-spacing:-.025em}
+.wivre-shell .wivre-switch-mode {color:var(--foreground)}
+.wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button] {
+  min-height:2.375rem;
+  height:clamp(2.375rem,calc((100dvh - 15rem) / 10),2.75rem);
+  border:1px solid transparent;
+  font-weight:500;
+  transition: background-color 160ms, color 160ms, border-color 160ms;
+}
+.wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button][data-active=true] {
+  background:color-mix(in srgb,var(--primary) 12%,var(--card));
+  color:var(--accent-foreground);
+  border-color:color-mix(in srgb,var(--primary) 20%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim);
+  font-weight:600;
+}
+.dark .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button][data-active=true] {
+  background:linear-gradient(105deg,#86231578,#521d1e63);
+  border-color:#ff694735;
+  color:#ffb09e;
+}
+.wivre-shell [data-slot=sidebar-inner] {
+  border:1px solid var(--glass-edge);
+  border-radius:1.25rem;
+  background:linear-gradient(145deg,var(--glass-highlight),transparent 32%),color-mix(in srgb,var(--card) 76%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim),0 9px 38px -26px var(--glass-shadow);
+}
+.wivre-shell .wivre-phone-tools {flex:none;min-width:0;padding:.4rem .5rem max(.5rem,env(safe-area-inset-bottom))}
+.wivre-phone-tools .wivre-page-tools:has(button:not([hidden])) {padding:.1rem .25rem .55rem}
+.wivre-page-tools > div {display:flex;flex-wrap:nowrap;align-items:stretch;width:100%;gap:.5rem}
+.wivre-page-tools [data-slot=button] {
+  flex:1 1 auto;
+  max-width:100%;
+  min-width:48px;
+  height:auto;
+  min-height:48px;
+  border-radius:1rem;
+  padding:.5rem .7rem;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  line-height:1.35;
+}
+.wivre-page-tools [data-slot=button] svg {flex:none;margin:0}
+.wivre-page-tools button[data-testid=channel-more] {flex:0 1 auto}
+.wivre-phone-tools nav[aria-label] {box-shadow:inset 0 1px var(--wivre-rim),0 5px 20px -14px var(--glass-shadow)}
+.wivre-phone-tools nav a[aria-current=page] {color:var(--accent-foreground);font-weight:650}
+@media (max-width:767px) {
+  /* The dock is a flex sibling. Its real height, including large text and safe area, is reserved once. */
+  .wivre-shell #content {padding-bottom:0;scroll-padding-bottom:.75rem}
+  .wivre-shell .wivre-native-titlebar :is(button,a) {min-height:48px;min-width:48px}
+  [data-mobile=true] .wivre-shortcuts [data-slot=sidebar-menu-button] {min-height:48px}
+  [data-slot=dialog-footer] [data-slot=button], [data-slot=dropdown-menu-item], [data-slot=select-item] {min-height:48px}
+  .wivre-shell .wivre-native-titlebar .wivre-actions {gap:0}
+}
+@media (max-height:600px) and (min-width:768px) {
+  .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button] {height:2.25rem;min-height:2.25rem}
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  .wivre-shell :is(.wivre-native-titlebar,[data-slot=sidebar-inner]) {background:var(--card)}
+}
+:root.wivre-solid .wivre-shell :is(.wivre-native-titlebar,[data-slot=sidebar-inner]) {background:var(--card)}

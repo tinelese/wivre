@@ -1,4 +1,6 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import styles from './page-header.module.css';
@@ -14,6 +16,7 @@ interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title
   description?: PageHeaderDescription;
   /** Primary page actions, usually a `*-primary-buttons` component. */
   actions?: React.ReactNode;
+  mobileActions?: boolean;
   /** Supplementary content that must stay visible, e.g. model catalog status. */
   metadata?: React.ReactNode;
   /**
@@ -44,12 +47,18 @@ export function PageHeader({
   title,
   description,
   actions,
+  mobileActions = false,
   metadata,
   actionLayout = 'wrap',
   className,
   ...props
 }: PageHeaderProps) {
   const { t } = useTranslation();
+  const mobile = useIsMobile();
+  const [dock, setDock] = React.useState<HTMLElement | null>(null);
+  React.useLayoutEffect(() => {
+    setDock(mobileActions && mobile ? document.getElementById('wivre-mobile-actions') : null);
+  }, [mobile, mobileActions]);
 
   const paragraphs = React.useMemo(() => toParagraphs(description), [description]);
   const hasDescription = paragraphs.length > 0;
@@ -183,7 +192,10 @@ export function PageHeader({
           )}
         </div>
 
-        {actions && (
+        {actions && dock && createPortal(
+          <div className='wivre-page-tools' data-testid='mobile-page-actions'>{actions}</div>, dock
+        )}
+        {actions && !dock && (
           <div
             className={cn(styles.actions, actionLayout === 'scroll' ? styles.actionsScroll : styles.actionsWrap)}
             data-testid='page-header-actions'
