@@ -6,6 +6,8 @@ ndk="${ANDROID_NDK_HOME_OVERRIDE:-$ANDROID_HOME/ndk/28.2.13676358}"
 bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 root=$PWD/android/app/build/gateway
 mkdir -p "$root"
+overlay_dir=$(mktemp -d "\${RUNNER_TEMP:-\${TMPDIR:-/tmp}}/wivre-libc-overlay.XXXXXX")
+trap 'rm -rf -- "$overlay_dir"' EXIT
 export CGO_ENABLED=1 GOOS=android
 targets=(arm64:arm64-v8a:aarch64 amd64:x86_64:x86_64 arm:armeabi-v7a:armv7a 386:x86:i686)
 case "${WIVRE_DEVICE_ABI:-}" in
@@ -27,6 +29,12 @@ for target in "${targets[@]}"; do
     if [[ "$arch" == arm || "$arch" == 386 ]]; then
         modfile=$(python3 -B scripts/wivre/android-32-modfile.py)
         flags+=("-modfile=$modfile" "-overlay=$RUNNER_TEMP/wivre-ent32/nodes.json")
+    elif [[ "$arch" == amd64 ]]; then
+        go mod download modernc.org/libc
+        libc_dir=$(go list -m -f '{{.Dir}}' modernc.org/libc)
+        test -n "$libc_dir" && test -s "$libc_dir/ccgo_linux_amd64.go"
+        python3 -B scripts/wivre/patch-modernc-android-libc.py             "$libc_dir/ccgo_linux_amd64.go" "$overlay_dir"
+        flags+=("-overlay=$overlay_dir/overlay.json")
     fi
     strip="-s -w"
     if [[ "${GITHUB_WORKFLOW:-}" == *Android* ]]; then strip=""; fi
