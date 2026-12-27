@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -81,59 +83,57 @@ func TestEnsureFreshInstallRenamesInitialProject(t *testing.T) {
 	}
 }
 
-func TestEnsureAdoptsAnotherInstallsDatabase(t *testing.T) {
+func TestDesktopDoesNotAdoptForeignDatabase(t *testing.T) {
 	h := newAccountHarness(t)
 	h.initialize(t, "me@example.com", "my-own-password")
-
-	if err := h.account.ensure(t.Context(), "desktop-secret-1", false); err != nil {
+	if err := h.account.ensure(t.Context(), "wrong-secret", false); !errors.Is(err, errInteractiveSignIn) {
 		t.Fatal(err)
 	}
-	owner := h.owner(t)
-	if !owner.IsOwner || owner.Status != user.StatusActivated || biz.VerifyPassword(owner.Password, "desktop-secret-1") != nil {
-		t.Fatalf("desktop owner = %+v", owner)
+	if h.db.User.Query().Where(user.EmailEQ(ownerEmail)).ExistX(h.ctx) {
+		t.Fatal("unexpected new owner")
 	}
-	if !h.isMember(t, owner, h.desktopProject(t)) {
-		t.Fatal("the desktop owner must own the desktop project")
+	if h.db.Project.Query().Where(project.NameEQ(desktopProjectName)).ExistX(h.ctx) {
+		t.Fatal("unexpected new project")
 	}
-	if !h.db.Project.Query().Where(project.NameEQ(initProjectName)).ExistX(h.ctx) {
-		t.Fatal("the other install's Default project must stay as it is")
-	}
-	if !h.db.User.Query().Where(user.EmailEQ("me@example.com"), user.IsOwnerEQ(true)).ExistX(h.ctx) {
-		t.Fatal("the other install's owner must stay an owner")
-	}
-
-	// A new secret on the next launch (owner.secret lost) resets the
-	// password and creates nothing twice.
-	if err := h.account.ensure(t.Context(), "desktop-secret-2", false); err != nil {
+	h.db.User.Create().SetEmail(ownerEmail).SetPassword("not-a-hash").SetStatus(user.StatusDeactivated).SaveX(h.ctx)
+	h.db.Project.Create().SetName(desktopProjectName).SetStatus(project.StatusArchived).SaveX(h.ctx)
+	if err := h.account.ensure(t.Context(), "wrong-secret", false); !errors.Is(err, errInteractiveSignIn) {
 		t.Fatal(err)
 	}
-	if biz.VerifyPassword(h.owner(t).Password, "desktop-secret-2") != nil {
-		t.Fatal("password was not reset to the new secret")
+	if u := h.owner(t); u.IsOwner || u.Status != user.StatusDeactivated || u.Password != "not-a-hash" {
+		t.Fatal("modified disabled account")
 	}
-	if n := h.db.Project.Query().Where(project.NameEQ(desktopProjectName)).CountX(h.ctx); n != 1 {
-		t.Fatalf("desktop projects = %d", n)
+	if h.desktopProject(t).Status != project.StatusArchived {
+		t.Fatal("modified archived project")
 	}
 }
 
-func TestEnsureRepairsExistingDesktopRecords(t *testing.T) {
+func TestDesktopBootstrapKeepsMatchingOwner(t *testing.T) {
 	h := newAccountHarness(t)
-	h.initialize(t, "me@example.com", "my-own-password")
-	h.db.User.Create().SetEmail(ownerEmail).SetPassword("not-a-hash").
-		SetIsOwner(false).SetStatus(user.StatusDeactivated).SaveX(h.ctx)
-	archived := h.db.Project.Create().SetName(desktopProjectName).SetStatus(project.StatusArchived).SaveX(h.ctx)
-
-	if err := h.account.ensure(t.Context(), "desktop-secret", false); err != nil {
+	path := filepath.Join(t.TempDir(), "owner.secret")
+	h.account.preferredLanguage = "zh"
+	if err := h.account.initialize(t.Context(), h.system, path); err != nil {
 		t.Fatal(err)
 	}
-	owner := h.owner(t)
-	if !owner.IsOwner || owner.Status != user.StatusActivated || biz.VerifyPassword(owner.Password, "desktop-secret") != nil {
-		t.Fatalf("owner = %+v", owner)
+	u := h.owner(t)
+	if u.PreferLanguage != "zh" || !u.IsOwner {
+		t.Fatal("initial device language or ownership missing")
 	}
-	if got := h.desktopProject(t); got.ID != archived.ID || got.Status != project.StatusActive {
-		t.Fatalf("project = %+v", got)
+	if err := h.account.ensure(t.Context(), "wrong-secret", false); !errors.Is(err, errInteractiveSignIn) {
+		t.Fatal(err)
 	}
-	if !h.isMember(t, owner, archived) {
-		t.Fatal("the desktop owner must join the existing desktop project")
+	if h.owner(t).Password != u.Password {
+		t.Fatal("password changed")
+	}
+	if err := h.account.initialize(t.Context(), h.system, path); err != nil {
+		t.Fatal(err)
+	}
+	secret, err := ownerSecret(path, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := h.account.ensure(t.Context(), secret, false); err != nil {
+		t.Fatal(err)
 	}
 }
 

@@ -4,6 +4,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
@@ -99,7 +100,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 	}
 
 	preferredLanguage := desktopPreferredLanguage(shell.prefs.Language, mygo.App.Locale())
-	started, stop, err := startServer(preferredLanguage)
+	started, stop, err := startServer(preferredLanguage, shell.secretPath)
 	shell.serverStop = stop
 	if err != nil {
 		return err
@@ -108,7 +109,9 @@ func openDesktop(shell *shell, dir, configPath string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 90*time.Second)
 	defer cancel()
 	session, err := openDesktopSession(ctx, started.baseURL, ownerSecretPath(dir), nil, started.account.ensure)
-	if err != nil {
+	if errors.Is(err, errInteractiveSignIn) {
+		shell.interactive = true
+	} else if err != nil {
 		return err
 	}
 	shell.origin = strings.TrimRight(started.baseURL, "/")
@@ -147,7 +150,7 @@ type desktopStart struct {
 	err    error
 }
 
-func startServer(preferredLanguage string) (desktopServer, *serverStop, error) {
+func startServer(preferredLanguage, secretPath string) (desktopServer, *serverStop, error) {
 	stop := newServerStop()
 	started := make(chan desktopStart, 1)
 	go func() {
@@ -162,7 +165,7 @@ func startServer(preferredLanguage string) (desktopServer, *serverStop, error) {
 			}),
 			conf.Module,
 			fx.Provide(metrics.NewProvider),
-			fx.Invoke(func(lc fx.Lifecycle, srv *server.Server, provider *sdk.MeterProvider, client *ent.Client, requestSvc *biz.RequestService, projectSvc *biz.ProjectService) {
+			fx.Invoke(func(lc fx.Lifecycle, srv *server.Server, provider *sdk.MeterProvider, client *ent.Client, requestSvc *biz.RequestService, projectSvc *biz.ProjectService, system *biz.SystemService) {
 				lc.Append(fx.Hook{
 					OnStart: func(ctx context.Context) error {
 						// Returning an error from OnStart makes fx exit the
@@ -189,6 +192,11 @@ func startServer(preferredLanguage string) (desktopServer, *serverStop, error) {
 								log.Warn(context.Background(), "failed to cancel stale processing records on startup", log.Cause(err))
 							}
 						}()
+						account := desktopAccount{client: client, projects: projectSvc, preferredLanguage: preferredLanguage}
+						if err := account.initialize(ctx, system, secretPath); err != nil {
+							started <- desktopStart{err: err}
+							return nil
+						}
 						addr, err := bindDesktopServer(ctx, srv, func(err error) {
 							log.Error(context.Background(), "desktop HTTP server stopped unexpectedly", log.Cause(err))
 							go stop.stop()
@@ -205,7 +213,7 @@ func startServer(preferredLanguage string) (desktopServer, *serverStop, error) {
 							server: desktopServer{
 								baseURL:  "http://" + addr + srv.Config.BasePath,
 								basePath: srv.Config.BasePath,
-								account:  desktopAccount{client: client, projects: projectSvc, preferredLanguage: preferredLanguage},
+								account:  account,
 							},
 						}
 						return nil

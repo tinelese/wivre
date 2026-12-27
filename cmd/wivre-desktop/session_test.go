@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -125,41 +126,24 @@ func TestOpenDesktopSessionInitializesOnce(t *testing.T) {
 	}
 }
 
-func TestOpenDesktopSessionAdoptsInitializedDatabase(t *testing.T) {
-	secretPath := filepath.Join(t.TempDir(), ownerSecretName)
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.URL.Path {
-		case "/admin/system/status":
-			_ = json.NewEncoder(w).Encode(api.SystemStatusResponse{IsInitialized: true})
-		case "/admin/system/initialize":
-			t.Error("an initialized database must not be initialized again")
-		case "/admin/auth/signin":
-			_ = json.NewEncoder(w).Encode(api.SignInResponse{Token: "desktop-token"})
-		case "/admin/graphql":
-			_, _ = w.Write([]byte(`{"data":{"myProjects":[{"id":"gid://axonhub/Project/3","name":"Wivre Desktop"}]}}`))
-		default:
-			w.WriteHeader(http.StatusNotFound)
+func TestOpenDesktopSessionRequiresOriginalSecret(t *testing.T) {
+	path := filepath.Join(t.TempDir(), ownerSecretName)
+	remote := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/admin/system/status" {
+			t.Errorf("unexpected request to %q", r.URL.Path)
 		}
+		_ = json.NewEncoder(w).Encode(api.SystemStatusResponse{IsInitialized: true})
 	}))
-	t.Cleanup(server.Close)
-
-	var gotSecret string
-	session, err := openDesktopSession(t.Context(), server.URL, secretPath, server.Client(), func(_ context.Context, secret string, fresh bool) error {
-		if fresh {
-			t.Error("an initialized database is not fresh")
-		}
-		gotSecret = secret
+	defer remote.Close()
+	_, err := openDesktopSession(t.Context(), remote.URL, path, remote.Client(), func(context.Context, string, bool) error {
+		t.Error("cannot change a profile without its credential")
 		return nil
 	})
-	if err != nil {
-		t.Fatal(err)
+	if !errors.Is(err, errInteractiveSignIn) {
+		t.Fatalf("expected interactive login: %v", err)
 	}
-	stored, err := os.ReadFile(secretPath)
-	if err != nil {
-		t.Fatal("a missing owner secret must be created for an initialized database")
-	}
-	if gotSecret == "" || strings.TrimSpace(string(stored)) != gotSecret || session.ProjectID != "gid://axonhub/Project/3" {
-		t.Fatalf("session = %+v", session)
+	if _, err = os.Stat(path); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("secret created for an existing database")
 	}
 }
 

@@ -23,19 +23,39 @@ const initProjectName = "Default"
 
 // desktopAccount makes the desktop owner and its project ready in the
 // database the server runs on. The desktop process runs it in process,
-// after the server answers and before it signs in.
+// before binding a fresh gateway and when checking an existing login.
 type desktopAccount struct {
 	client            *ent.Client
 	projects          *biz.ProjectService
 	preferredLanguage string
 }
 
-// ensure makes desktop@wivre.local a system owner whose password is
-// secret, and gives it the Wivre Desktop project. It works on a database
-// another Wivre already initialized: the account is created or its
-// password reset, and the project created when missing. fresh reports that
-// this launch initialized the system, so its Default project becomes the
-// desktop project. Everything runs in one transaction.
+var errInteractiveSignIn = errors.New("sign in with an existing gateway account")
+
+// initialize never adopts an existing database. Finish setup before listening,
+// including when the user has explicitly enabled LAN access.
+func (a desktopAccount) initialize(ctx context.Context, system *biz.SystemService, path string) error {
+	ctx = authz.WithSystemBypass(ent.NewContext(ctx, a.client), "desktop-bootstrap")
+	initialized, err := system.IsInitialized(ctx)
+	if err != nil || initialized {
+		return err
+	}
+	secret, err := ownerSecret(path, true)
+	if err != nil {
+		return err
+	}
+	err = system.Initialize(ctx, &biz.InitializeSystemParams{
+		OwnerEmail: ownerEmail, OwnerPassword: secret, OwnerFirstName: ownerFirstName,
+		OwnerLastName: ownerLastName, BrandName: brandName, PreferLanguage: a.preferredLanguage,
+	})
+	if err != nil {
+		return fmt.Errorf("initialize desktop gateway: %w", err)
+	}
+	return a.ensure(ctx, secret, true)
+}
+
+// A restored instance must present its matching credential. Never create,
+// reactivate or elevate an account just because its address looks familiar.
 func (a desktopAccount) ensure(ctx context.Context, secret string, fresh bool) (err error) {
 	ctx = authz.WithSystemBypass(ent.NewContext(ctx, a.client), "desktop-account")
 	tx, err := a.client.Tx(ctx)
@@ -67,68 +87,23 @@ func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret, preferr
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, fmt.Errorf("load desktop owner: %w", err)
 	}
-	if existing == nil {
-		hashed, err := biz.HashPassword(secret)
-		if err != nil {
-			return nil, errors.New("hash desktop owner password")
-		}
-		created, err := client.User.Create().
-			SetEmail(ownerEmail).
-			SetPassword(hashed).
-			SetFirstName(ownerFirstName).
-			SetLastName(ownerLastName).
-			SetPreferLanguage(preferredLanguage).
-			SetIsOwner(true).
-			SetScopes([]string{"*"}).
-			Save(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("create desktop owner: %w", err)
-		}
-		return created, nil
-	}
-
-	update := existing.Update()
-	changed := false
-	if biz.VerifyPassword(existing.Password, secret) != nil {
-		// The database came from another install, or owner.secret was
-		// lost: this install's secret becomes the password.
-		hashed, err := biz.HashPassword(secret)
-		if err != nil {
-			return nil, errors.New("hash desktop owner password")
-		}
-		update.SetPassword(hashed)
-		changed = true
-	}
-	if !existing.IsOwner {
-		update.SetIsOwner(true)
-		changed = true
-	}
-	if existing.Status != user.StatusActivated {
-		update.SetStatus(user.StatusActivated)
-		changed = true
+	if existing == nil || existing.Status != user.StatusActivated || !existing.IsOwner ||
+		!lo.Contains(existing.Scopes, "*") || biz.VerifyPassword(existing.Password, secret) != nil {
+		return nil, errInteractiveSignIn
 	}
 	if fresh && preferredLanguage != "" && existing.PreferLanguage != preferredLanguage {
-		update.SetPreferLanguage(preferredLanguage)
-		changed = true
+		return existing.Update().SetPreferLanguage(preferredLanguage).Save(ctx)
 	}
-	if !lo.Contains(existing.Scopes, "*") {
-		update.SetScopes([]string{"*"})
-		changed = true
-	}
-	if !changed {
-		return existing, nil
-	}
-	updated, err := update.Save(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("update desktop owner: %w", err)
-	}
-	return updated, nil
+	return existing, nil
 }
 
 func (a desktopAccount) ensureDesktopProject(ctx context.Context, client *ent.Client, owner *ent.User, fresh bool) error {
 	existing, err := client.Project.Query().Where(project.NameEQ(desktopProjectName)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return fmt.Errorf("load desktop project: %w", err)
+	}
+	if !fresh && (existing == nil || existing.Status != project.StatusActive) {
+		return errInteractiveSignIn
 	}
 	if existing == nil && fresh {
 		existing, err = client.Project.Query().Where(project.NameEQ(initProjectName)).Only(ctx)
@@ -166,6 +141,9 @@ func (a desktopAccount) ensureDesktopProject(ctx context.Context, client *ent.Cl
 	}
 	if member {
 		return nil
+	}
+	if !fresh {
+		return errInteractiveSignIn
 	}
 	if _, err := client.UserProject.Create().
 		SetUserID(owner.ID).

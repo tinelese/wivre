@@ -109,6 +109,7 @@ type shell struct {
 	lanIP         string
 	form          settingsForm
 	offline       bool
+	interactive   bool
 	startErr      string
 	serverStop    *serverStop
 	refreshCancel context.CancelFunc
@@ -129,6 +130,9 @@ func (s *shell) loadPanel(ctx context.Context) (panelSnapshot, error) {
 
 // currentSession renews the owner token when it is due, or signs in again.
 func (s *shell) currentSession(ctx context.Context) (desktopSession, error) {
+	if s.interactive {
+		return desktopSession{}, errInteractiveSignIn
+	}
 	s.sessionMu.Lock()
 	defer s.sessionMu.Unlock()
 	session, err := renewDesktopSession(ctx, nil, s.origin, s.secretPath, s.session, time.Now())
@@ -366,6 +370,15 @@ func (s *shell) openNextFor(project func(desktopSession) string, nextPath string
 	if s.win == nil || s.offline {
 		return
 	}
+	if s.interactive {
+		if s.workspace != nil && !s.workspace.IsDestroyed() {
+			s.workspace.Show()
+			s.workspace.Focus()
+		} else {
+			s.applyOpen("/sign-in", "")
+		}
+		return
+	}
 	go func() {
 		defer recoverLog("panel open")
 		ctx, cancel := context.WithTimeout(context.Background(), panelLoadTimeout)
@@ -520,7 +533,7 @@ func (s *shell) ready() {
 	} else {
 		s.openAdmin()
 	}
-	if s.prefs.Notify {
+	if s.prefs.Notify && !s.interactive {
 		s.startWatch()
 	}
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {

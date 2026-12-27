@@ -89,9 +89,10 @@ func openDesktopSession(ctx context.Context, baseURL, secretPath string, client 
 		return desktopSession{}, err
 	}
 
-	// An initialized database from another install has no secret here
-	// yet: ensure sets the owner's password to the one created now.
-	secret, err := ownerSecret(secretPath, true)
+	secret, err := ownerSecret(secretPath, !status.IsInitialized)
+	if err != nil && status.IsInitialized {
+		return desktopSession{}, errInteractiveSignIn
+	}
 	if err != nil {
 		return desktopSession{}, err
 	}
@@ -108,6 +109,9 @@ func openDesktopSession(ctx context.Context, baseURL, secretPath string, client 
 
 	token, err := signIn(ctx, client, baseURL+"/admin/auth/signin", secret)
 	if err != nil {
+		if status.IsInitialized {
+			return desktopSession{}, errInteractiveSignIn
+		}
 		return desktopSession{}, err
 	}
 	projectID, err := defaultProject(ctx, client, baseURL+"/admin/graphql", token)
