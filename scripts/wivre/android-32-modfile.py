@@ -38,4 +38,14 @@ modfile = temp / "wivre32.mod"
 shutil.copyfile("go.mod", modfile)
 shutil.copyfile("go.sum", modfile.with_suffix(".sum"))
 subprocess.run(["go", "mod", "edit", "-modfile=" + str(modfile), "-replace=entgo.io/ent=" + str(dest)], check=True)
+# gql_node.go is generated in the workspace, not GOMODCACHE. The quotient
+# fits in int on either platform. Widen only the division, leaving the
+# schema and the generated file on disk intact.
+node = Path("internal/ent/gql_node.go").resolve()
+expr = "int(id / (1<<32 - 1))"
+body = node.read_text()
+assert body.count(expr) == 1
+patched_node = temp / node.name
+patched_node.write_text(body.replace(expr, "int(int64(id) / (1<<32 - 1))"))
+(temp / 'nodes.json').write_text(json.dumps({"Replace": {str(node): str(patched_node)}}))
 print(modfile)
