@@ -335,6 +335,14 @@ candidate() {
 }
 
 case "$phase" in
+    mobile)
+        check mobile-deps bash scripts/wivre/android-gateway.sh --dependencies || exit 1
+        ;;
+    interface)
+        pack_web || exit 1
+        server || exit 1
+        check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :
+        ;;
     candidate) candidate ;;
     bindings) bindings ;;
     prepare) bindings || exit 1; plugin_tools ;;

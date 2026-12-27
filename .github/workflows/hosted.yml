@@ -10,6 +10,8 @@ on:
         required: true
         options:
           - candidate
+          - mobile
+          - interface
           - backend
           - web
           - review
@@ -70,7 +72,7 @@ jobs:
           node-version: 26.15.1
           package-manager-cache: false
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        if: inputs.phase == 'candidate'
+        if: inputs.phase == 'candidate' || inputs.phase == 'mobile'
         with:
           distribution: temurin
           java-version: '27'
@@ -80,11 +82,11 @@ jobs:
             android/app/build.gradle
             android/gradle/wrapper/gradle-wrapper.properties
       - name: Prepare Android and prime its release dependencies
-        if: inputs.phase == 'candidate'
+        if: inputs.phase == 'candidate' || inputs.phase == 'mobile'
         working-directory: android
         run: |
           set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" "ndk;28.2.13676358"
           for attempt in 1 2 3; do
             if bash gradlew --no-daemon --console=plain :app:dependencies --configuration releaseRuntimeClasspath > "$RUNNER_TEMP/gradle-resolve.log" 2>&1 &&
                ! grep -q 'FAILED' "$RUNNER_TEMP/gradle-resolve.log"; then
@@ -140,7 +142,7 @@ jobs:
           esac
           df -h .
       - name: Install Linux desktop and verification dependencies
-        if: contains(fromJSON('["candidate","backend","review","integration","readability","linux","portable","web","storage-copy"]'), inputs.phase)
+        if: contains(fromJSON('["candidate","backend","review","integration","interface","readability","linux","portable","web","storage-copy"]'), inputs.phase)
         run: |
           set -euo pipefail
           packages=(libzstd1 sqlite3)
@@ -150,7 +152,7 @@ jobs:
               ;;
           esac
           case "$PHASE" in
-            candidate|linux|review|integration|readability)
+            candidate|linux|review|integration|interface|readability)
               packages+=(python3-pil xvfb xauth x11-utils xdotool dbus-x11 libxtst6 bubblewrap fonts-noto-cjk)
               echo "CHROMIUM=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
               ;;
@@ -177,6 +179,9 @@ jobs:
                       "$out"/wivre-gallery-*.zip "$out"/perf-*.json "$out"/evidence/*; do
             if [[ -f $file ]]; then cp "$file" "$dest/"; fi
           done
+          if [[ -s "$out/accessibility/accessibility.json" ]]; then
+            jq '[.[]|select(.violations|length>0)|{route,width,violations:[.violations[]|{id,nodes:[.nodes[]|{selector}]}]}]' "$out/accessibility/accessibility.json" > "$dest/automated-findings.json"
+          fi
           for item in main-unit llm-unit pack-unit desktop-unit offline-go; do
             if [[ -s "$out/logs/$item.log" ]]; then
               grep -E '^(ok|FAIL)[[:space:]]+github.com/tinelese/wivre' "$out/logs/$item.log" > "$dest/$item.txt" || :
