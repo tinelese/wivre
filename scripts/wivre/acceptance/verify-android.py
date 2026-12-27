@@ -2,6 +2,7 @@
 """Verify the beta9 Android application IDs, version, payload and JUnit report."""
 
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -17,6 +18,15 @@ for name in ("debug", "release-unsigned"):
         assert archive.testzip() is None
         files = archive.namelist()
         assert len(files) == len(set(files))
+        libraries = {"lib/" + abi + "/libwivre.so" for abi in {
+            "x86_64": ["x86_64"], "x86": ["x86"], "legacy": ["x86", "armeabi-v7a"],
+        }.get(os.environ.get("WIVRE_DEVICE_ABI"), ["arm64-v8a", "x86_64"])}
+        if os.environ.get("PHASE") in ("mobile", "candidate") or os.environ.get("WIVRE_DEVICE_ABI"):
+            assert libraries.issubset(files), "Incomplete embedded gateway"
+            for entry in libraries:
+                assert archive.getinfo(entry).file_size > 1024 * 1024
+                with archive.open(entry) as handle:
+                    assert handle.read(4) == b"\x7fELF", "Not an ELF library"
         assert {"classes.dex", "AndroidManifest.xml", "resources.arsc"} <= set(files)
         assert not any(
             Path(f).suffix.lower() in {".key", ".p12", ".jks", ".keystore"}

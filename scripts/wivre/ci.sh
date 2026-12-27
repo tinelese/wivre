@@ -34,6 +34,10 @@ check() {
     printf '%s\t%s\t%ss\n' "$label" "$rc" "$((SECONDS-start))" | tee -a "$OUT/results.tsv"
     if ((rc)); then
         failed=1
+        case "$label" in
+            mobile-library|android-build|android-tests|apk-layout)
+                tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
+        esac
         if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
             # Keep full logs and runtime data out of public workflow artifacts.
             grep -E '^(ERROR: |.*failed to solve:|^.*: failed to resolve|bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
@@ -327,6 +331,7 @@ candidate() {
     native_tests
     integration
     ((failed == 0)) || return 1
+    check mobile-library bash scripts/wivre/android-gateway.sh || return 1
     android || return 1
     ((failed == 0)) || return 1
     portable || return 1
@@ -338,6 +343,7 @@ case "$phase" in
     mobile)
         pack_web || exit 1
         check mobile-library bash scripts/wivre/android-gateway.sh || exit 1
+        android || exit 1
         ;;
     interface)
         pack_web || exit 1

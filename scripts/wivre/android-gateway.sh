@@ -7,16 +7,26 @@ bin="$ndk/toolchains/llvm/prebuilt/linux-x86_64/bin"
 root=$PWD/android/app/build/gateway
 mkdir -p "$root"
 export CGO_ENABLED=1 GOOS=android
-for target in arm64:arm64-v8a:aarch64 amd64:x86_64:x86_64; do
+targets=(arm64:arm64-v8a:aarch64 amd64:x86_64:x86_64)
+case "${WIVRE_DEVICE_ABI:-}" in
+    x86_64) targets=(amd64:x86_64:x86_64) ;;
+    x86) targets=(386:x86:i686) ;;
+    legacy) targets=(386:x86:i686 arm:armeabi-v7a:armv7a) ;;
+    '') ;;
+    *) exit 2 ;;
+esac
+for target in "${targets[@]}"; do
     IFS=: read -r arch abi tool <<< "$target"
     export GOARCH="$arch" CC="$bin/${tool}-linux-android24-clang"
+    if [[ "$arch" == arm ]]; then export CC="$bin/armv7a-linux-androideabi24-clang" GOARM=7; fi
     [[ -x "$CC" ]] || { echo "Missing NDK compiler for $abi" >&2; exit 1; }
     echo "Android $abi"
     mkdir -p "$root/$abi"
     outfile="$root/$abi/libwivre.so"
     go build -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="-s -w -X github.com/tinelese/wivre/internal/build.Commit=$GITHUB_SHA" -o "$outfile" ./cmd/wivre-android
     rm -f "$root/$abi/libwivre.h"
+    "$bin/llvm-readelf" -l "$outfile" | grep 'LOAD '
     "$bin/llvm-readelf" --dyn-syms --wide "$outfile" | grep -F 'Java_io_github_tinelese_wivre_GatewayService_nativeOpen'
-    "$bin/llvm-readelf" -l "$outfile" | awk '/LOAD / {if ($NF!="0x4000" && $NF!="0x10000") exit 1; seen=1} END {if(!seen)exit 1}'
+    "$bin/llvm-readelf" -l "$outfile" | awk '/LOAD / {if ($NF!="0x4000" && $NF!="0x10000" && ENVIRON["GOARCH"]!="386" && ENVIRON["GOARCH"]!="arm") exit 1; seen=1} END {if(!seen)exit 1}'
     du -h "$outfile"
 done
