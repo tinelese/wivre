@@ -148,3 +148,9 @@ The optional `previous_run` input for the native workflow pairs two successful o
 The migration, serial and readability checks verify the Linux binary against the component inventory when given a candidate ID. A matching archive also protects the program and plugin tool together. Retain the verification records separately from disposable runner workspaces.
 
 The restoration exercise uses a disposable gateway and a local provider. The old and new instances do not write to one another's database. Real cutovers require a plan to reconcile any subsequent writes as well as separate configuration, secrets, external objects and backups.
+
+## VPS 上的日常检查
+
+日常提交先推送到 GitHub。专用的非特权账户在单独的 `~/rapid` 工作区检出已推送的 main，用 `bash scripts/wivre/vps-check.sh unit` 检查前端单测和类型。可选 `login` 检查新建实例和网页登录，`interface` 检查双语、模式、不同宽度和无障碍，`flows` 与 `routes` 分别检查操作流程和完整路由。其他选项见脚本。运行前在同一账户下建立 `~/quick-log`、`~/tmp`，在空闲工作区执行 `git pull --ff-only`。以最小环境运行，不传入部署配置、GitHub 凭据或签名材料。测试启动临时回环实例，检查记录保存在 `~/quick-log`，不上传运行日志或临时数据库。相同版本复用已构建的网关，不同提交复用未变动的前端及编译缓存。
+
+普通推送不启动 Actions。功能合并后，按修改范围在 VPS 上执行这些检查。准备分发时才手动运行一次完整 candidate。Windows、macOS 原生安装与需要 KVM 的 Android 测试通过 candidate_run 直接复用这一批软件包。开发用的缓存检查不代替发行构建与安装验收。

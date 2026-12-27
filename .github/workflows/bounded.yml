@@ -18,6 +18,7 @@ on:
           - backend
           - linux
           - desktop
+          - interface
           - integration
           - review
           - migration
@@ -25,6 +26,12 @@ on:
           - snapshot
           - portable
           - candidate
+
+# A second manual dispatch of the same phase/revision waits, and superseded
+# pending requests collapse into one. Never interrupt an active package build.
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.phase }}-${{ github.sha }}-${{ inputs.candidate_run || 'source' }}
+  cancel-in-progress: false
 
 permissions:
   contents: read
