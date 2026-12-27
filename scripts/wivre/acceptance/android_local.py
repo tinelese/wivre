@@ -144,7 +144,7 @@ def exercise(device):
             device.click(data, "个人版")
             data = device.wait_for("本机登录")
             device.screenshot("device-identity")
-            device.click(data, "使用本机身份继续")
+            device.click(data, "用本机身份继续")
             device.wait_for(stop_label)
             time.sleep(1)
             device.screenshot("device-workspace")
