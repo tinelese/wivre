@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
-import { IconDeviceDesktop, IconUser, IconUsers } from '@tabler/icons-react';
+import { IconArrowLeft, IconDeviceMobile, IconDeviceDesktop, IconUser, IconUsers } from '@tabler/icons-react';
+import { useNavigate } from '@tanstack/react-router';
+import { useAuthStore } from '@/stores/authStore';
+import { isDeviceSession } from '@/lib/device-language';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -10,14 +13,24 @@ export function WorkspaceModeControl() {
   const mode = useWorkspaceModeStore((state) => state.mode);
   const setMode = useWorkspaceModeStore((state) => state.setMode);
   const [open, setOpen] = useState(() => mode === null);
-  const isDesktopApp = typeof window !== 'undefined' && (window as Window & { __WIVRE_DESKTOP__?: boolean }).__WIVRE_DESKTOP__ === true;
+  const [pending, setPending] = useState<WorkspaceMode | null>(null);
+  const user = useAuthStore(state => state.auth.user);
+  const navigate = useNavigate();
+  const local = isDeviceSession();
+  const DeviceIcon = typeof navigator !== 'undefined' && navigator.userAgent.includes('WivreLocal/1')
+    ? IconDeviceMobile : IconDeviceDesktop;
 
   useEffect(() => {
     if (mode === null) setOpen(true);
   }, [mode]);
 
   const chooseMode = (next: WorkspaceMode) => {
+    if (local && mode === null && !pending) {
+      setPending(next);
+      return;
+    }
     setMode(next);
+    setPending(null);
     setOpen(false);
   };
 
@@ -28,6 +41,7 @@ export function WorkspaceModeControl() {
         variant='ghost'
         size='icon'
         className='h-9 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
+        data-testid='workspace-mode'
         aria-label={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
         title={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
         onClick={() => setOpen(true)}
@@ -41,39 +55,68 @@ export function WorkspaceModeControl() {
           if (mode !== null) setOpen(next);
         }}
       >
-        <DialogContent className='w-[calc(100%-1rem)] max-w-2xl overflow-hidden rounded-3xl p-5 sm:p-7' showCloseButton={mode !== null}>
-          <DialogHeader className='pr-8'>
-            <DialogTitle>{mode === null ? t('workspaceMode.title') : t('workspaceMode.choose')}</DialogTitle>
-            <DialogDescription>{t('workspaceMode.description')}</DialogDescription>
-          </DialogHeader>
-          <div className='grid gap-3 sm:grid-cols-2'>
-            <button
-              type='button'
-              onClick={() => chooseMode('personal')}
-              aria-pressed={mode === 'personal'}
-              className={`group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'personal' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
-            >
-              <span className='flex items-center gap-2 font-semibold text-foreground'><IconUser className='size-5' aria-hidden='true' />{t('workspaceMode.personal')}</span>
-              <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.personalDescription')}</span>
-            </button>
-            <button
-              type='button'
-              onClick={() => chooseMode('team')}
-              aria-pressed={mode === 'team'}
-              className={`group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'team' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
-            >
-              <span className='flex items-center gap-2 font-semibold text-foreground'><IconUsers className='size-5' aria-hidden='true' />{t('workspaceMode.team')}</span>
-              <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.teamDescription')}</span>
-            </button>
-          </div>
-          {isDesktopApp && (
-            <div className='bg-muted/60 flex gap-3 rounded-2xl p-4'>
-              <IconDeviceDesktop className='mt-0.5 size-5 shrink-0 text-muted-foreground' aria-hidden='true' />
-              <p className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.desktopSecurity')}</p>
-            </div>
+        <DialogContent className='max-h-[92dvh] w-[calc(100%-1rem)] overflow-y-auto rounded-3xl p-5 sm:max-w-2xl sm:p-7' showCloseButton={mode !== null}>
+          {pending ? (
+            <>
+              <DialogHeader className='text-left'>
+                <DeviceIcon className='text-primary mb-2 size-8' aria-hidden='true' />
+                <DialogTitle>{t('workspaceMode.identityTitle')}</DialogTitle>
+                <DialogDescription>{t('workspaceMode.desktopSecurity')}</DialogDescription>
+              </DialogHeader>
+              <div className='rounded-2xl border bg-muted/40 p-4 text-sm'>
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <span className='font-semibold'>{t('workspaceMode.deviceOwner')}</span>
+                  <span className='text-muted-foreground'>{t('workspaceMode.' + pending)}</span>
+                </div>
+                {user?.email && <p className='mt-1 break-all' dir='ltr'>{user.email}</p>}
+                <p className='mt-3 leading-relaxed text-muted-foreground'>{t('workspaceMode.deviceScope')}</p>
+              </div>
+              {pending === 'team' && <p className='text-muted-foreground text-sm leading-relaxed'>{t('workspaceMode.memberHelp')}</p>}
+              <div className='flex flex-col-reverse gap-2 sm:flex-row sm:items-center'>
+                <Button variant='ghost' className='sm:mr-auto' onClick={() => setPending(null)}>
+                  <IconArrowLeft className='size-4' aria-hidden='true' />{t('workspaceMode.choose')}
+                </Button>
+                {pending === 'team' && user?.isOwner && (
+                  <Button variant='outline' onClick={() => {
+                    chooseMode(pending);
+                    void navigate({ to: '/users', hash: 'new-member' });
+                  }}>{t('workspaceMode.newMember')}</Button>
+                )}
+                <Button data-testid='device-continue' onClick={() => chooseMode(pending)}>{t('workspaceMode.continue')}</Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <DialogHeader className='pr-8'>
+                <DialogTitle>{mode === null ? t('workspaceMode.title') : t('workspaceMode.choose')}</DialogTitle>
+                <DialogDescription>{t('workspaceMode.description')}</DialogDescription>
+              </DialogHeader>
+              <div className='grid gap-3 sm:grid-cols-2'>
+                <button
+                  type='button'
+                  data-testid='mode-personal'
+                  onClick={() => chooseMode('personal')}
+                  aria-pressed={mode === 'personal'}
+                  className={`group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'personal' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
+                >
+                  <span className='flex items-center gap-2 font-semibold text-foreground'><IconUser className='size-5' aria-hidden='true' />{t('workspaceMode.personal')}</span>
+                  <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.personalDescription')}</span>
+                </button>
+                <button
+                  type='button'
+                  data-testid='mode-team'
+                  onClick={() => chooseMode('team')}
+                  aria-pressed={mode === 'team'}
+                  className={`group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'team' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
+                >
+                  <span className='flex items-center gap-2 font-semibold text-foreground'><IconUsers className='size-5' aria-hidden='true' />{t('workspaceMode.team')}</span>
+                  <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.teamDescription')}</span>
+                </button>
+              </div>
+              <p className='text-xs leading-relaxed text-muted-foreground'>{t('workspaceMode.note')}</p>
+              {mode !== null && <p className='sr-only'>{t('workspaceMode.current', { mode: t('workspaceMode.' + mode) })}</p>}
+            </>
           )}
-          <p className='text-xs leading-relaxed text-muted-foreground'>{t('workspaceMode.note')}</p>
-          {mode !== null && <p className='sr-only'>{t('workspaceMode.current', { mode: t('workspaceMode.' + mode) })}</p>}
         </DialogContent>
       </Dialog>
     </>

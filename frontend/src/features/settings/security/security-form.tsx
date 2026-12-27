@@ -6,6 +6,8 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { z } from 'zod';
 
+import { Link } from '@tanstack/react-router';
+import { isDeviceSession } from '@/lib/device-language';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -75,6 +77,20 @@ export default function SecurityForm() {
       setIsUpdating(false);
     }
   };
+
+  if (isDeviceSession() && user?.isOwner) {
+    return (
+      <section className='max-w-xl space-y-4 rounded-2xl border p-5'>
+        <h3 className='text-lg font-semibold'>{t('workspaceMode.identityTitle')}</h3>
+        <p className='text-sm leading-relaxed'>{t('workspaceMode.desktopSecurity')}</p>
+        <p className='text-muted-foreground text-sm leading-relaxed'>{t('workspaceMode.deviceScope')}</p>
+        <p className='text-muted-foreground text-sm leading-relaxed'>{t('workspaceMode.memberHelp')}</p>
+        <Button asChild>
+          <Link to='/users' hash='new-member'>{t('workspaceMode.newMember')}</Link>
+        </Button>
+      </section>
+    );
+  }
 
   return (
     <div className='space-y-8'>

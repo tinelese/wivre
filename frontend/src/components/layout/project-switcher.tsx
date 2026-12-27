@@ -72,6 +72,10 @@ export function ProjectSwitcher() {
     return null;
   }
 
+  if (myProjects.length === 1) {
+    return <span className='max-w-44 truncate text-sm font-medium'>{myProjects[0].name}</span>;
+  }
+
   const displayName = selectedProject?.name || t('sidebar.projectSwitcher.selectProject');
 
   return (

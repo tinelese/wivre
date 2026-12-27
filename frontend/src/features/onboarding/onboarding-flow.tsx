@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useCompleteOnboarding } from '@/features/system/data/system';
+import { isDeviceSession } from '@/lib/device-language';
 import { createTourNavigation, type TourStep } from './onboarding-tour';
 
 interface OnboardingFlowProps {
@@ -318,9 +319,11 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
   }
 
   return (
-    <div className='fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/50'>
-      <div className='absolute inset-0' onClick={() => {}} />
-      <Card className='relative z-10 mx-4 w-full max-w-md'>
+    <div className={isDeviceSession()
+      ? 'pointer-events-none fixed inset-x-0 bottom-24 z-30 flex justify-end sm:bottom-5'
+      : 'fixed inset-0 z-50 flex items-center justify-center overflow-auto bg-black/50'}>
+      {!isDeviceSession() && <div className='absolute inset-0' />}
+      <Card className='pointer-events-auto relative z-10 mx-4 max-h-[60dvh] w-full max-w-md overflow-y-auto'>
         <CardHeader className='text-center'>
           <CardTitle className='text-2xl'>{t('system.onboarding.title')}</CardTitle>
           <CardDescription className='text-lg'>{t('system.onboarding.description')}</CardDescription>

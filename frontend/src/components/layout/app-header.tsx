@@ -15,6 +15,8 @@ import { PermissionGuard } from '@/components/permission-guard';
 import { checkProviderQuotas } from '@/features/system/data/quotas';
 import { useBrandSettings } from '@/features/system/data/system';
 import { BrandLogo } from './brand-logo';
+import { useMyProjects } from '@/features/projects/data/projects';
+import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { ProjectSwitcher } from './project-switcher';
 import { FeatureNavigator } from './feature-navigator';
 import { WorkspaceModeControl } from './workspace-mode-control';
@@ -31,7 +33,11 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const inAndroidApp = typeof navigator !== 'undefined' && navigator.userAgent.includes('WivreLocal/1') &&
     location.origin === 'http://127.0.0.1:18090';
   const displayName = brandSettings?.brandName || 'Wivre';
-  const showProjectSwitcher = pathname.startsWith('/project/') || (pathname === '/' && sidebarData.modules.some(module => module.id === 'project'));
+  const { data: projects } = useMyProjects();
+  const mode = useWorkspaceModeStore(state => state.mode);
+  const projectCount = projects?.length ?? 0;
+  const showProjectSwitcher = projectCount > 0 && (projectCount > 1 || (mode === 'team' && !isMobile)) &&
+    (pathname.startsWith('/project/') || (pathname === '/' && sidebarData.modules.some(module => module.id === 'project')));
 
   const refreshMutation = useMutation({
     mutationFn: async () => {
