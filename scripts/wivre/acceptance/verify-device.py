@@ -29,6 +29,14 @@ if large_font:
 actual = {p.relative_to(root).as_posix() for p in root.rglob("*.png")}
 if actual != expected:
     raise RuntimeError("Missing or unexpected device screenshots: " + str(actual ^ expected))
+icon_screen = Image.open(root / "debug/installed-icon.png").convert("RGB")
+red_pixels = sum(
+    1 for red, green, blue in icon_screen.getdata()
+    if red >= 120 and red >= green * 1.3 and red >= blue * 1.3
+)
+if red_pixels < 200:
+    raise ValueError("Android App info did not render the Wivre launcher icon")
+icon_screen.close()
 summary = {}
 for path, variant, minimum in [("debug", "debug", 17 if large_font else (14 if legacy else 15)), ("https", "deviceqa", 3 if legacy else 7)]:
     log = json.loads((root / path / "android.json").read_text())
@@ -64,6 +72,6 @@ for name in sorted(expected):
         }
 if len({v["sha256"] for v in screens.values()}) != len(screens):
     raise ValueError("The emulator repeated an identical frame for different actions")
-report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "screens": screens}
+report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "launcherIconRedPixels": red_pixels, "screens": screens}
 (root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
 print("PASS", len(screens), "distinct Android screenshots with non-uniform content")

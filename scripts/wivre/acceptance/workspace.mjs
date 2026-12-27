@@ -126,7 +126,7 @@ export async function exerciseWorkspace(browser, base, token, output) {
     await page.getByTestId('mode-team').click();
     await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/团队版/);
     let desktop;
-    for (const [width, height] of [[1440,900], [820,600], [390,844], [320,568]]) {
+    for (const [width, height] of [[1440,900], [1024,768], [820,600], [390,844], [320,568]]) {
       await page.setViewportSize({ width, height });
       await page.waitForTimeout(450);
       await record('layout-' + width);

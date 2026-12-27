@@ -158,6 +158,7 @@ func useAccessoryPolicy() {
 	if runtime.GOOS != "darwin" {
 		return
 	}
+	mygo.App.SetMenu(nil)
 	mygo.App.SetActivationPolicy(macWindowPolicy())
 }
 
