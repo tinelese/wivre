@@ -26,7 +26,7 @@ if device.sdk in ("35", "36"):
         assert float(device.shell("settings", "get", "system", "font_scale")) == 2
         device.start()
         data = device.wait_for("添加网关地址")
-        assert device.matches(data, "AI 网关管理") and device.matches(data, "连接网关")
+        assert device.matches(data, "AI 网关") and device.matches(data, "本机网关")
         device.screenshot("zh-large-start")
         device.pass_check("Chinese instance list at double system font setting")
         device.click(data, "添加网关地址")

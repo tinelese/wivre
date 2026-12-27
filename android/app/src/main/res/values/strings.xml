@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Wivre</string>
-    <string name="subtitle">AI gateway manager</string>
+    <string name="subtitle">AI gateway</string>
     <string name="add">Add a gateway</string>
     <string name="connect">Connect a gateway</string>
     <string name="intro">Add a gateway address to open its management workspace. Remote gateways work over HTTPS from any network.</string>
@@ -57,4 +57,5 @@
     <string name="device_busy">Port 18090 is in use. Close the other listener and try again.</string>
     <string name="device_unsupported">This build does not include a gateway for this CPU.</string>
     <string name="device_storage">Cannot access private storage. Check available space.</string>
+    <string name="device_stop_failed">Could not stop the local gateway. Try again.</string>
 </resources>

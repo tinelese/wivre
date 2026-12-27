@@ -1,6 +1,15 @@
 package io.github.tinelese.wivre;
 
 import android.app.AlertDialog;
+import android.content.ComponentName;
+import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.os.IBinder;
+import android.os.Message;
+import android.os.Messenger;
+import android.os.RemoteException;
+import androidx.core.content.ContextCompat;
 import android.content.res.Configuration;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -86,6 +95,120 @@ public final class MainActivity extends ComponentActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView webView;
+    private int gatewayState = GatewayService.OFF;
+    private boolean watching;
+    private Button gatewayButton;
+    private Button stopButton;
+    private Button notifyButton;
+    private TextView gatewayInfo;
+    private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), this::onGatewayMessage));
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            Message watch = Message.obtain(null, GatewayService.WATCH);
+            watch.replyTo = replies;
+            try {
+                new Messenger(binder).send(watch);
+            } catch (RemoteException ignored) {
+                updateGateway(GatewayService.OFF);
+            }
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            updateGateway(GatewayService.OFF);
+        }
+    };
+
+    private boolean onGatewayMessage(Message message) {
+        if (isFinishing() || isDestroyed()) return true;
+        if (message.what == GatewayService.STATE) {
+            updateGateway(message.arg1);
+        } else if (message.what == GatewayService.ENTRY && message.arg1 == generation) {
+            String entry = message.getData().getString("result");
+            if (GatewayUrl.isDeviceEntry(entry)) {
+                updateGateway(GatewayService.RUNNING);
+                GatewayInstance local = new GatewayInstance("device", getString(R.string.device_label), GatewayUrl.DEVICE_URL);
+                openWebView(local, GatewayUrl.DEVICE_URL + entry.substring(1));
+            } else {
+                updateGateway(GatewayService.OFF);
+                int reason = "busy".equals(entry) ? R.string.device_busy :
+                        "runtime".equals(entry) ? R.string.device_unsupported :
+                        "storage".equals(entry) ? R.string.device_storage : R.string.device_failed;
+                showGlassDialog(new AlertDialog.Builder(this).setTitle(R.string.device_label)
+                        .setMessage(reason).setPositiveButton(android.R.string.ok, null).create());
+            }
+        }
+        return true;
+    }
+
+    private void startGateway() {
+        updateGateway(GatewayService.STARTING);
+        Intent open = new Intent(this, GatewayService.class).setAction(GatewayService.OPEN)
+                .putExtra("reply", replies)
+                .putExtra("request", ++generation)
+                .putExtra("chinese", "zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()));
+        try {
+            ContextCompat.startForegroundService(this, open);
+        } catch (IllegalStateException | SecurityException error) {
+            updateGateway(GatewayService.OFF);
+            Toast.makeText(this, R.string.device_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void stopGateway() {
+        generation++;
+        updateGateway(GatewayService.STOPPING);
+        try {
+            startService(new Intent(this, GatewayService.class).setAction(GatewayService.STOP));
+        } catch (IllegalStateException | SecurityException error) {
+            updateGateway(GatewayService.RUNNING);
+            Toast.makeText(this, R.string.device_stop_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private boolean usingDevice() {
+        return activeInstance != null && GatewayUrl.DEVICE_URL.equals(activeInstance.url);
+    }
+
+    private void updateGateway(int state) {
+        gatewayState = state;
+        if (state == GatewayService.OFF && usingDevice()) {
+            showInstances(false);
+            return;
+        }
+        if (gatewayButton == null) return;
+        boolean running = state == GatewayService.RUNNING;
+        gatewayInfo.setText(running ? R.string.device_running : R.string.device_help);
+        gatewayButton.setText(running ? R.string.device_open : state == GatewayService.STARTING ?
+                R.string.device_starting : state == GatewayService.STOPPING ? R.string.device_stopping : R.string.device_start);
+        gatewayButton.setEnabled(running || state == GatewayService.OFF);
+        stopButton.setVisibility(running ? View.VISIBLE : View.GONE);
+        notifyButton.setVisibility(running && Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ?
+                View.VISIBLE : View.GONE);
+    }
+
+    private LinearLayout deviceCard() {
+        LinearLayout card = glassCard();
+        card.addView(label(getString(R.string.device_label), 20, colorForeground, true), matchWrap());
+        gatewayInfo = label("", 14, colorSecondary, false);
+        gatewayInfo.setLineSpacing(dp(3), 1f);
+        gatewayInfo.setPadding(0, dp(8), 0, dp(14));
+        card.addView(gatewayInfo, matchWrap());
+        gatewayButton = actionButton("", true);
+        gatewayButton.setOnClickListener(view -> startGateway());
+        card.addView(gatewayButton, matchWrap());
+        stopButton = actionButton(getString(R.string.device_stop), false);
+        stopButton.setOnClickListener(view -> stopGateway());
+        card.addView(stopButton, cardParams());
+        notifyButton = actionButton(getString(R.string.device_notify), false);
+        notifyButton.setOnClickListener(view -> {
+            if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {android.Manifest.permission.POST_NOTIFICATIONS}, 42);
+        });
+        card.addView(notifyButton, cardParams());
+        updateGateway(gatewayState);
+        return card;
+    }
+
     private final OnBackPressedCallback workspaceBack = new OnBackPressedCallback(false) {
         @Override public void handleOnBackPressed() {
             navigateBack();
@@ -112,12 +235,15 @@ public final class MainActivity extends ComponentActivity {
         updatePalette();
         lastLegacyProfileID = getSharedPreferences(PREFS, MODE_PRIVATE).getString("profile", null);
         loadInstances();
+        // Observe an existing service without launching one on app/notification open.
+        watching = bindService(new Intent(this, GatewayService.class), connection, 0);
         showInstances();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        updateGateway(gatewayState);
         if (webView != null) {
             webView.onResume();
         }
@@ -134,6 +260,7 @@ public final class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         generation++;
+        if (watching) unbindService(connection);
         probes.shutdownNow();
         mainHandler.removeCallbacksAndMessages(null);
         destroyWebView();
@@ -298,22 +425,8 @@ public final class MainActivity extends ComponentActivity {
         list.setOrientation(LinearLayout.VERTICAL);
         list.setPadding(0, dp(4), 0, dp(18));
 
-        if (instances.isEmpty()) {
-            LinearLayout empty = glassCard();
-            TextView titleText = label(getString(R.string.connect), 19, colorForeground, true);
-            TextView body = label(
-                    getString(R.string.intro),
-                    14, colorSecondary, false);
-            body.setLineSpacing(dp(4), 1f);
-            LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            empty.addView(titleText, titleParams);
-            LinearLayout.LayoutParams bodyParams = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            bodyParams.topMargin = dp(10);
-            empty.addView(body, bodyParams);
-            list.addView(empty, matchWrap());
-        } else {
+        list.addView(deviceCard(), cardParams());
+        if (!instances.isEmpty()) {
             TextView section = label(getString(R.string.gateways), 14, colorSecondary, true);
             section.setPadding(dp(2), 0, 0, dp(10));
             list.addView(section);
@@ -329,7 +442,7 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout footer = new LinearLayout(this);
         footer.setOrientation(LinearLayout.VERTICAL);
         footer.setPadding(0, dp(10), 0, dp(3));
-        Button add = actionButton(instances.isEmpty() ? getString(R.string.add_address) : getString(R.string.add_another), true);
+        Button add = actionButton(instances.isEmpty() ? getString(R.string.add_address) : getString(R.string.add_another), false);
         add.setOnClickListener(view -> editInstance(null));
         footer.addView(add, matchWrap());
         TextView note = label(getString(R.string.note), 12, colorSecondary, false);
@@ -632,6 +745,10 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void openInstance(GatewayInstance instance) {
+        if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
+            startGateway();
+            return;
+        }
         int attempt = ++generation;
         String url = instance.url;
         probes.execute(() -> {
@@ -658,6 +775,10 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void openWebView(GatewayInstance instance) {
+        openWebView(instance, GatewayUrl.adminUrl(instance.url));
+    }
+
+    private void openWebView(GatewayInstance instance, String entry) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
                 && lastLegacyProfileID != null && !lastLegacyProfileID.equals(instance.id)) {
             showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.browser))
@@ -665,7 +786,7 @@ public final class MainActivity extends ComponentActivity {
                 .setNegativeButton(getString(R.string.cancel), null).setPositiveButton(getString(R.string.browser), (d,w) -> openExternal(Uri.parse(instance.url))).create());
             return;
         }
-        createAndLoadWebView(instance);
+        createAndLoadWebView(instance, entry);
     }
 
     private void clearSharedWebViewData(Runnable afterClear) {
@@ -677,7 +798,7 @@ public final class MainActivity extends ComponentActivity {
         });
     }
 
-    private void createAndLoadWebView(GatewayInstance instance) {
+    private void createAndLoadWebView(GatewayInstance instance, String entry) {
         destroyWebView();
         activeInstance = instance;
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
@@ -727,7 +848,9 @@ public final class MainActivity extends ComponentActivity {
             if (webView != null) webView.reload();
         });
         toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        column.addView(toolbar);
+        // The embedded workspace already has its own navigation bar. Its home
+        // button returns to the instance picker without passing data to JS.
+        if (!usingDevice()) column.addView(toolbar);
 
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -745,13 +868,16 @@ public final class MainActivity extends ComponentActivity {
         column.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(frame);
-        webView.loadUrl(GatewayUrl.adminUrl(instance.url));
+        webView.loadUrl(entry);
     }
 
     private void configureWebView(WebView view, GatewayInstance instance) {
         WebSettings settings = view.getSettings();
         // The gateway is a JavaScript application. Keep file and content access
         // disabled, restrict navigation to the selected gateway and expose no native bridge.
+        if (usingDevice()) {
+            settings.setUserAgentString(settings.getUserAgentString() + " WivreLocal/1");
+        }
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(false);
@@ -783,7 +909,7 @@ public final class MainActivity extends ComponentActivity {
                 if (target == webView && target.getParent() instanceof ViewGroup) {
                     ViewGroup parent = (ViewGroup) target.getParent();
                     if (parent instanceof LinearLayout && parent.getChildCount() > 1) {
-                        View maybeProgress = ((LinearLayout) parent).getChildAt(1);
+                        View maybeProgress = ((LinearLayout) parent).getChildAt(usingDevice() ? 0 : 1);
                         if (maybeProgress instanceof ProgressBar) {
                             maybeProgress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
                             ((ProgressBar) maybeProgress).setProgress(newProgress);
@@ -798,7 +924,13 @@ public final class MainActivity extends ComponentActivity {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
                 if (!request.isForMainFrame()) return false;
-                if (GatewayUrl.contains(instance.url, uri.toString())) return false;
+                if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
+                    if (uri.toString().equals(GatewayUrl.DEVICE_URL + "device-home") && request.hasGesture()) {
+                        mainHandler.post(() -> { if (target == webView) showInstances(); });
+                        return true;
+                    }
+                    if (GatewayUrl.containsDevice(uri.toString())) return false;
+                } else if (GatewayUrl.contains(instance.url, uri.toString())) return false;
                 if ("https".equals(scheme) || "mailto".equals(scheme) || "tel".equals(scheme)) {
                     showGlassDialog(new AlertDialog.Builder(MainActivity.this).setTitle(getString(R.string.external))
                         .setMessage(uri.getHost() == null ? scheme : uri.getAuthority()).setNegativeButton(getString(R.string.cancel),null)

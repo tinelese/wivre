@@ -395,6 +395,7 @@
   "workspaceMode.team": "Team",
   "workspaceMode.teamDescription": "Show project, member, role and team administration alongside gateway tools.",
   "workspaceMode.note": "This choice changes the navigation only. Your account permissions and server access rules stay in effect.",
+  "workspaceMode.deviceHome": "Back to local gateway",
   "workspaceMode.desktopSecurity": "Desktop sign-in is set up automatically for this device with a random credential in local app data. You do not need to type a password on this device. Passkeys are not built into Wivre yet. For shared access, create named users and protect the gateway with HTTPS. In the meantime, use the existing OIDC integration with a passkey-enabled identity provider. A direct Wivre passkey flow should be preferred later, after account recovery and stable domain handling are in place.",
   "sidebar.navigatorShortcut": "Open from anywhere with Ctrl+K or ⌘K.",
   "workspaceMode.current": "Current mode: {{mode}}",

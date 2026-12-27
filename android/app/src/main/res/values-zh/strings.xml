@@ -1,13 +1,13 @@
 <resources>
     <string name="app_name">Wivre</string>
-    <string name="subtitle">AI 网关管理</string>
+    <string name="subtitle">AI 网关</string>
     <string name="add">添加网关</string>
     <string name="connect">连接网关</string>
     <string name="intro">输入网关管理地址，即可通过 HTTPS 访问本地或远程网关。</string>
     <string name="gateways">我的网关</string>
     <string name="add_address">添加网关地址</string>
     <string name="add_another">添加其他网关</string>
-    <string name="note">网关地址须使用 HTTPS。</string>
+    <string name="note">远程网关须使用 HTTPS。</string>
     <string name="actions">网关操作</string>
     <string name="checking">正在核实网关身份…</string>
     <string name="verified">已核实 Wivre 网关</string>
@@ -57,4 +57,5 @@
     <string name="device_busy">端口 18090 已被占用，请关闭占用该端口的程序后重试。</string>
     <string name="device_unsupported">此安装包未包含适用于当前处理器的网关。</string>
     <string name="device_storage">无法访问应用存储，请检查可用空间。</string>
+    <string name="device_stop_failed">无法停止本机网关，请重试。</string>
 </resources>
