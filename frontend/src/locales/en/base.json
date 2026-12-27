@@ -395,7 +395,6 @@
   "workspaceMode.team": "Team",
   "workspaceMode.teamDescription": "Show project, member, role and team administration alongside gateway tools.",
   "workspaceMode.note": "This choice changes the navigation only. Your account permissions and server access rules stay in effect.",
-  "workspaceMode.deviceHome": "Back to local gateway",
   "workspaceMode.identityTitle": "Device sign-in",
   "workspaceMode.desktopSecurity": "Wivre created a local owner account. Open this gateway from the app to sign in automatically. You have no password to remember.",
   "workspaceMode.deviceOwner": "Local owner",

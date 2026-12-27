@@ -98,7 +98,7 @@ public final class MainActivity extends ComponentActivity {
     private int gatewayState = GatewayService.OFF;
     private boolean watching;
     private Button gatewayButton;
-    private Button stopButton;
+    private Button stopCardButton;
     private Button notifyButton;
     private TextView gatewayInfo;
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), this::onGatewayMessage));
@@ -181,7 +181,7 @@ public final class MainActivity extends ComponentActivity {
         gatewayButton.setText(running ? R.string.device_open : state == GatewayService.STARTING ?
                 R.string.device_starting : state == GatewayService.STOPPING ? R.string.device_stopping : R.string.device_start);
         gatewayButton.setEnabled(running || state == GatewayService.OFF);
-        stopButton.setVisibility(running ? View.VISIBLE : View.GONE);
+        stopCardButton.setVisibility(running ? View.VISIBLE : View.GONE);
         notifyButton.setVisibility(running && Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ?
                 View.VISIBLE : View.GONE);
@@ -197,9 +197,9 @@ public final class MainActivity extends ComponentActivity {
         gatewayButton = actionButton("", true);
         gatewayButton.setOnClickListener(view -> startGateway());
         card.addView(gatewayButton, matchWrap());
-        stopButton = actionButton(getString(R.string.device_stop), false);
-        stopButton.setOnClickListener(view -> stopGateway());
-        card.addView(stopButton, cardParams());
+        stopCardButton = actionButton(getString(R.string.device_stop), false);
+        stopCardButton.setOnClickListener(view -> stopGateway());
+        card.addView(stopCardButton, cardParams());
         notifyButton = actionButton(getString(R.string.device_notify), false);
         notifyButton.setOnClickListener(view -> {
             if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[] {android.Manifest.permission.POST_NOTIFICATIONS}, 42);
@@ -848,9 +848,12 @@ public final class MainActivity extends ComponentActivity {
             if (webView != null) webView.reload();
         });
         toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        // The embedded workspace already has its own navigation bar. Its home
-        // button returns to the instance picker without passing data to JS.
-        if (!usingDevice()) column.addView(toolbar);
+        if (usingDevice()) {
+            Button stop = iconButton("■", 15, getString(R.string.device_stop), false);
+            stop.setOnClickListener(view -> stopGateway());
+            toolbar.addView(stop, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        }
+        column.addView(toolbar);
 
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);

@@ -2,7 +2,7 @@ import { GlassEdge } from '@/components/layout/glass-edge';
 import { getBasePath } from '@/lib/app-path';
 import { useState, useCallback } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
-import { IconChevronLeft, IconSettings } from '@tabler/icons-react';
+import { IconSettings } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
@@ -30,8 +30,6 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queryClient = useQueryClient();
   const { isMobile } = useSidebar();
-  const inAndroidApp = typeof navigator !== 'undefined' && navigator.userAgent.includes('WivreLocal/1') &&
-    location.origin === 'http://127.0.0.1:18090';
   const displayName = brandSettings?.brandName || 'Wivre';
   const { data: projects } = useMyProjects();
   const mode = useWorkspaceModeStore(state => state.mode);
@@ -68,13 +66,6 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
         {/* Logo + Project Switcher - 左侧对齐 */}
         <div className='flex min-w-0 items-center gap-1 sm:gap-2'>
           {/* Sidebar Toggle - 与侧边栏图标垂直对齐 */}
-          {inAndroidApp && (
-            <Button asChild variant='ghost' size='icon' className='size-10 shrink-0 rounded-full'>
-              <a href='/device-home' aria-label={t('workspaceMode.deviceHome')} title={t('workspaceMode.deviceHome')}>
-                <IconChevronLeft className='size-5' aria-hidden='true' />
-              </a>
-            </Button>
-          )}
           <SidebarTrigger className='size-10 shrink-0 rounded-full' />
 
           {/* Logo */}

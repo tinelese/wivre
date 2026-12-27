@@ -120,7 +120,7 @@ def exercise(device):
         def stop():
             # Open the app's own home control. Older WebViews do not parse JS modules.
             if modern:
-                device.click(device.wait_for("Back to local gateway"), "Back to local gateway")
+                device.click(device.wait_for("Stop gateway"), "Stop gateway")
             else:
                 device.shell("input", "keyevent", "KEYCODE_BACK")
             data = device.wait_for("Stop gateway")

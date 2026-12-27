@@ -100,6 +100,8 @@ export async function exerciseWorkspace(browser, base, token, output) {
     await root.locator('[data-route="/channels"]').click();
     await page.waitForURL(base + '/channels');
     await expect(root).toHaveCount(0);
+    assert.equal((await page.getByRole('heading', { level: 1 }).first().textContent()).trim(), '渠道',
+      'Searching a feature must navigate to the correct screen');
     await page.getByTestId('workspace-mode').click();
     await page.getByTestId('mode-team').click();
     await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/团队版/);
