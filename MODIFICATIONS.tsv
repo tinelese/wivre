@@ -838,6 +838,7 @@ edited	internal/ent/userrole_update.go	internal/ent/userrole_update.go
 edited	internal/metrics/metrics_test.go	internal/metrics/metrics_test.go
 edited	internal/metrics/realtime.go	internal/metrics/realtime.go
 added	-	internal/mobile/gateway.go
+added	-	internal/mobile/gateway_test.go
 edited	internal/objects/channel.go	internal/objects/channel.go
 edited	internal/objects/condition.go	internal/objects/condition.go
 edited	internal/objects/plugin.go	internal/objects/plugin.go

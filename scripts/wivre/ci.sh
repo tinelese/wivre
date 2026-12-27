@@ -347,6 +347,7 @@ case "$phase" in
         ;;
     interface)
         pack_web || exit 1
+        check mobile-lifecycle go test -mod=readonly -count=1 -timeout 3m ./internal/mobile || :
         server || exit 1
         check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :
         ;;
