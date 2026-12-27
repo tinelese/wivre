@@ -36,6 +36,7 @@ class Device:
         self.out.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.adb = [args.adb, "-P", args.port, "-s", args.serial]
         self.passed = []
+        self.node_parents = {}
         if (
             self.shell("getprop", "ro.kernel.qemu") != "1"
             and self.shell("getprop", "ro.boot.qemu") != "1"
@@ -110,7 +111,14 @@ class Device:
         if target not in result:
             raise RuntimeError("UI dump did not finish: " + result[:110])
         raw = self.run("exec-out", "cat", target, timeout=20)
-        return list(ET.fromstring(raw).iter("node"))
+        root = ET.fromstring(raw)
+        self.node_parents = {
+            child: parent
+            for parent in root.iter("node")
+            for child in parent
+            if child.tag == "node"
+        }
+        return list(root.iter("node"))
 
     def matches(self, data, label):
         needle = label.casefold()
@@ -163,7 +171,17 @@ class Device:
         self.shell("input", "tap", str((x + r) // 2), str((y + b) // 2))
 
     def click(self, data, label, index=0):
-        self.tap(self.matches(data, label)[index])
+        matches = self.matches(data, label)
+        clickable = [node for node in matches if node.get("clickable") == "true"]
+        if not clickable:
+            for node in matches:
+                parent = self.node_parents.get(node)
+                while parent is not None:
+                    if parent.get("clickable") == "true":
+                        clickable.append(parent)
+                        break
+                    parent = self.node_parents.get(parent)
+        self.tap((clickable or matches)[index])
 
     def start(self):
         status = self.shell(
