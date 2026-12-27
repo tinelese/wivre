@@ -314,11 +314,10 @@ func showLauncher() {
 			usePanelTheme(c, p)
 			width, _ := c.Size()
 			bar := c.TitleBar()
-			root := ui.Transparent
-			if !c.Vibrancy() {
-				root = p.bg
-			}
-			ui.Column(c).Fill().Background(root).Children(func() {
+			// Always paint a fallback surface. Windows Server and older desktop
+			// compositors can report vibrancy support while leaving a transparent
+			// surface white until the material is ready.
+			ui.Column(c).Fill().Background(p.bg).Children(func() {
 				ui.Row(c).Shrink(0).Height(max(bar.Height, float32(52))).
 					Padding(0, float32(bar.Right+18), 0, float32(bar.Left+20)).Gap(11).
 					AlignItems(ui.Center).DragWindow().Children(func() {
