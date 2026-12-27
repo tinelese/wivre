@@ -164,14 +164,18 @@ jobs:
           candidate="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta10-$WIVRE_DEVICE_ABI-debug.apk"
           "$apksigner" verify "$candidate"
           if [[ -n "$BASELINE_RUN" ]]; then
-            mkdir -p "$RUNNER_TEMP/device-evidence"
             python3 -B scripts/wivre/acceptance/verify-android-upgrade.py \
-              "$RUNNER_TEMP/android-beta9-debug.apk" "$candidate" "$RUNNER_TEMP/device-evidence/android-upgrade.json"
+              "$RUNNER_TEMP/android-beta9-debug.apk" "$candidate" "$RUNNER_TEMP/android-upgrade.json"
           fi
       - name: Exercise the unchanged debug app and a separate local HTTPS fixture
         env:
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
         run: bash scripts/wivre/acceptance/run-android-device.sh
+      - name: Preserve Android upgrade compatibility report
+        if: always() && inputs.previous_run != ''
+        run: |
+          mkdir -p "$RUNNER_TEMP/device-evidence"
+          cp "$RUNNER_TEMP/android-upgrade.json" "$RUNNER_TEMP/device-evidence/android-upgrade.json"
       - name: Check device reports and the content of every screenshot
         run: |
           set -euo pipefail
