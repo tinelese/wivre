@@ -16,8 +16,8 @@ export WIVRE_AXE_SOURCE="$tools/js/node_modules/axe-core/axe.min.js" WIVRE_TEST_
 export GOTOOLCHAIN=local GOMAXPROCS=3 GOMEMLIMIT=2900MiB CI=true HUSKY=0
 phase=${1:-web}
 case "$phase" in
-    unit|web|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
-    *) echo "Choose design, entry, unit, web, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
+    browser|unit|web|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
+    *) echo "Choose browser, design, entry, unit, web, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
 esac
 out=$(mktemp -d "$HOME/quick-log/${sha:0:10}-$phase-XXXXXX")
 echo "$sha" > "$out/head"
@@ -80,7 +80,11 @@ gateway() {
 case "$phase" in
     unit) deps; unit ;;
     web) deps; web; unit; step project-types pnpm --dir frontend exec tsc -b --pretty false ;;
-    backend) step backend go test -mod=readonly -tags=nomsgpack -count=1 ./internal/server ./internal/server/api ./internal/mobile ;;
+    browser)
+        deps; web
+        step browser env WIVRE_BROWSER_ACCEPTANCE="$out/evidence" go -C cmd/wivre-desktop test -mod=readonly -count=1 -timeout 6m -run '^TestDesktopBrowserAcceptance$' -v .
+        grep -q 'PASS browser sign-in from a real isolated desktop gateway' "$out/browser.log" ;;
+    backend) step backend go test -p 1 -mod=readonly -tags=nomsgpack -timeout 20m -count=1 ./internal/server ./internal/server/api ./internal/mobile ;;
     desktop) deps; web; step desktop go -C cmd/wivre-desktop test -mod=readonly -count=1 ./... ;;
     mobile) deps; web; step mobile go test -mod=readonly -count=1 ./internal/mobile ;;
     *)
