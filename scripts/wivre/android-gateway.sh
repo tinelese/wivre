@@ -33,9 +33,17 @@ for target in "${targets[@]}"; do
         go mod download modernc.org/libc
         libc_dir=$(go list -m -f '{{.Dir}}' modernc.org/libc)
         test -n "$libc_dir" && test -s "$libc_dir/ccgo_linux_amd64.go"
+        patched_libc_dir="$overlay_dir/libc"
+        mkdir -p "$patched_libc_dir"
+        cp -R "$libc_dir/." "$patched_libc_dir/"
         python3 -B scripts/wivre/patch-modernc-android-libc.py \
-            "$libc_dir/ccgo_linux_amd64.go" "$overlay_dir"
-        flags+=("-overlay=$overlay_dir/overlay.json")
+            "$patched_libc_dir/ccgo_linux_amd64.go"
+        amd64_modfile="$overlay_dir/android-amd64.mod"
+        cp go.mod "$amd64_modfile"
+        cp go.sum "$overlay_dir/android-amd64.sum"
+        go mod edit -modfile="$amd64_modfile" \
+            "-replace=modernc.org/libc=$patched_libc_dir"
+        flags+=("-modfile=$amd64_modfile")
     fi
     strip="-s -w"
     if [[ "${GITHUB_WORKFLOW:-}" == *Android* ]]; then strip=""; fi
