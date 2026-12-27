@@ -4,9 +4,9 @@
 
 [English](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.ja-JP.md) · [beta9 安装包与核验记录](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/STORAGE.md)
 
-Wivre 是以桌面为中心的个人 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。管理界面可查看实际经过的渠道、每次尝试、请求详情、计量、额度和成本。桌面、浏览器和 Android 使用同一套管理页面。
+Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。桌面、手机和浏览器使用同一套管理工作区。Android 可以按需在设备本机启动网关，也可以连接使用 HTTPS 的远程网关。
 
-**1.0.0-beta9 为预览版。** 可在新目录试用。请保留原有网关及其数据副本，先在隔离环境完成迁移演练。
+**1.0.0-beta10 是预览候选。** Android 和 macOS 构建号由 1009 升至 1010。新版 Android 发布 APK 尚未用发行密钥签名，候选包正在 GitHub Actions 中验证。beta9 安装包及其校验清单作为旧版本记录保留。
 
 [下载 beta9 安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.SHA256SUMS) · [换机与恢复资料](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md)
 

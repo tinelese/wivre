@@ -1,5 +1,21 @@
 # Wivre 1.0.0-beta9
 
+## Wivre 1.0.0-beta10
+
+### Added
+- Android can run a user-started, app-private local gateway. It serves the same management workspace and local channels, API keys, requests and usage data as desktop.
+- Personal and Team mode choices organize the shared navigation. Android and desktop follow the device language on first setup.
+- One searchable feature grid replaces duplicate sidebar overflow menus.
+
+### Changed
+- Desktop initializes a new profile before it binds the loopback listener. Existing profiles must authenticate with their original owner instead of having the password reset during launch.
+- Untrusted workspace pages use embedded native windows with a measured, non-interactive drag region.
+
+### Security and compatibility
+- The 256-bit, short-lived single-use local sign-in exchange remains the device-session bootstrap. Wivre does not include native passkeys. Teams can connect to a configured OIDC provider.
+- Android versionCode and macOS CFBundleVersion advance to 1010 for upgrades from the beta9 build 1009.
+
+
 Internal evaluation snapshot based on AxonHub 6a11623f. Wivre adds shared desktop and web navigation, mobile request and channel cards, an Android HTTPS manager, three lossless storage preferences, a backup-copy tool, signed plugin catalogs and declarative channel presets. See [validation notes](WIVRE-STATUS.md).
 
 The analytics page now reports filtered request outcomes separately from usage log entries. It identifies the timezones for selection and daily grouping, the currency and the number of priced records. Unpriced records leave gaps in cost charts. A recorded zero remains a valid price. Mobile pagination shows the visible row count or selection count.

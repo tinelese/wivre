@@ -2,7 +2,7 @@
 
 [中文](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/README.ja-JP.md) · [Build and test](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/BUILDING.md) · [Plugin API](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/docs/en/development/plugins.md)
 
-Wivre is a desktop-first personal AI gateway. The local desktop window, the browser, and the Android remote client share the administration interface. **1.0.0-beta9** is a preview build. Use new data directories or verified backup copies.
+Wivre is an AI gateway for desktop and Android. Desktop, mobile, and browser share the full management workspace. Android can run a local device gateway on demand or securely connect to a remote gateway over HTTPS. **1.0.0-beta10** is a preview candidate with Android and macOS build numbers incremented to 1010. A distribution-signed Android release package has not been produced.
 
 [Download the beta9 preview](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 checksums](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.SHA256SUMS) · [Verification records in Chinese](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/PREVIEW.md) · [Recovery guide in Chinese](https://github.com/tinelese/wivre-recovery/blob/e525c90fd3ec0155f5930f49034cfe30aebb8400/Wivre-Delivery-Next/RECOVERY.md)
 
