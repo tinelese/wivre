@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retrieve only the requested files from an owner-dispatched candidate run."""
+"""Retrieve only the requested verified files from an owner-dispatched candidate run."""
 import hashlib
 import json
 import os
@@ -34,8 +34,57 @@ def api(endpoint, dest=None):
         return json.loads(subprocess.check_output(args, timeout=90))
 
 
+def checksum_manifest(archive):
+    values = {}
+    for line in archive.read("SHA256SUMS").decode().splitlines():
+        checksum, name = line.split("  ", 1)
+        require(re.fullmatch("[0-9a-f]{64}", checksum) is not None, "Invalid SHA-256 entry")
+        require(name not in values and Path(name).name == name, "Unsafe package manifest")
+        values[name] = checksum
+    require(values, "Empty package manifest")
+    members = {name for name in archive.namelist() if not name.endswith("/")}
+    require(members == set(values) | {"SHA256SUMS"}, "Unexpected package files")
+    return values
+
+
+def target_list(version, desktop, abi, rehearsal):
+    if sys.platform == "win32":
+        return [
+            "wivre-desktop-setup-" + version + "-amd64.exe",
+            "wivre-desktop-" + version + "-windows-amd64-portable.zip",
+        ]
+    if sys.platform == "darwin":
+        return ["wivre-desktop-" + version + "-macos-universal.zip"]
+    if desktop:
+        return [
+            "install.sh",
+            "wivre-desktop-" + version + "-linux-amd64.tar.gz",
+        ]
+    if rehearsal:
+        return [
+            "wivre-review-" + version + ".zip",
+            "wivre-" + version + "-linux-amd64.tar.gz",
+        ]
+    return [
+        "wivre-" + version + "-" + abi + "-debug.apk",
+        "wivre-" + version + "-linux-amd64.tar.gz",
+    ]
+
+
+def category_for(target, abi):
+    if target.endswith(".apk"):
+        return "android-" + abi
+    if target.startswith("wivre-review-"):
+        return "review"
+    if target.endswith(".exe") or target.endswith("-windows-amd64-portable.zip"):
+        return "windows"
+    if target.endswith("-macos-universal.zip"):
+        return "macos"
+    return "linux"
+
+
 def fetch_run(run, folder, desktop):
-    require(re.fullmatch("[0-9]{1,20}", run), "Expected a candidate run ID")
+    require(re.fullmatch("[0-9]{1,20}", run) is not None, "Expected a candidate run ID")
     info = api("runs/" + run)
     require(
         info["id"] == int(run)
@@ -50,42 +99,80 @@ def fetch_run(run, folder, desktop):
     )
     sha = info["head_sha"]
     entries = api("runs/" + run + "/artifacts")["artifacts"]
-    releases = []
+    legacy = []
+    split = {}
+    version_number = None
     for item in entries:
-        match = re.fullmatch(r"Wivre-(beta[0-9]+)-" + re.escape(sha), item["name"])
-        if match and not item["expired"]:
-            releases.append((item, "1.0.0-" + match.group(1)))
-    require(len(releases) == 1, "Expected exactly one versioned, unexpired installation kit")
-    asset, version = releases[0]
-    require(asset["workflow_run"]["head_sha"] == sha, "Different source revision")
+        if item["expired"] or item["workflow_run"]["head_sha"] != sha:
+            continue
+        old = re.fullmatch(r"Wivre-(beta[0-9]+)-" + re.escape(sha), item["name"])
+        if old:
+            require(version_number in (None, old.group(1)), "Conflicting package versions")
+            version_number = old.group(1)
+            legacy.append(item)
+            continue
+        match = re.fullmatch(
+            r"Wivre-(beta[0-9]+)-(linux|windows|macos|review|android-(?:arm64-v8a|x86_64|armeabi-v7a|x86))-"
+            + re.escape(sha),
+            item["name"],
+        )
+        if match:
+            require(version_number in (None, match.group(1)), "Conflicting package versions")
+            version_number = match.group(1)
+            category = match.group(2)
+            require(category not in split, "Duplicate " + category + " package artifact")
+            split[category] = item
+    require(version_number is not None, "No versioned Wivre installation packages found")
+    require(len(legacy) <= 1, "Duplicate complete installation artifacts")
+    version = "1.0.0-" + version_number
+    abi = os.environ.get("WIVRE_DEVICE_ABI", "x86_64")
+    require(abi in ("arm64-v8a", "x86_64", "armeabi-v7a", "x86"), "Unknown Android ABI")
+    rehearsal = (
+        not desktop
+        and sys.platform == "linux"
+        and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
+    )
+    targets = target_list(version, desktop, abi, rehearsal)
+    requested_categories = {category_for(name, abi) for name in targets}
+
+    if requested_categories <= split.keys():
+        selected = {name: split[name] for name in requested_categories}
+    else:
+        require(legacy, "The requested platform artifact is missing from the candidate run")
+        selected = {name: legacy[0] for name in requested_categories}
+
     dest = Path(os.environ["RUNNER_TEMP"]) / folder
     dest.mkdir(mode=0o700)
-    archive = dest / "kit.zip"
-    api("artifacts/" + str(asset["id"]) + "/zip", archive)
-    require("sha256:" + digest(archive) == asset["digest"], "Downloaded ZIP checksum mismatch")
-    targets = {
-        "win32": (f"wivre-desktop-setup-{version}-amd64.exe", f"wivre-desktop-{version}-windows-amd64-portable.zip"),
-        "darwin": (f"wivre-desktop-{version}-macos-universal.zip",),
-        "linux": (f"wivre-{version}-{os.environ.get('WIVRE_DEVICE_ABI', 'x86_64')}-debug.apk", f"wivre-{version}-linux-amd64.tar.gz"),
-    }[sys.platform]
-    linux_desktop = desktop and sys.platform == "linux"
-    if linux_desktop:
-        targets = ("install.sh", f"wivre-desktop-{version}-linux-amd64.tar.gz")
-    rehearsal = not desktop and sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
-    if rehearsal:
-        targets = (f"wivre-review-{version}.zip", targets[1])
+    archives = {}
+    for category, asset in selected.items():
+        asset_id = asset["id"]
+        if asset_id not in archives:
+            archive = dest / ("artifact-" + str(asset_id) + ".zip")
+            api("artifacts/" + str(asset_id) + "/zip", archive)
+            expected = asset.get("digest")
+            require(
+                not expected or "sha256:" + digest(archive) == expected,
+                "Downloaded " + category + " artifact checksum mismatch",
+            )
+            archives[asset_id] = archive
+
     checked = {}
-    with zipfile.ZipFile(archive) as kit:
-        require(len(kit.namelist()) == len(set(kit.namelist())), "Duplicate artifact entry")
-        sums = {name: checksum for checksum, name in (
-            line.split("  ", 1) for line in kit.read("SHA256SUMS").decode().splitlines()
-        )}
-        for name in targets:
-            with kit.open(name) as src, (dest / name).open("xb") as target:
-                shutil.copyfileobj(src, target)
-            checked[name] = digest(dest / name)
-            require(checked[name] == sums[name], name + " checksum mismatch")
-    archive.unlink()
+    for category, wanted in selected.items():
+        archive_path = archives[wanted["id"]]
+        with zipfile.ZipFile(archive_path) as archive:
+            require(len(archive.namelist()) == len(set(archive.namelist())), "Duplicate artifact entry")
+            sums = checksum_manifest(archive)
+            for name in targets:
+                if category_for(name, abi) != category:
+                    continue
+                require(name in sums, "Package missing from " + category + " manifest")
+                with archive.open(name) as source, (dest / name).open("xb") as target:
+                    shutil.copyfileobj(source, target)
+                checked[name] = digest(dest / name)
+                require(checked[name] == sums[name], name + " checksum mismatch")
+    for archive in archives.values():
+        archive.unlink()
+
     if rehearsal:
         with zipfile.ZipFile(dest / targets[0]) as review:
             script = "scripts/wivre/storage-copy.py"
@@ -95,20 +182,35 @@ def fetch_run(run, folder, desktop):
             build = json.loads(review.read("evidence/build.json"))
             require(build["source"] == sha and build["run"] == run, "Unrelated review kit")
             require(build["sha256"][targets[1]] == checked[targets[1]], "Mismatched server")
-    if sys.platform == "linux" and not linux_desktop:
-        # Run the gateway shipped with this kit. Only materialize the expected
-        # executable from the verified archive, never its paths or links.
+
+    binary = None
+    if sys.platform == "linux" and not desktop:
+        # Materialize only the verified executable from the package archive.
         with tarfile.open(dest / targets[1], "r:gz") as tar:
-            files = [m for m in tar.getmembers() if m.name == "wivre"]
+            files = [member for member in tar.getmembers() if member.name == "wivre"]
             require(len(files) == 1 and files[0].isfile(), "Invalid gateway archive")
             require(0 < files[0].size < 512 * 1024 * 1024, "Unexpected gateway size")
             binary = dest / "wivre"
-            with tar.extractfile(files[0]) as src, binary.open("xb") as output:
-                shutil.copyfileobj(src, output)
+            with tar.extractfile(files[0]) as source, binary.open("xb") as output:
+                shutil.copyfileobj(source, output)
             require(binary.stat().st_size == files[0].size, "Incomplete gateway")
             binary.chmod(0o700)
-    report = {"run": run, "source": sha, "version": version, "artifact": asset["id"], "digest": asset["digest"], "sha256": checked}
-    if sys.platform == "linux" and not linux_desktop:
+
+    report = {
+        "run": run,
+        "source": sha,
+        "version": version,
+        "artifacts": {
+            category: {
+                "id": asset["id"],
+                "name": asset["name"],
+                "digest": asset.get("digest", ""),
+            }
+            for category, asset in selected.items()
+        },
+        "sha256": checked,
+    }
+    if binary:
         report["gatewaySHA256"] = digest(binary)
         if rehearsal:
             require(inventory["wivre"]["sha256"] == report["gatewaySHA256"], "Wrong gateway executable")
@@ -120,12 +222,20 @@ def fetch_run(run, folder, desktop):
 def main():
     require(os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted", "Hosted runners only")
     desktop = os.environ.get("NATIVE_DESKTOP") == "1"
-    current_time, current_source = fetch_run(os.environ["CANDIDATE_RUN"], "wivre-packages", desktop)
+    current_time, current_source = fetch_run(
+        os.environ["CANDIDATE_RUN"], "wivre-packages", desktop
+    )
     previous = os.environ.get("PREVIOUS_RUN", "")
     if previous:
-        require(desktop and previous != os.environ["CANDIDATE_RUN"], "Specify a different, earlier desktop candidate")
+        require(
+            desktop and previous != os.environ["CANDIDATE_RUN"],
+            "Specify a different, earlier desktop candidate",
+        )
         when, source = fetch_run(previous, "wivre-previous", True)
-        require(when < current_time and source != current_source, "Expected an older run from different source")
+        require(
+            when < current_time and source != current_source,
+            "Expected an older run from different source",
+        )
 
 
 if __name__ == "__main__":
