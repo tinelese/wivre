@@ -215,12 +215,75 @@ jobs:
           path: ${{ runner.temp }}/results
           retention-days: 14
           if-no-files-found: ignore
-      - name: Upload only the verified preview packages
+      - name: Upload verified Linux packages
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta10-${{ github.sha }}
-          path: ~/output/${{ github.run_id }}/kit
+          name: Wivre-beta10-linux-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/linux/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified Windows packages
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-windows-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/windows/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified macOS universal package
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-macos-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/macos/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified Review kit
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-review-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/review/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified Android arm64-v8a APKs
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-android-arm64-v8a-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/android-arm64-v8a/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified Android x86_64 APKs
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-android-x86_64-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/android-x86_64/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified Android armeabi-v7a APKs
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-android-armeabi-v7a-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/android-armeabi-v7a/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload verified Android x86 APKs
+        if: success() && inputs.phase == 'candidate'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: Wivre-beta10-android-x86-${{ github.sha }}
+          path: ~/output/${{ github.run_id }}/publish/android-x86/*
           compression-level: 0
           if-no-files-found: error
           retention-days: 30
