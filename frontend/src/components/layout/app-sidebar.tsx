@@ -26,7 +26,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
   return (
     <Sidebar collapsible='icon' variant='floating' {...props}>
       <SidebarHeader className='px-3 pb-0 group-data-[collapsible=icon]:px-2'>
-        <FeatureNavigator rail />
+        {!isMobile && <FeatureNavigator rail />}
       </SidebarHeader>
       <SidebarContent className='wivre-shortcuts'>
         <NavGroup items={quick} title='' />
