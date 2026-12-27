@@ -110,14 +110,13 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
           <p>{t(team ? 'home.teamIntro' : totalRequests === 0 ? 'home.start' : 'home.personalIntro')}</p>
         </div>
         <div className='relative flex max-w-full flex-wrap gap-2'>
-          {team && isOwner && (
+          {team && isOwner ? (
             <Button asChild className='wivre-home-cta'>
               <Link to='/users' hash='new-member' data-testid='home-member'>
                 <UserPlus aria-hidden='true' />{t('workspaceMode.newMember')}
               </Link>
             </Button>
-          )}
-          <ConnectClient primary />
+          ) : <ConnectClient primary />}
         </div>
       </div>
       {team ? <TeamActions /> : <PersonalActions />}
