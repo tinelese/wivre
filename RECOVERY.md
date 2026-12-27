@@ -2,15 +2,15 @@
 
 [beta10 当前候选及 beta9 历史包记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [设备恢复演练](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#用两次构建演练换机)
 
-该版本的完整来源文件清单在 [PREVIEW.SHA256SUMS](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS)。Actions 下载保留 30 天，验证记录保留 14 天。需要长期保留时，请另存离线评审包和本文。
+Beta10 每个平台的安装包均随包提供 SHA256SUMS。对应 GitHub Actions 候选 run 的 Wivre-beta10-review artifact 还包含逐项构建摘要、源码核对结果和评审说明。beta9 历史包使用 PREVIEW.SHA256SUMS。Actions 下载保留 30 天，验证记录保留 14 天。需要长期保留时，请另存离线评审包和本文。
 
-公开主仓库已经包含重建应用所需的源码和已签名的插件快照。运行中的实例还需要独立保存数据、配置和密钥。此仓库从存留的源码和变更记录重建，历史从恢复快照开始。
+公开主仓库已经包含重建应用所需的源码和已签名的插件快照。完整开发工作树和 Git 历史保留在新 VPS 的 /opt/wivre 并即时推送到 GitHub，不在本机保存。运行中的实例还需要独立保存数据、配置和密钥。此仓库从存留的源码和变更记录重建，历史从恢复快照开始。
 
 ## 新 VPS 恢复现状
 
 旧 VPS 的停用文件和托管备份按服务商给出的第 9 条无法由账户或支持人员访问，不能从该实例导出数据。本次新 VPS 是一个干净实例，没有旧数据库、所有者密钥、供应商凭据、插件私有数据或历史请求可供恢复。公开 GitHub 仓库保存的是源码和测试资料，不包含这些业务数据。
 
-新 VPS `fr5.switched.cloud` 上的 beta10 服务已通过 GitHub 候选包部署并运行。服务由 `wivre` 系统用户管理，仅绑定 `127.0.0.1:18090`。程序在 `/opt/wivre-runtime/versions/61f51b9994921d0fce5d947cdd2942fdaccc40e7/`，当前链接为 `/opt/wivre-runtime/current`，新实例 SQLite 数据目录为 `/var/lib/wivre`。状态目录权限为 `0700`。网页、版本元数据和 systemd 状态均已核对。当前数据库是刚启动产生的空库，尚未创建所有者账户，也没有旧资料导入。
+新 VPS fr5.switched.cloud 上的 Wivre 服务仍由 wivre 系统用户运行，仅绑定 127.0.0.1:18090。目前程序为恢复候选 61f51b9994921d0fce5d947cdd2942fdaccc40e7，路径是 /opt/wivre-runtime/versions/61f51b9994921d0fce5d947cdd2942fdaccc40e7/，当前链接为 /opt/wivre-runtime/current。最新完整 GitHub 候选提交 5331574a02a0a05a194494be60b3431262e25278 已成功构建，但平台设备验证完成前尚未部署。SQLite 数据目录是 /var/lib/wivre，权限 0700。当前数据库为空，尚未创建所有者账户，也没有旧资料导入。
 
 从使用 Wivre 的电脑建立 SSH 转发，再在该电脑打开回环地址。不要把网关监听改为公网地址。
 

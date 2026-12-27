@@ -1,4 +1,16 @@
-# Wivre 1.0.0-beta9 preview and recovery
+# Wivre preview and recovery
+
+## Latest beta10 candidate
+
+The latest complete candidate is source commit [5331574a02a0a05a194494be60b3431262e25278](https://github.com/tinelese/wivre-recovery/commit/5331574a02a0a05a194494be60b3431262e25278), built successfully by [GitHub Actions run 52120070464](https://github.com/tinelese/wivre-recovery/actions/runs/52120070464). Sign in to the repository to download its artifacts. Downloads are retained for 30 days. Save an offline copy if you need it longer.
+
+The candidate includes Linux service and desktop packages, Windows installer and portable package, macOS universal package, Android debug packages for four ABIs, unsigned Android release packages, and a review bundle. The beta10 run passed the browser, TypeScript, plugin-tool, server, desktop, platform-package, Linux install, and isolated workspace checks. Android API 24 and 35 emulator verification and exact-candidate native installer/launch tests for Windows and macOS still need to be dispatched and completed. Formal Android release signing is also pending.
+
+The same responsive management workspace is used on desktop and Android. Android launchers now use the current red Wivre dragon artwork in both legacy and adaptive resources. The desktop launcher and integrated workspace no longer show MyGo's default Wivre/Edit/Window application menu. The 1024 px desktop toolbar label has a real viewport test. See WIVRE-STATUS.md for the full status and RECOVERY.md for the new VPS state.
+
+A separate 10 GiB synthetic SQLite continuation test is recorded in [GitHub Actions run 52118845287](https://github.com/tinelese/wivre-recovery/actions/runs/52118845287). The generated data is not production data and does not predict the space savings of a real Wivre instance.
+
+## Beta9 historical preview and recovery
 
 The downloadable package is [artifact 17935685517](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) from source commit [`b89579796d`](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be). GitHub sign-in is required. Its ZIP SHA-256 is `de11230ac755ef7979c1e95047fa0f7856b069e9360196571eb64c5ff2730958`. The artifact is scheduled to expire at **2027-01-25 20:58 UTC**. Save an offline copy if you need it past that date.
 
