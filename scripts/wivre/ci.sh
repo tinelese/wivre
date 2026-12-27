@@ -37,6 +37,13 @@ check() {
         case "$label" in
             mobile-library|android-build|android-tests|apk-layout)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
+            flows|browser|accessibility)
+                report="$OUT/$label/checks.json"
+                [[ $label != browser ]] || report="$OUT/screen/checks.json"
+                if [[ -s "$report" ]]; then
+                    python3 -B scripts/wivre/acceptance/summarize-browser-failures.py \
+                        "$label" "$report" "$OUT/evidence/browser-failure-$label.json" || :
+                fi ;;
         esac
         if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
             # Keep full logs and runtime data out of public workflow artifacts.
