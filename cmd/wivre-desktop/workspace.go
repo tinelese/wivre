@@ -10,8 +10,8 @@ import (
 	"net/url"
 	"path"
 	"strconv"
-	"sync"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/egoist/mygo"
