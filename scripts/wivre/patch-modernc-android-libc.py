@@ -37,7 +37,7 @@ def main():
         (
             "X__syscall1(tls, int64(SYS_rmdir), int64(path))",
             "X__syscall3(tls, int64(SYS_unlinkat), int64(-100), int64(path), int64(0x200))",
-            1,
+            2,
         ),
     )
     for old, new, expected_count in replacements:
