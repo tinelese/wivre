@@ -40,6 +40,6 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## Beta10 ABI packages and local gateway
 
-Debug and release APKs are split into \`arm64-v8a\`, \`armeabi-v7a\`, \`x86_64\`, and \`x86\`. Choose the APK matching the device ABI. Beta10 uses `versionCode` 1010, above beta9's 1009. CI-generated debug signatures may differ between runs, so an in-place update from an earlier CI build is not guaranteed. The release APK is unsigned until a distribution certificate is supplied.
+Debug and release APKs are split into `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`. Choose the APK matching the device ABI. Beta10 uses `versionCode` 1010, above beta9's 1009. CI-generated debug signatures may differ between runs, so an in-place update from an earlier CI build is not guaranteed. The release APK is unsigned until a distribution certificate is supplied.
 
-The app can connect to remote gateways over HTTPS. Its optional local gateway is a user-started foreground service bound to \`127.0.0.1:18090\`, with the complete management workspace and an app-private persistent database. Stop it in the workspace or its ongoing notification. It does not start at boot.
+The app can connect to remote gateways over HTTPS. Its optional local gateway is a user-started foreground service bound to `127.0.0.1:18090`, with the complete management workspace and an app-private persistent database. Stop it in the workspace or its ongoing notification. It does not start at boot.
