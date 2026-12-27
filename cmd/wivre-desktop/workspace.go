@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"net/url"
 	"path"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -303,10 +302,7 @@ func showLauncher() {
 	w = mygo.NewWindow(mygo.WindowOptions{
 		Title: "Wivre", Width: 740, Height: 560, MinWidth: 560, MinHeight: 520,
 		TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 52,
-		// GTK/X11 does not provide a material window background. Keeping the
-		// launcher opaque there avoids an unpainted first frame in headless
-		// Linux validation while Windows and macOS retain the glass surface.
-		Transparent: runtime.GOOS != "linux", Vibrancy: mygo.VibrancyGlass,
+		Vibrancy: mygo.VibrancyGlass,
 		BackgroundColor: "light-dark(rgba(244, 240, 235, 0.92), rgba(16, 13, 15, 0.92))",
 		Content: ui.View(func(c *ui.Context) {
 			p := panelPaletteFor(c.Theme().Dark)
