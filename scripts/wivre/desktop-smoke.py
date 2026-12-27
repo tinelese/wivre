@@ -35,7 +35,9 @@ def window(width):
 
 def painted_launcher():
     # xwininfo reports the initial (0, 0) geometry while GTK is still
-    # mapping the window. Wait for the button at its actual screen position.
+    # mapping the window. The current launcher uses a dark glass surface, so
+    # readiness is based on several non-black painted samples rather than a
+    # single coral button pixel.
     bounds = window(480)
     if not bounds:
         return None
@@ -43,10 +45,13 @@ def painted_launcher():
     if width < 500 or height < 480:
         return None
     frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-    for offset in (width // 3, 2 * width // 3):
-        r, g, b = frame.getpixel((x + offset, y + 144))
-        if r <= 130 or r <= 2 * max(g, b):
-            return None
+    samples = [
+        frame.getpixel((x + width * px // 10, y + height * py // 10))
+        for px, py in ((1, 2), (3, 2), (5, 2), (7, 2), (9, 2),
+                       (1, 5), (3, 5), (5, 5), (7, 5), (9, 5))
+    ]
+    if sum(max(pixel) > 10 for pixel in samples) < 4:
+        return None
     return bounds if bounds == window(480) else None
 
 
@@ -265,7 +270,7 @@ if sys.argv[3:4] == ["--remote"]:
         try:
             width, height, x, y = wait_for(painted_launcher, 120)
             shot("remote-launcher")
-            click(x + width // 2, y + 338)
+            click(x + 3 * width // 4, y + height - 54)
 
             def dialog():
                 found = window(280)
@@ -280,7 +285,7 @@ if sys.argv[3:4] == ["--remote"]:
             wait_for(lambda: dialog() is None, 12)
             assert json.loads(book.read_text())[0]["instanceId"] == original
             time.sleep(0.8)
-            click(x + width // 2, y + 338)
+            click(x + 3 * width // 4, y + height - 54)
             dw, dh, dx, dy = wait_for(dialog, 60)
             time.sleep(0.7)
             click(dx + 3 * dw // 4, dy + dh - 16)
@@ -348,23 +353,21 @@ else:
                 width, height, x, y = wait_for(painted_launcher, 120)
                 shot("native-launcher")
                 print("PASS launcher", width, height, flush=True)
-                # Target the filled area of the rendered button away from its
-                # label. A blank or obscured launcher must fail this check.
-                tx, ty = x + width // 3, y + 144
+                # The local card action is at the bottom of the left card.
+                # Keep the click away from text so it works across DPI scales.
+                tx, ty = x + width // 4, y + height - 54
                 frame = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
-                r, g, b = frame.getpixel((tx, ty))
-                assert r > 130 and r > 2 * max(g, b), (tx, ty, r, g, b)
                 click(tx, ty, enter=True)
                 # A first click can just focus a newly mapped X11 window. Only
                 # try once more if there is no startup or visual state change.
                 time.sleep(3)
                 if (not ready() and not (data / "config.yml").exists()
                         and window(480) == (width, height, x, y)):
-                    box = (x, y + 194, x + width, y + height)
+                    box = (x, y + height // 3, x + width, y + height)
                     after = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
                     if after.crop(box).tobytes() == frame.crop(box).tobytes():
                         print("Launcher still idle after initial focus", flush=True)
-                        click(x + 2 * width // 3, ty, enter=True)
+                        click(x + 3 * width // 4, y + height - 54, enter=True)
             wait_for(ready, 120)
             with urllib.request.urlopen("http://127.0.0.1:18090/meta/wivre.json", timeout=5) as res:
                 meta = json.load(res)
