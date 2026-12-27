@@ -142,6 +142,9 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.waitForURL(base + '/system/integrations?tab=claude-code');
     await expect(page.locator('[data-value=claude-code]')).toHaveAttribute('aria-selected', 'true');
     await page.goBack();
+    await page.waitForURL(base + '/system/integrations');
+    await expect(page.locator('[data-value=claude-code]')).toHaveAttribute('aria-selected', 'true');
+    await page.goBack();
     await page.waitForURL(base + '/system');
     await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
     await page.goto(base + '/');
