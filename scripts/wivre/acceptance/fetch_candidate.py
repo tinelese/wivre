@@ -50,9 +50,13 @@ def fetch_run(run, folder, desktop):
     )
     sha = info["head_sha"]
     entries = api("runs/" + run + "/artifacts")["artifacts"]
-    assets = [item for item in entries if item["name"] == "Wivre-beta9-" + sha and not item["expired"]]
-    require(len(assets) == 1, "Expected exactly one unexpired installation kit")
-    asset = assets[0]
+    releases = []
+    for item in entries:
+        match = re.fullmatch(r"Wivre-(beta[0-9]+)-" + re.escape(sha), item["name"])
+        if match and not item["expired"]:
+            releases.append((item, "1.0.0-" + match.group(1)))
+    require(len(releases) == 1, "Expected exactly one versioned, unexpired installation kit")
+    asset, version = releases[0]
     require(asset["workflow_run"]["head_sha"] == sha, "Different source revision")
     dest = Path(os.environ["RUNNER_TEMP"]) / folder
     dest.mkdir(mode=0o700)
@@ -60,16 +64,16 @@ def fetch_run(run, folder, desktop):
     api("artifacts/" + str(asset["id"]) + "/zip", archive)
     require("sha256:" + digest(archive) == asset["digest"], "Downloaded ZIP checksum mismatch")
     targets = {
-        "win32": ("wivre-desktop-setup-1.0.0-beta9-amd64.exe", "wivre-desktop-1.0.0-beta9-windows-amd64-portable.zip"),
-        "darwin": ("wivre-desktop-1.0.0-beta9-macos-universal.zip",),
-        "linux": ("wivre-1.0.0-beta9-debug.apk", "wivre-1.0.0-beta9-linux-amd64.tar.gz"),
+        "win32": (f"wivre-desktop-setup-{version}-amd64.exe", f"wivre-desktop-{version}-windows-amd64-portable.zip"),
+        "darwin": (f"wivre-desktop-{version}-macos-universal.zip",),
+        "linux": (f"wivre-{version}-debug.apk", f"wivre-{version}-linux-amd64.tar.gz"),
     }[sys.platform]
     linux_desktop = desktop and sys.platform == "linux"
     if linux_desktop:
-        targets = ("install.sh", "wivre-desktop-1.0.0-beta9-linux-amd64.tar.gz")
+        targets = ("install.sh", f"wivre-desktop-{version}-linux-amd64.tar.gz")
     rehearsal = not desktop and sys.platform == "linux" and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
     if rehearsal:
-        targets = ("wivre-review-1.0.0-beta9.zip", targets[1])
+        targets = (f"wivre-review-{version}.zip", targets[1])
     checked = {}
     with zipfile.ZipFile(archive) as kit:
         require(len(kit.namelist()) == len(set(kit.namelist())), "Duplicate artifact entry")
@@ -103,7 +107,7 @@ def fetch_run(run, folder, desktop):
                 shutil.copyfileobj(src, output)
             require(binary.stat().st_size == files[0].size, "Incomplete gateway")
             binary.chmod(0o700)
-    report = {"run": run, "source": sha, "artifact": asset["id"], "digest": asset["digest"], "sha256": checked}
+    report = {"run": run, "source": sha, "version": version, "artifact": asset["id"], "digest": asset["digest"], "sha256": checked}
     if sys.platform == "linux" and not linux_desktop:
         report["gatewaySHA256"] = digest(binary)
         if rehearsal:
