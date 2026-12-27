@@ -1,0 +1,12 @@
+{
+  "access.account": "使用此网关的账号登录。",
+  "access.desktop": "使用本机 Wivre 身份",
+  "access.openBrowser": "右键点击系统托盘中的 Wivre，选择「登录浏览器」。默认浏览器将打开已登录的新标签页，无需填写密码。",
+  "access.credentials": "邮箱或密码有误。请检查网关账号，不要填写供应商密钥。",
+  "access.offline": "无法连接网关，请检查地址和网络后重试。",
+  "access.retry": "尝试过于频繁，请稍后重试。",
+  "access.unavailable": "登录失败。请核对网关地址，或联系管理员检查登录服务。",
+  "access.gateway": "网关",
+  "access.brand": "你的 AI 网关",
+  "access.caption": "连接模型、分配请求，随时掌握用量。"
+}

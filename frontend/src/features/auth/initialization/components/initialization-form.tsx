@@ -18,6 +18,7 @@ const createFormSchema = (t: (key: string) => string) =>
   z.object({
     ownerEmail: z
       .string()
+      .trim()
       .min(1, { message: t('initialization.form.validation.ownerEmailRequired') })
       .email({ message: t('initialization.form.validation.ownerEmailInvalid') }),
     ownerPassword: z
@@ -65,7 +66,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-4', className)} {...props}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid grid-cols-2 gap-4 [&>*:nth-child(n+3)]:col-span-2 max-[380px]:[&>*]:col-span-2', className)} {...props}>
         <FormField
           control={form.control}
           name='ownerFirstName'
@@ -73,7 +74,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerFirstName')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.ownerFirstName')} className='bg-background/75 h-11 rounded-xl text-base md:text-sm' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.ownerFirstName')} className='bg-background/75 h-12 rounded-xl text-base md:text-sm' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -86,7 +87,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerLastName')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.ownerLastName')} className='bg-background/75 h-11 rounded-xl text-base md:text-sm' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.ownerLastName')} className='bg-background/75 h-12 rounded-xl text-base md:text-sm' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -99,7 +100,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerEmail')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.ownerEmail')} className='bg-background/75 h-11 rounded-xl text-base md:text-sm' {...field} />
+                <Input autoComplete="username" type="email" placeholder={t('initialization.form.placeholders.ownerEmail')} className='bg-background/75 h-12 rounded-xl text-base md:text-sm' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -112,7 +113,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.ownerPassword')}</FormLabel>
               <FormControl>
-                <PasswordInput placeholder={t('initialization.form.placeholders.ownerPassword')} className='bg-background/75 h-11 rounded-xl text-base md:text-sm' {...field} />
+                <PasswordInput autoComplete="new-password" placeholder={t('initialization.form.placeholders.ownerPassword')} className='bg-background/75 h-12 rounded-xl text-base md:text-sm' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -125,7 +126,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             <FormItem>
               <FormLabel>{t('initialization.form.brandName')}</FormLabel>
               <FormControl>
-                <Input placeholder={t('initialization.form.placeholders.brandName')} className='bg-background/75 h-11 rounded-xl text-base md:text-sm' {...field} />
+                <Input placeholder={t('initialization.form.placeholders.brandName')} className='bg-background/75 h-12 rounded-xl text-base md:text-sm' {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>
@@ -133,7 +134,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
         />
         <Button
           type='submit'
-          className='mt-2 h-11 w-full rounded-xl font-semibold'
+          className='mt-2 h-12 w-full rounded-xl font-semibold'
           disabled={initializeSystemMutation.isPending}
         >
           {initializeSystemMutation.isPending ? t('initialization.form.submitting') : t('initialization.form.submit')}

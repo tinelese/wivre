@@ -6,6 +6,7 @@ import i18n from '@/lib/i18n';
 
 export interface SystemStatus {
   isInitialized: boolean;
+  desktopBrowser?: boolean;
 }
 
 export interface InitializeSystemInput {

@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
-import { passwordSchema } from '@/lib/validation';
+import { AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
@@ -21,9 +21,11 @@ const createFormSchema = (t: (key: string) => string) =>
   z.object({
     email: z
       .string()
+      .trim()
       .min(1, { message: t('auth.signIn.validation.emailRequired') })
       .pipe(z.email({ message: t('auth.signIn.validation.emailInvalid') })),
-    password: passwordSchema(t),
+    // Creation requirements must not lock out an existing account.
+    password: z.string().min(1, { message: t('auth.signIn.validation.passwordRequired') }),
   });
 
 export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProps) {
@@ -45,12 +47,15 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
     signInMutation.mutate(data);
   }
 
+  const status = (signInMutation.error as { status?: number } | null)?.status;
+  const failureKey = status === 401 ? 'access.credentials' : status === 0 ? 'access.offline' :
+    status === 429 ? 'access.retry' : 'access.unavailable';
   const isPasswordLoginDisabled = oidcProviders?.some((p) => p.active && p.oidc_login_only);
   
   return (
     <Form {...form}>
       {!isPasswordLoginDisabled && (
-        <form onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-6', className)} {...props}>
+        <form noValidate onSubmit={form.handleSubmit(onSubmit)} className={cn('grid gap-4', className)} {...props}>
           <FormField
             control={form.control}
             name='email'
@@ -62,7 +67,7 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
                     type='email'
                     autoComplete='username'
                     placeholder={t('auth.signIn.form.email.placeholder')}
-                    className='bg-background/75 h-11 rounded-xl text-base md:text-sm'
+                    className='bg-background/75 h-12 rounded-xl text-base md:text-sm'
                     data-testid='sign-in-email'
                     {...field}
                   />
@@ -82,7 +87,7 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
                   <PasswordInput
                     autoComplete='current-password'
                     placeholder={t('auth.signIn.form.password.placeholder')}
-                    className='bg-background/75 h-11 rounded-xl text-base md:text-sm'
+                    className='bg-background/75 h-12 rounded-xl text-base md:text-sm'
                     data-testid='sign-in-password'
                     {...field}
                   />
@@ -92,10 +97,15 @@ export function UserAuthForm({ className, redirect, ...props }: UserAuthFormProp
             )}
           />
 
-          {/* Submit Button */}
+          {signInMutation.isError && (
+            <div role='alert' data-testid='sign-in-error' className='flex items-start gap-2 rounded-xl border border-destructive/40 bg-destructive/5 p-3 text-sm leading-relaxed'>
+              <AlertCircle className='mt-0.5 size-4 shrink-0 text-destructive' aria-hidden='true' />
+              {t(failureKey)}
+            </div>
+          )}
           <Button
             type='submit'
-            className='mt-2 h-11 w-full rounded-xl font-semibold'
+            className='mt-1 h-12 w-full rounded-xl font-semibold'
             disabled={signInMutation.isPending}
             data-testid='sign-in-submit'
           >

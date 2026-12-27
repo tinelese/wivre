@@ -73,7 +73,11 @@ export function useSignIn(redirect?: string) {
 
   return useMutation({
     mutationFn: async (input: SignInInput) => {
-      return await authApi.signIn(input);
+      const result = await authApi.signIn(input);
+      if (!result?.user || typeof result.token !== 'string' || !result.token) {
+        throw new Error('Unexpected gateway response');
+      }
+      return result;
     },
     onSuccess: (data) => {
       // Store token in sessionStorage
@@ -110,10 +114,6 @@ export function useSignIn(redirect?: string) {
       const baseRedirectPath = data.user.isOwner ? '/' : '/project/playground';
       const redirectPath = pickFallbackNavUrl(baseRedirectPath, getHiddenNavItems(), data.user.isOwner);
       router.navigate({ to: redirectPath });
-    },
-    onError: (error: any) => {
-      const errorMessage = error.message || 'Failed to sign in';
-      toast.error(errorMessage);
     },
   });
 }
