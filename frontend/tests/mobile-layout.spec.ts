@@ -19,7 +19,7 @@ test.describe('Mobile Header Layout', () => {
       await page.setViewportSize({ width: 1280, height: 720 });
       await gotoAndEnsureAuth(page, '/channels');
       await page.keyboard.press('Control+k');
-      await expect(page.getByRole('heading', { name: /find a feature|查找功能/i })).toBeVisible();
+      await expect(page.getByRole('heading', { name: /all features|全部功能/i })).toBeVisible();
     });
 
     test('shows all controls in header', async ({ page }) => {
@@ -115,7 +115,7 @@ test.describe('Mobile Header Layout', () => {
     await gotoAndEnsureAuth(page, '/channels');
 
     const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
-    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
     const search = page.getByPlaceholder(/search all available features|搜索所有可用功能/i);
     const promptProtection = page.getByRole('option', { name: /Prompt Protection|提示保护/i });
     await search.fill('Prompt Protection');
@@ -127,14 +127,14 @@ test.describe('Mobile Header Layout', () => {
   test('mobile exposes the same feature destinations as desktop', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await gotoAndEnsureAuth(page, '/channels');
-    await page.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    await page.locator('header').getByRole('button', { name: /all features|全部功能/i }).click();
     const desktopFeatures = await page.getByRole('option').allTextContents();
     expect(desktopFeatures.length).toBeGreaterThan(0);
     await page.keyboard.press('Escape');
 
     await page.setViewportSize({ width: 375, height: 667 });
     const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
-    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
     const mobileFeatures = await page.getByRole('option').allTextContents();
     expect(mobileFeatures).toEqual(desktopFeatures);
   });
@@ -143,8 +143,8 @@ test.describe('Mobile Header Layout', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await gotoAndEnsureAuth(page, '/channels');
     const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
-    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
-    const teamOnlyLink = page.getByRole('option', { name: /Project Users|项目用户/i });
+    await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
+    const teamOnlyLink = page.getByRole('option', { name: /Project members|项目成员/i });
     await expect(teamOnlyLink).toBeVisible();
     const teamOnlyLabel = (await teamOnlyLink.innerText()).trim();
     await page.keyboard.press('Escape');
@@ -157,7 +157,7 @@ test.describe('Mobile Header Layout', () => {
     await page.getByRole('button', { name: /personal|个人版/i }).click();
     await expect(page.getByRole('dialog')).toBeHidden();
 
-    await bottomNav.getByRole('button', { name: /find a feature|查找功能/i }).click();
+    await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
     await page.getByPlaceholder(/search all available features|搜索所有可用功能/i).fill(teamOnlyLabel);
     await expect(page.getByText(/no matching features|没有匹配的功能/i)).toBeVisible();
   });

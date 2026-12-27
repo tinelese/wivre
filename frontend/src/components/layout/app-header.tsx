@@ -54,16 +54,16 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   }, [refreshMutation]);
 
   return (
-    <header className='wivre-glass wivre-native-titlebar fixed top-0 z-50 h-[calc(3.5rem+var(--mygo-titlebar-controls-bottom,0px))] w-full'>
+    <header className='wivre-glass wivre-native-titlebar fixed top-0 z-50 w-full'>
       <GlassEdge />
-      <div className='mt-[var(--mygo-titlebar-controls-bottom,0px)] flex h-14 items-center justify-between'>
+      <div className='flex h-14 items-center justify-between'>
         {/* Logo + Project Switcher - 左侧对齐 */}
-        <div className='flex min-w-0 items-center gap-1 sm:gap-2' style={{ paddingLeft: 'max(1rem, var(--mygo-titlebar-inset-left, 0px))' }}>
+        <div className='flex min-w-0 items-center gap-1 sm:gap-2'>
           {/* Sidebar Toggle - 与侧边栏图标垂直对齐 */}
-          <SidebarTrigger className='-ml-3 size-10' />
+          <SidebarTrigger className='size-10 shrink-0 rounded-full' />
 
           {/* Logo */}
-          <div className='flex items-center gap-2'>
+          <div className='flex min-w-0 items-center gap-2'>
             <div className='flex size-10 shrink-0 items-center justify-center'>
               <BrandLogo brandLogo={brandSettings?.brandLogo} />
             </div>
@@ -71,7 +71,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           </div>
 
           {!isMobile && (
-            <span className='text-muted-foreground ml-4 hidden max-w-[32vw] truncate border-l pl-5 text-sm lg:block' dir='ltr'>
+            <span className='text-muted-foreground ml-4 hidden max-w-[14vw] truncate text-xs min-[1360px]:block' dir='ltr'>
               {location.host + getBasePath()}
             </span>
           )}
@@ -84,8 +84,8 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
         </div>
 
         {/* 右侧控件 */}
-        <div className='flex shrink-0 items-center gap-1 sm:gap-2' style={{ paddingRight: 'max(0.5rem, var(--mygo-titlebar-inset-right, 0px))' }}>
-          {!isMobile && <FeatureNavigator sidebarData={sidebarData} />}
+        <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
+          {!isMobile && <FeatureNavigator />}
           <WorkspaceModeControl />
 
           {/* Quota Badges - only visible to users with channel read permission */}

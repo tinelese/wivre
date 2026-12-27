@@ -2003,3 +2003,24 @@ html, body, #root {
 .wivre-native-titlebar [data-slot='select-trigger'] {
   --app-region: no-drag;
 }
+
+/* OS window controls and workspace commands share one 56px surface. */
+header.wivre-native-titlebar {
+  padding-inline: calc(.45rem + var(--mygo-titlebar-inset-left, 0px)) calc(.65rem + var(--mygo-titlebar-inset-right, 0px));
+  border: 0;
+  border-bottom: 1px solid var(--glass-edge);
+  background: linear-gradient(165deg, var(--glass-highlight), transparent 62%), color-mix(in srgb,var(--card) 70%,transparent);
+  box-shadow: inset 0 1px 0 var(--wivre-rim), 0 8px 26px -20px var(--glass-shadow);
+}
+.wivre-actions > button {border-radius: 999px}
+.wivre-directory [cmdk-input-wrapper], .wivre-directory [data-slot='command-input-wrapper'] {height: 2.8rem; border: none}
+.wivre-directory [cmdk-item][data-selected='true'] {background: color-mix(in srgb,var(--primary) 14%,var(--card));color:var(--foreground)}
+.wivre-tool {background: color-mix(in srgb,var(--card) 56%,transparent)}
+.wivre-tool svg {color: var(--primary)}
+@media (min-width:768px) and (max-height:654px) {
+  .wivre-shortcuts [data-slot='sidebar-menu-button'] {height:clamp(1.75rem,calc((100dvh - 216px) / 9),2.5rem)}
+}
+@media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
+  header.wivre-native-titlebar {background:var(--card)}
+}
+:root.wivre-solid header.wivre-native-titlebar {background:var(--card)}

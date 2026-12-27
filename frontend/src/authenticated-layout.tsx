@@ -12,6 +12,7 @@ import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { useEnsureSelectedProject } from '@/components/layout/project-switcher';
 import SkipToMain from '@/components/skip-to-main';
 import { OnboardingProvider } from '@/features/onboarding';
+import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { useSidebarData } from './sidebar';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function AuthenticatedLayout({ children }: Props) {
+  const mode = useWorkspaceModeStore(state => state.mode);
   const defaultOpen = Cookies.get('sidebar_state') !== 'false';
   const sidebarData = useSidebarData();
   const location = useLocation();
@@ -51,12 +53,12 @@ export function AuthenticatedLayout({ children }: Props) {
             'peer-data-[state=collapsed]:w-[calc(100%-var(--sidebar-width-icon)-1rem)]',
             'peer-data-[state=expanded]:w-[calc(100%-var(--sidebar-width))]',
             'sm:transition-[width] sm:duration-200 sm:ease-linear',
-            'flex min-h-0 min-w-0 flex-1 flex-col overflow-auto pt-[calc(3.5rem+var(--mygo-titlebar-controls-bottom,0px))] has-[main.fixed-main]:overflow-hidden',
+            'flex min-h-0 min-w-0 flex-1 flex-col overflow-auto pt-14 has-[main.fixed-main]:overflow-hidden',
             'group-data-[scroll-locked=1]/body:h-full',
             'has-[main.fixed-main]:group-data-[scroll-locked=1]/body:h-svh'
           )}
         >
-          <OnboardingProvider>{children ? children : <Outlet />}</OnboardingProvider>
+          <OnboardingProvider showOnboarding={!!mode}>{children ? children : <Outlet />}</OnboardingProvider>
         </div>
       </div>
       <MobileBottomNav sidebarData={sidebarData} />

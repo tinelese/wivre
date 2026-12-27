@@ -16,14 +16,14 @@ export function SearchProvider({ children }: Props) {
 
   React.useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+      if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey) && !e.isComposing && !e.defaultPrevented && (open || !document.querySelector('[role="dialog"], [role="alertdialog"]'))) {
         e.preventDefault();
         setOpen((open) => !open);
       }
     };
     document.addEventListener('keydown', down);
     return () => document.removeEventListener('keydown', down);
-  }, []);
+  }, [open]);
 
   return <SearchContext.Provider value={{ open, setOpen }}>{children}</SearchContext.Provider>;
 }

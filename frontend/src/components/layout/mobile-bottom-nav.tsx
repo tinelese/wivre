@@ -54,7 +54,7 @@ export function MobileBottomNav({ sidebarData }: Props) {
           </Link>
         );
       })}
-      <FeatureNavigator sidebarData={sidebarData} mobile />
+      <FeatureNavigator mobile />
     </nav>
   );
 }

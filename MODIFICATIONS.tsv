@@ -212,6 +212,7 @@ edited	frontend/src/authenticated-layout.tsx	frontend/src/authenticated-layout.t
 edited	frontend/src/components/ai-elements/prompt-input.tsx	frontend/src/components/ai-elements/prompt-input.tsx
 edited	frontend/src/components/ai-elements/reasoning.tsx	frontend/src/components/ai-elements/reasoning.tsx
 omitted	frontend/src/components/axonhub-logo.tsx	-
+edited	frontend/src/components/command-menu.tsx	frontend/src/components/command-menu.tsx
 edited	frontend/src/components/data-table-column-header.tsx	frontend/src/components/data-table-column-header.tsx
 edited	frontend/src/components/data-table-pagination.tsx	frontend/src/components/data-table-pagination.tsx
 edited	frontend/src/components/date-range-picker/time-dropdown.tsx	frontend/src/components/date-range-picker/time-dropdown.tsx
@@ -251,6 +252,7 @@ edited	frontend/src/components/ui/tags-autocomplete-input.tsx	frontend/src/compo
 added	-	frontend/src/components/wivre-logo.tsx
 edited	frontend/src/config/nav-items.test.mjs	frontend/src/config/nav-items.test.mjs
 edited	frontend/src/config/nav-items.ts	frontend/src/config/nav-items.ts
+edited	frontend/src/context/search-context.tsx	frontend/src/context/search-context.tsx
 edited	frontend/src/context/theme-bootstrap.test.mjs	frontend/src/context/theme-bootstrap.test.mjs
 edited	frontend/src/context/theme-context.tsx	frontend/src/context/theme-context.tsx
 edited	frontend/src/features/analytics/components/analytics-filter-bar.tsx	frontend/src/features/analytics/components/analytics-filter-bar.tsx

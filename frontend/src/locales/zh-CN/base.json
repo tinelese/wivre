@@ -397,5 +397,6 @@
   "workspaceMode.note": "此选项只调整导航显示，账号权限和服务端访问控制仍然生效。",
   "workspaceMode.desktopSecurity": "桌面端已为本机自动创建随机凭据并完成登录，本机无需输入密码。Wivre 目前尚未内置 Passkey。多人或远程访问请创建具名用户，并使用 HTTPS 保护网关。现阶段可通过已有的 OIDC 集成接入支持 Passkey 的身份提供方。待账号恢复方式和稳定域名处理完善后，建议再把 Wivre 原生 Passkey 作为首选登录方式。",
   "sidebar.navigatorShortcut": "在任意页面按 Ctrl+K 或 ⌘K 可快速打开。",
-  "workspaceMode.current": "当前模式：{{mode}}"
+  "workspaceMode.current": "当前模式：{{mode}}",
+  "sidebar.modulesLabel": "按功能分组筛选"
 }

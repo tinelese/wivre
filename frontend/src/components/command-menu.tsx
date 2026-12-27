@@ -13,116 +13,107 @@
 //   /api-key-usage 是无用户会话页面，不能挂载需要用户身份的 GraphQL 查询。
 import React from 'react';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
-import { IconArrowRightDashed, IconChevronRight, IconDeviceLaptop, IconMoon, IconSun } from '@tabler/icons-react';
+import { IconArrowUpRight, IconLayoutGrid } from '@tabler/icons-react';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTranslation } from 'react-i18next';
 import { isAuthExchangePath } from '@/lib/auth-redirect';
 import { useSearch } from '@/context/search-context';
 import { useTheme } from '@/context/theme-context';
-import {
-  CommandDialog,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-  CommandSeparator,
-} from '@/components/ui/command';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { useSidebarData } from '../sidebar';
-import { ScrollArea } from './ui/scroll-area';
 
-// Inner component that uses sidebar data
 function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
   const navigate = useNavigate();
   const { setTheme } = useTheme();
-  const sidebarData = useSidebarData();
+  const { modules } = useSidebarData();
   const { t } = useTranslation();
-
-  // Search every module, not only the one shown in the sidebar.
-  const navGroups = React.useMemo(
-    () =>
-      sidebarData.modules.flatMap((module) =>
-        module.groups.map((group) => ({
-          ...group,
-          key: `${module.id}-${group.id ?? group.title}`,
-          title: [sidebarData.modules.length > 1 ? module.title : '', group.title].filter(Boolean).join(' · '),
-        }))
-      ),
-    [sidebarData.modules]
-  );
-
-  const runCommand = React.useCallback(
-    (command: () => unknown) => {
-      setOpen(false);
-      command();
-    },
-    [setOpen]
-  );
+  const isMobile = useIsMobile();
+  const [section, setSection] = React.useState('all');
+  const [query, setQuery] = React.useState('');
+  const display = query ? 'all' : section;
+  const entries = modules.flatMap(m => m.groups.flatMap(group =>
+    group.items.flatMap(item => item.url && !item.isDisabled ? [{
+      item, section: m.id, group: group.title, sectionTitle: m.title,
+    }] : [])));
+  const openRoute = (to: string, params?: Record<string, string>) => {
+    setOpen(false);
+    void navigate({ to, ...(params ? { params } : {}) } as never);
+  };
 
   return (
-    <CommandDialog modal open={open} onOpenChange={setOpen}>
-      <CommandInput placeholder={t('command.placeholder')} />
-      <CommandList>
-        <ScrollArea type='hover' className='h-72 pr-1'>
-          <CommandEmpty>{t('command.noResults')}</CommandEmpty>
-          {navGroups.map((group) => (
-            <CommandGroup key={group.key} heading={group.title}>
-              {group.items.map((navItem, i) => {
-                if (navItem.url)
-                  return (
-                    <CommandItem
-                      key={`${navItem.matchPath || navItem.url}-${i}`}
-                      value={`${navItem.title} ${navItem.matchPath || navItem.url}`}
-                      onSelect={() => {
-                        runCommand(() => {
-                          if (navItem.params) {
-                            void navigate({ to: navItem.url, params: navItem.params } as never);
-                            return;
-                          }
-                          void navigate({ to: navItem.url });
-                        });
-                      }}
-                    >
-                      <div className='mr-2 flex h-4 w-4 items-center justify-center'>
-                        <IconArrowRightDashed className='text-muted-foreground/80 size-2' />
-                      </div>
-                      {navItem.title}
-                    </CommandItem>
-                  );
-
-                return navItem.items?.map((subItem, i) => (
-                  <CommandItem
-                    key={`${navItem.title}-${subItem.url}-${i}`}
-                    value={`${navItem.title}-${subItem.url}`}
-                    onSelect={() => {
-                      runCommand(() => navigate({ to: subItem.url }));
-                    }}
-                  >
-                    <div className='mr-2 flex h-4 w-4 items-center justify-center'>
-                      <IconArrowRightDashed className='text-muted-foreground/80 size-2' />
-                    </div>
-                    {navItem.title} <IconChevronRight /> {subItem.title}
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogContent
+        className='wivre-directory flex max-h-[min(90dvh,46rem)] flex-col gap-3 overflow-hidden p-3 sm:max-w-[52rem] sm:p-5'
+        onOpenAutoFocus={(event) => {
+          // Keep the mobile keyboard closed until the user chooses search.
+          if (isMobile) { event.preventDefault(); (event.target as HTMLElement).focus(); }
+        }}
+      >
+        <DialogHeader className='pr-8 text-left'>
+          <DialogTitle>{t('sidebar.allFeatures')}</DialogTitle>
+          <DialogDescription className='sr-only'>{t('sidebar.featureSearch')}</DialogDescription>
+        </DialogHeader>
+        <Command className='min-h-0 flex-1 bg-transparent' label={t('sidebar.allFeatures')}>
+          <div className='bg-muted/60 shrink-0 rounded-2xl'>
+            <CommandInput aria-label={t('sidebar.openNavigator')} value={query} onValueChange={setQuery}
+              placeholder={t('sidebar.featureSearch')} className='h-11 text-base' />
+          </div>
+          {!query && (
+            <div className='grid shrink-0 grid-flow-col auto-cols-fr gap-1 py-2' role='group' aria-label={t('sidebar.modulesLabel')}>
+              {[{ id: 'all', title: t('common.all') }, ...modules].map(m => (
+                <button type='button' key={m.id} aria-pressed={section === m.id}
+                  className='hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground min-h-10 truncate rounded-xl px-1 text-sm font-medium'
+                  onClick={() => setSection(m.id)}>{m.title}</button>
+              ))}
+            </div>
+          )}
+          <CommandList className='min-h-0 max-h-none flex-1 overscroll-contain py-1'>
+            <CommandEmpty>{t('sidebar.featureNoResults')}</CommandEmpty>
+            <div className='grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-4'>
+              {entries.filter(entry => display === 'all' || display === entry.section).map(({ item, sectionTitle, group }) => {
+                const Icon = item.icon ?? IconLayoutGrid;
+                const path = item.matchPath || String(item.url);
+                const title = item.url === '/project/playground' ? t('wivre.workbench') : item.title;
+                return (
+                  <CommandItem key={path} data-route={path} value={path} keywords={[title, item.title, group, sectionTitle]}
+                    onSelect={() => openRoute(String(item.url), item.params)}
+                    className='wivre-tool min-h-12 cursor-pointer rounded-xl px-2'>
+                    <Icon aria-hidden='true' className='size-[1.1rem] shrink-0' />
+                    <span className='min-w-0 text-[13px] leading-tight break-words'>{title}</span>
                   </CommandItem>
-                ));
+                );
               })}
-            </CommandGroup>
-          ))}
-          <CommandSeparator />
-          <CommandGroup heading={t('command.theme')}>
-            <CommandItem onSelect={() => runCommand(() => setTheme('light'))}>
-              <IconSun /> <span>{t('theme.light')}</span>
-            </CommandItem>
-            <CommandItem onSelect={() => runCommand(() => setTheme('dark'))}>
-              <IconMoon className='scale-90' />
-              <span>{t('theme.dark')}</span>
-            </CommandItem>
-            <CommandItem onSelect={() => runCommand(() => setTheme('system'))}>
-              <IconDeviceLaptop />
-              <span>{t('theme.system')}</span>
-            </CommandItem>
-          </CommandGroup>
-        </ScrollArea>
-      </CommandList>
-    </CommandDialog>
+            </div>
+            {display === 'all' && (
+              <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
+                {[
+                  ['/settings/profile', t('sidebar.userMenu.account')],
+                  ['/settings/appearance', t('settings.appearance.title')],
+                  ['/settings/display', t('settings.display.title')],
+                  ['/settings/notifications', t('settings.notifications.title')],
+                  ['/help-center', t('wivre.help')],
+                ].map(([path, label]) => (
+                  <CommandItem key={path} value={path} data-route={path} keywords={[label]} onSelect={() => openRoute(path)} className='min-h-12 cursor-pointer rounded-xl'>
+                    <IconArrowUpRight aria-hidden='true' />{label}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+            {display === 'all' && (
+              <CommandGroup heading={t('command.theme')} className='[&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-3'>
+                {(['light', 'dark', 'system'] as const).map(code => (
+                  <CommandItem key={code} className='min-h-12 cursor-pointer rounded-xl' onSelect={() => { setTheme(code); setOpen(false); }}>
+                    {t('theme.' + code)}
+                  </CommandItem>
+                ))}
+              </CommandGroup>
+            )}
+          </CommandList>
+        </Command>
+      </DialogContent>
+    </Dialog>
   );
 }
 
@@ -131,8 +122,10 @@ export function CommandMenu() {
   const currentPath = useLocation({ select: (location) => location.pathname });
   const { open, setOpen } = useSearch();
 
+  const mode = useWorkspaceModeStore(state => state.mode);
+
   // Don't render if router is not available
-  if (!router) {
+  if (!router || !mode || !open) {
     return null;
   }
 
