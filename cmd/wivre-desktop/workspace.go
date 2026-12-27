@@ -83,9 +83,9 @@ func managementWindow(base, entry, profile string) *mygo.Window {
 	useMenuBarPolicy(true)
 	page := mygo.PageOptions{Session: mygo.NewSession("wivre-" + profile), Untrusted: true, DevTools: mygo.DevToolsDisabled}
 	if profile == "local" {
-		page.PreloadScript = "window.__WIVRE_DESKTOP__ = true;"
+		page.PreloadScript = "window.__WIVRE_LOCALE__ = " + strconv.Quote(normalizeDesktopLanguage(mygo.App.Locale())) + ";"
 	}
-	w := mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850, MinWidth: 600, MinHeight: 480, URL: entry, TitleBarStyle: mygo.TitleBarHidden, Page: page})
+	w := mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850, MinWidth: 600, MinHeight: 480, URL: entry, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 48, Page: page})
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
 		if insideWorkspace(base, e.URL) {
 			return

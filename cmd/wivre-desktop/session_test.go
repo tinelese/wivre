@@ -333,16 +333,19 @@ func TestRedactRemovesSecret(t *testing.T) {
 }
 
 func TestDesktopPreferredLanguage(t *testing.T) {
+	for _, key := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {
+		t.Setenv(key, "")
+	}
 	tests := []struct {
 		configured string
 		system     string
 		want       string
 	}{
-		{system: "zh-CN", want: "zh-CN"},
-		{system: "zh-Hans-CN", want: "zh-CN"},
+		{system: "zh-CN", want: "zh"},
+		{system: "zh-Hans-CN", want: "zh"},
 		{system: "en-US", want: "en"},
 		{configured: "en", system: "zh-CN", want: "en"},
-		{configured: "zh-Hans", system: "en-US", want: "zh-CN"},
+		{configured: "zh-Hans", system: "en-US", want: "zh"},
 		{want: "en"},
 	}
 	for _, test := range tests {

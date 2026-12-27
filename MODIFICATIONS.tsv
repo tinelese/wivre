@@ -250,7 +250,6 @@ edited	frontend/src/components/ui/sonner.tsx	frontend/src/components/ui/sonner.t
 edited	frontend/src/components/ui/tags-autocomplete-input.tsx	frontend/src/components/ui/tags-autocomplete-input.tsx
 added	-	frontend/src/components/wivre-logo.tsx
 edited	frontend/src/config/nav-items.test.mjs	frontend/src/config/nav-items.test.mjs
-added	-	frontend/src/config/nav-items.test.ts
 edited	frontend/src/config/nav-items.ts	frontend/src/config/nav-items.ts
 edited	frontend/src/context/theme-bootstrap.test.mjs	frontend/src/context/theme-bootstrap.test.mjs
 edited	frontend/src/context/theme-context.tsx	frontend/src/context/theme-context.tsx

@@ -25,8 +25,8 @@ const initProjectName = "Default"
 // database the server runs on. The desktop process runs it in process,
 // after the server answers and before it signs in.
 type desktopAccount struct {
-	client           *ent.Client
-	projects         *biz.ProjectService
+	client            *ent.Client
+	projects          *biz.ProjectService
 	preferredLanguage string
 }
 
@@ -49,7 +49,7 @@ func (a desktopAccount) ensure(ctx context.Context, secret string, fresh bool) (
 	}()
 	ctx = ent.NewContext(ent.NewTxContext(ctx, tx), tx.Client())
 
-	owner, err := ensureDesktopOwner(ctx, tx.Client(), secret, a.preferredLanguage)
+	owner, err := ensureDesktopOwner(ctx, tx.Client(), secret, a.preferredLanguage, fresh)
 	if err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func (a desktopAccount) ensure(ctx context.Context, secret string, fresh bool) (
 	return nil
 }
 
-func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret, preferredLanguage string) (*ent.User, error) {
+func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret, preferredLanguage string, fresh bool) (*ent.User, error) {
 	existing, err := client.User.Query().Where(user.EmailEQ(ownerEmail)).Only(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return nil, fmt.Errorf("load desktop owner: %w", err)
@@ -77,6 +77,7 @@ func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret, preferr
 			SetPassword(hashed).
 			SetFirstName(ownerFirstName).
 			SetLastName(ownerLastName).
+			SetPreferLanguage(preferredLanguage).
 			SetIsOwner(true).
 			SetScopes([]string{"*"}).
 			Save(ctx)
@@ -106,7 +107,7 @@ func ensureDesktopOwner(ctx context.Context, client *ent.Client, secret, preferr
 		update.SetStatus(user.StatusActivated)
 		changed = true
 	}
-	if preferredLanguage != "" && existing.PreferLanguage != preferredLanguage {
+	if fresh && preferredLanguage != "" && existing.PreferLanguage != preferredLanguage {
 		update.SetPreferLanguage(preferredLanguage)
 		changed = true
 	}

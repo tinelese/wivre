@@ -90,3 +90,14 @@ test('pickFallbackNavUrl skips hidden routes', () => {
   assert.equal(pickFallbackNavUrl('/project/requests', ['/project/requests'], false), PROJECT_NAV_ITEM_URLS[0]);
   assert.equal(pickFallbackNavUrl('/x', ['/x', ...PROJECT_NAV_ITEM_URLS], false), '/x');
 });
+
+test('personal navigation only hides the collaboration pages and leaves the complete list intact', () => {
+  const { NAV_GROUP_DEFS, visibleNavItems } = navItems;
+  const all = NAV_GROUP_DEFS.flatMap(group => group.items);
+  const personal = visibleNavItems(all, 'personal');
+  assert.deepEqual(all.filter(item => !personal.includes(item)).map(item => item.url).sort(),
+    ['/project/roles', '/project/users', '/projects', '/roles', '/users']);
+  assert.ok(personal.some(item => item.url === '/project/playground'));
+  assert.equal(visibleNavItems(all, 'team'), all);
+  assert.equal(visibleNavItems(all, null), all);
+});

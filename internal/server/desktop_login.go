@@ -111,6 +111,10 @@ func desktopLoginPage(grant desktopLoginGrant, basePath string) (string, error) 
 	if err != nil {
 		return "", err
 	}
+	deviceKeyJS, err := jsString("wivre:" + basePath + ":device_session")
+	if err != nil {
+		return "", err
+	}
 	projectKeyJS, err := jsString("wivre:" + basePath + ":selected_project_id")
 	if err != nil {
 		return "", err
@@ -119,8 +123,9 @@ func desktopLoginPage(grant desktopLoginGrant, basePath string) (string, error) 
 <html><head><meta charset="utf-8"></head><body><script>
 sessionStorage.setItem(%s, %s);
 sessionStorage.setItem(%s, %s);
+sessionStorage.setItem(%s, "1");
 location.replace(%s);
-</script></body></html>`, scopeJS, tokenJS, projectKeyJS, projectJS, nextJS), nil
+</script></body></html>`, scopeJS, tokenJS, projectKeyJS, projectJS, deviceKeyJS, nextJS), nil
 }
 
 func jsString(value string) (string, error) {

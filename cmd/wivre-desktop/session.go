@@ -60,7 +60,7 @@ func desktopPreferredLanguage(configured, system string) string {
 
 func normalizeDesktopLanguage(locale string) string {
 	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(locale)), "zh") {
-		return "zh-CN"
+		return "zh"
 	}
 	return "en"
 }

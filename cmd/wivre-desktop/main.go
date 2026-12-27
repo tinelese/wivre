@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net"
 	"os"
+	"runtime"
 	"runtime/debug"
 	"strconv"
 	"strings"
@@ -34,10 +35,13 @@ func main() {
 	// client. App.Run returns immediately in that mode, so the server and
 	// the desktop data directory stay untouched.
 	if os.Getenv("MYGO_GENERATE") == "" {
+		mygo.App.SetMenu(applicationMenu())
 		if len(os.Args) > 1 && os.Args[1] == "--local" {
-			if err := startDesktop(); err != nil {
-				fatal(err)
-			}
+			mygo.App.WhenReady(func() {
+				if err := startDesktop(); err != nil {
+					fatal(err)
+				}
+			})
 		} else {
 			mygo.App.WhenReady(showLauncher)
 		}
@@ -117,6 +121,9 @@ func openDesktop(shell *shell, dir, configPath string) error {
 }
 
 func applicationMenu() *mygo.Menu {
+	if runtime.GOOS != "darwin" {
+		return nil
+	}
 	return mygo.NewMenu([]*mygo.MenuItem{
 		{Label: "Wivre", Submenu: []*mygo.MenuItem{
 			{Role: mygo.RoleAbout},

@@ -19,6 +19,7 @@ interface BaseNavItem {
   badge?: string;
   icon?: React.ElementType;
   isDisabled?: boolean;
+  teamOnly?: boolean;
   params?: Record<string, string>;
   matchPath?: string;
 }
@@ -28,7 +29,6 @@ type NavLink = BaseNavItem & {
   url: LinkProps['to'];
   items?: never;
   mobileOnly?: boolean;
-  teamOnly?: boolean;
 };
 
 type NavCollapsible = BaseNavItem & {

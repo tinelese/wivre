@@ -139,20 +139,20 @@ func TestEnsureRepairsExistingDesktopRecords(t *testing.T) {
 
 func TestEnsureSetsDesktopPreferredLanguage(t *testing.T) {
 	h := newAccountHarness(t)
-	h.account.preferredLanguage = "zh-CN"
+	h.account.preferredLanguage = "zh"
 	h.initialize(t, ownerEmail, "fresh-secret-0123")
 	if err := h.account.ensure(t.Context(), "fresh-secret-0123", true); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.owner(t).PreferLanguage; got != "zh-CN" {
-		t.Fatalf("owner language = %q, want zh-CN", got)
+	if got := h.owner(t).PreferLanguage; got != "zh" {
+		t.Fatalf("owner language = %q, want zh", got)
 	}
 
 	h.account.preferredLanguage = "en"
 	if err := h.account.ensure(t.Context(), "fresh-secret-0123", false); err != nil {
 		t.Fatal(err)
 	}
-	if got := h.owner(t).PreferLanguage; got != "en" {
-		t.Fatalf("owner language after explicit app preference = %q, want en", got)
+	if got := h.owner(t).PreferLanguage; got != "zh" {
+		t.Fatalf("reopening changed the existing account preference to %q", got)
 	}
 }
