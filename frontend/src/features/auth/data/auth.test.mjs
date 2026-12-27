@@ -27,6 +27,7 @@ async function setup(t) {
   const auth = { setUser() {}, setAccessToken() {} };
   globalThis.authRedirectTest = {
     ...redirects,
+    accountLanguage: (code) => code,
     useMutation: (options) => options,
     useAuthStore: (select) => select({ auth }),
     useRouter: () => ({ history: { push: (path) => pushed.push(path) }, navigate: (options) => navigated.push(options) }),

@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import LanguageDetector from 'i18next-browser-languagedetector';
+import { startupLanguage } from './device-language';
 import { initReactI18next } from 'react-i18next';
 
 function mergeTranslations(...translations: Array<Record<string, unknown>>) {
@@ -36,7 +36,6 @@ const resources = {
 };
 
 i18n
-  .use(LanguageDetector)
   .use(initReactI18next)
   .init({
     resources,
@@ -48,18 +47,16 @@ i18n
       escapeValue: false, // React 已经默认转义了
     },
 
-    detection: {
-      order: ['localStorage', 'navigator', 'htmlTag'],
-      caches: ['localStorage'],
-      convertDetectedLanguage: (lng: string) => {
-        const normalized = lng.toLowerCase();
-        if (normalized === 'zh-cn' || normalized.startsWith('zh-')) {
-          return 'zh';
-        }
-        return lng;
-      },
-    },
+    lng: startupLanguage(),
   });
+
+if (typeof document !== 'undefined') {
+  const setDocumentLanguage = (code: string) => {
+    document.documentElement.lang = code.startsWith('zh') ? 'zh-CN' : 'en';
+  };
+  setDocumentLanguage(i18n.language);
+  i18n.on('languageChanged', setDocumentLanguage);
+}
 
 i18n.services.formatter?.add('currency', (value, lng, options) =>
   new Intl.NumberFormat(options?.locale ?? lng, {

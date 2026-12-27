@@ -11,6 +11,7 @@ import { useProjectStore } from '@/stores/projectStore';
 import { getHiddenNavItems } from '@/stores/sidebarPrefsStore';
 import { authApi } from '@/lib/api-client';
 import i18n from '@/lib/i18n';
+import { accountLanguage } from '@/lib/device-language';
 import { isProjectSelectionValid } from '@/lib/project-membership';
 import { consumeOIDCRedirect, getSafeRedirect, storeOIDCRedirect } from '@/lib/auth-redirect';
 
@@ -43,7 +44,7 @@ export function useMe(enabled = true) {
   // Update auth store when data changes
   useEffect(() => {
     if (query.data) {
-      const userLanguage = query.data.preferLanguage || 'en';
+      const userLanguage = accountLanguage(query.data.preferLanguage);
 
       // The selected project is persisted per browser, but only valid for the
       // user it belonged to. Drop any project the current user is not a member
@@ -78,7 +79,7 @@ export function useSignIn(redirect?: string) {
       // Store token in sessionStorage
       setTokenToStorage(data.token);
 
-      const userLanguage = data.user.preferLanguage || 'en';
+      const userLanguage = accountLanguage(data.user.preferLanguage);
 
       // Update auth store
       setAccessToken(data.token);
@@ -184,7 +185,7 @@ export function useOIDCExchange() {
       // Store token in sessionStorage
       setTokenToStorage(data.token);
 
-      const userLanguage = data.user.preferLanguage || 'en';
+      const userLanguage = accountLanguage(data.user.preferLanguage);
 
       // Update auth store
       setAccessToken(data.token);

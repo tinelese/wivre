@@ -274,6 +274,7 @@ edited	frontend/src/features/apikeys/data/schema.ts	frontend/src/features/apikey
 edited	frontend/src/features/apikeys/index.tsx	frontend/src/features/apikeys/index.tsx
 edited	frontend/src/features/auth/auth-layout.tsx	frontend/src/features/auth/auth-layout.tsx
 edited	frontend/src/features/auth/components/two-column-auth.tsx	frontend/src/features/auth/components/two-column-auth.tsx
+edited	frontend/src/features/auth/data/auth.test.mjs	frontend/src/features/auth/data/auth.test.mjs
 edited	frontend/src/features/auth/data/auth.ts	frontend/src/features/auth/data/auth.ts
 edited	frontend/src/features/auth/data/initialization.ts	frontend/src/features/auth/data/initialization.ts
 omitted	frontend/src/features/auth/forgot-password/components/forgot-password-form.tsx	-
@@ -387,6 +388,7 @@ edited	frontend/src/features/settings/display/index.tsx	frontend/src/features/se
 edited	frontend/src/features/settings/index.tsx	frontend/src/features/settings/index.tsx
 edited	frontend/src/features/settings/notifications/index.tsx	frontend/src/features/settings/notifications/index.tsx
 edited	frontend/src/features/settings/notifications/notifications-form.tsx	frontend/src/features/settings/notifications/notifications-form.tsx
+edited	frontend/src/features/settings/profile/profile-form.tsx	frontend/src/features/settings/profile/profile-form.tsx
 edited	frontend/src/features/system/components/about-settings.tsx	frontend/src/features/system/components/about-settings.tsx
 edited	frontend/src/features/system/components/proxy-presets-settings.tsx	frontend/src/features/system/components/proxy-presets-settings.tsx
 edited	frontend/src/features/system/components/storage-policy-settings.tsx	frontend/src/features/system/components/storage-policy-settings.tsx
@@ -414,6 +416,8 @@ edited	frontend/src/hooks/useLanguage.ts	frontend/src/hooks/useLanguage.ts
 edited	frontend/src/index.css	frontend/src/index.css
 edited	frontend/src/lib/app-path.ts	frontend/src/lib/app-path.ts
 edited	frontend/src/lib/auth-redirect.ts	frontend/src/lib/auth-redirect.ts
+added	-	frontend/src/lib/device-language.test.mjs
+added	-	frontend/src/lib/device-language.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts
 edited	frontend/src/lib/stale-chunk-recovery.ts	frontend/src/lib/stale-chunk-recovery.ts
 edited	frontend/src/locales/en/analytics.json	frontend/src/locales/en/analytics.json

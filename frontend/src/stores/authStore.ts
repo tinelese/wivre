@@ -62,6 +62,7 @@ export const setTokenToStorage = (token: string): void => {
 export const removeTokenFromStorage = (): void => {
   try {
     sessionStorage.removeItem(ACCESS_TOKEN);
+    sessionStorage.removeItem('wivre:' + getBasePath() + ':device_session');
   } catch (error) {
   }
 };

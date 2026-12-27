@@ -1,3 +1,4 @@
+import { accountLanguage, saveLanguagePreference } from '@/lib/device-language';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -69,7 +70,7 @@ export default function ProfileForm() {
       firstName: currentUser?.firstName || '',
       lastName: currentUser?.lastName || '',
       email: currentUser?.email || '',
-      preferLanguage: currentUser?.preferLanguage || 'en',
+      preferLanguage: accountLanguage(currentUser?.preferLanguage),
       avatar: currentUser?.avatar || '',
     },
     mode: 'onChange',
@@ -89,6 +90,7 @@ export default function ProfileForm() {
       return response.updateMe;
     },
     onSuccess: (updatedUser) => {
+      if (form.getFieldState('preferLanguage').isDirty) saveLanguagePreference(updatedUser.preferLanguage);
       // Update the auth store with new user data
       auth.setUser({
         ...auth.user!,

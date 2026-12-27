@@ -1,3 +1,4 @@
+import { accountLanguage, isDeviceSession, saveLanguagePreference, systemLanguage } from '@/lib/device-language';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { UPDATE_ME_MUTATION } from '@/gql/users';
@@ -25,6 +26,7 @@ export function useLanguage() {
       return response.updateMe;
     },
     onSuccess: (updatedUser) => {
+      saveLanguagePreference(updatedUser.preferLanguage);
       // Update the auth store with new language preference
       if (auth.user) {
         auth.setUser({
@@ -43,13 +45,18 @@ export function useLanguage() {
       toast.error(t('language.changeError', { error: error.message }));
       // Revert i18n language on error
       if (auth.user?.preferLanguage) {
-        i18n.changeLanguage(auth.user.preferLanguage);
+        i18n.changeLanguage(accountLanguage(auth.user.preferLanguage));
       }
     },
   });
 
   const changeLanguage = async (language: string) => {
     try {
+      if (isDeviceSession() || !auth.accessToken) {
+        saveLanguagePreference(language);
+        await i18n.changeLanguage(language === 'system' ? systemLanguage() : language);
+        return;
+      }
       // Immediately change the UI language for better UX
       await i18n.changeLanguage(language);
 

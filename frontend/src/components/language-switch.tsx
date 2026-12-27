@@ -1,3 +1,4 @@
+import { isDeviceSession } from '@/lib/device-language';
 import { IconLanguage } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@/hooks/useLanguage';
@@ -24,6 +25,9 @@ export function LanguageSwitch() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
+        {isDeviceSession() && (
+          <DropdownMenuItem onClick={() => changeLanguage('system')}>{t('theme.font.followSystem')}</DropdownMenuItem>
+        )}
         {languages.map((language) => (
           <DropdownMenuItem
             key={language.code}
