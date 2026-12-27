@@ -32,7 +32,11 @@ if actual != expected:
 summary = {}
 for path, variant, minimum in [("debug", "debug", 17 if large_font else (14 if legacy else 15)), ("https", "deviceqa", 3 if legacy else 7)]:
     log = json.loads((root / path / "android.json").read_text())
-    if log["sdk"] != sdk or log["package"] != "io.github.tinelese.wivre." + variant:
+    expected_package = {
+        "debug": "io.github.tinelese.wivre.debug.beta10",
+        "deviceqa": "io.github.tinelese.wivre.deviceqa",
+    }[variant]
+    if log["sdk"] != sdk or log["package"] != expected_package:
         raise ValueError("Unexpected emulator or application for " + variant)
     if len(set(log["passed"])) < minimum:
         raise ValueError("Incomplete test scenarios for " + variant)
