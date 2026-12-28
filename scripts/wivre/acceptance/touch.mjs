@@ -18,7 +18,10 @@ function geometry() {
   const small = controls.filter(el => {
     const r = el.getBoundingClientRect();
     return r.width > 0 && (r.width < 47.9 || r.height < 47.9);
-  }).map(el => el.dataset.testid || el.innerText.slice(0, 28));
+  }).map(el => {
+    const { width, height } = el.getBoundingClientRect();
+    return { name: el.dataset.testid || el.innerText.slice(0, 28), width, height, scale: getComputedStyle(el).scale };
+  });
   const panel = document.querySelector('.wivre-phone-tools');
   return {
     width: root.clientWidth, scale: devicePixelRatio, touch: navigator.maxTouchPoints > 0,
@@ -77,7 +80,7 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
           if (!valid || route === '/channels' || ['phone-390-2_75x','ipad-air-portrait','ipad-landscape'].includes(name)) {
             await capture(name + '-' + (route.split('/').pop() || 'home'));
           }
-          if (route === '/' && ['phone-360-3x','ipad-mini-portrait','ipad-air-portrait','ipad-landscape','phone-wide'].includes(name)) {
+          if (route === '/' && ['phone-360-3x','ipad-mini-portrait','ipad-portrait','ipad-air-portrait','ipad-landscape','phone-wide'].includes(name)) {
             await page.getByTestId('feature-navigator').tap();
             const directory = page.locator('.wivre-directory');
             await directory.locator('[data-route="/channels"]').waitFor();
@@ -88,6 +91,8 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
             await page.keyboard.press('Escape');
             await directory.waitFor({ state: 'hidden' });
             await page.getByTestId('workspace-mode').tap();
+            const modeTarget = await page.getByTestId('workspace-mode').boundingBox();
+            assert.ok(modeTarget && modeTarget.width >= 47.9 && modeTarget.height >= 47.9, stage + ' mode hit area after tap');
             await page.getByTestId('personal-actions').waitFor();
             await expect(page.getByTestId('team-actions')).toHaveCount(0);
             await page.getByTestId('workspace-mode').tap();
