@@ -208,6 +208,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-phone', true);
       if (key === 'brand') {
         const name = page.locator('#brand-name');
+        await expect(name).toBeVisible();
         const originalName = await name.inputValue();
         await name.fill('Studio 15');
         await expect(page.getByTestId('identity-preview').locator('strong')).toHaveText('Studio 15');

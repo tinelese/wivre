@@ -87,9 +87,10 @@ export function BrandSettings() {
     setIsLoading(true);
     try {
       await updateSettings.mutateAsync({
-        brandName: brandName.trim() || undefined,
-        title: title.trim() !== '' ? title.trim() : null,
-        brandLogo: brandLogo || undefined,
+        // The resolver treats missing or null values as unchanged.
+        brandName: brandName.trim() || 'Wivre',
+        title: title.trim(),
+        brandLogo,
       });
     } finally {
       setIsLoading(false);
