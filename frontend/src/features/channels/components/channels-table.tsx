@@ -355,12 +355,12 @@ export function ChannelsTable({
             </div>}
         </div>
       ) : (
-        <div className={data.length ? 'min-w-full' : 'w-full'}>
+        <div className={data.length ? 'min-w-max' : 'w-full'}>
           <Table
             data-testid='channels-table'
             className='w-full border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'
           >
-            <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
+            <TableHeader hidden={!data.length && !loading} className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className='group/row border-0'>
                   {headerGroup.headers.map((header) => {

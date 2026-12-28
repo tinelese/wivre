@@ -96,6 +96,7 @@
 .wivre-channel-results [data-column=health] {min-width:8rem}
 .wivre-channel-results [data-column=status] {min-width:6.4rem}
 .wivre-channel-results [data-slot=table-head] {height:3rem}
+.wivre-channel-results [data-slot=table-header][hidden] {display:none}
 .wivre-channel-results [data-slot=table-cell] {border-bottom:1px solid var(--border)}
 .wivre-channel-results tr[data-state=selected] [data-slot=table-cell] {background:var(--accent)}
 .wivre-channel-results [data-column=action] {background-color:var(--card)}
