@@ -204,13 +204,15 @@ let prefix = '';
 const shot = (name) => page.screenshot({ path: join(output, prefix + name + '.png'), animations: 'disabled' });
 async function selectChinese() {
   await page.setViewportSize({ width: 1440, height: 940 });
-  await page.locator('header button[title=English]').click();
+  await page.getByTestId('account-trigger').click();
+    await page.locator('[data-testid=mobile-language-switch] button[title=English]').click();
   const changed = page.waitForResponse(
     (r) => r.request().postData()?.includes('preferLanguage') && r.request().postData()?.includes('mutation'),
   );
   await page.getByRole('menuitem', { name: '中文' }).click();
   assert.ok(!(await (await changed).json()).errors);
-  await expect(page.locator('header button[title=中文]')).toBeVisible();
+  await expect(page.locator('[data-testid=mobile-language-switch] button[title=中文]')).toBeVisible();
+  await page.keyboard.press('Escape');
 }
 async function visit(route) {
   await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 40000 });

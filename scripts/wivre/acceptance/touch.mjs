@@ -74,7 +74,7 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
           writeFileSync(join(dest, 'touch.json'), JSON.stringify(report, null, 2));
           const valid = record.touch && record.width === width && Math.abs(record.scale - scale) < 0.01 &&
             record.overflow <= 1 && !record.small.length && record.occlusion <= 1 && record.tools === 1 &&
-            !record.untranslated.length && (width < 768 ? record.dock === 5 :
+            !record.untranslated.length && (width < 768 ? record.dock === 4 :
             record.rail === (width < 1100 ? 'collapsed' : 'expanded'));
           if (!valid) issues.push(record);
           if (!valid || route === '/channels' || ['phone-390-2_75x','ipad-air-portrait','ipad-landscape'].includes(name)) {

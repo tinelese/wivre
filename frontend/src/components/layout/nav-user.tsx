@@ -1,6 +1,7 @@
+import { MobileHeaderControls } from './mobile-header-controls';
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { BadgeCheck, CircleHelp, ChevronsUpDown, LogOut, SlidersHorizontal } from 'lucide-react';
+import { BadgeCheck, CircleHelp, LogOut, SlidersHorizontal } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -12,7 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
+import { SidebarMenu, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
 import { MenuCustomizeDialog } from '@/components/layout/menu-customize-dialog';
 import { useSignOut } from '@/features/auth/data/auth';
 
@@ -40,21 +41,17 @@ export function NavUser({
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size='lg' className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'>
-                <Avatar aria-hidden='true' className='h-8 w-8 rounded-lg'>
-                  {isAvatarUrl && <AvatarImage src={user.avatar} alt={user.name} />}
-                  <AvatarFallback className='rounded-lg'>{avatarFallback}</AvatarFallback>
+              <button type='button' className='wivre-account' data-testid='account-trigger'
+                aria-label={t('sidebar.userMenu.account') + ' ' + user.name} title={user.name}>
+                <Avatar aria-hidden='true' className='size-8'>
+                  {isAvatarUrl && <AvatarImage src={user.avatar} alt='' />}
+                  <AvatarFallback>{avatarFallback}</AvatarFallback>
                 </Avatar>
-                <div className='group-data-[collapsible=icon]:sr-only grid flex-1 text-left text-sm leading-tight'>
-                  <span className='truncate font-semibold'>{user.name}</span>
-                  <span className='truncate text-xs'>{user.email}</span>
-                </div>
-                <ChevronsUpDown className='ml-auto size-4' />
-              </SidebarMenuButton>
+              </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               className='w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg'
-              side={isMobile ? 'bottom' : 'right'}
+              side={isMobile ? 'top' : 'bottom'}
               align='end'
               sideOffset={4}
             >
@@ -71,12 +68,7 @@ export function NavUser({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {/* <DropdownMenuGroup>
-              <DropdownMenuItem>
-                <Sparkles />
-                Upgrade to Pro
-              </DropdownMenuItem>
-            </DropdownMenuGroup> */}
+              {!isMobile && <MobileHeaderControls />}
               <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
