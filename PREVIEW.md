@@ -1,8 +1,14 @@
 # Wivre preview and recovery
 
+## Workspace preview
+
+[Navigation, setup and settings screenshots](WIVRE-DESIGN.md) were captured on the development branch after Beta15.
+
 ## Beta15 candidate
 
 [Build 1f15cbf](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612) contains four Android splits and Windows, Linux and macOS packages. Release APKs remain unsigned. Use the debug APK for evaluation.
+
+Hosted checks of the same Beta15 candidate passed on [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52336628987), [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52336636613), [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52336644053), [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52336649945), [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52336657705), [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52336665142) and [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52336673244).
 
 ## Beta13 verification
 
