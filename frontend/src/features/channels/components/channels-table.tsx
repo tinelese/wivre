@@ -47,7 +47,12 @@ const MotionExpandedRow = motion.create(TableRow);
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  function ChannelSetup({ add }: { add: () => void }) {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    className: string;
+  }
+}
+
+function ChannelSetup({ add }: { add: () => void }) {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
   const market = checkRouteAccess('/plugins').hasAccess;
@@ -70,11 +75,6 @@ declare module '@tanstack/react-table' {
       </div>
     </section>
   );
-}
-
-interface ColumnMeta<TData extends RowData, TValue> {
-    className: string;
-  }
 }
 
 interface DataTableProps {
