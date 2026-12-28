@@ -1,3 +1,4 @@
+import { EmberVeil } from './ember-veil';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarRail, useSidebar } from '@/components/ui/sidebar';
 import { NavGroup } from '@/components/layout/nav-group';
@@ -7,17 +8,13 @@ import { useTranslation } from 'react-i18next';
 import { SidebarData, type NavLink } from './types';
 
 const personalSections = [
-  { label: 'wivre.navigation.gateway', urls: ['/', '/channels', '/models'] },
-  { label: 'wivre.navigation.build', urls: ['/project/api-keys', '/project/playground'] },
-  { label: 'wivre.navigation.observe', urls: ['/project/requests', '/analytics'] },
+  { label: 'wivre.navigation.gateway', urls: ['/', '/channels', '/models', '/project/api-keys', '/project/requests', '/analytics', '/project/playground'] },
   { label: 'wivre.navigation.settings', urls: ['/plugins', '/system'] },
 ] as const;
 
 const teamSections = [
   { label: 'wivre.navigation.team', urls: ['/', '/projects', '/project/users', '/project/roles', '/users'] },
-  { label: 'wivre.navigation.gateway', urls: ['/channels', '/models', '/project/api-keys'] },
-  { label: 'wivre.navigation.observe', urls: ['/project/requests', '/analytics'] },
-  { label: 'wivre.navigation.settings', urls: ['/system'] },
+  { label: 'wivre.navigation.gateway', urls: ['/channels', '/models', '/project/api-keys', '/project/requests', '/analytics', '/system'] },
 ] as const;
 
 type IProps = React.ComponentProps<typeof Sidebar> & {
@@ -45,8 +42,11 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
 
   return (
     <Sidebar collapsible='icon' variant='floating' {...props}>
+      <EmberVeil />
       <SidebarContent className='wivre-shortcuts'>
-        {groups.map(group => <NavGroup key={group.title} title={group.title} items={group.items} />)}
+        <nav aria-label={t('wivre.navigation.main')}>
+          {groups.map(group => <NavGroup key={group.title} title={group.title} items={group.items} />)}
+        </nav>
       </SidebarContent>
       <SidebarFooter>
         {isMobile && <MobileHeaderControls />}

@@ -2,7 +2,8 @@ import { GlassEdge } from '@/components/layout/glass-edge';
 import { getBasePath } from '@/lib/app-path';
 import { useState, useCallback } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
-import { IconSettings } from '@tabler/icons-react';
+import { isDeviceSession } from '@/lib/device-language';
+import { IconSettings, IconServer, IconDeviceDesktop, IconFolder } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
@@ -33,9 +34,11 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const displayName = brandSettings?.brandName || 'Wivre';
   const { data: projects } = useMyProjects();
   const mode = useWorkspaceModeStore(state => state.mode);
+  const local = isDeviceSession();
+  const instance = location.host + getBasePath();
   const projectCount = projects?.length ?? 0;
-  const showProjectSwitcher = projectCount > 0 && (projectCount > 1 || (mode === 'team' && !isMobile)) &&
-    (pathname.startsWith('/project/') || (pathname === '/' && sidebarData.modules.some(module => module.id === 'project')));
+  const showProjectSwitcher = projectCount > 0 && sidebarData.modules.some(module => module.id === 'project') &&
+    (!isMobile || (projectCount > 1 && (pathname.startsWith('/project/') || pathname === '/' || mode === 'team')));
 
   const refreshMutation = useMutation({
     mutationFn: async () => {
@@ -62,36 +65,27 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   return (
     <header className='wivre-glass wivre-native-titlebar fixed top-0 z-50 w-full'>
       <GlassEdge />
-      <div className='flex h-14 items-center justify-between'>
-        {/* Logo + Project Switcher - 左侧对齐 */}
-        <div className='flex min-w-0 items-center gap-1 sm:gap-2'>
-          {/* Sidebar Toggle - 与侧边栏图标垂直对齐 */}
+      <div className='wivre-command-row'>
+        <div className='wivre-window-start'>
           <SidebarTrigger className='size-10 shrink-0 rounded-full' />
-
-          {/* Logo */}
-          <Link to='/' className='wivre-brand flex min-w-0 items-center gap-2 rounded-xl' aria-label={displayName + ' ' + t('wivre.home')}>
-            <div className='flex size-10 shrink-0 items-center justify-center'>
-              <BrandLogo brandLogo={brandSettings?.brandLogo} />
-            </div>
-            <span className={showProjectSwitcher ? 'text-foreground hidden max-w-40 truncate text-lg font-semibold min-[425px]:inline' : 'text-foreground max-w-[34vw] truncate text-lg font-semibold md:max-w-40'}>{displayName}</span>
+          <Link to='/' className='wivre-brand' aria-label={displayName + ' ' + t('wivre.home')}>
+            <BrandLogo brandLogo={brandSettings?.brandLogo} className='size-9 shrink-0' />
+            <span className={showProjectSwitcher ? 'hidden truncate min-[460px]:inline' : 'truncate'}>{displayName}</span>
           </Link>
-
-          {!isMobile && (
-            <span className='text-muted-foreground ml-4 hidden max-w-[14vw] truncate text-xs min-[1360px]:block' dir='ltr'>
-              {location.host + getBasePath()}
-            </span>
-          )}
-          {showProjectSwitcher && (
-            <>
-              <span aria-hidden='true' className='text-muted-foreground mx-0.5 text-sm select-none'>/</span>
-              <ProjectSwitcher />
-            </>
-          )}
         </div>
-
-        <div aria-hidden='true' className='wivre-native-drag-zone h-14 min-w-2 flex-1' />
-
-        {/* 右侧控件 */}
+        {!isMobile && (
+          <div className='wivre-instance' title={instance}>
+            {local ? <IconDeviceDesktop aria-hidden='true' /> : <IconServer aria-hidden='true' />}
+            <span className='truncate' dir='auto'>{local ? t('wivre.navigation.device') : instance}</span>
+          </div>
+        )}
+        {showProjectSwitcher && (
+          <div className='wivre-project'>
+            <IconFolder aria-hidden='true' />
+            <ProjectSwitcher />
+          </div>
+        )}
+        <div aria-hidden='true' className='wivre-native-drag-zone' />
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
           {!isMobile && <FeatureNavigator />}
           <WorkspaceModeControl />

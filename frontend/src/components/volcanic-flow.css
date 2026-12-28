@@ -7,9 +7,9 @@
   height: 48%;
   overflow: hidden;
 }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.wivre-still) .wivre-flow-ridge { animation: wivre-ridge 17s ease-in-out infinite alternate; }
-  :root:not(.wivre-still) .wivre-flow-river { animation: wivre-river 13s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: no-preference) and (min-width: 960px) and (pointer: fine) {
+  :root:not(.wivre-still) .wivre-flow-ridge { animation: wivre-ridge 26s ease-in-out infinite alternate; }
+  :root:not(.wivre-still) .wivre-flow-river { animation: wivre-river 21s ease-in-out infinite alternate; }
 }
 @keyframes wivre-ridge { from { transform: translate(-3%, 1%); } to { transform: translate(4%, -3%); } }
 @keyframes wivre-river { from { transform: translate(2%, 3%); } to { transform: translate(-4%, -1%); } }

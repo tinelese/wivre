@@ -93,5 +93,13 @@
   "wivre.find.plugins": "插件",
   "wivre.find.help": "帮助中心",
   "wivre.showPassword": "显示密码",
-  "wivre.hidePassword": "隐藏密码"
+  "wivre.hidePassword": "隐藏密码",
+  "wivre.navigation.main": "主导航",
+  "wivre.navigation.toggle": "切换侧栏",
+  "wivre.navigation.device": "本机网关",
+  "wivre.navigation.remote": "已连接网关",
+  "wivre.navigation.search": "搜索全部功能",
+  "wivre.navigation.workspace": "工作区",
+  "wivre.navigation.personal": "接入与调试",
+  "wivre.navigation.teamSpace": "项目与权限"
 }
