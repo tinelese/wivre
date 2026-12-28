@@ -1069,6 +1069,8 @@ try {
         .getByRole('button', { name: /Failed/ })
         .first()
         .click();
+      await expect(page.getByTestId('request-quick-preview')).toBeVisible();
+      await page.getByTestId('open-full-request').click();
       await page.waitForURL(/\/project\/requests\/[^/?]+/);
       await page.getByRole('tab', { name: /Executions/ }).click();
       const execution = page.getByRole('tabpanel', { name: /Executions/ });

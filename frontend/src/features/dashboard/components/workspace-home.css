@@ -245,3 +245,8 @@
 .wivre-start-path .wivre-home-action {min-height:3.6rem;background:none;border:0;border-radius:0;border-bottom:1px solid var(--border)}
 .wivre-start-path .wivre-home-action:hover {background:var(--accent)}
 @media(max-width:980px) {.wivre-start {grid-template-columns:minmax(0,1fr)}}
+.wivre-start-path .wivre-home-action {flex-wrap:nowrap;align-items:center;gap:.65rem}
+.wivre-start-path .wivre-home-action > span {flex:1;order:0;font-size:.94rem}
+.wivre-start-client {grid-template-columns:minmax(0,1fr)}
+.wivre-start-client [role=tablist], [data-testid=client-presets] [role=tablist] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));width:100%;max-width:100%;height:auto;gap:.3rem;overflow:visible}
+.wivre-start-client [role=tab], [data-testid=client-presets] [role=tab] {min-width:0;height:auto;min-height:3rem;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
