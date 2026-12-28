@@ -13,15 +13,15 @@ interface ChannelHealthCellProps {
 export const ChannelHealthCell = memo(({ points }: ChannelHealthCellProps) => {
   const { t } = useTranslation();
 
-  if (!points || points.length === 0) {
-    return <span className='text-muted-foreground text-xs'>-</span>;
-  }
-
-  const maxBars = 15;
-  const displayPoints = points.slice(-maxBars);
+  const displayPoints = points?.slice(-15) ?? [];
+  const total = displayPoints.reduce((sum, point) => sum + point.totalRequestCount, 0);
+  const successful = displayPoints.reduce((sum, point) => sum + point.successRequestCount, 0);
+  if (!total) return <span className='text-muted-foreground text-xs'>{t('channels.filters.noActivity')}</span>;
 
   return (
-    <div className='flex items-center gap-0.5'>
+    <div className='wivre-probe'>
+      <span title={t('channels.filters.window', { count: displayPoints.length })}>{(successful * 100 / total).toFixed(1)}%</span>
+      <div className='flex items-end gap-0.5'>
       {displayPoints.map((point, index) => {
         const hasRequests = point.totalRequestCount > 0;
         const successRate = hasRequests
@@ -40,11 +40,11 @@ export const ChannelHealthCell = memo(({ points }: ChannelHealthCellProps) => {
             <TooltipTrigger asChild>
               <div
                 className={cn(
-                  'h-8 w-1.5 cursor-help rounded-sm',
+                  'wivre-probe-bar cursor-help rounded-sm',
                   isHealthy && 'bg-green-500',
                   isWarning && 'bg-yellow-500',
                   isError && 'bg-red-500',
-                  isIdle && 'bg-gray-200'
+                  isIdle && 'bg-muted-foreground/20'
                 )}
               />
             </TooltipTrigger>
@@ -59,6 +59,7 @@ export const ChannelHealthCell = memo(({ points }: ChannelHealthCellProps) => {
           </Tooltip>
         );
       })}
+      </div>
     </div>
   );
 });

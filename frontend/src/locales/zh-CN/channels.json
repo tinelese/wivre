@@ -1268,5 +1268,16 @@
   "channels.dialogs.fields.quotaReserve.allowSearch": "联网搜索",
   "channels.dialogs.fields.quotaReserve.allowImage": "图像生成",
   "channels.dialogs.fields.quotaReserve.allowMemory": "长期记忆",
-  "channels.dialogs.fields.quotaReserve.validation": "请输入 1–100 的整数百分比，留空表示不限制该窗口。"
+  "channels.dialogs.fields.quotaReserve.validation": "请输入 1–100 的整数百分比，留空表示不限制该窗口。",
+  "channels.filters.active": "启用",
+  "channels.filters.inactive": "停用",
+  "channels.filters.errors": "异常",
+  "channels.filters.open": "筛选",
+  "channels.filters.retry": "重试",
+  "channels.filters.noActivity": "暂无请求",
+  "channels.filters.window": "最近 {{count}} 个采样周期的请求成功率",
+  "channels.filters.modelCount": "{{count}} 个模型",
+  "channels.tools.title": "渠道工具",
+  "channels.tools.description": "配置模板、路由和批量操作。",
+  "channels.filters.errorHelp": "处理完成后，从渠道的更多操作中选择「标记错误已解决」。"
 }

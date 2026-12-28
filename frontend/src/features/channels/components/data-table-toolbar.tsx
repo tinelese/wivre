@@ -1,13 +1,12 @@
-import { useMemo, useEffect } from 'react';
+import { useMemo, useEffect, useState, type ReactNode } from 'react';
 import { Cross2Icon } from '@radix-ui/react-icons';
-import { IconChevronsDown, IconChevronsUp, IconSearch } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconSearch, IconList, IconTable } from '@tabler/icons-react';
 import { Table } from '@tanstack/react-table';
 import { useQueryModels } from '@/gql/models';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DataTableFacetedFilter } from '@/components/data-table-faceted-filter';
-import { useHorizontalScroll } from '@/hooks/use-horizontal-scroll';
 import { useAllChannelTags } from '../data/channels';
 import { useChannels } from '../context/channels-context';
 import { DataTableViewOptions } from './data-table-view-options';
@@ -18,21 +17,86 @@ interface DataTableToolbarProps<TData> {
   selectedCount?: number;
   selectedTypeTab?: string;
   showErrorOnly?: boolean;
-  onExitErrorOnlyMode?: () => void;
+  statusChoices: ReactNode;
+  providers: ReactNode;
+  onClearFilters: () => void;
+  compact: boolean;
+  fullTable: boolean;
+  onToggleView: () => void;
 }
 
 export function DataTableToolbar<TData>({
   table,
   isFiltered: externalIsFiltered,
   showErrorOnly,
-  onExitErrorOnlyMode,
+  selectedTypeTab, statusChoices, providers, onClearFilters, compact, fullTable, onToggleView,
 }: DataTableToolbarProps<TData>) {
   const { t } = useTranslation();
-  const scrollRef = useHorizontalScroll<HTMLDivElement>();
+  const [advanced, setAdvanced] = useState(false);
   const { showTypeTabs, setShowTypeTabs } = useChannels();
   const tableState = table.getState();
   const isFiltered = externalIsFiltered ?? tableState.columnFilters.length > 0;
 
+  const extra = tableState.columnFilters.filter(filter => filter.id !== 'name' &&
+    (filter.id !== 'status' || !Array.isArray(filter.value) || filter.value.length > 1 || filter.value.includes('archived'))).length
+    + Number(selectedTypeTab !== 'all');
+
+  return (
+    <div className='wivre-list-bar'>
+      <div className='wivre-quick-row'>
+        {statusChoices}
+        <div className='wivre-search-tools'>
+          <div className='wivre-list-search'>
+            <IconSearch aria-hidden='true' />
+            <Input
+              type='search'
+              aria-label={t('channels.filters.filterByName')}
+              placeholder={t('channels.filters.filterByName')}
+              value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
+              onChange={event => table.getColumn('name')?.setFilterValue(event.target.value)}
+            />
+          </div>
+          <Button type='button' variant='outline' aria-expanded={advanced} onClick={() => setAdvanced(!advanced)} data-testid='channel-filters'>
+            <IconAdjustmentsHorizontal aria-hidden='true' />{t('channels.filters.open')}{extra > 0 && <span>{extra}</span>}
+          </Button>
+          {!compact && <DataTableViewOptions table={table} />}
+          {compact && (
+            <Button variant='outline' data-testid='channel-view' onClick={onToggleView} aria-pressed={fullTable}
+              aria-label={t(fullTable ? 'wivre.cards' : 'wivre.table')} title={t(fullTable ? 'wivre.cards' : 'wivre.table')}>
+              {fullTable ? <IconList /> : <IconTable />}
+            </Button>
+          )}
+        </div>
+      </div>
+      {advanced && (
+        <div className='wivre-list-filters'>
+          <div>
+            <Button variant='outline' aria-pressed={showTypeTabs} onClick={() => setShowTypeTabs(!showTypeTabs)}>
+              {t('channels.filters.providerToggle')}
+            </Button>
+            <ChannelFacets table={table} />
+            {compact && <DataTableViewOptions table={table} />}
+            {(isFiltered || showErrorOnly || selectedTypeTab !== 'all') && (
+              <Button variant='ghost' onClick={onClearFilters}>
+                {t('common.filters.reset')}<Cross2Icon />
+              </Button>
+            )}
+          </div>
+          {providers}
+        </div>
+      )}
+      {!advanced && extra > 0 && (
+        <button className='wivre-filter-reset' onClick={onClearFilters}>
+          {t('common.filters.reset')} <Cross2Icon />
+        </button>
+      )}
+    </div>
+  );
+}
+
+// Defer model and tag queries until someone opens the filters.
+function ChannelFacets<TData>({ table }: { table: Table<TData> }) {
+  const { t } = useTranslation();
   // Get all channel tags from GraphQL
   const { data: allTags = [] } = useAllChannelTags();
 
@@ -84,25 +148,7 @@ export function DataTableToolbar<TData>({
   );
 
   return (
-    <div ref={scrollRef} className='flex flex-wrap items-center gap-2 md:gap-4'>
-      <div className='relative min-w-0 flex-1 basis-[calc(100%-8rem)] md:w-[180px] md:flex-none lg:w-auto lg:flex-1'>
-        <IconSearch className='text-muted-foreground absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2' />
-        <Input
-          aria-label={t('channels.filters.filterByName')}
-          placeholder={t('channels.filters.filterByName')}
-          value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-          onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}
-          className='h-8 pl-8'
-        />
-      </div>
-      <Button variant='outline' size='sm' className='h-8' onClick={() => setShowTypeTabs(!showTypeTabs)}>
-        {showTypeTabs ? (
-          <IconChevronsDown className='mr-1 h-4 w-4' />
-        ) : (
-          <IconChevronsUp className='mr-1 h-4 w-4' />
-        )}
-        {t('channels.filters.providerToggle')}
-      </Button>
+    <>
       {table.getColumn('status') && (
         <DataTableFacetedFilter column={table.getColumn('status')} title={t('channels.filters.status')} options={channelStatuses} />
       )}
@@ -112,26 +158,6 @@ export function DataTableToolbar<TData>({
       {table.getColumn('model') && modelOptions?.length > 0 && (
         <DataTableFacetedFilter column={table.getColumn('model')} title={t('channels.filters.model')} options={modelOptions} singleSelect />
       )}
-      {isFiltered && (
-        <Button
-          variant='ghost'
-          onClick={() => table.resetColumnFilters()}
-          className='h-8 px-2 lg:px-3'
-        >
-          {t('common.filters.reset')}
-          <Cross2Icon className='ml-2 h-4 w-4' />
-        </Button>
-      )}
-      {showErrorOnly && onExitErrorOnlyMode && (
-        <Button
-          variant='outline'
-          onClick={onExitErrorOnlyMode}
-          className='h-8 border-orange-600 text-orange-600 hover:bg-orange-600 hover:text-white'
-        >
-          {t('channels.errorBanner.exitErrorOnlyButton')}
-        </Button>
-      )}
-      <DataTableViewOptions table={table} />
-    </div>
+    </>
   );
 }

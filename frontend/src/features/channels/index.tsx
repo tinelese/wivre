@@ -8,7 +8,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { createColumns } from './components/channels-columns';
-import { ChannelsErrorBanner } from './components/channels-error-banner';
+import { StatusChoices } from '@/components/layout/status-choices';
 import { ChannelsPrimaryButtons } from './components/channels-primary-buttons';
 import { ChannelsTable } from './components/channels-table';
 import { ChannelsTypeTabs } from './components/channels-type-tabs';
@@ -18,7 +18,7 @@ import {
   parseChannelColumnVisibility,
   useQueryChannels,
   useChannelTypes,
-  useErrorChannelsCount,
+  useChannelStatusCounts,
   useChannelProbeData,
   type ChannelListColumnVisibility,
 } from './data/channels';
@@ -94,8 +94,9 @@ function ChannelsContent() {
   // Fetch channel types for tabs
   const { data: channelTypeCounts = [] } = useChannelTypes(statusFilter.length > 0 ? statusFilter : ['enabled', 'disabled']);
 
-  // Fetch error channels count independently
-  const { data: errorCount = 0 } = useErrorChannelsCount();
+  const { data: counts } = useChannelStatusCounts();
+  // A narrower result set must not show gateway-wide counts as matching rows.
+  const totals = nameFilter || typeFilter.length || tagFilter || modelFilter || selectedTypeTab !== 'all' ? undefined : counts;
 
   // Debounce the name filter to avoid excessive API calls
   const debouncedNameFilter = useDebounce(nameFilter, 300);
@@ -134,7 +135,7 @@ function ChannelsContent() {
       where.errorMessageNotNil = true;
     }
     return Object.keys(where).length > 0 ? where : undefined;
-  }, [debouncedNameFilter, tabFilteredTypes, statusFilter, showErrorOnly]);
+  }, [debouncedNameFilter, typeFilter, tabFilteredTypes, statusFilter, showErrorOnly]);
 
   const currentOrderBy = useMemo(() => {
     if (sorting.length === 0) {
@@ -163,7 +164,7 @@ function ChannelsContent() {
   const {
     data,
     isLoading,
-    error: _error,
+    error, refetch,
   } = useQueryChannels({
     ...paginationArgs,
     where: whereClause,
@@ -240,6 +241,7 @@ function ChannelsContent() {
   const handleStatusFilterChange = useCallback(
     (filters: string[]) => {
       setStatusFilter(filters);
+      setShowErrorOnly(false);
       resetCursor();
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -264,17 +266,21 @@ function ChannelsContent() {
     []
   );
 
-  const handleFilterErrorChannels = useCallback(() => {
-    setShowErrorOnly(true);
+  const selectStatus = (next: string) => {
+    const filters = next === 'enabled' || next === 'disabled' ? [next] : [];
+    setStatusFilter(filters);
+    setShowErrorOnly(next === 'errors');
+    setSelectedTypeTab('all');
     resetCursor();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  };
 
-  const handleExitErrorOnlyMode = useCallback(() => {
-    setShowErrorOnly(false);
-    resetCursor();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const resetFilters = () => {
+    setNameFilter('');
+    setTypeFilter([]);
+    setTagFilter('');
+    setModelFilter('');
+    selectStatus('all');
+  };
 
   const columns = useMemo(
      () => createColumns(t, channelPermissions.canWrite, currentQuotaRoutingSettings?.defaultMode),
@@ -283,14 +289,32 @@ function ChannelsContent() {
 
   return (
     <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
-      <ChannelsErrorBanner
-        errorCount={errorCount}
-        onFilterErrorChannels={handleFilterErrorChannels}
-        showErrorOnly={showErrorOnly}
-        onExitErrorOnlyMode={handleExitErrorOnlyMode}
-      />
-      <ChannelsTypeTabs typeCounts={channelTypeCounts} selectedTab={selectedTypeTab} onTabChange={handleTabChange} className={showTypeTabs ? '' : 'hidden'} />
+      {error && (
+        <div role='alert' className='flex flex-wrap items-center gap-2 p-3 text-sm'>
+          {t('common.loadError')}
+          <button type='button' className='rounded-xl border px-3 py-2' onClick={() => void refetch()}>{t('channels.filters.retry')}</button>
+        </div>
+      )}
       <ChannelsTable
+        statusChoices={
+          <StatusChoices
+            testId='channel-status-filters'
+            label={t('channels.filters.status')}
+            current={showErrorOnly ? 'errors' : statusFilter.length ? statusFilter.length === 1 ? statusFilter[0] : undefined : 'all'}
+            onChange={selectStatus}
+            choices={[
+              { id: 'all', label: t('channels.tabs.all'), count: totals?.all },
+              { id: 'enabled', label: t('channels.filters.active'), count: totals?.enabled, tone: 'good' },
+              { id: 'errors', label: t('channels.filters.errors'), count: totals?.errors, tone: 'warning' },
+              { id: 'disabled', label: t('channels.filters.inactive'), count: totals?.disabled, tone: 'idle' },
+            ]}
+          />
+        }
+        onClearFilters={resetFilters}
+        providers={showTypeTabs && (
+          <ChannelsTypeTabs typeCounts={channelTypeCounts} selectedTab={selectedTypeTab} onTabChange={handleTabChange} />
+        )}
+        hasErrors={showErrorOnly && !!counts?.errors}
         loading={isLoading}
         data={channelsWithProbeData}
         columns={columns}
@@ -306,7 +330,6 @@ function ChannelsContent() {
         showErrorOnly={showErrorOnly}
         sorting={sorting}
         onSortingChange={setSorting}
-        onExitErrorOnlyMode={handleExitErrorOnlyMode}
         onNextPage={handleNextPage}
         onPreviousPage={handlePreviousPage}
         onPageSizeChange={handlePageSizeChange}
@@ -329,9 +352,9 @@ export default function ChannelsManagement() {
 
   return (
     <ChannelsProvider>
-      <PageHeader mobileActions title={t('channels.title')} description={t('channels.description')} actions={<ChannelsPrimaryButtons />} actionLayout='scroll' />
+      <PageHeader mobileActions title={t('channels.title')} description={t('channels.description')} actions={<ChannelsPrimaryButtons />} />
 
-      <Main fixed className='py-2 sm:py-6 [--page-body-min-height:34rem]'>
+      <Main fixed className='wivre-channels py-2 sm:py-6 [--page-body-min-height:28rem]'>
         <ChannelsContent />
       </Main>
       <Suspense fallback={null}>

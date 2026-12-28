@@ -57,10 +57,10 @@ export const ChannelsTypeTabs = memo(function ChannelsTypeTabs({ typeCounts, sel
   const { t } = useTranslation();
   const scrollRef = useHorizontalScroll<HTMLDivElement>();
 
-  // Group types by prefix and get top 8
+  // Make every provider reachable, including rare provider families.
   const groupedTypes = useMemo(() => {
     const groups = groupTypesByPrefix(typeCounts);
-    return groups.slice(0, 8);
+    return groups;
   }, [typeCounts]);
 
   // Calculate total count for "all" tab
@@ -79,13 +79,14 @@ export const ChannelsTypeTabs = memo(function ChannelsTypeTabs({ typeCounts, sel
   };
 
   return (
-    <div className={cn('mb-3 sm:mb-6 w-full overflow-hidden', className)}>
+    <div className={cn('wivre-provider-tabs w-full overflow-hidden', className)}>
       <div
         ref={scrollRef}
         className='hide-scroll flex flex-nowrap items-center gap-2 overflow-x-auto scroll-smooth'
       >
         {/* All tab */}
         <button
+          aria-pressed={selectedTab === 'all'}
           onClick={() => onTabChange('all')}
           className={cn(
             'flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-all',
@@ -111,6 +112,7 @@ export const ChannelsTypeTabs = memo(function ChannelsTypeTabs({ typeCounts, sel
           return (
             <button
               key={prefix}
+              aria-pressed={selectedTab === prefix}
               onClick={() => onTabChange(prefix)}
               className={cn(
                 'flex shrink-0 items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-all',
