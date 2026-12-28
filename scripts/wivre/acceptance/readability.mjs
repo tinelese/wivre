@@ -12,6 +12,9 @@ async function paintedText(page) {
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     const range = new Range();
     const rows = [];
+    // Keep references inside this throwaway test page, never in the report.
+    const positions = [];
+    window.__wivreReadingPositions = positions;
     const counts = { text: 0, plain: 0, opaque: 0, painted: 0, inView: 0 };
     for (let node; (node = walker.nextNode());) {
       const el = node.parentElement;
@@ -36,15 +39,18 @@ async function paintedText(page) {
       const size = parseFloat(css.fontSize);
       const threshold = size >= 24 || (size >= 18.67 && parseFloat(css.fontWeight) >= 700) ? 3 : 4.5;
       range.selectNodeContents(node);
-      for (const r of range.getClientRects()) {
+      for (const [line, r] of Array.from(range.getClientRects()).entries()) {
         if (r.height < 4 || r.width < 2) continue;
         const y = Math.floor(r.top + r.height / 2);
         if (y < 0 || y >= innerHeight) continue;
         counts.inView++;
         const xs = [0.2, 0.5, 0.8].map(f => Math.floor(r.left + r.width * f))
           .filter(x => x >= 0 && x < innerWidth && el.contains(document.elementFromPoint(x, y)));
-        if (xs.length) rows.push({ tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
-          x: Math.round(r.x), y, xs, size, threshold, rgba });
+        if (xs.length) {
+          positions.push({ node, line, x: r.x, y: r.y, width: r.width, height: r.height });
+          rows.push({ tag: el.localName, slot: el.closest('[data-slot]')?.dataset.slot,
+            x: Math.round(r.x), y, xs, size, threshold, rgba });
+        }
       }
     }
     return { rows, counts, width: innerWidth, height: innerHeight };
@@ -53,6 +59,20 @@ async function paintedText(page) {
     animations: 'disabled', scale: 'css',
     style: '*{-webkit-text-fill-color:transparent!important;text-shadow:none!important}',
   });
+  // Async cards may move the text between measuring the glyphs and painting
+  // their backgrounds. Discard the entire mismatched pair, never a low ratio.
+  const stable = await page.evaluate(() => {
+    const positions = window.__wivreReadingPositions;
+    delete window.__wivreReadingPositions;
+    const range = new Range();
+    return positions.every(({ node, line, x, y, width, height }) => {
+      if (!node.isConnected) return false;
+      range.selectNodeContents(node);
+      const next = range.getClientRects()[line];
+      return next && next.x === x && next.y === y && next.width === width && next.height === height;
+    });
+  });
+  if (!stable) return null;
   return page.evaluate(async ({ capture, data }) => {
     const image = new Image();
     image.src = 'data:image/png;base64,' + data;
@@ -123,9 +143,10 @@ export async function reviewPage(page, route, width, reports, output, language =
   let contrast;
   for (let attempt = 0; attempt < 5; attempt++) {
     contrast = await paintedText(page);
-    if (contrast.samples > 0) break;
+    if (contrast?.samples > 0) break;
     await page.waitForTimeout(350);
   }
+  assert.ok(contrast?.samples > 0, 'No stable text and background measurement for ' + route);
   const sizes = [];
   for (const zoom of [1, 2]) {
     const scale = await page.addStyleTag({ content: 'html{font-size:' + base * zoom + 'px!important}' });
