@@ -6,11 +6,10 @@ export const families: Record<string, string[]> = {
   connect: ['/channels', '/models'],
   team: ['/projects', '/project/users', '/project/roles'],
   accounts: ['/users', '/roles'],
-  policy: ['/prompt-protection-rules', '/data-storages'],
 };
 
 export const daily = ['/', 'studio', 'activity', 'usage'];
-export const resources = ['connect', '/project/api-keys', '/plugins', 'policy'];
+export const resources = ['connect', '/project/api-keys', '/plugins'];
 export const teamTasks = ['team', 'accounts'];
 
 export function matchesRoute(path: string, url: string) {

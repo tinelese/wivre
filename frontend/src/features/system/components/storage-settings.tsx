@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { ArrowDown, Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -22,6 +24,7 @@ function formatStorageBytes(bytes: number) {
 
 export function StorageSettings() {
   const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
   const { data: defaultDataStorageID, isLoading: isLoadingDefaultDataStorage } = useDefaultDataStorageID();
   const footprintQuery = useStorageFootprint();
   const { data: dataStorages } = useDataStorages({
@@ -153,6 +156,11 @@ export function StorageSettings() {
             </Select>
           </div>
 
+      {checkRouteAccess('/data-storages').hasAccess && (
+        <Button asChild variant='outline' className='min-h-12 w-fit'>
+          <Link to='/data-storages'>{t('sidebar.items.dataStorages')} →</Link>
+        </Button>
+      )}
           {hasDataStorageChanges && (
             <div className='flex justify-end'>
               <Button onClick={handleSaveDefaultDataStorage} disabled={isLoading || updateDefaultDataStorage.isPending} size='sm'>
