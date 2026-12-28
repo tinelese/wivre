@@ -51,6 +51,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
           return {width:z.width,height:z.height,overlap};
         })(),
         overflow: Math.max(...[document.documentElement, header, dialog, list].filter(Boolean).map(el => el.scrollWidth - el.clientWidth)),
+        contentOverflow: Math.max(0, document.querySelector('#content')?.scrollWidth - document.querySelector('#content')?.clientWidth),
         listHeight: list?.clientHeight,
         rawKeys: document.body.innerText.match(/\b(?:workspaceMode|sidebar|command|settings\.nav)\.[a-zA-Z.]+/g) ?? [],
         dialogs: document.querySelectorAll('[role=dialog]').length,
@@ -75,6 +76,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     report.push({ name, ...metrics });
     writeFileSync(join(dest, 'workspace.json'), JSON.stringify(report, null, 2));
     assert.ok(metrics.overflow <= 1, name + ' horizontal overflow ' + metrics.overflow);
+    assert.ok(metrics.contentOverflow <= 1, name + ' content overflow ' + metrics.contentOverflow);
     assert.ok(metrics.headerHeight <= 58, name + ' header height');
     if (name.startsWith('layout-') || name === 'explicit-en') {
       assert.ok(metrics.dragZone?.width >= (metrics.width >= 768 ? 136 : 16) && metrics.dragZone.height >= 54, name + ' desktop drag area');
@@ -180,7 +182,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('storage-policy-save')).toBeHidden();
     await page.goto(base + '/system/requests?tab=retry');
     await expect(page.locator('#retry-enabled')).toBeVisible();
-    await expect(page.locator('.wivre-policy-heading')).toHaveCount(3);
+    await expect(page.locator('.wivre-policy-heading')).toHaveCount(4);
     await shot('retry-desktop');
     const retryEnabled = page.locator('#retry-enabled');
     const retryBefore = await retryEnabled.isChecked();
@@ -191,6 +193,20 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.setViewportSize({width: 390, height: 844});
     await shot('retry-phone');
     await page.setViewportSize({width: 1440, height: 900});
+    await page.goto(base + '/system');
+    const allSettingsRoutes = await page.getByTestId('system-categories').getByRole('link').evaluateAll(links =>
+      links.map(link => new URL(link.href).href));
+    assert.equal(allSettingsRoutes.length, 14, 'every owner-visible setting route');
+    for (const route of allSettingsRoutes) {
+      const parsed = new URL(route);
+      const key = parsed.searchParams.get('tab') ?? parsed.pathname.split('/').at(-1) ?? 'general';
+      await page.goto(route);
+      await expect(page.locator('#system-title')).toBeVisible();
+      await record('settings-' + key + '-desktop', true);
+      await page.setViewportSize({width: 390, height: 844});
+      await record('settings-' + key + '-phone', true);
+      await page.setViewportSize({width: 1440, height: 900});
+    }
     await page.goto(base + '/system');
     await page.getByTestId('settings-directory').click();
     await page.getByTestId('settings-find').fill('Claude Code');
