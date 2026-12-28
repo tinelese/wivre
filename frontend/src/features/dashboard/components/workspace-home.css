@@ -103,10 +103,6 @@
   padding:.35rem .75rem;border-radius:.8rem;border:1px solid var(--border);font-size:.81rem
 }
 .wivre-failed-only:is(:hover,[aria-pressed=true]) {background:var(--accent);color:var(--accent-foreground);border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
-.wivre-request-state {display:inline-flex;align-items:center;gap:.42rem;font-size:.84rem;color:var(--muted-foreground)}
-.wivre-request-state::before {content:'';display:block;width:.46rem;height:.46rem;background:currentColor;border-radius:100%}
-.wivre-request-state[data-status=completed] {color:var(--wivre-ok)}
-.wivre-request-state[data-status=failed] {color:var(--wivre-error)}
 @container inline-home (min-width:55rem) {
   .wivre-personal-grid {grid-template-columns:minmax(0,1fr) minmax(17rem,30%);grid-template-rows:auto 1fr}
   .wivre-personal-grid .wivre-home-tasks {grid-column:2;grid-row:1/3}

@@ -1,7 +1,9 @@
 ﻿import { useMemo, useState } from 'react';
 import { Cross2Icon } from '@radix-ui/react-icons';
 import { Table } from '@tanstack/react-table';
-import { Filter, GripVertical, Palette, X } from 'lucide-react';
+import { StatusChoices } from '@/components/layout/status-choices';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Filter, GripVertical, Palette, Search, Table2, LayoutList, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '@/stores/authStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
@@ -12,7 +14,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { AutoRefreshControl } from '@/components/auto-refresh-control';
 import { DataTableColumnOrderDialog } from '@/components/data-table-column-order-dialog';
 import { DataTableFacetedFilter } from '@/components/data-table-faceted-filter';
@@ -106,7 +108,7 @@ function RequestFilterControls({
 
   const channelCheckboxId = isMobile ? 'show-archived-channels-mobile' : 'show-archived-channels';
   const apiKeyCheckboxId = isMobile ? 'show-archived-api-keys-mobile' : 'show-archived-api-keys';
-  const wrapperClass = isMobile ? 'block' : 'hidden flex-wrap items-center gap-2 sm:flex';
+  const wrapperClass = isMobile ? 'grid gap-3' : 'flex flex-wrap items-center gap-2';
 
   // Footer for archived toggle in DataTableFacetedFilter
   const channelFooter = (
@@ -226,7 +228,8 @@ export function DataTableToolbar<TData>({
   const [showArchivedApiKeys, setShowArchivedApiKeys] = useState(false);
   const [apiKeySearch, setApiKeySearch] = useState('');
   const [showArchivedChannels, setShowArchivedChannels] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const mobile = useIsMobile();
   const [columnOrderOpen, setColumnOrderOpen] = useState(false);
   const [metricColorOpen, setMetricColorOpen] = useState(false);
   const debouncedApiKeySearch = useDebounce(apiKeySearch, 300);
@@ -379,69 +382,12 @@ export function DataTableToolbar<TData>({
     },
   ];
 
-  return (
-    <div className='flex flex-wrap items-center gap-2'>
-      <Input
-        placeholder={t('requests.filters.filterModelId')}
-        value={(table.getColumn(MODEL_ID_COLUMN)?.getFilterValue() as string) ?? ''}
-        onChange={(event) => table.getColumn(MODEL_ID_COLUMN)?.setFilterValue(event.target.value)}
-        className='h-8 min-w-0 flex-1 sm:w-[150px] lg:w-[250px]'
-      />
-
-      {/* Mobile: Filters button opens bottom sheet */}
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
-        <SheetTrigger asChild>
-          <Button variant='outline' size='sm' className='h-8 gap-1 sm:hidden'>
-            <Filter className='h-4 w-4' />
-            {t('common.filters.title')}
-            {activeFilterCount > 0 && (
-              <Badge
-                variant='secondary'
-                className='ml-1 min-w-[1.25rem] rounded-full px-1.5 py-0'
-                aria-label={t('common.filters.activeCount', { count: activeFilterCount })}
-              >
-                {activeFilterCount}
-              </Badge>
-            )}
-          </Button>
-        </SheetTrigger>
-        <SheetContent side='bottom' className='h-auto max-h-[85vh] overflow-hidden'>
-          <SheetHeader>
-            <SheetTitle>{t('common.filters.title')}</SheetTitle>
-          </SheetHeader>
-          <div className='flex flex-col gap-4 overflow-y-auto py-4'>
-            <RequestFilterControls
-              table={table}
-              dateRange={dateRange}
-              onDateRangeChange={onDateRangeChange}
-              onResetFilters={onResetFilters}
-              isFiltered={isFiltered}
-              hasDateRange={hasDateRange}
-              requestStatuses={requestStatuses}
-              requestSources={requestSources}
-              canViewChannels={canViewChannels}
-              channelOptions={channelOptions}
-              isFetchingChannels={isFetchingChannels}
-              showArchivedChannels={showArchivedChannels}
-              handleToggleShowArchivedChannels={handleToggleShowArchivedChannels}
-              canViewApiKeys={canViewApiKeys}
-              apiKeyOptions={apiKeyOptions}
-              isFetchingApiKeys={isFetchingApiKeys}
-              hasMoreApiKeys={!!hasNextApiKeyPage}
-              isFetchingMoreApiKeys={isFetchingNextApiKeyPage}
-              onLoadMoreApiKeys={fetchNextApiKeyPage}
-              apiKeySearch={apiKeySearch}
-              onApiKeySearchChange={setApiKeySearch}
-              showArchivedApiKeys={showArchivedApiKeys}
-              handleToggleShowArchivedApiKeys={handleToggleShowArchivedApiKeys}
-              isMobile
-              onCloseAfterAction={() => setSheetOpen(false)}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
-
-      {/* Desktop: inline filter controls */}
+  const status = table.getColumn('status');
+  const selected = (status?.getFilterValue() as string[] | undefined) ?? [];
+  const current = selected.length === 1 ? selected[0] : selected.length ? undefined : 'all';
+  const viewLabel = t(mobileCards ? 'wivre.table' : 'wivre.cards');
+  const filters = (
+    <div className='wivre-request-facets'>
       <RequestFilterControls
         table={table}
         dateRange={dateRange}
@@ -466,17 +412,68 @@ export function DataTableToolbar<TData>({
         onApiKeySearchChange={setApiKeySearch}
         showArchivedApiKeys={showArchivedApiKeys}
         handleToggleShowArchivedApiKeys={handleToggleShowArchivedApiKeys}
+        isMobile={mobile}
+        onCloseAfterAction={() => setFiltersOpen(false)}
       />
-      <div className='hidden flex-1 sm:block' />
-      <div className='flex w-full min-w-0 flex-wrap items-center gap-2 md:w-auto'>
-        {showRefresh && onRefresh && onAutoRefreshIntervalChange && (
-          <AutoRefreshControl interval={autoRefreshInterval} onIntervalChange={onAutoRefreshIntervalChange} onRefresh={onRefresh} />
+    </div>
+  );
+
+  return (
+    <div className='wivre-list-bar wivre-request-bar'>
+      <div className='wivre-quick-row'>
+        {status && (
+          <StatusChoices
+            testId='request-status-filters'
+            label={t('requests.filters.status')}
+            current={current}
+            onChange={id => status.setFilterValue(id === 'all' ? undefined : [id])}
+            choices={[
+              { id: 'all', label: t('requests.filters.all') },
+              { id: 'completed', label: t('requests.status.completed'), tone: 'good' },
+              { id: 'failed', label: t('requests.status.failed'), tone: 'error' },
+              { id: REQUEST_STATUS_FILTER_RETRIED, label: t('requests.status.retried'), tone: 'warning' },
+            ]}
+          />
         )}
-        {onSwitchView && (
-          <Button type='button' variant='outline' className='ml-auto min-h-10 rounded-full' data-testid='request-view' onClick={onSwitchView}>
-            {t(mobileCards ? 'wivre.table' : 'wivre.cards')}
+        <div className='wivre-search-tools'>
+          <div className='wivre-list-search'>
+            <Search aria-hidden='true' />
+            <Input
+              type='search'
+              aria-label={t('requests.filters.filterModelId')}
+              placeholder={t('requests.filters.filterModelId')}
+              value={(table.getColumn(MODEL_ID_COLUMN)?.getFilterValue() as string) ?? ''}
+              onChange={event => table.getColumn(MODEL_ID_COLUMN)?.setFilterValue(event.target.value)}
+            />
+          </div>
+          <Button variant='outline' aria-expanded={filtersOpen} data-testid='request-filters' onClick={() => setFiltersOpen(!filtersOpen)}>
+            <Filter aria-hidden='true' />{t('common.filters.title')}
+            {activeFilterCount > 0 && (
+              <Badge variant='secondary' aria-label={t('common.filters.activeCount', { count: activeFilterCount })}>
+                {activeFilterCount}
+              </Badge>
+            )}
           </Button>
-        )}
+          {onSwitchView && (
+            <Button type='button' variant='outline' data-testid='request-view' aria-label={viewLabel} title={viewLabel} aria-pressed={!mobileCards} onClick={onSwitchView}>
+              {mobileCards ? <Table2 aria-hidden='true' /> : <LayoutList aria-hidden='true' />}
+            </Button>
+          )}
+          {showRefresh && onRefresh && onAutoRefreshIntervalChange && (
+            <AutoRefreshControl className='wivre-request-refresh' interval={autoRefreshInterval} onIntervalChange={onAutoRefreshIntervalChange} onRefresh={onRefresh} />
+          )}
+        </div>
+      </div>
+      {mobile ? (
+        <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
+          <SheetContent side='bottom' className='max-h-[85dvh] overflow-y-auto px-4 pb-6'>
+            <SheetHeader><SheetTitle>{t('common.filters.title')}</SheetTitle></SheetHeader>
+            {filters}
+          </SheetContent>
+        </Sheet>
+      ) : filtersOpen && <div className='wivre-list-filters'>{filters}</div>}
+      {!mobileCards && (
+        <div className='wivre-table-prefs'>
         {!mobileCards && enableColumnOrdering && (
           <>
             <Button variant='outline' size='sm' className='h-8' onClick={() => setColumnOrderOpen(true)}>
@@ -501,7 +498,8 @@ export function DataTableToolbar<TData>({
           </>
         )}
         {!mobileCards && <DataTableViewOptions table={table} />}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

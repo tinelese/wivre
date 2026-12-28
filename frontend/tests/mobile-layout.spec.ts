@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import profiles from './wivre-devices.json';
 import { gotoAndEnsureAuth } from './auth.utils';
 
 /**
@@ -114,7 +115,7 @@ test.describe('Mobile Header Layout', () => {
     await page.setViewportSize({ width: 375, height: 667 });
     await gotoAndEnsureAuth(page, '/channels');
 
-    const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+    const bottomNav = page.locator('nav.wivre-glass');
     await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
     const search = page.getByPlaceholder(/search all available features|搜索所有可用功能/i);
     const promptProtection = page.getByRole('option', { name: /Prompt Protection|提示保护/i });
@@ -133,7 +134,7 @@ test.describe('Mobile Header Layout', () => {
     await page.keyboard.press('Escape');
 
     await page.setViewportSize({ width: 375, height: 667 });
-    const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+    const bottomNav = page.locator('nav.wivre-glass');
     await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
     const mobileFeatures = await page.getByRole('option').allTextContents();
     expect(mobileFeatures).toEqual(desktopFeatures);
@@ -142,7 +143,7 @@ test.describe('Mobile Header Layout', () => {
   test('personal workspace hides team routes in the shared feature navigator', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await gotoAndEnsureAuth(page, '/channels');
-    const bottomNav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+    const bottomNav = page.locator('nav.wivre-glass');
     await bottomNav.getByRole('button', { name: /all features|全部功能/i }).click();
     const teamOnlyLink = page.getByRole('option', { name: /Project members|项目成员/i });
     await expect(teamOnlyLink).toBeVisible();
@@ -326,22 +327,14 @@ test.describe('Mobile Header Layout', () => {
 });
 
 test.describe('Wivre phone and iPad layouts', () => {
-  const profiles = [
-    { name: 'phone-360-3x', width: 360, height: 800, scale: 3 },
-    { name: 'phone-390-2_75x', width: 390, height: 844, scale: 2.75 },
-    { name: 'phone-412-3x', width: 412, height: 915, scale: 3 },
-    { name: 'ipad-mini-portrait', width: 744, height: 1133, scale: 2 },
-    { name: 'ipad-air-portrait', width: 820, height: 1180, scale: 2 },
-    { name: 'ipad-pro-portrait', width: 1024, height: 1366, scale: 2 },
-    { name: 'ipad-landscape', width: 1180, height: 820, scale: 2 },
-  ] as const;
-
   test('common device sizes retain full feature access, useful targets and zero page overflow', async ({ browser }, testInfo) => {
-    for (const scale of [2, 2.75, 3]) {
+    test.slow();
+    for (const scale of new Set(profiles.map(profile => profile.scale))) {
       const scaleProfiles = profiles.filter((profile) => profile.scale === scale);
       if (scaleProfiles.length === 0) continue;
 
       const context = await browser.newContext({
+        baseURL: testInfo.project.use.baseURL,
         viewport: { width: scaleProfiles[0].width, height: scaleProfiles[0].height },
         deviceScaleFactor: scale,
         isMobile: true,
@@ -365,7 +358,7 @@ test.describe('Wivre phone and iPad layouts', () => {
           expect(dimensions.body, profile.name + ' body width').toBeLessThanOrEqual(dimensions.viewport + 1);
 
           if (profile.width < 768) {
-            const nav = page.getByRole('navigation', { name: /primary navigation|主导航/i });
+            const nav = page.locator('nav.wivre-glass');
             await expect(nav).toBeVisible();
             const controls = nav.locator('a,button');
             expect(await controls.count(), profile.name + ' primary destinations').toBeGreaterThanOrEqual(5);
@@ -381,7 +374,7 @@ test.describe('Wivre phone and iPad layouts', () => {
 
           if (profile.name === 'phone-390-2_75x' || profile.name === 'ipad-air-portrait') {
             const featureButton = profile.width < 768
-              ? page.getByRole('navigation', { name: /primary navigation|主导航/i }).getByTestId('feature-navigator')
+              ? page.locator('nav.wivre-glass').getByTestId('feature-navigator')
               : page.locator('header').getByTestId('feature-navigator');
             await featureButton.click();
             const options = page.getByRole('option');

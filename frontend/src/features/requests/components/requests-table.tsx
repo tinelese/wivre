@@ -21,7 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, isReorderableColumn } from '@/lib/column-order';
 import type { DateTimeRangeValue } from '@/utils/date-range';
 import type { AutoRefreshInterval } from '@/hooks/use-auto-refresh-interval';
-import { useIsMobile, MOBILE_BREAKPOINT } from '@/hooks/use-mobile';
+import { useIsMobile, useMediaMatch, MOBILE_BREAKPOINT } from '@/hooks/use-mobile';
 import { useAnimatedList } from '@/hooks/useAnimatedList';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -135,6 +135,8 @@ export function RequestsTable({
   const requestsColumns = useRequestsColumns({ onBodyClick: handleBodyClick, onViewDetail });
   const [sorting, setSorting] = useState<SortingState>([]);
   const isMobile = useIsMobile();
+  const compact = useMediaMatch('(max-width: 1023px)');
+  const cards = compact && !fullTable;
 
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const userOverridesRef = useRef<VisibilityState>({});
@@ -338,37 +340,37 @@ export function RequestsTable({
         showRefresh={showRefresh}
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
-        mobileCards={isMobile && !fullTable}
-        onSwitchView={isMobile ? () => setFullTable(!fullTable) : undefined}
+        mobileCards={cards}
+        onSwitchView={compact ? () => setFullTable(!fullTable) : undefined}
         enableColumnOrdering
         enableMetricColors
         getColumnLabel={(id) => t(`requests.columns.${id}`, { defaultValue: id })}
       />
-      <div className='shadow-soft relative mt-2 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)] sm:mt-4'>
-        {isMobile && !fullTable ? (
-        <div className='grid min-w-0 gap-2 p-2' data-testid='request-cards'>
+      <div className='wivre-request-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-cards={cards}>
+        {cards ? (
+        <div className='wivre-request-cards' data-testid='request-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(({original:item})=>(
               <button type='button' key={item.id} onClick={()=>onViewDetail(item.id)} className='grid min-w-0 gap-2 rounded-2xl border bg-card p-4 text-left text-sm active:bg-accent'>
                 <span className='flex min-w-0 justify-between gap-3'>
                   <strong className='min-w-0 flex-1 truncate'>{item.modelID}</strong>
-                  <span className={item.status==='failed'?'text-destructive':item.status==='completed'?'text-emerald-700 dark:text-emerald-300':'text-muted-foreground'}>{t('requests.status.'+item.status)}</span>
+                  <span className='wivre-request-state' data-status={item.status}>{t('requests.status.' + item.status)}</span>
                 </span>
                 <span className='flex min-w-0 justify-between gap-3 tabular-nums text-muted-foreground'>
                   <span className='truncate'>{item.channel?.name || item.source || '—'}</span>
                   <span>{item.metricsLatencyMs == null ? '—' : item.metricsLatencyMs+' ms'}</span>
                 </span>
                 <span className='flex justify-between text-xs text-muted-foreground'>
-                  <time dateTime={String(item.createdAt)}>{format(new Date(item.createdAt), 'yyyy-MM-dd HH:mm:ss')}</time>
+                  <time dateTime={new Date(item.createdAt).toISOString()}>{format(new Date(item.createdAt), 'yyyy-MM-dd HH:mm:ss')}</time>
                   <span className='text-primary'>{t('wivre.view')} ›</span>
                 </span>
               </button>
             )) : <p className='px-3 py-8 text-center text-sm text-muted-foreground'>{t('common.noData')}</p>}
         </div>
       ) : (
-        <div className='min-w-max'>
+        <div className={data.length ? 'min-w-max' : 'w-full'}>
           <Table data-testid='requests-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
-            <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
+            <TableHeader hidden={!data.length && !loading} className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
               {table.getHeaderGroups().map((headerGroup) => (
                 <TableRow key={headerGroup.id} className='group/row border-0'>
                   {headerGroup.headers.map((header) => {

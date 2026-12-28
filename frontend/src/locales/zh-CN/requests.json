@@ -192,5 +192,6 @@
   "requests.metricColors.tiers.yellow": "黄",
   "requests.metricColors.tiers.neutral": "默认",
   "requests.metricColors.tiers.blue": "蓝",
-  "requests.metricColors.tiers.green": "绿"
+  "requests.metricColors.tiers.green": "绿",
+  "requests.filters.all": "全部"
 }

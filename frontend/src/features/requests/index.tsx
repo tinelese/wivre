@@ -381,7 +381,7 @@ export default function RequestsManagement() {
     <RequestsProvider>
       <PageHeader title={t('requests.title')} description={t('requests.description')} />
 
-      <Main fixed className='py-2 sm:py-6'>
+      <Main fixed className='wivre-requests py-2 sm:py-6 [--page-body-min-height:29rem]'>
         <RequestsContent />
       </Main>
     </RequestsProvider>

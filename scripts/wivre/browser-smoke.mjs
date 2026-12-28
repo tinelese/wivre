@@ -568,9 +568,13 @@ try {
   await page.locator('#content').waitFor();
   await page.getByTestId('mode-team').click();
   await page.getByTestId('mode-team').waitFor({ state: 'hidden' });
-  if (auditMode || process.argv.includes('--workspace')) {
+  if (process.argv.includes('--workspace') || (auditMode && !process.argv.includes('--separate-workspace'))) {
     const { exerciseWorkspace } = await import('./acceptance/workspace.mjs');
     await exerciseWorkspace(browser, base, token, output, routeFixture);
+  }
+  if (process.argv.includes('--workspace') || process.argv.includes('--touch')) {
+    const { exerciseTouch } = await import('./acceptance/touch.mjs');
+    await exerciseTouch(browser, base, token, output, routeFixture);
   }
   await page.reload();
   await page.locator('#content').waitFor();
@@ -608,7 +612,7 @@ try {
     console.log('PASS help topics, storage shortcut and compatibility redirects');
     await visit('/');
   }
-  if (publicOnly || process.argv.includes('--workspace')) {
+  if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);
     console.log('PASS', checks.length, 'public checks');
   } else if (process.argv.includes('--optics')) {
