@@ -225,11 +225,17 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       if (key === 'storage') {
         const quick = page.getByTestId('mobile-settings-quick');
         await expect(quick.getByTestId('mobile-settings-section-operations')).toHaveAttribute('aria-pressed', 'true');
+        for (const width of [320,360,390,768]) {
+          await page.setViewportSize({width,height:844});
+          await expect(quick).toBeVisible();
+          assert.ok(await quick.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 120));
+        }
+        await page.setViewportSize({width:390,height:844});
         await quick.getByTestId('mobile-settings-section-requests').click();
-        await expect(quick.getByTestId('mobile-settings-retry')).toBeVisible();
-        await quick.getByTestId('mobile-settings-retry').click();
+        await expect(page.locator('[data-value=retry]')).toBeVisible();
+        await page.locator('[data-value=retry]').click();
         await page.waitForURL(base + '/system/requests?tab=retry');
-        await expect(quick.getByTestId('mobile-settings-retry')).toHaveAttribute('aria-current', 'page');
+        await expect(page.locator('[data-value=retry]')).toHaveAttribute('aria-current', 'page');
       }
       await page.setViewportSize({width: 1440, height: 900});
     }
