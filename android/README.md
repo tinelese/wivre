@@ -22,9 +22,9 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## Beta12 候选验证
 
-Beta12 调试包使用 `io.github.tinelese.wivre.debug.beta12`，可与 Beta11 并存。候选尚未生成。Beta11 的 API 24 与 35 模拟器验证已通过。Beta12 的网关启动、地址验证、系统返回和 HTTPS 隔离验收会在候选包完成后按指定 run 执行。以下六个系统镜像与截图数据属于 beta9 历史记录。
+[Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) 调试包使用 `io.github.tinelese.wivre.debug.beta12`，可与 Beta11 并存。[API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52197731361) / [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52197735086) 的网关、地址验证和 HTTPS 隔离流程通过，API 35 另核验系统启动器图标。
 
-## 本轮六个系统镜像
+## Beta9 六个历史系统镜像
 
 [统一验收记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)逐项列出六个 API 版本的工作流。API 35 和 36 验证中文、两倍系统字号、软键盘保持显示时的网址输入、校验和取消操作。API 37.0 与 37.2 采用默认显示系统镜像。真机厂商材质、耗电、交互式安装和最终签名尚未验证。
 

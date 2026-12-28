@@ -1,6 +1,6 @@
 # Build and verification guide
 
-Beta11 is the latest complete downloadable candidate. Beta12 source is in a Wivre design and responsive-layout pass, with exact-candidate builds pending. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
+[Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) passed candidate and native package checks. See [PREVIEW.md](PREVIEW.md) for the verification scope. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
 
 ## Toolchain used for the evaluation build
 
