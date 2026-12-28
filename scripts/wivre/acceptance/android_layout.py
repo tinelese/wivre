@@ -10,32 +10,6 @@ def bounds(device, nodes, title):
 
 
 @contextmanager
-def phone_session(device):
-    """Keep the live phone-to-tablet transition within the emulator framebuffer budget."""
-    assert device.device.startswith("emulator-") and device.sdk == "35"
-    assert device.package.endswith(".debug.beta13")
-    # A 420 dpi WebView at 820 x 1180 dp crashed the hosted renderer twice.
-    # Set density before starting the gateway. Keep it constant through rotation.
-    prior = {}
-    for key in ("density", "size"):
-        match = re.search(r"Override [^:]+:\s*(\S+)", device.shell("wm", key))
-        prior[key] = match[1] if match else "reset"
-    device.shell("am", "force-stop", device.package)
-    try:
-        device.shell("wm", "size", "720x1600")
-        device.shell("wm", "density", "280")
-        time.sleep(2)
-        device.start()
-        yield
-    finally:
-        device.shell("am", "force-stop", device.package)
-        device.shell("wm", "size", prior["size"])
-        device.shell("wm", "density", prior["density"])
-        time.sleep(2)
-        device.start()
-
-
-@contextmanager
 def tablet(device, *, running):
     assert device.device.startswith("emulator-") and device.sdk == "35"
     assert device.package.endswith(".debug.beta13")
