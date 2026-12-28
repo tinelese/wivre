@@ -45,6 +45,8 @@ function saveFont(key: string, font: string) {
   }
 }
 
+const FontContext = createContext<FontContextType | undefined>(undefined);
+
 export const FontProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [sansFont, _setSansFont] = useState<SansFont>(() => readStored(FONT_KEY.sans, sansFonts, 'theme') as SansFont);
   const [serifFont, _setSerifFont] = useState<SerifFont>(() => readStored(FONT_KEY.serif, serifFonts, 'theme') as SerifFont);
