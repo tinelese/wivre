@@ -101,5 +101,7 @@
   "wivre.navigation.search": "Find a feature",
   "wivre.navigation.workspace": "Workspace",
   "wivre.navigation.personal": "Connect and test",
-  "wivre.navigation.teamSpace": "Projects and access"
+  "wivre.navigation.teamSpace": "Projects and access",
+  "wivre.personalPreferences": "Personal settings",
+  "wivre.chartColors": "Chart palette"
 }

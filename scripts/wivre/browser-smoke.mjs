@@ -1007,6 +1007,13 @@ try {
       console.log('PASS mobile pagination and analytics count distinct from all gateway requests');
       await visit('/settings/appearance');
       await checkRefraction();
+      const preferences = page.locator('.wivre-preference-card');
+      await preferences.getByRole('radio', { name: 'Dark', exact: true }).check();
+      await expect(page.locator('html')).toHaveClass(/\bdark\b/);
+      await preferences.getByRole('radio', { name: 'Light', exact: true }).check();
+      await expect(page.locator('html')).toHaveClass(/\blight\b/);
+      await preferences.getByRole('radio', { name: 'System', exact: true }).check();
+      await expect(preferences.getByRole('radio', { name: 'Wivre', exact: true })).toBeChecked();
       const opacity = page.getByRole('switch', { name: 'Reduce transparency' });
       await opacity.click();
       await expect(page.locator('html')).toHaveClass(/wivre-solid/);

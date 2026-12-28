@@ -1,5 +1,3 @@
-import { Separator } from '@/components/ui/separator';
-
 interface ContentSectionProps {
   title: string;
   desc: string;
@@ -8,15 +6,12 @@ interface ContentSectionProps {
 
 export default function ContentSection({ title, desc, children }: ContentSectionProps) {
   return (
-    <div className='flex flex-1 flex-col overflow-hidden'>
-      <div className='flex-none'>
-        <h3 className='text-lg font-medium'>{title}</h3>
-        <p className='text-muted-foreground text-sm'>{desc}</p>
+    <section className='wivre-preference-card wivre-glass-card'>
+      <div className='mb-5 space-y-1 border-b pb-4'>
+        <h2 className='text-xl font-semibold tracking-tight'>{title}</h2>
+        <p className='text-sm leading-relaxed text-muted-foreground'>{desc}</p>
       </div>
-      <Separator className='my-4 flex-none' />
-      <div className='faded-bottom h-full w-full overflow-y-auto scroll-smooth pr-4 pb-12'>
-        <div className='-mx-1 px-1.5 lg:max-w-xl'>{children}</div>
-      </div>
-    </div>
+      {children}
+    </section>
   );
 }

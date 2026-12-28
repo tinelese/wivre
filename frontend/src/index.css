@@ -1774,6 +1774,7 @@ html, body, #root {
   animation-duration:.01ms !important; animation-iteration-count:1 !important;
   transition-duration:.01ms !important; scroll-behavior:auto !important;
 }
+:root.claude { --chart-1:#b85e40 }
 :root.blue { --chart-1:#4c92eb }
 :root.green { --chart-1:#27a471 }
 :root.purple { --chart-1:#a176ef }
@@ -1971,3 +1972,13 @@ header.wivre-native-titlebar {
 @media (forced-colors: active) {
   :root [data-slot='button']:is(.wivre-outline,.wivre-primary) {border:1px solid ButtonText}
 }
+
+/* Wivre uses the platform's CJK glyphs in both display modes. */
+:root.wivre {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei UI', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --font-serif: ui-serif, Georgia, 'Songti SC', serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+}
+:root.light { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+[data-slot=dialog-content]:has(> [data-slot=dialog-close]) > [data-slot=dialog-header]:first-child { padding-inline-end:2.2rem; }

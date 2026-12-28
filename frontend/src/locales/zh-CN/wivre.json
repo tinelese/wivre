@@ -101,5 +101,7 @@
   "wivre.navigation.search": "搜索全部功能",
   "wivre.navigation.workspace": "工作区",
   "wivre.navigation.personal": "接入与调试",
-  "wivre.navigation.teamSpace": "项目与权限"
+  "wivre.navigation.teamSpace": "项目与权限",
+  "wivre.personalPreferences": "个人设置",
+  "wivre.chartColors": "图表配色"
 }
