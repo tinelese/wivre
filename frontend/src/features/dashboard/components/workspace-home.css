@@ -248,5 +248,13 @@
 .wivre-start-path .wivre-home-action {flex-wrap:nowrap;align-items:center;gap:.65rem}
 .wivre-start-path .wivre-home-action > span {flex:1;order:0;font-size:.94rem}
 .wivre-start-client {grid-template-columns:minmax(0,1fr)}
-.wivre-start-client [role=tablist], [data-testid=client-presets] [role=tablist] {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr));width:100%;max-width:100%;height:auto;gap:.3rem;overflow:visible}
+.wivre-start-client [role=tablist], [data-testid=client-presets] [role=tablist] {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-width:100%;height:auto;gap:.3rem;overflow:visible}
 .wivre-start-client [role=tab], [data-testid=client-presets] [role=tab] {min-width:0;height:auto;min-height:3rem;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+
+.wivre-presets {container:presets / inline-size}
+@container presets (min-width:23rem) {
+  .wivre-presets.wivre-presets [role=tablist] {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container presets (min-width:47rem) {
+  .wivre-presets.wivre-presets [role=tablist] {grid-template-columns:repeat(6,minmax(0,1fr))}
+}

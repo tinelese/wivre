@@ -660,11 +660,11 @@ try {
     await visit('/settings/appearance');
     await checkRefraction();
   } else {
-    await page.getByRole('button', { name: 'Connect a client' }).click();
-    await expect(page.getByRole('dialog')).toContainText(base + '/v1');
+    const target = page.getByTestId('inline-presets');
+    await expect(target).toContainText(base + '/v1');
+    await expect(page.getByRole('button', { name: 'Connect a client' })).toHaveCount(0);
     await shot('client');
     if (extras) {
-      const target = page.getByTestId('client-presets');
       await target.getByRole('tab', { name: 'Codex' }).click();
       await expect(target.locator('code')).toContainText('base_url = "' + base + '/v1"');
       await expect(target.locator('code')).toContainText('env_key = "WIVRE_API_KEY"');

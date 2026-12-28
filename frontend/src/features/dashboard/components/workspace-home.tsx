@@ -176,7 +176,8 @@ function PersonalWorkspace({ stats }: { stats: DashboardStats }) {
         <section className="wivre-start">
           <div className="wivre-start-client">
             <VolcanicFlow />
-            <h2>{t('home.endpoint')}</h2>
+            <h2>{t('wivre.connect')}</h2>
+            <p className='text-sm text-muted-foreground'>{t('wivre.description')}</p>
             <ClientPresets inline />
           </div>
           <div className="wivre-start-path">
@@ -241,7 +242,7 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
               <UserPlus aria-hidden='true' />{t('workspaceMode.newMember')}
             </Link>
           </Button>
-        ) : <ConnectClient primary />}
+        ) : (team || stats.totalRequests > 0) && <ConnectClient primary />}
       </div>
       {team ? <TeamWorkspace stats={stats} /> : <PersonalWorkspace stats={stats} />}
     </section>
