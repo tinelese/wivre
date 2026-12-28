@@ -113,7 +113,7 @@ func (w *workspaceWindow) updateInsets() {
 		w.timer.Stop()
 	}
 	w.retries = 0
-	w.timer = time.AfterFunc(250*time.Millisecond, w.measureDragBounds)
+	w.timer = time.AfterFunc(90*time.Millisecond, w.measureDragBounds)
 	w.mu.Unlock()
 }
 
@@ -126,10 +126,7 @@ func (w *workspaceWindow) measureDragBounds() {
 
 	js := fmt.Sprintf("(()=>{document.documentElement.style.setProperty('--wivre-left','%.2fpx');document.documentElement.style.setProperty('--wivre-right','%.2fpx');const e=document.querySelector('.wivre-native-drag-zone');if(!e)return {left:0,width:0,height:0};const r=e.getBoundingClientRect();return {left:r.left,width:r.width,height:Math.min(r.height,56)}})()", left, right)
 	value, err := mygo.EvalAs[struct{ Left, Width, Height float64 }](page, js)
-	if err != nil {
-		return
-	}
-	if value.Width < 16 || value.Height < 12 {
+	if err != nil || value.Width < 16 || value.Height < 12 {
 		w.mu.Lock()
 		retry := w.retries < 8 && w.web != nil
 		if retry {
@@ -176,8 +173,8 @@ func (w *workspaceWindow) draw(c *ui.Context) {
 		// painting over the web header. An opaque fill here created the black
 		// strip visible above the Wivre toolbar on Windows.
 		ui.Row(c).Absolute().Top(0).Left(bar.Left).Right(bar.Right).Height(7).DragWindow()
-		if width >= 768 && drag != nil && drag.width >= 16 {
-			ui.Row(c).Absolute().Top(0).Left(bar.Left+float32(drag.left)).
+		if width >= 600 && drag != nil && drag.width >= 16 {
+			ui.Row(c).Absolute().Top(0).Left(float32(drag.left)).
 				Size(float32(drag.width), float32(drag.height)).DragWindow()
 		}
 	})

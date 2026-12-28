@@ -1,4 +1,8 @@
 import { IconStack2, IconBox, IconHome, IconChartBar, IconArrowsExchange, IconKey } from '@tabler/icons-react';
+import { ProjectSwitcher } from './project-switcher';
+import { getBasePath } from '@/lib/app-path';
+import { isDeviceSession } from '@/lib/device-language';
+import { IconServer, IconFolder } from '@tabler/icons-react';
 import { EmberVeil } from './ember-veil';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarRail, useSidebar } from '@/components/ui/sidebar';
@@ -28,9 +32,10 @@ type IProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ sidebarData, ...props }: IProps) {
-  const { isMobile } = useSidebar();
+  const { isMobile, state } = useSidebar();
   const { t } = useTranslation();
   const sections = useWorkspaceModeStore(state => state.mode === 'team' ? teamSections : personalSections);
+  const instance = location.host + getBasePath();
   const all = sidebarData.modules.flatMap(module => module.groups.flatMap(group => group.items));
   const groups = sections.map(section => ({
     title: t(section.label),
@@ -49,6 +54,14 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
   return (
     <Sidebar collapsible='icon' variant='floating' {...props}>
       <EmberVeil />
+      {!isMobile && <div className="wivre-scope">
+        <div title={instance}><IconServer aria-hidden="true" /><span>{isDeviceSession() ? t('wivre.navigation.device') : instance}</span></div>
+        {sidebarData.modules.some(m => m.id === 'project') && (
+          <div className="wivre-scope-project" data-compact={state === 'collapsed'}>
+            <IconFolder aria-hidden="true" /><ProjectSwitcher />
+          </div>
+        )}
+      </div>}
       <SidebarContent className='wivre-shortcuts'>
         <nav aria-label={t('wivre.navigation.main')}>
           {groups.map(group => <NavGroup key={group.title} title={group.title} items={group.items} />)}
