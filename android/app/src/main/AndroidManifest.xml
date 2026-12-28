@@ -26,7 +26,7 @@
         </service>
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden"
             tools:targetApi="33"
             android:enableOnBackInvokedCallback="true"
             android:exported="true"

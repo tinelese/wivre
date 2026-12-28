@@ -61,4 +61,7 @@
     <string name="device_profile_title">Switch to on-device workspace</string>
     <string name="device_profile_message">This older WebView can keep only one gateway session. Continuing clears this device’s saved remote web session before opening the local gateway. It does not change any account or data on the remote server.</string>
     <string name="device_profile_continue">Clear session and continue</string>
+    <string name="choose_gateway">Choose a gateway</string>
+    <string name="remote_label">Remote gateway</string>
+    <string name="remote_help">Connect to your own or your team’s Wivre gateway over HTTPS.</string>
 </resources>

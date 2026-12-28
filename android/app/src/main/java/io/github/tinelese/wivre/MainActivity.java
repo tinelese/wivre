@@ -189,11 +189,12 @@ public final class MainActivity extends ComponentActivity {
 
     private LinearLayout deviceCard() {
         LinearLayout card = glassCard();
-        card.addView(label(getString(R.string.device_label), 20, colorForeground, true), matchWrap());
+        card.addView(choiceTitle(R.drawable.gateway_device, R.string.device_label), matchWrap());
         gatewayInfo = label("", 14, colorSecondary, false);
         gatewayInfo.setLineSpacing(dp(3), 1f);
         gatewayInfo.setPadding(0, dp(8), 0, dp(14));
-        card.addView(gatewayInfo, matchWrap());
+        card.addView(gatewayInfo, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
         gatewayButton = actionButton("", true);
         gatewayButton.setOnClickListener(view -> startGateway());
         card.addView(gatewayButton, matchWrap());
@@ -273,13 +274,13 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void updatePalette() {
-        colorBackground = dark ? Color.rgb(9, 9, 11) : Color.rgb(244, 240, 235);
-        colorSurface = dark ? Color.rgb(26, 22, 24) : Color.rgb(255, 253, 250);
+        colorBackground = dark ? Color.rgb(14, 13, 16) : Color.rgb(247, 245, 243);
+        colorSurface = dark ? Color.rgb(25, 24, 27) : Color.WHITE;
         colorForeground = dark ? Color.rgb(248, 244, 242) : Color.rgb(33, 25, 26);
         colorSecondary = dark ? Color.rgb(185, 174, 176) : Color.rgb(104, 88, 89);
-        colorAccent = dark ? Color.rgb(255, 117, 100) : Color.rgb(169, 40, 29);
+        colorAccent = dark ? Color.rgb(255, 128, 107) : Color.rgb(181, 42, 29);
         colorPrimaryButton = dark ? Color.rgb(201, 49, 34) : colorAccent;
-        colorBorder = dark ? Color.rgb(65, 39, 37) : Color.rgb(226, 212, 207);
+        colorBorder = dark ? Color.rgb(68, 59, 64) : Color.rgb(221, 213, 210);
 
         Window window = getWindow();
         window.setStatusBarColor(colorBackground);
@@ -332,12 +333,17 @@ public final class MainActivity extends ComponentActivity {
         button.setMinWidth(dp(48));
         button.setPadding(dp(18), dp(10), dp(18), dp(10));
         button.setTextColor(primary ? Color.WHITE : colorForeground);
+        GradientDrawable material = rounded(colorSurface, colorBorder, 14);
+        if (primary) {
+            material.setOrientation(GradientDrawable.Orientation.TL_BR);
+            material.setColors(new int[] {colorPrimaryButton, Color.rgb(162, 32, 25)});
+            material.setStroke(dp(1), 0x30ffffff);
+        }
         int ripple = primary || dark ? 0x33ffffff : 0x1f000000;
         button.setBackground(new android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(ripple),
-                rounded(primary ? colorPrimaryButton : colorSurface, primary ? Color.TRANSPARENT : colorBorder, 18),
-                rounded(Color.WHITE, Color.TRANSPARENT, 18)));
-        button.setElevation(dp(primary ? 5 : 1));
+                android.content.res.ColorStateList.valueOf(ripple), material,
+                rounded(Color.WHITE, Color.TRANSPARENT, 14)));
+        button.setElevation(dp(primary ? 3 : 0));
         return button;
     }
 
@@ -355,8 +361,14 @@ public final class MainActivity extends ComponentActivity {
     private LinearLayout glassCard() {
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(rounded(withAlpha(colorSurface, dark ? 242 : 246), colorBorder, 24));
-        card.setElevation(dp(dark ? 5 : 2));
+        GradientDrawable surface = rounded(colorSurface, withAlpha(colorBorder, 210), 22);
+        if (!MaterialPolicy.prefersOpaqueText(getResources().getConfiguration().fontScale)) {
+            surface.setOrientation(GradientDrawable.Orientation.TL_BR);
+            surface.setColors(new int[] {dark ? 0xed2c272c : 0xfaffffff, withAlpha(colorSurface, 209)});
+            surface.setStroke(dp(1), dark ? 0x35ffffff : 0xeaffffff);
+        }
+        card.setBackground(surface);
+        card.setElevation(dp(2));
         card.setPadding(dp(18), dp(17), dp(18), dp(17));
         return card;
     }
@@ -377,6 +389,36 @@ public final class MainActivity extends ComponentActivity {
         ViewCompat.requestApplyInsets(root);
     }
 
+    private LinearLayout choiceTitle(int symbol, int title) {
+        LinearLayout row = new LinearLayout(this);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(symbol);
+        icon.setColorFilter(colorAccent);
+        icon.setBackground(rounded(withAlpha(colorAccent, 24), withAlpha(colorAccent, 42), 13));
+        icon.setPadding(dp(9), dp(9), dp(9), dp(9));
+        row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        TextView heading = label(getString(title), 18, colorForeground, true);
+        heading.setPaddingRelative(dp(12), 0, 0, 0);
+        ViewCompat.setAccessibilityHeading(heading, true);
+        row.addView(heading, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        return row;
+    }
+
+    private LinearLayout addCard() {
+        LinearLayout card = glassCard();
+        card.addView(choiceTitle(R.drawable.gateway_remote, R.string.remote_label), matchWrap());
+        TextView hint = label(getString(R.string.remote_help), 14, colorSecondary, false);
+        hint.setLineSpacing(dp(3), 1f);
+        hint.setPadding(0, dp(8), 0, dp(14));
+        card.addView(hint, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        Button add = actionButton(getString(R.string.add_address), true);
+        add.setOnClickListener(view -> editInstance(null));
+        card.addView(add, matchWrap());
+        return card;
+    }
+
     private void showInstances() {
         showInstances(true);
     }
@@ -386,73 +428,62 @@ public final class MainActivity extends ComponentActivity {
         generation++;
         activeInstance = null;
 
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout page = new FrameLayout(this);
         page.setBackgroundColor(colorBackground);
-        applyInsets(page);
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(0, dp(10), 0, dp(18));
-
-        ImageView mark = new ImageView(this);
-        mark.setImageResource(io.github.tinelese.wivre.R.drawable.wivre_mark);
-        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        header.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
-
-        LinearLayout nameBlock = new LinearLayout(this);
-        nameBlock.setOrientation(LinearLayout.VERTICAL);
-        nameBlock.setPadding(dp(11), 0, 0, 0);
-        TextView title = label("Wivre", 22, colorForeground, true);
-        TextView subtitle = label(getString(R.string.subtitle), 12, colorSecondary, false);
-        nameBlock.addView(title);
-        LinearLayout.LayoutParams subtitleParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        subtitleParams.topMargin = dp(4);
-        nameBlock.addView(subtitle, subtitleParams);
-        header.addView(nameBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
-
-        Button topAdd = iconButton("+", 22, getString(R.string.add), true);
-        topAdd.setOnClickListener(view -> editInstance(null));
-        header.addView(topAdd, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        page.addView(header);
-
+        page.addView(new GatewayLayout.Ridge(this), new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ScrollView scroll = new ScrollView(this);
+        applyInsets(scroll);
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        list.setPadding(0, dp(4), 0, dp(18));
+        scroll.setVerticalScrollBarEnabled(false);
+        GatewayLayout.Column list = new GatewayLayout.Column(this);
+        list.setGravity(instances.isEmpty() ? Gravity.CENTER_VERTICAL : Gravity.TOP);
+        list.setClipChildren(false);
+        list.setPadding(dp(2), dp(8), dp(2), dp(16));
 
-        list.addView(deviceCard(), cardParams());
-        if (!instances.isEmpty()) {
-            TextView section = label(getString(R.string.gateways), 14, colorSecondary, true);
-            section.setPadding(dp(2), 0, 0, dp(10));
-            list.addView(section);
-            for (GatewayInstance instance : instances) {
-                list.addView(instanceCard(instance), cardParams());
-            }
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.wivre_mark);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        header.addView(mark, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        TextView title = label("Wivre", 23, colorForeground, true);
+        title.setPaddingRelative(dp(9), 0, dp(12), 0);
+        header.addView(title);
+        header.addView(label(getString(R.string.subtitle), 13, colorSecondary, false),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        list.addView(header, matchWrap());
+
+        boolean largeText = getResources().getConfiguration().fontScale >= 1.45f;
+        TextView heading = label(getString(instances.isEmpty() ? R.string.choose_gateway : R.string.gateways),
+                largeText ? 19 : 26, colorForeground, true);
+        ViewCompat.setAccessibilityHeading(heading, true);
+        heading.setPadding(0, dp(largeText ? 12 : 23), 0, dp(largeText ? 12 : 19));
+        list.addView(heading, matchWrap());
+        GatewayLayout.Cards choices = new GatewayLayout.Cards(this);
+        choices.addView(deviceCard());
+        if (instances.isEmpty()) {
+            choices.addView(addCard());
+        } else {
+            for (GatewayInstance instance : instances) choices.addView(instanceCard(instance));
         }
-        scroll.addView(list, new ScrollView.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        page.addView(scroll, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
-
-        LinearLayout footer = new LinearLayout(this);
-        footer.setOrientation(LinearLayout.VERTICAL);
-        footer.setPadding(0, dp(10), 0, dp(3));
-        Button add = actionButton(instances.isEmpty() ? getString(R.string.add_address) : getString(R.string.add_another), false);
-        add.setOnClickListener(view -> editInstance(null));
-        footer.addView(add, matchWrap());
+        list.addView(choices, matchWrap());
+        if (!instances.isEmpty()) {
+            Button add = actionButton(getString(R.string.add_another), false);
+            add.setOnClickListener(view -> editInstance(null));
+            LinearLayout.LayoutParams action = matchWrap();
+            action.topMargin = dp(16);
+            list.addView(add, action);
+        }
         TextView note = label(getString(R.string.note), 12, colorSecondary, false);
         note.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams noteParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        noteParams.topMargin = dp(12);
-        footer.addView(note, noteParams);
-        page.addView(footer);
-
+        note.setPadding(0, dp(18), 0, 0);
+        list.addView(note, matchWrap());
+        scroll.addView(list, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL));
+        page.addView(scroll, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(page);
         if (checkGateways) verifyInstances();
     }
@@ -562,6 +593,16 @@ public final class MainActivity extends ComponentActivity {
                 new android.graphics.Rect(0, 0, error.getWidth(), error.getHeight())));
     }
 
+    private void styleField(EditText field) {
+        android.graphics.drawable.StateListDrawable background = new android.graphics.drawable.StateListDrawable();
+        background.addState(new int[]{android.R.attr.state_focused}, rounded(colorSurface, colorAccent, 14));
+        background.addState(new int[]{}, rounded(withAlpha(colorBackground, 205), colorBorder, 14));
+        field.setBackground(background);
+        field.setTextColor(colorForeground);
+        field.setHintTextColor(colorSecondary);
+        field.setPadding(dp(13), dp(8), dp(13), dp(8));
+    }
+
     private void editInstance(GatewayInstance current) {
         boolean editing = current != null;
         LinearLayout form = new LinearLayout(this);
@@ -575,6 +616,7 @@ public final class MainActivity extends ComponentActivity {
         form.addView(hint, matchWrap());
 
         EditText nameField = new EditText(this);
+        styleField(nameField);
         nameField.setSingleLine(true);
         nameField.setMinHeight(dp(48));
         nameField.setImeOptions(EditorInfo.IME_ACTION_NEXT);
@@ -586,6 +628,7 @@ public final class MainActivity extends ComponentActivity {
         TextView nameError = addFieldError(form, nameField);
 
         EditText urlField = new EditText(this);
+        styleField(urlField);
         urlField.setSingleLine(true);
         urlField.setMinHeight(dp(48));
         // Ask for URL punctuation without changing the language of the name
@@ -841,8 +884,12 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout titleBlock = new LinearLayout(this);
         titleBlock.setOrientation(LinearLayout.VERTICAL);
         titleBlock.setPadding(dp(10), 0, dp(5), 0);
-        titleBlock.addView(label(instance.name, 15, colorForeground, true));
-        TextView secure = label("HTTPS  ·  " + displayHost(instance.url), 11, colorSecondary, false);
+        TextView activeName = label(instance.name, 15, colorForeground, true);
+        activeName.setSingleLine(true);
+        activeName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        titleBlock.addView(activeName);
+        String address = usingDevice() ? displayHost(instance.url) : "HTTPS  ·  " + displayHost(instance.url);
+        TextView secure = label(address, 12, colorSecondary, false);
         secure.setSingleLine(true);
         secure.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         LinearLayout.LayoutParams secureParams = new LinearLayout.LayoutParams(
@@ -875,20 +922,21 @@ public final class MainActivity extends ComponentActivity {
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             WebViewCompat.setProfile(webView, profileName(instance));
         }
-        configureWebView(webView, instance);
+        configureWebView(webView, instance, progress);
         column.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(frame);
         webView.loadUrl(entry);
     }
 
-    private void configureWebView(WebView view, GatewayInstance instance) {
+    private void configureWebView(WebView view, GatewayInstance instance, ProgressBar progress) {
         WebSettings settings = view.getSettings();
         // The gateway is a JavaScript application. Keep file and content access
         // disabled, restrict navigation to the selected gateway and expose no native bridge.
         if (usingDevice()) {
             settings.setUserAgentString(settings.getUserAgentString() + " WivreLocal/1");
         }
+        settings.setUseWideViewPort(true);
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(false);
@@ -917,16 +965,9 @@ public final class MainActivity extends ComponentActivity {
         view.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView target, int newProgress) {
-                if (target == webView && target.getParent() instanceof ViewGroup) {
-                    ViewGroup parent = (ViewGroup) target.getParent();
-                    if (parent instanceof LinearLayout && parent.getChildCount() > 1) {
-                        View maybeProgress = ((LinearLayout) parent).getChildAt(usingDevice() ? 0 : 1);
-                        if (maybeProgress instanceof ProgressBar) {
-                            maybeProgress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
-                            ((ProgressBar) maybeProgress).setProgress(newProgress);
-                        }
-                    }
-                }
+                if (target != webView) return;
+                progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
+                progress.setProgress(newProgress);
             }
         });
         view.setWebViewClient(new WebViewClient() {
