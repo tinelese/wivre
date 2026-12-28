@@ -384,7 +384,7 @@ else:
                     after = ImageGrab.grab(xdisplay=os.environ["DISPLAY"]).convert("RGB")
                     if after.crop(box).tobytes() == frame.crop(box).tobytes():
                         print("Launcher still idle after initial focus", flush=True)
-                        click(*launcher_action((width, height, x, y), "remote"), enter=True)
+                        click(*launcher_action((width, height, x, y), "local"), enter=True)
             wait_for(ready, 120)
             with urllib.request.urlopen("http://127.0.0.1:18090/meta/wivre.json", timeout=5) as res:
                 meta = json.load(res)
