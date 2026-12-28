@@ -1,6 +1,9 @@
 package main
 
-import "testing"
+import (
+	jsonv2 "encoding/json/v2"
+	"testing"
+)
 
 func TestWorkspaceBoundary(t *testing.T) {
 	base, err := remoteBase("Example.COM:9443/team")
@@ -16,5 +19,15 @@ func TestWorkspaceBoundary(t *testing.T) {
 		if insideWorkspace(base, raw) {
 			t.Fatal(raw)
 		}
+	}
+}
+
+func TestWorkspaceTitleBarMeasurement(t *testing.T) {
+	var bounds dragBounds
+	if err := jsonv2.Unmarshal([]byte(`{"left":92.5,"width":529,"height":56}`), &bounds); err != nil {
+		t.Fatal(err)
+	}
+	if bounds != (dragBounds{Left: 92.5, Width: 529, Height: 56}) {
+		t.Fatalf("lost web header coordinates: %+v", bounds)
 	}
 }

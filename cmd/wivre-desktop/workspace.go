@@ -84,7 +84,12 @@ func probeRemote(ctx context.Context, base string) (string, error) {
 // A web page which cannot call native methods also cannot drag its window
 // through CSS. Keep the site isolated and let native UI own the drag handle.
 // Both the web toolbar and the OS caption buttons use the same top 56 DIPs.
-type dragBounds struct{ left, width, height float64 }
+// MyGo EvalAs uses encoding/json/v2, which matches field names exactly.
+type dragBounds struct {
+	Left   float64 `json:"left"`
+	Width  float64 `json:"width"`
+	Height float64 `json:"height"`
+}
 
 type workspaceWindow struct {
 	*mygo.Window
@@ -125,7 +130,7 @@ func (w *workspaceWindow) measureDragBounds() {
 	w.mu.Unlock()
 
 	js := fmt.Sprintf("(()=>{document.documentElement.style.setProperty('--wivre-left','%.2fpx');document.documentElement.style.setProperty('--wivre-right','%.2fpx');const e=document.querySelector('.wivre-native-drag-zone');if(!e)return {left:0,width:0,height:0};const r=e.getBoundingClientRect();return {left:r.left,width:r.width,height:Math.min(r.height,56)}})()", left, right)
-	value, err := mygo.EvalAs[struct{ Left, Width, Height float64 }](page, js)
+	value, err := mygo.EvalAs[dragBounds](page, js)
 	if err != nil || value.Width < 16 || value.Height < 12 {
 		w.mu.Lock()
 		retry := w.retries < 8 && w.web != nil
@@ -146,7 +151,7 @@ func (w *workspaceWindow) measureDragBounds() {
 	}
 	w.Update(func() {
 		w.mu.Lock()
-		w.drag = &dragBounds{left: value.Left, width: value.Width, height: value.Height}
+		w.drag = &value
 		w.mu.Unlock()
 		w.Invalidate()
 	})
@@ -173,9 +178,9 @@ func (w *workspaceWindow) draw(c *ui.Context) {
 		// painting over the web header. An opaque fill here created the black
 		// strip visible above the Wivre toolbar on Windows.
 		ui.Row(c).Absolute().Top(0).Left(bar.Left).Right(bar.Right).Height(7).DragWindow()
-		if width >= 600 && drag != nil && drag.width >= 16 {
-			ui.Row(c).Absolute().Top(0).Left(float32(drag.left)).
-				Size(float32(drag.width), float32(drag.height)).DragWindow()
+		if width >= 600 && drag != nil && drag.Width >= 16 {
+			ui.Row(c).Absolute().Top(0).Left(float32(drag.Left)).
+				Size(float32(drag.Width), float32(drag.Height)).DragWindow()
 		}
 	})
 }
