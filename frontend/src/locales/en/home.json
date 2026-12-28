@@ -3,7 +3,7 @@
   "home.team": "Team workspace",
   "home.kicker.personal": "YOUR GATEWAY",
   "home.kicker.team": "TEAM OPERATIONS",
-  "home.personalIntro": "Manage your models and review recent requests.",
+  "home.personalIntro": "Check gateway activity and connect your tools.",
   "home.start": "Add a provider, choose a model and send your first request.",
   "home.teamIntro": "Set up projects, assign access and review gateway usage.",
   "home.providers": "Channels",
@@ -25,5 +25,13 @@
   "home.period": "Reporting period",
   "home.guide": "Explore gateway settings, retry policies and data retention.",
   "access.login": "Sign in to your gateway",
-  "home.gatewaySettings": "Gateway"
+  "home.gatewaySettings": "Gateway",
+  "home.endpoint": "API endpoint",
+  "home.gatewayActivity": "Gateway requests",
+  "home.firstRequest": "Send your first request",
+  "home.yourTools": "Connect and test",
+  "home.teamAccess": "Projects and access",
+  "home.visibleProjects": "Visible projects",
+  "home.onlyFailures": "Failed only",
+  "home.noFailures": "No failed requests for this project."
 }

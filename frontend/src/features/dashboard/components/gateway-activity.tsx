@@ -1,8 +1,8 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Check, ChevronRight, Copy, PlugZap, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useRequests } from '@/features/requests/data/requests';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -91,30 +91,37 @@ export function RecentRequests() {
   const projectId = useSelectedProjectId();
   const { checkRouteAccess } = useRoutePermissions();
   const enabled = !!projectId && checkRouteAccess('/project/requests').hasAccess;
-  const query = useRequests({first: 4, orderBy: {field: 'CREATED_AT', direction:'DESC'}}, {projectId, enabled});
+  const [failedOnly, setFailedOnly] = useState(false);
+  const query = useRequests({
+    first: 4, orderBy: { field: 'CREATED_AT', direction: 'DESC' },
+    where: failedOnly ? { status: 'failed' } : undefined,
+  }, { projectId, enabled });
   if (!enabled) return null;
   const rows = query.data?.edges ?? [];
   return (
-    <Card className='gap-1 px-4 py-4 sm:px-6'>
-      <div className='flex flex-wrap items-center gap-2'>
-        <h2 className='mr-auto font-semibold'>{t('wivre.recent')}</h2>
+    <section className='wivre-recent'>
+      <div className='wivre-recent-title'>
+        <h2>{t('wivre.recent')}</h2>
+        <button type='button' className='wivre-failed-only' data-testid='recent-failures' aria-pressed={failedOnly} onClick={() => setFailedOnly(!failedOnly)}>
+          {t('home.onlyFailures')}
+        </button>
         <Button variant='ghost' size='icon' aria-label={t('wivre.refresh')} disabled={query.isFetching} onClick={()=>void query.refetch()}>
           <RefreshCw className={query.isFetching ? 'animate-spin' : ''}/>
         </Button>
         <Link className='flex min-h-10 items-center gap-1 text-sm hover:underline' to='/project/requests'>{t('dashboard.viewAll')}<ChevronRight className='size-4'/></Link>
       </div>
       {query.isError ? <p role='alert'>{t('wivre.loadFailed')}</p> : !rows.length ? (
-        <p className='py-4 text-sm text-muted-foreground'>{query.isLoading ? '…' : t('wivre.empty')}</p>
+        <p className='py-4 text-sm text-muted-foreground'>{query.isLoading ? '…' : t(failedOnly ? 'home.noFailures' : 'wivre.empty')}</p>
       ) : (
-        <ul className='divide-y'>
+        <ul className='divide-y' aria-busy={query.isFetching}>
           {rows.map(({node})=>(
             <li key={node.id}>
               <Link to='/project/requests/$requestId' params={{requestId:node.id}} className='grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg px-1 hover:bg-accent sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]'>
                 <div className='min-w-0'>
                   <p className='truncate text-sm font-medium'>{node.modelID}</p>
-                  <time className='text-xs text-muted-foreground' dateTime={String(node.createdAt)}>{new Date(node.createdAt).toLocaleString(i18n.language)}</time>
+                  <time className='text-xs text-muted-foreground' dateTime={new Date(node.createdAt).toISOString()}>{new Date(node.createdAt).toLocaleString(i18n.language)}</time>
                 </div>
-                <span className={'text-sm '+ (node.status==='completed'?'text-emerald-700 dark:text-emerald-300':node.status==='failed'?'text-destructive':'text-muted-foreground')}>{t('requests.status.'+node.status)}</span>
+                <span className='wivre-request-state' data-status={node.status}>{t('requests.status.' + node.status)}</span>
                 <span className='hidden text-sm tabular-nums text-muted-foreground sm:block'>{node.metricsLatencyMs == null ? '—' : node.metricsLatencyMs+' ms'}</span>
                 <ChevronRight className='size-4 text-muted-foreground'/>
               </Link>
@@ -122,6 +129,6 @@ export function RecentRequests() {
           ))}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }
