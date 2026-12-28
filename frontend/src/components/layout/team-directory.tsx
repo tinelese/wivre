@@ -67,7 +67,7 @@ export function TeamDirectory<T extends { id: string }>({
     else setCursors(pageInfo?.startCursor ?? undefined, pageInfo?.endCursor ?? undefined, direction);
   };
   return (
-    <div className='wivre-directory flex min-h-0 flex-1 flex-col overflow-hidden' data-testid={kind + '-table'}>
+    <div className='wivre-team-list flex min-h-0 flex-1 flex-col overflow-hidden' data-testid={kind + '-table'}>
       <div className='wivre-list-bar'>
         <div className='wivre-quick-row'>
           <StatusChoices

@@ -131,7 +131,7 @@ async function audit(route) {
 const publicOnly = process.argv.includes('--public');
 const flows = process.argv.includes('--flows');
 const extras = publicOnly || flows || process.argv.includes('--features') || process.argv.includes('--extended');
-let browser, page, token, projectID;
+let browser, page, token, projectID, testKey;
 const mockKey = 'sk-qa-' + randomBytes(16).toString('hex');
 let calls = 0;
 const upstream = serve(async (req, res) => {
@@ -311,9 +311,19 @@ async function check(route, width) {
       '/analytics',
       '/plugins?tab=market',
       '/project/requests',
+      '/project/playground',
+      '/project/api-keys',
+      '/projects',
+      '/users',
+      '/project/users',
+      '/models',
+      '/system?tab=general',
       '/system/operations?tab=storage',
     ].includes(route)
   ) {
+    if (route === '/project/api-keys') {
+      assert.ok(!await page.locator('body').innerText().then(text => text.includes(testKey)), 'unmasked test key');
+    }
     await shot(width + '-' + (route.split('?')[0].replaceAll('/', '-').slice(1) || 'home'));
   }
 }
@@ -780,6 +790,7 @@ try {
         input: { name: 'Studio fixture', projectID },
       })
     ).createAPIKey.key;
+    testKey = key;
     await delay(1200);
     const upstreamResult = await fetch(base + '/v1/chat/completions', {
       method: 'POST',
@@ -1176,6 +1187,46 @@ try {
       assert.equal(sends, 0, 'Examples must only fill the draft');
       page.off('request', recordChat);
       console.log('PASS phone draft, model settings and rotation without an upstream call');
+      await page.setViewportSize({ width: 320, height: 760 });
+      const filter = (name, status) => page.getByTestId(name + '-status').locator('[data-filter="' + status + '"]');
+      await visit('/users');
+      await expect(page.getByTestId('users-cards')).toContainText(credentials.email);
+      await page.getByTestId('users-search').fill('Chen demo@');
+      await page.waitForTimeout(400);
+      await expect(page.getByTestId('users-cards')).toContainText(credentials.email);
+      await filter('users', 'deactivated').click();
+      await expect(page.getByTestId('users-empty')).toBeVisible();
+      await page.getByTestId('users-empty').getByRole('button').click();
+      await expect(page.getByTestId('users-search')).toHaveValue('');
+      await page.getByTestId('join-project').first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await page.getByTestId('users-table-switch').click();
+      await expect(page.getByTestId('users-table').getByRole('table')).toContainText(credentials.email);
+      await visit('/projects');
+      await expect(page.getByTestId('project-members').first()).toBeVisible();
+      await filter('projects', 'archived').click();
+      await expect(page.getByTestId('projects-empty')).toBeVisible();
+      await filter('projects', 'active').click();
+      await page.getByTestId('projects-search').fill('no-such-wivre-fixture');
+      await expect(page.getByTestId('projects-empty')).toBeVisible();
+      await page.getByTestId('projects-search').clear();
+      await page.getByTestId('project-members').first().click();
+      await page.waitForURL(/\/project\/users(?:\?|$)/);
+      const members = page.getByTestId('members-table');
+      await expect(members.getByTestId('users-cards')).toContainText(credentials.email);
+      await members.getByTestId('members-search').fill('Chen');
+      await filter('members', 'deactivated').click();
+      await expect(page.getByTestId('members-empty')).toBeVisible();
+      await filter('members', 'activated').click();
+      await expect(members.getByTestId('users-cards')).toContainText(credentials.email);
+      await page.setViewportSize({ width: 820, height: 1180 });
+      await page.getByTestId('member-permissions').first().click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      console.log('PASS team directory search, status, membership and access actions');
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
