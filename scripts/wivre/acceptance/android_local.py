@@ -148,13 +148,14 @@ def exercise(device):
         device.pass_check("local gateway starts only on demand, initialized and authenticated")
         if modern:
             data = device.wait_for("选择适合你的 Wivre 模式")
+            time.sleep(3)
             device.screenshot("device-welcome")
             device.click(data, "个人版")
             data = device.wait_for("本机登录")
             device.screenshot("device-identity")
             device.click(data, "用本机身份继续")
             device.wait_for("个人网关")
-            time.sleep(1)
+            time.sleep(5)
             device.screenshot("device-workspace")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
             if device.sdk == "35":

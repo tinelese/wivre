@@ -79,10 +79,12 @@ def workspace(device):
         data = device.wait_for("个人网关")
         assert not device.matches(data, "停止网关"), "duplicate native toolbar"
         assert not device.matches(data, "选择适合你的 Wivre 模式")
+        time.sleep(5)  # WebView accessibility updates ahead of the resized surface.
         device.screenshot("tablet-workspace")
         device.shell("settings", "put", "system", "user_rotation", "1")
         time.sleep(2)
         device.wait_for("个人网关")
+        time.sleep(5)  # WebView accessibility updates ahead of the resized surface.
         device.screenshot("tablet-workspace-wide")
         device.pass_check("a live local WebView retains personal mode through tablet and landscape changes")
     device.wait_for("个人网关")

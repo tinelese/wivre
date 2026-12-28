@@ -68,7 +68,7 @@ graphics=(-gpu swiftshader_indirect)
 case "$API" in
     24) hardware=(-memory 2048 -cores 2) ;;
     # The indirect renderer segfaults on live WebView display resizes.
-    35) graphics=(-gpu software -feature -Vulkan) ;;
+    35) graphics=(-gpu swiftshader -feature -Vulkan) ;;
     36|37.*) graphics=(-gpu software) ;;
 esac
 {

@@ -254,7 +254,14 @@ class Device:
                       [(el.get("focused"), el.get("bounds")) for el in fields], flush=True)
                 if len(fields) != 2 or fields[index].get("focused") != "true":
                     raise RuntimeError("Input focus missed the requested field")
-            self.shell("input", "text", value)
+            # Send the final slash as an explicit key event. Some emulators
+            # lose the trailing character of a long input-text burst.
+            if index == 1 and value.endswith("/"):
+                self.shell("input", "text", value[:-1])
+                self.wait_for(value[:-1])
+                self.shell("input", "keyevent", "KEYCODE_SLASH")
+            else:
+                self.shell("input", "text", value)
         form = self.wait_for(url)
         fields = [e.get("text") for e in form if e.get("class") == "android.widget.EditText"]
         assert fields == [name, url], "Gateway editor did not receive both inputs"
