@@ -1028,6 +1028,16 @@ try {
         }
         await page.getByTestId(kind + '-filters').click();
         await expect(page.getByRole('dialog')).toBeVisible();
+        await page.getByTestId('date-range-trigger').click();
+        await expect(page.getByTestId('compact-range')).toBeVisible();
+        await page.getByTestId('date-from').fill('2026-12-05');
+        await page.getByTestId('date-to').fill('2026-12-02');
+        await expect(page.getByTestId('date-apply')).toBeDisabled();
+        await page.getByTestId('date-to').fill('2026-12-12');
+        await expect(page.getByTestId('date-apply')).toBeEnabled();
+        await expect.poll(() => page.getByTestId('compact-range').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await page.keyboard.press('Escape');
+        await expect(page.getByTestId('compact-range')).toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
         await page.getByTestId(kind + '-table-switch').click();
@@ -1284,9 +1294,11 @@ try {
         const cards = page.getByTestId(kind + '-cards');
         await expect(cards).toContainText(name);
         await expect(cards.getByRole('switch').first()).toHaveAccessibleName(new RegExp(name));
-        await filter(kind, 'disabled').click();
+        const enabled = kind === 'prompts';
+        await expect(cards.getByRole('switch').first()).toHaveAttribute('aria-checked', String(enabled));
+        await filter(kind, enabled ? 'disabled' : 'enabled').click();
         await expect(cards).not.toContainText(name);
-        await filter(kind, 'enabled').click();
+        await filter(kind, enabled ? 'enabled' : 'disabled').click();
         await expect(cards).toContainText(name);
         await cards.getByRole('checkbox').first().click();
         const selection = page.locator('.wivre-selection-bar');
