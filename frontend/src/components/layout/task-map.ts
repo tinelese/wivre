@@ -16,6 +16,12 @@ export function matchesRoute(path: string, url: string) {
   return path === url || (url !== '/' && path.startsWith(url + '/'));
 }
 
+const routeOrder = [ ...daily, ...resources, ...teamTasks ].flatMap(key => families[key] ?? [key]);
+export function taskOrder(url: string) {
+  const index = routeOrder.indexOf(url);
+  return index === -1 ? routeOrder.length : index;
+}
+
 export function taskSection(url: string) {
   const contains = (keys: string[]) => keys.some(key => (families[key] ?? [key]).includes(url));
   if (contains(daily)) return 'workspace';

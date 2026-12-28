@@ -22,7 +22,7 @@ import { isAuthExchangePath } from '@/lib/auth-redirect';
 import { useSearch } from '@/context/search-context';
 import { useTheme } from '@/context/theme-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { destinationLabels, taskSection } from './layout/task-map';
+import { destinationLabels, taskOrder, taskSection } from './layout/task-map';
 import { useSidebarData } from '../sidebar';
 
 function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
@@ -37,7 +37,9 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
   const entries = modules.flatMap(m => m.groups.flatMap(group =>
     group.items.flatMap(item => item.url && !item.isDisabled ? [{
       item, section: taskSection(String(item.url)), group: group.title, sectionTitle: m.title,
-    }] : [])));
+    }] : []))).sort((a, b) => taskOrder(String(a.item.url)) - taskOrder(String(b.item.url)));
+  const sections = ['workspace', 'gateway', 'teamSpace'].filter(id => entries.some(entry => entry.section === id)).map(id => ({ id, title: t('wivre.navigation.' + id) }));
+
   const openRoute = (to: string, params?: Record<string, string>) => {
     setOpen(false);
     void navigate({ to, ...(params ? { params } : {}) } as never);
@@ -63,7 +65,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
           </div>
           {!query && (
             <div className='grid shrink-0 grid-flow-col auto-cols-fr gap-1 py-2' role='group' aria-label={t('sidebar.modulesLabel')}>
-              {[{ id: 'all', title: t('common.all') }, ...['workspace', 'gateway', 'teamSpace'].filter(id => entries.some(entry => entry.section === id)).map(id => ({ id, title: t('wivre.navigation.' + id) }))].map(m => (
+              {[{ id: 'all', title: t('common.all') }, ...sections].map(m => (
                 <button type='button' key={m.id} aria-pressed={section === m.id}
                   className='hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground min-h-12 wrap-anywhere rounded-xl px-1 text-sm font-medium'
                   onClick={() => setSection(m.id)}>{m.title}</button>
@@ -73,13 +75,14 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
           <CommandList className='min-h-0 max-h-none flex-1 overscroll-contain py-1'>
             <CommandEmpty>{t('sidebar.featureNoResults')}</CommandEmpty>
             {/* cmdk reorders matching items inside its own group as the user types. */}
-            <CommandGroup value='features' className='p-0 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-1 sm:[&_[cmdk-group-items]]:grid-cols-3 lg:[&_[cmdk-group-items]]:grid-cols-4'>
-              {entries.filter(entry => display === 'all' || display === entry.section).map(({ item, sectionTitle, group }) => {
+            {sections.filter(group => display === 'all' || display === group.id).map(category => (
+            <CommandGroup key={category.id} value={category.id} heading={category.title} className='py-1 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-1 sm:[&_[cmdk-group-items]]:grid-cols-3 lg:[&_[cmdk-group-items]]:grid-cols-4'>
+              {entries.filter(entry => entry.section === category.id).map(({ item, sectionTitle, group }) => {
                 const Icon = item.icon ?? IconLayoutGrid;
                 const path = item.matchPath || String(item.url);
                 const title = destinationLabels[String(item.url)] ? t(destinationLabels[String(item.url)]) : item.title;
                 return (
-                  <CommandItem key={path} data-route={path} value={path} keywords={[title, item.title, group, sectionTitle]}
+                  <CommandItem key={path} data-route={path} value={path} keywords={[title, item.title, group, sectionTitle, category.title]}
                     onSelect={() => openRoute(String(item.url), item.params)}
                     className='wivre-tool min-h-12 cursor-pointer rounded-xl px-2'>
                     <Icon aria-hidden='true' className='size-[1.1rem] shrink-0' />
@@ -88,6 +91,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
                 );
               })}
             </CommandGroup>
+            ))}
             {display === 'all' && (
               <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
                 {[

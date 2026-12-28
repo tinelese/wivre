@@ -329,6 +329,15 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       else await page.locator('nav.wivre-glass button[aria-haspopup=dialog]').click();
       await expect(root.locator('[data-route="/users"]')).toBeVisible();
       await record('tools-team-' + width, true);
+      if (width === 390 || width === 1440) {
+        await root.getByRole('button', {name:'项目与权限'}).click();
+        assert.deepEqual(await readRoutes(), [...admin].sort());
+        await root.locator('input').fill('channels');
+        await expect(root.locator('[data-route="/channels"]')).toBeVisible();
+        await root.locator('input').fill('');
+        await root.getByRole('button', {name:'全部',exact:true}).click();
+        await expect(root.locator('[data-route="/channels"]')).toBeVisible();
+      }
       const paths = await readRoutes();
       assert.ok(admin.every(path => paths.includes(path)), 'missing team links');
       assert.equal(paths.length, new Set(paths).size, 'duplicate links');
