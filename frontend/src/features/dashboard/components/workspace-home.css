@@ -189,3 +189,49 @@
   .wivre-home-tokens dl div {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between}
   .wivre-reports > [role=tablist] {grid-template-columns:minmax(0,1fr)}
 }
+
+/* New installations start with the actual connection sequence. */
+.wivre-desk,.wivre-team-board,.wivre-team-feed,.wivre-team-directory,.wivre-daily {display:grid;gap:var(--home-gap);min-width:0;grid-template-columns:minmax(0,1fr)}
+.wivre-setup {isolation:isolate;overflow:hidden;position:relative;display:grid;gap:1.3rem;padding:clamp(1rem,3cqw,2.4rem);border-radius:1.6rem;background:linear-gradient(128deg,color-mix(in srgb,var(--primary) 13%,var(--card)),var(--card));border:1px solid var(--border)}
+.wivre-setup .wivre-flow {position:absolute;inset:0 0 auto auto;width:74%;height:75%;opacity:.62;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000)}
+.wivre-home .wivre-setup h2 {font-size:clamp(1.2rem,2.5cqw,1.8rem);max-width:22ch}
+.wivre-setup .wivre-home-links {counter-reset:step;grid-template-columns:1fr;gap:0;isolation:isolate}
+.wivre-setup .wivre-home-action {counter-increment:step;position:relative;background:color-mix(in srgb,var(--card) 85%,transparent);border-radius:0;padding:1rem;min-height:4.25rem;flex-wrap:nowrap;align-items:center;border-bottom:1px solid var(--border)}
+.wivre-setup .wivre-home-action:first-child {border-radius:1.2rem 1.2rem 0 0}
+.wivre-setup .wivre-home-action:last-child {border-radius:0 0 1.2rem 1.2rem;border-bottom:none}
+.wivre-setup .wivre-home-action:before {content:counter(step);display:grid;place-items:center;width:2rem;height:2rem;border-radius:50%;background:var(--accent);color:var(--accent-foreground);font-weight:650;flex:none}
+.wivre-setup .wivre-home-action:first-child:before {background:var(--primary);color:var(--primary-foreground)}
+.wivre-setup .wivre-home-action > span {order:0;flex:1;font-size:.93rem}
+.wivre-setup .wivre-home-action > svg:first-child {display:none}
+.wivre-setup .wivre-home-action:hover,.wivre-team-directory .wivre-home-action:hover {background:var(--accent)}
+.wivre-daily {align-content:start}
+.wivre-home .wivre-recent,.wivre-home .wivre-project-usage {background:none;border:none;box-shadow:none;padding-inline:0}
+.wivre-recent li {position:relative;padding-inline-start:.7rem}
+.wivre-recent li:before {content:'';position:absolute;inset:25% auto 25% 0;width:3px;border-radius:3px;background:var(--wivre-ok)}
+.wivre-recent li:has([data-status=failed]):before {background:var(--wivre-error)}
+.wivre-recent li:not(:has([data-status=failed],[data-status=completed])):before {background:var(--border)}
+.wivre-lenses {display:flex;gap:.45rem;border-bottom:1px solid var(--border)}
+.wivre-lenses button {min-height:48px;display:flex;align-items:center;gap:.42rem;padding:.5rem .7rem;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted-foreground);font-size:.94rem}
+.wivre-lenses button[aria-pressed=true] {color:var(--foreground);font-weight:620;border-color:var(--primary)}
+.wivre-lenses svg {width:1.12rem;height:1.12rem;flex:none}
+.wivre-lenses strong {font-size:.78rem;background:var(--muted);padding:.12rem .42rem;border-radius:.6rem}
+.wivre-team-directory .wivre-home-links {grid-template-columns:repeat(2,minmax(0,1fr))}
+.wivre-team-directory .wivre-home-action {background:var(--card);border:1px solid var(--border);padding:.9rem}
+.wivre-team-feed[data-focus=true] {animation:wivre-arrive .22s ease}
+@container inline-home (min-width:52rem) {
+  .wivre-desk[data-fresh=false] {grid-template-columns:minmax(0,1fr) minmax(17rem,30%);align-items:start}
+  .wivre-daily {grid-column:2;grid-row:1/3;border-left:1px solid var(--border);padding-inline-start:1.3rem}
+  .wivre-daily .wivre-home-links {grid-template-columns:1fr}
+  .wivre-setup .wivre-home-links {grid-template-columns:repeat(4,minmax(0,1fr));gap:.7rem}
+  .wivre-setup .wivre-home-action:nth-child(n) {display:grid;grid-template-columns:1fr auto;gap:1.5rem .5rem;border:1px solid var(--border);border-radius:1.2rem;padding:1.3rem}
+  .wivre-setup .wivre-home-action > span {grid-row:2;grid-column:1/-1;font-size:1rem}
+  .wivre-setup .wivre-home-action > svg:last-child {grid-row:1;grid-column:2}
+  .wivre-setup .wivre-home-action small {grid-row:1;grid-column:1;text-align:right}
+  .wivre-team-directory {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .wivre-team-directory .wivre-home-action {min-height:5rem}
+  .wivre-team-directory .wivre-project-usage {padding-top:0}
+  .wivre-team-feed {grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+  .wivre-team-feed .wivre-summary {grid-template-columns:1fr}
+  .wivre-team-feed .wivre-team-endpoint {grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce) {.wivre-team-feed[data-focus=true] {animation:none}}
