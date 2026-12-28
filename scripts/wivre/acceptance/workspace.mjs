@@ -85,7 +85,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     assert.deepEqual(metrics.rawKeys, [], name + ' raw i18n keys');
     assert.ok(metrics.dialogs <= 1, name + ' stacked dialogs');
     assert.equal(metrics.featureControls, 1, name + ' should expose one direct All Features entry');
-    if (name === 'layout-1024') assert.equal(metrics.featureLabelVisible, true, 'desktop feature entry label at 1024px');
+    if (name === 'layout-1440') assert.equal(metrics.featureLabelVisible, true, 'desktop feature entry label on expanded sidebar');
     if (metrics.listHeight !== undefined) assert.ok(metrics.listHeight >= 112, name + ' empty tool list');
   };
   try {
@@ -315,9 +315,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await expect(root).toHaveCount(0);
     }
     await page.setViewportSize({width: 1440, height: 900});
-    await page.locator('header button[title=中文]').click();
+    await page.getByTestId('account-trigger').click();
+    await page.locator('[data-testid=mobile-language-switch] button[title=中文]').click();
     await page.getByRole('menuitem', {name:'English'}).click();
-    await expect(page.locator('header button[title=English]')).toBeVisible();
+    await expect(page.locator('[data-testid=mobile-language-switch] button[title=English]')).toBeVisible();
     await page.reload();
     await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/Team/);
     await record('explicit-en');

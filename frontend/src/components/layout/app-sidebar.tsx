@@ -1,28 +1,46 @@
 import { IconStack2, IconBox, IconHome, IconChartBar, IconArrowsExchange, IconKey } from '@tabler/icons-react';
 import { ProjectSwitcher } from './project-switcher';
 import { getBasePath } from '@/lib/app-path';
-import { isDeviceSession } from '@/lib/device-language';
-import { IconServer, IconFolder } from '@tabler/icons-react';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { Check, Copy } from 'lucide-react';
+import { FeatureNavigator } from './feature-navigator';
+import { IconFolder } from '@tabler/icons-react';
 import { EmberVeil } from './ember-veil';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarRail, useSidebar } from '@/components/ui/sidebar';
 import { Link, useLocation } from '@tanstack/react-router';
-import { NavUser } from '@/components/layout/nav-user';
+import { NavUser } from './nav-user';
 import { MobileHeaderControls } from './mobile-header-controls';
 import { useTranslation } from 'react-i18next';
 import { SidebarData, type NavLink } from './types';
 
-// The desktop rail follows the same tasks as the bottom navigation. The
-// command directory keeps infrequent operations accessible at every width.
-const personalSections = [
-  { label: 'wivre.navigation.workspace', urls: ['/', '/project/playground', '/project/requests', '/analytics'] },
-  { label: 'wivre.navigation.personal', urls: ['/channels', '/models', '/project/api-keys', '/plugins'] },
-] as const;
+const families: Record<string, string[]> = {
+  connect: ['/channels', '/models'],
+  team: ['/projects', '/project/users', '/project/roles'],
+  accounts: ['/users', '/roles'],
+};
+const daily = ['/', '/project/playground', '/project/requests', '/analytics'];
+const resources = ['connect', '/project/api-keys', '/plugins'];
 
-const teamSections = [
-  { label: 'wivre.navigation.teamSpace', urls: ['/', '/projects', '/project/users', '/project/roles'] },
-  { label: 'wivre.navigation.gateway', urls: ['/project/requests', '/analytics', '/channels', '/project/api-keys'] },
-] as const;
+function links(data: SidebarData) {
+  return data.modules.flatMap(m => m.groups.flatMap(g => g.items))
+    .filter((item): item is NavLink => !!item.url && !item.isDisabled);
+}
+
+export function TaskNavigation({ sidebarData }: { sidebarData: SidebarData }) {
+  const { t } = useTranslation();
+  const path = useLocation({ select: l => l.pathname });
+  const team = useWorkspaceModeStore(s => s.mode === 'team');
+  const group = Object.keys(families).find(key => families[key].includes(path));
+  if (!group || (!team && group !== 'connect')) return null;
+  const allowed = links(sidebarData);
+  const items = families[group].flatMap(url => allowed.filter(item => item.url === url).slice(0, 1));
+  if (items.length < 2) return null;
+  return <nav className='wivre-context' aria-label={t('wivre.flow.' + group)} data-testid='task-navigation'>
+    {items.map(item => <Link key={String(item.url)} to={item.url as never} params={item.params as never}
+      aria-current={path === item.url ? 'page' : undefined}>{item.title}</Link>)}
+  </nav>;
+}
 
 const taskIcons: Partial<Record<string, typeof IconHome>> = {
   '/': IconHome, '/channels': IconStack2, '/models': IconBox,
@@ -36,30 +54,29 @@ type IProps = React.ComponentProps<typeof Sidebar> & {
 export function AppSidebar({ sidebarData, ...props }: IProps) {
   const { isMobile, state, setOpenMobile } = useSidebar();
   const { t } = useTranslation();
-  const sections = useWorkspaceModeStore(state => state.mode === 'team' ? teamSections : personalSections);
+  const team = useWorkspaceModeStore(s => s.mode === 'team');
   const path = useLocation({ select: location => location.pathname });
-  const instance = location.host + getBasePath();
-  const all = sidebarData.modules.flatMap(module => module.groups.flatMap(group => group.items));
-  const settings = all.find((item): item is NavLink => item.url === '/system' && !item.isDisabled);
-  const groups = sections.map(section => ({
-    title: t(section.label),
-    items: section.urls.flatMap(url => {
-      const link = all.find((item): item is NavLink => item.url === url && !item.isDisabled);
-      if (!link) return [];
-      const title = url === '/' ? t('wivre.home')
-        : url === '/project/playground' ? t('wivre.workbench')
-        : url === '/analytics' ? t('home.usage')
-        : link.title;
-      return [{ ...link, title, icon: taskIcons[url] ?? link.icon }];
-    }),
-  }));
-
-  const shortcut = (item: NavLink) => {
-    const url = String(item.url);
-    const active = path === url || (url !== '/' && path.startsWith(url + '/'));
+  const instance = location.origin + getBasePath() + '/v1';
+  const { handleCopy, isCopied } = useCopyToClipboard({ text: instance });
+  const all = links(sidebarData);
+  const groups = [
+    { title: t('wivre.navigation.workspace'), items: daily },
+    { title: t('wivre.navigation.gateway'), items: resources },
+    ...(team ? [{ title: t('wivre.navigation.teamSpace'), items: ['team', 'accounts'] }] : []),
+  ];
+  const shortcut = (key: string) => {
+    const urls = families[key] ?? [key];
+    const url = urls.find(u => all.some(item => item.url === u));
+    const source = all.find(item => item.url === url);
+    if (!source || !url) return null;
+    const title = families[key] ? t('wivre.flow.' + key) : url === '/' ? t('wivre.home')
+      : url === '/project/playground' ? t('wivre.workbench')
+      : url === '/analytics' ? t('home.usage') : source.title;
+    const item = { ...source, title, icon: taskIcons[url] ?? source.icon };
+    const active = urls.some(u => path === u || (u !== '/' && path.startsWith(u + '/')));
     return (
-      <Link key={url} to={item.url as never} params={item.params as never}
-        aria-label={item.title} title={item.title} aria-current={active ? 'page' : undefined}
+      <Link key={key} to={item.url as never} params={item.params as never}
+        activeProps={{ 'aria-current': active ? 'page' : undefined }} aria-label={item.title} title={item.title} aria-current={active ? 'page' : undefined}
         className='wivre-task' onClick={() => setOpenMobile(false)}>
         {item.icon && <item.icon aria-hidden='true' />}
         <span>{item.title}</span>
@@ -70,7 +87,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
     <Sidebar collapsible='icon' variant='floating' {...props}>
       <EmberVeil />
       {!isMobile && <div className="wivre-scope">
-        <div title={instance}><IconServer aria-hidden="true" /><span>{isDeviceSession() ? t('wivre.navigation.device') : instance}</span></div>
+        <FeatureNavigator />
         {sidebarData.modules.some(m => m.id === 'project') && (
           <div className="wivre-scope-project" data-compact={state === 'collapsed'}>
             <IconFolder aria-hidden="true" /><ProjectSwitcher />
@@ -79,18 +96,21 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
       </div>}
       <SidebarContent className='wivre-shortcuts'>
         <nav aria-label={t('wivre.navigation.main')}>
-          {groups.map(group => group.items.length > 0 && (
+          {groups.map(group => group.items.some(key => (families[key] ?? [key]).some(url => all.some(item => item.url === url))) && (
             <section className='wivre-task-set' key={group.title}>
               <h2>{group.title}</h2>
               <div>{group.items.map(shortcut)}</div>
             </section>
           ))}
-          {settings && <div className='wivre-task-settings'>{shortcut(settings)}</div>}
+
         </nav>
       </SidebarContent>
       <SidebarFooter>
-        {isMobile && <MobileHeaderControls />}
-        <NavUser user={sidebarData.user} />
+        <button type="button" className="wivre-address" title={instance} aria-label={t('wivre.copy') + ' ' + instance} onClick={handleCopy}>
+          {isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}<code>{location.host}</code>
+        </button>
+        {shortcut('/system')}
+        {isMobile && <><MobileHeaderControls /><NavUser user={sidebarData.user} /></>}
       </SidebarFooter>
       <SidebarRail />
     </Sidebar>

@@ -3,13 +3,10 @@ import { GlassEdge } from '@/components/layout/glass-edge';
 import { useState, useCallback } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 
-import { IconSettings, IconFolder } from '@tabler/icons-react';
+import { IconFolder } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
-import { Button } from '@/components/ui/button';
-import { LanguageSwitch } from '@/components/language-switch';
-import { ThemeSwitch } from '@/components/theme-switch';
 import { PluginHeaderActions } from '@/features/plugins/components/plugin-header-actions';
 import { QuotaBadges } from '@/components/quota-badges';
 import { PermissionGuard } from '@/components/permission-guard';
@@ -19,7 +16,7 @@ import { BrandLogo } from './brand-logo';
 import { useMyProjects } from '@/features/projects/data/projects';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { ProjectSwitcher } from './project-switcher';
-import { FeatureNavigator } from './feature-navigator';
+import { NavUser } from './nav-user';
 import { WorkspaceModeControl } from './workspace-mode-control';
 import { type SidebarData } from './types';
 import { toast } from 'sonner';
@@ -79,7 +76,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
         )}
         <div aria-hidden='true' className='wivre-native-drag-zone'><span /></div>
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
-          {!isMobile && <FeatureNavigator />}
+
           <WorkspaceModeControl />
 
           {/* Quota Badges - only visible to users with channel read permission */}
@@ -89,20 +86,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
 
           <PluginHeaderActions isMobile={isMobile} />
 
-          {/* Desktop-only controls - hidden on mobile */}
-          {!isMobile && (
-            <>
-              <PermissionGuard requiredSystemScope='read_settings'>
-                <Button asChild variant='ghost' size='icon' className='size-9'>
-                  <Link to='/system' aria-label={t('system.title')} title={t('system.title')}>
-                    <IconSettings className='h-4 w-4' aria-hidden='true' />
-                  </Link>
-                </Button>
-              </PermissionGuard>
-              <LanguageSwitch />
-              <ThemeSwitch />
-            </>
-          )}
+          {!isMobile && <NavUser user={sidebarData.user} />}
         </div>
       </div>
     </header>

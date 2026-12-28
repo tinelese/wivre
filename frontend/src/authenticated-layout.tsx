@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
 import { useVersionCheck } from '@/hooks/use-version-check';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import { AppHeader } from '@/components/layout/app-header';
-import { AppSidebar } from '@/components/layout/app-sidebar';
+import { AppSidebar, TaskNavigation } from '@/components/layout/app-sidebar';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import { useEnsureSelectedProject } from '@/components/layout/project-switcher';
 import SkipToMain from '@/components/skip-to-main';
@@ -45,7 +45,7 @@ export function AuthenticatedLayout({ children }: Props) {
   useVersionCheck();
 
   return (
-    <SidebarProvider compactPage={location.pathname === '/system' || location.pathname.startsWith('/system/')} defaultOpen={defaultOpen} className='wivre-shell fixed inset-0 min-h-0 flex-col overflow-hidden' data-mode={mode ?? 'welcome'}>
+    <SidebarProvider defaultOpen={defaultOpen} className='wivre-shell fixed inset-0 min-h-0 flex-col overflow-hidden' data-mode={mode ?? 'welcome'}>
       <SkipToMain />
       <AppHeader sidebarData={sidebarData} />
       <div className='flex flex-1 overflow-hidden'>
@@ -63,6 +63,7 @@ export function AuthenticatedLayout({ children }: Props) {
             'has-[main.fixed-main]:group-data-[scroll-locked=1]/body:h-svh'
           )}
         >
+          {mode && <TaskNavigation sidebarData={sidebarData} />}
           {mode && <OnboardingProvider showOnboarding={!isDeviceSession()}>{children ?? <Outlet />}</OnboardingProvider>}
         </div>
       </div>

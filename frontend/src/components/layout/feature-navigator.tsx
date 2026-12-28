@@ -11,7 +11,7 @@ export function FeatureNavigator({ mobile = false }: { mobile?: boolean }) {
       type='button'
       aria-haspopup='dialog'
       aria-expanded={open}
-      aria-label={t('sidebar.allFeatures')}
+      aria-label={t(mobile ? 'wivre.more' : 'sidebar.allFeatures')}
       aria-keyshortcuts='Control+K Meta+K'
       title={t('wivre.navigation.search')}
       data-testid='feature-navigator'
@@ -24,7 +24,7 @@ export function FeatureNavigator({ mobile = false }: { mobile?: boolean }) {
     >
       {mobile ? <IconLayoutGrid className='size-5' aria-hidden='true' /> : <IconSearch className='size-[1.15rem] shrink-0' aria-hidden='true' />}
       <span className={cn('truncate', mobile ? 'max-w-full px-0.5' : 'hidden lg:inline')}>
-        {t('sidebar.allFeatures')}
+        {t(mobile ? 'wivre.more' : 'sidebar.allFeatures')}
       </span>
       {!mobile && <kbd aria-hidden='true' data-shortcut={/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'} />}
     </button>

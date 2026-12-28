@@ -12,9 +12,9 @@ interface Props { sidebarData: SidebarData }
 
 const personalTargets = [
   { url: '/', icon: IconLayoutDashboard, label: 'wivre.home' },
-  { url: '/channels', icon: IconAi, label: 'wivre.channels' },
-  { url: '/project/requests', icon: IconActivity, label: 'wivre.requests' },
   { url: '/project/playground', icon: IconFlask, label: 'wivre.workbench' },
+  { url: '/project/requests', icon: IconActivity, label: 'wivre.requests' },
+  { url: '/channels', icon: IconAi, label: 'wivre.channels' },
 ];
 
 const teamTargets = [
@@ -40,7 +40,7 @@ export function MobileBottomNav({ sidebarData }: Props) {
   if (!isMobile) return null;
 
   const accessible = new Map(items.filter((item): item is Extract<NavItem, { url: unknown }> => 'url' in item).map((item) => [String(item.url), item]));
-  const primary = primaryTargets.filter((target) => accessible.has(target.url)).slice(0, 4).map((target) => ({ ...target, item: accessible.get(target.url)! }));
+  const primary = primaryTargets.filter((target) => accessible.has(target.url)).slice(0, 3).map((target) => ({ ...target, item: accessible.get(target.url)! }));
 
   return (
     <nav
