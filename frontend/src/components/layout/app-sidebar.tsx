@@ -14,7 +14,7 @@ import { MobileHeaderControls } from './mobile-header-controls';
 import { useTranslation } from 'react-i18next';
 import { SidebarData, type NavLink } from './types';
 
-import { daily, families, matchesRoute, resources, teamTasks } from './task-map';
+import { daily, destinationLabels, families, matchesRoute, resources, teamTasks } from './task-map';
 
 function links(data: SidebarData) {
   return data.modules.flatMap(m => m.groups.flatMap(g => g.items))
@@ -32,7 +32,7 @@ export function TaskNavigation({ sidebarData }: { sidebarData: SidebarData }) {
   if (items.length < 2) return null;
   return <nav className='wivre-context' aria-label={t('wivre.flow.' + group)} data-testid='task-navigation'>
     {items.map(item => <Link key={String(item.url)} to={item.url as never} params={item.params as never}
-      aria-current={matchesRoute(path, String(item.url)) ? 'page' : undefined}>{item.title}</Link>)}
+      aria-current={matchesRoute(path, String(item.url)) ? 'page' : undefined}>{destinationLabels[String(item.url)] ? t(destinationLabels[String(item.url)]) : item.title}</Link>)}
   </nav>;
 }
 

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { FeatureNavigator } from './feature-navigator';
+import { sameTask } from './task-map';
 import type { NavItem, SidebarData } from './types';
 
 interface Props { sidebarData: SidebarData }
@@ -40,7 +41,7 @@ export function MobileBottomNav({ sidebarData }: Props) {
   if (!isMobile) return null;
 
   const accessible = new Map(items.filter((item): item is Extract<NavItem, { url: unknown }> => 'url' in item).map((item) => [String(item.url), item]));
-  const primary = primaryTargets.filter((target) => accessible.has(target.url)).slice(0, 3).map((target) => ({ ...target, item: accessible.get(target.url)! }));
+  const primary = primaryTargets.filter((target, index) => accessible.has(target.url) && !primaryTargets.slice(0, index).some(other => accessible.has(other.url) && sameTask(other.url, target.url))).slice(0, 3).map((target) => ({ ...target, item: accessible.get(target.url)! }));
 
   return (
     <nav
@@ -50,7 +51,7 @@ export function MobileBottomNav({ sidebarData }: Props) {
     >
       <GlassEdge />
       {primary.map(({ url, icon: Icon, label, item }) => {
-        const active = pathname === url || (url !== '/' && pathname.startsWith(url + '/'));
+        const active = sameTask(pathname, url);
         const title = t(label);
         return (
           <Link
