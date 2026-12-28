@@ -2859,6 +2859,7 @@ added	-	scripts/wivre/acceptance/verify-web-notices.py
 added	-	scripts/wivre/acceptance/workspace.mjs
 added	-	scripts/wivre/android-32-modfile.py
 added	-	scripts/wivre/android-gateway.sh
+added	-	scripts/wivre/android-pack.sh
 added	-	scripts/wivre/browser-smoke.mjs
 added	-	scripts/wivre/candidate_parts.py
 added	-	scripts/wivre/catalog-smoke.mjs

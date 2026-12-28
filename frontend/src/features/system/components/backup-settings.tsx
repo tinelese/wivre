@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Download, Upload, Loader2, AlertCircle, CheckCircle2, Clock, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -25,6 +25,12 @@ import { extractNumberID } from '@/lib/utils';
 
 export function BackupSettings() {
   const { t } = useTranslation();
+  const [task, setTask] = useState('backup');
+  const tasks = [
+    { key: 'backup', Icon: Download },
+    { key: 'autoBackup', Icon: Clock },
+    { key: 'restore', Icon: Upload },
+  ];
   const backup = useBackup();
   const restore = useRestore();
   const autoBackupSettings = useAutoBackupSettings();
@@ -148,13 +154,17 @@ export function BackupSettings() {
   };
 
   return (
-    <div className="space-y-6">
-      <Card>
+    <div className="wivre-backup">
+      <div className="wivre-backup-actions" role="group" aria-label={t('system.tabs.backup')}>
+        {tasks.map(({ key, Icon }) => (
+          <button key={key} type="button" aria-pressed={task === key} aria-controls={'backup-' + key}
+            data-testid={'backup-task-' + key} onClick={() => setTask(key)}>
+            <Icon aria-hidden size={19} />{t('system.' + key + '.title')}
+          </button>
+        ))}
+      </div>
+      <Card id="backup-backup" hidden={task !== 'backup'}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Download className="h-5 w-5" />
-            {t('system.backup.title')}
-          </CardTitle>
           <CardDescription>{t('system.backup.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -232,12 +242,8 @@ export function BackupSettings() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="backup-restore" hidden={task !== 'restore'}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Upload className="h-5 w-5" />
-            {t('system.restore.title')}
-          </CardTitle>
           <CardDescription>{t('system.restore.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
@@ -258,7 +264,7 @@ export function BackupSettings() {
             )}
           </div>
           <div className="space-y-4">
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-system-configs">{t('system.backup.includeSystemConfigs')}</Label>
                 <Switch
@@ -269,7 +275,7 @@ export function BackupSettings() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-channels">{t('system.backup.includeChannels')}</Label>
                 <Switch
@@ -286,7 +292,8 @@ export function BackupSettings() {
                 }
                 disabled={!selectedFile || !restoreOptions.includeChannels}
               >
-                <SelectTrigger id="channel-conflict-strategy" className="w-32">
+                <SelectTrigger id="channel-conflict-strategy" className="w-full"
+                  aria-label={t('system.restore.conflict', { scope: t('system.backup.includeChannels') })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -296,7 +303,7 @@ export function BackupSettings() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-models">{t('system.backup.includeModels')}</Label>
                 <Switch
@@ -313,7 +320,8 @@ export function BackupSettings() {
                 }
                 disabled={!selectedFile || !restoreOptions.includeModels}
               >
-                <SelectTrigger id="model-conflict-strategy" className="w-32">
+                <SelectTrigger id="model-conflict-strategy" className="w-full"
+                  aria-label={t('system.restore.conflict', { scope: t('system.backup.includeModels') })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -323,7 +331,7 @@ export function BackupSettings() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-apikeys">{t('system.backup.includeAPIKeys')}</Label>
                 <Switch
@@ -340,7 +348,8 @@ export function BackupSettings() {
                 }
                 disabled={!selectedFile || !restoreOptions.includeAPIKeys}
               >
-                <SelectTrigger id="apikey-conflict-strategy" className="w-32">
+                <SelectTrigger id="apikey-conflict-strategy" className="w-full"
+                  aria-label={t('system.restore.conflict', { scope: t('system.backup.includeAPIKeys') })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -350,7 +359,7 @@ export function BackupSettings() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-model-prices">{t('system.backup.includeModelPrices')}</Label>
                 <Switch
@@ -367,7 +376,8 @@ export function BackupSettings() {
                 }
                 disabled={!selectedFile || !restoreOptions.includeModelPrices}
               >
-                <SelectTrigger id="model-price-conflict-strategy" className="w-32">
+                <SelectTrigger id="model-price-conflict-strategy" className="w-full"
+                  aria-label={t('system.restore.conflict', { scope: t('system.backup.includeModelPrices') })}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -377,7 +387,7 @@ export function BackupSettings() {
                 </SelectContent>
               </Select>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-usage-stats">{t('system.backup.includeUsageStats')}</Label>
                 <Switch
@@ -388,7 +398,7 @@ export function BackupSettings() {
                 />
               </div>
             </div>
-            <div className="flex items-center gap-4">
+            <div className="wivre-restore-row">
               <div className="flex flex-1 items-center justify-between">
                 <Label htmlFor="restore-include-request-logs">{t('system.backup.includeRequestLogs')}</Label>
                 <Switch
@@ -399,6 +409,10 @@ export function BackupSettings() {
                 />
               </div>
             </div>
+          </div>
+          <div className="flex items-start gap-2 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200">
+            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
+            <p>{t('system.restore.warning')}</p>
           </div>
           <Button
             onClick={handleRestore}
@@ -418,19 +432,11 @@ export function BackupSettings() {
               </>
             )}
           </Button>
-          <div className="flex items-start gap-2 rounded-md bg-yellow-50 p-3 text-sm text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200">
-            <AlertCircle className="mt-0.5 h-4 w-4 flex-shrink-0" />
-            <p>{t('system.restore.warning')}</p>
-          </div>
         </CardContent>
       </Card>
 
-      <Card>
+      <Card id="backup-autoBackup" hidden={task !== 'autoBackup'}>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="h-5 w-5" />
-            {t('system.autoBackup.title')}
-          </CardTitle>
           <CardDescription>{t('system.autoBackup.description')}</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">

@@ -206,6 +206,22 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-desktop', true);
       await page.setViewportSize({width: 390, height: 844});
       await record('settings-' + key + '-phone', true);
+      if (key === 'backup') {
+        for (const task of ['autoBackup', 'restore', 'backup']) {
+          await page.getByTestId('backup-task-' + task).click();
+          await expect(page.locator('#backup-' + task)).toBeVisible();
+          await expect(page.locator('.wivre-backup [data-slot=card]:visible')).toHaveCount(1);
+          if (task === 'restore') {
+            const policies = page.locator('[id$="-conflict-strategy"]');
+            await expect(policies).toHaveCount(4);
+            for (const policy of await policies.all()) await expect(policy).toHaveAccessibleName(/.+/);
+          }
+          await record('backup-task-' + task + '-phone', true);
+          await page.setViewportSize({width:1440,height:900});
+          await record('backup-task-' + task + '-desktop', true);
+          await page.setViewportSize({width:390,height:844});
+        }
+      }
       if (key === 'storage') {
         const quick = page.getByTestId('mobile-settings-quick');
         await expect(quick.getByTestId('mobile-settings-section-operations')).toHaveAttribute('aria-pressed', 'true');
