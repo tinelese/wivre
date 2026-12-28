@@ -254,14 +254,19 @@ class Device:
                       [(el.get("focused"), el.get("bounds")) for el in fields], flush=True)
                 if len(fields) != 2 or fields[index].get("focused") != "true":
                     raise RuntimeError("Input focus missed the requested field")
-            # Send the final slash as an explicit key event. Some emulators
-            # lose the trailing character of a long input-text burst.
-            if index == 1 and value.endswith("/"):
-                self.shell("input", "text", value[:-1])
-                self.wait_for(value[:-1])
-                self.shell("input", "keyevent", "KEYCODE_SLASH")
-            else:
-                self.shell("input", "text", value)
+            self.shell("input", "text", value)
+            if index == 1:
+                # Some emulator IMEs drop the final keystroke of an ADB burst.
+                # Only append a missing suffix in the focused URL input.
+                for _ in range(3):
+                    ready = self.wait_for(confirm)
+                    fields = [e for e in ready if e.get("class") == "android.widget.EditText"]
+                    assert len(fields) == 2 and fields[1].get("focused") == "true"
+                    actual = fields[1].get("text", "")
+                    if actual == value:
+                        break
+                    assert actual and value.startswith(actual), "Unexpected gateway input"
+                    self.shell("input", "text", value[len(actual):])
         form = self.wait_for(url)
         fields = [e.get("text") for e in form if e.get("class") == "android.widget.EditText"]
         assert fields == [name, url], "Gateway editor did not receive both inputs"
