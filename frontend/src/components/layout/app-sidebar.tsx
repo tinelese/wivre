@@ -48,7 +48,6 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
       if (!link) return [];
       const title = url === '/' ? t('wivre.home')
         : url === '/project/playground' ? t('wivre.workbench')
-        : url === '/users' ? t('home.accounts')
         : url === '/analytics' ? t('home.usage')
         : link.title;
       return [{ ...link, title, icon: taskIcons[url] ?? link.icon }];
