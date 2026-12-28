@@ -1,10 +1,9 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Clock3, Coins, Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { useSystemContext } from '../context/system-context';
@@ -16,12 +15,13 @@ import {
 import { GMTTimeZoneOptions } from '../data/timezones';
 
 export function GeneralSettings() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { data: settings, isLoading: isLoadingSettings } = useGeneralSettings();
   const updateSettings = useUpdateGeneralSettings();
   const { isLoading, setIsLoading } = useSystemContext();
 
   const [currencyCode, setCurrencyCode] = useState('USD');
+  const [sampleTime] = useState(() => new Date());
   const [timezone, setTimezone] = useState('UTC');
 
   const currencyItems = React.useMemo(
@@ -68,62 +68,61 @@ export function GeneralSettings() {
     );
   }
 
+  // Keep the same instant while comparing time zones. Older WebViews may
+  // lack a recent IANA alias, so the raw zone is always shown as well.
+  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  let amount = currencyCode;
+  let localTime = timezone;
+  try {
+    amount = new Intl.NumberFormat(locale, { style: 'currency', currency: currencyCode }).format(1234.56);
+  } catch { /* Unrecognized currency on this device. */ }
+  try {
+    localTime = new Intl.DateTimeFormat(locale, {
+      timeZone: timezone, month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+    }).format(sampleTime);
+  } catch { /* Unrecognized time zone on this device. */ }
+
   return (
-    <div className='space-y-6'>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('system.general.title')}</CardTitle>
-          <CardDescription>{t('system.general.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className='space-y-6'>
-          <div className='space-y-2'>
-            <Label htmlFor='currency-code'>{t('system.general.currencyCode.label')}</Label>
-            <div className='max-w-md'>
-              <AutoCompleteSelect
-                selectedValue={currencyCode}
-                onSelectedValueChange={setCurrencyCode}
-                items={currencyItems}
-                placeholder={t('system.general.currencyCode.placeholder')}
-                isLoading={isLoadingSettings}
-              />
+    <section className='wivre-region' aria-label={t('system.general.title')}>
+      <div className='wivre-format-preview' aria-live='polite' data-testid='regional-preview'>
+        <h2>{t('system.general.preview')}</h2>
+        <div><Coins aria-hidden /><span>{currencyCode}</span><strong>{amount}</strong></div>
+        <div><Clock3 aria-hidden /><span>{timezone}</span><strong>{localTime}</strong></div>
+      </div>
+      <div className='wivre-region-fields'>
+        {([
+          ['currencyCode', 'currency-code', currencyCode, setCurrencyCode, currencyItems],
+          ['timezone', 'timezone', timezone, setTimezone, timezoneItems],
+        ] as const).map(([field, id, value, select, items]) => (
+          <div key={field}>
+            <div>
+              <Label htmlFor={id}>{t('system.general.' + field + '.label')}</Label>
+              <p id={id + '-help'}>{t('system.general.' + field + '.description')}</p>
             </div>
-            <div className='text-muted-foreground text-sm'>{t('system.general.currencyCode.description')}</div>
+            <AutoCompleteSelect
+              inputProps={{ id, 'aria-describedby': id + '-help' }}
+              selectedValue={value}
+              onSelectedValueChange={select}
+              items={items}
+              placeholder={t('system.general.' + field + '.placeholder')}
+              isLoading={isLoadingSettings}
+            />
           </div>
-
-          <div className='space-y-2'>
-            <Label htmlFor='timezone'>{t('system.general.timezone.label')}</Label>
-            <div className='max-w-md'>
-              <AutoCompleteSelect
-                selectedValue={timezone}
-                onSelectedValueChange={setTimezone}
-                items={timezoneItems}
-                placeholder={t('system.general.timezone.placeholder')}
-                isLoading={isLoadingSettings}
-              />
-            </div>
-            <div className='text-muted-foreground text-sm'>{t('system.general.timezone.description')}</div>
-          </div>
-        </CardContent>
-      </Card>
-
-
-      {hasChanges && (
-        <div className='wivre-settings-save flex justify-end'>
-          <Button onClick={handleSave} disabled={isLoading || updateSettings.isPending} className='min-w-[100px]'>
-            {isLoading || updateSettings.isPending ? (
-              <>
-                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-                {t('system.buttons.saving')}
-              </>
-            ) : (
-              <>
-                <Save className='mr-2 h-4 w-4' />
-                {t('system.buttons.save')}
-              </>
-            )}
+        ))}
+      </div>
+      {hasChanges && settings && (
+        <div className='wivre-settings-save flex flex-wrap justify-end'>
+          <Button variant='outline' disabled={isLoading || updateSettings.isPending} onClick={() => {
+            setCurrencyCode(settings.currencyCode || 'USD');
+            setTimezone(settings.timezone || 'UTC');
+          }}>{t('system.general.revert')}</Button>
+          <Button onClick={handleSave} disabled={isLoading || updateSettings.isPending}>
+            {isLoading || updateSettings.isPending
+              ? <><Loader2 className='animate-spin' />{t('system.buttons.saving')}</>
+              : <><Save />{t('system.buttons.save')}</>}
           </Button>
         </div>
       )}
-    </div>
+    </section>
   );
 }

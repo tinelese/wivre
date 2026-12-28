@@ -149,6 +149,9 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.goBack();
     await page.waitForURL(base + '/system');
     await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
+    await expect(page.getByTestId('regional-preview')).toBeVisible();
+    await page.getByTestId('settings-directory').click();
+    await expect(page.getByTestId('settings-results').getByRole('link')).toHaveCount(14);
     await page.getByTestId('settings-find').fill('压缩');
     const settingsMatches = page.getByTestId('settings-results').getByRole('link');
     await expect(settingsMatches).toHaveCount(1);

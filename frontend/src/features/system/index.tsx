@@ -2,7 +2,6 @@ import { Link } from '@tanstack/react-router';
 import { Cable, Database, SlidersHorizontal, Waypoints } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Main } from '@/components/layout/main';
-import { PageHeader } from '@/components/layout/page-header';
 import { SettingsFinder } from './components/settings-finder';
 import './system.css';
 import { SystemSettingsTabs, type SystemTabKey } from './components/tabs';
@@ -27,9 +26,11 @@ export default function SystemManagement({ page = 'general', initialTab }: Syste
 
   return (
     <SystemProvider>
-      <PageHeader id='system-title' title={t(titleKey)} description={t(descriptionKey)} />
-      <Main className='wivre-system pt-1'>
-        <SettingsFinder />
+      <Main className='wivre-system'>
+        <div className='wivre-settings-heading'>
+          <div><h1 id='system-title'>{t(titleKey)}</h1><p>{t(descriptionKey)}</p></div>
+          <SettingsFinder />
+        </div>
         <div className='wivre-settings'>
           <nav aria-label={t('system.title')} data-testid='system-categories'>
             {categories.map(([id, Icon]) => {
