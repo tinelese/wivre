@@ -1,0 +1,94 @@
+/* Query the content area so tablet split views and a wide sidebar work like small windows. */
+.wivre-time-row {
+  display:flex;
+  gap:.75rem;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+}
+.wivre-time-row [data-slot=button] { min-height:2.65rem; max-width:100%; }
+.wivre-time-row [aria-expanded=true] { background:var(--accent); color:var(--accent-foreground); }
+.wivre-time-row .wivre-status-choices :disabled { cursor:default; opacity:.65; }
+.wivre-analysis-numbers {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:1.45rem;
+}
+.wivre-analysis-numbers > div { min-width:0; padding:clamp(.9rem,2cqi,1.6rem); overflow-wrap:anywhere; }
+.wivre-analysis-numbers > div+div { border-inline-start:1px solid var(--border); }
+.wivre-analysis-numbers dt { display:flex; align-items:center; gap:.45rem; color:var(--muted-foreground); font-size:.875rem; font-weight:550; }
+.wivre-analysis-numbers dt svg { width:1.075rem; height:1.075rem; flex:none; color:var(--primary); }
+.wivre-analysis-numbers strong { display:block; margin:.35rem 0; font-size:clamp(1.25rem,2.5cqi,2rem); font-weight:620; line-height:1.2; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.wivre-analysis-numbers span { display:block; color:var(--muted-foreground); font-size:.78rem; line-height:1.55; }
+.wivre-analysis [data-slot=tabs-list] { max-width:100%; height:auto; padding:.25rem; gap:.25rem; border-radius:1.15rem; }
+.wivre-analysis [data-slot=tabs-trigger] { padding:.7rem 1.1rem; border-radius:.94rem; min-width:0; height:auto; min-height:2.7rem; }
+.wivre-analysis .wivre-measures { flex-wrap:wrap; overflow:visible; }
+.wivre-analysis .wivre-measures label { min-height:2.6rem; font-size:.86rem; }
+.wivre-trend { width:100%; height:clamp(14rem,29cqi,22rem); }
+.wivre-trend[data-compare=true] { height:13rem; }
+.wivre-trend-tooltip {
+  max-width:min(16rem,72cqi);
+  overflow-wrap:anywhere;
+  border-radius:1rem;
+  padding:.85rem;
+  background:var(--popover);
+  border:1px solid var(--border);
+  box-shadow:0 6px 28px #09010526;
+  color:var(--popover-foreground);
+  font-size:.78rem;
+}
+.wivre-trend-tooltip dl>div { display:flex; gap:.75rem; justify-content:space-between; margin-top:.25rem; }
+.wivre-trend-tooltip dd { text-align:end; font-weight:550; font-variant-numeric:tabular-nums; }
+.wivre-share-layout { display:grid; grid-template-columns:minmax(15rem,28%) 1fr; align-items:start; gap:1.4rem; }
+.wivre-donut { display:grid; place-items:center; min-height:10rem; }
+.wivre-donut > * { grid-area:1/1; }
+.wivre-donut-label { text-align:center; overflow-wrap:anywhere; width:8.5rem; color:var(--muted-foreground); font-size:.8rem; }
+.wivre-donut-label strong { display:block; margin-top:.3rem; font-size:1.22rem; line-height:1.24; color:var(--foreground); font-variant-numeric:tabular-nums; }
+.wivre-share-line { display:grid; grid-template-columns:minmax(0,1fr) auto 4rem; align-items:center; gap:.52rem .8rem; padding:.9rem 0; font-size:.875rem; font-variant-numeric:tabular-nums; }
+.wivre-share-line > span:first-child i { display:inline-block; width:.65rem; height:.65rem; margin-inline-end:.6rem; border-radius:50%; }
+.wivre-share-line > span:last-of-type { color:var(--muted-foreground); text-align:end; }
+.wivre-share-line > strong { font-weight:600; overflow-wrap:anywhere; }
+.wivre-share-line > div { grid-column:1/-1; height:.28rem; border-radius:1rem; background:var(--muted); }
+.wivre-share-line > div div { height:100%; border-radius:inherit; }
+.wivre-detail-table { overflow:auto; }
+.wivre-detail-table :is(th,td) { padding:.92rem .8rem; text-align:end; min-width:5.25rem; }
+.wivre-detail-table td { white-space:nowrap; }
+.wivre-detail-table th { font-weight:550; }
+.wivre-detail-table tr > :first-child { text-align:start; min-width:11rem; max-width:18rem; position:sticky; left:0; background:var(--card); overflow-wrap:anywhere; }
+.wivre-detail-table thead th { font-size:.78rem; color:var(--muted-foreground); }
+.wivre-detail-table tbody tr { border-top:1px solid var(--border); }
+.wivre-detail-table tbody tr:hover { background:var(--muted); }
+.wivre-detail-cards { display:none; }
+@container wivre-page (max-width:57rem) {
+  .wivre-analysis-numbers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wivre-analysis-numbers > div:nth-child(odd) { border-inline-start:0; }
+  .wivre-analysis-numbers > div:nth-child(n+3) { border-top:1px solid var(--border); }
+  .wivre-detail-table { display:none; }
+  .wivre-detail-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr)); gap:.85rem; }
+  .wivre-detail-cards dl { display:grid; grid-template-columns:1fr 1fr; gap:.83rem; margin-top:1rem; overflow-wrap:anywhere; }
+  .wivre-detail-cards dt { color:var(--muted-foreground); font-size:.8rem; }
+  .wivre-detail-cards dd { margin-top:.1rem; font-variant-numeric:tabular-nums; font-size:.94rem; font-weight:520; }
+}
+@container wivre-page (max-width:42rem) {
+  .wivre-share-layout { grid-template-columns:minmax(0,1fr); gap:0; }
+  .wivre-time-row .wivre-status-choices { display:grid; width:100%; grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wivre-time-row .wivre-status-choices button { min-height:2.8rem; padding-inline:.3rem; font-size:.81rem; }
+  .wivre-time-row .wivre-status-choices > * { height:100%; }
+  .wivre-analysis [data-slot=tabs-list] { width:100%; }
+  .wivre-analysis [data-slot=tabs-trigger] { padding:.55rem .45rem; white-space:normal; line-height:1.25; }
+  .wivre-analysis .wivre-measures label { min-height:2.8rem; flex:auto; }
+}
+@container wivre-page (max-width:27rem) {
+  .wivre-analysis [data-slot=tabs-trigger] svg { display:none; }
+  .wivre-share-line { grid-template-columns:minmax(0,1fr) auto; gap:.35rem; }
+  .wivre-share-line > span:first-child { grid-column:1/-1; }
+  .wivre-analysis-numbers dt { flex-wrap:wrap; font-size:.82rem; gap:.26rem; }
+  .wivre-analysis-numbers > div { padding:.76rem; }
+  .wivre-analysis-numbers strong { font-size:1.12rem; }
+}
+@container wivre-page (max-width:18rem) {
+  .wivre-analysis-numbers { grid-template-columns:minmax(0,1fr); }
+  .wivre-analysis-numbers > div+div { border-inline-start:none; border-top:1px solid var(--border); }
+}

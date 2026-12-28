@@ -920,6 +920,12 @@ try {
       await expect(page.getByTestId('dashboard-today')).toHaveText(String(info.requestVolume.requestsToday), { timeout: 16000 });
       await expect(page.getByTestId('dashboard-total')).toHaveText('3');
       await expect(page.getByTestId('dashboard-success')).toHaveText('66.7%');
+      const dimensions = [];
+      const observeBreakdown = (request) => {
+        if (!request.url().endsWith('/admin/graphql') || !request.postData()?.includes('GetAnalyticsDimensionStats')) return;
+        dimensions.push(request.postDataJSON().variables.dimension);
+      };
+      page.on('request', observeBreakdown);
       await visit('/analytics');
       await expect(page.getByTestId('usage-record-count')).toHaveText('2', { timeout: 16000 });
       await expect(page.getByText('Usage records', { exact: true }).first()).toBeVisible();
@@ -959,6 +965,22 @@ try {
       await expect(clear).not.toBeVisible();
       await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
       console.log('PASS earliest activity range, usage and request counts, reset');
+      await expect(page.getByTestId('analysis-series')).toBeVisible();
+      assert.deepEqual(dimensions, [], 'Trend view must not poll inactive dimension reports');
+      await page.getByTestId('analysis-distribution').click();
+      await expect(page.getByTestId('analysis-ranking')).toContainText('120', { timeout: 16000 });
+      assert.deepEqual(dimensions, ['channel']);
+      await page.getByTestId('analysis-shares').getByRole('radio', { name: 'By Model' }).check();
+      await expect.poll(() => dimensions.at(-1)).toBe('model');
+      await expect(page.getByTestId('analysis-ranking')).toContainText('120', { timeout: 16000 });
+      await page.getByTestId('analysis-details').click();
+      const details = page.getByTestId('analysis-table');
+      await expect(details.getByRole('radio', { name: 'By Model' })).toBeChecked();
+      await expect(details.locator('article').first()).toBeVisible();
+      await expect(details.locator('article').first()).toContainText('120');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      page.off('request', observeBreakdown);
+      console.log('PASS on-demand trend, channel and model shares and mobile metric details');
       await visit('/project/requests');
       await expect(page.getByTestId('page-result-count')).toHaveText('3 shown', { timeout: 16000 });
       await expect(page.getByTestId('page-result-count')).toBeVisible();

@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useId } from 'react';
 import { IconX, IconFilter } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -39,80 +39,10 @@ interface AnalyticsFilterBarProps {
 export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
   const { t } = useTranslation();
   const filter = useAnalyticsFilterStore((state) => state.filter);
-  const [apiKeySearch, setApiKeySearch] = useState('');
-  const debouncedApiKeySearch = useDebounce(apiKeySearch, 300);
-  const { setStartTime, setEndTime, setProjectIDs, setChannelIDs, setModelIDs, setAPIKeyIDs, setUserIDs, resetFilter } =
-    useAnalyticsFilterStore();
-  const { userPermissions } = usePermissions();
-  const canViewUsers = userPermissions.canRead;
-
-  // Fetch real data for dropdowns
-  const { data: channels, isLoading: isLoadingChannels } = useAllChannelSummarys();
-  const {
-    data: apiKeysData,
-    isFetching: isFetchingApiKeys,
-    fetchNextPage: fetchNextApiKeyPage,
-    hasNextPage: hasNextApiKeyPage,
-    isFetchingNextPage: isFetchingNextApiKeyPage,
-  } = useApiKeyOptions({ search: debouncedApiKeySearch, includeArchived: true });
-  const { data: selectedApiKeysData } = useApiKeyOptionsByIDs(filter.apiKeyIDs, {
-    enabled: !!filter.apiKeyIDs?.length,
-  });
-  const { data: usersData, isLoading: isLoadingUsers } = useUsers({ first: 100 }, { disableAutoFetch: !canViewUsers });
-  const { data: projectsData, isLoading: isLoadingProjects } = useProjects({ first: 100 });
-
-  const channelOptions = useMemo(
-    () =>
-      (channels?.edges || []).map((edge) => ({
-        label: edge.node.name,
-        value: String(edge.node.id),
-      })),
-    [channels]
-  );
-
-  const modelOptions = useMemo(() => {
-    const modelSet = new Set<string>();
-    (channels?.edges || []).forEach((edge) => {
-      (edge.node.allModelEntries || []).forEach((entry) => {
-        if (entry.actualModel) modelSet.add(entry.actualModel);
-      });
-    });
-    return Array.from(modelSet)
-      .sort()
-      .map((m) => ({ label: m, value: m }));
-  }, [channels]);
-
-  const apiKeyOptions = useMemo(() => {
-    const options = new Map<string, { label: string; value: string }>();
-    for (const edge of selectedApiKeysData?.edges ?? []) {
-      options.set(edge.node.id, { label: edge.node.name, value: edge.node.id });
-    }
-    for (const page of apiKeysData?.pages ?? []) {
-      for (const edge of page.edges) {
-        options.set(edge.node.id, { label: edge.node.name, value: edge.node.id });
-      }
-    }
-    return Array.from(options.values());
-  }, [apiKeysData, selectedApiKeysData]);
-
-  const userOptions = useMemo(
-    () =>
-      (usersData?.edges || []).map((edge) => ({
-        label: formatUserName(edge.node.firstName, edge.node.lastName) || edge.node.email,
-        value: String(edge.node.id),
-      })),
-    [usersData]
-  );
-
-  const projectOptions = useMemo(
-    () =>
-      (projectsData?.edges || []).map((edge) => ({
-        label: edge.node.name,
-        value: String(edge.node.id),
-      })),
-    [projectsData]
-  );
-
+  const { setStartTime, setEndTime, resetFilter } = useAnalyticsFilterStore();
+  const [expanded, setExpanded] = useState(false);
+  const [selected, setSelected] = useState('');
+  const panelId = useId();
   const bounds = useMemo(
     () => timestampsToDateTimeRange(filter.startTime, filter.endTime),
     [filter.startTime, filter.endTime]
@@ -173,86 +103,178 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
     applyRange(new Date(earliestTime), new Date());
   }, [earliestTime, applyRange]);
 
-  const hasFilters =
-    filter.startTime || filter.endTime || filter.projectIDs || filter.channelIDs || filter.modelIDs || filter.apiKeyIDs || filter.userIDs;
+  const count = [filter.projectIDs, filter.channelIDs, filter.modelIDs, filter.apiKeyIDs, filter.userIDs]
+    .reduce((sum, ids) => sum + (ids?.length ?? 0), 0);
+  const hasFilters = Boolean(filter.startTime || filter.endTime || count);
+  const ranges = [
+    ['today', () => setQuickRange(1)],
+    ['last7Days', () => setQuickRange(7)],
+    ['last30Days', () => setQuickRange(30)],
+    ['thisMonth', setQuickMonth],
+    ['thisYear', setQuickYear],
+    ['allTime', setAllTime],
+  ] as const;
 
   return (
-    <div className='wivre-glass-card space-y-3 rounded-2xl border p-4'>
-      {/* Date Filters */}
-      <div className='flex flex-wrap items-center gap-2'>
-        <div className='flex items-center gap-1.5 text-sm font-medium'>
-          <IconFilter className='text-muted-foreground h-4 w-4' />
-          {t('analytics.filter.dateRange')}
+    <div className='space-y-2'>
+      <div className='wivre-time-row'>
+        <div className='wivre-status-choices' role='group' aria-label={t('analytics.filter.dateRange')}>
+          {ranges.map(([id, apply]) => (
+            <button key={id} type='button' aria-pressed={selected === id && hasFilters} disabled={id === 'allTime' && !earliestTime}
+              onClick={() => { setSelected(id); apply(); }}>
+              {t('analytics.filter.' + id)}
+            </button>
+          ))}
         </div>
-
-        {/* Date Range — precise to the second */}
-        <DateRangePicker
-          value={bounds.range}
-          onChange={handleRangeChange}
-          formatLabel={(range) => formatDateTimeLabel(range, t('analytics.filter.dateRangePlaceholder'))}
-        />
-
-        {/* Quick Range Buttons */}
-        <div className='flex flex-wrap items-center gap-1'>
-          <Button variant='outline' size='sm' className='h-8 text-xs' onClick={() => setQuickRange(1)}>
-            {t('analytics.filter.today')}
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+          <DateRangePicker
+            className='max-w-full min-w-0'
+            value={bounds.range}
+            onChange={(range) => { setSelected(''); handleRangeChange(range); }}
+            formatLabel={(range) => formatDateTimeLabel(range, t('analytics.filter.dateRangePlaceholder'))}
+          />
+          <Button variant='outline' aria-expanded={expanded} aria-controls={panelId}
+            data-testid='analysis-filters' onClick={() => setExpanded((value) => !value)}>
+            <IconFilter aria-hidden />{t('analytics.filter.more')}{count > 0 && <span>({count})</span>}
           </Button>
-          <Button variant='outline' size='sm' className='h-8 text-xs' onClick={() => setQuickRange(7)}>
-            {t('analytics.filter.last7Days')}
-          </Button>
-          <Button variant='outline' size='sm' className='h-8 text-xs' onClick={() => setQuickRange(30)}>
-            {t('analytics.filter.last30Days')}
-          </Button>
-          <Button variant='outline' size='sm' className='h-8 text-xs' onClick={setQuickMonth}>
-            {t('analytics.filter.thisMonth')}
-          </Button>
-          <Button variant='outline' size='sm' className='h-8 text-xs' onClick={setQuickYear}>
-            {t('analytics.filter.thisYear')}
-          </Button>
-          <Button variant='outline' size='sm' className='h-8 text-xs' disabled={!earliestTime} onClick={setAllTime}>
-            {t('analytics.filter.allTime')}
-          </Button>
+          {hasFilters && (
+            <Button variant='ghost' onClick={() => { setSelected(''); resetFilter(); }}>
+              <IconX aria-hidden />{t('analytics.filter.reset')}
+            </Button>
+          )}
         </div>
       </div>
+      <div id={panelId} hidden={!expanded}>
+        {expanded && <DimensionFilters />}
+      </div>
+    </div>
+  );
+}
 
-      {/* Dimension Filters */}
-      <div className='flex flex-wrap items-center gap-2'>
-        <AnalyticsFacetedFilter
-          title={t('analytics.filter.project')}
-          options={projectOptions}
-          selectedValues={filter.projectIDs || []}
-          onSelectedValuesChange={setProjectIDs}
-          isLoading={isLoadingProjects}
-        />
+// Opening the time picker alone must not fetch account, project, channel or key lists.
+function DimensionFilters() {
+  const { t } = useTranslation();
+  const filter = useAnalyticsFilterStore((state) => state.filter);
+  const [apiKeySearch, setApiKeySearch] = useState('');
+  const debouncedApiKeySearch = useDebounce(apiKeySearch, 300);
+  const { setProjectIDs, setChannelIDs, setModelIDs, setAPIKeyIDs, setUserIDs } =
+    useAnalyticsFilterStore();
+  const { userPermissions, channelPermissions, projectPermissions, apiKeyPermissions } = usePermissions();
+  const canViewUsers = userPermissions.canRead;
 
-        <AnalyticsFacetedFilter
-          title={t('analytics.filter.channel')}
-          options={channelOptions}
-          selectedValues={filter.channelIDs || []}
-          onSelectedValuesChange={setChannelIDs}
-          isLoading={isLoadingChannels}
-        />
+  // Fetch real data for dropdowns
+  const { data: channels, isLoading: isLoadingChannels } = useAllChannelSummarys(undefined, { enabled: channelPermissions.canRead });
+  const {
+    data: apiKeysData,
+    isFetching: isFetchingApiKeys,
+    fetchNextPage: fetchNextApiKeyPage,
+    hasNextPage: hasNextApiKeyPage,
+    isFetchingNextPage: isFetchingNextApiKeyPage,
+  } = useApiKeyOptions({ search: debouncedApiKeySearch, includeArchived: true, enabled: apiKeyPermissions.canRead });
+  const { data: selectedApiKeysData } = useApiKeyOptionsByIDs(filter.apiKeyIDs, {
+    enabled: apiKeyPermissions.canRead && !!filter.apiKeyIDs?.length,
+  });
+  const { data: usersData, isLoading: isLoadingUsers } = useUsers({ first: 100 }, { disableAutoFetch: !canViewUsers });
+  const { data: projectsData, isLoading: isLoadingProjects } = useProjects({ first: 100 }, { enabled: projectPermissions.canRead });
 
-        <AnalyticsFacetedFilter
-          title={t('analytics.filter.model')}
-          options={modelOptions}
-          selectedValues={filter.modelIDs || []}
-          onSelectedValuesChange={setModelIDs}
-          isLoading={isLoadingChannels}
-        />
+  const channelOptions = useMemo(
+    () =>
+      (channels?.edges || []).map((edge) => ({
+        label: edge.node.name,
+        value: String(edge.node.id),
+      })),
+    [channels]
+  );
 
-        <AnalyticsFacetedFilter
-          title={t('analytics.filter.apiKey')}
-          options={apiKeyOptions}
-          selectedValues={filter.apiKeyIDs || []}
-          onSelectedValuesChange={setAPIKeyIDs}
-          isLoading={isFetchingApiKeys && !apiKeysData}
-          searchValue={apiKeySearch}
-          onSearchValueChange={setApiKeySearch}
-          hasMore={!!hasNextApiKeyPage}
-          isLoadingMore={isFetchingNextApiKeyPage}
-          onLoadMore={fetchNextApiKeyPage}
-        />
+  const modelOptions = useMemo(() => {
+    const modelSet = new Set<string>();
+    (channels?.edges || []).forEach((edge) => {
+      (edge.node.allModelEntries || []).forEach((entry) => {
+        if (entry.actualModel) modelSet.add(entry.actualModel);
+      });
+    });
+    return Array.from(modelSet)
+      .sort()
+      .map((m) => ({ label: m, value: m }));
+  }, [channels]);
+
+  const apiKeyOptions = useMemo(() => {
+    const options = new Map<string, { label: string; value: string }>();
+    for (const edge of selectedApiKeysData?.edges ?? []) {
+      options.set(edge.node.id, { label: edge.node.name, value: edge.node.id });
+    }
+    for (const page of apiKeysData?.pages ?? []) {
+      for (const edge of page.edges) {
+        options.set(edge.node.id, { label: edge.node.name, value: edge.node.id });
+      }
+    }
+    return Array.from(options.values());
+  }, [apiKeysData, selectedApiKeysData]);
+
+  const userOptions = useMemo(
+    () =>
+      (usersData?.edges || []).map((edge) => ({
+        label: formatUserName(edge.node.firstName, edge.node.lastName) || edge.node.email,
+        value: String(edge.node.id),
+      })),
+    [usersData]
+  );
+
+  const projectOptions = useMemo(
+    () =>
+      (projectsData?.edges || []).map((edge) => ({
+        label: edge.node.name,
+        value: String(edge.node.id),
+      })),
+    [projectsData]
+  );
+
+  return (
+    <div className='wivre-glass-card flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border p-3'>
+        {projectPermissions.canRead && (
+          <AnalyticsFacetedFilter
+            title={t('analytics.filter.project')}
+            options={projectOptions}
+            selectedValues={filter.projectIDs || []}
+            onSelectedValuesChange={setProjectIDs}
+            isLoading={isLoadingProjects}
+          />
+        )}
+
+        {channelPermissions.canRead && (
+          <AnalyticsFacetedFilter
+            title={t('analytics.filter.channel')}
+            options={channelOptions}
+            selectedValues={filter.channelIDs || []}
+            onSelectedValuesChange={setChannelIDs}
+            isLoading={isLoadingChannels}
+          />
+        )}
+
+        {channelPermissions.canRead && (
+          <AnalyticsFacetedFilter
+            title={t('analytics.filter.model')}
+            options={modelOptions}
+            selectedValues={filter.modelIDs || []}
+            onSelectedValuesChange={setModelIDs}
+            isLoading={isLoadingChannels}
+          />
+        )}
+
+        {apiKeyPermissions.canRead && (
+          <AnalyticsFacetedFilter
+            title={t('analytics.filter.apiKey')}
+            options={apiKeyOptions}
+            selectedValues={filter.apiKeyIDs || []}
+            onSelectedValuesChange={setAPIKeyIDs}
+            isLoading={isFetchingApiKeys && !apiKeysData}
+            searchValue={apiKeySearch}
+            onSearchValueChange={setApiKeySearch}
+            hasMore={!!hasNextApiKeyPage}
+            isLoadingMore={isFetchingNextApiKeyPage}
+            onLoadMore={fetchNextApiKeyPage}
+          />
+        )}
 
         {canViewUsers && (
           <AnalyticsFacetedFilter
@@ -263,15 +285,6 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
             isLoading={isLoadingUsers}
           />
         )}
-
-        {/* Reset Button */}
-        {hasFilters && (
-          <Button variant='ghost' size='sm' className='text-muted-foreground h-8 text-xs' onClick={resetFilter}>
-            <IconX className='mr-1 h-3 w-3' />
-            {t('analytics.filter.reset')}
-          </Button>
-        )}
-      </div>
     </div>
   );
 }

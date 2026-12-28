@@ -1,187 +1,109 @@
-import { displayCost, knownCost } from '@/utils/recorded-cost';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ComposedChart,
-  Bar,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-} from 'recharts';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatNumber } from '@/utils/format-number';
-import { formatCurrencySimple, formatCurrencyTick } from '../utils/format-currency';
-
-function formatExactNumber(value: number): string {
-  return Math.round(value).toLocaleString();
-}
+import { displayCost, knownCost } from '@/utils/recorded-cost';
 import type { AnalyticsDailyStat } from '../data/analytics';
+import { formatCurrencySimple } from '../utils/format-currency';
 
-interface CombinedTrendChartProps {
+const measures = ['totalTokens', 'requestCount', 'cost'] as const;
+
+export function CombinedTrendChart({ data, isLoading, currencyCode }: {
   data: AnalyticsDailyStat[];
   isLoading: boolean;
   currencyCode: string;
-}
-
-export function CombinedTrendChart({ data, isLoading, currencyCode }: CombinedTrendChartProps) {
+}) {
   const { t, i18n } = useTranslation();
+  const [metric, setMetric] = useState('totalTokens');
   const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
-
-  const chartData = data.map((stat) => {
-    const [year, month, day] = stat.date.split('-').map(Number);
-    const date = new Date(Date.UTC(year, month - 1, day));
-    return {
-      name: date.toLocaleDateString(locale, {
-        month: '2-digit',
-        day: '2-digit',
-        timeZone: 'UTC',
-      }),
-      cachedInput: stat.cachedInputTokens,
-      uncachedInput: stat.uncachedInputTokens,
-      output: stat.outputTokens,
-      totalTokens: stat.totalTokens,
-      requests: stat.requestCount,
-      cost: knownCost(stat.cost, stat.pricedRecords),
-      pricedRecords: stat.pricedRecords,
-    };
+  const fmt = (val: number) => val.toLocaleString(locale);
+  const currency = (val: number) => formatCurrencySimple(val, currencyCode);
+  const currencyAxis = new Intl.NumberFormat(locale, {
+    notation: 'compact', maximumSignificantDigits: 3,
   });
-
-  if (isLoading) {
-    return (
-      <Card className='hover-card'>
-        <CardHeader>
-          <CardTitle>{t('analytics.chart.trendTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Skeleton className='h-[350px] w-full' />
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const maxTokens = Math.max(...chartData.map((d) => d.cachedInput + d.uncachedInput + d.output), 0);
-  const maxRequests = Math.max(...chartData.map((d) => d.requests), 0);
-  const maxCost = Math.max(...chartData.map((d) => d.cost ?? 0), 0);
-
-  const tokensMax = Math.max(1000, Math.ceil(maxTokens * 1.1));
-  const requestsMax = Math.max(10, Math.ceil(maxRequests * 1.1));
-  const costMax = Math.max(0.1, maxCost * 1.1);
+  const chartData = data.map((stat) => ({
+    ...stat,
+    // Keep dates in the server's daily buckets. Unpriced days are gaps, never zeroes.
+    name: stat.date.slice(5).replace('-', '/'),
+    cost: knownCost(stat.cost, stat.pricedRecords),
+  }));
+  const parts = [
+    ['cachedInputTokens', 'cachedInput', 'var(--chart-1)'],
+    ['uncachedInputTokens', 'uncachedInput', 'var(--chart-2)'],
+    ['outputTokens', 'outputTokens', 'var(--chart-3)'],
+  ] as const;
 
   return (
-    <Card className='hover-card'>
-      <CardHeader>
-        <CardTitle>{t('analytics.chart.trendTitle')}</CardTitle>
-      </CardHeader>
-      <CardContent className='pl-2'>
-        <ResponsiveContainer width='100%' height={350}>
-          <ComposedChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-            <CartesianGrid strokeDasharray='3 3' stroke='var(--border)' vertical={false} />
-            <XAxis
-              dataKey='name'
-              stroke='var(--muted-foreground)'
-              fontSize={12}
-              tickLine={true}
-              axisLine={true}
-              padding={{ right: 24 }}
-            />
-            <YAxis
-              yAxisId='tokens'
-              stroke='var(--chart-1)'
-              fontSize={12}
-              tickLine={true}
-              axisLine={true}
-              domain={[0, tokensMax]}
-              tickFormatter={(value) => formatNumber(value)}
-              width={60}
-              tickMargin={8}
-            />
-            <YAxis
-              yAxisId='requests'
-              orientation='right'
-              stroke='var(--chart-4)'
-              fontSize={12}
-              tickLine={true}
-              axisLine={true}
-              domain={[0, requestsMax]}
-              tickFormatter={(value) => formatNumber(value)}
-              width={40}
-              tickMargin={8}
-            />
-            <YAxis
-              yAxisId='cost'
-              orientation='right'
-              stroke='var(--chart-5)'
-              fontSize={12}
-              tickLine={true}
-              axisLine={true}
-              domain={[0, costMax]}
-              tickFormatter={(value) => formatCurrencyTick(value, currencyCode)}
-              width={60}
-              tickMargin={8}
-            />
-            <Tooltip
-              content={({ active, payload, label }) => {
-                if (!active || !payload || payload.length === 0) return null;
-                const order = [
-                  t('analytics.chart.cachedInput'),
-                  t('analytics.chart.uncachedInput'),
-                  t('analytics.chart.outputTokens'),
-                  t('analytics.chart.totalTokens'),
-                  t('analytics.chart.requestCount'),
-                  t('analytics.chart.cost'),
-                ];
-                const sorted = [...payload].sort((a, b) => order.indexOf(String(a.name)) - order.indexOf(String(b.name)));
-                const raw = payload[0]?.payload as Record<string, number> | undefined;
-                const totalTokens = raw?.totalTokens ?? 0;
-                return (
-                  <div className='rounded-md border bg-background p-2 shadow-md' style={{ fontSize: '12px' }}>
-                    <p className='mb-1 font-medium'>{label}</p>
-                    {sorted.map((entry, index) => (
-                      <p key={index} className='flex justify-between gap-4' style={{ color: entry.color, padding: '2px 0' }}>
-                        <span>{entry.name}</span>
-                        <span className='font-medium'>
-                          {entry.name === t('analytics.chart.cost')
-                            ? displayCost(Number(entry.value), raw?.pricedRecords ?? 0, raw?.requests ?? 0, (value) => formatCurrencySimple(value, currencyCode), t)
-                            : formatExactNumber(Number(entry.value))}
-                        </span>
-                      </p>
-                    ))}
-                    <p className='flex justify-between gap-4 border-t pt-1 font-medium' style={{ padding: '2px 0', color: 'var(--chart-6)' }}>
-                      <span>{t('analytics.chart.totalTokens')}</span>
-                      <span>{formatExactNumber(totalTokens)}</span>
-                    </p>
-                    {(() => {
-                      const inputTotal = (raw?.cachedInput ?? 0) + (raw?.uncachedInput ?? 0);
-                      const hitRate = inputTotal > 0 ? (((raw?.cachedInput ?? 0) / inputTotal) * 100).toFixed(1) : '0';
-                      return (
-                        <p className='flex justify-between gap-4' style={{ padding: '2px 0', color: 'var(--chart-3)' }}>
-                          <span>{t('analytics.chart.cacheHitRate')}</span>
-                          <span className='font-medium'>{hitRate}%</span>
-                        </p>
-                      );
-                    })()}
-                  </div>
-                );
-              }}
-            />
-            <Legend
-              verticalAlign='top'
-              wrapperStyle={{ paddingBottom: '0.5rem' }}
-              formatter={(value) => <span className='text-foreground'>{value}</span>}
-              itemSorter={null}
-            />
-            <Bar yAxisId='tokens' dataKey='cachedInput' name={t('analytics.chart.cachedInput')} stackId='tokens' fill='var(--chart-1)' isAnimationActive={false} />
-            <Bar yAxisId='tokens' dataKey='uncachedInput' name={t('analytics.chart.uncachedInput')} stackId='tokens' fill='var(--chart-2)' isAnimationActive={false} />
-            <Bar yAxisId='tokens' dataKey='output' name={t('analytics.chart.outputTokens')} stackId='tokens' fill='var(--chart-3)' radius={[4, 4, 0, 0]} isAnimationActive={false} />
-            <Line yAxisId='requests' type='monotone' dataKey='requests' name={t('analytics.chart.requestCount')} stroke='var(--chart-4)' strokeWidth={2} dot={false} activeDot={{ r: 5 }} />
-            <Line yAxisId='cost' type='monotone' dataKey='cost' name={t('analytics.chart.cost')} stroke='var(--chart-5)' strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-          </ComposedChart>
-        </ResponsiveContainer>
-      </CardContent>
-    </Card>
+    <section className='wivre-glass-card min-w-0 space-y-4 rounded-2xl border p-3 sm:p-5' data-testid='analysis-series'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <h2 className='font-semibold'>{t('analytics.chart.trendTitle')}</h2>
+        <SegmentedFilter aria-label={t('analytics.metric')} className='wivre-measures' value={metric} onValueChange={setMetric}>
+          <FilterOption value='totalTokens'>Token</FilterOption>
+          <FilterOption value='requestCount'>{t('analytics.chart.requestCount')}</FilterOption>
+          <FilterOption value='cost'>{t('analytics.chart.cost')} ({currencyCode})</FilterOption>
+          <FilterOption value='all'>{t('analytics.compare')}</FilterOption>
+        </SegmentedFilter>
+      </div>
+      {isLoading ? <Skeleton className='h-60' /> : !chartData.length ? (
+        <p className='py-12 text-center text-sm text-muted-foreground'>{t('analytics.table.noData')}</p>
+      ) : measures.filter((id) => metric === 'all' || metric === id).map((id) => (
+        <div className='min-w-0 space-y-3' key={id}>
+          {metric === 'all' && <h3 className='border-t pt-3 text-sm font-medium'>{t('analytics.chart.' + id)}</h3>}
+          {id === 'totalTokens' && (
+            <ul className='flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground'>
+              {parts.map(([key, title, color]) => (
+                <li key={key} className='inline-flex items-center gap-1.5'>
+                  <i aria-hidden className='size-2.5 shrink-0 rounded-sm' style={{ backgroundColor: color }} />
+                  {t('analytics.chart.' + title)}
+                </li>
+              ))}
+            </ul>
+          )}
+          {id === 'cost' && !chartData.some((entry) => entry.cost != null) ? (
+            <p className='py-8 text-center text-sm text-muted-foreground'>{t('usageCost.noPrice')}</p>
+          ) : (
+            <div className='wivre-trend' data-compare={metric === 'all'}>
+              <ResponsiveContainer width='100%' height='100%'>
+                <ComposedChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray='3 4' stroke='var(--border)' vertical={false} />
+                  <XAxis dataKey='name' stroke='var(--muted-foreground)' fontSize={12} tickLine={false} minTickGap={16} />
+                  <YAxis stroke='var(--muted-foreground)' axisLine={false} tickLine={false} fontSize={12}
+                    width={id === 'cost' ? 72 : 48} allowDecimals={id === 'cost'}
+                    tickFormatter={(value) => id === 'cost' ? currencyAxis.format(value) : formatNumber(value)} />
+                  <Tooltip cursor={{ fill: 'var(--muted)' }} filterNull={false} content={({ active, payload }) => {
+                    const raw = payload?.[0]?.payload as typeof chartData[number] | undefined;
+                    if (!active || !raw) return null;
+                    const hit = raw.inputTokens ? (100 * raw.cachedInputTokens / raw.inputTokens).toFixed(1) + '%' : '—';
+                    return (
+                      <div className='wivre-trend-tooltip'>
+                        <strong>{raw.date}</strong>
+                        <dl>
+                          {id === 'totalTokens' && parts.map(([key, label]) => (
+                            <div key={key}><dt>{t('analytics.chart.' + label)}</dt><dd>{fmt(raw[key])}</dd></div>
+                          ))}
+                          {id === 'totalTokens' && <div><dt>{t('analytics.chart.cacheHitRate')}</dt><dd>{hit}</dd></div>}
+                          <div><dt>{t('analytics.chart.totalTokens')}</dt><dd>{fmt(raw.totalTokens)}</dd></div>
+                          <div><dt>{t('analytics.chart.requestCount')}</dt><dd>{fmt(raw.requestCount)}</dd></div>
+                          <div><dt>{t('analytics.chart.cost')}</dt><dd>{displayCost(raw.cost, raw.pricedRecords, raw.requestCount, currency, t)}</dd></div>
+                        </dl>
+                      </div>
+                    );
+                  }} />
+                  {id === 'totalTokens' ? parts.map(([key, label, color]) => (
+                    <Bar key={key} dataKey={key} name={t('analytics.chart.' + label)} stackId='tokens' fill={color}
+                      radius={key === 'outputTokens' ? [4, 4, 0, 0] : 0} maxBarSize={58} isAnimationActive={false} />
+                  )) : (
+                    <Line type='linear' dataKey={id} name={t('analytics.chart.' + id)} stroke={id === 'cost' ? 'var(--chart-5)' : 'var(--chart-1)'}
+                      strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} connectNulls={false} isAnimationActive={false} />
+                  )}
+                </ComposedChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
   );
 }

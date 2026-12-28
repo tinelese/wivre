@@ -1,58 +1,104 @@
-import { useNavigate } from '@tanstack/react-router';
+import { useState } from 'react';
+import { Link } from '@tanstack/react-router';
+import { ChartNoAxesCombined, ChartPie, Logs, TableProperties } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-
 import { Button } from '@/components/ui/button';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useAnalyticsFilterStore } from '@/stores/analyticsStore';
+import { useGeneralSettings } from '@/features/system/data/system';
 import { useAnalyticsMetadata, useAnalyticsOverview, useAnalyticsDailyStats, useAnalyticsDimensionStats } from './data/analytics';
 import { AnalyticsFilterBar } from './components/analytics-filter-bar';
 import { OverviewCards } from './components/overview-cards';
 import { CombinedTrendChart } from './components/combined-trend-chart';
-import { DimensionPieCharts } from './components/dimension-pie-charts';
+import { DimensionDistribution } from './components/dimension-pie-charts';
 import { DimensionDetailTable } from './components/dimension-detail-table';
-import { useGeneralSettings } from '@/features/system/data/system';
+import './analytics.css';
+
+const sections = [
+  ['trend', ChartNoAxesCombined],
+  ['distribution', ChartPie],
+  ['details', TableProperties],
+] as const;
+
+function RetryPanel({ retry }: { retry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div className='flex flex-wrap items-center gap-3 rounded-xl border p-4' role='alert'>
+      {t('analytics.overview.unavailable')}
+      <Button variant='outline' onClick={retry}>{t('analytics.retry')}</Button>
+    </div>
+  );
+}
+
+function Trend({ currencyCode }: { currencyCode: string }) {
+  const filter = useAnalyticsFilterStore((state) => state.filter);
+  const { data, isLoading, isError, refetch } = useAnalyticsDailyStats(filter);
+  if (isError) return <RetryPanel retry={() => void refetch()} />;
+  return <CombinedTrendChart data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
+}
+
+function Breakdown({ details, dimension, select, currencyCode }: {
+  details: boolean;
+  dimension: string;
+  select: (value: string) => void;
+  currencyCode: string;
+}) {
+  const { t } = useTranslation();
+  const filter = useAnalyticsFilterStore((state) => state.filter);
+  const { userPermissions } = usePermissions();
+  const dimensions = ['channel', 'model', 'apiKey', ...(userPermissions.canRead ? ['user'] : [])];
+  const active = dimensions.includes(dimension) ? dimension : 'channel';
+  const { data, isLoading, isError, refetch } = useAnalyticsDimensionStats(filter, active);
+  return (
+    <section className='space-y-3' data-testid={details ? 'analysis-table' : 'analysis-shares'}>
+      <SegmentedFilter aria-label={t('analytics.table.dimension')} className='wivre-measures' value={active} onValueChange={select}>
+        {dimensions.map((id) => <FilterOption key={id} value={id}>{t('analytics.table.' + id)}</FilterOption>)}
+      </SegmentedFilter>
+      {isError ? <RetryPanel retry={() => void refetch()} /> : details
+        ? <DimensionDetailTable data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />
+        : <DimensionDistribution data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />}
+    </section>
+  );
+}
 
 export default function AnalyticsPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const [dimension, setDimension] = useState('channel');
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data: generalSettings } = useGeneralSettings();
-
   const currencyCode = generalSettings?.currencyCode || 'USD';
-
   const { data: metadata } = useAnalyticsMetadata();
-  const { data: overview, isLoading: isOverviewLoading } = useAnalyticsOverview(filter);
-  const { data: dailyStats, isLoading: isDailyLoading } = useAnalyticsDailyStats(filter);
-  const { data: channelStats, isLoading: isChannelLoading } = useAnalyticsDimensionStats(filter, 'channel');
-  const { data: modelStats, isLoading: isModelLoading } = useAnalyticsDimensionStats(filter, 'model');
-  const { data: apiKeyStats, isLoading: isApiKeyLoading } = useAnalyticsDimensionStats(filter, 'apiKey');
-  const { data: userStats, isLoading: isUserLoading } = useAnalyticsDimensionStats(filter, 'user');
+  const overview = useAnalyticsOverview(filter);
 
   return (
-    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1700px] flex-1 space-y-5 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
+    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-4 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('analytics.title')}</h1>
-      <Button onClick={() => navigate({ to: '/' })} variant='outline' className='self-start'>
-        {t('dashboard.channelSuccessRates.backToDashboard')}
-      </Button>
+        <Button variant='outline' asChild>
+          <Link to='/project/requests'><Logs aria-hidden />{t('analytics.requests')}</Link>
+        </Button>
       </div>
       <AnalyticsFilterBar earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
-      <OverviewCards overview={overview} isLoading={isOverviewLoading} />
-      <CombinedTrendChart data={dailyStats || []} isLoading={isDailyLoading} currencyCode={currencyCode} />
-      <DimensionPieCharts
-        channelStats={channelStats || []}
-        modelStats={modelStats || []}
-        apiKeyStats={apiKeyStats || []}
-        userStats={userStats || []}
-        isLoading={isChannelLoading || isModelLoading || isApiKeyLoading || isUserLoading}
-        currencyCode={currencyCode}
-      />
-      <DimensionDetailTable
-        channelStats={channelStats || []}
-        modelStats={modelStats || []}
-        apiKeyStats={apiKeyStats || []}
-        userStats={userStats || []}
-        isLoading={isChannelLoading || isModelLoading || isApiKeyLoading || isUserLoading}
-      />
+      {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
+        <OverviewCards overview={overview.data} isLoading={overview.isLoading} />}
+      <Tabs defaultValue='trend' className='wivre-analysis gap-4'>
+        <TabsList aria-label={t('analytics.title')}>
+          {sections.map(([id, Icon]) => (
+            <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>
+              <Icon aria-hidden />{t('analytics.view.' + id)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {/* Inactive tab content unmounts, including its minute-by-minute query. */}
+        <TabsContent value='trend'><Trend currencyCode={currencyCode} /></TabsContent>
+        {(['distribution', 'details'] as const).map((id) => (
+          <TabsContent key={id} value={id}>
+            <Breakdown details={id === 'details'} dimension={dimension} select={setDimension} currencyCode={currencyCode} />
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }
