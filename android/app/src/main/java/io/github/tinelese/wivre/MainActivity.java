@@ -445,7 +445,7 @@ public final class MainActivity extends ComponentActivity {
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark = new ImageView(this);
-        mark.setImageResource(R.drawable.wivre_mark);
+        mark.setImageResource(R.drawable.wivre_foreground);
         mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
         header.addView(mark, new LinearLayout.LayoutParams(dp(40), dp(40)));
         TextView title = label("Wivre", 23, colorForeground, true);
