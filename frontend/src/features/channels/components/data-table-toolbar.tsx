@@ -60,7 +60,7 @@ export function DataTableToolbar<TData>({
             <IconAdjustmentsHorizontal aria-hidden='true' />{t('channels.filters.open')}{extra > 0 && <span>{extra}</span>}
           </Button>
           {!compact && <DataTableViewOptions table={table} />}
-          {compact && (
+          {(
             <Button variant='outline' data-testid='channel-view' onClick={onToggleView} aria-pressed={fullTable}
               aria-label={t(fullTable ? 'wivre.cards' : 'wivre.table')} title={t(fullTable ? 'wivre.cards' : 'wivre.table')}>
               {fullTable ? <IconList /> : <IconTable />}

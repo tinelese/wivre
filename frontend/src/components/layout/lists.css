@@ -331,3 +331,14 @@
   .wivre-member-line small {grid-column:1}
   .wivre-member-line dl {grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
 }
+@media (min-width:1024px) {
+  .wivre-shell .wivre-view-switch {width:fit-content;margin:.25rem .5rem .65rem auto;border:1px solid var(--border);border-radius:1.1rem;z-index:3}
+  .wivre-shell .wivre-record-list,.wivre-shell .wivre-channel-cards {grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));gap:1rem;padding:.35rem}
+  .wivre-channel-cards article {display:flex;flex-direction:column;justify-content:space-between;min-height:13rem;padding:1.2rem;background:linear-gradient(150deg,var(--glass-highlight),transparent 70%),var(--card)}
+  .wivre-channel-cards article:has([aria-expanded=true]) {grid-column:1/-1}
+  .wivre-channel-cards article > div:nth-child(2) {display:grid;gap:.35rem;padding:.85rem 0;border-block:1px solid var(--border)}
+  .wivre-channel-cards article > div:nth-child(2) span:last-child {font-size:.9rem;color:var(--foreground)}
+  .wivre-channel-cards article[data-status=disabled] {border-style:dashed}
+  .wivre-record-list article {display:flex;flex-direction:column;gap:.55rem;padding:1.15rem}
+  .wivre-record-list .wivre-record-status {margin-top:auto}
+}

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { flexRender, type Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { Database, FolderKanban, LayoutList, ShieldCheck, Table2, UserRound } from 'lucide-react';
-import { useIsMobile, useMediaMatch } from '@/hooks/use-mobile';
+import { useIsMobile } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 
 // Render only the visible, permission-filtered cell components. In particular,
@@ -34,16 +34,16 @@ interface Props<T> {
   directoryActions?: (item: T) => ReactNode;
 }
 
-export function RecordView({ kind, desktopCards, cards, children }: {
+export function RecordView({ kind, cards, children }: {
   kind: string;
   desktopCards?: boolean;
   cards: ReactNode;
   children: ReactNode;
 }) {
-  const compact = useMediaMatch('(max-width: 1023px)');
+
   const [full, setFull] = useState(false);
   const { t } = useTranslation();
-  if (!compact && !desktopCards) return children;
+
   return (
     <>
       <div className='wivre-view-switch' role='group' aria-label={t('home.layout')}>
