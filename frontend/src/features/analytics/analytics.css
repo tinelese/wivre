@@ -92,3 +92,12 @@
   .wivre-analysis-numbers { grid-template-columns:minmax(0,1fr); }
   .wivre-analysis-numbers > div+div { border-inline-start:none; border-top:1px solid var(--border); }
 }
+
+/* Keep the chart's previous SVG width out of intrinsic sizing as the rail,
+   window or root font changes. Recharts can then measure the new space. */
+.wivre-analysis, .wivre-analysis > [data-slot=tabs-content] {
+  min-width:0;
+  max-width:100%;
+}
+.wivre-trend { contain:inline-size; max-width:100%; min-width:0; }
+.wivre-trend .recharts-wrapper { max-width:100%; }
