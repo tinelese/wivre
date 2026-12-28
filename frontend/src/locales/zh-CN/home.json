@@ -3,7 +3,7 @@
   "home.team": "团队工作区",
   "home.kicker.personal": "你的网关",
   "home.kicker.team": "团队运行概况",
-  "home.personalIntro": "查看近期请求，管理模型和客户端。",
+  "home.personalIntro": "查看网关状态，配置和调试你的 AI 工具。",
   "home.start": "添加渠道，确认模型，再到工作台试发第一条请求。",
   "home.teamIntro": "管理项目和成员权限，查看各项目的用量。",
   "home.providers": "渠道管理",
@@ -25,5 +25,13 @@
   "home.period": "统计周期",
   "home.guide": "了解网关设置、重试策略和数据保留选项。",
   "access.login": "登录网关",
-  "home.gatewaySettings": "网关设置"
+  "home.gatewaySettings": "网关设置",
+  "home.endpoint": "API 接口地址",
+  "home.gatewayActivity": "网关请求概况",
+  "home.firstRequest": "发送第一条请求",
+  "home.yourTools": "接入与调试",
+  "home.teamAccess": "项目与权限",
+  "home.visibleProjects": "可见项目",
+  "home.onlyFailures": "只看失败",
+  "home.noFailures": "这个项目暂无失败请求。"
 }

@@ -2,13 +2,12 @@ import { useState, useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
-import { WorkspaceHome, TeamProjects } from './components/workspace-home';
+import { WorkspaceHome } from './components/workspace-home';
 import { useTranslation } from 'react-i18next';
 import { formatNumber } from '@/utils/format-number';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { RecentRequests } from './components/gateway-activity';
 import { TimePeriodSelector, type TimePeriod } from '@/components/time-period-selector';
 import { ChannelPerformanceStats } from './components/channel-performance-stats';
 import { ChannelSuccessRate } from './components/channel-success-rate';
@@ -69,10 +68,6 @@ export default function DashboardPage() {
   return (
     <div className='wivre-overview mx-auto w-full max-w-[1540px] min-w-0 flex-1 space-y-5 px-3 pt-4 pb-8 sm:px-6 xl:px-8'>
       <WorkspaceHome team={team} stats={stats} />
-      <div className={team ? 'grid items-start gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]' : ''}>
-        {team && <TeamProjects />}
-        <RecentRequests />
-      </div>
       <div className='grid items-start gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'>
         {stats.totalRequests > 0 && (
           <Card>
