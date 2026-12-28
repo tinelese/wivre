@@ -1,0 +1,115 @@
+/* The conversation stays mounted across tablet rotation. Only the controls
+   move between the settings pane and the modal sheet. */
+.wivre-workbench {
+  container:workbench / inline-size;
+  display:flex;
+  flex:1 1 0%;
+  flex-direction:column;
+  align-self:stretch;
+  min-height:0;
+  min-width:0;
+  gap:.85rem;
+  padding:clamp(.8rem,2vw,1.65rem);
+}
+.wivre-lab-header { display:flex; flex:none; align-items:center; gap:.55rem; flex-wrap:wrap; }
+.wivre-lab-header h1 { display:inline-flex; align-items:center; gap:.5rem; margin-right:auto; font-size:1.6rem; font-weight:640; letter-spacing:-.03em; }
+.wivre-lab-header h1 svg { color:var(--primary); }
+.wivre-lab-header button { min-height:2.75rem; border-radius:1rem; }
+.wivre-lab-body { display:flex; flex:1; gap:1rem; min-height:0; }
+.wivre-lab-chat {
+  min-width:0;
+  min-height:0;
+  flex:1;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+  background-image:
+    radial-gradient(90% 50% at 0 0, color-mix(in srgb,var(--volcano-glow) 40%,transparent),transparent 78%),
+    radial-gradient(90% 42% at 100% 100%,color-mix(in srgb,var(--volcano-glow) 44%,transparent),transparent);
+}
+.wivre-lab-target {
+  display:flex;
+  align-items:center;
+  gap:.65rem;
+  border-bottom:1px solid var(--border);
+  padding:.95rem 1.25rem;
+  min-width:0;
+  font-size:.875rem;
+}
+.wivre-lab-target i { flex:none; border-radius:50%; width:.6rem; height:.6rem; background:var(--muted-foreground); }
+.wivre-lab-target i[data-ready=true] { background:var(--wivre-ok); box-shadow:0 0 0 4px color-mix(in srgb,var(--wivre-ok) 17%,transparent); }
+.wivre-lab-target :is(strong,span) { font-weight:560; min-width:0; text-overflow:ellipsis; white-space:nowrap; overflow:hidden; }
+.wivre-lab-target span { color:var(--muted-foreground); font-size:.84rem; font-weight:400; }
+.wivre-lab-target span:not(:empty)::before { content:'/'; padding-inline-end:.65rem; }
+.wivre-lab-panel { display:flex; flex-direction:column; min-width:0; min-height:0; overflow:hidden; }
+.wivre-lab-body aside { flex:0 0 clamp(18rem,32%,23rem); }
+.wivre-lab-panel h2 { display:flex; align-items:center; gap:.6rem; border-bottom:1px solid var(--border); padding:.95rem 1.25rem; font-size:.95rem; font-weight:620; }
+.wivre-lab-panel h2 svg { width:1.1rem; height:1.1rem; }
+.wivre-lab-settings { flex:auto; min-height:0; overflow-y:auto; overscroll-behavior:contain; padding:1.2rem; }
+.wivre-lab-settings :is(label,[role=radiogroup] label) { font-size:.875rem; line-height:1.4; }
+.wivre-lab-settings :is(input,[role=radiogroup] label) { min-height:2.7rem; }
+.wivre-lab-settings input[type=range] { min-height:.55rem; margin:.7rem 0; accent-color:var(--primary); }
+.wivre-lab-settings textarea { min-height:8rem; padding:.75rem; }
+.wivre-lab-settings fieldset { min-width:0; }
+.wivre-lab-panel[data-slot=sheet-content] {
+  width:min(100%,27rem);
+  max-width:none;
+  height:100dvh;
+  gap:.15rem;
+  padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.wivre-lab-panel [data-slot=sheet-header] { padding:1.2rem 3.5rem .9rem 1.2rem; border-bottom:1px solid var(--border); }
+.wivre-lab-panel [data-slot=sheet-title] { border:0; padding:0; font-size:1.15rem; }
+.wivre-lab-messages { width:min(100%,60rem); margin:auto; min-height:100%; padding:1.25rem; }
+.wivre-lab-empty { margin:auto; padding:1rem .5rem; gap:.7rem; }
+.wivre-lab-empty > svg { width:3.25rem; height:3.25rem; border-radius:1.2rem; background:color-mix(in srgb,var(--primary) 10%,transparent); padding:.72rem; }
+.wivre-lab-empty h2 { font-size:clamp(1.125rem,2.25cqi,1.55rem); font-weight:620; }
+.wivre-lab-empty p { font-size:.91rem; color:var(--muted-foreground); max-width:34rem; line-height:1.6; }
+.wivre-lab-examples { margin-top:.6rem; display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:.6rem; }
+.wivre-lab-examples button { min-height:2.85rem; height:auto; font-weight:510; white-space:normal; }
+.wivre-lab-retry { align-self:center; padding:.45rem; }
+.wivre-composer { position:relative; width:min(calc(100% - 2.3rem),56rem); margin:1rem auto 1.2rem; flex:none; }
+.wivre-composer [data-slot=input-group] { min-height:4.25rem; background:var(--background); border-radius:1.38rem; box-shadow:inset 0 1px var(--wivre-rim),0 6px 24px -18px var(--glass-shadow); }
+.wivre-composer [data-slot=input-group]:focus-within { outline:2px solid var(--ring); outline-offset:1px; }
+.wivre-composer [data-slot=input-group] textarea {
+  padding:1.3rem 4.25rem;
+  line-height:1.55;
+  min-height:4.25rem;
+  max-height:max(4.25rem,min(26dvh,13rem));
+  font-size:1rem;
+}
+.wivre-composer [data-slot=input-group-addon] { overflow:auto; max-height:20dvh; }
+.wivre-composer .wivre-composer-file,.wivre-composer .wivre-composer-send {
+  position:absolute;
+  bottom:.625rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:3rem;
+  height:3rem;
+  border-radius:1rem;
+  z-index:2;
+}
+.wivre-composer-file { left:.65rem; }
+.wivre-composer-send { right:.65rem; }
+.wivre-composer button svg { width:1.2rem; height:1.2rem; }
+@container workbench (max-width:38rem) {
+  .wivre-lab-header h1 { font-size:1.25rem; }
+  .wivre-lab-header h1 svg, .wivre-lab-header [aria-label] span { display:none; }
+  .wivre-lab-header button { min-height:3rem; padding-inline:.85rem; }
+  .wivre-lab-messages { padding:.8rem; }
+  .wivre-lab-target { padding:.88rem 1rem; }
+  .wivre-composer { width:calc(100% - 1rem); margin:.5rem; }
+  .wivre-lab-empty { padding-inline:0; }
+  .wivre-lab-examples { gap:.42rem; }
+  .wivre-lab-examples button { font-size:.81rem; padding-inline:.7rem; }
+}
+@media (max-height:520px) {
+  .wivre-workbench { gap:.38rem; padding:.38rem .7rem; }
+  .wivre-lab-target { padding:.4rem .95rem; }
+  .wivre-lab-header h1 { font-size:1.125rem; }
+  .wivre-composer { width:calc(100% - 1rem); margin:.36rem auto; }
+  .wivre-lab-empty > svg { display:none; }
+  .wivre-lab-empty { padding-block:.25rem; gap:.3rem; }
+  .wivre-lab-panel [data-slot=sheet-description] { display:none; }
+}

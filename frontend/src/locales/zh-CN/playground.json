@@ -1,5 +1,5 @@
 {
-  "playground.title": "测试场",
+  "playground.title": "工作台",
   "playground.description": "用于测试 AI 模型的交互式环境。",
   "playground.settings.modelSource": "测试模式",
   "playground.settings.channel": "渠道",
@@ -24,5 +24,21 @@
   "playground.errors.noChannelsAvailable": "没有可用渠道",
   "playground.errors.noModelsAvailable": "没有可用模型",
   "playground.modelsAvailable": "{{count}} 个模型可用，跨 {{channels}} 个渠道",
-  "playground.modelPageModelsAvailable": "{{count}} 个模型网关模型可用"
+  "playground.modelPageModelsAvailable": "{{count}} 个模型网关模型可用",
+  "playground.settings.open": "模型与参数",
+  "playground.settings.done": "完成",
+  "playground.chat.stop": "停止生成",
+  "playground.chat.send": "发送消息",
+  "playground.chat.confirmClear": "清除本次对话中的所有消息？已输入的草稿和模型设置会保留。",
+  "playground.cancel": "取消",
+  "playground.chat.preview": "选择示例填入草稿，或在下方直接输入。发送消息可能产生费用。",
+  "playground.chat.setup": "在「模型与参数」里选择可用模型，然后试发一条消息。",
+  "playground.chat.channels": "查看渠道",
+  "playground.examples.test.label": "测试连接",
+  "playground.examples.test.prompt": "请只回复「连接成功」。",
+  "playground.examples.explain.label": "解释概念",
+  "playground.examples.explain.prompt": "用一个日常例子解释什么是流式响应。",
+  "playground.examples.language.label": "翻译短句",
+  "playground.examples.language.prompt": "请把这句话翻译成英文：网关已经准备好了。",
+  "playground.settings.invalidLimit": "最大词元数必须是正整数。"
 }

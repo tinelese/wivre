@@ -1021,6 +1021,35 @@ try {
       await motion.click();
       await expect(page.locator('html')).not.toHaveClass(/wivre-still/);
       console.log('PASS transparency fallback and motion preferences');
+      let sends = 0;
+      const recordChat = (request) => { if (request.url().endsWith('/admin/playground/chat')) sends++; };
+      page.on('request', recordChat);
+      await visit('/project/playground');
+      const draft = page.getByTestId('playground-draft');
+      const submit = page.getByTestId('playground-send');
+      await expect(draft).toBeInViewport();
+      await expect(submit).toBeDisabled();
+      await page.getByTestId('playground-example-test').click();
+      await expect(submit).toBeEnabled();
+      const preview = await draft.inputValue();
+      assert.ok(preview.length > 0);
+      await page.getByTestId('playground-settings').click();
+      const instructions = page.getByTestId('playground-system-prompt');
+      await instructions.fill('Playground fixture');
+      await page.locator('#maxTokens').fill('0');
+      await expect(page.getByTestId('playground-done')).toBeDisabled();
+      await page.locator('#maxTokens').fill('4096');
+      await page.getByTestId('playground-done').click();
+      await page.setViewportSize({ width: 1180, height: 820 });
+      await expect(instructions).toHaveValue('Playground fixture');
+      await expect(draft).toHaveValue(preview);
+      await page.setViewportSize({ width: 360, height: 740 });
+      await expect(page.getByTestId('playground-settings')).toBeVisible();
+      await expect(draft).toHaveValue(preview);
+      await expect(submit).toBeInViewport({ ratio: 0.95 });
+      assert.equal(sends, 0, 'Examples must only fill the draft');
+      page.off('request', recordChat);
+      console.log('PASS phone draft, model settings and rotation without an upstream call');
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
