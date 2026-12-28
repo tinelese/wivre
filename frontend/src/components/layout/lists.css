@@ -313,7 +313,7 @@
 .wivre-record-pair {display:flex;justify-content:space-between;align-items:baseline;gap:.55rem;flex-wrap:wrap}
 .wivre-record-pair > span:first-child {color:var(--muted-foreground);font-size:.83rem}
 .wivre-catalog [data-field=scopes] [data-slot=badge] {white-space:normal;max-width:100%;overflow-wrap:anywhere}
-.wivre-catalog .wivre-record-field:last-of-type {padding-bottom:.65rem}
+.wivre-catalog .wivre-directory-actions {margin-top:auto;padding-top:.7rem}
 @media (pointer:coarse),(max-width:767px) {
   .wivre-catalog .wivre-view-switch button {min-height:48px;flex:1}
   .wivre-catalog .wivre-record-list {padding:.5rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,18.5rem),1fr))}

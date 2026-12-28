@@ -9,18 +9,7 @@ import { DataTableRowActions } from './data-table-row-actions';
 import { ScopesCell } from './scopes-cell';
 
 export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrite: boolean = false): ColumnDef<Role>[] => {
-  const columns: ColumnDef<Role>[] = [
-    {
-      id: 'search',
-      header: () => null,
-      cell: () => null,
-      enableSorting: false,
-      enableHiding: false,
-      enableColumnFilter: true,
-      enableGlobalFilter: false,
-      getUniqueValues: () => [],
-    },
-  ];
+  const columns: ColumnDef<Role>[] = [];
 
   // Only show select column if user has write permissions (for potential bulk operations)
   if (canWrite) {
@@ -84,7 +73,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
         {
           id: 'actions',
           header: t('common.columns.actions'),
-          cell: ({ row }) => <DataTableRowActions row={row} />,
+          cell: ({ row }) => canWrite ? <DataTableRowActions row={row} /> : null,
         }
   );
 

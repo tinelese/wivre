@@ -1,8 +1,9 @@
+import { useRolesContext } from '../context/roles-context';
+import { Button } from '@/components/ui/button';
 import { RecordList } from '@/components/layout/record-list';
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   ColumnDef,
-  ColumnFiltersState,
   RowData,
   SortingState,
   VisibilityState,
@@ -17,7 +18,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { Role, RoleConnection } from '../data/schema';
-import { DataTableToolbar } from './data-table-toolbar';
+import { CatalogToolbar } from '@/components/layout/catalog-toolbar';
+import { usePermissions } from '@/hooks/usePermissions';
+import { ShieldCheck } from 'lucide-react';
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -54,34 +57,12 @@ export function RolesTable({
   onSearchFilterChange,
 }: DataTableProps) {
   const { t } = useTranslation();
-  const [rowSelection, setRowSelection] = useState({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [sorting, setSorting] = useState<SortingState>([]);
 
-  // Sync server state to local column filters (for UI display)
-  React.useEffect(() => {
-    const newFilters: ColumnFiltersState = [];
-    if (searchFilter) {
-      // Use 'search' as a virtual column ID for the combined search
-      newFilters.push({ id: 'search', value: searchFilter });
-    }
-    setColumnFilters(newFilters);
-  }, [searchFilter]);
-
-  const handleColumnFiltersChange = (updater: ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState)) => {
-    const newFilters = typeof updater === 'function' ? updater(columnFilters) : updater;
-    setColumnFilters(newFilters);
-
-    // Extract search filter value
-    const searchFilterValue = newFilters.find((f) => f.id === 'search')?.value;
-
-    // Only update if values actually change to prevent reset issues
-    const newSearchFilter = typeof searchFilterValue === 'string' ? searchFilterValue : '';
-    if (newSearchFilter !== searchFilter) {
-      onSearchFilterChange(newSearchFilter);
-    }
-  };
+  const { setEditingRole: edit } = useRolesContext();
+  const { rolePermissions } = usePermissions();
+  const canEdit = rolePermissions.canEdit;
 
   const table = useReactTable({
     data,
@@ -89,13 +70,9 @@ export function RolesTable({
     state: {
       sorting,
       columnVisibility,
-      rowSelection,
-      columnFilters,
     },
-    enableRowSelection: true,
-    onRowSelectionChange: setRowSelection,
+    getRowId: role => role.id,
     onSortingChange: setSorting,
-    onColumnFiltersChange: handleColumnFiltersChange,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     manualFiltering: true,
@@ -106,9 +83,15 @@ export function RolesTable({
 
   return (
     <div className='flex flex-1 flex-col overflow-hidden' data-testid='roles-table'>
-      <DataTableToolbar table={table} />
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
-        <RecordList kind='roles' table={table} loading={loading}>
+      <CatalogToolbar kind='project-roles' label={t('roles.searchRoles')} query={searchFilter}
+        onQuery={onSearchFilterChange} />
+      <div className='wivre-record-frame wivre-catalog relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
+        <RecordList kind='roles' table={table} loading={loading} desktopCards
+          directoryActions={role => canEdit && (
+            <Button variant='outline' onClick={() => edit(role)}>
+              <ShieldCheck />{t('roles.dialogs.edit.title')}
+            </Button>
+          )}>
         <Table className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -161,7 +144,6 @@ export function RolesTable({
           pageSize={pageSize}
           dataLength={data.length}
           totalCount={totalCount}
-          selectedRows={Object.keys(rowSelection).length}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
           onPageSizeChange={onPageSizeChange}

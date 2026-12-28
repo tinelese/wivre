@@ -4,7 +4,6 @@ import React, { useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
-import { usePermissions } from '@/hooks/usePermissions';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { RolesDialogs } from './components/roles-action-dialog';
@@ -16,7 +15,6 @@ import { useRoles } from './data/roles';
 
 function RolesContent() {
   const { t } = useTranslation();
-  const { rolePermissions } = usePermissions();
   const { pageSize, setCursors, setPageSize, resetCursor, paginationArgs } = usePaginationSearch({
     defaultPageSize: 20,
     pageSizeStorageKey: 'project-roles-table-page-size',
@@ -28,7 +26,7 @@ function RolesContent() {
   const debouncedSearchFilter = useDebounce(searchFilter, 300);
 
   // Memoize columns to prevent infinite re-renders
-  const columns = useMemo(() => createColumns(t, rolePermissions.canWrite), [t, rolePermissions.canWrite]);
+  const columns = useMemo(() => createColumns(t), [t]);
 
   // Build where clause for API filtering with OR logic
   const whereClause = (() => {
@@ -97,7 +95,7 @@ export default function RolesPage() {
 
   return (
     <RolesProvider>
-      <PageHeader title={t('projectRoles.title')} description={t('projectRoles.description')} actions={<RolesPrimaryButtons />} />
+      <PageHeader mobileActions title={t('projectRoles.title')} description={t('projectRoles.description')} actions={<RolesPrimaryButtons />} />
 
       <Main fixed>
         <RolesContent />
