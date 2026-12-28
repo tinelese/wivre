@@ -37,6 +37,7 @@ export const userConnectionSchema = z.object({
     })
   ),
   pageInfo: pageInfoSchema,
+  totalCount: z.number().optional(),
 });
 
 // 前端表单验证模式（包含 confirmPassword）

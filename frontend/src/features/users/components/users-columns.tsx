@@ -1,36 +1,17 @@
 'use client';
 
-import { ColumnDef, Row, Table } from '@tanstack/react-table';
+import { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
-import { Checkbox } from '@/components/ui/checkbox';
 import LongText from '@/components/long-text';
 import { User } from '../data/schema';
 import { DataTableRowActions } from './data-table-row-actions';
 
-export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrite: boolean, canReadRoles: boolean): ColumnDef<User>[] => {
+export const createColumns = (
+  t: ReturnType<typeof useTranslation>['t'],
+  canReadRoles: boolean,
+): ColumnDef<User>[] => {
   const columns: ColumnDef<User>[] = [];
-
-  // Only show select column if user has write permissions (for potential bulk operations)
-  if (canWrite) {
-    columns.push({
-      id: 'select',
-      header: ({ table }: { table: Table<User> }) => (
-        <Checkbox
-          checked={table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')}
-          onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-          aria-label='Select all'
-        />
-      ),
-      cell: ({ row }: { row: Row<User> }) => (
-        <Checkbox checked={row.getIsSelected()} onCheckedChange={(value) => row.toggleSelected(!!value)} aria-label='Select row' />
-      ),
-      enableSorting: false,
-      enableHiding: false,
-    });
-  }
-
-  // Add other columns
   columns.push(
     {
       accessorKey: 'firstName',
@@ -45,7 +26,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
     {
       accessorKey: 'email',
       header: t('users.columns.email'),
-      cell: ({ row }) => <LongText>{row.getValue('email')}</LongText>,
+      cell: ({ row }) => <span className='whitespace-normal [overflow-wrap:anywhere]'>{row.original.email}</span>,
     },
     {
       accessorKey: 'isOwner',

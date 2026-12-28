@@ -62,6 +62,7 @@ const SYSTEM_ROLE_FIELDS = `
 export const USERS_QUERY = `
   query Users($first: Int, $after: Cursor, $orderBy: UserOrder, $where: UserWhereInput, $includeRoles: Boolean!) {
     users(first: $first, after: $after, orderBy: $orderBy, where: $where) {
+      totalCount
       edges {
         node {
           ${USER_FIELDS}

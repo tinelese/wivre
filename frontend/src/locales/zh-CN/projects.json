@@ -2,7 +2,7 @@
   "projects.title": "项目",
   "projects.description": "按项目组织资源并管理访问控制。",
   "projects.createProject": "新建项目",
-  "projects.searchProjects": "按名称搜索项目...",
+  "projects.searchProjects": "搜索项目名称或描述",
   "projects.status.active": "活跃",
   "projects.status.archived": "已归档",
   "projects.dialogs.create.title": "新建项目",

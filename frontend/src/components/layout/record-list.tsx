@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { flexRender, type Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { LayoutList, Table2 } from 'lucide-react';
+import { FolderKanban, LayoutList, Table2, UserRound } from 'lucide-react';
 import { useIsMobile, useMediaMatch } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 
@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button';
 // raw API keys and other values from row.original must never enter the card.
 const fields = {
   apikeys: ['key', 'type', 'activeProfile'],
-  users: ['email', 'isOwner', 'roles'],
+  users: ['email', 'isOwner', 'roles', 'scopes'],
   projects: ['description'],
   roles: ['scopes'],
   models: ['modelID', 'developer', 'type'],
@@ -21,13 +21,15 @@ interface Props<T> {
   kind: keyof typeof fields;
   loading?: boolean;
   children: ReactNode;
+  desktopCards?: boolean;
+  directoryActions?: (item: T) => ReactNode;
 }
 
-export function RecordList<T>({ table, kind, loading, children }: Props<T>) {
+export function RecordList<T>({ table, kind, loading, children, desktopCards, directoryActions }: Props<T>) {
   const compact = useMediaMatch('(max-width: 1023px)');
   const [full, setFull] = useState(false);
   const { t } = useTranslation();
-  if (!compact) return children;
+  if (!compact && !desktopCards) return children;
   const rows = table.getRowModel().rows;
   return (
     <>
@@ -52,6 +54,9 @@ export function RecordList<T>({ table, kind, loading, children }: Props<T>) {
                 <article key={row.id} data-selected={row.getIsSelected()}>
                   <div className='wivre-record-head'>
                     {value('select')}
+                    {desktopCards && (
+                      <span aria-hidden='true' className='wivre-directory-icon'>{kind === 'users' ? <UserRound /> : <FolderKanban />}</span>
+                    )}
                     {kind === 'models' && value('icon')}
                     <div className='min-w-0 flex-1 font-semibold'>
                       {kind === 'users' ? <div className='flex flex-wrap gap-x-1'>{value('firstName')}{value('lastName')}</div> : value('name')}
@@ -70,6 +75,7 @@ export function RecordList<T>({ table, kind, loading, children }: Props<T>) {
                   {cells.has('status') && (
                     <div className='wivre-record-status'><span>{t('common.columns.status')}</span>{value('status')}</div>
                   )}
+                  {directoryActions && <div className='wivre-directory-actions'>{directoryActions(row.original)}</div>}
                 </article>
               );
             })}

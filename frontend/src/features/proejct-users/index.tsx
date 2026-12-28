@@ -1,89 +1,63 @@
 import { useMemo } from 'react';
+import { UserRoundPen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { usePaginationSearch } from '@/hooks/use-pagination-search';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
+import { TeamDirectory, useTeamDirectory } from '@/components/layout/team-directory';
+import { Button } from '@/components/ui/button';
 import { createColumns } from './components/users-columns';
 import { UsersDialogs } from './components/users-dialogs';
 import { UsersPrimaryButtons } from './components/users-primary-buttons';
-import { UsersTable } from './components/users-table';
-import UsersProvider from './context/users-context';
+import UsersProvider, { useUsers as useMemberDialog } from './context/users-context';
 import { useUsers } from './data/users';
 
-function UsersContent() {
+function Members() {
   const { t } = useTranslation();
   const { userPermissions, rolePermissions } = usePermissions();
-  const { pageSize, setCursors, setPageSize, paginationArgs } = usePaginationSearch({
-    defaultPageSize: 20,
-    pageSizeStorageKey: 'project-users-table-page-size',
-  });
-
-  // Memoize columns to prevent infinite re-renders
-  const columns = useMemo(
-    () => createColumns(t, userPermissions.canWrite, rolePermissions.canRead),
-    [t, userPermissions.canWrite, rolePermissions.canRead]
-  );
-
-  const {
-    data,
-    isLoading,
-    error: _error,
-  } = useUsers({
-    ...paginationArgs,
-  });
-
-  const projectUsers = data?.edges?.map((edge) => edge.node) || [];
-  const pageInfo = data?.pageInfo;
-
-  const handleNextPage = () => {
-    if (data?.pageInfo?.hasNextPage && data?.pageInfo?.endCursor) {
-      setCursors(data.pageInfo.startCursor ?? undefined, data.pageInfo.endCursor ?? undefined, 'after');
-    }
-  };
-
-  const handlePreviousPage = () => {
-    if (data?.pageInfo?.hasPreviousPage) {
-      setCursors(data.pageInfo.startCursor ?? undefined, data.pageInfo.endCursor ?? undefined, 'before');
-    }
-  };
-
-  const handlePageSizeChange = (nextPageSize: number) => {
-    setPageSize(nextPageSize);
-  };
-
+  const { setOpen, setCurrentRow } = useMemberDialog();
+  const controls = useTeamDirectory('members');
+  const { status, query, paging } = controls;
+  const columns = useMemo(() => createColumns(t, rolePermissions.canRead), [t, rolePermissions.canRead]);
+  // The projectUsers edge is an array. Search the full project before slicing it.
+  const { data, isLoading, isError, refetch } = useUsers();
+  const matches = useMemo(() => {
+    const terms = query.toLocaleLowerCase().split(/\s+/);
+    return (data?.edges ?? []).map(edge => edge.node).filter(member => {
+      if (status !== 'all' && status !== member.status) return false;
+      const fields = [member.firstName, member.lastName, member.email].join(' ').toLocaleLowerCase();
+      return terms.every(term => fields.includes(term));
+    });
+  }, [data, query, status]);
+  const last = Math.max(0, Math.ceil(matches.length / paging.pageSize) - 1);
+  const page = Math.min(controls.page, last);
+  const offset = page * paging.pageSize;
   return (
-    <div className='flex flex-1 flex-col overflow-hidden'>
-      <UsersTable
-        data={projectUsers}
-        columns={columns}
-        loading={isLoading}
-        pageInfo={pageInfo}
-        pageSize={pageSize}
-        onNextPage={handleNextPage}
-        onPreviousPage={handlePreviousPage}
-        onPageSizeChange={handlePageSizeChange}
-        nameFilter={''}
-        statusFilter={[]}
-        roleFilter={[]}
-        onNameFilterChange={() => {}}
-        onStatusFilterChange={() => {}}
-        onRoleFilterChange={() => {}}
-      />
-    </div>
+    <TeamDirectory
+      controls={{ ...controls, page }}
+      columns={columns}
+      data={matches.slice(offset, offset + paging.pageSize)}
+      total={matches.length}
+      loading={isLoading}
+      failed={isError}
+      retry={refetch}
+      actions={member => userPermissions.canEdit && (
+        <Button variant='outline' data-testid='member-permissions' onClick={() => { setCurrentRow(member); setOpen('edit'); }}>
+          <UserRoundPen />{t('users.editMembership')}
+        </Button>
+      )}
+    />
   );
 }
 
-export default function UsersManagement() {
+export default function ProjectMembers() {
   const { t } = useTranslation();
-
+  const project = useSelectedProjectId();
   return (
-    <UsersProvider>
-      <PageHeader title={t('projectUsers.title')} description={t('projectUsers.description')} actions={<UsersPrimaryButtons />} />
-
-      <Main fixed>
-        <UsersContent />
-      </Main>
+    <UsersProvider key={project}>
+      <PageHeader mobileActions title={t('sidebar.items.projectUsers')} description={t('projectUsers.description')} actions={<UsersPrimaryButtons />} />
+      <Main fixed><Members /></Main>
       <UsersDialogs />
     </UsersProvider>
   );
