@@ -10,9 +10,11 @@ test('first paint respects saved preferences and survives unavailable or invalid
   for (const [saved, systemDark, expected] of [
     [{ 'wivre-ui-theme': 'light', 'wivre-ui-color-scheme': 'starry' }, true, ['light', 'starry']],
     [{ 'wivre-ui-theme': 'dark', 'wivre-ui-color-scheme': 'blue' }, false, ['dark', 'blue']],
-    [{ 'wivre-ui-theme': 'system' }, true, ['dark', 'claude']],
-    [{ 'wivre-ui-theme': 'invalid', 'wivre-ui-color-scheme': 'invalid' }, false, ['light', 'claude']],
-    [null, true, ['dark', 'claude']],
+    [{ 'wivre-ui-theme': 'system' }, true, ['dark', 'wivre']],
+    [{ 'wivre-ui-theme': 'invalid', 'wivre-ui-color-scheme': 'invalid' }, false, ['light', 'wivre']],
+    [{ 'wivre-ui-color-scheme': 'claude' }, true, ['dark', 'claude']],
+    [{ 'wivre-ui-color-scheme': 'wivre' }, false, ['light', 'wivre']],
+    [null, true, ['dark', 'wivre']],
   ]) {
     const classes = [];
     runInNewContext(bootstrap, {

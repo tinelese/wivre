@@ -29,11 +29,21 @@ const FONT_KEY: Record<FontCategory, string> = {
 };
 
 function readStored(key: string, options: readonly string[], fallback: string): string {
-  const saved = localStorage.getItem(key);
-  return options.includes(saved ?? '') ? (saved as string) : fallback;
+  try {
+    const value = localStorage.getItem(key);
+    return value && options.includes(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
-const FontContext = createContext<FontContextType | undefined>(undefined);
+function saveFont(key: string, font: string) {
+  try {
+    localStorage.setItem(key, font);
+  } catch {
+    // Keep the selected font in this window when device storage is unavailable.
+  }
+}
 
 export const FontProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [sansFont, _setSansFont] = useState<SansFont>(() => readStored(FONT_KEY.sans, sansFonts, 'theme') as SansFont);
@@ -62,15 +72,15 @@ export const FontProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [sansFont, serifFont, monoFont]);
 
   const setSansFont = (font: SansFont) => {
-    localStorage.setItem(FONT_KEY.sans, font);
+    saveFont(FONT_KEY.sans, font);
     _setSansFont(font);
   };
   const setSerifFont = (font: SerifFont) => {
-    localStorage.setItem(FONT_KEY.serif, font);
+    saveFont(FONT_KEY.serif, font);
     _setSerifFont(font);
   };
   const setMonoFont = (font: MonoFont) => {
-    localStorage.setItem(FONT_KEY.mono, font);
+    saveFont(FONT_KEY.mono, font);
     _setMonoFont(font);
   };
 
