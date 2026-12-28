@@ -22,7 +22,7 @@ import { isAuthExchangePath } from '@/lib/auth-redirect';
 import { useSearch } from '@/context/search-context';
 import { useTheme } from '@/context/theme-context';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { taskSection } from './layout/task-map';
+import { destinationLabels, taskSection } from './layout/task-map';
 import { useSidebarData } from '../sidebar';
 
 function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
@@ -77,7 +77,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
               {entries.filter(entry => display === 'all' || display === entry.section).map(({ item, sectionTitle, group }) => {
                 const Icon = item.icon ?? IconLayoutGrid;
                 const path = item.matchPath || String(item.url);
-                const title = item.url === '/project/playground' ? t('wivre.workbench') : item.title;
+                const title = destinationLabels[String(item.url)] ? t(destinationLabels[String(item.url)]) : item.title;
                 return (
                   <CommandItem key={path} data-route={path} value={path} keywords={[title, item.title, group, sectionTitle]}
                     onSelect={() => openRoute(String(item.url), item.params)}

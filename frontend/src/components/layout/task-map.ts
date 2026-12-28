@@ -22,3 +22,17 @@ export function taskSection(url: string) {
   if (contains(teamTasks)) return 'teamSpace';
   return 'gateway';
 }
+
+export function sameTask(path: string, url: string) {
+  const group = Object.values(families).find(routes => routes.includes(url));
+  return (group ?? [url]).some(route => matchesRoute(path, route));
+}
+
+export const destinationLabels: Record<string, string> = {
+  '/': 'wivre.home',
+  '/project/playground': 'wivre.workbench',
+  '/analytics': 'wivre.gatewayUsage',
+  '/project/usage-stats': 'wivre.projectUsage',
+  '/channels': 'wivre.upstream',
+  '/models': 'wivre.routing',
+};
