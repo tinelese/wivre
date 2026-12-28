@@ -678,5 +678,22 @@
   "system.storage.footprint.walBytes": "预写日志",
   "system.storage.footprint.reusableBytes": "可复用数据库页",
   "system.storage.footprint.scope": "数据库类型：{{databaseType}}。外部对象存储、备份和媒体文件需另行统计。",
-  "system.storage.footprint.failed": "读取数据库存储数据失败。"
+  "system.storage.footprint.failed": "读取数据库存储数据失败。",
+  "system.find": "搜索设置，如备份、代理、重试",
+  "system.matches": "找到 {{count}} 项设置",
+  "system.clearSearch": "清空搜索",
+  "system.lookup.general": "时区与费用显示货币",
+  "system.lookup.security": "IP、CIDR 与外部 API 访问限制",
+  "system.lookup.brand": "名称、图标与标志",
+  "system.lookup.about": "Wivre 版本、更新和链接",
+  "system.lookup.retry": "请求重试、故障切换与自动停用",
+  "system.lookup.forwarding": "请求透传、用量与费用",
+  "system.lookup.proxy": "网络代理与连接预设",
+  "system.lookup.quota": "供应商额度与采集",
+  "system.lookup.webhook": "事件通知与回调",
+  "system.lookup.claude-code": "Claude Code 客户端兼容",
+  "system.lookup.codex": "Codex 客户端兼容",
+  "system.lookup.storage": "占用、压缩、保留时间与清理",
+  "system.lookup.diagnostics": "缓存快照与排障数据导出",
+  "system.lookup.backup": "数据备份、导出与恢复"
 }

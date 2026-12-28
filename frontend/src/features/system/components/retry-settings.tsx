@@ -392,7 +392,7 @@ export function RetrySettings() {
           <Separator />
 
           {/* Submit Button */}
-          <div className='flex justify-end'>
+          <div className='wivre-settings-save flex justify-end'>
             <Button type='submit' disabled={updateRetryPolicy.isPending} className='min-w-24'>
               {updateRetryPolicy.isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : t('common.buttons.save')}
             </Button>
