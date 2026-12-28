@@ -1,3 +1,4 @@
+import { IconStack2, IconBox, IconHome, IconChartBar, IconArrowsExchange, IconKey } from '@tabler/icons-react';
 import { EmberVeil } from './ember-veil';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarRail, useSidebar } from '@/components/ui/sidebar';
@@ -16,6 +17,11 @@ const teamSections = [
   { label: 'wivre.navigation.team', urls: ['/', '/projects', '/project/users', '/project/roles', '/users'] },
   { label: 'wivre.navigation.gateway', urls: ['/channels', '/models', '/project/api-keys', '/project/requests', '/analytics', '/system'] },
 ] as const;
+
+const taskIcons: Partial<Record<string, typeof IconHome>> = {
+  '/': IconHome, '/channels': IconStack2, '/models': IconBox,
+  '/project/api-keys': IconKey, '/project/requests': IconArrowsExchange, '/analytics': IconChartBar,
+};
 
 type IProps = React.ComponentProps<typeof Sidebar> & {
   sidebarData: SidebarData;
@@ -36,7 +42,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
         : url === '/users' ? t('home.accounts')
         : url === '/analytics' ? t('home.usage')
         : link.title;
-      return [{ ...link, title }];
+      return [{ ...link, title, icon: taskIcons[url] ?? link.icon }];
     }),
   }));
 

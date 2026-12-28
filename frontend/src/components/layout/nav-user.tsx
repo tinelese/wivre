@@ -25,7 +25,7 @@ export function NavUser({
     avatar: string;
   };
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, state } = useSidebar();
   const signOut = useSignOut();
   const { t } = useTranslation();
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -40,7 +40,7 @@ export function NavUser({
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton aria-label={t('sidebar.userMenu.account') + ' · ' + user.name} size='lg' className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'>
+              <SidebarMenuButton aria-label={!isMobile && state === 'collapsed' ? user.name + ' · ' + t('sidebar.userMenu.account') : undefined} size='lg' className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'>
                 <Avatar className='h-8 w-8 rounded-lg'>
                   {isAvatarUrl && <AvatarImage src={user.avatar} alt={user.name} />}
                   <AvatarFallback className='rounded-lg'>{avatarFallback}</AvatarFallback>
