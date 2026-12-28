@@ -2800,10 +2800,13 @@ export function ChannelsActionDialog({
                               if (preset) applyProviderPreset(preset.provider);
                               event.currentTarget.value = '';
                             }}>
-                            <option value=''>{t('channels.pluginProvider.choose')}</option>
+                            <option value=''>{presetName || t('channels.pluginProvider.choose')}</option>
                             {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
                           </select>
                           <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
+                          {presetName && currentProvider && (
+                            <span className='text-xs'>{t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}</span>
+                          )}
                         </label>
                       )}
                           {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
@@ -2866,7 +2869,6 @@ export function ChannelsActionDialog({
                         setSection(active?.dataset.editorSection ?? 'connection');
                       }}>
                       <div className='flex items-start gap-2' data-editor-section='connection' tabIndex={-1}>
-
                         <SlidersHorizontal className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
                           <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.connection.title')}</h3>

@@ -138,3 +138,15 @@
   .wivre-editor .wivre-editor-form { gap:.36rem; }
   .wivre-editor .wivre-provider-choice { min-height:2.65rem; }
 }
+
+.wivre-editor-fields { container:channel-fields / inline-size; }
+.wivre-editor-fields .grid > *, .wivre-editor-fields [data-slot=form-item] > * { min-width:0; max-width:100%; }
+.wivre-editor-fields button[role=combobox] { width:100%; max-width:100%; min-width:0; min-height:2.82rem; height:auto; }
+.wivre-editor-fields [data-slot=select-value] { white-space:normal; overflow-wrap:anywhere; text-align:start; line-height:1.4; min-width:0; }
+.wivre-editor-fields [data-slot=form-item] { overflow-wrap:anywhere; }
+@container channel-fields (max-width:35rem) {
+  .wivre-editor-fields .md\:grid-cols-8 { grid-template-columns:minmax(0,1fr); }
+  .wivre-editor-fields .md\:grid-cols-8 > * { grid-column:1; }
+  .wivre-editor-fields [data-slot=form-item] > .flex { flex-wrap:wrap; }
+  .wivre-editor-fields button[data-slot=button] { min-width:0; max-width:100%; white-space:normal; height:auto; overflow-wrap:anywhere; }
+}

@@ -751,7 +751,7 @@ try {
           const form = dialog.querySelector('.wivre-editor-fields');
           return Math.max(dialog.scrollWidth - dialog.clientWidth, form.scrollWidth - form.clientWidth);
         }), { message: 'Channel editor must fit at ' + width }).toBeLessThanOrEqual(1);
-        if (width === 390 || width === 820) await shot('channel-editor-' + width);
+        if (width === 320 || width === 390 || width === 820) await shot('channel-editor-' + width);
       }
       await page.setViewportSize(original);
       console.log('PASS provider search, form anchors and preserved channel settings across phone and tablet sizes');
