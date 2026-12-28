@@ -26,7 +26,7 @@ export function FeatureNavigator({ mobile = false }: { mobile?: boolean }) {
       <span className={cn('truncate', mobile ? 'max-w-full px-0.5' : 'hidden lg:inline')}>
         {t('sidebar.allFeatures')}
       </span>
-      {!mobile && <kbd aria-hidden='true'>{/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd>}
+      {!mobile && <kbd aria-hidden='true' data-shortcut={/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'} />}
     </button>
   );
 }
