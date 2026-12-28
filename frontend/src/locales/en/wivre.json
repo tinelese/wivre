@@ -103,5 +103,8 @@
   "wivre.navigation.personal": "Connect and test",
   "wivre.navigation.teamSpace": "Projects and access",
   "wivre.personalPreferences": "Personal settings",
-  "wivre.chartColors": "Chart palette"
+  "wivre.chartColors": "Chart palette",
+  "wivre.unarchived": "Current",
+  "wivre.viewMessage": "Show first message",
+  "wivre.hideMessage": "Hide first message"
 }

@@ -259,3 +259,39 @@
   .wivre-directory-icon {width:2rem;height:2rem}
   .wivre-team-list .wivre-record-head {gap:.32rem}
 }
+
+.wivre-activity-frame {container:activity / inline-size}
+.wivre-activity-frame .wivre-view-switch {justify-content:flex-end;padding:.4rem .8rem}
+.wivre-activity-frame .wivre-view-switch button {flex:0 1 8rem;min-height:40px}
+.wivre-activity-filters {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;min-width:0}
+.wivre-activity-filters > * {min-width:0;max-width:100%}
+.wivre-activity-list {padding:.7rem;display:grid;gap:.72rem;min-width:0}
+.wivre-activity-list > p {color:var(--muted-foreground);padding:2rem 1rem;text-align:center}
+.wivre-activity-list article {
+  display:grid;align-items:center;gap:.54rem 1rem;min-width:0;grid-template-columns:minmax(0,1fr) auto;
+  padding:.7rem 1rem;border-radius:1rem;border:1px solid var(--border);
+  box-shadow:inset 0 1px var(--wivre-rim);background:linear-gradient(130deg,var(--glass-highlight),transparent 55%),var(--card)
+}
+.wivre-activity-heading,.wivre-activity-actions,.wivre-activity-details {display:flex;align-items:center;flex-wrap:wrap;min-width:0;gap:.5rem}
+.wivre-activity-heading > svg {width:1.17rem;color:var(--accent-foreground)}
+.wivre-activity-heading > div {min-width:0;max-width:100%;font-size:.91rem}
+.wivre-activity-heading > span {color:var(--muted-foreground);font-size:.8rem}
+.wivre-activity-details {grid-row:2;column-gap:1.15rem;font-size:.8rem;color:var(--muted-foreground)}
+.wivre-activity-details > * {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.wivre-activity-details > div > * {color:var(--foreground);font-variant-numeric:tabular-nums}
+.wivre-activity-message {min-width:0;max-width:36rem}
+.wivre-activity-message p {margin-block:.45rem .7rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.86rem}
+.wivre-activity-list .wivre-activity-message {grid-column:1 / -1;grid-row:3}
+.wivre-activity-actions {grid-column:2;grid-row:1 / 3;justify-content:space-between}
+.wivre-activity-frame button {min-height:36px}
+@container activity (max-width:46rem) {
+  .wivre-activity-list {grid-template-columns:repeat(auto-fill,minmax(min(100%,19rem),1fr));padding:.45rem}
+  .wivre-activity-list article {display:flex;flex-direction:column;align-items:stretch;padding:.65rem .85rem}
+  .wivre-activity-actions {margin-top:auto;border-top:1px solid var(--border);padding-top:.55rem}
+  .wivre-activity-heading > div {flex-basis:100%}
+  .wivre-activity-frame .wivre-view-switch button {flex:1}
+}
+@media (pointer:coarse),(max-width:767px) {
+  .wivre-activity-frame button,.wivre-activity-filters button,.wivre-activity-frame .wivre-view-switch button {min-height:48px;min-width:48px}
+  .wivre-activity-frame .wivre-activity-actions button {padding-inline:.55rem;white-space:normal;height:auto}
+}

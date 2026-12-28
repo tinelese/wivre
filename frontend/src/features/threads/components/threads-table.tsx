@@ -21,7 +21,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { Thread, ThreadConnection } from '../data/schema';
-import { ThreadsTableToolbar } from './data-table-toolbar';
+import { ActivityList, ActivityToolbar } from '@/components/layout/activity-list';
 import { useThreadsColumns } from './threads-columns';
 
 const MotionTableRow = motion(TableRow);
@@ -115,12 +115,13 @@ export function ThreadsTable({
 
   return (
     <div className='flex flex-1 flex-col overflow-hidden'>
-      <ThreadsTableToolbar
+      <ActivityToolbar
+        kind='threads'
         table={table}
         dateRange={dateRange}
         onDateRangeChange={onDateRangeChange}
-        threadIdFilter={threadIdFilter}
-        onThreadIdFilterChange={onThreadIdFilterChange}
+        query={threadIdFilter}
+        onQueryChange={onThreadIdFilterChange}
         statusFilter={statusFilter}
         onStatusFilterChange={onStatusFilterChange}
         onRefresh={onRefresh}
@@ -128,7 +129,8 @@ export function ThreadsTable({
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
       />
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+      <div className='wivre-record-frame wivre-activity-frame relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
+        <ActivityList kind='threads' loading={loading} table={table}>
         <Table data-testid='threads-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -187,6 +189,7 @@ export function ThreadsTable({
             )}
           </TableBody>
         </Table>
+        </ActivityList>
       </div>
       <div className='mt-4 flex-shrink-0'>
         <ServerSidePagination
@@ -194,7 +197,6 @@ export function ThreadsTable({
           pageSize={pageSize}
           dataLength={data.length}
           totalCount={totalCount}
-          selectedRows={table.getFilteredSelectedRowModel().rows.length}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
           onPageSizeChange={onPageSizeChange}

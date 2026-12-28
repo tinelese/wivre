@@ -21,7 +21,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { Trace, TraceConnection } from '../data/schema';
-import { DataTableToolbar } from './data-table-toolbar';
+import { ActivityList, ActivityToolbar } from '@/components/layout/activity-list';
+import { DataTableViewOptions } from './data-table-view-options';
 import { DEFAULT_TRACES_COLUMN_VISIBILITY, parseTracesColumnVisibility, useTracesColumns } from './traces-columns';
 
 const MotionTableRow = motion.create(TableRow);
@@ -145,23 +146,27 @@ export function TracesTable({
 
   return (
     <div className='flex flex-1 flex-col overflow-hidden'>
-      <DataTableToolbar
+      <ActivityToolbar
+        kind='traces'
         table={table}
         dateRange={dateRange}
         onDateRangeChange={onDateRangeChange}
         dateRangeField={dateRangeField}
         onDateRangeFieldChange={onDateRangeFieldChange}
         onDateRangeOpenChange={onDateRangeOpenChange}
-        traceIdFilter={traceIdFilter}
-        onTraceIdFilterChange={onTraceIdFilterChange}
+        query={traceIdFilter}
+        onQueryChange={onTraceIdFilterChange}
         statusFilter={statusFilter}
         onStatusFilterChange={onStatusFilterChange}
         onRefresh={onRefresh}
         showRefresh={showRefresh}
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
-      />
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+      >
+        <DataTableViewOptions table={table} />
+      </ActivityToolbar>
+      <div className='wivre-record-frame wivre-activity-frame relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
+        <ActivityList kind='traces' loading={loading} table={table}>
         <Table data-testid='traces-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -222,6 +227,7 @@ export function TracesTable({
             )}
           </TableBody>
         </Table>
+        </ActivityList>
       </div>
       <div className='mt-4 flex-shrink-0'>
         <ServerSidePagination
@@ -229,7 +235,6 @@ export function TracesTable({
           pageSize={pageSize}
           dataLength={data.length}
           totalCount={totalCount}
-          selectedRows={table.getFilteredSelectedRowModel().rows.length}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
           onPageSizeChange={onPageSizeChange}
