@@ -106,7 +106,7 @@ def backup(data, snapshot):
     (snapshot / "wivre.db").chmod(0o600)
 
 
-def rehearse(temp, kit, previous, report, passed, launch):
+def rehearse(temp, kit, previous, report, passed, launch, show_launcher):
     root = temp / "wivre-profile-recovery"
     root.mkdir(mode=0o700)
     home = root / "Original user"
@@ -133,7 +133,12 @@ def rehearse(temp, kit, previous, report, passed, launch):
         require(updated == app and digest(updated) != initial_hash, "Expected a different build in the same location")
         report["previousExecutableSHA256"] = initial_hash
     report["executableSHA256"] = digest(app)
-    require(launch(app, home, original) == identity, "Gateway identity changed on reopening")
+    if sys.platform == "win32":
+        chooser = root / "Empty launcher profile"
+        chooser.mkdir(mode=0o700)
+        show_launcher(app, chooser, profile(chooser))
+        passed("Rendered both actions in the updated chooser without starting the gateway")
+    require(launch(app, home, original, capture=True) == identity, "Gateway identity changed on reopening")
     config_paths(original)
     require(filecmp.cmp(snapshot / "owner.secret", original / "owner.secret", shallow=False), "Owner file changed")
     fixture(original, "Before update", "After update")

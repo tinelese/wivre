@@ -46,62 +46,18 @@ def stop(process):
             process.wait(timeout=12)
 
 
-_desktop_capture_count = 0
-
-
-def capture_native_workspace():
-    global _desktop_capture_count
-    if sys.platform not in ("win32", "darwin"):
-        return False
-    _desktop_capture_count += 1
-    target = (
-        Path(os.environ["RUNNER_TEMP"])
-        / "native-evidence"
-        / f"native-window-{sys.platform}-{_desktop_capture_count}.png"
-    )
-    try:
-        if WINDOWS:
-            script = r"""
-$ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-$area = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$bitmap = New-Object System.Drawing.Bitmap($area.Width, $area.Height)
-$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-try {
-  $graphics.CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
-  $bitmap.Save($env:WIVRE_SCREENSHOT_PATH, [System.Drawing.Imaging.ImageFormat]::Png)
-} finally {
-  $graphics.Dispose()
-  $bitmap.Dispose()
-}
-"""
-            env = os.environ.copy()
-            env["WIVRE_SCREENSHOT_PATH"] = str(target)
-            subprocess.run(
-                ["powershell", "-NoProfile", "-NonInteractive", "-Command", script],
-                env=env,
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=True,
-                timeout=25,
-            )
-        else:
-            subprocess.run(
-                ["screencapture", "-x", str(target)],
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                check=True,
-                timeout=20,
-            )
-        require(target.is_file() and target.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid desktop screenshot")
-        print("PASS Captured the native Wivre window and desktop toolbar", flush=True)
-        return True
-    except (OSError, subprocess.SubprocessError, RuntimeError) as exc:
-        print("SCREENSHOT unavailable", type(exc).__name__, flush=True)
-        return False
+def capture_windows(process, view):
+    # A profile rehearsal launches the previous package first. Never treat
+    # an image of that package as evidence for the candidate.
+    if not WINDOWS:
+        return
+    target = Path(os.environ["RUNNER_TEMP"]) / "native-evidence" / f"windows-{view}.png"
+    subprocess.run([
+        "powershell", "-NoProfile", "-NonInteractive", "-File",
+        str(Path(__file__).with_name("capture-desktop.ps1")),
+        "-ApplicationId", str(process.pid), "-OutputFile", str(target), "-View", view,
+    ], stdin=subprocess.DEVNULL, timeout=55, check=True)
+    require(target.is_file() and target.read_bytes()[:8] == bytes.fromhex("89504e470d0a1a0a"), "Invalid PNG")
 
 
 def desktop_environment(home, profile):
@@ -128,23 +84,21 @@ def run_launcher(app, home, profile):
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
-    def visible():
-        require(process.poll() is None, f"Launcher exited ({process.returncode})")
-        if WINDOWS:
-            import ctypes
-            return bool(ctypes.windll.user32.FindWindowW(None, "Wivre"))
-        return True
-
     try:
-        wait_until(visible, 20, "Native Wivre startup chooser did not appear")
-        time.sleep(2)
-        captured = capture_native_workspace()
-        require(not WINDOWS or captured, "Could not capture the Windows startup chooser")
+        if WINDOWS:
+            capture_windows(process, "launcher")
+        else:
+            time.sleep(3)
+        require(process.poll() is None, f"Launcher exited ({process.returncode})")
+        with socket.socket() as check:
+            check.settimeout(1)
+            require(check.connect_ex(("127.0.0.1", PORT)) != 0, "The chooser started a listener")
+        require(not (profile / "wivre.db").exists(), "Chooser created a gateway database")
     finally:
         stop(process)
 
 
-def run_app(app, home, profile):
+def run_app(app, home, profile, *, capture=False):
     with socket.socket() as probe:
         # The gateway can restart while its previous connections are in
         # TIME_WAIT. Match the server's Unix reuse behavior and still refuse
@@ -178,7 +132,8 @@ def run_app(app, home, profile):
             require(all(f.stat().st_mode & 0o077 == 0 for f in files[:2]), "Profile permissions")
         time.sleep(8)
         require(running(), "Gateway failed once the desktop had loaded")
-        capture_native_workspace()
+        if capture:
+            capture_windows(process, "workspace")
         return instance
     finally:
         stop(process)
@@ -206,7 +161,7 @@ def main():
         from desktop_restore import rehearse
         if previous.is_dir():
             shutil.copyfile(previous / "candidate.json", result / "previous.json")
-        rehearse(temp, kit, previous if previous.is_dir() else None, report, passed, run_app)
+        rehearse(temp, kit, previous if previous.is_dir() else None, report, passed, run_app, run_launcher)
         return
 
     root = temp / "wivre-native-test"
@@ -250,7 +205,7 @@ def main():
     require(not profile.exists(), "Test profile must be clean")
     run_launcher(app, home, profile)
     passed("First launch shows the Wivre gateway chooser without starting a listener")
-    first = run_app(app, home, profile)
+    first = run_app(app, home, profile, capture=True)
     passed("Local gateway, v1 identity, embedded HTML, new SQLite profile and live desktop process")
     if WINDOWS:
         subprocess.run([str(target / "Uninstall.exe"), "/S"], timeout=120, check=True)
