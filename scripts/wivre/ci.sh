@@ -170,7 +170,13 @@ android() {
     local abi label apk device_abi="${WIVRE_DEVICE_ABI:-}"
     local -a abis=(arm64-v8a x86_64 armeabi-v7a x86)
     if [[ -n "$device_abi" ]]; then
-        if [[ "$device_abi" == legacy ]]; then abis=(x86 armeabi-v7a); else abis=("$device_abi"); fi
+        if [[ "$device_abi" == legacy ]]; then
+            abis=(x86 armeabi-v7a)
+        elif [[ "$device_abi" == arm64 ]]; then
+            abis=(arm64-v8a)
+        else
+            abis=("$device_abi")
+        fi
     fi
     for abi in "${abis[@]}"; do
         apk="app-$abi-debug.apk"
