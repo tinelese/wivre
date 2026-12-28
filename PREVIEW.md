@@ -1,12 +1,12 @@
 # Wivre preview and recovery
 
-## Beta12 brand and responsive redesign in progress
+## Beta12 verification
 
-Beta11 is the latest completed candidate. Its hosted build [run 52165440473](https://github.com/tinelese/wivre-recovery/actions/runs/52165440473) passed. Exact-package native installation and profile-recovery checks passed on Windows, macOS 15 and 26, Intel macOS, and Ubuntu. Android API 24 and 35 emulator runs also passed, including local gateway startup and inference, address validation, process restart, installed app information, and isolated HTTPS checks. Beta11 Android side-by-side packages are debug-signed only. The release APK remains unsigned.
+[Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) was built from [3f14e8eb](https://github.com/tinelese/wivre-recovery/tree/3f14e8ebabbf225596f79bba48f2522aabc2561f). The packaged browser run completed 182 checks. Android [API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52197731361) / [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52197735086) completed 34 debug and 10 separate HTTPS fixture checks. Debug packages use a new ID and can coexist with Beta11. Release APKs are unsigned.
 
-Beta12 updates the Windows startup chooser to the Wivre glass family, removes the opaque native drag-region paint above the workspace header, gives team and personal mode clearer navigation and separate dashboard priorities, and adds phone/iPad viewport and density checks. The exact-candidate build and platform checks have not started. This section will be updated with its source SHA, build run, package checksums, and manual limitations after those gates finish.
+The Beta11 to Beta12 profile rehearsals passed on [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52197738609), [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52197742351), [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52197745991), [Intel Mac](https://github.com/tinelese/wivre-recovery/actions/runs/52197749592) and [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52197753164). The separate [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52200640485) capture test used the same candidate with a clean launcher profile. It detected both buttons and zero consecutive pure-black rows across the top of the workspace. These are hosted environments. Physical devices, production data and publisher signing remain outside this evidence.
 
-## Latest complete beta11 candidate
+## Previous beta11 candidate
 
 The candidate source is [`f36afe8475`](https://github.com/tinelese/wivre-recovery/commit/f36afe8475a5e10673b6a7f024c6e6b1748dd817), built by [GitHub Actions run 52165440473](https://github.com/tinelese/wivre-recovery/actions/runs/52165440473). Sign in to the repository to download its 30-day artifacts. They include Linux, Windows, macOS universal, Android packages for four ABIs, and a review bundle. The Android release package is unsigned. Candidate package checksums are saved in the run artifacts.
 
