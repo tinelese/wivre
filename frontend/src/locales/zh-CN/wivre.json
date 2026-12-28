@@ -8,7 +8,6 @@
   "wivre.flow.studio": "工作台",
   "wivre.flow.activity": "请求排查",
   "wivre.flow.usage": "用量与成本",
-  "wivre.flow.policy": "防护与存储",
   "wivre.cursor": "在客户端的模型设置中填写下方兼容接口地址，使用项目密钥并选择网关已开放的模型。远程客户端需要能访问此地址。",
   "wivre.flow.connect": "模型接入",
   "wivre.flow.team": "项目与成员",

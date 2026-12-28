@@ -124,15 +124,8 @@ export function RequestBodyDrawer({
     enabled: open && canRenderBody && !!currentRequestId,
   });
 
-  // Keep previous request data visible while loading the next one.
-  const displayedRequestRef = useRef<Request | null>(null);
-  useEffect(() => {
-    if (!open) {
-      displayedRequestRef.current = null;
-    }
-  }, [open]);
-  if (request) displayedRequestRef.current = request;
-  const displayedRequest = displayedRequestRef.current;
+  // Never enable copying a previous body under the newly selected ID.
+  const displayedRequest = request?.id === currentRequestId ? request : null;
 
   // ── active tab ─────────────────────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('request');
@@ -283,10 +276,12 @@ export function RequestBodyDrawer({
       <SheetContent
         side='right'
         data-testid='request-quick-preview'
+        data-request-id={currentRequestId}
+        data-body-id={displayedRequest?.id}
         onKeyDown={(event) => {
           if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
-            event.nativeEvent.isComposing || isLoadingMore || !(event.target instanceof Element) ||
-            event.target.closest('input,textarea,select,[contenteditable=true],[role=tablist],[role=tree],[role=menu],[role=combobox]')) return;
+            event.nativeEvent.isComposing || showCurlPreview || isLoadingMore || !(event.target instanceof Element) ||
+            event.target.closest('input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=textbox],[role=slider],[role=listbox],[role=spinbutton],[role=radiogroup],[role=tablist],[role=tree],[role=menu],[role=combobox]')) return;
           if (event.key === 'ArrowDown' && canGoPrev) {
             event.preventDefault();
             void handlePrev();
@@ -321,7 +316,7 @@ export function RequestBodyDrawer({
                 className='size-11'
                 onClick={handlePrev}
                 disabled={!canGoPrev || isLoadingMore}
-                title={t('requests.drawer.previous')}
+                aria-keyshortcuts='ArrowDown' title={t('requests.drawer.previous')}
               >
                 <ChevronLeft className='h-4 w-4' />
               </Button>
@@ -331,7 +326,7 @@ export function RequestBodyDrawer({
                 className='size-11'
                 onClick={handleNext}
                 disabled={!canGoNext || isLoadingMore}
-                title={t('requests.drawer.next')}
+                aria-keyshortcuts='ArrowUp' title={t('requests.drawer.next')}
               >
                 <ChevronRight className='h-4 w-4' />
               </Button>
@@ -339,7 +334,7 @@ export function RequestBodyDrawer({
                 variant='outline'
                 size='sm'
                 data-testid='open-full-request' onClick={handleViewDetail}
-                className='ml-1 h-7 text-xs'
+                className='ml-1 min-h-11 text-sm'
               >
                 <ExternalLink className='mr-1 h-3.5 w-3.5' />
                 {t('requests.drawer.viewDetail')}
@@ -482,7 +477,7 @@ export function RequestBodyDrawer({
               <Skeleton className='h-64 w-full' />
               <Skeleton className='h-32 w-full' />
             </div>
-          ) : null}
+          ) : <p className='p-6' role='alert'>{t('common.errors.loadFailed')}</p>}
         </div>
       </SheetContent>
       <CurlPreviewDialog open={showCurlPreview} onOpenChange={setShowCurlPreview} curlCommand={curlCommand} />

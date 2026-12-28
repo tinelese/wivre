@@ -8,7 +8,6 @@
   "wivre.flow.studio": "Workbench",
   "wivre.flow.activity": "Request inspection",
   "wivre.flow.usage": "Usage & costs",
-  "wivre.flow.policy": "Protection & storage",
   "wivre.cursor": "In model settings, use the compatible endpoint below, a project key and a model exposed by this gateway. The client must be able to reach this address.",
   "wivre.flow.connect": "Model access",
   "wivre.flow.team": "Projects & people",

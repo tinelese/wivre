@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { Link } from '@tanstack/react-router';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
@@ -28,6 +30,7 @@ function normalizeEntries(entries: string[]) {
 
 export function SecuritySettings() {
   const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
   const { data: settings, isLoading } = useSecuritySettings();
   const updateSettings = useUpdateSecuritySettings();
   const [blockedIPs, setBlockedIPs] = useState<string[]>([]);
@@ -89,6 +92,11 @@ export function SecuritySettings() {
           disabled={!settings || updateSettings.isPending}
         />
       </div>
+      {checkRouteAccess('/prompt-protection-rules').hasAccess && (
+        <Button asChild variant='outline' className='min-h-12 w-fit'>
+          <Link to='/prompt-protection-rules'>{t('sidebar.items.promptProtectionRules')} →</Link>
+        </Button>
+      )}
       {hasChanges && settings && (
         <div className='wivre-settings-save flex flex-wrap justify-end'>
           <Button variant='outline' disabled={updateSettings.isPending} onClick={() => {
