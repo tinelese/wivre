@@ -82,9 +82,13 @@ export function StorageSettings() {
           ) : footprintQuery.isError ? (
             <div className='flex items-center gap-3'><p role='alert'>{t('common.errors.loadFailed')}</p><Button variant='outline' size='sm' onClick={() => void footprintQuery.refetch()}>{t('common.buttons.retry')}</Button></div>
           ) : footprintQuery.data?.available ? (
-            <div className='grid gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+            <div className='wivre-disk' data-testid='storage-summary'>
+              <div>
+                <span>{t('system.storage.footprint.database')}</span>
+                <strong>{formatStorageBytes(Number(footprintQuery.data.databaseBytes))}</strong>
+              </div>
+              <dl>
               {[
-                [t('system.storage.footprint.database'), footprintQuery.data.databaseBytes],
                 ...(footprintQuery.data.databaseType.startsWith('sqlite') ? [
                   [t('system.storage.footprint.mainFileBytes'),footprintQuery.data.mainFileBytes],
                   [t('system.storage.footprint.walBytes'),footprintQuery.data.walBytes],
@@ -93,12 +97,13 @@ export function StorageSettings() {
                 [t('system.storage.footprint.indexes'), footprintQuery.data.breakdownAvailable ? footprintQuery.data.indexBytes : null],
                 [t('system.storage.footprint.reusable'), footprintQuery.data.databaseType.startsWith('sqlite') ? footprintQuery.data.reusableBytes : null],
               ].map(([label, bytes]) => (
-                <div key={String(label)} className='rounded-xl border p-4'>
-                  <div className='text-muted-foreground text-sm'>{label}</div>
-                  <div className='mt-1 text-lg font-semibold'>{bytes == null ? '—' : formatStorageBytes(Number(bytes))}</div>
+                <div key={String(label)}>
+                  <dt>{label}</dt>
+                  <dd>{bytes == null ? '—' : formatStorageBytes(Number(bytes))}</dd>
                 </div>
               ))}
-              <p className='text-muted-foreground sm:col-span-2 lg:col-span-3 text-xs'>
+              </dl>
+              <p>
                 {t('system.storage.footprint.source', { type: footprintQuery.data.databaseType })}
                 {footprintQuery.data.databaseType.startsWith('sqlite') && !footprintQuery.data.breakdownAvailable
                   ? ' ' + t('system.storage.footprint.inspect')

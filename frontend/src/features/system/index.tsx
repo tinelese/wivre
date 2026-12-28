@@ -1,47 +1,25 @@
-import { Link } from '@tanstack/react-router';
-import { Cable, Database, SlidersHorizontal, Waypoints } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
 import { Main } from '@/components/layout/main';
+import { usePermissions } from '@/hooks/usePermissions';
 import { SettingsFinder } from './components/settings-finder';
-import './system.css';
-import { SystemSettingsTabs, type SystemTabKey } from './components/tabs';
-import { SYSTEM_PAGES, type SystemPageKey } from './pages';
+import { SettingsEditor } from './components/tabs';
+import { SYSTEM_PAGES, type SystemPageKey, type SystemTabKey } from './pages';
 import SystemProvider from './context/system-context';
+import './system.css';
 
-const categories = [
-  ['general', SlidersHorizontal],
-  ['requests', Waypoints],
-  ['integrations', Cable],
-  ['operations', Database],
-] as const;
-
-interface SystemManagementProps {
+export default function SystemManagement({ page = 'general', initialTab }: {
   page?: SystemPageKey;
   initialTab?: SystemTabKey;
-}
-
-export default function SystemManagement({ page = 'general', initialTab }: SystemManagementProps) {
-  const { t } = useTranslation();
-  const { titleKey, descriptionKey } = SYSTEM_PAGES[page];
+}) {
+  const { isOwner } = usePermissions();
+  const group = SYSTEM_PAGES[page];
+  const active = group.tabs.find(item => item.key === initialTab && (!item.ownerOnly || isOwner)) ?? group.tabs[0];
 
   return (
     <SystemProvider>
       <Main className='wivre-system'>
-        <div className='wivre-settings-heading'>
-          <div><h1 id='system-title'>{t(titleKey)}</h1><p>{t(descriptionKey)}</p></div>
-          <SettingsFinder />
-        </div>
         <div className='wivre-settings'>
-          <nav aria-label={t('system.title')} data-testid='system-categories'>
-            {categories.map(([id, Icon]) => {
-              const label = id === 'general' ? t('home.gatewaySettings') : t(SYSTEM_PAGES[id].titleKey);
-              const content = <><Icon aria-hidden='true' /><span>{label}</span></>;
-              return id === 'general'
-                ? <Link key={id} to='/system' aria-current={page === id ? 'page' : undefined} activeOptions={{ exact: true }}>{content}</Link>
-                : <Link key={id} to='/system/$section' params={{ section: id }} aria-current={page === id ? 'page' : undefined}>{content}</Link>;
-            })}
-          </nav>
-          <SystemSettingsTabs key={page} page={page} initialTab={initialTab} />
+          <SettingsFinder active={active.key} />
+          <SettingsEditor page={page} active={active} />
         </div>
       </Main>
     </SystemProvider>
