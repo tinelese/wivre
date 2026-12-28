@@ -45,12 +45,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
     }
   }, [meError, accessToken, router]);
 
-  // Show loading while checking auth
+  // This guard only wraps the authenticated route. During a redirect the new
+  // pathname can become visible before React unmounts the old route tree.
+  // Never mount its project queries without a session, even for a single render.
   if (!accessToken) {
-    if (isAuthPage) {
-      return <>{children}</>;
-    }
-
     return (
       <div className='flex h-screen items-center justify-center'>
         <div className='space-y-4'>
