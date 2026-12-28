@@ -113,3 +113,21 @@
 }
 :root.wivre-solid :is(.wivre-auth-header,.wivre-auth-form) {background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
 :root.wivre-solid .wivre-entry-ridge {display:none}
+
+.wivre-auth {container:login-page / inline-size}
+@container login-page (max-width:24rem) {
+  .wivre-auth-header {
+    column-gap:min(.4rem,2cqi);
+    padding-inline-start:max(3.8cqi,var(--wivre-left,0px),env(safe-area-inset-left));
+    padding-inline-end:max(2.5cqi,var(--wivre-right,0px),env(safe-area-inset-right));
+  }
+  .wivre-auth-header .wivre-wordmark {font-size:min(1.3rem,9cqi)}
+  .wivre-auth-header .wivre-native-drag-zone {min-width:0}
+  .wivre-auth-header nav {gap:min(.25rem,1cqi)}
+  .wivre-auth-header nav button {width:clamp(48px,2.6rem,58px);height:clamp(48px,2.6rem,58px)}
+  .wivre-auth-header .wivre-gateway-label {display:none}
+  .wivre-auth-form {padding-inline:min(1.1rem,5cqi)}
+  .wivre-access-title {gap:min(.75rem,3cqi)}
+  .wivre-access-title > svg {max-width:15cqi}
+  .wivre-access-links a {white-space:normal;overflow-wrap:anywhere}
+}
