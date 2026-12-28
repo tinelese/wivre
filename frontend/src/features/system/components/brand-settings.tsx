@@ -5,7 +5,7 @@ import { Loader2, Save, Upload, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { BrandLogo } from '@/components/layout/brand-logo';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useSystemContext } from '../context/system-context';
@@ -112,13 +112,14 @@ export function BrandSettings() {
   }
 
   return (
-    <div className='space-y-6'>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('system.brand.title')}</CardTitle>
-          <CardDescription>{t('system.brand.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className='space-y-6'>
+    <div className='wivre-identity'>
+      <aside className='wivre-identity-preview' data-testid='identity-preview' aria-label={t('system.brand.title')}>
+        <span>{title.trim() || 'Wivre'}</span>
+        <div><BrandLogo brandLogo={brandLogo} className='size-12 shrink-0' />
+          <strong>{brandName.trim() || 'Wivre'}</strong>
+        </div>
+      </aside>
+      <div className='space-y-6'>
           <div className='space-y-2'>
             <Label htmlFor='brand-name'>{t('system.brand.brandName.label')}</Label>
             <Input
@@ -150,29 +151,10 @@ export function BrandSettings() {
           <div className='space-y-2'>
             <Label htmlFor='brand-logo'>{t('system.brand.brandLogo.label')}</Label>
             {brandLogo && (
-              <div className='mb-4 flex justify-start'>
-                <div className='relative'>
-                  <img
-                    src={brandLogo}
-                    alt='Brand Logo Preview'
-                    className='h-32 w-32 rounded-lg border object-cover shadow-sm'
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                  <Button
-                    type='button'
-                    variant='destructive'
-                    size='sm'
-                    onClick={handleRemoveLogo}
-                    data-testid='brand-logo-remove'
-                    disabled={isLoading}
-                    className='absolute -top-2 -right-2 h-6 w-6 rounded-full p-0 shadow-md'
-                  >
-                    <X className='h-3 w-3' />
-                  </Button>
-                </div>
-              </div>
+              <Button type='button' variant='outline' onClick={handleRemoveLogo}
+                data-testid='brand-logo-remove' disabled={isLoading}>
+                <X aria-hidden />{t('system.brand.brandLogo.remove')}
+              </Button>
             )}
             <div className='space-y-2'>
               <input
@@ -198,11 +180,16 @@ export function BrandSettings() {
               <div className='text-muted-foreground text-sm'>{t('system.brand.brandLogo.description')}</div>
             </div>
           </div>
-        </CardContent>
-      </Card>
-
-      {hasChanges && (
-        <div className='wivre-settings-save flex justify-end'>
+      </div>
+      {settings && hasChanges && (
+        <div className='wivre-settings-save flex flex-wrap justify-end'>
+          <Button variant='outline' disabled={isLoading || updateSettings.isPending} onClick={() => {
+            cancelLogoRead();
+            if (fileInputRef.current) fileInputRef.current.value = '';
+            setBrandLogo(settings.brandLogo ?? '');
+            setBrandName(settings.brandName ?? '');
+            setTitle(settings.title ?? '');
+          }}>{t('system.general.revert')}</Button>
           <Button onClick={handleSave} disabled={isLoading || updateSettings.isPending} className='min-w-[100px]'>
             {isLoading || updateSettings.isPending ? (
               <>
