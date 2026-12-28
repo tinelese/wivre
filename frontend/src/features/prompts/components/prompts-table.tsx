@@ -1,7 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
 import {
   ColumnDef,
-  ColumnFiltersState,
   RowSelectionState,
   SortingState,
   VisibilityState,
@@ -16,7 +15,8 @@ import {
 import { IconBan, IconCheck, IconX, IconTrash } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { CatalogToolbar } from '@/components/layout/catalog-toolbar';
+import { RecordList, SelectionBar } from '@/components/layout/record-list';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { PermissionGuard } from '@/components/permission-guard';
@@ -32,6 +32,8 @@ interface PromptsTableProps {
   pageSize: number;
   totalCount?: number;
   nameFilter: string;
+  statusFilter: string;
+  onStatusFilterChange: (value: string) => void;
   sorting: SortingState;
   onSortingChange: (updater: SortingState | ((prev: SortingState) => SortingState)) => void;
   onNextPage: () => void;
@@ -49,6 +51,8 @@ export function PromptsTable({
   pageSize,
   totalCount,
   nameFilter,
+  statusFilter,
+  onStatusFilterChange,
   sorting,
   onSortingChange,
   onNextPage,
@@ -61,28 +65,6 @@ export function PromptsTable({
   const { setSelectedPrompts, setResetRowSelection, setOpen } = usePrompts();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-
-  useEffect(() => {
-    const newColumnFilters: ColumnFiltersState = [];
-    if (nameFilter) {
-      newColumnFilters.push({ id: 'name', value: nameFilter });
-    }
-    setColumnFilters(newColumnFilters);
-  }, [nameFilter]);
-
-  const handleColumnFiltersChange = (updater: ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState)) => {
-    const newFilters = typeof updater === 'function' ? updater(columnFilters) : updater;
-    setColumnFilters(newFilters);
-
-    const nameFilterValue = newFilters.find((filter) => filter.id === 'name')?.value as string;
-    const newNameFilter = nameFilterValue || '';
-
-    if (newNameFilter !== nameFilter) {
-      onNameFilterChange(newNameFilter);
-    }
-  };
-
   const table = useReactTable({
     data,
     columns,
@@ -90,13 +72,11 @@ export function PromptsTable({
       sorting,
       columnVisibility,
       rowSelection,
-      columnFilters,
     },
     enableRowSelection: true,
     getRowId: (row) => row.id,
     onRowSelectionChange: setRowSelection,
     onSortingChange,
-    onColumnFiltersChange: handleColumnFiltersChange,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -143,18 +123,16 @@ export function PromptsTable({
 
   return (
     <div className='flex flex-1 flex-col overflow-hidden'>
-      <div className='mb-4 flex items-center justify-between'>
-        <div className='flex flex-1 items-center space-x-2'>
-          <Input
-            placeholder={t('prompts.filters.filterByName')}
-            value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-            onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}
-            className='h-8 w-[150px] lg:w-[250px]'
-          />
-        </div>
-      </div>
-
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto overflow-x-hidden rounded-2xl border border-[var(--table-border)]'>
+      <CatalogToolbar
+        kind='prompts'
+        label={t('prompts.filters.filterByName')}
+        query={nameFilter}
+        onQuery={value => { setRowSelection({}); onNameFilterChange(value); }}
+        status={statusFilter}
+        onStatus={status => { setRowSelection({}); onStatusFilterChange(status); }}
+      />
+      <div className='wivre-record-frame wivre-catalog relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
+        <RecordList kind='prompts' table={table} loading={loading} desktopCards>
         <Table data-testid='prompts-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -199,6 +177,7 @@ export function PromptsTable({
             )}
           </TableBody>
         </Table>
+        </RecordList>
       </div>
 
       <div className='mt-4 flex-shrink-0'>
@@ -215,10 +194,9 @@ export function PromptsTable({
       </div>
 
       {selectedCount > 0 && canWrite && (
-        <div className='fixed bottom-6 left-1/2 z-50 -translate-x-1/2'>
+        <SelectionBar>
           <div className='flex items-center gap-2 rounded-lg border bg-[var(--table-background)] px-4 py-2 shadow-lg'>
-            <div className='bg-border mx-2 h-6 w-px' />
-            <Button variant='ghost' size='icon' className='h-8 w-8' onClick={() => setRowSelection({})}>
+            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('wivre.deselect')} onClick={() => setRowSelection({})}>
               <IconX className='h-4 w-4' />
             </Button>
             <div className='flex items-center gap-1.5 px-2'>
@@ -227,7 +205,6 @@ export function PromptsTable({
               </span>
               <span className='text-muted-foreground text-sm'>{t('common.selected')}</span>
             </div>
-            <div className='bg-border mx-2 h-6 w-px' />
             <PermissionGuard requiredScope='write_prompts'>
               <>
                 <Button
@@ -260,7 +237,7 @@ export function PromptsTable({
               </>
             </PermissionGuard>
           </div>
-        </div>
+        </SelectionBar>
       )}
     </div>
   );

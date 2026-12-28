@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ColumnDef,
-  ColumnFiltersState,
   RowSelectionState,
   SortingState,
   VisibilityState,
@@ -16,7 +15,8 @@ import {
 import { IconBan, IconCheck, IconTrash, IconX } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { CatalogToolbar } from '@/components/layout/catalog-toolbar';
+import { RecordList, SelectionBar } from '@/components/layout/record-list';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
@@ -32,6 +32,8 @@ interface RulesTableProps {
   pageSize: number;
   totalCount?: number;
   nameFilter: string;
+  statusFilter: string;
+  onStatusFilterChange: (value: string) => void;
   sorting: SortingState;
   onSortingChange: (updater: SortingState | ((prev: SortingState) => SortingState)) => void;
   onNextPage: () => void;
@@ -49,6 +51,8 @@ export function RulesTable({
   pageSize,
   totalCount,
   nameFilter,
+  statusFilter,
+  onStatusFilterChange,
   sorting,
   onSortingChange,
   onNextPage,
@@ -61,26 +65,6 @@ export function RulesTable({
   const { setSelectedRules, setResetRowSelection, setOpen } = usePromptProtectionRules();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
-
-  useEffect(() => {
-    const newColumnFilters: ColumnFiltersState = [];
-    if (nameFilter) {
-      newColumnFilters.push({ id: 'name', value: nameFilter });
-    }
-    setColumnFilters(newColumnFilters);
-  }, [nameFilter]);
-
-  const handleColumnFiltersChange = (updater: ColumnFiltersState | ((prev: ColumnFiltersState) => ColumnFiltersState)) => {
-    const newFilters = typeof updater === 'function' ? updater(columnFilters) : updater;
-    setColumnFilters(newFilters);
-
-    const nextFilter = (newFilters.find((filter) => filter.id === 'name')?.value as string) || '';
-    if (nextFilter !== nameFilter) {
-      onNameFilterChange(nextFilter);
-    }
-  };
-
   const table = useReactTable({
     data,
     columns,
@@ -88,13 +72,11 @@ export function RulesTable({
       sorting,
       columnVisibility,
       rowSelection,
-      columnFilters,
     },
     enableRowSelection: true,
     getRowId: (row) => row.id,
     onRowSelectionChange: setRowSelection,
     onSortingChange,
-    onColumnFiltersChange: handleColumnFiltersChange,
     onColumnVisibilityChange: setColumnVisibility,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -128,18 +110,16 @@ export function RulesTable({
 
   return (
     <div className='flex flex-1 flex-col overflow-hidden'>
-      <div className='mb-4 flex items-center justify-between'>
-        <div className='flex flex-1 items-center space-x-2'>
-          <Input
-            placeholder={t('promptProtectionRules.filters.filterByName')}
-            value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-            onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}
-            className='h-8 w-[150px] lg:w-[250px]'
-          />
-        </div>
-      </div>
-
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+      <CatalogToolbar
+        kind='rules'
+        label={t('promptProtectionRules.filters.filterByName')}
+        query={nameFilter}
+        onQuery={value => { setRowSelection({}); onNameFilterChange(value); }}
+        status={statusFilter}
+        onStatus={status => { setRowSelection({}); onStatusFilterChange(status); }}
+      />
+      <div className='wivre-record-frame wivre-catalog relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
+        <RecordList kind='rules' table={table} loading={loading} desktopCards>
         <Table className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -178,6 +158,7 @@ export function RulesTable({
             )}
           </TableBody>
         </Table>
+        </RecordList>
       </div>
 
       <div className='mt-4 flex-shrink-0'>
@@ -194,10 +175,9 @@ export function RulesTable({
       </div>
 
       {selectedCount > 0 && canWrite && (
-        <div className='fixed bottom-6 left-1/2 z-50 -translate-x-1/2'>
+        <SelectionBar>
           <div className='flex items-center gap-2 rounded-lg border bg-[var(--table-background)] px-4 py-2 shadow-lg'>
-            <div className='bg-border mx-2 h-6 w-px' />
-            <Button variant='ghost' size='icon' className='h-8 w-8' onClick={() => setRowSelection({})}>
+            <Button variant='ghost' size='icon' className='h-8 w-8' aria-label={t('wivre.deselect')} onClick={() => setRowSelection({})}>
               <IconX className='h-4 w-4' />
             </Button>
             <div className='flex items-center gap-1.5 px-2'>
@@ -206,7 +186,6 @@ export function RulesTable({
               </span>
               <span className='text-muted-foreground text-sm'>{t('common.selected')}</span>
             </div>
-            <div className='bg-border mx-2 h-6 w-px' />
             <PermissionGuard requiredScope='write_channels'>
               <>
                 <Button variant='ghost' size='icon' className='h-8 w-8 text-green-600 hover:bg-green-100 hover:text-green-700' onClick={() => setOpen('bulkEnable')} title={t('common.buttons.enable')}>
@@ -221,7 +200,7 @@ export function RulesTable({
               </>
             </PermissionGuard>
           </div>
-        </div>
+        </SelectionBar>
       )}
     </div>
   );

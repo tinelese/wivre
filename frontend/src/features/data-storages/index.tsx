@@ -45,7 +45,7 @@ function DataStoragesContent() {
 
   const { data: defaultDataStorageID } = useDefaultDataStorageID();
 
-  const { data } = useDataStorages({
+  const { data, isLoading } = useDataStorages({
     ...paginationArgs,
     where: whereClause,
     orderBy: {
@@ -90,6 +90,7 @@ function DataStoragesContent() {
   return (
     <div className='flex flex-1 flex-col overflow-hidden'>
       <DataStoragesTable
+        loading={isLoading}
         data={data?.edges?.map((edge) => edge.node) || []}
         columns={columns}
         pageInfo={data?.pageInfo}
@@ -114,7 +115,7 @@ export default function DataStoragesManagement() {
 
   return (
     <DataStoragesProvider>
-      <PageHeader
+      <PageHeader mobileActions
         title={t('dataStorages.title')}
         description={[t('dataStorages.description'), t('dataStorages.llmStorageHint')]}
         actions={<DataStoragesPrimaryButtons />}

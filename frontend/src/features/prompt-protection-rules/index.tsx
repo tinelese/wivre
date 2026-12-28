@@ -23,6 +23,7 @@ function RulesContent() {
     defaultPageSize: 20,
     pageSizeStorageKey: 'prompt-protection-rules-table-page-size',
   });
+  const [statusFilter, setStatusFilter] = useState('all');
   const [nameFilter, setNameFilter] = useState('');
   const [sorting, setSorting] = useState<SortingState>(() => {
     const stored = localStorage.getItem(instanceKey('prompt-protection-rules-table-sorting'));
@@ -41,11 +42,10 @@ function RulesContent() {
   }, [sorting]);
 
   const debouncedNameFilter = useDebounce(nameFilter, 300);
-  const whereClause = debouncedNameFilter
-    ? {
-        nameContainsFold: debouncedNameFilter,
-      }
-    : undefined;
+  const whereClause = {
+    ...(debouncedNameFilter.trim() && { nameContainsFold: debouncedNameFilter.trim() }),
+    ...(statusFilter !== 'all' && { status: statusFilter }),
+  };
 
   const currentOrderBy = (() => {
     if (sorting.length === 0) {
@@ -107,6 +107,8 @@ function RulesContent() {
         pageSize={pageSize}
         totalCount={data?.totalCount}
         nameFilter={nameFilter}
+        statusFilter={statusFilter}
+        onStatusFilterChange={status => { setStatusFilter(status); resetCursor(); }}
         sorting={sorting}
         onSortingChange={setSorting}
         onNextPage={handleNextPage}
@@ -151,7 +153,7 @@ export default function PromptProtectionRulesManagement() {
 
   return (
     <PromptProtectionRulesProvider>
-      <PageHeader title={t('promptProtectionRules.title')} description={t('promptProtectionRules.description')} actions={<ActionButtons />} />
+      <PageHeader mobileActions title={t('promptProtectionRules.title')} description={t('promptProtectionRules.description')} actions={<ActionButtons />} />
 
       <Main fixed>
         <RulesContent />

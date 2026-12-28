@@ -13,6 +13,7 @@ import { DataTableRowActions } from './data-table-row-actions';
 
 function StatusSwitchCell({ row }: { row: Row<PromptProtectionRule> }) {
   const rule = row.original;
+  const { t } = useTranslation();
   const [dialogOpen, setDialogOpen] = useState(false);
   const isEnabled = rule.status === 'enabled';
 
@@ -22,7 +23,7 @@ function StatusSwitchCell({ row }: { row: Row<PromptProtectionRule> }) {
 
   return (
     <>
-      <Switch checked={isEnabled} onCheckedChange={handleSwitchClick} />
+      <Switch aria-label={t('wivre.toggleNamed', { name: rule.name })} checked={isEnabled} onCheckedChange={handleSwitchClick} />
       {dialogOpen && <RulesStatusDialog open={dialogOpen} onOpenChange={setDialogOpen} currentRow={rule} />}
     </>
   );
@@ -121,7 +122,11 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
   {
     accessorKey: 'status',
     header: ({ column }) => <DataTableColumnHeader column={column} title={t('common.columns.status')} />,
-    cell: StatusSwitchCell,
+    cell: ({ row }) => canWrite && row.original.status !== 'archived' ? <StatusSwitchCell row={row} /> : (
+      <Badge variant='outline'>
+        {row.original.status === 'archived' ? t('common.status.archived') : t(row.original.status === 'enabled' ? 'wivre.enabled' : 'wivre.disabled')}
+      </Badge>
+    ),
     enableSorting: false,
     enableHiding: false,
   },
@@ -144,7 +149,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
   {
     id: 'actions',
     header: t('common.columns.actions'),
-    cell: DataTableRowActions,
+    cell: ({ row }) => canWrite ? <DataTableRowActions row={row} /> : null,
     meta: {
       className: 'w-[56px] min-w-[56px] pr-3 pl-0 sticky right-0 bg-inherit',
     },
