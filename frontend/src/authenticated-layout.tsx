@@ -45,7 +45,7 @@ export function AuthenticatedLayout({ children }: Props) {
   useVersionCheck();
 
   return (
-    <SidebarProvider defaultOpen={defaultOpen} className='wivre-shell fixed inset-0 min-h-0 flex-col overflow-hidden' data-mode={mode ?? 'welcome'}>
+    <SidebarProvider compactPage={location.pathname === '/system' || location.pathname.startsWith('/system/')} defaultOpen={defaultOpen} className='wivre-shell fixed inset-0 min-h-0 flex-col overflow-hidden' data-mode={mode ?? 'welcome'}>
       <SkipToMain />
       <AppHeader sidebarData={sidebarData} />
       <div className='flex flex-1 overflow-hidden'>
