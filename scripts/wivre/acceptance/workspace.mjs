@@ -144,6 +144,16 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.goBack();
     await page.waitForURL(base + '/system');
     await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
+    await page.getByTestId('settings-find').fill('压缩');
+    const settingsMatches = page.getByTestId('settings-results').getByRole('link');
+    await expect(settingsMatches).toHaveCount(1);
+    await settingsMatches.click();
+    await page.waitForURL(base + '/system/operations?tab=storage');
+    await expect(page.locator('[data-value=storage]')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('settings-find').fill('Claude Code');
+    await expect(settingsMatches).toHaveCount(1);
+    await page.getByTestId('settings-find').press('Escape');
+    await expect(page.getByTestId('settings-results')).toHaveCount(0);
     await page.goto(base + '/');
     await expect(teamHome).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });

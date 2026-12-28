@@ -1,0 +1,70 @@
+.wivre-system { width:100%; min-width:0; margin-inline:auto; max-width:91rem; container:system / inline-size; }
+.wivre-settings { display:grid; grid-template-columns:13rem minmax(0,1fr); gap:1.35rem; align-items:start; }
+.wivre-settings > nav { display:grid; gap:.54rem; position:sticky; top:4.35rem; }
+.wivre-settings > nav a {
+  display:flex; min-width:0; gap:.68rem; align-items:center; border:1px solid transparent; border-radius:1rem;
+  padding:.7rem .85rem; min-height:3rem; line-height:1.35; font-size:.94rem; font-weight:530;
+  transition:background-color .16s,border-color .16s;
+}
+.wivre-settings > nav a svg { width:1.16rem; height:1.16rem; flex:none; }
+.wivre-settings > nav a:hover { background:var(--muted); }
+.wivre-settings > nav a[aria-current=page] {
+  color:var(--accent-foreground);
+  background:linear-gradient(140deg,var(--glass-highlight),transparent 60%),var(--accent);
+  border-color:color-mix(in srgb,var(--primary) 36%,var(--border));
+}
+.wivre-settings > nav a span { overflow-wrap:anywhere; }
+.wivre-settings > [data-slot=tabs] > [role=tablist] {
+  align-self:start;
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  align-items:stretch;
+  padding:.25rem;
+  border-radius:1.15rem;
+  border:1px solid var(--border);
+  background:color-mix(in srgb,var(--card) 80%,transparent);
+}
+.wivre-settings > [data-slot=tabs] > [role=tablist] > button {
+  min-height:2.8rem;
+  height:auto;
+  border-radius:.95rem;
+  overflow-wrap:anywhere;
+  min-width:0;
+  line-height:1.35;
+}
+.wivre-settings-pane { container:settings-pane / inline-size; }
+.wivre-settings-pane [data-slot=card] { min-width:0; border-radius:1.32rem; overflow-wrap:anywhere; }
+.wivre-settings-pane [data-slot=card-title] { font-weight:620; font-size:1.1rem; line-height:1.3; }
+.wivre-settings-save { gap:.65rem; }
+.wivre-settings-save button { min-height:2.9rem; border-radius:.92rem; }
+.wivre-finder { width:min(100%,39rem); margin:0 0 1rem; }
+.wivre-finder > div { display:flex; position:relative; align-items:center; }
+.wivre-finder svg { width:1.1rem; height:1.1rem; flex:none; }
+.wivre-finder > div > svg { position:absolute; left:1rem; color:var(--muted-foreground); }
+.wivre-finder > div button { position:absolute; right:.2rem; cursor:pointer; display:grid; place-items:center; width:2.8rem; height:2.8rem; border-radius:1rem; }
+.wivre-finder > div button:hover { background:var(--accent); }
+.wivre-finder input { border-radius:1.1rem; min-height:3rem; padding-inline:2.8rem; background:color-mix(in srgb,var(--card) 78%,transparent); }
+.wivre-finder > section { margin-top:.5rem; border:1px solid var(--border); border-radius:1.2rem; padding:.55rem; background:var(--card); }
+.wivre-finder [role=status] { padding:.4rem .75rem; display:block; font-size:.84rem; color:var(--muted-foreground); }
+.wivre-finder section a { display:flex; align-items:center; justify-content:space-between; gap:.6rem; border-radius:.85rem; padding:.72rem .8rem; font-size:.94rem; overflow-wrap:anywhere; }
+.wivre-finder section a:hover { background:var(--accent); color:var(--accent-foreground); }
+.wivre-finder section small { display:block; font-size:.82rem; line-height:1.5; margin-top:.2rem; color:var(--muted-foreground); }
+@container system (max-width:57rem) {
+  .wivre-settings { grid-template-columns:minmax(0,1fr); gap:.9rem; }
+  .wivre-settings > nav { position:static; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wivre-settings > nav a { background:var(--card); border-color:var(--border); font-size:.88rem; gap:.5rem; padding:.6rem .75rem; }
+  .wivre-finder { width:100%; }
+}
+@container system (max-width:39rem) {
+  .wivre-settings > [data-slot=tabs] > [role=tablist] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .wivre-settings > [data-slot=tabs] > [role=tablist] > button:last-child:nth-child(odd) { grid-column:1/-1; }
+  .wivre-settings > [data-slot=tabs] > [role=tablist] > button { min-height:3rem; }
+}
+@container system (max-width:18rem) {
+  .wivre-settings > nav,.wivre-settings > [data-slot=tabs] > [role=tablist] { grid-template-columns:1fr; }
+}
+@container settings-pane (max-width:35rem) {
+  .wivre-settings-pane :is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]) { padding-inline:1rem; min-width:0; }
+  .wivre-settings-save { position:sticky; bottom:.45rem; z-index:3; padding-block:.3rem; }
+  .wivre-settings-save button { width:100%; min-height:3rem; box-shadow:0 5px 18px -7px var(--glass-shadow); }
+}

@@ -95,7 +95,7 @@ export function SecuritySettings() {
           />
         </div>
 
-        <div className='flex justify-end'>
+        <div className='wivre-settings-save flex justify-end'>
           <Button onClick={handleSave} disabled={!hasChanges || updateSettings.isPending} className='min-w-[100px]'>
             {updateSettings.isPending ? (
               <>

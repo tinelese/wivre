@@ -37,7 +37,7 @@ export function SystemSettingsTabs({ page, initialTab }: SystemSettingsTabsProps
         ))}
       </TabsList>
       {tabs.map(tab => (
-        <TabsContent key={tab.key} value={tab.key} className='mt-0 min-w-0 rounded-2xl border bg-card p-4 sm:p-6'>
+        <TabsContent key={tab.key} value={tab.key} className='wivre-settings-pane mt-0 min-w-0'>
           <tab.component />
         </TabsContent>
       ))}

@@ -679,5 +679,22 @@
   "system.storage.footprint.walBytes": "Write-ahead log",
   "system.storage.footprint.reusableBytes": "Reusable database pages",
   "system.storage.footprint.scope": "Database engine: {{databaseType}}. External object storage, backups, and media files are counted separately.",
-  "system.storage.footprint.failed": "Could not read database storage measurements."
+  "system.storage.footprint.failed": "Could not read database storage measurements.",
+  "system.find": "Find settings, e.g. backup, proxy, retry",
+  "system.matches": "Settings found · {{count}}",
+  "system.clearSearch": "Clear search",
+  "system.lookup.general": "Time zone and display currency",
+  "system.lookup.security": "IP and CIDR access restrictions",
+  "system.lookup.brand": "Name, logo and icon",
+  "system.lookup.about": "Wivre version, updates and links",
+  "system.lookup.retry": "Retries, fallback and automatic disable",
+  "system.lookup.forwarding": "Pass-through, usage and cost",
+  "system.lookup.proxy": "Proxy and connection presets",
+  "system.lookup.quota": "Provider quotas and monitoring",
+  "system.lookup.webhook": "Events and callbacks",
+  "system.lookup.claude-code": "Claude Code compatibility",
+  "system.lookup.codex": "Codex client compatibility",
+  "system.lookup.storage": "Storage size, compression, retention and cleanup",
+  "system.lookup.diagnostics": "Cache snapshots and diagnostic export",
+  "system.lookup.backup": "Backup, export and restore"
 }
