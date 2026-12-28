@@ -176,7 +176,7 @@ export function useAnalyticsOverview(filter: AnalyticsFilter | null) {
       return analyticsOverviewSchema.parse(data.analyticsOverview);
     },
     refetchInterval: 60000,
-    placeholderData: (previousData) => previousData,
+    staleTime: 15000,
   });
 }
 
@@ -192,7 +192,7 @@ export function useAnalyticsDailyStats(filter: AnalyticsFilter | null) {
       return data.analyticsDailyStats.map((item) => analyticsDailyStatSchema.parse(item));
     },
     refetchInterval: 60000,
-    placeholderData: (previousData) => previousData,
+    staleTime: 15000,
   });
 }
 
@@ -209,6 +209,6 @@ export function useAnalyticsDimensionStats(filter: AnalyticsFilter | null, dimen
     },
     enabled: !!dimension,
     refetchInterval: 60000,
-    placeholderData: (previousData) => previousData,
+    staleTime: 15000,
   });
 }

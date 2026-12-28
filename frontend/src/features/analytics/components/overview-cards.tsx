@@ -1,7 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, BarChart4, DollarSign, ListChecks } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { terminalSuccessRate } from '@/features/dashboard/data/terminal-success-rate';
 import { useGeneralSettings } from '@/features/system/data/system';
@@ -13,7 +12,7 @@ interface OverviewCardsProps {
   isLoading: boolean;
 }
 
-const grid = 'grid gap-4 sm:grid-cols-2 xl:grid-cols-4';
+const grid = 'wivre-analysis-numbers wivre-glass-card';
 
 export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
   const { t, i18n } = useTranslation();
@@ -90,29 +89,20 @@ export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
 
   return (
     <section aria-label={t('analytics.title')} className='space-y-2'>
-      <p className='text-muted-foreground text-xs' data-testid='analytics-units'>
+      <dl className={grid}>
+        {cards.map((card) => (
+          <div key={card.id}>
+            <dt><card.icon aria-hidden />{card.title}</dt>
+            <dd>
+              <strong data-testid={card.id}>{card.value}</strong>
+              {card.description && <span>{card.description}</span>}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <p className='px-1 text-xs leading-relaxed text-muted-foreground' data-testid='analytics-units'>
         {t('analytics.overview.units', { timezone: overview.timezone, local: Intl.DateTimeFormat().resolvedOptions().timeZone, currency: currencyCode })}
       </p>
-      <div className={grid}>
-        {cards.map((card) => (
-          <Card key={card.id} className='hover-card min-w-0 gap-2'>
-            <CardHeader className='pb-1'>
-              <div className='flex items-center gap-2'>
-                <div className='bg-primary/10 text-primary dark:bg-primary/20 rounded-lg p-1.5'>
-                  <card.icon className='size-4' />
-                </div>
-                <CardTitle className='text-sm font-medium'>{card.title}</CardTitle>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className='font-mono text-2xl font-bold [overflow-wrap:anywhere]' data-testid={card.id}>
-                {card.value}
-              </div>
-              {card.description && <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>{card.description}</p>}
-            </CardContent>
-          </Card>
-        ))}
-      </div>
     </section>
   );
 }

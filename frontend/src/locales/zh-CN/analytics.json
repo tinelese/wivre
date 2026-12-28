@@ -63,5 +63,14 @@
   "analytics.table.tokensPerSecond": "tok/s",
   "analytics.table.ttft": "TTFT (ms)",
   "analytics.table.cost": "已知费用",
-  "analytics.table.noData": "当前筛选条件下没有数据"
+  "analytics.table.noData": "当前筛选条件下没有数据",
+  "analytics.view.trend": "趋势",
+  "analytics.view.distribution": "分布",
+  "analytics.view.details": "明细",
+  "analytics.metric": "分析指标",
+  "analytics.filter.more": "筛选",
+  "analytics.total": "合计",
+  "analytics.retry": "重新加载",
+  "analytics.compare": "对比",
+  "analytics.requests": "查看请求"
 }

@@ -63,5 +63,14 @@
   "analytics.table.tokensPerSecond": "tok/s",
   "analytics.table.ttft": "TTFT (ms)",
   "analytics.table.cost": "Known cost",
-  "analytics.table.noData": "No data available for the selected filters"
+  "analytics.table.noData": "No data available for the selected filters",
+  "analytics.view.trend": "Trends",
+  "analytics.view.distribution": "Shares",
+  "analytics.view.details": "Details",
+  "analytics.metric": "Metric",
+  "analytics.filter.more": "Filters",
+  "analytics.total": "Total",
+  "analytics.retry": "Retry",
+  "analytics.compare": "Compare",
+  "analytics.requests": "View requests"
 }
