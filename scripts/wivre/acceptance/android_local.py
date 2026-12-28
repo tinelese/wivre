@@ -130,9 +130,11 @@ def exercise(device):
                 assert result["usage"]["total_tokens"] == 10
 
         def stop():
-            if modern:
-                device.shell("input", "keyevent", "KEYCODE_BACK")
-            device.click(device.wait_for(stop_label), stop_label)
+            # All API levels now use the instance list for local lifecycle actions.
+            device.shell("input", "keyevent", "KEYCODE_BACK")
+            data = device.wait_for(stop_label)
+            expect_running(True)
+            device.click(data, stop_label)
             expect_running(False)
             device.wait_for(start_label)
 
