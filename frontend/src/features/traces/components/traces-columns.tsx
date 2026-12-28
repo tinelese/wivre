@@ -11,6 +11,7 @@ import { extractNumberID } from '@/lib/utils';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { FirstMessage } from '@/components/layout/activity-list';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { IconArchive, IconPin, IconRotate } from '@tabler/icons-react';
 import { Trace } from '../data/schema';
@@ -105,7 +106,7 @@ export function useTracesColumns(): ColumnDef<Trace>[] {
         }, [row.original.id, navigateWithSearch]);
 
         return (
-          <button onClick={handleClick} className='text-primary cursor-pointer font-mono text-xs hover:underline'>
+          <button type='button' onClick={handleClick} className='text-primary cursor-pointer font-mono text-xs hover:underline'>
             #{extractNumberID(row.getValue('id'))}
           </button>
         );
@@ -127,14 +128,7 @@ export function useTracesColumns(): ColumnDef<Trace>[] {
       accessorKey: 'firstUserQuery',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('traces.columns.userQuery')} />,
       enableSorting: false,
-      cell: ({ row }) => {
-        const query = row.getValue('firstUserQuery') as string | null | undefined;
-        return (
-          <div className='max-w-64 truncate text-xs' title={query || ''}>
-            {query || '-'}
-          </div>
-        );
-      },
+      cell: ({ row }) => <FirstMessage key={row.original.id} message={row.original.firstUserQuery} />,
     },
     {
       accessorKey: 'traceID',

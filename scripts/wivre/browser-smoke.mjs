@@ -1008,7 +1008,35 @@ try {
       for (const [kind,id,external] of [
         ['threads',trace.thread.id,trace.thread.threadID], ['traces',trace.id,trace.traceID],
       ]) {
-        await visit('/project/'+kind+'/'+encodeURIComponent(id));
+        await visit('/project/'+kind);
+        const cards = page.getByTestId(kind + '-cards');
+        await expect(cards).toContainText(external);
+        const status = page.getByTestId(kind + '-status');
+        await status.locator('[data-filter=archived]').click();
+        await expect(cards.locator('article')).toHaveCount(0);
+        await status.locator('[data-filter=default]').click();
+        await expect(cards).toContainText(external);
+        await page.getByTestId(kind + '-search').fill(external);
+        await page.waitForTimeout(400);
+        await expect(cards).toContainText(external);
+        const message = cards.getByRole('button', { name: 'Show first message' }).first();
+        if (await message.count()) {
+          await expect(cards.locator('.wivre-activity-message p')).toHaveCount(0);
+          await message.click();
+          await expect(cards.locator('.wivre-activity-message p').first()).toBeVisible();
+          await cards.getByRole('button', { name: 'Hide first message' }).first().click();
+        }
+        await page.getByTestId(kind + '-filters').click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+        await page.getByTestId(kind + '-table-switch').click();
+        await expect(page.getByTestId(kind + '-table')).toContainText(external);
+        await page.getByRole('button', {name: 'Cards', exact: true}).first().click();
+        await expect(cards).toContainText(external);
+        await cards.locator('article').filter({ hasText: external }).getByRole('button', {name:/details/i}).first().click();
+        await page.waitForURL(url => decodeURIComponent(url.pathname).endsWith('/project/' + kind + '/' + id));
+
         await expect(page.locator('#content')).toContainText(external, { timeout: 16000 });
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       }

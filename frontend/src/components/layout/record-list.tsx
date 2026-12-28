@@ -25,12 +25,16 @@ interface Props<T> {
   directoryActions?: (item: T) => ReactNode;
 }
 
-export function RecordList<T>({ table, kind, loading, children, desktopCards, directoryActions }: Props<T>) {
+export function RecordView({ kind, desktopCards, cards, children }: {
+  kind: string;
+  desktopCards?: boolean;
+  cards: ReactNode;
+  children: ReactNode;
+}) {
   const compact = useMediaMatch('(max-width: 1023px)');
   const [full, setFull] = useState(false);
   const { t } = useTranslation();
   if (!compact && !desktopCards) return children;
-  const rows = table.getRowModel().rows;
   return (
     <>
       <div className='wivre-view-switch' role='group' aria-label={t('home.layout')}>
@@ -41,7 +45,16 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
           <Table2 aria-hidden='true' />{t('wivre.table')}
         </Button>
       </div>
-      {full ? children : (
+      {full ? children : cards}
+    </>
+  );
+}
+
+export function RecordList<T>({ table, kind, loading, children, desktopCards, directoryActions }: Props<T>) {
+  const { t } = useTranslation();
+  const rows = table.getRowModel().rows;
+  return (
+    <RecordView kind={kind} desktopCards={desktopCards} cards={
         <div className='wivre-record-list' data-testid={kind + '-cards'}>
           {loading ? <p role='status'>{t('common.loading')}</p> :
             rows.length === 0 ? <p>{t('common.noData')}</p> : rows.map(row => {
@@ -80,8 +93,9 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
               );
             })}
         </div>
-      )}
-    </>
+    }>
+      {children}
+    </RecordView>
   );
 }
 
