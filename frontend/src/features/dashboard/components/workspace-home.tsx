@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Activity, ArrowUpRight, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Copy, FlaskConical, FolderKanban, KeyRound, Network, ShieldCheck, UserPlus, Users, Waypoints } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -155,14 +156,24 @@ function GatewaySummary({ stats }: { stats: DashboardStats }) {
 
 function PersonalWorkspace({ stats }: { stats: DashboardStats }) {
   const { t } = useTranslation();
+  const fresh = stats.totalRequests === 0;
   return (
-    <div className='wivre-personal-grid' data-new={stats.totalRequests === 0}>
-      <section className='wivre-home-tasks'>
-        <h2>{t(stats.totalRequests === 0 ? 'home.firstRequest' : 'home.yourTools')}</h2>
-        <PersonalActions />
-        <Endpoint />
-      </section>
-      <GatewaySummary stats={stats} />
+    <div className="wivre-desk" data-fresh={fresh}>
+      {fresh ? (
+        <section className="wivre-setup">
+          <VolcanicFlow />
+          <h2>{t('home.firstRequest')}</h2>
+          <PersonalActions />
+          <Endpoint />
+        </section>
+      ) : (
+        <>
+          <GatewaySummary stats={stats} />
+          <section className="wivre-daily">
+            <h2>{t('home.yourTools')}</h2><PersonalActions /><Endpoint />
+          </section>
+        </>
+      )}
       <RecentRequests />
     </div>
   );
@@ -172,19 +183,26 @@ function TeamWorkspace({ stats }: { stats: DashboardStats }) {
   const { t } = useTranslation();
   const { data: projects } = useMyProjects();
   const { isOwner } = useRoutePermissions();
+  const [showTraffic, setTraffic] = useState(false);
   return (
-    <div className='wivre-team-grid'>
-      <section className='wivre-home-tasks'>
-        <div className='wivre-project-title'>
-          <h2>{t('home.teamAccess')}</h2>
-          <span>{t('home.visibleProjects')} <strong data-testid='team-project-count'>{projects ? formatNumber(projects.length) : '—'}</strong></span>
-        </div>
-        <TeamActions />
-      </section>
-      <TeamProjects />
-      <GatewaySummary stats={stats} />
-      <RecentRequests />
-      {isOwner && <div className='wivre-team-endpoint'><Endpoint /><ConnectClient /></div>}
+    <div className="wivre-team-board">
+      <div role="group" className="wivre-lenses" aria-label={t('home.team')}>
+        <button type="button" aria-pressed={!showTraffic} onClick={() => setTraffic(false)}>
+          <FolderKanban aria-hidden="true" />{t('home.teamAccess')}
+          <strong data-testid="team-project-count">{projects ? formatNumber(projects.length) : '—'}</strong>
+        </button>
+        <button type="button" aria-pressed={showTraffic} onClick={() => setTraffic(true)}>
+          <Activity aria-hidden="true" />{t('wivre.requests')}
+        </button>
+      </div>
+      <div hidden={showTraffic}>
+        <div className="wivre-team-directory"><TeamActions /><TeamProjects /></div>
+      </div>
+      <div className="wivre-team-feed" data-focus={showTraffic}>
+        <GatewaySummary stats={stats} />
+        <RecentRequests />
+        {isOwner && <div className="wivre-team-endpoint"><Endpoint /><ConnectClient /></div>}
+      </div>
     </div>
   );
 }
