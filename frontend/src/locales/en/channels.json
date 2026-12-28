@@ -1268,5 +1268,16 @@
   "channels.dialogs.fields.quotaReserve.allowSearch": "Web search",
   "channels.dialogs.fields.quotaReserve.allowImage": "Image generation",
   "channels.dialogs.fields.quotaReserve.allowMemory": "Long-term memory",
-  "channels.dialogs.fields.quotaReserve.validation": "Enter a whole percentage from 1 to 100, or leave the window empty."
+  "channels.dialogs.fields.quotaReserve.validation": "Enter a whole percentage from 1 to 100, or leave the window empty.",
+  "channels.filters.active": "Enabled",
+  "channels.filters.inactive": "Disabled",
+  "channels.filters.errors": "Errors",
+  "channels.filters.open": "Filters",
+  "channels.filters.retry": "Retry",
+  "channels.filters.noActivity": "No activity",
+  "channels.filters.window": "Request success across the last {{count}} samples",
+  "channels.filters.modelCount": "Models · {{count}}",
+  "channels.tools.title": "Channel tools",
+  "channels.tools.description": "Configure templates, routing and bulk actions.",
+  "channels.filters.errorHelp": "When fixed, choose Mark error resolved in the channel actions."
 }

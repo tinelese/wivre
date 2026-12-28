@@ -88,11 +88,12 @@ const StatusSwitchCell = memo(({ row }: { row: Row<Channel> }) => {
   }, [isArchived, isEnabled, skipStatusConfirmation, channel.id, updateChannelStatus]);
 
   if (!channelPermissions.canWrite) {
-    return <Badge variant='outline'>{channel.status}</Badge>;
+    return <Badge variant='outline'>{t('channels.status.' + channel.status)}</Badge>;
   }
 
   return (
-    <div className='flex justify-center'>
+    <div className='wivre-channel-state' data-status={channel.status}>
+      <span className='wivre-state-label'>{t('channels.status.' + channel.status)}</span>
       <Switch
         checked={isEnabled}
         onCheckedChange={handleSwitchClick}
@@ -369,6 +370,8 @@ const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDe
   const routingTier = channel.policies?.routingTier ?? 'standard';
   const quotaRoutingIndicator = getChannelQuotaRoutingIndicator(channel, globalDefaultMode);
 
+  const ProviderIcon = CHANNEL_CONFIGS[channel.type]?.icon;
+  const provider = getProvider(channel.type);
   const nameElement = websiteURL ? (
     <a
       href={websiteURL}
@@ -384,7 +387,9 @@ const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDe
   );
 
   const content = (
-    <div className='flex min-w-0 justify-start'>
+    <div className='wivre-channel-identity'>
+      {ProviderIcon && <ProviderIcon size={24} className='shrink-0' />}
+      <div className='min-w-0'>
       <div className='flex min-w-0 max-w-56 items-center gap-2'>
         {nameElement}
         <ExecutionSpeed execution={channel.executions?.edges?.[0]?.node} latest />
@@ -414,6 +419,10 @@ const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDe
             {t(`channels.dialogs.fields.routingTier.options.${routingTier}.label`)}
           </Badge>
         )}
+      </div>
+      <small className={cn('block truncate', getRealtimeProviderBadgeClass(channel.settings?.realtime) ?? 'text-muted-foreground')}>
+        {t('channels.providers.' + provider, { defaultValue: provider })}
+      </small>
       </div>
     </div>
   );
@@ -830,7 +839,7 @@ export const createColumns = (
         return value.includes(row.original.type);
       },
       enableSorting: true,
-      enableHiding: false,
+      enableHiding: true,
     },
     {
       accessorKey: 'status',
@@ -876,7 +885,7 @@ export const createColumns = (
       ),
       cell: SupportedModelsCell,
       meta: {
-        className: 'w-[20%] min-w-48 max-w-none text-center',
+        className: 'w-[20%] min-w-36 max-w-none text-center',
       },
       enableSorting: false,
     },

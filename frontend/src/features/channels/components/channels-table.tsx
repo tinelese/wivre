@@ -1,6 +1,6 @@
 import { SelectionBar } from '@/components/layout/record-list';
 import { instanceKey } from '../../../lib/app-path.ts';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useMediaMatch } from '@/hooks/use-mobile';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ColumnDef,
@@ -64,7 +64,10 @@ interface DataTableProps {
   modelFilter: string;
   selectedTypeTab?: string;
   showErrorOnly?: boolean;
-  onExitErrorOnlyMode?: () => void;
+  statusChoices: React.ReactNode;
+  providers: React.ReactNode;
+  onClearFilters: () => void;
+  hasErrors: boolean;
   sorting: SortingState;
   onSortingChange: (updater: SortingState | ((prev: SortingState) => SortingState)) => void;
   onNextPage: () => void;
@@ -97,7 +100,7 @@ export function ChannelsTable({
   showErrorOnly,
   sorting,
   onSortingChange,
-  onExitErrorOnlyMode,
+  statusChoices, providers, onClearFilters, hasErrors,
   onNextPage,
   onPreviousPage,
   onPageSizeChange,
@@ -113,7 +116,7 @@ export function ChannelsTable({
 }: DataTableProps) {
   const { t } = useTranslation();
   const [fullTable, setFullTable] = useState(false);
-  const isMobile = useIsMobile();
+  const compact = useMediaMatch('(max-width: 1023px)');
   const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
   const bulkDisableChannels = useBulkDisableChannels();
@@ -191,11 +194,11 @@ export function ChannelsTable({
         onNameFilterChange(newNameFilter);
       }
 
-      if (JSON.stringify(newTypeFilter.sort()) !== JSON.stringify(typeFilter.sort())) {
+      if (JSON.stringify([...newTypeFilter].sort()) !== JSON.stringify([...typeFilter].sort())) {
         onTypeFilterChange(newTypeFilter);
       }
 
-      if (JSON.stringify(newStatusFilter.sort()) !== JSON.stringify(statusFilter.sort())) {
+      if (JSON.stringify([...newStatusFilter].sort()) !== JSON.stringify([...statusFilter].sort())) {
         onStatusFilterChange(newStatusFilter);
       }
 
@@ -308,16 +311,17 @@ export function ChannelsTable({
         selectedCount={selectedCount}
         selectedTypeTab={selectedTypeTab}
         showErrorOnly={showErrorOnly}
-        onExitErrorOnlyMode={onExitErrorOnlyMode}
+        statusChoices={statusChoices}
+        providers={providers}
+        onClearFilters={onClearFilters}
+        compact={compact}
+        fullTable={fullTable}
+        onToggleView={() => setFullTable(!fullTable)}
       />
-      {isMobile && (
-        <button type='button' data-testid='channel-view' className='mt-1 min-h-10 self-end rounded-full border px-4 text-sm' aria-pressed={fullTable} onClick={()=>setFullTable(!fullTable)}>
-          {t(fullTable?'wivre.cards':'wivre.table')}
-        </button>
-      )}
-      <div className='shadow-soft relative mt-2 sm:mt-4 min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-36 rounded-2xl border border-[var(--table-border)]'>
-        {isMobile && !fullTable ? (
-        <div className='grid min-w-0 gap-2 p-2' data-testid='channel-cards'>
+      {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
+      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-36' data-cards={compact && !fullTable}>
+        {compact && !fullTable ? (
+        <div className='wivre-channel-cards' data-testid='channel-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
               const channel=row.original;
@@ -329,14 +333,14 @@ export function ChannelsTable({
               return <article className='min-w-0 space-y-3 rounded-2xl border bg-card p-3' key={row.id}>
                 <div className='flex items-center gap-2'>
                   {value('select')}
-                  <h3 className='min-w-0 flex-1 truncate font-semibold'>{channel.name}</h3>
-                  <span className='text-xs'>{t('channels.status.'+channel.status)}</span>
+                  <div className='min-w-0 flex-1'>{value('name')}</div>
                   {value('status')}
                 </div>
                 <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
-                  <span>{t('channels.types.'+channel.type,{defaultValue:channel.type})}</span>
+                  <span>{t('channels.filters.modelCount', { count: channel.supportedModels.length })}</span>
                   <span className='min-w-0 flex-1 truncate'>{channel.supportedModels.join(', ') || '—'}</span>
                 </div>
+                {row.getIsExpanded() && value('health')}
                 <div className='flex flex-wrap items-center justify-between gap-2'>
                   <button className='min-h-11 rounded-xl border px-3 text-sm' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>{t('wivre.details')}</button>
                   {value('action')}
@@ -351,7 +355,7 @@ export function ChannelsTable({
             </div>}
         </div>
       ) : (
-        <div className='min-w-max'>
+        <div className={data.length ? 'min-w-full' : 'w-full'}>
           <Table
             data-testid='channels-table'
             className='w-full border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'
@@ -366,6 +370,7 @@ export function ChannelsTable({
                         key={header.id}
                         colSpan={header.colSpan}
                         data-pinned-actions={isAction || undefined}
+                        data-column={header.column.id}
                         className={`${header.column.columnDef.meta?.className ?? ''} ${isAction ? 'overflow-visible whitespace-nowrap' : 'overflow-hidden whitespace-nowrap'} text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase`}
                       >
                         {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
@@ -394,6 +399,7 @@ export function ChannelsTable({
                             <TableCell
                               key={cell.id}
                               data-pinned-actions={isAction || undefined}
+                              data-column={cell.column.id}
                               className={`${cell.column.columnDef.meta?.className ?? ''} ${isAction ? 'overflow-visible whitespace-nowrap' : 'overflow-hidden'} border-0 bg-inherit px-2 py-3 transition-colors duration-200`}
                             >
                               {flexRender(cell.column.columnDef.cell, cell.getContext())}

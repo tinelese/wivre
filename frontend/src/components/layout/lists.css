@@ -1,0 +1,124 @@
+/* Tables, cards and filters share the same interaction targets. The list's
+   available width, including the sidebar, determines the arrangement. */
+.wivre-list-bar {container:list-bar / inline-size;flex:none;min-width:0;margin-bottom:.9rem}
+.wivre-quick-row,.wivre-search-tools,.wivre-status-choices,.wivre-channel-actions {display:flex;align-items:center;gap:.5rem;min-width:0}
+.wivre-quick-row {gap:1rem;justify-content:space-between;flex-wrap:wrap}
+.wivre-channel-actions {flex-wrap:wrap;gap:.65rem;max-width:100%}
+.wivre-channel-actions button {height:auto;min-height:2.65rem;max-width:100%;white-space:normal;font-size:.91rem;overflow-wrap:anywhere}
+.wivre-status-choices {flex-wrap:wrap;gap:.45rem}
+.wivre-status-choices button {
+  cursor:pointer;
+  display:inline-flex;
+  justify-content:center;
+  align-items:center;
+  gap:.44rem;
+  min-width:0;
+  min-height:2.5rem;
+  padding:.42rem .81rem;
+  color:var(--foreground);
+  border-radius:.88rem;
+  border:1px solid var(--border);
+  font-size:.87rem;
+  font-weight:520;
+  line-height:1.35;
+  overflow-wrap:anywhere;
+  background:linear-gradient(153deg,var(--glass-highlight),transparent 65%),color-mix(in srgb,var(--card) 68%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim);
+  transition:color .16s,background-color .16s,border-color .16s;
+}
+.wivre-status-choices button:hover {background-color:var(--muted)}
+.wivre-status-choices button[aria-pressed=true],.wivre-list-filters button[aria-pressed=true] {
+  color:var(--accent-foreground);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--primary) 12%,var(--card)),var(--accent));
+  border-color:color-mix(in srgb,var(--primary) 60%,var(--border));font-weight:620;
+}
+.dark .wivre-status-choices button[aria-pressed=true] {color:#fff7f6;background:linear-gradient(118deg,#762720b0,#451b1f);border-color:#f75f4e9c}
+.wivre-status-choices small {
+  min-width:1.35rem;line-height:1.35rem;padding-inline:.3rem;
+  border-radius:.52rem;
+  color:inherit;background:color-mix(in srgb,currentColor 9%,transparent);
+  font-size:.75rem;font-variant-numeric:tabular-nums;font-weight:550;
+}
+.wivre-status-dot {height:.56rem;width:.56rem;border-radius:100%;display:block;flex:none;background:var(--muted-foreground)}
+[data-tone=good] > .wivre-status-dot {background:var(--wivre-ok)}
+[data-tone=warning] > .wivre-status-dot {background:var(--wivre-alert)}
+[data-tone=error] > .wivre-status-dot {background:var(--wivre-error)}
+.wivre-search-tools {flex:1 1 24rem;max-width:34rem}
+.wivre-search-tools > button {min-height:2.5rem;font-size:.85rem}
+.wivre-list-search {position:relative;min-width:0;flex:1}
+.wivre-list-search > svg {position:absolute;left:.8rem;width:1.1rem;height:1.1rem;top:50%;transform:translateY(-50%);color:var(--muted-foreground);pointer-events:none}
+.wivre-list-search input {padding-inline:.7rem;min-height:2.5rem;padding-inline-start:2.35rem;font-size:.88rem;background-color:color-mix(in srgb,var(--card) 74%,transparent);border-radius:.88rem}
+.wivre-list-filters {display:grid;gap:.75rem;border:1px solid var(--border);padding:.75rem;background:var(--card);border-radius:1.1rem;margin-top:.75rem}
+.wivre-list-filters > div:first-child {display:flex;min-width:0;flex-wrap:wrap;gap:.55rem;align-items:center}
+.wivre-list-filters button {min-height:2.5rem;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.wivre-filter-reset {display:flex;align-items:center;gap:.32rem;font-size:.83rem;color:var(--accent-foreground);min-height:2.5rem;cursor:pointer}
+.wivre-filter-reset:hover {text-decoration:underline}
+.wivre-tool-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.7rem}
+.wivre-tool-grid button {height:auto;min-height:4rem;display:flex;justify-content:flex-start;white-space:normal;text-align:left;line-height:1.45}
+.wivre-tool-grid button svg {color:var(--accent-foreground);width:1.2rem;height:1.2rem}
+@container list-bar (max-width:54rem) {
+  .wivre-quick-row {flex-direction:column;align-items:stretch;gap:.7rem}
+  .wivre-search-tools {flex:auto;max-width:none}
+  .wivre-status-choices {gap:.38rem}
+}
+@container list-bar (max-width:34rem) {
+  .wivre-status-choices {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.36rem}
+  .wivre-status-choices button {gap:.3rem;padding:.45rem .2rem;line-height:1.3;font-size:.81rem;flex-wrap:wrap}
+  .wivre-status-choices small {font-size:.72rem;line-height:1.2rem;padding-inline:.16rem;min-width:1rem}
+  .wivre-status-dot {display:none}
+  .wivre-list-search input {font-size:1rem;padding-inline-start:2.05rem}
+  .wivre-search-tools {gap:.4rem}
+  .wivre-search-tools button {padding-inline:.6rem;gap:.28rem}
+}
+@container list-bar (max-width:20rem) {
+  .wivre-status-choices small {display:none}
+  .wivre-list-search input {padding-inline-start:.6rem}
+  .wivre-list-search > svg {display:none}
+}
+.wivre-channel-results {container:channel-rows / inline-size;overscroll-behavior-inline:contain}
+.wivre-channel-results[data-cards=false] {border:1px solid var(--table-border);border-radius:1.08rem;background:color-mix(in srgb,var(--card) 42%,transparent)}
+.wivre-channel-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.82rem;align-items:start}
+.wivre-channel-cards article:has([aria-expanded=true]) {grid-column:1/-1}
+.wivre-channel-cards article {box-shadow:inset 0 1px var(--wivre-rim);padding:1rem}
+.wivre-channel-cards article > div:first-child {min-height:3rem}
+.wivre-channel-cards article > div:first-child > :not([role=checkbox]) {min-width:0}
+.wivre-channel-identity {display:flex;align-items:center;justify-content:flex-start;gap:.72rem;min-width:0;max-width:100%}
+.wivre-channel-identity > svg {width:1.5rem;height:1.5rem}
+.wivre-channel-identity small {font-size:.77rem;line-height:1.4;max-width:12rem}
+.wivre-channel-state {display:inline-flex;align-items:center;justify-content:center;gap:.55rem;font-size:.78rem;font-weight:550;color:var(--muted-foreground)}
+.wivre-channel-state[data-status=enabled] {color:var(--wivre-ok)}
+.wivre-channel-state[data-status=enabled] [role=switch] {background:var(--wivre-ok)}
+.wivre-channel-state [role=switch] > span {background:white}
+.dark .wivre-channel-state[data-status=enabled] [role=switch] > span {background:#113727}
+.wivre-probe {display:grid;gap:.32rem;justify-items:center;font-size:.82rem;font-weight:560;font-variant-numeric:tabular-nums}
+.wivre-probe-bar {height:.76rem;width:.32rem;border-radius:2px}
+.wivre-channel-results [data-column=name] {min-width:11rem}
+.wivre-channel-results [data-column=health] {min-width:8rem}
+.wivre-channel-results [data-column=status] {min-width:6.4rem}
+.wivre-channel-results [data-slot=table-head] {height:3rem}
+.wivre-channel-results [data-slot=table-cell] {border-bottom:1px solid var(--border)}
+.wivre-channel-results tr[data-state=selected] [data-slot=table-cell] {background:var(--accent)}
+.wivre-channel-results [data-column=action] {background-color:var(--card)}
+.wivre-channel-results [data-column=action]:is(th) {background-color:var(--table-header)}
+@container channel-rows (max-width:24rem) {
+  .wivre-channel-cards article {padding:.75rem}
+  .wivre-channel-state .wivre-state-label {display:none}
+  .wivre-channel-identity {gap:.45rem}
+}
+@media (min-width:768px) and (max-width:1199px) {
+  .wivre-shell .responsive-page-header:has(.wivre-channel-actions) > div {flex-flow:row wrap;align-items:center}
+  .wivre-channel-actions {gap:.45rem}
+  .wivre-channel-actions button {padding-inline:.65rem}
+}
+@media (pointer:coarse), (max-width:767px) {
+  .wivre-list-bar :is(button,input),.wivre-channel-actions button {min-height:48px;min-width:48px}
+  .wivre-list-search input {font-size:1rem}
+  .wivre-shell .wivre-list-bar :is([data-testid=channel-view],[data-testid=request-view]) {justify-content:center;width:48px;padding:0}
+}
+@media (max-height:630px) {
+  .wivre-shell .responsive-page-header {padding-block:.65rem .25rem}
+  .wivre-list-bar {margin-bottom:.55rem}
+}
+@media (forced-colors:active) {
+  .wivre-status-choices button[aria-pressed=true] {outline:2px solid Highlight}
+}

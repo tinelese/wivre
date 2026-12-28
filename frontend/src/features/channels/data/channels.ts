@@ -1325,6 +1325,9 @@ export const DEFAULT_CHANNEL_COLUMN_VISIBILITY: ChannelListColumnVisibility = {
   tags: false,
   proxy: false,
   endpointProtocols: true,
+  provider: false,
+  createdAt: false,
+  orderingWeight: false,
 };
 
 const channelListColumnVisibilitySchema = z.record(z.string(), z.boolean());
@@ -2167,7 +2170,6 @@ export function useClearChannelErrorMessage() {
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       queryClient.invalidateQueries({ queryKey: ['channel', data.id] });
-      queryClient.invalidateQueries({ queryKey: ['errorChannelsCount'] });
       toast.success(t('channels.messages.errorResolvedSuccess'));
     },
   });
@@ -2295,7 +2297,6 @@ export function useBulkRecoverChannels() {
     onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       queryClient.invalidateQueries({ queryKey: ['allChannelSummarys'] });
-      queryClient.invalidateQueries({ queryKey: ['errorChannelsCount'] });
       toast.success(t('channels.messages.bulkRecoverSuccess', { count: variables.length }));
     },
   });
@@ -2759,7 +2760,7 @@ export function useChannelTypes(statusIn?: string[]) {
   const { t } = useTranslation();
 
   return useQuery({
-    queryKey: ['channelTypes', statusIn],
+    queryKey: ['channels', 'types', statusIn],
     queryFn: async () => {
       try {
         const input: { statusIn?: string[] } = {};
@@ -2777,33 +2778,30 @@ export function useChannelTypes(statusIn?: string[]) {
   });
 }
 
-const ERROR_CHANNELS_COUNT_QUERY = `
-  query GetErrorChannelsCount {
-    channels(
-      first: 1,
-      where: { errorMessageNotNil: true }
-    ) {
-      totalCount
-    }
+// Read the three totals in one round-trip. Error is a subset of live
+// channels and should never include archived entries or be added to All.
+const CHANNEL_STATUS_COUNTS = `
+  query ChannelStatusCounts {
+    enabled: channels(first: 1, where: {statusIn: [enabled]}) { totalCount }
+    disabled: channels(first: 1, where: {statusIn: [disabled]}) { totalCount }
+    errors: channels(first: 1, where: {statusIn: [enabled, disabled], errorMessageNotNil: true}) { totalCount }
   }
 `;
 
-export function useErrorChannelsCount() {
-  const { handleError } = useErrorHandler();
-  const { t } = useTranslation();
-
+export function useChannelStatusCounts() {
   return useQuery({
-    queryKey: ['errorChannelsCount'],
+    queryKey: ['channels', 'status-counts'],
     queryFn: async () => {
-      try {
-        const data = await graphqlRequest<{ channels: { totalCount: number } }>(ERROR_CHANNELS_COUNT_QUERY);
-        return data.channels.totalCount;
-      } catch (error) {
-        handleError(error, t('common.errors.internalServerError'));
-        throw error;
-      }
+      type Counts = Record<'enabled' | 'disabled' | 'errors', { totalCount: number }>;
+      const { enabled, disabled, errors } = await graphqlRequest<Counts>(CHANNEL_STATUS_COUNTS);
+      return {
+        all: enabled.totalCount + disabled.totalCount,
+        enabled: enabled.totalCount,
+        disabled: disabled.totalCount,
+        errors: errors.totalCount,
+      };
     },
-    staleTime: 5 * 60 * 1000, // 5 minutes cache
+    staleTime: 60_000,
   });
 }
 

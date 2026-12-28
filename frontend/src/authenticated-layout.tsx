@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import './components/layout/workspace.css';
 import './components/layout/navigation.css';
 import './components/layout/welcome.css';
+import './components/layout/lists.css';
 import Cookies from 'js-cookie';
 import { Outlet, useLocation } from '@tanstack/react-router';
 import { resolveNavModule } from '@/config/nav-items';

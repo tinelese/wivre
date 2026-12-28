@@ -5,14 +5,15 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { PermissionGuard } from '@/components/permission-guard';
-import { revealFocusedHorizontalButton, useHorizontalScroll } from '@/hooks/use-horizontal-scroll';
+import { useState } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { useChannels } from '../context/channels-context';
 
 export function ChannelsPrimaryButtons() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { setOpen } = useChannels();
-  const scrollRef = useHorizontalScroll<HTMLDivElement>();
+  const [tools, setTools] = useState(false);
 
   const isMobile = useIsMobile();
 
@@ -61,50 +62,50 @@ export function ChannelsPrimaryButtons() {
   }
 
   return (
-    <div ref={scrollRef} onFocusCapture={revealFocusedHorizontalButton} data-testid='channel-actions-scroller' className='flex min-w-0 max-w-full gap-2 overflow-x-auto p-1'>
-      <PermissionGuard requiredSystemScope='read_settings'>
-        {/* Load Balancing Strategy - navigate to system retry configuration */}
-        <Button
-          variant='outline'
-          className='shrink-0 space-x-1'
-          onClick={() => navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' } })}
-        >
-          <span>{t('channels.loadBalancingStrategy')}</span> <IconScale size={18} />
-        </Button>
-      </PermissionGuard>
-
-      <PermissionGuard requiredSystemScope='read_settings'>
-        <Button variant='outline' className='shrink-0 space-x-1' onClick={() => setOpen('channelSettings')}>
-          <span>{t('channels.actions.settings')}</span> <IconSettings size={18} />
-        </Button>
-      </PermissionGuard>
-
-      {/* Templates are private to the current user, so this is not gated on
-          channel write scope — it matches the per-channel override entry. */}
-      <Button
-        variant='outline'
-        className='shrink-0 space-x-1'
-        onClick={() => setOpen('templates')}
-        data-testid='manage-templates-button'
-      >
-        <span>{t('channels.templates.manager.button')}</span> <IconTemplate size={18} />
-      </Button>
-
+    <div className='wivre-channel-actions'>
+      <Dialog open={tools} onOpenChange={setTools}>
+        <DialogTrigger asChild>
+          <Button variant='outline' data-testid='channel-tools'>
+            <IconSettings aria-hidden='true' /> {t('channels.tools.title')}
+          </Button>
+        </DialogTrigger>
+        <DialogContent className='sm:max-w-xl'>
+          <DialogHeader>
+            <DialogTitle>{t('channels.tools.title')}</DialogTitle>
+            <DialogDescription>{t('channels.tools.description')}</DialogDescription>
+          </DialogHeader>
+          <div className='wivre-tool-grid'>
+            <Button variant='outline' onClick={() => { setTools(false); setOpen('templates'); }} data-testid='manage-templates-button'>
+              <IconTemplate /> {t('channels.templates.manager.button')}
+            </Button>
+            <PermissionGuard requiredScope='write_channels'>
+              <Button variant='outline' onClick={() => { setTools(false); setOpen('bulkOrdering'); }}>
+                <IconArrowsSort /> {t('channels.orderChannels')}
+              </Button>
+            </PermissionGuard>
+            <PermissionGuard requiredSystemScope='read_settings'>
+              <>
+                <Button variant='outline' onClick={() => { setTools(false); setOpen('channelSettings'); }}>
+                  <IconSettings /> {t('channels.actions.settings')}
+                </Button>
+                <Button variant='outline' onClick={() => {
+                  setTools(false);
+                  void navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' } });
+                }}>
+                  <IconScale /> {t('channels.loadBalancingStrategy')}
+                </Button>
+              </>
+            </PermissionGuard>
+          </div>
+        </DialogContent>
+      </Dialog>
       <PermissionGuard requiredScope='write_channels'>
         <>
-          {/* Bulk Import - requires write_channels permission */}
-          <Button variant='outline' className='shrink-0 space-x-1' onClick={() => setOpen('bulkImport')}>
-            <span>{t('channels.importChannels', '批量导入')}</span> <IconUpload size={18} />
+          <Button variant='outline' onClick={() => setOpen('bulkImport')}>
+            <IconUpload aria-hidden='true' /> {t('channels.importChannels')}
           </Button>
-
-          {/* Bulk Ordering - requires write_channels permission */}
-          <Button variant='outline' className='shrink-0 space-x-1' onClick={() => setOpen('bulkOrdering')}>
-            <span>{t('channels.orderChannels')}</span> <IconArrowsSort size={18} />
-          </Button>
-
-          {/* Add Channel - requires write_channels permission */}
-          <Button className='order-first h-11 shrink-0 space-x-1 md:order-last md:h-9' onClick={() => setOpen('add')} data-testid='add-channel-button'>
-            <span>{t('channels.addChannel')}</span> <IconPlus size={18} />
+          <Button onClick={() => setOpen('add')} data-testid='add-channel-button'>
+            <IconPlus aria-hidden='true' /> {t('channels.addChannel')}
           </Button>
         </>
       </PermissionGuard>
