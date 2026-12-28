@@ -1,5 +1,77 @@
 # Wivre 版本与验收范围
 
+## Beta13 预览版
+
+[候选构建 52279006702](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702) 使用 [a3fd96a366](https://github.com/tinelese/wivre-recovery/tree/a3fd96a366d7562bbd507c7da5089126afa06cd9)。请登录 GitHub 下载并核对包内 SHA256SUMS。Actions 制品有保留期限，请自行保留需要的安装包和校验清单。
+
+| 平台 | 下载 |
+| --- | --- |
+| 桌面 | [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18045315555) · [macOS 通用版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042944248) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044002322) |
+| Android 手机及平板 | [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042869351) · [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18045035770) |
+| Android x86 | [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044641884) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044306916) |
+| 验收 | [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044976330) · [检查结果和界面图册](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044381815) |
+
+### 首次使用
+
+先选择本机或远程网关，再选个人版或团队版。个人版突出渠道、密钥和请求，团队版提供项目、成员、角色和成员用量入口。可随时切换，服务端仍按原有权限授权。新装跟随系统语言，已有语言偏好优先。桌面本机使用设备所有者身份，在浏览器访问时请从托盘获取一次性登录入口。远程网关使用账户或已配置的 OIDC。尚未内建独立的 Passkey 注册。
+
+### 界面与兼容性
+
+- [Windows 2025](https://github.com/tinelese/wivre-recovery/actions/runs/52281438743) 在英文系统空配置下打开双栏启动窗，进入工作区时顶部连续黑行数为 0。下图分别显示启动窗和首次模式选择。
+- 在 [Ubuntu 24.04](https://github.com/tinelese/wivre-recovery/actions/runs/52281444093)、[macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52281449108)、[macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52281454408)、[macOS 26 Intel](https://github.com/tinelese/wivre-recovery/actions/runs/52281459509) 和上述 Windows 环境使用合成项目演练 Beta12 升级和备份恢复。
+- 188 项浏览器检查没有错误。触控覆盖 15 种设备配置、320 至 1366 CSS 像素宽度、1.5 至 3 倍像素比。首页、渠道和请求共 45 个组合没有横向溢出。26 个视图未发现自动化无障碍违规，仍有颜色对比度等人工复核项。
+- Android [API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52281433285) 和 [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52286779746) 使用模拟器。试用请选择 debug APK。包名为 `io.github.tinelese.wivre.debug.beta13`，与 Beta12 并存，数据独立。发行 APK 未签名。以上测试不覆盖实体 iPad、各厂商手机桌面或生产数据库。
+
+API 35 原始密度下切换平板时，默认模拟器渲染进程崩溃。改用软件渲染并关闭 Vulkan 后，同一候选 APK 通过了横竖屏、系统桌面图标、中文双倍字号和 HTTPS 检查。
+
+<details><summary>Windows 选择窗</summary>
+
+![Windows 选择窗](docs/beta13/windows-launcher.png)
+
+</details>
+
+<details><summary>首次选择</summary>
+
+![首次选择](docs/beta13/windows-workspace.png)
+
+</details>
+
+<details><summary>中文个人版</summary>
+
+![中文个人版](docs/beta13/workspace-personal-zh.png)
+
+</details>
+
+<details><summary>团队版手机视图</summary>
+
+![团队版手机视图](docs/beta13/workspace-team-mobile.png)
+
+</details>
+
+<details><summary>Android 本机网关</summary>
+
+![Android 本机网关](docs/beta13/device-workspace.png)
+
+</details>
+
+<details><summary>Android 平板竖屏</summary>
+
+![Android 平板竖屏](docs/beta13/tablet-workspace.png)
+
+</details>
+
+<details><summary>Android 平板横屏</summary>
+
+![Android 平板横屏](docs/beta13/tablet-workspace-wide.png)
+
+</details>
+
+<details><summary>Android 桌面图标</summary>
+
+![Android 桌面图标](docs/beta13/launcher-grid.png)
+
+</details>
+
 ## Beta12 验收记录
 
 - [Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) 提交 3f14e8eb，通过 182 项浏览器检查和五个桌面平台的隔离升级恢复演练。[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52200640485) 单独打开候选版首次选择窗，两侧操作可见，工具栏顶部连续纯黑行数为 0。
