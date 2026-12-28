@@ -50,7 +50,7 @@ summary = {}
 for path, variant, minimum in [("debug", "debug", 17 if large_font else (14 if legacy else 15)), ("https", "deviceqa", 3 if legacy else 7)]:
     log = json.loads((root / path / "android.json").read_text())
     expected_package = {
-        "debug": "io.github.tinelese.wivre.debug.beta12",
+        "debug": "io.github.tinelese.wivre.debug.beta13",
         "deviceqa": "io.github.tinelese.wivre.deviceqa",
     }[variant]
     if log["sdk"] != sdk or log["package"] != expected_package:
