@@ -12,7 +12,7 @@ interface ServerSidePaginationProps {
   pageSize: number;
   dataLength: number;
   totalCount?: number;
-  selectedRows: number;
+  selectedRows?: number;
   onNextPage: () => void;
   onPreviousPage: () => void;
   onFirstPage?: () => void;
@@ -40,7 +40,9 @@ export function ServerSidePagination({
   return (
     <div className='flex items-center justify-between overflow-clip px-2' style={{ overflowClipMargin: 1 }}>
       <div className='text-muted-foreground hidden flex-1 text-sm sm:block'>
-        {totalCount !== undefined
+        {selectedRows === undefined
+          ? t('pagination.shown', { rows: dataLength })
+          : totalCount !== undefined
           ? t('pagination.selectedInfoWithTotal', { selectedRows, dataLength, totalCount })
           : t('pagination.selectedInfo', { selectedRows, dataLength })}
       </div>
@@ -66,7 +68,7 @@ export function ServerSidePagination({
           </Select>
         </div>
         <span className='text-muted-foreground text-sm tabular-nums sm:hidden' aria-live='polite' data-testid='page-result-count'>
-          {selectedRows > 0 ? t('pagination.selected', { rows: selectedRows }) : t('pagination.shown', { rows: dataLength })}
+          {selectedRows && selectedRows > 0 ? t('pagination.selected', { rows: selectedRows }) : t('pagination.shown', { rows: dataLength })}
         </span>
         <div className='flex items-center space-x-2'>
           <Button

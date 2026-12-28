@@ -1,107 +1,80 @@
-'use client';
-
-import React, { useState, useMemo } from 'react';
+import { useMemo } from 'react';
+import { useNavigate } from '@tanstack/react-router';
+import { UsersRound, Settings2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useDebounce } from '@/hooks/use-debounce';
-import { usePaginationSearch } from '@/hooks/use-pagination-search';
+import { useProjectStore } from '@/stores/projectStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
+import { TeamDirectory, useTeamDirectory } from '@/components/layout/team-directory';
+import { Button } from '@/components/ui/button';
 import { ProjectsDialogs } from './components/projects-action-dialog';
 import { createColumns } from './components/projects-columns';
 import { ProjectsPrimaryButtons } from './components/projects-primary-buttons';
-import { ProjectsTable } from './components/projects-table';
-import ProjectsProvider from './context/projects-context';
-import { useProjects } from './data/projects';
+import ProjectsProvider, { useProjectsContext } from './context/projects-context';
+import { useMyProjects, useProjects } from './data/projects';
 
 function ProjectsContent() {
   const { t } = useTranslation();
-  const { projectPermissions } = usePermissions();
-  const { pageSize, setCursors, setPageSize, resetCursor, paginationArgs } = usePaginationSearch({
-    defaultPageSize: 20,
-    pageSizeStorageKey: 'projects-table-page-size',
+  const navigate = useNavigate();
+  const { user, hasSystemScope, projectPermissions } = usePermissions();
+  const { setProfilesProject } = useProjectsContext();
+  const { data: mine } = useMyProjects();
+  const setProject = useProjectStore(state => state.setSelectedProjectId);
+  const controls = useTeamDirectory('projects');
+  const { query, status, paging } = controls;
+  const columns = useMemo(() => createColumns(t), [t]);
+  const { data, isLoading, isError, refetch } = useProjects({
+    ...paging.paginationArgs,
+    where: {
+      ...(query && { or: [{ nameContainsFold: query }, { descriptionContainsFold: query }] }),
+      ...(status !== 'all' && { status }),
+    },
   });
-
-  // Filter states - combined search for name or slug
-  const [searchFilter, setSearchFilter] = useState<string>('');
-
-  const debouncedSearchFilter = useDebounce(searchFilter, 300);
-
-  // Memoize columns to prevent infinite re-renders
-  const columns = useMemo(() => createColumns(t, projectPermissions.canWrite), [t, projectPermissions.canWrite]);
-
-  // Build where clause for API filtering with OR logic
-  const whereClause = (() => {
-    if (!debouncedSearchFilter) {
-      return undefined;
-    }
-
-    // Use OR logic to search in both name and slug fields
-    return {
-      or: [{ nameContainsFold: debouncedSearchFilter }],
-    };
-  })();
-
-  const {
-    data,
-    isLoading,
-    error: _error,
-  } = useProjects({
-    ...paginationArgs,
-    where: whereClause,
-  });
-
-  // Reset cursor when filters change
-  React.useEffect(() => {
-    resetCursor();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [debouncedSearchFilter]);
-
-  const handleNextPage = () => {
-    if (data?.pageInfo?.hasNextPage && data?.pageInfo?.endCursor) {
-      setCursors(data.pageInfo.startCursor ?? undefined, data.pageInfo.endCursor ?? undefined, 'after');
-    }
-  };
-
-  const handlePreviousPage = () => {
-    if (data?.pageInfo?.hasPreviousPage) {
-      setCursors(data.pageInfo.startCursor ?? undefined, data.pageInfo.endCursor ?? undefined, 'before');
-    }
-  };
-
-  const handlePageSizeChange = (newPageSize: number) => {
-    setPageSize(newPageSize);
-  };
 
   return (
-    <div className='flex flex-1 flex-col overflow-hidden'>
-      <ProjectsTable
-        columns={columns}
-        data={data?.edges?.map((edge) => edge.node) || []}
-        loading={isLoading}
-        pageInfo={data?.pageInfo}
-        pageSize={pageSize}
-        totalCount={data?.totalCount}
-        onNextPage={handleNextPage}
-        onPreviousPage={handlePreviousPage}
-        onPageSizeChange={handlePageSizeChange}
-        searchFilter={searchFilter}
-        onSearchFilterChange={setSearchFilter}
-      />
-    </div>
+    <TeamDirectory
+      controls={controls}
+      data={data?.edges.map(edge => edge.node) ?? []}
+      columns={columns}
+      loading={isLoading}
+      failed={isError}
+      retry={refetch}
+      pageInfo={data?.pageInfo}
+      total={data?.totalCount}
+      actions={project => {
+        const membership = user?.projects?.find(item => item.projectID === project.id);
+        const scopes = membership?.effectiveScopes ?? membership?.scopes ?? [];
+        const readable = hasSystemScope('read_users') || membership?.isOwner || scopes.includes('read_users');
+        const canEnter = readable && project.status === 'active' && mine?.some(item => item.id === project.id);
+        return (
+          <>
+            {canEnter && (
+              <Button variant='outline' data-testid='project-members' onClick={() => {
+                setProject(project.id);
+                void navigate({ to: '/project/users' });
+              }}>
+                <UsersRound />{t('sidebar.items.projectUsers')}
+              </Button>
+            )}
+            {projectPermissions.canWrite && (
+              <Button variant='outline' onClick={() => setProfilesProject(project)}>
+                <Settings2 />{t('projects.profiles.title')}
+              </Button>
+            )}
+          </>
+        );
+      }}
+    />
   );
 }
 
 export default function ProjectsPage() {
   const { t } = useTranslation();
-
   return (
     <ProjectsProvider>
       <PageHeader mobileActions title={t('projects.title')} description={t('projects.description')} actions={<ProjectsPrimaryButtons />} />
-
-      <Main fixed>
-        <ProjectsContent />
-      </Main>
+      <Main fixed><ProjectsContent /></Main>
       <ProjectsDialogs />
     </ProjectsProvider>
   );

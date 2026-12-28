@@ -2,7 +2,7 @@
   "projects.title": "Projects",
   "projects.description": "Organize resources and manage access control by project.",
   "projects.createProject": "Create Project",
-  "projects.searchProjects": "Search projects by name",
+  "projects.searchProjects": "Search names or descriptions",
   "projects.status.active": "Active",
   "projects.status.archived": "Archived",
   "projects.dialogs.create.title": "Create Project",
