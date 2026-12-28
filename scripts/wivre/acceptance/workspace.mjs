@@ -185,11 +185,11 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.locator('.wivre-policy-heading')).toHaveCount(4);
     await shot('retry-desktop');
     const retryEnabled = page.locator('#retry-enabled');
-    const retryBefore = await retryEnabled.isChecked();
+    const retryBefore = (await retryEnabled.getAttribute('aria-checked')) === 'true';
     await retryEnabled.click();
-    await expect(retryEnabled).toHaveJSProperty('checked', !retryBefore);
+    await expect(retryEnabled).toHaveAttribute('aria-checked', String(!retryBefore));
     await page.locator('.wivre-settings-save button[type=button]').click();
-    await expect(retryEnabled).toHaveJSProperty('checked', retryBefore);
+    await expect(retryEnabled).toHaveAttribute('aria-checked', String(retryBefore));
     await page.setViewportSize({width: 390, height: 844});
     await shot('retry-phone');
     await page.setViewportSize({width: 1440, height: 900});
