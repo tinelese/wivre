@@ -12,6 +12,7 @@
   "system.short.requests": "Traffic",
   "system.short.integrations": "Apps",
   "system.short.operations": "Data",
+  "system.forwarding.immediate": "Changes save immediately. Channel-specific pass-through rules take priority.",
   "system.shortSearch": "Find a setting",
   "system.directory": "All",
   "system.general.preview": "Format preview",
