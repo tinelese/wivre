@@ -49,6 +49,7 @@ for prefix in [
     "provider preset",
     "provider search",
     "team directory search",
+    "prompt selection",
     "phone draft",
     "on-demand dashboard sections",
     "on-demand trend",

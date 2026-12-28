@@ -1262,6 +1262,60 @@ try {
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
       console.log('PASS team directory search, status, membership and access actions');
+      // Only the ephemeral database on this loopback gateway is used. No traffic after seeding rules.
+      await gql('mutation($input:CreatePromptInput!){createPrompt(input:$input){id}}', {
+        input: { name: 'Travel notes', description: 'Sample instruction', role: 'system', content: 'Fixture only.',
+          settings: {action:{type:'prepend'}}, status: 'enabled', order: 2 },
+      });
+      await gql('mutation($input:CreatePromptProtectionRuleInput!){createPromptProtectionRule(input:$input){id}}', {
+        input: { name: 'Sample guard', description: 'Sample rule', pattern: 'wivre-fixture-only',
+          settings: {action:'reject', scopes:['user']} },
+      });
+      for (const level of ['system', 'project']) {
+        await gql('mutation($input:CreateRoleInput!){createRole(input:$input){id}}', {
+          input: { name: level + ' review', level, scopes: ['read_requests'], ...(level === 'project' ? { projectID } : {}) },
+        });
+      }
+      await page.setViewportSize({ width: 320, height: 720 });
+      for (const [kind, path, name] of [
+        ['prompts', '/project/prompts', 'Travel notes'], ['rules', '/prompt-protection-rules', 'Sample guard'],
+      ]) {
+        await visit(path);
+        const cards = page.getByTestId(kind + '-cards');
+        await expect(cards).toContainText(name);
+        await expect(cards.getByRole('switch').first()).toHaveAccessibleName(new RegExp(name));
+        await filter(kind, 'disabled').click();
+        await expect(cards).not.toContainText(name);
+        await filter(kind, 'enabled').click();
+        await expect(cards).toContainText(name);
+        await cards.getByRole('checkbox').first().click();
+        const selection = page.locator('.wivre-selection-bar');
+        await expect(selection).toBeInViewport();
+        await selection.getByRole('button', {name:'Clear selection'}).click();
+        await expect(selection).toHaveCount(0);
+        await page.getByTestId(kind + '-table-switch').click();
+        await expect(page.locator('#content table')).toContainText(name);
+      }
+      for (const [path, level] of [['/roles','system'], ['/project/roles','project']]) {
+        await visit(path);
+        const cards = page.getByTestId('roles-cards');
+        await expect(cards).toContainText(level + ' review');
+        await expect(cards).not.toContainText((level === 'system' ? 'project' : 'system') + ' review');
+        await cards.getByRole('button', { name: 'Edit Role' }).first().click();
+        await expect(page.getByRole('dialog')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.getByRole('dialog')).toHaveCount(0);
+      }
+      await visit('/data-storages');
+      await expect(filter('storage', 'active')).toHaveAttribute('aria-pressed', 'true');
+      await filter('storage', 'archived').click();
+      await expect(filter('storage', 'archived')).toHaveAttribute('aria-pressed', 'true');
+      await filter('storage', 'all').click();
+      await page.getByTestId('storage-type').click();
+      await page.getByRole('option', {name:'Database'}).click();
+      await expect(page.getByTestId('storage-type')).toContainText('Database');
+      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+      console.log('PASS prompt selection, guard rules, role boundaries and storage filters');
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
