@@ -65,6 +65,7 @@ export function BackupSettings() {
     apiKeyConflictStrategy: 'skip',
   });
 
+  const restoreFile = React.useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
   const [autoBackupForm, setAutoBackupForm] = useState({
@@ -248,14 +249,11 @@ export function BackupSettings() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="backup-file">{t('system.restore.selectFile')}</Label>
-            <input
-              id="backup-file"
-              type="file"
-              accept=".json"
-              onChange={handleFileChange}
-              className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:border-ring focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
-            />
+            <input ref={restoreFile} id="backup-file" type="file" accept=".json" hidden onChange={handleFileChange} />
+            <Button type="button" variant="outline" className="min-h-12 w-full"
+              disabled={restore.isPending} onClick={() => restoreFile.current?.click()}>
+              <Upload aria-hidden />{t('system.restore.selectFile')}
+            </Button>
             {selectedFile && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <CheckCircle2 className="h-4 w-4 text-green-500" />
