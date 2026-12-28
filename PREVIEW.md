@@ -1,5 +1,9 @@
 # Wivre preview and recovery
 
+## Beta15 candidate
+
+[Build 1f15cbf](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612) contains four Android splits and Windows, Linux and macOS packages. Release APKs remain unsigned. Use the debug APK for evaluation.
+
 ## Beta13 verification
 
 [Candidate a3fd96a366](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702) passed 188 browser checks, 45 touch checks and automated accessibility checks across 26 views. Five hosted desktop environments completed Beta12 upgrade and isolated restore rehearsals. Android API 24 and 35 used the original debug packages. API 35 needed software rendering without Vulkan for live tablet resizing. See [downloads, screenshots and limitations](WIVRE-STATUS.md). Release APKs are unsigned.

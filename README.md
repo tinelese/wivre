@@ -2,9 +2,15 @@
 
 # Wivre
 
+[Beta15 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067680579) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066363444) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066478113) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066014118) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18068060336) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067077080) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067171972) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066841851)
+
+登录 GitHub 后下载。Android 试用请选择 debug，release 尚未签名。当前开发分支的后续改动另见 [工作区设计](WIVRE-DESIGN.md)。
+
 [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [版本与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
 Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。桌面、手机和浏览器使用同一套管理工作区。Android 可以按需在设备本机启动网关，也可以连接使用 HTTPS 的远程网关。
+
+### 历史版本
 
 **[Beta13 预览版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702)**　[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18045315555) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042869351) · [macOS 通用版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042944248) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044002322) · [其他架构和实测截图](WIVRE-STATUS.md)
 
