@@ -27,7 +27,7 @@ function CopyBaseUrlButton({ baseUrl }: { baseUrl: string }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button size='icon' variant='ghost' className='shrink-0' onClick={handleCopy}>
+        <Button size='icon' variant='ghost' aria-label={t('wivre.copy')} className='size-11 shrink-0' onClick={handleCopy}>
           {isCopied ? <CheckIcon className='h-3.5 w-3.5 text-green-500' /> : <Link className='h-3.5 w-3.5' />}
         </Button>
       </TooltipTrigger>
@@ -39,7 +39,11 @@ function CopyBaseUrlButton({ baseUrl }: { baseUrl: string }) {
 export function ApiKeysViewDialog() {
   const { t } = useTranslation();
   const { isDialogOpen, closeDialog, selectedApiKey } = useApiKeysContext();
-  const [isVisible, setIsVisible] = useState(false);
+  const [revealedId, setRevealedId] = useState<string | null>(null);
+  const isVisible = !!selectedApiKey && revealedId === selectedApiKey.id;
+  useEffect(() => {
+    if (!isDialogOpen.view) setRevealedId(null);
+  }, [isDialogOpen.view]);
   const [preRenderedCode, setPreRenderedCode] = useState<Record<string, { light: string; dark: string }>>({});
   const [piPreRendered, setPiPreRendered] = useState<{ source: string; light: string; dark: string }>();
   const [activeExampleTab, setActiveExampleTab] = useState('claudeCode');
@@ -337,8 +341,8 @@ print(response.text)`,
   const maskedKey = selectedApiKey?.key ? selectedApiKey.key.replace(/./g, '*').slice(0, -4) + selectedApiKey.key.slice(-4) : '';
 
   return (
-    <Dialog open={isDialogOpen.view} onOpenChange={() => closeDialog()}>
-      <DialogContent className='flex max-h-[90vh] flex-col sm:max-w-3xl'>
+    <Dialog open={isDialogOpen.view} onOpenChange={() => { setRevealedId(null); closeDialog(); }}>
+      <DialogContent data-testid='key-handoff' className='block max-h-[90dvh] space-y-4 overflow-y-auto overscroll-contain p-4 sm:max-w-3xl sm:p-6'>
         <DialogHeader>
           <DialogTitle>{t('apikeys.dialogs.view.title')}</DialogTitle>
           <DialogDescription>{t('apikeys.dialogs.view.description')}</DialogDescription>
@@ -350,21 +354,22 @@ print(response.text)`,
         </Alert>
 
         <div className='shrink-0 space-y-4'>
-          <div>
-            <label className='text-sm font-medium'>{t('common.columns.name')}</label>
-            <div className='bg-muted mt-1 rounded-md p-3'>{selectedApiKey?.name}</div>
+          <div className='flex min-h-12 items-center gap-2 rounded-xl border px-3'>
+            <code className='min-w-0 flex-1 break-all text-sm' dir='ltr'>{serverURL}/v1</code>
+            <CopyBaseUrlButton baseUrl={serverURL + '/v1'} />
           </div>
 
           <div>
-            <label className='text-sm font-medium'>{t('apikeys.columns.key')}</label>
+            <strong className='wrap-anywhere text-sm'>{selectedApiKey?.name} · {t('apikeys.columns.key')}</strong>
             <div className='mt-1 flex items-center space-x-2'>
-              <code className='bg-muted flex-1 rounded-md p-3 font-mono text-sm break-all'>
+              <code className='bg-muted min-w-0 flex-1 rounded-md p-3 font-mono text-sm break-all'>
                 {isVisible ? selectedApiKey?.key : maskedKey}
               </code>
-              <Button variant='outline' size='sm' onClick={() => setIsVisible(!isVisible)} className='flex-shrink-0'>
+              <Button variant='outline' size='sm' aria-label={t(isVisible ? 'apikeys.actions.hide' : 'apikeys.actions.show')}
+                disabled={!apiKey} onClick={() => setRevealedId(isVisible ? null : selectedApiKey?.id ?? null)} className='size-12 shrink-0'>
                 {isVisible ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
               </Button>
-              <Button variant='outline' size='sm' onClick={copyApiKey} className='flex-shrink-0'>
+              <Button variant='outline' size='sm' aria-label={t('apikeys.actions.copy')} disabled={!apiKey} onClick={copyApiKey} className='size-12 shrink-0'>
                 <Copy className='h-4 w-4' />
               </Button>
             </div>
@@ -375,7 +380,8 @@ print(response.text)`,
           <label className='text-sm font-medium'>{t('apikeys.dialogs.view.usageExamples')}</label>
           {selectedApiKey?.type === 'user' || selectedApiKey?.type === 'personal' ? (
             <Tabs value={activeExampleTab} onValueChange={setActiveExampleTab} className='mt-2 flex min-h-0 flex-1 flex-col'>
-              <TabsList className='w-full shrink-0 justify-start gap-2 overflow-x-auto'>
+              <TabsList aria-label={t('apikeys.dialogs.view.usageExamples')}
+                className='grid h-auto w-full grid-cols-2 gap-1 sm:grid-cols-3 [&>button]:min-h-12 [&>button]:min-w-0 [&>button]:whitespace-normal [&>button]:wrap-anywhere'>
                 <TabsTrigger className='flex-none' value='claudeCode'>
                   {t('apikeys.dialogs.view.tabs.claudeCode')}
                 </TabsTrigger>
