@@ -1281,5 +1281,13 @@
   "channels.tools.description": "配置模板、路由和批量操作。",
   "channels.filters.errorHelp": "处理完成后，从渠道的更多操作中选择「标记错误已解决」。",
   "channels.filters.focused": "正在查看这次请求使用的渠道",
-  "channels.filters.showAll": "查看全部渠道"
+  "channels.filters.showAll": "查看全部渠道",
+  "channels.editor.sections": "渠道配置分区",
+  "channels.editor.connection": "连接",
+  "channels.editor.models": "模型",
+  "channels.editor.runtime": "传输",
+  "channels.editor.reliability": "重试",
+  "channels.editor.search": "搜索供应商",
+  "channels.editor.continue": "使用 {{name}}",
+  "channels.editor.selectModels": "选择支持的模型"
 }

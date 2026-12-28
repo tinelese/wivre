@@ -1,0 +1,140 @@
+/* The dialog owns one scroll region for fields. On a small device the
+   provider picker temporarily replaces it, keeping all form state mounted. */
+.wivre-editor[data-slot=dialog-content] {
+  container:editor / inline-size;
+  display:flex;
+  flex-direction:column;
+  width:min(94vw,65rem);
+  height:min(92dvh,58rem);
+  max-height:calc(100dvh - 1.5rem);
+  min-width:0;
+  border-radius:1.55rem;
+  padding:1.35rem;
+  gap:.95rem;
+}
+.wivre-editor[data-panel=true] { width:min(96vw,78rem); }
+.wivre-editor [data-slot=dialog-header] { gap:.24rem; }
+.wivre-editor [data-slot=dialog-title] { font-size:1.35rem; letter-spacing:-.025em; }
+.wivre-editor-form,.wivre-providers { display:flex; flex-direction:column; min-width:0; min-height:0; flex:1; gap:.7rem; }
+.wivre-editor-tools,.wivre-editor-columns { display:flex; gap:1.2rem; min-width:0; }
+.wivre-editor-tools { align-items:center; }
+.wivre-editor-columns { flex:1; min-height:0; }
+.wivre-provider-choice { display:none; }
+.wivre-editor-jump {
+  display:grid;
+  width:100%;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  border:1px solid var(--border);
+  padding:.23rem;
+  border-radius:1.1rem;
+  gap:.2rem;
+  background:color-mix(in srgb,var(--muted) 60%,transparent);
+}
+.wivre-editor-jump button {
+  display:inline-flex;
+  min-width:0;
+  justify-content:center;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:.35rem;
+  cursor:pointer;
+  border-radius:.9rem;
+  font-size:.89rem;
+  font-weight:540;
+  min-height:2.7rem;
+  padding:.35rem;
+  overflow-wrap:anywhere;
+  line-height:1.2;
+}
+.wivre-editor-jump small { padding:.1rem .42rem; border-radius:.5rem; background:color-mix(in srgb,currentColor 10%,transparent); }
+.wivre-editor-jump button:hover { background-color:var(--muted); }
+.wivre-editor-jump button[aria-current=location] {
+  background:var(--card); color:var(--accent-foreground);
+  box-shadow:0 1px 4px #150e121a,inset 0 0 0 1px var(--border);
+}
+.wivre-providers { flex:0 0 15.5rem; padding:.2rem; }
+.wivre-provider-search { position:relative; padding-inline-end:.6rem; }
+.wivre-provider-search svg { width:1rem; height:1rem; position:absolute; left:.85rem; top:calc(50% - .5rem); pointer-events:none; color:var(--muted-foreground); }
+.wivre-provider-search input { min-height:2.78rem; padding-inline-start:2.32rem; border-radius:.86rem; }
+.wivre-provider-list { overflow:auto; min-height:0; flex:auto; padding-inline-end:.6rem; overscroll-behavior:contain; }
+.wivre-plugin-preset {
+  display:grid;
+  min-width:0;
+  grid-template-columns:minmax(0,1fr);
+  gap:.46rem;
+  padding:.85rem;
+  margin-bottom:.8rem;
+  border-radius:1rem;
+  background:var(--accent);
+  color:var(--accent-foreground);
+  font-size:.86rem;
+  font-weight:570;
+  overflow-wrap:anywhere;
+}
+.wivre-plugin-preset select { font-weight:460; font-size:.85rem; color:var(--foreground); }
+.wivre-plugin-preset span { color:var(--accent-foreground); line-height:1.55; }
+.wivre-provider-options { display:grid; gap:.42rem; grid-template-columns:minmax(0,1fr); }
+.wivre-provider-option { min-height:3rem; position:relative; padding:.5rem .8rem; border-color:transparent; }
+.wivre-provider-option [role=radio] { position:relative; z-index:1; width:1.1rem; height:1.1rem; }
+.wivre-provider-option:not(:has(:disabled)) label::after { position:absolute; content:''; inset:0; }
+.wivre-provider-option:has([aria-checked=true]) { border-color:color-mix(in srgb,var(--primary) 60%,var(--border)); color:var(--accent-foreground); background:var(--accent); }
+.wivre-provider-option:has(:focus-visible) { outline:2px solid var(--ring); outline-offset:-2px; }
+.wivre-editor-fields {
+  min-height:0;
+  padding:.45rem .92rem .75rem .22rem;
+  overscroll-behavior:contain;
+  scroll-padding-block:1rem;
+}
+.wivre-editor-fields [data-editor-section]:focus { outline:none; }
+.wivre-editor-fields [data-editor-section] h3 { font-size:1.07rem; font-weight:620; }
+.wivre-editor-fields [data-editor-section] p { font-size:.81rem; line-height:1.55; }
+.wivre-editor-fields :is([data-slot=form-item], [data-slot=select-trigger]) { min-width:0; }
+.wivre-editor-fields :is(input,textarea,[data-slot=select-trigger]) { max-width:100%; min-height:2.72rem; }
+.wivre-editor [data-slot=dialog-footer] { flex:none; align-items:center; gap:.6rem; }
+.wivre-editor [data-slot=dialog-footer] > button { min-height:2.82rem; border-radius:1rem; padding-inline:1.35rem; }
+.wivre-editor [data-slot=dialog-footer]:has(.wivre-pick-models) [type=submit],.wivre-editor .wivre-provider-done { display:none; }
+@container editor (max-width:45rem) {
+  .wivre-editor-tools { flex-direction:column; gap:.54rem; align-items:stretch; }
+  .wivre-provider-choice {
+    display:flex; align-items:center; gap:.55rem; width:100%; min-height:3rem;
+    background:var(--card); border:1px solid var(--border); border-radius:1rem;
+    padding:.5rem .85rem; font-size:.92rem; cursor:pointer;
+  }
+  .wivre-provider-choice span { color:var(--muted-foreground); font-size:.82rem; }
+  .wivre-provider-choice strong { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-weight:580; }
+  .wivre-provider-choice svg { width:1rem; height:1rem; margin-inline-start:auto; flex:none; }
+  .wivre-provider-choice[aria-expanded=true] svg { transform:rotate(180deg); }
+  .wivre-editor[data-picker=false] .wivre-providers,
+  .wivre-editor[data-picker=true] :is(.wivre-editor-fields,.wivre-editor-jump),
+  .wivre-editor[data-picker=true] [data-slot=dialog-footer] > button:not(.wivre-provider-done) { display:none; }
+  .wivre-editor[data-picker=true] .wivre-provider-done { display:inline-flex; }
+  .wivre-providers { flex:1; }
+  .wivre-provider-search,.wivre-provider-list { padding-inline-end:0; }
+  .wivre-provider-options { grid-template-columns:repeat(auto-fill,minmax(min(100%,13rem),1fr)); }
+  .wivre-editor-fields { padding:.36rem .2rem .9rem; }
+  .wivre-editor-jump button { font-size:.82rem; min-height:2.8rem; padding-inline:.1rem; }
+  .wivre-editor [data-slot=dialog-description] { display:none; }
+  .wivre-editor [data-slot=dialog-footer] { flex-direction:row; }
+  .wivre-editor [data-slot=dialog-footer] > button { min-height:3rem; min-width:0; white-space:normal; height:auto; padding-inline:.65rem; overflow-wrap:anywhere; line-height:1.25; }
+  .wivre-editor [data-slot=dialog-footer] > button:last-child,.wivre-editor .wivre-pick-models,.wivre-editor .wivre-provider-done { flex:1; }
+}
+@container editor (max-width:22rem) {
+  .wivre-editor-jump small { display:none; }
+  .wivre-editor-jump button { font-size:.78rem; }
+  .wivre-provider-choice span { display:none; }
+}
+@media (max-width:767px), (max-height:530px) {
+  .wivre-editor[data-slot=dialog-content] {
+    width:100%; max-width:none; height:100dvh; max-height:100dvh;
+    padding:max(.85rem,env(safe-area-inset-top)) max(.86rem,env(safe-area-inset-right)) max(.72rem,env(safe-area-inset-bottom)) max(.86rem,env(safe-area-inset-left));
+    border:none; border-radius:0; gap:.65rem;
+  }
+  .wivre-editor [data-slot=dialog-close] { top:max(.16rem,env(safe-area-inset-top)); right:max(.24rem,env(safe-area-inset-right)); }
+  .wivre-editor [data-slot=dialog-title] { font-size:1.15rem; }
+  .wivre-editor .wivre-editor-fields :is(input,select,textarea) { font-size:max(16px,1rem); }
+}
+@media (max-height:530px) {
+  .wivre-editor [data-slot=dialog-description],.wivre-editor .wivre-editor-jump { display:none; }
+  .wivre-editor .wivre-editor-form { gap:.36rem; }
+  .wivre-editor .wivre-provider-choice { min-height:2.65rem; }
+}
