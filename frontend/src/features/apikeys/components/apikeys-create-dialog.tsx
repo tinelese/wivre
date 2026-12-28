@@ -80,7 +80,7 @@ export function ApiKeysCreateDialog() {
 
   return (
     <Dialog open={isDialogOpen.create} onOpenChange={handleClose}>
-      <DialogContent className='flex max-h-[90vh] flex-col sm:max-w-[600px]' ref={setDialogContent}>
+      <DialogContent className='flex max-h-[90dvh] flex-col overflow-y-auto overscroll-contain sm:max-w-[600px]' ref={setDialogContent}>
         <DialogHeader>
           <DialogTitle>{t('apikeys.dialogs.create.title')}</DialogTitle>
           <DialogDescription>{t('apikeys.dialogs.create.description')}</DialogDescription>
@@ -108,26 +108,26 @@ export function ApiKeysCreateDialog() {
                 <FormItem className='space-y-3'>
                   <FormLabel>{t('apikeys.dialogs.fields.type.label')}</FormLabel>
                   <FormControl>
-                    <RadioGroup onValueChange={field.onChange} defaultValue={field.value} className='flex flex-col space-y-1'>
+                    <RadioGroup onValueChange={field.onChange} value={field.value} className='grid gap-2 sm:grid-cols-3'>
                       {canCreateProjectApiKey && (
-                        <FormItem className='flex items-center space-y-0 space-x-3'>
+                        <FormItem className='flex min-h-12 items-center gap-2 space-y-0 rounded-xl border px-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent'>
                           <FormControl>
                             <RadioGroupItem value='user' />
                           </FormControl>
-                          <FormLabel className='font-normal'>{t('apikeys.dialogs.fields.type.user')}</FormLabel>
+                          <FormLabel className='flex min-h-12 flex-1 cursor-pointer items-center font-medium'>{t('apikeys.dialogs.fields.type.user')}</FormLabel>
                         </FormItem>
                       )}
-                      <FormItem className='flex items-center space-y-0 space-x-3'>
+                      <FormItem className='flex min-h-12 items-center gap-2 space-y-0 rounded-xl border px-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent'>
                         <FormControl>
                           <RadioGroupItem value='personal' />
                         </FormControl>
-                        <FormLabel className='font-normal'>{t('apikeys.dialogs.fields.type.personal')}</FormLabel>
+                        <FormLabel className='flex min-h-12 flex-1 cursor-pointer items-center font-medium'>{t('apikeys.dialogs.fields.type.personal')}</FormLabel>
                       </FormItem>
-                      <FormItem className='flex items-center space-y-0 space-x-3'>
+                      <FormItem className='flex min-h-12 items-center gap-2 space-y-0 rounded-xl border px-3 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent'>
                         <FormControl>
                           <RadioGroupItem value='service_account' />
                         </FormControl>
-                        <FormLabel className='font-normal'>{t('apikeys.dialogs.fields.type.serviceAccount')}</FormLabel>
+                        <FormLabel className='flex min-h-12 flex-1 cursor-pointer items-center font-medium'>{t('apikeys.dialogs.fields.type.serviceAccount')}</FormLabel>
                       </FormItem>
                     </RadioGroup>
                   </FormControl>
@@ -170,7 +170,7 @@ export function ApiKeysCreateDialog() {
                   <FormLabel>{t('apikeys.dialogs.fields.ipRestriction.label')}</FormLabel>
                   <FormDescription>{t('apikeys.dialogs.fields.ipRestriction.description')}</FormDescription>
                 </div>
-                <Switch checked={ipRestrictionEnabled} onCheckedChange={setIPRestrictionEnabled} />
+                <Switch aria-label={t('apikeys.dialogs.fields.ipRestriction.label')} checked={ipRestrictionEnabled} onCheckedChange={setIPRestrictionEnabled} />
               </div>
               {ipRestrictionEnabled && (
                 <FormItem>
@@ -188,7 +188,7 @@ export function ApiKeysCreateDialog() {
               )}
             </div>
 
-            <DialogFooter>
+            <DialogFooter className='bg-background sticky bottom-0 py-2 [&>button]:min-h-12'>
               <Button type='button' variant='outline' onClick={handleClose} disabled={isSubmitting}>
                 {t('common.buttons.cancel')}
               </Button>
