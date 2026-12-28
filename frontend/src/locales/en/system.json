@@ -338,6 +338,7 @@
   "system.backup.backingUp": "Backing up...",
   "system.backup.success": "Backup created successfully",
   "system.backup.failed": "Failed to create backup",
+  "system.restore.conflict": "{{scope}} — conflict handling",
   "system.restore.title": "Restore",
   "system.restore.description": "Restore your system data from a backup file",
   "system.restore.strategies.skip": "Skip existing items",

@@ -338,6 +338,7 @@
   "system.backup.backingUp": "备份中...",
   "system.backup.success": "备份创建成功",
   "system.backup.failed": "备份创建失败",
+  "system.restore.conflict": "{{scope}}，遇到重复项时",
   "system.restore.title": "恢复",
   "system.restore.description": "从备份文件恢复系统数据",
   "system.restore.strategies.skip": "跳过现有项",

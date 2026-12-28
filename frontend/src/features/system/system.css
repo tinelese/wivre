@@ -116,3 +116,19 @@
 @container system (max-width:25rem) {
   .wivre-setting-quick-groups button { flex-direction:column; gap:.15rem; min-height:3.2rem; padding:.35rem .2rem; font-size:.72rem; }
 }
+
+.wivre-backup [hidden] { display:none; }
+.wivre-backup-actions { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr)); gap:.5rem; margin-bottom:1rem; }
+.wivre-backup-actions button { display:flex; align-items:center; justify-content:center; min-height:3rem; padding:.6rem; gap:.5rem; cursor:pointer; border:1px solid var(--border); border-radius:1rem; }
+.wivre-backup-actions button:hover { background:var(--muted); }
+.wivre-backup-actions button[aria-pressed=true] { color:var(--accent-foreground); background:var(--accent); border-color:var(--primary); }
+.wivre-backup-actions svg { flex:none; }
+.wivre-backup [data-slot=card-content] > div:has(> div > [role=switch]) { display:grid; gap:0 2rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
+.wivre-backup [data-slot=card-content] div:has(> [role=switch]) { min-height:3.35rem; margin:0; gap:1rem; border-bottom:1px solid var(--border); }
+.wivre-restore-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,35%); align-items:center; gap:.45rem 1.5rem; }
+.wivre-restore-row > div:only-child { grid-column:1/-1; }
+@container settings-pane (max-width:35rem) {
+  .wivre-restore-row { grid-template-columns:1fr; }
+  .wivre-backup-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .wivre-backup-actions button { flex-direction:column; padding:.6rem .2rem; line-height:1.35; }
+}
