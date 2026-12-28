@@ -4,6 +4,7 @@ import { graphqlRequest } from '@/gql/graphql';
 import { toast } from 'sonner';
 import i18n from '@/lib/i18n';
 import { useErrorHandler } from '@/hooks/use-error-handler';
+import { useAuthStore } from '@/stores/authStore';
 import { useSelectedProjectId, useProjectStore } from '@/stores/projectStore';
 import { Project, ProjectConnection, CreateProjectInput, UpdateProjectInput, projectConnectionSchema, projectSchema, type UpdateProjectProfilesInput } from './schema';
 
@@ -157,11 +158,13 @@ export function useProject(id: string) {
 }
 
 export function useMyProjects() {
+  const account = useAuthStore((state) => state.auth.accessToken ? state.auth.user?.id : undefined);
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
 
   return useQuery({
-    queryKey: ['myProjects'],
+    queryKey: ['myProjects', account],
+    enabled: Boolean(account),
     queryFn: async () => {
       try {
         const data = await graphqlRequest<{ myProjects: Project[] }>(MY_PROJECTS_QUERY);

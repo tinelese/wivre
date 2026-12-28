@@ -467,6 +467,17 @@ try {
     await expect(page.getByTestId('account-help')).toBeVisible();
     await page.getByTestId('account-help').getByRole('link').click();
     await page.getByTestId('sign-in-email').waitFor();
+    const anonymousQueries = [];
+    const trackAnonymous = (request) => {
+      if (request.url().endsWith('/admin/graphql')) anonymousQueries.push(request.method());
+    };
+    page.on('request', trackAnonymous);
+    await page.goto(base + '/');
+    await page.getByTestId('sign-in-email').waitFor();
+    await page.waitForLoadState('networkidle');
+    page.off('request', trackAnonymous);
+    assert.deepEqual(anonymousQueries, [], 'Anonymous visitors must not request project or account data');
+    assert.equal(await page.locator('[data-sonner-toast][data-type="error"]').count(), 0);
     console.log('PASS first-run form, completed setup redirect and recovery round trip');
     for (const width of [1440, 320]) {
       await page.setViewportSize({ width, height: width === 320 ? 820 : 940 });
