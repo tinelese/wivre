@@ -68,6 +68,10 @@ def exercise(device):
         device.start()
     device.wait_for(start_label)
     with ExitStack() as cleanup:
+        if device.sdk == "35":
+            from android_layout import phone_session
+            cleanup.enter_context(phone_session(device))
+            device.wait_for(start_label)
         proxy = ThreadingHTTPServer(("127.0.0.1", 0), Provider)
         cleanup.callback(proxy.server_close)
         threading.Thread(target=proxy.serve_forever, daemon=True).start()
