@@ -16,7 +16,8 @@ import { useRoles } from './data/roles';
 
 function RolesContent() {
   const { t } = useTranslation();
-  const { rolePermissions } = usePermissions();
+  const { hasSystemScope } = usePermissions();
+  const canWrite = hasSystemScope('write_roles');
   const { pageSize, setCursors, setPageSize, resetCursor, paginationArgs } = usePaginationSearch({
     defaultPageSize: 20,
     pageSizeStorageKey: 'roles-table-page-size',
@@ -28,7 +29,7 @@ function RolesContent() {
   const debouncedSearchFilter = useDebounce(searchFilter, 300);
 
   // Memoize columns to prevent infinite re-renders
-  const columns = useMemo(() => createColumns(t, rolePermissions.canWrite), [t, rolePermissions.canWrite]);
+  const columns = useMemo(() => createColumns(t, canWrite), [t, canWrite]);
 
   // Build where clause for API filtering with OR logic
   const whereClause = (() => {
@@ -98,7 +99,7 @@ export default function RolesPage() {
 
   return (
     <RolesProvider>
-      <PageHeader title={t('roles.title')} description={t('roles.description')} actions={<RolesPrimaryButtons />} />
+      <PageHeader mobileActions title={t('roles.title')} description={t('roles.description')} actions={<RolesPrimaryButtons />} />
 
       <Main fixed>
         <RolesContent />
