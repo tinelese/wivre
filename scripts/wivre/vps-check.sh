@@ -16,8 +16,8 @@ export WIVRE_AXE_SOURCE="$tools/js/node_modules/axe-core/axe.min.js" WIVRE_TEST_
 export GOTOOLCHAIN=local GOMAXPROCS=3 GOMEMLIMIT=2900MiB CI=true HUSKY=0
 phase=${1:-web}
 case "$phase" in
-    browser|unit|web|touch|interact|read-ui|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
-    *) echo "Choose browser, design, touch, entry, unit, web, interact, read-ui, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
+    android|browser|unit|web|touch|interact|read-ui|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
+    *) echo "Choose android, browser, design, touch, entry, unit, web, interact, read-ui, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
 esac
 out=$(mktemp -d "$HOME/quick-log/${sha:0:10}-$phase-XXXXXX")
 echo "$sha" > "$out/head"
@@ -78,6 +78,19 @@ gateway() {
     gateway_bin=$binary
 }
 case "$phase" in
+    android)
+        deps; web
+        export JAVA_HOME="$tools/java27" ANDROID_HOME="$tools/android-sdk" WIVRE_DEVICE_ABI=arm64-v8a
+        export PATH="$JAVA_HOME/bin:$ANDROID_HOME/build-tools/37.0.0:$PATH"
+        export JAVA_TOOL_OPTIONS="-Dfile.encoding=UTF-8"
+        OUT=$out
+        source scripts/wivre/android-pack.sh
+        check() { step "$@"; }
+        step mobile-library bash scripts/wivre/android-gateway.sh
+        android
+        # The shared packager collects failures so CI can report all of them.
+        awk '$2 != 0 {exit 1}' "$out/results.tsv"
+        grep -q '^android-tests[[:space:]]' "$out/results.tsv" ;;
     unit) deps; unit ;;
     web) deps; web; unit; step project-types pnpm --dir frontend exec tsc -b --pretty false ;;
     browser)
