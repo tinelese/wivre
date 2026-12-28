@@ -9,6 +9,9 @@ device.install()
 data = device.wait_for("Add gateway address")
 device.screenshot("android-start")
 device.pass_check("debug installation and first launch")
+if device.sdk == "35":
+    from android_layout import launcher
+    launcher(device)
 exercise(device)
 data = device.wait_for("Add gateway address")
 # The standard Google APIs images include an input method. Keep this exercise

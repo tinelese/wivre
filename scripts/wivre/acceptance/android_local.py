@@ -155,6 +155,10 @@ def exercise(device):
             time.sleep(1)
             device.screenshot("device-workspace")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
+            if device.sdk == "35":
+                from android_layout import workspace
+                workspace(device)
+                expect_running(True)
 
         # Only this newly installed debug package on a throwaway emulator is
         # eligible for this fixture. Do not persist or print any credentials.
