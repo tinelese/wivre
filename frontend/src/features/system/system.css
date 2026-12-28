@@ -80,3 +80,20 @@
 @container settings-pane (max-width:21rem) {
   .wivre-format-preview { grid-template-columns:minmax(0,1fr); }
 }
+
+.wivre-storage-jumps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.5rem; margin-bottom:1rem; }
+.wivre-storage-jumps button,.wivre-disk summary { cursor:pointer; min-height:3rem; padding:.7rem .9rem; border-radius:1rem; background:var(--card); border:1px solid var(--border); font-weight:550; }
+.wivre-storage-jumps button { display:flex; align-items:center; justify-content:space-between; gap:.3rem; text-align:start; }
+.wivre-storage-jumps svg { width:1rem; flex:none; color:var(--primary); }
+.wivre-storage-jumps button:hover,.wivre-disk summary:hover { background:var(--accent); color:var(--accent-foreground); }
+.wivre-storage [tabindex="-1"] { scroll-margin-block-start:1rem; }
+.wivre-disk details { min-width:0; }
+.wivre-disk details[open] { align-self:start; }
+.wivre-policy-rows > div { border:0; border-bottom:1px solid var(--border); border-radius:0; padding:1rem .2rem; }
+.wivre-policy-rows [role=switch] { flex:none; }
+.wivre-storage .wivre-settings-save:not([hidden]) { background:var(--card); padding:.65rem; border:1px solid var(--border); border-radius:1.25rem; backdrop-filter:blur(18px); }
+@container settings-pane (max-width:30rem) {
+  #storage-optimization-mode > div { grid-template-columns:minmax(0,1fr); }
+  #storage-optimization-mode label { justify-content:flex-start; padding-inline:1rem; }
+  .wivre-policy-rows [id^=storage-cleanup-option] > div { flex-wrap:wrap; }
+}

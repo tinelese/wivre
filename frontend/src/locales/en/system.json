@@ -1,4 +1,9 @@
 {
+  "system.storage.details": "Database breakdown",
+  "system.storage.jump.destination": "Destination",
+  "system.storage.jump.policy": "Compression",
+  "system.storage.jump.retention": "Retention",
+  "system.storage.jump.video": "Video",
   "system.shortSearch": "Find a setting",
   "system.directory": "All",
   "system.general.preview": "Format preview",

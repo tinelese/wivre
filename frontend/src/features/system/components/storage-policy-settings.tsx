@@ -259,7 +259,7 @@ export function StoragePolicySettings() {
 
   return (
     <>
-      <Card>
+      <Card id='storage-policy' tabIndex={-1}>
         <CardHeader className='gap-4 sm:flex-row sm:items-start sm:justify-between'>
           <div className='space-y-1.5'>
             <CardTitle>{t('system.storage.policy.title')}</CardTitle>
@@ -298,7 +298,7 @@ export function StoragePolicySettings() {
             <p id='storage-optimization-mode-help' className='text-muted-foreground text-sm'>{t('system.storage.policy.optimizationMode.description')}</p>
           </fieldset>
 
-          <div className='grid gap-5 md:grid-cols-2'>
+          <div className='wivre-policy-rows'>
             {([
               ['storeChunks', 'storage-policy-store-chunks'],
               ['livePreview', 'storage-policy-live-preview'],
@@ -338,10 +338,10 @@ export function StoragePolicySettings() {
 
           <div className='space-y-4'>
             <div className='space-y-1'>
-              <div className='text-lg font-medium'>{t('system.storage.policy.cleanupOptions')}</div>
+              <h2 id='storage-retention' tabIndex={-1} className='text-lg font-medium'>{t('system.storage.policy.cleanupOptions')}</h2>
               <p className='text-muted-foreground text-sm'>{t('system.storage.policy.cleanupDescription')}</p>
             </div>
-            <div className='grid gap-3 lg:grid-cols-2'>
+            <div className='wivre-policy-rows'>
               {storagePolicyState.cleanupOptions.map((option, index) => {
                 const resourceType = option.resourceType as StorageCleanupResourceType;
                 const Icon = resourceIcons[resourceType] ?? Database;
@@ -400,7 +400,10 @@ export function StoragePolicySettings() {
             </div>
           </div>
 
-          <div className='flex justify-end'>
+          <div className='flex flex-wrap justify-end wivre-settings-save' hidden={!hasChanges}>
+            <Button variant='outline' disabled={storagePolicyDisabled} onClick={() => setDraft({})}>
+              {t('system.general.revert')}
+            </Button>
             <Button data-testid='storage-policy-save' onClick={handleSave} disabled={storagePolicyDisabled || !hasChanges} size='sm'>
               {isLoading || updateStoragePolicy.isPending ? (
                 <Loader2 className='mr-2 h-4 w-4 animate-spin' />

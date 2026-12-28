@@ -1,4 +1,9 @@
 {
+  "system.storage.details": "查看占用明细",
+  "system.storage.jump.destination": "存储位置",
+  "system.storage.jump.policy": "压缩与记录",
+  "system.storage.jump.retention": "保留与清理",
+  "system.storage.jump.video": "视频归档",
   "system.shortSearch": "搜索设置",
   "system.directory": "全部",
   "system.general.preview": "格式预览",
