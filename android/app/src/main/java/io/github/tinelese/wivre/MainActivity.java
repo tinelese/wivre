@@ -430,7 +430,7 @@ public final class MainActivity extends ComponentActivity {
 
         FrameLayout page = new FrameLayout(this);
         page.setBackgroundColor(colorBackground);
-        page.addView(new GatewayLayout.Ridge(this, dark), new FrameLayout.LayoutParams(
+        page.addView(new GatewayLayout.Ridge(this), new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         ScrollView scroll = new ScrollView(this);
         applyInsets(scroll);

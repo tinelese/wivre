@@ -96,9 +96,10 @@ final class GatewayLayout {
         private final boolean night;
         private Shader glow, edge;
 
-        Ridge(Context context, boolean dark) {
+        Ridge(Context context) {
             super(context);
-            night = dark;
+            night = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
             setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
             for (int i = 0; i < lines.length; i++) lines[i] = new Path();
         }

@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../auth-layout';
-import TwoColumnAuth from '../components/two-column-auth';
+import GatewayAccess from '../components/gateway-access';
 import { SignUpForm } from './components/sign-up-form';
 
 export default function SignUp() {
@@ -9,7 +9,7 @@ export default function SignUp() {
 
   return (
     <AuthLayout>
-      <TwoColumnAuth
+      <GatewayAccess
         title={t('users.invitation.registrationTitle')}
         description={
           <>
@@ -19,11 +19,11 @@ export default function SignUp() {
             </Link>
           </>
         }
-        rightFooter={<p className='text-sm text-muted-foreground'>{t('auth.signIn.footer.agreement')}</p>}
-        rightMaxWidthClassName='max-w-xl'
+        footer={<p className='text-sm text-muted-foreground'>{t('auth.signIn.footer.agreement')}</p>}
+        maxWidth='max-w-xl'
       >
         <SignUpForm />
-      </TwoColumnAuth>
+      </GatewayAccess>
     </AuthLayout>
   );
 }

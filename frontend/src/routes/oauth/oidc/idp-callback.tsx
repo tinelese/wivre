@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { consumeOIDCRedirect } from '@/lib/auth-redirect';
 import AuthLayout from '@/features/auth/auth-layout';
-import TwoColumnAuth from '@/features/auth/components/two-column-auth';
+import GatewayAccess from '@/features/auth/components/gateway-access';
 import { useOIDCExchange } from '@/features/auth/data/auth';
 
 export const Route = createFileRoute('/oauth/oidc/idp-callback')({
@@ -40,12 +40,12 @@ function OIDCCallback() {
 
   return (
     <AuthLayout>
-      <TwoColumnAuth title={t('wivre.signInFinishing')}>
+      <GatewayAccess title={t('wivre.signInFinishing')}>
         <div role='status' className='text-muted-foreground flex items-center justify-center gap-3 text-sm'>
           <Loader2 aria-hidden className='text-primary size-6 shrink-0 animate-spin motion-reduce:animate-none' />
           <span>{t('wivre.signInVerifying')}</span>
         </div>
-      </TwoColumnAuth>
+      </GatewayAccess>
     </AuthLayout>
   );
 }

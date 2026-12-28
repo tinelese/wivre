@@ -9,8 +9,8 @@
 import { Link, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import AuthLayout from '../auth-layout';
-import TwoColumnAuth from '../components/two-column-auth';
-import { Monitor } from 'lucide-react';
+import GatewayAccess from '../components/gateway-access';
+import { Monitor, ChartNoAxesColumn, CircleHelp } from 'lucide-react';
 import { useSystemStatus } from '../data/initialization';
 import { UserAuthForm } from './components/user-auth-form';
 
@@ -21,31 +21,35 @@ export default function SignIn() {
 
   return (
     <AuthLayout>
-      <TwoColumnAuth
+      <GatewayAccess
         title={t('access.login')}
         description={status?.desktopBrowser ? undefined : t('access.account')}
-        rightFooter={<p className='text-xs leading-relaxed text-muted-foreground sm:text-sm'>{t('auth.signIn.footer.agreement')}</p>}
+        footer={<p className='text-xs leading-relaxed text-muted-foreground sm:text-sm'>{t('auth.signIn.footer.agreement')}</p>}
       >
         <div className='space-y-4'>
           {status?.desktopBrowser && (
-            <section data-testid='browser-login-guide' className='rounded-2xl border border-primary/25 bg-accent/60 p-4'>
+            <section data-testid='browser-login-guide' className='wivre-local-signin'>
               <h2 className='flex items-center gap-2 text-sm font-semibold'>
                 <Monitor className='size-4' aria-hidden='true' />{t('access.desktop')}
               </h2>
-              <p className='mt-1.5 text-sm leading-relaxed'>{t('access.openBrowser')}</p>
+              <ol>
+                <li>{t('access.tray')}</li>
+                <li>{t('access.trayLogin')}</li>
+              </ol>
             </section>
           )}
+          {status?.desktopBrowser && <p className='wivre-member-signin'>{t('access.members')}</p>}
           <UserAuthForm redirect={redirect} />
-          <p className='flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-sm'>
-            <Link to='/forgot-password' className='inline-flex min-h-12 items-center text-foreground underline underline-offset-4 hover:underline'>
-              {t('wivre.recovery')}
+          <div className='wivre-access-links'>
+            <Link to='/forgot-password'>
+              <CircleHelp aria-hidden='true' />{t('wivre.recovery')}
             </Link>
-            <Link to='/api-key-usage' className='inline-flex min-h-12 items-center text-foreground underline underline-offset-4 hover:underline' data-testid='sign-in-api-key-usage-link'>
-              {t('apiKeyUsage.form.submit')}
+            <Link to='/api-key-usage' data-testid='sign-in-api-key-usage-link'>
+              <ChartNoAxesColumn aria-hidden='true' />{t('apiKeyUsage.form.submit')}
             </Link>
-          </p>
+          </div>
         </div>
-      </TwoColumnAuth>
+      </GatewayAccess>
     </AuthLayout>
   );
 }

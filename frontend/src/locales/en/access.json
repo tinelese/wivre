@@ -8,5 +8,8 @@
   "access.unavailable": "Sign-in failed. Check that this address points to your Wivre gateway or contact the administrator.",
   "access.gateway": "Gateway",
   "access.brand": "Your AI gateway",
-  "access.caption": "Connect models, route requests and track usage in one place."
+  "access.caption": "Connect models, route requests and track usage in one place.",
+  "access.tray": "Open Wivre in the system tray.",
+  "access.trayLogin": "Choose “Sign in to browser” and continue in the new tab. No password is needed.",
+  "access.members": "Use an existing gateway account"
 }
