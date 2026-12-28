@@ -3,7 +3,9 @@
 import { ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import type { PageInfo } from '@/gql/pagination';
 import { useTranslation } from 'react-i18next';
-import { Input } from '@/components/ui/input';
+import { CatalogToolbar } from '@/components/layout/catalog-toolbar';
+import { RecordList } from '@/components/layout/record-list';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
@@ -35,6 +37,10 @@ export function DataStoragesTable({
   pageSize,
   totalCount,
   nameFilter,
+  statusFilter,
+  typeFilter,
+  onStatusFilterChange,
+  onTypeFilterChange,
   onNextPage,
   onPreviousPage,
   onPageSizeChange,
@@ -46,20 +52,38 @@ export function DataStoragesTable({
     data,
     columns,
     getCoreRowModel: getCoreRowModel(),
+    getRowId: record => record.id,
   });
 
   return (
     <div className='flex flex-1 flex-col overflow-hidden'>
-      <div className='flex items-center gap-2'>
-        <Input
-          placeholder={t('dataStorages.filters.searchByName')}
-          value={nameFilter}
-          onChange={(e) => onNameFilterChange(e.target.value)}
-          className='max-w-sm'
-        />
-      </div>
-
-      <div data-testid='data-storages-table-scroll' className='shadow-soft relative mt-4 min-h-0 flex-1 overflow-auto overflow-x-hidden rounded-2xl border border-[var(--table-border)]'>
+      <CatalogToolbar
+        kind='storage'
+        label={t('dataStorages.filters.searchByName')}
+        query={nameFilter}
+        onQuery={onNameFilterChange}
+        status={statusFilter.length > 1 ? 'all' : statusFilter[0] ?? 'active'}
+        onStatus={value => onStatusFilterChange(value === 'all' ? ['active', 'archived'] : [value])}
+        choices={[
+          { id: 'all', label: t('common.all') },
+          { id: 'active', label: t('dataStorages.status.active'), tone: 'good' },
+          { id: 'archived', label: t('dataStorages.status.archived'), tone: 'idle' },
+        ]}
+      >
+        <Select value={typeFilter[0] ?? 'all'} onValueChange={choice => onTypeFilterChange(choice === 'all' ? [] : [choice])}>
+          <SelectTrigger aria-label={t('dataStorages.columns.type')} data-testid='storage-type' className='max-w-[48%]'>
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value='all'>{t('wivre.allStorage')}</SelectItem>
+            {['database', 'fs', 's3', 'gcs', 'webdav'].map(type => (
+              <SelectItem key={type} value={type}>{t('dataStorages.types.' + type)}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </CatalogToolbar>
+      <div data-testid='data-storages-table-scroll' className='wivre-record-frame wivre-catalog relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
+        <RecordList kind='storage' table={table} loading={loading} desktopCards>
         <Table className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
           <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -98,6 +122,7 @@ export function DataStoragesTable({
             )}
           </TableBody>
         </Table>
+        </RecordList>
       </div>
 
       <div className='mt-4 flex-shrink-0' data-testid='data-storages-pagination'>
@@ -106,7 +131,6 @@ export function DataStoragesTable({
           pageSize={pageSize}
           dataLength={data.length}
           totalCount={totalCount}
-          selectedRows={0}
           onNextPage={onNextPage}
           onPreviousPage={onPreviousPage}
           onPageSizeChange={onPageSizeChange}

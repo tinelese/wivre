@@ -1760,7 +1760,7 @@ html, body, #root {
   header.wivre-glass {padding-top:env(safe-area-inset-top)}
   #content {padding-top:calc(3.5rem + env(safe-area-inset-top))}
   [data-slot='dialog-content'] {max-width:calc(100vw - 1.25rem);max-height:calc(100dvh - 2rem);overflow-y:auto}
-  [data-slot='dialog-footer'] [data-slot='button'], [data-slot='dropdown-menu-item'], [data-slot='select-item'] {min-height:2.75rem}
+  [data-slot='dialog-footer'] [data-slot='button'], [data-slot='dropdown-menu-item'], [data-slot='select-item'] {min-height:max(48px,2.75rem)}
   [data-slot='table-cell'],[data-slot='table-head'] {padding-inline:.65rem}
   [data-slot='sidebar-menu-button'] {min-height:2.75rem}
   .wivre-glass-card {backdrop-filter:none;-webkit-backdrop-filter:none}

@@ -14,6 +14,7 @@ import { PromptsStatusDialog } from './prompts-status-dialog';
 
 function StatusSwitchCell({ row, canWrite }: { row: Row<Prompt>; canWrite: boolean }) {
   const prompt = row.original;
+  const { t } = useTranslation();
   const [dialogOpen, setDialogOpen] = useState(false);
 
   const isEnabled = prompt.status === 'enabled';
@@ -23,12 +24,12 @@ function StatusSwitchCell({ row, canWrite }: { row: Row<Prompt>; canWrite: boole
   }, []);
 
   if (!canWrite) {
-    return <Badge variant='outline'>{prompt.status}</Badge>;
+    return <Badge variant='outline'>{t(isEnabled ? 'wivre.enabled' : 'wivre.disabled')}</Badge>;
   }
 
   return (
     <>
-      <Switch checked={isEnabled} onCheckedChange={handleSwitchClick} data-testid='prompt-status-switch' />
+      <Switch aria-label={t('wivre.toggleNamed', { name: prompt.name })} checked={isEnabled} onCheckedChange={handleSwitchClick} data-testid='prompt-status-switch' />
       {dialogOpen && <PromptsStatusDialog open={dialogOpen} onOpenChange={setDialogOpen} currentRow={prompt} />}
     </>
   );

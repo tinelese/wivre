@@ -106,5 +106,10 @@
   "wivre.chartColors": "图表配色",
   "wivre.unarchived": "未归档",
   "wivre.viewMessage": "查看首条消息",
-  "wivre.hideMessage": "隐藏首条消息"
+  "wivre.hideMessage": "隐藏首条消息",
+  "wivre.enabled": "已启用",
+  "wivre.disabled": "已停用",
+  "wivre.deselect": "取消选择",
+  "wivre.toggleNamed": "切换“{{name}}”的启用状态",
+  "wivre.allStorage": "全部类型"
 }

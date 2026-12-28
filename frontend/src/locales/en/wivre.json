@@ -106,5 +106,10 @@
   "wivre.chartColors": "Chart palette",
   "wivre.unarchived": "Current",
   "wivre.viewMessage": "Show first message",
-  "wivre.hideMessage": "Hide first message"
+  "wivre.hideMessage": "Hide first message",
+  "wivre.enabled": "Enabled",
+  "wivre.disabled": "Disabled",
+  "wivre.deselect": "Clear selection",
+  "wivre.toggleNamed": "Toggle {{name}}",
+  "wivre.allStorage": "All types"
 }

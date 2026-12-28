@@ -23,6 +23,7 @@ function PromptsContent() {
     defaultPageSize: 20,
     pageSizeStorageKey: 'prompts-table-page-size',
   });
+  const [statusFilter, setStatusFilter] = useState('all');
   const [nameFilter, setNameFilter] = useState<string>('');
   const [sorting, setSorting] = useState<SortingState>(() => {
     const stored = localStorage.getItem(instanceKey('prompts-table-sorting'));
@@ -42,14 +43,10 @@ function PromptsContent() {
 
   const debouncedNameFilter = useDebounce(nameFilter, 300);
 
-  const whereClause = (() => {
-    if (debouncedNameFilter) {
-      return {
-        nameContainsFold: debouncedNameFilter,
-      };
-    }
-    return undefined;
-  })();
+  const whereClause = {
+    ...(debouncedNameFilter.trim() && { nameContainsFold: debouncedNameFilter.trim() }),
+    ...(statusFilter !== 'all' && { status: statusFilter }),
+  };
 
   const currentOrderBy = (() => {
     if (sorting.length === 0) {
@@ -115,6 +112,8 @@ function PromptsContent() {
         pageSize={pageSize}
         totalCount={data?.totalCount}
         nameFilter={nameFilter}
+        statusFilter={statusFilter}
+        onStatusFilterChange={status => { setStatusFilter(status); resetCursor(); }}
         sorting={sorting}
         onSortingChange={setSorting}
         onNextPage={handleNextPage}
@@ -154,7 +153,7 @@ export default function PromptsManagement() {
 
   return (
     <PromptsProvider>
-      <PageHeader title={t('prompts.title')} description={t('prompts.description')} actions={<ActionButtons />} />
+      <PageHeader mobileActions title={t('prompts.title')} description={t('prompts.description')} actions={<ActionButtons />} />
 
       <Main fixed>
         <PromptsContent />

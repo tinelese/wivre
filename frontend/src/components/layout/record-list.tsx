@@ -2,7 +2,7 @@ import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { flexRender, type Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { FolderKanban, LayoutList, Table2, UserRound } from 'lucide-react';
+import { Database, FolderKanban, LayoutList, ShieldCheck, Table2, UserRound } from 'lucide-react';
 import { useIsMobile, useMediaMatch } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 
@@ -12,9 +12,18 @@ const fields = {
   apikeys: ['key', 'type', 'activeProfile'],
   users: ['email', 'isOwner', 'roles', 'scopes'],
   projects: ['description'],
+  prompts: ['description', 'order', 'role', 'actionType', 'conditions'],
+  rules: ['description', 'pattern', 'action', 'scopes'],
+  storage: ['description', 'type', 'primary'],
   roles: ['scopes'],
   models: ['modelID', 'developer', 'type'],
 } as const;
+
+const fieldLabels: Partial<Record<keyof typeof fields, Record<string, string>>> = {
+  prompts: { order: 'prompts.columns.order', role: 'prompts.columns.role', actionType: 'prompts.columns.actionType', conditions: 'prompts.columns.conditions' },
+  rules: { pattern: 'promptProtectionRules.columns.pattern', action: 'promptProtectionRules.columns.action', scopes: 'promptProtectionRules.columns.scopes' },
+  storage: { type: 'dataStorages.columns.type', primary: 'dataStorages.columns.primary' },
+};
 
 interface Props<T> {
   table: Table<T>;
@@ -67,8 +76,10 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
                 <article key={row.id} data-selected={row.getIsSelected()}>
                   <div className='wivre-record-head'>
                     {value('select')}
-                    {desktopCards && (
-                      <span aria-hidden='true' className='wivre-directory-icon'>{kind === 'users' ? <UserRound /> : <FolderKanban />}</span>
+                    {desktopCards && !cells.has('select') && ['users', 'projects', 'storage', 'roles'].includes(kind) && (
+                      <span aria-hidden='true' className='wivre-directory-icon'>
+                        {kind === 'users' ? <UserRound /> : kind === 'storage' ? <Database /> : kind === 'roles' ? <ShieldCheck /> : <FolderKanban />}
+                      </span>
                     )}
                     {kind === 'models' && value('icon')}
                     <div className='min-w-0 flex-1 font-semibold'>
@@ -76,9 +87,15 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
                     </div>
                     {value('actions')}
                   </div>
-                  {fields[kind].map(id => cells.has(id) && (
-                    <div key={id} className='wivre-record-field'>{value(id)}</div>
-                  ))}
+                  {fields[kind].map(id => {
+                    if (!cells.has(id)) return null;
+                    const label = fieldLabels[kind]?.[id];
+                    return (
+                      <div key={id} className='wivre-record-field' data-field={id}>
+                        {label ? <div className='wivre-record-pair'><span>{t(label)}</span>{value(id)}</div> : value(id)}
+                      </div>
+                    );
+                  })}
                   {kind === 'models' && (
                     <div className='wivre-route-counts'>
                       <div>{t('models.columns.associationRules')}{value('associationRules')}</div>
