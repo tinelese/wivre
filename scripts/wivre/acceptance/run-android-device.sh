@@ -67,6 +67,8 @@ hardware=(-partition-size 8192 -memory 4096)
 graphics=(-gpu swiftshader_indirect)
 case "$API" in
     24) hardware=(-memory 2048 -cores 2) ;;
+    # The indirect renderer segfaults on live WebView display resizes.
+    35) graphics=(-gpu software -feature -Vulkan) ;;
     36|37.*) graphics=(-gpu software) ;;
 esac
 {
