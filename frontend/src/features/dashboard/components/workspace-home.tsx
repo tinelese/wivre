@@ -8,7 +8,7 @@ import { useChannelTypes } from '@/features/channels/data/channels';
 import { useMyProjects } from '@/features/projects/data/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
-import { useSelectedProjectId } from '@/stores/projectStore';
+import { useProjectStore, useSelectedProjectId } from '@/stores/projectStore';
 import { formatNumber } from '@/utils/format-number';
 import { useTopProjects, type DashboardStats } from '../data/dashboard';
 import { terminalSuccessRate } from '../data/terminal-success-rate';
@@ -64,31 +64,44 @@ function TeamActions() {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
   const projectId = useSelectedProjectId();
-  const { data } = useMyProjects();
+  const { data, isPending, isError } = useMyProjects();
+  const setProject = useProjectStore(state => state.setSelectedProjectId);
   const current = data?.find(project => project.id === projectId);
   return (
-    <div className='wivre-home-links' data-testid='team-actions'>
-      {checkRouteAccess('/projects').hasAccess && (
-        <Link to='/projects' className='wivre-home-action'>
-          <FolderKanban aria-hidden='true' /><span>{t('home.projects')}</span><ChevronRight aria-hidden='true' />
-        </Link>
-      )}
-      {current && checkRouteAccess('/project/users').hasAccess && (
-        <Link to='/project/users' className='wivre-home-action'>
-          <Users aria-hidden='true' /><span>{t('sidebar.items.projectUsers')}<small>{current.name}</small></span><ChevronRight aria-hidden='true' />
-        </Link>
-      )}
-      {current && checkRouteAccess('/project/roles').hasAccess && (
-        <Link to='/project/roles' className='wivre-home-action'>
-          <ShieldCheck aria-hidden='true' /><span>{t('sidebar.items.projectRoles')}<small>{current.name}</small></span><ChevronRight aria-hidden='true' />
-        </Link>
-      )}
-      {checkRouteAccess('/users').hasAccess && (
-        <Link to='/users' className='wivre-home-action'>
-          <Users aria-hidden='true' /><span>{t('home.accounts')}</span><ChevronRight aria-hidden='true' />
-        </Link>
-      )}
-    </div>
+    <section className='wivre-team-scope' data-testid='team-actions'>
+      <div>
+        <h2>{t('home.visibleProjects')}</h2>
+        {checkRouteAccess('/projects').hasAccess && (
+          <Link to='/projects'>{t('home.projects')}<ArrowUpRight aria-hidden /></Link>
+        )}
+      </div>
+      {isPending ? <p role='status'>{t('common.loading')}</p> : isError ? <p role='alert'>{t('wivre.loadFailed')}</p> :
+        data?.length ? (
+          <ul aria-label={t('home.visibleProjects')}>
+            {data.map(project => (
+              <li key={project.id}>
+                <button type='button' aria-pressed={project.id === projectId} onClick={() => setProject(project.id)}>
+                  <FolderKanban aria-hidden />
+                  <span>{project.name}{project.description && <small>{project.description}</small>}</span>
+                  <small>{t('projects.status.' + project.status)}</small>
+                  {project.id === projectId && <Check aria-hidden />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : <p>{t('home.projectCount', { value: 0 })}</p>}
+      <div className='wivre-access-links'>
+        {current && checkRouteAccess('/project/users').hasAccess && (
+          <Link to='/project/users'><Users aria-hidden />{t('sidebar.items.projectUsers')}</Link>
+        )}
+        {current && checkRouteAccess('/project/roles').hasAccess && (
+          <Link to='/project/roles'><ShieldCheck aria-hidden />{t('sidebar.items.projectRoles')}</Link>
+        )}
+        {checkRouteAccess('/users').hasAccess && (
+          <Link to='/users'>{t('home.accounts')}<ArrowUpRight aria-hidden /></Link>
+        )}
+      </div>
+    </section>
   );
 }
 
