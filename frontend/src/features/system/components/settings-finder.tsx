@@ -52,9 +52,12 @@ export function SettingsFinder() {
             }
           }}
         />
-        {!open && <button className='wivre-directory' type='button' data-testid='settings-directory' aria-expanded={false}
-          onClick={() => setDirectory(true)}>{t('system.directory')}</button>}
-        {open && <button type='button' onClick={close} aria-label={t('system.clearSearch')}><X aria-hidden /></button>}
+        <button className='wivre-settings-directory' type='button' data-testid='settings-directory'
+          aria-expanded={open} aria-controls={open ? resultsId : undefined}
+          aria-label={open ? t('system.clearSearch') : t('system.directory')}
+          onClick={() => open ? close() : setDirectory(true)}>
+          {open ? <X aria-hidden /> : t('system.directory')}
+        </button>
       </div>
       {open && (
         <section id={resultsId} aria-label={t('system.find')} data-testid='settings-results'>

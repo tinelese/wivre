@@ -74,7 +74,7 @@
 .wivre-settings-heading p,.wivre-region-fields p { color:var(--muted-foreground); margin-top:.38rem; font-size:.875rem; line-height:1.55; }
 .wivre-settings-heading:has(.wivre-finder section) { grid-template-columns:minmax(0,1fr); }
 .wivre-settings-heading .wivre-finder { width:100%; margin:0; }
-.wivre-finder .wivre-directory { color:var(--primary); font-weight:600; font-size:.84rem; }
+.wivre-finder .wivre-settings-directory { color:var(--primary); font-weight:600; font-size:.84rem; }
 .wivre-finder section { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
 .wivre-finder section [role=status] { grid-column:1/-1; }
 .wivre-region { display:grid; gap:1rem; }
