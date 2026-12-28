@@ -116,7 +116,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-project-usage')).toHaveCount(0);
     await record('personal-zh', true);
     const inline = page.getByTestId('inline-presets');
-    if (await inline.count()) {
+    await expect(inline).toBeVisible();
+    await expect(personalHome.getByRole('button', { name: '接入客户端' })).toHaveCount(0);
+    await expect(inline.getByRole('tab')).toHaveCount(6);
+    {
       await inline.getByRole('tab', { name: 'cURL' }).click();
       await expect(inline.locator('code')).toContainText('/studio/v1/models');
       await inline.getByRole('tab', { name: 'OpenAI SDK' }).click();
