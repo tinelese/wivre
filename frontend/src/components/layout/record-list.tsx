@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { flexRender, type Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { LayoutList, Table2 } from 'lucide-react';
-import { useIsMobile } from '@/hooks/use-mobile';
+import { useIsMobile, useMediaMatch } from '@/hooks/use-mobile';
 import { Button } from '@/components/ui/button';
 
 // Render only the visible, permission-filtered cell components. In particular,
@@ -24,10 +24,10 @@ interface Props<T> {
 }
 
 export function RecordList<T>({ table, kind, loading, children }: Props<T>) {
-  const mobile = useIsMobile();
+  const compact = useMediaMatch('(max-width: 1023px)');
   const [full, setFull] = useState(false);
   const { t } = useTranslation();
-  if (!mobile) return children;
+  if (!compact) return children;
   const rows = table.getRowModel().rows;
   return (
     <>
@@ -52,6 +52,7 @@ export function RecordList<T>({ table, kind, loading, children }: Props<T>) {
                 <article key={row.id} data-selected={row.getIsSelected()}>
                   <div className='wivre-record-head'>
                     {value('select')}
+                    {kind === 'models' && value('icon')}
                     <div className='min-w-0 flex-1 font-semibold'>
                       {kind === 'users' ? <div className='flex flex-wrap gap-x-1'>{value('firstName')}{value('lastName')}</div> : value('name')}
                     </div>
@@ -60,6 +61,12 @@ export function RecordList<T>({ table, kind, loading, children }: Props<T>) {
                   {fields[kind].map(id => cells.has(id) && (
                     <div key={id} className='wivre-record-field'>{value(id)}</div>
                   ))}
+                  {kind === 'models' && (
+                    <div className='wivre-route-counts'>
+                      <div>{t('models.columns.associationRules')}{value('associationRules')}</div>
+                      <div>{t('models.columns.associatedChannels')}{value('associatedChannels')}</div>
+                    </div>
+                  )}
                   {cells.has('status') && (
                     <div className='wivre-record-status'><span>{t('common.columns.status')}</span>{value('status')}</div>
                   )}

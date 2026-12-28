@@ -1,3 +1,5 @@
+import { StatusChoices } from '@/components/layout/status-choices';
+import { Search } from 'lucide-react';
 import { RecordList, SelectionBar } from '@/components/layout/record-list';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
@@ -57,6 +59,7 @@ export function useDeveloperLabel() {
 interface ModelsTableProps {
   columns: ColumnDef<Model>[];
   data: Model[];
+  tools: React.ReactNode;
   loading?: boolean;
   totalCount?: number;
   nameFilter: string;
@@ -68,7 +71,8 @@ interface ModelsTableProps {
 
 export function ModelsTable({
   columns,
-  data,
+  data: available,
+  tools,
   loading,
   totalCount,
   nameFilter,
@@ -79,6 +83,18 @@ export function ModelsTable({
 }: ModelsTableProps) {
   const { t } = useTranslation();
   const getDeveloperLabel = useDeveloperLabel();
+  const [view, setView] = useState('all');
+  // The list API already returns the full model catalog matching the query.
+  // Derive coverage from actual associations rather than assuming an enabled
+  // model has an upstream. Never include hidden rows in bulk operations.
+  const rowsByView = useMemo(() => ({
+    all: available,
+    linked: available.filter(model => model.associatedChannelCount > 0),
+    unlinked: available.filter(model => model.associatedChannelCount === 0),
+    disabled: available.filter(model => model.status === 'disabled'),
+  }), [available]);
+  const data = rowsByView[view as keyof typeof rowsByView] ?? available;
+  const countsAvailable = !loading && available.length === totalCount;
   const formatPrice = useReferencePriceFormat();
   const { setSelectedModels, setResetRowSelection, setOpen, setCurrentDeveloper } = useModels();
   const { data: modelSettings } = useModelSettings();
@@ -146,7 +162,7 @@ export function ModelsTable({
     return new Map([...groups.entries()].sort(([a], [b]) => a.localeCompare(b)));
   }, [table, data, sorting]);
 
-  const allGroupsCollapsed = groupedRows.size > 0 && collapsedGroups.size === groupedRows.size;
+  const allGroupsCollapsed = groupedRows.size > 0 && Array.from(groupedRows.keys()).every(key => collapsedGroups.has(key));
   const developerRuleCounts = useMemo(() => {
     const counts = new Map<string, number>();
     modelSettings?.developerSettings?.forEach((settings) => {
@@ -211,31 +227,54 @@ export function ModelsTable({
 
   return (
     <div className='wivre-models flex min-w-0 flex-1 flex-col overflow-hidden'>
-      <div className='mb-4 flex items-center justify-between'>
-        <div className='flex flex-1 items-center space-x-2'>
-          <Input
-            placeholder={t('models.filters.filterByName')}
-            value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
-            onChange={(event) => table.getColumn('name')?.setFilterValue(event.target.value)}
-            className='h-8 w-[150px] lg:w-[250px]'
+      <div className='wivre-list-bar'>
+        <div className='wivre-quick-row'>
+          <StatusChoices
+            label={t('models.filters.coverage')} testId='model-coverage' current={view}
+            choices={[
+              { id: 'all', label: t('models.filters.all'), count: loading ? undefined : totalCount },
+              { id: 'linked', label: t('models.filters.linked'), count: countsAvailable ? rowsByView.linked.length : undefined, tone: 'good' },
+              { id: 'unlinked', label: t('models.filters.unlinked'), count: countsAvailable ? rowsByView.unlinked.length : undefined, tone: 'warning' },
+              { id: 'disabled', label: t('models.filters.disabled'), count: countsAvailable ? rowsByView.disabled.length : undefined, tone: 'idle' },
+            ]}
+            onChange={next => {
+              setRowSelection({});
+              setCollapsedGroups(new Set());
+              setExpanded({});
+              setView(next);
+            }}
           />
+          <div className='wivre-search-tools'>
+            <div className='wivre-list-search'>
+              <Search aria-hidden='true' />
+              <Input
+                type='search'
+                aria-label={t('models.filters.filterByName')}
+                placeholder={t('models.filters.filterByName')}
+                value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
+                onChange={event => table.getColumn('name')?.setFilterValue(event.target.value)}
+              />
+            </div>
+          </div>
         </div>
-        <div className='wivre-model-groups flex items-center gap-2'>
-          {!loading && data.length > 0 && (
-            <>
-              <span className='text-muted-foreground text-sm'>
-                {t('models.groupedView.summary', { groups: groupedRows.size, models: totalCount ?? data.length })}
-              </span>
-              <Button variant='outline' size='sm' className='h-8' onClick={toggleAllGroups}>
-                {allGroupsCollapsed ? <IconChevronsDown className='mr-1 h-4 w-4' /> : <IconChevronsUp className='mr-1 h-4 w-4' />}
-                {allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}
-              </Button>
-            </>
-          )}
+        <div className='wivre-catalog-commands'>
+          <div className='wivre-model-groups flex flex-wrap items-center gap-2'>
+            {!loading && data.length > 0 && (
+              <>
+                <span className='text-muted-foreground text-sm'>
+                  {t('models.groupedView.summary', { groups: groupedRows.size, models: data.length })}
+                </span>
+                <Button variant='outline' size='sm' onClick={toggleAllGroups}>
+                  {allGroupsCollapsed ? <IconChevronsDown /> : <IconChevronsUp />}
+                  {allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}
+                </Button>
+              </>
+            )}
+          </div>
+          {tools}
         </div>
       </div>
-
-      <div className='shadow-soft relative mt-4 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+      <div className='wivre-record-frame relative min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
         <RecordList kind='models' table={table} loading={loading}>
         <div className='min-w-max'>
           <Table data-testid='models-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>

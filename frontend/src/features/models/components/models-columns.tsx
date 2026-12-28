@@ -20,6 +20,7 @@ import { useDeveloperLabel } from './models-table';
 // Status Switch Cell Component to handle status toggle with confirmation dialog
 function StatusSwitchCell({ row }: { row: Row<Model> }) {
   const model = row.original;
+  const { t } = useTranslation();
   const [dialogOpen, setDialogOpen] = useState(false);
   const { channelPermissions } = usePermissions();
 
@@ -33,12 +34,12 @@ function StatusSwitchCell({ row }: { row: Row<Model> }) {
   }, [isArchived]);
 
   if (!channelPermissions.canWrite) {
-    return <Badge variant='outline'>{model.status}</Badge>;
+    return <Badge variant='outline'>{t('channels.status.' + model.status)}</Badge>;
   }
 
   return (
     <>
-      <Switch checked={isEnabled} onCheckedChange={handleSwitchClick} disabled={isArchived} data-testid='model-status-switch' />
+      <Switch aria-label={t('common.columns.status') + ' · ' + model.name} checked={isEnabled} onCheckedChange={handleSwitchClick} disabled={isArchived} data-testid='model-status-switch' />
       {dialogOpen && <ModelsStatusDialog open={dialogOpen} onOpenChange={setDialogOpen} currentRow={model} />}
     </>
   );
@@ -96,7 +97,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
         className: 'w-8 min-w-8',
       },
       cell: ({ row }: { row: Row<Model> }) => (
-        <Button variant='ghost' size='sm' className='h-6 w-6 p-0' onClick={() => row.toggleExpanded()}>
+        <Button variant='ghost' size='sm' className='size-9 p-0' aria-label={t('models.columns.modelId') + ' · ' + row.original.modelID} aria-expanded={row.getIsExpanded()} onClick={() => row.toggleExpanded()}>
           {row.getIsExpanded() ? <IconChevronDown className='h-4 w-4' /> : <IconChevronRight className='h-4 w-4' />}
         </Button>
       ),

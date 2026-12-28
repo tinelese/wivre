@@ -19,7 +19,7 @@ export function ChannelsPrimaryButtons() {
 
   if (isMobile) {
     return (
-      <div className='flex w-full min-w-0 gap-2'>
+      <div className='flex w-full min-w-0 gap-2' data-testid='channel-actions'>
         <PermissionGuard requiredScope='write_channels'>
           <Button className='h-11 min-w-0 flex-1' onClick={() => setOpen('add')} data-testid='add-channel-button'>
             <IconPlus size={18} /> {t('channels.addChannel')}
@@ -62,7 +62,7 @@ export function ChannelsPrimaryButtons() {
   }
 
   return (
-    <div className='wivre-channel-actions'>
+    <div className='wivre-channel-actions' data-testid='channel-actions'>
       <Dialog open={tools} onOpenChange={setTools}>
         <DialogTrigger asChild>
           <Button variant='outline' data-testid='channel-tools'>

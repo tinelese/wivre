@@ -154,3 +154,39 @@
 @media (pointer:coarse), (max-width:767px) {
   .wivre-request-facets button,.wivre-table-prefs button {min-height:48px}
 }
+.wivre-catalog-commands {display:flex;align-items:center;justify-content:flex-end;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+.wivre-catalog-commands > button {padding-inline:.75rem;height:auto;min-height:2.42rem;white-space:normal;font-size:.84rem}
+.wivre-catalog-commands > button svg {margin:0}
+.wivre-catalog-commands .wivre-model-groups {margin-inline-end:auto;min-width:0}
+.wivre-route-counts {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.58rem 0}
+.wivre-route-counts > div {display:flex;align-items:center;flex-wrap:wrap;gap:.38rem .52rem;justify-content:space-between;color:var(--muted-foreground);font-size:.8rem}
+.wivre-route-counts button {font-size:.88rem;color:var(--foreground);padding-inline:.6rem}
+.wivre-keys .wivre-key-types {background:var(--card);border-radius:1rem;align-items:stretch;overflow:visible}
+.wivre-key-types > label {white-space:normal;line-height:1.3;overflow-wrap:anywhere}
+.wivre-key-types > [data-state=checked] {
+  background:var(--accent);color:var(--accent-foreground);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 38%,transparent);
+}
+.wivre-keys .wivre-search-tools {max-width:100%}
+.wivre-record-frame .wivre-record-list {background:color-mix(in srgb,var(--background) 72%,transparent);padding:.75rem}
+.wivre-record-frame [data-slot=table-head] {height:3rem}
+.wivre-record-frame [data-slot=table-cell] {border-bottom:1px solid var(--border)}
+.wivre-record-frame [data-slot=table-cell] button {border-radius:.72rem}
+.wivre-record-frame [data-slot=table-body] [data-state=selected] [data-slot=table-cell] {background:var(--accent)}
+.wivre-masked-key code {font-size:.82rem}
+.wivre-masked-key button {color:var(--muted-foreground);border:1px solid var(--border)}
+.wivre-masked-key button:hover {color:var(--foreground)}
+@media (max-width:639px) {
+  .wivre-keys .wivre-key-types {grid-template-columns:repeat(6,minmax(0,1fr));gap:.25rem}
+  .wivre-key-types label {grid-column:span 2}
+  .wivre-key-types label:nth-child(-n+2) {grid-column:span 3}
+}
+@media (max-width:767px), (pointer:coarse) {
+  .wivre-keys .wivre-key-types label,.wivre-catalog-commands > button {min-height:48px}
+  .wivre-masked-key {flex-wrap:wrap}
+  .wivre-masked-key button {width:48px;height:48px}
+}
+@container list-bar (max-width:28rem) {
+  .wivre-catalog-commands {align-items:stretch;justify-content:start;gap:.36rem}
+  .wivre-catalog-commands button {flex:1 1 0;min-width:0;font-size:.81rem;line-height:1.35;padding:.4rem}
+  .wivre-catalog-commands > button svg {display:none}
+}
