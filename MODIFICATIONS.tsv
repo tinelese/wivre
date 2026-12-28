@@ -482,6 +482,7 @@ edited	frontend/src/features/settings/profile/profile-form.tsx	frontend/src/feat
 edited	frontend/src/features/settings/security/security-form.tsx	frontend/src/features/settings/security/security-form.tsx
 added	-	frontend/src/features/settings/settings.css
 edited	frontend/src/features/system/components/about-settings.tsx	frontend/src/features/system/components/about-settings.tsx
+edited	frontend/src/features/system/components/backup-settings.tsx	frontend/src/features/system/components/backup-settings.tsx
 edited	frontend/src/features/system/components/brand-settings.tsx	frontend/src/features/system/components/brand-settings.tsx
 edited	frontend/src/features/system/components/general-settings.tsx	frontend/src/features/system/components/general-settings.tsx
 edited	frontend/src/features/system/components/proxy-presets-settings.tsx	frontend/src/features/system/components/proxy-presets-settings.tsx
