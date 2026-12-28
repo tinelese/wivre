@@ -24,5 +24,21 @@
   "playground.errors.noChannelsAvailable": "No channels available",
   "playground.errors.noModelsAvailable": "No models available",
   "playground.modelsAvailable": "{{count}} models available across {{channels}} channels",
-  "playground.modelPageModelsAvailable": "{{count}} model gateway models available"
+  "playground.modelPageModelsAvailable": "{{count}} model gateway models available",
+  "playground.settings.open": "Model settings",
+  "playground.settings.done": "Done",
+  "playground.chat.stop": "Stop generating",
+  "playground.chat.send": "Send message",
+  "playground.chat.confirmClear": "Clear this conversation? Your draft and model settings will stay in place.",
+  "playground.cancel": "Cancel",
+  "playground.chat.preview": "Try a sample draft or write your own. Sending a message may incur charges.",
+  "playground.chat.setup": "Choose an available model in Model settings before sending a message.",
+  "playground.chat.channels": "View channels",
+  "playground.examples.test.label": "Test connection",
+  "playground.examples.test.prompt": "Reply with just the words “Connection successful”.",
+  "playground.examples.explain.label": "Explain a concept",
+  "playground.examples.explain.prompt": "Explain streaming responses using an everyday example.",
+  "playground.examples.language.label": "Translate",
+  "playground.examples.language.prompt": "Translate into Chinese — The gateway is ready.",
+  "playground.settings.invalidLimit": "The token limit must be a positive whole number."
 }

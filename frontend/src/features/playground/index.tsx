@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Link } from '@tanstack/react-router';
 import { IconTrash, IconRefresh } from '@tabler/icons-react';
 import { useChat } from '@ai-sdk/react';
 import { DefaultChatTransport, type ChatStatus, type FileUIPart } from 'ai';
-import { ImagePlus, MessageSquare, RefreshCcw, Copy } from 'lucide-react';
+import { ImagePlus, ArrowUp, FlaskConical, SlidersHorizontal, Square, RefreshCcw, Copy } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
@@ -15,7 +16,9 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { ScrollArea } from '@/components/ui/scroll-area';
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { Switch } from '@/components/ui/switch';
 import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 import { Textarea } from '@/components/ui/textarea';
@@ -39,6 +42,7 @@ import { Response as UIResponse } from '@/components/ai-elements/response';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { useQueryModels } from '@/features/models/data/models';
+import './playground.css';
 import { readSelection, resolveSelection, writeSelection, type PlaygroundModelSource } from './selection';
 
 function PlaygroundImageButton() {
@@ -48,7 +52,7 @@ function PlaygroundImageButton() {
   return (
     <PromptInputButton
       aria-label={t('playground.chat.addImage')}
-      className='absolute bottom-3 left-3 z-10'
+      className='wivre-composer-file'
       title={t('playground.chat.addImage')}
       onClick={() => attachments.openFileDialog()}
     >
@@ -71,23 +75,34 @@ function PlaygroundAttachments() {
   );
 }
 
-function PlaygroundSubmit({ input, status, onStop }: { input: string; status: ChatStatus; onStop: () => void }) {
+function PlaygroundSubmit({ input, status, onStop, ready }: {
+  input: string;
+  status: ChatStatus;
+  onStop: () => void;
+  ready: boolean;
+}) {
+  const { t } = useTranslation();
   const attachments = usePromptInputAttachments();
   const hasInput = input.trim().length > 0 || attachments.files.length > 0;
-
+  const busy = status === 'submitted' || status === 'streaming';
+  const label = t(busy ? 'playground.chat.stop' : 'playground.chat.send');
   return (
     <PromptInputSubmit
+      className='wivre-composer-send'
+      aria-label={label}
+      title={label}
+      data-testid='playground-send'
       status={status}
-      disabled={status === 'ready' ? !hasInput : false}
-      className='absolute right-3 bottom-3'
-      onClick={(e) => {
-        // When not ready (submitted/streaming/error), treat click as cancel
-        if (status !== 'ready') {
-          e.preventDefault();
+      disabled={!busy && (!ready || !hasInput)}
+      onClick={(event) => {
+        if (busy) {
+          event.preventDefault();
           onStop();
         }
       }}
-    />
+    >
+      {busy ? <Square aria-hidden /> : <ArrowUp aria-hidden />}
+    </PromptInputSubmit>
   );
 }
 
@@ -100,6 +115,20 @@ export default function Playground() {
 
 function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: string | null; userId: string | null }) {
   const { t } = useTranslation();
+  const workbench = useRef<HTMLDivElement>(null);
+  const [compact, setCompact] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  useEffect(() => {
+    const node = workbench.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => {
+      const narrow = entry.contentRect.width < 50 * parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setCompact(narrow);
+      if (!narrow) setSettingsOpen(false);
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   const [selectionState, setSelectionState] = useState(() => ({
     projectId: selectedProjectId,
     ...readSelection(selectedProjectId, userId),
@@ -115,7 +144,9 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
   const setModel = (nextModel: string) => setSelectionState((current) => ({ ...current, model: nextModel }));
   const [temperature, setTemperature] = useState(0.6);
   const [sendTemperature, setSendTemperature] = useState(true);
-  const [maxTokens, setMaxTokens] = useState(4096);
+  const [maxTokenInput, setMaxTokenInput] = useState('4096');
+  const maxTokens = Number(maxTokenInput);
+  const validLimit = Number.isSafeInteger(maxTokens) && maxTokens > 0;
   const [systemPrompt, setSystemPrompt] = useState(t('playground.settings.defaultSystemPrompt'));
 
   // useRef hooks for direct access to current values
@@ -172,7 +203,7 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
 
   const [input, setInput] = useState('');
 
-  const { messages, sendMessage, status, setMessages, regenerate, stop } = useChat({
+  const { messages, sendMessage, status, setMessages, regenerate, stop, clearError } = useChat({
     transport: new DefaultChatTransport({
       api: appPath('/admin/playground/chat'),
       credentials: 'include',
@@ -272,56 +303,6 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
   );
   const isLoading = status === 'submitted' || status === 'streaming';
   const hasUserMessage = useMemo(() => messages.some((m) => m.role === 'user'), [messages]);
-
-  // Handle form submission
-  const handleSubmit = useCallback(
-    (message: { text?: string; files?: FileUIPart[] }, e: React.FormEvent): Promise<void> | void => {
-      e.preventDefault();
-      // block submit while a request is in-flight; reject so PromptInput
-      // keeps the still-attached files instead of clearing them
-      if (isLoading) {
-        return Promise.reject(new Error('request in-flight'));
-      }
-      const text = message.text?.trim() ?? '';
-      const files = message.files ?? [];
-      if (text || files.length > 0) {
-        sendMessage({ text, files });
-        setInput('');
-      }
-    },
-    [sendMessage, selectedChannel, isLoading]
-  );
-
-  const handleClear = useCallback(() => {
-    setMessages([]);
-  }, [setMessages]);
-
-  const handleRetry = useCallback(() => {
-    if (messages.length === 0) return;
-
-    // 找到最后一个助手消息的索引
-    let lastAssistantIndex = -1;
-    for (let i = messages.length - 1; i >= 0; i--) {
-      if (messages[i].role === 'assistant') {
-        lastAssistantIndex = i;
-        break;
-      }
-    }
-
-    if (lastAssistantIndex !== -1) {
-      // 移除最后一个助手消息及其之后的所有消息
-      const newMessages = messages.slice(0, lastAssistantIndex);
-      setMessages(newMessages);
-
-      // 使用 setTimeout 确保状态更新后再调用 regenerate
-      setTimeout(() => {
-        regenerate();
-      }, 100);
-    } else {
-      // 如果没有助手消息，直接重新发送
-      regenerate();
-    }
-  }, [messages, regenerate, setMessages]);
 
   // 渠道选项列表（仅展示启用中的渠道，已关闭的渠道不可用）
   const channelOptions = useMemo(() => {
@@ -423,184 +404,219 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
     [canUseModelGateway, channelsData, modelPageModelOptions, modelsData, selectedChannel]
   );
 
-  return (
-    <TooltipProvider>
-      {/* {process.env.NODE_ENV === 'development' && (
-        <AIDevtools
-          config={{
-            enabled: true,
-            position: 'bottom',
-            theme: 'dark',
-            streamCapture: {
-              enabled: true,
-              endpoint: appPath('/admin/playground/chat'),
-              autoConnect: true,
-            },
-          }}
-          enabled={true}
+  const channel = channelOptions.find((option) => option.value === selectedChannel);
+  const modelReady = !selectedModelSourceLoading && !!model && (isModelGatewaySource || !!channel)
+    && modelOptions.some((item) => item.value === model);
+  const ready = modelReady && validLimit;
+
+  // Handle form submission
+  const handleSubmit = useCallback(
+    (message: { text?: string; files?: FileUIPart[] }, e: React.FormEvent): Promise<void> | void => {
+      e.preventDefault();
+      // block submit while a request is in-flight; reject so PromptInput
+      // keeps the still-attached files instead of clearing them
+      if (isLoading) {
+        return Promise.reject(new Error('request in-flight'));
+      }
+      if (!ready) {
+        return Promise.reject(new Error('Check model and token limit'));
+      }
+      const text = message.text?.trim() ?? '';
+      const files = message.files ?? [];
+      if (text || files.length > 0) {
+        sendMessage({ text, files });
+        setInput('');
+      }
+    },
+    [sendMessage, ready, isLoading]
+  );
+
+
+  const settings = (
+    <div className='space-y-6'>
+      <div className='space-y-3'>
+        <Label className='text-xs font-semibold'>{t('playground.settings.modelSource')}</Label>
+        <SegmentedFilter aria-label={t('playground.settings.modelSource')} value={modelSource} onValueChange={handleModelSourceChange} className={cn('grid w-full', canUseModelGateway ? 'grid-cols-2' : 'grid-cols-1')}>
+          <FilterOption value='channel'>{t('playground.settings.channel')}</FilterOption>
+          {canUseModelGateway && <FilterOption value='model_gateway'>{t('playground.settings.modelGateway')}</FilterOption>}
+        </SegmentedFilter>
+      </div>
+
+      {modelSource === 'channel' && (
+        <div className='space-y-3'>
+          <Label htmlFor='channel' className='text-xs font-semibold'>
+            {t('playground.settings.channel')}
+          </Label>
+          <AutoCompleteSelect
+            inputProps={{ id: 'channel' }}
+            selectedValue={selectedChannel}
+            onSelectedValueChange={(v) => handleChannelChange(v)}
+            items={channelOptions}
+            isLoading={channelsLoading}
+            emptyMessage={t('playground.errors.noChannelsAvailable')}
+            placeholder={channelsLoading ? t('loading') : t('playground.settings.selectChannel')}
+          />
+        </div>
+      )}
+
+      <div className='space-y-3'>
+        <Label htmlFor='model' className='text-xs font-semibold'>
+          {t('playground.settings.model')}
+        </Label>
+        <AutoCompleteSelect
+          inputProps={{ id: 'model' }}
+          selectedValue={model}
+          onSelectedValueChange={(v) => setModel(v)}
+          items={modelOptions}
+          isLoading={selectedModelSourceLoading}
+          emptyMessage={t('playground.errors.noModelsAvailable')}
+          placeholder={selectedModelSourceLoading ? t('loading') : t('playground.settings.selectModel')}
         />
-      )} */}
-      <div className='bg-background flex h-full min-h-0 w-full flex-col overflow-y-auto lg:flex-row lg:overflow-hidden'>
-        {/* Settings Sidebar */}
+        {selectedModelSourceLoading && <p className='text-muted-foreground text-xs'>{t('loading')}...</p>}
+        {!selectedModelSourceLoading && modelOptions.length > 0 && (
+          <p className='text-muted-foreground text-xs'>
+            {isModelGatewaySource
+              ? t('playground.modelPageModelsAvailable', {
+                  count: modelOptions.length,
+                })
+              : t('playground.modelsAvailable', {
+                  count: modelOptions.length,
+                  channels: channelOptions.length,
+                })}
+          </p>
+        )}
+      </div>
 
-        <div className='bg-card shadow-soft border-border m-4 flex max-h-[60vh] min-h-0 w-auto shrink-0 flex-col rounded-2xl border border-r lg:max-h-none lg:w-[340px] lg:max-w-[400px] lg:min-w-[280px] lg:shrink'>
-          <div className='border-b p-4'>
-            <h1 className='text-xl font-bold tracking-tight'>{t('playground.title')}</h1>
-            <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>{t('playground.description')}</p>
-          </div>
-
-          <ScrollArea className='min-h-0 flex-1 p-4'>
-            <div className='space-y-6'>
-              <div className='space-y-3'>
-                <Label className='text-xs font-semibold'>{t('playground.settings.modelSource')}</Label>
-                <SegmentedFilter aria-label={t('playground.settings.modelSource')} value={modelSource} onValueChange={handleModelSourceChange} className={cn('grid w-full', canUseModelGateway ? 'grid-cols-2' : 'grid-cols-1')}>
-                  <FilterOption value='channel'>{t('playground.settings.channel')}</FilterOption>
-                  {canUseModelGateway && <FilterOption value='model_gateway'>{t('playground.settings.modelGateway')}</FilterOption>}
-                </SegmentedFilter>
-              </div>
-
-              {modelSource === 'channel' && (
-                <div className='space-y-3'>
-                  <Label htmlFor='channel' className='text-xs font-semibold'>
-                    {t('playground.settings.channel')}
-                  </Label>
-                  <AutoCompleteSelect
-                    selectedValue={selectedChannel}
-                    onSelectedValueChange={(v) => handleChannelChange(v)}
-                    items={channelOptions}
-                    isLoading={channelsLoading}
-                    emptyMessage={t('playground.errors.noChannelsAvailable')}
-                    placeholder={channelsLoading ? t('loading') : t('playground.settings.selectChannel')}
-                  />
-                </div>
-              )}
-
-              <div className='space-y-3'>
-                <Label htmlFor='model' className='text-xs font-semibold'>
-                  {t('playground.settings.model')}
-                </Label>
-                <AutoCompleteSelect
-                  selectedValue={model}
-                  onSelectedValueChange={(v) => setModel(v)}
-                  items={modelOptions}
-                  isLoading={selectedModelSourceLoading}
-                  emptyMessage={t('playground.errors.noModelsAvailable')}
-                  placeholder={selectedModelSourceLoading ? t('loading') : t('playground.settings.selectModel')}
-                />
-                {selectedModelSourceLoading && <p className='text-muted-foreground text-[10px]'>{t('loading')}...</p>}
-                {!selectedModelSourceLoading && modelOptions.length > 0 && (
-                  <p className='text-muted-foreground text-[10px]'>
-                    {isModelGatewaySource
-                      ? t('playground.modelPageModelsAvailable', {
-                          count: modelOptions.length,
-                        })
-                      : t('playground.modelsAvailable', {
-                          count: modelOptions.length,
-                          channels: channelOptions.length,
-                        })}
-                  </p>
-                )}
-              </div>
-
-              <div className='space-y-3'>
-                <div className='flex items-center justify-between gap-2'>
-                  <Label htmlFor='temperature' className='text-xs font-semibold'>
-                    {t('playground.settings.temperature')}: {temperature}
-                  </Label>
-                  <Switch
-                    aria-label={t('playground.settings.sendTemperature')}
-                    checked={sendTemperature}
-                    onCheckedChange={setSendTemperature}
-                  />
-                </div>
-                <div className='px-1'>
-                  <Input
-                    id='temperature'
-                    type='range'
-                    min='0'
-                    max='2'
-                    step='0.1'
-                    value={temperature}
-                    disabled={!sendTemperature}
-                    onChange={(e) => setTemperature(parseFloat(e.target.value))}
-                    className='bg-muted h-2 w-full cursor-pointer appearance-none rounded-lg'
-                  />
-                  <div className='text-muted-foreground mt-1 flex justify-between text-[10px]'>
-                    <span>0</span>
-                    <span>1</span>
-                    <span>2</span>
-                  </div>
-                </div>
-                {!sendTemperature && <p className='text-muted-foreground text-xs'>{t('playground.settings.temperatureOmitted')}</p>}
-              </div>
-
-              <div className='space-y-3'>
-                <Label htmlFor='maxTokens' className='text-xs font-semibold'>
-                  {t('playground.settings.maxTokens')}
-                </Label>
-                <Input
-                  id='maxTokens'
-                  type='number'
-                  min='1'
-                  max='4000'
-                  value={maxTokens}
-                  onChange={(e) => setMaxTokens(parseInt(e.target.value))}
-                  className='h-9'
-                />
-              </div>
-
-              <div className='space-y-3'>
-                <Label htmlFor='systemPrompt' className='text-xs font-semibold'>
-                  {t('playground.settings.systemPrompt')}
-                </Label>
-                <Textarea
-                  id='systemPrompt'
-                  data-testid='playground-system-prompt'
-                  placeholder={t('playground.settings.defaultSystemPrompt')}
-                  value={systemPrompt}
-                  onChange={(e) => setSystemPrompt(e.target.value)}
-                  rows={4}
-                  className='min-h-[80px] resize-none text-sm'
-                />
-              </div>
-            </div>
-          </ScrollArea>
-
-          <div className='space-y-2 border-t p-4'>
-            <Button
-              onClick={handleRetry}
-              variant='outline'
-              className='h-9 w-full text-xs'
-              disabled={isLoading || messages.length === 0 || messages.every((msg) => msg.role !== 'assistant')}
-            >
-              <IconRefresh className='mr-2 h-3 w-3' />
-              {isLoading
-                ? t('playground.chat.generating')
-                : messages.length === 0
-                  ? t('playground.chat.noMessages')
-                  : messages.every((msg) => msg.role !== 'assistant')
-                    ? t('playground.chat.noMessages')
-                    : t('playground.chat.retry')}
-            </Button>
-
-            <Button onClick={handleClear} variant='outline' className='h-9 w-full text-xs' disabled={isLoading}>
-              <IconTrash className='mr-2 h-3 w-3' />
-              {t('playground.chat.clear')}
-            </Button>
+      <div className='space-y-3'>
+        <div className='flex items-center justify-between gap-2'>
+          <Label htmlFor='temperature' className='text-xs font-semibold'>
+            {t('playground.settings.temperature')}: {temperature}
+          </Label>
+          <Switch
+            aria-label={t('playground.settings.sendTemperature')}
+            checked={sendTemperature}
+            onCheckedChange={setSendTemperature}
+          />
+        </div>
+        <div className='px-1'>
+          <Input
+            id='temperature'
+            type='range'
+            min='0'
+            max='2'
+            step='0.1'
+            value={temperature}
+            disabled={!sendTemperature}
+            onChange={(e) => setTemperature(parseFloat(e.target.value))}
+            className='bg-muted h-2 w-full cursor-pointer appearance-none rounded-lg'
+          />
+          <div className='text-muted-foreground mt-1 flex justify-between text-[10px]'>
+            <span>0</span>
+            <span>1</span>
+            <span>2</span>
           </div>
         </div>
+        {!sendTemperature && <p className='text-muted-foreground text-xs'>{t('playground.settings.temperatureOmitted')}</p>}
+      </div>
 
-        {/* Chat Area */}
-        <div className='flex min-h-[50vh] min-w-0 flex-1 flex-col p-4 lg:min-h-0'>
-          <div className='shadow-soft border-border bg-card flex h-full min-h-0 flex-col rounded-2xl border p-6'>
-            <Conversation className='max-h-[50vh] min-h-0 flex-1 lg:max-h-none'>
-              <ConversationContent>
+      <div className='space-y-3'>
+        <Label htmlFor='maxTokens' className='text-xs font-semibold'>
+          {t('playground.settings.maxTokens')}
+        </Label>
+        <Input
+          id='maxTokens'
+          type='number'
+          min='1'
+          step='1'
+          inputMode='numeric'
+          value={maxTokenInput}
+          onChange={(e) => setMaxTokenInput(e.target.value)}
+          aria-invalid={!validLimit}
+          aria-describedby={validLimit ? undefined : 'limit-error'}
+        />
+        {!validLimit && <p id='limit-error' role='alert' className='text-sm text-destructive'>{t('playground.settings.invalidLimit')}</p>}
+      </div>
+
+      <div className='space-y-3'>
+        <Label htmlFor='systemPrompt' className='text-xs font-semibold'>
+          {t('playground.settings.systemPrompt')}
+        </Label>
+        <Textarea
+          id='systemPrompt'
+          data-testid='playground-system-prompt'
+          placeholder={t('playground.settings.defaultSystemPrompt')}
+          value={systemPrompt}
+          onChange={(e) => setSystemPrompt(e.target.value)}
+          rows={4}
+          className='min-h-[80px] resize-none text-sm'
+        />
+      </div>
+    </div>
+  );
+
+  const insertExample = (text: string) => {
+    setInput(text);
+    workbench.current?.querySelector<HTMLTextAreaElement>('[data-testid="playground-draft"]')?.focus();
+  };
+
+  return (
+    <TooltipProvider>
+      <div className='wivre-workbench' ref={workbench} data-compact={compact}>
+        <div className='wivre-lab-header'>
+          <h1><FlaskConical aria-hidden />{t('playground.title')}</h1>
+          {compact && (
+            <Button variant='outline' onClick={() => setSettingsOpen(true)} data-testid='playground-settings'>
+              <SlidersHorizontal aria-hidden />{t('playground.settings.open')}
+            </Button>
+          )}
+          {hasUserMessage && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant='outline' disabled={isLoading} aria-label={t('playground.chat.clear')} title={t('playground.chat.clear')}>
+                  <IconTrash aria-hidden /><span>{t('playground.chat.clear')}</span>
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('playground.chat.clear')}</AlertDialogTitle>
+                  <AlertDialogDescription>{t('playground.chat.confirmClear')}</AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>{t('playground.cancel')}</AlertDialogCancel>
+                  <AlertDialogAction onClick={() => { clearError(); setMessages([]); }}>{t('playground.chat.clear')}</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
+        </div>
+        <div className='wivre-lab-body'>
+          <div className='wivre-lab-chat wivre-glass-card'>
+            <div className='wivre-lab-target' role='status'>
+              <i aria-hidden data-ready={modelReady} />
+              <strong title={model}>{model || t('playground.settings.selectModel')}</strong>
+              <span>{isModelGatewaySource ? t('playground.settings.modelGateway') : channel?.label}</span>
+            </div>
+            <Conversation className='min-h-0 flex-1' aria-label={t('playground.title')}>
+              <ConversationContent className='wivre-lab-messages'>
                 {messages.length === 0 ? (
-                  <ConversationEmptyState
-                    icon={<MessageSquare className='size-12' />}
-                    title={t('playground.chat.startConversation')}
-                    description={t('playground.chat.typeMessageBelow')}
-                  />
+                  <ConversationEmptyState className='wivre-lab-empty'>
+                    <FlaskConical aria-hidden className='text-primary' strokeWidth={1.55} />
+                    <h2>{t(selectedModelSourceLoading ? 'loading' : modelReady ? 'playground.chat.startConversation' : 'playground.errors.noModelsAvailable')}</h2>
+                    <p>{t(modelReady ? 'playground.chat.preview' : 'playground.chat.setup')}</p>
+                    {!input && modelReady && (
+                      <div className='wivre-lab-examples'>
+                        {['test', 'explain', 'language'].map((id) => (
+                          <Button key={id} variant='outline' data-testid={'playground-example-' + id}
+                            onClick={() => insertExample(t('playground.examples.' + id + '.prompt'))}>
+                            {t('playground.examples.' + id + '.label')}
+                          </Button>
+                        ))}
+                      </div>
+                    )}
+                    {!selectedModelSourceLoading && !modelReady && canUseModelGateway && (
+                      <Button asChild variant='outline'><Link to='/channels'>{t('playground.chat.channels')}</Link></Button>
+                    )}
+                  </ConversationEmptyState>
                 ) : (
                   (() => {
                     const lastAssistantIndex = (() => {
@@ -649,7 +665,7 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
                             })}
                             {isLastAssistant && textContent ? (
                               <Actions className='mt-2'>
-                                <Action onClick={() => regenerate()} label={t('playground.chat.retry')}>
+                                <Action disabled={isLoading || !ready} onClick={() => regenerate()} label={t('playground.chat.retry')}>
                                   <RefreshCcw className='size-3' />
                                 </Action>
                                 <Action
@@ -677,11 +693,23 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
               <ConversationScrollButton />
             </Conversation>
 
+            {!validLimit && compact && (
+              <Button variant='ghost' className='h-auto text-wrap text-destructive' onClick={() => setSettingsOpen(true)}>
+                {t('playground.settings.invalidLimit')}
+              </Button>
+            )}
+            {status === 'error' && hasUserMessage && (
+              <div className='wivre-lab-retry'>
+                <Button variant='outline' disabled={!ready} onClick={() => void regenerate()}>
+                  <IconRefresh aria-hidden />{t('playground.chat.retry')}
+                </Button>
+              </div>
+            )}
             <PromptInput
               onSubmit={handleSubmit}
               accept='image/*'
               multiple
-              className='relative mt-4 w-full'
+              className='wivre-composer'
               onError={({ message }) => toast.error(message)}
             >
               <PlaygroundAttachments />
@@ -690,12 +718,31 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
                 value={input}
                 placeholder={t('playground.chat.typeMessage')}
                 onChange={(e) => setInput(e.currentTarget.value)}
-                className='pr-16 pl-12'
+                aria-label={t('playground.chat.typeMessage')}
               />
               <PlaygroundImageButton />
-              <PlaygroundSubmit input={input} status={status} onStop={stop} />
+              <PlaygroundSubmit ready={ready} input={input} status={status} onStop={stop} />
             </PromptInput>
           </div>
+          {compact ? (
+            <Sheet open={settingsOpen} onOpenChange={setSettingsOpen}>
+              <SheetContent side='right' className='wivre-lab-panel'>
+                <SheetHeader>
+                  <SheetTitle>{t('playground.settings.open')}</SheetTitle>
+                  <SheetDescription>{t('playground.description')}</SheetDescription>
+                </SheetHeader>
+                <div className='wivre-lab-settings'>{settings}</div>
+                <Button className='m-4 mt-0 min-h-12' data-testid='playground-done' disabled={!validLimit} onClick={() => setSettingsOpen(false)}>
+                  {t('playground.settings.done')}
+                </Button>
+              </SheetContent>
+            </Sheet>
+          ) : (
+            <aside className='wivre-lab-panel wivre-glass-card' aria-label={t('playground.settings.open')}>
+              <h2><SlidersHorizontal aria-hidden />{t('playground.settings.open')}</h2>
+              <div className='wivre-lab-settings'>{settings}</div>
+            </aside>
+          )}
         </div>
       </div>
     </TooltipProvider>
