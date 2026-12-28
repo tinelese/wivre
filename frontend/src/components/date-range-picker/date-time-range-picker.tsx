@@ -1,12 +1,14 @@
 import * as React from 'react'
+import { format, parseISO } from 'date-fns'
+import { useMediaMatch } from '@/hooks/use-mobile'
 import { enUS, zhCN } from 'date-fns/locale'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayPicker, type DateRange } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
 import { cn } from '@/lib/utils'
 import { useClickOutside } from '@/hooks/use-click-outside'
-import { buttonVariants } from '@/components/ui/button'
-import type { DateTimeRangeValue } from '@/utils/date-range'
+import { Button } from '@/components/ui/button'
+import { buildDateRangeWhereClause, type DateTimeRangeValue } from '@/utils/date-range'
 import {
   DEFAULT_END_TIME,
   DEFAULT_START_TIME,
@@ -16,7 +18,7 @@ import {
 } from '@/utils/date-range'
 import { dayPickerClassNames } from './day-picker-config'
 import { TimeField } from './time-field'
-import { addMonthsSafe, formatRange } from './utils'
+import { addMonthsSafe, formatRange, parseTimeString, timeToString } from './utils'
 
 export interface DateTimeRangePickerProps {
   value?: DateTimeRangeValue
@@ -80,53 +82,75 @@ export function DateTimeRangePicker(props: DateTimeRangePickerProps) {
   }, [])
 
   const headerText = React.useMemo(
-    () => formatRange(internal.from, internal.to, t('common.filters.dateRange')),
-    [internal.from, internal.to, t]
+    () => formatRange(internal.from, internal.to, t('common.filters.dateRange'), i18n.language),
+    [internal.from, internal.to, t, i18n.language]
   )
 
   const startActive = startOpen || !isSameTime(internal.startTime, DEFAULT_START_TIME)
   const endActive = endOpen || !isSameTime(internal.endTime, DEFAULT_END_TIME)
 
+  const compact = useMediaMatch('(max-width: 47.99rem), (max-height: 42rem), (pointer: coarse)')
+  const times = buildDateRangeWhereClause(internal)
+  const invalid = Boolean(times.createdAtGTE && times.createdAtLTE && times.createdAtGTE > times.createdAtLTE)
+  const footer = (
+    <div className='bg-popover sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t p-3'>
+      {invalid && <span role='alert' className='text-destructive basis-full text-sm'>{t('wivre.invalidRange')}</span>}
+      <Button variant='ghost' type='button' className='mr-auto' onClick={handleReset}>{t('common.filters.reset')}</Button>
+      <Button variant='outline' type='button' onClick={onCancel}>{t('common.buttons.cancel')}</Button>
+      <Button type='button' data-testid='date-apply' disabled={invalid} onClick={() => onConfirm?.(internal)}>{t('common.buttons.confirm')}</Button>
+    </div>
+  )
+
+  if (compact) {
+    return (
+      <div className={cn('wivre-compact-range', className)} data-testid='compact-range' lang={i18n.language}>
+        <div className='grid min-w-0 gap-3 p-3'>
+          {props.headerExtra}
+          {(['from', 'to'] as const).map(field => {
+            const date = internal[field]
+            const clock = field === 'from' ? 'startTime' : 'endTime'
+            const title = t(field === 'from' ? 'wivre.startDate' : 'wivre.endDate')
+            const fallback = field === 'from' ? DEFAULT_START_TIME : DEFAULT_END_TIME
+            return (
+              <fieldset key={field}>
+                <legend>{title}</legend>
+                <div>
+                  <input type='date' data-testid={'date-' + field} aria-label={title}
+                    value={date ? format(date, 'yyyy-MM-dd') : ''}
+                    onChange={event => {
+                      const raw = event.target.value
+                      emit({ ...internal, [field]: raw ? parseISO(raw) : undefined })
+                    }} />
+                  <input type='time' step='1' aria-label={t(field === 'from' ? 'common.filters.startTime' : 'common.filters.endTime')}
+                    value={timeToString(internal[clock])}
+                    onChange={event => emit({ ...internal, [clock]: parseTimeString(event.target.value, fallback) ?? fallback })} />
+                </div>
+              </fieldset>
+            )
+          })}
+        </div>
+        {footer}
+      </div>
+    )
+  }
+
   return (
-    <div
-      className={cn(
-        'w-full max-w-[720px] overflow-visible rounded-[24px] border border-gray-200 bg-white shadow-2xl dark:border-white/5 dark:bg-[#121214]',
-        className
-      )}
-    >
-      <div className='flex items-center gap-3 border-b border-gray-100 bg-white p-4 dark:border-white/5 dark:bg-[#0a0a0b]/50'>
-        <div
-          className={cn(
-            buttonVariants({ variant: 'outline', size: 'sm' }),
-            'h-8 cursor-default border-solid'
-          )}
-        >
-          <Calendar className='h-4 w-4' />
+    <div className={cn('bg-popover max-w-[min(45rem,calc(100vw-1rem))] rounded-3xl border', className)}>
+      <div className='flex flex-wrap items-center gap-3 border-b p-4'>
+        <div className='flex min-w-0 items-center gap-2 text-sm font-medium'>
+          <Calendar className='size-4 shrink-0' />
           <span>{headerText}</span>
         </div>
-
-        <div className='flex flex-1 items-center'>{props.headerExtra}</div>
-
-        <div className='flex gap-1 text-gray-500'>
-          <button
-            type='button'
-            className='rounded-full p-2 transition-all hover:bg-gray-100 dark:hover:bg-white/5'
-            onClick={() => setMonth((m) => addMonthsSafe(m, -1))}
-          >
-            <ChevronLeft className='h-5 w-5' />
-          </button>
-          <button
-            type='button'
-            className='rounded-full p-2 transition-all hover:bg-gray-100 dark:hover:bg-white/5'
-            onClick={() => setMonth((m) => addMonthsSafe(m, 1))}
-          >
-            <ChevronRight className='h-5 w-5' />
-          </button>
+        {props.headerExtra}
+        <div className='ml-auto flex gap-1'>
+          <Button type='button' size='icon' variant='ghost' aria-label={t('wivre.previousMonth')}
+            onClick={() => setMonth(m => addMonthsSafe(m, -1))}><ChevronLeft /></Button>
+          <Button type='button' size='icon' variant='ghost' aria-label={t('wivre.nextMonth')}
+            onClick={() => setMonth(m => addMonthsSafe(m, 1))}><ChevronRight /></Button>
         </div>
       </div>
-
-      <div className='flex flex-col gap-8 bg-white p-6 dark:bg-[#0a0a0b] md:flex-row'>
-        <div className='flex-1'>
+      <div className='p-5'>
+        <div>
           <DayPicker
             mode='range'
             selected={range}
@@ -149,7 +173,7 @@ export function DateTimeRangePicker(props: DateTimeRangePickerProps) {
         </div>
       </div>
 
-      <div className='border-t border-gray-100 bg-gray-50 px-6 py-6 dark:border-white/5 dark:bg-[#0a0a0b]/80'>
+      <div className='bg-muted/40 border-t px-5 py-4'>
         <div className='flex flex-col gap-6 md:flex-row'>
           <TimeField
             label={t('common.filters.startTime')}
@@ -177,32 +201,7 @@ export function DateTimeRangePicker(props: DateTimeRangePickerProps) {
         </div>
       </div>
 
-      <div className='flex items-center justify-between border-t border-gray-100 bg-white px-6 py-4 dark:border-white/5 dark:bg-[#0a0a0b]'>
-        <button
-          type='button'
-          className='rounded-md text-[11px] font-semibold uppercase tracking-widest text-gray-400 transition-colors hover:text-gray-600 dark:hover:text-gray-200'
-          onClick={handleReset}
-        >
-          {t('common.filters.reset')}
-        </button>
-
-        <div className='flex gap-4'>
-          <button
-            type='button'
-            className='h-10 min-w-24 rounded-md px-6 text-sm font-semibold text-gray-600 transition-all hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-white/5'
-            onClick={onCancel}
-          >
-            {t('common.buttons.cancel')}
-          </button>
-          <button
-            type='button'
-            className='h-10 min-w-24 rounded-md bg-primary px-6 text-sm font-semibold text-white shadow-xl shadow-primary/20 transition-all active:scale-[0.98]'
-            onClick={() => onConfirm?.(internal)}
-          >
-            {t('common.buttons.confirm')}
-          </button>
-        </div>
-      </div>
+      {footer}
     </div>
   )
 }

@@ -1,10 +1,9 @@
-import { format } from 'date-fns'
 import type { TimeValue } from '@/utils/date-range'
 
-export function formatRange(from?: Date, to?: Date, placeholder = '') {
+export function formatRange(from?: Date, to?: Date, placeholder = '', language?: string) {
   if (!from && !to) return placeholder
-  if (from && !to) return `${format(from, 'MMM d, yyyy')} - ...`
-  return `${format(from!, 'MMM d, yyyy')} - ${format(to!, 'MMM d, yyyy')}`
+  const format = new Intl.DateTimeFormat(language, { year: 'numeric', month: 'short', day: 'numeric' })
+  return [from, to].map(date => date ? format.format(date) : '…').join(' – ')
 }
 
 export function timeToString(value: TimeValue) {

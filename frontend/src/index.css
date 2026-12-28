@@ -1430,6 +1430,26 @@
   }
 }
 
+/* System date and time controls accept local wall time. Bound the popover
+   by the space available above or below the trigger, including split view. */
+.wivre-compact-range {
+  width:min(26rem,calc(100vw - 1.25rem));
+  max-height:min(90dvh,var(--radix-popover-content-available-height,90dvh));
+  overflow:auto;overscroll-behavior:contain;border-radius:1.4rem;background:var(--popover)
+}
+.wivre-compact-range fieldset {min-width:0}
+.wivre-compact-range legend {font-size:.89rem;font-weight:600;padding-bottom:.38rem}
+.wivre-compact-range fieldset > div {display:grid;gap:.55rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,10.8rem),1fr))}
+.wivre-compact-range input {
+  display:block;width:100%;min-width:0;min-height:48px;padding:0 .63rem;font:inherit;font-size:1rem;
+  border:1px solid var(--border);border-radius:.85rem;background:var(--card);color:var(--foreground);color-scheme:light
+}
+.dark .wivre-compact-range input {color-scheme:dark}
+.wivre-compact-range button {min-height:48px;min-width:48px;max-width:100%;white-space:normal;height:auto;padding-inline:.72rem}
+@media (max-height:460px) {
+  .wivre-compact-range > .sticky {position:static}
+}
+
 /* ===== DATE RANGE PICKER STYLES ===== */
 
 /* Range middle date - cell background */
@@ -1455,7 +1475,7 @@
 /* Range start/end date - button styles */
 .rdp-custom-day.rdp-custom-range-start > .rdp-custom-day-button,
 .rdp-custom-day.rdp-custom-range-end > .rdp-custom-day-button {
-  @apply bg-primary text-white hover:bg-primary;
+  @apply bg-primary text-primary-foreground hover:bg-primary;
 }
 
 /* Today's date style */
@@ -1465,7 +1485,7 @@
 
 /* Outside dates (prev/next month) */
 .rdp-custom-day.rdp-custom-outside > .rdp-custom-day-button {
-  @apply text-gray-300 dark:text-gray-700;
+  @apply text-muted-foreground;
 }
 
 /* Outside dates within range */

@@ -111,5 +111,10 @@
   "wivre.disabled": "已停用",
   "wivre.deselect": "取消选择",
   "wivre.toggleNamed": "切换“{{name}}”的启用状态",
-  "wivre.allStorage": "全部类型"
+  "wivre.allStorage": "全部类型",
+  "wivre.startDate": "开始日期",
+  "wivre.endDate": "结束日期",
+  "wivre.previousMonth": "上个月",
+  "wivre.nextMonth": "下个月",
+  "wivre.invalidRange": "结束时间不能早于开始时间。"
 }

@@ -111,5 +111,10 @@
   "wivre.disabled": "Disabled",
   "wivre.deselect": "Clear selection",
   "wivre.toggleNamed": "Toggle {{name}}",
-  "wivre.allStorage": "All types"
+  "wivre.allStorage": "All types",
+  "wivre.startDate": "Start date",
+  "wivre.endDate": "End date",
+  "wivre.previousMonth": "Previous month",
+  "wivre.nextMonth": "Next month",
+  "wivre.invalidRange": "End must be on or after the start."
 }
