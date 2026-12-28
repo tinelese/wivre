@@ -660,9 +660,10 @@ try {
     await visit('/settings/appearance');
     await checkRefraction();
   } else {
-    const target = page.getByTestId('inline-presets');
+    await expect(page.getByTestId('team-overview')).toBeVisible();
+    await page.getByRole('button', { name: 'Connect a client' }).click();
+    const target = page.getByTestId('client-presets');
     await expect(target).toContainText(base + '/v1');
-    await expect(page.getByRole('button', { name: 'Connect a client' })).toHaveCount(0);
     await shot('client');
     if (extras) {
       await target.getByRole('tab', { name: 'Codex' }).click();

@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { SelectionBar } from '@/components/layout/record-list';
 import { instanceKey } from '../../../lib/app-path.ts';
 
@@ -45,7 +47,32 @@ const MotionExpandedRow = motion.create(TableRow);
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData extends RowData, TValue> {
+  function ChannelSetup({ add }: { add: () => void }) {
+  const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
+  const market = checkRouteAccess('/plugins').hasAccess;
+  return (
+    <section className='mx-auto grid w-full max-w-xl gap-4 rounded-2xl border bg-card p-4 text-left whitespace-normal sm:p-6'>
+      <h2 className='text-lg font-semibold'>{t('wivre.channelsEmpty')}</h2>
+      <div className='grid gap-3 sm:grid-cols-2'>
+        <div className='grid content-start gap-2'>
+          <strong>{t('wivre.direct')}</strong>
+          <p className='text-muted-foreground'>{t('wivre.directHint')}</p>
+          <Button className='hidden min-h-12 md:inline-flex' onClick={add}>{t('channels.addChannel')}</Button>
+        </div>
+        {market && <div className='grid content-start gap-2'>
+          <strong>{t('wivre.preset')}</strong>
+          <p className='text-muted-foreground'>{t('wivre.presetHint')}</p>
+          <Button asChild variant='outline' className='min-h-12'>
+            <Link to='/plugins' search={{ tab: 'market' }}>{t('plugins.tabs.market')} →</Link>
+          </Button>
+        </div>}
+      </div>
+    </section>
+  );
+}
+
+interface ColumnMeta<TData extends RowData, TValue> {
     className: string;
   }
 }
@@ -350,10 +377,7 @@ export function ChannelsTable({
                 {row.getIsExpanded() && <div className='min-w-0 overflow-x-auto'><ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/></div>}
               </article>;
             }) : <div className='grid gap-3 p-4 text-center text-sm'>
-              {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <>
-                <strong>{t('wivre.channelsEmpty')}</strong>
-                <p className='text-muted-foreground'>{t('wivre.channelHint')}</p>
-                </> : t('wivre.noMatch')}
+              {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <ChannelSetup add={() => setOpen('add')} /> : t('wivre.noMatch')}
             </div>}
         </div>
       ) : (
@@ -439,11 +463,7 @@ export function ChannelsTable({
                 <TableRow className='!bg-[var(--table-background)]'>
                   <TableCell colSpan={columns.length} className='h-24 !bg-[var(--table-background)] text-center'>
                     {canWrite && !nameFilter && !typeFilter.length && !statusFilter.length && !tagFilter && !modelFilter && !showErrorOnly && selectedTypeTab === 'all' ? (
-                      <div className='mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-9 whitespace-normal'>
-                        <strong>{t('wivre.channelsEmpty')}</strong>
-                        <p className='text-muted-foreground'>{t('wivre.channelHint')}</p>
-                        <Button variant='outline' onClick={() => setOpen('add')}>{t('channels.addChannel')}</Button>
-                      </div>
+                      <ChannelSetup add={() => setOpen('add')} />
                     ) : t('common.noData')}
                   </TableCell>
                 </TableRow>
@@ -453,7 +473,7 @@ export function ChannelsTable({
         </div>
       )}
       </div>
-      <div className='mt-2 sm:mt-4 flex-shrink-0'>
+      {(data.length > 0 || pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && <div className='mt-2 sm:mt-4 flex-shrink-0'>
         <ServerSidePagination
           pageInfo={pageInfo}
           pageSize={pageSize}
@@ -465,7 +485,7 @@ export function ChannelsTable({
           onPageSizeChange={onPageSizeChange}
           onResetCursor={onResetCursor}
         />
-      </div>
+      </div>}
       {/* Floating Bulk Actions Bar */}
       {selectedCount > 0 && canWrite && (
         <SelectionBar>
