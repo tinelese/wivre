@@ -1,23 +1,20 @@
-import * as React from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 export const MOBILE_BREAKPOINT = 768;
 
+const desktopOnServer = () => false;
+
+// Subscribe to CSS pixels. Rotation, browser zoom and split-screen can change
+// the usable width without changing the hardware or the device pixel ratio.
+export function useMediaMatch(query: string) {
+  const subscribe = useCallback((update: () => void) => {
+    const media = window.matchMedia(query);
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [query]);
+  return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, desktopOnServer);
+}
+
 export function useIsMobile() {
-  const [isMobile, setIsMobile] = React.useState<boolean>(false);
-  const [mounted, setMounted] = React.useState(false);
-
-  React.useEffect(() => {
-    setMounted(true);
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    };
-    mql.addEventListener('change', onChange);
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
-
-  // Return false during SSR/hydration to prevent hydration mismatch
-  if (!mounted) return false;
-  return isMobile;
+  return useMediaMatch(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`);
 }

@@ -71,7 +71,7 @@ const SidebarMenuLink = ({ item, href }: { item: NavLink; href: string }) => {
   return (
     <SidebarMenuItem>
       <SidebarMenuButton asChild isActive={checkIsActive(href, item)} tooltip={item.title} className='h-11 rounded-xl transition-colors md:h-10'>
-        <Link {...navLinkProps(item)} onClick={() => setOpenMobile(false)}>
+        <Link {...navLinkProps(item)} aria-label={item.title} aria-current={checkIsActive(href, item) ? 'page' : undefined} onClick={() => setOpenMobile(false)}>
           {item.icon && <item.icon className='text-xl' />}
           <span className='min-w-0 truncate'>{item.title}</span>
           {item.badge && <NavBadge>{item.badge}</NavBadge>}

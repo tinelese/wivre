@@ -24,18 +24,6 @@
   container-name: page-header;
 }
 
-.root::before {
-  content:'';
-  position:absolute;
-  top:1.45rem;
-  left:clamp(1rem,2vw,2rem);
-  width:3px;
-  height:2.55rem;
-  border-radius:99px;
-  background:linear-gradient(180deg,var(--primary),color-mix(in srgb,var(--primary) 28%,transparent));
-  box-shadow:0 0 20px -4px color-mix(in srgb,var(--primary) 70%,transparent);
-}
-
 .layout {
   display: flex;
   flex-direction: column;
@@ -49,7 +37,6 @@
   flex-direction: column;
   min-width: 0;
   max-width: 100%;
-  padding-inline-start:.8rem;
 }
 
 .title {
@@ -223,6 +210,4 @@
     overflow-wrap: anywhere;
     padding-block: .4rem;
   }
-  .text {padding-inline-start:.65rem}
-  .root::before {height:2.3rem}
 }

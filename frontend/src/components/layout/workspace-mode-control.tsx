@@ -8,7 +8,8 @@ import { isDeviceSession } from '@/lib/device-language';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { WivreLogo } from '@/components/wivre-logo';
-import { ChevronRight } from 'lucide-react';
+import { ArrowUpRight, ArrowLeftRight } from 'lucide-react';
+import { VolcanicFlow } from '@/components/volcanic-flow';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useWorkspaceModeStore, type WorkspaceMode } from '@/stores/workspaceModeStore';
 
@@ -64,7 +65,7 @@ export function WorkspaceModeControl() {
       >
         {mode === 'team' ? <IconUsers className='size-4' aria-hidden='true' /> : <IconUser className='size-4' aria-hidden='true' />}
         {mode && <span className='hidden text-xs font-medium min-[360px]:max-md:inline min-[980px]:inline'>{t('workspaceMode.' + mode)}</span>}
-        {mode && <ChevronRight className='size-3 opacity-60' aria-hidden='true' />}
+        {mode && <ArrowLeftRight className='wivre-change-icon size-3.5 opacity-80' aria-hidden='true' />}
       </Button>
       <Dialog
         open={open}
@@ -106,31 +107,33 @@ export function WorkspaceModeControl() {
           ) : (
             <>
               <DialogHeader className='items-start pr-8 text-left'>
-                {mode === null && <WivreLogo aria-hidden='true' className='mb-1 size-12' />}
+                <div className='wivre-mode-brand'>
+                  <VolcanicFlow />
+                  <WivreLogo aria-hidden='true' className='size-10' />
+                  <span>Wivre</span>
+                </div>
                 <DialogTitle>{mode === null ? t('workspaceMode.title') : t('workspaceMode.choose')}</DialogTitle>
                 <DialogDescription>{t('workspaceMode.description')}</DialogDescription>
               </DialogHeader>
-              <div className='grid gap-3 sm:grid-cols-2'>
-                <button
-                  type='button'
-                  data-testid='mode-personal'
-                  onClick={() => chooseMode('personal')}
-                  aria-pressed={mode === 'personal'}
-                  className={`wivre-mode-option group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'personal' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
-                >
-                  <span className='flex w-full items-center gap-2 font-semibold text-foreground'><IconUser className='size-5' aria-hidden='true' />{t('workspaceMode.personal')}<ChevronRight className='ml-auto size-4' aria-hidden='true' /></span>
-                  <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.personalDescription')}</span>
-                </button>
-                <button
-                  type='button'
-                  data-testid='mode-team'
-                  onClick={() => chooseMode('team')}
-                  aria-pressed={mode === 'team'}
-                  className={`wivre-mode-option group flex min-h-32 flex-col items-start gap-3 rounded-2xl border p-4 text-left transition-colors ${mode === 'team' ? 'border-primary bg-primary/10' : 'border-border bg-card/70 hover:bg-accent/60'}`}
-                >
-                  <span className='flex w-full items-center gap-2 font-semibold text-foreground'><IconUsers className='size-5' aria-hidden='true' />{t('workspaceMode.team')}<ChevronRight className='ml-auto size-4' aria-hidden='true' /></span>
-                  <span className='text-sm leading-relaxed text-muted-foreground'>{t('workspaceMode.teamDescription')}</span>
-                </button>
+              <div className='wivre-choices'>
+                {(['personal', 'team'] as const).map(option => {
+                  const Icon = option === 'personal' ? IconUser : IconUsers;
+                  return (
+                    <button
+                      key={option}
+                      type='button'
+                      data-testid={'mode-' + option}
+                      onClick={() => chooseMode(option)}
+                      aria-pressed={mode === option}
+                      className='wivre-mode-option'
+                    >
+                      <span className='wivre-choice-icon'><Icon aria-hidden='true' /></span>
+                      <strong>{t('workspaceMode.' + option)}</strong>
+                      <ArrowUpRight className='wivre-choice-arrow' aria-hidden='true' />
+                      <span className='wivre-choice-details'>{t('workspaceMode.' + option + 'Description')}</span>
+                    </button>
+                  );
+                })}
               </div>
               <p className='text-xs leading-relaxed text-muted-foreground'>{t('workspaceMode.note')}</p>
               {mode !== null && <p className='sr-only'>{t('workspaceMode.current', { mode: t('workspaceMode.' + mode) })}</p>}

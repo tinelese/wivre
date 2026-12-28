@@ -93,5 +93,13 @@
   "wivre.find.plugins": "Plugins",
   "wivre.find.help": "Help center",
   "wivre.showPassword": "Show password",
-  "wivre.hidePassword": "Hide password"
+  "wivre.hidePassword": "Hide password",
+  "wivre.navigation.main": "Main navigation",
+  "wivre.navigation.toggle": "Toggle sidebar",
+  "wivre.navigation.device": "Local gateway",
+  "wivre.navigation.remote": "Gateway",
+  "wivre.navigation.search": "Find a feature",
+  "wivre.navigation.workspace": "Workspace",
+  "wivre.navigation.personal": "Connect and test",
+  "wivre.navigation.teamSpace": "Projects and access"
 }
