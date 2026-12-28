@@ -12,7 +12,7 @@ def bounds(device, nodes, title):
 @contextmanager
 def tablet(device, *, running):
     assert device.device.startswith("emulator-") and device.sdk == "35"
-    assert device.package.endswith(".debug.beta14")
+    assert device.package.endswith(".debug.beta15")
     restore = {}
     for key in ["size", "density"]:
         match = re.search(r"Override [^:]+:\s*(\S+)", device.shell("wm", key))

@@ -15,7 +15,7 @@ export default {
     infoPlist: {
       // Finder uses numeric versions. Keep the public prerelease label separately.
       CFBundleShortVersionString: version.split("-")[0],
-      CFBundleVersion: "1014",
+      CFBundleVersion: "1015",
       WivreReleaseVersion: version,
     },
   },

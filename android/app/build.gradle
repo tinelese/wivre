@@ -23,8 +23,8 @@ android {
         applicationId 'io.github.tinelese.wivre'
         minSdk 24
         targetSdk 37
-        versionCode 1014
-        versionName '1.0.0-beta14'
+        versionCode 1015
+        versionName '1.0.0-beta15'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -44,7 +44,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix '.debug.beta14'
+            applicationIdSuffix '.debug.beta15'
             versionNameSuffix '-debug'
         }
     }

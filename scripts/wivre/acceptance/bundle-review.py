@@ -107,7 +107,7 @@ require(
     "Commit generated files first",
 )
 version = Path("internal/build/VERSION").read_text().strip().removeprefix("v")
-require(version == "1.0.0-beta14", "This kit targets beta14")
+require(version == "1.0.0-beta15", "This kit targets beta15")
 results = {}
 for line in (root / "results.tsv").read_text().splitlines():
     label, status, seconds = line.split("\t")
