@@ -1046,6 +1046,16 @@ try {
       await expect(page.getByTestId('dashboard-today')).toHaveText(String(info.requestVolume.requestsToday), { timeout: 16000 });
       await expect(page.getByTestId('dashboard-total')).toHaveText('3');
       await expect(page.getByTestId('dashboard-success')).toHaveText('66.7%');
+      await expect(page.getByTestId('home-report-overview')).toHaveAttribute('aria-selected', 'true');
+      await page.getByTestId('home-report-performance').click();
+      await expect(page.getByTestId('home-tokens')).toHaveCount(0);
+      await page.getByTestId('home-report-overview').click();
+      await expect(page.getByTestId('home-tokens')).toBeVisible();
+      await page.getByTestId('recent-failures').click();
+      await page.getByTestId('recent-more').click();
+      await expect(page.getByTestId('request-status-filters').locator('[data-filter=failed]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('request-cards').getByRole('button', { name: /Failed/ })).toHaveCount(1);
+      console.log('PASS on-demand dashboard sections and failed-only project link');
       const dimensions = [];
       const observeBreakdown = (request) => {
         if (!request.url().endsWith('/admin/graphql') || !request.postData()?.includes('GetAnalyticsDimensionStats')) return;

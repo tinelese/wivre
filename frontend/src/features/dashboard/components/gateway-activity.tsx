@@ -108,7 +108,9 @@ export function RecentRequests() {
         <Button variant='ghost' size='icon' aria-label={t('wivre.refresh')} disabled={query.isFetching} onClick={()=>void query.refetch()}>
           <RefreshCw className={query.isFetching ? 'animate-spin' : ''}/>
         </Button>
-        <Link className='flex min-h-10 items-center gap-1 text-sm hover:underline' to='/project/requests'>{t('dashboard.viewAll')}<ChevronRight className='size-4'/></Link>
+        <Link className='flex min-h-10 items-center gap-1 text-sm hover:underline' data-testid='recent-more'
+          to='/project/requests' search={failedOnly ? { status: ['failed'] } : {}}>
+          {t(failedOnly ? 'home.failedList' : 'dashboard.viewAll')}<ChevronRight className='size-4'/></Link>
       </div>
       {query.isError ? <p role='alert'>{t('wivre.loadFailed')}</p> : !rows.length ? (
         <p className='py-4 text-sm text-muted-foreground'>{query.isLoading ? '…' : t(failedOnly ? 'home.noFailures' : 'wivre.empty')}</p>

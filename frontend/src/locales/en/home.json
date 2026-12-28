@@ -33,5 +33,7 @@
   "home.teamAccess": "Projects and access",
   "home.visibleProjects": "Visible projects",
   "home.onlyFailures": "Failed only",
-  "home.noFailures": "No failed requests for this project."
+  "home.noFailures": "No failed requests for this project.",
+  "home.activity": "Activity",
+  "home.failedList": "All failures"
 }
