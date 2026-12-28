@@ -27,7 +27,7 @@ import { useTranslation } from 'react-i18next';
 import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, isReorderableColumn } from '@/lib/column-order';
 import type { DateTimeRangeValue } from '@/utils/date-range';
 import type { AutoRefreshInterval } from '@/hooks/use-auto-refresh-interval';
-import { useIsMobile, useMediaMatch, MOBILE_BREAKPOINT } from '@/hooks/use-mobile';
+import { useIsMobile, MOBILE_BREAKPOINT } from '@/hooks/use-mobile';
 import { useAnimatedList } from '@/hooks/useAnimatedList';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TableSkeleton } from '@/components/ui/table-skeleton';
@@ -157,8 +157,7 @@ export function RequestsTable({
   const requestsColumns = useRequestsColumns({ onBodyClick: handleBodyClick, onViewDetail: viewDetail });
   const [sorting, setSorting] = useState<SortingState>([]);
   const isMobile = useIsMobile();
-  const compact = useMediaMatch('(max-width: 1023px)');
-  const cards = compact && !fullTable;
+  const cards = !fullTable;
 
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const userOverridesRef = useRef<VisibilityState>({});
@@ -387,7 +386,7 @@ export function RequestsTable({
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
         mobileCards={cards}
-        onSwitchView={compact ? () => setFullTable(!fullTable) : undefined}
+        onSwitchView={() => setFullTable(!fullTable)}
         enableColumnOrdering
         enableMetricColors
         getColumnLabel={(id) => t(`requests.columns.${id}`, { defaultValue: id })}

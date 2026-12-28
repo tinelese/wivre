@@ -14,6 +14,8 @@ public static class WivreWindow {
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr handle, ref Point point);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
     public static int[] Inspect(Bitmap bitmap) {
         int left = 0, right = 0, run = 0, longest = 0;
         for (int y = 0; y < bitmap.Height; y += 3)
@@ -71,6 +73,29 @@ while ([DateTime]::UtcNow -lt $limit) {
         $painted = if ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
         $bitmap.Save($OutputFile, [System.Drawing.Imaging.ImageFormat]::Png)
         if ($painted -and $values[2] -lt 4) {
+            if ($View -eq "workspace") {
+                # Use the center of the free title area, well below the 7 DIP fallback.
+                $x = $pt.X + [int]($rect.Width * 0.33)
+                $y = $pt.Y + 29
+                if (-not [WivreWindow]::SetCursorPos($x, $y)) {throw "No desktop cursor"}
+                Start-Sleep -Milliseconds 180
+                if ([WivreWindow]::GetForegroundWindow() -ne $handle) {continue}
+                try {
+                    [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+                    foreach ($dx in 8,16,24,32,40,48) {
+                        Start-Sleep -Milliseconds 60
+                        [void][WivreWindow]::SetCursorPos(($x+$dx),$y)
+                    }
+                } finally {
+                    [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+                }
+                Start-Sleep -Milliseconds 250
+                $after = [System.Drawing.Point]::Empty
+                if (-not [WivreWindow]::ClientToScreen($handle,[ref]$after)) {throw "Window unavailable after drag"}
+                $moved = $after.X - $pt.X
+                if ($moved -lt 24) {throw "Window did not move from title row at y=29 (delta $moved)"}
+                Write-Output "PASS workspace drag moved $moved px at y=29"
+            }
             Write-Output "PASS $detail"
             exit 0
         }
