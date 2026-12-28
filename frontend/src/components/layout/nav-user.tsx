@@ -25,7 +25,7 @@ export function NavUser({
     avatar: string;
   };
 }) {
-  const { isMobile, state } = useSidebar();
+  const { isMobile } = useSidebar();
   const signOut = useSignOut();
   const { t } = useTranslation();
   const [customizeOpen, setCustomizeOpen] = useState(false);
@@ -40,12 +40,12 @@ export function NavUser({
         <SidebarMenuItem>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton aria-label={!isMobile && state === 'collapsed' ? user.name + ' · ' + t('sidebar.userMenu.account') : undefined} size='lg' className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'>
-                <Avatar className='h-8 w-8 rounded-lg'>
+              <SidebarMenuButton size='lg' className='data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground'>
+                <Avatar aria-hidden='true' className='h-8 w-8 rounded-lg'>
                   {isAvatarUrl && <AvatarImage src={user.avatar} alt={user.name} />}
                   <AvatarFallback className='rounded-lg'>{avatarFallback}</AvatarFallback>
                 </Avatar>
-                <div className='grid flex-1 text-left text-sm leading-tight'>
+                <div className='group-data-[collapsible=icon]:sr-only grid flex-1 text-left text-sm leading-tight'>
                   <span className='truncate font-semibold'>{user.name}</span>
                   <span className='truncate text-xs'>{user.email}</span>
                 </div>
