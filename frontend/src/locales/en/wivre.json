@@ -116,5 +116,9 @@
   "wivre.endDate": "End date",
   "wivre.previousMonth": "Previous month",
   "wivre.nextMonth": "Next month",
-  "wivre.invalidRange": "End must be on or after the start."
+  "wivre.invalidRange": "End must be on or after the start.",
+  "wivre.rankBy": "Rank members by",
+  "wivre.findMember": "Find a member",
+  "wivre.usageUnits": "Local time zone {{zone}} · Known costs in {{currency}}",
+  "wivre.memberUsage": "View member usage"
 }

@@ -116,5 +116,9 @@
   "wivre.endDate": "结束日期",
   "wivre.previousMonth": "上个月",
   "wivre.nextMonth": "下个月",
-  "wivre.invalidRange": "结束时间不能早于开始时间。"
+  "wivre.invalidRange": "结束时间不能早于开始时间。",
+  "wivre.rankBy": "排行依据",
+  "wivre.findMember": "查找成员",
+  "wivre.usageUnits": "本地时区 {{zone}} · 已知费用按 {{currency}} 显示",
+  "wivre.memberUsage": "查看成员用量"
 }
