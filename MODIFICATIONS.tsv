@@ -494,6 +494,7 @@ edited	frontend/src/features/system/components/tabs.tsx	frontend/src/features/sy
 edited	frontend/src/features/system/data/quotas.ts	frontend/src/features/system/data/quotas.ts
 edited	frontend/src/features/system/data/system.ts	frontend/src/features/system/data/system.ts
 edited	frontend/src/features/system/index.tsx	frontend/src/features/system/index.tsx
+edited	frontend/src/features/system/pages.ts	frontend/src/features/system/pages.ts
 added	-	frontend/src/features/system/system.css
 omitted	frontend/src/features/threads/components/data-table-toolbar.tsx	-
 edited	frontend/src/features/threads/components/index.ts	frontend/src/features/threads/components/index.ts

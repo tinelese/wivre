@@ -13,9 +13,7 @@ import { SecuritySettings } from './components/security-settings';
 import { StorageSettings } from './components/storage-settings';
 import { WebhookSettings } from './components/webhook-settings';
 
-// System settings are split into a few pages, each listed under the admin
-// "Settings" sidebar group and showing its settings as tabs. `general` lives at
-// /system, the others at /system/<page>.
+// Keep existing bookmarks while presenting one searchable directory.
 export type SystemPageKey = 'general' | 'requests' | 'integrations' | 'operations';
 
 export type SystemTabKey =
