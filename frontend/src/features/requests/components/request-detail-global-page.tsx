@@ -9,7 +9,7 @@ export default function RequestDetailGlobalPage() {
   const { data: request } = useRequest(requestId, { projectId: null });
   const back = () => {
     if (router.history.canGoBack()) router.history.back();
-    else void router.navigate({ to: '/requests' });
+    else void router.navigate({ to: '/' });
   };
   return (
     <RequestPageFrame request={request} id={requestId} onBack={back}>
