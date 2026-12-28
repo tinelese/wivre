@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { ArrowDown, Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -66,6 +66,17 @@ export function StorageSettings() {
 
   return (
     <div className='wivre-storage space-y-6'>
+      <div className='wivre-storage-jumps' role='group' aria-label={t('system.tabs.storage')}>
+        {(['destination', 'policy', 'retention', 'video'] as const).map(key => (
+          <button key={key} type='button' data-testid={'jump-' + key} onClick={() => {
+            const section = document.getElementById('storage-' + key);
+            section?.focus({ preventScroll: true });
+            section?.scrollIntoView({ block: 'start' });
+          }}>
+            {t('system.storage.jump.' + key)}<ArrowDown aria-hidden />
+          </button>
+        ))}
+      </div>
       <Card>
         <CardHeader>
           <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -87,7 +98,9 @@ export function StorageSettings() {
                 <span>{t('system.storage.footprint.database')}</span>
                 <strong>{formatStorageBytes(Number(footprintQuery.data.databaseBytes))}</strong>
               </div>
-              <dl>
+              <details>
+                <summary>{t('system.storage.details')}</summary>
+                <dl>
               {[
                 ...(footprintQuery.data.databaseType.startsWith('sqlite') ? [
                   [t('system.storage.footprint.mainFileBytes'),footprintQuery.data.mainFileBytes],
@@ -102,7 +115,8 @@ export function StorageSettings() {
                   <dd>{bytes == null ? '—' : formatStorageBytes(Number(bytes))}</dd>
                 </div>
               ))}
-              </dl>
+                </dl>
+              </details>
               <p>
                 {t('system.storage.footprint.source', { type: footprintQuery.data.databaseType })}
                 {footprintQuery.data.databaseType.startsWith('sqlite') && !footprintQuery.data.breakdownAvailable
@@ -117,7 +131,7 @@ export function StorageSettings() {
       </Card>
 
       {/* Data Storage Selection */}
-      <Card>
+      <Card id='storage-destination' tabIndex={-1}>
         <CardHeader>
           <CardTitle>{t('system.storage.dataStorage.title')}</CardTitle>
           <CardDescription>{t('system.storage.dataStorage.description')}</CardDescription>
@@ -161,7 +175,7 @@ export function StorageSettings() {
 
       <StoragePolicySettings />
 
-      <VideoStorageSettings />
+      <div id='storage-video' tabIndex={-1}><VideoStorageSettings /></div>
 
     </div>
   );
