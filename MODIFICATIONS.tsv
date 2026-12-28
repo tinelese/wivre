@@ -203,6 +203,14 @@ edited	deploy/upgrade.ps1	deploy/upgrade.ps1
 edited	deploy/upgrade.sh	deploy/upgrade.sh
 added	-	deploy/wivre-loopback.service
 edited	docker-compose.yml	docker-compose.yml
+added	-	docs/beta13/device-workspace.png
+added	-	docs/beta13/launcher-grid.png
+added	-	docs/beta13/tablet-workspace-wide.png
+added	-	docs/beta13/tablet-workspace.png
+added	-	docs/beta13/windows-launcher.png
+added	-	docs/beta13/windows-workspace.png
+added	-	docs/beta13/workspace-personal-zh.png
+added	-	docs/beta13/workspace-team-mobile.png
 edited	docs/en/development/plugins.md	docs/en/development/plugins.md
 edited	docs/en/getting-started/quick-start.md	docs/en/getting-started/quick-start.md
 edited	docs/en/guides/claude-code-integration.md	docs/en/guides/claude-code-integration.md

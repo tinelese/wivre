@@ -1,5 +1,9 @@
 # Wivre preview and recovery
 
+## Beta13 verification
+
+[Candidate a3fd96a366](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702) passed 188 browser checks, 45 touch checks and automated accessibility checks across 26 views. Five hosted desktop environments completed Beta12 upgrade and isolated restore rehearsals. Android API 24 and 35 used the original debug packages. API 35 needed software rendering without Vulkan for live tablet resizing. See [downloads, screenshots and limitations](WIVRE-STATUS.md). Release APKs are unsigned.
+
 ## Beta12 verification
 
 [Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) was built from [3f14e8eb](https://github.com/tinelese/wivre-recovery/tree/3f14e8ebabbf225596f79bba48f2522aabc2561f). The packaged browser run completed 182 checks. Android [API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52197731361) / [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52197735086) completed 34 debug and 10 separate HTTPS fixture checks. Debug packages use a new ID and can coexist with Beta11. Release APKs are unsigned.

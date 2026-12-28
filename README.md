@@ -6,7 +6,9 @@
 
 Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。桌面、手机和浏览器使用同一套管理工作区。Android 可以按需在设备本机启动网关，也可以连接使用 HTTPS 的远程网关。
 
-**当前预览包可从 [Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) 构建记录下载。** 请登录 GitHub，选择 Wivre-beta12 开头的对应平台制品，核对压缩包内的 SHA256SUMS。Android 请选择对应架构的 debug APK，发行 APK 尚未签名。[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52200640485) 选择窗及工具栏已截图检查。详细验收见 [PREVIEW.md](PREVIEW.md)。
+**[Beta13 预览版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702)**　[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18045315555) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042869351) · [macOS 通用版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042944248) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044002322) · [其他架构和实测截图](WIVRE-STATUS.md)
+
+登录 GitHub 下载并解压，按包内 SHA256SUMS 核对。Android 试用选 debug APK，发行版 APK 尚未签名。Beta13 调试版与 Beta12 并存，两者的应用数据彼此独立。
 
 桌面版使用本机身份自动登录。要在系统浏览器打开同一网关，请使用 Wivre 托盘菜单的浏览器登录操作。直接输入本机管理地址时浏览器使用独立会话。团队成员请使用管理员分配的账号或已配置的 OIDC 登录。
 
