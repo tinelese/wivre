@@ -20,7 +20,7 @@ on:
         required: false
         default: ''
       previous_run:
-        description: Optional beta9 through beta12 candidate run ID for an Android update-signature check
+        description: Optional beta9 through beta13 candidate run ID for an Android update-signature check
         type: string
         required: false
         default: ''
@@ -147,7 +147,7 @@ jobs:
       - name: Reject an Android comparison without a candidate
         if: inputs.previous_run != '' && inputs.candidate_run == ''
         run: |
-          echo '::error::A previous Android run requires a beta13 candidate.'
+          echo '::error::A previous Android run requires a beta14 candidate.'
           exit 1
       - name: Verify the original debug APK from the specified candidate
         if: inputs.candidate_run != ''
@@ -170,7 +170,7 @@ jobs:
             rm -rf "$RUNNER_TEMP/wivre-packages"
           fi
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
-          candidate="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta13-$WIVRE_DEVICE_ABI-debug.apk"
+          candidate="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta14-$WIVRE_DEVICE_ABI-debug.apk"
           "$apksigner" verify "$candidate"
           if [[ -n "$BASELINE_RUN" ]]; then
             python3 -B scripts/wivre/acceptance/verify-android-upgrade.py \

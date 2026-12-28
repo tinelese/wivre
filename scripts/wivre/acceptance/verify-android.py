@@ -34,6 +34,8 @@ for abi in abis:
             assert len(files) == len(set(files))
             assert expected_library in files, "Missing " + abi + " gateway"
             assert archive.getinfo(expected_library).file_size > 1024 * 1024
+            lib = archive.getinfo(expected_library)
+            assert lib.compress_type == 8 and lib.compress_size < lib.file_size * 0.6, "Gateway must be deflated"
             with archive.open(expected_library) as handle:
                 assert handle.read(4) == b"\x7fELF"
             assert {"classes.dex", "AndroidManifest.xml", "resources.arsc"} <= set(files)
@@ -46,9 +48,9 @@ for abi in abis:
         package = next(line for line in out.splitlines() if line.startswith("package: "))
         attrs = dict(re.findall(r"(\w+)='([^']*)'", package))
         debug = name == "debug"
-        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta13" if debug else ""), package
-        assert attrs["versionCode"] == "1013"
-        assert attrs["versionName"] == "1.0.0-beta13" + ("-debug" if debug else "")
+        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta14" if debug else ""), package
+        assert attrs["versionCode"] == "1014"
+        assert attrs["versionName"] == "1.0.0-beta14" + ("-debug" if debug else "")
         for field, expected in [
             (r"(?:minSdkVersion|sdkVersion)", "24"),
             ("targetSdkVersion", "37"),
@@ -56,11 +58,12 @@ for abi in abis:
             values = re.findall(r"^" + field + r":\s*'([^']+)'", out, re.M)
             assert values and set(values) <= {expected, expected + ".0"}, (abi, field, values)
         assert ("application-debuggable" in out.splitlines()) == debug
-        label = "Wivre Beta 13" if debug else "Wivre"
+        label = "Wivre Beta 14" if debug else "Wivre"
         labels = dict(re.findall(r"^application-label(-[a-zA-Z0-9-]+)?:'([^']+)'", out, re.M))
         assert labels.get("") == label, (abi, name, labels.get(""))
-        assert labels.get("-zh") == ("Wivre 测试版 13" if debug else "Wivre"), (abi, name, labels.get("-zh"))
+        assert labels.get("-zh") == ("Wivre 测试版 14" if debug else "Wivre"), (abi, name, labels.get("-zh"))
         report[abi][name] = {key: attrs[key] for key in ("name", "versionCode", "versionName")}
+        report[abi][name].update(apkBytes=apk.stat().st_size, gatewayBytes=lib.file_size, compressedBytes=lib.compress_size)
 
 tests = {}
 for path in sorted((root / "tests").glob("TEST-*.xml")):

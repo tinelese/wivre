@@ -9,7 +9,7 @@ import time
 
 
 def exercise(device):
-    assert device.package == "io.github.tinelese.wivre.debug.beta13"
+    assert device.package == "io.github.tinelese.wivre.debug.beta14"
     assert device.device.startswith("emulator-")
     modern = int(device.sdk) >= 35
     if modern:
@@ -56,7 +56,7 @@ def exercise(device):
                 ]}).encode())
 
     device.shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", "package:" + device.package)
-    device.wait_for_system_text("Wivre Beta 13")
+    device.wait_for_system_text("Wivre Beta 14")
     time.sleep(2)
     device.screenshot("installed-icon")
     device.pass_check("Android App info shows Wivre before capturing the installed launcher icon")
@@ -151,7 +151,7 @@ def exercise(device):
             data = device.wait_for("本机登录")
             device.screenshot("device-identity")
             device.click(data, "用本机身份继续")
-            device.wait_for(stop_label)
+            device.wait_for("个人网关")
             time.sleep(1)
             device.screenshot("device-workspace")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
@@ -191,7 +191,7 @@ def exercise(device):
         infer(key, False)
         assert calls == [False, True, False]
         if modern:
-            device.wait_for(stop_label)
+            device.wait_for("个人网关")
         stop()
         device.pass_check(("Chinese device language was used to initialize the owner" if modern else "English local bootstrap") +
                           ", explicit stop closes listener and restart preserves identity, channel and key")
