@@ -267,8 +267,11 @@ async function check(route, width) {
     assert.deepEqual(hitTargets.filter(target => !target.inside), []);
   }
   if (width >= 1024 && route === '/project/requests') {
+    await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
+    await page.getByTestId('request-view').click();
     const details = page.getByTestId('requests-table').getByTestId('request-details').first();
     await expect(details).toBeInViewport({ ratio: 0.94, timeout: 16000 });
+    await page.getByTestId('request-view').click();
   }
   if (width < 768 && route === '/project/requests')
     await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
@@ -994,6 +997,7 @@ try {
       await page.waitForURL(/\/project\/requests(?:\?|$)/);
       await expect(page.getByTestId('request-cards').locator('button:focus')).toHaveAttribute('data-record', decodeURIComponent(requestId));
       await page.setViewportSize({ width: 1440, height: 940 });
+      await page.getByTestId('request-view').click();
       await page.getByTestId('request-preview').first().click();
       const previewPanel = page.getByTestId('request-quick-preview');
       await expect(previewPanel).toBeVisible();

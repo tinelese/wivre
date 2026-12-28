@@ -342,3 +342,13 @@
   .wivre-record-list article {display:flex;flex-direction:column;gap:.55rem;padding:1.15rem}
   .wivre-record-list .wivre-record-status {margin-top:auto}
 }
+@media (min-width:1024px) {
+  .wivre-shell .wivre-request-cards {grid-template-columns:minmax(0,1fr);gap:0}
+  .wivre-request-cards > button {position:relative;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.1fr);gap:1.2rem;align-items:center;background:transparent;border:none;border-bottom:1px solid var(--border);border-radius:0}
+  .wivre-request-cards > button > span {flex-direction:column;gap:.32rem;align-items:start;min-width:0;overflow-wrap:anywhere}
+  .wivre-request-cards > button > span > :is(strong,span) {max-width:100%}
+  .wivre-request-cards > button:before {content:'';position:absolute;inset:26% auto 26% 0;width:3px;background:var(--border);border-radius:3px}
+  .wivre-request-cards > button:has([data-status=failed]):before {background:var(--wivre-error)}
+  .wivre-request-cards > button:has([data-status=completed]):before {background:var(--wivre-ok)}
+  .wivre-request-cards > button > span:last-child {grid-column:4;grid-row:1}
+}
