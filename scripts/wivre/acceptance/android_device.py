@@ -145,9 +145,9 @@ class Device:
             or needle in e.get("content-desc", "").casefold()
         ]
 
-    def wait_for(self, label):
+    def wait_for(self, label, attempts=8):
         reason = "No matching control"
-        for _ in range(8):
+        for _ in range(attempts):
             time.sleep(0.8)
             try:
                 data = self.ui()

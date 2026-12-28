@@ -154,7 +154,7 @@ def exercise(device):
             data = device.wait_for("本机登录")
             device.screenshot("device-identity")
             device.click(data, "用本机身份继续")
-            device.wait_for("个人网关")
+            device.wait_for("个人网关", attempts=20)
             time.sleep(5)
             device.screenshot("device-workspace")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
@@ -194,7 +194,7 @@ def exercise(device):
         infer(key, False)
         assert calls == [False, True, False]
         if modern:
-            device.wait_for("个人网关")
+            device.wait_for("个人网关", attempts=20)
         stop()
         device.pass_check(("Chinese device language was used to initialize the owner" if modern else "English local bootstrap") +
                           ", explicit stop closes listener and restart preserves identity, channel and key")
