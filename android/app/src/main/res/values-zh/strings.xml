@@ -2,8 +2,6 @@
     <string name="app_name">Wivre</string>
     <string name="subtitle">AI 网关</string>
     <string name="add">添加网关</string>
-    <string name="connect">连接网关</string>
-    <string name="intro">输入网关管理地址，即可通过 HTTPS 访问本地或远程网关。</string>
     <string name="gateways">我的网关</string>
     <string name="add_address">添加网关地址</string>
     <string name="add_another">添加其他网关</string>

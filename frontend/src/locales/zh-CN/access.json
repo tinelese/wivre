@@ -8,5 +8,8 @@
   "access.unavailable": "登录失败。请核对网关地址，或联系管理员检查登录服务。",
   "access.gateway": "网关",
   "access.brand": "你的 AI 网关",
-  "access.caption": "连接模型、分配请求，随时掌握用量。"
+  "access.caption": "连接模型、分配请求，随时掌握用量。",
+  "access.tray": "在系统托盘打开 Wivre 菜单。",
+  "access.trayLogin": "选择「登录浏览器」，在自动打开的新标签页中继续，无需输入密码。",
+  "access.members": "使用已有网关账号"
 }

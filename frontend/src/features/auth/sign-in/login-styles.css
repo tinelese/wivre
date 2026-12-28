@@ -1,105 +1,115 @@
 .wivre-auth {
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;
+  flex-direction:column;
   position:relative;
   isolation:isolate;
-  background:
-    radial-gradient(ellipse at 0 12%,var(--volcano-glow),transparent 57%),
-    radial-gradient(ellipse at 100% 100%,color-mix(in srgb,var(--primary) 7%,transparent),transparent 42%),
-    var(--background);
-  color: var(--foreground);
+  background:radial-gradient(ellipse 62% 54% at 96% 47%,var(--wivre-light),transparent),
+    radial-gradient(ellipse 50% 50% at 4% 85%,var(--volcano-glow),transparent),var(--background);
+  color:var(--foreground);
 }
+.wivre-entry-ridge {
+  position:absolute;inset:0;z-index:-1;overflow:hidden;
+  mask-image:linear-gradient(to top,transparent,black 28%,black 74%,transparent);
+  pointer-events:none;
+}
+.wivre-entry-ridge .wivre-flow {height:72%;width:110%;left:-5%;opacity:.22}
+.dark .wivre-entry-ridge .wivre-flow {opacity:.85}
 .wivre-auth-header {
   position:relative;
   z-index:2;
-  display: flex;
-  align-items: center;
-  gap: .5rem;
-  min-height:calc(3.75rem + env(safe-area-inset-top));
+  display:flex;
+  align-items:center;
+  gap:.5rem;
+  min-height:calc(3.5rem + env(safe-area-inset-top));
   margin:0;
   padding:env(safe-area-inset-top) max(1rem,var(--wivre-right,0px),env(safe-area-inset-right)) 0
-    max(1rem,var(--wivre-left,0px),env(safe-area-inset-left));
-  border-bottom:1px solid color-mix(in srgb,var(--primary) 12%,var(--border));
-  background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 8%,transparent),transparent 38%),color-mix(in srgb,var(--card) 72%,transparent);
-  box-shadow:inset 0 1px var(--wivre-rim),0 10px 30px -25px var(--glass-shadow);
-  -webkit-backdrop-filter:blur(24px) saturate(155%);
-  backdrop-filter:blur(24px) saturate(155%);
+    max(1.2rem,var(--wivre-left,0px),env(safe-area-inset-left));
+  border:none;
+  border-bottom:1px solid var(--border);
+  background:linear-gradient(165deg,var(--glass-highlight),transparent 60%),color-mix(in srgb,var(--card) 65%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim);
+  -webkit-backdrop-filter:blur(20px) saturate(150%);
+  backdrop-filter:blur(20px) saturate(150%);
 }
+.wivre-auth-header .wivre-wordmark {font-size:1.3rem;font-weight:720;letter-spacing:-.04em}
+.wivre-gateway-label {font-size:.84rem;font-weight:500;color:var(--muted-foreground);border-inline-start:1px solid var(--border);padding-inline-start:.88rem;margin-inline-start:.4rem}
+.wivre-auth-header .wivre-native-drag-zone {min-width:1.25rem}
 .wivre-auth > main {
-  display: grid;
-  place-items: center;
-  flex: 1;
-  padding: clamp(1rem, 4vw, 4rem) clamp(.75rem, 3vw, 3rem) max(2rem, env(safe-area-inset-bottom));
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  place-items:center;
+  flex:1;
+  padding:clamp(1.3rem,4vh,4rem) max(.9rem,env(safe-area-inset-right)) max(2rem,env(safe-area-inset-bottom)) max(.9rem,env(safe-area-inset-left));
 }
-.wivre-auth-panel {
-  display: grid;
-  align-items: stretch;
-  width: min(100%, 33rem);
-  min-width: 0;
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 1.75rem;
-  overflow: hidden;
-  box-shadow:0 28px 86px -48px color-mix(in srgb,var(--primary) 24%,transparent),inset 0 1px var(--wivre-rim);
+.wivre-auth-form {
+  width:100%;
+  min-width:0;
+  align-self:center;
+  padding:clamp(1.25rem,3vw,2.2rem);
+  border:1px solid color-mix(in srgb,var(--border) 65%,var(--wivre-rim));
+  border-radius:1.7rem;
+  background:linear-gradient(148deg,var(--glass-highlight),transparent 46%),color-mix(in srgb,var(--card) 89%,transparent);
+  box-shadow:inset 0 1px var(--wivre-rim),0 26px 70px -25px var(--glass-shadow);
+  -webkit-backdrop-filter:blur(32px) saturate(134%);
+  backdrop-filter:blur(32px) saturate(134%);
 }
-.wivre-auth-brand {
-  position: relative;
-  overflow: hidden;
-  display: none;
-  padding: clamp(2rem, 4.2vw, 4rem);
-  color: #fff9f7;
-  background:
-    radial-gradient(ellipse at 15% 105%,#c52d184d,transparent 62%),
-    radial-gradient(ellipse at 94% 32%,#7d1c2342,transparent 48%),
-    linear-gradient(142deg,#211617,#0e0b0c 72%);
+.wivre-auth-form > * {min-width:0}
+.wivre-access-title {display:flex;align-items:center;gap:1rem;margin-bottom:1.4rem}
+.wivre-access-title h1 {font-size:clamp(1.4rem,2.1vw,1.74rem);font-weight:670;line-height:1.28;letter-spacing:-.035em;overflow-wrap:anywhere}
+.wivre-access-host {display:flex;align-items:center;gap:.44rem;min-width:0;color:var(--muted-foreground);font-size:.84rem;line-height:1.4;margin-top:.35rem}
+.wivre-access-host bdi {overflow-wrap:anywhere}
+.wivre-access-host svg {flex:none;width:.95rem;height:.95rem}
+.wivre-access-description {line-height:1.6;font-size:.92rem;color:var(--muted-foreground);margin-bottom:1.35rem}
+.wivre-access-footer {padding-top:1rem;margin-top:.7rem;border-top:1px solid var(--border)}
+.wivre-auth-form input {background:var(--background);border-radius:.88rem;min-height:3rem}
+.wivre-auth-form [type=submit] {min-height:3rem}
+.wivre-auth-form a {text-decoration:underline;text-underline-offset:.25em}
+.wivre-auth-form a:hover {color:var(--accent-foreground)}
+.wivre-access-links {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.1rem .85rem}
+.wivre-access-links a {display:inline-flex;align-items:center;min-height:2.9rem;gap:.45rem;font-size:.875rem;text-decoration:none;font-weight:510}
+.wivre-access-links a:hover {text-decoration:underline}
+.wivre-access-links svg {height:1rem;width:1rem;flex:none;color:var(--accent-foreground)}
+.wivre-local-signin {
+  padding:1rem;
+  background:color-mix(in srgb,var(--accent) 80%,var(--card));
+  border:1px solid color-mix(in srgb,var(--primary) 32%,var(--border));
+  border-radius:1rem;
 }
-.wivre-auth-form { min-width: 0; width: 100%; margin: auto; padding: clamp(1.5rem, 3vw, 2.75rem); }
-.wivre-auth-form input { background: var(--background); }
-.wivre-auth-form a { text-decoration: underline; text-underline-offset: .25em; }
-.wivre-auth-form a:hover { color: var(--accent-foreground); }
-@media (min-width: 960px) {
-  .wivre-auth-panel { width: min(100%, 64rem); grid-template-columns: 44% minmax(0,1fr); min-height: 37rem; }
-  .wivre-auth-brand { display: block; }
-  .wivre-auth-form { box-sizing: content-box; width: calc(100% - 6rem); }
-  .wivre-auth-form > * { min-width: 0; }
+.wivre-local-signin h2 {color:var(--accent-foreground)}
+.wivre-local-signin ol {display:grid;gap:.3rem;margin-top:.68rem;list-style:decimal;padding-inline-start:1.2rem;font-size:.89rem;line-height:1.58}
+.wivre-member-signin {display:flex;align-items:center;gap:.6rem;color:var(--muted-foreground);font-size:.81rem}
+.wivre-member-signin::after,.wivre-member-signin::before {content:'';height:1px;background:var(--border);flex:1}
+@media (max-width:767px) {
+  .wivre-auth-header button,.wivre-auth-form button {min-width:48px;min-height:48px}
+  .wivre-auth-form input {font-size:1rem}
+  .wivre-access-links a {min-height:48px}
+  .wivre-gateway-label {display:none}
 }
-@media (max-width: 767px) {
-  .wivre-auth-header button { min-width: 48px; min-height: 48px; }
-  .wivre-auth-form input { font-size: 1rem; }
-  .wivre-auth-form button[type='submit'] { min-height: 48px; }
+@media (max-width:480px) {
+  .wivre-auth > main {align-content:start}
+  .wivre-auth-form {padding:1.22rem;border-radius:1.4rem}
+  .wivre-access-title {gap:.6rem;margin-bottom:1.1rem}
+  .wivre-access-title > svg {width:2.65rem;height:2.65rem}
+  .wivre-access-title h1 {font-size:1.33rem}
+  .wivre-access-host {font-size:.78rem}
+  .wivre-access-links a {font-size:.83rem}
+  .wivre-auth-form [data-slot=form-item] {min-width:0}
 }
-@media (max-width: 480px) {
-  .wivre-auth > main { align-items: start; padding-inline: 0; }
-  .wivre-auth-panel { border: none; box-shadow: none; background: transparent; }
-  .wivre-auth-form { padding: 1.5rem 1.25rem; }
-  .wivre-auth-form input { background: var(--card); }
+@media (max-width:359px) {
+  .wivre-auth > main {padding-inline:.65rem}
+  .wivre-auth-form {padding:1.1rem .85rem}
+  .wivre-access-links {column-gap:.4rem}
+  .wivre-access-links a {gap:.25rem}
 }
-@media (prefers-reduced-motion: no-preference) {
-  :root:not(.wivre-still) .wivre-auth-panel { animation: wivre-access 240ms ease-out both; }
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.wivre-still) .wivre-auth-form {animation:wivre-access 240ms ease-out both}
 }
-@keyframes wivre-access { from { opacity: 0; transform: translateY(5px); } }
-
-@media (max-width: 959px) {
-  .wivre-auth {position:relative;isolation:isolate}
-  .wivre-auth-panel {position:static;animation:none!important}
-  .wivre-auth-brand {
-    position:absolute;
-    display:block;
-    pointer-events:none;
-    inset:auto 0 0;
-    height:clamp(7rem,22vh,17rem);
-    padding:0;
-    background:none;
-    z-index:-1;
-    opacity:.34;
-  }
-  .wivre-auth-brand .wivre-flow {height:100%}
-  .wivre-access-copy {display:none}
-  :root:not(.dark) .wivre-auth-brand {opacity:.09}
-  .wivre-auth > main {padding-bottom:max(6rem,env(safe-area-inset-bottom))}
-}
-
+@keyframes wivre-access {from {opacity:0;transform:translateY(5px)}}
 @media (prefers-reduced-transparency:reduce), (prefers-contrast:more), (forced-colors:active) {
-  .wivre-auth-header {background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .wivre-auth-header,.wivre-auth-form {background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+  .wivre-entry-ridge {display:none}
 }
+:root.wivre-solid :is(.wivre-auth-header,.wivre-auth-form) {background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+:root.wivre-solid .wivre-entry-ridge {display:none}

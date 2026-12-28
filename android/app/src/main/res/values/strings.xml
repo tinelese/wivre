@@ -2,8 +2,6 @@
     <string name="app_name">Wivre</string>
     <string name="subtitle">AI gateway</string>
     <string name="add">Add a gateway</string>
-    <string name="connect">Connect a gateway</string>
-    <string name="intro">Add a gateway address to open its management workspace. Remote gateways work over HTTPS from any network.</string>
     <string name="gateways">Your gateways</string>
     <string name="add_address">Add gateway address</string>
     <string name="add_another">Add another gateway</string>
