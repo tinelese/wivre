@@ -1,5 +1,6 @@
 'use client';
 
+import { Activity, BellRing, Cable, ChartPie } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -15,24 +16,32 @@ const AVATAR_TONES = [
   'bg-amber-500/15 text-amber-700 dark:text-amber-300',
 ];
 
-/** Letter tile with a tone derived from the plugin ID, so a plugin keeps its color across pages. */
+const pluginIcons = new Map([
+  ['wivre.alerts', BellRing],
+  ['wivre.diagnostics', Activity],
+  ['wivre.quota', ChartPie],
+  ['wivre.deepseek', Cable],
+]);
+
+// Known plugin tools have distinct silhouettes, including in reduced-color themes.
 export function PluginAvatar({ id, name, className }: { id: string; name: string; className?: string }) {
   let hash = 0;
   for (const char of id) {
     hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
   }
+  const Icon = pluginIcons.get(id);
   const letter = (name || id).trim().charAt(0).toUpperCase() || '?';
 
   return (
     <div
       aria-hidden
       className={cn(
-        'flex size-10 shrink-0 items-center justify-center rounded-xl text-base font-semibold',
+        'flex size-12 shrink-0 items-center justify-center rounded-2xl text-base font-semibold ring-1 ring-inset ring-current/15',
         AVATAR_TONES[hash % AVATAR_TONES.length],
         className
       )}
     >
-      {letter}
+      {Icon ? <Icon className='size-6' strokeWidth={1.75} /> : letter}
     </div>
   );
 }
@@ -62,7 +71,7 @@ export function PluginStatus({ status, className }: { status: string; className?
 }
 
 export function PluginGrid({ children }: { children: ReactNode }) {
-  return <div className='grid gap-4 sm:grid-cols-2 xl:grid-cols-3'>{children}</div>;
+  return <div className='wivre-plugin-grid'>{children}</div>;
 }
 
 export function PluginGridSkeleton({ count = 3 }: { count?: number }) {
@@ -87,7 +96,7 @@ export function PluginEmptyState({
   action?: ReactNode;
 }) {
   return (
-    <div className='flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed px-6 py-16 text-center'>
+    <div className='wivre-glass-card flex flex-col items-center justify-center gap-3 rounded-3xl border p-6 py-14 text-center'>
       <div className='bg-muted text-muted-foreground flex size-12 items-center justify-center rounded-2xl [&>svg]:size-6'>{icon}</div>
       <div className='space-y-1'>
         <p className='font-medium'>{title}</p>

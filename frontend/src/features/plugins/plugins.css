@@ -1,0 +1,64 @@
+/* Keep status, source and the action within one card at every width. */
+.wivre-plugins { container:plugins / inline-size; min-width:0; }
+.wivre-plugin-tools { display:flex; align-items:center; justify-content:space-between; gap:.85rem; flex-wrap:wrap; }
+.wivre-plugin-tools > :last-child { width:min(100%,23rem); }
+.wivre-plugin-tools [data-slot=tabs-trigger] { height:auto; min-height:2.75rem; white-space:normal; line-height:1.3; }
+.wivre-plugin-tools :is(input,button) { min-height:2.75rem; }
+.wivre-plugin-tools [data-slot=button] { min-width:2.75rem; }
+.wivre-plugin-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));
+  gap:1rem;
+}
+.wivre-plugin {
+  display:flex;
+  min-width:0;
+  flex-direction:column;
+  overflow:hidden;
+  border:1px solid var(--border);
+  border-radius:1.35rem;
+  container:plugin / inline-size;
+  transition:border-color .2s ease;
+}
+.wivre-plugin:focus-within { border-color:var(--ring); }
+.wivre-plugin-body {
+  flex:auto;
+  display:flex;
+  flex-direction:column;
+  gap:.85rem;
+  padding:1.2rem 1.2rem .65rem;
+  min-width:0;
+}
+button.wivre-plugin-body {
+  padding-bottom:1rem;
+  border-radius:1.25rem;
+  outline-offset:-4px;
+  transition:background-color .16s ease;
+}
+button.wivre-plugin-body:hover { background-color:color-mix(in srgb,var(--accent) 42%,transparent); }
+.wivre-plugin-title { display:flex; flex-wrap:wrap; gap:.8rem; align-items:center; }
+.wivre-plugin-title > :nth-child(2) { min-inline-size:min(8rem,100%); }
+.wivre-plugin-footer { display:flex; flex-wrap:wrap; gap:.5rem; min-height:4rem; padding:.5rem 1rem; border-top:1px solid var(--border); align-items:center; background:color-mix(in srgb,var(--muted) 28%,transparent); }
+.wivre-plugin-footer [data-slot=button] { min-width:2.75rem; min-height:2.75rem; border-radius:.92rem; }
+.wivre-plugin-footer [data-slot=button]:has(svg) { gap:.4rem; }
+.wivre-plugin-footer [data-slot=button]:has(svg):not(:is([aria-label])) { padding-inline:.85rem; }
+@container plugins (max-width:49rem) {
+  .wivre-plugin-tools { display:grid; grid-template-columns:minmax(0,1fr); }
+  .wivre-plugin-tools > * { width:100% !important; max-width:100%; }
+  .wivre-plugin-tools [data-slot=tabs-trigger] { padding-inline:.5rem; min-width:0; }
+  .wivre-plugins .wivre-status-choices { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .wivre-plugins .wivre-status-choices button { padding-inline:.25rem; min-height:2.85rem; height:100%; }
+}
+@container plugins (max-width:31rem) {
+  .wivre-plugins .wivre-status-choices { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container plugins (max-width:22rem) {
+  .wivre-plugin-tools [data-slot=tabs-trigger] > svg { display:none; }
+}
+@container plugin (max-width:21rem) {
+  .wivre-plugin-body { padding:1rem .9rem .65rem; }
+  .wivre-plugin-footer { padding:.5rem .75rem; }
+  .wivre-plugin-title { gap:.6rem; }
+  .wivre-plugin-title > :nth-child(2) { flex-basis:calc(100% - 3.65rem); }
+  .wivre-plugin-title > :last-child { margin-inline-start:3.6rem; }
+}

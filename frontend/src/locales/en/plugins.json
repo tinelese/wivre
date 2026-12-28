@@ -146,5 +146,16 @@
   "plugins.tasks.status.timed_out": "Timed out",
   "plugins.tasks.status.canceled": "Canceled",
   "plugins.tasks.status.failed": "Failed",
-  "plugins.tasks.status.unknown": "Outcome unknown"
+  "plugins.tasks.status.unknown": "Outcome unknown",
+  "plugins.filter.status": "Filter by status",
+  "plugins.filter.all": "All",
+  "plugins.filter.available": "Available",
+  "plugins.filter.changes": "Version changes",
+  "plugins.filter.conflict": "Source conflict",
+  "plugins.filter.reset": "Clear filters",
+  "plugins.details": "Details",
+  "plugins.toggle": "Enable {{name}}",
+  "plugins.market.registry": "Registry ID",
+  "plugins.market.api": "Compatible version",
+  "plugins.market.provenance": "Source and checksum"
 }
