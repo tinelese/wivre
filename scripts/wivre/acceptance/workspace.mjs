@@ -120,6 +120,11 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-actions').locator('a[href$="/project/users"]')).toBeVisible();
     await expect(teamHome.getByTestId('home-member')).toHaveAttribute('href', /users#new-member$/);
     await record('team-zh', true);
+    await teamHome.locator('.wivre-lenses button').last().click();
+    await expect(page.getByTestId('team-actions')).toBeHidden();
+    await expect(page.getByTestId('dashboard-today')).toBeVisible();
+    await teamHome.locator('.wivre-lenses button').first().click();
+    await expect(page.getByTestId('team-actions')).toBeVisible();
     await page.goto(base + '/projects');
     await expect(page.locator('#content').locator('h1')).toBeVisible();
     await page.getByTestId('workspace-mode').click();

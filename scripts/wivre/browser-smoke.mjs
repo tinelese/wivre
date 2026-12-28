@@ -226,6 +226,8 @@ async function check(route, width) {
       .map(el => el.scrollWidth - el.clientWidth)))).toBeLessThanOrEqual(1);
   }
   if (width >= 1024 && route === '/channels') {
+    await expect(page.getByTestId('channel-cards')).toContainText('Studio test');
+    await page.getByTestId('channel-view').click();
     const actions = page.getByTestId('channels-table').locator('td[data-pinned-actions]').first();
     await expect(actions).toBeInViewport({ ratio: 0.94, timeout: 16000 });
     const all = page.getByRole('checkbox', { name: /Select all|全选/ }).first();
@@ -243,6 +245,8 @@ async function check(route, width) {
       }),
       'select all is obstructed',
     );
+    await page.getByTestId('channel-view').click();
+    await expect(page.getByTestId('channel-cards')).toBeVisible();
   }
   if (width < 768 && route === '/channels') {
     const cards = page.getByTestId('channel-cards');

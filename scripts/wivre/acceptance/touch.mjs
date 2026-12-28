@@ -12,7 +12,7 @@ function geometry() {
   const sidebar = document.querySelector('[data-slot=sidebar][data-state]');
   const content = document.querySelector('#content');
   const overflow = [root, document.body, content, header, dock,
-    ...document.querySelectorAll('.wivre-home-title,.wivre-list-bar,.wivre-quick-row,.wivre-channel-actions,.wivre-search-tools,.wivre-channel-cards,.wivre-status-choices,.wivre-phone-tools,.wivre-home-tasks,.wivre-team-grid,.wivre-personal-grid')].
+    ...document.querySelectorAll('.wivre-home-title,.wivre-list-bar,.wivre-quick-row,.wivre-channel-actions,.wivre-search-tools,.wivre-channel-cards,.wivre-status-choices,.wivre-phone-tools,.wivre-desk,.wivre-setup,.wivre-team-directory,.wivre-team-feed,.wivre-lenses')].
     filter(Boolean).map(el => el.scrollWidth - el.clientWidth);
   const controls = [...document.querySelectorAll('nav.wivre-glass :is(a,button),.wivre-shortcuts nav a,.wivre-channel-actions button,.wivre-status-choices button,[data-testid=feature-navigator],[data-testid=workspace-mode],.wivre-home-action')];
   const small = controls.filter(el => {

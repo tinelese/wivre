@@ -1,6 +1,6 @@
 import { SelectionBar } from '@/components/layout/record-list';
 import { instanceKey } from '../../../lib/app-path.ts';
-import { useMediaMatch } from '@/hooks/use-mobile';
+
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   ColumnDef,
@@ -116,7 +116,7 @@ export function ChannelsTable({
 }: DataTableProps) {
   const { t } = useTranslation();
   const [fullTable, setFullTable] = useState(false);
-  const compact = useMediaMatch('(max-width: 1023px)');
+
   const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
   const bulkDisableChannels = useBulkDisableChannels();
@@ -314,13 +314,13 @@ export function ChannelsTable({
         statusChoices={statusChoices}
         providers={providers}
         onClearFilters={onClearFilters}
-        compact={compact}
+        compact={!fullTable}
         fullTable={fullTable}
         onToggleView={() => setFullTable(!fullTable)}
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
-      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={compact && !fullTable}>
-        {compact && !fullTable ? (
+      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={!fullTable}>
+        {!fullTable ? (
         <div className='wivre-channel-cards' data-testid='channel-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
@@ -332,7 +332,7 @@ export function ChannelsTable({
                 const cell=cells.find(cell=>cell.column.id===id);
                 return cell ? flexRender(cell.column.columnDef.cell,cell.getContext()) : null;
               }
-              return <article className='min-w-0 space-y-3 rounded-2xl border bg-card p-3' key={row.id}>
+              return <article className='min-w-0 space-y-3 rounded-2xl border bg-card p-3' key={row.id} data-status={channel.status}>
                 <div className='flex items-center gap-2'>
                   {value('select')}
                   <div className='min-w-0 flex-1'>{value('name')}</div>
