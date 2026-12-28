@@ -13,6 +13,8 @@ from zipfile import ZipFile
 root = Path(sys.argv[1])
 all_abis = ("arm64-v8a", "x86_64", "armeabi-v7a", "x86")
 requested = os.environ.get("WIVRE_DEVICE_ABI")
+if requested == "arm64":
+    requested = "arm64-v8a"
 if requested == "legacy":
     abis = ("x86", "armeabi-v7a")
 elif requested:
@@ -61,7 +63,7 @@ for abi in abis:
         label = "Wivre Beta 15" if debug else "Wivre"
         labels = dict(re.findall(r"^application-label(-[a-zA-Z0-9-]+)?:'([^']+)'", out, re.M))
         assert labels.get("") == label, (abi, name, labels.get(""))
-        assert labels.get("-zh") == ("Wivre 测试版 14" if debug else "Wivre"), (abi, name, labels.get("-zh"))
+        assert labels.get("-zh") == ("Wivre 测试版 15" if debug else "Wivre"), (abi, name, labels.get("-zh"))
         report[abi][name] = {key: attrs[key] for key in ("name", "versionCode", "versionName")}
         report[abi][name].update(apkBytes=apk.stat().st_size, gatewayBytes=lib.file_size, compressedBytes=lib.compress_size)
 
