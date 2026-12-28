@@ -190,3 +190,11 @@
   .wivre-catalog-commands button {flex:1 1 0;min-width:0;font-size:.81rem;line-height:1.35;padding:.4rem}
   .wivre-catalog-commands > button svg {display:none}
 }
+
+.wivre-probe-latency {font-weight:450;font-size:.76rem;color:var(--muted-foreground)}
+.wivre-channel-cards .wivre-probe {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;width:100%}
+.wivre-channel-cards .wivre-probe-latency {margin-inline-start:auto}
+@container channel-rows (max-width:23rem) {
+  .wivre-channel-cards .wivre-test-channel {width:3rem;padding:0}
+  .wivre-channel-cards .wivre-test-channel > span {display:none}
+}

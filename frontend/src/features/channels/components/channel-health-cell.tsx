@@ -16,11 +16,16 @@ export const ChannelHealthCell = memo(({ points }: ChannelHealthCellProps) => {
   const displayPoints = points?.slice(-15) ?? [];
   const total = displayPoints.reduce((sum, point) => sum + point.totalRequestCount, 0);
   const successful = displayPoints.reduce((sum, point) => sum + point.successRequestCount, 0);
+  const recent = displayPoints.slice().reverse().find((point) => point.totalRequestCount > 0);
+  const latency = recent?.avgTimeToFirstTokenMs;
   if (!total) return <span className='text-muted-foreground text-xs'>{t('channels.filters.noActivity')}</span>;
 
   return (
     <div className='wivre-probe'>
-      <span title={t('channels.filters.window', { count: displayPoints.length })}>{(successful * 100 / total).toFixed(1)}%</span>
+      <span title={t('channels.filters.window', { count: displayPoints.length })}>
+        <span className='sr-only'>{t('channels.columns.healthTooltip.successRate')} </span>
+        {(successful * 100 / total).toFixed(1)}%
+      </span>
       <div className='flex items-end gap-0.5'>
       {displayPoints.map((point, index) => {
         const hasRequests = point.totalRequestCount > 0;
@@ -60,6 +65,11 @@ export const ChannelHealthCell = memo(({ points }: ChannelHealthCellProps) => {
         );
       })}
       </div>
+      {recent && latency != null && (
+        <span className='wivre-probe-latency' title={format(new Date(recent.timestamp * 1000), 'MM-dd HH:mm')}>
+          {t('channels.columns.healthTooltip.firstTokenLatency')} {formatDuration(latency)}
+        </span>
+      )}
     </div>
   );
 });
