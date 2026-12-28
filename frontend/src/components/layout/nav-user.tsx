@@ -42,7 +42,7 @@ export function NavUser({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button type='button' className='wivre-account' data-testid='account-trigger'
-                aria-label={t('sidebar.userMenu.account') + ' ' + user.name} title={user.name}>
+                aria-label={[avatarFallback, user.name, t('sidebar.userMenu.account')].join(' ')} title={user.name}>
                 <Avatar aria-hidden='true' className='size-8'>
                   {isAvatarUrl && <AvatarImage src={user.avatar} alt='' />}
                   <AvatarFallback>{avatarFallback}</AvatarFallback>
