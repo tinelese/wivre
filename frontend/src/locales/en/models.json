@@ -347,5 +347,10 @@
   "models.import.applied": "Models applied: {{count}}",
   "models.import.result.invalid": "Incomplete or conflicting selection. Review the row.",
   "models.import.result.conflict": "Model changed or its ID or name is already in use. Review again.",
-  "models.import.result.catalogChanged": "Catalog quote or source changed. Review the latest quote."
+  "models.import.result.catalogChanged": "Catalog quote or source changed. Review the latest quote.",
+  "models.filters.coverage": "Channel links",
+  "models.filters.all": "All",
+  "models.filters.linked": "Linked",
+  "models.filters.unlinked": "Unlinked",
+  "models.filters.disabled": "Disabled"
 }

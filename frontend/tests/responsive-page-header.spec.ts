@@ -120,48 +120,28 @@ test.describe('Responsive Page Header', () => {
     await expectHeaderClearOfBody(page)
   })
 
-  test('Tab traverses horizontally scrolling actions while model metadata remains visible', async ({ page }) => {
-    await openPage(page, '/channels', NARROW)
-    const scroller = page.getByTestId('channel-actions-scroller')
-    const buttons = scroller.getByRole('button')
-    const count = await buttons.count()
-    expect(count).toBeGreaterThan(1)
-    expect(await scroller.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(true)
-    // Establish the initial tab stop; all subsequent transitions use the keyboard.
-    await buttons.first().focus()
-    for (let i = 0; i < count; i++) {
-      await expect(buttons.nth(i)).toBeFocused()
-      const position = await buttons.nth(i).evaluate((el) => {
-        const button = el.getBoundingClientRect()
-        const scroll = el.parentElement! as HTMLElement
-        const clip = scroll.getBoundingClientRect()
-        return { left: button.left - clip.left, right: clip.right - button.right }
-      })
-      expect(position.left).toBeGreaterThanOrEqual(3)
-      expect(position.right).toBeGreaterThanOrEqual(3)
-      if (i < count - 1) await page.keyboard.press('Tab')
+  test('Tab reaches page actions without a hidden horizontal strip or covering the content', async ({ page }) => {
+    const checkActions = async (name: string) => {
+      const group = page.getByTestId(name)
+      await expect(group).toBeVisible()
+      const buttons = group.getByRole('button')
+      const count = await buttons.count()
+      expect(count).toBeGreaterThan(1)
+      expect(await group.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1)
+      await buttons.first().focus()
+      for (let i = 0; i < count; i++) {
+        await expect(buttons.nth(i)).toBeFocused()
+        await expect(buttons.nth(i)).toBeInViewport({ ratio: 0.99 })
+        if (i + 1 < count) await page.keyboard.press('Tab')
+      }
+      await page.keyboard.press('Shift+Tab')
+      await expect(buttons.nth(count - 2)).toBeFocused()
+      await expectHeaderClearOfBody(page)
     }
-    await page.keyboard.press('Shift+Tab')
-    await expect(buttons.nth(count - 2)).toBeFocused()
-    await expectHeaderClearOfBody(page)
-
-    // A right-aligned scroll container is offset from the document origin;
-    // focusing its already-visible first button must not scroll it needlessly.
+    await openPage(page, '/channels', NARROW)
+    await checkActions('channel-actions')
     await openPage(page, '/channels', { width: 1100, height: 800 })
-    const desktopScroller = page.getByTestId('channel-actions-scroller')
-    const desktopButtons = desktopScroller.getByRole('button')
-    await desktopScroller.evaluate((el) => {
-      el.style.width = '500px'
-      el.style.marginInlineStart = 'auto'
-      el.scrollLeft = 0
-      ;(document.activeElement as HTMLElement)?.blur()
-    })
-    const desktopOffset = await desktopScroller.evaluate((el) => el.getBoundingClientRect().left)
-    expect(desktopOffset).toBeGreaterThan(100)
-    await desktopButtons.first().focus()
-    expect(await desktopScroller.evaluate((el) => el.scrollLeft)).toBe(0)
-    await expect(desktopButtons.first()).toBeFocused()
-    await expectHeaderClearOfBody(page)
+    await checkActions('channel-actions')
 
     // Keep the real page/actions while opting out of the account's first-run
     // tour, whose focus trap would prevent testing the header's tab order.
@@ -176,26 +156,7 @@ test.describe('Responsive Page Header', () => {
     const metadata = page.getByTestId('page-header-metadata')
     await expect(metadata).toBeVisible()
     expect(await metadata.evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThan(0)
-    const modelScroller = page.getByTestId('model-actions-scroller')
-    const modelButtons = modelScroller.getByRole('button')
-    const modelCount = await modelButtons.count()
-    expect(modelCount).toBeGreaterThan(1)
-    expect(await modelScroller.evaluate((el) => el.scrollWidth > el.clientWidth + 1)).toBe(true)
-    await modelButtons.first().focus()
-    for (let i = 0; i < modelCount; i++) {
-      await expect(modelButtons.nth(i)).toBeFocused()
-      const position = await modelButtons.nth(i).evaluate((el) => {
-        const button = el.getBoundingClientRect()
-        const clip = el.parentElement!.getBoundingClientRect()
-        return { left: button.left - clip.left, right: clip.right - button.right }
-      })
-      expect(position.left).toBeGreaterThanOrEqual(3)
-      expect(position.right).toBeGreaterThanOrEqual(3)
-      if (i < modelCount - 1) await page.keyboard.press('Tab')
-    }
-    await page.keyboard.press('Shift+Tab')
-    await expect(modelButtons.nth(modelCount - 2)).toBeFocused()
-    await expectHeaderClearOfBody(page)
+    await checkActions('model-actions')
   })
 
   test('short viewports keep simple and complex page pagination usable', async ({ page }) => {

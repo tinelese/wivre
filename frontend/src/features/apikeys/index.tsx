@@ -208,7 +208,7 @@ function ApiKeysContent() {
 
   return (
     <div className='flex min-h-0 flex-1 flex-col overflow-hidden'>
-      <SegmentedFilter aria-label={t('apikeys.columns.type')} value={activeTab} onValueChange={handleTabChange} className='grid w-full shrink-0 grid-cols-5 border bg-background max-sm:grid-cols-3'>
+      <SegmentedFilter aria-label={t('apikeys.columns.type')} value={activeTab} onValueChange={handleTabChange} className='wivre-key-types grid w-full shrink-0 grid-cols-5 border'>
         <FilterOption className='min-h-11 px-1 text-xs sm:text-sm' value='all' data-value='all'>
           {t('apikeys.tabs.all')}
         </FilterOption>
@@ -225,7 +225,7 @@ function ApiKeysContent() {
           {t('apikeys.type.service_account')}
         </FilterOption>
       </SegmentedFilter>
-      <div className='mt-6 flex min-h-0 flex-1 flex-col overflow-hidden'>
+      <div className='mt-3 flex min-h-0 flex-1 flex-col overflow-hidden'>
         <ApiKeysTable
           data={tableData}
           loading={isLoading}
@@ -262,7 +262,7 @@ export default function ApiKeysManagement() {
     <ApiKeysProvider>
       <PageHeader mobileActions title={t('apikeys.title')} description={t('apikeys.description')} actions={<ApiKeysPrimaryButtons />} />
 
-      <Main fixed className='[--page-body-min-height:22rem]'>
+      <Main fixed className='wivre-keys [--page-body-min-height:30rem]'>
         <ApiKeysContent />
       </Main>
       <ApiKeysDialogs />

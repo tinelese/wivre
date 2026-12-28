@@ -1,6 +1,6 @@
 import { format } from 'date-fns';
 import { ColumnDef, Table, Row } from '@tanstack/react-table';
-import { Copy, Eye, Settings } from 'lucide-react';
+import { Check, Copy, Eye, Settings } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn, extractNumberID, formatUserName } from '@/lib/utils';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
@@ -19,7 +19,7 @@ function ApiKeyCell({ apiKey, fullApiKey }: { apiKey: string; fullApiKey: ApiKey
   // Keep the masked value compact so the identifying suffix is never clipped by the table cell.
   const maskedKey = apiKey.length > 4 ? `${'•'.repeat(8)}${apiKey.slice(-4)}` : '•'.repeat(apiKey.length);
 
-  const { handleCopy: copyToClipboard } = useCopyToClipboard({
+  const { handleCopy: copyToClipboard, isCopied } = useCopyToClipboard({
     text: apiKey,
     copyMessage: t('apikeys.messages.copied'),
   });
@@ -33,13 +33,13 @@ function ApiKeyCell({ apiKey, fullApiKey }: { apiKey: string; fullApiKey: ApiKey
   }
 
   return (
-    <div className='flex max-w-48 items-center space-x-2'>
+    <div className='wivre-masked-key flex max-w-full items-center gap-1.5'>
       <code className='bg-muted shrink-0 rounded px-2 py-1 font-mono text-sm'>{maskedKey}</code>
-      <Button variant='ghost' size='sm' onClick={handleViewKey} className='h-6 w-6 flex-shrink-0 p-0' title={t('apikeys.actions.view')}>
+      <Button variant='ghost' size='sm' onClick={handleViewKey} className='size-9 flex-shrink-0 p-0' title={t('apikeys.actions.view')}>
         <Eye className='h-3 w-3' />
       </Button>
-      <Button variant='ghost' size='sm' onClick={copyToClipboard} className='h-6 w-6 flex-shrink-0 p-0' title={t('apikeys.actions.copy')}>
-        <Copy className='h-3 w-3' />
+      <Button variant='ghost' size='sm' onClick={copyToClipboard} className='size-9 flex-shrink-0 p-0' title={t('apikeys.actions.copy')}>
+        {isCopied ? <Check aria-hidden='true' /> : <Copy aria-hidden='true' />}
       </Button>
     </div>
   );
@@ -208,9 +208,9 @@ export const createColumns = (
 
       const statusColor =
         {
-          enabled: 'text-green-700 dark:text-green-400',
-          disabled: 'text-red-600',
-          archived: 'text-orange-600',
+          enabled: 'text-[var(--wivre-ok)]',
+          disabled: 'text-muted-foreground',
+          archived: 'text-[var(--wivre-alert)]',
         }[status] || 'text-red-600';
 
       return <div className={`text-sm ${statusColor}`}>{statusText}</div>;

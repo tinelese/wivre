@@ -347,5 +347,10 @@
   "models.import.applied": "已应用 {{count}} 个模型。",
   "models.import.result.invalid": "选择不完整或存在冲突，请重新预览。",
   "models.import.result.conflict": "模型已更改，或 ID、名称已被占用，请重新预览。",
-  "models.import.result.catalogChanged": "报价或来源已变化，请重新预览。"
+  "models.import.result.catalogChanged": "报价或来源已变化，请重新预览。",
+  "models.filters.coverage": "渠道关联",
+  "models.filters.all": "全部",
+  "models.filters.linked": "已关联",
+  "models.filters.unlinked": "未关联",
+  "models.filters.disabled": "停用"
 }

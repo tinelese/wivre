@@ -5,7 +5,6 @@ import { IconPlus, IconDownload, IconSettings, IconAlertCircle } from '@tabler/i
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePermissions } from '@/hooks/usePermissions';
-import { revealFocusedHorizontalButton, useHorizontalScroll } from '@/hooks/use-horizontal-scroll';
 import { Button } from '@/components/ui/button';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
@@ -72,6 +71,15 @@ function ModelsContent() {
         columns={columns}
         loading={isLoading}
         totalCount={data?.totalCount}
+        tools={(
+          <PermissionGuard requiredScope='write_channels'>
+            <>
+              <DetectUnassociatedButton />
+              <BulkAddButton />
+              <SettingsButton />
+            </>
+          </PermissionGuard>
+        )}
         nameFilter={nameFilter}
         sorting={sorting}
         onSortingChange={setSorting}
@@ -144,18 +152,12 @@ function DetectUnassociatedButton() {
 function ActionButtons() {
   const { hasSystemScope } = usePermissions();
   const canImport = hasSystemScope('write_channels');
-  const scrollRef = useHorizontalScroll<HTMLDivElement>();
   return (
-    <div ref={scrollRef} onFocusCapture={revealFocusedHorizontalButton} data-testid='model-actions-scroller' className='flex min-w-0 max-w-full gap-2 overflow-x-auto p-1'>
-      <PermissionGuard requiredScope='write_channels'>
-        <>
-          <DetectUnassociatedButton />
-          <SettingsButton />
-          <BulkAddButton />
-          <CreateButton />
-        </>
-      </PermissionGuard>
+    <div data-testid='model-actions' className='wivre-channel-actions'>
       {canImport && <CatalogImportButton />}
+      <PermissionGuard requiredScope='write_channels'>
+        <CreateButton />
+      </PermissionGuard>
     </div>
   );
 }
@@ -184,10 +186,10 @@ export default function ModelsManagement() {
         description={t('models.description')}
         metadata={<ModelsCatalogStatus />}
         actions={<ActionButtons />}
-        actionLayout='scroll'
+        mobileActions
       />
 
-      <Main fixed>
+      <Main fixed className='[--page-body-min-height:31rem]'>
         <ModelsContent />
       </Main>
       <ModelsDialogs />
