@@ -141,8 +141,9 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
       <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('common.buttons.edit') + ' · ' + channel.name} title={t('common.buttons.edit')} onClick={handleEdit}>
         <IconEdit className='h-3 w-3' />
       </Button>
-      <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('channels.actions.test') + ' · ' + channel.name} title={t('channels.actions.test')} onClick={handleDefaultTest} disabled={testChannel.isPending}>
-        <IconPlayerPlay className='mr-1 h-3 w-3' />
+      <Button size='sm' variant='outline' className='wivre-test-channel h-9 gap-1 px-2.5' aria-label={t('channels.actions.test') + ' · ' + channel.name} title={t('channels.actions.test')} onClick={handleDefaultTest} disabled={testChannel.isPending}>
+        <IconPlayerPlay className='size-4' />
+        <span>{t('channels.actions.test')}</span>
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
@@ -973,7 +974,7 @@ export const createColumns = (
             ),
             cell: ActionCell,
             meta: {
-              className: 'w-36 min-w-36 text-center',
+              className: 'w-44 min-w-44 text-center',
             },
             enableSorting: false,
             enableHiding: false,

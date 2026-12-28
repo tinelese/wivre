@@ -854,6 +854,18 @@ try {
       await expect(page.getByRole('menuitem')).toHaveCount(5);
       await shot('mobile-channel-menu');
       await page.keyboard.press('Escape');
+      const channelFilters = page.getByTestId('channel-status-filters');
+      const filterBy = (value) => channelFilters.locator('[data-filter=' + value + ']');
+      const channelCards = page.getByTestId('channel-cards');
+      await expect(filterBy('enabled').locator('small')).toHaveText('1');
+      await filterBy('disabled').click();
+      await expect(filterBy('disabled')).toHaveAttribute('aria-pressed', 'true');
+      await expect(channelCards.locator('article')).toHaveCount(0);
+      await page.getByTestId('channel-filters').click();
+      await expect(page.getByTestId('channel-filters')).toHaveAttribute('aria-expanded', 'true');
+      await page.getByTestId('channel-filters').click();
+      await filterBy('all').click();
+      await expect(channelCards.locator('article')).toHaveCount(1);
       const trigger = page
         .getByTestId('channel-cards')
         .locator('article button[aria-expanded]')
@@ -866,6 +878,13 @@ try {
       await page.getByTestId('channel-view').click();
       await expect(page.getByTestId('channel-cards')).toBeVisible();
       await visit('/project/requests');
+      const requestFilters = page.getByTestId('request-status-filters');
+      await requestFilters.locator('[data-filter=failed]').click();
+      await expect(requestFilters.locator('[data-filter=failed]')).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('request-cards').getByRole('button', { name: /Failed/ })).toHaveCount(1);
+      await expect(page.getByTestId('request-cards').getByRole('button', { name: /Completed/ })).toHaveCount(0);
+      await requestFilters.locator('[data-filter=all]').click();
+      await expect(page.getByTestId('request-cards').getByRole('button', { name: /Completed/ })).toHaveCount(1);
       await page.getByTestId('request-view').click();
       await expect(page.getByTestId('requests-table')).toBeVisible();
       await page.getByTestId('request-view').click();
@@ -918,7 +937,10 @@ try {
         await expect(toggle).toHaveAttribute('aria-checked', title === 'Disable' ? 'false' : 'true', {
           timeout: 16000,
         });
+        await expect(filterBy('disabled').locator('small')).toHaveText(title === 'Disable' ? '1' : '0');
+        await expect(filterBy('enabled').locator('small')).toHaveText(title === 'Enable' ? '1' : '0');
       }
+      console.log('PASS channel status counts, advanced controls and failed-only request filters');
       await delay(1250);
       const recovered = await probe('The fixture is ready');
       assert.equal(recovered.status, 200);

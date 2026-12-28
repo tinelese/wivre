@@ -319,13 +319,15 @@ export function ChannelsTable({
         onToggleView={() => setFullTable(!fullTable)}
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
-      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-36' data-cards={compact && !fullTable}>
+      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={compact && !fullTable}>
         {compact && !fullTable ? (
         <div className='wivre-channel-cards' data-testid='channel-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
               const channel=row.original;
               const cells=row.getVisibleCells();
+              const activity = (channel as Channel & { probePoints?: { totalRequestCount: number }[] })
+                .probePoints?.some((point) => point.totalRequestCount > 0);
               function value(id:string) {
                 const cell=cells.find(cell=>cell.column.id===id);
                 return cell ? flexRender(cell.column.columnDef.cell,cell.getContext()) : null;
@@ -340,7 +342,7 @@ export function ChannelsTable({
                   <span>{t('channels.filters.modelCount', { count: channel.supportedModels.length })}</span>
                   <span className='min-w-0 flex-1 truncate'>{channel.supportedModels.join(', ') || '—'}</span>
                 </div>
-                {row.getIsExpanded() && value('health')}
+                {(activity || row.getIsExpanded()) && value('health')}
                 <div className='flex flex-wrap items-center justify-between gap-2'>
                   <button className='min-h-11 rounded-xl border px-3 text-sm' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>{t('wivre.details')}</button>
                   {value('action')}
