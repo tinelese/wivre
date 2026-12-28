@@ -206,6 +206,14 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-desktop', true);
       await page.setViewportSize({width: 390, height: 844});
       await record('settings-' + key + '-phone', true);
+      if (key === 'brand') {
+        const name = page.locator('#brand-name');
+        const originalName = await name.inputValue();
+        await name.fill('Studio 15');
+        await expect(page.getByTestId('identity-preview').locator('strong')).toHaveText('Studio 15');
+        await page.locator('.wivre-identity .wivre-settings-save button').first().click();
+        await expect(name).toHaveValue(originalName);
+      }
       if (key === 'security') {
         const control = page.locator('#show-request-log-ip-ban-icon');
         await expect(control).toBeEnabled();
