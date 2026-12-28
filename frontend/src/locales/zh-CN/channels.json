@@ -1279,5 +1279,7 @@
   "channels.filters.modelCount": "{{count}} 个模型",
   "channels.tools.title": "渠道工具",
   "channels.tools.description": "配置模板、路由和批量操作。",
-  "channels.filters.errorHelp": "处理完成后，从渠道的更多操作中选择「标记错误已解决」。"
+  "channels.filters.errorHelp": "处理完成后，从渠道的更多操作中选择「标记错误已解决」。",
+  "channels.filters.focused": "正在查看这次请求使用的渠道",
+  "channels.filters.showAll": "查看全部渠道"
 }
