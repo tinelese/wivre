@@ -43,6 +43,7 @@ function useSidebar() {
 
 function SidebarProvider({
   defaultOpen = true,
+  compactPage = false,
   open: openProp,
   onOpenChange: setOpenProp,
   className,
@@ -51,6 +52,7 @@ function SidebarProvider({
   ...props
 }: React.ComponentProps<'div'> & {
   defaultOpen?: boolean;
+  compactPage?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }) {
@@ -62,7 +64,8 @@ function SidebarProvider({
   const [_open, _setOpen] = React.useState(defaultOpen);
   // An iPad, split-screen window or compact laptop starts with a rail.
   // Expanding it here must not overwrite the full-size desktop preference.
-  const compact = useMediaMatch('(min-width: 768px) and (max-width: 1099px)');
+  const compactWidth = useMediaMatch('(min-width: 768px) and (max-width: 1099px)');
+  const compact = compactWidth || compactPage;
   const [expandedRail, setExpandedRail] = React.useState(false);
   const open = openProp ?? (compact ? expandedRail : _open);
   const setOpen = React.useCallback(

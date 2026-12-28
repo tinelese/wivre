@@ -6,20 +6,22 @@ import { IconServer, IconFolder } from '@tabler/icons-react';
 import { EmberVeil } from './ember-veil';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarRail, useSidebar } from '@/components/ui/sidebar';
-import { NavGroup } from '@/components/layout/nav-group';
+import { Link, useLocation } from '@tanstack/react-router';
 import { NavUser } from '@/components/layout/nav-user';
 import { MobileHeaderControls } from './mobile-header-controls';
 import { useTranslation } from 'react-i18next';
 import { SidebarData, type NavLink } from './types';
 
+// The desktop rail follows the same tasks as the bottom navigation. The
+// command directory keeps infrequent operations accessible at every width.
 const personalSections = [
-  { label: 'wivre.navigation.gateway', urls: ['/', '/channels', '/models', '/project/api-keys', '/project/requests', '/analytics', '/project/playground'] },
-  { label: 'wivre.navigation.settings', urls: ['/plugins', '/system'] },
+  { label: 'wivre.navigation.workspace', urls: ['/', '/project/playground', '/project/requests', '/analytics'] },
+  { label: 'wivre.navigation.personal', urls: ['/channels', '/models', '/project/api-keys', '/plugins'] },
 ] as const;
 
 const teamSections = [
-  { label: 'wivre.navigation.team', urls: ['/', '/projects', '/project/users', '/project/roles', '/users'] },
-  { label: 'wivre.navigation.gateway', urls: ['/channels', '/models', '/project/api-keys', '/project/requests', '/analytics', '/system'] },
+  { label: 'wivre.navigation.teamSpace', urls: ['/', '/projects', '/project/users', '/project/roles'] },
+  { label: 'wivre.navigation.gateway', urls: ['/project/requests', '/analytics', '/channels', '/project/api-keys'] },
 ] as const;
 
 const taskIcons: Partial<Record<string, typeof IconHome>> = {
@@ -32,11 +34,13 @@ type IProps = React.ComponentProps<typeof Sidebar> & {
 };
 
 export function AppSidebar({ sidebarData, ...props }: IProps) {
-  const { isMobile, state } = useSidebar();
+  const { isMobile, state, setOpenMobile } = useSidebar();
   const { t } = useTranslation();
   const sections = useWorkspaceModeStore(state => state.mode === 'team' ? teamSections : personalSections);
+  const path = useLocation({ select: location => location.pathname });
   const instance = location.host + getBasePath();
   const all = sidebarData.modules.flatMap(module => module.groups.flatMap(group => group.items));
+  const settings = all.find((item): item is NavLink => item.url === '/system' && !item.isDisabled);
   const groups = sections.map(section => ({
     title: t(section.label),
     items: section.urls.flatMap(url => {
@@ -51,6 +55,18 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
     }),
   }));
 
+  const shortcut = (item: NavLink) => {
+    const url = String(item.url);
+    const active = path === url || (url !== '/' && path.startsWith(url + '/'));
+    return (
+      <Link key={url} to={item.url as never} params={item.params as never}
+        aria-label={item.title} title={item.title} aria-current={active ? 'page' : undefined}
+        className='wivre-task' onClick={() => setOpenMobile(false)}>
+        {item.icon && <item.icon aria-hidden='true' />}
+        <span>{item.title}</span>
+      </Link>
+    );
+  };
   return (
     <Sidebar collapsible='icon' variant='floating' {...props}>
       <EmberVeil />
@@ -64,7 +80,13 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
       </div>}
       <SidebarContent className='wivre-shortcuts'>
         <nav aria-label={t('wivre.navigation.main')}>
-          {groups.map(group => <NavGroup key={group.title} title={group.title} items={group.items} />)}
+          {groups.map(group => group.items.length > 0 && (
+            <section className='wivre-task-set' key={group.title}>
+              <h2>{group.title}</h2>
+              <div>{group.items.map(shortcut)}</div>
+            </section>
+          ))}
+          {settings && <div className='wivre-task-settings'>{shortcut(settings)}</div>}
         </nav>
       </SidebarContent>
       <SidebarFooter>
