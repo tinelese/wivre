@@ -54,9 +54,9 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
     }}>
       <div className='wivre-setting-quick' data-testid='mobile-settings-quick'>
         <button ref={toggle} type='button' className='wivre-index-toggle' data-testid='settings-directory'
-          aria-label={t('system.find')} title={t('system.find')} aria-controls={listId} aria-expanded={open}
-          onClick={() => open ? close() : setPanel('search')}>
-          {open ? <X aria-hidden /> : <Search aria-hidden />}
+          aria-label={t('system.find')} title={t('system.find')} aria-controls={listId} aria-expanded={panel === 'search'}
+          onClick={() => panel === 'search' ? close() : setPanel('search')}>
+          {panel === 'search' ? <X aria-hidden /> : <Search aria-hidden />}
         </button>
         <nav aria-label={t('system.directory')}>
           {sections.map(({ category, label, items }) => items.length === 0 && !search ? null : (

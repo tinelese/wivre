@@ -141,3 +141,13 @@
   .wivre-backup-actions { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .wivre-backup-actions button { flex-direction:column; padding:.6rem .2rem; line-height:1.35; }
 }
+
+.wivre-access-list { display:grid; gap:.75rem; padding-bottom:1.5rem; }
+.wivre-access-heading { display:flex; gap:.6rem; align-items:center; }
+.wivre-access-heading output { background:var(--accent); color:var(--accent-foreground); border-radius:2rem; padding:.15rem .65rem; font-variant-numeric:tabular-nums; }
+.wivre-forwarding > p { padding:1rem; border-inline-start:3px solid var(--primary); background:var(--card); margin-bottom:1rem; }
+.wivre-rule { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.45rem 1rem; align-items:center; padding:1.2rem 0; border-top:1px solid var(--border); }
+.wivre-rule [role=switch] { grid-area:1/2; }
+.wivre-rule label,.wivre-access-heading label { font-size:1rem; line-height:1.45; }
+.wivre-rule p,.wivre-access-list p { max-width:72ch; font-size:.94rem; color:var(--muted-foreground); line-height:1.6; }
+.wivre-rule p { grid-column:1/-1; }

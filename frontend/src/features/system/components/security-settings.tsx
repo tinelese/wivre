@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { TagsInput } from '@/components/ui/tags-input';
@@ -64,53 +63,45 @@ export function SecuritySettings() {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('system.security.title')}</CardTitle>
-        <CardDescription>{t('system.security.description')}</CardDescription>
-      </CardHeader>
-      <CardContent className='space-y-6'>
-        <div className='space-y-2'>
+    <section className='wivre-access'>
+      <div className='wivre-access-list'>
+        <div className='wivre-access-heading'>
           <Label htmlFor='blocked-ips'>{t('system.security.blockedIPs.label')}</Label>
-          <TagsInput
-            id='blocked-ips'
-            value={blockedIPs}
-            onChange={setBlockedIPs}
-            placeholder={t('system.security.blockedIPs.placeholder')}
-            disabled={updateSettings.isPending}
-          />
-          <div className='text-muted-foreground text-sm'>{t('system.security.blockedIPs.description')}</div>
+          <output htmlFor='blocked-ips'>{normalizedBlockedIPs.length}</output>
         </div>
-
-        <div className='flex items-center justify-between gap-4 rounded-lg border p-4'>
-          <div className='space-y-1'>
-            <Label htmlFor='show-request-log-ip-ban-icon'>{t('system.security.showRequestLogIPBanIcon.label')}</Label>
-            <div className='text-muted-foreground text-sm'>{t('system.security.showRequestLogIPBanIcon.description')}</div>
-          </div>
-          <Switch
-            id='show-request-log-ip-ban-icon'
-            checked={showRequestLogIPBanIcon}
-            onCheckedChange={setShowRequestLogIPBanIcon}
-            disabled={updateSettings.isPending}
-          />
-        </div>
-
-        <div className='wivre-settings-save flex justify-end'>
-          <Button onClick={handleSave} disabled={!hasChanges || updateSettings.isPending} className='min-w-[100px]'>
-            {updateSettings.isPending ? (
-              <>
-                <Loader2 className='mr-2 h-4 w-4 animate-spin' />
-                {t('system.buttons.saving')}
-              </>
-            ) : (
-              <>
-                <Save className='mr-2 h-4 w-4' />
-                {t('system.buttons.save')}
-              </>
-            )}
+        <p>{t('system.security.blockedIPs.description')}</p>
+        <TagsInput
+          id='blocked-ips'
+          value={blockedIPs}
+          onChange={setBlockedIPs}
+          placeholder={t('system.security.blockedIPs.placeholder')}
+          disabled={!settings || updateSettings.isPending}
+        />
+      </div>
+      <div className='wivre-rule'>
+        <Label htmlFor='show-request-log-ip-ban-icon'>{t('system.security.showRequestLogIPBanIcon.label')}</Label>
+        <p id='ban-help'>{t('system.security.showRequestLogIPBanIcon.description')}</p>
+        <Switch
+          id='show-request-log-ip-ban-icon'
+          aria-describedby='ban-help'
+          checked={showRequestLogIPBanIcon}
+          onCheckedChange={setShowRequestLogIPBanIcon}
+          disabled={!settings || updateSettings.isPending}
+        />
+      </div>
+      {hasChanges && settings && (
+        <div className='wivre-settings-save flex flex-wrap justify-end'>
+          <Button variant='outline' disabled={updateSettings.isPending} onClick={() => {
+            setBlockedIPs(settings.blockedIPs ?? []);
+            setShowRequestLogIPBanIcon(settings.showRequestLogIPBanIcon ?? true);
+          }}>{t('system.general.revert')}</Button>
+          <Button onClick={handleSave} disabled={updateSettings.isPending}>
+            {updateSettings.isPending
+              ? <><Loader2 className='animate-spin' />{t('system.buttons.saving')}</>
+              : <><Save />{t('system.buttons.save')}</>}
           </Button>
         </div>
-      </CardContent>
-    </Card>
+      )}
+    </section>
   );
 }

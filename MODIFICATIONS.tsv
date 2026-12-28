@@ -484,6 +484,7 @@ added	-	frontend/src/features/settings/settings.css
 edited	frontend/src/features/system/components/about-settings.tsx	frontend/src/features/system/components/about-settings.tsx
 edited	frontend/src/features/system/components/backup-settings.tsx	frontend/src/features/system/components/backup-settings.tsx
 edited	frontend/src/features/system/components/brand-settings.tsx	frontend/src/features/system/components/brand-settings.tsx
+edited	frontend/src/features/system/components/forwarding-settings.tsx	frontend/src/features/system/components/forwarding-settings.tsx
 edited	frontend/src/features/system/components/general-settings.tsx	frontend/src/features/system/components/general-settings.tsx
 edited	frontend/src/features/system/components/proxy-presets-settings.tsx	frontend/src/features/system/components/proxy-presets-settings.tsx
 edited	frontend/src/features/system/components/retry-settings.tsx	frontend/src/features/system/components/retry-settings.tsx

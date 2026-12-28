@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -85,61 +84,25 @@ export function ForwardingSettings() {
     }
   };
 
+  const rules = [
+    { id: 'ua-pass-through', key: 'userAgentPassThrough', checked: uaPassThroughEnabled, change: handleUAPassThroughChange,
+      disabled: !uaSettings || isLoadingUASettings || updateUASettings.isPending },
+    { id: 'pass-through', key: 'passThrough', checked: passThroughEnabled, change: handlePassThroughChange,
+      disabled: !ptSettings || isLoadingPTSettings || updatePTSettings.isPending },
+    { id: 'usage-cost-injection', key: 'usageCostInjection', checked: usageCostInjectionEnabled, change: handleUsageCostInjectionChange,
+      disabled: !usageCostSettings || isLoadingUsageCostSettings || updateUsageCostSettings.isPending },
+  ];
   return (
-    <div className='space-y-6'>
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('system.passThroughGroup.title')}</CardTitle>
-          <CardDescription>{t('system.passThroughGroup.description')}</CardDescription>
-        </CardHeader>
-        <CardContent className='space-y-4'>
-          <div className='flex items-center justify-between'>
-            <div className='space-y-0.5'>
-              <Label htmlFor='ua-pass-through'>{t('system.userAgentPassThrough.label')}</Label>
-              <div className='text-muted-foreground text-sm'>{t('system.userAgentPassThrough.helpText')}</div>
-            </div>
-            <Switch
-              id='ua-pass-through'
-              checked={uaPassThroughEnabled}
-              onCheckedChange={handleUAPassThroughChange}
-              disabled={isLoadingUASettings || updateUASettings.isPending}
-            />
-          </div>
-          <div className='flex items-center justify-between'>
-            <div className='space-y-0.5'>
-              <Label htmlFor='pass-through'>{t('system.passThrough.label')}</Label>
-              <div className='text-muted-foreground text-sm'>{t('system.passThrough.helpText')}</div>
-            </div>
-            <Switch
-              id='pass-through'
-              checked={passThroughEnabled}
-              onCheckedChange={handlePassThroughChange}
-              disabled={isLoadingPTSettings || updatePTSettings.isPending}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t('system.usageCostInjection.title')}</CardTitle>
-          <CardDescription>{t('system.usageCostInjection.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className='flex items-center justify-between'>
-            <div className='space-y-0.5'>
-              <Label htmlFor='usage-cost-injection'>{t('system.usageCostInjection.label')}</Label>
-              <div className='text-muted-foreground text-sm'>{t('system.usageCostInjection.helpText')}</div>
-            </div>
-            <Switch
-              id='usage-cost-injection'
-              checked={usageCostInjectionEnabled}
-              onCheckedChange={handleUsageCostInjectionChange}
-              disabled={isLoadingUsageCostSettings || updateUsageCostSettings.isPending}
-            />
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <section className='wivre-forwarding'>
+      <p>{t('system.forwarding.immediate')}</p>
+      {rules.map(rule => (
+        <div className='wivre-rule' key={rule.id}>
+          <Label htmlFor={rule.id}>{t('system.' + rule.key + '.label')}</Label>
+          <p id={rule.id + '-help'}>{t('system.' + rule.key + '.helpText')}</p>
+          <Switch id={rule.id} aria-describedby={rule.id + '-help'} checked={rule.checked}
+            onCheckedChange={rule.change} disabled={rule.disabled} />
+        </div>
+      ))}
+    </section>
   );
 }

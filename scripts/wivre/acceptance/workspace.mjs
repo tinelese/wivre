@@ -206,6 +206,15 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-desktop', true);
       await page.setViewportSize({width: 390, height: 844});
       await record('settings-' + key + '-phone', true);
+      if (key === 'security') {
+        const control = page.locator('#show-request-log-ip-ban-icon');
+        await expect(control).toBeEnabled();
+        const before = await control.getAttribute('aria-checked');
+        await control.click();
+        await page.locator('.wivre-access .wivre-settings-save button').first().click();
+        await expect(control).toHaveAttribute('aria-checked', before);
+        await expect(page.locator('.wivre-access .wivre-settings-save')).toHaveCount(0);
+      }
       if (key === 'backup') {
         for (const task of ['autoBackup', 'restore', 'backup']) {
           await page.getByTestId('backup-task-' + task).click();
