@@ -206,6 +206,15 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-desktop', true);
       await page.setViewportSize({width: 390, height: 844});
       await record('settings-' + key + '-phone', true);
+      if (key === 'storage') {
+        const quick = page.getByTestId('mobile-settings-quick');
+        await expect(quick.getByTestId('mobile-settings-section-operations')).toHaveAttribute('aria-pressed', 'true');
+        await quick.getByTestId('mobile-settings-section-requests').click();
+        await expect(quick.getByTestId('mobile-settings-retry')).toBeVisible();
+        await quick.getByTestId('mobile-settings-retry').click();
+        await page.waitForURL(base + '/system/requests?tab=retry');
+        await expect(quick.getByTestId('mobile-settings-retry')).toHaveAttribute('aria-current', 'page');
+      }
       await page.setViewportSize({width: 1440, height: 900});
     }
     await page.goto(base + '/system');
