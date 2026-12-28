@@ -23,7 +23,8 @@ expected = {
 }
 tile_pixels = None
 if sdk == "35":
-    expected.add("debug/launcher-grid.png")
+    expected.update({"debug/launcher-grid.png", "debug/tablet-launcher.png", "debug/tablet-editor-wide.png",
+                     "debug/tablet-workspace.png", "debug/tablet-workspace-wide.png"})
     bounds = json.loads((root / "debug/launcher-bounds.json").read_text())["bounds"]
     with Image.open(root / "debug/launcher-grid.png") as screen:
         tile = screen.convert("RGB").crop(bounds)
@@ -65,6 +66,9 @@ for name in sorted(expected):
     with Image.open(file) as im:
         im.load()
         width, height = im.size
+        if "tablet-" in name:
+            if ("-wide" in name) != (width > height) or min(width, height) < 1000:
+                raise ValueError("Unexpected tablet size or orientation: " + name)
         if im.format != "PNG" or min(width, height) < 320:
             raise ValueError("Invalid or too small screenshot: " + name)
         # Exclude the OS bars. A solid display with only a status bar also fails.
