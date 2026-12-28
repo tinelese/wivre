@@ -1328,6 +1328,15 @@ try {
       await expect(page.getByTestId('storage-type')).toContainText('Database');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       console.log('PASS prompt selection, guard rules, role boundaries and storage filters');
+      await visit('/');
+      await page.getByTestId('member-usage-link').click();
+      await page.waitForURL(/\/project\/usage-stats/);
+      const usage = page.getByTestId('member-usage');
+      await expect(usage.locator('li').first()).toBeVisible();
+      await page.getByTestId('usage-rank').locator('[data-filter=cost]').click();
+      await expect(usage.locator('[data-active=true]').first()).toBeVisible();
+      await expect.poll(() => usage.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      console.log('PASS owner member usage drilldown and cost ranking');
     }
     const quick = process.argv.includes('--quick');
     if (reading) {

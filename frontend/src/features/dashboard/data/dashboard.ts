@@ -389,7 +389,6 @@ export function useUsageStatsByUser(timeWindow?: string) {
     refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
     staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
     refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
   });
 }
 

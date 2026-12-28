@@ -216,6 +216,10 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
 export function TeamProjects() {
   const { t } = useTranslation();
   const { data, isPending, isError } = useTopProjects();
+  const { isProjectOwner } = usePermissions();
+  const selected = useSelectedProjectId();
+  const { data: projects } = useMyProjects();
+  const current = projects?.find(item => item.id === selected);
   const max = data?.[0]?.requestCount || 1;
   return (
     <section className='wivre-project-usage' data-testid='team-project-usage'>
@@ -239,6 +243,11 @@ export function TeamProjects() {
         ) : <div className='flex items-start gap-2 py-5 text-sm text-muted-foreground'>
           <CircleCheck className='mt-0.5 size-4 shrink-0' aria-hidden='true' />{t('home.noUsage')}
         </div>}
+      {isProjectOwner && current && (
+        <Link to='/project/usage-stats' data-testid='member-usage-link' className='wivre-home-action mt-4'>
+          <ChartNoAxesCombined /><span>{t('wivre.memberUsage')}<small>{current.name}</small></span><ChevronRight />
+        </Link>
+      )}
     </section>
   );
 }

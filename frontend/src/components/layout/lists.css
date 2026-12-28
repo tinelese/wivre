@@ -318,3 +318,16 @@
   .wivre-catalog .wivre-view-switch button {min-height:48px;flex:1}
   .wivre-catalog .wivre-record-list {padding:.5rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,18.5rem),1fr))}
 }
+
+[data-testid=member-usage] {container:members / inline-size}
+.wivre-member-line {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:.7rem;padding:1rem;border:1px solid var(--border);border-radius:1.15rem;background:var(--card)}
+.wivre-member-line dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem}
+.wivre-member-line dt,.wivre-member-line small {color:var(--muted-foreground);font-size:.825rem}
+.wivre-member-line dd {font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wivre-member-line [data-active=true] dd {color:var(--accent-foreground)}
+.wivre-member-line small {grid-column:2}
+@container members (max-width:44rem) {
+  .wivre-member-line {grid-template-columns:minmax(0,1fr)}
+  .wivre-member-line small {grid-column:1}
+  .wivre-member-line dl {grid-template-columns:repeat(auto-fit,minmax(min(100%,7rem),1fr))}
+}
