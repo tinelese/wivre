@@ -219,6 +219,12 @@ async function visit(route) {
 }
 async function check(route, width) {
   await visit(route);
+  if (['/projects', '/users', '/project/users'].includes(route)) {
+    const cards = page.getByTestId(route === '/projects' ? 'projects-cards' : 'users-cards');
+    await expect(cards.locator('article').first()).toBeVisible();
+    await expect.poll(() => cards.evaluate(node => Math.max(...[node, ...node.querySelectorAll('article, .wivre-directory-actions')]
+      .map(el => el.scrollWidth - el.clientWidth)))).toBeLessThanOrEqual(1);
+  }
   if (width >= 1024 && route === '/channels') {
     const actions = page.getByTestId('channels-table').locator('td[data-pinned-actions]').first();
     await expect(actions).toBeInViewport({ ratio: 0.94, timeout: 16000 });
@@ -277,7 +283,7 @@ async function check(route, width) {
       pagerBlocked: !!(pager && bottom && pager.getBoundingClientRect().bottom > bottom),
       nav: !!nav,
       rawKeys: (
-        text.match(/\b(?:wivre|sidebar|system|channels|plugins|requests|dashboard|common)\.[a-zA-Z]+\.[a-zA-Z.]+/g) ??
+        text.match(/\b(?:wivre|sidebar|system|channels|plugins|requests|dashboard|common|projects|users|projectUsers)\.[a-zA-Z]+\.[a-zA-Z.]+/g) ??
         []
       ).slice(0, 5),
       fault:
@@ -841,6 +847,7 @@ try {
       '/plugins?tab=market',
       '/system/operations?tab=storage',
     ];
+    const directory = ['/projects', '/users', '/project/users'];
     const more = [
       '/api-keys',
       '/projects',
@@ -1249,7 +1256,7 @@ try {
       if (width === 390 || width === 768) await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
       else await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
       for (const path of auditMode
-        ? core
+        ? [...core, ...directory]
         : quick
           ? ['/channels', '/project/requests', '/analytics']
           : width === 1440 || width === 390
@@ -1285,7 +1292,7 @@ try {
           colorScheme: width === 390 || width === 1280 ? 'light' : 'dark',
           reducedMotion: 'reduce',
         });
-        for (const route of core) {
+        for (const route of width === 1440 || width === 390 ? [...core, ...directory] : core) {
           try {
             await check(route, width);
           } catch (e) {

@@ -12,6 +12,8 @@ from zipfile import ZipFile, ZIP_DEFLATED
 
 run = Path(sys.argv[1]).resolve()
 native = sys.argv[2:] == ["--native"]
+version = Path("internal/build/VERSION").read_text().strip().removeprefix("v")
+assert re.fullmatch(r"\d+\.\d+\.\d+(?:-[a-zA-Z0-9.-]+)?", version)
 revision = (run / "head").read_text().strip()
 assert re.fullmatch(r"[0-9a-f]{40}", revision)
 passed = {
@@ -23,7 +25,7 @@ required = {
     "browser",
     "browser-proof",
     "accessibility",
-    "flows",
+    "workspace",
     "route-proof",
     "mock-provider",
     "registry",
@@ -34,25 +36,36 @@ assert passed >= required, sorted(required - passed)
 root = run / "gallery"
 (root / "previews").mkdir(parents=True)
 (root / "evidence").mkdir()
-for name in ("routes.tsv", "browser.json", "accessibility.json", "views.json"):
+for name in ("routes.tsv", "browser.json", "accessibility.json", "views.json", "workspace.json", "touch.json"):
     shutil.copyfile(run / "evidence" / name, root / "evidence" / name)
 metrics = json.loads((root / "evidence/browser.json").read_text())
 widths = {item["width"] for item in metrics["layouts"]}
 assert metrics["total"] and not metrics["errors"] and not metrics["automatedViolations"]
+touch = json.loads((root / "evidence/touch.json").read_text())
+workspace = json.loads((root / "evidence/workspace.json").read_text())
+devices = json.loads(Path("frontend/tests/wivre-devices.json").read_text())
+expected = {(item["name"], path, item["width"], item["scale"]) for item in devices
+            for path in ["/", "/channels", "/project/requests"]}
+actual = {(row["name"], row["route"], row["width"], row["scale"]) for row in touch}
+assert actual == expected and len(touch) == len(expected)
+assert all(not row["small"] and row["touch"] and row["overflow"] <= 1 for row in touch)
+assert all(not row.get("violations") and row["overflow"] <= 1 for row in workspace)
 links = []
 
 
 def shot(file, subtitle):
     name = file + ".png"
     source = (
-        "native"
+        "evidence"
+        if name.startswith(("workspace-", "touch-"))
+        else "native"
         if name.startswith("native-")
         else "remote"
         if name.startswith("remote-")
         else "screen"
     )
     image = run / source / name
-    assert image.is_file() and not image.is_symlink()
+    assert image.is_file() and not image.is_symlink(), name
     with image.open("rb") as f:
         assert f.read(8) == b"\x89PNG\r\n\x1a\n"
     src = root / "previews" / name
@@ -75,6 +88,19 @@ def shot(file, subtitle):
 sections = []
 for id, title, copy, items in [
     (
+        "welcome",
+        "首次使用",
+        "浏览器和设备使用不同的登录入口。下图以独立测试账户演示首次选择、设备身份和两种工作区。",
+        [
+            ("workspace-first-zh", "选择个人版或团队版"),
+            ("workspace-identity-zh", "确认设备身份和浏览器登录方式"),
+            ("workspace-personal-zh", "个人版 · 从本机接入开始"),
+            ("workspace-team-zh", "团队版 · 项目和成员入口"),
+            ("signin", "浏览器 · 登录网关"),
+            ("workspace-tools-personal-zh", "个人版 · 按任务查找功能"),
+        ],
+    ),
+    (
         "desktop",
         "桌面工作区",
         "页面由网关内嵌的同一份前端提供。左侧是主导航，顶栏显示实例与项目。",
@@ -83,21 +109,44 @@ for id, title, copy, items in [
             ("zh-1440-channels", "渠道 · 模型、端点与健康状态"),
             ("zh-1440-project-requests", "请求日志 · 成功和失败记录"),
             ("zh-1440-analytics", "用量 · 请求、费用和词元"),
+            ("zh-1440-project-playground", "工作台 · 对话、模型和参数"),
+            ("zh-1440-project-api-keys", "项目密钥 · 脱敏展示"),
+            ("zh-1440-projects", "项目 · 进入成员管理"),
+            ("zh-1440-users", "用户 · 编辑账户与分配项目"),
             ("zh-1440-plugins", "插件市场 · 来源和版本"),
             ("zh-1440-system-operations", "存储与运维 · 优化档位"),
         ],
     ),
     (
+        "tablet",
+        "平板和分屏",
+        "在 Chromium 中模拟触控和像素比，保留每个界面的 CSS 像素尺寸。视口会随分屏宽度切换导航。",
+        [
+            ("touch-ipad-air-portrait-home", "平板竖屏 · 820 × 1180，2×"),
+            ("touch-ipad-landscape-home", "平板横屏 · 1180 × 820，2×"),
+            ("touch-android-tablet-channels", "小平板 · 600 × 960，1.5×"),
+            ("touch-split-screen-channels", "分屏 · 540 × 720，2.625×"),
+            ("zh-820-project-playground", "工作台 · 820 像素宽"),
+            ("touch-ipad-landscape-requests", "请求 · 1180 像素宽"),
+        ],
+    ),
+    (
         "mobile",
         "手机浏览器",
-        "以下是 Chromium 的 390 像素视口。底栏可切换常用页面，渠道和请求保留完整表格入口。",
+        "使用 Chromium 的手机视口。底栏可切换常用页面，渠道和请求保留完整表格入口。",
         [
+            ("workspace-personal-mobile", "手机个人版"),
+            ("workspace-team-mobile", "手机团队版"),
+            ("zh-390-project-users", "项目成员和权限"),
             ("zh-390-home", "浅色概览"),
             ("zh-390-channels", "渠道快捷操作"),
             ("zh-390-project-requests", "请求状态"),
             ("zh-390-analytics", "用量分析"),
             ("zh-390-plugins", "内置插件"),
             ("zh-390-system-operations", "存储策略"),
+            ("channel-editor-320", "小屏新增渠道 · 320 像素宽"),
+            ("mobile-request-details", "请求详情 · 默认折叠敏感字段"),
+            ("zh-390-project-playground", "工作台 · 移动输入区"),
         ],
     ),
     (
@@ -132,7 +181,7 @@ for id, title, copy, items in [
 
 template = """<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wivre 1.0.0-beta9 · 实测图册</title>
+<title>Wivre @version@ · 实测图册</title>
 <style>
 :root{color-scheme:dark;--fg:#fcf6f4;--muted:#c1b7b7;--card:#191719;--line:#393336;--accent:#ff8b7a;--bg:#0d0c0e;--top:#171517f5}
 *{box-sizing:border-box}body{margin:0;font:16px/1.7 system-ui,"PingFang SC","Microsoft Yahei",sans-serif;background:radial-gradient(ellipse 70% 530px at 12% -4%,#dc362728,transparent),var(--bg);color:var(--fg)}
@@ -152,17 +201,19 @@ footer{border-top:1px solid var(--line);padding:22px 0 48px;font-size:.92rem}foo
 </style></head><body>
 <header><nav class="wrap"><strong>Wivre</strong>@links@</nav></header>
 <main class="wrap">
-<div class="intro"><div class="eyebrow">1.0.0-beta9　/　@rev@　/　私有评审</div>
+<div class="intro"><div class="eyebrow">@version@　/　@rev@　/　候选版验收</div>
 <h1>Wivre 实测图册</h1>
 <p>点击画面查看原图。所有请求、用户、渠道和费用来自隔离的测试实例。手机画面来自浏览器视口，Android 设备的系统材质、键盘与手势仍待实机确认。</p>
-<div class="metrics"><article><strong>@web@</strong>浏览器视图检查</article><article><strong>@widths@</strong>视口宽度</article><article><strong>4</strong>内置插件，共 5 个版本</article><article><strong>@a11y@</strong>辅助功能检查视图</article></div></div>
+<div class="metrics"><article><strong>@web@</strong>浏览器视图检查</article><article><strong>@widths@</strong>视口宽度</article><article><strong>@touch@</strong>触控视图检查</article><article><strong>@a11y@</strong>辅助功能检查视图</article></div></div>
 @sections@
 <footer>网页自动检查无法覆盖所有使用场景。辅助功能记录中列出了待人工复核的规则。<br>
-<a href="evidence/browser.json">操作与视图</a><a href="evidence/accessibility.json">辅助功能</a><a href="evidence/routes.tsv">路由清单</a><a href="SHA256SUMS">文件摘要</a></footer></main></body></html>"""
+<a href="evidence/touch.json">尺寸和像素比</a><a href="evidence/workspace.json">工作区和导航</a><a href="evidence/browser.json">操作与视图</a><a href="evidence/accessibility.json">辅助功能</a><a href="evidence/routes.tsv">路由清单</a><a href="SHA256SUMS">文件摘要</a></footer></main></body></html>"""
 for key, value in dict(
     links="".join(links),
     sections="".join(sections),
     rev=revision[:10],
+    version=version,
+    touch=len(touch),
     web=metrics["total"],
     widths=len(widths),
     a11y=metrics["axeViews"],

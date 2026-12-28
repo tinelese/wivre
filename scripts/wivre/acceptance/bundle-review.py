@@ -130,7 +130,7 @@ required = {
     "desktop-remote",
     "mock-provider",
     "sample",
-    "flows",
+    "workspace",
     "browser",
     "accessibility",
     "route-proof",

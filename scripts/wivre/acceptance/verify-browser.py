@@ -47,6 +47,11 @@ for prefix in [
     "bundled market",
     "all four marketplace",
     "provider preset",
+    "provider search",
+    "team directory search",
+    "phone draft",
+    "on-demand dashboard sections",
+    "on-demand trend",
     "local API call",
     "diagnostic event",
     "storage policy",
@@ -66,7 +71,9 @@ for prefix in [
     assert any(s.startswith("PASS " + prefix) for s in results), prefix
 diff = re.search(r"Glass pixel difference \{ edge: (\d+), center: (\d+) \}", flow)
 assert diff and int(diff[1]) > 25
-assert len(audit) >= 20
+assert len(audit) >= 26
+for directory in ['/projects', '/users', '/project/users']:
+    assert {390, 1440} <= {row['width'] for row in audit if row['route'] == directory}, directory
 samples = []
 summaries = []
 for item in audit:

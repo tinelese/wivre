@@ -37,7 +37,7 @@ check() {
         case "$label" in
             mobile-library|android-build|android-tests|apk-layout|web-build)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
-            flows|browser|accessibility)
+            browser|accessibility|workspace)
                 report="$OUT/$label/checks.json"
                 [[ $label != browser ]] || report="$OUT/screen/checks.json"
                 if [[ -s "$report" ]]; then
@@ -267,14 +267,11 @@ integration() {
     catalog_checks || failed=1
     check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields || :
     check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :
-    check flows node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/flows" --flows || :
+    # The extended run covers the full interactive suite as well as both locales.
+    # Keep API initialization in the audit and workspace runs, and UI setup here.
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
-    local -a audit_flags=(--audit)
-    if [[ "$phase" == review || "$phase" == candidate ]]; then audit_flags+=(--separate-workspace); fi
-    check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" "${audit_flags[@]}" || :
-    if [[ "$phase" == review || "$phase" == candidate ]]; then
-        check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
-    fi
+    check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit --separate-workspace || :
+    check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
     mkdir -p "$OUT/evidence"
     check route-proof python3 -B scripts/wivre/acceptance/routes.py scripts/wivre/acceptance/reference-routes.tsv \
         "$OUT/screen/checks.json" "$OUT/logs/browser.log" "$OUT/evidence/routes.tsv" || :
