@@ -1,4 +1,7 @@
 {
+  "system.directory": "All",
+  "system.general.preview": "Format preview",
+  "system.general.revert": "Discard changes",
   "system.title": "System Settings",
   "system.description": "Configure global system behavior, security rules, retry policies, and storage.",
   "system.pages.requests.title": "Request Handling",

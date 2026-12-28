@@ -1,4 +1,7 @@
 {
+  "system.directory": "全部",
+  "system.general.preview": "格式预览",
+  "system.general.revert": "撤销更改",
   "system.title": "系统设置",
   "system.description": "配置全局系统行为、安全规则、重试策略和存储。",
   "system.pages.requests.title": "请求处理",

@@ -15,8 +15,11 @@ export function SettingsFinder() {
   const { isOwner } = usePermissions();
   const resultsId = useId();
   const [query, setQuery] = useState('');
+  const [directory, setDirectory] = useState(false);
   const search = normalized(query);
-  const matches = search ? (Object.keys(SYSTEM_PAGES) as SystemPageKey[]).flatMap((category) => {
+  const open = !!search || directory;
+  const close = () => { setDirectory(false); setQuery(''); };
+  const matches = open ? (Object.keys(SYSTEM_PAGES) as SystemPageKey[]).flatMap((category) => {
     const section = SYSTEM_PAGES[category];
     const label = category === 'general' ? t('home.gatewaySettings') : t(section.titleKey);
     return section.tabs.flatMap(({ key, labelKey, ownerOnly }) => {
@@ -31,26 +34,33 @@ export function SettingsFinder() {
 
   return (
     <div className='wivre-finder' role='search' onKeyDown={(event) => {
-      if (event.key === 'Escape' && query) { event.preventDefault(); setQuery(''); }
+      if (event.key === 'Escape' && open) { event.preventDefault(); close(); }
     }}>
       <div>
         <Search aria-hidden />
         <Input
           aria-label={t('system.find')}
-          aria-controls={search ? resultsId : undefined}
+          aria-controls={open ? resultsId : undefined}
           data-testid='settings-find'
           placeholder={t('system.find')}
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={(event) => { setDirectory(false); setQuery(event.target.value); }}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing && matches.length === 1) {
+              event.preventDefault();
+              document.getElementById(resultsId)?.querySelector('a')?.click();
+            }
+          }}
         />
-        {query && <button type='button' onClick={() => setQuery('')} aria-label={t('system.clearSearch')}><X aria-hidden /></button>}
+        {!open && <button className='wivre-directory' type='button' data-testid='settings-directory' aria-expanded={false}
+          onClick={() => setDirectory(true)}>{t('system.directory')}</button>}
+        {open && <button type='button' onClick={close} aria-label={t('system.clearSearch')}><X aria-hidden /></button>}
       </div>
-      {search && (
+      {open && (
         <section id={resultsId} aria-label={t('system.find')} data-testid='settings-results'>
           <span role='status'>{t('system.matches', { count: matches.length })}</span>
           {matches.map(({ key, title, category, label, aliases }) => {
             const content = <><span><strong>{title}</strong> · {label}<small>{aliases}</small></span><ChevronRight aria-hidden /></>;
-            const close = () => setQuery('');
             return category === 'general'
               ? <Link key={key} to='/system' search={{ tab: key }} onClick={close}>{content}</Link>
               : <Link key={key} to='/system/$section' params={{ section: category }} search={{ tab: key }} onClick={close}>{content}</Link>;

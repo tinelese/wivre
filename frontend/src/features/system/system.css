@@ -68,3 +68,34 @@
   .wivre-settings-save { position:sticky; bottom:.45rem; z-index:3; padding-block:.3rem; }
   .wivre-settings-save button { width:100%; min-height:3rem; box-shadow:0 5px 18px -7px var(--glass-shadow); }
 }
+
+.wivre-settings-heading { display:grid; grid-template-columns:1fr minmax(20rem,42%); gap:1rem; align-items:center; margin-bottom:1.4rem; }
+.wivre-settings-heading h1 { font-size:clamp(1.45rem,3cqi,2rem); font-weight:650; line-height:1.3; }
+.wivre-settings-heading p,.wivre-region-fields p { color:var(--muted-foreground); margin-top:.38rem; font-size:.875rem; line-height:1.55; }
+.wivre-settings-heading:has(.wivre-finder section) { grid-template-columns:minmax(0,1fr); }
+.wivre-settings-heading .wivre-finder { width:100%; margin:0; }
+.wivre-finder .wivre-directory { color:var(--primary); font-weight:600; font-size:.84rem; }
+.wivre-finder section { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,17rem),1fr)); }
+.wivre-finder section [role=status] { grid-column:1/-1; }
+.wivre-region { display:grid; gap:1rem; }
+.wivre-format-preview {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; padding:1.4rem;
+  border-radius:1.4rem; border:1px solid var(--border); overflow-wrap:anywhere;
+  background:radial-gradient(ellipse at 95% 0%, color-mix(in srgb,var(--primary) 18%,transparent),transparent 65%),var(--card);
+}
+.wivre-format-preview h2 { grid-column:1/-1; font-size:.9rem; font-weight:600; }
+.wivre-format-preview svg { display:inline; width:1.1rem; color:var(--primary); margin-inline-end:.5rem; }
+.wivre-format-preview span { font-size:.9rem; color:var(--muted-foreground); }
+.wivre-format-preview strong { display:block; font-weight:600; font-size:clamp(1.2rem,3cqi,1.85rem); font-variant-numeric:tabular-nums; }
+.wivre-region-fields > div { display:grid; grid-template-columns:1fr minmax(0,46%); align-items:center; gap:1rem; padding:1.2rem .4rem; border-bottom:1px solid var(--border); }
+.wivre-region-fields input { min-height:3rem; }
+@container system (max-width:57rem) {
+  .wivre-settings-heading { grid-template-columns:minmax(0,1fr); margin-bottom:1rem; }
+}
+@container settings-pane (max-width:36rem) {
+  .wivre-region-fields > div { grid-template-columns:minmax(0,1fr); gap:.7rem; }
+  .wivre-format-preview { padding:1rem; }
+}
+@container settings-pane (max-width:21rem) {
+  .wivre-format-preview { grid-template-columns:minmax(0,1fr); }
+}
