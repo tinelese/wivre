@@ -27,7 +27,7 @@ interface DateRangePickerProps {
 
 export function DateRangePicker(props: DateRangePickerProps) {
   const { value, onChange, onCancel, onConfirm, className, formatLabel, headerExtra, onOpenChange } = props;
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const isControlled = Object.prototype.hasOwnProperty.call(props, 'value');
   const [open, setOpen] = React.useState(false);
   const normalizedValue = React.useMemo(() => (value ? normalizeDateTimeRangeValue(value) : undefined), [value]);
@@ -84,7 +84,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
   const currentValue = isControlled ? normalizedValue : internalValue;
   const label = formatLabel
     ? formatLabel(currentValue)
-    : formatRange(currentValue?.from, currentValue?.to, t('common.filters.dateRange'));
+    : formatRange(currentValue?.from, currentValue?.to, t('common.filters.dateRange'), i18n.language);
 
   return (
     <div className={cn('grid gap-2', className)}>
@@ -97,7 +97,7 @@ export function DateRangePicker(props: DateRangePickerProps) {
       >
         <PopoverTrigger asChild>
           <Button
-            id='date'
+            data-testid='date-range-trigger'
             variant='outline'
             size='sm'
             className={cn('h-8 min-w-0 border-solid', !currentValue?.from && !currentValue?.to && 'text-muted-foreground')}
@@ -106,7 +106,12 @@ export function DateRangePicker(props: DateRangePickerProps) {
             <span className='block min-w-0 truncate'>{label}</span>
           </Button>
         </PopoverTrigger>
-        <PopoverContent className='w-auto border-none bg-transparent p-0 shadow-none' align='start'>
+        <PopoverContent
+          aria-label={t('common.filters.dateRange')}
+          collisionPadding={8}
+          className='w-auto max-w-[calc(100vw-1rem)] rounded-3xl border-none p-0'
+          align='start'
+        >
           <DateTimeRangePicker
             value={pendingValue}
             onChange={handlePendingChange}
