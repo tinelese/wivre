@@ -42,7 +42,7 @@ export function ClientPresets({ inline = false }: { inline?: boolean }) {
   const sdk = ['import os', 'from openai import OpenAI', 'client = OpenAI(base_url=' + JSON.stringify(base) + ', api_key=os.environ["WIVRE_API_KEY"])', 'print(client.models.list())'].join('\n');
   const curl = "curl -fsS '" + base.replaceAll("'", "'\\''") + '/models\' -H "Authorization: Bearer ${WIVRE_API_KEY:?Set WIVRE_API_KEY}"';
   return (
-        <Tabs defaultValue='api' className='min-w-0' data-testid={inline ? 'inline-presets' : 'client-presets'}>
+        <Tabs defaultValue='api' className='wivre-presets min-w-0' data-testid={inline ? 'inline-presets' : 'client-presets'}>
           <TabsList className='h-auto min-h-12 flex-wrap w-full max-w-full [&>button]:px-1 [&>button]:text-xs sm:[&>button]:text-sm'>
             <TabsTrigger value='api'>API</TabsTrigger>
             <TabsTrigger value='codex'>Codex</TabsTrigger>
@@ -53,7 +53,7 @@ export function ClientPresets({ inline = false }: { inline?: boolean }) {
           </TabsList>
           <TabsContent value='sdk'><ConfigSnippet text={sdk} label={t('wivre.copyConfig')} /></TabsContent>
           <TabsContent value='curl'><ConfigSnippet text={curl} label={t('wivre.copyConfig')} /></TabsContent>
-          <TabsContent value='cursor'><ConfigSnippet text={base} label={t('wivre.copy')} /></TabsContent>
+          <TabsContent value='cursor' className='space-y-2'><p className='text-sm text-muted-foreground'>{t('wivre.cursor')}</p><ConfigSnippet text={base} label={t('wivre.copy')} /></TabsContent>
           <TabsContent value='api'><ConfigSnippet text={base} label={t('wivre.copy')} /></TabsContent>
           <TabsContent value='codex' className='min-w-0 space-y-2'>
             <p className='text-sm text-muted-foreground'>{t('wivre.codex')}</p>

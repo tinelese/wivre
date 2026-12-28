@@ -265,6 +265,7 @@ edited	frontend/src/components/layout/page-header.tsx	frontend/src/components/la
 edited	frontend/src/components/layout/project-switcher.tsx	frontend/src/components/layout/project-switcher.tsx
 added	-	frontend/src/components/layout/record-list.tsx
 added	-	frontend/src/components/layout/status-choices.tsx
+added	-	frontend/src/components/layout/task-map.ts
 added	-	frontend/src/components/layout/team-directory.tsx
 edited	frontend/src/components/layout/types.ts	frontend/src/components/layout/types.ts
 added	-	frontend/src/components/layout/welcome.css

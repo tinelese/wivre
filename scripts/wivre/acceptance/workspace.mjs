@@ -150,6 +150,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.getByTestId('workspace-mode').click();
     await expect(teamHome).toBeVisible();
     await page.goto(base + '/system');
+    await page.getByTestId('mobile-settings-section-integrations').click();
     await page.locator('[data-testid=system-categories] a[href$="/system/integrations"]').click();
     await page.waitForURL(base + '/system/integrations');
     await page.locator('[data-value=claude-code]').click();
@@ -166,7 +167,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.waitForURL(base + '/system');
     await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
     await expect(page.getByTestId('regional-preview')).toBeVisible();
-    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(14);
+    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(4);
     await shot('settings-index');
     await page.getByTestId('settings-find').fill('压缩');
     const settingsMatches = page.getByTestId('settings-results').getByRole('link');
@@ -207,9 +208,15 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await shot('retry-phone');
     await page.setViewportSize({width: 1440, height: 900});
     await page.goto(base + '/system');
-    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(14);
-    const allSettingsRoutes = await page.getByTestId('system-categories').getByRole('link').evaluateAll(links =>
-      links.map(link => new URL(link.href).href));
+    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(4);
+    const allSettingsRoutes = [];
+    for (const group of ['general', 'requests', 'integrations', 'operations']) {
+      await page.getByTestId('mobile-settings-section-' + group).click();
+      const visible = page.getByTestId('system-categories').getByRole('link');
+      await expect(visible).toHaveCount(['general', 'requests'].includes(group) ? 4 : 3);
+      allSettingsRoutes.push(...await visible.evaluateAll(links => links.map(link => link.href)));
+    }
+    assert.equal(new Set(allSettingsRoutes).size, 14);
     assert.equal(allSettingsRoutes.length, 14, 'every owner-visible setting route');
     for (const route of allSettingsRoutes) {
       const parsed = new URL(route);

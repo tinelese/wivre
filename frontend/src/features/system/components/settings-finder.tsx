@@ -46,7 +46,7 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
   }, [panel]);
 
   return (
-    <div className='wivre-setting-index' data-open={open} data-browse={open && panel !== 'search'} onKeyDown={event => {
+    <div className='wivre-setting-index' data-searching={!!search} data-open={open} data-browse={open && panel !== 'search'} onKeyDown={event => {
       if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
         if (query) { setQuery(''); input.current?.focus(); }
         else { setPanel(null); toggle.current?.focus(); }
@@ -89,7 +89,7 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
           <div data-testid={search ? 'settings-results' : undefined}>
             {search && <p role='status'>{t('system.matches', { count })}</p>}
             {sections.map(({ category, Icon, label, items }) => !items.length ? null : (
-              <section key={category} data-selected={panel === category}>
+              <section key={category} data-selected={(panel ?? selectedCategory) === category}>
                 <h2><Icon aria-hidden />{label}</h2>
                 {items.map(item => {
                   const current = item.key === active;
@@ -100,7 +100,7 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
                     search: item.key === 'webhook' ? {} : { tab: item.key },
                     onClick: () => {
                       close();
-                      if (open) toggle.current?.focus();
+                      if (open && toggle.current?.offsetWidth) toggle.current.focus();
                       document.getElementById('content')?.scrollTo(0, 0);
                     },
                   };

@@ -14,13 +14,7 @@ import { MobileHeaderControls } from './mobile-header-controls';
 import { useTranslation } from 'react-i18next';
 import { SidebarData, type NavLink } from './types';
 
-const families: Record<string, string[]> = {
-  connect: ['/channels', '/models'],
-  team: ['/projects', '/project/users', '/project/roles'],
-  accounts: ['/users', '/roles'],
-};
-const daily = ['/', '/project/playground', '/project/requests', '/analytics'];
-const resources = ['connect', '/project/api-keys', '/plugins'];
+import { daily, families, matchesRoute, resources, teamTasks } from './task-map';
 
 function links(data: SidebarData) {
   return data.modules.flatMap(m => m.groups.flatMap(g => g.items))
@@ -31,14 +25,14 @@ export function TaskNavigation({ sidebarData }: { sidebarData: SidebarData }) {
   const { t } = useTranslation();
   const path = useLocation({ select: l => l.pathname });
   const team = useWorkspaceModeStore(s => s.mode === 'team');
-  const group = Object.keys(families).find(key => families[key].includes(path));
-  if (!group || (!team && group !== 'connect')) return null;
+  const group = Object.keys(families).find(key => families[key].some(url => matchesRoute(path, url)));
+  if (!group || (!team && teamTasks.includes(group))) return null;
   const allowed = links(sidebarData);
   const items = families[group].flatMap(url => allowed.filter(item => item.url === url).slice(0, 1));
   if (items.length < 2) return null;
   return <nav className='wivre-context' aria-label={t('wivre.flow.' + group)} data-testid='task-navigation'>
     {items.map(item => <Link key={String(item.url)} to={item.url as never} params={item.params as never}
-      aria-current={path === item.url ? 'page' : undefined}>{item.title}</Link>)}
+      aria-current={matchesRoute(path, String(item.url)) ? 'page' : undefined}>{item.title}</Link>)}
   </nav>;
 }
 
@@ -62,7 +56,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
   const groups = [
     { title: t('wivre.navigation.workspace'), items: daily },
     { title: t('wivre.navigation.gateway'), items: resources },
-    ...(team ? [{ title: t('wivre.navigation.teamSpace'), items: ['team', 'accounts'] }] : []),
+    ...(team ? [{ title: t('wivre.navigation.teamSpace'), items: teamTasks }] : []),
   ];
   const shortcut = (key: string) => {
     const urls = families[key] ?? [key];
@@ -73,7 +67,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
       : url === '/project/playground' ? t('wivre.workbench')
       : url === '/analytics' ? t('home.usage') : source.title;
     const item = { ...source, title, icon: taskIcons[url] ?? source.icon };
-    const active = urls.some(u => path === u || (u !== '/' && path.startsWith(u + '/')));
+    const active = urls.some(u => matchesRoute(path, u));
     return (
       <Link key={key} to={item.url as never} params={item.params as never}
         activeProps={{ 'aria-current': active ? 'page' : undefined }} aria-label={item.title} title={item.title} aria-current={active ? 'page' : undefined}
