@@ -31,7 +31,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { copyTextToClipboard } from '@/lib/clipboard';
-import { useHorizontalScroll } from '@/hooks/use-horizontal-scroll';
+import './channel-editor.css';
 import { usePlugins, type PluginProvider } from '@/features/plugins/data/plugins';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
@@ -751,7 +751,23 @@ export function ChannelsActionDialog({
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
   const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const providerListRef = useRef<HTMLDivElement | null>(null);
-  const providerHorizontalScrollRef = useHorizontalScroll<HTMLDivElement>();
+  const [providerSearch, setProviderSearch] = useState('');
+  const [providerPicker, setProviderPicker] = useState(false);
+  const [presetName, setPresetName] = useState('');
+  const [section, setSection] = useState('connection');
+  const fieldsRef = useRef<HTMLDivElement | null>(null);
+  const showFields = useCallback((key: string) => {
+    setProviderPicker(false);
+    setProviderSearch('');
+    setSection(key);
+    requestAnimationFrame(() => {
+      const fields = fieldsRef.current;
+      const heading = fields?.querySelector<HTMLElement>('[data-editor-section="' + key + '"]');
+      if (!fields || !heading) return;
+      fields.scrollTop = Math.max(0, fields.scrollTop + heading.getBoundingClientRect().top - fields.getBoundingClientRect().top);
+      heading.focus({ preventScroll: true });
+    });
+  }, []);
 
   // Expandable panel states
   const [showFetchedModelsPanel, setShowFetchedModelsPanel] = useState(false);
@@ -1058,29 +1074,12 @@ export function ChannelsActionDialog({
       const target = providerRefs.current[selectedProvider];
       const container = providerListRef.current;
       if (target && container) {
-        const isHorizontal =
-          (window.getComputedStyle(container).overflowX === 'auto' || window.getComputedStyle(container).overflowX === 'scroll') &&
-          container.scrollWidth > container.clientWidth;
-        if (isHorizontal) {
-          const targetCenter = target.offsetLeft + target.clientWidth / 2;
-          container.scrollLeft = Math.max(0, targetCenter - container.clientWidth / 2);
-        } else {
-          const targetCenter = target.offsetTop + target.clientHeight / 2;
-          container.scrollTop = Math.max(0, targetCenter - container.clientHeight / 2);
-        }
+        const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top;
+        container.scrollTop = Math.max(0, container.scrollTop + top - (container.clientHeight - target.clientHeight) / 2);
       }
-    }, 100);
-
+    }, 80);
     return () => clearTimeout(timer);
-  }, [open, isEdit, selectedProvider]);
-
-  const setProviderListRef = useCallback(
-    (el: HTMLDivElement | null) => {
-      providerListRef.current = el;
-      providerHorizontalScrollRef(el);
-    },
-    [providerHorizontalScrollRef]
-  );
+  }, [open, isEdit, selectedProvider, providerPicker]);
 
   // Auto-open supported models panel when showModelsPanel is true
   useEffect(() => {
@@ -1478,6 +1477,8 @@ export function ChannelsActionDialog({
     const format = provider.protocol === 'anthropic' ? 'anthropic/messages' : OPENAI_CHAT_COMPLETIONS;
     const type = getChannelTypeForApiFormat(provider.protocol, format);
     if (!type) return;
+    setPresetName(provider.name);
+    showFields('connection');
     setSelectedProvider(provider.protocol);
     setSelectedApiFormat(format);
     setUseAnthropicAws(false);
@@ -1500,6 +1501,7 @@ export function ChannelsActionDialog({
     (provider: string) => {
       if (isOAuthChannel) return;
       if (isEdit && alwaysOAuthProviderKeys.includes(provider)) return;
+      setPresetName('');
       setSelectedProvider(provider);
       setRealtimeHost(undefined);
       setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(undefined));
@@ -2634,6 +2636,10 @@ export function ChannelsActionDialog({
   // Restores every edit to the saved row; used when closing and when switching
   // to alias settings after the user agreed to discard unsaved changes.
   const resetDialogState = () => {
+    setProviderSearch('');
+    setPresetName('');
+    setProviderPicker(false);
+    setSection('connection');
     form.reset();
     setAuthMode(getSavedAuthMode(initialRow) ?? 'official');
     setNewModel('');
@@ -2720,6 +2726,13 @@ export function ChannelsActionDialog({
     onOpenModelMapping?.();
   };
 
+  const needle = providerSearch.trim().toLowerCase();
+  const providers = availableProviders.filter(({ key, label }) =>
+    !needle || key.toLowerCase().includes(needle) || label.toLowerCase().includes(needle));
+  const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
+  const providerName = presetName || currentProvider?.label || selectedProvider;
+  const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
+
   return (
     <>
       <Dialog
@@ -2731,7 +2744,10 @@ export function ChannelsActionDialog({
       >
         <DialogContent
           ref={setDialogContent}
-          className={`flex max-h-[90vh] flex-col overflow-hidden transition-all duration-300 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'sm:max-w-6xl' : 'sm:max-w-4xl'}`}
+          data-testid='channel-editor'
+          data-picker={providerPicker}
+          data-panel={hasSidePanel}
+          className={`wivre-editor flex flex-col overflow-hidden ${hasSidePanel ? 'sm:max-w-6xl' : 'sm:max-w-5xl'}`}
         >
           <DialogHeader className='flex-shrink-0 text-left'>
             <DialogTitle>{isEdit ? t('channels.dialogs.edit.title') : t('channels.dialogs.create.title')}</DialogTitle>
@@ -2739,45 +2755,66 @@ export function ChannelsActionDialog({
               {isEdit ? t('channels.dialogs.edit.description') : t('channels.dialogs.create.description')}
             </DialogDescription>
           </DialogHeader>
-          <div className='flex min-h-0 flex-1 overflow-hidden md:gap-4'>
+          <div className='wivre-editor-layout flex min-h-0 flex-1 overflow-hidden md:gap-4'>
             {/* Main Form Section */}
             <div
               className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden py-1 transition-all duration-300 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'hidden xl:flex xl:pr-2' : 'flex'}`}
             >
-              {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
-                <label className='mb-3 grid shrink-0 gap-1.5 px-1 text-sm font-medium'>
-                  {t('channels.pluginProvider.label')}
-                  <select className='border-input bg-background h-11 rounded-xl border px-3' defaultValue=''
-                    disabled={hasPresetCredentials(form.watch('credentials'))}
-                    onChange={(event) => {
-                      const preset = presets.find(({ key }) => key === event.currentTarget.value);
-                      if (preset) applyProviderPreset(preset.provider);
-                      event.currentTarget.value = '';
-                    }}>
-                    <option value=''>{t('channels.pluginProvider.choose')}</option>
-                    {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
-                  </select>
-                  <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
-                </label>
-              )}
               <Form {...form}>
-                <form id='channel-form'  noValidate onSubmit={form.handleSubmit(onSubmit)} className='flex min-h-0 flex-1 flex-col space-y-6 p-0.5'>
-                  {/* Provider Selection - Left Side */}
-                  <div className='flex min-h-0 flex-1 flex-col gap-4 overflow-hidden md:flex-row md:gap-6'>
-                    <div className='flex max-h-48 min-h-0 w-full flex-shrink-0 flex-col md:max-h-none md:w-56'>
-                      <FormItem className='flex min-h-0 flex-1 flex-col space-y-2'>
-                        <FormLabel className='text-base font-semibold'>{t('channels.dialogs.fields.provider.label')}</FormLabel>
-                        <div
-                          ref={setProviderListRef}
-                          className={`flex-1 overflow-x-auto overflow-y-hidden pb-2 md:overflow-x-hidden md:overflow-y-auto md:pr-2 md:pb-0 ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : ''}`}
-                        >
+                <form id='channel-form' noValidate onSubmit={form.handleSubmit(onSubmit)} className='wivre-editor-form'>
+                  <div className='wivre-editor-tools'>
+                    <button type='button' className='wivre-provider-choice' aria-expanded={providerPicker}
+                      aria-controls='wivre-providers' data-testid='choose-provider'
+                      onClick={() => { setProviderSearch(''); setProviderPicker(!providerPicker); }}>
+                      <span>{t('channels.dialogs.fields.provider.label')}</span>
+                      <strong>{providerName}</strong>
+                      <ChevronDown aria-hidden />
+                    </button>
+                    <div role='group' aria-label={t('channels.editor.sections')} className='wivre-editor-jump'>
+                      {['connection', 'models', 'runtime', 'reliability'].map((key) => (
+                        <button key={key} type='button' data-testid={'channel-jump-' + key}
+                          aria-current={section === key && !providerPicker ? 'location' : undefined} onClick={() => showFields(key)}>
+                          {t('channels.editor.' + key)}
+                          {key === 'models' && <small>{supportedModels.length}</small>}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className='wivre-editor-columns'>
+                    <div className='wivre-providers' id='wivre-providers'>
+                      <div className='wivre-provider-search'>
+                        <Search aria-hidden />
+                        <Input type='search' value={providerSearch} data-testid='provider-search'
+                          placeholder={t('channels.editor.search')} aria-label={t('channels.editor.search')}
+                          onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
+                          onChange={(event) => { setProviderSearch(event.target.value); if (providerListRef.current) providerListRef.current.scrollTop = 0; }} />
+                      </div>
+                      <div ref={providerListRef} className='wivre-provider-list'>
+                      {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
+                        <label className='wivre-plugin-preset'>
+                          {t('channels.pluginProvider.label')}
+                          <select className='border-input bg-background min-h-11 w-full min-w-0 rounded-xl border px-2' defaultValue=''
+                            disabled={hasPresetCredentials(form.watch('credentials'))}
+                            onChange={(event) => {
+                              const preset = presets.find(({ key }) => key === event.currentTarget.value);
+                              if (preset) applyProviderPreset(preset.provider);
+                              event.currentTarget.value = '';
+                            }}>
+                            <option value=''>{t('channels.pluginProvider.choose')}</option>
+                            {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
+                          </select>
+                          <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
+                        </label>
+                      )}
+                          {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
                           <RadioGroup
                             value={selectedProvider}
                             onValueChange={handleProviderChange}
                             disabled={!!isOAuthChannel}
-                            className='flex flex-row gap-2 md:flex-col md:space-y-2'
+                            aria-label={t('channels.dialogs.fields.provider.label')}
+                            className='wivre-provider-options'
                           >
-                            {availableProviders.map((provider) => {
+                            {providers.map((provider) => {
                               const Icon = provider.icon;
                               const isSelected = provider.key === selectedProvider;
                               const isProviderDisabled =
@@ -2788,7 +2825,7 @@ export function ChannelsActionDialog({
                                   ref={(el) => {
                                     providerRefs.current[provider.key] = el;
                                   }}
-                                  className={`flex shrink-0 items-center space-x-3 rounded-lg border p-3 transition-colors md:w-full ${
+                                  className={`wivre-provider-option flex items-center gap-2 rounded-xl border p-3 transition-colors ${
                                     isProviderDisabled
                                       ? isSelected
                                         ? 'border-primary bg-muted/80 cursor-not-allowed shadow-sm'
@@ -2801,11 +2838,12 @@ export function ChannelsActionDialog({
                                     id={`provider-${provider.key}`}
                                     disabled={!!isProviderDisabled}
                                     data-testid={`provider-${provider.key}`}
+                                    onClick={() => { if (providerPicker) showFields('connection'); }}
                                   />
                                   {Icon && <Icon size={20} className='flex-shrink-0' />}
                                   <FormLabel
                                     htmlFor={`provider-${provider.key}`}
-                                    className='flex-1 cursor-pointer font-normal whitespace-nowrap'
+                                    className='flex-1 cursor-pointer font-normal wrap-anywhere'
                                   >
                                     {provider.label}
                                   </FormLabel>
@@ -2813,15 +2851,22 @@ export function ChannelsActionDialog({
                               );
                             })}
                           </RadioGroup>
-                        </div>
-                      </FormItem>
+                      </div>
                       {/* Hidden field to keep form type in sync */}
                       <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
                     </div>
 
                     {/* Right Side - Form Fields */}
-                    <div className='@container/channel-fields min-w-0 flex-1 space-y-6 overflow-y-auto pb-2 md:pr-4 [&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate'>
-                      <div className='flex items-start gap-2'>
+                    <div ref={fieldsRef} className='wivre-editor-fields @container/channel-fields min-w-0 flex-1 space-y-5 overflow-y-auto [&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate'
+                      onScroll={(event) => {
+                        const fields = event.currentTarget;
+                        const top = fields.getBoundingClientRect().top + 20;
+                        const headings = fields.querySelectorAll<HTMLElement>('[data-editor-section]');
+                        const active = Array.from(headings).filter((node) => node.getBoundingClientRect().top <= top).at(-1);
+                        setSection(active?.dataset.editorSection ?? 'connection');
+                      }}>
+                      <div className='flex items-start gap-2' data-editor-section='connection' tabIndex={-1}>
+
                         <SlidersHorizontal className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
                           <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.connection.title')}</h3>
@@ -3805,7 +3850,7 @@ export function ChannelsActionDialog({
                         />
                       )}
 
-                      <div className='border-border/60 flex items-start gap-2 border-t pt-4'>
+                      <div className='border-border/60 flex items-start gap-2 border-t pt-4' data-editor-section='models' tabIndex={-1}>
                         <Route className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
                           <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.models.title')}</h3>
@@ -4350,7 +4395,7 @@ export function ChannelsActionDialog({
                         </div>
                       </div>
 
-                      <section className='border-border/60 space-y-4 border-t pt-4'>
+                      <section className='border-border/60 space-y-4 border-t pt-4' data-editor-section='runtime' tabIndex={-1}>
                         <div className='flex items-start gap-2'>
                           <Settings2 className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                           <div className='min-w-0'>
@@ -4485,7 +4530,7 @@ export function ChannelsActionDialog({
                         </div>
                       </section>
 
-                      <section className='border-border/60 space-y-4 border-t pt-4'>
+                      <section className='border-border/60 space-y-4 border-t pt-4' data-editor-section='reliability' tabIndex={-1}>
                         <div className='flex items-start gap-2'>
                           <ShieldCheck className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                           <div className='min-w-0'>
@@ -5351,9 +5396,17 @@ export function ChannelsActionDialog({
             </div>
           </div>
           <DialogFooter pinned>
+            {providerPicker && <Button type='button' className='wivre-provider-done' onClick={() => showFields('connection')}>
+              {t('channels.editor.continue', { name: providerName })}
+            </Button>}
             <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
               {t('common.buttons.cancel')}
             </Button>
+            {!hasSidePanel && !supportedModels.length && (
+              <Button type='button' onClick={() => showFields('models')} className='wivre-pick-models'>
+                {t('channels.editor.selectModels')}
+              </Button>
+            )}
             <Button
               type='submit'
               form='channel-form'

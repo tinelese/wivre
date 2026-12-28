@@ -1281,5 +1281,13 @@
   "channels.tools.description": "Configure templates, routing and bulk actions.",
   "channels.filters.errorHelp": "When fixed, choose Mark error resolved in the channel actions.",
   "channels.filters.focused": "Showing the channel used by this request",
-  "channels.filters.showAll": "View all channels"
+  "channels.filters.showAll": "View all channels",
+  "channels.editor.sections": "Channel sections",
+  "channels.editor.connection": "Connect",
+  "channels.editor.models": "Models",
+  "channels.editor.runtime": "Transport",
+  "channels.editor.reliability": "Retries",
+  "channels.editor.search": "Find a provider",
+  "channels.editor.continue": "Use {{name}}",
+  "channels.editor.selectModels": "Choose models"
 }

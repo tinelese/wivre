@@ -709,7 +709,22 @@ try {
     }
     await visit('/channels');
     await page.getByTestId('add-channel-button').click();
+    const editor = page.getByTestId('channel-editor');
     const selector = page.getByRole('combobox', { name: /Plugin provider preset/ });
+    if (extras) {
+      const dimensions = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      const chooseProvider = page.getByTestId('choose-provider');
+      await chooseProvider.click();
+      const providerSearch = page.getByTestId('provider-search');
+      await providerSearch.fill('DeepSeek');
+      await expect(page.getByTestId('provider-deepseek')).toBeVisible();
+      await expect(page.getByTestId('provider-openai')).toHaveCount(0);
+      await providerSearch.clear();
+      await page.getByTestId('provider-openai').click();
+      await expect(chooseProvider).toHaveAttribute('aria-expanded', 'false');
+      await page.setViewportSize(dimensions);
+    }
     await selector.selectOption('wivre.deepseek/chat');
     await expect(page.locator('input[name=baseURL]')).toHaveValue('https://api.deepseek.com/v1');
     await expect(page.getByTestId('channel-name-input')).toHaveValue('DeepSeek');
@@ -717,6 +732,30 @@ try {
     await expect(selector).toBeDisabled();
     await page.getByTestId('channel-api-key-input').fill('');
     await shot('channel-form');
+    if (extras) {
+      const original = page.viewportSize();
+      for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [844, 390]]) {
+        await page.setViewportSize({ width, height });
+        await expect(page.getByTestId('channel-submit-button')).toBeInViewport({ ratio: 0.96 });
+        const jump = page.getByTestId('channel-jump-models');
+        if (height > 530) {
+          await jump.click();
+          await expect(editor.locator('[data-editor-section=models] h3')).toBeInViewport();
+          await page.getByTestId('channel-jump-connection').click();
+        }
+        const name = page.getByTestId('channel-name-input');
+        await expect(name).toHaveValue('DeepSeek');
+        await name.scrollIntoViewIfNeeded();
+        await expect(name).toBeInViewport({ ratio: 0.98 });
+        await expect.poll(() => editor.evaluate((dialog) => {
+          const form = dialog.querySelector('.wivre-editor-fields');
+          return Math.max(dialog.scrollWidth - dialog.clientWidth, form.scrollWidth - form.clientWidth);
+        }), { message: 'Channel editor must fit at ' + width }).toBeLessThanOrEqual(1);
+        if (width === 390 || width === 820) await shot('channel-editor-' + width);
+      }
+      await page.setViewportSize(original);
+      console.log('PASS provider search, form anchors and preserved channel settings across phone and tablet sizes');
+    }
     await page.locator('input[name=baseURL]').fill(localProvider);
     await page.getByTestId('channel-name-input').fill('Studio test');
     await page.getByTestId('channel-api-key-input').fill(mockKey);
