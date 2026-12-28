@@ -151,7 +151,9 @@
   border-radius:.9rem;
   transition:transform 160ms ease,background-color 160ms ease,border-color 160ms ease;
 }
-.actionsWrap :is(button,[data-slot='button']):not(:disabled):active {transform:scale(.975)}
+@media (pointer:coarse) {
+  .actionsWrap :is(button,[data-slot='button']) {min-width:48px;min-height:48px}
+}
 
 /*
  * Scroll mode keeps the nested scroll container in the owning feature component
