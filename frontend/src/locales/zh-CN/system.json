@@ -1,4 +1,8 @@
 {
+  "system.retry.routing": "渠道选择",
+  "system.retry.limits": "重试次数与间隔",
+  "system.retry.timeouts": "响应超时",
+  "system.retry.failures": "异常处理",
   "system.storage.details": "查看占用明细",
   "system.storage.jump.destination": "存储位置",
   "system.storage.jump.policy": "压缩与记录",

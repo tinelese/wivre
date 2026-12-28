@@ -97,3 +97,8 @@
   #storage-optimization-mode label { justify-content:flex-start; padding-inline:1rem; }
   .wivre-policy-rows [id^=storage-cleanup-option] > div { flex-wrap:wrap; }
 }
+.wivre-policy-heading { padding-top:1.3rem; border-top:1px solid var(--border); font-size:1.15rem; font-weight:630; }
+.wivre-retry-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr)); gap:1.25rem; }
+.wivre-retry-grid > div { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.wivre-retry-grid > div > :last-child { margin-top:auto; max-width:100%; }
+.wivre-retry-grid > div > div:last-child { flex-wrap:wrap; }

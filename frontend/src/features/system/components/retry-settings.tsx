@@ -46,7 +46,7 @@ export function RetrySettings() {
     },
   });
 
-  useEffect(() => {
+  const resetPolicy = useCallback(() => {
     if (retryPolicy) {
       setFormData({
         enabled: retryPolicy.enabled,
@@ -69,6 +69,8 @@ export function RetrySettings() {
       });
     }
   }, [retryPolicy]);
+
+  useEffect(resetPolicy, [resetPolicy]);
 
   const handleInputChange = useCallback((field: keyof RetryPolicyInput, value: string | boolean | number) => {
     setFormData((prev) => ({
@@ -203,9 +205,10 @@ export function RetrySettings() {
           {/* Retry Configuration - Only show when enabled */}
           {formData.enabled && (
             <div className='space-y-4'>
-              <div className='bg-muted/20 space-y-4 rounded-lg border p-4'>
-                <div className='flex flex-wrap gap-x-8 gap-y-5'>
-                  <div className='min-w-56 flex-1 space-y-2'>
+              <h2 className='wivre-policy-heading'>{t('system.retry.routing')}</h2>
+              <div className='space-y-4'>
+                <div className='wivre-retry-grid'>
+                  <div className='min-w-0 space-y-2'>
                     <Label htmlFor='load-balancer-strategy'>{t('system.retry.loadBalancerStrategy.label')}</Label>
                     <div className='text-muted-foreground text-sm'>{t('system.retry.loadBalancerStrategy.description')}</div>
                     <Select
@@ -224,7 +227,7 @@ export function RetrySettings() {
                     </Select>
                   </div>
 
-                  <div className='min-w-56 flex-1 space-y-2'>
+                  <div className='min-w-0 space-y-2'>
                     <Label htmlFor='trace-sticky-mode'>{t('system.retry.traceStickyMode.label')}</Label>
                     <div className='text-muted-foreground text-sm'>{t('system.retry.traceStickyMode.description')}</div>
                     <Select
@@ -253,7 +256,8 @@ export function RetrySettings() {
                 )}
               </div>
 
-              {/* Max Channel Retries */}
+              <h2 className='wivre-policy-heading'>{t('system.retry.limits')}</h2>
+              <div className='wivre-retry-grid'>
               <div className='space-y-2' id='retry-max-retries'>
                 <Label htmlFor='max-channel-retries'>{t('system.retry.maxChannelRetries.label')}</Label>
                 <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.maxChannelRetries.description')}</div>
@@ -303,7 +307,9 @@ export function RetrySettings() {
               </div>
 
               {/* Response Timeouts */}
-              <div className='grid gap-4 md:grid-cols-2'>
+              </div>
+              <h2 className='wivre-policy-heading'>{t('system.retry.timeouts')}</h2>
+              <div className='wivre-retry-grid'>
                 <div className='space-y-2'>
                   <Label htmlFor='stream-first-event-timeout'>{t('system.retry.streamFirstEventTimeoutSeconds.label')}</Label>
                   <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.streamFirstEventTimeoutSeconds.description')}</div>
@@ -339,7 +345,7 @@ export function RetrySettings() {
                 </div>
               </div>
 
-              {/* Empty Response Detection */}
+              <h2 className='wivre-policy-heading'>{t('system.retry.failures')}</h2>
               <div className='flex items-center justify-between'>
                 <div className='space-y-0.5'>
                   <Label htmlFor='empty-response-detection' className='text-base'>
@@ -392,7 +398,10 @@ export function RetrySettings() {
           <Separator />
 
           {/* Submit Button */}
-          <div className='wivre-settings-save flex justify-end'>
+          <div className='wivre-settings-save flex flex-wrap justify-end'>
+            <Button type='button' variant='outline' disabled={!retryPolicy || updateRetryPolicy.isPending} onClick={resetPolicy}>
+              {t('system.general.revert')}
+            </Button>
             <Button type='submit' disabled={updateRetryPolicy.isPending} className='min-w-24'>
               {updateRetryPolicy.isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : t('common.buttons.save')}
             </Button>

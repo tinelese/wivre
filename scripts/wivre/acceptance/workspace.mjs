@@ -164,6 +164,20 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.setViewportSize({ width: 360, height: 780 });
     await expect(page.getByTestId('settings-find')).toBeHidden();
     await shot('storage-phone');
+    const disk = page.getByTestId('storage-summary');
+    await expect(disk.locator('dl')).toBeHidden();
+    await disk.locator('summary').click();
+    await expect(disk.locator('dl')).toBeVisible();
+    for (const task of ['destination', 'retention', 'video', 'policy']) {
+      await page.getByTestId('jump-' + task).click();
+      await expect(page.locator('#storage-' + task)).toBeFocused();
+    }
+    const original = await page.locator('input[name=optimization]:checked').inputValue();
+    await page.locator('input[name=optimization]:not(:checked)').first().check();
+    await expect(page.getByTestId('storage-policy-save')).toBeEnabled();
+    await page.locator('#storage-policy .wivre-settings-save button').first().click();
+    await expect(page.locator('input[name=optimization]:checked')).toHaveValue(original);
+    await expect(page.getByTestId('storage-policy-save')).toBeHidden();
     await page.getByTestId('settings-directory').click();
     await page.getByTestId('settings-find').fill('Claude Code');
     await expect(settingsMatches).toHaveCount(1);
