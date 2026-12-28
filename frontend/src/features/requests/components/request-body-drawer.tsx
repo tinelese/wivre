@@ -282,11 +282,12 @@ export function RequestBodyDrawer({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side='right'
-        className='flex w-[min(100vw,clamp(500px,50vw,800px))] max-w-none flex-col gap-0 p-0 sm:max-w-none'
+        data-testid='request-quick-preview'
+        className='wivre-quick-preview flex w-[min(100vw,clamp(500px,50vw,800px))] max-w-none flex-col gap-0 p-0 sm:max-w-none'
       >
         {/* Header */}
         <SheetHeader className='flex-shrink-0 border-b px-6 py-4'>
-          <div className='flex items-center justify-between pr-6'>
+          <div className='flex flex-wrap items-center justify-between gap-2 pr-9'>
             <SheetTitle className='flex items-center gap-2 text-base'>
               <FileText className='h-4 w-4' />
               {listRequest ? (
@@ -344,7 +345,7 @@ export function RequestBodyDrawer({
               )}
               <Tabs value={activeTab} onValueChange={setActiveTab} className='flex h-full flex-col'>
                 {/* Tab bar + action buttons */}
-                <div className='mx-6 mt-4 flex flex-shrink-0 items-center gap-2'>
+                <div className='wivre-preview-tabs mx-6 mt-4 flex flex-shrink-0 flex-wrap items-center gap-2'>
                   <TabsList className='grid flex-1 grid-cols-2'>
                     <TabsTrigger value='request'>{t('requests.detail.tabs.request')}</TabsTrigger>
                     <TabsTrigger value='response'>{t('requests.detail.tabs.response')}</TabsTrigger>

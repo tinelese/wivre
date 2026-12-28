@@ -16,6 +16,12 @@ import {
   useReactTable,
 } from '@tanstack/react-table';
 import { format } from 'date-fns';
+import { useLocation } from '@tanstack/react-router';
+import { useAuthStore } from '@/stores/authStore';
+import { useSelectedProjectId } from '@/stores/projectStore';
+import { useGeneralSettings } from '@/features/system/data/system';
+import { formatDuration } from '@/utils/format-duration';
+import { getEffectiveRequestLatencyMs } from '../utils/tokens-per-second';
 import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, isReorderableColumn } from '@/lib/column-order';
@@ -38,6 +44,10 @@ const COLUMN_ORDER_STORAGE_KEY = instanceKey('requests-table-column-order');
 const COLUMN_ORDER_STORAGE_VERSION = 1;
 
 const MotionTableRow = motion.create(TableRow);
+
+// Only hold the last list position in memory. A different history entry,
+// account or project must never inherit the previous user's selection.
+let returnPosition: { scope: string; id: string; top: number; left: number; fullTable: boolean } | null = null;
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -119,8 +129,20 @@ export function RequestsTable({
   autoRefreshResumeKey = 0,
   onAutoRefreshIntervalChange,
 }: RequestsTableProps) {
-  const { t } = useTranslation();
-  const [fullTable, setFullTable] = useState(false);
+  const { t, i18n } = useTranslation();
+  const { data: general } = useGeneralSettings();
+  const entry = useLocation({ select: (location) => location.state.__TSR_key ?? location.state.key });
+  const project = useSelectedProjectId();
+  const account = useAuthStore((state) => state.auth.user?.id);
+  const scope = JSON.stringify([entry, project, account]);
+  const results = useRef<HTMLDivElement>(null);
+  const returning = useRef(returnPosition?.scope === scope && entry ? returnPosition : null);
+  const [fullTable, setFullTable] = useState(returning.current?.fullTable ?? false);
+  const viewDetail = useCallback((id: string) => {
+    const { scrollTop = 0, scrollLeft = 0 } = results.current ?? {};
+    returnPosition = { id, scope, top: scrollTop, left: scrollLeft, fullTable };
+    onViewDetail(id);
+  }, [scope, fullTable, onViewDetail]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerInitialRequestId, setDrawerInitialRequestId] = useState<string | null>(null);
@@ -132,7 +154,7 @@ export function RequestsTable({
     setDrawerOpen(true);
   }, []);
 
-  const requestsColumns = useRequestsColumns({ onBodyClick: handleBodyClick, onViewDetail });
+  const requestsColumns = useRequestsColumns({ onBodyClick: handleBodyClick, onViewDetail: viewDetail });
   const [sorting, setSorting] = useState<SortingState>([]);
   const isMobile = useIsMobile();
   const compact = useMediaMatch('(max-width: 1023px)');
@@ -142,6 +164,30 @@ export function RequestsTable({
   const userOverridesRef = useRef<VisibilityState>({});
   const columnVisibilityRef = useRef<VisibilityState>({});
   const [visibilityReady, setVisibilityReady] = useState(false);
+
+  useEffect(() => {
+    const position = returning.current;
+    if (!position || position.scope !== scope || loading || !visibilityReady) return;
+    const animation = requestAnimationFrame(() => {
+      const list = results.current;
+      if (!list) return;
+      const row = list.querySelector<HTMLElement>('[data-record="' + CSS.escape(position.id) + '"]');
+      if (row) {
+        list.scrollTop = position.top;
+        list.scrollLeft = position.left;
+        const button = row.matches('button') ? row : row.querySelector<HTMLElement>('[data-testid=request-details]');
+        button?.focus({ preventScroll: true });
+        if (button) {
+          const bounds = button.getBoundingClientRect();
+          const viewport = list.getBoundingClientRect();
+          if (bounds.top < viewport.top || bounds.bottom > viewport.bottom) button.scrollIntoView({ block: 'nearest' });
+        }
+      }
+      returning.current = null;
+      if (returnPosition === position) returnPosition = null;
+    });
+    return () => cancelAnimationFrame(animation);
+  }, [scope, loading, visibilityReady, cards]);
 
   // Hydrate column visibility from localStorage once viewport is known
   useEffect(() => {
@@ -346,26 +392,36 @@ export function RequestsTable({
         enableMetricColors
         getColumnLabel={(id) => t(`requests.columns.${id}`, { defaultValue: id })}
       />
-      <div className='wivre-request-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-cards={cards}>
+      <div ref={results} className='wivre-request-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-cards={cards}>
         {cards ? (
         <div className='wivre-request-cards' data-testid='request-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
-            table.getRowModel().rows.length ? table.getRowModel().rows.map(({original:item})=>(
-              <button type='button' key={item.id} onClick={()=>onViewDetail(item.id)} className='grid min-w-0 gap-2 rounded-2xl border bg-card p-4 text-left text-sm active:bg-accent'>
+            table.getRowModel().rows.length ? table.getRowModel().rows.map(({ original: item }) => {
+              const usage = item.usageLogs?.edges?.[0]?.node;
+              const latency = getEffectiveRequestLatencyMs(item);
+              return <button type='button' key={item.id} data-record={item.id} onClick={() => viewDetail(item.id)} className='grid min-w-0 gap-2 rounded-2xl border bg-card p-4 text-left text-sm active:bg-accent'>
                 <span className='flex min-w-0 justify-between gap-3'>
                   <strong className='min-w-0 flex-1 truncate'>{item.modelID}</strong>
                   <span className='wivre-request-state' data-status={item.status}>{t('requests.status.' + item.status)}</span>
                 </span>
                 <span className='flex min-w-0 justify-between gap-3 tabular-nums text-muted-foreground'>
                   <span className='truncate'>{item.channel?.name || item.source || '—'}</span>
-                  <span>{item.metricsLatencyMs == null ? '—' : item.metricsLatencyMs+' ms'}</span>
+                  <span>{latency == null ? '—' : formatDuration(latency)}</span>
                 </span>
+                {usage && (
+                  <span className='wivre-request-bill'>
+                    <span>{t('requests.columns.tokens')} {usage.totalTokens?.toLocaleString(i18n.language) ?? '—'}</span>
+                    <span>{usage.totalCost == null ? t('usageCost.noPrice') : t('currencies.format', {
+                      val: usage.totalCost, currency: general?.currencyCode ?? 'USD', locale: i18n.language, minimumFractionDigits: 6,
+                    })}</span>
+                  </span>
+                )}
                 <span className='flex justify-between text-xs text-muted-foreground'>
                   <time dateTime={new Date(item.createdAt).toISOString()}>{format(new Date(item.createdAt), 'yyyy-MM-dd HH:mm:ss')}</time>
                   <span className='text-primary'>{t('wivre.view')} ›</span>
                 </span>
-              </button>
-            )) : <p className='px-3 py-8 text-center text-sm text-muted-foreground'>{t('common.noData')}</p>}
+              </button>;
+            }) : <p className='px-3 py-8 text-center text-sm text-muted-foreground'>{t('common.noData')}</p>}
         </div>
       ) : (
         <div className={data.length ? 'min-w-max' : 'w-full'}>
@@ -378,6 +434,7 @@ export function RequestsTable({
                       <TableHead
                         key={header.id}
                         colSpan={header.colSpan}
+                        data-pinned-actions={header.column.id === 'details' || undefined}
                         className={`${header.column.columnDef.meta?.className ?? ''} text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase`}
                       >
                         {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
@@ -396,6 +453,7 @@ export function RequestsTable({
                     <MotionTableRow
                       key={row.id}
                       data-state={row.getIsSelected() && 'selected'}
+                      data-record={row.original.id}
                       initial={{ opacity: 0, y: -20, height: 0 }}
                       animate={{ opacity: 1, y: 0, height: 'auto' }}
                       exit={{ opacity: 0, height: 0 }}
@@ -412,6 +470,7 @@ export function RequestsTable({
                       {row.getVisibleCells().map((cell) => (
                         <TableCell
                           key={cell.id}
+                          data-pinned-actions={cell.column.id === 'details' || undefined}
                           className={`${cell.column.columnDef.meta?.className ?? ''} border-b border-[var(--table-border)] py-3 group-last/row:border-0`}
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
@@ -454,7 +513,7 @@ export function RequestsTable({
         pageInfo={pageInfo}
         queryWhere={queryWhere}
         queryHasRetries={queryHasRetries}
-        onViewDetail={onViewDetail}
+        onViewDetail={viewDetail}
       />
     </div>
   );

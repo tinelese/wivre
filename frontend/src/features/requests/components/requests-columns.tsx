@@ -14,7 +14,7 @@ import {
   IconRoute,
 } from '@tabler/icons-react';
 import { zhCN, enUS } from 'date-fns/locale';
-import { Ban, FileText, LoaderCircle, Shuffle } from 'lucide-react';
+import { Ban, Eye, FileText, LoaderCircle, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { cn, extractNumberID, formatUserName } from '@/lib/utils';
@@ -117,18 +117,14 @@ function SwitchChannelAction({ requestId, channelName }: { requestId: string; ch
   );
 }
 
-export const DEFAULT_HIDDEN_COLUMN_IDS = ['status', 'source', 'apiFormat', 'clientIP', 'userAgent', 'tokensPerSecond', 'writeCache'];
+export const DEFAULT_HIDDEN_COLUMN_IDS = ['status', 'source', 'apiFormat', 'clientIP', 'userAgent', 'tokensPerSecond', 'writeCache', 'readCache', 'channelAPIKeyIndex', 'caller'];
 
 export const DEFAULT_MOBILE_HIDDEN_COLUMN_IDS = [
   ...DEFAULT_HIDDEN_COLUMN_IDS,
   'channel',
-  'channelAPIKeyIndex',
   'tokens',
-  'readCache',
-  'writeCache',
   'cost',
   'duration',
-  'caller',
 ];
 
 export const MODEL_ID_COLUMN = 'modelID' as const;
@@ -164,7 +160,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
 
     return base ? cn(base, tone) : tone;
   };
-  const locale = i18n.language === 'zh' ? zhCN : enUS;
+  const locale = i18n.language.startsWith('zh') ? zhCN : enUS;
   const permissions = useRequestPermissions();
   const { hasScope, hasSystemScope } = usePermissions();
   const { data: settings } = useGeneralSettings();
@@ -222,26 +218,14 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
         const isStream = request.stream;
 
         return (
-          <div className='flex min-w-[120px] flex-col gap-1.5'>
-            <button
-              type='button'
-              onClick={() => options?.onBodyClick?.(request.id, row.index)}
-              className='text-primary w-fit cursor-pointer font-mono text-xs hover:underline'
-            >
-              #{extractNumberID(request.id)}
+          <div className='wivre-id-cell'>
+            <button type='button' onClick={() => options?.onBodyClick?.(request.id, row.index)}
+              aria-label={t('requests.peek', { id: extractNumberID(request.id) ?? request.id })}
+              data-testid='request-preview'>
+              <Eye aria-hidden />#{extractNumberID(request.id) || request.id}
             </button>
-            <div className='flex flex-wrap items-center gap-1.5'>
-              <Badge className={`${getStatusColor(request.status)} w-fit`}>{t(`requests.status.${request.status}`)}</Badge>
-              <Badge
-                className={
-                  isStream
-                    ? 'border-green-200 bg-green-100 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-300'
-                    : 'border-gray-200 bg-gray-100 text-gray-800 dark:border-gray-800 dark:bg-gray-900/20 dark:text-gray-300'
-                }
-              >
-                {isStream ? t('requests.stream.streaming') : t('requests.stream.nonStreaming')}
-              </Badge>
-            </div>
+            <span className='wivre-request-state' data-status={request.status}>{t('requests.status.' + request.status)}</span>
+            {isStream && <small>{t('requests.stream.streaming')}</small>}
           </div>
         );
       },
@@ -765,7 +749,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
             {t('currencies.format', {
               val: cost,
               currency: settings?.currencyCode ?? 'USD',
-              locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+              locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
               minimumFractionDigits: 6,
             })}
             {isModelLibraryPrice && (
@@ -796,7 +780,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
       cell: ({ row }) => {
         const request = row.original;
         const requestLatencyMs = getEffectiveRequestLatencyMs(request);
-        if (request.status !== 'completed' || requestLatencyMs == null) {
+        if (!['completed', 'failed'].includes(request.status) || requestLatencyMs == null) {
           return <span className='text-muted-foreground text-xs'>-</span>;
         }
 
@@ -896,11 +880,13 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
               type='button'
               variant='ghost'
               size='icon-sm'
-              className='h-8 w-8'
+              className='wivre-open-record'
+              data-testid='request-details'
               onClick={() => openDetail(row.original.id)}
               aria-label={t('requests.actions.viewDetails')}
             >
-              <FileText className='h-4 w-4' />
+              <FileText aria-hidden className='h-4 w-4' />
+              <span>{t('requests.actions.viewDetails')}</span>
             </Button>
           </TooltipTrigger>
           <TooltipContent>{t('requests.actions.viewDetails')}</TooltipContent>

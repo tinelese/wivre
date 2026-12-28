@@ -196,5 +196,6 @@
   "requests.filters.all": "全部",
   "requests.detail.private": "请求头或正文可能包含敏感信息。",
   "requests.detail.reveal": "显示内容",
-  "requests.detail.conceal": "隐藏内容"
+  "requests.detail.conceal": "隐藏内容",
+  "requests.peek": "预览 #{{id}} 的请求和响应"
 }

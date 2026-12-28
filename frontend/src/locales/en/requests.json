@@ -196,5 +196,6 @@
   "requests.filters.all": "All",
   "requests.detail.private": "Headers and content may contain sensitive information.",
   "requests.detail.reveal": "Show content",
-  "requests.detail.conceal": "Hide content"
+  "requests.detail.conceal": "Hide content",
+  "requests.peek": "Preview request and response #{{id}}"
 }

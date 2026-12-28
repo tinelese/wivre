@@ -256,6 +256,10 @@ async function check(route, width) {
     assert.ok(hitTargets.length >= 6, 'expected selection, status, details and three actions');
     assert.deepEqual(hitTargets.filter(target => !target.inside), []);
   }
+  if (width >= 1024 && route === '/project/requests') {
+    const details = page.getByTestId('requests-table').getByTestId('request-details').first();
+    await expect(details).toBeInViewport({ ratio: 0.94, timeout: 16000 });
+  }
   if (width < 768 && route === '/project/requests')
     await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
   const state = await page.evaluate(() => {
@@ -964,6 +968,17 @@ try {
       console.log('PASS request privacy, toolbar clearance and contained actions at phone and tablet sizes');
       const requestId = new URL(page.url()).pathname.split('/').at(-1);
       assert.ok(requestId);
+      await page.getByTestId('request-heading').getByRole('button', { name: 'Back', exact: true }).click();
+      await page.waitForURL(/\/project\/requests(?:\?|$)/);
+      await expect(page.getByTestId('request-cards').locator('button:focus')).toHaveAttribute('data-record', decodeURIComponent(requestId));
+      await page.setViewportSize({ width: 1440, height: 940 });
+      await page.getByTestId('request-preview').first().click();
+      const previewPanel = page.getByTestId('request-quick-preview');
+      await expect(previewPanel).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(previewPanel).toBeHidden();
+      await expect(page.getByTestId('request-details').first()).toBeInViewport({ ratio: 0.95 });
+      await page.setViewportSize({ width: 390, height: 844 });
       await visit('/requests/' + requestId);
       await expect(page.locator('#content')).toContainText('deepseek-chat', { timeout: 16000 });
       console.log('PASS channel menu, expansion, both table switches, global and project request drilldown');
