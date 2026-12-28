@@ -198,3 +198,27 @@
   .wivre-channel-cards .wivre-test-channel {width:3rem;padding:0}
   .wivre-channel-cards .wivre-test-channel > span {display:none}
 }
+
+.wivre-id-cell {display:grid;justify-items:start;gap:.16rem;font-variant-numeric:tabular-nums}
+.wivre-id-cell > button {display:inline-flex;cursor:pointer;align-items:center;gap:.34rem;min-height:2.15rem;min-width:2.75rem;padding-inline:.55rem;border-radius:.68rem;background:var(--muted);border:1px solid var(--border);color:var(--foreground);font-size:.8rem;font-weight:560}
+.wivre-id-cell > button:hover {background:var(--accent);color:var(--accent-foreground)}
+.wivre-id-cell > button svg {width:.95rem;height:.95rem}
+.wivre-id-cell small {font-size:.71rem;color:var(--muted-foreground)}
+.wivre-request-results .wivre-open-record {display:inline-flex;gap:.4rem;width:auto;min-height:2.55rem;border-radius:.85rem;padding-inline:.7rem;color:var(--accent-foreground);background-color:color-mix(in srgb,var(--accent) 65%,transparent)}
+.wivre-request-results .wivre-open-record:hover {background-color:var(--accent)}
+.wivre-request-results [data-slot=table-row]:has(:focus-visible) {background:var(--muted)}
+.wivre-request-bill {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4rem;padding-top:.48rem;border-top:1px solid var(--border);font-variant-numeric:tabular-nums;font-size:.81rem;overflow-wrap:anywhere}
+.wivre-quick-preview [data-slot=sheet-header] {padding:1rem}
+.wivre-quick-preview [data-slot=sheet-header] button,.wivre-preview-tabs [data-slot=button] {min-height:2.75rem;min-width:2.75rem}
+.wivre-preview-tabs [data-slot=tabs-list] {height:auto;min-width:min(100%,14rem)}
+.wivre-preview-tabs [role=tab] {min-height:2.75rem;white-space:normal}
+@media (max-width:1100px) {
+  .wivre-request-results .wivre-open-record span {display:none}
+  .wivre-request-results .wivre-open-record {min-width:3rem;min-height:3rem}
+}
+@media (max-width:640px) {
+  .wivre-quick-preview .wivre-preview-tabs {margin:.6rem .95rem 0}
+  .wivre-quick-preview [role=tabpanel] {padding-inline:1rem}
+  .wivre-quick-preview [data-slot=sheet-header] [data-slot=sheet-title] {flex-wrap:wrap}
+  .wivre-request-cards button > span:last-child {flex-wrap:wrap;gap:.2rem .5rem}
+}
