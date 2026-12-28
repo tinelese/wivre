@@ -13,9 +13,22 @@ try {
   const context = await browser.newContext({ locale: 'zh-CN', colorScheme: 'dark', reducedMotion: 'reduce', viewport: { width: 1280, height: 860 } });
   await context.route('**/*', r => r.request().url().startsWith(base + '/') ? r.continue() : r.abort());
   const page = await context.newPage();
+  // Only report the operation name. The login URL and bodies can contain secrets.
+  const denied = [];
+  function checkBeforeLogin(response) {
+    if (response.status() !== 401) return;
+    const query = response.request().postData() || '';
+    denied.push(/\b(?:query|mutation)\s+(\w+)/.exec(query)?.[1] ?? 'HTTP');
+  }
+  page.on('response', checkBeforeLogin);
   await page.goto(base + '/');
   await expect(page.getByTestId('browser-login-guide')).toContainText('登录浏览器', { timeout: 30000 });
   await expect(page.getByTestId('sign-in-email')).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  page.off('response', checkBeforeLogin);
+  if (denied.length) console.error('Anonymous page requested protected operations', denied.join(', '));
+  assert.deepEqual(denied, []);
+  assert.equal(await page.locator('[data-sonner-toast][data-type="error"]').count(), 0);
   await page.screenshot({ path: join(out, 'desktop-browser-guide.png') });
   const lines = createInterface({ input: process.stdin });
   console.log('ready');
