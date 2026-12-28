@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { Cable, Check, ChevronDown, Database, Search, SlidersHorizontal, Waypoints, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -23,6 +23,19 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
   const toggle = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState('');
   const [open, setOpen] = useState(false);
+  const selectedCategory = groups.find(([category]) => SYSTEM_PAGES[category].tabs.some(tab => tab.key === active))?.[0] ?? 'general';
+  const [mobileCategory, setMobileCategory] = useState<typeof groups[number][0]>(selectedCategory);
+  useEffect(() => setMobileCategory(selectedCategory), [selectedCategory]);
+  const mobileSection = useMemo(() => {
+    const [category, Icon] = groups.find(([value]) => value === mobileCategory) ?? groups[0];
+    const group = SYSTEM_PAGES[category];
+    return {
+      category,
+      Icon,
+      label: category === 'general' ? t('home.gatewaySettings') : t(group.titleKey),
+      items: group.tabs.filter(item => !item.ownerOnly || isOwner),
+    };
+  }, [mobileCategory, isOwner, t]);
   const search = normalized(query);
   const sections = groups.map(([category, Icon]) => {
     const group = SYSTEM_PAGES[category];
@@ -50,6 +63,32 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
         aria-controls={listId} aria-expanded={open} onClick={() => setOpen(!open)}>
         <SlidersHorizontal aria-hidden />{t('system.title')}<ChevronDown aria-hidden />
       </button>
+      <div className='wivre-setting-quick' data-testid='mobile-settings-quick'>
+        <div className='wivre-setting-quick-groups' role='group' aria-label={t('system.directory')}>
+          {sections.map(section => (
+            <button key={section.category} type='button'
+              data-testid={'mobile-settings-section-' + section.category}
+              aria-pressed={mobileCategory === section.category}
+              onClick={() => setMobileCategory(section.category)}>
+              <section.Icon aria-hidden />{section.label}
+            </button>
+          ))}
+        </div>
+        <nav className='wivre-setting-quick-tabs' aria-label={mobileSection.label}>
+          {mobileSection.items.map(item => {
+            const current = item.key === active;
+            return mobileSection.category === 'general'
+              ? <Link key={item.key} to='/system' search={item.key === 'webhook' ? {} : {tab:item.key}}
+                  aria-current={current ? 'page' : undefined} data-testid={'mobile-settings-' + item.key} onClick={() => { document.getElementById('content')?.scrollTo(0,0); }}>
+                  {t(item.labelKey)}
+                </Link>
+              : <Link key={item.key} to='/system/$section' params={{section:mobileSection.category}} search={item.key === 'webhook' ? {} : {tab:item.key}}
+                  aria-current={current ? 'page' : undefined} data-testid={'mobile-settings-' + item.key} onClick={() => { document.getElementById('content')?.scrollTo(0,0); }}>
+                  {t(item.labelKey)}
+                </Link>;
+          })}
+        </nav>
+      </div>
       <div id={listId} className='wivre-index-content'>
         <strong>{t('system.title')}</strong>
         <div className='wivre-setting-search' role='search'>
