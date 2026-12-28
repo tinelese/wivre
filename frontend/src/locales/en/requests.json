@@ -192,5 +192,6 @@
   "requests.metricColors.tiers.yellow": "Yellow",
   "requests.metricColors.tiers.neutral": "Default",
   "requests.metricColors.tiers.blue": "Blue",
-  "requests.metricColors.tiers.green": "Green"
+  "requests.metricColors.tiers.green": "Green",
+  "requests.filters.all": "All"
 }

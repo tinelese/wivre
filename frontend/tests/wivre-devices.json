@@ -1,0 +1,17 @@
+[
+  {"name":"phone-320-2x","width":320,"height":568,"scale":2},
+  {"name":"phone-360-3x","width":360,"height":800,"scale":3},
+  {"name":"phone-375-2x","width":375,"height":667,"scale":2},
+  {"name":"phone-390-2_75x","width":390,"height":844,"scale":2.75},
+  {"name":"phone-412-3x","width":412,"height":915,"scale":3},
+  {"name":"phone-430-3x","width":430,"height":932,"scale":3},
+  {"name":"phone-wide","width":844,"height":390,"scale":3},
+  {"name":"split-screen","width":540,"height":720,"scale":2.625},
+  {"name":"android-tablet","width":600,"height":960,"scale":1.5},
+  {"name":"ipad-mini-portrait","width":744,"height":1133,"scale":2},
+  {"name":"ipad-portrait","width":768,"height":1024,"scale":2},
+  {"name":"ipad-air-portrait","width":820,"height":1180,"scale":2},
+  {"name":"ipad-pro-portrait","width":1024,"height":1366,"scale":2},
+  {"name":"ipad-landscape","width":1180,"height":820,"scale":2},
+  {"name":"ipad-pro-landscape","width":1366,"height":1024,"scale":2}
+]

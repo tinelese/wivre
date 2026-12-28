@@ -269,7 +269,9 @@ integration() {
     check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :
     check flows node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/flows" --flows || :
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
-    check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :
+    local -a audit_flags=(--audit)
+    if [[ "$phase" == review || "$phase" == candidate ]]; then audit_flags+=(--separate-workspace); fi
+    check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" "${audit_flags[@]}" || :
     if [[ "$phase" == review || "$phase" == candidate ]]; then
         check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
     fi
