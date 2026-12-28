@@ -862,7 +862,7 @@ public final class MainActivity extends ComponentActivity {
         ViewCompat.setOnApplyWindowInsetsListener(frame, (v, insets) -> {
             Insets i = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout() | WindowInsetsCompat.Type.ime());
             v.setPadding(i.left, i.top, i.right, i.bottom);
-            return insets;
+            return WindowInsetsCompat.CONSUMED;
         });
 
         LinearLayout column = new LinearLayout(this);
@@ -872,43 +872,42 @@ public final class MainActivity extends ComponentActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
         frame.addView(column, columnParams);
 
-        LinearLayout toolbar = new LinearLayout(this);
-        toolbar.setOrientation(LinearLayout.HORIZONTAL);
-        toolbar.setGravity(Gravity.CENTER_VERTICAL);
-        toolbar.setPadding(dp(12), dp(5), dp(12), dp(8));
+        // The local workspace owns navigation. Android Back returns to the
+        // instance list where Stop remains available alongside the notification.
+        if (!usingDevice()) {
+            LinearLayout toolbar = new LinearLayout(this);
+            toolbar.setOrientation(LinearLayout.HORIZONTAL);
+            toolbar.setGravity(Gravity.CENTER_VERTICAL);
+            toolbar.setPadding(dp(12), dp(5), dp(12), dp(8));
 
-        Button back = iconButton("‹", 28, getString(R.string.back), false);
-        back.setOnClickListener(view -> navigateBack());
-        toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            Button back = iconButton("‹", 28, getString(R.string.back), false);
+            back.setOnClickListener(view -> navigateBack());
+            toolbar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
 
-        LinearLayout titleBlock = new LinearLayout(this);
-        titleBlock.setOrientation(LinearLayout.VERTICAL);
-        titleBlock.setPadding(dp(10), 0, dp(5), 0);
-        TextView activeName = label(instance.name, 15, colorForeground, true);
-        activeName.setSingleLine(true);
-        activeName.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        titleBlock.addView(activeName);
-        String address = usingDevice() ? displayHost(instance.url) : "HTTPS  ·  " + displayHost(instance.url);
-        TextView secure = label(address, 12, colorSecondary, false);
-        secure.setSingleLine(true);
-        secure.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        LinearLayout.LayoutParams secureParams = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        secureParams.topMargin = dp(4);
-        titleBlock.addView(secure, secureParams);
-        toolbar.addView(titleBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            LinearLayout titleBlock = new LinearLayout(this);
+            titleBlock.setOrientation(LinearLayout.VERTICAL);
+            titleBlock.setPadding(dp(10), 0, dp(5), 0);
+            TextView activeName = label(instance.name, 15, colorForeground, true);
+            activeName.setSingleLine(true);
+            activeName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            titleBlock.addView(activeName);
+            String address = usingDevice() ? displayHost(instance.url) : "HTTPS  ·  " + displayHost(instance.url);
+            TextView secure = label(address, 12, colorSecondary, false);
+            secure.setSingleLine(true);
+            secure.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            LinearLayout.LayoutParams secureParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            secureParams.topMargin = dp(4);
+            titleBlock.addView(secure, secureParams);
+            toolbar.addView(titleBlock, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
 
-        Button refresh = iconButton("↻", 23, getString(R.string.refresh), false);
-        refresh.setOnClickListener(view -> {
-            if (webView != null) webView.reload();
-        });
-        toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        if (usingDevice()) {
-            Button stop = iconButton("■", 15, getString(R.string.device_stop), false);
-            stop.setOnClickListener(view -> stopGateway());
-            toolbar.addView(stop, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            Button refresh = iconButton("↻", 23, getString(R.string.refresh), false);
+            refresh.setOnClickListener(view -> {
+                if (webView != null) webView.reload();
+            });
+            toolbar.addView(refresh, new LinearLayout.LayoutParams(dp(48), dp(48)));
+            column.addView(toolbar);
         }
-        column.addView(toolbar);
 
         ProgressBar progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100);
@@ -926,6 +925,12 @@ public final class MainActivity extends ComponentActivity {
         column.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
         setContentView(frame);
+        if (Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+            column.setAlpha(0f);
+            column.setTranslationY(dp(10));
+            column.animate().alpha(1f).translationY(0).setDuration(220)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
         webView.loadUrl(entry);
     }
 

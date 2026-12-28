@@ -23,8 +23,8 @@ android {
         applicationId 'io.github.tinelese.wivre'
         minSdk 24
         targetSdk 37
-        versionCode 1013
-        versionName '1.0.0-beta13'
+        versionCode 1014
+        versionName '1.0.0-beta14'
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -34,7 +34,8 @@ android {
     }
 
     sourceSets.main.jniLibs.srcDirs = [layout.buildDirectory.dir('gateway')]
-    packaging.jniLibs.useLegacyPackaging = false
+    // Compress the embedded Go gateway for distribution. Android extracts it on install.
+    packaging.jniLibs.useLegacyPackaging = true
 
     buildTypes {
         release {
@@ -43,7 +44,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix '.debug.beta13'
+            applicationIdSuffix '.debug.beta14'
             versionNameSuffix '-debug'
         }
     }
