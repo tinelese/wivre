@@ -209,6 +209,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await page.setViewportSize({width: 1440, height: 900});
     }
     await page.goto(base + '/system');
+    await page.setViewportSize({width: 390, height: 844});
     await page.getByTestId('settings-directory').click();
     await page.getByTestId('settings-find').fill('Claude Code');
     await expect(settingsMatches).toHaveCount(1);
