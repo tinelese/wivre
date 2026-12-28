@@ -283,6 +283,18 @@ export function RequestBodyDrawer({
       <SheetContent
         side='right'
         data-testid='request-quick-preview'
+        onKeyDown={(event) => {
+          if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+            event.nativeEvent.isComposing || isLoadingMore || !(event.target instanceof Element) ||
+            event.target.closest('input,textarea,select,[contenteditable=true],[role=tablist],[role=tree],[role=menu],[role=combobox]')) return;
+          if (event.key === 'ArrowDown' && canGoPrev) {
+            event.preventDefault();
+            void handlePrev();
+          } else if (event.key === 'ArrowUp' && canGoNext) {
+            event.preventDefault();
+            void handleNext();
+          }
+        }}
         className='wivre-quick-preview flex w-[min(100vw,clamp(500px,50vw,800px))] max-w-none flex-col gap-0 p-0 sm:max-w-none'
       >
         {/* Header */}
@@ -306,7 +318,7 @@ export function RequestBodyDrawer({
               <Button
                 variant='outline'
                 size='icon'
-                className='h-7 w-7'
+                className='size-11'
                 onClick={handlePrev}
                 disabled={!canGoPrev || isLoadingMore}
                 title={t('requests.drawer.previous')}
@@ -316,7 +328,7 @@ export function RequestBodyDrawer({
               <Button
                 variant='outline'
                 size='icon'
-                className='h-7 w-7'
+                className='size-11'
                 onClick={handleNext}
                 disabled={!canGoNext || isLoadingMore}
                 title={t('requests.drawer.next')}
@@ -326,7 +338,7 @@ export function RequestBodyDrawer({
               <Button
                 variant='outline'
                 size='sm'
-                onClick={handleViewDetail}
+                data-testid='open-full-request' onClick={handleViewDetail}
                 className='ml-1 h-7 text-xs'
               >
                 <ExternalLink className='mr-1 h-3.5 w-3.5' />

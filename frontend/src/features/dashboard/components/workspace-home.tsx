@@ -14,7 +14,7 @@ import { useTopProjects, type DashboardStats } from '../data/dashboard';
 import { terminalSuccessRate } from '../data/terminal-success-rate';
 import { getBasePath } from '@/lib/app-path';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
-import { ConnectClient, RecentRequests } from './gateway-activity';
+import { ClientPresets, ConnectClient, RecentRequests } from './gateway-activity';
 import './workspace-home.css';
 
 function ChannelAction() {
@@ -173,11 +173,16 @@ function PersonalWorkspace({ stats }: { stats: DashboardStats }) {
   return (
     <div className="wivre-desk" data-fresh={fresh}>
       {fresh ? (
-        <section className="wivre-setup">
-          <VolcanicFlow />
-          <h2>{t('home.firstRequest')}</h2>
-          <PersonalActions />
-          <Endpoint />
+        <section className="wivre-start">
+          <div className="wivre-start-client">
+            <VolcanicFlow />
+            <h2>{t('home.endpoint')}</h2>
+            <ClientPresets inline />
+          </div>
+          <div className="wivre-start-path">
+            <h2>{t('home.firstRequest')}</h2>
+            <PersonalActions />
+          </div>
         </section>
       ) : (
         <>
@@ -187,7 +192,7 @@ function PersonalWorkspace({ stats }: { stats: DashboardStats }) {
           </section>
         </>
       )}
-      <RecentRequests />
+      {!fresh && <RecentRequests />}
     </div>
   );
 }

@@ -27,9 +27,8 @@ function ConfigSnippet({ text, label }: { text: string; label: string }) {
   );
 }
 
-export function ConnectClient({ primary = false }: { primary?: boolean }) {
+export function ClientPresets({ inline = false }: { inline?: boolean }) {
   const { t } = useTranslation();
-  const { checkRouteAccess } = useRoutePermissions();
   const root = location.origin + getBasePath();
   const base = root + '/v1';
   const codex = [
@@ -40,6 +39,37 @@ export function ConnectClient({ primary = false }: { primary?: boolean }) {
     "export ANTHROPIC_BASE_URL='" + root.replaceAll("'", "'\\''") + "'",
     'export ANTHROPIC_AUTH_TOKEN="${WIVRE_API_KEY:?Set WIVRE_API_KEY}"',
   ].join('\n');
+  const sdk = ['import os', 'from openai import OpenAI', 'client = OpenAI(base_url=' + JSON.stringify(base) + ', api_key=os.environ["WIVRE_API_KEY"])', 'print(client.models.list())'].join('\n');
+  const curl = "curl -fsS '" + base.replaceAll("'", "'\\''") + '/models\' -H "Authorization: Bearer ${WIVRE_API_KEY:?Set WIVRE_API_KEY}"';
+  return (
+        <Tabs defaultValue='api' className='min-w-0' data-testid={inline ? 'inline-presets' : 'client-presets'}>
+          <TabsList className='h-auto min-h-12 flex-wrap w-full max-w-full [&>button]:px-1 [&>button]:text-xs sm:[&>button]:text-sm'>
+            <TabsTrigger value='api'>API</TabsTrigger>
+            <TabsTrigger value='codex'>Codex</TabsTrigger>
+            <TabsTrigger value='claude'>Claude Code</TabsTrigger>
+            <TabsTrigger value='sdk'>OpenAI SDK</TabsTrigger>
+            <TabsTrigger value='curl'>cURL</TabsTrigger>
+            <TabsTrigger value='cursor'>Cursor</TabsTrigger>
+          </TabsList>
+          <TabsContent value='sdk'><ConfigSnippet text={sdk} label={t('wivre.copyConfig')} /></TabsContent>
+          <TabsContent value='curl'><ConfigSnippet text={curl} label={t('wivre.copyConfig')} /></TabsContent>
+          <TabsContent value='cursor'><ConfigSnippet text={base} label={t('wivre.copy')} /></TabsContent>
+          <TabsContent value='api'><ConfigSnippet text={base} label={t('wivre.copy')} /></TabsContent>
+          <TabsContent value='codex' className='min-w-0 space-y-2'>
+            <p className='text-sm text-muted-foreground'>{t('wivre.codex')}</p>
+            <ConfigSnippet text={codex} label={t('wivre.copyConfig')} />
+          </TabsContent>
+          <TabsContent value='claude' className='min-w-0 space-y-2'>
+            <p className='text-sm text-muted-foreground'>{t('wivre.claude')}</p>
+            <ConfigSnippet text={claude} label={t('wivre.copyConfig')} />
+          </TabsContent>
+        </Tabs>
+  );
+}
+
+export function ConnectClient({ primary = false }: { primary?: boolean }) {
+  const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
   const links = steps.filter(([path]) => checkRouteAccess(path).hasAccess);
   if (!links.length) return null;
   return (
@@ -55,22 +85,7 @@ export function ConnectClient({ primary = false }: { primary?: boolean }) {
           <DialogTitle>{t('wivre.connect')}</DialogTitle>
           <DialogDescription>{t('wivre.description')}</DialogDescription>
         </DialogHeader>
-        <Tabs defaultValue='api' className='min-w-0' data-testid='client-presets'>
-          <TabsList className='h-12 w-full max-w-full [&>button]:px-1 [&>button]:text-xs sm:[&>button]:text-sm'>
-            <TabsTrigger value='api'>API</TabsTrigger>
-            <TabsTrigger value='codex'>Codex</TabsTrigger>
-            <TabsTrigger value='claude'>Claude Code</TabsTrigger>
-          </TabsList>
-          <TabsContent value='api'><ConfigSnippet text={base} label={t('wivre.copy')} /></TabsContent>
-          <TabsContent value='codex' className='min-w-0 space-y-2'>
-            <p className='text-sm text-muted-foreground'>{t('wivre.codex')}</p>
-            <ConfigSnippet text={codex} label={t('wivre.copyConfig')} />
-          </TabsContent>
-          <TabsContent value='claude' className='min-w-0 space-y-2'>
-            <p className='text-sm text-muted-foreground'>{t('wivre.claude')}</p>
-            <ConfigSnippet text={claude} label={t('wivre.copyConfig')} />
-          </TabsContent>
-        </Tabs>
+        <ClientPresets />
         <ol className='divide-y'>
           {links.map(([path,label],index) => (
             <li key={path}>

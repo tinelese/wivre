@@ -398,7 +398,7 @@ export function RequestsTable({
             table.getRowModel().rows.length ? table.getRowModel().rows.map(({ original: item }) => {
               const usage = item.usageLogs?.edges?.[0]?.node;
               const latency = getEffectiveRequestLatencyMs(item);
-              return <button type='button' key={item.id} data-record={item.id} onClick={() => viewDetail(item.id)} className='grid min-w-0 gap-2 rounded-2xl border bg-card p-4 text-left text-sm active:bg-accent'>
+              return <button type='button' key={item.id} data-record={item.id} onClick={() => handleBodyClick(item.id, data.findIndex(row => row.id === item.id))} className='grid min-w-0 gap-2 rounded-2xl border bg-card p-4 text-left text-sm active:bg-accent'>
                 <span className='flex min-w-0 justify-between gap-3'>
                   <strong className='min-w-0 flex-1 truncate'>{item.modelID}</strong>
                   <span className='wivre-request-state' data-status={item.status}>{t('requests.status.' + item.status)}</span>
