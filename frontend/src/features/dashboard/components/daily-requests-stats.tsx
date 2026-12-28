@@ -1,209 +1,96 @@
 'use client';
 
-import { knownCost } from '@/utils/recorded-cost';
-import { useCallback } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CartesianGrid, ResponsiveContainer, XAxis, YAxis, Tooltip, Area, AreaChart, Legend } from 'recharts';
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { displayCost, knownCost } from '@/utils/recorded-cost';
 import { formatNumber } from '@/utils/format-number';
+import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useGeneralSettings } from '../../system/data/system';
 import { useDailyRequestStats } from '../data/dashboard';
 
+type Measure = 'count' | 'tokens' | 'cost';
+
+// Daily aggregates count usage records. Keep this separate from the request
+// volume above, including failed requests that produced no usage at all.
 export function DailyRequestStats() {
   const { t, i18n } = useTranslation();
-  const { data: dailyStats, isLoading: isStatsLoading, error } = useDailyRequestStats();
-  const { data: generalSettings, isLoading: isSettingsLoading } = useGeneralSettings();
-
-  const isLoading = isStatsLoading || isSettingsLoading;
-
-  const currencyCode = generalSettings?.currencyCode || 'USD';
+  const { data, isLoading, error } = useDailyRequestStats();
+  const { data: generalSettings } = useGeneralSettings();
+  const [measure, setMeasure] = useState<Measure>('count');
+  const gradient = useId().replace(/:/g, '');
   const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const currencyCode = generalSettings?.currencyCode || 'USD';
+  const formatCurrency = (val: number) => t('currencies.format', {
+    val, currency: currencyCode, locale,
+    minimumFractionDigits: Math.abs(val) < 1 ? 4 : 2, maximumFractionDigits: 6,
+  });
+  const label = { count: t('analytics.overview.totalRequests'), tokens: 'Token', cost: t('usageCost.known') };
+  const series = (data ?? []).map((stat) => ({
+    ...stat,
+    value: measure === 'cost' ? knownCost(stat.cost, stat.pricedRecords) : stat[measure],
+    day: stat.date.slice(5).replace('-', '/'),
+  }));
+  const sums = series.reduce((total, day) => ({
+    count: total.count + day.count,
+    tokens: total.tokens + day.tokens,
+    cost: total.cost + day.cost,
+    priced: total.priced + day.pricedRecords,
+  }), { count: 0, tokens: 0, cost: 0, priced: 0 });
+  const axis = new Intl.NumberFormat(locale, { notation: 'compact', maximumSignificantDigits: 3 });
+  const stroke = measure === 'count' ? 'var(--chart-1)' : measure === 'tokens' ? 'var(--chart-2)' : 'var(--chart-3)';
+  const total = measure === 'cost' ? displayCost(sums.cost, sums.priced, sums.count, formatCurrency, t) : sums[measure].toLocaleString(locale);
 
-  const formatCurrency = useCallback(
-    (val: number, fractionDigits: number) =>
-      t('currencies.format', {
-        val,
-        currency: currencyCode,
-        locale,
-        minimumFractionDigits: fractionDigits,
-        maximumFractionDigits: fractionDigits,
-      }),
-    [currencyCode, locale, t]
-  );
-
-  const formatCostTick = useCallback((value: number | string) => formatCurrency(Number(value), Math.abs(Number(value)) < 1 ? 3 : 2), [formatCurrency]);
-
-  const tooltipFormatter = useCallback(
-    (value: unknown, name: unknown): [string, string] => {
-      if (typeof name !== 'string' || value == null) return ['—', String(name ?? '')];
-      if (name === t('usageCost.known')) {
-        return [formatCurrency(Number(value), Math.abs(Number(value)) < 1 ? 3 : 2), name];
-      }
-      return [formatNumber(Number(value)), name];
-    },
-    [formatCurrency, t]
-  );
-
-  if (isLoading) {
-    return (
-      <div className='flex h-[350px] items-center justify-center'>
-        <Skeleton className='h-full w-full' />
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className='flex h-[350px] items-center justify-center text-red-500'>
-        {t('dashboard.charts.errorLoadingChart')} {error.message}
-      </div>
-    );
-  }
-
-  // Transform data for the chart
-  const chartData =
-    dailyStats?.map((stat) => {
-      const [year, month, day] = stat.date.split('-').map(Number);
-      const date = new Date(Date.UTC(year, month - 1, day));
-      return {
-        name: date.toLocaleDateString(locale, {
-          month: '2-digit',
-          day: '2-digit',
-          timeZone: 'UTC',
-        }),
-        requests: stat.count,
-        tokens: stat.tokens,
-        cost: knownCost(stat.cost, stat.pricedRecords),
-      };
-    }) || [];
-
-  // Calculate max values for Y-axis domains
-  const maxRequests = Math.max(...chartData.map((d) => d.requests), 0);
-  const maxTokens = Math.max(...chartData.map((d) => d.tokens), 0);
-  const maxCost = Math.max(...chartData.map((d) => d.cost ?? 0), 0);
-
-  if (!maxRequests && !maxTokens && !maxCost) {
-    return <div className='m-3 grid min-h-32 place-items-center rounded-xl border border-dashed p-5 text-center text-sm text-muted-foreground'>{t('wivre.noTrend')}</div>;
-  }
-
-  const requestsMax = Math.max(10, Math.ceil(maxRequests * 1.1));
-  const tokensMax = Math.max(1000, Math.ceil(maxTokens * 1.1));
-  const costMax = Math.max(0.1, maxCost * 1.1);
+  if (isLoading) return <Skeleton className='h-72 w-full' />;
+  if (error) return <p role='alert' className='text-sm text-destructive'>{t('dashboard.charts.errorLoadingChart')}</p>;
+  if (!sums.count) return <p className='py-6 text-sm text-muted-foreground'>{t('analytics.overview.empty')}</p>;
 
   return (
-    <ResponsiveContainer width='100%' height={350}>
-      <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
-        <defs>
-          <linearGradient id='colorRequests' x1='0' y1='0' x2='0' y2='1'>
-            <stop offset='5%' stopColor='var(--primary)' stopOpacity={0.3} />
-            <stop offset='95%' stopColor='var(--primary)' stopOpacity={0} />
-          </linearGradient>
-          <linearGradient id='colorTokens' x1='0' y1='0' x2='0' y2='1'>
-            <stop offset='5%' stopColor='var(--chart-2)' stopOpacity={0.2} />
-            <stop offset='95%' stopColor='var(--chart-2)' stopOpacity={0} />
-          </linearGradient>
-          <linearGradient id='colorCost' x1='0' y1='0' x2='0' y2='1'>
-            <stop offset='5%' stopColor='var(--chart-3)' stopOpacity={0.4} />
-            <stop offset='95%' stopColor='var(--chart-3)' stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray='3 3' stroke='var(--border)' vertical={false} />
-        <XAxis
-          dataKey='name'
-          stroke='var(--muted-foreground)'
-          fontSize={12}
-          tickLine={true}
-          axisLine={true}
-          padding={{ right: 24 }}
-        // padding={{ left: 16, right: 16 }}
-        />
-        <YAxis
-          yAxisId='left'
-          stroke='var(--chart-1)'
-          fontSize={12}
-          tickLine={true}
-          axisLine={true}
-          domain={[0, requestsMax]}
-          tickFormatter={(value) => formatNumber(value)}
-          width={40}
-          tickMargin={8}
-        />
-        <YAxis
-          yAxisId='tokens'
-          orientation='right'
-          stroke='var(--chart-2)'
-          fontSize={12}
-          tickLine={true}
-          axisLine={true}
-          domain={[0, tokensMax]}
-          tickFormatter={(value) => formatNumber(value)}
-          width={40}
-          tickMargin={8}
-        />
-        <YAxis
-          yAxisId='cost'
-          orientation='right'
-          stroke='var(--chart-3)'
-          fontSize={12}
-          tickLine={true}
-          axisLine={true}
-          domain={[0, costMax]}
-          tickFormatter={formatCostTick}
-          width={60}
-          tickMargin={8}
-        />
-        <Tooltip
-          formatter={tooltipFormatter}
-          contentStyle={{
-            backgroundColor: 'var(--background)',
-            borderColor: 'var(--border)',
-            borderRadius: 'var(--radius)',
-            fontSize: '12px',
-          }}
-          itemStyle={{ padding: '2px 0' }}
-        />
-        <Legend
-          verticalAlign='top'
-          wrapperStyle={{ paddingBottom: '0.5rem' }}
-          formatter={(value) => <span className='text-foreground'>{value}</span>}
-        />
-        <Area
-          yAxisId='left'
-          type='monotone'
-          dataKey='requests'
-          name={t('dashboard.stats.requests')}
-          stroke='var(--chart-1)'
-          strokeWidth={2}
-          fillOpacity={1}
-          fill='url(#colorRequests)'
-          dot={false}
-          activeDot={{ r: 5 }}
-        />
-        <Area
-          yAxisId='tokens'
-          type='monotone'
-          dataKey='tokens'
-          name={t('dashboard.stats.totalTokens')}
-          stroke='var(--chart-2)'
-          strokeWidth={2}
-          fillOpacity={1}
-          fill='url(#colorTokens)'
-          dot={false}
-          activeDot={{ r: 4 }}
-        />
-        <Area
-          yAxisId='cost'
-          type='monotone'
-          dataKey='cost'
-          name={t('usageCost.known')}
-          stroke='var(--chart-3)'
-          strokeWidth={2}
-          fillOpacity={1}
-          fill='url(#colorCost)'
-          dot={false}
-          activeDot={{ r: 4 }}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+    <div className='wivre-daily'>
+      <SegmentedFilter aria-label={t('analytics.metric')} value={measure} onValueChange={(v) => setMeasure(v as Measure)}>
+        {(['count', 'tokens', 'cost'] as const).map((key) => <FilterOption key={key} value={key}>{label[key]}</FilterOption>)}
+      </SegmentedFilter>
+      <div className='wivre-daily-total'>
+        <strong>{total}</strong>
+        <span>{series[0].date} — {series[series.length - 1].date}</span>
+      </div>
+      {measure === 'cost' && <p className='text-xs text-muted-foreground'>
+        {t('usageCost.coverage', { priced: sums.priced, total: sums.count })} · {currencyCode}
+      </p>}
+      {series.some((day) => day.value != null) && (
+        <div className='wivre-daily-plot'>
+          <ResponsiveContainer width='100%' height='100%'>
+            <AreaChart data={series} margin={{ top: 10, right: 16, left: 0, bottom: 0 }}>
+              <defs>
+                <linearGradient id={gradient} x1={0} y1={0} x2={0} y2={1}>
+                  <stop offset='0%' stopColor={stroke} stopOpacity={0.36} />
+                  <stop offset='95%' stopColor={stroke} stopOpacity={0.025} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid vertical={false} strokeDasharray='3 4' stroke='var(--border)' />
+              <XAxis dataKey='day' tickLine={false} axisLine={false} stroke='var(--muted-foreground)' fontSize={12} minTickGap={14} />
+              <YAxis width={52} tickLine={false} axisLine={false} allowDecimals={measure === 'cost'} stroke='var(--muted-foreground)'
+                fontSize={12} tickFormatter={(n) => measure === 'cost' ? axis.format(n) : formatNumber(n)} />
+              <Tooltip filterNull={false} content={({ active, payload }) => {
+                const day = payload?.[0]?.payload as typeof series[number] | undefined;
+                return !active || !day ? null : (
+                  <div className='wivre-daily-tooltip'>
+                    <strong>{day.date}</strong>
+                    <dl>
+                      <div><dt>{label.count}</dt><dd>{day.count.toLocaleString(locale)}</dd></div>
+                      <div><dt>Token</dt><dd>{day.tokens.toLocaleString(locale)}</dd></div>
+                      <div><dt>{label.cost}</dt><dd>{displayCost(day.cost, day.pricedRecords, day.count, formatCurrency, t)}</dd></div>
+                    </dl>
+                  </div>
+                );
+              }} />
+              <Area type='linear' dataKey='value' name={label[measure]} fill={'url(#' + gradient + ')'} stroke={stroke} strokeWidth={2.5}
+                activeDot={{ r: 5 }} dot={{ r: 2 }} connectNulls={false} isAnimationActive={false} />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      )}
+    </div>
   );
 }
