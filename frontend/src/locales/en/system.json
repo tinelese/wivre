@@ -1,4 +1,8 @@
 {
+  "system.retry.routing": "Routing",
+  "system.retry.limits": "Retry limits and delay",
+  "system.retry.timeouts": "Response timeouts",
+  "system.retry.failures": "Failure handling",
   "system.storage.details": "Database breakdown",
   "system.storage.jump.destination": "Destination",
   "system.storage.jump.policy": "Compression",
