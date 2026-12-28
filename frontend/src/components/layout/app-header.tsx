@@ -1,9 +1,9 @@
 import { GlassEdge } from '@/components/layout/glass-edge';
-import { getBasePath } from '@/lib/app-path';
+
 import { useState, useCallback } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
-import { isDeviceSession } from '@/lib/device-language';
-import { IconSettings, IconServer, IconDeviceDesktop, IconFolder } from '@tabler/icons-react';
+
+import { IconSettings, IconFolder } from '@tabler/icons-react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { SidebarTrigger, useSidebar } from '@/components/ui/sidebar';
@@ -34,8 +34,6 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const displayName = brandSettings?.brandName || 'Wivre';
   const { data: projects } = useMyProjects();
   const mode = useWorkspaceModeStore(state => state.mode);
-  const local = isDeviceSession();
-  const instance = location.host + getBasePath();
   const projectCount = projects?.length ?? 0;
   const showProjectSwitcher = projectCount > 0 && sidebarData.modules.some(module => module.id === 'project') &&
     (!isMobile || (projectCount > 1 && (pathname.startsWith('/project/') || pathname === '/' || mode === 'team')));
@@ -73,19 +71,13 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
             <span className={showProjectSwitcher ? 'hidden truncate min-[460px]:inline' : 'truncate'}>{displayName}</span>
           </Link>
         </div>
-        {!isMobile && (
-          <div className='wivre-instance' title={instance}>
-            {local ? <IconDeviceDesktop aria-hidden='true' /> : <IconServer aria-hidden='true' />}
-            <span className='truncate' dir='auto'>{local ? t('wivre.navigation.device') : instance}</span>
-          </div>
-        )}
-        {showProjectSwitcher && (
+        {isMobile && showProjectSwitcher && (
           <div className='wivre-project'>
             <IconFolder aria-hidden='true' />
             <ProjectSwitcher />
           </div>
         )}
-        <div aria-hidden='true' className='wivre-native-drag-zone' />
+        <div aria-hidden='true' className='wivre-native-drag-zone'><span /></div>
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
           {!isMobile && <FeatureNavigator />}
           <WorkspaceModeControl />

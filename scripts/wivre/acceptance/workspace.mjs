@@ -77,7 +77,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     assert.ok(metrics.overflow <= 1, name + ' horizontal overflow ' + metrics.overflow);
     assert.ok(metrics.headerHeight <= 58, name + ' header height');
     if (name.startsWith('layout-') || name === 'explicit-en') {
-      assert.ok(metrics.dragZone?.width >= 16 && metrics.dragZone.height >= 54, name + ' desktop drag area');
+      assert.ok(metrics.dragZone?.width >= (metrics.width >= 768 ? 136 : 16) && metrics.dragZone.height >= 54, name + ' desktop drag area');
       assert.equal(metrics.dragZone.overlap, false, name + ' desktop drag area covers controls');
     }
     assert.deepEqual(metrics.rawKeys, [], name + ' raw i18n keys');

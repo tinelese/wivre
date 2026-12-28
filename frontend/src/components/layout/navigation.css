@@ -164,3 +164,45 @@
 }
 :root.wivre-solid .wivre-seams {display:none}
 :root.wivre-solid .wivre-shell :is(.wivre-native-titlebar,[data-slot=sidebar-inner]) {background:var(--card)}
+
+/* Window controls stay on the edges. Keep a predictable, full-height drag lane. */
+.wivre-native-drag-zone {display:grid;place-items:center;-webkit-user-select:none;user-select:none}
+.wivre-native-drag-zone span {width:min(42%,5rem);height:4px;border-radius:5px;background:currentColor;opacity:.18}
+@media (min-width:768px) {
+  .wivre-command-row .wivre-native-drag-zone {flex-basis:136px;cursor:grab}
+  .wivre-command-row .wivre-window-start {width:auto;max-width:12rem}
+  .wivre-shell .wivre-find {min-width:auto}
+  .wivre-shell [data-slot=sidebar-inner] {border:none;background:transparent;box-shadow:none}
+  .wivre-shell [data-slot=sidebar-container] {overflow:hidden}
+  .wivre-shell #content {margin:56px .65rem .65rem 0;padding-top:0;isolation:isolate;background:var(--background);border:1px solid var(--border);border-radius:1.55rem}
+  .wivre-shell .wivre-native-titlebar {background:none;border:0;box-shadow:none;backdrop-filter:none}
+  .wivre-shell .wivre-shortcuts [data-slot=sidebar-group] {padding-inline:.5rem}
+  .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button] {justify-content:flex-start;gap:.8rem;padding-inline:13px;width:100%;white-space:nowrap}
+  .wivre-shell .wivre-shortcuts [data-slot=sidebar-menu-button] > span {display:block;transition:opacity .14s ease .08s,transform .2s ease}
+  .wivre-shell [data-state=collapsed] .wivre-shortcuts [data-slot=sidebar-menu-button] > span {opacity:0;transform:translateX(-8px);transition-delay:0s}
+  .wivre-shell [data-state=collapsed] .wivre-scope span {opacity:0}
+  .wivre-shell [data-state=collapsed] .wivre-scope-project > :last-child {opacity:0;position:absolute;inset:0;width:100%;height:100%}
+  .wivre-shell [data-state=collapsed] .wivre-scope-project:focus-within {outline:2px solid var(--ring)}
+}
+.wivre-scope {flex:none;min-width:0;padding:.55rem .5rem 0;overflow:hidden}
+.wivre-scope > div {display:flex;position:relative;align-items:center;gap:.75rem;min-height:42px;white-space:nowrap;padding-inline:14px;font-size:.8rem;color:var(--muted-foreground)}
+.wivre-scope > div > svg {flex:none;width:20px;height:20px}
+.wivre-scope :is(span,button) {min-width:0;overflow:hidden;text-overflow:ellipsis;transition:opacity .14s}
+.wivre-scope .wivre-scope-project {background:var(--card);color:var(--foreground);border-radius:1rem;min-height:48px}
+.wivre-scope-project button {flex:1;padding:0;min-height:48px}
+@media (prefers-reduced-motion:no-preference) {
+  :root:not(.wivre-still) .wivre-shell :is([data-slot=sidebar-container],[data-slot=sidebar-gap],#content) {transition:width 290ms cubic-bezier(.22,.75,.24,1)}
+  :root:not(.wivre-still) .wivre-shell :is(.responsive-page-header,.wivre-home,.wivre-list-bar) {animation:wivre-arrive .25s cubic-bezier(.2,.7,.2,1)}
+  :root:not(.wivre-still) .wivre-phone-tools nav [aria-current=page] svg {animation:wivre-arrive .22s ease-out}
+}
+@keyframes wivre-arrive {from {opacity:.35;translate:0 6px} to {opacity:1;translate:0 0}}
+@media (max-width:767px) {
+  .wivre-native-drag-zone span {display:none}
+  .wivre-shell .wivre-native-titlebar {padding-top:env(safe-area-inset-top)}
+}
+.wivre-scope-project:not(:has(span,button)) {display:none}
+@media (max-height:730px) { .wivre-scope > div:first-child {display:none} }
+@media (min-width:768px) and (max-width:1023px) {
+  .wivre-shell .wivre-brand span {display:none}
+  .wivre-shell .wivre-window-start {flex:none}
+}
