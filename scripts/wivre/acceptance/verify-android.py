@@ -48,9 +48,9 @@ for abi in abis:
         package = next(line for line in out.splitlines() if line.startswith("package: "))
         attrs = dict(re.findall(r"(\w+)='([^']*)'", package))
         debug = name == "debug"
-        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta14" if debug else ""), package
-        assert attrs["versionCode"] == "1014"
-        assert attrs["versionName"] == "1.0.0-beta14" + ("-debug" if debug else "")
+        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta15" if debug else ""), package
+        assert attrs["versionCode"] == "1015"
+        assert attrs["versionName"] == "1.0.0-beta15" + ("-debug" if debug else "")
         for field, expected in [
             (r"(?:minSdkVersion|sdkVersion)", "24"),
             ("targetSdkVersion", "37"),
@@ -58,7 +58,7 @@ for abi in abis:
             values = re.findall(r"^" + field + r":\s*'([^']+)'", out, re.M)
             assert values and set(values) <= {expected, expected + ".0"}, (abi, field, values)
         assert ("application-debuggable" in out.splitlines()) == debug
-        label = "Wivre Beta 14" if debug else "Wivre"
+        label = "Wivre Beta 15" if debug else "Wivre"
         labels = dict(re.findall(r"^application-label(-[a-zA-Z0-9-]+)?:'([^']+)'", out, re.M))
         assert labels.get("") == label, (abi, name, labels.get(""))
         assert labels.get("-zh") == ("Wivre 测试版 14" if debug else "Wivre"), (abi, name, labels.get("-zh"))

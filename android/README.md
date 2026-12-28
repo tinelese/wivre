@@ -2,7 +2,7 @@
 
 Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta14 代码。Beta11 的 API 24 与 35 模拟器和指定包流程已通过。Beta14 调试包使用独立包名 <code>io.github.tinelese.wivre.debug.beta14</code>，可与 Beta13 调试包并存。发行版包名为 <code>io.github.tinelese.wivre</code>，最低 API 24、目标 API 37、版本号 1.0.0-beta14、versionCode 1014。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
+[beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta15 代码。Beta11 的 API 24 与 35 模拟器和指定包流程已通过。Beta15 调试包使用独立包名 <code>io.github.tinelese.wivre.debug.beta15</code>，可与之前的调试包并存。发行版包名为 <code>io.github.tinelese.wivre</code>，最低 API 24、目标 API 37、版本号 1.0.0-beta15、versionCode 1015。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
 
 1. 选择运行方式。点击“启动本机网关”时，应用前台服务在 Android 设备本机启动网关，数据写入应用私有目录。连接远程实例时，先在服务器完成初始化，并为远程访问配置有效的 HTTPS 证书。
 2. 添加管理根 URL 和自定义名称。入口可使用域名、非默认端口或部署子路径。不要填入推理接口地址。
@@ -22,7 +22,7 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## 本机网关与后台运行
 
-手动启动后，独立的 :gateway 进程使用 specialUse 前台服务。返回实例列表可以停止网关。系统终止进程后需手动启动，未注册开机启动，也不要求关闭电池优化。需要长时间在线时建议把网关部署到常开设备。Beta14 压缩 APK 内的原生库，安装时会解压到应用目录，下载体积和占用空间不同。
+手动启动后，独立的 :gateway 进程使用 specialUse 前台服务。返回实例列表可以停止网关。系统终止进程后需手动启动，未注册开机启动，也不要求关闭电池优化。需要长时间在线时建议把网关部署到常开设备。Beta15 压缩 APK 内的原生库，安装时会解压到应用目录，下载体积和占用空间不同。
 
 ## Beta12 候选验证
 

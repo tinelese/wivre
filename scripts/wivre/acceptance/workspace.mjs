@@ -194,6 +194,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await shot('retry-phone');
     await page.setViewportSize({width: 1440, height: 900});
     await page.goto(base + '/system');
+    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(14);
     const allSettingsRoutes = await page.getByTestId('system-categories').getByRole('link').evaluateAll(links =>
       links.map(link => new URL(link.href).href));
     assert.equal(allSettingsRoutes.length, 14, 'every owner-visible setting route');
