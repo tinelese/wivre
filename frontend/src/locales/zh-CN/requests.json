@@ -193,5 +193,8 @@
   "requests.metricColors.tiers.neutral": "默认",
   "requests.metricColors.tiers.blue": "蓝",
   "requests.metricColors.tiers.green": "绿",
-  "requests.filters.all": "全部"
+  "requests.filters.all": "全部",
+  "requests.detail.private": "请求头或正文可能包含敏感信息。",
+  "requests.detail.reveal": "显示内容",
+  "requests.detail.conceal": "隐藏内容"
 }

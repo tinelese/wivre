@@ -148,6 +148,8 @@ function buildRequestDetailQuery(permissions: { canViewApiKeys: boolean; canView
           id
           createdAt
           updatedAt${apiKeyFields}${requestChannelFields}
+          metricsLatencyMs
+          metricsFirstTokenLatencyMs
           source
           modelID
           stream
@@ -218,6 +220,8 @@ function buildRequestDetailPollingQuery(permissions: { canViewApiKeys: boolean; 
           id
           createdAt
           updatedAt${apiKeyFields}${requestChannelFields}
+          metricsLatencyMs
+          metricsFirstTokenLatencyMs
           source
           modelID
           stream

@@ -1279,5 +1279,7 @@
   "channels.filters.modelCount": "Models · {{count}}",
   "channels.tools.title": "Channel tools",
   "channels.tools.description": "Configure templates, routing and bulk actions.",
-  "channels.filters.errorHelp": "When fixed, choose Mark error resolved in the channel actions."
+  "channels.filters.errorHelp": "When fixed, choose Mark error resolved in the channel actions.",
+  "channels.filters.focused": "Showing the channel used by this request",
+  "channels.filters.showAll": "View all channels"
 }

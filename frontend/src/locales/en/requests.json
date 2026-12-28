@@ -193,5 +193,8 @@
   "requests.metricColors.tiers.neutral": "Default",
   "requests.metricColors.tiers.blue": "Blue",
   "requests.metricColors.tiers.green": "Green",
-  "requests.filters.all": "All"
+  "requests.filters.all": "All",
+  "requests.detail.private": "Headers and content may contain sensitive information.",
+  "requests.detail.reveal": "Show content",
+  "requests.detail.conceal": "Hide content"
 }

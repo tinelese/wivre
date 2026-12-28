@@ -1,5 +1,6 @@
 import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useMemo, useCallback, useEffect, useRef, lazy, Suspense } from 'react';
+import { Link, useSearch } from '@tanstack/react-router';
 import { SortingState } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -30,6 +31,7 @@ const ChannelsDialogs = lazy(() => import('./components/channels-dialogs').then(
 
 function ChannelsContent() {
   const { t } = useTranslation();
+  const { channel: focusedChannel } = useSearch({ from: '/_authenticated/channels/' });
   const { channelPermissions, hasSystemScope } = usePermissions();
   const { data: quotaRoutingSettings } = useQuotaRoutingSettings();
   const queryClient = useQueryClient();
@@ -96,7 +98,7 @@ function ChannelsContent() {
 
   const { data: counts } = useChannelStatusCounts();
   // A narrower result set must not show gateway-wide counts as matching rows.
-  const totals = nameFilter || typeFilter.length || tagFilter || modelFilter || selectedTypeTab !== 'all' ? undefined : counts;
+  const totals = focusedChannel || nameFilter || typeFilter.length || tagFilter || modelFilter || selectedTypeTab !== 'all' ? undefined : counts;
 
   // Debounce the name filter to avoid excessive API calls
   const debouncedNameFilter = useDebounce(nameFilter, 300);
@@ -113,6 +115,7 @@ function ChannelsContent() {
   // Build where clause with filters using useMemo
   const whereClause = useMemo(() => {
     const where: Record<string, string | string[] | boolean> = {};
+    if (focusedChannel) where.id = focusedChannel;
     if (debouncedNameFilter) {
       where.nameContainsFold = debouncedNameFilter;
     }
@@ -135,7 +138,7 @@ function ChannelsContent() {
       where.errorMessageNotNil = true;
     }
     return Object.keys(where).length > 0 ? where : undefined;
-  }, [debouncedNameFilter, typeFilter, tabFilteredTypes, statusFilter, showErrorOnly]);
+  }, [focusedChannel, debouncedNameFilter, typeFilter, tabFilteredTypes, statusFilter, showErrorOnly]);
 
   const currentOrderBy = useMemo(() => {
     if (sorting.length === 0) {
@@ -293,6 +296,14 @@ function ChannelsContent() {
         <div role='alert' className='flex flex-wrap items-center gap-2 p-3 text-sm'>
           {t('common.loadError')}
           <button type='button' className='rounded-xl border px-3 py-2' onClick={() => void refetch()}>{t('channels.filters.retry')}</button>
+        </div>
+      )}
+      {focusedChannel && (
+        <div className='mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-accent px-3 py-2 text-sm text-accent-foreground'>
+          <span>{t('channels.filters.focused')}</span>
+          <Link to='/channels' search={{}} className='inline-flex min-h-11 items-center px-2 font-medium underline underline-offset-4'>
+            {t('channels.filters.showAll')}
+          </Link>
         </div>
       )}
       <ChannelsTable
