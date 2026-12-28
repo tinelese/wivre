@@ -227,7 +227,7 @@ func showLauncher() {
 	hideNativeApplicationMenu()
 	var w *mygo.Window
 	var address, notice, chosen string
-	var busy bool
+	var pending launcherAction
 	dir, _ := ensureDataDir()
 	book, loadErr := readGateways(dir)
 	if len(book) > 0 {
@@ -238,16 +238,16 @@ func showLauncher() {
 		notice = localized("已保存的地址无法读取，新连接仅本次有效。", "Saved gateways unavailable. New connections will not be saved.")
 	}
 	startLocal := func() {
-		if busy {
+		if pending != idle {
 			return
 		}
-		busy = true
+		pending = launchingLocal
 		notice = localized("正在启动本机网关…", "Starting your gateway…")
 		go func() {
 			defer recoverLog("start local workspace")
 			err := startDesktop()
 			w.Update(func() {
-				busy = false
+				pending = idle
 				if err != nil {
 					notice = localized("无法启动，请检查数据目录。", "Check the data directory and retry.")
 					return
@@ -257,7 +257,7 @@ func showLauncher() {
 		}()
 	}
 	connect := func() {
-		if busy {
+		if pending != idle {
 			return
 		}
 		base, err := remoteBase(address)
@@ -265,13 +265,13 @@ func showLauncher() {
 			notice = localized("请输入有效的 HTTPS 管理地址。", "Enter an HTTPS management URL.")
 			return
 		}
-		busy = true
+		pending = checkingRemote
 		notice = localized("正在验证网关…", "Verifying gateway…")
 		go func() {
 			defer recoverLog("check remote workspace")
 			id, err := probeRemote(context.Background(), base)
 			w.Update(func() {
-				busy = false
+				pending = idle
 				notice = ""
 				if err != nil {
 					notice = localized("无法验证，请检查地址、网络和 HTTPS 证书。", "Check the address, connection and certificate.")
@@ -299,155 +299,33 @@ func showLauncher() {
 			})
 		}()
 	}
+	forget := func() {
+		next := book.update(chosen, "")
+		if err := next.save(dir); err != nil {
+			notice = localized("未能移除地址。", "Could not forget this address.")
+			return
+		}
+		book = next
+		chosen = ""
+		if len(book) > 0 {
+			chosen = book[0].Address
+		}
+		address, notice = chosen, ""
+	}
 	w = mygo.NewWindow(mygo.WindowOptions{
-		Title: "Wivre", Width: 740, Height: 560, MinWidth: 560, MinHeight: 520,
-		TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 52,
-		Vibrancy: mygo.VibrancyGlass,
-		BackgroundColor: "light-dark(rgba(244, 240, 235, 0.92), rgba(16, 13, 15, 0.92))",
+		Title: "Wivre", Width: 748, Height: 534, MinWidth: 592, MinHeight: 512,
+		TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 54,
+		Vibrancy:        mygo.VibrancyGlass,
+		BackgroundColor: "light-dark(rgba(247, 245, 243, 0.88), rgba(14, 13, 16, 0.88))",
 		Content: ui.View(func(c *ui.Context) {
-			p := panelPaletteFor(c.Theme().Dark)
-			if c.Vibrancy() {
-				p.bg = p.bg.Alpha(0.76)
-				p.card = p.card.Alpha(0.84)
-				p.raised = p.raised.Alpha(0.88)
-			}
-			usePanelTheme(c, p)
-			width, _ := c.Size()
-			bar := c.TitleBar()
-			// Always paint a fallback surface. Windows Server and older desktop
-			// compositors can report vibrancy support while leaving a transparent
-			// surface white until the material is ready.
-			ui.Column(c).Fill().Background(p.bg).Children(func() {
-				ui.Row(c).Shrink(0).Height(max(bar.Height, float32(52))).
-					Padding(0, float32(bar.Right+18), 0, float32(bar.Left+20)).Gap(11).
-					AlignItems(ui.Center).DragWindow().Children(func() {
-					ui.Image(c, desktopMark).Size(31, 31).Shrink(0)
-					ui.Column(c).Gap(1).Children(func() {
-						ui.Text(c, "Wivre").FontSize(16).FontWeight(700).TextColor(p.text).SingleLine()
-						ui.Text(c, localized("AI 网关", "AI gateway")).FontSize(11.5).TextColor(p.muted).SingleLine()
-					})
-				})
-				ui.Column(c).Grow(1).MinHeight(0).Padding(12, 20, 20, 20).Gap(14).Children(func() {
-					ui.Row(c).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
-						ui.Box(c).Size(7, 7).Radius(999).Background(p.gold)
-						ui.Text(c, localized("从这里开始", "START HERE")).FontSize(11).FontWeight(700).
-							LetterSpacing(0.6).TextColor(p.muted).SingleLine()
-					})
-					ui.Text(c, localized("你的网关，按你的方式运行", "Your gateway, your way")).
-						FontSize(24).FontWeight(650).LetterSpacing(-0.35).TextColor(p.text).SingleLine()
-					ui.Text(c, localized("本机运行，或安全地连接到已有网关。", "Run locally or securely connect to an existing gateway.")).
-						FontSize(13.5).TextColor(p.soft).SingleLine()
-
-					localCard := func() {
-						ui.Column(c).Grow(1).Basis(0).MinWidth(0).Padding(18).Gap(11).Radius(18).
-							Background(p.card).BorderWidth(1).BorderColor(p.edge).Children(func() {
-							ui.Row(c).Gap(9).AlignItems(ui.Center).Children(func() {
-								ui.Row(c).Size(34, 34).Shrink(0).Center().Radius(11).Background(p.gold.Alpha(0.14)).Children(func() {
-									ui.Image(c, desktopMark).Size(21, 21)
-								})
-								ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-									ui.Text(c, localized("本机网关", "Local gateway")).FontSize(15).FontWeight(650).TextColor(p.text).SingleLine()
-									ui.Text(c, localized("数据保存在此设备", "Data stays on this device")).FontSize(11.5).TextColor(p.muted).SingleLine()
-								})
-							})
-							ui.Text(c, localized("为你的 AI 工具运行专属网关。渠道、密钥和请求记录都保存在这台设备。", "Run a private gateway for your AI tools. Channels, keys and request history stay on this device.")).
-								FontSize(12.5).TextColor(p.soft).Grow(1).MinHeight(0)
-							label := localized("启动本机网关", "Start local gateway")
-							if busy {
-								label = localized("正在启动…", "Starting…")
-							}
-							if textButton(c, p, label, p.primary, p.onPrimary).Height(46).Clicked() {
-								startLocal()
-							}
-						})
-					}
-
-					remoteCard := func() {
-						ui.Column(c).Grow(1).Basis(0).MinWidth(0).Padding(18).Gap(10).Radius(18).
-							Background(p.card).BorderWidth(1).BorderColor(p.edge).Children(func() {
-							ui.Row(c).Gap(9).AlignItems(ui.Center).Children(func() {
-								ui.Row(c).Size(34, 34).Shrink(0).Center().Radius(11).Background(p.raised).Children(func() {
-									ui.Text(c, "↗").FontSize(19).FontWeight(600).TextColor(p.text)
-								})
-								ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-									ui.Text(c, localized("连接已有网关", "Connect to a gateway")).FontSize(15).FontWeight(650).TextColor(p.text).SingleLine()
-									ui.Text(c, localized("远程连接需要 HTTPS", "Remote connections require HTTPS")).FontSize(11.5).TextColor(p.muted).SingleLine()
-								})
-							})
-							if len(book) > 0 {
-								names := make([]string, len(book))
-								for i, entry := range book {
-									names[i] = entry.Address
-								}
-							selectGateway := func(width float32) {
-								if ui.Select(c.Key("gateways"), &chosen, names).Width(width).
-									Label(localized("最近使用", "Recent gateways")).Changed() && !busy {
-										address = chosen
-										notice = ""
-									}
-							}
-							forgetGateway := func() {
-									if textButton(c, p, localized("移除", "Forget"), p.raised, p.text).Height(36).Clicked() && !busy {
-										next := book.update(chosen, "")
-										if err := next.save(dir); err == nil {
-											book = next
-											if len(book) > 0 {
-												chosen = book[0].Address
-											} else {
-											chosen = ""
-											}
-											address = chosen
-											notice = ""
-										} else {
-											notice = localized("未能移除地址。", "Could not forget this address.")
-										}
-									}
-							}
-							if width >= 680 {
-								ui.Row(c).Shrink(0).Gap(7).AlignItems(ui.Center).Children(func() {
-									selectGateway(220)
-									forgetGateway()
-								})
-							} else {
-								ui.Row(c).Shrink(0).Gap(7).AlignItems(ui.Center).Children(func() {
-									selectGateway(150)
-									forgetGateway()
-								})
-							}
-							}
-							field := ui.TextInput(c, &address).
-								Placeholder("https://gateway.example.com/team/").
-								Label(localized("网关地址", "Gateway address")).FontSize(13.5)
-							label := localized("验证并连接", "Verify and connect")
-							if busy {
-								label = localized("正在验证…", "Verifying…")
-							}
-							if textButton(c, p, label, p.primary, p.onPrimary).Height(42).Clicked() || field.Submitted() {
-								connect()
-							}
-							if notice != "" {
-								ui.Text(c, notice).FontSize(12).TextColor(p.warning).Grow(1).MinHeight(0)
-							}
-						})
-					}
-
-				if width >= 560 {
-						ui.Row(c).Grow(1).MinHeight(0).Gap(14).Children(func() {
-							localCard()
-							remoteCard()
-						})
-					} else {
-						ui.Column(c).Grow(1).MinHeight(0).Gap(12).Children(func() {
-							localCard()
-							remoteCard()
-						})
-					}
-				})
+			drawLauncher(c, &launcherView{
+				book: book, chosen: &chosen, address: &address, notice: &notice, pending: pending,
+				start: startLocal, connect: connect, forget: forget,
 			})
 		}),
 	})
 	w.OnClose(func(e *mygo.CloseEvent) {
-		if busy {
+		if pending != idle {
 			e.PreventDefault()
 		}
 	})
