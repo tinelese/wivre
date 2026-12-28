@@ -115,6 +115,13 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-actions')).toHaveCount(0);
     await expect(page.getByTestId('team-project-usage')).toHaveCount(0);
     await record('personal-zh', true);
+    const inline = page.getByTestId('inline-presets');
+    if (await inline.count()) {
+      await inline.getByRole('tab', { name: 'cURL' }).click();
+      await expect(inline.locator('code')).toContainText('/studio/v1/models');
+      await inline.getByRole('tab', { name: 'OpenAI SDK' }).click();
+      await expect(inline.locator('code')).toContainText('WIVRE_API_KEY');
+    }
     await page.getByTestId('workspace-mode').click();
     await expect(teamHome).toBeVisible();
     await expect(personalHome).toHaveCount(0);
@@ -129,6 +136,12 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await teamHome.locator('.wivre-lenses button').first().click();
     await expect(page.getByTestId('team-actions')).toBeVisible();
     await page.goto(base + '/projects');
+    const teamRoutes = page.getByTestId('task-navigation');
+    await expect(teamRoutes.getByRole('link')).toHaveCount(3);
+    await teamRoutes.locator('a[href$="/project/users"]').click();
+    await expect(teamRoutes.locator('a[aria-current=page]')).toHaveAttribute('href', /project\/users$/);
+    await page.goBack();
+    await page.waitForURL(base + '/projects');
     await expect(page.locator('#content').locator('h1')).toBeVisible();
     await page.getByTestId('workspace-mode').click();
     await page.waitForURL(base + '/');
