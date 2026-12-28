@@ -963,6 +963,8 @@ try {
         .getByRole('button', { name: /Completed/ })
         .first()
         .click();
+      await expect(page.getByTestId('request-quick-preview')).toBeVisible();
+      await page.getByTestId('open-full-request').click();
       await page.waitForURL(/\/project\/requests\/[^/?]+/);
       await expect(page.locator('#content')).toContainText('deepseek-chat');
       await expect(page.getByTestId('request-heading')).toBeVisible();
