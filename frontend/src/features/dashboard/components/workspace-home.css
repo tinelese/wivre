@@ -235,3 +235,17 @@
   .wivre-team-feed .wivre-team-endpoint {grid-column:1/-1}
 }
 @media (prefers-reduced-motion:reduce) {.wivre-team-feed[data-focus=true] {animation:none}}
+
+.wivre-team-scope { min-width:0; display:grid; gap:.65rem; }
+.wivre-team-scope > div { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem; }
+.wivre-team-scope a { min-height:2.85rem; display:inline-flex; align-items:center; font-size:.9rem; font-weight:550; gap:.4rem; color:var(--accent-foreground); }
+.wivre-team-scope svg { width:1.12rem; height:1.12rem; flex:none; }
+.wivre-team-scope ul { max-height:18rem; overflow:auto; padding:.15rem; }
+.wivre-team-scope li + li { margin-top:.45rem; }
+.wivre-team-scope button { display:flex; width:100%; min-height:3.8rem; gap:.7rem; align-items:center; text-align:start; cursor:pointer; background:var(--card); border:1px solid var(--border); padding:.85rem 1rem; border-radius:1rem; }
+.wivre-team-scope button span { min-width:0; flex:1; font-weight:600; overflow-wrap:anywhere; }
+.wivre-team-scope small { display:block; color:var(--muted-foreground); font-weight:400; font-size:.82rem; }
+.wivre-team-scope button[aria-pressed=true] { border-color:var(--primary); background:linear-gradient(115deg,var(--accent),var(--card)); }
+.wivre-team-scope .wivre-access-links { justify-content:flex-start; }
+.wivre-access-links a { border-radius:.85rem; padding:.45rem .75rem; border:1px solid var(--border); }
+.wivre-team-scope :is(button,a):hover { background:var(--accent); }

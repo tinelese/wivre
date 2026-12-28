@@ -119,6 +119,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-project-usage')).toBeVisible();
     await expect(page.getByTestId('team-actions').locator('a[href$="/project/users"]')).toBeVisible();
     await expect(teamHome.getByTestId('home-member')).toHaveAttribute('href', /users#new-member$/);
+    await expect(page.getByTestId('team-actions').locator('button[aria-pressed=true]')).toHaveCount(1);
     await record('team-zh', true);
     await teamHome.locator('.wivre-lenses button').last().click();
     await expect(page.getByTestId('team-actions')).toBeHidden();
