@@ -1,4 +1,5 @@
 {
+  "analytics.inspect": "Show trend for {{metric}}",
   "analytics.overview.gatewayRequests": "All requests",
   "analytics.overview.outcomes": "{{completed}} completed · {{failed}} failed · {{rate}} success",
   "analytics.overview.units": "Filter in {{local}} · Daily usage in {{timezone}} · Known costs in {{currency}}",

@@ -32,11 +32,11 @@ function RetryPanel({ retry }: { retry: () => void }) {
   );
 }
 
-function Trend({ currencyCode }: { currencyCode: string }) {
+function Trend({ currencyCode, metric, select }: { currencyCode: string; metric: string; select: (metric: string) => void }) {
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data, isLoading, isError, refetch } = useAnalyticsDailyStats(filter);
   if (isError) return <RetryPanel retry={() => void refetch()} />;
-  return <CombinedTrendChart data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
+  return <CombinedTrendChart metric={metric} setMetric={select} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
 }
 
 function Breakdown({ details, dimension, select, currencyCode }: {
@@ -65,6 +65,17 @@ function Breakdown({ details, dimension, select, currencyCode }: {
 
 export default function AnalyticsPage() {
   const { t } = useTranslation();
+  const [section, setSection] = useState('trend');
+  const [metric, setMetric] = useState('totalTokens');
+  function inspect(next: string) {
+    setMetric(next);
+    setSection('trend');
+    requestAnimationFrame(() => {
+      const chart = document.querySelector<HTMLElement>('[data-testid="analysis-series"]');
+      chart?.focus({ preventScroll: true });
+      chart?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+    });
+  }
   const [dimension, setDimension] = useState('channel');
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data: generalSettings } = useGeneralSettings();
@@ -82,8 +93,8 @@ export default function AnalyticsPage() {
       </div>
       <AnalyticsFilterBar earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
       {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
-        <OverviewCards overview={overview.data} isLoading={overview.isLoading} />}
-      <Tabs defaultValue='trend' className='wivre-analysis gap-4'>
+        <OverviewCards inspect={inspect} metric={section === 'trend' ? metric : ''} overview={overview.data} isLoading={overview.isLoading} />}
+      <Tabs value={section} onValueChange={setSection} className='wivre-analysis gap-4'>
         <TabsList aria-label={t('analytics.title')}>
           {sections.map(([id, Icon]) => (
             <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>
@@ -92,7 +103,7 @@ export default function AnalyticsPage() {
           ))}
         </TabsList>
         {/* Inactive tab content unmounts, including its minute-by-minute query. */}
-        <TabsContent value='trend'><Trend currencyCode={currencyCode} /></TabsContent>
+        <TabsContent value='trend'><Trend metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
         {(['distribution', 'details'] as const).map((id) => (
           <TabsContent key={id} value={id}>
             <Breakdown details={id === 'details'} dimension={dimension} select={setDimension} currencyCode={currencyCode} />

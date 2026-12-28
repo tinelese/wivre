@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Activity, BarChart4, DollarSign, ListChecks } from 'lucide-react';
+import { Activity, ArrowUpRight, BarChart4, DollarSign, ListChecks } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { terminalSuccessRate } from '@/features/dashboard/data/terminal-success-rate';
 import { useGeneralSettings } from '@/features/system/data/system';
@@ -8,13 +8,15 @@ import { displayCost } from '@/utils/recorded-cost';
 import type { AnalyticsOverview } from '../data/analytics';
 
 interface OverviewCardsProps {
+  inspect: (metric: string) => void;
+  metric: string;
   overview: AnalyticsOverview | undefined;
   isLoading: boolean;
 }
 
 const grid = 'wivre-analysis-numbers wivre-glass-card';
 
-export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
+export function OverviewCards({ overview, isLoading, metric, inspect }: OverviewCardsProps) {
   const { t, i18n } = useTranslation();
   const { data: generalSettings } = useGeneralSettings();
   const currencyCode = generalSettings?.currencyCode || 'USD';
@@ -54,6 +56,7 @@ export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
       value: volume ? number(volume.total) : '—',
       icon: Activity,
       id: 'analytics-request-count',
+      measure: '',
       description: volume && t('analytics.overview.outcomes', {
         completed: number(volume.completed),
         failed: number(volume.failed),
@@ -65,6 +68,7 @@ export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
       value: number(rows),
       icon: ListChecks,
       id: 'usage-record-count',
+      measure: 'requestCount',
       description: t('analytics.overview.usageNote'),
     },
     {
@@ -72,6 +76,7 @@ export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
       value: number(overview.totalTokens),
       icon: BarChart4,
       id: 'analytics-token-count',
+      measure: 'totalTokens',
       description: t('analytics.overview.tokenSplit', {
         input: number(overview.totalInputTokens),
         output: number(overview.totalOutputTokens),
@@ -83,6 +88,7 @@ export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
       value: displayCost(overview.totalCost, priced, rows, formatCurrency, t),
       icon: DollarSign,
       id: 'analytics-priced-cost',
+      measure: 'cost',
       description: rows ? t('usageCost.coverage', { priced: number(priced), total: number(rows) }) : t('analytics.overview.empty'),
     },
   ];
@@ -91,8 +97,16 @@ export function OverviewCards({ overview, isLoading }: OverviewCardsProps) {
     <section aria-label={t('analytics.title')} className='space-y-2'>
       <dl className={grid}>
         {cards.map((card) => (
-          <div key={card.id}>
-            <dt><card.icon aria-hidden />{card.title}</dt>
+          <div key={card.id} data-current={!!card.measure && card.measure === metric}>
+            <dt>
+              {card.measure ? (
+                <button type='button' data-testid={'inspect-' + card.measure}
+                  aria-label={t('analytics.inspect', { metric: card.title })}
+                  onClick={() => inspect(card.measure)}>
+                  <card.icon aria-hidden />{card.title}<ArrowUpRight aria-hidden />
+                </button>
+              ) : <><card.icon aria-hidden />{card.title}</>}
+            </dt>
             <dd>
               <strong data-testid={card.id}>{card.value}</strong>
               {card.description && <span>{card.description}</span>}

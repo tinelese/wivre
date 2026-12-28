@@ -1,4 +1,5 @@
 {
+  "analytics.inspect": "查看{{metric}}趋势",
   "analytics.overview.gatewayRequests": "请求总数",
   "analytics.overview.outcomes": "成功 {{completed}} · 失败 {{failed}} · 成功率 {{rate}}",
   "analytics.overview.units": "筛选时区 {{local}} · 每日统计时区 {{timezone}} · 已知费用按 {{currency}} 显示",

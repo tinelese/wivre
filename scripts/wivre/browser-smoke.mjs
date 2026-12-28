@@ -1179,6 +1179,12 @@ try {
       await expect(details.locator('article').first()).toBeVisible();
       await expect(details.locator('article').first()).toContainText('120');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await page.getByTestId('inspect-cost').click();
+      const series = page.getByTestId('analysis-series');
+      await expect(series).toBeFocused();
+      await expect(series.locator('input[value=cost]')).toBeChecked();
+      await page.getByTestId('inspect-totalTokens').click();
+      await expect(series.locator('input[value=totalTokens]')).toBeChecked();
       page.off('request', observeBreakdown);
       console.log('PASS on-demand trend, channel and model shares and mobile metric details');
       await visit('/project/requests');
