@@ -146,5 +146,16 @@
   "plugins.tasks.status.timed_out": "超时",
   "plugins.tasks.status.canceled": "已取消",
   "plugins.tasks.status.failed": "失败",
-  "plugins.tasks.status.unknown": "结果未知"
+  "plugins.tasks.status.unknown": "结果未知",
+  "plugins.filter.status": "按状态筛选",
+  "plugins.filter.all": "全部",
+  "plugins.filter.available": "可安装",
+  "plugins.filter.changes": "可切换版本",
+  "plugins.filter.conflict": "来源冲突",
+  "plugins.filter.reset": "清除筛选",
+  "plugins.details": "查看详情",
+  "plugins.toggle": "启用 {{name}}",
+  "plugins.market.registry": "来源标识",
+  "plugins.market.api": "兼容版本",
+  "plugins.market.provenance": "来源与校验"
 }

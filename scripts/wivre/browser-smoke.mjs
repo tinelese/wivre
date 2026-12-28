@@ -689,6 +689,23 @@ try {
         assert.equal(result.enabled, true);
       }
       console.log('PASS all four marketplace packages installed with scoped grants');
+      await visit('/plugins?tab=market');
+      await page.getByTestId('market-state-installed').click();
+      await expect(entries).toHaveCount(4);
+      await provider.locator('summary').click();
+      await expect(provider.locator('code')).toHaveText(/^[a-f0-9]{64}$/);
+      await provider.getByRole('button', { name: 'Change version' }).click();
+      const changeVersion = page.getByRole('alertdialog');
+      await expect(changeVersion).toContainText('1.0.0');
+      await expect(changeVersion).toContainText('SHA-256');
+      await changeVersion.getByRole('button', { name: 'Cancel' }).click();
+      await expect(changeVersion).not.toBeVisible();
+      await visit('/plugins');
+      await page.getByTestId('plugin-state-active').click();
+      await expect(page.getByTestId('plugin-row').filter({ hasText: 'wivre.deepseek' })).toContainText('1.0.0');
+      await page.getByTestId('plugin-state-disabled').click();
+      await expect(page.getByTestId('plugin-row').filter({ hasText: 'wivre.deepseek' })).toHaveCount(0);
+      console.log('PASS catalog selection, checksum, cancel version change and installed filters');
     }
     await visit('/channels');
     await page.getByTestId('add-channel-button').click();

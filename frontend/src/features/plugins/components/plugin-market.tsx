@@ -4,11 +4,14 @@ import { useState } from 'react';
 import { IconArrowUp, IconCircleCheckFilled, IconDownload, IconLoader2, IconBuildingStore, IconSearch } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogHeader, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogCancel, AlertDialogAction } from '@/components/ui/alert-dialog';
 import { usePluginMarket, type PluginMarketEntry } from '../data/plugins';
 import { examplePluginText, matchesPluginSearch, PluginAvatar, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './plugin-visuals';
 
 interface PluginMarketProps {
   search: string;
+  clearSearch: () => void;
   canManage: boolean;
   busy: boolean;
   onInstall: (entry: PluginMarketEntry, intent: 'install' | 'upgrade') => Promise<unknown>;
@@ -22,11 +25,13 @@ function isSet(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarketProps) {
+export function PluginMarket({ search, clearSearch, canManage, busy, onInstall }: PluginMarketProps) {
   const { t } = useTranslation();
   const marketQuery = usePluginMarket();
   const [activeID, setActiveID] = useState<string | null>(null);
 
+  const [availability, setAvailability] = useState('all');
+  const [confirmation, setConfirmation] = useState<PluginMarketEntry | null>(null);
   const [selections, setSelections] = useState<Record<string, string>>({});
   const entries = (marketQuery.data?.pluginMarket ?? []).map((entry) => {
     const selected = selections[marketKey(entry)];
@@ -39,11 +44,19 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
       updateFrom: entry.installedVersion !== selected ? entry.installedVersion : null,
     };
   });
-  const visible = entries
+  const matches = entries
     .map((entry) => ({ entry, text: examplePluginText(t, entry.id, entry.name, entry.description, entry.registryID) }))
     .filter(({ entry, text }) =>
       matchesPluginSearch(search, entry.name, entry.id, entry.description, entry.registryName, entry.registryID, text.name, text.description)
     );
+
+  const byStatus = (id: string) => matches.filter(({ entry }) => {
+    if (id === 'available') return !entry.installedVersion && !entry.sourceConflict;
+    if (id === 'installed') return Boolean(entry.installedVersion);
+    if (id === 'changes') return Boolean(entry.updateFrom) && !entry.sourceConflict;
+    return true;
+  });
+  const visible = byStatus(availability);
 
   const begin = async (entry: PluginMarketEntry, intent: 'install' | 'upgrade') => {
     setActiveID(marketKey(entry));
@@ -74,61 +87,99 @@ export function PluginMarket({ search, canManage, busy, onInstall }: PluginMarke
   if (entries.length === 0) {
     return <PluginEmptyState icon={<IconBuildingStore />} title={t('plugins.market.empty')} />;
   }
-  if (visible.length === 0) {
-    return <PluginEmptyState icon={<IconSearch />} title={t('plugins.noMatch')} />;
-  }
-
   return (
-    <PluginGrid>
-      {visible.map(({ entry, text }) => (
-        <div
-          key={marketKey(entry)}
-          data-testid='plugin-market-entry'
-          className='bg-card flex flex-col overflow-hidden rounded-2xl border shadow-xs transition-all hover:shadow-md'
-        >
-          <div className='flex flex-1 flex-col gap-3 p-4'>
-            <div className='flex items-start gap-3'>
-              <PluginAvatar id={entry.id} name={entry.name} />
-              <div className='min-w-0 flex-1'>
-                <div className='truncate font-semibold' title={entry.name}>{text.name}</div>
-                <div className='text-muted-foreground truncate font-mono text-xs'>{entry.id}</div>
+    <>
+      <div className='wivre-status-choices mb-4' role='group' aria-label={t('plugins.filter.status')}>
+        {['all', 'available', 'installed', 'changes'].map((id) => (
+          <button key={id} type='button' aria-pressed={availability === id} data-testid={'market-state-' + id}
+            onClick={() => setAvailability(id)}>
+            {id === 'installed' ? t('plugins.tabs.installed') : t('plugins.filter.' + id)}
+            <small>{byStatus(id).length}</small>
+          </button>
+        ))}
+      </div>
+      {!visible.length && (
+        <PluginEmptyState icon={<IconSearch />} title={t('plugins.noMatch')} action={
+          <Button variant='outline' onClick={() => { clearSearch(); setAvailability('all'); }}>{t('plugins.filter.reset')}</Button>
+        } />
+      )}
+      <PluginGrid>
+        {visible.map(({ entry, text }) => (
+          <article key={marketKey(entry)} data-testid='plugin-market-entry' className='wivre-plugin wivre-glass-card'>
+            <div className='wivre-plugin-body'>
+              <div className='wivre-plugin-title'>
+                <PluginAvatar id={entry.id} name={entry.name} />
+                <div className='min-w-0 flex-1'>
+                  <h2 className='wrap-anywhere font-semibold'>{text.name}</h2>
+                  <div className='text-muted-foreground mt-1 font-mono text-xs wrap-anywhere'>{entry.id}</div>
+                </div>
+                {entry.versions.length > 1 ? (
+                  <select className='min-h-11 max-w-full rounded-xl border bg-background px-2 text-sm'
+                    aria-label={t('plugins.market.selectVersion', { name: text.name })}
+                    value={entry.version} disabled={busy} onChange={(event) => {
+                      const next = event.target.value;
+                      setSelections((prev) => ({ ...prev, [marketKey(entry)]: next }));
+                    }}>
+                    {entry.versions.map((version, index) => (
+                      <option key={version} value={version} disabled={!entry.versionDigests[index]}>{version}</option>
+                    ))}
+                  </select>
+                ) : <span className='wrap-anywhere font-mono text-xs text-muted-foreground'>v{entry.version}</span>}
               </div>
-              <span className='text-muted-foreground bg-muted shrink-0 rounded-md px-1.5 py-0.5 font-mono text-[11px]'>{entry.version}</span>
+              <p className='text-sm leading-relaxed text-muted-foreground wrap-anywhere'>{text.description}</p>
+              {entry.sourceConflict && <p className='text-destructive text-sm'>{t('plugins.market.sourceConflict')}</p>}
+              <details className='mt-auto text-sm text-muted-foreground'>
+                <summary className='cursor-pointer rounded-md py-3 wrap-anywhere'>
+                  {entry.registryName} · {t('plugins.market.provenance')}
+                </summary>
+                <dl className='space-y-2 pb-2'>
+                  <div><dt>{t('plugins.market.registry')}</dt><dd className='wrap-anywhere'>{entry.registryID}</dd></div>
+                  {entry.axonhubVersion && <div><dt>{t('plugins.market.api')}</dt><dd>{entry.axonhubVersion}</dd></div>}
+                  <div><dt>SHA-256</dt><dd><code className='select-all break-all text-xs'>{entry.sha256}</code></dd></div>
+                </dl>
+              </details>
             </div>
-            <div className='flex flex-wrap items-center justify-between gap-2 text-xs'>
-              <span className='truncate' title={entry.registryID}>{entry.registryName} · {entry.registryID}</span>
-              {entry.versions.length > 1 && (
-                <select className='bg-background min-h-12 md:min-h-10 rounded-lg border px-2' aria-label={t('plugins.market.selectVersion', {name:entry.name})}
-                  value={entry.version} disabled={busy} onChange={(event) => {
-                    const next = event.target.value;
-                    setSelections((prev) => ({ ...prev, [marketKey(entry)]: next }));
-                  }}>
-                  {entry.versions.map(version => <option key={version} value={version}>{version}</option>)}
-                </select>
-              )}
+            <div className='wivre-plugin-footer'>
+              <MarketState entry={entry} />
+              <span className='ml-auto'>
+                <MarketAction entry={entry} canManage={canManage} busy={busy} active={activeID === marketKey(entry)}
+                  onBegin={(target, intent) => {
+                    if (intent === 'upgrade') setConfirmation(target);
+                    else void begin(target, intent);
+                  }} />
+              </span>
             </div>
-            <details className='text-muted-foreground text-xs'>
-              <summary className='cursor-pointer py-1'>SHA-256 · {entry.sha256.slice(0, 12)}…</summary>
-              <code className='select-all break-all'>{entry.sha256}</code>
-            </details>
-            {entry.sourceConflict && <p className='text-destructive text-xs'>{t('plugins.market.sourceConflict')}</p>}
-            <p className='text-muted-foreground min-h-10 text-sm break-words'>{text.description}</p>
-          </div>
-          <div className='bg-muted/30 flex min-h-[52px] items-center gap-3 border-t px-4 py-2.5'>
-            <MarketState entry={entry} />
-            <div className='ml-auto'>
-              <MarketAction entry={entry} canManage={canManage} busy={busy} active={activeID === marketKey(entry)} onBegin={begin} />
-            </div>
-          </div>
-        </div>
-      ))}
-    </PluginGrid>
+          </article>
+        ))}
+      </PluginGrid>
+      <AlertDialog open={!!confirmation} onOpenChange={(open) => { if (!open) setConfirmation(null); }}>
+        {confirmation && (
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('plugins.market.change')}</AlertDialogTitle>
+              <AlertDialogDescription>{t('plugins.market.confirmChange', {
+                name: confirmation.name, source: confirmation.registryName,
+                from: confirmation.installedVersion, to: confirmation.version,
+              })}</AlertDialogDescription>
+            </AlertDialogHeader>
+            <code className='select-all rounded-xl bg-muted p-3 text-xs break-all'>SHA-256 · {confirmation.sha256}</code>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('plugins.cancel')}</AlertDialogCancel>
+              <AlertDialogAction disabled={busy} onClick={() => void begin(confirmation, 'upgrade')}>
+                {t('plugins.market.change')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        )}
+      </AlertDialog>
+    </>
   );
 }
 
 function MarketState({ entry }: { entry: PluginMarketEntry }) {
   const { t } = useTranslation();
 
+  if (entry.sourceConflict) return <span className='text-sm text-destructive'>{t('plugins.filter.conflict')}</span>;
   if (isSet(entry.updateFrom)) {
     return (
       <span className='text-primary inline-flex items-center gap-1 text-xs font-medium'>
@@ -145,7 +196,7 @@ function MarketState({ entry }: { entry: PluginMarketEntry }) {
       </span>
     );
   }
-  return null;
+  return <span className='text-sm text-muted-foreground'>{t('plugins.filter.available')}</span>;
 }
 
 function MarketAction({
@@ -174,12 +225,9 @@ function MarketAction({
     <Button
       type='button'
       size='sm'
-      variant={upgrade ? 'default' : 'outline'}
+      variant='default'
       disabled={busy}
-      onClick={() => {
-        if (upgrade && !window.confirm(t('plugins.market.confirmChange', {name:entry.name, source:entry.registryName, from:entry.installedVersion, to:entry.version}))) return;
-        onBegin(entry, upgrade ? 'upgrade' : 'install');
-      }}
+      onClick={() => onBegin(entry, upgrade ? 'upgrade' : 'install')}
     >
       <Icon className={active ? 'size-4 animate-spin' : 'size-4'} />
       {upgrade ? t('plugins.market.change') : t('plugins.market.install')}

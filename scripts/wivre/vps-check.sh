@@ -16,8 +16,8 @@ export WIVRE_AXE_SOURCE="$tools/js/node_modules/axe-core/axe.min.js" WIVRE_TEST_
 export GOTOOLCHAIN=local GOMAXPROCS=3 GOMEMLIMIT=2900MiB CI=true HUSKY=0
 phase=${1:-web}
 case "$phase" in
-    browser|unit|web|touch|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
-    *) echo "Choose browser, design, touch, entry, unit, web, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
+    browser|unit|web|touch|interact|gateway|login|interface|flows|routes|reading|desktop|backend|mobile|design|entry) ;;
+    *) echo "Choose browser, design, touch, entry, unit, web, interact, gateway, login, interface, flows, routes, reading, desktop, backend or mobile." >&2; exit 2 ;;
 esac
 out=$(mktemp -d "$HOME/quick-log/${sha:0:10}-$phase-XXXXXX")
 echo "$sha" > "$out/head"
@@ -59,7 +59,7 @@ gateway() {
     key=$( { git ls-tree HEAD -- go.mod go.sum cmd/wivre conf internal llm; go version; } | sha256sum)
     # Design-only runs use the current Vite files in Playwright. They must not
     # reuse the previous server across changes to backend inputs.
-    if [[ $phase == design || $phase == touch || $phase == entry ]]; then
+    if [[ $phase == design || $phase == touch || $phase == entry || $phase == interact ]]; then
         if [[ -s "$manifest" && $(head -1 "$manifest") == "$key" ]]; then
             local previous
             previous=$(tail -1 "$manifest")
@@ -94,6 +94,7 @@ case "$phase" in
         deps; web; gateway
         if [[ $phase != gateway ]]; then
             case "$phase" in
+                interact) flags=(--flows --quick --local-dist) ;;
                 entry) flags=(--public --local-dist) ;;
                 design) flags=(--workspace --local-dist) ;;
                 touch) flags=(--touch --local-dist) ;;

@@ -25,6 +25,7 @@ import { PluginInstallDialog } from './components/plugin-install-dialog';
 import { PluginMarket } from './components/plugin-market';
 import { examplePluginText, matchesPluginSearch, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './components/plugin-visuals';
 import { useDeletePlugin, useDisablePlugin, usePluginMarket, usePlugins, type Plugin } from './data/plugins';
+import './plugins.css';
 import { usePluginGrantFlow } from './hooks/use-plugin-grant-flow';
 
 export type PluginsTab = 'installed' | 'market';
@@ -50,6 +51,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
   const [purgeTables, setPurgeTables] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [state, setState] = useState('all');
 
   const runtimeStatuses = new Map((pluginsQuery.data?.pluginRuntimeStatuses ?? []).map((status) => [status.id, status]));
   const plugins = (pluginsQuery.data?.plugins ?? []).map((plugin) => {
@@ -63,10 +65,15 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
   });
   // Resolved from the query on every render so the sheet shows fresh data after a save.
   const detailPlugin = plugins.find((plugin) => plugin.id === detailId) ?? null;
-  const visiblePlugins = plugins.filter((plugin) => {
+  const matchingPlugins = plugins.filter((plugin) => {
     const text = examplePluginText(t, plugin.pluginID, plugin.name, plugin.description);
     return matchesPluginSearch(search, plugin.name, plugin.pluginID, plugin.description, text.name, text.description);
   });
+
+  const byStatus = (status: string) => status === 'all'
+    ? matchingPlugins : matchingPlugins.filter((plugin) => plugin.runtimeStatus === status);
+  const visiblePlugins = byStatus(state);
+  const resetSearch = () => { setState('all'); setSearch(''); };
 
   const upload = async () => {
     if (!selectedFile) {
@@ -94,8 +101,8 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
       />
 
       <Main>
-        <Tabs value={tab} onValueChange={(value) => onTabChange(value as PluginsTab)} className='w-full gap-4'>
-          <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <Tabs value={tab} onValueChange={(value) => onTabChange(value as PluginsTab)} className='wivre-plugins w-full gap-4'>
+          <div className='wivre-plugin-tools'>
             <TabsList className='h-auto rounded-2xl p-1 max-sm:w-full'>
               <TabsTrigger value='installed' className='min-h-12 rounded-xl px-3 sm:min-h-9'>
                 <IconPlugConnected />
@@ -113,7 +120,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
               </TabsTrigger>
             </TabsList>
             <div className='flex items-center gap-2'>
-              <div className='relative flex-1 sm:w-64 sm:flex-none'>
+              <div className='relative min-w-0 flex-1'>
                 <IconSearch className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2' />
                 <Input
                   value={search}
@@ -140,6 +147,19 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
           </div>
 
           <TabsContent value='installed'>
+            {plugins.length > 0 && (
+              <div className='wivre-status-choices mb-4' role='group' aria-label={t('plugins.filter.status')}>
+                {['all', 'active', 'disabled', 'error'].map((id) => (
+                  <button type='button' key={id} data-testid={'plugin-state-' + id}
+                    aria-pressed={state === id} onClick={() => setState(id)}
+                    data-tone={id === 'active' ? 'good' : id === 'error' ? 'error' : 'muted'}>
+                    {id !== 'all' && <span className='wivre-status-dot' aria-hidden />}
+                    {t(id === 'all' ? 'plugins.filter.all' : 'plugins.status.' + id)}
+                    <small>{byStatus(id).length}</small>
+                  </button>
+                ))}
+              </div>
+            )}
             {pluginsQuery.isLoading && <PluginGridSkeleton />}
             {pluginsQuery.isError && (
               <PluginEmptyState
@@ -166,7 +186,8 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
                 }
               />
             )}
-            {plugins.length > 0 && visiblePlugins.length === 0 && <PluginEmptyState icon={<IconSearch />} title={t('plugins.noMatch')} />}
+            {plugins.length > 0 && visiblePlugins.length === 0 && <PluginEmptyState icon={<IconSearch />} title={t('plugins.noMatch')}
+              action={<Button variant='outline' onClick={resetSearch}>{t('plugins.filter.reset')}</Button>} />}
             {visiblePlugins.length > 0 && (
               <PluginGrid>
                 {visiblePlugins.map((plugin) => (
@@ -195,6 +216,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
           <TabsContent value='market'>
             <PluginMarket
               search={search}
+              clearSearch={() => setSearch('')}
               canManage={isOwner}
               busy={flow.busy}
               onInstall={(entry, intent) =>
