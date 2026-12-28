@@ -1,5 +1,11 @@
 # Wivre 版本与验收范围
 
+## Beta15 候选版
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067680579) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066363444) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066478113) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066014118) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18068060336) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067077080) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067171972) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066841851)
+
+提交 1f15cbf。VPS 已通过 633 项前端单测、类型检查、45 项触控检查、38 个原始与双倍字号视图、登录及浏览器流程。Android ARM64 本地构建通过 13 项单测，未签名发行包 54,670,189 字节。
+
 ## Beta13 预览版
 
 [候选构建 52279006702](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702) 使用 [a3fd96a366](https://github.com/tinelese/wivre-recovery/tree/a3fd96a366d7562bbd507c7da5089126afa06cd9)。请登录 GitHub 下载并核对包内 SHA256SUMS。Actions 制品有保留期限，请自行保留需要的安装包和校验清单。

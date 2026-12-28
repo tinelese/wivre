@@ -1,5 +1,7 @@
 # Build and verification guide
 
+Run bash scripts/wivre/vps-check.sh android in the provisioned development checkout for one locked ARM64 build. The check shares packaging and validation with the hosted candidate. It requires no Actions identity.
+
 [Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) passed candidate and native package checks. See [PREVIEW.md](PREVIEW.md) for the verification scope. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
 
 ## Toolchain used for the evaluation build
