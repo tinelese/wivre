@@ -11,6 +11,7 @@ trap 'rm -rf -- "$overlay_dir"' EXIT
 export CGO_ENABLED=1 GOOS=android
 targets=(arm64:arm64-v8a:aarch64 amd64:x86_64:x86_64 arm:armeabi-v7a:armv7a 386:x86:i686)
 case "${WIVRE_DEVICE_ABI:-}" in
+    arm64|arm64-v8a) targets=(arm64:arm64-v8a:aarch64) ;;
     x86_64) targets=(amd64:x86_64:x86_64) ;;
     x86) targets=(386:x86:i686) ;;
     legacy) targets=(386:x86:i686 arm:armeabi-v7a:armv7a) ;;
