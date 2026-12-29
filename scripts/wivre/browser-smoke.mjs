@@ -753,6 +753,27 @@ try {
       await page.getByTestId('provider-openai').click();
       await expect(chooseProvider).toHaveAttribute('aria-expanded', 'false');
       await shot('channel-default-390');
+      const formatPicker = page.getByTestId('api-format-select');
+      const baseField = page.getByTestId('channel-base-url-input');
+      for (const [brand, client, variant] of [['anthropic','Claude Code','claudecode'], ['openai','Codex','codex']]) {
+        await chooseProvider.click();
+        await page.getByTestId('provider-' + brand).click();
+        await formatPicker.click();
+        await page.getByRole('option', {name: client + ' compatible', exact:true}).click();
+        await expect(page.getByTestId('access-' + brand)).toHaveAttribute('aria-pressed','true');
+        const url = 'https://example.invalid/' + variant;
+        await baseField.fill(url);
+        await page.getByTestId('access-' + variant).click();
+        await expect(baseField).toBeDisabled();
+        await expect(baseField).not.toHaveValue(url);
+        await page.getByTestId('access-' + brand).click();
+        await expect(formatPicker).toContainText(client + ' compatible');
+        await expect(baseField).toHaveValue(url);
+        await formatPicker.click();
+        await page.getByRole('option', {name: brand === 'openai' ? 'OpenAI (Chat Completions)' : 'Anthropic (Messages)', exact:true}).click();
+        await expect(baseField).toHaveValue(url);
+      }
+      console.log('PASS compatible formats, official defaults and restored custom addresses');
       await page.getByTestId('access-codex').click();
       const transport = page.getByTestId('codex-transport');
       for (const option of ['available','prefer','http']) {
