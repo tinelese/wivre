@@ -235,7 +235,10 @@
 
 .wivre-start {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(16rem,1fr);gap:clamp(1rem,3vw,3rem);align-items:start}
 .wivre-start-client {position:relative;isolation:isolate;overflow:hidden;display:grid;gap:1.2rem;min-width:0;padding:clamp(1rem,3vw,2rem);background:linear-gradient(135deg,var(--glow-magma),transparent),var(--card);border-radius:1.4rem}
-.wivre-start-client .wivre-flow {position:absolute;inset:0 0 auto auto;width:64%;height:48%;opacity:.42;z-index:-1}
+.wivre-start-client .wivre-flow {position:absolute;inset:0 0 auto auto;width:50%;height:4.5rem;opacity:.42;z-index:-1;
+  -webkit-mask-image:radial-gradient(ellipse 95% 95% at right top,black 14%,transparent 100%);
+  mask-image:radial-gradient(ellipse 95% 95% at right top,black 14%,transparent 100%)}
+:root:not(.dark) .wivre-start-client .wivre-flow path:not([fill=none]) {display:none}
 .wivre-start-client [role=tablist] {display:flex;height:auto;justify-content:start;gap:.25rem;padding:0;background:transparent}
 .wivre-start-client [role=tab] {flex:auto;min-height:48px;padding-inline:.7rem;border-radius:.7rem;border:1px solid var(--border);background:var(--card)}
 .wivre-start-client [role=tab][aria-selected=true] {background:var(--accent);color:var(--accent-foreground);border-color:var(--primary)}

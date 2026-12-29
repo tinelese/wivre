@@ -14,6 +14,11 @@ on:
           - macos-26
           - macos-26-intel
 
+      setup_preview:
+        description: Windows control preview only, without building app packages
+        type: boolean
+        required: false
+        default: false
       candidate_run:
         description: Successful hosted candidate run ID (leave empty for native source tests)
         type: string
@@ -31,8 +36,60 @@ permissions:
   actions: read
 
 jobs:
+  setup:
+    if: >-
+      inputs.setup_preview && inputs.platform == 'windows-2025' &&
+      inputs.candidate_run == '' && inputs.previous_run == '' &&
+      github.repository == 'tinelese/wivre-recovery' && github.repository_id == '1512096884' &&
+      github.actor_id == '345235920' && github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: |
+          sudo apt-get -qq update
+          sudo apt-get install -y --no-install-recommends nsis python3-pil gcc-mingw-w64-i686-posix
+          cp scripts/wivre/windows/preview.nsi "$RUNNER_TEMP/installer.nsi"
+          scripts/wivre/windows/makensis -V2 "$RUNNER_TEMP/installer.nsi"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: setup-fixture
+          path: ${{ runner.temp }}/TestSetup.exe
+          retention-days: 1
+  preview:
+    needs: setup
+    runs-on: windows-2025
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: setup-fixture
+          path: ${{ runner.temp }}
+      - shell: powershell
+        env:
+          WIVRE_VERIFY_CONTROLS: '1'
+        run: |
+          $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
+          try {
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup.png" -View setup
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: setup-preview
+          path: ${{ runner.temp }}/setup.png
+          retention-days: 14
   native:
     if: >-
+      inputs.setup_preview == false &&
       github.event_name == 'workflow_dispatch' &&
       github.repository == 'tinelese/wivre-recovery' &&
       github.repository_id == '1512096884' &&

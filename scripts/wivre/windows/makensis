@@ -2,6 +2,7 @@
 """Add Wivre artwork to mygo's temporary installer before invoking NSIS."""
 import os
 import sys
+import subprocess
 from pathlib import Path
 from PIL import Image
 
@@ -10,6 +11,12 @@ source = script.read_text(encoding="utf-8-sig")
 anchor = '!include "MUI2.nsh"'
 if script.name != "installer.nsi" or source.count(anchor) != 1 or "Wivre" not in source:
     raise SystemExit("Unexpected mygo installer template")
+# NSIS uses the Unicode x86 stub even for an amd64 app.
+subprocess.run([
+    "i686-w64-mingw32-gcc", "-std=c11", "-Os", "-Wall", "-Werror", "-shared",
+    "-s", "-Wl,--no-insert-timestamp", str(Path(__file__).with_name("WivreUI.c")),
+    "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi",
+], check=True)
 logo = Image.open(Path(__file__).resolve().parents[3] / "frontend/public/wivre-mark.png").convert("RGBA")
 for name, width, height, size in [("header", 150, 57, 48), ("finish", 164, 314, 140)]:
     panel = Image.new("RGB", (width, height), "#170f13")
@@ -18,8 +25,12 @@ for name, width, height, size in [("header", 150, 57, 48), ("finish", 164, 314, 
     panel.paste(mark, ((width-mark.width)//2, (height-mark.height)//2), mark)
     panel.paste("#fe5138", (0, height-3, width, height))
     panel.save(script.parent / (name + ".bmp"))
-source = source.replace('BrandingText " "', 'BrandingText "Wivre"')
-source = source.replace(anchor, '''!define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame
+source = source.replace(anchor, '''!addplugindir /x86-unicode "."
+!define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame
+!define MUI_CUSTOMFUNCTION_UNGUIINIT un.WivreFrame
+!define MUI_DIRECTORYPAGE_TEXT_DESTINATION "$(WivrePath)"
+!define MUI_PAGE_HEADER_TEXT "Wivre Desktop"
+!define MUI_PAGE_HEADER_SUBTEXT "$(WivreSubtitle)"
 !define MUI_DIRECTORYPAGE_BGCOLOR "35272B"
 !define MUI_DIRECTORYPAGE_TEXTCOLOR "FFF4ED"
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(WivreGuide)"
@@ -36,16 +47,29 @@ source = source.replace(anchor, '''!define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame
 source = source.replace("!insertmacro MUI_PAGE_INSTFILES",
                         "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreProgress\n!insertmacro MUI_PAGE_INSTFILES", 1)
 source += r"""
-LangString WivreGuide 1033 "Wivre Desktop$\r$\n$\r$\nInstall for this Windows account. You can start a local AI gateway or connect to an existing gateway after setup."
-LangString WivreGuide 2052 "Wivre 桌面版$\r$\n$\r$\n仅为当前 Windows 账户安装。安装完成后，可在本机启动 AI 网关，也可连接已有网关。"
+LangString WivreSubtitle 1033 "AI gateway for this Windows account"
+LangString WivreSubtitle 2052 "为当前 Windows 账户安装 AI 网关"
+LangString WivrePath 1033 "Install location"
+LangString WivrePath 2052 "安装位置"
+LangString WivreGuide 1033 "Start a local gateway or connect to an existing one after setup."
+LangString WivreGuide 2052 "安装完成后，可在本机启动 AI 网关，也可连接已有网关。"
 
-Function WivreFrame
+!macro WivreWindow
+  WivreUI::Frame /NOUNLOAD
   SetCtlColors $HWNDPARENT FFF4ED 170F13
   SetCtlColors $mui.Branding.Text FF806B 170F13
   SetCtlColors $mui.Branding.Background FF806B 170F13
   SetCtlColors $mui.Header.Text FF806B 170F13
   ShowWindow $mui.Line.Standard 0
   ShowWindow $mui.Line.FullWindow 0
+!macroend
+
+Function WivreFrame
+  !insertmacro WivreWindow
+FunctionEnd
+
+Function un.WivreFrame
+  !insertmacro WivreWindow
 FunctionEnd
 
 Function WivreLocation
@@ -53,14 +77,18 @@ Function WivreLocation
   SetCtlColors $mui.DirectoryPage.Text FFF4ED 170F13
   SetCtlColors $mui.DirectoryPage.SpaceRequired DDCFD1 170F13
   SetCtlColors $mui.DirectoryPage.SpaceAvailable DDCFD1 170F13
-  System::Call 'uxtheme::SetWindowTheme(p $mui.DirectoryPage.DirectoryBox, w "", w "")'
-  SetCtlColors $mui.DirectoryPage.DirectoryBox FF917F 170F13
+  ShowWindow $mui.Line.Standard 0
+  WivreUI::Location /NOUNLOAD
+  GetDlgItem $0 $mui.DirectoryPage 4901
+  StrCmp $0 0 +2
+    SetCtlColors $0 FF917F 170F13
   CreateFont $0 "Segoe UI" 10 500
   SendMessage $mui.DirectoryPage.Text 0x30 $0 1
   SendMessage $mui.DirectoryPage.Directory 0xB1 0 0
 FunctionEnd
 
 Function WivreProgress
+  WivreUI::Progress /NOUNLOAD
   SetCtlColors $mui.InstFilesPage FFF4ED 170F13
   SetCtlColors $mui.InstFilesPage.Text FFF4ED 170F13
   System::Call 'uxtheme::SetWindowTheme(p $mui.InstFilesPage.ProgressBar, w "", w "")'

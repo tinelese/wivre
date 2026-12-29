@@ -16,6 +16,17 @@ public static class WivreWindow {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+    public static bool SetupControls(Bitmap bitmap) {
+        int coral = 0, field = 0, paper = 0;
+        for (int y = bitmap.Height/2; y < bitmap.Height; ++y)
+            for (int x = 0; x < bitmap.Width; ++x) {
+                var c = bitmap.GetPixel(x, y);
+                if (y > bitmap.Height*85/100 && x > bitmap.Width/2 && c.R > 210 && c.G < 180 && c.B < 150) ++coral;
+                if (x < bitmap.Width*2/3 && c.R == 53 && c.G == 39 && c.B == 43) ++field;
+                if (c.R > 240 && c.G > 240 && c.B > 240) ++paper;
+            }
+        return coral > 400 && field > 600 && paper < bitmap.Width * bitmap.Height / 120;
+    }
     public static int[] Inspect(Bitmap bitmap) {
         int left = 0, right = 0, run = 0, longest = 0;
         for (int y = 0; y < bitmap.Height; y += 3)
@@ -71,6 +82,9 @@ while ([DateTime]::UtcNow -lt $limit) {
         $values = [WivreWindow]::Inspect($bitmap)
         $detail = "$View $($rect.Width)x$($rect.Height) red samples $($values[0])/$($values[1]) black rows $($values[2])"
         $painted = if ($View -eq 'setup') {$values[1] -ge 8} elseif ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
+        if ($View -eq 'setup' -and $env:WIVRE_VERIFY_CONTROLS -eq '1') {
+            $painted = $painted -and [WivreWindow]::SetupControls($bitmap)
+        }
         $bitmap.Save($OutputFile, [System.Drawing.Imaging.ImageFormat]::Png)
         if ($painted -and $values[2] -lt 4) {
             if ($View -eq "workspace") {

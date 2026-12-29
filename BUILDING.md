@@ -31,7 +31,7 @@ Generated Ent and GraphQL files are included in the source. If their inputs chan
 
 ### Windows and macOS packages
 
-After packing the frontend once, build from the desktop module. Keep the executable and the matching resources together. Install NSIS and put `makensis` on `PATH` to include the optional Windows installer.
+After packing the frontend once, build from the desktop module. Keep the executable and the matching resources together. For the branded Windows installer on Debian or Ubuntu, install `nsis python3-pil gcc-mingw-w64-i686-posix` and prepend the absolute path of `scripts/wivre/windows` to PATH. The Unicode NSIS stub uses a 32-bit controls plug-in even for the 64-bit desktop application. Use the manual native workflow with Windows and setup_preview to check the controls without building the app. The preview writes no application files.
 
 ```bash
 (cd cmd/wivre-desktop && go tool mygo build -skip-build-command -platform windows/amd64)
