@@ -1,5 +1,17 @@
 # Wivre 版本与验收范围
 
+## Beta19 候选版
+
+[Beta19 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18130010370) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18128509260) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18130005819) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18130190112) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18129106933) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18129536700) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18128803488) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18129910972)
+
+提交 `b85e313`。个人版默认 5 个快捷入口，团队版默认 6 个。设置独立固定，常用按访问次数生成。渠道编辑分为基础和高级，模型在同一列表完成批量选择和路由预览。详见[操作指南](WIVRE-DESIGN.md)。
+
+VPS 通过 633 项前端单测、类型检查、生产构建、浏览器登录和交互回归、45 项触控检查、38 个字号视图、桌面与移动网关测试。工作区记录了 53 个视图，其中 47 个执行了自动无障碍扫描。
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52484907792) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52484913747) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52484920034) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52484925958) · [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52484932682) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52484945479) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52484939700)
+
+桌面验收覆盖从 Beta18 更新、重启和隔离恢复。Windows 安装界面仍有原生白色按钮。Android 模拟器覆盖本机网关和 HTTPS 测试环境。API 35 还检查了系统启动器、平板旋转和中文双倍字号。ARM64 调试包 59.89 MiB，未签名发行包 52.41 MiB。调试包独立安装，无法覆盖 Beta18。尚未验证正式签名升级、厂商后台策略、真机耗电或付费上游。
+
 ## Beta16 候选版
 
 [Beta16 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108903339) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18110505551) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108698497) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18109911522) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18110505558) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108124710) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18110350825) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108094665)

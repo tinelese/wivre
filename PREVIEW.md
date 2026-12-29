@@ -1,8 +1,12 @@
 # Wivre preview and recovery
 
-## Workspace preview
+## Beta19 candidate
 
-[Navigation, setup and settings screenshots](WIVRE-DESIGN.md) were captured on the development branch after Beta15.
+[Build b85e313](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039) · [Workspace and Android screenshots](WIVRE-DESIGN.md)
+
+The Windows, macOS and Linux tests used the Beta18 profile rehearsal with an isolated backup. Android debug packages install separately. Release APKs are unsigned. Use each artifact’s SHA256SUMS for this candidate. PREVIEW.json and PREVIEW.SHA256SUMS describe the archived Beta9 build.
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52484907792) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52484913747) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52484920034) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52484925958) · [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52484932682) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52484945479) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52484939700)
 
 ## Beta16 candidate
 
