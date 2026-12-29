@@ -330,6 +330,9 @@ candidate_part() {
         case "$part" in
             linux)
                 check browser-deps pnpm --dir frontend install --frozen-lockfile || return 1
+                # Reuse the browser job's dependencies for the UI unit suite.
+                # This keeps the shared asset build off the critical path of another web run.
+                check web-unit env TZ=America/New_York pnpm --dir frontend exec node --test 'src/**/*.test.mjs' || return 1
                 plugin_tools || return 1
                 server || return 1
                 desktop || return 1

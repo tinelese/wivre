@@ -529,6 +529,54 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.locator('[data-value=profile]').click();
     await expect(page.getByTestId('settings-find')).toBeHidden();
     await expect(page.getByTestId('settings-directory')).toBeVisible();
+    await page.goto(base + '/settings/display');
+    {
+      const options = page.locator('.dock-choice');
+      const pinned = page.locator('.mobile-pin');
+      const slotIds = () => pinned.evaluateAll(nodes => nodes.map(node => node.dataset.destination));
+      const original = ['/', '/projects', '/project/requests'];
+      await expect(options).toHaveCount(desktop.length);
+      assert.deepEqual(await options.evaluateAll(nodes => nodes.map(node => node.dataset.choice).sort()), desktop);
+      assert.deepEqual(await slotIds(), original);
+      await record('dock-mobile', true);
+      const models = page.locator('[data-choice="/models"]');
+      const picker = page.getByTestId('dock-replace');
+      await page.getByTestId('navigation-choices').getByRole('searchbox').fill('模型路由');
+      await models.click();
+      await expect(picker.locator('[data-replace]')).toHaveCount(3);
+      await record('dock-replace', true);
+      await page.keyboard.press('Escape');
+      await expect(picker).toBeHidden();
+      await expect(models).toBeFocused();
+      assert.deepEqual(await slotIds(), original, 'Cancelling a replacement changed the dock');
+      await models.click();
+      await picker.locator('[data-replace="/projects"]').click();
+      await expect(picker).toBeHidden();
+      await expect(models).toBeFocused();
+      const changed = ['/', '/models', '/project/requests'];
+      assert.deepEqual(await slotIds(), changed);
+      await page.reload();
+      await expect(page.locator('.nav-chosen li')).toHaveCount(3);
+      assert.deepEqual(await slotIds(), changed, 'Mobile dock replacement did not persist');
+      await record('dock-replaced', true);
+      // Simulate a persisted profile with four links, as could happen after a
+      // hidden plugin was re-enabled on an older client. Show only live slots.
+      await page.evaluate(ids => {
+        const key = Object.keys(localStorage).find(k => k.includes(':navigation-v2:') && k.endsWith(':true:mobile'));
+        if (!key) throw new Error('No saved dock');
+        localStorage.setItem(key, JSON.stringify([...ids, '/projects']));
+      }, changed);
+      await page.reload();
+      await expect(page.locator('.nav-chosen li')).toHaveCount(3);
+      assert.deepEqual(await slotIds(), changed);
+      await models.click();
+      await expect(pinned).toHaveCount(2);
+      await page.locator('[data-choice="/projects"]').click();
+      await expect(pinned).toHaveCount(3);
+      await page.locator('.nav-chosen > div > button').click();
+      assert.deepEqual(await slotIds(), original);
+      console.log('PASS mobile replacement, cancellation, focus, ordering, persistence and restored permissions');
+    }
     await page.setViewportSize({width:1440,height:900});
     await page.goto(base + '/settings/appearance');
     await page.locator('[data-testid=mobile-language-switch] button[title=中文]').click();
