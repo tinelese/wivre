@@ -1058,7 +1058,7 @@ export function ModelsAssociationDialog() {
 
                           return (
                             <FormItem className='space-y-0'>
-                              <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
+                              <div className='flex min-w-0 flex-col gap-2'>
                                 <div className='flex items-center gap-1.5'>
                                   <FormLabel className='text-sm font-medium'>{t('models.fields.loadBalancerStrategy')}</FormLabel>
                                   <Tooltip>
@@ -1073,7 +1073,7 @@ export function ModelsAssociationDialog() {
                                 </div>
                                 <FormControl>
                                   <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger className='w-full sm:w-[140px] sm:shrink-0'>
+                                    <SelectTrigger className='min-h-11 w-full min-w-0'>
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1103,7 +1103,7 @@ export function ModelsAssociationDialog() {
 
                           return (
                             <FormItem className='space-y-0'>
-                              <div className='flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3'>
+                              <div className='flex min-w-0 flex-col gap-2'>
                                 <div className='flex items-center gap-1.5'>
                                   <FormLabel className='text-sm font-medium'>{t('models.fields.traceStickyMode')}</FormLabel>
                                   <Tooltip>
@@ -1118,7 +1118,7 @@ export function ModelsAssociationDialog() {
                                 </div>
                                 <FormControl>
                                   <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger className='w-full sm:w-[160px] sm:shrink-0'>
+                                    <SelectTrigger className='min-h-11 w-full min-w-0'>
                                       <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -1140,7 +1140,7 @@ export function ModelsAssociationDialog() {
                   {fields.length === 0 && <p className='text-muted-foreground py-8 text-center text-sm'>{t('models.dialogs.association.noRules')}</p>}
 
                   {fields.length > 0 && (
-                    <div className='grid grid-cols-[2.25rem_3rem_1fr_2.25rem] sm:grid-cols-[2.25rem_3rem_14rem_1fr_2.25rem] items-center gap-2 border-b px-3 sm:px-[13px] pb-2'>
+                    <div className='hidden sm:grid sm:grid-cols-[2.25rem_3rem_12rem_minmax(0,1fr)_2.25rem] items-center gap-2 border-b px-3 sm:px-[13px] pb-2'>
                       <div />
                       <div className='text-muted-foreground text-center text-xs font-medium'>{t('models.dialogs.association.priority')}</div>
                       <div className='text-muted-foreground text-center text-xs font-medium sm:block hidden'>{t('models.dialogs.association.type')}</div>
@@ -1216,7 +1216,7 @@ export function ModelsAssociationDialog() {
           </div>
         </div>
 
-        <DialogFooter pinned divided className='flex-row [&>button]:min-h-12 [&>button]:min-w-0'>
+        <DialogFooter pinned divided className='grid grid-cols-2 sm:flex sm:flex-row [&>button]:min-h-12 [&>button]:min-w-0'>
           <Button type='button' variant='outline' onClick={handleClose} className='w-full sm:w-auto'>
             {t('common.buttons.cancel')}
           </Button>
@@ -1464,7 +1464,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
 
   return (
     <div className={`flex flex-col gap-3 rounded-lg border p-3 ${disabled ? 'opacity-50' : ''}`}>
-      <div className='grid grid-cols-[2.5rem_4rem_1fr_2.5rem] sm:grid-cols-[2.25rem_3rem_14rem_1fr_2.25rem] items-center gap-2'>
+      <div className='grid grid-cols-[3rem_minmax(0,1fr)_3rem] sm:grid-cols-[2.25rem_3rem_12rem_minmax(0,1fr)_2.25rem] items-center gap-2'>
         {/* Enable/Disable Switch */}
         <div className='flex items-center justify-center'>
           <Switch
@@ -1481,6 +1481,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
           name={`associations.${index}.priority`}
           render={({ field }) => (
             <FormItem className='min-w-0 gap-0'>
+              <FormLabel className='text-xs sm:sr-only'>{t('models.dialogs.association.priority')}</FormLabel>
               <FormControl>
                 <Input
                   type='number'
@@ -1530,7 +1531,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
             control={form.control}
             name={`associations.${index}.channelId`}
             render={({ field, fieldState }) => (
-              <FormItem className='min-w-0 gap-0'>
+              <FormItem className='col-span-full min-w-0 gap-0 sm:col-span-1'>
                 <FormControl>
                   <AutoCompleteSelect
                     selectedValue={field.value?.toString() || ''}
@@ -1553,7 +1554,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
             control={form.control}
             name={`associations.${index}.modelId`}
             render={({ field }) => (
-              <FormItem className='min-w-0 gap-0'>
+              <FormItem className='col-span-full min-w-0 gap-0 sm:col-span-1'>
                 <FormControl>
                   <AutoComplete
                     selectedValue={field.value?.toString() || ''}
@@ -1583,7 +1584,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
             control={form.control}
             name={`associations.${index}.pattern`}
             render={({ field }) => (
-              <FormItem className='min-w-0 gap-0'>
+              <FormItem className='col-span-full min-w-0 gap-0 sm:col-span-1'>
                 <FormControl>
                   <Input
                     {...field}
@@ -1598,7 +1599,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
         )}
 
         {/* Delete Button */}
-        <Button type='button' variant='ghost' size='sm' aria-label={t('common.buttons.remove') + ' ' + (index + 1)} onClick={onRemove} className='text-destructive hover:text-destructive h-10 sm:h-9 w-10 sm:w-9 p-0'>
+        <Button type='button' variant='ghost' size='sm' aria-label={t('common.buttons.remove') + ' ' + (index + 1)} onClick={onRemove} className='col-start-3 row-start-1 size-12 p-0 text-destructive hover:text-destructive sm:col-start-5 sm:size-9'>
           <IconTrash className='h-5 w-5 sm:h-4 sm:w-4' />
         </Button>
       </div>
