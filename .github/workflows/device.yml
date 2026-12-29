@@ -1,5 +1,5 @@
 name: Wivre Android device verification
-run-name: Android ${{ inputs.api }} emulator at ${{ github.ref_name }}
+run-name: Android ${{ inputs.api }} ${{ inputs.form }} emulator at ${{ github.ref_name }}
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +14,14 @@ on:
           - '36'
           - '37.0'
           - '37.2'
+      form:
+        description: Native profile (tablet requires API 35)
+        type: choice
+        required: true
+        default: phone
+        options:
+          - phone
+          - tablet
       candidate_run:
         description: Hosted candidate run ID (optional, exercise the exact distributed debug APK)
         type: string
@@ -43,6 +51,7 @@ jobs:
     env:
       API: ${{ inputs.api }}
       WIVRE_DEVICE_ABI: ${{ inputs.api == '24' && 'x86' || 'x86_64' }}
+      ANDROID_FORM: ${{ inputs.form }}
       HUSKY: 0
       GOTOOLCHAIN: local
     steps:
@@ -64,6 +73,7 @@ jobs:
           node-version: 26.15.1
           package-manager-cache: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: inputs.candidate_run == ''
         with:
           go-version-file: go.mod
           cache-dependency-path: |
@@ -76,6 +86,10 @@ jobs:
           if ! [[ -w /dev/kvm && -r /dev/kvm ]]; then
             sudo chgrp "$(id -gn)" /dev/kvm
             sudo chmod g+rw /dev/kvm
+          fi
+          if [[ "$ANDROID_FORM" == tablet && "$API" != 35 ]]; then
+            echo '::error::Tablet verification requires the API 35 image.'
+            exit 2
           fi
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           model=pixel_6
@@ -96,6 +110,12 @@ jobs:
           profile="$ANDROID_AVD_HOME/wivre-test.avd"
           "$tools/avdmanager" create avd -n wivre-test -k "$image" -d "$model" -p "$profile" <<< no
           test -s "$profile/config.ini"
+          if [[ "$ANDROID_FORM" == tablet ]]; then
+            # Start with a native 800×1280 dp display. Keep the physical panel
+            # and its density constant for the entire emulator session.
+            sed -i '/^hw\.lcd\.\(width\|height\|density\)[[:space:]]*=/d' "$profile/config.ini"
+            printf '\nhw.lcd.width=1200\nhw.lcd.height=1920\nhw.lcd.density=240\n' >> "$profile/config.ini"
+          fi
           sed -i '/^disk\.dataPartition\.size[[:space:]]*=/d' "$profile/config.ini"
           if [[ "$API" != 24 ]]; then
             printf '\ndisk.dataPartition.size=8G\n' >> "$profile/config.ini"
@@ -110,12 +130,6 @@ jobs:
           "$ANDROID_HOME/emulator/emulator" -accel-check
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           df -h .
-      - name: Build the target Android gateway library for package verification
-        if: inputs.candidate_run != ''
-        run: |
-          set -euo pipefail
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;28.2.13676358"
-          bash scripts/wivre/android-gateway.sh
       - name: Prepare a loopback-only gateway with its built-in UI
         if: inputs.candidate_run == ''
         run: |
@@ -127,6 +141,7 @@ jobs:
           bash scripts/wivre/android-gateway.sh
           go build -mod=readonly -tags=nomsgpack -ldflags='-s -w' -o "$RUNNER_TEMP/wivre" ./cmd/wivre
       - name: Compile both Android variants and verify unit reports
+        if: inputs.candidate_run == ''
         run: |
           set -eo pipefail
           out="$HOME/output/$GITHUB_RUN_ID"
@@ -161,7 +176,7 @@ jobs:
           export PATH="$ANDROID_HOME/build-tools/37.0.0:$ANDROID_HOME/platform-tools:$PATH"
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           if [[ -n "$BASELINE_RUN" ]]; then
-            CANDIDATE_RUN="$BASELINE_RUN" python3 -B scripts/wivre/acceptance/fetch_candidate.py
+            CANDIDATE_RUN="$BASELINE_RUN" WIVRE_ANDROID_ARTIFACT=baseline python3 -B scripts/wivre/acceptance/fetch_candidate.py
             baseline=$(find "$RUNNER_TEMP/wivre-packages" -maxdepth 1 -type f \
               -name "wivre-1.0.0-beta*-$WIVRE_DEVICE_ABI-debug.apk" | sort -V | tail -n 1)
             if [[ -z "$baseline" ]]; then baseline="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta9-debug.apk"; fi
@@ -169,11 +184,12 @@ jobs:
             cp "$baseline" "$RUNNER_TEMP/android-prior-debug.apk"
             rm -rf "$RUNNER_TEMP/wivre-packages"
           fi
-          python3 -B scripts/wivre/acceptance/fetch_candidate.py
+          WIVRE_ANDROID_ARTIFACT=candidate python3 -B scripts/wivre/acceptance/fetch_candidate.py
           version=$(python3 -B scripts/wivre/acceptance/wivre_version.py)
           test "$(jq -r .version "$RUNNER_TEMP/wivre-packages/candidate.json")" = "$version"
           candidate="$RUNNER_TEMP/wivre-packages/wivre-$version-$WIVRE_DEVICE_ABI-debug.apk"
           "$apksigner" verify "$candidate"
+          python3 -B scripts/wivre/acceptance/verify-android-candidate.py "$candidate"
           if [[ -n "$BASELINE_RUN" ]]; then
             python3 -B scripts/wivre/acceptance/verify-android-upgrade.py \
               "$RUNNER_TEMP/android-prior-debug.apk" "$candidate" "$RUNNER_TEMP/android-upgrade.json"

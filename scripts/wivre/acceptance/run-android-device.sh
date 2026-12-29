@@ -52,10 +52,12 @@ if [[ -n "${CANDIDATE_RUN:-}" ]]; then
     test -x "$WIVRE_TEST_GATEWAY"
     version=$(python3 -B scripts/wivre/acceptance/wivre_version.py)
     debug_apk="$RUNNER_TEMP/wivre-packages/wivre-$version-$abi-debug.apk"
+    cp "$RUNNER_TEMP/wivre-packages/android-evidence.json" "$evidence/unit.json"
+else
+    cp "$out/logs/android-tests.log" "$evidence/unit.json"
 fi
 test -s "$debug_apk"
 sha256sum "$debug_apk" | cut -c1-64 > "$evidence/debug-sha256.txt"
-cp "$out/logs/android-tests.log" "$evidence/unit.json"
 git rev-parse HEAD > "$evidence/revision.txt"
 bash scripts/wivre/acceptance/prepare-android-fixture.sh
 adb start-server
@@ -72,6 +74,7 @@ case "$API" in
 esac
 {
     echo "image=$WIVRE_ANDROID_IMAGE"
+    echo "form=${ANDROID_FORM:-phone}"
     echo "options=${hardware[*]} ${graphics[*]}"
     image_path=$(tr ";" "/" <<< "$WIVRE_ANDROID_IMAGE")
     for item in emulator "$image_path"; do
@@ -157,7 +160,12 @@ done
 "${adb_device[@]}" shell getprop ro.build.version.release
 sdk=$("${adb_device[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
 [[ "$sdk" == "${API%%.*}" ]]
-echo "sdk=$sdk" >> "$evidence/emulator.txt"
+{
+    echo "sdk=$sdk"
+    "${adb_device[@]}" shell wm size
+    "${adb_device[@]}" shell wm density
+    "${adb_device[@]}" shell dumpsys webviewupdate | grep -F 'Current WebView package' || :
+} >> "$evidence/emulator.txt"
 options=(--serial "$serial" --port 5037)
 if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
     "$evidence/debug" "${options[@]}"; then

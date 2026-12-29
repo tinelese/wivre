@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Exercise the debug APK using a new Android emulator profile."""
 
+import os
+
 from android_device import Device
 from android_local import exercise
 
@@ -9,7 +11,7 @@ device.install()
 data = device.wait_for("Add gateway address")
 device.screenshot("android-start")
 device.pass_check("debug installation and first launch")
-if device.sdk == "35":
+if os.environ.get("ANDROID_FORM") == "tablet":
     from android_layout import launcher
     launcher(device)
 exercise(device)
