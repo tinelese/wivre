@@ -328,6 +328,24 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await expect(page.locator('#preference-title')).toBeVisible();
       await record('preferences-'+key,true);
       await expect(page.locator('.wivre-swatches,.wivre-font-setting')).toHaveCount(0);
+      if (key === 'profile') {
+        const profile = page.locator('.wivre-profile');
+        const first = profile.locator('input[autocomplete=given-name]');
+        const last = profile.locator('input[autocomplete=family-name]');
+        await expect(first).toBeVisible();
+        await expect(last).toBeVisible();
+        const saved = await first.inputValue();
+        await first.fill('Draft');
+        await profile.locator('.wivre-settings-save button[type=button]').click();
+        await expect(first).toHaveValue(saved);
+        await page.getByTestId('avatar-upload').setInputFiles(resolve('frontend/public/wivre-mark.png'));
+        await expect(profile.locator('img')).toBeVisible();
+        await profile.locator('.wivre-settings-save button[type=button]').click();
+        await expect(profile.locator('.wivre-settings-save')).toHaveCount(0);
+        await page.setViewportSize({width:320,height:760});
+        await record('profile-phone',true);
+        await page.setViewportSize({width:1440,height:900});
+      }
     }
     for (const route of allSettingsRoutes) {
       const parsed = new URL(route);

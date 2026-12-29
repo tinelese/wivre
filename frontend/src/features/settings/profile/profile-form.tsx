@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -11,19 +11,21 @@ import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { DraftGuard } from '@/features/system/components/draft-guard';
 import { useMe } from '@/features/auth/data/auth';
 
 type ProfileFormValues = {
   firstName: string;
   lastName: string;
-  email: string;
   avatar?: string;
 };
 
 export default function ProfileForm() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const fields = i18n.language.startsWith('zh') ? (['lastName', 'firstName'] as const) : (['firstName', 'lastName'] as const);
+  const [reading, setReading] = useState(false);
   const auth = useAuthStore((state) => state.auth);
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -37,6 +39,7 @@ export default function ProfileForm() {
   const profileFormSchema = z.object({
     firstName: z
       .string()
+      .trim()
       .min(1, {
         message: t('profile.form.validation.firstNameRequired'),
       })
@@ -45,28 +48,28 @@ export default function ProfileForm() {
       }),
     lastName: z
       .string()
+      .trim()
       .min(1, {
         message: t('profile.form.validation.lastNameRequired'),
       })
       .max(50, {
         message: t('profile.form.validation.lastNameTooLong'),
       }),
-    email: z.email(t('profile.form.validation.emailInvalid')),
     avatar: z.string().optional(),
   });
 
   // Get current user data
-  const { data: currentUser, isLoading } = useMe();
+  const { data: currentUser, isLoading, refetch } = useMe();
 
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
     values: {
       firstName: currentUser?.firstName || '',
       lastName: currentUser?.lastName || '',
-      email: currentUser?.email || '',
       avatar: currentUser?.avatar || '',
     },
     mode: 'onChange',
+    resetOptions: { keepDirtyValues: true },
   });
 
   // Mutation for updating user profile
@@ -78,7 +81,7 @@ export default function ProfileForm() {
           lastName: data.lastName,
           avatar: data.avatar,
         },
-      })) as { updateMe: any };
+      })) as { updateMe: ProfileFormValues };
       return response.updateMe;
     },
     onSuccess: (updatedUser) => {
@@ -90,10 +93,13 @@ export default function ProfileForm() {
         avatar: updatedUser.avatar,
       });
 
-      // Invalidate and refetch user data
-      queryClient.invalidateQueries({ queryKey: ['me'] });
-
+      form.reset({
+        firstName: updatedUser.firstName,
+        lastName: updatedUser.lastName,
+        avatar: updatedUser.avatar ?? '',
+      });
       toast.success(t('profile.form.messages.updateSuccess'));
+      return queryClient.invalidateQueries({ queryKey: ['me'] });
     },
     onError: () => {
       toast.error(t('common.errors.internalServerError'));
@@ -102,115 +108,80 @@ export default function ProfileForm() {
 
   const handleAvatarUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (file) {
-      avatarReaderRef.current?.abort();
-      // For now, we'll use a simple file reader to convert to base64
-      // In a real app, you'd upload to a file storage service
-      const reader = new FileReader();
-      avatarReaderRef.current = reader;
-      reader.onload = (e) => {
-        if (avatarReaderRef.current !== reader) return;
-        avatarReaderRef.current = null;
-        const result = e.target?.result as string;
-        form.setValue('avatar', result);
-      };
-      reader.readAsDataURL(file);
-    }
+    if (!file) return;
+    event.currentTarget.value = '';
+    avatarReaderRef.current?.abort();
+    const reader = new FileReader();
+    avatarReaderRef.current = reader;
+    setReading(true);
+    reader.onloadend = () => {
+      if (avatarReaderRef.current !== reader) return;
+      avatarReaderRef.current = null;
+      setReading(false);
+      if (typeof reader.result === 'string') {
+        form.setValue('avatar', reader.result, { shouldDirty: true });
+      } else {
+        toast.error(t('common.errors.loadFailed'));
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
-  const onSubmit = (data: ProfileFormValues) => {
-    updateProfileMutation.mutate(data);
-  };
+  if (isLoading) return <p role='status'>{t('common.loading')}</p>;
+  if (!currentUser) return <Button variant='outline' onClick={() => void refetch()}>
+    {t('common.errors.loadFailed')} · {t('common.buttons.retry')}
+  </Button>;
 
-  if (isLoading) {
-    return <div>{t('loading')}</div>;
-  }
-
+  const changed = form.formState.isDirty;
+  const saving = updateProfileMutation.isPending;
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className='space-y-8'>
-        {/* Avatar Upload Section */}
-        <FormField
-          control={form.control}
-          name='avatar'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('profile.form.fields.avatar.label')}</FormLabel>
+      <DraftGuard dirty={changed || reading} />
+      <form onSubmit={form.handleSubmit(data => {
+        if (changed && !reading && !saving) updateProfileMutation.mutate(data);
+      })} className='wivre-profile'>
+        <FormField control={form.control} name='avatar' render={({ field }) => (
+          <div className='wivre-profile-summary'>
+            <Avatar className='size-16 shrink-0'>
+              <AvatarImage src={field.value} alt={t('profile.form.fields.avatar.label')} />
+              <AvatarFallback><User className='size-8' aria-hidden /></AvatarFallback>
+            </Avatar>
+            <div className='min-w-0'>
+              <p dir='ltr' className='select-text font-medium'>{currentUser.email}</p>
+              <p className='text-muted-foreground'>{t('profile.form.fields.avatar.description')}</p>
+            </div>
+            <Button type='button' variant='outline' size='sm' onClick={() => fileInputRef.current?.click()} disabled={saving}>
+              <Upload aria-hidden />
+              {t('profile.form.fields.avatar.upload')}
+            </Button>
+            <input ref={fileInputRef} type='file' accept='image/*' onChange={handleAvatarUpload} hidden data-testid='avatar-upload'
+              aria-label={t('profile.form.fields.avatar.upload')} />
+          </div>
+        )} />
+        <div className='wivre-profile-names'>
+          {fields.map(name => <FormField key={name} control={form.control} name={name} render={({ field }) => (
+            <FormItem className='min-w-0'>
+              <FormLabel>{t('profile.form.fields.' + name + '.label')}</FormLabel>
               <FormControl>
-                <div className='flex items-center space-x-4'>
-                  <Avatar className='h-20 w-20'>
-                    <AvatarImage src={field.value} alt='Avatar' />
-                    <AvatarFallback>
-                      <User className='h-10 w-10' />
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className='flex flex-col space-y-2'>
-                    <Button type='button' variant='outline' size='sm' onClick={() => fileInputRef.current?.click()}>
-                      <Upload className='mr-2 h-4 w-4' />
-                      {t('profile.form.fields.avatar.upload')}
-                    </Button>
-                    <input ref={fileInputRef} type='file' accept='image/*' onChange={handleAvatarUpload} className='hidden' data-testid='avatar-upload' />
-                  </div>
-                </div>
+                <Input autoComplete={name === 'firstName' ? 'given-name' : 'family-name'}
+                  placeholder={t('profile.form.fields.' + name + '.placeholder')} {...field} disabled={saving} />
               </FormControl>
-              <FormDescription>{t('profile.form.fields.avatar.description')}</FormDescription>
               <FormMessage />
             </FormItem>
-          )}
-        />
-
-        <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
-          <FormField
-            control={form.control}
-            name='firstName'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('profile.form.fields.firstName.label')}</FormLabel>
-                <FormControl>
-                  <Input placeholder={t('profile.form.fields.firstName.placeholder')} {...field} />
-                </FormControl>
-                <FormDescription>{t('profile.form.fields.firstName.description')}</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name='lastName'
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>{t('profile.form.fields.lastName.label')}</FormLabel>
-                <FormControl>
-                  <Input placeholder={t('profile.form.fields.lastName.placeholder')} {...field} />
-                </FormControl>
-                <FormDescription>{t('profile.form.fields.lastName.description')}</FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+          )} />)}
         </div>
-
-        <FormField
-          control={form.control}
-          name='email'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('profile.form.fields.email.label')}</FormLabel>
-              <FormControl>
-                <Input type='email' placeholder={t('profile.form.fields.email.placeholder')} {...field} disabled />
-              </FormControl>
-              <FormDescription>{t('profile.form.fields.email.disabled_description')}</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <div className='flex justify-end'>
-          <Button type='submit' disabled={updateProfileMutation.isPending}>
-            {updateProfileMutation.isPending ? t('common.buttons.updating') : t('common.buttons.update')}
+        {(changed || reading) && <div className='wivre-settings-save flex flex-wrap justify-end'>
+          <Button type='button' variant='outline' disabled={saving} onClick={() => {
+            const reader = avatarReaderRef.current;
+            avatarReaderRef.current = null;
+            reader?.abort();
+            setReading(false);
+            form.reset({firstName:currentUser.firstName, lastName:currentUser.lastName, avatar:currentUser.avatar ?? ''});
+          }}>{t('system.general.revert')}</Button>
+          <Button type='submit' disabled={saving || reading || !changed}>
+            {t(saving ? 'system.buttons.saving' : 'common.buttons.save')}
           </Button>
-        </div>
+        </div>}
       </form>
     </Form>
   );

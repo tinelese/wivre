@@ -103,7 +103,7 @@ function ClaudeCodeSettingsForm() {
               <AlertDescription>{t('system.claudeCode.readOnly')}</AlertDescription>
             </Alert>
           )}
-          <fieldset disabled={disabled} className='space-y-6'>
+          <fieldset disabled={disabled} className='min-w-0 space-y-6'>
             <div className='space-y-2'>
               <Label htmlFor='claude-reviewer'>{t('system.claudeCode.classifierModel')}</Label>
               <Input

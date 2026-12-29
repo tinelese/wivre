@@ -1,6 +1,6 @@
 {
   "profile.title": "Profile",
-  "profile.description": "This is how others will see you on the site.",
+  "profile.description": "Manage your public name, profile picture and sign-in methods.",
   "profile.form.fields.firstName.label": "First Name",
   "profile.form.fields.firstName.placeholder": "Enter your first name",
   "profile.form.fields.firstName.description": "Your first name as it will appear to other users.",
@@ -16,8 +16,8 @@
   "profile.form.fields.preferLanguage.options.en": "English",
   "profile.form.fields.preferLanguage.options.zh": "中文",
   "profile.form.fields.avatar.label": "Avatar",
-  "profile.form.fields.avatar.upload": "Upload Avatar",
-  "profile.form.fields.avatar.description": "Upload a profile picture. Recommended size is 200x200 pixels.",
+  "profile.form.fields.avatar.upload": "Change photo",
+  "profile.form.fields.avatar.description": "Use a 200 × 200 pixel picture.",
   "profile.form.validation.firstNameRequired": "First name is required.",
   "profile.form.validation.firstNameTooLong": "First name must not be longer than 50 characters.",
   "profile.form.validation.lastNameRequired": "Last name is required.",

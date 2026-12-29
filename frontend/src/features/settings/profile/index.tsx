@@ -25,7 +25,7 @@ export default function SettingsProfile() {
 
   return (
     <ContentSection title={t('wivre.setting.profile')} desc={t('profile.description')}>
-      <div className='grid gap-4'>
+      <div className='grid min-w-0 grid-cols-1 gap-4'>
         <ProfileForm />
         <details className='wivre-disclosure'>
           <summary>{t('security.title')}</summary>

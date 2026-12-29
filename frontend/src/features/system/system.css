@@ -230,3 +230,23 @@
 .wivre-rule:first-child {border-top:0}
 .wivre-rule:last-child {padding-bottom:.3rem}
 .wivre-edit-body input {scroll-margin-bottom:7rem}
+
+/* Large text in a small viewport must reflow with the user's font size. */
+.wivre-edit-body :is(form,fieldset) {min-width:0;max-width:100%}
+.wivre-edit-body [data-slot=button] {max-width:100%}
+@media (max-width:480px) {
+  .wivre-system {padding-inline:min(1rem,4vw)}
+  .wivre-edit-body,.wivre-settings-pane .wivre-preference-card {padding-inline:min(.85rem,3.7vw)}
+}
+@container settings-pane (max-width:16rem) {
+  .wivre-edit-body [data-slot=button] {min-width:0;padding-inline:.35rem;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;line-height:1.4}
+  .wivre-edit-body :is([data-slot=input],[data-slot=textarea],[data-slot=select-trigger]) {min-width:0;max-width:100%}
+  .wivre-edit-body [data-slot=button] svg {max-width:1rem}
+  .wivre-edit-body .wivre-settings-save {position:static;padding:.35rem}
+  .wivre-settings-save > button {width:100%}
+  .wivre-backup-actions {grid-template-columns:minmax(0,1fr)}
+  .wivre-backup-actions button {flex-direction:row}
+  .setting-subpages {flex-direction:column;align-items:stretch}
+  .setting-subpages :is(a,button) {max-width:100%;white-space:normal;min-width:0;padding-inline:.35rem}
+  .wivre-settings-pane .wivre-region-fields > div {padding-inline:0}
+}
