@@ -1395,7 +1395,7 @@ try {
         await scopes.getByRole('searchbox').clear();
         await scopes.getByTestId('only-granted').click();
         await expect(scopes.getByRole('checkbox')).toHaveCount(1);
-        await current.uncheck();
+        await current.click();
         await expect(scopes.getByRole('checkbox')).toHaveCount(0);
         await scopes.getByTestId('only-granted').click();
         await current.check();
