@@ -85,7 +85,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
                 {pinned.map(({item}) => {
                   const url = String(item.url);
                   const title = destinationLabels[url] ? t(destinationLabels[url]) : item.title;
-                  return <div key={url} className='group flex min-w-0 items-center rounded-xl bg-accent'>
+                  return <div key={url} data-frequent-route={url} className='group flex min-w-0 items-center rounded-xl bg-accent'>
                     <button className='flex min-h-12 min-w-0 flex-1 items-center gap-1 px-2 text-sm' onClick={() => openRoute(url,item.params)}>
                       <Star aria-hidden className='size-4 shrink-0 text-primary' /><span className='truncate'>{title}</span>
                     </button>
