@@ -119,7 +119,7 @@ export function CodexCompatibilitySettings() {
           </Alert>
         )}
 
-        <div className='flex items-center justify-between gap-4 rounded-lg border p-4'>
+        <div className='flex items-center justify-between gap-4 border-b pb-4'>
           <div className='space-y-1'>
             <Label htmlFor='codex-compat-enabled'>{t('system.codex.enabled.label')}</Label>
             <div className='text-muted-foreground text-sm'>{t('system.codex.enabled.description')}</div>

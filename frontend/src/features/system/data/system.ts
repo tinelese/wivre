@@ -896,7 +896,10 @@ export function useSystemVersion() {
 
 export function useCheckForUpdate(includeBeta = false) {
   return useQuery({
+    // Automatic checks use the owner's preference in useVersionCheck.
+    // Opening About or changing a filter must never trigger a separate check.
     queryKey: ['checkForUpdate', includeBeta],
+    enabled: false,
     queryFn: async () => {
       const data = await graphqlRequest<{ checkForUpdate: VersionCheck }>(CHECK_FOR_UPDATE_QUERY, { includeBeta });
       return data.checkForUpdate;

@@ -369,7 +369,13 @@ export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
                   {t('system.storage.policy.days')}
                 </div>}
                 <Switch id={'auto-' + type} checked={option.enabled} disabled={storagePolicyDisabled}
-                  onCheckedChange={value => handleCleanupOptionChange(index,'enabled',value)} />
+                  onCheckedChange={value => {
+                    handleCleanupOptionChange(index,'enabled',value);
+                    if (value) requestAnimationFrame(() => {
+                      const row = document.getElementById('storage-cleanup-option-' + type);
+                      if (row && row.getBoundingClientRect().bottom > window.innerHeight - 164) row.scrollIntoView({block:'center'});
+                    });
+                  }} />
               </div>;
             })}
             {invalidAuto && <p role='alert'>{t('wivre.storage.invalid')}</p>}

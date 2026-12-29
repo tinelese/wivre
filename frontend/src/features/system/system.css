@@ -66,7 +66,6 @@
 .wivre-providers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1.35rem}
 .wivre-providers > div {min-height:3rem;border-bottom:1px solid var(--border)}
 .wivre-providers label {flex:1;min-height:3rem}
-.wivre-edit-body [hidden] {display:none}
 .wivre-storage .wivre-backup-actions {scroll-margin-top:.75rem}
 .wivre-access-list { display:grid; gap:.75rem; padding-bottom:1.5rem; }
 .wivre-access-heading { display:flex; gap:.6rem; align-items:center; }
@@ -138,14 +137,14 @@
 .settings-tree a span {flex:1;min-width:0;overflow-wrap:anywhere}
 .settings-tree a svg:last-child {display:none}
 .settings-tree a:hover,.setting-subpages :is(a,button):hover {background:var(--muted)}
-.settings-tree a[aria-current=page] {background:linear-gradient(107deg,var(--glow-magma),transparent),var(--accent);color:var(--accent-foreground);font-weight:650}
-.settings-tree a[aria-current=page] svg {color:var(--primary)}
+.settings-tree a[data-selected=true] {background:linear-gradient(107deg,var(--glow-magma),transparent),var(--accent);color:var(--accent-foreground);font-weight:650}
+.settings-tree a[data-selected=true] svg {color:var(--primary)}
 .wivre-settings-pane {min-width:0;container:settings-pane / inline-size;overflow-wrap:anywhere}
 .wivre-settings-pane :is(.wivre-preference-heading,header:has(#system-title)) {display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;padding:1.05rem 0}
 .wivre-settings-pane :is(#system-title,#preference-title) {margin:0;font-size:1.38rem;line-height:1.36;font-weight:670;letter-spacing:-.025em}
 .wivre-settings-pane .wivre-preference-heading p {font-size:.86rem;line-height:1.5}
 .wivre-edit-body {padding:clamp(.85rem,2.1cqi,1.4rem);background:var(--card);border:1px solid var(--border);border-radius:1.2rem;min-width:0;box-shadow:0 8px 24px -22px var(--glass-shadow)}
-.wivre-edit-body > [data-slot=card]:first-child {border-top:0;padding-top:0}
+.wivre-edit-body > [data-slot=card]:first-child,.wivre-edit-body > div > [data-slot=card]:first-child {border-top:0;padding-top:0}
 .wivre-edit-body [hidden] {display:none!important}
 .setting-subpages {display:flex;gap:.2rem;padding:.22rem;border-radius:.9rem;background:var(--muted);max-width:100%;flex-wrap:wrap}
 .setting-subpages :is(a,button) {justify-content:center;flex:1 0 auto;min-height:2.25rem;font-size:.87rem;font-weight:550;padding:.45rem .85rem}
@@ -196,7 +195,13 @@
   .disk-total {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.2rem}
   .disk-total button {grid-area:1/2/3}
   .storage-mode > div {flex-basis:10rem}
-  .retention-rule label {min-width:min(100%,7rem)}
+  .retention-rule {padding:.35rem 0;gap:.45rem;scroll-margin-block:5rem}
+  .retention-rule label {min-width:min(100%,6.25rem);font-size:.9rem;min-height:2.9rem}
+  .retention-rule input {max-width:4.7rem;padding-inline:.5rem;font-variant-numeric:tabular-nums}
+  .retention-rule > div {gap:.25rem;font-size:.86rem}
+  .retention-rule:has(input) label svg {display:none}
+}
+@container settings-pane (max-width:15rem) {
   .retention-rule > div {order:3;flex:1 0 100%;justify-content:flex-end}
 }
 @container settings-pane (max-width:31rem) {
@@ -207,3 +212,21 @@
 @container settings-pane (max-width:20rem) {
   .wivre-storage .wivre-backup-actions button svg {display:none}
 }
+
+.wivre-setting-links {display:flex;flex-wrap:wrap;gap:.2rem 1rem;border-top:1px solid var(--border)}
+.wivre-setting-links a {display:inline-flex;align-items:center;min-height:3rem;gap:.35rem;color:var(--primary)}
+.wivre-setting-links svg {width:.9rem;height:.9rem}
+.wivre-about-list > div {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.5rem 1rem;padding:.45rem 0}
+.wivre-about-list dt {color:var(--muted-foreground)}
+.wivre-about-list dd {text-align:end;font-variant-numeric:tabular-nums}
+.wivre-about label {display:flex;align-items:center;justify-content:space-between;min-height:3.25rem;gap:.75rem;border-top:1px solid var(--border)}
+.wivre-about .wivre-disclosure {padding-inline:0}
+.wivre-about .wivre-disclosure summary {font-weight:500;padding-inline-start:0}
+.wivre-edit-body .wivre-storage .wivre-policy-rows > div {padding-block:.6rem}
+.wivre-edit-body .wivre-storage .wivre-policy-rows > div > div {min-width:0}
+.wivre-settings-pane .wivre-edit-body > [data-slot=card]:first-child {padding-top:0}
+.wivre-rule {padding-block:.95rem;gap:.25rem .85rem}
+.wivre-rule p,.wivre-access-list p {font-size:.89rem;line-height:1.55}
+.wivre-rule:first-child {border-top:0}
+.wivre-rule:last-child {padding-bottom:.3rem}
+.wivre-edit-body input {scroll-margin-bottom:7rem}

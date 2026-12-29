@@ -55,7 +55,7 @@ export function CodexCatalogTestPanel({ state, canTest, onTest, onCancel }: Code
   const { t } = useTranslation();
 
   return (
-    <div className='space-y-3 rounded-lg border p-4'>
+    <div className='space-y-2 border-t pt-4'>
       <div className='flex flex-wrap items-center gap-2'>
         <Button type='button' variant='outline' onClick={onTest} disabled={!canTest} data-testid='codex-compat-test-button'>
           <FlaskConical className='h-4 w-4' />

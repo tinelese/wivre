@@ -1,163 +1,83 @@
 'use client';
 
+import { useState } from 'react';
+import { ExternalLink, RefreshCw } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { useExperience } from '@/stores/experience';
 import { usePermissions } from '@/hooks/usePermissions';
-import { useState } from 'react';
-import { ExternalLink, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader } from '@/components/ui/card';
-import { Label } from '@/components/ui/label';
-import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 import { useSystemVersion, useCheckForUpdate } from '../data/system';
 
 export function AboutSettings() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const prefs = useExperience();
   const { isOwner } = usePermissions();
   const [includeBeta, setIncludeBeta] = useState(false);
-  const { data: version, isLoading: versionLoading } = useSystemVersion();
-  const { data: updateCheck, isFetching: isCheckingForUpdate, refetch: checkUpdate } = useCheckForUpdate(includeBeta);
+  const { data: version, isLoading, refetch } = useSystemVersion();
+  const update = useCheckForUpdate(includeBeta);
 
-  if (versionLoading) {
-    return (
-      <div className='space-y-6'>
-        <Card>
-          <CardHeader>
-            <Skeleton className='h-6 w-48' />
-            <Skeleton className='h-4 w-72' />
-          </CardHeader>
-          <CardContent className='space-y-4'>
-            {[1, 2, 3, 4, 5].map((i) => (
-              <Skeleton key={i} className='h-4 w-full' />
-            ))}
-          </CardContent>
-        </Card>
+  if (isLoading) return <p role='status'>{t('common.loading')}</p>;
+  if (!version) return <Button variant='outline' onClick={() => void refetch()}>
+    {t('common.errors.loadFailed')} · {t('common.buttons.retry')}
+  </Button>;
+
+  const built = Date.parse(version.buildTime || '');
+  const details = [
+    ['commit', version.commit?.slice(0, 10)],
+    ['buildTime', Number.isFinite(built) ? new Date(built).toLocaleString(i18n.language) : version.buildTime],
+    ['platform', version.platform],
+    ['goVersion', version.goVersion],
+    ['uptime', version.uptime?.replace(/\.\d+s$/, 's')],
+  ];
+  const repository = 'https://github.com/tinelese/wivre-recovery';
+  return <section className='wivre-about'>
+    <div className='flex flex-wrap items-center justify-between gap-3 pb-4'>
+      <div>
+        <p className='text-muted-foreground'>{t('system.about.updateCheck.currentVersion')}</p>
+        <strong className='text-xl font-semibold'>{version.version}</strong>
       </div>
-    );
-  }
-
-  return (
-    <div className='space-y-6'>
-      <Card>
-        <CardContent className='space-y-6'>
-          {isOwner && <label className='flex min-h-12 items-center justify-between gap-3 border-b'>
-            {t('wivre.checkUpdates')}<Switch checked={prefs.checkUpdates} onCheckedChange={checkUpdates=>prefs.update({checkUpdates})}/>
-          </label>}
-          <div className='space-y-4'>
-            <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground text-sm'>{t('system.about.version')}</span>
-              <Badge variant='secondary' className='font-mono'>
-                {version?.version || '-'}
-              </Badge>
-            </div>
-
-            {version?.commit && (
-              <div className='flex items-center justify-between'>
-                <span className='text-muted-foreground text-sm'>{t('system.about.commit')}</span>
-                <span className='font-mono text-sm'>{version.commit.substring(0, 7)}</span>
-              </div>
-            )}
-
-            {version?.buildTime && (
-              <div className='flex items-center justify-between'>
-                <span className='text-muted-foreground text-sm'>{t('system.about.buildTime')}</span>
-                <span className='text-sm'>{version.buildTime}</span>
-              </div>
-            )}
-
-            <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground text-sm'>{t('system.about.goVersion')}</span>
-              <span className='text-sm'>{version?.goVersion || '-'}</span>
-            </div>
-
-            <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground text-sm'>{t('system.about.platform')}</span>
-              <span className='text-sm'>{version?.platform || '-'}</span>
-            </div>
-
-            <div className='flex items-center justify-between'>
-              <span className='text-muted-foreground text-sm'>{t('system.about.uptime')}</span>
-              <span className='text-sm'>{version?.uptime || '-'}</span>
-            </div>
-          </div>
-
-          {/* Update Check */}
-          <div className='border-t pt-6'>
-            <div className='flex items-center justify-between gap-4'>
-              <div className='space-y-2'>
-                <h4 className='text-sm font-medium'>{t('system.about.updateCheck.title')}</h4>
-                <p className='text-muted-foreground text-sm'>{t('system.about.updateCheck.description')}</p>
-                <div className='flex items-center gap-2'>
-                  <Switch id='include-beta-releases' checked={includeBeta} onCheckedChange={setIncludeBeta} />
-                  <Label htmlFor='include-beta-releases' className='text-muted-foreground text-sm font-normal'>
-                    {t('system.about.updateCheck.includeBeta')}
-                  </Label>
-                </div>
-              </div>
-              <Button variant='outline' size='sm' onClick={() => checkUpdate()} disabled={isCheckingForUpdate}>
-                <RefreshCw className={`mr-2 h-4 w-4 ${isCheckingForUpdate ? 'animate-spin' : ''}`} />
-                {t('system.about.updateCheck.button')}
-              </Button>
-            </div>
-
-            {updateCheck && !isCheckingForUpdate && (
-              <div className='mt-4 rounded-lg border p-4'>
-                {updateCheck.hasUpdate ? (
-                  <div className='flex items-start gap-3'>
-                    <AlertCircle className='mt-0.5 h-5 w-5 text-amber-500' />
-                    <div className='flex-1 space-y-2'>
-                      <p className='text-sm font-medium'>{t('system.about.updateCheck.newVersionAvailable')}</p>
-                      <p className='text-muted-foreground text-sm'>
-                        {t('system.about.updateCheck.currentVersion')}: {updateCheck.currentVersion} →{' '}
-                        {t('system.about.updateCheck.latestVersion')}: {updateCheck.latestVersion}
-                      </p>
-                      <Button variant='link' size='sm' className='h-auto p-0' asChild>
-                        <a href={updateCheck.releaseUrl} target='_blank' rel='noopener noreferrer'>
-                          {t('system.about.updateCheck.viewRelease')}
-                          <ExternalLink className='ml-1 h-3 w-3' />
-                        </a>
-                      </Button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className='flex items-center gap-3'>
-                    <CheckCircle className='h-5 w-5 text-green-500' />
-                    <p className='text-sm'>{t('system.about.updateCheck.upToDate')}</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Links */}
-          <div className='border-t pt-6'>
-            <h4 className='mb-4 text-sm font-medium'>{t('system.about.links.title')}</h4>
-            <div className='flex flex-wrap gap-4'>
-              <Button variant='outline' size='sm' asChild>
-                <a href='https://github.com/tinelese/wivre' target='_blank' rel='noopener noreferrer'>
-                  GitHub
-                  <ExternalLink className='ml-1 h-3 w-3' />
-                </a>
-              </Button>
-              <Button variant='outline' size='sm' asChild>
-                <a href='https://github.com/tinelese/wivre/releases' target='_blank' rel='noopener noreferrer'>
-                  {t('system.about.links.releases')}
-                  <ExternalLink className='ml-1 h-3 w-3' />
-                </a>
-              </Button>
-              <Button variant='outline' size='sm' asChild>
-                <a href='https://github.com/tinelese/wivre/issues' target='_blank' rel='noopener noreferrer'>
-                  {t('system.about.links.issues')}
-                  <ExternalLink className='ml-1 h-3 w-3' />
-                </a>
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <Button variant='outline' onClick={() => void update.refetch()} disabled={update.isFetching} data-testid='check-update'>
+        <RefreshCw className={update.isFetching ? 'animate-spin' : undefined} />
+        {t('system.about.updateCheck.button')}
+      </Button>
     </div>
-  );
+    <div role='status' aria-live='polite'>
+      {update.isFetching ? <p className='pb-3'>{t('common.loading')}</p>
+        : update.isError ? <p className='pb-3'>{t('system.about.unavailable')}</p>
+        : update.data && <div className='pb-3'>
+          {update.data.hasUpdate
+            ? <a href={update.data.releaseUrl} target='_blank' rel='noopener noreferrer' className='text-primary underline'>
+                {update.data.latestVersion} · {t('system.about.updateCheck.viewRelease')}
+              </a>
+            : <p>{t('system.about.updateCheck.upToDate')}</p>}
+        </div>}
+    </div>
+    {isOwner && <label>
+      {t('wivre.checkUpdates')}
+      <Switch checked={prefs.checkUpdates} onCheckedChange={checkUpdates => prefs.update({checkUpdates})} />
+    </label>}
+    <label>
+      {t('system.about.updateCheck.includeBeta')}
+      <Switch id='include-beta-releases' checked={includeBeta} onCheckedChange={setIncludeBeta} />
+    </label>
+    <details className='wivre-disclosure'>
+      <summary>{t('system.about.runtime')}</summary>
+      <dl className='wivre-about-list text-sm'>
+        {details.map(([name, value]) => value && <div key={name}>
+          <dt>{t('system.about.' + name)}</dt>
+          <dd>{value}</dd>
+        </div>)}
+      </dl>
+    </details>
+    <div className='wivre-setting-links text-sm'>
+      <a href={repository} target='_blank' rel='noopener noreferrer'>GitHub <ExternalLink /></a>
+      <a href='https://github.com/tinelese/wivre/releases' target='_blank' rel='noopener noreferrer'>
+        {t('system.about.links.releases')} <ExternalLink />
+      </a>
+      <a href={repository + '/issues'} target='_blank' rel='noopener noreferrer'>
+        {t('system.about.links.issues')} <ExternalLink />
+      </a>
+    </div>
+  </section>;
 }
