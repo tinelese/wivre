@@ -1564,19 +1564,25 @@ try {
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
+      // Notifications is an old link to Appearance, already checked in the route suite.
+      // Cover each distinct settings editor in both locales at both breakpoints.
+      const editors = more.filter(path => path !== '/settings/notifications' && /^\/(system\b|settings\/)/.test(path));
+      assert.equal(editors.length, 16);
       for (const language of ['en', 'zh']) {
         if (language === 'zh') await selectChinese();
         for (const width of [1440, 320]) {
           await page.setViewportSize({ width, height: width === 1440 ? 940 : 844 });
           await page.emulateMedia({ colorScheme: width === 1440 ? 'dark' : 'light', reducedMotion: 'reduce' });
-          for (const path of core) {
+          for (const path of [...core, ...editors]) {
             await visit(path);
+            if (path.startsWith('/settings/')) await expect(page.locator('#preference-title')).toBeVisible();
+            if (path.startsWith('/system')) await expect(page.locator('#system-title')).toBeVisible();
             await auditor.reviewPage(page, path, width, observations, output, language);
           }
         }
       }
       auditor.checkReading(observations);
-      console.log('PASS 38 views at original and double root font sizes');
+      console.log('PASS 102 views, including every settings editor, at original and double root font sizes');
     }
     for (const width of reading ? [] : auditMode ? [1440, 390] : quick ? [390] : [1440, 390, 768, 320]) {
       await page.setViewportSize({ width, height: width > 768 ? 940 : 844 });
