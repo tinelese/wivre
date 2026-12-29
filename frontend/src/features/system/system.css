@@ -183,3 +183,9 @@
   .wivre-setting-quick nav {display:flex;flex-wrap:wrap}
   .wivre-setting-quick nav button {flex:1 0 auto;font-size:.85rem}
 }
+
+.wivre-setting-quick nav {display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+.wivre-setting-quick nav button {flex:0 0 auto;padding-inline:.85rem}
+@container system (max-width:50rem) {
+  .wivre-setting-quick nav button {flex:1 0 auto;padding-inline:.35rem}
+}

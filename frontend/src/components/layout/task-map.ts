@@ -46,4 +46,4 @@ export const destinationLabels: Record<string, string> = {
 export const shortcutLimit = 6;
 export const initialShortcuts = (team: boolean) => team
   ? ['/', 'team', 'activity', 'connect', '/project/api-keys', 'usage']
-  : ['/', 'connect', 'activity', '/project/api-keys', 'studio'];
+  : ['/', 'connect', 'activity', '/project/api-keys', 'usage'];

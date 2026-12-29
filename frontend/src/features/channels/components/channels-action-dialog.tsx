@@ -51,7 +51,6 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { TagsAutocompleteInput } from '@/components/ui/tags-autocomplete-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -750,7 +749,7 @@ export function ChannelsActionDialog({
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
   const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const providerListRef = useRef<HTMLDivElement | null>(null);
-  const [compatible, setCompatible] = useState(!initialRow);
+
 
   const [providerSearch, setProviderSearch] = useState('');
   const [providerPicker, setProviderPicker] = useState(false);
@@ -1483,7 +1482,7 @@ export function ChannelsActionDialog({
     const format = provider.protocol === 'anthropic' ? 'anthropic/messages' : OPENAI_CHAT_COMPLETIONS;
     const type = getChannelTypeForApiFormat(provider.protocol, format);
     if (!type) return;
-    setCompatible(false);
+
     setPresetName(provider.name);
     showFields('connection');
     setSelectedProvider(provider.protocol);
@@ -1644,7 +1643,7 @@ export function ChannelsActionDialog({
             if (baseURL) {
               form.resetField('baseURL', { defaultValue: baseURL });
             }
-          } else if (!compatible && !baseURLFieldState.isDirty && !isDuplicate) {
+          } else if (!baseURLFieldState.isDirty && !isDuplicate) {
             const baseURL = getDefaultBaseURL(newChannelType);
             if (baseURL) {
               form.resetField('baseURL', { defaultValue: baseURL });
@@ -1653,7 +1652,7 @@ export function ChannelsActionDialog({
         }
       }
     },
-    [compatible, selectedProvider, form, useGeminiVertex, useAnthropicAws, useKimiCoding, isDuplicate, isEdit, isOAuthChannel]
+    [selectedProvider, form, useGeminiVertex, useAnthropicAws, useKimiCoding, isDuplicate, isEdit, isOAuthChannel]
   );
 
   const handleGeminiVertexChange = useCallback(
@@ -2719,7 +2718,7 @@ export function ChannelsActionDialog({
       setUseAnthropicAws(initialRow.type === 'anthropic_aws');
       setUseKimiCoding(initialRow.type === 'moonshot_coding');
     } else {
-      setCompatible(true);
+
 
       setSelectedProvider('openai');
       setSelectedApiFormat(OPENAI_CHAT_COMPLETIONS);
@@ -2751,13 +2750,32 @@ export function ChannelsActionDialog({
     return [key,label,names[key],variants[key],key === 'xiaomi' ? 'xiaomi mimo 小米' : ''].some(text => text?.toLowerCase().includes(needle));
   }).sort((a,b) => (brands.indexOf(a.key)+1 || 99) - (brands.indexOf(b.key)+1 || 99));
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
-  const providerName = presetName || (compatible ? t('wivre.compatible') : names[selectedProvider] || currentProvider?.label || selectedProvider);
+  const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
     if (isOAuthChannel) return;
-    setCompatible(key === 'compatible');
-    handleProviderChange(key === 'compatible' ? 'openai' : key);
-    if (key === 'compatible') form.resetField('baseURL', {defaultValue:''});
+    if (key !== activeBrand) handleProviderChange(key);
     showFields('connection');
+  }
+  const clientAuth = variant === 'codex' || variant === 'claudecode';
+  const choices = [
+    {key:activeBrand, mode:'official', label:t('wivre.accessKey')},
+    {key:variant, mode:'official', label:t('channels.providers.' + variant, {defaultValue:variant || ''})},
+    ...(variant === 'codex' ? [{key:variant, mode:'auth-json', label:'auth.json'}] : []),
+    ...(clientAuth ? [{key:variant, mode:'third-party', label:(variant === 'codex' ? 'Codex ' : 'Claude Code ') + t('channels.dialogs.authMode.thirdParty')}] : []),
+  ] as const;
+  function chooseCredential(key: string, mode: AuthMode) {
+    if (isCodexType && authMode === 'third-party') {
+      codexThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
+    }
+    if (key !== selectedProvider) handleProviderChange(key);
+    if (key !== variant || !clientAuth) return;
+    setAuthMode(mode);
+    if (mode !== 'third-party') {
+      const defaultURL = getDefaultBaseURL(key === selectedProvider ? selectedType || derivedChannelType : key as ChannelType);
+      if (defaultURL) form.setValue('baseURL', defaultURL);
+    } else if (key === 'codex') {
+      form.setValue('baseURL', codexThirdPartyBaseURLRef.current);
+    }
   }
   const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
 
@@ -2846,19 +2864,15 @@ export function ChannelsActionDialog({
                       )}
                           {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
                           <RadioGroup
-                            value={compatible ? 'compatible' : activeBrand}
+                            value={activeBrand}
                             onValueChange={chooseBrand}
                             disabled={!!isOAuthChannel}
                             aria-label={t('channels.dialogs.fields.provider.label')}
                             className='wivre-provider-options'
                           >
-                            {!initialRow && !needle && <label className='wivre-provider-option flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border p-3 has-checked:bg-accent'>
-                              <RadioGroupItem value='compatible' data-testid='provider-compatible' onClick={() => showFields('connection')} />
-                              {t('wivre.compatible')}
-                            </label>}
                             {providers.map((provider) => {
                               const Icon = provider.icon;
-                              const isSelected = !compatible && provider.key === activeBrand;
+                              const isSelected = provider.key === activeBrand;
                               const isProviderDisabled =
                                 isOAuthChannel || (isEdit && !isOAuthChannel && alwaysOAuthProviderKeys.includes(provider.key));
                               return (
@@ -2910,14 +2924,14 @@ export function ChannelsActionDialog({
                         </div>
                       </div>
 
-                      {!compatible && variant && !presetName && !isOAuthChannel && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
-                        <div role='group' aria-label={providerName} className='grid grid-cols-2 gap-1 rounded-xl bg-muted p-1'>
-                          {[activeBrand,variant].map(key => <button key={key} type='button' data-testid={'access-' + key}
-                            aria-pressed={selectedProvider === key} disabled={hasPresetCredentials(form.watch('credentials')) && !initialRow}
-                            className='min-h-11 rounded-lg px-2 text-sm aria-pressed:bg-background aria-pressed:font-semibold'
-                            onClick={() => { if (key !== selectedProvider) handleProviderChange(key); }}>
-                            {key === activeBrand ? t('wivre.accessKey') : t('channels.providers.' + key)}
-                          </button>)}
+                      {variant && !presetName && !isOAuthChannel && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
+                        <div role='group' aria-label={providerName} className='flex flex-wrap gap-1 rounded-xl bg-muted p-1'>
+                          {choices.map(({key, mode, label}) => <button key={key + mode} type='button'
+                            data-testid={'access-' + (mode === 'official' ? key : mode)}
+                            aria-pressed={selectedProvider === key && (key === activeBrand || !clientAuth || authMode === mode)}
+                            disabled={hasPresetCredentials(form.watch('credentials')) && !initialRow}
+                            className='min-h-11 flex-auto cursor-pointer rounded-lg px-2 text-sm whitespace-nowrap aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:shadow-sm'
+                            onClick={() => chooseCredential(key, mode as AuthMode)}>{label}</button>)}
                         </div>
                       )}
                       {selectedProvider !== 'jina' &&
@@ -3256,33 +3270,6 @@ export function ChannelsActionDialog({
                           {!isCodexType && <div className='hidden md:col-span-2 md:block' />}
                           <div className={isCodexType ? 'min-w-0 space-y-4' : 'space-y-4 md:col-span-6'}>
                             <div className='space-y-3'>
-                              <Tabs
-                                value={authMode}
-                                onValueChange={(value) => {
-                                  const mode = value as 'official' | 'auth-json' | 'third-party';
-                                  // Codex official and auth.json always use the canonical HTTPS Base URL;
-                                  // returning to third-party restores the URL entered there.
-                                  if (isCodexType && authMode === 'third-party') {
-                                    codexThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
-                                  }
-                                  setAuthMode(mode);
-                                  if (mode !== 'third-party') {
-                                    const defaultURL = getDefaultBaseURL(selectedType || derivedChannelType);
-                                    if (defaultURL) {
-                                      form.setValue('baseURL', defaultURL);
-                                    }
-                                  } else if (isCodexType && codexThirdPartyBaseURLRef.current) {
-                                    form.setValue('baseURL', codexThirdPartyBaseURLRef.current);
-                                  }
-                                }}
-                              >
-                                <TabsList className={`grid w-full ${isCodexType ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                                  <TabsTrigger value='official'>{t('channels.dialogs.authMode.official')}</TabsTrigger>
-                                  {isCodexType && <TabsTrigger value='auth-json'>{t('channels.dialogs.authMode.authJson')}</TabsTrigger>}
-                                  <TabsTrigger value='third-party'>{t('channels.dialogs.authMode.thirdParty')}</TabsTrigger>
-                                </TabsList>
-                              </Tabs>
-
                               {isCodexType && authMode === 'auth-json' && (
                                 <div className='rounded-md border p-3'>
                                   <div className='space-y-2'>

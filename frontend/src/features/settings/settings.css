@@ -16,7 +16,7 @@
 .wivre-preferences-layout nav a:hover { background:var(--muted); }
 .wivre-preferences-layout nav a[aria-current=page] { color:var(--accent-foreground); background:var(--accent); border-color:color-mix(in srgb,var(--primary) 40%,transparent); }
 .wivre-preference-card { min-width:0; padding:clamp(1rem,3cqi,2rem); container:preference / inline-size; }
-.wivre-preference-card :is([data-slot=tabs-list],[data-slot=tabs-trigger]) { max-width:100%; height:auto; white-space:normal; flex-wrap:wrap; }
+.wivre-preference-card :is([data-slot=tabs-list],[data-slot=tabs-trigger]) { max-width:100%; height:auto; white-space:nowrap; flex-wrap:nowrap; }
 .wivre-preference-card [data-slot=tabs-trigger] { min-height:2.8rem; }
 .wivre-swatches { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.5rem; }
 .wivre-swatches label { min-height:3rem; display:flex; justify-content:center; align-items:center; gap:.45rem; padding:.6rem .35rem; border-radius:.9rem; border:1px solid var(--border); font-size:.84rem; overflow-wrap:anywhere; cursor:pointer; }
@@ -39,3 +39,8 @@
 }
 
 @container preferences (max-width:16rem) { .wivre-preferences-layout nav { grid-template-columns:1fr; } }
+
+.wivre-preference-card [data-slot=tabs-list] {
+  display:flex; flex-wrap:nowrap; max-width:100%; overflow-x:auto; justify-content:flex-start; scrollbar-width:thin;
+}
+.wivre-preference-card [data-slot=tabs-trigger] {flex:1 0 auto; white-space:nowrap;}

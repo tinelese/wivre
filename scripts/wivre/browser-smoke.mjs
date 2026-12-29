@@ -739,7 +739,8 @@ try {
       const chooseProvider = page.getByTestId('choose-provider');
       await chooseProvider.click();
       const providerSearch = page.getByTestId('provider-search');
-      await expect(page.getByTestId('provider-compatible')).toHaveAttribute('aria-checked','true');
+      await expect(page.getByTestId('provider-openai')).toHaveAttribute('aria-checked','true');
+      await expect(page.locator('.wivre-provider-options [role=radio]')).toHaveCount(8);
       await providerSearch.fill('MiMo');
       await page.getByTestId('provider-xiaomi').click();
       await expect(page.locator('input[name=baseURL]')).toHaveValue(/xiaomimimo/);
