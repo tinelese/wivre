@@ -324,7 +324,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     const personal = await readRoutes();
     const admin = ['/roles', '/users', '/projects', '/project/users', '/project/roles'];
     assert.ok(admin.every(path => !personal.includes(path)), 'personal mode retained a team shortcut');
-    for (const path of ['/channels', '/models', '/project/api-keys', '/project/requests', '/project/playground', '/plugins', '/system']) {
+    for (const path of ['/channels', '/models', '/project/api-keys', '/project/requests', '/project/playground', '/plugins', '/settings/profile']) {
       assert.ok(personal.includes(path), 'missing feature ' + path);
     }
     await expect(root.getByTestId('edit-favorites')).toHaveCount(0);

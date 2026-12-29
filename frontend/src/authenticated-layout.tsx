@@ -29,7 +29,7 @@ interface Props {
 export function AuthenticatedLayout({ children }: Props) {
   const mode = useWorkspaceModeStore(state => state.mode);
   const defaultOpen = Cookies.get('sidebar_state') !== 'false';
-  const sidebarData = useSidebarData();
+  const sidebarData = useSidebarData(true);
   const location = useLocation();
   const recordModuleVisit = useSidebarPrefsStore((state) => state.recordModuleVisit);
 

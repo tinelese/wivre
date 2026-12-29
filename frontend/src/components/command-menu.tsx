@@ -48,7 +48,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
   const [query, setQuery] = React.useState('');
   const display = query ? 'all' : section;
   const entries = modules.flatMap(m => m.groups.flatMap(group =>
-    group.items.flatMap(item => item.url && !item.isDisabled ? [{
+    group.items.flatMap(item => item.url && !String(item.url).startsWith('/system') && !item.isDisabled ? [{
       item, section: taskSection(String(item.url)), group: group.title, sectionTitle: m.title,
     }] : []))).sort((a, b) => taskOrder(String(a.item.url)) - taskOrder(String(b.item.url)));
   const sections = ['workspace', 'gateway', 'teamSpace'].filter(id => entries.some(entry => entry.section === id)).map(id => ({ id, title: t('wivre.navigation.' + id) }));
@@ -127,7 +127,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             {display === 'all' && (
               <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
                 {[
-                  ['/settings/profile', t('wivre.settingsHub')],
+                  ...(isMobile ? [] : [['/settings/profile', t('wivre.settingsHub')]]),
                   ['/help-center', t('wivre.help')],
                 ].map(([path, label]) => (
                   <CommandItem key={path} value={path} data-route={path} keywords={[label]} onSelect={() => openRoute(path)} className='min-h-12 cursor-pointer rounded-xl'>

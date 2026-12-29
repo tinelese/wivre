@@ -5,14 +5,14 @@ import { useExperience } from '@/stores/experience';
 import { Switch } from '@/components/ui/switch';
 import { NavigationChoices } from '@/components/layout/menu-customize-dialog';
 import { Button } from '@/components/ui/button';
-import { useSidebarPrefsStore } from '@/stores/sidebarPrefsStore';
+import { initialShortcuts } from '@/components/layout/task-map';
+import { useShortcuts } from '@/stores/sidebarPrefsStore';
 
 export function DisplayForm() {
   const { t } = useTranslation();
   const prefs = useExperience();
   const mode = useWorkspaceModeStore(state => state.mode);
-  const reset = useSidebarPrefsStore(state => state.reset);
-  const disabled = useSidebarPrefsStore(state => !state.hiddenItems.length);
+  const save = useShortcuts(state => state.save);
   return <div className='space-y-4'>
     <section className='flex flex-wrap items-center justify-between gap-3 border-b pb-4'>
       <div className='min-w-0 flex-1 basis-56'>
@@ -31,7 +31,7 @@ export function DisplayForm() {
       )}
     </fieldset>
     <NavigationChoices />
-    <Button type='button' className='min-h-12' variant='outline' disabled={disabled} onClick={reset}>
+    <Button type='button' className='min-h-12' variant='outline' onClick={() => save(mode === 'team', initialShortcuts(mode === 'team'))}>
       {t('sidebar.menuCustomize.reset')}
     </Button>
   </div>;

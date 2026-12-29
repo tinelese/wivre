@@ -176,3 +176,10 @@
 .wivre-settings-save {background:var(--background);border-top:1px solid var(--border)}
 .wivre-setting-index .wivre-index-content section a:not([aria-current=page]):hover {background:var(--muted);color:var(--foreground);box-shadow:none;text-decoration:underline;text-underline-offset:.3em}
 .wivre-setting-index .wivre-index-content section a[aria-current=page] {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 50%,transparent);background:var(--accent);color:var(--accent-foreground)}
+
+.wivre-setting-quick nav {flex:1;min-width:0;grid-template-columns:repeat(5,minmax(0,1fr))}
+.wivre-setting-quick nav button {white-space:nowrap;min-width:0;padding-inline:.35rem}
+@container system (max-width:35rem) {
+  .wivre-setting-quick nav {display:flex;flex-wrap:wrap}
+  .wivre-setting-quick nav button {flex:1 0 auto;font-size:.85rem}
+}
