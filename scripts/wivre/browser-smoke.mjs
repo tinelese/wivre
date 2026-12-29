@@ -1263,6 +1263,16 @@ try {
       await motion.click();
       await expect(page.locator('html')).not.toHaveClass(/wivre-still/);
       console.log('PASS transparency fallback and motion preferences');
+      await visit('/settings/display');
+      const choices = page.getByTestId('navigation-choices');
+      const firstChoice = choices.getByRole('checkbox').first();
+      await expect(firstChoice).toBeChecked();
+      await firstChoice.click();
+      await page.reload();
+      await expect(firstChoice).not.toBeChecked();
+      await firstChoice.click();
+      await expect(firstChoice).toBeChecked();
+      await shot('navigation-preferences');
       let sends = 0;
       const recordChat = (request) => { if (request.url().endsWith('/admin/playground/chat')) sends++; };
       page.on('request', recordChat);
