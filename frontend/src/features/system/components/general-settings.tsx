@@ -1,5 +1,7 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
+
 import React, { useState, useEffect } from 'react';
 import { Clock3, Coins, Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -67,6 +69,7 @@ export function GeneralSettings() {
       </div>
     );
   }
+  if (!settings) return <p role='alert'>{t('common.errors.loadFailed')}</p>;
 
   // Keep the same instant while comparing time zones. Older WebViews may
   // lack a recent IANA alias, so the raw zone is always shown as well.
@@ -111,7 +114,9 @@ export function GeneralSettings() {
         ))}
       </div>
       {hasChanges && settings && (
-        <div className='wivre-settings-save flex flex-wrap justify-end'>
+        <>
+            <DraftGuard dirty={hasChanges}/>
+            <div className='wivre-settings-save flex flex-wrap justify-end'>
           <Button variant='outline' disabled={isLoading || updateSettings.isPending} onClick={() => {
             setCurrencyCode(settings.currencyCode || 'USD');
             setTimezone(settings.timezone || 'UTC');
@@ -122,6 +127,7 @@ export function GeneralSettings() {
               : <><Save />{t('system.buttons.save')}</>}
           </Button>
         </div>
+          </>
       )}
     </section>
   );

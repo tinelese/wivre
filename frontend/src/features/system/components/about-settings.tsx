@@ -1,5 +1,7 @@
 'use client';
 
+import { useExperience } from '@/stores/experience';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useState } from 'react';
 import { ExternalLink, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -13,6 +15,8 @@ import { useSystemVersion, useCheckForUpdate } from '../data/system';
 
 export function AboutSettings() {
   const { t } = useTranslation();
+  const prefs = useExperience();
+  const { isOwner } = usePermissions();
   const [includeBeta, setIncludeBeta] = useState(false);
   const { data: version, isLoading: versionLoading } = useSystemVersion();
   const { data: updateCheck, isFetching: isCheckingForUpdate, refetch: checkUpdate } = useCheckForUpdate(includeBeta);
@@ -39,7 +43,9 @@ export function AboutSettings() {
     <div className='space-y-6'>
       <Card>
         <CardContent className='space-y-6'>
-          {/* Version Info */}
+          {isOwner && <label className='flex min-h-12 items-center justify-between gap-3 border-b'>
+            {t('wivre.checkUpdates')}<Switch checked={prefs.checkUpdates} onCheckedChange={checkUpdates=>prefs.update({checkUpdates})}/>
+          </label>}
           <div className='space-y-4'>
             <div className='flex items-center justify-between'>
               <span className='text-muted-foreground text-sm'>{t('system.about.version')}</span>

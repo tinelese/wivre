@@ -28,6 +28,12 @@ export const routeConfigs: RouteGroup[] = [
         mode: 'hidden',
       },
       {
+        path: '/analytics', requiredScopes:['read_dashboard'], mode:'hidden',
+      },
+      {
+        path: '/dashboard/channel-success-rates', requiredScopes:['read_dashboard'], mode:'hidden',
+      },
+      {
         path: '/projects',
         requiredScopes: ['read_projects'],
         mode: 'hidden',
@@ -150,7 +156,7 @@ export const routeConfigs: RouteGroup[] = [
       },
       {
         path: '/project/playground',
-        // Playground is accessible to all users
+        requiredScopes:['write_requests','read_channels'], scopeLevel:'any', mode:'hidden',
       },
     ],
   },

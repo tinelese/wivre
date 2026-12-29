@@ -173,12 +173,11 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await switchMode();
     await expect(teamHome).toBeVisible();
     await page.goto(base + '/system');
-    await page.getByTestId('mobile-settings-section-integrations').click();
     await page.locator('[data-testid=system-categories] a[href$="/system/integrations?tab=webhook"]').click();
     await page.waitForURL(base + '/system/integrations?tab=webhook');
     await page.locator('[data-value=claude-code]').click();
     await page.waitForURL(base + '/system/integrations?tab=claude-code');
-    await page.locator('[data-value=codex]').click();
+    await page.locator('.setting-subpages a[href$="tab=codex"]').click();
     await page.waitForURL(base + '/system/integrations?tab=codex');
     await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
     await page.goBack();
@@ -191,7 +190,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.waitForURL(base + '/system');
     await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
     await expect(page.getByTestId('regional-preview')).toBeVisible();
-    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(4);
+    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(15);
     await shot('settings-index');
     await page.getByTestId('settings-find').fill('压缩');
     const settingsMatches = page.getByTestId('settings-results').getByRole('link');
@@ -205,27 +204,28 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('settings-find')).toBeHidden();
     await shot('storage-phone');
     const disk = page.getByTestId('storage-summary');
-    await expect(disk.locator('dl')).toBeHidden();
-    await disk.locator('summary').click();
     await expect(disk.locator('dl')).toBeVisible();
-    for (const task of ['destination', 'video']) {
-      const panel = page.locator('#storage-' + task);
-      const toggle = panel.locator('..').locator(':scope > summary');
-      await expect(panel).toBeHidden();
-      await toggle.click();
-      await expect(panel).toBeVisible();
-      await toggle.click();
-    }
-    await expect(page.locator('#storage-retention')).toBeVisible();
-    const original = await page.locator('input[name=optimization]:checked').inputValue();
-    await page.locator('input[name=optimization]:not(:checked)').first().check();
+    await expect(disk.locator('dl dd')).toHaveCount(6);
+    await expect(disk.locator('summary')).toHaveCount(0);
+    await expect(page.locator('#default-data-storage')).toHaveCount(0);
+    await page.getByTestId('storage-task-location').click();
+    for (const task of ['destination','video']) await expect(page.locator('#storage-' + task)).toBeVisible();
+    await page.getByTestId('storage-task-record').click();
+    const mode = page.locator('#storage-optimization-mode');
+    const original = await mode.getAttribute('data-mode');
+    await mode.click();
+    await page.getByTestId(original==='speed'?'mode-balanced':'mode-speed').click();
     await expect(page.getByTestId('storage-policy-save')).toBeEnabled();
+    await page.getByTestId('storage-task-cleanup').click();
+    await expect(page.locator('#storage-retention')).toBeVisible();
+    await shot('storage-cleanup-phone');
     await page.locator('#storage-policy .wivre-settings-save button').first().click();
-    await expect(page.locator('input[name=optimization]:checked')).toHaveValue(original);
+    await page.getByTestId('storage-task-record').click();
+    await expect(mode).toHaveAttribute('data-mode',original);
     await expect(page.getByTestId('storage-policy-save')).toBeHidden();
     await page.goto(base + '/system/requests?tab=retry');
     await expect(page.locator('#retry-enabled')).toBeVisible();
-    await expect(page.locator('.wivre-policy-heading')).toHaveCount(4);
+    await expect(page.locator('summary.wivre-policy-heading')).toHaveCount(2);
     await shot('retry-desktop');
     const retryEnabled = page.locator('#retry-enabled');
     const retryBefore = (await retryEnabled.getAttribute('aria-checked')) === 'true';
@@ -237,16 +237,18 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await shot('retry-phone');
     await page.setViewportSize({width: 1440, height: 900});
     await page.goto(base + '/system');
-    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(4);
-    const allSettingsRoutes = [];
-    for (const group of ['general', 'requests', 'integrations', 'operations']) {
-      await page.getByTestId('mobile-settings-section-' + group).click();
-      const visible = page.getByTestId('system-categories').getByRole('link');
-      await expect(visible).toHaveCount(['general', 'requests'].includes(group) ? 4 : 3);
-      allSettingsRoutes.push(...await visible.evaluateAll(links => links.map(link => link.href)));
+    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(15);
+    const directory = page.getByTestId('system-categories');
+    await expect(directory.locator('section')).toHaveCount(4);
+    const allSettingsRoutes = await directory.locator('a[href*="/system"]').evaluateAll(links=>links.map(a=>a.href));
+    allSettingsRoutes.push(base+'/system?tab=brand',base+'/system/integrations?tab=codex');
+    assert.equal(new Set(allSettingsRoutes).size,14);
+    for (const key of ['profile','appearance','display','notifications']) {
+      await page.goto(base+'/settings/'+key);
+      await expect(page.locator('#preference-title')).toBeVisible();
+      await record('preferences-'+key,true);
+      await expect(page.locator('.wivre-swatches,.wivre-font-setting')).toHaveCount(0);
     }
-    assert.equal(new Set(allSettingsRoutes).size, 14);
-    assert.equal(allSettingsRoutes.length, 14, 'every owner-visible setting route');
     for (const route of allSettingsRoutes) {
       const parsed = new URL(route);
       const key = parsed.searchParams.get('tab') ?? parsed.pathname.split('/').at(-1) ?? 'general';
@@ -291,14 +293,14 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       }
       if (key === 'storage') {
         const quick = page.getByTestId('mobile-settings-quick');
-        await expect(quick.getByTestId('mobile-settings-section-operations')).toHaveAttribute('aria-pressed', 'true');
+        await expect(quick.getByTestId('settings-directory')).toHaveAttribute('aria-expanded','false');
         for (const width of [320,360,390,768]) {
           await page.setViewportSize({width,height:844});
           await expect(quick).toBeVisible();
           assert.ok(await quick.evaluate(el => el.scrollWidth <= el.clientWidth + 1 && el.clientHeight <= 120));
         }
         await page.setViewportSize({width:390,height:844});
-        await quick.getByTestId('mobile-settings-section-requests').click();
+        await quick.getByTestId('settings-directory').click();
         await expect(page.locator('[data-value=retry]')).toBeVisible();
         await page.locator('[data-value=retry]').click();
         await page.waitForURL(base + '/system/requests?tab=retry');
@@ -403,7 +405,12 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     const checked = shortcuts.locator('input:checked');
     const remaining = shortcuts.locator('input:not(:checked)');
     await expect(checked).toHaveCount(6);
-    await expect(remaining.first()).toBeDisabled();
+    await expect(remaining.first()).toBeEnabled();
+    assert.ok(await shortcuts.locator('input[type=checkbox]').count() >= 35);
+    const storage = shortcuts.locator('input[value="/system/operations?tab=storage"]');
+    await storage.check();
+    await expect(page.locator('.wivre-shortcuts nav a')).toHaveCount(7);
+    await storage.uncheck();
     await expect(page.locator('.wivre-shortcuts nav a')).toHaveCount(6);
     const first = checked.first();
     await first.click();
@@ -411,7 +418,16 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.locator('.wivre-shortcuts nav a')).toHaveCount(5);
     await remaining.first().click();
     await expect(checked).toHaveCount(6);
-    console.log('PASS default team sidebar, limit and released slot');
+    const options = await shortcuts.locator('input[type=checkbox]').evaluateAll(list=>list.map(el=>el.value));
+    await page.getByTestId('area-toolbar').click();
+    assert.deepEqual(await shortcuts.locator('input[type=checkbox]').evaluateAll(list=>list.map(el=>el.value)),options);
+    await storage.check();
+    await page.reload();
+    await expect(page.getByTestId('header-pins').locator('[data-destination="/system/operations?tab=storage"]')).toBeVisible();
+    await page.getByTestId('header-pins').locator('[data-destination="/system/operations?tab=storage"]').click();
+    await page.waitForURL(base+'/system/operations?tab=storage');
+    await expect(page.locator('[data-editor=storage]')).toBeVisible();
+    console.log('PASS independent sidebar and header choices, persisted storage deep link');
     assert.deepEqual(faults, [], 'workspace browser exceptions');
     assert.deepEqual(report.flatMap(item => item.violations ?? []), [], 'workspace accessibility');
     console.log('PASS fresh Chinese device, owner guidance, mode persistence, keyboard and touch parity');

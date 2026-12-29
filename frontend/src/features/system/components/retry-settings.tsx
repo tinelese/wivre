@@ -1,5 +1,7 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
+
 import React, { useState, useEffect, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +25,7 @@ import { useRetryPolicy, useUpdateRetryPolicy, type RetryPolicyInput } from '../
 
 export function RetrySettings() {
   const { t } = useTranslation();
-  const { data: retryPolicy, isLoading } = useRetryPolicy();
+  const { data: retryPolicy, isLoading, isError, refetch } = useRetryPolicy();
   const updateRetryPolicy = useUpdateRetryPolicy();
 
   const [formData, setFormData] = useState<RetryPolicyInput>({
@@ -46,9 +48,11 @@ export function RetrySettings() {
     },
   });
 
+  const [saved, setSaved] = useState('');
+  const dirty = !!saved && saved !== JSON.stringify(formData);
   const resetPolicy = useCallback(() => {
     if (retryPolicy) {
-      setFormData({
+      const original: RetryPolicyInput = {
         enabled: retryPolicy.enabled,
         maxChannelRetries: retryPolicy.maxChannelRetries,
         maxSingleChannelRetries: retryPolicy.maxSingleChannelRetries,
@@ -66,11 +70,21 @@ export function RetrySettings() {
           enabled: retryPolicy.autoDisableChannel?.enabled || false,
           rules: toApiKeyAutoDisableRuleFormValues(retryPolicy.autoDisableChannel?.rules),
         },
-      });
+      };
+      setSaved(JSON.stringify(original));
+      setFormData(original);
     }
   }, [retryPolicy]);
 
-  useEffect(resetPolicy, [resetPolicy]);
+  useEffect(() => { if (!dirty) resetPolicy(); }, [resetPolicy,dirty]);
+  useEffect(() => {
+    if (isLoading) return;
+    const control = document.getElementById(location.hash.slice(1));
+    if (!control) return;
+    const details = control.closest('details');
+    if (details) details.open = true;
+    control.scrollIntoView({block:'center'});
+  }, [isLoading]);
 
   const handleInputChange = useCallback((field: keyof RetryPolicyInput, value: string | boolean | number) => {
     setFormData((prev) => ({
@@ -134,6 +148,7 @@ export function RetrySettings() {
           rules: serializeApiKeyAutoDisableRules(toApiKeyAutoDisableRuleFormValues(formData.autoDisableChannel?.rules)),
         },
       });
+      setSaved(JSON.stringify(formData));
     },
     [updateRetryPolicy, formData]
   );
@@ -146,8 +161,10 @@ export function RetrySettings() {
     );
   }
 
+  if (isError || !retryPolicy) return <Button variant='outline' onClick={()=>void refetch()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button>;
   return (
     <Card>
+      <DraftGuard dirty={dirty}/>
       <CardContent>
         <form onSubmit={handleSubmit} className='space-y-6'>
           {/* Enable/Disable Retry */}
@@ -215,6 +232,9 @@ export function RetrySettings() {
 
               {/* Response Timeouts */}
               </div>
+            </div>
+          )}
+          <div className='space-y-4'>
               <h2 className='wivre-policy-heading'>{t('system.retry.timeouts')}</h2>
               <div className='wivre-retry-grid'>
                 <div className='space-y-2'>
@@ -357,7 +377,7 @@ export function RetrySettings() {
 
           <Separator />
 
-          {/* Retry Configuration - Only show when enabled */}
+
           <Separator />
 
               {/* Auto Disable Channel */}
@@ -392,12 +412,11 @@ export function RetrySettings() {
               </div>
               </details>
             </div>
-          )}
 
           <Separator />
 
           {/* Submit Button */}
-          <div className='wivre-settings-save flex flex-wrap justify-end'>
+          <div hidden={!dirty} className='wivre-settings-save flex flex-wrap justify-end'>
             <Button type='button' variant='outline' disabled={!retryPolicy || updateRetryPolicy.isPending} onClick={resetPolicy}>
               {t('system.general.revert')}
             </Button>

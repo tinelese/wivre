@@ -1,7 +1,10 @@
+import { Ellipsis } from 'lucide-react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { DestinationLink, useDestinations, usePlacement } from './destinations';
 import { useExperience } from '@/stores/experience';
 import { GlassEdge } from '@/components/layout/glass-edge';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 
 import { IconFolder } from '@tabler/icons-react';
@@ -23,7 +26,16 @@ import { type SidebarData } from './types';
 import { toast } from 'sonner';
 
 export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
+  const {selected} = usePlacement(useDestinations(sidebarData),'toolbar');
+  const [width,setWidth] = useState(window.innerWidth);
+  useEffect(()=>{
+    const resize = () => setWidth(window.innerWidth);
+    window.addEventListener('resize',resize);
+    return ()=>window.removeEventListener('resize',resize);
+  },[]);
   const { showQuota, showPlugins, showName } = useExperience();
+  const slots = Math.max(1,Math.min(6,Math.floor((width-570-(showQuota?180:0)-(showPlugins?150:0))/58)));
+  const visible = selected.length>slots ? slots-1 : slots;
   const { pathname } = useLocation();
   const { data: brandSettings } = useBrandSettings();
   const { t } = useTranslation();
@@ -79,6 +91,15 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
         <div aria-hidden='true' className='wivre-native-drag-zone' />
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
 
+          {!isMobile && selected.length>0 && <nav className='header-pins' data-testid='header-pins' aria-label={t('wivre.topbar')}>
+            {selected.slice(0,visible).map(item=><DestinationLink key={item.id} item={item}/>)}
+            {selected.length>visible && <DropdownMenu>
+              <DropdownMenuTrigger aria-label={t('wivre.nav.more')}><Ellipsis aria-hidden/></DropdownMenuTrigger>
+              <DropdownMenuContent align='end' className='header-overflow'>
+                {selected.slice(visible).map(item=><DropdownMenuItem key={item.id} asChild><DestinationLink item={item}/></DropdownMenuItem>)}
+              </DropdownMenuContent>
+            </DropdownMenu>}
+          </nav>}
           {!mode && <WorkspaceModeControl />}
 
           {/* Quota Badges - only visible to users with channel read permission */}

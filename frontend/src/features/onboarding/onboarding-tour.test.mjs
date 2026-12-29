@@ -30,7 +30,7 @@ test('waits for mounted, visible targets before highlighting in both directions'
     onError: () => assert.fail('unexpected failure'),
   });
   t.after(tour.cancel);
-  const ready = ['#brand-name', '#retry-enabled-switch', '#default-data-storage'];
+  const ready = ['#brand-name', '#retry-enabled-switch', '.wivre-storage'];
   for (const index of [0, 1, 2, 1, 0]) {
     const previousCount = highlights.length;
     const move = tour.moveTo(index, index < 2 ? -1 : 1);
@@ -94,6 +94,7 @@ test('missing targets time out instead of highlighting a dummy element', async (
 test('disabled retry details are skipped forward and backward without changing settings', async (t) => {
   const { elements, show } = setup(t);
   show('#retry-enabled-switch');
+  show('.wivre-storage');
   show('#default-data-storage');
   elements.set('#retry-enabled', { getAttribute: () => 'false' });
   const highlights = [];

@@ -1,31 +1,55 @@
-import { daily, families, resources, teamTasks, shortcutLimit } from './task-map';
-import { useShortcuts } from '@/stores/sidebarPrefsStore';
-import { useSidebarData } from '@/sidebar';
+import { useState } from 'react';
+import { ChevronUp, ChevronDown, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
+import { useSidebarData } from '@/sidebar';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Input } from '@/components/ui/input';
+import { usePlacement, useDestinations, sections, type Area } from './destinations';
 
 export function NavigationChoices() {
   const { t } = useTranslation();
-  const team = useWorkspaceModeStore(s => s.mode === 'team');
-  const saved = useShortcuts(s => team ? s.team : s.personal);
-  const save = useShortcuts(s => s.save);
-  const links = useSidebarData(true).modules.flatMap(m => m.groups.flatMap(g => g.items)).filter(i => i.url && !i.isDisabled);
-  const options = [...daily, ...resources, ...(team ? teamTasks : [])].flatMap(key => {
-    const item = links.find(i => (families[key] ?? [key]).includes(String(i.url)));
-    return item ? [{ key, item }] : [];
-  });
-  const chosen = options.filter(({ key }) => saved.includes(key)).map(({ key }) => key);
-  return <fieldset data-testid='navigation-choices'>
-    <legend className='mb-3 font-semibold'>{t('wivre.shortcutLimit')} · {chosen.length}/{shortcutLimit}</legend>
-    <div className='grid gap-2 sm:grid-cols-2 lg:grid-cols-3'>
-      {options.map(({ key, item }) => {
-        const checked = chosen.includes(key);
-        return <label key={key} className='flex min-h-12 cursor-pointer items-center gap-3 rounded-xl border px-3 has-checked:bg-accent has-disabled:opacity-60'>
-          <input type='checkbox' className='size-5 accent-primary' checked={checked} disabled={!checked && chosen.length >= shortcutLimit}
-            onChange={() => save(team, checked ? chosen.filter(i => i !== key) : [...chosen,key])} />
-          {families[key] ? t('wivre.flow.' + key) : key === '/' ? t('wivre.home') : item.title}
-        </label>;
-      })}
+  const entries = useDestinations(useSidebarData(true));
+  const mobile = useIsMobile();
+  const [area,setArea] = useState<Area>(mobile ? 'mobile' : 'sidebar');
+  const [query,setQuery] = useState('');
+  const { selected,toggle,move,reset } = usePlacement(entries,area);
+  const matches = entries.filter(item => [item.title,item.id,...(item.keywords??[])].some(term=>term.toLowerCase().includes(query.trim().toLowerCase())));
+  return <div className='nav-editor'>
+    <div className='setting-subpages' role='group' aria-label={t('wivre.customize')}>
+      {(['sidebar','toolbar','mobile'] as const).map(value=><button type='button' key={value} data-testid={'area-'+value}
+        aria-pressed={area===value} onClick={()=>{setArea(value);setQuery('');}}>{t('wivre.nav.'+value)}</button>)}
     </div>
-  </fieldset>;
+    <div className='nav-chosen'>
+      <div className='flex items-center justify-between'>
+        <strong>{t('wivre.nav.selected',{count:selected.length})}{area==='mobile' && ' / 3'}</strong>
+        <button type='button' className='min-h-11 text-primary' onClick={reset}>{t('sidebar.menuCustomize.reset')}</button>
+      </div>
+      <ol>{selected.map(({id,title,icon:Icon},i)=><li key={id}>
+        <Icon aria-hidden/><span>{title}</span>
+        <button type='button' disabled={!i} aria-label={t('wivre.nav.up')+' '+title} onClick={()=>move(id,-1)}><ChevronUp/></button>
+        <button type='button' disabled={i===selected.length-1} aria-label={t('wivre.nav.down')+' '+title} onClick={()=>move(id,1)}><ChevronDown/></button>
+        <button type='button' aria-label={t('wivre.nav.remove')+' '+title} onClick={()=>toggle(id)}><X/></button>
+      </li>)}</ol>
+    </div>
+    <fieldset data-testid='navigation-choices'>
+      <legend>{t('sidebar.allFeatures')} · {entries.length}</legend>
+      <Input aria-label={t('sidebar.featureSearch')} placeholder={t('sidebar.featureSearch')} type='search' value={query} onChange={e=>setQuery(e.target.value)}/>
+      {sections.map(section=>{
+        const items=matches.filter(item=>item.section===section);
+        if(!items.length) return null;
+        return <div key={section}>
+          <h3>{t('wivre.navigation.'+section)}</h3>
+          {items.map(({id,title,icon:Icon})=>{
+            const checked=selected.some(item=>item.id===id);
+            return <label key={id}>
+              <Icon aria-hidden/><span>{title}</span>
+              <input type='checkbox' value={id} checked={checked} disabled={!checked && area==='mobile' && selected.length>=3}
+                onChange={()=>toggle(id)}/>
+            </label>;
+          })}
+        </div>;
+      })}
+      {!matches.length && <p role='status'>{t('sidebar.featureNoResults')}</p>}
+    </fieldset>
+  </div>;
 }

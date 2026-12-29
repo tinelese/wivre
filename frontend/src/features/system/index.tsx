@@ -1,5 +1,5 @@
 import { Main } from '@/components/layout/main';
-import { usePermissions } from '@/hooks/usePermissions';
+
 import { SettingsFinder } from './components/settings-finder';
 import { SettingsEditor } from './components/tabs';
 import { SYSTEM_PAGES, type SystemPageKey, type SystemTabKey } from './pages';
@@ -10,9 +10,9 @@ export default function SystemManagement({ page = 'general', initialTab }: {
   page?: SystemPageKey;
   initialTab?: SystemTabKey;
 }) {
-  const { isOwner } = usePermissions();
+
   const group = SYSTEM_PAGES[page];
-  const active = group.tabs.find(item => item.key === initialTab && (!item.ownerOnly || isOwner)) ?? group.tabs[0];
+  const active = Object.values(SYSTEM_PAGES).flatMap(section => section.tabs).find(item => item.key === initialTab) ?? group.tabs[0];
 
   return (
     <SystemProvider>

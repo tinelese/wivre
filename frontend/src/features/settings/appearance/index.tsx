@@ -4,5 +4,5 @@ import { AppearanceForm } from './appearance-form';
 
 export default function SettingsPage() {
   const {t}=useTranslation();
-  return <ContentSection title={t('wivre.theme')} desc={t('wivre.themeHint')}><AppearanceForm /></ContentSection>;
+  return <ContentSection title={t('wivre.setting.appearance')} desc={t('wivre.themeHint')}><AppearanceForm /></ContentSection>;
 }

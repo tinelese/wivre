@@ -12,7 +12,7 @@ const readyTargets: Record<TourDestination, string> = {
   general: '#system-title',
   brand: '#brand-name',
   retry: '#retry-enabled-switch',
-  storage: '#default-data-storage',
+  storage: '.wivre-storage',
 };
 
 export function waitForVisibleElement(selector: string, signal: AbortSignal): Promise<void> {
@@ -70,7 +70,16 @@ export function createTourNavigation({ steps, driver, navigate, onError }: {
           if (signal.aborted) return;
           await waitForVisibleElement(readyTargets[target.destination], signal);
         }
-        if (target.element) await waitForVisibleElement(target.element, signal);
+        if (target.destination === 'storage') {
+          const task = target.element === '#default-data-storage' ? 'location'
+            : target.element?.startsWith('#storage-cleanup-') ? 'cleanup' : 'record';
+          document.querySelector<HTMLButtonElement>('[data-testid=storage-task-' + task + ']')?.click();
+        }
+        if (target.element) {
+          const details = document.querySelector(target.element)?.closest?.('details');
+          if (details) details.open = true;
+          await waitForVisibleElement(target.element, signal);
+        }
         if (!signal.aborted) driver.drive(index);
       } catch {
         if (!signal.aborted) onError();

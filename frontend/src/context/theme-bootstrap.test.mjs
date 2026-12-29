@@ -8,11 +8,11 @@ const bootstrap = html.match(/<script>([\s\S]*?)<\/script>/)[1];
 
 test('first paint respects saved preferences and survives unavailable or invalid storage', () => {
   for (const [saved, systemDark, expected] of [
-    [{ 'wivre-ui-theme': 'light', 'wivre-ui-color-scheme': 'starry' }, true, ['light', 'starry']],
-    [{ 'wivre-ui-theme': 'dark', 'wivre-ui-color-scheme': 'blue' }, false, ['dark', 'blue']],
+    [{ 'wivre-ui-theme': 'light', 'wivre-ui-color-scheme': 'starry' }, true, ['light', 'wivre']],
+    [{ 'wivre-ui-theme': 'dark', 'wivre-ui-color-scheme': 'blue' }, false, ['dark', 'wivre']],
     [{ 'wivre-ui-theme': 'system' }, true, ['dark', 'wivre']],
     [{ 'wivre-ui-theme': 'invalid', 'wivre-ui-color-scheme': 'invalid' }, false, ['light', 'wivre']],
-    [{ 'wivre-ui-color-scheme': 'claude' }, true, ['dark', 'claude']],
+    [{ 'wivre-ui-color-scheme': 'claude' }, true, ['dark', 'wivre']],
     [{ 'wivre-ui-color-scheme': 'wivre' }, false, ['light', 'wivre']],
     [null, true, ['dark', 'wivre']],
   ]) {

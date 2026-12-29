@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Loader2, Save } from 'lucide-react';
+import { Archive, Eraser, FolderOpen, Loader2, RefreshCw, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
@@ -25,9 +25,68 @@ function formatStorageBytes(bytes: number) {
 export function StorageSettings() {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
+  const [task, setTask] = useState<'record'|'cleanup'|'location'>('record');
+  const [visitedLocation, setVisitedLocation] = useState(false);
+  const canLocate = checkRouteAccess('/data-storages').hasAccess;
+  const footprint = useStorageFootprint();
+  const info = footprint.data;
+  const sqlite = info?.databaseType.startsWith('sqlite');
+  const tabs = [
+    {key:'record', Icon:Archive}, {key:'cleanup', Icon:Eraser}, {key:'location', Icon:FolderOpen},
+  ] as const;
+  return <div className='wivre-storage'>
+    <section className='wivre-disk' aria-label={t('wivre.storage.total')}>
+      <div className='disk-total'>
+        <span>{t('wivre.storage.total')}</span>
+        <strong>{info?.available ? formatStorageBytes(Number(info.databaseBytes)) : '—'}</strong>
+        <Button variant='ghost' size='sm' onClick={() => void footprint.refetch()} disabled={footprint.isFetching}>
+          <RefreshCw aria-hidden className={footprint.isFetching ? 'animate-spin' : ''}/>
+          {t('system.storage.footprint.refresh')}
+        </Button>
+      </div>
+      {footprint.isPending ? <p role='status'>{t('common.loading')}</p> :
+        footprint.isError ? <p role='alert'>{t('system.storage.footprint.failed')}</p> :
+        info?.available ? <div data-testid='storage-summary'>
+          <dl>
+            {[
+              ...(sqlite ? [
+                [t('system.storage.footprint.mainFileBytes'),info.mainFileBytes],
+                [t('system.storage.footprint.walBytes'),info.walBytes],
+                [t('wivre.storage.shm'),info.sharedMemoryBytes],
+              ] : []),
+              [t('system.storage.footprint.tables'),info.breakdownAvailable ? info.tableBytes : null],
+              [t('system.storage.footprint.indexes'),info.breakdownAvailable ? info.indexBytes : null],
+              ...(sqlite ? [[t('system.storage.footprint.reusable'),info.reusableBytes]] : []),
+            ].map(([name,bytes]) => <div key={String(name)}>
+              <dt>{name}</dt><dd>{bytes == null ? '—' : formatStorageBytes(Number(bytes))}</dd>
+            </div>)}
+          </dl>
+        </div> : <p>{t('system.storage.footprint.unavailable', {type:info?.databaseType})}</p>}
+      {info?.available && <small>{t('system.storage.footprint.scope',{databaseType:info.databaseType})}
+        {sqlite && ' ' + t('wivre.storage.reclaim')}
+        {sqlite && !info.breakdownAvailable ? ' ' + t('system.storage.footprint.inspect') : info.message && ' ' + info.message}
+      </small>}
+    </section>
+    <div className='wivre-backup-actions' role='group' aria-label={t('wivre.setting.storage')}>
+      {tabs.map(({key,Icon}) => key === 'location' && !canLocate ? null :
+        <button type='button' key={key} data-testid={'storage-task-' + key} aria-pressed={task===key}
+          onClick={() => { setTask(key); if (key==='location') setVisitedLocation(true); }}>
+          <Icon size={17} aria-hidden/>{t('wivre.storage.' + key)}
+        </button>)}
+    </div>
+    <div hidden={task==='location'}><StoragePolicySettings cleanup={task==='cleanup'}/></div>
+    {canLocate && visitedLocation && <div hidden={task!=='location'}>
+      <StorageLocation/>
+      <div id='storage-video'><VideoStorageSettings/></div>
+    </div>}
+  </div>;
+}
+
+function StorageLocation() {
+  const { t } = useTranslation();
+  const { checkRouteAccess } = useRoutePermissions();
   const { data: defaultDataStorageID, isLoading: isLoadingDefaultDataStorage } = useDefaultDataStorageID();
-  const footprintQuery = useStorageFootprint();
-  const { data: dataStorages } = useDataStorages({
+  const { data: dataStorages, isError } = useDataStorages({
     first: 100,
     where: { statusIn: ['active'] },
   });
@@ -56,8 +115,9 @@ export function StorageSettings() {
     }
   };
 
-  const hasDataStorageChanges = defaultDataStorageID !== selectedDataStorageID;
+  const hasDataStorageChanges = !!selectedDataStorageID && defaultDataStorageID !== selectedDataStorageID;
 
+  if (isError || defaultDataStorageID === undefined && !isLoadingDefaultDataStorage) return <p role='alert'>{t('common.errors.loadFailed')}</p>;
   if (isLoadingDefaultDataStorage) {
     return (
       <div className='flex h-32 items-center justify-center'>
@@ -68,63 +128,6 @@ export function StorageSettings() {
   }
 
   return (
-    <div className='wivre-storage'>
-      <Card>
-        <CardHeader>
-          <div className='flex flex-wrap items-center justify-between gap-2'>
-            <CardTitle>{t('system.storage.footprint.title')}</CardTitle>
-            <Button variant='outline' size='sm' onClick={() => void footprintQuery.refetch()} disabled={footprintQuery.isFetching}>
-              {footprintQuery.isFetching && <Loader2 className='animate-spin'/>}{t('system.storage.footprint.refresh')}
-            </Button>
-          </div>
-          <CardDescription>{t('system.storage.footprint.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {footprintQuery.isPending ? (
-            <div role='status'>{t('common.loading')}</div>
-          ) : footprintQuery.isError ? (
-            <div className='flex items-center gap-3'><p role='alert'>{t('common.errors.loadFailed')}</p><Button variant='outline' size='sm' onClick={() => void footprintQuery.refetch()}>{t('common.buttons.retry')}</Button></div>
-          ) : footprintQuery.data?.available ? (
-            <div className='wivre-disk' data-testid='storage-summary'>
-              <div>
-                <span>{t('system.storage.footprint.database')}</span>
-                <strong>{formatStorageBytes(Number(footprintQuery.data.databaseBytes))}</strong>
-              </div>
-              <details>
-                <summary>{t('system.storage.details')}</summary>
-                <dl>
-              {[
-                ...(footprintQuery.data.databaseType.startsWith('sqlite') ? [
-                  [t('system.storage.footprint.mainFileBytes'),footprintQuery.data.mainFileBytes],
-                  [t('system.storage.footprint.walBytes'),footprintQuery.data.walBytes],
-                ] : []),
-                [t('system.storage.footprint.tables'), footprintQuery.data.breakdownAvailable ? footprintQuery.data.tableBytes : null],
-                [t('system.storage.footprint.indexes'), footprintQuery.data.breakdownAvailable ? footprintQuery.data.indexBytes : null],
-                [t('system.storage.footprint.reusable'), footprintQuery.data.databaseType.startsWith('sqlite') ? footprintQuery.data.reusableBytes : null],
-              ].map(([label, bytes]) => (
-                <div key={String(label)}>
-                  <dt>{label}</dt>
-                  <dd>{bytes == null ? '—' : formatStorageBytes(Number(bytes))}</dd>
-                </div>
-              ))}
-                </dl>
-              </details>
-              <p>
-                {t('system.storage.footprint.source', { type: footprintQuery.data.databaseType })}
-                {footprintQuery.data.databaseType.startsWith('sqlite') && !footprintQuery.data.breakdownAvailable
-                  ? ' ' + t('system.storage.footprint.inspect')
-                  : footprintQuery.data.message ? ' ' + footprintQuery.data.message : ''}
-              </p>
-            </div>
-          ) : (
-            <p className='text-muted-foreground'>{t('system.storage.footprint.unavailable', { type: footprintQuery.data?.databaseType ?? 'unknown' })}</p>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Data Storage Selection */}
-      <details className='wivre-disclosure'>
-        <summary>{t('system.storage.jump.destination')}</summary>
       <Card id='storage-destination' tabIndex={-1}>
         <CardHeader>
           <CardTitle>{t('system.storage.dataStorage.title')}</CardTitle>
@@ -171,15 +174,5 @@ export function StorageSettings() {
           )}
         </CardContent>
       </Card>
-
-      </details>
-      <StoragePolicySettings />
-
-      <details className='wivre-disclosure'>
-        <summary>{t('system.storage.jump.video')}</summary>
-        <div id='storage-video'><VideoStorageSettings /></div>
-      </details>
-
-    </div>
   );
 }

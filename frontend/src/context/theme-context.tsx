@@ -1,8 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 
 type Theme = 'dark' | 'light' | 'system';
-type ColorScheme = 'wivre' | 'blue' | 'green' | 'purple' | 'orange' | 'red' | 'black' | 'cream' | 'claude' | 'starry';
-
+const colorScheme = 'wivre' as const;
 // Keep the accepted values in sync with the pre-paint script in index.html.
 function readPreference<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
   try {
@@ -25,23 +24,19 @@ function writePreference(key: string, value: string) {
 type ThemeProviderProps = {
   children: React.ReactNode;
   defaultTheme?: Theme;
-  defaultColorScheme?: ColorScheme;
   storageKey?: string;
-  colorSchemeStorageKey?: string;
 };
 
 type ThemeProviderState = {
   theme: Theme;
-  colorScheme: ColorScheme;
+  colorScheme: typeof colorScheme;
   setTheme: (theme: Theme) => void;
-  setColorScheme: (colorScheme: ColorScheme) => void;
 };
 
 const initialState: ThemeProviderState = {
   theme: 'system',
   colorScheme: 'wivre',
   setTheme: () => null,
-  setColorScheme: () => null,
 };
 
 const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
@@ -49,33 +44,16 @@ const ThemeProviderContext = createContext<ThemeProviderState>(initialState);
 export function ThemeProvider({
   children,
   defaultTheme = 'system',
-  defaultColorScheme = 'wivre',
   storageKey = 'wivre-ui-theme',
-  colorSchemeStorageKey = 'wivre-ui-color-scheme',
   ...props
 }: ThemeProviderProps) {
   const [theme, _setTheme] = useState<Theme>(() => readPreference(storageKey, defaultTheme, ['dark', 'light', 'system']));
-  const [colorScheme, _setColorScheme] = useState<ColorScheme>(() =>
-    readPreference(colorSchemeStorageKey, defaultColorScheme, [
-      'wivre',
-      'blue',
-      'green',
-      'purple',
-      'orange',
-      'red',
-      'black',
-      'cream',
-      'claude',
-      'starry',
-    ])
-  );
-
   useEffect(() => {
     const root = window.document.documentElement;
     const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
     let cleanup: ReturnType<typeof setTimeout> | undefined;
-    const applyTheme = (theme: Theme, colorScheme: ColorScheme) => {
+    const applyTheme = (theme: Theme) => {
       // Remove existing theme and color scheme classes
       root.classList.remove('light', 'dark', 'wivre', 'blue', 'green', 'purple', 'orange', 'red', 'black', 'cream', 'claude', 'starry');
 
@@ -99,11 +77,11 @@ export function ThemeProvider({
 
     const handleChange = () => {
       if (theme === 'system') {
-        applyTheme('system', colorScheme);
+        applyTheme('system');
       }
     };
 
-    applyTheme(theme, colorScheme);
+    applyTheme(theme);
 
     mediaQuery.addEventListener('change', handleChange);
 
@@ -112,23 +90,17 @@ export function ThemeProvider({
       root.style.transition = '';
       mediaQuery.removeEventListener('change', handleChange);
     };
-  }, [theme, colorScheme]);
+  }, [theme]);
 
   const setTheme = (theme: Theme) => {
     writePreference(storageKey, theme);
     _setTheme(theme);
   };
 
-  const setColorScheme = (colorScheme: ColorScheme) => {
-    writePreference(colorSchemeStorageKey, colorScheme);
-    _setColorScheme(colorScheme);
-  };
-
   const value = {
     theme,
     colorScheme,
     setTheme,
-    setColorScheme,
   };
 
   return (

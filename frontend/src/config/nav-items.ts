@@ -59,6 +59,7 @@ export const NAV_MODULE_DEFS: NavModuleDef[] = [
         { titleKey: 'sidebar.items.dataStorages', url: '/data-storages', icon: IconDatabase },
       ] },
       { id: 'observability', titleKey: 'sidebar.groups.observability', items: [
+        { titleKey: 'wivre.nav.success', url: '/dashboard/channel-success-rates', icon: IconActivity },
         { titleKey: 'sidebar.items.usageLogs', url: '/analytics', icon: IconChartBar },
       ] },
       { id: 'access-control', titleKey: 'sidebar.groups.accessControl', items: [
