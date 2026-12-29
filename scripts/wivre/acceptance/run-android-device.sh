@@ -166,10 +166,6 @@ sdk=$("${adb_device[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
     "${adb_device[@]}" shell wm density
     "${adb_device[@]}" shell dumpsys webviewupdate | grep -F 'Current WebView package' || :
 } >> "$evidence/emulator.txt"
-if [[ ${ANDROID_FORM:-phone} == tablet ]]; then
-    "${adb_device[@]}" shell setprop debug.hwui.renderer skiagl
-    "${adb_device[@]}" shell getprop debug.hwui.renderer >> "$evidence/emulator.txt"
-fi
 options=(--serial "$serial" --port 5037)
 if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
     "$evidence/debug" "${options[@]}"; then
