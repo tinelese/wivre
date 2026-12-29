@@ -1,6 +1,6 @@
 # Move the pointer over the setup window. Compare only the badge, never the
 # blinking caret, the changing free-space label or any other application.
-param([IntPtr]$Window, [int]$ApplicationId)
+param([IntPtr]$Window, [int]$ApplicationId, [string]$Prefix = 'setup')
 $ErrorActionPreference = 'Stop'
 $bounds = [System.Drawing.Rectangle]::Empty
 $pt = [System.Drawing.Point]::Empty
@@ -13,7 +13,7 @@ foreach ($edge in 'left','right') {
     $x = $pt.X + [int]($bounds.Width * $(if ($edge -eq 'left') {0.15} else {0.93}))
     $y = $pt.Y + [int]($bounds.Height * 0.11)
     if (![WivreWindow]::SetCursorPos($x,$y)) { throw 'No pointer over setup' }
-    $file = Join-Path $env:RUNNER_TEMP "setup-light-$edge.png"
+    $file = Join-Path $env:RUNNER_TEMP "$Prefix-light-$edge.png"
     & "$PSScriptRoot/capture-desktop.ps1" -ApplicationId $ApplicationId -OutputFile $file -View setup
     $files += $file
 }

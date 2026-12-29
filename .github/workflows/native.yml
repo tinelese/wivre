@@ -140,7 +140,10 @@ jobs:
             if (!$show.ToInt64() -or !$list.ToInt64()) {throw "No progress detail controls"}
             [void][WivreWindow]::PostMessage($show,245,[IntPtr]::Zero,[IntPtr]::Zero)
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-details.png" -View setup
-            if (![WivreWindow]::IsWindowVisible($list)) {throw "Clicking details did not reveal the log"}
+            if (![WivreWindow]::IsWindowVisible($list) -or ![WivreWindow]::IsWindowVisible($show)) {throw "Cannot review and dismiss the log"}
+            [void][WivreWindow]::PostMessage($show,245,[IntPtr]::Zero,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 350
+            if ([WivreWindow]::IsWindowVisible($list)) {throw "Log did not collapse"}
             Start-Sleep -Seconds 5
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-finish.png" -View setup
             $final = [System.Drawing.Bitmap]::new("$env:RUNNER_TEMP/setup-finish.png")

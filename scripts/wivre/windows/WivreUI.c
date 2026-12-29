@@ -262,14 +262,30 @@ ENTRY(Location) {
     place(GetDlgItem(page,1023),0,122,266,44,0);
     place(GetDlgItem(page,1024),274,122,274,44,0);
 }
+static void showLog(HWND page, BOOL visible) {
+    HWND log=GetDlgItem(page,1016), toggle=GetDlgItem(page,1027);
+    if (!log || !toggle) return;
+    ShowWindow(log,visible ? SW_SHOWNA : SW_HIDE);
+    place(GetDlgItem(page,1004),0,visible ? 45 : 64,548,12,-1);
+    place(GetDlgItem(page,1006),0,visible ? 61 : 93,548,24,0);
+    SetWindowTextW(toggle,visible ? tr(L"Hide &details",L"收起详情") : tr(L"Show &details",L"显示详情"));
+    ShowWindow(toggle,SW_SHOWNA);
+    if (visible) {
+        RECT client;
+        GetClientRect(log,&client);
+        ListView_SetColumnWidth(log,0,client.right);
+    }
+    RedrawWindow(page,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN);
+}
+
 ENTRY(Progress) {
     HWND page=layout(root);
     if (!page) return;
     HWND heading=CreateWindowW(L"STATIC",tr(L"Applying changes",L"正在应用更改"),WS_CHILD|WS_VISIBLE,
         0,0,0,0,page,NULL,NULL,NULL);
-    place(heading,0,2,548,28,2);
-    place(GetDlgItem(page,1006),0,55,548,24,0);
-    place(GetDlgItem(page,1004),0,37,548,12,-1);
+    place(heading,0,4,386,32,2);
+    place(GetDlgItem(page,1006),0,93,548,24,0);
+    place(GetDlgItem(page,1004),0,64,548,12,-1);
     SetWindowSubclass(GetDlgItem(page,1004),progressBar,1,0);
     // NSIS fills its own list view as files are written. Keep selection,
     // copying and the keyboard while matching the directory field treatment.
@@ -278,17 +294,22 @@ ENTRY(Progress) {
         SetWindowTheme(detail,L"DarkMode_Explorer",NULL);
         SetWindowLongW(detail,GWL_EXSTYLE,GetWindowLongW(detail,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
         SetWindowLongW(detail,GWL_STYLE,GetWindowLongW(detail,GWL_STYLE) & ~WS_BORDER);
-        place(detail,0,81,548,82,0);
+        place(detail,0,87,548,76,0);
         SetWindowPos(detail,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
         ListView_SetBkColor(detail,PANEL);
         ListView_SetTextBkColor(detail,PANEL);
         ListView_SetTextColor(detail,INK);
         ListView_SetExtendedListViewStyleEx(detail,LVS_EX_DOUBLEBUFFER,LVS_EX_DOUBLEBUFFER);
-        HRGN clip=CreateRoundRectRgn(0,0,px(548)+1,px(82)+1,px(16),px(16));
+        HRGN clip=CreateRoundRectRgn(0,0,px(548)+1,px(76)+1,px(16),px(16));
         if (clip && !SetWindowRgn(detail,clip,TRUE)) DeleteObject(clip);
     }
-    place(GetDlgItem(page,1027),0,90,180,40,0);
-    style(GetDlgItem(page,1027),FALSE,FALSE);
+    HWND toggle=GetDlgItem(page,1027);
+    place(toggle,402,0,146,37,0);
+    style(toggle,FALSE,FALSE);
+    if (detail && toggle) {
+        SetWindowSubclass(page,glassPage,1,2);
+        showLog(page,(GetWindowLongW(detail,GWL_STYLE) & WS_VISIBLE)!=0);
+    }
 }
 ENTRY(Finish) {
     HWND page=layout(root);
