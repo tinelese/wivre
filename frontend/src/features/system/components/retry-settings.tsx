@@ -165,97 +165,8 @@ export function RetrySettings() {
             <Switch id='retry-enabled' checked={formData.enabled} onCheckedChange={(checked) => handleInputChange('enabled', checked)} />
           </div>
 
-          <Separator />
-
-          <div className='space-y-4'>
-            <div className='space-y-2'>
-              <Label htmlFor='upstream-error-mode'>{t('system.retry.upstreamErrorPolicy.label')}</Label>
-              <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.upstreamErrorPolicy.description')}</div>
-              <Select
-                value={formData.upstreamErrorPolicy?.mode || 'passthrough'}
-                onValueChange={(value) => value && handleUpstreamErrorPolicyChange('mode', value)}
-              >
-                <SelectTrigger id='upstream-error-mode' className='w-56'>
-                  <SelectValue placeholder={t('system.retry.upstreamErrorPolicy.placeholder')} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value='passthrough'>{t('system.retry.upstreamErrorPolicy.options.passthrough')}</SelectItem>
-                  <SelectItem value='hidden'>{t('system.retry.upstreamErrorPolicy.options.hidden')}</SelectItem>
-                  <SelectItem value='custom'>{t('system.retry.upstreamErrorPolicy.options.custom')}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {formData.upstreamErrorPolicy?.mode === 'custom' && (
-              <div className='space-y-2'>
-                <Label htmlFor='upstream-error-custom-message'>{t('system.retry.upstreamErrorPolicy.customMessage.label')}</Label>
-                <Textarea
-                  id='upstream-error-custom-message'
-                  value={formData.upstreamErrorPolicy?.customMessage || ''}
-                  onChange={(e) => handleUpstreamErrorPolicyChange('customMessage', e.target.value)}
-                  placeholder={t('system.retry.upstreamErrorPolicy.customMessage.placeholder')}
-                  className='min-h-20'
-                />
-              </div>
-            )}
-          </div>
-
-          <Separator />
-
-          {/* Retry Configuration - Only show when enabled */}
           {formData.enabled && (
             <div className='space-y-4'>
-              <h2 className='wivre-policy-heading'>{t('system.retry.routing')}</h2>
-              <div className='space-y-4'>
-                <div className='wivre-retry-grid'>
-                  <div className='min-w-0 space-y-2'>
-                    <Label htmlFor='load-balancer-strategy'>{t('system.retry.loadBalancerStrategy.label')}</Label>
-                    <div className='text-muted-foreground text-sm'>{t('system.retry.loadBalancerStrategy.description')}</div>
-                    <Select
-                      value={formData.loadBalancerStrategy || 'adaptive'}
-                      onValueChange={(value) => value && handleInputChange('loadBalancerStrategy', value)}
-                    >
-                      <SelectTrigger id='load-balancer-strategy' className='w-56'>
-                        <SelectValue placeholder={t('system.retry.loadBalancerStrategy.placeholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='adaptive'>{t('system.retry.loadBalancerStrategy.options.adaptive')}</SelectItem>
-                        <SelectItem value='failover'>{t('system.retry.loadBalancerStrategy.options.failover')}</SelectItem>
-                        <SelectItem value='circuit-breaker'>{t('system.retry.loadBalancerStrategy.options.circuitBreaker')}</SelectItem>
-                        <SelectItem value='round-robin'>{t('system.retry.loadBalancerStrategy.options.roundRobin')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className='min-w-0 space-y-2'>
-                    <Label htmlFor='trace-sticky-mode'>{t('system.retry.traceStickyMode.label')}</Label>
-                    <div className='text-muted-foreground text-sm'>{t('system.retry.traceStickyMode.description')}</div>
-                    <Select
-                      value={formData.traceStickyMode || 'PREFER_PREVIOUS_CHANNEL'}
-                      onValueChange={(value) => value && handleInputChange('traceStickyMode', value)}
-                    >
-                      <SelectTrigger id='trace-sticky-mode' className='w-56'>
-                        <SelectValue placeholder={t('system.retry.traceStickyMode.placeholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='PREFER_PREVIOUS_CHANNEL'>
-                          {t('system.retry.traceStickyMode.options.preferPreviousChannel')}
-                        </SelectItem>
-                        <SelectItem value='DISABLED'>{t('system.retry.traceStickyMode.options.disabled')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {formData.loadBalancerStrategy && (
-                  <div className='bg-muted/50 rounded-md border p-3'>
-                    <div className='text-muted-foreground text-xs leading-relaxed'>
-                      {t(`system.retry.loadBalancerStrategy.documentation.${formData.loadBalancerStrategy}`)}
-                    </div>
-                  </div>
-                )}
-              </div>
-
               <h2 className='wivre-policy-heading'>{t('system.retry.limits')}</h2>
               <div className='wivre-retry-grid'>
               <div className='space-y-2' id='retry-max-retries'>
@@ -345,7 +256,60 @@ export function RetrySettings() {
                 </div>
               </div>
 
-              <h2 className='wivre-policy-heading'>{t('system.retry.failures')}</h2>
+              <details className='wivre-disclosure'>
+              <summary className='wivre-policy-heading'>{t('system.retry.routing')}</summary>
+              <div className='space-y-4'>
+                <div className='wivre-retry-grid'>
+                  <div className='min-w-0 space-y-2'>
+                    <Label htmlFor='load-balancer-strategy'>{t('system.retry.loadBalancerStrategy.label')}</Label>
+                    <div className='text-muted-foreground text-sm'>{t('system.retry.loadBalancerStrategy.description')}</div>
+                    <Select
+                      value={formData.loadBalancerStrategy || 'adaptive'}
+                      onValueChange={(value) => value && handleInputChange('loadBalancerStrategy', value)}
+                    >
+                      <SelectTrigger id='load-balancer-strategy' className='w-56'>
+                        <SelectValue placeholder={t('system.retry.loadBalancerStrategy.placeholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='adaptive'>{t('system.retry.loadBalancerStrategy.options.adaptive')}</SelectItem>
+                        <SelectItem value='failover'>{t('system.retry.loadBalancerStrategy.options.failover')}</SelectItem>
+                        <SelectItem value='circuit-breaker'>{t('system.retry.loadBalancerStrategy.options.circuitBreaker')}</SelectItem>
+                        <SelectItem value='round-robin'>{t('system.retry.loadBalancerStrategy.options.roundRobin')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className='min-w-0 space-y-2'>
+                    <Label htmlFor='trace-sticky-mode'>{t('system.retry.traceStickyMode.label')}</Label>
+                    <div className='text-muted-foreground text-sm'>{t('system.retry.traceStickyMode.description')}</div>
+                    <Select
+                      value={formData.traceStickyMode || 'PREFER_PREVIOUS_CHANNEL'}
+                      onValueChange={(value) => value && handleInputChange('traceStickyMode', value)}
+                    >
+                      <SelectTrigger id='trace-sticky-mode' className='w-56'>
+                        <SelectValue placeholder={t('system.retry.traceStickyMode.placeholder')} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value='PREFER_PREVIOUS_CHANNEL'>
+                          {t('system.retry.traceStickyMode.options.preferPreviousChannel')}
+                        </SelectItem>
+                        <SelectItem value='DISABLED'>{t('system.retry.traceStickyMode.options.disabled')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                {formData.loadBalancerStrategy && (
+                  <div className='bg-muted/50 rounded-md border p-3'>
+                    <div className='text-muted-foreground text-xs leading-relaxed'>
+                      {t(`system.retry.loadBalancerStrategy.documentation.${formData.loadBalancerStrategy}`)}
+                    </div>
+                  </div>
+                )}
+              </div>
+              </details>
+              <details className='wivre-disclosure'>
+              <summary className='wivre-policy-heading'>{t('system.retry.failures')}</summary>
               <div className='flex items-center justify-between'>
                 <div className='space-y-0.5'>
                   <Label htmlFor='empty-response-detection' className='text-base'>
@@ -361,6 +325,44 @@ export function RetrySettings() {
               </div>
 
               <Separator />
+
+          <div className='space-y-4'>
+            <div className='space-y-2'>
+              <Label htmlFor='upstream-error-mode'>{t('system.retry.upstreamErrorPolicy.label')}</Label>
+              <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.upstreamErrorPolicy.description')}</div>
+              <Select
+                value={formData.upstreamErrorPolicy?.mode || 'passthrough'}
+                onValueChange={(value) => value && handleUpstreamErrorPolicyChange('mode', value)}
+              >
+                <SelectTrigger id='upstream-error-mode' className='w-56'>
+                  <SelectValue placeholder={t('system.retry.upstreamErrorPolicy.placeholder')} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value='passthrough'>{t('system.retry.upstreamErrorPolicy.options.passthrough')}</SelectItem>
+                  <SelectItem value='hidden'>{t('system.retry.upstreamErrorPolicy.options.hidden')}</SelectItem>
+                  <SelectItem value='custom'>{t('system.retry.upstreamErrorPolicy.options.custom')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+
+            {formData.upstreamErrorPolicy?.mode === 'custom' && (
+              <div className='space-y-2'>
+                <Label htmlFor='upstream-error-custom-message'>{t('system.retry.upstreamErrorPolicy.customMessage.label')}</Label>
+                <Textarea
+                  id='upstream-error-custom-message'
+                  value={formData.upstreamErrorPolicy?.customMessage || ''}
+                  onChange={(e) => handleUpstreamErrorPolicyChange('customMessage', e.target.value)}
+                  placeholder={t('system.retry.upstreamErrorPolicy.customMessage.placeholder')}
+                  className='min-h-20'
+                />
+              </div>
+            )}
+          </div>
+
+          <Separator />
+
+          {/* Retry Configuration - Only show when enabled */}
+          <Separator />
 
               {/* Auto Disable Channel */}
               <div id='auto-disable-channel' className='space-y-4'>
@@ -392,6 +394,7 @@ export function RetrySettings() {
                   allowDelete={false}
                 />
               </div>
+              </details>
             </div>
           )}
 

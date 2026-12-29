@@ -196,10 +196,15 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(disk.locator('dl')).toBeHidden();
     await disk.locator('summary').click();
     await expect(disk.locator('dl')).toBeVisible();
-    for (const task of ['destination', 'retention', 'video', 'policy']) {
-      await page.getByTestId('jump-' + task).click();
-      await expect(page.locator('#storage-' + task)).toBeFocused();
+    for (const task of ['destination', 'video']) {
+      const panel = page.locator('#storage-' + task);
+      const toggle = panel.locator('..').locator(':scope > summary');
+      await expect(panel).toBeHidden();
+      await toggle.click();
+      await expect(panel).toBeVisible();
+      await toggle.click();
     }
+    await expect(page.locator('#storage-retention')).toBeVisible();
     const original = await page.locator('input[name=optimization]:checked').inputValue();
     await page.locator('input[name=optimization]:not(:checked)').first().check();
     await expect(page.getByTestId('storage-policy-save')).toBeEnabled();

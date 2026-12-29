@@ -19,7 +19,7 @@ export default function SystemManagement({ page = 'general', initialTab }: {
       <Main className='wivre-system'>
         <div className='wivre-settings'>
           <SettingsFinder active={active.key} />
-          <SettingsEditor page={page} active={active} />
+          <SettingsEditor active={active} />
         </div>
       </Main>
     </SystemProvider>
