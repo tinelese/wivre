@@ -161,9 +161,16 @@ def exercise(device):
             device.click(data, "用本机身份继续")
             device.wait_for("个人网关", attempts=20)
             time.sleep(5)
-            data = capture_regions(device, "device-workspace", CLIENT_TABS)
-            device.click(data, "cURL")
+            # A tablet has another portrait capture of the API tab after
+            # switching back. Capture cURL here to check two distinct scenes.
+            if tablet:
+                device.click(device.wait_for("cURL"), "cURL")
+            else:
+                data = capture_regions(device, "device-workspace", CLIENT_TABS)
+                device.click(data, "cURL")
             device.wait_for("WIVRE_API_KEY")
+            if tablet:
+                capture_regions(device, "device-workspace", CLIENT_TABS)
             device.click(device.wait_for("API"), "API")
             device.wait_for("127.0.0.1:18090/v1")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
