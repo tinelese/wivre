@@ -134,7 +134,11 @@
   .wivre-editor .wivre-editor-fields :is(input,select,textarea) { font-size:max(16px,1rem); }
 }
 @media (max-height:530px) {
-  .wivre-editor [data-slot=dialog-description],.wivre-editor .wivre-editor-jump { display:none; }
+  .wivre-editor [data-slot=dialog-description] { display:none; }
+  .wivre-editor .wivre-editor-tools { flex-direction:row; gap:.35rem; }
+  .wivre-editor .wivre-provider-choice { max-width:29%; }
+  .wivre-editor .wivre-provider-choice span { display:none; }
+  .wivre-editor .wivre-editor-jump { min-width:0; flex:1; }
   .wivre-editor .wivre-editor-form { gap:.36rem; }
   .wivre-editor .wivre-provider-choice { min-height:2.65rem; }
 }
@@ -149,4 +153,11 @@
   .wivre-editor-fields .md\:grid-cols-8 > * { grid-column:1; }
   .wivre-editor-fields [data-slot=form-item] > .flex { flex-wrap:wrap; }
   .wivre-editor-fields button[data-slot=button] { min-width:0; max-width:100%; white-space:normal; height:auto; overflow-wrap:anywhere; }
+}
+
+.wivre-editor-fields > [data-editor-section][hidden] { display:none; }
+.wivre-editor-fields > [data-editor-section] { margin-block:0; }
+@media (prefers-reduced-motion:no-preference) {
+  .wivre-editor-fields > [data-editor-section]:not([hidden]) { animation:channel-enter .16s ease-out; }
+  @keyframes channel-enter { from { opacity:.65; transform:translateY(3px); } }
 }

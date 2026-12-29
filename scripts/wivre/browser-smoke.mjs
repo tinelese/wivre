@@ -767,11 +767,12 @@ try {
       for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [844, 390]]) {
         await page.setViewportSize({ width, height });
         await expect(page.getByTestId('channel-submit-button')).toBeInViewport({ ratio: 0.96 });
-        const jump = page.getByTestId('channel-jump-models');
-        if (height > 530) {
+        for (const key of ['models', 'runtime', 'reliability', 'connection']) {
+          const jump = page.getByTestId('channel-jump-' + key);
           await jump.click();
-          await expect(editor.locator('[data-editor-section=models] h3')).toBeInViewport();
-          await page.getByTestId('channel-jump-connection').click();
+          await expect(jump).toHaveAttribute('aria-pressed', 'true');
+          await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(1);
+          await expect(editor.locator('[data-editor-section=' + key + '] h3')).toBeInViewport();
         }
         const name = page.getByTestId('channel-name-input');
         await expect(name).toHaveValue('DeepSeek');
