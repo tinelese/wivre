@@ -42,6 +42,8 @@ import { Response as UIResponse } from '@/components/ai-elements/response';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { useQueryModels } from '@/features/models/data/models';
+import { PromptLibrary } from './prompt-library';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import './playground.css';
 import { readSelection, resolveSelection, writeSelection, type PlaygroundModelSource } from './selection';
 
@@ -117,6 +119,9 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
   const { t } = useTranslation();
   const workbench = useRef<HTMLDivElement>(null);
   const [compact, setCompact] = useState(false);
+  const { checkRouteAccess } = useRoutePermissions();
+  const [libraryOpen, setLibraryOpen] = useState(false);
+  const canReadPrompts = !!selectedProjectId && checkRouteAccess('/project/prompts').hasAccess;
   const [settingsOpen, setSettingsOpen] = useState(false);
   useEffect(() => {
     const node = workbench.current;
@@ -550,6 +555,21 @@ function PlaygroundSession({ selectedProjectId, userId }: { selectedProjectId: s
           rows={4}
           className='min-h-[80px] resize-none text-sm'
         />
+        {canReadPrompts && <>
+          <Button variant='outline' type='button' className='min-h-12 w-full' data-testid='browse-prompts'
+            aria-expanded={libraryOpen} onClick={() => setLibraryOpen(!libraryOpen)}>
+            {t('playground.library.title')}
+          </Button>
+          {libraryOpen && <PromptLibrary insert={text => {
+            setSystemPrompt(current => current.trim() ? current + '\n\n' + text : text);
+            setLibraryOpen(false);
+            requestAnimationFrame(() => {
+              const field = document.getElementById('systemPrompt') as HTMLTextAreaElement | null;
+              field?.focus();
+              if (field) field.setSelectionRange(field.value.length, field.value.length);
+            });
+          }} />}
+        </>}
       </div>
     </div>
   );

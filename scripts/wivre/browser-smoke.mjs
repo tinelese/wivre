@@ -1313,6 +1313,18 @@ try {
         input: { name: 'Travel notes', description: 'Sample instruction', role: 'system', content: 'Fixture only.',
           settings: {action:{type:'prepend'}}, status: 'enabled', order: 2 },
       });
+      await visit('/project/playground');
+      await page.setViewportSize({width:390,height:844});
+      await page.getByTestId('playground-settings').click();
+      await instructions.fill('My draft');
+      await page.getByTestId('browse-prompts').click();
+      const library = page.getByTestId('prompt-library');
+      await library.getByRole('searchbox').fill('Travel');
+      await library.locator('summary').first().click();
+      await expect(library).toContainText('Fixture only.');
+      await library.getByRole('button', { name: 'Append to instructions' }).click();
+      await expect(instructions).toHaveValue('My draft\n\nFixture only.');
+      await page.getByTestId('playground-done').click();
       await gql('mutation($input:CreatePromptProtectionRuleInput!){createPromptProtectionRule(input:$input){id}}', {
         input: { name: 'Sample guard', description: 'Sample rule', pattern: 'wivre-fixture-only',
           settings: {action:'reject', scopes:['user']} },

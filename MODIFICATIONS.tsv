@@ -426,6 +426,7 @@ edited	frontend/src/features/onboarding/onboarding-provider.tsx	frontend/src/fea
 edited	frontend/src/features/permission-demo/index.tsx	frontend/src/features/permission-demo/index.tsx
 edited	frontend/src/features/playground/index.tsx	frontend/src/features/playground/index.tsx
 added	-	frontend/src/features/playground/playground.css
+added	-	frontend/src/features/playground/prompt-library.tsx
 edited	frontend/src/features/playground/selection.test.mjs	frontend/src/features/playground/selection.test.mjs
 edited	frontend/src/features/playground/selection.ts	frontend/src/features/playground/selection.ts
 edited	frontend/src/features/plugins/components/plugin-card.tsx	frontend/src/features/plugins/components/plugin-card.tsx

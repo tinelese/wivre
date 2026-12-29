@@ -1,4 +1,7 @@
 {
+  "playground.library.title": "Project prompts",
+  "playground.library.help": "Preview a prompt before adding it to the current system instructions. Enabled gateway rules may already apply it.",
+  "playground.library.append": "Append to instructions",
   "playground.title": "Playground",
   "playground.description": "Interactive environment for testing AI models.",
   "playground.settings.modelSource": "Test mode",
