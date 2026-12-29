@@ -71,7 +71,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
         <button type="button" className="wivre-address" title={instance} aria-label={t('wivre.copy') + ' ' + instance} onClick={handleCopy}>
           {isCopied ? <Check aria-hidden /> : <Copy aria-hidden />}<code>{location.host}</code>
         </button>
-        <Link to='/settings/profile' search={{oidc_link:undefined}}
+        <Link to='/settings/profile' hash='directory' search={{oidc_link:undefined}}
           aria-current={inSettings ? 'location' : undefined} className='wivre-task' title={t('wivre.settingsHub')}>
           <IconSettings aria-hidden/><span>{t('wivre.settingsHub')}</span>
         </Link>

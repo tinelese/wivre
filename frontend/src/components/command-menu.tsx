@@ -117,7 +117,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
           </CommandList>
         </Command>
         {isMobile && <div className='flex shrink-0 justify-between gap-1 border-t pt-1'>
-          <button className='min-h-12 px-3' onClick={() => { setOpen(false); void navigate({to:'/settings/profile',search:{oidc_link:undefined}}); }}>{t('wivre.settingsHub')}</button>
+          <button className='min-h-12 px-3' onClick={() => { setOpen(false); void navigate({to:'/settings/profile',hash:'directory',search:{oidc_link:undefined}}); }}>{t('wivre.settingsHub')}</button>
           <button className='min-h-12 px-3' onClick={() => { setOpen(false); signOut(); }}>{t('sidebar.userMenu.logOut')}</button>
         </div>}
       </DialogContent>

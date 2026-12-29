@@ -1,8 +1,9 @@
 'use client';
 
+import { useSettingDraft } from './use-setting-draft';
 import { DraftGuard } from './draft-guard';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
@@ -35,15 +36,8 @@ export function SecuritySettings() {
   const { checkRouteAccess } = useRoutePermissions();
   const { data: settings, isLoading } = useSecuritySettings();
   const updateSettings = useUpdateSecuritySettings();
-  const [blockedIPs, setBlockedIPs] = useState<string[]>([]);
-  const [showRequestLogIPBanIcon, setShowRequestLogIPBanIcon] = useState(true);
-
-  useEffect(() => {
-    if (settings) {
-      setBlockedIPs(settings.blockedIPs ?? []);
-      setShowRequestLogIPBanIcon(settings.showRequestLogIPBanIcon ?? true);
-    }
-  }, [settings]);
+  const [blockedIPs, setBlockedIPs] = useSettingDraft<string[]>(settings?.blockedIPs ?? [], (a,b) => a.join('\n') === b.join('\n'));
+  const [showRequestLogIPBanIcon, setShowRequestLogIPBanIcon] = useSettingDraft(settings?.showRequestLogIPBanIcon ?? true);
 
   const normalizedBlockedIPs = useMemo(() => normalizeEntries(blockedIPs), [blockedIPs]);
   const hasChanges = settings

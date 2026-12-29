@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Archive, Eraser, FolderOpen, Loader2, RefreshCw, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
+import { usePermissions } from '@/hooks/usePermissions';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,6 +13,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useDataStorages } from '@/features/data-storages/data/data-storages';
 import { useSystemContext } from '../context/system-context';
 import { useDefaultDataStorageID, useStorageFootprint, useUpdateDefaultDataStorage } from '../data/system';
+import { useSettingDraft } from './use-setting-draft';
+import { DraftGuard, SharedDraftGuard } from './draft-guard';
 import { StoragePolicySettings } from './storage-policy-settings';
 import { VideoStorageSettings } from './video-storage-settings';
 
@@ -27,6 +30,8 @@ export function StorageSettings() {
   const { checkRouteAccess } = useRoutePermissions();
   const [task, setTask] = useState<'record'|'cleanup'|'location'>('record');
   const [visitedLocation, setVisitedLocation] = useState(false);
+  const { hasSystemScope } = usePermissions();
+  const canWrite = hasSystemScope('write_settings');
   const canLocate = checkRouteAccess('/data-storages').hasAccess;
   const footprint = useStorageFootprint();
   const info = footprint.data;
@@ -34,7 +39,7 @@ export function StorageSettings() {
   const tabs = [
     {key:'record', Icon:Archive}, {key:'cleanup', Icon:Eraser}, {key:'location', Icon:FolderOpen},
   ] as const;
-  return <div className='wivre-storage'>
+  return <SharedDraftGuard><div className='wivre-storage'>
     <section className='wivre-disk' aria-label={t('wivre.storage.total')}>
       <div className='disk-total'>
         <span>{t('wivre.storage.total')}</span>
@@ -70,16 +75,23 @@ export function StorageSettings() {
     <div className='wivre-backup-actions' role='group' aria-label={t('wivre.setting.storage')}>
       {tabs.map(({key,Icon}) => key === 'location' && !canLocate ? null :
         <button type='button' key={key} data-testid={'storage-task-' + key} aria-pressed={task===key}
-          onClick={() => { setTask(key); if (key==='location') setVisitedLocation(true); }}>
+          onClick={event => {
+            setTask(key);
+            if (key === 'location') setVisitedLocation(true);
+            const menu = event.currentTarget.parentElement;
+            if (menu && menu.clientWidth <= 640 && menu.getBoundingClientRect().top > window.innerHeight * .33) {
+              requestAnimationFrame(() => menu.scrollIntoView({block:'start'}));
+            }
+          }}>
           <Icon size={17} aria-hidden/>{t('wivre.storage.' + key)}
         </button>)}
     </div>
     <div hidden={task==='location'}><StoragePolicySettings cleanup={task==='cleanup'}/></div>
-    {canLocate && visitedLocation && <div hidden={task!=='location'}>
+    {canLocate && visitedLocation && <fieldset className='min-w-0' disabled={!canWrite} hidden={task!=='location'}>
       <StorageLocation/>
       <div id='storage-video'><VideoStorageSettings/></div>
-    </div>}
-  </div>;
+    </fieldset>}
+  </div></SharedDraftGuard>;
 }
 
 function StorageLocation() {
@@ -93,14 +105,8 @@ function StorageLocation() {
   const updateDefaultDataStorage = useUpdateDefaultDataStorage();
   const { isLoading, setIsLoading } = useSystemContext();
 
-  const [selectedDataStorageID, setSelectedDataStorageID] = useState<string | undefined>(defaultDataStorageID || undefined);
-
-  // Update selected data storage when loaded
-  React.useEffect(() => {
-    if (defaultDataStorageID) {
-      setSelectedDataStorageID(defaultDataStorageID);
-    }
-  }, [defaultDataStorageID]);
+  const [selectedDataStorageID, setSelectedDataStorageID, hasDataStorageChanges, revert] =
+    useSettingDraft<string | undefined>(defaultDataStorageID || undefined);
 
   const handleSaveDefaultDataStorage = async () => {
     if (!selectedDataStorageID) return;
@@ -114,8 +120,6 @@ function StorageLocation() {
       setIsLoading(false);
     }
   };
-
-  const hasDataStorageChanges = !!selectedDataStorageID && defaultDataStorageID !== selectedDataStorageID;
 
   if (isError || defaultDataStorageID === undefined && !isLoadingDefaultDataStorage) return <p role='alert'>{t('common.errors.loadFailed')}</p>;
   if (isLoadingDefaultDataStorage) {
@@ -156,7 +160,9 @@ function StorageLocation() {
         </Button>
       )}
           {hasDataStorageChanges && (
-            <div className='flex justify-end'>
+            <div className='wivre-settings-save flex flex-wrap justify-end'>
+              <DraftGuard dirty={hasDataStorageChanges}/>
+              <Button variant='outline' disabled={isLoading} onClick={revert}>{t('system.general.revert')}</Button>
               <Button onClick={handleSaveDefaultDataStorage} disabled={isLoading || updateDefaultDataStorage.isPending} size='sm'>
                 {isLoading || updateDefaultDataStorage.isPending ? (
                   <>

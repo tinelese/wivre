@@ -156,7 +156,7 @@
   .wivre-shell .wivre-scope-project > button {inset-inline-start:0;width:calc(var(--sidebar-width) - 2rem);padding-inline-start:46px}
   .wivre-shell .wivre-scope-project button span {flex:1;text-align:left}
   .wivre-shell [data-state=collapsed] .wivre-scope-project > :last-child {opacity:0;visibility:hidden}
-  .wivre-shell [data-state=collapsed] .wivre-scope-project > button {visibility:visible;width:100%}
+  .wivre-shell [data-state=collapsed] .wivre-scope-project > button {visibility:visible}
 }
 @media(min-width:768px) and (prefers-reduced-motion:no-preference) {
   :root:not(.wivre-still) .wivre-shell .wivre-scope-project > :last-child {transition:opacity 115ms ease 155ms}

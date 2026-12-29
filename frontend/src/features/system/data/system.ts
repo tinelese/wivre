@@ -592,8 +592,8 @@ export function useUpdateBrandSettings() {
       return data.updateBrandSettings;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brandSettings'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['brandSettings'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -729,8 +729,8 @@ export function useUpdateRetryPolicy() {
       return data.updateRetryPolicy;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['retryPolicy'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['retryPolicy'] });
     },
     onError: (error) => {
       handleError(error, i18n.t('common.errors.systemUpdateFailed'));
@@ -764,8 +764,8 @@ export function useUpdateWebhookNotifierConfig() {
       return data.updateWebhookNotifierConfig;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['webhookNotifierConfig'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['webhookNotifierConfig'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -801,8 +801,8 @@ export function useUpdateDefaultDataStorage() {
       return data.updateDefaultDataStorage;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['defaultDataStorageID'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['defaultDataStorageID'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -1281,8 +1281,8 @@ export function useUpdateGeneralSettings() {
       return data.updateSystemGeneralSettings;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['generalSettings'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['generalSettings'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -1316,8 +1316,8 @@ export function useUpdateVideoStorageSettings() {
       return data.updateVideoStorageSettings;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['videoStorageSettings'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['videoStorageSettings'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -1353,8 +1353,8 @@ export function useUpdateSecuritySettings() {
       return data.updateSecuritySettings;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['securitySettings'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['securitySettings'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -1950,8 +1950,8 @@ export function useUpdateQuotaRoutingSettings() {
       return data.updateQuotaRoutingSettings;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['quotaRoutingSettings'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return queryClient.invalidateQueries({ queryKey: ['quotaRoutingSettings'] });
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));
@@ -2025,9 +2025,11 @@ export function useUpdateProviderQuotaCollectionSettings() {
       return data.updateProviderQuotaCollectionSettings;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['providerQuotaCollectionSettings'] });
-      queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
       toast.success(i18n.t('common.success.systemUpdated'));
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['providerQuotaCollectionSettings'] }),
+        queryClient.invalidateQueries({ queryKey: ['provider-quotas'] }),
+      ]);
     },
     onError: () => {
       toast.error(i18n.t('common.errors.systemUpdateFailed'));

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
@@ -8,17 +8,19 @@ import { groups, useSettingsDirectory } from '@/features/settings/directory';
 export function SettingsFinder({ active }: { active: string }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState('');
-  const [browse, setBrowse] = useState(false);
+  const directory = useLocation({select: location => location.hash === 'directory'});
+  const [showList, setShowList] = useState(false);
+  const browse = directory || showList;
   const items = useSettingsDirectory(query);
   const list = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
-  const close = () => { setBrowse(false); setQuery(''); };
+  const close = () => { setShowList(false); setQuery(''); };
   useEffect(() => {
     close();
     document.getElementById('content')?.scrollTo(0, 0);
-  }, [active]);
+  }, [active, directory]);
 
   return <div className='settings-directory' data-open={browse} onKeyDown={event => {
     if (event.key !== 'Escape' || event.nativeEvent.isComposing) return;
@@ -26,10 +28,10 @@ export function SettingsFinder({ active }: { active: string }) {
     else { close(); toggle.current?.focus(); }
   }}>
     <div data-testid='mobile-settings-quick' className='settings-mobile'>
-      <button type='button' ref={toggle} aria-controls={id} aria-expanded={browse} data-testid='settings-directory'
-        onClick={() => { if (browse) close(); else setBrowse(true); document.getElementById('content')?.scrollTo(0, 0); }}>
+      {directory ? <h1 className='pt-4 text-2xl'>{t('wivre.settingsHub')}</h1> : <button type='button' ref={toggle} aria-controls={id} aria-expanded={browse} data-testid='settings-directory'
+        onClick={() => { if (browse) close(); else setShowList(true); document.getElementById('content')?.scrollTo(0, 0); }}>
         <ChevronLeft aria-hidden />{t(browse ? 'wivre.setting.return' : 'wivre.settingsHub')}
-      </button>
+      </button>}
     </div>
     <div id={id} ref={list} className='settings-tree'>
       <div className='settings-search' role='search'>
