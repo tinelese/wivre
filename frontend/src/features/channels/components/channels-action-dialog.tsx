@@ -2753,7 +2753,7 @@ export function ChannelsActionDialog({
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
     if (isOAuthChannel) return;
-    if (key !== activeBrand) handleProviderChange(key);
+    if (presetName || key !== activeBrand) handleProviderChange(key);
     showFields('connection');
   }
   const clientAuth = variant === 'codex' || variant === 'claudecode';
@@ -2864,17 +2864,17 @@ export function ChannelsActionDialog({
                       )}
                           {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
                           <RadioGroup
-                            value={activeBrand}
+                            value={presetName ? '' : activeBrand}
                             onValueChange={chooseBrand}
-                            disabled={!!isOAuthChannel}
+                            disabled={!!isOAuthChannel || (!!presetName && hasPresetCredentials(form.watch('credentials')))}
                             aria-label={t('channels.dialogs.fields.provider.label')}
                             className='wivre-provider-options'
                           >
                             {providers.map((provider) => {
                               const Icon = provider.icon;
-                              const isSelected = provider.key === activeBrand;
+                              const isSelected = !presetName && provider.key === activeBrand;
                               const isProviderDisabled =
-                                isOAuthChannel || (isEdit && !isOAuthChannel && alwaysOAuthProviderKeys.includes(provider.key));
+                                (!!presetName && hasPresetCredentials(form.watch('credentials'))) || isOAuthChannel || (isEdit && !isOAuthChannel && alwaysOAuthProviderKeys.includes(provider.key));
                               return (
                                 <div
                                   key={provider.key}

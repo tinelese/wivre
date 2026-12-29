@@ -763,6 +763,7 @@ try {
     await selector.selectOption('wivre.deepseek/chat');
     await expect(page.locator('input[name=baseURL]')).toHaveValue('https://api.deepseek.com/v1');
     await expect(page.getByTestId('channel-name-input')).toHaveValue('DeepSeek');
+    await expect(page.locator('.wivre-provider-options [aria-checked=true]')).toHaveCount(0);
     await page.getByTestId('channel-api-key-input').fill('synthetic');
     await expect(selector).toBeDisabled();
     await page.getByTestId('channel-api-key-input').fill('');
@@ -834,6 +835,11 @@ try {
       const diagnostics = page.frameLocator('[data-testid=plugin-frame]');
       await expect(diagnostics.locator('#events')).toContainText('request.completed', { timeout: 14000 });
       await shot('diagnostics');
+      await visit('/settings/display');
+      const pluginTools = page.getByTestId('toolbar-showPlugins');
+      await expect(pluginTools).not.toBeChecked();
+      await expect(page.getByTestId('toolbar-showQuota')).not.toBeChecked();
+      await pluginTools.click();
       await visit('/');
       await page.getByRole('button', { name: 'Quota overview' }).click();
       const quota = page.frameLocator('[data-testid=plugin-frame]');

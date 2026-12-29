@@ -39,7 +39,7 @@
   "sidebar.userMenu.customizeMenu": "Customize menu",
   "sidebar.userMenu.logOut": "Log out",
   "sidebar.menuCustomize.title": "Customize menu",
-  "sidebar.menuCustomize.description": "Choose which items appear in the sidebar. Hidden items stay reachable by URL and can be restored here.",
+  "sidebar.menuCustomize.description": "Choose a workspace and the tools you use most. Other pages remain in All features.",
   "sidebar.menuCustomize.reset": "Reset to default",
   "sidebar.menuCustomize.done": "Done",
   "sidebar.menuCustomize.empty": "No menu items available.",

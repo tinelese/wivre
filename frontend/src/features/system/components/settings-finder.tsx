@@ -11,7 +11,7 @@ const directory = {
   ...SYSTEM_PAGES,
   personal: {titleKey:'wivre.mine',tabs:[
     {key:'profile',labelKey:'profile.title',ownerOnly:false},
-    {key:'appearance',labelKey:'settings.nav.appearance',ownerOnly:false},
+    {key:'appearance',labelKey:'wivre.theme',ownerOnly:false},
     {key:'display',labelKey:'wivre.customize',ownerOnly:false},
     {key:'notifications',labelKey:'settings.nav.notifications',ownerOnly:false},
   ]},
@@ -53,6 +53,13 @@ export function SettingsFinder({ active }: { active: SystemTabKey | string }) {
     document.getElementById('content')?.scrollTo(0, 0);
   }, [active]);
 
+  useEffect(() => {
+    const selected = toggle.current?.parentElement?.querySelector<HTMLElement>('nav [aria-pressed=true]');
+    if (selected && selected.parentElement && selected.parentElement.scrollWidth > selected.parentElement.clientWidth) {
+      const nav = selected.parentElement;
+      nav.scrollLeft = selected.offsetLeft - nav.offsetLeft - (nav.clientWidth - selected.offsetWidth) / 2;
+    }
+  }, [selectedCategory, panel]);
   useEffect(() => {
     if (panel === 'search') input.current?.focus({ preventScroll: true });
   }, [panel]);

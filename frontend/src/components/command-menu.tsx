@@ -96,10 +96,10 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             </section>
           )}
           {!query && (
-            <div className='grid shrink-0 grid-flow-col auto-cols-fr gap-1 py-2' role='group' aria-label={t('sidebar.modulesLabel')}>
+            <div className='flex min-w-0 shrink-0 gap-1 overflow-x-auto py-2' role='group' aria-label={t('sidebar.modulesLabel')}>
               {[{ id: 'all', title: t('common.all') }, ...sections].map(m => (
                 <button type='button' key={m.id} aria-pressed={section === m.id}
-                  className='hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground min-h-12 wrap-anywhere rounded-xl px-1 text-sm font-medium'
+                  className='hover:bg-accent aria-pressed:bg-primary aria-pressed:text-primary-foreground min-h-12 flex-auto shrink-0 whitespace-nowrap rounded-xl px-2 text-sm font-medium'
                   onClick={() => setSection(m.id)}>{m.title}</button>
               ))}
             </div>
@@ -125,7 +125,7 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             </CommandGroup>
             ))}
             {display === 'all' && (
-              <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
+              <CommandGroup className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
                 {[
                   ...(isMobile ? [] : [['/settings/profile', t('wivre.settingsHub')]]),
                   ['/help-center', t('wivre.help')],
