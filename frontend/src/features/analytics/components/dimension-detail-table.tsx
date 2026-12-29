@@ -1,9 +1,12 @@
+import { Button } from '@/components/ui/button';
 import { useTranslation } from 'react-i18next';
 import { Skeleton } from '@/components/ui/skeleton';
 import { displayCost } from '@/utils/recorded-cost';
 import type { AnalyticsDimensionStat } from '../data/analytics';
 
-export function DimensionDetailTable({ data, isLoading, currencyCode }: {
+export function DimensionDetailTable({ data, isLoading, currencyCode, focus, clear }: {
+  focus: string | null;
+  clear: () => void;
   data: AnalyticsDimensionStat[];
   isLoading: boolean;
   currencyCode: string;
@@ -27,10 +30,15 @@ export function DimensionDetailTable({ data, isLoading, currencyCode }: {
     ['ttft', (row) => row.ttftMs == null ? '—' : number(row.ttftMs)],
   ];
   if (isLoading) return <Skeleton className='h-64 w-full' />;
-  if (!data.length) return <p className='py-12 text-center text-sm text-muted-foreground'>{t('analytics.table.noData')}</p>;
+  const visible = focus == null ? data : data.filter(item => item.id === focus);
+  if (!data.length && focus == null) return <p className='py-12 text-center text-sm text-muted-foreground'>{t('analytics.table.noData')}</p>;
 
   return (
     <>
+      {focus != null && <div className='flex flex-wrap items-center gap-3'>
+        <Button type='button' variant='outline' onClick={clear} data-testid='show-all-dimensions'>{t('analytics.showAll')}</Button>
+        {!visible.length && <span role='status'>{t('common.noResults')}</span>}
+      </div>}
       <div className='wivre-detail-table wivre-glass-card rounded-2xl border' tabIndex={0} role='region' aria-label={t('analytics.table.title')}>
         <table className='w-full text-sm tabular-nums'>
           <thead>
@@ -40,7 +48,7 @@ export function DimensionDetailTable({ data, isLoading, currencyCode }: {
             </tr>
           </thead>
           <tbody>
-            {data.map((item) => (
+            {visible.map((item) => (
               <tr key={item.id}>
                 <th scope='row'>{item.name}</th>
                 {columns.map(([field, render]) => <td key={field}>{render(item)}</td>)}
@@ -50,7 +58,7 @@ export function DimensionDetailTable({ data, isLoading, currencyCode }: {
         </table>
       </div>
       <div className='wivre-detail-cards'>
-        {data.map((item) => (
+        {visible.map((item) => (
           <article className='wivre-glass-card rounded-2xl border p-4' key={item.id}>
             <h2 className='wrap-anywhere font-semibold'>{item.name}</h2>
             <dl>

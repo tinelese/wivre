@@ -39,7 +39,11 @@ function Trend({ currencyCode, metric, select }: { currencyCode: string; metric:
   return <CombinedTrendChart metric={metric} setMetric={select} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
 }
 
-function Breakdown({ details, dimension, select, currencyCode }: {
+function Breakdown({ details, dimension, select, currencyCode, metric, changeMetric, focus, inspect }: {
+  metric: string;
+  changeMetric: (metric: string) => void;
+  focus: string | null;
+  inspect: (id: string | null) => void;
   details: boolean;
   dimension: string;
   select: (value: string) => void;
@@ -52,13 +56,13 @@ function Breakdown({ details, dimension, select, currencyCode }: {
   const active = dimensions.includes(dimension) ? dimension : 'channel';
   const { data, isLoading, isError, refetch } = useAnalyticsDimensionStats(filter, active);
   return (
-    <section className='space-y-3' data-testid={details ? 'analysis-table' : 'analysis-shares'}>
+    <section tabIndex={-1} className='space-y-3' data-testid={details ? 'analysis-table' : 'analysis-shares'}>
       <SegmentedFilter aria-label={t('analytics.table.dimension')} className='wivre-measures' value={active} onValueChange={select}>
         {dimensions.map((id) => <FilterOption key={id} value={id}>{t('analytics.table.' + id)}</FilterOption>)}
       </SegmentedFilter>
       {isError ? <RetryPanel retry={() => void refetch()} /> : details
-        ? <DimensionDetailTable data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />
-        : <DimensionDistribution data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />}
+        ? <DimensionDetailTable focus={focus} clear={() => inspect(null)} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />
+        : <DimensionDistribution metric={metric === 'cost' || metric === 'requestCount' ? metric : 'totalTokens'} select={changeMetric} inspect={inspect} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />}
     </section>
   );
 }
@@ -77,6 +81,7 @@ export default function AnalyticsPage() {
     });
   }
   const [dimension, setDimension] = useState('channel');
+  const [focus, setFocus] = useState<string | null>(null);
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data: generalSettings } = useGeneralSettings();
   const currencyCode = generalSettings?.currencyCode || 'USD';
@@ -94,7 +99,7 @@ export default function AnalyticsPage() {
       <AnalyticsFilterBar earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
       {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
         <OverviewCards inspect={inspect} metric={section === 'trend' ? metric : ''} overview={overview.data} isLoading={overview.isLoading} />}
-      <Tabs value={section} onValueChange={setSection} className='wivre-analysis gap-4'>
+      <Tabs value={section} onValueChange={value => { setFocus(null); setSection(value); }} className='wivre-analysis gap-4'>
         <TabsList aria-label={t('analytics.title')}>
           {sections.map(([id, Icon]) => (
             <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>
@@ -106,7 +111,12 @@ export default function AnalyticsPage() {
         <TabsContent value='trend'><Trend metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
         {(['distribution', 'details'] as const).map((id) => (
           <TabsContent key={id} value={id}>
-            <Breakdown details={id === 'details'} dimension={dimension} select={setDimension} currencyCode={currencyCode} />
+            <Breakdown details={id === 'details'} dimension={dimension} select={value => { setFocus(null); setDimension(value); }} currencyCode={currencyCode}
+              metric={metric} changeMetric={setMetric} focus={focus} inspect={id => {
+                setFocus(id);
+                setSection('details');
+                requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid=analysis-table]')?.focus());
+              }} />
           </TabsContent>
         ))}
       </Tabs>

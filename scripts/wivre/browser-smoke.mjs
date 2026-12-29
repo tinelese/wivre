@@ -1195,7 +1195,11 @@ try {
       await page.getByTestId('analysis-shares').getByRole('radio', { name: 'By Model' }).check();
       await expect.poll(() => dimensions.at(-1)).toBe('model');
       await expect(page.getByTestId('analysis-ranking')).toContainText('120', { timeout: 16000 });
-      await page.getByTestId('analysis-details').click();
+      await page.getByTestId('inspect-dimension').first().click();
+      await expect(page.getByTestId('show-all-dimensions')).toBeVisible();
+      await expect(page.getByTestId('analysis-table').locator('article')).toHaveCount(1);
+      await page.getByTestId('show-all-dimensions').click();
+      await expect(page.getByTestId('show-all-dimensions')).toHaveCount(0);
       const details = page.getByTestId('analysis-table');
       await expect(details.getByRole('radio', { name: 'By Model' })).toBeChecked();
       await expect(details.locator('article').first()).toBeVisible();

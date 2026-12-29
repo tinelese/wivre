@@ -1,4 +1,6 @@
 {
+  "analytics.inspect": "Inspect {{name}}",
+  "analytics.showAll": "Show all details",
   "analytics.inspect": "Show trend for {{metric}}",
   "analytics.overview.gatewayRequests": "All requests",
   "analytics.overview.outcomes": "{{completed}} completed · {{failed}} failed · {{rate}} success",
