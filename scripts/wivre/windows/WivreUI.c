@@ -8,6 +8,7 @@
 #include <shlwapi.h>
 #include <shlobj.h>
 #include <strsafe.h>
+#include <uxtheme.h>
 
 #define BASE RGB(23,15,19)
 #define INK RGB(255,244,237)
@@ -28,6 +29,7 @@ static int scale(HWND h, int n) {
 }
 
 #include "glass.h"
+#include "widgets.h"
 
 static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
     RECT r;
@@ -41,6 +43,11 @@ static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
     COLORREF border = focused && enabled ? INK : main && enabled ? fill : RGB(103,81,86);
     int saved = SaveDC(dc);
     backdrop(h,dc);
+    if (GetPropW(h,L"WivreOption")) {
+        option(h,dc,r,hot);
+        RestoreDC(dc,saved);
+        return;
+    }
     pill(h,dc,r,fill,border,main);
     WCHAR label[256];
     GetWindowTextW(h, label, ARRAYSIZE(label));
@@ -85,7 +92,7 @@ static LRESULT CALLBACK button(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
             paint(h, (HDC)w, main, FALSE);
             return 0;
         case WM_SETFOCUS: case WM_KILLFOCUS: case WM_ENABLE: case WM_SETTEXT:
-        case WM_UPDATEUISTATE: case BM_SETSTATE: case BM_SETSTYLE:
+        case WM_UPDATEUISTATE: case BM_SETCHECK: case BM_SETSTATE: case BM_SETSTYLE:
             InvalidateRect(h, NULL, FALSE);
             break;
         }
@@ -201,7 +208,8 @@ ENTRY(Location) {
     SetWindowLongW(path,GWL_EXSTYLE,GetWindowLongW(path,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
     SetWindowLongW(path,GWL_STYLE,GetWindowLongW(path,GWL_STYLE) & ~WS_BORDER);
     SetWindowPos(path,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
-    place(path,0,72,422,32,0);
+    place(path,0,68,422,40,0);
+    inset(path);
     SendMessage(path,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(10),px(10)));
     place(browse,434,68,114,40,0);
     style(browse,FALSE,FALSE);
@@ -216,6 +224,7 @@ ENTRY(Progress) {
     place(heading,0,2,548,28,2);
     place(GetDlgItem(page,1006),0,55,548,24,0);
     place(GetDlgItem(page,1004),0,37,548,12,-1);
+    SetWindowSubclass(GetDlgItem(page,1004),progressBar,1,0);
     place(GetDlgItem(page,1016),0,81,548,82,0);
     place(GetDlgItem(page,1027),0,90,180,40,0);
     style(GetDlgItem(page,1027),FALSE,FALSE);
@@ -233,7 +242,9 @@ ENTRY(Finish) {
             else if (label++==0) place(c,0,0,548,50,2);
             else place(c,0,50,548,48,0);
         } else if (!lstrcmpiW(name,L"Button")) {
-            place(c,0,100+option++*34,548,32,1);
+            place(c,0,96+option++*36,548,32,0);
+            SetPropW(c,L"WivreOption",(HANDLE)1);
+            style(c,FALSE,FALSE);
         }
     }
 }
@@ -247,3 +258,47 @@ ENTRY(Confirm) {
 }
 
 #include "folders.h"
+
+// The app and uninstaller share this prompt. The worker keeps ownership
+// of CloseApp and proceeds only after an affirmative response.
+static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
+    switch (msg) {
+    case WM_INITDIALOG: {
+        RECT r;
+        GetWindowRect(GetParent(dlg),&r);
+        SetWindowPos(dlg,HWND_TOP,r.left,r.top,px(620),px(432),SWP_NOACTIVATE);
+        DWORD round=2;
+        DwmSetWindowAttribute(dlg,33,&round,sizeof(round));
+        SetWindowTextW(dlg,L"Wivre Desktop");
+        child(dlg,L"STATIC",L"Wivre Desktop",SS_LEFT,0,36,48,398,58,3);
+        child(dlg,L"STATIC",tr(L"Wivre is still running",L"Wivre 仍在运行"),SS_LEFT,0,36,182,528,38,2);
+        const WCHAR *details=l ?
+          tr(L"Save your work first. Setup will ask Wivre to quit, then force it to close after 10 seconds if necessary.",
+              L"请先保存工作。继续后将请求退出 Wivre，若 10 秒后仍在运行，将强制关闭。") :
+          tr(L"Close Wivre manually and try again.",L"请手动退出 Wivre 后重试。");
+        child(dlg,L"STATIC",details,SS_LEFT,0,36,236,535,80,1);
+        if (l) folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);
+        folderButton(dlg,l ? tr(L"Close and continue",L"关闭并继续"):tr(L"OK",L"知道了"),IDOK,416,360,168,46);
+        SetFocus(GetDlgItem(dlg,l ? IDCANCEL:IDOK));
+        return FALSE;
+    }
+    case WM_ERASEBKGND: backdrop(dlg,(HDC)w); return TRUE;
+    case WM_CTLCOLORSTATIC: return (INT_PTR)material((HWND)l,(HDC)w);
+    case WM_CLOSE: EndDialog(dlg,IDCANCEL); return TRUE;
+    case WM_COMMAND:
+        if (LOWORD(w)==IDOK || LOWORD(w)==IDCANCEL) {
+            EndDialog(dlg,LOWORD(w));
+            return TRUE;
+        }
+    }
+    return FALSE;
+}
+ENTRY(Running) {
+    BOOL ask=vars[2*size]==L'2';
+    int answer;
+    if (masthead && sheet) answer=(int)DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),root,promptProc,ask);
+    else answer=MessageBoxW(root,ask ? tr(L"Close Wivre and continue?",L"关闭 Wivre 并继续？"):
+        tr(L"Quit Wivre and try again.",L"请退出 Wivre 后重试。"),L"Wivre Desktop",ask ? MB_OKCANCEL|MB_DEFBUTTON2 : MB_OK);
+    vars[2*size]=answer==IDOK ? L'1':L'0';
+    vars[2*size+1]=0;
+}

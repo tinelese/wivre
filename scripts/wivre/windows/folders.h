@@ -102,7 +102,8 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         SetWindowTextW(dlg,title);
         child(dlg,L"STATIC",title,SS_LEFT,0,36,24,407,40,2);
         child(dlg,L"STATIC",tr(L"Folder",L"路径"),SS_LEFT,0,36,68,90,23,0);
-        HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,36,91,322,32,0);
+        HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,36,87,322,40,0);
+        inset(edit);
         SendMessage(edit,EM_SETLIMITTEXT,MAX_PATH-9,0);
         SendMessage(edit,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(6),px(6)));
         folderButton(dlg,tr(L"Open",L"打开"),OPEN,365,87,76,40);
@@ -112,6 +113,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         folderButton(dlg,tr(L"Drives",L"本机磁盘"),DRIVES,35,280,137,35);
         HWND list=child(dlg,L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_SORT|LBS_OWNERDRAWFIXED|
             LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,163,399,132,0);
+        SetWindowTheme(list,L"DarkMode_Explorer",NULL);
         SendMessage(list,LB_SETITEMHEIGHT,0,px(32));
         child(dlg,L"STATIC",L"",SS_LEFT|SS_NOPREFIX,NOTE,184,300,394,36,0);
         folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);
