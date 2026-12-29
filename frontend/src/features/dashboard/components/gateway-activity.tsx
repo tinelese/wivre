@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Check, ChevronRight, Copy, PlugZap, RefreshCw } from 'lucide-react';
+import { ArrowUpRight, Check, ChevronRight, Copy, PlugZap, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -101,9 +101,18 @@ export function ConnectClient({ primary = false }: { primary?: boolean }) {
   );
 }
 
+const RecentDrawer = lazy(() => import('@/features/requests/components/request-body-drawer')
+  .then(module => ({ default: module.RequestBodyDrawer })));
+
 export function RecentRequests() {
-  const { t, i18n } = useTranslation();
   const projectId = useSelectedProjectId();
+  return projectId ? <ProjectRequests key={projectId} projectId={projectId} /> : null;
+}
+
+function ProjectRequests({ projectId }: { projectId: string }) {
+  const { t, i18n } = useTranslation();
+  const [preview, setPreview] = useState<{ id:string; index:number } | null>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
   const { checkRouteAccess } = useRoutePermissions();
   const enabled = !!projectId && checkRouteAccess('/project/requests').hasAccess;
   const [failedOnly, setFailedOnly] = useState(false);
@@ -131,21 +140,42 @@ export function RecentRequests() {
         <p className='py-4 text-sm text-muted-foreground'>{query.isLoading ? '…' : t(failedOnly ? 'home.noFailures' : 'wivre.empty')}</p>
       ) : (
         <ul className='divide-y' aria-busy={query.isFetching}>
-          {rows.map(({node})=>(
-            <li key={node.id}>
-              <Link to='/project/requests/$requestId' params={{requestId:node.id}} className='grid min-h-16 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 rounded-lg px-1 hover:bg-accent sm:grid-cols-[minmax(0,2fr)_1fr_1fr_auto]'>
-                <div className='min-w-0'>
-                  <p className='truncate text-sm font-medium'>{node.modelID}</p>
+          {rows.map(({node},index)=>(
+            <li key={node.id} className='flex min-w-0 items-center gap-1'>
+              <button type='button' data-testid='recent-preview' aria-haspopup='dialog'
+                onClick={event => { trigger.current = event.currentTarget; setPreview({ id:node.id, index }); }}
+                className='grid min-h-16 min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-1 text-left hover:bg-accent'>
+                <span className='min-w-0'>
+                  <strong className='block truncate text-sm font-medium'>{node.modelID}</strong>
                   <time className='text-xs text-muted-foreground' dateTime={new Date(node.createdAt).toISOString()}>{new Date(node.createdAt).toLocaleString(i18n.language)}</time>
-                </div>
-                <span className='wivre-request-state' data-status={node.status}>{t('requests.status.' + node.status)}</span>
-                <span className='hidden text-sm tabular-nums text-muted-foreground sm:block'>{node.metricsLatencyMs == null ? '—' : node.metricsLatencyMs+' ms'}</span>
-                <ChevronRight className='size-4 text-muted-foreground'/>
+                </span>
+                <span className='flex flex-col items-end gap-1'>
+                  <span className='wivre-request-state' data-status={node.status}>{t('requests.status.' + node.status)}</span>
+                  <span className='text-xs tabular-nums text-muted-foreground'>
+                    {node.metricsFirstTokenLatencyMs != null && <span className='mr-2 hidden sm:inline'>{t('dashboard.stats.ttft')} {node.metricsFirstTokenLatencyMs} ms</span>}
+                    {node.metricsLatencyMs == null ? '—' : node.metricsLatencyMs + ' ms'}
+                  </span>
+                </span>
+              </button>
+              <Link to='/project/requests/$requestId' params={{requestId:node.id}} aria-label={t('requests.drawer.viewDetail') + ' ' + node.modelID}
+                title={t('requests.drawer.viewDetail')} className='grid size-12 shrink-0 place-items-center rounded-xl hover:bg-accent'>
+                <ArrowUpRight className='size-4 text-muted-foreground'/>
               </Link>
             </li>
           ))}
         </ul>
       )}
+      {preview && <Suspense fallback={<span role='status'>{t('common.loading')}</span>}>
+        <RecentDrawer open initialRequestId={preview.id} initialIndex={preview.index}
+          initialRequests={rows.map(({ node }) => node)} projectId={projectId} pageInfo={query.data?.pageInfo}
+          queryWhere={failedOnly ? {status:'failed'} : undefined}
+          onOpenChange={open => {
+            if (!open) {
+              setPreview(null);
+              requestAnimationFrame(() => trigger.current?.focus({ preventScroll:true }));
+            }
+          }} />
+      </Suspense>}
     </section>
   );
 }
