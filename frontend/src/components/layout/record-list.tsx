@@ -16,7 +16,6 @@ const fields = {
   rules: ['description', 'pattern', 'action', 'scopes'],
   storage: ['description', 'type', 'primary'],
   roles: ['scopes'],
-  models: ['modelID', 'developer', 'type'],
 } as const;
 
 const fieldLabels: Partial<Record<keyof typeof fields, Record<string, string>>> = {
@@ -29,26 +28,14 @@ interface Props<T> {
   table: Table<T>;
   kind: keyof typeof fields;
   loading?: boolean;
-  children: ReactNode;
   desktopCards?: boolean;
   directoryActions?: (item: T) => ReactNode;
 }
 
-export function RecordView({ cards }: {
-  kind: string;
-  desktopCards?: boolean;
-  cards: ReactNode;
-  children: ReactNode;
-}) {
-
-  return <>{cards}</>;
-}
-
-export function RecordList<T>({ table, kind, loading, children, desktopCards, directoryActions }: Props<T>) {
+export function RecordList<T>({ table, kind, loading, desktopCards, directoryActions }: Props<T>) {
   const { t } = useTranslation();
   const rows = table.getRowModel().rows;
   return (
-    <RecordView kind={kind} desktopCards={desktopCards} cards={
         <div className='wivre-record-list' data-testid={kind + '-cards'}>
           {loading ? <p role='status'>{t('common.loading')}</p> :
             rows.length === 0 ? <p>{t('common.noData')}</p> : rows.map(row => {
@@ -66,7 +53,6 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
                         {kind === 'users' ? <UserRound /> : kind === 'storage' ? <Database /> : kind === 'roles' ? <ShieldCheck /> : <FolderKanban />}
                       </span>
                     )}
-                    {kind === 'models' && value('icon')}
                     <div className='min-w-0 flex-1 font-semibold'>
                       {kind === 'users' ? <div className='flex flex-wrap gap-x-1'>{value('firstName')}{value('lastName')}</div> : value('name')}
                     </div>
@@ -81,12 +67,6 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
                       </div>
                     );
                   })}
-                  {kind === 'models' && (
-                    <div className='wivre-route-counts'>
-                      <div>{t('models.columns.associationRules')}{value('associationRules')}</div>
-                      <div>{t('models.columns.associatedChannels')}{value('associatedChannels')}</div>
-                    </div>
-                  )}
                   {cells.has('status') && (
                     <div className='wivre-record-status'><span>{t('common.columns.status')}</span>{value('status')}</div>
                   )}
@@ -95,9 +75,6 @@ export function RecordList<T>({ table, kind, loading, children, desktopCards, di
               );
             })}
         </div>
-    }>
-      {children}
-    </RecordView>
   );
 }
 

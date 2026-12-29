@@ -7,7 +7,6 @@ import {
   SortingState,
   VisibilityState,
   Updater,
-  flexRender,
   getCoreRowModel,
   getFacetedRowModel,
   getFacetedUniqueValues,
@@ -22,15 +21,12 @@ import { useSelectedProjectId } from '@/stores/projectStore';
 import { useGeneralSettings } from '@/features/system/data/system';
 import { formatDuration } from '@/utils/format-duration';
 import { getEffectiveRequestLatencyMs } from '../utils/tokens-per-second';
-import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { readColumnOrder, writeColumnOrder, reconcileColumnOrder, isReorderableColumn } from '@/lib/column-order';
 import type { DateTimeRangeValue } from '@/utils/date-range';
 import type { AutoRefreshInterval } from '@/hooks/use-auto-refresh-interval';
 import { useIsMobile, MOBILE_BREAKPOINT } from '@/hooks/use-mobile';
 import { useAnimatedList } from '@/hooks/useAnimatedList';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { Request, RequestConnection } from '../data/schema';
 import { DataTableToolbar } from './data-table-toolbar';
@@ -43,11 +39,10 @@ const COLUMN_VISIBILITY_STORAGE_VERSION = 6;
 const COLUMN_ORDER_STORAGE_KEY = instanceKey('requests-table-column-order');
 const COLUMN_ORDER_STORAGE_VERSION = 1;
 
-const MotionTableRow = motion.create(TableRow);
 
 // Only hold the last list position in memory. A different history entry,
 // account or project must never inherit the previous user's selection.
-let returnPosition: { scope: string; id: string; top: number; left: number; fullTable: boolean } | null = null;
+let returnPosition: { scope: string; id: string; top: number; left: number } | null = null;
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -137,12 +132,11 @@ export function RequestsTable({
   const scope = JSON.stringify([entry, project, account]);
   const results = useRef<HTMLDivElement>(null);
   const returning = useRef(returnPosition?.scope === scope && entry ? returnPosition : null);
-  const fullTable = false;
   const viewDetail = useCallback((id: string) => {
     const { scrollTop = 0, scrollLeft = 0 } = results.current ?? {};
-    returnPosition = { id, scope, top: scrollTop, left: scrollLeft, fullTable };
+    returnPosition = { id, scope, top: scrollTop, left: scrollLeft };
     onViewDetail(id);
-  }, [scope, fullTable, onViewDetail]);
+  }, [scope, onViewDetail]);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerInitialRequestId, setDrawerInitialRequestId] = useState<string | null>(null);
@@ -157,7 +151,6 @@ export function RequestsTable({
   const requestsColumns = useRequestsColumns({ onBodyClick: handleBodyClick, onViewDetail: viewDetail });
   const [sorting, setSorting] = useState<SortingState>([]);
   const isMobile = useIsMobile();
-  const cards = !fullTable;
 
   const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
   const userOverridesRef = useRef<VisibilityState>({});
@@ -186,7 +179,7 @@ export function RequestsTable({
       if (returnPosition === position) returnPosition = null;
     });
     return () => cancelAnimationFrame(animation);
-  }, [scope, loading, visibilityReady, cards]);
+  }, [scope, loading, visibilityReady]);
 
   // Hydrate column visibility from localStorage once viewport is known
   useEffect(() => {
@@ -385,14 +378,13 @@ export function RequestsTable({
         showRefresh={showRefresh}
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
-        mobileCards={cards}
+        mobileCards
 
         enableColumnOrdering
         enableMetricColors
         getColumnLabel={(id) => t(`requests.columns.${id}`, { defaultValue: id })}
       />
-      <div ref={results} className='wivre-request-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-cards={cards}>
-        {cards ? (
+      <div ref={results} className='wivre-request-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-cards={true}>
         <div className='wivre-request-cards' data-testid='request-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(({ original: item }) => {
@@ -422,73 +414,6 @@ export function RequestsTable({
               </button>;
             }) : <p className='px-3 py-8 text-center text-sm text-muted-foreground'>{t('common.noData')}</p>}
         </div>
-      ) : (
-        <div className={data.length ? 'min-w-max' : 'w-full'}>
-          <Table data-testid='requests-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
-            <TableHeader hidden={!data.length && !loading} className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className='group/row border-0'>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        data-pinned-actions={header.column.id === 'details' || undefined}
-                        className={`${header.column.columnDef.meta?.className ?? ''} text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase`}
-                      >
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody className='space-y-1 !bg-[var(--table-background)] p-2'>
-              {loading ? (
-                <TableSkeleton rows={pageSize} columns={table.getVisibleLeafColumns().length} />
-              ) : table.getRowModel().rows?.length ? (
-                <AnimatePresence initial={false} mode='popLayout'>
-                  {table.getRowModel().rows.map((row) => (
-                    <MotionTableRow
-                      key={row.id}
-                      data-state={row.getIsSelected() && 'selected'}
-                      data-record={row.original.id}
-                      initial={{ opacity: 0, y: -20, height: 0 }}
-                      animate={{ opacity: 1, y: 0, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{
-                        type: 'spring',
-                        stiffness: 500,
-                        damping: 30,
-                        mass: 1,
-                        opacity: { duration: 0.2 },
-                      }}
-                      layout
-                      className='group/row hover:bg-muted/50 data-[state=selected]:bg-muted'
-                    >
-                      {row.getVisibleCells().map((cell) => (
-                        <TableCell
-                          key={cell.id}
-                          data-pinned-actions={cell.column.id === 'details' || undefined}
-                          className={`${cell.column.columnDef.meta?.className ?? ''} border-b border-[var(--table-border)] py-3 group-last/row:border-0`}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      ))}
-                    </MotionTableRow>
-                  ))}
-                </AnimatePresence>
-              ) : (
-                <TableRow className='!bg-[var(--table-background)]'>
-                  <TableCell colSpan={requestsColumns.length} className='h-24 !bg-[var(--table-background)] text-center'>
-                    {t('common.noData')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
       </div>
       <div className='mt-2 flex-shrink-0 sm:mt-4'>
         <ServerSidePagination
