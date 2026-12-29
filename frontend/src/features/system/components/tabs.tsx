@@ -28,7 +28,7 @@ export function SettingsEditor({ active }: { active: SystemTabDef }) {
         </nav>}
       </header>
       {!editable && <p role='status' className='settings-notice'>{t('wivre.setting.readOnly')}</p>}
-      <fieldset disabled={!editable} key={active.key} className='wivre-edit-body min-w-0' aria-label={screen.title}>
+      <fieldset disabled={!editable && active.key !== 'storage'} key={active.key} className='wivre-edit-body min-w-0' aria-label={screen.title}>
         <active.component />
       </fieldset>
     </section>

@@ -1,5 +1,7 @@
 'use client';
 
+import { useSettingDraft } from './use-setting-draft';
+import { DraftGuard } from './draft-guard';
 import React from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +23,7 @@ export function VideoStorageSettings() {
   const { data: settings, isLoading: isLoadingSettings } = useVideoStorageSettings();
   const updateSettings = useUpdateVideoStorageSettings();
 
-  const { data: dataStorages, isLoading: isLoadingStorages } = useDataStorages({ first: 100 });
+  const { data: dataStorages, isLoading: isLoadingStorages, isError: failedStorages } = useDataStorages({ first: 100 });
 
   const externalStorages = React.useMemo(() => {
     return (
@@ -31,35 +33,16 @@ export function VideoStorageSettings() {
     );
   }, [dataStorages]);
 
-  const [form, setForm] = React.useState({
+  const [form, setForm, dirty, revert] = useSettingDraft({
     enabled: settings?.enabled ?? false,
     dataStorageID: settings?.dataStorageID ?? 0,
     scanIntervalMinutes: settings?.scanIntervalMinutes ?? 1,
     scanLimit: settings?.scanLimit ?? 50,
-  });
+  }, (a, b) => a.enabled === b.enabled && a.dataStorageID === b.dataStorageID &&
+    a.scanIntervalMinutes === b.scanIntervalMinutes && a.scanLimit === b.scanLimit);
 
-  React.useEffect(() => {
-    if (!settings) return;
-    setForm({
-      enabled: settings.enabled,
-      dataStorageID: settings.dataStorageID,
-      scanIntervalMinutes: settings.scanIntervalMinutes,
-      scanLimit: settings.scanLimit,
-    });
-  }, [settings]);
-
-  const canSave = React.useMemo(() => {
-    if (!settings) return false;
-    if (form.scanIntervalMinutes <= 0) return false;
-    if (form.scanLimit <= 0) return false;
-    if (form.enabled && form.dataStorageID <= 0) return false;
-    return (
-      form.enabled !== settings.enabled ||
-      form.dataStorageID !== settings.dataStorageID ||
-      form.scanIntervalMinutes !== settings.scanIntervalMinutes ||
-      form.scanLimit !== settings.scanLimit
-    );
-  }, [form, settings]);
+  const canSave = dirty && Number.isInteger(form.scanIntervalMinutes) && form.scanIntervalMinutes > 0 &&
+    Number.isInteger(form.scanLimit) && form.scanLimit > 0 && (!form.enabled || form.dataStorageID > 0);
 
   const handleSave = async () => {
     setIsLoading(true);
@@ -84,8 +67,11 @@ export function VideoStorageSettings() {
     );
   }
 
+  if (!settings || failedStorages) return <p role='alert'>{t('common.errors.loadFailed')}</p>;
+
   return (
     <Card>
+      <DraftGuard dirty={dirty}/>
       <CardHeader>
         <CardTitle>{t('system.videoStorage.title')}</CardTitle>
         <CardDescription>{t('system.videoStorage.description')}</CardDescription>
@@ -131,8 +117,8 @@ export function VideoStorageSettings() {
             id='video-storage-interval'
             type='number'
             min={1}
-            value={form.scanIntervalMinutes}
-            onChange={(e) => setForm((prev) => ({ ...prev, scanIntervalMinutes: parseInt(e.target.value) || 0 }))}
+            value={Number.isFinite(form.scanIntervalMinutes) ? form.scanIntervalMinutes : ''}
+            onChange={(e) => setForm((prev) => ({ ...prev, scanIntervalMinutes: e.target.valueAsNumber }))}
             disabled={isLoading}
           />
           <p className='text-muted-foreground text-sm'>{t('system.videoStorage.scanInterval.hint')}</p>
@@ -144,13 +130,14 @@ export function VideoStorageSettings() {
             id='video-storage-limit'
             type='number'
             min={1}
-            value={form.scanLimit}
-            onChange={(e) => setForm((prev) => ({ ...prev, scanLimit: parseInt(e.target.value) || 0 }))}
+            value={Number.isFinite(form.scanLimit) ? form.scanLimit : ''}
+            onChange={(e) => setForm((prev) => ({ ...prev, scanLimit: e.target.valueAsNumber }))}
             disabled={isLoading}
           />
         </div>
 
-        <div className='flex justify-end'>
+        <div className='wivre-settings-save flex flex-wrap justify-end' hidden={!dirty}>
+          <Button variant='outline' disabled={isLoading} onClick={revert}>{t('system.general.revert')}</Button>
           <Button onClick={handleSave} disabled={isLoading || updateSettings.isPending || !canSave} size='sm'>
             {isLoading || updateSettings.isPending ? (
               <>

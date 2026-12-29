@@ -859,6 +859,7 @@ try {
       await expect(diagnostics.locator('#events')).toContainText('request.completed', { timeout: 14000 });
       await shot('diagnostics');
       await visit('/settings/display');
+      await page.getByTestId('area-toolbar').click();
       const pluginTools = page.getByTestId('toolbar-showPlugins');
       await expect(pluginTools).not.toBeChecked();
       await expect(page.getByTestId('toolbar-showQuota')).not.toBeChecked();
@@ -1282,9 +1283,11 @@ try {
       await expect(page.locator('html')).not.toHaveClass(/wivre-still/);
       console.log('PASS transparency fallback and motion preferences');
       await visit('/settings/display');
+      await page.getByTestId('area-toolbar').click();
       const nameSwitch = page.getByTestId('toolbar-showName');
       await nameSwitch.click();
       await page.reload();
+      await page.getByTestId('area-toolbar').click();
       await expect(nameSwitch).not.toBeChecked();
       await expect(page.locator('.wivre-brand span')).toHaveCount(0);
       await nameSwitch.click();

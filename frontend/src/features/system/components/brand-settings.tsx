@@ -1,8 +1,9 @@
 'use client';
 
+import { useSettingDraft } from './use-setting-draft';
 import { DraftGuard } from './draft-guard';
 
-import React, { useState, useRef } from 'react';
+import React, { useRef } from 'react';
 import { Loader2, Save, Upload, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -19,9 +20,9 @@ export function BrandSettings() {
   const updateSettings = useUpdateBrandSettings();
   const { isLoading, setIsLoading } = useSystemContext();
 
-  const [brandName, setBrandName] = useState('');
-  const [title, setTitle] = useState('');
-  const [brandLogo, setBrandLogo] = useState('');
+  const [brandName, setBrandName] = useSettingDraft(settings?.brandName ?? '');
+  const [title, setTitle] = useSettingDraft(settings?.title ?? '');
+  const [brandLogo, setBrandLogo] = useSettingDraft(settings?.brandLogo ?? '');
   const fileInputRef = useRef<HTMLInputElement>(null);
   const logoReaderRef = useRef<FileReader | null>(null);
   const cancelLogoRead = React.useCallback(() => {
@@ -30,15 +31,6 @@ export function BrandSettings() {
     reader?.abort();
   }, []);
   React.useEffect(() => cancelLogoRead, [cancelLogoRead]);
-
-  // Update local state when settings are loaded
-  React.useEffect(() => {
-    if (settings) {
-      setBrandName(settings.brandName ?? '');
-      setTitle(settings.title ?? '');
-      setBrandLogo(settings.brandLogo ?? '');
-    }
-  }, [settings]);
 
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -94,6 +86,8 @@ export function BrandSettings() {
         title: title.trim(),
         brandLogo,
       });
+      setBrandName(brandName.trim() || 'Wivre');
+      setTitle(title.trim());
     } finally {
       setIsLoading(false);
     }

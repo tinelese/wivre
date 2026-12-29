@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
 import { useState } from 'react';
 import { AlertCircle, Info, Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -100,6 +101,7 @@ export function CodexCompatibilitySettings() {
   }
 
   const controls = codexFormControls({ access, form, saved, saving: update.isPending, test: test.state });
+  const dirty = form.enabled !== saved.enabled || form.channelID !== resolved.channelID;
   const missingWrite = !hasSystemScope('write_settings');
   const missingChannels = !hasSystemScope('read_channels');
   const listedSelection = form.channelID !== null && channels?.some((channel) => channel.id === form.channelID);
@@ -180,7 +182,11 @@ export function CodexCompatibilitySettings() {
 
         <CodexCatalogTestPanel state={test.state} canTest={controls.canTest} onTest={test.run} onCancel={test.cancel} />
 
-        <div className='flex justify-end'>
+        <div className='wivre-settings-save flex flex-wrap justify-end' hidden={!dirty && !controls.canSave}>
+          <DraftGuard dirty={dirty}/>
+          <Button type='button' variant='outline' onClick={() => setDraft({})} disabled={!dirty || update.isPending}>
+            {t('system.general.revert')}
+          </Button>
           <Button
             type='button'
             className='min-w-[100px]'

@@ -107,6 +107,9 @@ for id, title, copy, items in [
         [
             ("zh-1440-home", "概览 · 请求量和成功率"),
             ("zh-1440-channels", "渠道 · 模型、端点与健康状态"),
+            ("model-list-desktop", "模型路由 · 上下文、能力与参考价"),
+            ("workspace-preferences-display", "快捷入口 · 按位置独立选择与排序"),
+            ("workspace-settings-storage-desktop", "数据库明细与记录策略"),
             ("zh-1440-project-requests", "请求日志 · 成功和失败记录"),
             ("zh-1440-analytics", "用量 · 请求、费用和词元"),
             ("zh-1440-project-playground", "工作台 · 对话、模型和参数"),
@@ -133,13 +136,16 @@ for id, title, copy, items in [
     (
         "mobile",
         "手机浏览器",
-        "使用 Chromium 的手机视口。底栏可切换常用页面，渠道和请求保留完整表格入口。",
+        "使用 Chromium 的手机视口。底栏可切换常用页面。渠道和模型按屏幕宽度排列，详细信息在当前条目展开。",
         [
             ("workspace-personal-mobile", "手机个人版"),
             ("workspace-team-mobile", "手机团队版"),
             ("zh-390-project-users", "项目成员和权限"),
             ("zh-390-home", "浅色概览"),
-            ("zh-390-channels", "渠道快捷操作"),
+            ("zh-390-channels", "渠道 · 模型、协议和健康状态"),
+            ("model-list-390", "模型路由 · 手机"),
+            ("workspace-settings-index", "设置目录"),
+            ("workspace-storage-cleanup-phone", "手动清理与自动保留天数"),
             ("zh-390-project-requests", "请求状态"),
             ("zh-390-analytics", "用量分析"),
             ("zh-390-plugins", "内置插件"),

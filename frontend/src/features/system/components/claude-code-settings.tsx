@@ -1,3 +1,5 @@
+import { DraftGuard } from './draft-guard';
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +27,7 @@ function ClaudeCodeSettingsForm() {
   const save = useSaveClaudeCodeSafeguardsSettings();
   const [draft, setDraft] = useState<Partial<ClaudeCodeSafeguardsConfig>>({});
   const [fallbackText, setFallbackText] = useState<string | null>(null);
+  const [resetOpen, setResetOpen] = useState(false);
   const canWrite = hasSystemScope('write_settings');
   if (!hasSystemScope('read_settings')) {
     return (
@@ -59,7 +62,8 @@ function ClaudeCodeSettingsForm() {
   const input = { ...config, classifierModel: config.classifierModel.trim(), fallbackModels: parseFallbackModels(fallbacks) };
   const issue = safeguardsValidation(input);
   const disabled = !canWrite || save.isPending;
-  const dirty = Object.keys(draft).length > 0 || fallbackText !== null;
+  const dirty = Object.entries(draft).some(([key, value]) => value !== saved.config[key as keyof ClaudeCodeSafeguardsConfig]) ||
+    fallbacks !== saved.config.fallbackModels.join('\n');
   const clearDraft = () => {
     setDraft({});
     setFallbackText(null);
@@ -73,6 +77,12 @@ function ClaudeCodeSettingsForm() {
 
   return (
     <Card data-testid='claude-code-safeguards'>
+      <DraftGuard dirty={dirty}/>
+      <ConfirmDialog open={resetOpen} onOpenChange={setResetOpen}
+        title={t('system.claudeCode.reset')} desc={t('system.claudeCode.confirmReset')}
+        confirmText={t('system.claudeCode.reset')} cancelBtnText={t('common.buttons.cancel')}
+        isLoading={save.isPending} disabled={!canWrite || saved.usingServerDefaults}
+        handleConfirm={() => save.mutate(null, { onSuccess: () => { clearDraft(); setResetOpen(false); } })} />
       <CardHeader>
         <CardTitle>{t('system.claudeCode.title')}</CardTitle>
         <CardDescription>{t('system.claudeCode.description')}</CardDescription>
@@ -82,7 +92,7 @@ function ClaudeCodeSettingsForm() {
           className='space-y-6'
           onSubmit={(event) => {
             event.preventDefault();
-            if (!disabled && !issue) save.mutate(input, { onSuccess: clearDraft });
+            if (dirty && !disabled && !issue) save.mutate(input, { onSuccess: clearDraft });
           }}
         >
           <p className='text-muted-foreground text-sm'>
@@ -178,20 +188,20 @@ function ClaudeCodeSettingsForm() {
               {t(`system.claudeCode.validation.${issue}`)}
             </p>
           )}
-          <div className='flex flex-wrap justify-end gap-2'>
+          <div className='flex flex-wrap justify-end gap-2' hidden={!dirty && saved.usingServerDefaults}>
             <Button
               type='button'
               variant='outline'
               disabled={disabled || saved.usingServerDefaults}
               data-testid='claude-reset'
-              onClick={() => save.mutate(null, { onSuccess: clearDraft })}
+              onClick={() => setResetOpen(true)}
             >
               {t('system.claudeCode.reset')}
             </Button>
-            <Button type='button' variant='outline' disabled={disabled || !dirty} onClick={clearDraft}>
+            <Button type='button' hidden={!dirty} variant='outline' disabled={disabled || !dirty} onClick={clearDraft}>
               {t('system.claudeCode.discard')}
             </Button>
-            <Button data-testid='claude-save' type='submit' disabled={disabled || !!issue || !dirty}>
+            <Button hidden={!dirty} data-testid='claude-save' type='submit' disabled={disabled || !!issue || !dirty}>
               {save.isPending && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
               {t(save.isPending ? 'system.buttons.saving' : 'system.buttons.save')}
             </Button>

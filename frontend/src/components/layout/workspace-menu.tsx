@@ -30,7 +30,7 @@ export function WorkspaceMenu() {
       className='min-w-48 rounded-2xl bg-popover/95 p-1.5 shadow-xl backdrop-blur-xl [&_[role=menuitem]]:min-h-10 [&_[role=menuitem]]:cursor-pointer [&_[role=menuitem]]:rounded-xl'>
       <DropdownMenuItem disabled={history.length < 2} onSelect={() => history.back()}><ArrowLeft/>{t('wivre.goBack')}</DropdownMenuItem>
       <DropdownMenuItem onSelect={() => location.reload()}><RotateCw/>{t('wivre.reload')}</DropdownMenuItem>
-      <DropdownMenuItem onSelect={() => void navigate({to:'/settings/profile',search:{oidc_link:undefined}})}><Settings/>{t('wivre.settingsHub')}</DropdownMenuItem>
+      <DropdownMenuItem onSelect={() => void navigate({to:'/settings/profile',hash:'directory',search:{oidc_link:undefined}})}><Settings/>{t('wivre.settingsHub')}</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
 }

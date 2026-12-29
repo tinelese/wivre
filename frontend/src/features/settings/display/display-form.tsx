@@ -1,13 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { WorkspaceModeControl } from '@/components/layout/workspace-mode-control';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
-import { useExperience } from '@/stores/experience';
-import { Switch } from '@/components/ui/switch';
 import { NavigationChoices } from '@/components/layout/menu-customize-dialog';
 
 export function DisplayForm() {
   const { t } = useTranslation();
-  const prefs = useExperience();
   const mode = useWorkspaceModeStore(state => state.mode);
   return <div className='space-y-4'>
     <section className='flex flex-wrap items-center justify-between gap-3 border-b pb-4'>
@@ -18,14 +15,5 @@ export function DisplayForm() {
       {mode && <WorkspaceModeControl />}
     </section>
     <NavigationChoices />
-    <fieldset className='divide-y border-b pb-2'>
-      <legend className='font-semibold'>{t('wivre.topbar')}</legend>
-      {(['showName','showQuota','showPlugins'] as const).map(key =>
-        <label key={key} className='flex min-h-12 cursor-pointer items-center justify-between gap-3'>
-          {t('wivre.' + key)}
-          <Switch data-testid={'toolbar-' + key} checked={prefs[key]} onCheckedChange={value => prefs.update({ [key]: value })} />
-        </label>
-      )}
-    </fieldset>
   </div>;
 }

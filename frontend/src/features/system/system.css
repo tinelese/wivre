@@ -63,6 +63,11 @@
   .wivre-backup-actions button { flex-direction:column; padding:.6rem .2rem; line-height:1.35; }
 }
 
+.wivre-providers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1.35rem}
+.wivre-providers > div {min-height:3rem;border-bottom:1px solid var(--border)}
+.wivre-providers label {flex:1;min-height:3rem}
+.wivre-edit-body [hidden] {display:none}
+.wivre-storage .wivre-backup-actions {scroll-margin-top:.75rem}
 .wivre-access-list { display:grid; gap:.75rem; padding-bottom:1.5rem; }
 .wivre-access-heading { display:flex; gap:.6rem; align-items:center; }
 .wivre-access-heading output { background:var(--accent); color:var(--accent-foreground); border-radius:2rem; padding:.15rem .65rem; font-variant-numeric:tabular-nums; }
@@ -92,6 +97,22 @@
 .wivre-disclosure > summary:hover {background:var(--muted)}
 .wivre-disclosure[open] {padding-bottom:.75rem}
 .wivre-retry-grid {gap:1rem}
+.wivre-retry .wivre-policy-heading {font-size:1rem;padding-block:.8rem .25rem}
+.wivre-number-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(5.75rem,18%);align-items:center;gap:.75rem;padding:.55rem 0}
+.wivre-number-row + .wivre-number-row {border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent)}
+.wivre-number-row > div:last-child {position:relative}
+.wivre-number-row input {font-variant-numeric:tabular-nums;min-width:0;padding-inline:.55rem}
+.wivre-number-row input:has(+ span) {padding-inline-end:2rem}
+.wivre-number-row input + span {position:absolute;right:.5rem;top:50%;transform:translateY(-50%);font-size:.82rem;color:var(--muted-foreground);pointer-events:none}
+.wivre-edit-body .wivre-retry p.text-muted-foreground {font-size:.86rem;line-height:1.45;margin:.12rem 0}
+.wivre-disclosure > summary {display:flex;align-items:center;justify-content:space-between;gap:.75rem;list-style:none}
+.wivre-disclosure > summary::-webkit-details-marker {display:none}
+.wivre-disclosure > summary::after {content:'';width:.5rem;height:.5rem;flex:none;margin-right:.4rem;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.wivre-disclosure[open] > summary::after {transform:rotate(-135deg)}
+.wivre-retry details .justify-between {gap:1rem}
+@container settings-pane (max-width:16rem) {
+  .wivre-number-row {grid-template-columns:minmax(0,1fr)}
+}
 .wivre-settings-save {background:var(--background);border-top:1px solid var(--border)}
 .wivre-proxy-row {display:grid;gap:.4rem 1rem;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:center;padding-block:.75rem}
 .wivre-proxy-actions {grid-column:3;grid-row:1}

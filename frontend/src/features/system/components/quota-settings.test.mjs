@@ -88,7 +88,9 @@ test('card degrades gracefully when settings data is absent (no read_settings sc
     source,
     /const \{ data: routingSettings, isError: isRoutingSettingsError, isLoading: isRoutingSettingsLoading \} = useQuotaRoutingSettings\(\);/
   );
-  assert.match(source, /if \(routingSettings\) \{\s*setRoutingMode\(routingSettings\.defaultMode\);\s*\}/);
+  assert.match(source, /useSettingDraft<QuotaRoutingMode>\(routingSettings\?\.defaultMode \?\? 'IGNORE_QUOTA'\)/);
+  assert.match(source, /if \(!routingChanged \|\| !routingSettings \|\| isRoutingSettingsError\) return;/);
+  assert.match(source, /<DraftGuard dirty=\{collectionChanged \|\| routingChanged\}/);
   // Loading gate uses isLoading (false for a disabled query), not isPending, so the card still renders.
   assert.match(source, /isRoutingSettingsLoading \|\| isCollectionSettingsLoading/);
   assert.doesNotMatch(source, /isRoutingSettingsPending/);

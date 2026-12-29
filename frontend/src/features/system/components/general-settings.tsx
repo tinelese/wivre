@@ -1,8 +1,9 @@
 'use client';
 
+import { useSettingDraft } from './use-setting-draft';
 import { DraftGuard } from './draft-guard';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Clock3, Coins, Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -22,9 +23,9 @@ export function GeneralSettings() {
   const updateSettings = useUpdateGeneralSettings();
   const { isLoading, setIsLoading } = useSystemContext();
 
-  const [currencyCode, setCurrencyCode] = useState('USD');
+  const [currencyCode, setCurrencyCode] = useSettingDraft(settings?.currencyCode || 'USD');
   const [sampleTime] = useState(() => new Date());
-  const [timezone, setTimezone] = useState('UTC');
+  const [timezone, setTimezone] = useSettingDraft(settings?.timezone || 'UTC');
 
   const currencyItems = React.useMemo(
     () =>
@@ -36,14 +37,6 @@ export function GeneralSettings() {
   );
 
   const timezoneItems = React.useMemo(() => GMTTimeZoneOptions, []);
-
-  // Update local state when settings are loaded
-  useEffect(() => {
-    if (settings) {
-      setCurrencyCode(settings.currencyCode || 'USD');
-      setTimezone(settings.timezone || 'UTC');
-    }
-  }, [settings]);
 
   const handleSave = async () => {
     setIsLoading(true);
@@ -58,7 +51,7 @@ export function GeneralSettings() {
   };
 
   const hasChanges = settings
-    ? settings.currencyCode !== currencyCode || settings.timezone !== timezone
+    ? (settings.currencyCode || 'USD') !== currencyCode || (settings.timezone || 'UTC') !== timezone
     : false;
 
   if (isLoadingSettings) {

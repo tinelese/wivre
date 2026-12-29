@@ -469,7 +469,7 @@ export function WebhookSettings() {
                 return (
                   <details key={targetIndex} className='wivre-disclosure space-y-4' open={editing===targetIndex}
                     onToggle={e=>{if(e.currentTarget.open) setEditing(targetIndex); else if(editing===targetIndex) setEditing(null);}}>
-                    <summary>{targetName || t('system.webhook.target.title',{index:targetIndex+1})} · {t(target.enabled?'common.buttons.enable':'common.buttons.disable')}</summary>
+                    <summary>{targetName || t('system.webhook.target.title',{index:targetIndex+1})} · {t(target.enabled?'system.webhook.active':'system.webhook.inactive')}</summary>
                     <div className='flex items-start justify-between gap-2'>
                       <div className='min-w-0 flex-1 space-y-1'>
                         <div className='text-sm font-medium'>{t('system.webhook.target.title', { index: targetIndex + 1 })}</div>

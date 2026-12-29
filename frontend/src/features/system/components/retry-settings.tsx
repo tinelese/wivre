@@ -141,17 +141,43 @@ export function RetrySettings() {
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      await updateRetryPolicy.mutateAsync({
+      if (!dirty || updateRetryPolicy.isPending) return;
+      const values = !formData.enabled && retryPolicy ? {
         ...formData,
+        maxChannelRetries: retryPolicy.maxChannelRetries,
+        maxSingleChannelRetries: retryPolicy.maxSingleChannelRetries,
+        retryDelayMs: retryPolicy.retryDelayMs,
+      } : formData;
+      await updateRetryPolicy.mutateAsync({
+        ...values,
         autoDisableChannel: {
           enabled: formData.autoDisableChannel?.enabled || false,
           rules: serializeApiKeyAutoDisableRules(toApiKeyAutoDisableRuleFormValues(formData.autoDisableChannel?.rules)),
         },
       });
-      setSaved(JSON.stringify(formData));
+      setFormData(values);
+      setSaved(JSON.stringify(values));
     },
-    [updateRetryPolicy, formData]
+    [dirty, updateRetryPolicy, formData, retryPolicy]
   );
+
+  function numberRow(field: 'maxChannelRetries' | 'maxSingleChannelRetries' | 'retryDelayMs'
+    | 'streamFirstEventTimeoutSeconds' | 'nonStreamResponseTimeoutSeconds', id: string, unit = '') {
+    const value = formData[field];
+    const delay = field === 'retryDelayMs';
+    return <div className='wivre-number-row' key={id} id={field === 'maxChannelRetries' ? 'retry-max-retries' : undefined}>
+      <div>
+        <Label htmlFor={id}>{t('system.retry.' + field + '.label')}</Label>
+        <p id={id + '-hint'} className='text-muted-foreground'>{t('system.retry.' + field + '.description')}</p>
+      </div>
+      <div>
+        <Input id={id} type='number' inputMode='numeric' required aria-describedby={id + '-hint'}
+          min={delay ? 100 : 0} max={delay ? 10000 : unit ? RESPONSE_TIMEOUT_MAX_SECONDS : 10} step={delay ? 100 : 1}
+          value={Number.isFinite(value) ? value : ''} onChange={event => handleInputChange(field, event.target.valueAsNumber)} />
+        {unit && <span aria-hidden>{unit}</span>}
+      </div>
+    </div>;
+  }
 
   if (isLoading) {
     return (
@@ -166,112 +192,28 @@ export function RetrySettings() {
     <Card>
       <DraftGuard dirty={dirty}/>
       <CardContent>
-        <form onSubmit={handleSubmit} className='space-y-6'>
-          {/* Enable/Disable Retry */}
-          <div className='flex items-center justify-between' id='retry-enabled-switch'>
-            <div className='space-y-0.5'>
-              <Label htmlFor='retry-enabled' className='text-base'>
-                {t('system.retry.enabled.label')}
-              </Label>
-              <div className='text-muted-foreground text-sm'>{t('system.retry.enabled.description')}</div>
+        <form onSubmit={handleSubmit}>
+          <fieldset className='wivre-retry min-w-0 space-y-3' disabled={updateRetryPolicy.isPending}>
+          <div className='flex min-h-12 items-center justify-between gap-4' id='retry-enabled-switch'>
+            <div>
+              <Label htmlFor='retry-enabled'>{t('system.retry.enabled.label')}</Label>
+              <p className='text-muted-foreground'>{t('system.retry.enabled.description')}</p>
             </div>
-            <Switch id='retry-enabled' checked={formData.enabled} onCheckedChange={(checked) => handleInputChange('enabled', checked)} />
+            <Switch id='retry-enabled' checked={formData.enabled} onCheckedChange={enabled => handleInputChange('enabled', enabled)} />
           </div>
 
-          {formData.enabled && (
-            <div className='space-y-4'>
-              <h2 className='wivre-policy-heading'>{t('system.retry.limits')}</h2>
-              <div className='wivre-retry-grid'>
-              <div className='space-y-2' id='retry-max-retries'>
-                <Label htmlFor='max-channel-retries'>{t('system.retry.maxChannelRetries.label')}</Label>
-                <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.maxChannelRetries.description')}</div>
-                <Input
-                  id='max-channel-retries'
-                  type='number'
-                  min='0'
-                  max='10'
-                  value={formData.maxChannelRetries}
-                  onChange={(e) => handleInputChange('maxChannelRetries', parseInt(e.target.value) || 0)}
-                  className='w-32'
-                />
-              </div>
-
-              {/* Max Single Channel Retries */}
-              <div className='space-y-2'>
-                <Label htmlFor='max-single-channel-retries'>{t('system.retry.maxSingleChannelRetries.label')}</Label>
-                <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.maxSingleChannelRetries.description')}</div>
-                <Input
-                  id='max-single-channel-retries'
-                  type='number'
-                  min='0'
-                  max='10'
-                  value={formData.maxSingleChannelRetries}
-                  onChange={(e) => handleInputChange('maxSingleChannelRetries', parseInt(e.target.value) || 0)}
-                  className='w-32'
-                />
-              </div>
-
-              {/* Retry Delay */}
-              <div className='space-y-2'>
-                <Label htmlFor='retry-delay'>{t('system.retry.retryDelayMs.label')}</Label>
-                <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.retryDelayMs.description')}</div>
-                <div className='flex items-center space-x-2'>
-                  <Input
-                    id='retry-delay'
-                    type='number'
-                    min='100'
-                    max='10000'
-                    step='100'
-                    value={formData.retryDelayMs}
-                    onChange={(e) => handleInputChange('retryDelayMs', parseInt(e.target.value) || 1000)}
-                    className='w-32'
-                  />
-                  <span className='text-muted-foreground text-sm'>ms</span>
-                </div>
-              </div>
-
-              {/* Response Timeouts */}
-              </div>
-            </div>
-          )}
-          <div className='space-y-4'>
-              <h2 className='wivre-policy-heading'>{t('system.retry.timeouts')}</h2>
-              <div className='wivre-retry-grid'>
-                <div className='space-y-2'>
-                  <Label htmlFor='stream-first-event-timeout'>{t('system.retry.streamFirstEventTimeoutSeconds.label')}</Label>
-                  <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.streamFirstEventTimeoutSeconds.description')}</div>
-                  <div className='flex items-center space-x-2'>
-                    <Input
-                      id='stream-first-event-timeout'
-                      type='number'
-                      min='0'
-                      max={RESPONSE_TIMEOUT_MAX_SECONDS}
-                      value={formData.streamFirstEventTimeoutSeconds}
-                      onChange={(e) => handleInputChange('streamFirstEventTimeoutSeconds', parseInt(e.target.value) || 0)}
-                      className='w-32'
-                    />
-                    <span className='text-muted-foreground text-sm'>s</span>
-                  </div>
-                </div>
-
-                <div className='space-y-2'>
-                  <Label htmlFor='non-stream-response-timeout'>{t('system.retry.nonStreamResponseTimeoutSeconds.label')}</Label>
-                  <div className='text-muted-foreground mb-2 text-sm'>{t('system.retry.nonStreamResponseTimeoutSeconds.description')}</div>
-                  <div className='flex items-center space-x-2'>
-                    <Input
-                      id='non-stream-response-timeout'
-                      type='number'
-                      min='0'
-                      max={RESPONSE_TIMEOUT_MAX_SECONDS}
-                      value={formData.nonStreamResponseTimeoutSeconds}
-                      onChange={(e) => handleInputChange('nonStreamResponseTimeoutSeconds', parseInt(e.target.value) || 0)}
-                      className='w-32'
-                    />
-                    <span className='text-muted-foreground text-sm'>s</span>
-                  </div>
-                </div>
-              </div>
-
+          {formData.enabled && <section>
+            <h2 className='wivre-policy-heading'>{t('system.retry.limits')}</h2>
+            {numberRow('maxChannelRetries', 'max-channel-retries')}
+            {numberRow('maxSingleChannelRetries', 'max-single-channel-retries')}
+            {numberRow('retryDelayMs', 'retry-delay', 'ms')}
+          </section>}
+          <section>
+            <h2 className='wivre-policy-heading'>{t('system.retry.timeouts')}</h2>
+            {numberRow('streamFirstEventTimeoutSeconds', 'stream-first-event-timeout', 's')}
+            {numberRow('nonStreamResponseTimeoutSeconds', 'non-stream-response-timeout', 's')}
+          </section>
+          <div>
               <details className='wivre-disclosure'>
               <summary className='wivre-policy-heading'>{t('system.retry.routing')}</summary>
               <div className='space-y-4'>
@@ -377,9 +319,6 @@ export function RetrySettings() {
 
           <Separator />
 
-
-          <Separator />
-
               {/* Auto Disable Channel */}
               <div id='auto-disable-channel' className='space-y-4'>
                 <div className='flex items-center justify-between'>
@@ -413,9 +352,7 @@ export function RetrySettings() {
               </details>
             </div>
 
-          <Separator />
 
-          {/* Submit Button */}
           <div hidden={!dirty} className='wivre-settings-save flex flex-wrap justify-end'>
             <Button type='button' variant='outline' disabled={!retryPolicy || updateRetryPolicy.isPending} onClick={resetPolicy}>
               {t('system.general.revert')}
@@ -424,6 +361,7 @@ export function RetrySettings() {
               {updateRetryPolicy.isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : t('common.buttons.save')}
             </Button>
           </div>
+          </fieldset>
         </form>
       </CardContent>
     </Card>
