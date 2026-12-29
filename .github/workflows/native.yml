@@ -85,6 +85,15 @@ jobs:
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-progress.png" -View setup
             Start-Sleep -Seconds 5
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-finish.png" -View setup
+            $final = [System.Drawing.Bitmap]::new("$env:RUNNER_TEMP/setup-finish.png")
+            $ink = 0
+            for ($y = [int]($final.Height*.43); $y -lt $final.Height*.79; $y+=2) {
+              for ($x = 20; $x -lt $final.Width-20; $x+=2) {
+                if ($final.GetPixel($x,$y).R -gt 160) { $ink++ }
+              }
+            }
+            $final.Dispose()
+            if ($ink -lt 100) {throw "Empty setup completion panel"}
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
