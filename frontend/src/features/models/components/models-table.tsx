@@ -55,6 +55,7 @@ export function useDeveloperLabel() {
 interface ModelsTableProps {
   columns: ColumnDef<Model>[];
   data: Model[];
+  searchAction?: React.ReactNode;
   tools: React.ReactNode;
   loading?: boolean;
   totalCount?: number;
@@ -68,6 +69,7 @@ interface ModelsTableProps {
 export function ModelsTable({
   columns,
   data: available,
+  searchAction,
   tools,
   loading,
   totalCount,
@@ -116,6 +118,8 @@ export function ModelsTable({
     const newNameFilter = nameFilterValue || '';
 
     if (newNameFilter !== nameFilter) {
+      setRowSelection({});
+      setCollapsedGroups(new Set());
       onNameFilterChange(newNameFilter);
     }
   };
@@ -251,6 +255,7 @@ export function ModelsTable({
                 onChange={event => table.getColumn('name')?.setFilterValue(event.target.value)}
               />
             </div>
+            {searchAction}
           </div>
         </div>
         <div className='wivre-catalog-commands'>
@@ -291,7 +296,7 @@ export function ModelsTable({
                   </button>
                   {canWrite && <Button type='button' className='min-h-12' variant='ghost' size='sm'
                     onClick={() => { setCurrentDeveloper(developer); setOpen('developerAssociation'); }}>
-                    <IconLink />{t('models.actions.manageDeveloperAssociation')}
+                    <IconLink /><span className='max-sm:sr-only'>{t('models.actions.manageDeveloperAssociation')}</span><span aria-hidden className='sm:hidden'>{t('models.columns.associationRules')}</span>
                     <Badge variant='secondary'>{developerRuleCounts.get(developer) ?? 0}</Badge>
                   </Button>}
                 </div>

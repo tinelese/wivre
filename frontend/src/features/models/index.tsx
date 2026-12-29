@@ -1,18 +1,19 @@
 import { instanceKey } from '../../lib/app-path.ts';
 import { useState, useMemo, useCallback, useEffect } from 'react';
 import { SortingState } from '@tanstack/react-table';
-import { IconPlus, IconDownload, IconSettings, IconAlertCircle } from '@tabler/icons-react';
+import { IconPlus, IconDownload, IconSettings, IconAlertCircle, IconDots } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Main } from '@/components/layout/main';
 import { PageHeader } from '@/components/layout/page-header';
 import { PermissionGuard } from '@/components/permission-guard';
-import { useOnboardingInfo } from '@/features/system/data/system';
+import { useOnboardingInfo, useCompleteSystemModelSettingOnboarding } from '@/features/system/data/system';
 import { createColumns } from './components/models-columns';
 import { ModelsDialogs } from './components/models-dialogs';
-import { ModelsOnboardingFlow } from './components/models-onboarding-flow';
 import { ModelsTable } from './components/models-table';
 import ModelsProvider, { useModels } from './context/models-context';
 import { useQueryAllModels } from './data/models';
@@ -21,6 +22,7 @@ import { useDevelopersData } from './data/providers';
 
 function ModelsContent() {
   useDevelopersData();
+  const mobile = useIsMobile();
   const { t } = useTranslation();
   const { modelPermissions } = usePermissions();
   const [nameFilter, setNameFilter] = useState<string>('');
@@ -71,7 +73,8 @@ function ModelsContent() {
         columns={columns}
         loading={isLoading}
         totalCount={data?.totalCount}
-        tools={(
+        searchAction={mobile && <PermissionGuard requiredScope='write_channels'><ModelTools /></PermissionGuard>}
+        tools={!mobile && (
           <PermissionGuard requiredScope='write_channels'>
             <>
               <DetectUnassociatedButton />
@@ -128,12 +131,43 @@ function CatalogImportButton() {
 function SettingsButton() {
   const { t } = useTranslation();
   const { setOpen } = useModels();
-
+  const { data } = useOnboardingInfo();
+  const complete = useCompleteSystemModelSettingOnboarding();
+  const firstVisit = data?.systemModelSetting?.onboarded === false;
   return (
-    <Button variant='outline' className='shrink-0' onClick={() => setOpen('settings')} data-settings-button>
+    <Button variant='outline' className='shrink-0' onClick={() => {
+      setOpen('settings');
+      if (firstVisit && !complete.isPending) complete.mutate();
+    }} data-settings-button>
       <IconSettings className='mr-2 h-4 w-4' />
-      {t('models.actions.settings')}
+      {t('models.onboarding.steps.settingsButton.title')}
+      {firstVisit && <span aria-hidden className='size-2 rounded-full bg-primary' />}
     </Button>
+  );
+}
+
+function ModelTools() {
+  const { t } = useTranslation();
+  const { open } = useModels();
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (open) setVisible(false);
+  }, [open]);
+  return (
+    <Popover open={visible} onOpenChange={setVisible}>
+      <PopoverTrigger asChild>
+        <Button variant='outline' size='icon' data-testid='model-tools' aria-label={t('models.actions.tools')}>
+          <IconDots />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align='end' aria-label={t('models.actions.tools')} data-testid='model-tool-panel'
+        onCloseAutoFocus={event => { if (open) event.preventDefault(); }}
+        className='grid w-fit max-w-[94vw] gap-1 rounded-2xl p-2 [&>button]:min-h-12 [&>button]:justify-start'>
+        <DetectUnassociatedButton />
+        <BulkAddButton />
+        <SettingsButton />
+      </PopoverContent>
+    </Popover>
   );
 }
 
@@ -164,26 +198,13 @@ function ActionButtons() {
 
 export default function ModelsManagement() {
   const { t } = useTranslation();
-  const { data: onboardingInfo } = useOnboardingInfo();
-  const [showOnboarding, setShowOnboarding] = useState(false);
-
-  const shouldShowOnboarding = onboardingInfo && !onboardingInfo.systemModelSetting?.onboarded;
-
-  useEffect(() => {
-    if (shouldShowOnboarding) {
-      setShowOnboarding(true);
-    }
-  }, [shouldShowOnboarding]);
-
-  const handleOnboardingComplete = useCallback(() => {
-    setShowOnboarding(false);
-  }, []);
+  const mobile = useIsMobile();
 
   return (
     <ModelsProvider>
       <PageHeader
         title={t('models.title')}
-        description={t('models.description')}
+        description={mobile ? undefined : t('models.description')}
         metadata={<ModelsCatalogStatus />}
         actions={<ActionButtons />}
         mobileActions
@@ -193,7 +214,6 @@ export default function ModelsManagement() {
         <ModelsContent />
       </Main>
       <ModelsDialogs />
-      {showOnboarding && <ModelsOnboardingFlow onComplete={handleOnboardingComplete} />}
     </ModelsProvider>
   );
 }

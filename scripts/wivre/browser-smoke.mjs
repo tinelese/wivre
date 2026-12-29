@@ -1461,6 +1461,15 @@ try {
       await groupToggle.click();
       await expect(sample).toBeVisible();
       await shot('model-list-390');
+      const toolsButton = page.getByTestId('model-tools');
+      await toolsButton.click();
+      const toolPanel = page.getByTestId('model-tool-panel');
+      await expect(toolPanel.getByRole('button')).toHaveCount(3);
+      await toolPanel.getByRole('button', { name: 'Bulk Add' }).click();
+      await expect(toolPanel).toBeHidden();
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('dialog')).toHaveCount(0);
       await page.getByTestId('models-select-all').check();
       await expect(sample).toHaveAttribute('data-selected','true');
       await page.getByTestId('models-select-all').uncheck();
