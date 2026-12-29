@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { getBasePath } from '@/lib/app-path';
 
-const defaults = { opaque: false, reduce: false, checkUpdates: true, longMessages: false };
+const defaults = { opaque: false, reduce: false, checkUpdates: true, longMessages: false, showQuota: true, showPlugins: true, showName: true };
 type Preferences = typeof defaults;
 const key = 'wivre:' + getBasePath() + ':experience';
 function load() {

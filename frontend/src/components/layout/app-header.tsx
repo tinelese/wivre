@@ -1,3 +1,4 @@
+import { useExperience } from '@/stores/experience';
 import { GlassEdge } from '@/components/layout/glass-edge';
 
 import { useState, useCallback } from 'react';
@@ -22,6 +23,7 @@ import { type SidebarData } from './types';
 import { toast } from 'sonner';
 
 export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
+  const { showQuota, showPlugins, showName } = useExperience();
   const { pathname } = useLocation();
   const { data: brandSettings } = useBrandSettings();
   const { t } = useTranslation();
@@ -65,7 +67,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
           <SidebarTrigger className='size-10 shrink-0 rounded-full' />
           <Link to='/' className='wivre-brand' aria-label={displayName + ' ' + t('wivre.home')}>
             <BrandLogo brandLogo={brandSettings?.brandLogo} className='size-9 shrink-0' />
-            <span className={showProjectSwitcher ? 'hidden truncate min-[460px]:inline' : 'truncate'}>{displayName}</span>
+            {showName && <span className={showProjectSwitcher ? 'hidden truncate min-[460px]:inline' : 'truncate'}>{displayName}</span>}
           </Link>
         </div>
         {isMobile && showProjectSwitcher && (
@@ -74,17 +76,17 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
             <ProjectSwitcher />
           </div>
         )}
-        <div aria-hidden='true' className='wivre-native-drag-zone'><span /></div>
+        <div aria-hidden='true' className='wivre-native-drag-zone' />
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
 
-          <WorkspaceModeControl />
+          {!mode && <WorkspaceModeControl />}
 
           {/* Quota Badges - only visible to users with channel read permission */}
-          <PermissionGuard requiredSystemScope='read_channels'>
+          {showQuota && <PermissionGuard requiredSystemScope='read_channels'>
             <QuotaBadges onRefresh={handleRefresh} isRefreshing={isRefreshing} />
-          </PermissionGuard>
+          </PermissionGuard>}
 
-          <PluginHeaderActions isMobile={isMobile} />
+          {showPlugins && <PluginHeaderActions isMobile={isMobile} />}
 
           {!isMobile && <NavUser user={sidebarData.user} />}
         </div>

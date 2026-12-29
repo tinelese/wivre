@@ -130,7 +130,6 @@
 
 /* Window controls stay on the edges. Keep a predictable, full-height drag lane. */
 .wivre-native-drag-zone {display:grid;place-items:center;-webkit-user-select:none;user-select:none}
-.wivre-native-drag-zone span {width:min(42%,5rem);height:4px;border-radius:5px;background:currentColor;opacity:.18}
 @media (min-width:768px) {
   .wivre-command-row .wivre-native-drag-zone {flex-basis:136px;cursor:grab}
   .wivre-command-row .wivre-window-start {width:auto;max-width:12rem}
@@ -156,7 +155,6 @@
 }
 @keyframes wivre-arrive {from {opacity:.35;translate:0 6px} to {opacity:1;translate:0 0}}
 @media (max-width:767px) {
-  .wivre-native-drag-zone span {display:none}
   .wivre-shell .wivre-native-titlebar {padding-top:env(safe-area-inset-top)}
 }
 .wivre-scope-project:not(:has(span,button)) {display:none}
@@ -186,9 +184,6 @@
 @media(min-width:768px) {
   .wivre-shell #content {margin:56px 0 0;border:0;border-radius:0;border-inline-start:1px solid var(--border)}
   .wivre-shell [data-slot=sidebar-inner] {background:var(--bg-surface)}
-  .wivre-shell [data-state=collapsed] .wivre-shortcuts nav {gap:.5rem}
-  .wivre-shell [data-state=collapsed] :is(.wivre-task-set h2,.wivre-task span,.wivre-address code,.wivre-find kbd) {display:none}
-  .wivre-shell [data-state=collapsed] :is(.wivre-task,.wivre-address,.wivre-find) {justify-content:center;padding-inline:0;gap:0;width:48px}
   .wivre-shell [data-state=collapsed] .wivre-find span {position:absolute;clip-path:inset(50%);height:1px;width:1px}
 }
 @media(pointer:coarse) {
@@ -198,3 +193,18 @@
   .wivre-context {padding:.15rem .35rem 0;gap:.15rem}
   .wivre-context a {flex:1;justify-content:center;padding:.4rem .25rem;font-size:.86rem}
 }
+
+@media(min-width:768px) {
+  .wivre-shell :is(.wivre-task,.wivre-address,.wivre-task-set h2) {white-space:nowrap;overflow:hidden}
+  .wivre-shell :is(.wivre-task span,.wivre-address code,.wivre-task-set h2) {flex:none;transition:opacity .14s ease-out .1s}
+  .wivre-shell [data-state=collapsed] :is(.wivre-task span,.wivre-address code,.wivre-task-set h2,.wivre-find kbd) {opacity:0;transition-delay:0s}
+  .wivre-shell [data-state=collapsed] .wivre-find {justify-content:center;padding-inline:0;gap:0;width:48px}
+  .wivre-shell [data-state=collapsed] .wivre-find kbd {display:none}
+  .wivre-shell [data-state=collapsed] .wivre-task-set h2 {pointer-events:none}
+}
+.wivre-shell .wivre-task[aria-current=page] {
+  border-radius:.85rem;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--primary) 19%,var(--card)),var(--accent) 78%);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 32%,transparent),inset 0 1px var(--wivre-rim);
+}
+.wivre-task[aria-current=page] svg {stroke-width:2.1;filter:drop-shadow(0 1px 5px color-mix(in srgb,var(--primary) 32%,transparent))}

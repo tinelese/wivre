@@ -96,8 +96,9 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
                   const props = {
                     'data-value': item.key,
                     'aria-current': current ? 'page' as const : undefined,
-                    activeProps: { 'aria-current': current ? 'page' as const : undefined },
-                    search: item.key === 'webhook' ? {} : { tab: item.key },
+                    activeOptions: { exact: true, includeSearch: true },
+                    activeProps: { 'aria-current': current ? 'page' as const : undefined, className: current ? 'is-selected' : '' },
+                    search: { tab: item.key },
                     onClick: () => {
                       close();
                       if (open && toggle.current?.offsetWidth) toggle.current.focus();

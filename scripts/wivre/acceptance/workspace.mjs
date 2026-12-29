@@ -107,7 +107,15 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.reload();
     await page.locator('#content').waitFor();
     await expect(page.getByTestId('mode-personal')).toHaveCount(0);
-    await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/个人版/);
+    const switchMode = async (target = page.url()) => {
+      await page.goto(base + '/settings/display');
+      const control = page.getByTestId('workspace-mode');
+      const old = await control.getAttribute('data-current-mode');
+      await control.click();
+      await expect(control).toHaveAttribute('data-current-mode', old === 'team' ? 'personal' : 'team');
+      await page.goto(target);
+    };
+    await expect(page.locator('header [data-testid=workspace-mode]')).toHaveCount(0);
     const personalHome = page.getByTestId('personal-overview');
     const teamHome = page.getByTestId('team-overview');
     await expect(personalHome).toBeVisible();
@@ -125,7 +133,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await inline.getByRole('tab', { name: 'OpenAI SDK' }).click();
       await expect(inline.locator('code')).toContainText('WIVRE_API_KEY');
     }
-    await page.getByTestId('workspace-mode').click();
+    await switchMode();
     await expect(teamHome).toBeVisible();
     await expect(personalHome).toHaveCount(0);
     await expect(page.getByTestId('team-project-usage')).toBeVisible();
@@ -146,25 +154,26 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.goBack();
     await page.waitForURL(base + '/projects');
     await expect(page.locator('#content').locator('h1')).toBeVisible();
-    await page.getByTestId('workspace-mode').click();
+    await switchMode(base + '/');
     await page.waitForURL(base + '/');
     await expect(personalHome).toBeVisible();
     await expect(page.getByTestId('team-actions')).toHaveCount(0);
-    await page.getByTestId('workspace-mode').click();
+    await switchMode();
     await expect(teamHome).toBeVisible();
     await page.goto(base + '/system');
     await page.getByTestId('mobile-settings-section-integrations').click();
-    await page.locator('[data-testid=system-categories] a[href$="/system/integrations"]').click();
-    await page.waitForURL(base + '/system/integrations');
+    await page.locator('[data-testid=system-categories] a[href$="/system/integrations?tab=webhook"]').click();
+    await page.waitForURL(base + '/system/integrations?tab=webhook');
     await page.locator('[data-value=claude-code]').click();
     await page.waitForURL(base + '/system/integrations?tab=claude-code');
     await page.locator('[data-value=codex]').click();
     await page.waitForURL(base + '/system/integrations?tab=codex');
+    await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
     await page.goBack();
     await page.waitForURL(base + '/system/integrations?tab=claude-code');
     await expect(page.locator('[data-value=claude-code]')).toHaveAttribute('aria-current', 'page');
     await page.goBack();
-    await page.waitForURL(base + '/system/integrations');
+    await page.waitForURL(base + '/system/integrations?tab=webhook');
     await expect(page.locator('[data-value=webhook]')).toHaveAttribute('aria-current', 'page');
     await page.goBack();
     await page.waitForURL(base + '/system');
@@ -290,13 +299,14 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.getByTestId('settings-find').fill('Codex');
     await page.getByTestId('settings-find').press('Enter');
     await page.waitForURL(base + '/system/integrations?tab=codex');
+    await expect(page.getByTestId('system-categories').locator('a[aria-current=page]')).toHaveCount(1);
     await expect(page.getByTestId('settings-directory')).toHaveAttribute('aria-expanded', 'false');
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(base + '/');
     await expect(teamHome).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await record('team-mobile', true);
-    await page.getByTestId('workspace-mode').click();
+    await switchMode();
     await expect(personalHome).toBeVisible();
     await record('personal-mobile', true);
     await page.emulateMedia({ colorScheme: 'light' });
@@ -318,8 +328,8 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.waitForURL(base + '/channels');
     await expect(root).toHaveCount(0);
     await expect(page.locator('#content')).toContainText('管理 AI 模型渠道', {timeout:12000});
-    await page.getByTestId('workspace-mode').click();
-    await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/团队版/);
+    await switchMode();
+    await expect(page.getByTestId('channel-filters')).toBeAttached();
     let desktop;
     for (const [width, height] of [[1440,900], [1024,768], [820,600], [390,844], [320,568]]) {
       await page.setViewportSize({ width, height });
@@ -352,6 +362,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.getByRole('menuitem', {name:'English'}).click();
     await expect(page.locator('[data-testid=mobile-language-switch] button[title=English]')).toBeVisible();
     await page.reload();
+    await page.goto(base + '/settings/display');
     await expect(page.getByTestId('workspace-mode')).toHaveAccessibleName(/Team/);
     await record('explicit-en');
     assert.deepEqual(faults, [], 'workspace browser exceptions');

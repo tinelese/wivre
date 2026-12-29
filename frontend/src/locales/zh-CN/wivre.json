@@ -1,4 +1,10 @@
 {
+  "wivre.topbar": "顶部工具栏",
+  "wivre.showName": "品牌名称",
+  "wivre.showQuota": "配额指示器",
+  "wivre.showPlugins": "插件操作",
+  "wivre.compactList": "紧凑列表",
+
   "wivre.signInFinishing": "正在完成登录",
   "wivre.signInVerifying": "正在验证你的账户…",
   "wivre.signInCancelled": "登录中断，请选择账户重试。",
