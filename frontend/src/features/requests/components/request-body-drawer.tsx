@@ -51,7 +51,7 @@ interface RequestBodyDrawerProps {
   onViewDetail?: (requestId: string) => void;
 }
 
-const OPEN_ANIMATION_DELAY_MS = 520;
+const OPEN_ANIMATION_DELAY_MS = 180;
 
 export function RequestBodyDrawer({
   open,
@@ -111,7 +111,7 @@ export function RequestBodyDrawer({
     }
 
     setCanRenderBody(false);
-    const timeoutId = setTimeout(() => setCanRenderBody(true), OPEN_ANIMATION_DELAY_MS);
+    const timeoutId = setTimeout(() => setCanRenderBody(true), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : OPEN_ANIMATION_DELAY_MS);
 
     return () => {
       clearTimeout(timeoutId);

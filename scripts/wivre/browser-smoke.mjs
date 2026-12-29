@@ -1151,6 +1151,13 @@ try {
       await page.getByTestId('home-report-overview').click();
       await expect(page.getByTestId('home-tokens')).toBeVisible();
       await page.getByTestId('recent-failures').click();
+      const failedPreview = page.getByTestId('recent-preview');
+      await expect(failedPreview).toHaveCount(1);
+      await failedPreview.click();
+      await expect(page.getByTestId('request-quick-preview')).toContainText('Failed');
+      await page.keyboard.press('Escape');
+      await expect(failedPreview).toBeFocused();
+      await expect(page.getByTestId('recent-failures')).toHaveAttribute('aria-pressed','true');
       await page.getByTestId('recent-more').click();
       await expect(page.getByTestId('request-status-filters').locator('[data-filter=failed]')).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByTestId('request-cards').getByRole('button', { name: /Failed/ })).toHaveCount(1);
