@@ -16,12 +16,9 @@ static LRESULT CALLBACK insetEdit(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         OffsetRect(&r,-r.left,-r.top);
         HDC dc=GetWindowDC(h);
         ExcludeClipRect(dc,px(4),px(8),r.right-px(4),r.bottom-px(5));
-        SetDCBrushColor(dc,PANEL);
-        FillRect(dc,&r,GetStockObject(DC_BRUSH));
-        HRGN edge=CreateRoundRectRgn(0,0,r.right+1,r.bottom+1,px(22),px(22));
-        SetDCBrushColor(dc,GetFocus()==h ? CORAL : RGB(100,77,87));
-        FrameRgn(dc,edge,GetStockObject(DC_BRUSH),max(1,px(1)),max(1,px(1)));
-        DeleteObject(edge);
+        // Exclude the live caret and IME. Blend the inset and its outer
+        // corners against the same glass as the chooser and command buttons.
+        glassRect(h,dc,r,PANEL,GetFocus()==h ? CORAL : RGB(100,77,87),FALSE,TRUE);
         ReleaseDC(h,dc);
         return 0;
     }
@@ -33,11 +30,7 @@ static LRESULT CALLBACK insetEdit(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
     return DefSubclassProc(h,msg,w,l);
 }
 static void inset(HWND h) {
-    RECT r;
-    GetWindowRect(h,&r);
     SetWindowSubclass(h,insetEdit,1,0);
-    HRGN edge=CreateRoundRectRgn(0,0,r.right-r.left+1,r.bottom-r.top+1,px(22),px(22));
-    if (!SetWindowRgn(h,edge,TRUE)) DeleteObject(edge);
     SetWindowPos(h,NULL,0,0,0,0,SWP_NOACTIVATE|SWP_NOMOVE|SWP_NOSIZE|SWP_NOZORDER|SWP_FRAMECHANGED);
 }
 
