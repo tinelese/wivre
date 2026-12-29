@@ -4,6 +4,8 @@ import re
 
 CLIENT_TABS = ('API', 'Codex', 'Claude Code', 'OpenAI SDK', 'cURL', 'Cursor')
 WORKSPACE_MODES = ('个人版', '团队版')
+TABLET_HEADINGS = ('个人网关', '接入客户端', '发送第一条请求')
+TABLET_WORKSPACE = CLIENT_TABS + TABLET_HEADINGS
 
 
 def capture_regions(device, scene, labels, *, prefix=False):
