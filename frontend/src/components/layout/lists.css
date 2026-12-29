@@ -244,6 +244,7 @@
 .wivre-directory-note {display:flex;align-items:center;justify-content:center;flex-direction:column;padding:1.5rem;gap:1rem;min-height:min(100%,16rem)}
 .wivre-directory-note p,.wivre-directory-note > svg {color:var(--muted-foreground)}
 @media (pointer:coarse),(max-width:767px) {
+  .wivre-team-list :is(.wivre-status-choices button,.wivre-list-search input,.wivre-directory-note button) {min-height:48px}
   .wivre-team-list .wivre-record-list {padding:.48rem;gap:.7rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
 }
 @media (max-width:370px) {
@@ -281,6 +282,7 @@
   .wivre-activity-heading > div {flex-basis:100%}
 }
 @media (pointer:coarse),(max-width:767px) {
+  .wivre-activity-frame button,.wivre-activity-filters button {min-height:48px;min-width:48px}
   .wivre-activity-frame .wivre-activity-actions button {padding-inline:.55rem;white-space:normal;height:auto}
 }
 

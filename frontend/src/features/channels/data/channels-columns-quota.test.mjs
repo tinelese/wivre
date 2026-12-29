@@ -275,11 +275,14 @@ test('the search quota reaches the shared provider popover with its production l
   );
 });
 
-test('channels table container allows horizontal scroll and wraps in min-w-max without table-fixed', () => {
-  const tableSource = read('features/channels/components/channels-table.tsx');
-  assert.doesNotMatch(tableSource, /overflow-x-hidden/, 'table container must not disable horizontal scroll');
-  assert.match(tableSource, /min-w-max/, 'table must be wrapped in min-w-max to preserve column widths');
-  assert.doesNotMatch(tableSource, /table-fixed/, 'table must not be table-fixed which crushes columns to 0');
+test('channels use one fluid list while wide details scroll independently', () => {
+  const source = read('features/channels/components/channels-table.tsx');
+  assert.doesNotMatch(source, /overflow-x-hidden|<Table[ >]|min-w-max|fullTable/);
+  assert.match(source, /wivre-channel-results[^']*min-w-0[^']*overflow-auto/);
+  assert.match(source, /overflow-x-auto'><ChannelExpandedRow/);
+  for (const id of ['select', 'name', 'status', 'health', 'action']) {
+    assert.ok(source.includes("value('" + id + "')"), id + ' must remain available');
+  }
 });
 
 test('channel columns have minimum widths and are not hidden by responsive display gates', () => {

@@ -198,8 +198,8 @@
 .wivre-recent li:before {content:'';position:absolute;inset:25% auto 25% 0;width:3px;border-radius:3px;background:var(--wivre-ok)}
 .wivre-recent li:has([data-status=failed]):before {background:var(--wivre-error)}
 .wivre-recent li:not(:has([data-status=failed],[data-status=completed])):before {background:var(--border)}
-.wivre-lenses {display:flex;gap:.45rem;border-bottom:1px solid var(--border)}
-.wivre-lenses button {min-height:48px;display:flex;align-items:center;gap:.42rem;padding:.5rem .7rem;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted-foreground);font-size:.94rem}
+.wivre-lenses {display:flex;min-width:0;flex-wrap:wrap;gap:.45rem;border-bottom:1px solid var(--border)}
+.wivre-lenses button {min-height:48px;max-width:100%;flex-wrap:wrap;overflow-wrap:anywhere;display:flex;align-items:center;gap:.42rem;padding:.5rem .7rem;cursor:pointer;border-bottom:3px solid transparent;color:var(--muted-foreground);font-size:.94rem}
 .wivre-lenses button[aria-pressed=true] {color:var(--foreground);font-weight:620;border-color:var(--primary)}
 .wivre-lenses svg {width:1.12rem;height:1.12rem;flex:none}
 .wivre-lenses strong {font-size:.78rem;background:var(--muted);padding:.12rem .42rem;border-radius:.6rem}
@@ -257,4 +257,9 @@
 }
 @container presets (min-width:47rem) {
   .wivre-presets.wivre-presets [role=tablist] {grid-template-columns:repeat(6,minmax(0,1fr))}
+}
+
+@container inline-home (max-width:22rem) {
+  .wivre-lenses button {padding-inline:.25rem;gap:.25rem}
+  .wivre-lenses svg {display:none}
 }
