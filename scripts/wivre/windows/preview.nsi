@@ -33,6 +33,9 @@ Section
   WivreUI::Running /NOUNLOAD
   StrCmp $2 1 +2
     Abort
+  ; Only emit the no-op fixture uninstaller in the runner's scratch area.
+  ReadEnvStr $0 RUNNER_TEMP
+  WriteUninstaller "$0\TestRemove.exe"
   Sleep 4000
 SectionEnd
 Section "Uninstall"

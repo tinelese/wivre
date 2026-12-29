@@ -154,7 +154,10 @@ Function WivreFinish
 FunctionEnd
 
 Function un.WivreConfirm
+  Push $9
+  StrCpy $9 "$INSTDIR"
   WivreUI::Confirm /NOUNLOAD
+  Pop $9
 FunctionEnd
 
 Function un.WivreProgress

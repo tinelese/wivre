@@ -272,16 +272,25 @@ ENTRY(Finish) {
         }
     }
 }
+#include "folders.h"
+
 ENTRY(Confirm) {
     HWND page=layout(root);
-    if (!page) return;
-    place(GetDlgItem(page,1006),0,5,548,66,1);
-    place(GetDlgItem(page,1000),0,85,548,24,0);
-    place(GetDlgItem(page,1001),0,115,548,35,0);
-    place(GetDlgItem(page,1019),0,115,548,35,0);
+    if (!page || !vars[9*size]) return;
+    // The generated page has a fixed-size static label with no stable ID.
+    // Keep the actual NSIS confirmation button and show the same $INSTDIR
+    // in a selectable read-only field with the shared glass treatment.
+    for (HWND c=GetWindow(page,GW_CHILD);c;c=GetWindow(c,GW_HWNDNEXT)) ShowWindow(c,SW_HIDE);
+    child(page,L"STATIC",tr(L"Uninstall Wivre Desktop?",L"卸载 Wivre Desktop？"),
+        SS_LEFT,4901,0,6,548,34,2);
+    child(page,L"STATIC",tr(L"Remove the application files from this folder.",L"将从以下目录移除应用程序文件。"),
+        SS_LEFT,4902,0,48,548,37,0);
+    HWND location=child(page,L"EDIT",vars+9*size,WS_TABSTOP|ES_READONLY|ES_AUTOHSCROLL,
+        4903,0,94,548,42,0);
+    inset(location);
+    SendMessage(location,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(10),px(10)));
+    SendMessage(location,EM_SETSEL,0,0);
 }
-
-#include "folders.h"
 
 // The app and uninstaller share this prompt. The worker keeps ownership
 // of CloseApp and proceeds only after an affirmative response.
