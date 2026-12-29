@@ -32,7 +32,7 @@ export function LanguageSwitch() {
           <DropdownMenuItem
             key={language.code}
             onClick={() => changeLanguage(language.code)}
-            className={currentLanguage === language.code ? 'bg-accent' : ''}
+            className={currentLanguageInfo.code === language.code ? 'bg-accent' : ''}
             disabled={isUpdating}
           >
             {language.name}
