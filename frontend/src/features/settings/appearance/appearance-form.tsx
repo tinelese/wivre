@@ -4,6 +4,7 @@ import { useFont } from '@/context/font-context';
 import { sansFonts, serifFonts, monoFonts, fontStacks, fontLabels } from '@/config/fonts';
 import { useExperience } from '@/stores/experience';
 import { Switch } from '@/components/ui/switch';
+import { MobileHeaderControls } from '@/components/layout/mobile-header-controls';
 import { ThemeChoices } from '@/components/theme-switch';
 
 const schemes = [
@@ -43,6 +44,9 @@ export function AppearanceForm() {
 
   return (
     <div className='space-y-5'>
+      <div className='flex flex-wrap items-center justify-between border-b pb-2'>
+        <span>{t('wivre.locale')}</span><MobileHeaderControls />
+      </div>
       <ThemeChoices />
       <div className='divide-y rounded-2xl border px-4'>
         {(['opaque', 'reduce'] as const).map((key) => (

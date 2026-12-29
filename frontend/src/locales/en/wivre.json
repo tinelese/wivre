@@ -1,4 +1,17 @@
 {
+  "wivre.settingsHub": "Settings",
+  "wivre.mine": "Personal",
+  "wivre.locale": "Interface language",
+  "wivre.unpin": "Remove from frequent",
+  "wivre.advanced": "Advanced",
+  "wivre.shortcutLimit": "Sidebar shortcuts · up to 6",
+  "wivre.backPage": "Back",
+  "wivre.reloadPage": "Reload",
+  "wivre.forwardPage": "Forward",
+  "wivre.findTool": "Search features",
+  "wivre.basic": "Basic",
+  "wivre.accessKey": "API key",
+
   "wivre.favorites": "Favorites",
   "wivre.editFavorites": "Edit favorites",
   "wivre.doneFavorites": "Done",

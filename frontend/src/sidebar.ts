@@ -95,7 +95,7 @@ export function firstNavLink(module: NavModule): NavLink | undefined {
   return links.find((link) => !link.mobileOnly) ?? links[0];
 }
 
-export function useSidebarData(): SidebarData {
+export function useSidebarData(includeHidden = false): SidebarData {
   const { t, i18n } = useTranslation();
   const { user: authUser } = useAuthStore((state) => state.auth);
   const { data: meData } = useMe();
@@ -165,7 +165,7 @@ export function useSidebarData(): SidebarData {
         const modeGroups = workspaceMode === 'personal'
           ? module.groups.map((group) => ({ ...group, items: visibleNavItems(group.items, workspaceMode) })).filter((group) => group.items.length > 0)
           : module.groups;
-        let groups = applyHiddenNavItems(filterNavGroups(modeGroups), hiddenItems).filter((group) =>
+        let groups = applyHiddenNavItems(filterNavGroups(modeGroups), includeHidden ? [] : hiddenItems).filter((group) =>
           group.items.some((item) => !item.isDisabled)
         );
         if ((module.id === 'plugins') && pageItems.length > 0) {
@@ -178,7 +178,7 @@ export function useSidebarData(): SidebarData {
       .filter((module) =>
         module.groups.some((group) => group.items.some((item) => !item.isDisabled && (isMobile || !(item as NavLink).mobileOnly)))
       );
-  }, [filterNavGroups, rawNavModules, hiddenItems, isMobile, pluginEntries, i18n.language, t, workspaceMode]);
+  }, [filterNavGroups, rawNavModules, hiddenItems, includeHidden, isMobile, pluginEntries, i18n.language, t, workspaceMode]);
 
   const activeModuleId = pickActiveModuleId(
     modules.map((module) => module.id),

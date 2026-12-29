@@ -106,8 +106,8 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
       <Main>
         <Tabs value={tab} onValueChange={(value) => onTabChange(value as PluginsTab)} className='wivre-plugins w-full gap-4'>
           <div className='wivre-plugin-tools'>
-            <TabsList className='h-auto rounded-2xl p-1 max-sm:w-full'>
-              <TabsTrigger value='installed' className='min-h-12 rounded-xl px-3 sm:min-h-9'>
+            <TabsList className='h-auto w-fit max-w-full flex-wrap rounded-2xl p-1'>
+              <TabsTrigger value='installed' className='min-h-12 shrink-0 whitespace-nowrap rounded-xl px-2 sm:min-h-10 sm:px-4'>
                 <IconPlugConnected />
                 {t('plugins.tabs.installed')}
                 {/* bg-current keeps the pill legible on both the muted and the primary (active) tab background. */}
@@ -117,7 +117,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
                   </span>
                 )}
               </TabsTrigger>
-              <TabsTrigger value='market' className='min-h-12 rounded-xl px-3 sm:min-h-9'>
+              <TabsTrigger value='market' className='min-h-12 shrink-0 whitespace-nowrap rounded-xl px-2 sm:min-h-10 sm:px-4'>
                 <IconBuildingStore />
                 {t('plugins.tabs.market')}
               </TabsTrigger>

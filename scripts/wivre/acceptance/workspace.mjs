@@ -327,10 +327,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     for (const path of ['/channels', '/models', '/project/api-keys', '/project/requests', '/project/playground', '/plugins', '/system']) {
       assert.ok(personal.includes(path), 'missing feature ' + path);
     }
-    await root.getByTestId('edit-favorites').click();
-    await root.locator('[data-route="/channels"]').click();
-    await root.getByTestId('edit-favorites').click();
-    await expect(root.getByTestId('favorite-routes')).toBeVisible();
+    await expect(root.getByTestId('edit-favorites')).toHaveCount(0);
     await record('tools-personal-zh', true);
     await root.locator('input').fill('channels');
     await root.locator('[data-route="/channels"]').click();
@@ -366,7 +363,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await expect(root).toHaveCount(0);
     }
     await page.setViewportSize({width: 1440, height: 900});
-    await page.getByTestId('account-trigger').click();
+    await page.goto(base + '/settings/appearance');
     await page.locator('[data-testid=mobile-language-switch] button[title=中文]').click();
     await page.getByRole('menuitem', {name:'English'}).click();
     await expect(page.locator('[data-testid=mobile-language-switch] button[title=English]')).toBeVisible();
