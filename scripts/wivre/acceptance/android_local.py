@@ -3,6 +3,7 @@ from contextlib import ExitStack
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 import secrets
 import threading
 import time
@@ -14,6 +15,7 @@ def exercise(device):
     assert device.package == DEBUG_PACKAGE
     assert device.device.startswith("emulator-")
     modern = int(device.sdk) >= 35
+    tablet = os.environ.get("ANDROID_FORM") == "tablet"
     if modern:
         device.shell("am", "force-stop", device.package)
         device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "zh-CN")
@@ -62,7 +64,7 @@ def exercise(device):
     time.sleep(2)
     device.screenshot("installed-icon")
     device.pass_check("Android App info shows Wivre before capturing the installed launcher icon")
-    if device.sdk == "35":
+    if device.sdk == "35" and not tablet:
         from launcher_icon import capture_launcher
         capture_launcher(device)
     else:
@@ -165,7 +167,7 @@ def exercise(device):
             device.click(device.wait_for("API"), "API")
             device.wait_for("127.0.0.1:18090/v1")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
-            if device.sdk == "35":
+            if tablet:
                 from android_layout import workspace
                 workspace(device)
                 expect_running(True)

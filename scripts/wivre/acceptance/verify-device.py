@@ -15,6 +15,9 @@ root = Path(sys.argv[1])
 api = os.environ["API"]
 sdk = api.split(".")[0]
 legacy = sdk in {"24", "30"}
+tablet = os.environ.get("ANDROID_FORM") == "tablet"
+if tablet and sdk != "35":
+    raise ValueError("Expected a native API 35 tablet profile")
 expected = {
     "debug/android-start.png",
     "debug/installed-icon.png",
@@ -26,9 +29,11 @@ expected = {
     "https/android-legacy-browser.png" if legacy else "https/android-workspace.png",
 }
 tile_pixels = None
-if sdk == "35":
-    expected.update({"debug/launcher-grid.png", "debug/tablet-launcher.png", "debug/tablet-editor-wide.png",
+if tablet:
+    expected.update({"debug/tablet-launcher.png", "debug/tablet-editor-wide.png",
                      "debug/tablet-workspace.png", "debug/tablet-workspace-wide.png"})
+if sdk == "35" and not tablet:
+    expected.add("debug/launcher-grid.png")
     bounds = json.loads((root / "debug/launcher-bounds.json").read_text())["bounds"]
     with Image.open(root / "debug/launcher-grid.png") as screen:
         tile = screen.convert("RGB").crop(bounds)
@@ -92,7 +97,7 @@ if len({v["sha256"] for v in screens.values()}) != len(screens):
 # A nonuniform frame with expected text in its accessibility tree can
 # still have a large stale tile covering actual controls.
 scenes = {} if legacy else {"device-welcome": WORKSPACE_MODES, "device-workspace": CLIENT_TABS}
-if sdk == "35":
+if tablet:
     scenes.update({"tablet-workspace": TABLET_WORKSPACE, "tablet-workspace-wide": TABLET_WORKSPACE})
 paint_checks = {}
 for scene, labels in scenes.items():
@@ -114,6 +119,6 @@ for scene, labels in scenes.items():
             paint_checks[scene] = ink
             if missing := [label for label, amount in ink.items() if amount < .012]:
                 raise ValueError("Missing or clipped text in " + scene + ": " + ", ".join(missing))
-report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens, "paintChecks": paint_checks}
+report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "form": "tablet" if tablet else "phone", "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens, "paintChecks": paint_checks}
 (root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
 print("PASS", len(screens), "distinct Android screenshots with non-uniform content")

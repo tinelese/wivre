@@ -156,6 +156,9 @@ for junit in (root / "android/tests").glob("TEST-*.xml"):
     )
     tests += int(suite.get("tests")) - int(suite.get("skipped", "0"))
 require(tests > 0, "No Android test results")
+android_report = json.loads((root / "logs/android-tests.log").read_text())
+require(sum(android_report["unit"].values()) == tests, "Android unit summary differs from JUnit reports")
+
 kit = root / "kit"
 kit.mkdir()
 info = root / "review"
@@ -296,6 +299,18 @@ for category, names in groups.items():
         source = kit / name
         copy(source, folder)
         records.append(digest(source) + "  " + name + "\n")
+    if category.startswith("android-"):
+        abi = category.removeprefix("android-")
+        report = {"source": commit, "run": os.environ["GITHUB_RUN_ID"], "version": version,
+                  "abi": abi, "unit": android_report["unit"], "packages": {}}
+        for variant in ["debug", "release-unsigned"]:
+            name = f"wivre-{version}-{abi}-{variant}.apk"
+            metadata = android_report["abis"][abi][variant]
+            require(metadata["apkBytes"] == (folder / name).stat().st_size, "Mismatched Android APK size")
+            report["packages"][variant] = {**metadata, "sha256": provenance["sha256"][name]}
+        evidence = folder / "android-evidence.json"
+        evidence.write_text(json.dumps(report, indent=2) + "\n")
+        records.append(digest(evidence) + "  " + evidence.name + "\n")
     manifest = folder / "SHA256SUMS"
     manifest.write_text("".join(records))
     for line in manifest.read_text().splitlines():

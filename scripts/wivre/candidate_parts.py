@@ -25,7 +25,7 @@ FILES = {
     "portable": ("windows-amd64/*.exe", "windows-amd64/*.png", "windows-amd64/.mygo-files",
                  "darwin-universal/Wivre.app/**/*", "slices/Wivre-darwin-*",
                  "logs/verify-macos.log", "logs/verify-windows.log"),
-    "mobile": ("android/*.apk", "android/tests/TEST-*.xml"),
+    "mobile": ("android/*.apk", "android/tests/TEST-*.xml", "logs/android-tests.log"),
 }
 
 

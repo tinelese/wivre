@@ -2917,6 +2917,7 @@ added	-	scripts/wivre/acceptance/storage-report.py
 added	-	scripts/wivre/acceptance/storage-volume.py
 added	-	scripts/wivre/acceptance/summarize-browser-failures.py
 added	-	scripts/wivre/acceptance/touch.mjs
+added	-	scripts/wivre/acceptance/verify-android-candidate.py
 added	-	scripts/wivre/acceptance/verify-android-upgrade.py
 added	-	scripts/wivre/acceptance/verify-android.py
 added	-	scripts/wivre/acceptance/verify-archive.py

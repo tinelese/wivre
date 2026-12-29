@@ -47,7 +47,7 @@ def checksum_manifest(archive):
     return values
 
 
-def target_list(version, desktop, abi, rehearsal):
+def target_list(version, desktop, abi, rehearsal, android=""):
     if sys.platform == "win32":
         return [
             "wivre-desktop-setup-" + version + "-amd64.exe",
@@ -70,14 +70,16 @@ def target_list(version, desktop, abi, rehearsal):
         if version == "1.0.0-beta9"
         else "wivre-" + version + "-" + abi + "-debug.apk"
     )
-    return [
-        apk,
-        "wivre-" + version + "-linux-amd64.tar.gz",
-    ]
+    if android == "baseline":
+        return [apk]
+    targets = [apk, "wivre-" + version + "-linux-amd64.tar.gz"]
+    if android == "candidate":
+        targets.append("android-evidence.json")
+    return targets
 
 
 def category_for(target, abi):
-    if target.endswith(".apk"):
+    if target.endswith(".apk") or target == "android-evidence.json":
         return "android-" + abi
     if target.startswith("wivre-review-"):
         return "review"
@@ -137,7 +139,10 @@ def fetch_run(run, folder, desktop):
         and sys.platform == "linux"
         and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
     )
-    targets = target_list(version, desktop, abi, rehearsal)
+    android = os.environ.get("WIVRE_ANDROID_ARTIFACT", "")
+    require(android in {"", "candidate", "baseline"}, "Unknown Android artifact mode")
+    require(not android or (sys.platform == "linux" and not desktop and not rehearsal), "Invalid context for Android artifacts")
+    targets = target_list(version, desktop, abi, rehearsal, android)
     requested_categories = {category_for(name, abi) for name in targets}
 
     if requested_categories <= split.keys():
@@ -189,7 +194,7 @@ def fetch_run(run, folder, desktop):
             require(build["sha256"][targets[1]] == checked[targets[1]], "Mismatched server")
 
     binary = None
-    if sys.platform == "linux" and not desktop:
+    if sys.platform == "linux" and not desktop and android != "baseline":
         # Materialize only the verified executable from the package archive.
         with tarfile.open(dest / targets[1], "r:gz") as tar:
             files = [member for member in tar.getmembers() if member.name == "wivre"]
