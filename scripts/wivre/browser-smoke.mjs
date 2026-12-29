@@ -229,25 +229,7 @@ async function check(route, width) {
   }
   if (width >= 1024 && route === '/channels') {
     await expect(page.getByTestId('channel-cards')).toContainText('Studio test');
-    await page.getByTestId('channel-view').click();
-    const actions = page.getByTestId('channels-table').locator('td[data-pinned-actions]').first();
-    await expect(actions).toBeInViewport({ ratio: 0.94, timeout: 16000 });
-    const all = page.getByRole('checkbox', { name: /Select all|全选/ }).first();
-    await expect(all).toBeVisible();
-    assert.ok(
-      await all.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        return (
-          r.width >= 24 &&
-          r.height >= 24 &&
-          [0.12, 0.5, 0.88].every((dx) =>
-            el.contains(document.elementFromPoint(r.left + dx * r.width, r.top + r.height / 2)),
-          )
-        );
-      }),
-      'select all is obstructed',
-    );
-    await page.getByTestId('channel-view').click();
+    await expect(page.getByTestId('channel-view')).toHaveCount(0);
     await expect(page.getByTestId('channel-cards')).toBeVisible();
   }
   if (width < 768 && route === '/channels') {
@@ -270,10 +252,7 @@ async function check(route, width) {
   }
   if (width >= 1024 && route === '/project/requests') {
     await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
-    await page.getByTestId('request-view').click();
-    const details = page.getByTestId('requests-table').getByTestId('request-details').first();
-    await expect(details).toBeInViewport({ ratio: 0.94, timeout: 16000 });
-    await page.getByTestId('request-view').click();
+    await expect(page.getByTestId('request-view')).toHaveCount(0);
   }
   if (width < 768 && route === '/project/requests')
     await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
@@ -771,13 +750,13 @@ try {
       await providerSearch.clear();
       await page.getByTestId('provider-openai').click();
       await expect(chooseProvider).toHaveAttribute('aria-expanded', 'false');
-      await page.getByTestId('brand-method').selectOption('codex');
+      await page.getByTestId('access-codex').click();
       const transport = page.getByTestId('codex-transport');
       for (const option of ['available','prefer','http']) {
         await transport.selectOption(option);
         await expect(transport).toHaveValue(option);
       }
-      await page.getByTestId('brand-method').selectOption('openai');
+      await page.getByTestId('access-openai').click();
       await page.setViewportSize(dimensions);
     }
     await selector.selectOption('wivre.deepseek/chat');
@@ -792,11 +771,11 @@ try {
       for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [844, 390]]) {
         await page.setViewportSize({ width, height });
         await expect(page.getByTestId('channel-submit-button')).toBeInViewport({ ratio: 0.96 });
-        for (const key of ['models', 'runtime', 'reliability', 'connection']) {
+        for (const key of ['runtime', 'connection']) {
           const jump = page.getByTestId('channel-jump-' + key);
           await jump.click();
           await expect(jump).toHaveAttribute('aria-pressed', 'true');
-          await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(1);
+          await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(2);
           await expect(editor.locator('[data-editor-section=' + key + '] h3')).toBeInViewport();
         }
         const name = page.getByTestId('channel-name-input');
@@ -970,9 +949,7 @@ try {
       await trigger.click();
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
       await trigger.click();
-      await page.getByTestId('channel-view').click();
-      await expect(page.getByTestId('channels-table')).toBeVisible();
-      await page.getByTestId('channel-view').click();
+      await expect(page.getByTestId('channel-view')).toHaveCount(0);
       await expect(page.getByTestId('channel-cards')).toBeVisible();
       await visit('/project/requests');
       const requestFilters = page.getByTestId('request-status-filters');
@@ -982,9 +959,7 @@ try {
       await expect(page.getByTestId('request-cards').getByRole('button', { name: /Completed/ })).toHaveCount(0);
       await requestFilters.locator('[data-filter=all]').click();
       await expect(page.getByTestId('request-cards').getByRole('button', { name: /Completed/ })).toHaveCount(1);
-      await page.getByTestId('request-view').click();
-      await expect(page.getByTestId('requests-table')).toBeVisible();
-      await page.getByTestId('request-view').click();
+      await expect(page.getByTestId('request-view')).toHaveCount(0);
       await page
         .getByTestId('request-cards')
         .getByRole('button', { name: /Completed/ })
@@ -1028,8 +1003,7 @@ try {
       await page.waitForURL(/\/project\/requests(?:\?|$)/);
       await expect(page.getByTestId('request-cards').locator('button:focus')).toHaveAttribute('data-record', decodeURIComponent(requestId));
       await page.setViewportSize({ width: 1440, height: 940 });
-      await page.getByTestId('request-view').click();
-      await page.getByTestId('request-preview').first().click();
+      await page.getByTestId('request-cards').locator('button[data-record]').first().click();
       const previewPanel = page.getByTestId('request-quick-preview');
       await expect(previewPanel).toBeVisible();
       const firstId = await previewPanel.getAttribute('data-request-id');
@@ -1048,11 +1022,11 @@ try {
       await expect(previewPanel).toHaveAttribute('data-body-id', firstId);
       await page.keyboard.press('Escape');
       await expect(previewPanel).toBeHidden();
-      await expect(page.getByTestId('request-details').first()).toBeInViewport({ ratio: 0.95 });
+      await expect(page.getByTestId('request-cards').locator('button[data-record]').first()).toBeInViewport({ ratio: 0.95 });
       await page.setViewportSize({ width: 390, height: 844 });
       await visit('/requests/' + requestId);
       await expect(page.locator('#content')).toContainText('deepseek-chat', { timeout: 16000 });
-      console.log('PASS channel menu, expansion, both table switches, global and project request drilldown');
+      console.log('PASS channel menu, expansion, single responsive list, global and project request drilldown');
       const chain = await gql(`{
         traces(first: 10) { edges { node { id traceID thread { id threadID } } } }
       }`);
@@ -1093,9 +1067,7 @@ try {
         await expect(page.getByTestId('compact-range')).toHaveCount(0);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
-        await page.getByTestId(kind + '-table-switch').click();
-        await expect(page.getByTestId(kind + '-table')).toContainText(external);
-        await page.getByRole('button', {name: 'Cards', exact: true}).first().click();
+        await expect(page.getByTestId(kind + '-table-switch')).toHaveCount(0);
         await expect(cards).toContainText(external);
         await cards.locator('article').filter({ hasText: external }).getByRole('button', {name:/details/i}).first().click();
         await page.waitForURL(url => decodeURIComponent(url.pathname).endsWith('/project/' + kind + '/' + id));
@@ -1336,8 +1308,7 @@ try {
       await expect(page.getByRole('dialog')).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
-      await page.getByTestId('users-table-switch').click();
-      await expect(page.getByTestId('users-table').getByRole('table')).toContainText(credentials.email);
+      await expect(page.getByTestId('users-cards')).toContainText(credentials.email);
       await visit('/projects');
       await expect(page.getByTestId('project-members').first()).toBeVisible();
       await filter('projects', 'archived').click();
@@ -1406,8 +1377,7 @@ try {
         await expect(selection).toBeInViewport();
         await selection.getByRole('button', {name:'Clear selection'}).click();
         await expect(selection).toHaveCount(0);
-        await page.getByTestId(kind + '-table-switch').click();
-        await expect(page.locator('#content table')).toContainText(name);
+        await expect(cards).toContainText(name);
       }
       for (const [path, level] of [['/roles','system'], ['/project/roles','project']]) {
         await visit(path);

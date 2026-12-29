@@ -142,7 +142,7 @@ export function ChannelsTable({
   canWrite = true,
 }: DataTableProps) {
   const { t } = useTranslation();
-  const [fullTable, setFullTable] = useState(false);
+  const fullTable = false;
 
   const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
@@ -342,8 +342,7 @@ export function ChannelsTable({
         providers={providers}
         onClearFilters={onClearFilters}
         compact={!fullTable}
-        fullTable={fullTable}
-        onToggleView={() => setFullTable(!fullTable)}
+
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
       <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={!fullTable}>

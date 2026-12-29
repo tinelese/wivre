@@ -1,6 +1,6 @@
 import { useMemo, useEffect, useState, type ReactNode } from 'react';
 import { Cross2Icon } from '@radix-ui/react-icons';
-import { IconAdjustmentsHorizontal, IconSearch, IconList, IconTable } from '@tabler/icons-react';
+import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react';
 import { Table } from '@tanstack/react-table';
 import { useQueryModels } from '@/gql/models';
 import { useTranslation } from 'react-i18next';
@@ -21,15 +21,14 @@ interface DataTableToolbarProps<TData> {
   providers: ReactNode;
   onClearFilters: () => void;
   compact: boolean;
-  fullTable: boolean;
-  onToggleView: () => void;
+
 }
 
 export function DataTableToolbar<TData>({
   table,
   isFiltered: externalIsFiltered,
   showErrorOnly,
-  selectedTypeTab, statusChoices, providers, onClearFilters, compact, fullTable, onToggleView,
+  selectedTypeTab, statusChoices, providers, onClearFilters, compact,
 }: DataTableToolbarProps<TData>) {
   const { t } = useTranslation();
   const [advanced, setAdvanced] = useState(false);
@@ -60,12 +59,6 @@ export function DataTableToolbar<TData>({
             <IconAdjustmentsHorizontal aria-hidden='true' />{t('channels.filters.open')}{extra > 0 && <span>{extra}</span>}
           </Button>
           {!compact && <DataTableViewOptions table={table} />}
-          {(
-            <Button variant='outline' data-testid='channel-view' onClick={onToggleView} aria-pressed={fullTable}
-              aria-label={t(fullTable ? 'wivre.compactList' : 'wivre.table')} title={t(fullTable ? 'wivre.compactList' : 'wivre.table')}>
-              {fullTable ? <IconList /> : <IconTable />}
-            </Button>
-          )}
         </div>
       </div>
       {advanced && (

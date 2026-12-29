@@ -2,9 +2,9 @@ import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { flexRender, type Table } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
-import { Database, FolderKanban, LayoutList, ShieldCheck, Table2, UserRound } from 'lucide-react';
+import { Database, FolderKanban, ShieldCheck, UserRound } from 'lucide-react';
 import { useIsMobile } from '@/hooks/use-mobile';
-import { Button } from '@/components/ui/button';
+
 
 // Render only the visible, permission-filtered cell components. In particular,
 // raw API keys and other values from row.original must never enter the card.
@@ -34,29 +34,14 @@ interface Props<T> {
   directoryActions?: (item: T) => ReactNode;
 }
 
-export function RecordView({ kind, cards, children }: {
+export function RecordView({ cards }: {
   kind: string;
   desktopCards?: boolean;
   cards: ReactNode;
   children: ReactNode;
 }) {
 
-  const [full, setFull] = useState(false);
-  const { t } = useTranslation();
-
-  return (
-    <>
-      <div className='wivre-view-switch' role='group' aria-label={t('home.layout')}>
-        <Button variant='ghost' aria-pressed={!full} onClick={() => setFull(false)}>
-          <LayoutList aria-hidden='true' />{t('wivre.cards')}
-        </Button>
-        <Button variant='ghost' data-testid={kind + '-table-switch'} aria-pressed={full} onClick={() => setFull(true)}>
-          <Table2 aria-hidden='true' />{t('wivre.table')}
-        </Button>
-      </div>
-      {full ? children : cards}
-    </>
-  );
+  return <>{cards}</>;
 }
 
 export function RecordList<T>({ table, kind, loading, children, desktopCards, directoryActions }: Props<T>) {
