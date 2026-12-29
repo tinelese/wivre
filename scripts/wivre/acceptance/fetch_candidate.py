@@ -65,6 +65,8 @@ def target_list(version, desktop, abi, rehearsal, android=""):
             "wivre-review-" + version + ".zip",
             "wivre-" + version + "-linux-amd64.tar.gz",
         ]
+    if android == "release":
+        return ["wivre-" + version + "-" + abi + "-release-unsigned.apk", "android-evidence.json"]
     apk = (
         "wivre-" + version + "-debug.apk"
         if version == "1.0.0-beta9"
@@ -140,7 +142,7 @@ def fetch_run(run, folder, desktop):
         and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
     )
     android = os.environ.get("WIVRE_ANDROID_ARTIFACT", "")
-    require(android in {"", "candidate", "baseline"}, "Unknown Android artifact mode")
+    require(android in {"", "candidate", "baseline", "release"}, "Unknown Android artifact mode")
     require(not android or (sys.platform == "linux" and not desktop and not rehearsal), "Invalid context for Android artifacts")
     targets = target_list(version, desktop, abi, rehearsal, android)
     requested_categories = {category_for(name, abi) for name in targets}
@@ -194,7 +196,7 @@ def fetch_run(run, folder, desktop):
             require(build["sha256"][targets[1]] == checked[targets[1]], "Mismatched server")
 
     binary = None
-    if sys.platform == "linux" and not desktop and android != "baseline":
+    if sys.platform == "linux" and not desktop and android not in {"baseline", "release"}:
         # Materialize only the verified executable from the package archive.
         with tarfile.open(dest / targets[1], "r:gz") as tar:
             files = [member for member in tar.getmembers() if member.name == "wivre"]
@@ -238,10 +240,11 @@ def main():
     previous = os.environ.get("PREVIOUS_RUN", "")
     if previous:
         require(
-            desktop and previous != os.environ["CANDIDATE_RUN"],
-            "Specify a different, earlier desktop candidate",
+            (desktop or os.environ.get("WIVRE_ANDROID_ARTIFACT") == "release")
+            and previous != os.environ["CANDIDATE_RUN"],
+            "Specify a different, earlier update candidate",
         )
-        when, source = fetch_run(previous, "wivre-previous", True)
+        when, source = fetch_run(previous, "wivre-previous", desktop)
         require(
             when < current_time and source != current_source,
             "Expected an older run from different source",

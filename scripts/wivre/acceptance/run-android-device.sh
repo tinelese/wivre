@@ -2,6 +2,7 @@
 # A runner-local profile, never a user phone or a pre-existing virtual device.
 set -euo pipefail
 umask 077
+export WIVRE_RELEASE_UPDATE="${WIVRE_RELEASE_UPDATE:-false}"
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted && $EUID != 0 ]]
 export WIVRE_ANDROID_TEST_DIR="$RUNNER_TEMP/disposable-device-fixture"
 export WIVRE_TEST_GATEWAY="$RUNNER_TEMP/wivre"
@@ -11,7 +12,7 @@ adb_device=(timeout -k 5s 30s adb -s "$serial")
 emulator_pid=
 cleanup() {
     if [[ -n "$emulator_pid" ]]; then
-        if [[ ! -s "$evidence/https/android-workspace.png" && ! -s "$evidence/https/android-legacy-browser.png" ]]; then
+        if [[ "$WIVRE_RELEASE_UPDATE" != true && ! -s "$evidence/https/android-workspace.png" && ! -s "$evidence/https/android-legacy-browser.png" ]]; then
             tail -15 "$RUNNER_TEMP/emulator.log" | cut -c1-160 || :
             "${adb_device[@]}" shell getprop sys.boot_completed || :
             crash="$RUNNER_TEMP/device-frames.txt"
@@ -46,7 +47,10 @@ mkdir -m700 "$evidence"
 out="$HOME/output/$GITHUB_RUN_ID"
 abi="${WIVRE_DEVICE_ABI:-x86_64}"
 debug_apk="$out/android/wivre-$abi-debug.apk"
-if [[ -n "${CANDIDATE_RUN:-}" ]]; then
+if [[ "$WIVRE_RELEASE_UPDATE" == true ]]; then
+    cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$evidence/"
+    cp "$RUNNER_TEMP/wivre-previous/candidate.json" "$evidence/previous.json"
+elif [[ -n "${CANDIDATE_RUN:-}" ]]; then
     cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$evidence/"
     export WIVRE_TEST_GATEWAY="$RUNNER_TEMP/wivre-packages/wivre"
     test -x "$WIVRE_TEST_GATEWAY"
@@ -56,10 +60,12 @@ if [[ -n "${CANDIDATE_RUN:-}" ]]; then
 else
     cp "$out/logs/android-tests.log" "$evidence/unit.json"
 fi
-test -s "$debug_apk"
-sha256sum "$debug_apk" | cut -c1-64 > "$evidence/debug-sha256.txt"
 git rev-parse HEAD > "$evidence/revision.txt"
-bash scripts/wivre/acceptance/prepare-android-fixture.sh
+if [[ "$WIVRE_RELEASE_UPDATE" != true ]]; then
+    test -s "$debug_apk"
+    sha256sum "$debug_apk" | cut -c1-64 > "$evidence/debug-sha256.txt"
+    bash scripts/wivre/acceptance/prepare-android-fixture.sh
+fi
 adb start-server
 if adb devices | grep -q '^emulator-5554[[:space:]]'; then
     echo "The emulator serial is in use."
@@ -167,18 +173,24 @@ sdk=$("${adb_device[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
     "${adb_device[@]}" shell dumpsys webviewupdate | grep -F 'Current WebView package' || :
 } >> "$evidence/emulator.txt"
 options=(--serial "$serial" --port 5037)
-if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
-    "$evidence/debug" "${options[@]}"; then
-    "${adb_device[@]}" exec-out screencap -p >"$evidence/failure.png" || :
-    exit 1
-fi
-python3 -B scripts/wivre/acceptance/android-https.py "$WIVRE_ANDROID_TEST_DIR/fixture.apk" \
-    "$evidence/https" "${options[@]}"
-test -s "$evidence/debug/android.json" && test -s "$evidence/https/android.json"
-if [[ "$API" == 24 || "$API" == 30 ]]; then
-    test -s "$evidence/https/android-legacy-browser.png"
+if [[ "$WIVRE_RELEASE_UPDATE" == true ]]; then
+    export PATH="$ANDROID_HOME/build-tools/37.0.0:$PATH"
+    python3 -B scripts/wivre/acceptance/android-release-update.py \
+        "$RUNNER_TEMP/wivre-previous/"*"-release-unsigned.apk" "$evidence/release" "${options[@]}"
 else
-    test -s "$evidence/https/android-workspace.png"
+    if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
+        "$evidence/debug" "${options[@]}"; then
+        "${adb_device[@]}" exec-out screencap -p >"$evidence/failure.png" || :
+        exit 1
+    fi
+    python3 -B scripts/wivre/acceptance/android-https.py "$WIVRE_ANDROID_TEST_DIR/fixture.apk" \
+        "$evidence/https" "${options[@]}"
+    test -s "$evidence/debug/android.json" && test -s "$evidence/https/android.json"
+    if [[ "$API" == 24 || "$API" == 30 ]]; then
+        test -s "$evidence/https/android-legacy-browser.png"
+    else
+        test -s "$evidence/https/android-workspace.png"
+    fi
 fi
 
 # Fail on a crash even if a restarted framework briefly let the UI test finish.

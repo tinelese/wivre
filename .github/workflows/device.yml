@@ -1,5 +1,5 @@
 name: Wivre Android device verification
-run-name: Android ${{ inputs.api }} ${{ inputs.form }} emulator at ${{ github.ref_name }}
+run-name: Android ${{ inputs.api }} ${{ inputs.form }} ${{ inputs.release_update && 'release upgrade' || 'emulator' }} at ${{ github.ref_name }}
 on:
   workflow_dispatch:
     inputs:
@@ -23,7 +23,7 @@ on:
           - phone
           - tablet
       candidate_run:
-        description: Hosted candidate run ID (optional, exercise the exact distributed debug APK)
+        description: Hosted candidate run ID for the original package
         type: string
         required: false
         default: ''
@@ -32,6 +32,10 @@ on:
         type: string
         required: false
         default: ''
+      release_update:
+        description: Rehearse an in-place release update using a disposable signer and two candidate runs
+        type: boolean
+        default: false
 permissions:
   contents: read
   actions: read
@@ -52,9 +56,15 @@ jobs:
       API: ${{ inputs.api }}
       WIVRE_DEVICE_ABI: ${{ inputs.api == '24' && 'x86' || 'x86_64' }}
       ANDROID_FORM: ${{ inputs.form }}
+      WIVRE_RELEASE_UPDATE: ${{ inputs.release_update }}
       HUSKY: 0
       GOTOOLCHAIN: local
     steps:
+      - name: Require a pair of release candidates for an update
+        if: inputs.release_update && (inputs.candidate_run == '' || inputs.previous_run == '' || inputs.previous_run == inputs.candidate_run || inputs.form != 'phone')
+        run: |
+          echo "::error::Specify two different candidate runs and the phone profile"
+          exit 1
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
@@ -164,8 +174,16 @@ jobs:
         run: |
           echo '::error::A previous Android run requires a current candidate.'
           exit 1
+      - name: Get the two verified unsigned APKs for a private signing rehearsal
+        if: inputs.release_update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_RUN: ${{ inputs.candidate_run }}
+          PREVIOUS_RUN: ${{ inputs.previous_run }}
+          WIVRE_ANDROID_ARTIFACT: release
+        run: python3 -B scripts/wivre/acceptance/fetch_candidate.py
       - name: Verify the original debug APK from the specified candidate
-        if: inputs.candidate_run != ''
+        if: "!inputs.release_update && inputs.candidate_run != ''"
         env:
           GH_TOKEN: ${{ github.token }}
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
@@ -194,12 +212,12 @@ jobs:
             python3 -B scripts/wivre/acceptance/verify-android-upgrade.py \
               "$RUNNER_TEMP/android-prior-debug.apk" "$candidate" "$RUNNER_TEMP/android-upgrade.json"
           fi
-      - name: Exercise the unchanged debug app and a separate local HTTPS fixture
+      - name: Exercise the requested build on the isolated emulator
         env:
           CANDIDATE_RUN: ${{ inputs.candidate_run }}
         run: bash scripts/wivre/acceptance/run-android-device.sh
       - name: Preserve Android upgrade compatibility report
-        if: always() && inputs.previous_run != ''
+        if: always() && !inputs.release_update && inputs.previous_run != ''
         run: |
           if [[ -s "$RUNNER_TEMP/android-upgrade.json" ]]; then
             mkdir -p "$RUNNER_TEMP/device-evidence"
@@ -214,7 +232,11 @@ jobs:
             sudo apt-get -qq update
             sudo apt-get install -y --no-install-recommends python3-pil
           fi
-          /usr/bin/python3 -B scripts/wivre/acceptance/verify-device.py "$RUNNER_TEMP/device-evidence"
+          if [[ "$WIVRE_RELEASE_UPDATE" == true ]]; then
+            /usr/bin/python3 -B scripts/wivre/acceptance/verify-release-update.py "$RUNNER_TEMP/device-evidence"
+          else
+            /usr/bin/python3 -B scripts/wivre/acceptance/verify-device.py "$RUNNER_TEMP/device-evidence"
+          fi
       - name: Save synthetic test evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

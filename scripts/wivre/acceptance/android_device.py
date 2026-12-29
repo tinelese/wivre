@@ -26,11 +26,18 @@ class Device:
             raise SystemExit(
                 "Run as an ordinary user with an isolated Android emulator."
             )
-        if variant not in ("debug", "deviceqa"):
+        if variant == "release" and (
+            os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
+            or os.environ.get("WIVRE_RELEASE_UPDATE") != "true"
+            or args.serial != "emulator-5554" or args.port != "5037"
+        ):
+            raise RuntimeError("Release rehearsals require an isolated hosted emulator")
+        if variant not in ("debug", "deviceqa", "release"):
             raise ValueError("Unknown test package")
         self.package = {
             "debug": DEBUG_PACKAGE,
             "deviceqa": ANDROID_PACKAGE + ".deviceqa",
+            "release": ANDROID_PACKAGE,
         }[variant]
         self.apk = args.apk.resolve()
         self.device = args.serial
@@ -63,7 +70,8 @@ class Device:
             raise RuntimeError("Use a clean virtual profile")
         # Stage the complete package before asking PackageManager to install it.
         # This avoids a long-lived binder pipe while the image is finishing boot.
-        result = self.run("install", "--no-streaming", "-t", str(self.apk), timeout=420)
+        flags = [] if self.package == ANDROID_PACKAGE else ["-t"]
+        result = self.run("install", "--no-streaming", *flags, str(self.apk), timeout=420)
         assert b"Success" in result, result[:120]
         if int(self.sdk) >= 26:
             self.shell("wm", "dismiss-keyguard")
