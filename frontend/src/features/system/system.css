@@ -109,11 +109,8 @@
   .wivre-format-preview { grid-template-columns:minmax(0,1fr); }
 }
 
-.wivre-storage-jumps { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr)); gap:.5rem; margin-bottom:1rem; }
-.wivre-storage-jumps button,.wivre-disk summary { cursor:pointer; min-height:3rem; padding:.7rem .9rem; border-radius:1rem; background:var(--card); border:1px solid var(--border); font-weight:550; }
-.wivre-storage-jumps button { display:flex; align-items:center; justify-content:space-between; gap:.3rem; text-align:start; }
-.wivre-storage-jumps svg { width:1rem; flex:none; color:var(--primary); }
-.wivre-storage-jumps button:hover,.wivre-disk summary:hover { background:var(--accent); color:var(--accent-foreground); }
+.wivre-disk summary { cursor:pointer; min-height:3rem; padding:.7rem .9rem; border-radius:1rem; background:var(--card); border:1px solid var(--border); font-weight:550; }
+.wivre-disk summary:hover { background:var(--accent); color:var(--accent-foreground); }
 .wivre-storage [tabindex="-1"] { scroll-margin-block-start:1rem; }
 .wivre-disk details { min-width:0; }
 .wivre-disk details[open] { align-self:start; }
@@ -165,3 +162,17 @@
 @container settings-pane (max-width:42rem) {
   .wivre-identity { grid-template-columns:minmax(0,1fr); }
 }
+
+.wivre-settings-pane > header {display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;padding:.85rem 0}
+.wivre-settings-pane > header h1 {font-size:1.45rem;margin:0}
+.wivre-settings-pane .wivre-edit-body [data-slot=card] {padding-block:.85rem;gap:.7rem}
+.wivre-disclosure {border-top:1px solid var(--border)}
+.wivre-disclosure > summary {cursor:pointer;min-height:3rem;line-height:1.5;padding:.85rem .25rem;font-weight:600;font-size:1rem;border:0}
+.wivre-disclosure > summary::marker {color:var(--primary)}
+.wivre-disclosure > summary:hover {background:var(--muted)}
+.wivre-disclosure[open] {padding-bottom:.75rem}
+.wivre-settings-pane[data-editor=retry] [data-slot=card-header] {display:none}
+.wivre-retry-grid {gap:1rem}
+.wivre-settings-save {background:var(--background);border-top:1px solid var(--border)}
+.wivre-setting-index .wivre-index-content section a:not([aria-current=page]):hover {background:var(--muted);color:var(--foreground);box-shadow:none;text-decoration:underline;text-underline-offset:.3em}
+.wivre-setting-index .wivre-index-content section a[aria-current=page] {box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 50%,transparent);background:var(--accent);color:var(--accent-foreground)}

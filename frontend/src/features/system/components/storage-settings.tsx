@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ArrowDown, Loader2, Save } from 'lucide-react';
+import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
@@ -68,18 +68,7 @@ export function StorageSettings() {
   }
 
   return (
-    <div className='wivre-storage space-y-6'>
-      <div className='wivre-storage-jumps' role='group' aria-label={t('system.tabs.storage')}>
-        {(['destination', 'policy', 'retention', 'video'] as const).map(key => (
-          <button key={key} type='button' data-testid={'jump-' + key} onClick={() => {
-            const section = document.getElementById('storage-' + key);
-            section?.focus({ preventScroll: true });
-            section?.scrollIntoView({ block: 'start' });
-          }}>
-            {t('system.storage.jump.' + key)}<ArrowDown aria-hidden />
-          </button>
-        ))}
-      </div>
+    <div className='wivre-storage'>
       <Card>
         <CardHeader>
           <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -134,6 +123,8 @@ export function StorageSettings() {
       </Card>
 
       {/* Data Storage Selection */}
+      <details className='wivre-disclosure'>
+        <summary>{t('system.storage.jump.destination')}</summary>
       <Card id='storage-destination' tabIndex={-1}>
         <CardHeader>
           <CardTitle>{t('system.storage.dataStorage.title')}</CardTitle>
@@ -181,9 +172,13 @@ export function StorageSettings() {
         </CardContent>
       </Card>
 
+      </details>
       <StoragePolicySettings />
 
-      <div id='storage-video' tabIndex={-1}><VideoStorageSettings /></div>
+      <details className='wivre-disclosure'>
+        <summary>{t('system.storage.jump.video')}</summary>
+        <div id='storage-video'><VideoStorageSettings /></div>
+      </details>
 
     </div>
   );

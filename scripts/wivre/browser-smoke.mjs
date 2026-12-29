@@ -1264,6 +1264,13 @@ try {
       await expect(page.locator('html')).not.toHaveClass(/wivre-still/);
       console.log('PASS transparency fallback and motion preferences');
       await visit('/settings/display');
+      const nameSwitch = page.getByTestId('toolbar-showName');
+      await nameSwitch.click();
+      await page.reload();
+      await expect(nameSwitch).not.toBeChecked();
+      await expect(page.locator('.wivre-brand span')).toHaveCount(0);
+      await nameSwitch.click();
+      await expect(page.locator('.wivre-brand span')).toHaveCount(1);
       const choices = page.getByTestId('navigation-choices');
       const firstChoice = choices.getByRole('checkbox').first();
       await expect(firstChoice).toBeChecked();
