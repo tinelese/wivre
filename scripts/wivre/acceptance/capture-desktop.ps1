@@ -1,5 +1,5 @@
 # Only capture the client area of the Wivre process under test.
-param([int]$ApplicationId, [string]$OutputFile, [ValidateSet('launcher','workspace')] [string]$View)
+param([int]$ApplicationId, [string]$OutputFile, [ValidateSet('launcher','workspace','setup')] [string]$View)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -46,12 +46,12 @@ while ([DateTime]::UtcNow -lt $limit) {
     Start-Sleep -Milliseconds 500
     $process = Get-Process -Id $ApplicationId
     $handle = $process.MainWindowHandle
-    if ($handle -eq [IntPtr]::Zero -or $process.MainWindowTitle -ne 'Wivre') {continue}
+    if ($handle -eq [IntPtr]::Zero -or ($View -ne 'setup' -and $process.MainWindowTitle -ne 'Wivre')) {continue}
     if ($handle -ne $placed) {
         $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
         $width = [Math]::Min($screen.Width - 32, $(if ($View -eq 'launcher') {740} else {1300}))
         $height = [Math]::Min($screen.Height - 32, $(if ($View -eq 'launcher') {560} else {840}))
-        [void][WivreWindow]::SetWindowPos($handle, [IntPtr]::Zero, 12, 12, $width, $height, 0x0040)
+        [void][WivreWindow]::SetWindowPos($handle, [IntPtr]::Zero, 12, 12, $width, $height, $(if ($View -eq "setup") {0x0041} else {0x0040}))
         [void][WivreWindow]::SetForegroundWindow($handle)
         $placed = $handle
         continue
@@ -63,14 +63,14 @@ while ([DateTime]::UtcNow -lt $limit) {
     $rect = [System.Drawing.Rectangle]::Empty
     $pt = [System.Drawing.Point]::Empty
     if (-not [WivreWindow]::GetClientRect($handle,[ref]$rect) -or -not [WivreWindow]::ClientToScreen($handle,[ref]$pt)) {continue}
-    if ($rect.Width -lt 540 -or $rect.Height -lt 400 -or $pt.X -lt 0 -or $pt.Y -lt 0) {continue}
+    if (($View -ne "setup" -and ($rect.Width -lt 540 -or $rect.Height -lt 400)) -or $rect.Width -lt 330 -or $rect.Height -lt 180 -or $pt.X -lt 0 -or $pt.Y -lt 0) {continue}
     $bitmap = New-Object System.Drawing.Bitmap($rect.Width, $rect.Height)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     try {
         $graphics.CopyFromScreen($pt, [System.Drawing.Point]::Empty, $rect.Size)
         $values = [WivreWindow]::Inspect($bitmap)
         $detail = "$View $($rect.Width)x$($rect.Height) red samples $($values[0])/$($values[1]) black rows $($values[2])"
-        $painted = if ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
+        $painted = if ($View -eq 'setup') {$values[1] -ge 8} elseif ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
         $bitmap.Save($OutputFile, [System.Drawing.Imaging.ImageFormat]::Png)
         if ($painted -and $values[2] -lt 4) {
             if ($View -eq "workspace") {

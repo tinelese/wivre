@@ -156,6 +156,14 @@ def main():
         report["checks"].append(label)
         (result / "native.json").write_text(json.dumps(report, indent=2) + "\n")
 
+    if WINDOWS:
+        setup = next(kit.glob("*.exe"))
+        chooser = subprocess.Popen([str(setup)], cwd=temp, stdin=subprocess.DEVNULL)
+        try:
+            capture_windows(chooser, "setup")
+            passed("Interactive setup displays Wivre artwork before installation")
+        finally:
+            stop(chooser)
     previous = temp / "wivre-previous"
     if previous.is_dir() or sys.platform == "linux":
         from desktop_restore import rehearse
