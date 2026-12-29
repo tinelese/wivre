@@ -2,14 +2,14 @@
 
 Run bash scripts/wivre/vps-check.sh android in the provisioned development checkout for one locked ARM64 build. The check shares packaging and validation with the hosted candidate. It requires no Actions identity.
 
-[Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) passed candidate and native package checks. See [PREVIEW.md](PREVIEW.md) for the verification scope. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
+See [PREVIEW.md](PREVIEW.md) for the latest candidate and its verification scope. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
 
 ## Toolchain used for the evaluation build
 
 - Debian 13 amd64 with Go 1.27.5, a C compiler, pkg-config, GTK 3 development files, WebKitGTK 4.1 development files and Ayatana AppIndicator development files.
 - Node.js 26.15.1, pnpm 12.31.0, TypeScript 6.0.3 and Vite 8.4.6. The lockfile is `frontend/pnpm-lock.yaml`.
 - MyGo v0.11.1 is selected by `cmd/wivre-desktop/go.mod`. Its build and packaging tools run from that module.
-- Android builds used Temurin 27.0.1.1, Gradle 9.9.4, Android SDK 37, Build Tools 37.0.0, and Java source/target 17. Set `JAVA_HOME` and `ANDROID_HOME` to your installations. For a clean environment, acquire dependencies before using Gradle's offline mode.
+- Android builds used Temurin 27.0.1.1, Gradle 9.9.4, Android SDK 37, NDK r28c (28.2.13676358), Build Tools 37.0.0, and Java source/target 17. Set `JAVA_HOME` and `ANDROID_HOME` to your installations. For a clean environment, acquire dependencies before using Gradle's offline mode.
 - Integration tests use a current Chromium binary, Linux Python 3 with SQLite and Pillow, the SQLite CLI, bubblewrap, libzstd, OpenSSL, zip, Xvfb, X11 utilities, libXtst and a temporary D-Bus session. Run the interactive tests as a dedicated unprivileged test user. No production key, owner account, database or external inference service is needed.
 
 ## Rebuild
@@ -22,6 +22,15 @@ make build-frontend
 make build-backend
 go build -ldflags '-s -w' -o /tmp/wivre-plugin ./cmd/wivre-plugin
 SKIP_FRONTEND_BUILD=1 make build-desktop
+# Compile each native gateway before assembling its APK. The 32-bit builds need scratch space.
+(
+  set -e
+  RUNNER_TEMP=$(mktemp -d)
+  export RUNNER_TEMP
+  trap 'rm -rf -- "$RUNNER_TEMP"' EXIT
+  unset WIVRE_DEVICE_ABI
+  bash scripts/wivre/android-gateway.sh
+)
 (cd android && ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease)
 ```
 
@@ -31,14 +40,14 @@ Generated Ent and GraphQL files are included in the source. If their inputs chan
 
 ### Windows and macOS packages
 
-After packing the frontend once, build from the desktop module. Keep the executable and the matching resources together. For the branded Windows installer on Debian or Ubuntu, install `nsis python3-pil gcc-mingw-w64-i686-posix` and prepend the absolute path of `scripts/wivre/windows` to PATH. The Unicode NSIS stub uses a 32-bit controls plug-in even for the 64-bit desktop application. Use the manual native workflow with Windows and setup_preview to check the controls without building the app. The preview writes no application files.
+After packing the frontend once, build from the desktop module. Keep the executable and the matching resources together. For the branded Windows installer on Debian or Ubuntu, install `nsis python3-pil gcc-mingw-w64-i686-posix` and prepend the absolute path of `scripts/wivre/windows` to PATH. The Unicode NSIS stub uses a 32-bit controls plug-in even for the 64-bit desktop application. Use the manual native workflow with Windows and setup_preview to check the controls without building the app. The preview uses a separate installer that writes no application files into the selected directory. Its disposable Windows runner checks the message font, text scaling, keyboard navigation, folder selection, both animation preferences and the expandable installation log.
 
 ```bash
-(cd cmd/wivre-desktop && go tool mygo build -skip-build-command -platform windows/amd64)
+(export PATH="$PWD/scripts/wivre/windows:$PATH" && cd cmd/wivre-desktop && go tool mygo build -skip-build-command -platform windows/amd64)
 (cd cmd/wivre-desktop && go tool mygo build -skip-build-command -platform darwin/universal)
 ```
 
-The Windows directory contains the portable app and the installer when enabled. The universal app contains arm64 and x86-64 code. Before a new distribution build, increment `CFBundleVersion` in `cmd/wivre-desktop/mygo.config.ts` and Android `versionCode`. Beta12 uses 1012 for both, above beta11's 1011. Apple documents numeric [bundle build numbers](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion) and a [three-part marketing version](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring). `WivreReleaseVersion` retains the full prerelease label. A Linux build supplies no trusted Windows or Apple distribution signature, macOS notarization or native installation test. Check the host operating system, WebView runtime, updater settings and installer behavior before distributing a release.
+The Windows directory contains the portable app and the installer when enabled. The universal app contains arm64 and x86-64 code. Set the next beta in `internal/build/VERSION`. Both `cmd/wivre-desktop/mygo.config.ts` and `android/app/build.gradle` read this file. The macOS `CFBundleVersion` and Android `versionCode` are 1000 plus the beta number. Each beta uses its own Android debug package name and data directory. Apple documents numeric [bundle build numbers](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleversion) and a [three-part marketing version](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring). `WivreReleaseVersion` retains the full prerelease label. A Linux build supplies no trusted Windows or Apple distribution signature, macOS notarization or native installation test. Check the host operating system, WebView runtime, updater settings and installer behavior before distributing a release.
 
 ### Replacing the LLM module
 
