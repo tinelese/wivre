@@ -203,8 +203,10 @@ export async function reviewPage(page, route, width, reports, output, language =
 }
 
 export function checkReading(reports) {
-  assert.equal(reports.length, 38);
-  assert.equal(new Set(reports.map((r) => [r.language, r.route, r.width].join(' '))).size, 38);
+  // Two sign-in sizes, nine core routes and sixteen more settings editors.
+  const expected = 2 + 2 * 2 * (9 + 16);
+  assert.equal(reports.length, expected);
+  assert.equal(new Set(reports.map((r) => [r.language, r.route, r.width].join(' '))).size, expected);
   for (const report of reports) {
     if (report.route === '/') {
       assert.ok(report.keyboard.skipFirst, 'Skip link must be first');
