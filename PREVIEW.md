@@ -1,5 +1,17 @@
 # Wivre preview and recovery
 
+## Beta21 candidate
+
+[Candidate db36daa4b7](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339) · [SHA-256 manifest](docs/beta21/SHA256SUMS) · [Install screens, navigation and settings](WIVRE-DESIGN.md) · [Downloads and scope](WIVRE-STATUS.md)
+
+Windows setup and its folder picker follow the Windows UI language and message font. Chinese UI languages select Simplified Chinese. Other locales use English. The release candidate was exercised on an English Windows runner. A [separate rendering fixture](https://github.com/tinelese/wivre-recovery/actions/runs/52589763024) covered the Chinese panels and app-in-use responses.
+
+Windows, Ubuntu, macOS 15 and both Mac architectures on macOS 26 were exercised with a Beta20 update, restart and isolated profile restore. Android tests used the candidate debug APK on API 24 and 35 phones and an API 35 tablet emulator. The tablet fallback is limited to WebView 124.0.6367.219 at a smallest width of 600 dp or more. The distributed build rejected an untrusted test certificate. A separate QA package exercised the trusted test service. Debug APKs use a separate app identity from Beta20. Preserve the previous installation and back up its data. Release APKs are unsigned. Physical devices, production data and public signing remain outside these checks.
+
+The browser suite recorded 188 checks, 59 workspace views and 45 touch cases. A separate audit covered 102 text sizing and contrast views. The Beta21 review archive contains the gallery and build evidence. The root PREVIEW.json and PREVIEW.SHA256SUMS are historical records.
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52602568901) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52602615761) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52602560879) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52602575952) · [macOS 26 Intel](https://github.com/tinelese/wivre-recovery/actions/runs/52602624530) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52602607645) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52602590687) · [API 35 tablet](https://github.com/tinelese/wivre-recovery/actions/runs/52602583470) · [Readability](https://github.com/tinelese/wivre-recovery/actions/runs/52602599689)
+
 ## Beta20 candidate
 
 [Build ae3e64acb5](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056) · [Checksums](docs/beta20/SHA256SUMS) · [UI captures and workspace guide](WIVRE-DESIGN.md)

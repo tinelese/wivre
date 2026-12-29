@@ -2,9 +2,9 @@
 
 # Wivre
 
-[Beta20 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133018194) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133073097) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133952066) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18134056787) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132474321) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132988189) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133134192) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132419435)
+[Beta21 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18179402439) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18178918840) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18179446212) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18178772437) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18177609211) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18178978584) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18179915965) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18177684096)
 
-登录 GitHub 下载，解压后核对 [SHA-256 清单](docs/beta20/SHA256SUMS)。Android 试用请选择 debug，release 尚未签名。Beta20 调试包可与 Beta19 并存，两者使用不同数据目录。请保留旧版和备份。制品预计保留至 2027 年 1 月 28 日。查看[实测截图与操作指南](WIVRE-DESIGN.md)和[平台验收](WIVRE-STATUS.md)。
+登录 GitHub 下载后，按 [SHA-256 清单](docs/beta21/SHA256SUMS)核对文件。Android 试用请选择 debug，release 尚未签名。Beta21 调试包与 Beta20 使用不同数据目录。请保留旧版和备份。制品预计保留至 2027-01-28。查看[界面截图与操作指南](WIVRE-DESIGN.md)和[平台验收](WIVRE-STATUS.md)。
 
 [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [版本与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
@@ -15,7 +15,7 @@ Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商�
 ## 从第一条请求开始
 
 1. **启动网关**。Windows 可用当前用户安装包，或解压后运行 `Wivre.exe`。macOS 解压通用包后得到 `Wivre.app`。Linux 从应用菜单打开或运行 `wivre-desktop`。桌面版选择“启动本机网关”时默认监听 `127.0.0.1:18090`。也可连接已有的 Wivre HTTPS 管理地址，保留端口和部署子路径。
-2. **添加渠道**。进入“渠道”选择协议、上游地址、模型和默认测试模型。供应商密钥仅保存在渠道中。也可先在插件市场启用供应商预设。请核对预设和供应商当前可用模型。测试上游可能计费。
+2. **添加渠道**。进入“上游渠道”选择协议、上游地址、模型和默认测试模型。供应商密钥仅保存在渠道中。也可先在插件市场启用供应商预设。请核对预设和供应商当前可用模型。测试上游可能计费。
 3. **选择模型和项目**。确认模型可通过目标渠道路由。切换到目标项目，创建只供当前客户端使用的 API 密钥。
 4. **接入客户端**。在概览打开“接入客户端”，复制 API 地址、Codex 配置片段或 Claude Code 环境变量示例。把项目密钥保存在本机的 `WIVRE_API_KEY` 环境变量中。示例保留当前部署子路径，不读取或修改本地配置文件。[Codex 配置](https://developers.openai.com/codex/config-advanced/)与 [Claude Code 网关配置](https://code.claude.com/docs/en/llm-gateway-connect)分别使用 Responses 和 Messages。
 5. **验证结果**。用工作台发出一次短请求。到“请求”打开详情核对返回结果、耗时和用量。失败时先查看每次尝试的渠道和原因，再修改路由或启停渠道。趋势和成功率图表按周期更新。
