@@ -29,6 +29,7 @@
   "models.catalog.source.fallback": "bundled fallback",
   "models.catalog.updatedAt": "Updated {{time}}",
   "models.actions.create": "Add Model",
+  "models.actions.tools": "Model tools",
   "models.actions.bulkAdd": "Bulk Add",
   "models.actions.manageAssociation": "Manage Association",
   "models.actions.manageDeveloperAssociation": "Developer Rules",

@@ -29,6 +29,7 @@
   "models.catalog.source.fallback": "内置兜底",
   "models.catalog.updatedAt": "更新于 {{time}}",
   "models.actions.create": "添加模型",
+  "models.actions.tools": "模型工具",
   "models.actions.bulkAdd": "批量添加",
   "models.actions.manageAssociation": "管理关联",
   "models.actions.manageDeveloperAssociation": "开发者规则",
