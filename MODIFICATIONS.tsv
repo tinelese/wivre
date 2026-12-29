@@ -557,7 +557,9 @@ edited	frontend/src/features/system/components/about-settings.tsx	frontend/src/f
 edited	frontend/src/features/system/components/backup-settings.tsx	frontend/src/features/system/components/backup-settings.tsx
 edited	frontend/src/features/system/components/brand-settings.tsx	frontend/src/features/system/components/brand-settings.tsx
 edited	frontend/src/features/system/components/claude-code-settings.tsx	frontend/src/features/system/components/claude-code-settings.tsx
+edited	frontend/src/features/system/components/codex-catalog-test-panel.tsx	frontend/src/features/system/components/codex-catalog-test-panel.tsx
 edited	frontend/src/features/system/components/codex-compatibility-settings.tsx	frontend/src/features/system/components/codex-compatibility-settings.tsx
+edited	frontend/src/features/system/components/diagnostics-settings.tsx	frontend/src/features/system/components/diagnostics-settings.tsx
 added	-	frontend/src/features/system/components/draft-guard.tsx
 edited	frontend/src/features/system/components/forwarding-settings.tsx	frontend/src/features/system/components/forwarding-settings.tsx
 edited	frontend/src/features/system/components/general-settings.tsx	frontend/src/features/system/components/general-settings.tsx

@@ -311,6 +311,33 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-desktop', true);
       await page.setViewportSize({width: 390, height: 844});
       await record('settings-' + key + '-phone', true);
+      if (key === 'about') {
+        const manual = page.getByTestId('check-update');
+        await expect(manual).toBeEnabled();
+        const filter = page.locator('#include-beta-releases');
+        await filter.click();
+        await expect(filter).toBeChecked();
+        await expect(manual).toBeEnabled();
+        await filter.click();
+        await page.locator('.wivre-about summary').click();
+        await expect(page.locator('.wivre-about-list')).toBeVisible();
+        await page.locator('.wivre-about summary').click();
+      }
+      if (key === 'quota') {
+        const toggle = page.locator('#provider-quota-collection-enabled');
+        const initial = await toggle.getAttribute('aria-checked');
+        await toggle.click();
+        await page.getByTestId('settings-directory').click();
+        await page.locator('[data-value=retry]').click();
+        const prompt = page.getByRole('alertdialog');
+        await expect(prompt).toBeVisible();
+        await prompt.getByRole('button').first().click();
+        await expect(prompt).toBeHidden();
+        if (await page.getByTestId('settings-find').isVisible()) await page.getByTestId('settings-directory').click();
+        await expect(toggle).toHaveAttribute('aria-checked',String(initial!=='true'));
+        await page.locator('.wivre-settings-save:visible button[type=button]').click();
+        await expect(toggle).toHaveAttribute('aria-checked',initial);
+      }
       if (key === 'brand') {
         const name = page.locator('#brand-name');
         await expect(name).toBeVisible();

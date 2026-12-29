@@ -1,3 +1,5 @@
+import { Link } from '@tanstack/react-router';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { useState } from 'react';
 import { Loader2, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +13,8 @@ export function ProxyPresetsSettings() {
   const { t } = useTranslation();
   const { hasSystemScope } = usePermissions();
   const canEdit = hasSystemScope('write_settings');
-  const { data: presets, isLoading } = useProxyPresets();
+  const { checkRouteAccess } = useRoutePermissions();
+  const { data: presets, isLoading, isError, refetch } = useProxyPresets();
   const deletePreset = useDeleteProxyPreset();
   const [target, setTarget] = useState<ProxyPreset | null>(null);
 
@@ -20,7 +23,11 @@ export function ProxyPresetsSettings() {
       <Loader2 aria-hidden className='size-5 animate-spin' />{t('common.loading')}
     </div>
   );
-  if (!presets?.length) return <p className='border-t py-4 text-muted-foreground'>{t('system.proxy.empty')}</p>;
+  if (isError) return <Button variant='outline' onClick={() => void refetch()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button>;
+  if (!presets?.length) return <div className='space-y-4'>
+    <p className='text-muted-foreground'>{t('system.proxy.empty')}</p>
+    {checkRouteAccess('/channels').hasAccess && <Button asChild variant='outline'><Link to='/channels'>{t('system.proxy.channels')} →</Link></Button>}
+  </div>;
 
   return (
     <>

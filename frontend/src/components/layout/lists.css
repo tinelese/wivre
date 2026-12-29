@@ -365,7 +365,12 @@
 .wivre-model-groups > button {min-height:48px}
 @container list-bar (max-width:38rem) {
   .wivre-model-groups > span {display:none}
-  .wivre-model-groups {width:100%;justify-content:space-between}
+  .wivre-catalog-commands .wivre-model-groups {width:auto;flex:0 1 auto;gap:.4rem}
+  .wivre-catalog-commands .wivre-model-groups > button {flex:0 0 3rem;min-width:3rem;padding:.4rem}
+  .wivre-model-groups > button span {display:none}
+  .wivre-catalog-commands .list-order {margin-inline-start:auto}
+  .wivre-catalog-commands .list-order button {min-height:3rem}
+  .wivre-catalog-commands .list-order button:last-child {min-width:3rem}
 }
 
 /* One full record per row. The grid changes the reading order only by

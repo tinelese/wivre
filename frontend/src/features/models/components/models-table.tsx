@@ -274,9 +274,11 @@ export function ModelsTable({
                     checked={table.getIsAllPageRowsSelected()} onChange={table.getToggleAllPageRowsSelectedHandler()} />
                   {t('common.columns.selectAll')}
                 </label>}
-                <Button data-testid='model-groups-toggle' variant='outline' size='sm' onClick={toggleAllGroups}>
+                <Button data-testid='model-groups-toggle' variant='outline' size='sm' onClick={toggleAllGroups}
+                  title={allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}
+                  aria-label={allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}>
                   {allGroupsCollapsed ? <IconChevronsDown /> : <IconChevronsUp />}
-                  {allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}
+                  <span>{allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}</span>
                 </Button>
               </>
             )}

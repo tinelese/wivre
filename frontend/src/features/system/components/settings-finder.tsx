@@ -57,7 +57,7 @@ export function SettingsFinder({ active }: { active: string }) {
               {links.map(({key, secondary, icon: Icon, title, target, url, params, search}) => {
                 const current = active === key || active === secondary;
                 return <Link key={key} to={url as never} params={params as never} search={search as never}
-                  activeOptions={{ exact:true, includeSearch:true }}
+                  activeOptions={{ exact:true, includeSearch:true, includeHash:true }} data-selected={current}
                   activeProps={{'aria-current':current ? 'page' : undefined}}
                   aria-current={current ? 'page' : undefined} data-value={target} onClick={close}>
                   <Icon aria-hidden/><span>{title}</span><ChevronRight aria-hidden/>
