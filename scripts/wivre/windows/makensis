@@ -60,6 +60,11 @@ LangString WivreGuide 2052 "安装完成后，可在本机启动 AI 网关，也
   SetCtlColors $mui.Branding.Text FF806B 170F13
   SetCtlColors $mui.Branding.Background FF806B 170F13
   SetCtlColors $mui.Header.Text FF806B 170F13
+  CreateFont $0 "Segoe UI" 9 600
+  SendMessage $mui.Header.Text 0x30 $0 1
+  SendMessage $mui.Button.Next 0x30 $0 1
+  SendMessage $mui.Button.Cancel 0x30 $0 1
+  SendMessage $mui.Button.Back 0x30 $0 1
   ShowWindow $mui.Line.Standard 0
   ShowWindow $mui.Line.FullWindow 0
 !macroend
@@ -84,6 +89,14 @@ Function WivreLocation
     SetCtlColors $0 FF917F 170F13
   CreateFont $0 "Segoe UI" 10 500
   SendMessage $mui.DirectoryPage.Text 0x30 $0 1
+  CreateFont $0 "Segoe UI" 9 400
+  SendMessage $mui.DirectoryPage.Directory 0x30 $0 1
+  SendMessage $mui.DirectoryPage.BrowseButton 0x30 $0 1
+  SendMessage $mui.DirectoryPage.SpaceRequired 0x30 $0 1
+  SendMessage $mui.DirectoryPage.SpaceAvailable 0x30 $0 1
+  GetDlgItem $1 $mui.DirectoryPage 4901
+  StrCmp $1 0 +2
+    SendMessage $1 0x30 $0 1
   SendMessage $mui.DirectoryPage.Directory 0xB1 0 0
 FunctionEnd
 
