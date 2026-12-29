@@ -73,9 +73,9 @@ case "$API" in
     35|36|37.*) graphics=(-gpu software) ;;
 esac
 # Some headless AVDs repeat an entire strip of the old WebView surface
-# after rotation. Use GLES for this profile, still exercising hardware UI.
+# after rotation. Use Mesa for this profile, still exercising hardware UI.
 if [[ ${ANDROID_FORM:-phone} == tablet ]]; then
-    graphics=(-gpu swiftshader -feature -Vulkan)
+    graphics=(-gpu lavapipe)
 fi
 {
     echo "image=$WIVRE_ANDROID_IMAGE"
