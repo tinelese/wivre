@@ -9,7 +9,8 @@ from android_local import exercise
 device = Device()
 device.install()
 data = device.wait_for("Add gateway address")
-device.screenshot("android-start")
+if os.environ.get("ANDROID_FORM") != "tablet":
+    device.screenshot("android-start")
 device.pass_check("debug installation and first launch")
 if os.environ.get("ANDROID_FORM") == "tablet":
     from android_layout import launcher

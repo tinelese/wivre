@@ -19,7 +19,7 @@ tablet = os.environ.get("ANDROID_FORM") == "tablet"
 if tablet and sdk != "35":
     raise ValueError("Expected a native API 35 tablet profile")
 expected = {
-    "debug/android-start.png",
+    "debug/tablet-launcher.png" if tablet else "debug/android-start.png",
     "debug/installed-icon.png",
     "debug/android-editor.png",
     "debug/android-validation.png",
@@ -30,7 +30,7 @@ expected = {
 }
 tile_pixels = None
 if tablet:
-    expected.update({"debug/tablet-launcher.png", "debug/tablet-editor-wide.png",
+    expected.update({"debug/tablet-editor-wide.png",
                      "debug/tablet-workspace.png", "debug/tablet-workspace-wide.png"})
 if sdk == "35" and not tablet:
     expected.add("debug/launcher-grid.png")
