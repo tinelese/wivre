@@ -729,6 +729,9 @@ export function ModelsAssociationDialog() {
   const { data: allTags = [] } = useAllChannelTags();
   const { mutateAsync: queryConnections } = useQueryModelChannelConnections();
   const [connections, setConnections] = useState<ModelChannelConnection[]>([]);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewState, setPreviewState] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [retryPreview, setRetryPreview] = useState(0);
   const [channelFilter, setChannelFilter] = useState('');
   const dialogContentRef = useRef<HTMLDivElement>(null);
 
@@ -833,11 +836,11 @@ export function ModelsAssociationDialog() {
 
     const { rows, hasInvalidPriority } = debouncedAssociations;
 
-    // A fractional or out-of-range priority is rejected by the GraphQL Int input,
-    // so the preview stays on the last valid result until the input is corrected.
     if (hasInvalidPriority) {
+      setConnections([]);
       return;
     }
+    setPreviewState('loading');
 
     let cancelled = false;
     const fetchConnections = async () => {
@@ -863,17 +866,20 @@ export function ModelsAssociationDialog() {
         }
       } catch (error) {
         if (!cancelled) {
-          toast.error(t('common.errors.loadFailed'));
+          setPreviewState('failed');
           setConnections([]);
+          return;
         }
       }
     };
 
-    fetchConnections();
+    fetchConnections().then(() => {
+      if (!cancelled) setPreviewState(state => state === 'failed' ? state : 'ready');
+    });
     return () => {
       cancelled = true;
     };
-  }, [channelOptions, currentRow?.modelID, debouncedAssociations, inheritedAssociations, isOpen, isDeveloperMode, queryConnections]);
+  }, [channelOptions, currentRow?.modelID, debouncedAssociations, inheritedAssociations, isOpen, isDeveloperMode, queryConnections, retryPreview]);
 
   useEffect(() => {
     if (isOpen) {
@@ -945,6 +951,8 @@ export function ModelsAssociationDialog() {
     form.reset();
     setConnections([]);
     setChannelFilter('');
+    setPreviewOpen(false);
+    setPreviewState('loading');
   }, [setOpen, setCurrentDeveloper, form]);
 
   const handleAddAssociation = useCallback(() => {
@@ -969,6 +977,8 @@ export function ModelsAssociationDialog() {
     });
   }, [append, fields.length, form, isDeveloperMode]);
 
+  const waiting = associationsString !== debouncedAssociationsString || previewState === 'loading';
+  const invalidPriority = debouncedAssociations.hasInvalidPriority && associationsString === debouncedAssociationsString;
   // Filter connections by channel name
   const filteredConnections = useMemo(() => {
     if (!channelFilter.trim()) return connections;
@@ -978,16 +988,26 @@ export function ModelsAssociationDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent ref={dialogContentRef} className='flex h-[90vh] max-h-[800px] flex-col w-full max-w-full overflow-hidden sm:max-w-6xl'>
+      <DialogContent ref={dialogContentRef} data-testid='routing-editor' className='flex h-[96dvh] max-h-[58rem] w-full max-w-full flex-col gap-3 overflow-hidden p-3 sm:p-5 lg:max-w-6xl'>
         <DialogHeader className='shrink-0 text-left'>
           <DialogTitle className='text-lg sm:text-xl'>
             {isDeveloperMode ? t('models.dialogs.developerAssociation.title') : t('models.dialogs.association.title')}
           </DialogTitle>
         </DialogHeader>
 
-        <div className='flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto sm:flex-row sm:overflow-hidden'>
-          {/* Left Side - Association Rules */}
-          <div className='flex min-w-0 flex-col sm:min-h-0 sm:flex-[2]'>
+        <div className='grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 lg:hidden' role='group' aria-label={t('models.dialogs.association.title')}>
+          <Button type='button' variant={previewOpen ? 'ghost' : 'secondary'} aria-pressed={!previewOpen}
+            className='min-h-12 whitespace-normal' onClick={() => setPreviewOpen(false)} data-testid='route-rules'>
+            {t('models.columns.associationRules')} · {fields.length}
+          </Button>
+          <Button type='button' variant={previewOpen ? 'secondary' : 'ghost'} aria-pressed={previewOpen}
+            className='min-h-12 whitespace-normal' onClick={() => setPreviewOpen(true)} data-testid='route-preview'>
+            {t('models.dialogs.association.preview')}
+          </Button>
+        </div>
+        <div className='flex min-h-0 flex-1 gap-5 overflow-hidden'>
+          <div className={`min-h-0 min-w-0 flex-[2] flex-col lg:flex ${previewOpen ? 'hidden' : 'flex'}`}>
+            <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4'>
             <DialogDescription className='shrink-0 text-sm sm:text-base'>
               {isDeveloperMode
                 ? t('models.dialogs.developerAssociation.description', { name: developerLabel })
@@ -1010,6 +1030,7 @@ export function ModelsAssociationDialog() {
                   </p>
                 </div>
                 <Switch
+                  aria-label={t('models.dialogs.association.disableDeveloperInheritance.label')}
                   checked={disableDeveloperSettingsInheritance}
                   onCheckedChange={(checked) =>
                     form.setValue('disableDeveloperSettingsInheritance', checked, {
@@ -1022,8 +1043,7 @@ export function ModelsAssociationDialog() {
               </div>
             )}
 
-            {/* Rules Section - scrolls internally on desktop; part of the single body scroll on mobile */}
-            <div className='flex-1 overflow-y-auto py-4 sm:min-h-0'>
+            <div className='pt-4'>
               <Form {...form}>
                 <form id='association-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-3'>
                   {!isDeveloperMode && (
@@ -1154,9 +1174,9 @@ export function ModelsAssociationDialog() {
               </Form>
             </div>
 
-            {/* Fixed Add Rule Section at Bottom */}
+            </div>
             <div className='bg-background shrink-0 border-t pt-4'>
-              <Button type='button' variant='outline' onClick={handleAddAssociation} disabled={fields.length >= 10} className='w-full'>
+              <Button type='button' variant='outline' onClick={handleAddAssociation} disabled={fields.length >= 10} className='min-h-12 w-full'>
                 <IconPlus className='mr-2 h-4 w-4' />
                 {t('models.dialogs.association.addRule')}
               </Button>
@@ -1164,7 +1184,7 @@ export function ModelsAssociationDialog() {
           </div>
 
             {/* Right Side - Preview */}
-          <div className='flex min-w-0 flex-col border-t pt-4 sm:min-h-0 sm:flex-1 sm:border-t-0 sm:border-l sm:pt-0 sm:pl-6'>
+          <div className={`min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:flex lg:border-l lg:pl-5 ${previewOpen ? 'flex' : 'hidden'}`}>
             <div className='shrink-0 space-y-2 pb-4'>
               <h3 className='text-sm font-semibold'>{t('models.dialogs.association.preview')}</h3>
               <p className='text-muted-foreground text-xs'>
@@ -1172,26 +1192,32 @@ export function ModelsAssociationDialog() {
               </p>
               <p className='text-muted-foreground text-xs'>{t('models.dialogs.association.routingHint')}</p>
               <Input
+                type='search' aria-label={t('models.dialogs.association.filterByChannel')}
                 placeholder={t('models.dialogs.association.filterByChannel')}
                 value={channelFilter}
                 onChange={(e) => setChannelFilter(e.target.value)}
-                className='h-9 sm:h-8'
+                className='min-h-12'
               />
             </div>
-            <div className='flex-1 overflow-y-auto sm:min-h-0'>
-              <ChannelModelsList
+            <div className='min-w-0'>
+              {invalidPriority ? <p role='alert'>{t('models.routing.invalidPriority')}</p>
+                : waiting ? <p role='status'>{t('common.loading')}</p>
+                : previewState === 'failed' ? <div role='alert' className='space-y-3'>
+                  <p>{t('common.errors.loadFailed')}</p>
+                  <Button type='button' variant='outline' onClick={() => setRetryPreview(value => value + 1)}>{t('common.buttons.retry')}</Button>
+                </div> : <ChannelModelsList
                 channels={filteredConnections}
                 emptyMessage={
                   channelFilter.trim()
                     ? t('models.dialogs.association.noFilteredConnections')
                     : t('models.dialogs.association.noConnections')
                 }
-              />
+              />}
             </div>
           </div>
         </div>
 
-        <DialogFooter pinned divided>
+        <DialogFooter pinned divided className='flex-row [&>button]:min-h-12 [&>button]:min-w-0'>
           <Button type='button' variant='outline' onClick={handleClose} className='w-full sm:w-auto'>
             {t('common.buttons.cancel')}
           </Button>
@@ -1443,6 +1469,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
         {/* Enable/Disable Switch */}
         <div className='flex items-center justify-center'>
           <Switch
+            aria-label={t('common.columns.status') + ' ' + (index + 1)}
             checked={!disabled}
             onCheckedChange={(checked) => form.setValue(`associations.${index}.disabled`, !checked)}
             className='scale-100 sm:scale-75'
@@ -1459,6 +1486,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
                 <Input
                   type='number'
                   min={0}
+                  aria-label={t('models.dialogs.association.priority') + ' ' + (index + 1)}
                   max={MAX_ASSOCIATION_PRIORITY}
                   {...field}
                   value={field.value ?? ''}
@@ -1571,7 +1599,7 @@ function AssociationRow({ index, form, isDeveloperMode, channelOptions, allModel
         )}
 
         {/* Delete Button */}
-        <Button type='button' variant='ghost' size='sm' onClick={onRemove} className='text-destructive hover:text-destructive h-10 sm:h-9 w-10 sm:w-9 p-0'>
+        <Button type='button' variant='ghost' size='sm' aria-label={t('common.buttons.remove') + ' ' + (index + 1)} onClick={onRemove} className='text-destructive hover:text-destructive h-10 sm:h-9 w-10 sm:w-9 p-0'>
           <IconTrash className='h-5 w-5 sm:h-4 sm:w-4' />
         </Button>
       </div>
