@@ -61,6 +61,17 @@ def capture_windows(process, view):
     require(target.is_file() and target.read_bytes()[:8] == bytes.fromhex("89504e470d0a1a0a"), "Invalid PNG")
 
 
+def capture_installer(process, view):
+    subprocess.run([
+        "powershell", "-NoProfile", "-NonInteractive", "-File",
+        str(Path(__file__).with_name("installer-panels.ps1")),
+        "-ApplicationId", str(process.pid), "-View", view,
+    ], stdin=subprocess.DEVNULL, timeout=96, check=True)
+    for name in (["setup", "browse"] if view == "setup" else [view]):
+        path = Path(os.environ["RUNNER_TEMP"]) / "native-evidence" / f"windows-{name}.png"
+        require(path.is_file() and path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid panel PNG")
+
+
 def desktop_environment(home, profile):
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("GH_", "GITHUB_", "ACTIONS_", "RUNNER_"))}
@@ -165,7 +176,11 @@ def main():
         setup = next(kit.glob("*.exe"))
         chooser = subprocess.Popen([str(setup)], cwd=temp, stdin=subprocess.DEVNULL)
         try:
-            capture_windows(chooser, "setup")
+            if beta and int(beta[1]) >= 21:
+                capture_installer(chooser, "setup")
+                passed("Candidate setup follows the OS language and message font and returns the chosen path")
+            else:
+                capture_windows(chooser, "setup")
             passed("Interactive setup displays Wivre artwork before installation")
         finally:
             stop(chooser)
@@ -174,7 +189,19 @@ def main():
         from desktop_restore import rehearse
         if previous.is_dir():
             shutil.copyfile(previous / "candidate.json", result / "previous.json")
-        rehearse(temp, kit, previous if previous.is_dir() else None, report, passed, run_app, run_launcher)
+        installed = rehearse(temp, kit, previous if previous.is_dir() else None, report, passed, run_app, run_launcher)
+        if WINDOWS and beta and int(beta[1]) >= 21:
+            # NSIS _?= keeps this confirmation window in the process we own.
+            uninstall = installed.with_name("Uninstall.exe")
+            command = subprocess.list2cmdline([str(uninstall)]) + " _?=" + str(installed.parent)
+            preview = subprocess.Popen(command, cwd=temp, stdin=subprocess.DEVNULL)
+            try:
+                capture_installer(preview, "uninstall")
+                preview.wait(timeout=25)
+                require(installed.is_file() and uninstall.is_file(), "Cancel removed installation files")
+                passed("Localized uninstall preview cancelled with application and uninstaller intact")
+            finally:
+                stop(preview)
         return
 
     root = temp / "wivre-native-test"

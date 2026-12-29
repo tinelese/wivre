@@ -168,3 +168,4 @@ def rehearse(temp, kit, previous, report, passed, launch, show_launcher):
     report["restored"] = True
     report["differentBuild"] = bool(previous)
     passed("Restarted the restored copy, verified separate writes and preserved original and backup file digests")
+    return app
