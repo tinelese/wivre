@@ -3038,6 +3038,7 @@ edited	scripts/realtime-smoke/main.go	scripts/realtime-smoke/main.go
 omitted	scripts/sync/.github_faq_state.json	-
 edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
 added	-	scripts/wivre/acceptance/android-https.py
+added	-	scripts/wivre/acceptance/android-release-update.py
 added	-	scripts/wivre/acceptance/android-smoke.py
 added	-	scripts/wivre/acceptance/android_device.py
 added	-	scripts/wivre/acceptance/android_layout.py
@@ -3081,6 +3082,7 @@ added	-	scripts/wivre/acceptance/verify-device.py
 added	-	scripts/wivre/acceptance/verify-inventory.py
 added	-	scripts/wivre/acceptance/verify-metrics.py
 added	-	scripts/wivre/acceptance/verify-reference.py
+added	-	scripts/wivre/acceptance/verify-release-update.py
 added	-	scripts/wivre/acceptance/verify-serial.py
 added	-	scripts/wivre/acceptance/verify-web-notices.py
 added	-	scripts/wivre/acceptance/wivre_version.py
