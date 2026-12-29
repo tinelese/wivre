@@ -1862,6 +1862,24 @@ html, body, #root {
 }
 :root.wivre-solid nav.wivre-glass {background:var(--card)}
 
+/* An Android WebView can expose incomplete or repeated tiles when masking
+   a scrolled layer or sampling its backdrop. Keep tinted, edged surfaces
+   and regular UI transitions without offscreen backdrop reads. */
+:root[data-renderer='android-webview'] :is(.wivre-glass, .wivre-glass-card, .glass-highlight,
+  .wivre-shell .wivre-native-titlebar, [data-slot='sidebar-inner'], [data-slot='dialog-content'],
+  [data-slot='sheet-content'], [data-slot='dropdown-menu-content'], [data-slot='popover-content'], [data-slot='select-content']) {
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+}
+:root[data-renderer='android-webview']:not(.wivre-solid) :is([data-slot='dialog-content'], [data-slot='sheet-content'],
+  [data-slot='dropdown-menu-content'], [data-slot='popover-content'], [data-slot='select-content']) {
+  background-color:var(--popover);
+}
+:root[data-renderer='android-webview'] :is(.wivre-mode-brand, .wivre-start-client) > .wivre-flow {display:none}
+:root[data-renderer='android-webview']:not(.wivre-solid) [data-testid='workspace-choice'] {
+  background-image:radial-gradient(ellipse 65% 32% at 100% 0%, var(--glow-magma), transparent 100%);
+}
+
 /* Keep channel editing and testing within reach as wide tables scroll. */
 @media (min-width: 1024px) {
   [data-slot='table'] [data-pinned-actions] {
