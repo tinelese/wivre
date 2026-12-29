@@ -6,6 +6,8 @@ import re
 import subprocess
 import sys
 
+from wivre_version import BETA, debug_identity
+
 
 def package_info(apk):
     output = subprocess.check_output(["aapt2", "dump", "badging", str(apk)], text=True)
@@ -43,22 +45,10 @@ old_package = package_info(previous)
 new_package = package_info(current)
 old_signers = certificate_fingerprints(previous)
 new_signers = certificate_fingerprints(current)
-assert (old_package["name"], old_package["versionName"], old_package["versionCode"]) in {
-    ("io.github.tinelese.wivre.debug", "1.0.0-beta9-debug", 1009),
-    ("io.github.tinelese.wivre.debug.beta10", "1.0.0-beta10-debug", 1010),
-    ("io.github.tinelese.wivre.debug.beta11", "1.0.0-beta11-debug", 1011),
-    ("io.github.tinelese.wivre.debug.beta12", "1.0.0-beta12-debug", 1012),
-    ("io.github.tinelese.wivre.debug.beta13", "1.0.0-beta13-debug", 1013),
-    ("io.github.tinelese.wivre.debug.beta14", "1.0.0-beta14-debug", 1014),
-    ("io.github.tinelese.wivre.debug.beta15", "1.0.0-beta15-debug", 1015),
-    ("io.github.tinelese.wivre.debug.beta16", "1.0.0-beta16-debug", 1016),
-    ("io.github.tinelese.wivre.debug.beta17", "1.0.0-beta17-debug", 1017),
-    ("io.github.tinelese.wivre.debug.beta18", "1.0.0-beta18-debug", 1018),
-    ("io.github.tinelese.wivre.debug.beta19", "1.0.0-beta19-debug", 1019),
-}
-assert new_package["name"] == "io.github.tinelese.wivre.debug.beta20"
-assert new_package["versionName"] == "1.0.0-beta20-debug"
-assert new_package["versionCode"] == 1020
+assert tuple(old_package[key] for key in ('name', 'versionName', 'versionCode')) in {
+    debug_identity(beta) for beta in range(9, BETA)
+}, 'Expected an earlier preview debug package'
+assert tuple(new_package[key] for key in ('name', 'versionName', 'versionCode')) == debug_identity(BETA)
 same_package = old_package["name"] == new_package["name"]
 same_signer = old_signers == new_signers
 higher_version = new_package["versionCode"] > old_package["versionCode"]

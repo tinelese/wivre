@@ -5,6 +5,8 @@ import time
 
 from android_regions import capture_regions, TABLET_WORKSPACE
 
+from wivre_version import DEBUG_PACKAGE
+
 
 def bounds(device, nodes, title):
     element = device.matches(nodes, title)[0]
@@ -14,7 +16,7 @@ def bounds(device, nodes, title):
 @contextmanager
 def tablet(device):
     assert device.device.startswith("emulator-") and device.sdk == "35"
-    assert device.package.endswith(".debug.beta20")
+    assert device.package == DEBUG_PACKAGE
     restore = {}
     for key in ["size", "density"]:
         match = re.search(r"Override [^:]+:\s*(\S+)", device.shell("wm", key))

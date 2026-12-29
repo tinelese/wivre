@@ -9,6 +9,7 @@ from PIL import Image, ImageStat
 
 from android_pixels import heading_ink, mode_margin_break, tab_ink
 from android_regions import CLIENT_TABS, TABLET_HEADINGS, TABLET_WORKSPACE, WORKSPACE_MODES
+from wivre_version import ANDROID_PACKAGE, DEBUG_PACKAGE
 
 root = Path(sys.argv[1])
 api = os.environ["API"]
@@ -54,8 +55,8 @@ summary = {}
 for path, variant, minimum in [("debug", "debug", 17 if large_font else (14 if legacy else 15)), ("https", "deviceqa", 3 if legacy else 7)]:
     log = json.loads((root / path / "android.json").read_text())
     expected_package = {
-        "debug": "io.github.tinelese.wivre.debug.beta20",
-        "deviceqa": "io.github.tinelese.wivre.deviceqa",
+        "debug": DEBUG_PACKAGE,
+        "deviceqa": ANDROID_PACKAGE + ".deviceqa",
     }[variant]
     if log["sdk"] != sdk or log["package"] != expected_package:
         raise ValueError("Unexpected emulator or application for " + variant)

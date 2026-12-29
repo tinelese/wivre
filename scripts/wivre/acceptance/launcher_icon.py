@@ -4,11 +4,13 @@ import json
 import re
 import time
 
+from wivre_version import DEBUG_PACKAGE
+
 
 def capture_launcher(device):
     # This verification runs only on the specified fresh API 35 emulator.
     assert device.device.startswith("emulator-") and device.sdk == "35"
-    assert device.package == "io.github.tinelese.wivre.debug.beta20"
+    assert device.package == DEBUG_PACKAGE
     width, height = map(int, re.findall(r"(\d+)x(\d+)", device.shell("wm", "size"))[-1])
     device.shell("input", "keyevent", "KEYCODE_HOME")
     time.sleep(2)

@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import socket
 import subprocess
@@ -157,7 +158,9 @@ def main():
         (result / "native.json").write_text(json.dumps(report, indent=2) + "\n")
 
     if WINDOWS:
-        if json.loads((kit / "candidate.json").read_text())["version"] == "1.0.0-beta20":
+        version = json.loads((kit / "candidate.json").read_text())["version"]
+        beta = re.fullmatch(r"1[.]0[.]0-beta([0-9]+)", version)
+        if beta and int(beta[1]) >= 20:
             os.environ["WIVRE_VERIFY_CONTROLS"] = "1"
         setup = next(kit.glob("*.exe"))
         chooser = subprocess.Popen([str(setup)], cwd=temp, stdin=subprocess.DEVNULL)

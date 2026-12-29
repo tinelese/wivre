@@ -10,6 +10,8 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from wivre_version import ANDROID_PACKAGE, DEBUG_PACKAGE
+
 
 class Device:
     def __init__(self, variant="debug"):
@@ -27,8 +29,8 @@ class Device:
         if variant not in ("debug", "deviceqa"):
             raise ValueError("Unknown test package")
         self.package = {
-            "debug": "io.github.tinelese.wivre.debug.beta20",
-            "deviceqa": "io.github.tinelese.wivre.deviceqa",
+            "debug": DEBUG_PACKAGE,
+            "deviceqa": ANDROID_PACKAGE + ".deviceqa",
         }[variant]
         self.apk = args.apk.resolve()
         self.device = args.serial
