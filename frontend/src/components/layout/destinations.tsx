@@ -22,6 +22,7 @@ export interface Destination {
 
 export const sections = ['workspace', 'gateway', 'teamSpace', 'preferences'] as const;
 export type Area = 'sidebar'|'toolbar'|'mobile';
+export const mobileSlots = 3;
 
 export function useDestinations(data: SidebarData) {
   const { t } = useTranslation();
@@ -93,24 +94,46 @@ export function usePlacement(entries:Destination[], area:Area) {
   const original = defaults(team,area);
   if (saved === null && area !== 'toolbar') {
     for (const item of entries) {
-      if (original.filter(id=>available.has(id)).length >= (area==='mobile'?3:6)) break;
+      if (original.filter(id=>available.has(id)).length >= (area==='mobile'?mobileSlots:6)) break;
       if (item.section!=='preferences' && !original.includes(item.id)) original.push(item.id);
     }
   }
   // Resolve older group IDs once the permitted routes are known. Keep choices
   // from other projects intact, even while those routes are inaccessible.
   const ids = [...new Set((saved ?? original).map(id=>families[id]?.find(path=>available.has(path)) ?? id))];
-  const selected = ids.flatMap(id=>available.has(id) ? [available.get(id)!] : []);
-  function save(next:string[]) { write(key,[...new Set(next)]); }
-  function toggle(id:string) {
-    if (ids.includes(id)) save(ids.filter(i=>i!==id));
-    else if (area !== 'mobile' || selected.length<3) save([...ids,id]);
+  const permitted = ids.flatMap(id => available.get(id) ?? []);
+  const mobile = area === 'mobile';
+  // The editor and dock must agree even if an old profile regains access to
+  // hidden plugin pages. Reading a different project never writes preferences.
+  const selected = mobile ? permitted.slice(0, mobileSlots) : permitted;
+  const active = selected.map(item => item.id);
+  const editable = mobile && ids.length > mobileSlots ? active : ids;
+
+  function toggle(id: string) {
+    if (!available.has(id)) return;
+    if (active.includes(id)) {
+      write(key, editable.filter(value => value !== id));
+    } else if (!mobile || selected.length < mobileSlots) {
+      // A user explicitly filling a vacant position takes priority over an
+      // unavailable destination. Preserve other hidden choices where possible.
+      const base = mobile && editable.length === mobileSlots ? active : editable;
+      write(key, [...base, id]);
+    }
   }
-  function move(id:string,delta:number) {
-    const other = selected[selected.findIndex(i=>i.id===id)+delta];
-    if (other) save(ids.map(i=>i===id ? other.id : i===other.id ? id : i));
+
+  function replaceMobile(previous: string, next: string) {
+    if (!mobile || !active.includes(previous) || !available.has(next) || active.includes(next)) return;
+    write(key, editable.map(id => id === previous ? next : id));
   }
-  return { selected, toggle, move, reset:()=>write(key,null) };
+
+  function move(id: string, delta: number) {
+    const index = active.indexOf(id);
+    const other = active[index + delta];
+    if (index >= 0 && other) {
+      write(key, editable.map(value => value === id ? other : value === other ? id : value));
+    }
+  }
+  return { selected, toggle, replaceMobile, move, reset: () => write(key, null) };
 }
 
 export function DestinationLink({item, className, ...props}: {item:Destination;className?:string;onClick?:()=>void;ref?:React.Ref<HTMLAnchorElement>}) {

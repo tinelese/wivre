@@ -117,7 +117,7 @@ for id, title, copy, items in [
             ("zh-1440-projects", "项目 · 进入成员管理"),
             ("zh-1440-users", "用户 · 编辑账户与分配项目"),
             ("zh-1440-plugins", "插件市场 · 来源和版本"),
-            ("zh-1440-system-operations", "存储与运维 · 优化档位"),
+            ("zh-1440-system-operations", "存储与清理 · 记录设置"),
         ],
     ),
     (
@@ -145,6 +145,9 @@ for id, title, copy, items in [
             ("zh-390-channels", "渠道 · 模型、协议和健康状态"),
             ("model-list-390", "模型路由 · 手机"),
             ("workspace-settings-hub-mobile", "设置目录"),
+            ("workspace-dock-mobile", "选择底栏功能"),
+            ("workspace-dock-replace", "选要替换的位置"),
+            ("workspace-dock-replaced", "固定模型路由后重新打开"),
             ("workspace-storage-cleanup-phone", "手动清理与自动保留天数"),
             ("zh-390-project-requests", "请求状态"),
             ("zh-390-analytics", "用量分析"),

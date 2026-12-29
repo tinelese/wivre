@@ -8,7 +8,7 @@ import type { SidebarData } from './types';
 export function MobileBottomNav({ sidebarData }: {sidebarData:SidebarData}) {
   const isMobile = useIsMobile();
   const {t} = useTranslation();
-  const primary = usePlacement(useDestinations(sidebarData),'mobile').selected.slice(0,3);
+  const primary = usePlacement(useDestinations(sidebarData),'mobile').selected;
   if (!isMobile) return null;
 
   return (
