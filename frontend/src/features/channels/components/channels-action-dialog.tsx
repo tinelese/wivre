@@ -788,6 +788,8 @@ export function ChannelsActionDialog({
   const [applyPatternFilter, setApplyPatternFilter] = useState(false);
   const hasAutoSetDuplicateNameRef = useRef(false);
   const codexThirdPartyBaseURLRef = useRef('');
+  const claudeThirdPartyBaseURLRef = useRef('');
+  const keyDraft = useRef<{ brand: string; url: string; format: ApiFormatOption; client: boolean } | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
   const [showCommandCodeAuthCookie, setShowCommandCodeAuthCookie] = useState(false);
   const [showOllamaAuthCookie, setShowOllamaAuthCookie] = useState(false);
@@ -1034,6 +1036,8 @@ export function ChannelsActionDialog({
       resetXaiOAuth();
       setCodexAuthJSONText('');
       codexThirdPartyBaseURLRef.current = '';
+      claudeThirdPartyBaseURLRef.current = '';
+      keyDraft.current = null;
       setCodexResponsesWebSocket(initialCodexResponses.enabled);
       setPreferResponsesWebSocket(undefined);
       setXaiSSOToken('');
@@ -1113,13 +1117,14 @@ export function ChannelsActionDialog({
     [t]
   );
 
-  // Get available API formats for selected provider
+  // Compatible clients share their parent brand's format picker.
+  const formatProvider = selectedProvider === 'codex' ? 'openai' : selectedProvider === 'claudecode' ? 'anthropic' : selectedProvider;
   const availableApiFormats = useMemo(() => {
-    return getApiFormatsForProvider(selectedProvider);
-  }, [selectedProvider]);
+    return getApiFormatsForProvider(formatProvider);
+  }, [formatProvider]);
 
   const availableApiFormatOptions = useMemo<ApiFormatOption[]>(() => {
-    if (selectedProvider !== 'openai') return availableApiFormats;
+    if (formatProvider !== 'openai') return availableApiFormats;
 
     const options: ApiFormatOption[] = [];
     for (const format of availableApiFormats) {
@@ -1129,7 +1134,7 @@ export function ChannelsActionDialog({
       }
     }
     return options;
-  }, [availableApiFormats, selectedProvider]);
+  }, [availableApiFormats, formatProvider]);
 
   const selectedApiFormatOption: ApiFormatOption =
     selectedApiFormat === OPENAI_RESPONSES && responsesTransport === 'websocket' ? OPENAI_RESPONSES_WEBSOCKET : selectedApiFormat;
@@ -1604,9 +1609,8 @@ export function ChannelsActionDialog({
   );
 
   const handleApiFormatChange = useCallback(
-    (formatOption: ApiFormatOption) => {
-      if (isOAuthChannel) return;
-      if (selectedProvider === 'codex' || selectedProvider === 'antigravity') return;
+    (formatOption: ApiFormatOption, provider = selectedProvider) => {
+      if (isOAuthChannel || provider === 'codex' || provider === 'antigravity') return;
 
       const format = formatOption === OPENAI_RESPONSES_WEBSOCKET ? OPENAI_RESPONSES : formatOption;
       const nextResponsesTransport = formatOption === OPENAI_RESPONSES_WEBSOCKET ? 'websocket' : 'http';
@@ -1624,7 +1628,7 @@ export function ChannelsActionDialog({
         setUseKimiCoding(false);
       }
 
-      const channelTypeFromFormat = getChannelTypeForApiFormat(selectedProvider, format);
+      const channelTypeFromFormat = getChannelTypeForApiFormat(provider, format);
       const newChannelType =
         format === 'gemini/contents' && useGeminiVertex
           ? 'gemini_vertex'
@@ -2761,20 +2765,75 @@ export function ChannelsActionDialog({
     {key:activeBrand, mode:'official', label:t('wivre.accessKey')},
     {key:variant, mode:'official', label:t('channels.providers.' + variant, {defaultValue:variant || ''})},
     ...(variant === 'codex' ? [{key:variant, mode:'auth-json' as const, label:'auth.json'}] : []),
-    ...(clientAuth ? [{key:variant, mode:'third-party' as const, label:(variant === 'codex' ? 'Codex ' : 'Claude Code ') + t('channels.dialogs.authMode.thirdParty')}] : []),
+
   ] as const;
+  const compatible = clientAuth && selectedProvider === variant && authMode === 'third-party';
+  const apiKeyMode = selectedProvider === activeBrand || compatible;
+  const formatItems: { value: string; label: string }[] = availableApiFormatOptions.map(format => ({
+    value: format, label: getApiFormatOptionLabel(format),
+  }));
+  if (clientAuth && !presetName) {
+    formatItems.push({ value: 'compatible-client', label: t('channels.dialogs.compatibleClient', {
+      client: variant === 'codex' ? 'Codex' : 'Claude Code',
+    }) });
+  }
   function chooseCredential(key: string, mode: AuthMode) {
+    if (isOAuthChannel) return;
+    const returning = key === activeBrand && clientAuth;
+    if (returning && apiKeyMode) return;
     if (isCodexType && authMode === 'third-party') {
       codexThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
     }
+    if (isClaudeCodeType && authMode === 'third-party') {
+      claudeThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
+    }
+    if (apiKeyMode && clientAuth && mode !== 'third-party') {
+      keyDraft.current = { brand: activeBrand, url: form.getValues('baseURL') ?? '', format: selectedApiFormatOption, client: compatible };
+    }
+    const saved = keyDraft.current;
+    if (returning && saved?.brand === activeBrand && saved.client) {
+      key = variant;
+      mode = 'third-party';
+    }
     if (key !== selectedProvider) handleProviderChange(key);
+    if (returning && key === activeBrand) {
+      const format = saved?.brand === activeBrand ? saved.format : availableApiFormatOptions[0];
+      if (format) handleApiFormatChange(format, activeBrand);
+      const type = getChannelTypeForApiFormat(activeBrand, format);
+      form.setValue('baseURL', saved?.brand === activeBrand ? saved.url : type ? getDefaultBaseURL(type) ?? '' : '');
+      return;
+    }
     if (key !== variant || !clientAuth) return;
     setAuthMode(mode);
+    setResponsesTransport('http');
     if (mode !== 'third-party') {
       const defaultURL = getDefaultBaseURL(key === selectedProvider ? selectedType || derivedChannelType : key as ChannelType);
       if (defaultURL) form.setValue('baseURL', defaultURL);
     } else if (key === 'codex') {
       form.setValue('baseURL', codexThirdPartyBaseURLRef.current);
+    } else {
+      form.setValue('baseURL', claudeThirdPartyBaseURLRef.current);
+    }
+  }
+  function chooseFormat(value: string) {
+    if (!value || isOAuthChannel) return;
+    if (value === 'compatible-client') {
+      if (compatible || !clientAuth || presetName) return;
+      const url = form.getValues('baseURL') ?? '';
+      const custom = url && url !== getDefaultBaseURL(activeChannelType) && /^https?:/i.test(url);
+      chooseCredential(variant, 'third-party');
+      if (custom) form.setValue('baseURL', url, { shouldDirty: true });
+      return;
+    }
+    const format = value as ApiFormatOption;
+    if (!compatible) return handleApiFormatChange(format);
+    const url = form.getValues('baseURL') ?? '';
+    if (isCodexType) codexThirdPartyBaseURLRef.current = url;
+    else claudeThirdPartyBaseURLRef.current = url;
+    handleProviderChange(activeBrand);
+    handleApiFormatChange(format, activeBrand);
+    if (url && format !== OPENAI_RESPONSES_WEBSOCKET && !isRealtimeProtocol(format)) {
+      form.setValue('baseURL', url, { shouldDirty: true });
     }
   }
   const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
@@ -2920,7 +2979,7 @@ export function ChannelsActionDialog({
                         <SlidersHorizontal className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
                           <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.connection.title')}</h3>
-                          <p className='text-muted-foreground text-xs'>{t('channels.dialogs.sections.connection.description')}</p>
+                          <p className='text-muted-foreground hidden text-xs md:block'>{t('channels.dialogs.sections.connection.description')}</p>
                         </div>
                       </div>
 
@@ -2928,31 +2987,28 @@ export function ChannelsActionDialog({
                         <div role='group' aria-label={providerName} className='flex flex-wrap gap-1 rounded-xl bg-muted p-1'>
                           {choices.map(({key, mode, label}) => <button key={key + mode} type='button'
                             data-testid={'access-' + (mode === 'official' ? key : mode)}
-                            aria-pressed={selectedProvider === key && (key === activeBrand || !clientAuth || authMode === mode)}
+                            aria-pressed={key === activeBrand ? apiKeyMode : selectedProvider === key && (!clientAuth || authMode === mode)}
                             disabled={hasPresetCredentials(form.watch('credentials')) && !initialRow}
                             className='min-h-11 flex-auto cursor-pointer rounded-lg px-2 text-sm whitespace-nowrap aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:shadow-sm'
                             onClick={() => chooseCredential(key, mode)}>{label}</button>)}
                         </div>
                       )}
                       {selectedProvider !== 'jina' &&
-                        selectedProvider !== 'codex' &&
-                        selectedProvider !== 'claudecode' &&
+                        apiKeyMode &&
+                        selectedProvider !== 'antigravity' &&
                         selectedProvider !== 'typesafe' && (
                           <FormItem className='space-y-2'>
                             <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</FormLabel>
                             <div className='space-y-1'>
                               <SelectDropdown
                                 key={selectedProvider}
-                                defaultValue={selectedApiFormatOption}
-                                onValueChange={(value) => handleApiFormatChange(value as ApiFormatOption)}
+                                defaultValue={compatible ? 'compatible-client' : selectedApiFormatOption}
+                                onValueChange={chooseFormat}
                                 disabled={!!isOAuthChannel}
                                 placeholder={t('channels.dialogs.fields.apiFormat.placeholder')}
                                 data-testid='api-format-select'
                                 isControlled={true}
-                                items={availableApiFormatOptions.map((format) => ({
-                                  value: format,
-                                  label: getApiFormatOptionLabel(format),
-                                }))}
+                                items={formatItems}
                               />
                               {selectedApiFormat === 'gemini/contents' && (
                                 <div className='mt-3'>
@@ -3002,7 +3058,7 @@ export function ChannelsActionDialog({
                       {selectedProvider === 'codex' && (
                         <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
                           <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                            {t('channels.dialogs.fields.apiFormat.label')}
+                            {t('channels.dialogs.transport')}
                           </FormLabel>
                           <div className='space-y-1 md:col-span-6'>
                             <label className='grid gap-2 text-sm'>
@@ -3066,7 +3122,7 @@ export function ChannelsActionDialog({
                           }}
                         />
                       )}
-                      {selectedProvider === 'claudecode' && (
+                      {selectedProvider === 'claudecode' && !compatible && (
                         <FormItem className='space-y-2'>
                           <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</FormLabel>
                           <div className='space-y-1'>
@@ -3190,79 +3246,7 @@ export function ChannelsActionDialog({
                         )}
                       />
 
-                      {!isEdit && (
-                        <FormItem className='space-y-2'>
-                          <FormLabel className='font-medium'>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
-                          <div className='space-y-3'>
-                            <Select value={proxyType} onValueChange={(value) => setProxyType(value as ProxyType)}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder={t('channels.dialogs.proxy.fields.type.placeholder')} />
-                                </SelectTrigger>
-                              </FormControl>
-                              <SelectContent>
-                                <SelectItem value={ProxyType.DISABLED}>{t('channels.dialogs.proxy.types.disabled')}</SelectItem>
-                                <SelectItem value={ProxyType.ENVIRONMENT}>{t('channels.dialogs.proxy.types.environment')}</SelectItem>
-                                <SelectItem value={ProxyType.URL}>{t('channels.dialogs.proxy.types.url')}</SelectItem>
-                              </SelectContent>
-                            </Select>
-
-                            {proxyType === ProxyType.URL && proxyPresets.length > 0 && (
-                              <div className='space-y-1'>
-                                <FormLabel className='text-sm'>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
-                                <Select onValueChange={handleProxyPresetSelect}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder={t('channels.dialogs.proxy.presets.placeholder')} />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {proxyPresets.map((preset) => (
-                                      <SelectItem key={preset.url} value={preset.url}>
-                                        {preset.name || preset.url}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            )}
-
-                            {proxyType === ProxyType.URL && (
-                              <>
-                                <div className='space-y-1'>
-                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.url.label')}</FormLabel>
-                                  <Input
-                                    placeholder={t('channels.dialogs.proxy.fields.url.placeholder')}
-                                    value={proxyUrl}
-                                    onChange={(e) => setProxyUrl(e.target.value)}
-                                  />
-                                </div>
-
-                                <div className='space-y-1'>
-                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.username.label')}</FormLabel>
-                                  <Input
-                                    placeholder={t('channels.dialogs.proxy.fields.username.placeholder')}
-                                    value={proxyUsername}
-                                    onChange={(e) => setProxyUsername(e.target.value)}
-                                  />
-                                </div>
-
-                                <div className='space-y-1'>
-                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.password.label')}</FormLabel>
-                                  <Input
-                                    type='password'
-                                    placeholder={t('channels.dialogs.proxy.fields.password.placeholder')}
-                                    value={proxyPassword}
-                                    onChange={(e) => setProxyPassword(e.target.value)}
-                                  />
-                                </div>
-                              </>
-                            )}
-                          </div>
-                        </FormItem>
-                      )}
-
-                      {(isCodexType || isClaudeCodeType) && (
+                      {(isCodexType || isClaudeCodeType) && !compatible && (
                         <div
                           className={isCodexType ? 'min-w-0' : 'grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'}
                           data-testid={isCodexType ? 'codex-authorization-section' : undefined}
@@ -4432,6 +4416,78 @@ export function ChannelsActionDialog({
                             <p className='text-muted-foreground text-xs'>{t('channels.dialogs.sections.runtime.description')}</p>
                           </div>
                         </div>
+
+                      {!isEdit && (
+                        <FormItem className='space-y-2'>
+                          <FormLabel className='font-medium'>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
+                          <div className='space-y-3'>
+                            <Select value={proxyType} onValueChange={(value) => setProxyType(value as ProxyType)}>
+                              <FormControl>
+                                <SelectTrigger>
+                                  <SelectValue placeholder={t('channels.dialogs.proxy.fields.type.placeholder')} />
+                                </SelectTrigger>
+                              </FormControl>
+                              <SelectContent>
+                                <SelectItem value={ProxyType.DISABLED}>{t('channels.dialogs.proxy.types.disabled')}</SelectItem>
+                                <SelectItem value={ProxyType.ENVIRONMENT}>{t('channels.dialogs.proxy.types.environment')}</SelectItem>
+                                <SelectItem value={ProxyType.URL}>{t('channels.dialogs.proxy.types.url')}</SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            {proxyType === ProxyType.URL && proxyPresets.length > 0 && (
+                              <div className='space-y-1'>
+                                <FormLabel className='text-sm'>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
+                                <Select onValueChange={handleProxyPresetSelect}>
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder={t('channels.dialogs.proxy.presets.placeholder')} />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {proxyPresets.map((preset) => (
+                                      <SelectItem key={preset.url} value={preset.url}>
+                                        {preset.name || preset.url}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                            )}
+
+                            {proxyType === ProxyType.URL && (
+                              <>
+                                <div className='space-y-1'>
+                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.url.label')}</FormLabel>
+                                  <Input
+                                    placeholder={t('channels.dialogs.proxy.fields.url.placeholder')}
+                                    value={proxyUrl}
+                                    onChange={(e) => setProxyUrl(e.target.value)}
+                                  />
+                                </div>
+
+                                <div className='space-y-1'>
+                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.username.label')}</FormLabel>
+                                  <Input
+                                    placeholder={t('channels.dialogs.proxy.fields.username.placeholder')}
+                                    value={proxyUsername}
+                                    onChange={(e) => setProxyUsername(e.target.value)}
+                                  />
+                                </div>
+
+                                <div className='space-y-1'>
+                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.password.label')}</FormLabel>
+                                  <Input
+                                    type='password'
+                                    placeholder={t('channels.dialogs.proxy.fields.password.placeholder')}
+                                    value={proxyPassword}
+                                    onChange={(e) => setProxyPassword(e.target.value)}
+                                  />
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </FormItem>
+                      )}
 
                         <div className='grid grid-cols-1 items-start gap-x-4 gap-y-4 @lg/channel-fields:grid-cols-2'>
                           <FormField
