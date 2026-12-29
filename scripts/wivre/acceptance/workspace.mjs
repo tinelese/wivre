@@ -338,10 +338,12 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
         await first.fill('Draft');
         await profile.locator('.wivre-settings-save button[type=button]').click();
         await expect(first).toHaveValue(saved);
+        await expect(profile.locator('.wivre-settings-save')).toHaveCount(0);
         await page.getByTestId('avatar-upload').setInputFiles(resolve('frontend/public/wivre-mark.png'));
         await expect(profile.locator('img')).toBeVisible();
         await profile.locator('.wivre-settings-save button[type=button]').click();
         await expect(profile.locator('.wivre-settings-save')).toHaveCount(0);
+        await expect(profile.locator('img')).toHaveCount(0);
         await page.setViewportSize({width:320,height:760});
         await record('profile-phone',true);
         await page.setViewportSize({width:1440,height:900});
