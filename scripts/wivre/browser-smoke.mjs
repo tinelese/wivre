@@ -1423,6 +1423,17 @@ try {
       await expect(page.getByTestId('storage-type')).toContainText('Database');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
       console.log('PASS prompt selection, guard rules, role boundaries and storage filters');
+      await gql('mutation {saveProxyPreset(input:{url:"http://127.0.0.1:12345",name:"Local fixture"})}');
+      await visit('/system/requests?tab=proxy');
+      const proxyList = page.getByTestId('proxy-presets');
+      await expect(proxyList).toContainText('Local fixture');
+      await proxyList.getByTestId('delete-proxy-preset').click();
+      await page.getByRole('alertdialog').getByRole('button', {name:'Cancel'}).click();
+      await expect(proxyList).toContainText('Local fixture');
+      await proxyList.getByTestId('delete-proxy-preset').click();
+      await page.getByRole('alertdialog').getByRole('button', {name:'Delete'}).click();
+      await expect(proxyList).toHaveCount(0);
+      console.log('PASS single proxy list, cancel and confirm preset removal');
       await visit('/');
       await page.getByTestId('member-usage-link').click();
       await page.waitForURL(/\/project\/usage-stats/);

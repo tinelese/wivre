@@ -11,7 +11,8 @@ export function SettingsEditor({ active }: { active: SystemTabDef }) {
     <section className='wivre-settings-pane' aria-labelledby='system-title' data-editor={active.key}>
       <header>
         <h1 id='system-title'>{t(active.labelKey)}</h1>
-        <p>{t('system.lookup.' + active.key)}</p>
+        <p>{t(['codex','proxy','webhook'].includes(active.key)
+          ? 'system.' + active.key + '.description' : 'system.lookup.' + active.key)}</p>
       </header>
       <div key={active.key} className='wivre-edit-body'><active.component /></div>
     </section>

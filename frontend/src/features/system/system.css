@@ -171,7 +171,6 @@
 .wivre-disclosure > summary::marker {color:var(--primary)}
 .wivre-disclosure > summary:hover {background:var(--muted)}
 .wivre-disclosure[open] {padding-bottom:.75rem}
-.wivre-settings-pane[data-editor=retry] [data-slot=card-header] {display:none}
 .wivre-retry-grid {gap:1rem}
 .wivre-settings-save {background:var(--background);border-top:1px solid var(--border)}
 .wivre-setting-index .wivre-index-content section a:not([aria-current=page]):hover {background:var(--muted);color:var(--foreground);box-shadow:none;text-decoration:underline;text-underline-offset:.3em}
@@ -188,4 +187,16 @@
 .wivre-setting-quick nav button {flex:0 0 auto;padding-inline:.85rem}
 @container system (max-width:50rem) {
   .wivre-setting-quick nav button {flex:1 0 auto;padding-inline:.35rem}
+}
+
+.wivre-settings-pane > header > p {max-width:72ch}
+.wivre-proxy-row {display:grid;gap:.4rem 1rem;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;align-items:center;padding-block:.75rem}
+.wivre-proxy-actions {grid-column:3;grid-row:1}
+@container settings-pane (max-width:36rem) {
+  .wivre-proxy-row {grid-template-columns:minmax(0,1fr) auto}
+  .wivre-proxy-actions {grid-column:2;grid-row:1/3}
+}
+@container settings-pane (max-width:16rem) {
+  .wivre-proxy-row {grid-template-columns:minmax(0,1fr)}
+  .wivre-proxy-actions {grid-row:auto;grid-column:1;justify-self:end}
 }
