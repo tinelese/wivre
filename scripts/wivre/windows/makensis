@@ -1,6 +1,7 @@
 #!/usr/bin/python3
 """Add Wivre artwork to mygo's temporary installer before invoking NSIS."""
 import os
+import re
 from surface import surface
 import sys
 import subprocess
@@ -28,7 +29,7 @@ subprocess.run(["i686-w64-mingw32-windres", "art.rc", "art.o"], cwd=script.paren
 subprocess.run([
     "i686-w64-mingw32-gcc", "-std=c11", "-Os", "-Wall", "-Werror", "-shared",
     "-s", "-Wl,--no-insert-timestamp", str(Path(__file__).with_name("WivreUI.c")),
-    str(script.parent / "art.o"), "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi", "-lshlwapi", "-lshell32", "-ladvapi32",
+    str(script.parent / "art.o"), "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi", "-lshlwapi", "-lshell32", "-ladvapi32", "-luxtheme",
 ], check=True)
 source = source.replace(anchor, '''!addplugindir /x86-unicode "."
 !define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame
@@ -57,6 +58,14 @@ source = source.replace("!insertmacro MUI_PAGE_FINISH",
                         "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreFinish\n!insertmacro MUI_PAGE_FINISH", 1)
 if "Function .onInit" in source or "Function un.onInit" in source:
     raise SystemExit("Review the changed startup hooks before injecting language selection")
+# Keep all original control flow and silent-install behavior, changing only
+# the two user-visible prompts emitted by mygo's CloseApp function.
+source, ask = re.subn(r'(?m)^  MessageBox MB_OKCANCEL\|MB_ICONEXCLAMATION .* IDOK close$',
+    '  WivreUI::Running /NOUNLOAD\\n  StrCmp $2 "1" close', source)
+source, warn = re.subn(r'(?m)^  MessageBox MB_OK\|MB_ICONSTOP .* /SD IDOK$',
+    '  IfSilent +2\\n  WivreUI::Running /NOUNLOAD',source)
+if 'Function CloseApp' in source and (ask,warn)!=(2,2):
+    raise SystemExit("Unexpected application-in-use prompt")
 source += r"""
 !macro WivreLanguage
   System::Call 'kernel32::GetUserDefaultUILanguage() i .r0'

@@ -1,3 +1,4 @@
+#include <math.h>
 // Every child samples the same refracted background in window coordinates.
 // A static backdrop does not need a timer, WebView or a GPU.
 static HBRUSH sheet;
@@ -64,26 +65,52 @@ static void backdrop(HWND h,HDC dc) {
     FillRect(dc,&r,material(h,dc));
 }
 
-// The rounded border and the highlight both respond to focus and pressure.
+// Shade the rim and refract a sample of the underlying light. Blend the
+// silhouette at device resolution to avoid the stepped edge of RoundRect.
 static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
-    int radius=min(r.bottom-r.top,px(32));
-    HRGN region=CreateRoundRectRgn(r.left,r.top,r.right+1,r.bottom+1,radius,radius);
-    int saved=SaveDC(dc);
-    ExtSelectClipRgn(dc,region,RGN_AND);
-    for (int y=r.top;y<r.bottom;y++) {
-        int u=100*(y-r.top)/max(1,r.bottom-r.top);
-        int shine=main ? 28-u/2 : 13-u/5;
-        if (u<6) shine+=20;
-        if (u>93) shine+=9;
-        int red=GetRValue(fill)+shine, green=GetGValue(fill)+shine, blue=GetBValue(fill)+shine;
-        SetDCBrushColor(dc,RGB(max(0,min(255,red)),max(0,min(255,green)),max(0,min(255,blue))));
-        RECT stripe={r.left,y,r.right,y+1};
-        FillRect(dc,&stripe,GetStockObject(DC_BRUSH));
+    const int width=r.right-r.left, height=r.bottom-r.top;
+    if (width<=0 || height<=0) return;
+    BITMAPINFO info={0};
+    info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth=width;
+    info.bmiHeader.biHeight=-height;
+    info.bmiHeader.biPlanes=1;
+    info.bmiHeader.biBitCount=32;
+    BYTE *data=NULL;
+    HBITMAP frame=CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void**)&data,NULL,0);
+    if (!frame) return;
+    HDC temp=CreateCompatibleDC(dc);
+    HGDIOBJ previous=SelectObject(temp,frame);
+    BitBlt(temp,0,0,width,height,dc,r.left,r.top,SRCCOPY);
+    GdiFlush();
+    const double radius=min(px(18),min(width,height)*.5);
+    const double line=max(1.,dpi/96.);
+    for (int y=0;y<height;y++) {
+        double v=(y+.5)/height;
+        double dy=max(0.,radius-min(y+.5,height-y-.5));
+        for (int x=0;x<width;x++) {
+            double dx=max(0.,radius-min(x+.5,width-x-.5));
+            double d=radius-sqrt(dx*dx+dy*dy);
+            if (d<-.5) continue;
+            double alpha=min(1.,d+.5);
+            double rim=min(1.,max(0.,line+.5-d));
+            double glow=18*exp(-v*9)+11*exp((v-1)*13)+5*(1-v)-v*8;
+            double spec=pow(1.-v,5)*36.+12.*exp(-d/2.);
+            BYTE *pixel=data+4*(y*width+x);
+            for (int c=0;c<3;c++) {
+                int shift=8*(2-c);
+                double tone=((fill>>shift)&255)+glow;
+                if (!main) tone=tone*.84+pixel[c]*.16;
+                tone=tone*(1-rim)+(((edge>>shift)&255)+spec)*rim;
+                double out=alpha*tone+(1-alpha)*pixel[c];
+                pixel[c]=(BYTE)max(0.,min(255.,out));
+            }
+        }
     }
-    RestoreDC(dc,saved);
-    SetDCBrushColor(dc,edge);
-    FrameRgn(dc,region,GetStockObject(DC_BRUSH),max(1,px(1)),max(1,px(1)));
-    DeleteObject(region);
+    BitBlt(dc,r.left,r.top,width,height,temp,0,0,SRCCOPY);
+    SelectObject(temp,previous);
+    DeleteObject(frame);
+    DeleteDC(temp);
 }
 
 static void chooseFolder(HWND page);
