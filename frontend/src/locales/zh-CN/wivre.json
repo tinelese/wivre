@@ -226,5 +226,13 @@
   "wivre.nav.remove": "移除",
   "wivre.nav.more": "更多快捷入口",
   "wivre.navigation.preferences": "设置与帮助",
-  "wivre.navigation.gateway": "网关"
+  "wivre.navigation.gateway": "网关",
+  "wivre.list.context": "上下文",
+  "wivre.list.prices": "输入 / 输出 · 每百万 token",
+  "wivre.list.tools": "工具",
+  "wivre.list.vision": "视觉",
+  "wivre.list.reasoning": "推理",
+  "wivre.list.copyId": "复制模型 ID",
+  "wivre.list.pageCount": "本页 {{count}} 条",
+  "wivre.list.order": "排序依据"
 }

@@ -111,10 +111,10 @@ jobs:
           "$tools/avdmanager" create avd -n wivre-test -k "$image" -d "$model" -p "$profile" <<< no
           test -s "$profile/config.ini"
           if [[ "$ANDROID_FORM" == tablet ]]; then
-            # Start with a native 800×1280 dp display. Keep the physical panel
+            # Start with a native 853×1280 dp display. Keep the physical panel
             # and its density constant for the entire emulator session.
             sed -i '/^hw\.lcd\.\(width\|height\|density\)[[:space:]]*=/d' "$profile/config.ini"
-            printf '\nhw.lcd.width=1200\nhw.lcd.height=1920\nhw.lcd.density=240\n' >> "$profile/config.ini"
+            printf '\nhw.lcd.width=1280\nhw.lcd.height=1920\nhw.lcd.density=240\n' >> "$profile/config.ini"
           fi
           sed -i '/^disk\.dataPartition\.size[[:space:]]*=/d' "$profile/config.ini"
           if [[ "$API" != 24 ]]; then

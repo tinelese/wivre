@@ -1,3 +1,4 @@
+import { ChevronDown, ChevronUp, Boxes } from 'lucide-react';
 import { Link } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { SelectionBar } from '@/components/layout/record-list';
@@ -15,7 +16,6 @@ import {
   getCoreRowModel,
   getExpandedRowModel,
   getFilteredRowModel,
-  getSortedRowModel,
   useReactTable,
 } from '@tanstack/react-table';
 import {
@@ -138,7 +138,7 @@ export function ChannelsTable({
 }: DataTableProps) {
   const { t } = useTranslation();
 
-  const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
+  const { setCurrentRow, setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
   const bulkDisableChannels = useBulkDisableChannels();
   const statusChangePending = bulkEnableChannels.isPending || bulkDisableChannels.isPending;
@@ -265,7 +265,7 @@ export function ChannelsTable({
     onColumnVisibilityChange,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
-    getSortedRowModel: getSortedRowModel(),
+    manualSorting: true,
     // A detail panel is expandable even though the channel has no child rows.
     getRowCanExpand: () => true,
     getExpandedRowModel: getExpandedRowModel(),
@@ -335,38 +335,56 @@ export function ChannelsTable({
         statusChoices={statusChoices}
         providers={providers}
         onClearFilters={onClearFilters}
-        compact
-
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
-      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={true}>
+      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto ' data-view='full'>
+        {canWrite && !loading && data.length>0 && <div className='catalog-select'>
+          <label>
+            <input type='checkbox' data-testid='channels-select-all' checked={table.getIsAllPageRowsSelected()}
+              ref={node=>{if(node)node.indeterminate=table.getIsSomePageRowsSelected();}}
+              onChange={table.getToggleAllPageRowsSelectedHandler()}/>
+            {t('common.columns.selectAll')}
+          </label>
+          <span>{t('wivre.list.pageCount',{count:data.length})}</span>
+        </div>}
         <div className='wivre-channel-cards' data-testid='channel-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
               const channel=row.original;
-              const cells=row.getVisibleCells();
-              const activity = (channel as Channel & { probePoints?: { totalRequestCount: number }[] })
-                .probePoints?.some((point) => point.totalRequestCount > 0);
+              const cells=new Map(row.getVisibleCells().map(cell=>[cell.column.id,cell]));
               function value(id:string) {
-                const cell=cells.find(cell=>cell.column.id===id);
+                const cell=cells.get(id);
                 return cell ? flexRender(cell.column.columnDef.cell,cell.getContext()) : null;
               }
-              return <article className='min-w-0' key={row.id} data-status={channel.status}>
-                <div className='flex items-center gap-2'>
+              const optional = ['provider','orderingWeight','tags','proxy','createdAt'].filter(id=>cells.has(id));
+              const Details = row.getIsExpanded() ? ChevronUp : ChevronDown;
+              return <article key={row.id} data-status={channel.status} data-selected={row.getIsSelected()}>
+                <div className='channel-main'>
                   {value('select')}
                   <div className='min-w-0 flex-1'>{value('name')}</div>
                   {value('status')}
                 </div>
-                <div className='flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
-                  <span>{t('channels.filters.modelCount', { count: channel.supportedModels.length })}</span>
-                  <span className='min-w-0 flex-1 truncate'>{channel.supportedModels.join(', ') || '—'}</span>
+                <div className='channel-coverage'>
+                  {cells.has('supportedModels') && <button type='button' title={t('channels.actions.viewModels')}
+                    onClick={()=>{setCurrentRow(channel);setOpen('viewModels');}}>
+                    <Boxes size={16} aria-hidden/>
+                    <span>{t('channels.filters.modelCount',{count:channel.supportedModels.length})}</span>
+                  </button>}
+                  {value('endpointProtocols')}
                 </div>
-                {(activity || row.getIsExpanded()) && value('health')}
-                <div className='channel-controls flex flex-wrap items-center justify-between gap-2'>
-                  <button className='min-h-11 rounded-xl border px-3 text-sm' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>{t('wivre.details')}</button>
+                {cells.has('health') && <div className='channel-telemetry'>
+                  <span>{t('channels.columns.health')}</span>{value('health')}
+                </div>}
+                <div className='channel-controls'>
+                  <button type='button' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>
+                    <Details aria-hidden size={16}/><span>{t('wivre.details')}</span>
+                  </button>
                   {value('action')}
                 </div>
-                {row.getIsExpanded() && <div className='min-w-0 overflow-x-auto'><ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/></div>}
+                {optional.length>0 && <dl className='channel-options'>{optional.map(key=>
+                  <div key={key}><dt>{t((key==='createdAt'?'common':'channels')+'.columns.'+key)}</dt>
+                    <dd>{value(key)}</dd></div>)}</dl>}
+                {row.getIsExpanded() && <ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/>}
               </article>;
             }) : <div className='grid gap-3 p-4 text-center text-sm'>
               {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <ChannelSetup add={() => setOpen('add')} /> : t('wivre.noMatch')}

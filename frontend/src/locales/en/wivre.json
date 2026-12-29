@@ -226,5 +226,13 @@
   "wivre.nav.remove": "Remove",
   "wivre.nav.more": "More shortcuts",
   "wivre.navigation.preferences": "Settings & help",
-  "wivre.navigation.gateway": "Gateway"
+  "wivre.navigation.gateway": "Gateway",
+  "wivre.list.context": "Context",
+  "wivre.list.prices": "Input / output · per 1M tokens",
+  "wivre.list.tools": "Tools",
+  "wivre.list.vision": "Vision",
+  "wivre.list.reasoning": "Reasoning",
+  "wivre.list.copyId": "Copy model ID",
+  "wivre.list.pageCount": "On this page · {{count}}",
+  "wivre.list.order": "Order by"
 }

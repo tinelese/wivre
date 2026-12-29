@@ -1,3 +1,6 @@
+import { ListOrder } from '@/components/layout/list-order';
+import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
+import { Copy, Check } from 'lucide-react';
 import { StatusChoices } from '@/components/layout/status-choices';
 import { Search } from 'lucide-react';
 import { SelectionBar } from '@/components/layout/record-list';
@@ -278,10 +281,11 @@ export function ModelsTable({
               </>
             )}
           </div>
+          <ListOrder table={table} fields={['createdAt','name','status']}/>
           {tools}
         </div>
       </div>
-      <div className='wivre-record-frame relative min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
+      <div data-view='full' className='wivre-record-frame relative min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
         <div className='wivre-model-list' data-testid='models-cards'>
           {loading ? <p role='status'>{t('common.loading')}</p> : !groupedRows.size ? <p>{t('common.noData')}</p> :
             Array.from(groupedRows, ([developer, rows]) => {
@@ -308,22 +312,20 @@ export function ModelsTable({
                   };
                   return <article key={row.id} data-selected={row.getIsSelected()}>
                     <div className='wivre-model-line'>
-                      <div className='flex min-w-0 items-center gap-2'>
+                      <div className='model-identity'>
                         {render('select')}{render('expand')}{render('icon')}
                         <div className='min-w-0 flex-1'>
                           {render('name')}
-                          <div className='break-all text-muted-foreground'>{render('modelID')}</div>
+                          <ModelCode id={row.original.modelID}/>
                         </div>
                       </div>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        {render('type')}
+                      <ModelFacts model={row.original}/>
+                      <div className='model-bindings'>
                         {(['associationRules','associatedChannels'] as const).map(key =>
-                          <div className='flex items-center gap-1 text-xs' key={key}>
-                            {t('models.columns.' + key)}{render(key)}
-                          </div>)}
+                          <div key={key}><span>{t('models.columns.' + key)}</span>{render(key)}</div>)}
                       </div>
-                      <div className='flex items-center justify-between gap-3'>
-                        {render('status')}{render('actions')}
+                      <div className='model-actions'>
+                        {render('type')}{render('status')}{render('actions')}
                       </div>
                     </div>
                     {row.getIsExpanded() && <ModelDetails model={row.original} />}
@@ -386,6 +388,37 @@ export function ModelsTable({
   );
 }
 
+
+function ModelCode({id}:{id:string}) {
+  const {t}=useTranslation();
+  const {isCopied,handleCopy}=useCopyToClipboard({text:id});
+  return <button className='model-code' type='button' onClick={handleCopy} title={id} aria-label={t('wivre.list.copyId')+' '+id}>
+    <code>{id}</code>{isCopied?<Check size={14}/>:<Copy size={14}/>}
+  </button>;
+}
+
+function ModelFacts({model}:{model:Model}) {
+  const {t}=useTranslation();
+  const price=useReferencePriceFormat();
+  const card=model.modelCard;
+  const rate=(key:'input'|'output')=>{
+    const amount=card?.cost?.[key];
+    return amount==null || model.missingReferencePrices?.includes(key) ? '—' : price(amount);
+  };
+  const traits=[
+    [t('wivre.list.tools'),card?.toolCall],
+    [t('wivre.list.vision'),card?.vision],
+    [t('wivre.list.reasoning'),card?.reasoning?.supported],
+  ] as const;
+  return <div className='model-facts' data-testid='model-facts'>
+    <dl>
+      <div><dt>{t('wivre.list.context')}</dt><dd>{card?.limit?.context?.toLocaleString() ?? '—'}</dd></div>
+      <div><dt>{t('wivre.list.prices')}</dt><dd>{rate('input')} / {rate('output')}</dd></div>
+    </dl>
+    <div className='model-traits'>{traits.map(([label,state])=>
+      <span key={label} data-supported={state===true}>{label} {state==null?'—':state?'✓':'×'}</span>)}</div>
+  </div>;
+}
 
 function ModelDetails({ model }: { model: Model }) {
   const { t } = useTranslation();

@@ -348,7 +348,7 @@ export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
           <div hidden={!cleanup}>
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <h2 id='storage-retention' className='font-semibold'>{t('wivre.storage.auto')}</h2>
-          <Button variant='outline' size='sm' onClick={() => handleManualDialogOpen(true)} disabled={cleanupRunning || storagePolicyDisabled}>
+          <Button variant='outline' size='sm' data-testid='cleanup-start' onClick={() => handleManualDialogOpen(true)} disabled={cleanupRunning || storagePolicyDisabled}>
             {cleanupRunning ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : <Play className='mr-2 h-4 w-4' />}
             {cleanupRunning ? t('system.storage.policy.cleanupRunning') : t('system.storage.policy.runCleanupNow')}
           </Button>
@@ -469,7 +469,7 @@ export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
               {t('system.storage.policy.runCleanupCancel')}
             </Button>
             <Button
-              onClick={openManualConfirmation}
+              data-testid='cleanup-review' onClick={openManualConfirmation}
               disabled={!selectedResources.length || invalid || previewFailed || isPreviewPending || !previewIsCurrent || cleanupRunning}
             >
               <Search className='mr-2 h-4 w-4' />
@@ -487,7 +487,7 @@ export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
           </AlertDialogHeader>
           <div className='space-y-3'>
             {review?.items.map((item) => (
-              <div key={item.resourceType} className='flex items-center justify-between rounded-md border px-3 py-2 text-sm'>
+              <div data-testid='cleanup-summary' key={item.resourceType} className='flex items-center justify-between rounded-md border px-3 py-2 text-sm'>
                 <span>{t('system.storage.policy.resourceTypes.'+item.resourceType)}
                   <small className='block'>{item.retentionDays===0 ? t('system.storage.policy.allFinishedData') : t('wivre.storage.keep',{count:item.retentionDays})}</small>
                 </span>
@@ -515,7 +515,7 @@ export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('system.storage.policy.runCleanupCancel')}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={e => { e.preventDefault(); runManualCleanup(); }}
+              data-testid='cleanup-submit' onClick={e => { e.preventDefault(); runManualCleanup(); }}
               disabled={!review || cleanupRunning || storagePolicyDisabled || startCleanup.isPending || (review?.sensitive && confirmationText !== 'DELETE')}
               className='bg-destructive text-white hover:bg-destructive/90'
             >

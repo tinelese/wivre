@@ -1,3 +1,4 @@
+import { ListOrder } from '@/components/layout/list-order';
 import { useMemo, useEffect, useState, type ReactNode } from 'react';
 import { Cross2Icon } from '@radix-ui/react-icons';
 import { IconAdjustmentsHorizontal, IconSearch } from '@tabler/icons-react';
@@ -20,7 +21,6 @@ interface DataTableToolbarProps<TData> {
   statusChoices: ReactNode;
   providers: ReactNode;
   onClearFilters: () => void;
-  compact: boolean;
 
 }
 
@@ -28,7 +28,7 @@ export function DataTableToolbar<TData>({
   table,
   isFiltered: externalIsFiltered,
   showErrorOnly,
-  selectedTypeTab, statusChoices, providers, onClearFilters, compact,
+  selectedTypeTab, statusChoices, providers, onClearFilters,
 }: DataTableToolbarProps<TData>) {
   const { t } = useTranslation();
   const [advanced, setAdvanced] = useState(false);
@@ -58,7 +58,6 @@ export function DataTableToolbar<TData>({
           <Button type='button' variant='outline' aria-expanded={advanced} onClick={() => setAdvanced(!advanced)} data-testid='channel-filters'>
             <IconAdjustmentsHorizontal aria-hidden='true' />{t('channels.filters.open')}{extra > 0 && <span>{extra}</span>}
           </Button>
-          {!compact && <DataTableViewOptions table={table} />}
         </div>
       </div>
       {advanced && (
@@ -68,7 +67,8 @@ export function DataTableToolbar<TData>({
               {t('channels.filters.providerToggle')}
             </Button>
             <ChannelFacets table={table} />
-            {compact && <DataTableViewOptions table={table} />}
+            <ListOrder table={table} fields={['createdAt','name','status','provider','orderingWeight','updatedAt']}/>
+            <DataTableViewOptions table={table} />
             {(isFiltered || showErrorOnly || selectedTypeTab !== 'all') && (
               <Button variant='ghost' onClick={onClearFilters}>
                 {t('common.filters.reset')}<Cross2Icon />

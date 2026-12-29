@@ -303,6 +303,7 @@ added	-	frontend/src/components/layout/destinations.tsx
 added	-	frontend/src/components/layout/ember-veil.tsx
 added	-	frontend/src/components/layout/feature-navigator.tsx
 added	-	frontend/src/components/layout/glass-edge.tsx
+added	-	frontend/src/components/layout/list-order.tsx
 added	-	frontend/src/components/layout/lists.css
 edited	frontend/src/components/layout/menu-customize-dialog.tsx	frontend/src/components/layout/menu-customize-dialog.tsx
 added	-	frontend/src/components/layout/mobile-bottom-nav.tsx
@@ -416,6 +417,7 @@ edited	frontend/src/features/channels/components/channels-test-dialog.tsx	fronte
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
 edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend/src/features/channels/components/channels-type-tabs.tsx
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx
+edited	frontend/src/features/channels/components/data-table-view-options.tsx	frontend/src/features/channels/components/data-table-view-options.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts

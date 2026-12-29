@@ -979,6 +979,8 @@ try {
         .filter({ hasText: 'Channel details' });
       await trigger.click();
       await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+      await expect(page.getByTestId('channel-details')).toBeVisible();
+      await expect(page.getByTestId('channel-details')).toContainText('deepseek-chat');
       await trigger.click();
       await expect(page.getByTestId('channel-view')).toHaveCount(0);
       await expect(page.getByTestId('channel-cards')).toBeVisible();
@@ -1485,7 +1487,11 @@ try {
       await expect(modelsView.locator('article')).toHaveCount(0);
       await groupToggle.click();
       await expect(sample).toBeVisible();
+      await expect(sample.getByTestId('model-facts')).toContainText('—');
       await shot('model-list-390');
+      await page.setViewportSize({width:1440,height:900});
+      await shot('model-list-desktop');
+      await page.setViewportSize({width:390,height:844});
       const toolsButton = page.getByTestId('model-tools');
       await toolsButton.click();
       const toolPanel = page.getByTestId('model-tool-panel');

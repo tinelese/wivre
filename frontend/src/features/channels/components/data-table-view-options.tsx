@@ -26,13 +26,13 @@ export function DataTableViewOptions<TData>({ table }: DataTableViewOptionsProps
           {t('common.view')}
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align='end' className='w-[150px]'>
+      <DropdownMenuContent align='end' className='min-w-48'>
         <DropdownMenuLabel>{t('common.toggleColumns')}</DropdownMenuLabel>
         <DropdownMenuSeparator />
         {table
           .getAllColumns()
           .filter((column) => typeof column.accessorFn !== 'undefined' && column.getCanHide())
-          .filter((column) => column?.columnDef.id != 'tags' && column?.columnDef.id != 'model')
+          .filter((column) => column.id !== 'model')
           .map((column) => {
             return (
               <DropdownMenuCheckboxItem
