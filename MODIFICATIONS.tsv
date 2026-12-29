@@ -218,6 +218,7 @@ edited	docs/en/guides/claude-code-integration.md	docs/en/guides/claude-code-inte
 edited	docs/en/guides/codex-integration.md	docs/en/guides/codex-integration.md
 added	-	docs/workspace/channel-editor-390.png
 added	-	docs/workspace/layout-390.png
+added	-	docs/workspace/navigation-preferences.png
 added	-	docs/workspace/personal-mobile.png
 added	-	docs/workspace/personal-zh.png
 added	-	docs/workspace/role-system.png
@@ -225,6 +226,10 @@ added	-	docs/workspace/routing-1180.png
 added	-	docs/workspace/routing-320.png
 added	-	docs/workspace/settings-index.png
 added	-	docs/workspace/tools-team-390.png
+added	-	docs/workspace/workspace-personal-mobile.png
+added	-	docs/workspace/workspace-settings-codex-desktop.png
+added	-	docs/workspace/workspace-settings-storage-desktop.png
+added	-	docs/workspace/workspace-tools-personal-zh.png
 edited	docs/zh/development/plugins.md	docs/zh/development/plugins.md
 edited	docs/zh/getting-started/quick-start.md	docs/zh/getting-started/quick-start.md
 edited	docs/zh/guides/claude-code-integration.md	docs/zh/guides/claude-code-integration.md

@@ -50,7 +50,7 @@ if [[ -n "${CANDIDATE_RUN:-}" ]]; then
     cp "$RUNNER_TEMP/wivre-packages/candidate.json" "$evidence/"
     export WIVRE_TEST_GATEWAY="$RUNNER_TEMP/wivre-packages/wivre"
     test -x "$WIVRE_TEST_GATEWAY"
-    debug_apk="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta16-$abi-debug.apk"
+    debug_apk="$RUNNER_TEMP/wivre-packages/wivre-1.0.0-beta17-$abi-debug.apk"
 fi
 test -s "$debug_apk"
 sha256sum "$debug_apk" | cut -c1-64 > "$evidence/debug-sha256.txt"

@@ -9,7 +9,7 @@ import time
 
 
 def exercise(device):
-    assert device.package == "io.github.tinelese.wivre.debug.beta16"
+    assert device.package == "io.github.tinelese.wivre.debug.beta17"
     assert device.device.startswith("emulator-")
     modern = int(device.sdk) >= 35
     if modern:
@@ -56,7 +56,7 @@ def exercise(device):
                 ]}).encode())
 
     device.shell("am", "start", "-W", "-a", "android.settings.APPLICATION_DETAILS_SETTINGS", "-d", "package:" + device.package)
-    device.wait_for_system_text("Wivre Beta 16")
+    device.wait_for_system_text("Wivre Beta 17")
     time.sleep(2)
     device.screenshot("installed-icon")
     device.pass_check("Android App info shows Wivre before capturing the installed launcher icon")
