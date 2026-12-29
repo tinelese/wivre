@@ -756,7 +756,7 @@ export function ChannelsActionDialog({
   const [presetName, setPresetName] = useState('');
   const [section, setSection] = useState('connection');
   const fieldsRef = useRef<HTMLDivElement | null>(null);
-  const showFields = useCallback((key: string) => {
+  const showFields = useCallback((key: string, invalid = false) => {
     setProviderPicker(false);
     setProviderSearch('');
     setSection(key);
@@ -764,8 +764,12 @@ export function ChannelsActionDialog({
       const fields = fieldsRef.current;
       const heading = fields?.querySelector<HTMLElement>('[data-editor-section="' + key + '"]');
       if (!fields || !heading) return;
-      fields.scrollTop = Math.max(0, fields.scrollTop + heading.getBoundingClientRect().top - fields.getBoundingClientRect().top);
-      heading.focus({ preventScroll: true });
+      fields.scrollTop = 0;
+      const target = invalid && heading.querySelector<HTMLElement>('[aria-invalid=true]:not([type=hidden])');
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: 'center' });
+      } else heading.focus({ preventScroll: true });
     });
   }, []);
 
@@ -2002,6 +2006,7 @@ export function ChannelsActionDialog({
         apiKeys: values.credentials?.apiKeys,
       });
       if (thirdPartyCredentialError) {
+        showFields('connection', true);
         form.setError('credentials.apiKeys', {
           type: 'manual',
           message: t(thirdPartyCredentialError),
@@ -2071,6 +2076,7 @@ export function ChannelsActionDialog({
         (isCodexType || selectedApiFormat === OPENAI_RESPONSES) &&
         !baseURLMatchesResponsesTransport(dataWithModels.baseURL, requiredResponsesTransport)
       ) {
+        showFields('connection', true);
         form.setError('baseURL', {
           type: 'manual',
           message: t(getResponsesTransportBaseURLError(requiredResponsesTransport)),
@@ -2761,7 +2767,13 @@ export function ChannelsActionDialog({
               className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden py-1 transition-all duration-300 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'hidden xl:flex xl:pr-2' : 'flex'}`}
             >
               <Form {...form}>
-                <form id='channel-form' noValidate onSubmit={form.handleSubmit(onSubmit)} className='wivre-editor-form'>
+                <form id='channel-form' noValidate onSubmit={form.handleSubmit(onSubmit, (errors) => {
+                  const key = Object.keys(errors)[0];
+                  const panel = ['supportedModels', 'manualModels', 'policies', 'autoSyncSupportedModels', 'autoSyncModelPattern'].includes(key)
+                    ? 'models' : key === 'defaultTestModel' ? 'runtime'
+                    : ['tags', 'remark'].includes(key) ? 'reliability' : 'connection';
+                  showFields(panel, true);
+                })} className='wivre-editor-form'>
                   <div className='wivre-editor-tools'>
                     <button type='button' className='wivre-provider-choice' aria-expanded={providerPicker}
                       aria-controls='wivre-providers' data-testid='choose-provider'
@@ -2773,6 +2785,7 @@ export function ChannelsActionDialog({
                     <div role='group' aria-label={t('channels.editor.sections')} className='wivre-editor-jump'>
                       {['connection', 'models', 'runtime', 'reliability'].map((key) => (
                         <button key={key} type='button' data-testid={'channel-jump-' + key}
+                          aria-controls={'channel-panel-' + key} aria-pressed={section === key && !providerPicker}
                           aria-current={section === key && !providerPicker ? 'location' : undefined} onClick={() => showFields(key)}>
                           {t('channels.editor.' + key)}
                           {key === 'models' && <small>{supportedModels.length}</small>}
@@ -2861,14 +2874,9 @@ export function ChannelsActionDialog({
 
                     {/* Right Side - Form Fields */}
                     <div ref={fieldsRef} className='wivre-editor-fields @container/channel-fields min-w-0 flex-1 space-y-5 overflow-y-auto [&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate'
-                      onScroll={(event) => {
-                        const fields = event.currentTarget;
-                        const top = fields.getBoundingClientRect().top + 20;
-                        const headings = fields.querySelectorAll<HTMLElement>('[data-editor-section]');
-                        const active = Array.from(headings).filter((node) => node.getBoundingClientRect().top <= top).at(-1);
-                        setSection(active?.dataset.editorSection ?? 'connection');
-                      }}>
-                      <div className='flex items-start gap-2' data-editor-section='connection' tabIndex={-1}>
+>
+                      <section id='channel-panel-connection' hidden={section !== 'connection'} data-editor-section='connection' tabIndex={-1} className='space-y-5'>
+                      <div className='flex items-start gap-2'>
                         <SlidersHorizontal className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
                           <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.connection.title')}</h3>
@@ -3852,7 +3860,9 @@ export function ChannelsActionDialog({
                         />
                       )}
 
-                      <div className='border-border/60 flex items-start gap-2 border-t pt-4' data-editor-section='models' tabIndex={-1}>
+                      </section>
+                      <section id='channel-panel-models' hidden={section !== 'models'} data-editor-section='models' tabIndex={-1} className='space-y-5'>
+                      <div className='flex items-start gap-2'>
                         <Route className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
                           <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.models.title')}</h3>
@@ -4397,7 +4407,8 @@ export function ChannelsActionDialog({
                         </div>
                       </div>
 
-                      <section className='border-border/60 space-y-4 border-t pt-4' data-editor-section='runtime' tabIndex={-1}>
+                      </section>
+                      <section id='channel-panel-runtime' hidden={section !== 'runtime'} className='space-y-4' data-editor-section='runtime' tabIndex={-1}>
                         <div className='flex items-start gap-2'>
                           <Settings2 className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                           <div className='min-w-0'>
@@ -4532,7 +4543,7 @@ export function ChannelsActionDialog({
                         </div>
                       </section>
 
-                      <section className='border-border/60 space-y-4 border-t pt-4' data-editor-section='reliability' tabIndex={-1}>
+                      <section id='channel-panel-reliability' hidden={section !== 'reliability'} className='space-y-4' data-editor-section='reliability' tabIndex={-1}>
                         <div className='flex items-start gap-2'>
                           <ShieldCheck className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                           <div className='min-w-0'>
