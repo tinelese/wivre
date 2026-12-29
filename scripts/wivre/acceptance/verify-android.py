@@ -10,6 +10,8 @@ import sys
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
+from wivre_version import ANDROID_PACKAGE, DEBUG_LABEL, DEBUG_LABEL_ZH, DEBUG_PACKAGE, VERSION, VERSION_CODE
+
 root = Path(sys.argv[1])
 all_abis = ("arm64-v8a", "x86_64", "armeabi-v7a", "x86")
 requested = os.environ.get("WIVRE_DEVICE_ABI")
@@ -50,9 +52,9 @@ for abi in abis:
         package = next(line for line in out.splitlines() if line.startswith("package: "))
         attrs = dict(re.findall(r"(\w+)='([^']*)'", package))
         debug = name == "debug"
-        assert attrs["name"] == "io.github.tinelese.wivre" + (".debug.beta20" if debug else ""), package
-        assert attrs["versionCode"] == "1020"
-        assert attrs["versionName"] == "1.0.0-beta20" + ("-debug" if debug else "")
+        assert attrs["name"] == (DEBUG_PACKAGE if debug else ANDROID_PACKAGE), package
+        assert int(attrs["versionCode"]) == VERSION_CODE
+        assert attrs["versionName"] == VERSION + ("-debug" if debug else "")
         for field, expected in [
             (r"(?:minSdkVersion|sdkVersion)", "24"),
             ("targetSdkVersion", "37"),
@@ -60,10 +62,10 @@ for abi in abis:
             values = re.findall(r"^" + field + r":\s*'([^']+)'", out, re.M)
             assert values and set(values) <= {expected, expected + ".0"}, (abi, field, values)
         assert ("application-debuggable" in out.splitlines()) == debug
-        label = "Wivre Beta 20" if debug else "Wivre"
+        label = DEBUG_LABEL if debug else "Wivre"
         labels = dict(re.findall(r"^application-label(-[a-zA-Z0-9-]+)?:'([^']+)'", out, re.M))
         assert labels.get("") == label, (abi, name, labels.get(""))
-        assert labels.get("-zh") == ("Wivre 测试版 19" if debug else "Wivre"), (abi, name, labels.get("-zh"))
+        assert labels.get("-zh") == (DEBUG_LABEL_ZH if debug else "Wivre"), (abi, name, labels.get("-zh"))
         report[abi][name] = {key: attrs[key] for key in ("name", "versionCode", "versionName")}
         report[abi][name].update(apkBytes=apk.stat().st_size, gatewayBytes=lib.file_size, compressedBytes=lib.compress_size)
 

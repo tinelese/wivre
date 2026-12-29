@@ -2,6 +2,38 @@ plugins {
     id 'com.android.application'
 }
 
+// Use the same version as the gateway and distribution artifacts.
+def wivreVersion = providers.fileContents(layout.projectDirectory.file('../../internal/build/VERSION')).asText.get().trim()
+def betaMatch = wivreVersion =~ /^v1[.]0[.]0-beta([1-9][0-9]{0,2})$/
+if (!betaMatch.matches()) throw new GradleException('Expected a Wivre beta in internal/build/VERSION')
+def betaNumber = betaMatch[0][1].toInteger()
+
+abstract class WriteDebugLabels extends DefaultTask {
+    @Input abstract Property<Integer> getBetaNumber()
+    @OutputDirectory abstract DirectoryProperty getOutputDirectory()
+
+    @TaskAction void writeLabels() {
+        def root = outputDirectory.get().asFile
+        int beta = betaNumber.get()
+        ['values': "Wivre Beta ${beta}", 'values-zh': "Wivre 测试版 ${beta}"].each { folder, label ->
+            def target = new File(root, "${folder}/wivre_debug_label.xml")
+            target.parentFile.mkdirs()
+            target.setText("""<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">${label}</string>
+</resources>
+""", 'UTF-8')
+        }
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withBuildType('debug')) { variant ->
+    def labelTask = tasks.register('writeWivreDebugLabels', WriteDebugLabels) {
+        it.betaNumber.set(betaNumber)
+    }
+    variant.sources.res.addGeneratedSourceDirectory(labelTask, { it.outputDirectory })
+}
+
 android {
     namespace 'io.github.tinelese.wivre'
 
@@ -23,8 +55,8 @@ android {
         applicationId 'io.github.tinelese.wivre'
         minSdk 24
         targetSdk 37
-        versionCode 1020
-        versionName '1.0.0-beta20'
+        versionCode (1000 + betaNumber)
+        versionName wivreVersion.substring(1)
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
     }
 
@@ -44,7 +76,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
         debug {
-            applicationIdSuffix '.debug.beta20'
+            applicationIdSuffix ".debug.beta${betaNumber}"
             versionNameSuffix '-debug'
         }
     }

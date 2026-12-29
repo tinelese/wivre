@@ -16,13 +16,14 @@ mkdir -m 700 -- "$qa"
 root=$PWD
 work=$(mktemp -d "$qa/build-XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
-cp -Rp android/{gradle,gradle.properties,build.gradle,settings.gradle,gradlew} "$work/"
-mkdir -p "$work/app"
-cp -Rp android/app/{build.gradle,proguard-rules.pro,src} "$work/app/"
+mkdir -p "$work/android/app" "$work/internal/build"
+cp -Rp android/{gradle,gradle.properties,build.gradle,settings.gradle,gradlew} "$work/android/"
+cp -Rp android/app/{build.gradle,proguard-rules.pro,src} "$work/android/app/"
+cp "$root/internal/build/VERSION" "$work/internal/build/VERSION"
 cd "$qa"
 openssl req -new -newkey rsa:2048 -x509 -noenc -days 2 -subj "/CN=Local Wivre QA" -addext "subjectAltName=IP:127.0.0.1" -addext "basicConstraints=critical,CA:TRUE" -addext "extendedKeyUsage=serverAuth" -keyout test-only.key -out localhost.crt
-cd "$work"
-sed -i "s/applicationIdSuffix '.debug.beta20'/applicationIdSuffix '.deviceqa'/" app/build.gradle
+cd "$work/android"
+sed -i "s/applicationIdSuffix .*/applicationIdSuffix '.deviceqa'/" app/build.gradle
 sed -i 's|@xml/network_security_config|@xml/wivre_device_qa|' app/src/main/AndroidManifest.xml
 mkdir -p app/src/main/res/raw
 cp "$qa/localhost.crt" app/src/main/res/raw/wivre_device_qa.crt

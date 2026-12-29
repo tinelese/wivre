@@ -56,8 +56,6 @@ added	-	android/.gitignore
 added	-	android/README.md
 added	-	android/app/build.gradle
 added	-	android/app/proguard-rules.pro
-added	-	android/app/src/debug/res/values-zh/strings.xml
-added	-	android/app/src/debug/res/values/strings.xml
 added	-	android/app/src/main/AndroidManifest.xml
 added	-	android/app/src/main/java/io/github/tinelese/wivre/DialogMaterial.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayLayout.java
@@ -2930,6 +2928,7 @@ added	-	scripts/wivre/acceptance/verify-metrics.py
 added	-	scripts/wivre/acceptance/verify-reference.py
 added	-	scripts/wivre/acceptance/verify-serial.py
 added	-	scripts/wivre/acceptance/verify-web-notices.py
+added	-	scripts/wivre/acceptance/wivre_version.py
 added	-	scripts/wivre/acceptance/workspace.mjs
 added	-	scripts/wivre/android-32-modfile.py
 added	-	scripts/wivre/android-gateway.sh

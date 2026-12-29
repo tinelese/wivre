@@ -13,6 +13,8 @@ import tarfile
 from xml.etree import ElementTree as xml
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from wivre_version import VERSION
+
 
 def require(ok, message):
     if not ok:
@@ -106,8 +108,7 @@ require(
     not subprocess.check_output(["git", "status", "--porcelain"]),
     "Commit generated files first",
 )
-version = Path("internal/build/VERSION").read_text().strip().removeprefix("v")
-require(version == "1.0.0-beta20", "This kit targets beta20")
+version = VERSION
 results = {}
 for line in (root / "results.tsv").read_text().splitlines():
     label, status, seconds = line.split("\t")
