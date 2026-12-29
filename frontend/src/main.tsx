@@ -18,6 +18,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router';
 import { toast } from 'sonner';
 import { useAuthStore } from '@/stores/authStore';
 import { getBasePath } from '@/lib/app-path';
+import { isAndroidWebView } from '@/lib/browser-renderer';
 import { getSafeRedirect, shouldRedirectUnauthorizedToSignIn } from '@/lib/auth-redirect';
 import { handleServerError } from '@/utils/handle-server-error';
 import { FontProvider } from './context/font-context';
@@ -31,6 +32,7 @@ import { installStaleChunkRecovery } from './lib/stale-chunk-recovery';
 // Generated Routes
 import { routeTree } from './routeTree.gen';
 
+if (isAndroidWebView(navigator.userAgent)) document.documentElement.dataset.renderer = 'android-webview';
 installStaleChunkRecovery(import.meta.url);
 
 const queryClient = new QueryClient({

@@ -603,6 +603,8 @@ edited	frontend/src/index.css	frontend/src/index.css
 edited	frontend/src/lib/api-client.ts	frontend/src/lib/api-client.ts
 edited	frontend/src/lib/app-path.ts	frontend/src/lib/app-path.ts
 edited	frontend/src/lib/auth-redirect.ts	frontend/src/lib/auth-redirect.ts
+added	-	frontend/src/lib/browser-renderer.test.mjs
+added	-	frontend/src/lib/browser-renderer.ts
 added	-	frontend/src/lib/device-language.test.mjs
 added	-	frontend/src/lib/device-language.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts
@@ -2891,6 +2893,8 @@ added	-	scripts/wivre/acceptance/android-smoke.py
 added	-	scripts/wivre/acceptance/android_device.py
 added	-	scripts/wivre/acceptance/android_layout.py
 added	-	scripts/wivre/acceptance/android_local.py
+added	-	scripts/wivre/acceptance/android_pixels.py
+added	-	scripts/wivre/acceptance/android_regions.py
 added	-	scripts/wivre/acceptance/beta9-packages.sha256
 added	-	scripts/wivre/acceptance/browser-login.mjs
 added	-	scripts/wivre/acceptance/bundle-review.py

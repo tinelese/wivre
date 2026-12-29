@@ -38,6 +38,11 @@ function edgeMap(width: number, height: number, radius: number) {
 }
 
 export function GlassEdge() {
+  if (typeof document === 'undefined' || document.documentElement.dataset.renderer === 'android-webview') return null;
+  return <RefractiveEdge />;
+}
+
+function RefractiveEdge() {
   const id = 'wivre-rim-' + useId().replace(/[^a-zA-Z0-9_-]/g, '');
   const image = useRef<SVGFEImageElement>(null);
   const opaque = useExperience((state) => state.opaque);

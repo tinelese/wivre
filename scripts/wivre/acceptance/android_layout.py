@@ -3,6 +3,8 @@ from contextlib import contextmanager
 import re
 import time
 
+from android_regions import capture_regions, CLIENT_TABS
+
 
 def bounds(device, nodes, title):
     element = device.matches(nodes, title)[0]
@@ -80,11 +82,11 @@ def workspace(device):
         assert not device.matches(data, "停止网关"), "duplicate native toolbar"
         assert not device.matches(data, "选择适合你的 Wivre 模式")
         time.sleep(5)  # WebView accessibility updates ahead of the resized surface.
-        device.screenshot("tablet-workspace")
+        capture_regions(device, "tablet-workspace", CLIENT_TABS)
         device.shell("settings", "put", "system", "user_rotation", "1")
         time.sleep(2)
         device.wait_for("个人网关")
         time.sleep(5)  # WebView accessibility updates ahead of the resized surface.
-        device.screenshot("tablet-workspace-wide")
+        capture_regions(device, "tablet-workspace-wide", CLIENT_TABS)
         device.pass_check("a live local WebView retains personal mode through tablet and landscape changes")
     device.wait_for("个人网关")

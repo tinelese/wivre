@@ -7,6 +7,9 @@ import sys
 
 from PIL import Image, ImageStat
 
+from android_pixels import mode_margin_break, tab_ink
+from android_regions import CLIENT_TABS, WORKSPACE_MODES
+
 root = Path(sys.argv[1])
 api = os.environ["API"]
 sdk = api.split(".")[0]
@@ -85,6 +88,30 @@ for name in sorted(expected):
         }
 if len({v["sha256"] for v in screens.values()}) != len(screens):
     raise ValueError("The emulator repeated an identical frame for different actions")
-report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens}
+# A nonuniform frame with expected text in its accessibility tree can
+# still have a large stale tile covering actual controls.
+scenes = {} if legacy else {"device-welcome": WORKSPACE_MODES, "device-workspace": CLIENT_TABS}
+if sdk == "35":
+    scenes.update({"tablet-workspace": CLIENT_TABS, "tablet-workspace-wide": CLIENT_TABS})
+paint_checks = {}
+for scene, labels in scenes.items():
+    areas = json.loads((root / "debug" / (scene + "-regions.json")).read_text())
+    if set(areas) != set(labels):
+        raise ValueError("Missing visual regions for " + scene)
+    with Image.open(root / "debug" / (scene + ".png")) as screen:
+        for label, (l, t, r, b) in areas.items():
+            if not (0 <= l < r <= screen.width and 0 <= t < b <= screen.height):
+                raise ValueError(f"Offscreen region for {scene} {label}")
+        if scene == "device-welcome":
+            amount = mode_margin_break(screen, *(areas[label] for label in labels))
+            paint_checks[scene] = {"longestPanelBreak": amount}
+            if amount > .08:
+                raise ValueError(f"First-run dialog has a rectangular paint gap ({amount:.1%})")
+        else:
+            ink = {label: tab_ink(screen, areas[label]) for label in labels}
+            paint_checks[scene] = ink
+            if missing := [label for label, amount in ink.items() if amount < .012]:
+                raise ValueError("Missing or clipped tab paint in " + scene + ": " + ", ".join(missing))
+report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens, "paintChecks": paint_checks}
 (root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
 print("PASS", len(screens), "distinct Android screenshots with non-uniform content")
