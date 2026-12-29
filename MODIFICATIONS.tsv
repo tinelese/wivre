@@ -2929,4 +2929,6 @@ added	-	scripts/wivre/test_candidate_parts.py
 added	-	scripts/wivre/test_cleanup_guard.py
 added	-	scripts/wivre/test_storage_copy.py
 added	-	scripts/wivre/vps-check.sh
+added	-	scripts/wivre/windows/WivreUI.c
 added	-	scripts/wivre/windows/makensis
+added	-	scripts/wivre/windows/preview.nsi
