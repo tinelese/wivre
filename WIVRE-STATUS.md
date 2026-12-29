@@ -1,5 +1,19 @@
 # Wivre 版本与验收范围
 
+## Beta16 候选版
+
+[Beta16 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108903339) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18110505551) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108698497) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18109911522) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18110505558) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108124710) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18110350825) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009/artifacts/18108094665)
+
+提交 `3361e26`。VPS 已通过 633 项前端单测、类型检查、生产构建、交互回归、45 项触控和 38 个字号视图检查。53 个工作区视图中有 47 个执行自动无障碍扫描，未报告违规。
+
+ARM64 构建通过 13 项 Android 单测。VPS 调试包 62,522,568 字节，未签名发行包 54,688,509 字节，其中网关库压缩后为 54,187,400 字节。试用选择 debug。调试包 `io.github.tinelese.wivre.debug.beta16` 使用独立数据目录，请保留旧版和备份。
+
+### 候选包平台验收记录
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52438639206) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52438643730) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52438648139) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52438652943) · [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52438656969) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52438661220) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52438665390)
+
+模拟器不覆盖厂商后台策略、真实耗电或正式签名升级。后续提交不包含在本次下载中。
+
 ## Beta15 候选版
 
 [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067680579) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066363444) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066478113) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066014118) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18068060336) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067077080) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18067171972) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612/artifacts/18066841851)
