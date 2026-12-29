@@ -132,6 +132,12 @@ static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
             backdrop(h,(HDC)w);
             return TRUE;
         case WM_CTLCOLORDLG: case WM_CTLCOLORSTATIC: case WM_CTLCOLORBTN:
+            if (GetDlgCtrlID((HWND)l)==4903) {
+                SetTextColor((HDC)w,INK);
+                SetBkColor((HDC)w,PANEL);
+                SetDCBrushColor((HDC)w,PANEL);
+                return (LRESULT)GetStockObject(DC_BRUSH);
+            }
             return (LRESULT)material((HWND)l,(HDC)w);
         case WM_COMMAND:
             if (ref==1 && LOWORD(w)==1001 && HIWORD(w)==BN_CLICKED) {

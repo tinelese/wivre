@@ -140,6 +140,16 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
+          $app = Start-Process "$env:RUNNER_TEMP/TestRemove.exe" -ArgumentList "_?=$env:RUNNER_TEMP\Wivre" -PassThru
+          try {
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-uninstall.png" -View setup
+            $page = [WivreWindow]::FindWindowEx($app.MainWindowHandle,[IntPtr]::Zero,"#32770",$null)
+            if ([WivreWindow]::Address($page,4903) -ne "$env:RUNNER_TEMP\Wivre") {throw "Wrong uninstall directory"}
+            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($app.MainWindowHandle,2),245,[IntPtr]::Zero,[IntPtr]::Zero)
+            if (!$app.WaitForExit(5000)) {throw "Uninstall cancellation did not close the panel"}
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

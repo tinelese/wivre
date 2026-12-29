@@ -10,6 +10,9 @@ $window = (Get-Process -Id $ApplicationId).MainWindowHandle
 $language = if (([WivreWindow]::GetUserDefaultUILanguage() -band 1023) -eq 4) {2052} else {1033}
 if ([WivreWindow]::GetProp($window,'WivreLang').ToInt32() -ne $language) { throw 'Unexpected installer language' }
 if ($View -eq 'uninstall') {
+    $page = [WivreWindow]::FindWindowEx($window,[IntPtr]::Zero,'#32770',$null)
+    $expected = Split-Path -Parent (Get-Process -Id $ApplicationId).Path
+    if ([WivreWindow]::Address($page,4903) -ne $expected) { throw 'Confirmation shows an incorrect installation path' }
     $cancel = [WivreWindow]::GetDlgItem($window,2)
     if (!$cancel.ToInt64()) { throw 'No uninstaller cancel action' }
     [void][WivreWindow]::PostMessage($cancel,245,[IntPtr]::Zero,[IntPtr]::Zero)
