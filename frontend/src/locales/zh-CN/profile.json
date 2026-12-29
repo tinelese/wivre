@@ -1,6 +1,6 @@
 {
   "profile.title": "个人资料",
-  "profile.description": "这是其他人在网站上看到您的方式。",
+  "profile.description": "修改公开姓名和头像，管理登录方式。",
   "profile.form.fields.firstName.label": "名",
   "profile.form.fields.firstName.placeholder": "输入您的名",
   "profile.form.fields.firstName.description": "您的名字，将显示给其他用户。",
@@ -16,8 +16,8 @@
   "profile.form.fields.preferLanguage.options.en": "English",
   "profile.form.fields.preferLanguage.options.zh": "中文",
   "profile.form.fields.avatar.label": "头像",
-  "profile.form.fields.avatar.upload": "上传头像",
-  "profile.form.fields.avatar.description": "上传个人头像。推荐尺寸为200x200像素。",
+  "profile.form.fields.avatar.upload": "更换头像",
+  "profile.form.fields.avatar.description": "头像建议使用 200 × 200 像素。",
   "profile.form.validation.firstNameRequired": "名字不能为空。",
   "profile.form.validation.firstNameTooLong": "名字长度不能超过50个字符。",
   "profile.form.validation.lastNameRequired": "姓氏不能为空。",

@@ -41,3 +41,22 @@
   .nav-editor li button {min-width:2.75rem;min-height:3rem}
   .nav-editor label {min-height:3rem}
 }
+
+.wivre-profile {display:grid;min-width:0;grid-template-columns:minmax(0,1fr);gap:1rem}
+.wivre-profile-summary {display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.65rem 1rem;padding:0 0 1rem;border-bottom:1px solid var(--border)}
+.wivre-profile-names {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));gap:1rem}
+@container preference (max-width:33rem) {
+  .wivre-profile-summary {grid-template-columns:auto minmax(0,1fr)}
+  .wivre-profile-summary > button {grid-column:1/-1}
+}
+@container preference (max-width:16rem) {
+  .wivre-profile-summary {display:flex;flex-direction:column;align-items:stretch}
+  .nav-chosen ol {max-height:none;overflow:visible}
+  .nav-editor li {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:.5rem}
+  .nav-editor li > svg {display:none}
+  .nav-editor li span {grid-column:1/-1;margin-left:0}
+  .nav-editor li button {min-width:0;min-height:max(48px,1.65rem)}
+  .nav-editor .setting-subpages {flex-direction:column;align-items:stretch}
+  .nav-editor .setting-subpages button {width:100%}
+  .nav-chosen > div {flex-wrap:wrap}
+}

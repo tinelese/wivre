@@ -634,6 +634,7 @@ added	-	frontend/src/locales/en/home.json
 edited	frontend/src/locales/en/models.json	frontend/src/locales/en/models.json
 edited	frontend/src/locales/en/playground.json	frontend/src/locales/en/playground.json
 edited	frontend/src/locales/en/plugins.json	frontend/src/locales/en/plugins.json
+edited	frontend/src/locales/en/profile.json	frontend/src/locales/en/profile.json
 edited	frontend/src/locales/en/projects.json	frontend/src/locales/en/projects.json
 edited	frontend/src/locales/en/requests.json	frontend/src/locales/en/requests.json
 edited	frontend/src/locales/en/system.json	frontend/src/locales/en/system.json
@@ -649,6 +650,7 @@ added	-	frontend/src/locales/zh-CN/home.json
 edited	frontend/src/locales/zh-CN/models.json	frontend/src/locales/zh-CN/models.json
 edited	frontend/src/locales/zh-CN/playground.json	frontend/src/locales/zh-CN/playground.json
 edited	frontend/src/locales/zh-CN/plugins.json	frontend/src/locales/zh-CN/plugins.json
+edited	frontend/src/locales/zh-CN/profile.json	frontend/src/locales/zh-CN/profile.json
 edited	frontend/src/locales/zh-CN/projects.json	frontend/src/locales/zh-CN/projects.json
 edited	frontend/src/locales/zh-CN/requests.json	frontend/src/locales/zh-CN/requests.json
 edited	frontend/src/locales/zh-CN/system.json	frontend/src/locales/zh-CN/system.json
