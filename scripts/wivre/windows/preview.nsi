@@ -14,6 +14,9 @@ BrandingText " "
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
+Function .onInit
+  StrCpy $LANGUAGE 2052
+FunctionEnd
 Section
   Sleep 900
 SectionEnd

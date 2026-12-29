@@ -115,6 +115,14 @@ ENTRY(Frame) {
     DwmSetWindowAttribute(root, 20, &dark, sizeof(dark));
     COLORREF color = BASE;
     DwmSetWindowAttribute(root, 35, &color, sizeof(color));
+    // The header separator in the stock dialog has no stable ID.
+    for (HWND child = GetWindow(root, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) {
+        DWORD flags = GetWindowLongW(child, GWL_STYLE);
+        WCHAR name[24];
+        GetClassNameW(child, name, ARRAYSIZE(name));
+        if (!lstrcmpiW(name, L"Static") && (flags & SS_TYPEMASK) == SS_ETCHEDHORZ)
+            SetWindowPos(child, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+    }
     style(GetDlgItem(root, IDOK), TRUE, TRUE);
     style(GetDlgItem(root, IDCANCEL), FALSE, TRUE);
     style(GetDlgItem(root, 3), FALSE, TRUE);
@@ -133,19 +141,29 @@ ENTRY(Location) {
     WCHAR title[256];
     GetWindowTextW(box, title, ARRAYSIZE(title));
     HWND label = GetDlgItem(page, 1006);
+    int gap = scale(page, 8);
+    int y = r.top - 5 * gap;
     HWND caption = CreateWindowW(L"STATIC", title, WS_CHILD | WS_VISIBLE | SS_LEFT,
-        r.left, r.top-scale(page, 10), r.right-r.left, scale(page, 20), page, NULL, NULL, NULL);
+        r.left, y, r.right-r.left, scale(page, 20), page, NULL, NULL, NULL);
     SendMessage(caption, WM_SETFONT, SendMessage(label, WM_GETFONT, 0, 0), TRUE);
     SetWindowLongW(caption, GWL_ID, 4901);
     SetWindowLongW(path, GWL_EXSTYLE, GetWindowLongW(path, GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
     SetWindowLongW(path, GWL_STYLE, GetWindowLongW(path, GWL_STYLE) & ~WS_BORDER);
-    RECT p;
-    GetWindowRect(path, &p);
-    MapWindowPoints(NULL, page, (POINT*)&p, 2);
-    SetWindowPos(path, NULL, r.left, p.top, p.right-r.left, p.bottom-p.top,
+    HWND browse = GetDlgItem(page, 1001);
+    int row = y + 3 * gap;
+    int width = r.right - r.left;
+    int buttonWidth = width / 5;
+    SetWindowPos(browse, NULL, r.right-buttonWidth, row, buttonWidth, 4*gap,
+                 SWP_NOZORDER | SWP_NOACTIVATE);
+    SetWindowPos(path, NULL, r.left, row + gap/2, width-buttonWidth-gap, 3*gap,
                  SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
     SendMessage(path, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(scale(path, 6), scale(path, 6)));
-    style(GetDlgItem(page, 1001), FALSE, TRUE);
+    style(browse, FALSE, FALSE);
+    for (int i = 0; i < 2; ++i) {
+        HWND space = GetDlgItem(page, 1023+i);
+        SetWindowPos(space, NULL, r.left, row + (6 + 3*i)*gap, width, 3*gap,
+                     SWP_NOZORDER | SWP_NOACTIVATE);
+    }
 }
 ENTRY(Progress) {
     if (!high_contrast()) style(GetDlgItem(FindWindowExW(root, NULL, L"#32770", NULL), 1027), FALSE, FALSE);
