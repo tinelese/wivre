@@ -2,13 +2,7 @@
 
 [中文](https://github.com/tinelese/wivre-recovery/blob/main/README.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [Build and test](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md) · [Plugin API](https://github.com/tinelese/wivre-recovery/blob/main/docs/en/development/plugins.md)
 
-Wivre is an AI gateway for desktop and Android. Desktop, mobile, and browser share the full management workspace. Android can run a local device gateway on demand or securely connect to a remote gateway over HTTPS. **1.0.0-beta10** is a preview candidate with Android and macOS build numbers incremented to 1010. A distribution-signed Android release package has not been produced. The complete beta10 candidate is still under GitHub Actions verification. The beta9 archive is retained as a historical record.
-
-[Download the historical beta9 preview](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 checksums](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS) · [Verification records in Chinese](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [Recovery guide in Chinese](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)
-
-Sign in to GitHub to download the [build for b89579796d](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850). The archive is scheduled to expire on January 25, 2027 at 20:58 UTC. Keep a copy and verify the files against the checksums. The Android debug APK is for testing. The release APK is unsigned.
-
-## Quick start
+Wivre is an AI gateway for desktop and Android. Desktop, Android and browser share the management workspace. Choose a local gateway or connect to an HTTPS server. Sign in to GitHub for the [Beta19 packages](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039). For Android, use the debug APK. Beta18 and Beta19 keep separate profiles. Release APKs are unsigned. [Screenshots](WIVRE-DESIGN.md) · [Verification](PREVIEW.md)
 
 1. Use the Windows installer or extract the portable ZIP and open `Wivre.exe`. On macOS, extract the universal `Wivre.app`. On Linux, open Wivre from the application menu or run `wivre-desktop`. Launch a local gateway on `127.0.0.1:18090` or connect to an existing HTTPS management root such as `https://gateway.example.org/team/`.
 2. Alternatively, run `WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre` from an empty directory and open `http://127.0.0.1:8090/`. Complete owner setup before exposing a remote endpoint. Set the bind address explicitly. The standalone server otherwise defaults to all interfaces.
