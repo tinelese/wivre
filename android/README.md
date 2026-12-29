@@ -2,7 +2,16 @@
 
 Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[beta9 APK、校验摘要和六种系统镜像的历史结果](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)。这些记录包含 API 24、30、35、36、37.0 和 37.2 上的 70 项调试包检查、34 项独立 HTTPS 检查和 46 张截图。它们验证的是 beta9，不代表本轮 beta15 代码。Beta11 的 API 24 与 35 模拟器和指定包流程已通过。Beta15 调试包使用独立包名 <code>io.github.tinelese.wivre.debug.beta15</code>，可与之前的调试包并存。发行版包名为 <code>io.github.tinelese.wivre</code>，最低 API 24、目标 API 37、版本号 1.0.0-beta15、versionCode 1015。使用 [AndroidX Activity 1.13.1](https://developer.android.com/jetpack/androidx/releases/activity#1.13.1)、[Core 1.20.0](https://developer.android.com/jetpack/androidx/releases/core#1.20.0) 和 WebKit 1.18.0。发行 APK 在发布者提供正式签名证书前保持未签名。
+[下载 Beta22](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217) · [查看安装包摘要](../docs/beta22/SHA256SUMS) · [手机和平板界面](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
+
+## 选择安装包
+
+- 在使用 ARM64 的手机上试用，请下载 [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217/artifacts/18184672831) 里的 `wivre-1.0.0-beta22-arm64-v8a-debug.apk`，大小为 57.87 MiB。其他架构有 [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217/artifacts/18186230373)、[x86](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217/artifacts/18186530331) 和 [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217/artifacts/18185737279)。登录 GitHub 后可下载。
+- 调试包名为 `io.github.tinelese.wivre.debug.beta22`。它和 Beta20、Beta21 可并存，各自保留独立数据。本机网关都使用 `127.0.0.1:18090`，切换版本前请先从旧版通知中停止网关。卸载旧版之前先备份需要的数据。
+- 发行包名为 `io.github.tinelese.wivre`。ARM64 的 `release-unsigned` 文件为 50.61 MiB，尚未签名。版本 1.0.0-beta22，versionCode 1022，最低 API 24，目标 API 37。Android 依赖和包名见 [build.gradle](app/build.gradle)。
+- 本次用 [API 24 手机](https://github.com/tinelese/wivre-recovery/actions/runs/52617583379)、[API 35 手机](https://github.com/tinelese/wivre-recovery/actions/runs/52617570453)、[API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52617563608)模拟器验证候选调试包。ARM64 包已完成文件检查，尚未在实体手机上验证。
+
+## 使用网关
 
 1. 选择运行方式。点击“启动本机网关”时，应用前台服务在 Android 设备本机启动网关，数据写入应用私有目录。连接远程实例时，先在服务器完成初始化，并为远程访问配置有效的 HTTPS 证书。
 2. 添加管理根 URL 和自定义名称。入口可使用域名、非默认端口或部署子路径。不要填入推理接口地址。
@@ -22,9 +31,13 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## 本机网关与后台运行
 
-手动启动后，独立的 :gateway 进程使用 specialUse 前台服务。返回实例列表可以停止网关。系统终止进程后需手动启动，未注册开机启动，也不要求关闭电池优化。需要长时间在线时建议把网关部署到常开设备。Beta15 压缩 APK 内的原生库，安装时会解压到应用目录，下载体积和占用空间不同。
+手动启动后，独立的 :gateway 进程使用 specialUse 前台服务。返回实例列表可以停止网关。系统终止进程后需手动启动，未注册开机启动，也不要求关闭电池优化。需要长时间在线时建议把网关部署到常开设备。APK 内的原生网关库会在安装时解压到应用目录，下载体积和占用空间不同。
 
-## Beta12 候选验证
+## 手机底栏
+
+在“更多 → 设置 → 导航与工作区 → 手机底栏”选择最多三个入口。底栏已满时，直接点想加入的功能，再点要换下的入口。新功能会放到原来的位置。切换工作区模式时，个人版和团队版分别读取各自的排列。
+
+## Beta12 历史验收
 
 [Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) 调试包使用 `io.github.tinelese.wivre.debug.beta12`，可与 Beta11 并存。[API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52197731361) / [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52197735086) 的网关、地址验证和 HTTPS 隔离流程通过，API 35 另核验系统启动器图标。
 
@@ -45,9 +58,3 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 同一任务还验证了调试包拒绝临时证书。另一个仅用于本次隔离模拟器的 `deviceqa` 测试变体信任指向 127.0.0.1 的临时证书，测试同域子路径隔离、系统与工具栏返回、HTTP 503 后重试、实例身份变化，以及实际网关的首次设置页。该包不进入交付目录。普通调试包和发行包的信任设置保持不变。
 
 [设备工作流](https://github.com/tinelese/wivre-recovery/blob/main/.github/workflows/device.yml)可填写 `candidate_run` 复测指定评审包，报告使用 `candidate.json` 和 `debug-sha256.txt` 关联原始 APK。任务临时编译的调试包与其他构建不保证使用相同的调试签名。
-
-## Beta13 ABI packages and local gateway
-
-Debug and release APKs are split into `arm64-v8a`, `armeabi-v7a`, `x86_64`, and `x86`. Choose the APK matching the device ABI. Beta13 uses `versionCode` 1013, above beta12's 1012. CI-generated debug signatures may differ between runs, so an in-place update from an earlier CI build is not guaranteed. Beta13 uses a side-by-side debug package to preserve the Beta12 installation. The release APK is unsigned until a distribution certificate is supplied.
-
-The app can connect to remote gateways over HTTPS. Its optional local gateway is a user-started foreground service bound to `127.0.0.1:18090`, with the complete management workspace and an app-private persistent database. Stop it in the workspace or its ongoing notification. It does not start at boot.

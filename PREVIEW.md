@@ -1,8 +1,20 @@
 # Wivre preview and recovery
 
+## Beta22 candidate
+
+[Candidate d308fe438e](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217) · [SHA-256 manifest](docs/beta22/SHA256SUMS) · [Installer and workspace gallery](WIVRE-DESIGN.md) · [Downloads and verification](WIVRE-STATUS.md)
+
+Choose a feature in a full phone dock and tap the shortcut you want to replace. The new feature keeps the same position. Cancelling leaves all three shortcuts in place. The sidebar and desktop toolbar use the same permission-filtered catalog as All features.
+
+The installer follows the Windows UI language and message font. Chinese language settings select Simplified Chinese and other languages use English. The English Windows host exercised the distributed installer and its directory chooser. A [separate rendering fixture](https://github.com/tinelese/wivre-recovery/actions/runs/52613986794) checked Chinese, 150% text scaling, keyboard navigation, the expandable log and both Windows animation settings.
+
+635 web unit tests passed. Browser verification included 188 checks, 62 workspace views and 45 touch cases. The separate readability audit covered 102 views. Windows, Ubuntu and Intel macOS 26 verified updating from Beta21, restarting and restoring an independent profile. The macOS 15 and 26 Apple silicon checks are awaiting hosted runners. The debug APK was exercised on API 24 and 35 phone emulators and an API 35 tablet emulator. The Beta22 debug package has a separate app identity. Preserve the previous installation and back up its data. Release APKs are unsigned. Physical devices, production data and distribution signing remain outside these checks.
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52617550492) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52617590076) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52617543909) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52617556501) · [macOS 26 Intel](https://github.com/tinelese/wivre-recovery/actions/runs/52617596484) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52617583379) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52617570453) · [API 35 tablet](https://github.com/tinelese/wivre-recovery/actions/runs/52617563608) · [Readability](https://github.com/tinelese/wivre-recovery/actions/runs/52617576996)
+
 ## Beta21 candidate
 
-[Candidate db36daa4b7](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339) · [SHA-256 manifest](docs/beta21/SHA256SUMS) · [Install screens, navigation and settings](WIVRE-DESIGN.md) · [Downloads and scope](WIVRE-STATUS.md)
+[Candidate db36daa4b7](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339) · [SHA-256 manifest](docs/beta21/SHA256SUMS) · [Install screens, navigation and settings](https://github.com/tinelese/wivre-recovery/blob/dcbafc38014f64d2505af5ee1ef3d69188ac36a2/WIVRE-DESIGN.md) · [Downloads and scope](WIVRE-STATUS.md)
 
 Windows setup and its folder picker follow the Windows UI language and message font. Chinese UI languages select Simplified Chinese. Other locales use English. The release candidate was exercised on an English Windows runner. A [separate rendering fixture](https://github.com/tinelese/wivre-recovery/actions/runs/52589763024) covered the Chinese panels and app-in-use responses.
 
