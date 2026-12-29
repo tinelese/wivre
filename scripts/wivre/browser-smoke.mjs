@@ -204,7 +204,7 @@ let prefix = '';
 const shot = (name) => page.screenshot({ path: join(output, prefix + name + '.png'), animations: 'disabled' });
 async function selectChinese() {
   await page.setViewportSize({ width: 1440, height: 940 });
-  await page.getByTestId('account-trigger').click();
+  await page.goto(base + '/settings/appearance');
     await page.locator('[data-testid=mobile-language-switch] button[title=English]').click();
   const changed = page.waitForResponse(
     (r) => r.request().postData()?.includes('preferLanguage') && r.request().postData()?.includes('mutation'),

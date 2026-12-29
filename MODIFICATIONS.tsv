@@ -244,6 +244,7 @@ edited	frontend/pnpm-workspace.yaml	frontend/pnpm-workspace.yaml
 edited	frontend/public/favicon.ico	frontend/public/favicon.ico
 omitted	frontend/public/logo.jpg	-
 added	-	frontend/public/wivre-icon.png
+added	-	frontend/public/wivre-mark.png
 added	-	frontend/src/assets/wivre-stroke.png
 edited	frontend/src/authenticated-layout.tsx	frontend/src/authenticated-layout.tsx
 edited	frontend/src/components/ai-elements/prompt-input.tsx	frontend/src/components/ai-elements/prompt-input.tsx
@@ -286,6 +287,7 @@ edited	frontend/src/components/layout/types.ts	frontend/src/components/layout/ty
 added	-	frontend/src/components/layout/welcome.css
 added	-	frontend/src/components/layout/workspace-mode-control.tsx
 added	-	frontend/src/components/layout/workspace.css
+edited	frontend/src/components/navigation-progress.tsx	frontend/src/components/navigation-progress.tsx
 edited	frontend/src/components/password-input.tsx	frontend/src/components/password-input.tsx
 edited	frontend/src/components/price-schedule-editor.tsx	frontend/src/components/price-schedule-editor.tsx
 edited	frontend/src/components/project-guard.tsx	frontend/src/components/project-guard.tsx

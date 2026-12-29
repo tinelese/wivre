@@ -14,5 +14,5 @@ export function NavigationProgress() {
     }
   }, [state.status]);
 
-  return <LoadingBar color='var(--muted-foreground)' ref={ref} shadow={true} height={2} />;
+  return <LoadingBar className='wivre-magma' color='#ed3725' ref={ref} shadow={false} height={2} />;
 }

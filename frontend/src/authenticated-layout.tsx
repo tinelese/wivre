@@ -1,4 +1,6 @@
-import { useEffect } from 'react';
+import { useAuthStore } from '@/stores/authStore';
+import { instanceKey } from '@/lib/app-path';
+import { useEffect, useRef } from 'react';
 import './components/layout/workspace.css';
 import './components/layout/navigation.css';
 import './components/layout/welcome.css';
@@ -32,6 +34,21 @@ export function AuthenticatedLayout({ children }: Props) {
   const recordModuleVisit = useSidebarPrefsStore((state) => state.recordModuleVisit);
 
   useEnsureSelectedProject();
+  const historyUser = useAuthStore(state => state.auth.user?.id);
+  const lastVisit = useRef('');
+  useEffect(() => {
+    const path = location.pathname;
+    if (!historyUser || !mode || lastVisit.current === path) return;
+    lastVisit.current = path;
+    if (!sidebarData.modules.some(m => m.groups.some(g => g.items.some(i => i.url === path)))) return;
+    const key = instanceKey('frequent:' + historyUser);
+    try {
+      const scores = JSON.parse(localStorage.getItem(key) || '{}') || {};
+      if (scores[path] === -1) return;
+      scores[path] = Math.min(100, (Number(scores[path]) || 0) + 1);
+      localStorage.setItem(key, JSON.stringify(scores));
+    } catch { /* preferences are optional */ }
+  }, [historyUser, location.pathname, mode, sidebarData.modules]);
 
   // Remember the last page of each module so its header tab can return there.
   useEffect(() => {

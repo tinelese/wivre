@@ -1,7 +1,5 @@
-import { MobileHeaderControls } from './mobile-header-controls';
-import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { BadgeCheck, CircleHelp, LogOut, SlidersHorizontal } from 'lucide-react';
+import { Settings, CircleHelp, LogOut } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -14,7 +12,6 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { SidebarMenu, SidebarMenuItem, useSidebar } from '@/components/ui/sidebar';
-import { MenuCustomizeDialog } from '@/components/layout/menu-customize-dialog';
 import { useSignOut } from '@/features/auth/data/auth';
 
 export function NavUser({
@@ -29,7 +26,6 @@ export function NavUser({
   const { isMobile } = useSidebar();
   const signOut = useSignOut();
   const { t } = useTranslation();
-  const [customizeOpen, setCustomizeOpen] = useState(false);
 
   // Check if avatar is a URL or initials
   const isAvatarUrl = user.avatar.startsWith('http') || user.avatar.startsWith('/') || user.avatar.startsWith('data:');
@@ -68,13 +64,11 @@ export function NavUser({
                 </div>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
-              {!isMobile && <MobileHeaderControls />}
-              <DropdownMenuSeparator />
               <DropdownMenuGroup>
                 <DropdownMenuItem asChild>
                   <Link to='/settings/profile' search={{ oidc_link: undefined }}>
-                    <BadgeCheck />
-                    {t('sidebar.userMenu.account')}
+                    <Settings />
+                    {t('wivre.settingsHub')}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
@@ -82,10 +76,6 @@ export function NavUser({
                     <CircleHelp />
                     {t('wivre.help')}
                   </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => setTimeout(() => setCustomizeOpen(true), 0)}>
-                  <SlidersHorizontal />
-                  {t('sidebar.userMenu.customizeMenu')}
                 </DropdownMenuItem>
               </DropdownMenuGroup>
               <DropdownMenuSeparator />
@@ -97,7 +87,6 @@ export function NavUser({
           </DropdownMenu>
         </SidebarMenuItem>
       </SidebarMenu>
-      {customizeOpen && <MenuCustomizeDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />}
     </>
   );
 }

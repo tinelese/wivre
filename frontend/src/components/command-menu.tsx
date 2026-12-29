@@ -22,7 +22,7 @@ import { isAuthExchangePath } from '@/lib/auth-redirect';
 import { useSearch } from '@/context/search-context';
 import { instanceKey } from '@/lib/app-path';
 import { useSignOut } from '@/features/auth/data/auth';
-import { MobileHeaderControls } from './layout/mobile-header-controls';
+import { useAuthStore } from '@/stores/authStore';
 import { Star } from 'lucide-react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { destinationLabels, taskOrder, taskSection } from './layout/task-map';
@@ -31,21 +31,17 @@ import { useSidebarData } from '../sidebar';
 function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
   const navigate = useNavigate();
   const signOut = useSignOut();
-  const key = instanceKey('favorite_routes');
-  const [editing, setEditing] = React.useState(false);
-  const [favorites, setFavorites] = React.useState<string[]>(() => {
-    try {
-      const stored: unknown = JSON.parse(localStorage.getItem(key) || '[]');
-      if (Array.isArray(stored)) return stored.filter(value => typeof value === 'string');
-    } catch { /* optional device preferences */ }
-    return [];
+  const user = useAuthStore(state => state.auth.user?.id);
+  const key = instanceKey('frequent:' + user);
+  const [scores, setScores] = React.useState<Record<string, number>>(() => {
+    try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch { return {}; }
   });
-  function toggle(path: string) {
-    const next = favorites.includes(path) ? favorites.filter(value => value !== path) : [...favorites, path];
-    setFavorites(next);
-    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* session only */ }
+  function dismiss(path: string) {
+    const next = {...scores, [path]: -1};
+    setScores(next);
+    try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* memory only */ }
   }
-  const { modules } = useSidebarData();
+  const { modules } = useSidebarData(true);
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [section, setSection] = React.useState('all');
@@ -57,7 +53,8 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
     }] : []))).sort((a, b) => taskOrder(String(a.item.url)) - taskOrder(String(b.item.url)));
   const sections = ['workspace', 'gateway', 'teamSpace'].filter(id => entries.some(entry => entry.section === id)).map(id => ({ id, title: t('wivre.navigation.' + id) }));
 
-  const pinned = entries.filter(({item}) => favorites.includes(item.matchPath || String(item.url)));
+  const pinned = entries.filter(({item}) => scores[String(item.url)] >= 2)
+    .sort((a,b) => scores[String(b.item.url)] - scores[String(a.item.url)]).slice(0,4);
   const openRoute = (to: string, params?: Record<string, string>) => {
     setOpen(false);
     void navigate({ to, ...(params ? { params } : {}) } as never);
@@ -81,7 +78,24 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             <CommandInput aria-label={t('sidebar.openNavigator')} value={query} onValueChange={setQuery}
               placeholder={t('sidebar.featureSearch')} className='h-11 text-base' />
           </div>
-          {!query && !editing && (
+          {!query && display === 'all' && pinned.length > 0 && (
+            <section data-testid='favorite-routes' className='mt-2 max-h-[22dvh] shrink-0 overflow-auto'>
+              <h3 className='mb-1 text-sm font-medium'>{t('wivre.favorites')}</h3>
+              <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
+                {pinned.map(({item}) => {
+                  const url = String(item.url);
+                  const title = destinationLabels[url] ? t(destinationLabels[url]) : item.title;
+                  return <div key={url} className='group flex min-w-0 items-center rounded-xl bg-accent'>
+                    <button className='flex min-h-12 min-w-0 flex-1 items-center gap-1 px-2 text-sm' onClick={() => openRoute(url,item.params)}>
+                      <Star aria-hidden className='size-4 shrink-0 text-primary' /><span className='truncate'>{title}</span>
+                    </button>
+                    <button aria-label={t('wivre.unpin') + ' ' + title} className='min-h-12 min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' onClick={() => dismiss(url)}>×</button>
+                  </div>;
+                })}
+              </div>
+            </section>
+          )}
+          {!query && (
             <div className='grid shrink-0 grid-flow-col auto-cols-fr gap-1 py-2' role='group' aria-label={t('sidebar.modulesLabel')}>
               {[{ id: 'all', title: t('common.all') }, ...sections].map(m => (
                 <button type='button' key={m.id} aria-pressed={section === m.id}
@@ -92,17 +106,6 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
           )}
           <CommandList className='min-h-0 max-h-none flex-1 overscroll-contain py-1'>
             <CommandEmpty>{t('sidebar.featureNoResults')}</CommandEmpty>
-            {!query && !editing && display === 'all' && pinned.length > 0 && (
-              <CommandGroup heading={t('wivre.favorites')} data-testid='favorite-routes' className='[&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
-                {pinned.map(({item}) => {
-                  const url = String(item.url);
-                  return <CommandItem key={item.matchPath || url} value={'favorite:' + (item.matchPath || url)}
-                    className='min-h-12 cursor-pointer gap-2 rounded-xl bg-accent' onSelect={() => openRoute(url, item.params)}>
-                    <Star className='size-4 text-primary' aria-hidden />{destinationLabels[url] ? t(destinationLabels[url]) : item.title}
-                  </CommandItem>;
-                })}
-              </CommandGroup>
-            )}
             {/* cmdk reorders matching items inside its own group as the user types. */}
             {sections.filter(group => display === 'all' || display === group.id).map(category => (
             <CommandGroup key={category.id} value={category.id} heading={category.title} className='py-1 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-1 sm:[&_[cmdk-group-items]]:grid-cols-3 lg:[&_[cmdk-group-items]]:grid-cols-4'>
@@ -111,23 +114,20 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
                 const path = item.matchPath || String(item.url);
                 const title = destinationLabels[String(item.url)] ? t(destinationLabels[String(item.url)]) : item.title;
                 return (
-                  <CommandItem key={path} data-route={path} aria-label={editing ? title + (favorites.includes(path) ? ' ★' : ' ☆') : undefined} value={path} keywords={[title, item.title, group, sectionTitle, category.title]}
-                    onSelect={() => editing ? toggle(path) : openRoute(String(item.url), item.params)}
+                  <CommandItem key={path} data-route={path} value={path} keywords={[title, item.title, group, sectionTitle, category.title]}
+                    onSelect={() => openRoute(String(item.url), item.params)}
                     className='wivre-tool min-h-12 cursor-pointer rounded-xl px-2'>
-                    {editing ? <Star aria-hidden className='size-4 shrink-0 text-primary' fill={favorites.includes(path) ? 'currentColor' : 'none'} /> : <Icon aria-hidden='true' className='size-[1.1rem] shrink-0' />}
+                    <Icon aria-hidden='true' className='size-[1.1rem] shrink-0' />
                     <span className='min-w-0 text-[13px] leading-tight break-words'>{title}</span>
                   </CommandItem>
                 );
               })}
             </CommandGroup>
             ))}
-            {!editing && display === 'all' && (
+            {display === 'all' && (
               <CommandGroup heading={t('sidebar.groups.settings')} className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
                 {[
-                  ['/settings/profile', t('sidebar.userMenu.account')],
-                  ['/settings/appearance', t('settings.nav.appearance')],
-                  ['/settings/display', t('wivre.customize')],
-                  ['/settings/notifications', t('settings.nav.notifications')],
+                  ['/settings/profile', t('wivre.settingsHub')],
                   ['/help-center', t('wivre.help')],
                 ].map(([path, label]) => (
                   <CommandItem key={path} value={path} data-route={path} keywords={[label]} onSelect={() => openRoute(path)} className='min-h-12 cursor-pointer rounded-xl'>
@@ -138,16 +138,10 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             )}
           </CommandList>
         </Command>
-        <div className='flex shrink-0 flex-wrap items-center justify-between gap-1 border-t pt-1'>
-          <button type='button' data-testid='edit-favorites' aria-pressed={editing} className='flex min-h-12 items-center gap-2 rounded-xl px-3 text-sm hover:bg-muted'
-            onClick={() => { setSection('all'); setQuery(''); setEditing(!editing); }}>
-            <Star className='size-4 text-primary' aria-hidden />{t(editing ? 'wivre.doneFavorites' : 'wivre.editFavorites')}
-          </button>
-          {isMobile && !editing && <>
-            <MobileHeaderControls />
-            <button type='button' className='min-h-12 rounded-xl px-2 text-sm hover:bg-muted' onClick={() => { setOpen(false); signOut(); }}>{t('sidebar.userMenu.logOut')}</button>
-          </>}
-        </div>
+        {isMobile && <div className='flex shrink-0 justify-between gap-1 border-t pt-1'>
+          <button className='min-h-12 px-3' onClick={() => openRoute('/settings/profile')}>{t('wivre.settingsHub')}</button>
+          <button className='min-h-12 px-3' onClick={() => { setOpen(false); signOut(); }}>{t('sidebar.userMenu.logOut')}</button>
+        </div>}
       </DialogContent>
     </Dialog>
   );

@@ -2033,3 +2033,7 @@ header.wivre-native-titlebar {
   :root:not(.wivre-still) .wivre-shell :is(button,a[href],#content,[data-slot=sidebar-container],[data-slot=sidebar-gap]) {transition-timing-function:var(--wivre-motion);transition-duration:180ms}
   :root:not(.wivre-still) .wivre-shell button:enabled:active {scale:.98}
 }
+
+.wivre-magma {background:linear-gradient(100deg,#83180e,#ee2911 32%,#ffb15a 47%,#ff4422 55%,#83180e) !important;background-size:210% 100% !important;box-shadow:0 0 8px #f33b2188}
+@keyframes magma-progress {to {background-position:210% 0}}
+@media(prefers-reduced-motion:no-preference) {html:not(.wivre-still) .wivre-magma {animation:magma-progress 1.6s linear infinite}}

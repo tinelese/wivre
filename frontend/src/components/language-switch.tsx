@@ -14,14 +14,14 @@ export function LanguageSwitch() {
   const { currentLanguage, changeLanguage, isUpdating } = useLanguage();
   const { t } = useTranslation();
 
-  const currentLanguageInfo = languages.find((lang) => lang.code === currentLanguage) || languages[0];
+  const currentLanguageInfo = languages.find((lang) => lang.code === currentLanguage.split('-')[0]) || languages[0];
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant='ghost' size='sm' className='h-8 w-8 px-0' title={currentLanguageInfo.name} disabled={isUpdating}>
+        <Button variant='ghost' size='sm' className='min-h-11 gap-2 px-3' title={currentLanguageInfo.name} disabled={isUpdating}>
           <IconLanguage className='h-4 w-4' />
-          <span className='sr-only'>{t('language.toggle')}</span>
+          <span>{currentLanguageInfo.name}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>

@@ -1,4 +1,17 @@
 {
+  "wivre.settingsHub": "设置",
+  "wivre.mine": "个人",
+  "wivre.locale": "界面语言",
+  "wivre.unpin": "从常用移除",
+  "wivre.advanced": "高级",
+  "wivre.shortcutLimit": "侧栏快捷入口 · 最多 6 个",
+  "wivre.backPage": "返回",
+  "wivre.reloadPage": "刷新",
+  "wivre.forwardPage": "前进",
+  "wivre.findTool": "搜索功能",
+  "wivre.basic": "基础",
+  "wivre.accessKey": "API 密钥",
+
   "wivre.favorites": "常用",
   "wivre.editFavorites": "编辑常用",
   "wivre.doneFavorites": "完成",
