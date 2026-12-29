@@ -1373,6 +1373,37 @@ try {
       await expect(usage.locator('[data-active=true]').first()).toBeVisible();
       await expect.poll(() => usage.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       console.log('PASS owner member usage drilldown and cost ranking');
+      await gql('mutation { completeSystemModelSettingOnboarding(input: {}) }');
+      await gql('mutation($input:CreateModelInput!) { createModel(input:$input){id} }', {
+        input: { developer:'deepseek', modelID:'wivre-route-fixture', type:'chat', name:'Routing fixture',
+          icon:'DeepSeek', group:'deepseek', modelCard:{}, settings:{ associations:[] } },
+      });
+      await page.setViewportSize({ width:390, height:844 });
+      await visit('/models');
+      await page.getByRole('button', {name:/^Rules: 0/}).first().click({timeout:12000});
+      const routing = page.getByTestId('routing-editor');
+      await expect(routing).toBeVisible();
+      await routing.getByRole('button', {name:'Add Rule'}).click();
+      const priority = routing.getByRole('spinbutton').first();
+      await priority.fill('101');
+      await page.getByTestId('route-preview').click();
+      await expect(routing).toContainText('Correct the rule priority');
+      await page.getByTestId('route-rules').click();
+      await expect(priority).toHaveValue('101');
+      await priority.fill('3');
+      await page.getByTestId('route-preview').click();
+      await expect(routing.getByRole('searchbox')).toBeVisible();
+      await expect(routing).not.toContainText('Correct the rule priority');
+      await page.getByTestId('route-rules').click();
+      await expect(priority).toHaveValue('3');
+      for (const width of [320, 390, 768, 1180]) {
+        await page.setViewportSize({width, height: 820});
+        await expect.poll(() => routing.evaluate(el => Math.max(...[el,...el.querySelectorAll('.overflow-y-auto')].map(x=>x.scrollWidth-x.clientWidth)))).toBeLessThanOrEqual(1);
+        await shot('routing-' + width);
+      }
+      await page.keyboard.press('Escape');
+      await expect(routing).toBeHidden();
+      console.log('PASS model routing preview and draft across four widths');
     }
     const quick = process.argv.includes('--quick');
     if (reading) {
