@@ -20,7 +20,7 @@
 .nav-editor .dock-choice[aria-pressed=true] svg,.nav-editor .dock-choice svg:last-child {color:var(--primary)}
 .dock-replace {max-width:min(28rem,100% - 1.25rem);gap:.85rem;padding:1rem;border-radius:1.5rem;overflow-wrap:anywhere}
 .dock-replace [data-slot=dialog-title] {line-height:1.4}
-.dock-replace [data-slot=dialog-description] {line-height:1.55}
+.dock-replace [data-slot=dialog-description] {line-height:1.55;text-wrap:balance}
 .dock-replace-item {display:flex;align-items:center;flex-wrap:wrap;width:100%;text-align:start;min-height:3.3rem;gap:.6rem;padding:.65rem .9rem}
 .dock-replace-item:first-child {border-start-start-radius:1rem;border-start-end-radius:1rem}
 .dock-replace-item:last-child {border-end-start-radius:1rem;border-end-end-radius:1rem}

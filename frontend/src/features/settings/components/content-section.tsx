@@ -1,6 +1,6 @@
 interface ContentSectionProps {
   title: string;
-  desc: string;
+  desc?: string;
   children: React.JSX.Element;
 }
 
@@ -9,7 +9,7 @@ export default function ContentSection({ title, desc, children }: ContentSection
     <section aria-labelledby='preference-title'>
       <header className='wivre-preference-heading'>
         <h1 id='preference-title'>{title}</h1>
-        <p>{desc}</p>
+        {desc && <p>{desc}</p>}
       </header>
       <div className='wivre-preference-card wivre-edit-body'>{children}</div>
     </section>

@@ -28,10 +28,9 @@ static int scale(HWND h, int n) {
     return MulDiv(n, dpi, 96);
 }
 
+static BOOL followPointer;
 #include "glass.h"
 #include "widgets.h"
-
-static BOOL followPointer;
 
 static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
     RECT r;
@@ -140,6 +139,24 @@ static void place(HWND h, int x, int y, int w, int height, int font) {
     if (font >= 0) SendMessage(h, WM_SETFONT, (WPARAM)fonts[font], TRUE);
 }
 static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR key, DWORD_PTR ref) {
+    if (msg == WM_MOUSEMOVE && followPointer) {
+        // Repaint only the badge when its reflected light would move.
+        HANDLE old = GetPropW(h, L"WivreLight");
+        int step = max(1, px(4));
+        DWORD x = min(LOWORD(l), px(620)) / step, y = min(HIWORD(l), px(160)) / step;
+        HANDLE next = (HANDLE)(UINT_PTR)(1 + MAKELONG(x,y));
+        TRACKMOUSEEVENT tracking = {sizeof(tracking), TME_LEAVE, h, 0};
+        if (old != next && (old || TrackMouseEvent(&tracking))) {
+            SetPropW(h, L"WivreLight", next);
+            RECT lens = badgeRect();
+            InvalidateRect(h, &lens, FALSE);
+        }
+    }
+    if (msg == WM_MOUSELEAVE) {
+        RemovePropW(h, L"WivreLight");
+        RECT lens = badgeRect();
+        InvalidateRect(h, &lens, FALSE);
+    }
     if (msg == WM_LBUTTONDOWN) {
         ReleaseCapture();
         SendMessage(GetParent(h), WM_NCLBUTTONDOWN, HTCAPTION, GetMessagePos());
@@ -148,6 +165,9 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
     if (msg == WM_PAINT) {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
+        RECT lens=badgeRect();
+        if (GetPropW(h,L"WivreLight") && RectVisible(dc,&lens) && lightBadge(h,dc,lens))
+            ExcludeClipRect(dc,lens.left,lens.top,lens.right,lens.bottom);
         backdrop(h,dc);
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, INK);
@@ -162,6 +182,7 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
         return 0;
     }
     if (msg == WM_NCDESTROY) {
+        RemovePropW(h, L"WivreLight");
         RemoveWindowSubclass(h, banner, key);
         DeleteObject(sheet);
         for (int i=0; i<4; i++) DeleteObject(fonts[i]);
@@ -172,6 +193,7 @@ ENTRY(Frame) {
     chinese = (ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
     if (high_contrast()) return;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&followPointer,0);
+    if (followPointer) SetPropW(root,L"WivreMotion",(HANDLE)1);
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &plugin)) return;
     RECT work;
@@ -249,7 +271,22 @@ ENTRY(Progress) {
     place(GetDlgItem(page,1006),0,55,548,24,0);
     place(GetDlgItem(page,1004),0,37,548,12,-1);
     SetWindowSubclass(GetDlgItem(page,1004),progressBar,1,0);
-    place(GetDlgItem(page,1016),0,81,548,82,0);
+    // NSIS fills its own list view as files are written. Keep selection,
+    // copying and the keyboard while matching the directory field treatment.
+    HWND detail=GetDlgItem(page,1016);
+    if (detail) {
+        SetWindowTheme(detail,L"DarkMode_Explorer",NULL);
+        SetWindowLongW(detail,GWL_EXSTYLE,GetWindowLongW(detail,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
+        SetWindowLongW(detail,GWL_STYLE,GetWindowLongW(detail,GWL_STYLE) & ~WS_BORDER);
+        place(detail,0,81,548,82,0);
+        SetWindowPos(detail,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+        ListView_SetBkColor(detail,PANEL);
+        ListView_SetTextBkColor(detail,PANEL);
+        ListView_SetTextColor(detail,INK);
+        ListView_SetExtendedListViewStyleEx(detail,LVS_EX_DOUBLEBUFFER,LVS_EX_DOUBLEBUFFER);
+        HRGN clip=CreateRoundRectRgn(0,0,px(548)+1,px(82)+1,px(16),px(16));
+        if (clip && !SetWindowRgn(detail,clip,TRUE)) DeleteObject(clip);
+    }
     place(GetDlgItem(page,1027),0,90,180,40,0);
     style(GetDlgItem(page,1027),FALSE,FALSE);
 }
@@ -306,8 +343,8 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         child(dlg,L"STATIC",L"Wivre Desktop",SS_LEFT,0,36,48,398,58,3);
         child(dlg,L"STATIC",tr(L"Wivre is still running",L"Wivre 仍在运行"),SS_LEFT,0,36,182,528,38,2);
         const WCHAR *details=l ?
-          tr(L"Save your work first. Setup will ask Wivre to quit, then force it to close after 10 seconds if necessary.",
-              L"请先保存工作。继续后将请求退出 Wivre，若 10 秒后仍在运行，将强制关闭。") :
+          tr(L"Save your work first. If Wivre hasn't quit after 10 seconds, setup will force it to close.",
+              L"请先保存工作。若 Wivre 在 10 秒内未退出，安装程序将强制关闭它。") :
           tr(L"Close Wivre manually and try again.",L"请手动退出 Wivre 后重试。");
         child(dlg,L"STATIC",details,SS_LEFT,0,36,236,535,80,1);
         if (l) folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);

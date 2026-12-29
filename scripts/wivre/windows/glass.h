@@ -65,9 +65,61 @@ static void backdrop(HWND h,HDC dc) {
     FillRect(dc,&r,material(h,dc));
 }
 
+// The badge sits on a glass lens in the top-right corner of the header.
+// Sample the installed artwork in memory. No desktop capture or idle work.
+static RECT badgeRect(void) {
+    RECT r={px(450),px(14),px(584),px(144)};
+    return r;
+}
+
+static BOOL lightBadge(HWND h,HDC dc,RECT r) {
+    POINT pt;
+    if (!GetCursorPos(&pt) || !ScreenToClient(h,&pt)) return FALSE;
+    int width=r.right-r.left, height=r.bottom-r.top;
+    BITMAPINFO info={0};
+    info.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    info.bmiHeader.biWidth=width;
+    info.bmiHeader.biHeight=-height;
+    info.bmiHeader.biPlanes=1;
+    info.bmiHeader.biBitCount=32;
+    BYTE *data=NULL;
+    HDC temp=CreateCompatibleDC(dc);
+    if (!temp) return FALSE;
+    HBITMAP frame=CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void**)&data,NULL,0);
+    if (!frame) { DeleteDC(temp); return FALSE; }
+    HGDIOBJ previous=SelectObject(temp,frame);
+    RECT local={0,0,width,height};
+    SetBrushOrgEx(temp,-r.left,-r.top,NULL);
+    FillRect(temp,&local,sheet);
+    GdiFlush();
+    const double u=max(-1.,min(1.,(pt.x-px(517))/(double)px(154)));
+    const double v=max(-1.,min(1.,(pt.y-px(79))/(double)px(82)));
+    for (int y=0;y<height;y++) {
+        double dy=(y+.5)*130./height-65.;
+        for (int x=0;x<width;x++) {
+            double dx=(x+.5)*134./width-67.;
+            double a=max(0.,fabs(dx)-24.), b=max(0.,fabs(dy)-22.);
+            double depth=43.-sqrt(a*a+b*b);
+            if (depth<0.) continue;
+            double sx=(dx-65.*u)/41., sy=(dy-65.*v)/41.;
+            double spot=1./(1.+sx*sx+sy*sy);
+            double fringe=(dx+dy*.42-u*45.-v*21.)/14.;
+            double light=spot*(15.+100./(1.+depth*depth*.12)) +
+                (9.+18./(1.+depth))/(1.+fringe*fringe);
+            BYTE *pixel=data+4*(y*width+x);
+            for (int c=0;c<3;c++) pixel[c]=(BYTE)min(255.,pixel[c]+light*(.83+c*.085));
+        }
+    }
+    BOOL ok=BitBlt(dc,r.left,r.top,width,height,temp,0,0,SRCCOPY);
+    SelectObject(temp,previous);
+    DeleteObject(frame);
+    DeleteDC(temp);
+    return ok;
+}
+
 // Shade the rim and refract a sample of the underlying light. Blend the
 // silhouette at device resolution to avoid the stepped edge of RoundRect.
-static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
+static void glassRect(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main,BOOL field) {
     const int width=r.right-r.left, height=r.bottom-r.top;
     if (width<=0 || height<=0) return;
     BITMAPINFO info={0};
@@ -80,24 +132,35 @@ static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
     HBITMAP frame=CreateDIBSection(dc,&info,DIB_RGB_COLORS,(void**)&data,NULL,0);
     if (!frame) return;
     HDC temp=CreateCompatibleDC(dc);
+    if (!temp) { DeleteObject(frame); return; }
     HGDIOBJ previous=SelectObject(temp,frame);
-    BitBlt(temp,0,0,width,height,dc,r.left,r.top,SRCCOPY);
+    if (field) {
+        RECT box;
+        GetWindowRect(h,&box);
+        MapWindowPoints(NULL,GetAncestor(h,GA_ROOT),(POINT*)&box,2);
+        SetBrushOrgEx(temp,-box.left,-box.top,NULL);
+        FillRect(temp,&r,sheet);
+    } else {
+        BitBlt(temp,0,0,width,height,dc,r.left,r.top,SRCCOPY);
+    }
     GdiFlush();
-    const double radius=min(px(18),min(width,height)*.5);
+    const double radius=min(px(field ? 12 : 18),min(width,height)*.5);
     const double line=max(1.,dpi/96.);
     POINT cursor;
-    BOOL lit = GetPropW(h,L"WivreHover") && GetCursorPos(&cursor) && ScreenToClient(h,&cursor);
+    BOOL lit = followPointer && GetPropW(h,L"WivreHover") && GetCursorPos(&cursor) && ScreenToClient(h,&cursor);
     for (int y=0;y<height;y++) {
         double v=(y+.5)/height;
         double dy=max(0.,radius-min(y+.5,height-y-.5));
+        double row=field ? 0. : 18*exp(-v*9)+11*exp((v-1)*13)+5*(1-v)-v*8;
+        double shine=pow(1.-v,5)*(field ? 15. : 36.);
         for (int x=0;x<width;x++) {
             double dx=max(0.,radius-min(x+.5,width-x-.5));
             double d=radius-sqrt(dx*dx+dy*dy);
             if (d<-.5) continue;
             double alpha=min(1.,d+.5);
             double rim=min(1.,max(0.,line+.5-d));
-            double glow=18*exp(-v*9)+11*exp((v-1)*13)+5*(1-v)-v*8;
-            double spec=pow(1.-v,5)*36.+12.*exp(-d/2.);
+            double glow=row;
+            double spec=shine+12.*exp(-d/2.);
             if (lit) {
                 double u=(x+r.left-cursor.x)/max(1.,px(32));
                 double spot=1./(1.+u*u*2.);
@@ -108,7 +171,7 @@ static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
             for (int c=0;c<3;c++) {
                 int shift=8*(2-c);
                 double tone=((fill>>shift)&255)+glow;
-                if (!main) tone=tone*.84+pixel[c]*.16;
+                if (!main && !field) tone=tone*.84+pixel[c]*.16;
                 tone=tone*(1-rim)+(((edge>>shift)&255)+spec)*rim;
                 double out=alpha*tone+(1-alpha)*pixel[c];
                 pixel[c]=(BYTE)max(0.,min(255.,out));
@@ -119,6 +182,10 @@ static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
     SelectObject(temp,previous);
     DeleteObject(frame);
     DeleteDC(temp);
+}
+
+static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
+    glassRect(h,dc,r,fill,edge,main,FALSE);
 }
 
 static void chooseFolder(HWND page);

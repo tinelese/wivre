@@ -7,12 +7,12 @@ export function DisplayForm() {
   const { t } = useTranslation();
   const mode = useWorkspaceModeStore(state => state.mode);
   return <div className='space-y-4'>
-    <section className='flex flex-wrap items-center justify-between gap-3 border-b pb-4'>
-      <div className='min-w-0 flex-1 basis-56'>
-        <h3 className='font-semibold'>{t('workspaceMode.choose')}</h3>
-        <p className='text-sm text-muted-foreground'>{t('workspaceMode.note')}</p>
+    <section className='border-b pb-3'>
+      <div className='flex flex-wrap items-center justify-between gap-2'>
+        <h2 className='font-semibold'>{t('wivre.nav.mode')}</h2>
+        {mode && <WorkspaceModeControl />}
       </div>
-      {mode && <WorkspaceModeControl />}
+      <p className='text-muted-foreground mt-1 text-sm'>{t('wivre.nav.modeHint')}</p>
     </section>
     <NavigationChoices />
   </div>;

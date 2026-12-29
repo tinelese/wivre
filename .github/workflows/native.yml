@@ -89,6 +89,7 @@ jobs:
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-zh.png" -View setup
             $main = $app.MainWindowHandle
             if ([WivreWindow]::GetProp($main,"WivreLang").ToInt32() -ne 2052) { throw "Wrong Chinese UI language" }
+            & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id
             $page = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
             if ([WivreWindow]::GetProp($main,"WivreSystemFont").ToInt32() -ne 1) { throw "Path field ignored the Windows message font or size" }
             $original = [WivreWindow]::Address($page,1019)
@@ -98,6 +99,13 @@ jobs:
             $env:WIVRE_VERIFY_CONTROLS='0'
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-browse.png" -View setup
             $cancel = [WivreWindow]::GetLastActivePopup($main)
+            $before = [WivreWindow]::Address($cancel,5101)
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Milliseconds 250
+            if ([WivreWindow]::GetLastActivePopup($main) -ne $cancel -or !$before) {throw "Enter unexpectedly confirmed the path"}
+            [System.Windows.Forms.SendKeys]::SendWait('%{UP}')
+            Start-Sleep -Milliseconds 300
+            if ([WivreWindow]::Address($cancel,5101) -ne (Split-Path -Parent $before)) {throw "Alt+Up did not open the parent folder"}
             [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($cancel,5104),245,[IntPtr]::Zero,[IntPtr]::Zero)
             Start-Sleep -Milliseconds 300
             [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($cancel,2),245,[IntPtr]::Zero,[IntPtr]::Zero)
@@ -126,6 +134,13 @@ jobs:
             $env:WIVRE_VERIFY_CONTROLS = '0'
             Start-Sleep -Milliseconds 600
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-progress.png" -View setup
+            $progress = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
+            $show = [WivreWindow]::GetDlgItem($progress,1027)
+            $list = [WivreWindow]::GetDlgItem($progress,1016)
+            if (!$show.ToInt64() -or !$list.ToInt64()) {throw "No progress detail controls"}
+            [void][WivreWindow]::PostMessage($show,245,[IntPtr]::Zero,[IntPtr]::Zero)
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-details.png" -View setup
+            if (![WivreWindow]::IsWindowVisible($list)) {throw "Clicking details did not reveal the log"}
             Start-Sleep -Seconds 5
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-finish.png" -View setup
             $final = [System.Drawing.Bitmap]::new("$env:RUNNER_TEMP/setup-finish.png")
@@ -150,6 +165,7 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
+          & ./scripts/wivre/acceptance/installer-type.ps1
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

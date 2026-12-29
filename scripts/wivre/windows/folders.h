@@ -87,6 +87,23 @@ static void folderItem(DRAWITEMSTRUCT *item) {
     r.right-=px(5);
     DrawTextW(dc,label,-1,&r,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
 }
+// Inside the path and list, Enter explores without confirming a new
+// installation path. Tab still reaches the explicit Use folder action.
+static LRESULT CALLBACK folderKeys(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
+    if (msg==WM_NCDESTROY) RemoveWindowSubclass(h,folderKeys,key);
+    if (msg==WM_GETDLGCODE && w==VK_RETURN) return DefSubclassProc(h,msg,w,l) | DLGC_WANTMESSAGE;
+    if (msg==WM_KEYDOWN && w==VK_RETURN) {
+        PostMessageW(GetParent(h),WM_COMMAND,MAKEWPARAM(OPEN,BN_CLICKED),0);
+        return 0;
+    }
+    if (msg==WM_CHAR && w==VK_RETURN) return 0;
+    if (msg==WM_SYSKEYDOWN && w==VK_UP && (l & (1L << 29))) {
+        PostMessageW(GetParent(h),WM_COMMAND,MAKEWPARAM(UP,BN_CLICKED),0);
+        return 0;
+    }
+    return DefSubclassProc(h,msg,w,l);
+}
+
 static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     FolderState *s=(FolderState*)GetWindowLongPtr(dlg,DWLP_USER);
     switch(msg) {
@@ -113,6 +130,8 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         folderButton(dlg,tr(L"Drives",L"本机磁盘"),DRIVES,35,280,137,35);
         HWND list=child(dlg,L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_SORT|LBS_OWNERDRAWFIXED|
             LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,163,399,132,0);
+        SetWindowSubclass(list,folderKeys,1,0);
+        SetWindowSubclass(edit,folderKeys,1,0);
         SetWindowTheme(list,L"DarkMode_Explorer",NULL);
         SetWindowTextW(list,tr(L"Folders",L"文件夹"));
         SendMessage(list,LB_SETITEMHEIGHT,0,px(32));

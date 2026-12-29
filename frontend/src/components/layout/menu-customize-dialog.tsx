@@ -43,7 +43,9 @@ export function NavigationChoices() {
       <div className='nav-chosen'>
         <div className='flex items-center justify-between'>
           <strong aria-live='polite'>
-            {t('wivre.nav.selected', { count: selected.length })}{area === 'mobile' && ' / ' + mobileSlots}
+            {area === 'mobile'
+              ? t('wivre.nav.dockCount', { count: selected.length, total: mobileSlots })
+              : t('wivre.nav.selected', { count: selected.length })}
           </strong>
           <button type='button' className='min-h-11 text-primary' onClick={reset}>
             {t('sidebar.menuCustomize.reset')}
