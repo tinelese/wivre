@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -61,16 +61,23 @@ export default function ProfileForm() {
   // Get current user data
   const { data: currentUser, isLoading, refetch } = useMe();
 
+  const saved = useMemo(() => ({
+    firstName: currentUser?.firstName ?? '',
+    lastName: currentUser?.lastName ?? '',
+    avatar: currentUser?.avatar ?? '',
+  }), [currentUser?.firstName, currentUser?.lastName, currentUser?.avatar]);
+
   const form = useForm<ProfileFormValues>({
     resolver: zodResolver(profileFormSchema),
-    values: {
-      firstName: currentUser?.firstName || '',
-      lastName: currentUser?.lastName || '',
-      avatar: currentUser?.avatar || '',
-    },
+    defaultValues: saved,
     mode: 'onChange',
-    resetOptions: { keepDirtyValues: true },
   });
+  const { reset } = form;
+  useEffect(() => {
+    // Preserve edits only on a background refresh. The Revert button and
+    // successful saves must always replace the local values.
+    reset(saved, { keepDirtyValues: true });
+  }, [reset, saved]);
 
   // Mutation for updating user profile
   const updateProfileMutation = useMutation({
@@ -176,7 +183,7 @@ export default function ProfileForm() {
             avatarReaderRef.current = null;
             reader?.abort();
             setReading(false);
-            form.reset({firstName:currentUser.firstName, lastName:currentUser.lastName, avatar:currentUser.avatar ?? ''});
+            reset(saved);
           }}>{t('system.general.revert')}</Button>
           <Button type='submit' disabled={saving || reading || !changed}>
             {t(saving ? 'system.buttons.saving' : 'common.buttons.save')}
