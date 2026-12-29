@@ -257,7 +257,7 @@ portable() {
     local target platform
     local -a options
     for target in windows/amd64 darwin/universal; do
-        if check "build-${target%/*}" go -C cmd/wivre-desktop tool mygo build -skip-build-command -platform "$target"; then
+        if check "build-${target%/*}" env PATH="$PWD/scripts/wivre/windows:$PATH" go -C cmd/wivre-desktop tool mygo build -skip-build-command -platform "$target"; then
             platform=${target%/*}
             options=()
             if [[ "$platform" == darwin ]]; then
