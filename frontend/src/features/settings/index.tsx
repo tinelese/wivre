@@ -7,7 +7,7 @@ import './settings.css';
 const destinations = [
   ['/settings/profile', 'profile.title', CircleUserRound],
   ['/settings/appearance', 'settings.nav.appearance', Palette],
-  ['/settings/display', 'settings.nav.display', LayoutDashboard],
+  ['/settings/display', 'wivre.customize', LayoutDashboard],
   ['/settings/notifications', 'settings.nav.notifications', Bell],
 ] as const;
 

@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { destinationLabels, taskOrder, taskSection } from './task-map';
+import { useId, useMemo } from 'react';
 import { IconEye, IconEyeOff, IconRotate } from '@tabler/icons-react';
 import { useRawNavModules } from '@/sidebar';
 import { useTranslation } from 'react-i18next';
@@ -19,11 +20,40 @@ interface MenuCustomizeDialogProps {
 
 export function MenuCustomizeDialog({ open, onOpenChange }: MenuCustomizeDialogProps) {
   const { t } = useTranslation();
+  const hiddenItems = useSidebarPrefsStore(state => state.hiddenItems);
+  const reset = useSidebarPrefsStore(state => state.reset);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className='sm:max-w-md'>
+        <DialogHeader>
+          <DialogTitle>{t('sidebar.menuCustomize.title')}</DialogTitle>
+          <DialogDescription>{t('sidebar.menuCustomize.description')}</DialogDescription>
+        </DialogHeader>
+
+        <div className='max-h-[55dvh] overflow-y-auto pr-2'>
+          <NavigationChoices />
+        </div>
+        <DialogFooter layout='inline' align='between'>
+          <Button type='button' variant='ghost' size='sm' onClick={reset} disabled={hiddenItems.length === 0}>
+            <IconRotate className='mr-1 size-4' />
+            {t('sidebar.menuCustomize.reset')}
+          </Button>
+          <Button type='button' size='sm' onClick={() => onOpenChange(false)}>
+            {t('sidebar.menuCustomize.done')}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+export function NavigationChoices() {
+  const { t } = useTranslation();
+  const prefix = useId();
   const rawNavModules = useRawNavModules();
   const { filterNavGroups } = useRoutePermissions();
   const hiddenItems = useSidebarPrefsStore((state) => state.hiddenItems);
   const toggleItem = useSidebarPrefsStore((state) => state.toggleItem);
-  const reset = useSidebarPrefsStore((state) => state.reset);
   const workspaceMode = useWorkspaceModeStore((state) => state.mode);
 
   // Only offer items the current user can actually reach.
@@ -44,80 +74,38 @@ export function MenuCustomizeDialog({ open, onOpenChange }: MenuCustomizeDialogP
     [filterNavGroups, rawNavModules, workspaceMode]
   );
 
-  const hasItems = modules.length > 0;
+  const unique = new Map<string, NavLink>();
+  for (const module of modules) {
+    for (const group of module.groups) {
+      for (const item of group.items) {
+        if (item.url) unique.set(String(item.url), item as NavLink);
+      }
+    }
+  }
+  const links = [...unique.entries()].sort(([a], [b]) => taskOrder(a) - taskOrder(b));
+  if (!links.length) return <p role='status'>{t('sidebar.menuCustomize.empty')}</p>;
 
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='sm:max-w-md'>
-        <DialogHeader>
-          <DialogTitle>{t('sidebar.menuCustomize.title')}</DialogTitle>
-          <DialogDescription>{t('sidebar.menuCustomize.description')}</DialogDescription>
-        </DialogHeader>
-
-        {hasItems ? (
-          <div className='max-h-[60vh] overflow-y-auto pr-2'>
-            <div className='space-y-5'>
-              {modules.map((module) => (
-                <div key={module.id} className='space-y-3'>
-                  <p className='flex items-center gap-1.5 text-sm font-semibold'>
-                    <module.icon className='size-4' />
-                    {module.title}
-                  </p>
-                  {module.groups.map((group) => (
-                    <div key={`${module.id}-${group.id ?? group.title}`} className='space-y-1.5'>
-                      {group.title && (
-                        <p className='text-muted-foreground text-xs font-medium tracking-wide uppercase'>{group.title}</p>
-                      )}
-                      {group.items.map((item) => {
-                        if (!('url' in item)) {
-                          return null;
-                        }
-
-                        const link = item as NavLink;
-                        const visible = !hiddenItems.includes(link.url as string);
-                        const Icon = link.icon;
-
-                        return (
-                          <Label
-                            key={`${group.title}-${link.url}`}
-                            htmlFor={`nav-visible-${link.url}`}
-                            className='hover:bg-accent/50 flex cursor-pointer items-center gap-3 rounded-md px-2 py-1.5 font-normal'
-                          >
-                            <Checkbox
-                              id={`nav-visible-${link.url}`}
-                              checked={visible}
-                              onCheckedChange={() => toggleItem(link.url as string)}
-                            />
-                            {Icon && <Icon className='text-muted-foreground text-lg' />}
-                            <span className='flex-1 text-sm'>{link.title}</span>
-                            {visible ? (
-                              <IconEye className='text-muted-foreground size-4' />
-                            ) : (
-                              <IconEyeOff className='text-muted-foreground size-4' />
-                            )}
-                          </Label>
-                        );
-                      })}
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <p className='text-muted-foreground py-6 text-center text-sm'>{t('sidebar.menuCustomize.empty')}</p>
-        )}
-
-        <DialogFooter layout='inline' align='between'>
-          <Button type='button' variant='ghost' size='sm' onClick={reset} disabled={hiddenItems.length === 0}>
-            <IconRotate className='mr-1 size-4' />
-            {t('sidebar.menuCustomize.reset')}
-          </Button>
-          <Button type='button' size='sm' onClick={() => onOpenChange(false)}>
-            {t('sidebar.menuCustomize.done')}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  );
+  return <div className='space-y-5' data-testid='navigation-choices'>
+    {['workspace', 'gateway', 'teamSpace'].map(section => {
+      const items = links.filter(([url]) => taskSection(url) === section);
+      if (!items.length) return null;
+      return <fieldset className='min-w-0' key={section}>
+        <legend className='mb-2 font-semibold'>{t('wivre.navigation.' + section)}</legend>
+        <div className='grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr))]'>
+          {items.map(([url, link]) => {
+            const visible = !hiddenItems.includes(url);
+            const Icon = link.icon;
+            const State = visible ? IconEye : IconEyeOff;
+            return <Label key={url} htmlFor={prefix + url}
+              className='flex min-h-12 min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 hover:bg-accent has-focus-visible:ring-2'>
+              <Checkbox id={prefix + url} checked={visible} onCheckedChange={() => toggleItem(url)} />
+              {Icon && <Icon aria-hidden className='size-4 shrink-0' />}
+              <span className='min-w-0 flex-1 text-sm wrap-anywhere'>{destinationLabels[url] ? t(destinationLabels[url]) : link.title}</span>
+              <State aria-hidden className='size-4 shrink-0 text-muted-foreground' />
+            </Label>;
+          })}
+        </div>
+      </fieldset>;
+    })}
+  </div>;
 }
