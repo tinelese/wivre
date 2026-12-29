@@ -4,5 +4,5 @@ import { DisplayForm } from './display-form';
 
 export default function SettingsPage() {
   const {t}=useTranslation();
-  return <ContentSection title={t('wivre.customize')} desc={t('sidebar.menuCustomize.description')}><DisplayForm /></ContentSection>;
+  return <ContentSection title={t('wivre.setting.display')} desc={t('sidebar.menuCustomize.description')}><DisplayForm /></ContentSection>;
 }

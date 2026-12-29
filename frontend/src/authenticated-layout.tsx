@@ -1,3 +1,4 @@
+import { destinationId, useDestinations } from './components/layout/destinations';
 import { WorkspaceMenu } from './components/layout/workspace-menu';
 import { useAuthStore } from '@/stores/authStore';
 import { instanceKey } from '@/lib/app-path';
@@ -31,6 +32,7 @@ export function AuthenticatedLayout({ children }: Props) {
   const mode = useWorkspaceModeStore(state => state.mode);
   const defaultOpen = Cookies.get('sidebar_state') !== 'false';
   const sidebarData = useSidebarData(true);
+  const destinations = useDestinations(sidebarData);
   const location = useLocation();
   const recordModuleVisit = useSidebarPrefsStore((state) => state.recordModuleVisit);
 
@@ -38,10 +40,10 @@ export function AuthenticatedLayout({ children }: Props) {
   const historyUser = useAuthStore(state => state.auth.user?.id);
   const lastVisit = useRef('');
   useEffect(() => {
-    const path = location.pathname;
+    const path = destinationId(location.pathname,location.search);
     const visit = historyUser + ':' + path;
     if (!historyUser || !mode || lastVisit.current === visit) return;
-    if (!sidebarData.modules.some(m => m.groups.some(g => g.items.some(i => i.url === path && !i.isDisabled)))) {
+    if (!destinations.some(item => item.id===path)) {
       lastVisit.current = '';
       return;
     }
@@ -53,7 +55,7 @@ export function AuthenticatedLayout({ children }: Props) {
       scores[path] = Math.min(100, (Number(scores[path]) || 0) + 1);
       localStorage.setItem(key, JSON.stringify(scores));
     } catch { /* preferences are optional */ }
-  }, [historyUser, location.pathname, mode, sidebarData.modules]);
+  }, [historyUser, location.pathname, location.search, mode, destinations]);
 
   // Remember the last page of each module so its header tab can return there.
   useEffect(() => {

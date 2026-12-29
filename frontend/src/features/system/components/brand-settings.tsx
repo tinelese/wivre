@@ -1,5 +1,7 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
+
 import React, { useState, useRef } from 'react';
 import { Loader2, Save, Upload, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -111,6 +113,7 @@ export function BrandSettings() {
       </div>
     );
   }
+  if (!settings) return <p role='alert'>{t('common.errors.loadFailed')}</p>;
 
   return (
     <div className='wivre-identity'>
@@ -183,7 +186,9 @@ export function BrandSettings() {
           </div>
       </div>
       {settings && hasChanges && (
-        <div className='wivre-settings-save flex flex-wrap justify-end'>
+        <>
+            <DraftGuard dirty={hasChanges}/>
+            <div className='wivre-settings-save flex flex-wrap justify-end'>
           <Button variant='outline' disabled={isLoading || updateSettings.isPending} onClick={() => {
             cancelLogoRead();
             if (fileInputRef.current) fileInputRef.current.value = '';
@@ -205,6 +210,7 @@ export function BrandSettings() {
             )}
           </Button>
         </div>
+          </>
       )}
     </div>
   );

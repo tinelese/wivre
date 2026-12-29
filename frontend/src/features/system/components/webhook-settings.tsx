@@ -1,5 +1,7 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
+
 import React, { useCallback, useEffect, useState } from 'react';
 import { Loader2, Plus, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -73,19 +75,22 @@ const DEFAULT_WEBHOOK_CONFIG: WebhookNotifierConfig = {
 
 export function WebhookSettings() {
   const { t } = useTranslation();
-  const { data: webhookConfig, isLoading } = useWebhookNotifierConfig();
+  const { data: webhookConfig, isLoading, isError, refetch } = useWebhookNotifierConfig();
   const { data: proxyPresets = [] } = useProxyPresets();
   const updateWebhookNotifierConfig = useUpdateWebhookNotifierConfig();
   const [formData, setFormData] = useState<WebhookNotifierConfig>(DEFAULT_WEBHOOK_CONFIG);
 
-  useEffect(() => {
-    if (webhookConfig) {
-      setFormData({
-        targets: webhookConfig.targets || [],
-        subscriptions: webhookConfig.subscriptions || [],
-      });
-    }
-  }, [webhookConfig]);
+  const [editing,setEditing] = useState<number | null>(null);
+  const [saved,setSaved] = useState('');
+  const dirty = !!saved && JSON.stringify(formData)!==saved;
+  const reset = useCallback(() => {
+    if (!webhookConfig) return;
+    const initial = {targets:webhookConfig.targets || [],subscriptions:webhookConfig.subscriptions || []};
+    setFormData(initial);
+    setSaved(JSON.stringify(initial));
+    setEditing(null);
+  },[webhookConfig]);
+  useEffect(() => { if (!dirty) reset(); }, [reset, dirty]);
 
   const getSubscribedTargetNames = useCallback(
     (event: string) => new Set(formData.subscriptions.find((subscription) => subscription.event === event)?.targetNames || []),
@@ -394,6 +399,7 @@ export function WebhookSettings() {
         targets: normalizedTargets,
         subscriptions: normalizedSubscriptions,
       });
+      setSaved(JSON.stringify(formData));
     },
     [formData, updateWebhookNotifierConfig, validateTargets]
   );
@@ -406,6 +412,7 @@ export function WebhookSettings() {
     );
   }
 
+  if (isError || !webhookConfig) return <Button variant='outline' onClick={()=>void refetch()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button>;
   const normalizedNameCounts = formData.targets.reduce<Record<string, number>>((acc, target) => {
     const normalizedName = target.name.trim();
     if (!normalizedName) {
@@ -420,8 +427,9 @@ export function WebhookSettings() {
     <Card>
       <CardContent>
         <form onSubmit={handleSubmit} className='space-y-6'>
-          <div className='bg-muted/50 space-y-2 rounded-md border p-4'>
-            <div className='text-sm font-medium'>{t('system.webhook.availableEvents.title')}</div>
+          <DraftGuard dirty={dirty}/>
+          <details className='wivre-disclosure'>
+            <summary>{t('system.webhook.availableEvents.title')}</summary>
             <div className='text-muted-foreground text-sm'>{t('system.webhook.availableEvents.description')}</div>
             <div className='space-y-2'>
               {WEBHOOK_EVENTS.map((event) => (
@@ -436,14 +444,14 @@ export function WebhookSettings() {
                 </div>
               ))}
             </div>
-          </div>
+          </details>
 
           <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
             <div className='space-y-0.5'>
               <div className='text-sm font-medium'>{t('system.webhook.targets.title')}</div>
               <div className='text-muted-foreground text-sm'>{t('system.webhook.targets.description')}</div>
             </div>
-            <Button type='button' variant='outline' size='sm' onClick={addTarget} className='w-full sm:w-auto'>
+            <Button type='button' variant='outline' size='sm' onClick={()=>{setEditing(formData.targets.length);addTarget();}} className='w-full sm:w-auto'>
               <Plus className='mr-1 h-4 w-4' />
               {t('system.webhook.targets.add')}
             </Button>
@@ -459,13 +467,15 @@ export function WebhookSettings() {
                 const proxyType = target.proxy?.type || proxyTypeSchema.enum.disabled;
 
                 return (
-                  <div key={targetIndex} className='space-y-4 rounded-md border p-3 sm:p-4'>
+                  <details key={targetIndex} className='wivre-disclosure space-y-4' open={editing===targetIndex}
+                    onToggle={e=>{if(e.currentTarget.open) setEditing(targetIndex); else if(editing===targetIndex) setEditing(null);}}>
+                    <summary>{targetName || t('system.webhook.target.title',{index:targetIndex+1})} · {t(target.enabled?'common.buttons.enable':'common.buttons.disable')}</summary>
                     <div className='flex items-start justify-between gap-2'>
                       <div className='min-w-0 flex-1 space-y-1'>
                         <div className='text-sm font-medium'>{t('system.webhook.target.title', { index: targetIndex + 1 })}</div>
                         <div className='text-muted-foreground text-sm'>{t('system.webhook.target.description')}</div>
                       </div>
-                      <Button type='button' variant='ghost' size='icon' onClick={() => removeTarget(targetIndex)} className='shrink-0'>
+                      <Button type='button' variant='ghost' size='icon' aria-label={t('common.buttons.delete')} onClick={() => {removeTarget(targetIndex); setEditing(null);}} className='shrink-0'>
                         <Trash2 className='h-4 w-4' />
                       </Button>
                     </div>
@@ -693,13 +703,14 @@ export function WebhookSettings() {
                       />
                       <div className='text-muted-foreground text-xs'>{t('system.webhook.templateHelp')}</div>
                     </div>
-                  </div>
+                  </details>
                 );
               })}
             </div>
           )}
 
-          <div className='flex justify-end'>
+          <div hidden={!dirty} className='wivre-settings-save flex flex-wrap justify-end'>
+            <Button type='button' variant='outline' onClick={reset}>{t('system.general.revert')}</Button>
             <Button type='submit' disabled={updateWebhookNotifierConfig.isPending} className='w-full sm:w-auto sm:min-w-24'>
               {updateWebhookNotifierConfig.isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : t('common.buttons.save')}
             </Button>

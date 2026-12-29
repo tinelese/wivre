@@ -82,7 +82,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       },
       {
         destination: 'retry',
-        element: '[data-value="retry"]',
+        element: '#system-title',
         popover: {
           title: t('system.onboarding.steps.retryPolicy.title'),
           description: t('system.onboarding.steps.retryPolicy.description'),
@@ -134,7 +134,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         },
       },
       {
-        requiresRetryEnabled: true,
         destination: 'retry',
         popover: {
           title: t('system.onboarding.steps.autoDisableIntro.title'),
@@ -142,7 +141,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         },
       },
       {
-        requiresRetryEnabled: true,
         destination: 'retry',
         element: '#auto-disable-channel',
         popover: {
@@ -153,7 +151,6 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
         },
       },
       {
-        requiresRetryEnabled: true,
         destination: 'retry',
         popover: {
           title: t('system.onboarding.steps.autoDisableComplete.title'),
@@ -162,7 +159,7 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       },
       {
         destination: 'storage',
-        element: '[data-value="storage"]',
+        element: '#system-title',
         popover: {
           title: t('system.onboarding.steps.dataStorage.title'),
           description: t('system.onboarding.steps.dataStorage.description'),

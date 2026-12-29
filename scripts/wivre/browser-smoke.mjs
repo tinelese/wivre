@@ -924,15 +924,16 @@ try {
     }
     if (extras) {
       await visit('/system/operations?tab=storage');
-      const mode = page.locator('input[name=optimization][value=space]');
-      await mode.check();
+      const mode = page.locator('#storage-optimization-mode');
+      await mode.click();
+      await page.getByTestId('mode-space').click();
       const saved = page.waitForResponse((r) => r.request().postData()?.includes('updateStoragePolicy('));
       await page.getByTestId('storage-policy-save').click();
       assert.ok(!(await (await saved).json()).errors);
       const persisted = (await gql(read)).storagePolicy;
       assert.deepEqual(persisted, { ...before.storagePolicy, optimizationMode: 'space', requestBodyZstd: true });
       await page.reload();
-      await expect(mode).toBeChecked();
+      await expect(mode).toHaveAttribute('data-mode','space');
       console.log('PASS storage settings form, reload and retention');
       await visit('/');
       const periods = page
@@ -1262,7 +1263,8 @@ try {
       await preferences.getByRole('radio', { name: 'Light', exact: true }).check();
       await expect(page.locator('html')).toHaveClass(/\blight\b/);
       await preferences.getByRole('radio', { name: 'System', exact: true }).check();
-      await expect(preferences.getByRole('radio', { name: 'Wivre', exact: true })).toBeChecked();
+      await expect(preferences.getByRole('radio')).toHaveCount(3);
+      await expect(preferences.locator('select')).toHaveCount(0);
       const opacity = page.getByRole('switch', { name: 'Reduce transparency' });
       await opacity.click();
       await expect(page.locator('html')).toHaveClass(/wivre-solid/);
@@ -1285,11 +1287,13 @@ try {
       await expect(page.locator('.wivre-brand span')).toHaveCount(0);
       await nameSwitch.click();
       await expect(page.locator('.wivre-brand span')).toHaveCount(1);
+      await page.getByTestId('area-sidebar').click();
       const choices = page.getByTestId('navigation-choices');
-      const firstChoice = choices.getByRole('checkbox').first();
+      const firstChoice = choices.locator('input[value="/"]');
       await expect(firstChoice).toBeChecked();
       await firstChoice.click();
       await page.reload();
+      await page.getByTestId('area-sidebar').click();
       await expect(firstChoice).not.toBeChecked();
       await firstChoice.click();
       await expect(firstChoice).toBeChecked();

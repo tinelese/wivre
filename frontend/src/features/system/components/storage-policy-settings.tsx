@@ -1,5 +1,9 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
+
+import { useQueryClient } from '@tanstack/react-query';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Activity, Clock3, Database, FileJson, Gauge, Loader2, Play, Save, Search, ShieldAlert, Trash2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -14,9 +18,8 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -27,6 +30,7 @@ import { useSystemContext } from '../context/system-context';
 import {
   CleanupOption,
   type StoragePolicy,
+  type StorageCleanupSelection,
   StorageCleanupPreviewItem,
   StorageCleanupResourceType,
   usePreviewStorageCleanup,
@@ -62,7 +66,7 @@ const resourceIcons: Record<StorageCleanupResourceType, React.ComponentType<{ cl
 type ManualSelectionState = Record<StorageCleanupResourceType, { selected: boolean; retentionDays: number }>;
 
 const defaultManualSelection: ManualSelectionState = {
-  request_payloads: { selected: true, retentionDays: 0 },
+  request_payloads: { selected: false, retentionDays: 7 },
   response_payloads: { selected: false, retentionDays: 7 },
   requests: { selected: false, retentionDays: 30 },
   usage_logs: { selected: false, retentionDays: 30 },
@@ -76,7 +80,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / 1024 ** index).toFixed(index === 0 ? 0 : 1)} ${units[index]}`;
 }
 
-export function StoragePolicySettings() {
+export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
   const { t } = useTranslation();
   const { isLoading, setIsLoading } = useSystemContext();
   const { hasSystemScope } = usePermissions();
@@ -89,7 +93,13 @@ export function StoragePolicySettings() {
 
   const [draft, setDraft] = useState<Partial<StoragePolicy>>({});
   const [manualDialogOpen, setManualDialogOpen] = useState(false);
-  const [manualConfirmOpen, setManualConfirmOpen] = useState(false);
+  const [review, setReview] = useState<{ resources:StorageCleanupSelection[]; items:StorageCleanupPreviewItem[]; sensitive:boolean } | null>(null);
+  const [previewFailed, setPreviewFailed] = useState(false);
+  const [attempt, retryPreview] = useState(0);
+  const client = useQueryClient();
+  useEffect(() => {
+    if (cleanupJob?.status === 'completed') void client.invalidateQueries({queryKey:['storageFootprint']});
+  }, [cleanupJob?.id, cleanupJob?.status, client]);
   const [manualSelection, setManualSelection] = useState<ManualSelectionState>(defaultManualSelection);
   const [previewItems, setPreviewItems] = useState<StorageCleanupPreviewItem[]>([]);
   const [confirmationText, setConfirmationText] = useState('');
@@ -107,7 +117,7 @@ export function StoragePolicySettings() {
     [manualSelection]
   );
 
-  const selectedSensitive = selectedResources.some((selection) => sensitiveResources.has(selection.resourceType));
+  const invalid = selectedResources.some(({retentionDays}) => !Number.isInteger(retentionDays) || retentionDays < 0 || retentionDays > 3650);
   const previewIsCurrent =
     previewItems.length === selectedResources.length &&
     selectedResources.every((selection) =>
@@ -117,19 +127,17 @@ export function StoragePolicySettings() {
     );
 
   useEffect(() => {
-    if (!manualDialogOpen || selectedResources.length === 0) {
-      setPreviewItems([]);
-      return;
-    }
-
+    setPreviewItems([]);
+    setPreviewFailed(false);
+    if (!manualDialogOpen || !selectedResources.length || invalid) return;
+    let current = true;
     const timer = setTimeout(() => {
       previewCleanupAsync({ resources: selectedResources })
-        .then(setPreviewItems)
-        .catch(() => setPreviewItems([]));
+        .then(items => { if (current) setPreviewItems(items); })
+        .catch(() => { if (current) setPreviewFailed(true); });
     }, 400);
-
-    return () => clearTimeout(timer);
-  }, [manualDialogOpen, selectedResources, previewCleanupAsync]);
+    return () => { current = false; clearTimeout(timer); };
+  }, [manualDialogOpen, selectedResources, previewCleanupAsync, invalid, attempt]);
 
   if (policyQuery.isPending || (policyQuery.isError && policyQuery.isFetching)) {
     return (
@@ -174,7 +182,7 @@ export function StoragePolicySettings() {
         cleanupOptions: storagePolicyState.cleanupOptions.map((option) => ({
           resourceType: option.resourceType,
           enabled: option.enabled,
-          cleanupDays: option.cleanupDays,
+          cleanupDays: option.enabled || (Number.isInteger(option.cleanupDays) && option.cleanupDays > 0 && option.cleanupDays<=3650) ? option.cleanupDays : storagePolicy.cleanupOptions.find(o=>o.resourceType===option.resourceType)?.cleanupDays ?? 7,
         })),
       });
       setDraft({});
@@ -208,7 +216,7 @@ export function StoragePolicySettings() {
     const next = structuredClone(defaultManualSelection);
     for (const resourceType of cleanupResources) {
       const option = storagePolicyState.cleanupOptions.find((item) => item.resourceType === resourceType);
-      if (option && resourceType !== 'request_payloads') {
+      if (option && option.cleanupDays > 0) {
         next[resourceType].retentionDays = option.cleanupDays;
       }
     }
@@ -227,20 +235,24 @@ export function StoragePolicySettings() {
   };
 
   const openManualConfirmation = () => {
-    if (selectedResources.length === 0 || isPreviewPending || !previewIsCurrent) return;
+    if (!selectedResources.length || isPreviewPending || invalid || !previewIsCurrent || previewFailed) return;
+    setReview({ resources:selectedResources, items:previewItems, sensitive:previewItems.some(item => item.sensitive || sensitiveResources.has(item.resourceType)) });
     setManualDialogOpen(false);
     setConfirmationText('');
-    setManualConfirmOpen(true);
+
   };
 
   const runManualCleanup = () => {
+    if (!review || startCleanup.isPending || storagePolicyDisabled || cleanupRunning ||
+      (review.sensitive && confirmationText !== 'DELETE')) return;
     startCleanup.mutate({
-      resources: selectedResources,
-      confirmation: selectedSensitive ? confirmationText : undefined,
-    });
-    setManualConfirmOpen(false);
+      resources: review.resources,
+      confirmation: review.sensitive ? confirmationText : undefined,
+    }, { onSuccess: () => { setReview(null); setConfirmationText(''); } });
   };
 
+  const invalidAuto = storagePolicyState.cleanupOptions.some(item => item.enabled &&
+    (!Number.isInteger(item.cleanupDays) || item.cleanupDays < 1 || item.cleanupDays > 3650));
   const hasChanges =
     storagePolicy.optimizationMode !== storagePolicyState.optimizationMode ||
     storagePolicy.discardBase64Media !== storagePolicyState.discardBase64Media ||
@@ -260,17 +272,7 @@ export function StoragePolicySettings() {
   return (
     <>
       <Card id='storage-policy' tabIndex={-1}>
-        <CardHeader className='gap-4 sm:flex-row sm:items-start sm:justify-between'>
-          <div className='space-y-1.5'>
-            <CardTitle>{t('system.storage.policy.title')}</CardTitle>
-            <CardDescription>{t('system.storage.policy.description')}</CardDescription>
-          </div>
-          <Button variant='outline' size='sm' onClick={() => handleManualDialogOpen(true)} disabled={cleanupRunning || storagePolicyDisabled}>
-            {cleanupRunning ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : <Play className='mr-2 h-4 w-4' />}
-            {cleanupRunning ? t('system.storage.policy.cleanupRunning') : t('system.storage.policy.runCleanupNow')}
-          </Button>
-        </CardHeader>
-        <CardContent className='space-y-7'>
+        <CardContent className='space-y-3'>
           {cleanupJob && (
             <Alert variant={cleanupJob.status === 'failed' ? 'destructive' : 'default'}>
               {cleanupRunning ? <Loader2 className='animate-spin' /> : <Clock3 />}
@@ -283,21 +285,27 @@ export function StoragePolicySettings() {
             </Alert>
           )}
 
-          <fieldset disabled={storagePolicyDisabled} id='storage-optimization-mode' aria-describedby='storage-optimization-mode-help'>
-            <legend className='font-medium'>{t('system.storage.policy.optimizationMode.label')}</legend>
-            <div className='my-3 grid grid-cols-3 gap-2'>
-              {(['speed','balanced','space'] as const).map(mode => (
-                <label key={mode} className='flex min-h-12 cursor-pointer flex-wrap items-center justify-center gap-2 rounded-2xl border p-2 text-sm font-medium has-checked:border-primary has-checked:bg-primary/10 has-focus-visible:ring-2'>
-                  <input type='radio' name='optimization' value={mode} className='accent-primary'
-                    checked={storagePolicyState.optimizationMode===mode}
-                    onChange={() => setDraft(current => ({...current, optimizationMode: mode}))} />
-                  {t('system.storage.policy.optimizationMode.'+mode)}
-                </label>
-              ))}
+          <div hidden={cleanup}>
+            <div className='storage-mode'>
+              <div>
+                <Label htmlFor='storage-optimization-mode'>{t('wivre.storage.mode')}</Label>
+                <p id='storage-optimization-mode-help'>{t('wivre.storage.' + storagePolicyState.optimizationMode)}</p>
+              </div>
+              <Select disabled={storagePolicyDisabled} value={storagePolicyState.optimizationMode}
+                onValueChange={value => {
+                  if (value === 'speed' || value === 'balanced' || value === 'space') {
+                    setDraft(current => ({...current, optimizationMode:value}));
+                  }
+                }}>
+                <SelectTrigger id='storage-optimization-mode' aria-describedby='storage-optimization-mode-help' data-mode={storagePolicyState.optimizationMode}>
+                  <SelectValue/>
+                </SelectTrigger>
+                <SelectContent>
+                  {(['speed','balanced','space'] as const).map(mode =>
+                    <SelectItem key={mode} value={mode} data-testid={'mode-' + mode}>{t('system.storage.policy.optimizationMode.'+mode)}</SelectItem>)}
+                </SelectContent>
+              </Select>
             </div>
-            <p id='storage-optimization-mode-help' className='text-muted-foreground text-sm'>{t('system.storage.policy.optimizationMode.description')}</p>
-          </fieldset>
-
           <div className='wivre-policy-rows'>
             {([
               ['storeChunks', 'storage-policy-store-chunks'],
@@ -336,75 +344,44 @@ export function StoragePolicySettings() {
             </div>
           </div>
 
-          <div className='space-y-4'>
-            <div className='space-y-1'>
-              <h2 id='storage-retention' tabIndex={-1} className='text-lg font-medium'>{t('system.storage.policy.cleanupOptions')}</h2>
-              <p className='text-muted-foreground text-sm'>{t('system.storage.policy.cleanupDescription')}</p>
+          </div>
+          <div hidden={!cleanup}>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h2 id='storage-retention' className='font-semibold'>{t('wivre.storage.auto')}</h2>
+          <Button variant='outline' size='sm' onClick={() => handleManualDialogOpen(true)} disabled={cleanupRunning || storagePolicyDisabled}>
+            {cleanupRunning ? <Loader2 className='mr-2 h-4 w-4 animate-spin' /> : <Play className='mr-2 h-4 w-4' />}
+            {cleanupRunning ? t('system.storage.policy.cleanupRunning') : t('system.storage.policy.runCleanupNow')}
+          </Button>
             </div>
-            <div className='wivre-policy-rows'>
-              {storagePolicyState.cleanupOptions.map((option, index) => {
-                const resourceType = option.resourceType as StorageCleanupResourceType;
-                const Icon = resourceIcons[resourceType] ?? Database;
-                return (
-                  <div key={option.resourceType} className='rounded-lg border p-4' id={`storage-cleanup-option-${option.resourceType}`}>
-                    <div className='flex items-start justify-between gap-4'>
-                      <div className='flex min-w-0 gap-3'>
-                        <div className='bg-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-md'>
-                          <Icon className='h-4 w-4' />
-                        </div>
-                        <div className='min-w-0 space-y-1'>
-                          <div className='flex flex-wrap items-center gap-2 font-medium'>
-                            {t(`system.storage.policy.resourceTypes.${option.resourceType}`, { defaultValue: option.resourceType })}
-                            {resourceType === 'request_payloads' && (
-                              <Badge variant='secondary'>{t('system.storage.policy.recommended')}</Badge>
-                            )}
-                            {sensitiveResources.has(resourceType) && (
-                              <Badge variant='outline'>{t('system.storage.policy.sensitive')}</Badge>
-                            )}
-                          </div>
-                          <p className='text-muted-foreground text-sm'>
-                            {t(`system.storage.policy.resourceDescriptions.${option.resourceType}`, { defaultValue: '' })}
-                          </p>
-                        </div>
-                      </div>
-                      <Switch
-                        aria-label={t(`system.storage.policy.resourceTypes.${option.resourceType}`, { defaultValue: option.resourceType })}
-                        checked={option.enabled}
-                        onCheckedChange={(checked) => handleCleanupOptionChange(index, 'enabled', checked)}
-                        disabled={storagePolicyDisabled}
-                      />
-                    </div>
-                    {option.enabled && (
-                      <div className='bg-muted/40 mt-4 flex items-center gap-2 rounded-md px-3 py-2'>
-                        <Label htmlFor={`cleanup-days-${index}`} className='text-sm'>
-                          {t('system.storage.policy.cleanupDays')}
-                        </Label>
-                        <Input
-                          id={`cleanup-days-${index}`}
-                          type='number'
-                          min='1'
-                          max='3650'
-                          value={option.cleanupDays}
-                          onChange={(event) =>
-                            handleCleanupOptionChange(index, 'cleanupDays', Math.max(1, Math.min(3650, Number(event.target.value) || 1)))
-                          }
-                          className='ml-auto w-24'
-                          disabled={storagePolicyDisabled}
-                        />
-                        <span className='text-muted-foreground text-sm'>{t('system.storage.policy.days')}</span>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+            <p className='text-muted-foreground text-sm'>{t('system.storage.policy.cleanupDescription')}</p>
+            {storagePolicyState.cleanupOptions.map((option, index) => {
+              const type = option.resourceType as StorageCleanupResourceType;
+              const name = t('system.storage.policy.resourceTypes.' + type, {defaultValue:type});
+              const Icon = resourceIcons[type] ?? Database;
+              return <div key={type} className='retention-rule' id={'storage-cleanup-option-' + type}>
+                <label htmlFor={'auto-' + type}><Icon aria-hidden className='size-4'/>{name}</label>
+                {option.enabled && <div>
+                  <Input id={'cleanup-days-' + index} type='number' min='1' max='3650' step='1'
+                    aria-label={name + ' ' + t('system.storage.policy.runCleanupRetentionLabel')}
+                    value={Number.isFinite(option.cleanupDays) ? option.cleanupDays : ''}
+                    onChange={event => handleCleanupOptionChange(index, 'cleanupDays', event.target.valueAsNumber)}
+                    disabled={storagePolicyDisabled} />
+                  {t('system.storage.policy.days')}
+                </div>}
+                <Switch id={'auto-' + type} checked={option.enabled} disabled={storagePolicyDisabled}
+                  onCheckedChange={value => handleCleanupOptionChange(index,'enabled',value)} />
+              </div>;
+            })}
+            {invalidAuto && <p role='alert'>{t('wivre.storage.invalid')}</p>}
           </div>
 
-          <div className='flex flex-wrap justify-end wivre-settings-save' hidden={!hasChanges}>
+          <>
+            <DraftGuard dirty={hasChanges}/>
+            <div className='flex flex-wrap justify-end wivre-settings-save' hidden={!hasChanges}>
             <Button variant='outline' disabled={storagePolicyDisabled} onClick={() => setDraft({})}>
               {t('system.general.revert')}
             </Button>
-            <Button data-testid='storage-policy-save' onClick={handleSave} disabled={storagePolicyDisabled || !hasChanges} size='sm'>
+            <Button data-testid='storage-policy-save' onClick={handleSave} disabled={storagePolicyDisabled || invalidAuto || !hasChanges} size='sm'>
               {isLoading || updateStoragePolicy.isPending ? (
                 <Loader2 className='mr-2 h-4 w-4 animate-spin' />
               ) : (
@@ -413,6 +390,7 @@ export function StoragePolicySettings() {
               {t(isLoading || updateStoragePolicy.isPending ? 'system.buttons.saving' : 'system.buttons.save')}
             </Button>
           </div>
+          </>
         </CardContent>
       </Card>
 
@@ -454,27 +432,28 @@ export function StoragePolicySettings() {
                           <span className='text-sm'>{t('system.storage.policy.runCleanupRetentionLabel')}</span>
                           <Input
                             type='number'
-                            min='0'
+                            aria-label={t('system.storage.policy.resourceTypes.'+resourceType)+' '+t('system.storage.policy.runCleanupRetentionLabel')}
+                            min='1'
                             max='3650'
-                            value={state.retentionDays}
+                            disabled={state.retentionDays===0}
+                            value={Number.isFinite(state.retentionDays) && state.retentionDays > 0 ? state.retentionDays : ''}
                             onChange={(event) =>
                               updateManualSelection(resourceType, {
-                                retentionDays: Math.max(0, Math.min(3650, Number(event.target.value) || 0)),
+                                retentionDays: event.target.valueAsNumber === 0 ? NaN : event.target.valueAsNumber,
                               })
                             }
                             className='w-24'
                           />
                           <span className='text-muted-foreground text-sm'>{t('system.storage.policy.days')}</span>
-                          {state.retentionDays === 0 && (
-                            <Badge variant='destructive'>{t('system.storage.policy.allFinishedData')}</Badge>
-                          )}
+                          <label className='flex min-h-11 items-center gap-2 text-sm'>
+                            <Checkbox checked={state.retentionDays===0} onCheckedChange={all =>
+                              updateManualSelection(resourceType,{retentionDays: all===true ? 0 : defaultManualSelection[resourceType].retentionDays})}/>
+                            {t('system.storage.policy.allFinishedData')}
+                          </label>
                           <span className='text-muted-foreground ml-auto text-sm'>
-                            {isPreviewPending
-                              ? t('system.storage.policy.runCleanupPreviewLoading')
-                              : t('system.storage.policy.previewSummary', {
-                                  count: preview?.estimatedCount ?? 0,
-                                  size: formatBytes(preview?.estimatedBytes ?? 0),
-                                })}
+                            {invalid ? t('wivre.storage.invalid') : previewFailed ? t('wivre.storage.previewFailed')
+                              : !previewIsCurrent || !preview ? t('system.storage.policy.runCleanupPreviewLoading')
+                              : t('system.storage.policy.previewSummary', {count:preview.estimatedCount, size:formatBytes(preview.estimatedBytes)})}
                           </span>
                         </div>
                       )}
@@ -484,13 +463,14 @@ export function StoragePolicySettings() {
               );
             })}
           </div>
+          {previewFailed && <Button variant='outline' onClick={()=>retryPreview(n=>n+1)}>{t('common.buttons.retry')}</Button>}
           <DialogFooter>
             <Button variant='outline' onClick={() => setManualDialogOpen(false)}>
               {t('system.storage.policy.runCleanupCancel')}
             </Button>
             <Button
               onClick={openManualConfirmation}
-              disabled={selectedResources.length === 0 || isPreviewPending || !previewIsCurrent}
+              disabled={!selectedResources.length || invalid || previewFailed || isPreviewPending || !previewIsCurrent || cleanupRunning}
             >
               <Search className='mr-2 h-4 w-4' />
               {t('system.storage.policy.reviewCleanup')}
@@ -499,16 +479,18 @@ export function StoragePolicySettings() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={manualConfirmOpen} onOpenChange={setManualConfirmOpen}>
+      <AlertDialog open={!!review} onOpenChange={open => { if (!open && !startCleanup.isPending) { setReview(null); setConfirmationText(''); } }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('system.storage.policy.runCleanupConfirmTitle')}</AlertDialogTitle>
             <AlertDialogDescription>{t('system.storage.policy.runCleanupConfirmDescription')}</AlertDialogDescription>
           </AlertDialogHeader>
           <div className='space-y-3'>
-            {previewItems.filter((item) => selectedResources.some((resource) => resource.resourceType === item.resourceType)).map((item) => (
+            {review?.items.map((item) => (
               <div key={item.resourceType} className='flex items-center justify-between rounded-md border px-3 py-2 text-sm'>
-                <span>{t(`system.storage.policy.resourceTypes.${item.resourceType}`)}</span>
+                <span>{t('system.storage.policy.resourceTypes.'+item.resourceType)}
+                  <small className='block'>{item.retentionDays===0 ? t('system.storage.policy.allFinishedData') : t('wivre.storage.keep',{count:item.retentionDays})}</small>
+                </span>
                 <span className='text-muted-foreground'>
                   {t('system.storage.policy.previewSummary', {
                     count: item.estimatedCount,
@@ -517,7 +499,7 @@ export function StoragePolicySettings() {
                 </span>
               </div>
             ))}
-            {selectedSensitive && (
+            {review?.sensitive && (
               <div className='space-y-2'>
                 <Label htmlFor='manual-cleanup-confirmation'>{t('system.storage.policy.typeDeleteLabel')}</Label>
                 <Input
@@ -533,8 +515,8 @@ export function StoragePolicySettings() {
           <AlertDialogFooter>
             <AlertDialogCancel>{t('system.storage.policy.runCleanupCancel')}</AlertDialogCancel>
             <AlertDialogAction
-              onClick={runManualCleanup}
-              disabled={storagePolicyDisabled || startCleanup.isPending || (selectedSensitive && confirmationText !== 'DELETE')}
+              onClick={e => { e.preventDefault(); runManualCleanup(); }}
+              disabled={!review || cleanupRunning || storagePolicyDisabled || startCleanup.isPending || (review?.sensitive && confirmationText !== 'DELETE')}
               className='bg-destructive text-white hover:bg-destructive/90'
             >
               {startCleanup.isPending && <Loader2 className='mr-2 h-4 w-4 animate-spin' />}
@@ -544,7 +526,7 @@ export function StoragePolicySettings() {
         </AlertDialogContent>
       </AlertDialog>
 
-      <AlertDialog open={autoConfirmOpen} onOpenChange={setAutoConfirmOpen}>
+      <AlertDialog open={autoConfirmOpen} onOpenChange={open=>{setAutoConfirmOpen(open); setAutoConfirmationText('');}}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{t('system.storage.policy.autoConfirmTitle')}</AlertDialogTitle>
@@ -562,7 +544,7 @@ export function StoragePolicySettings() {
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel>{t('system.storage.policy.runCleanupCancel')}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void persistStoragePolicy()} disabled={storagePolicyDisabled || autoConfirmationText !== 'ENABLE'}>
+            <AlertDialogAction onClick={e => {e.preventDefault(); void persistStoragePolicy();}} disabled={storagePolicyDisabled || autoConfirmationText !== 'ENABLE'}>
               {t('system.storage.policy.enableAutoCleanup')}
             </AlertDialogAction>
           </AlertDialogFooter>

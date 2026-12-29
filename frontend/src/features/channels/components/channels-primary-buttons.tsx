@@ -50,7 +50,7 @@ export function ChannelsPrimaryButtons() {
                 <DropdownMenuItem onSelect={() => setOpen('channelSettings')}>
                   <IconSettings /> {t('channels.actions.settings')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' } })}>
+                <DropdownMenuItem onSelect={() => navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' }, hash:'load-balancer-strategy' })}>
                   <IconScale /> {t('channels.loadBalancingStrategy')}
                 </DropdownMenuItem>
               </>
@@ -90,7 +90,7 @@ export function ChannelsPrimaryButtons() {
                 </Button>
                 <Button variant='outline' onClick={() => {
                   setTools(false);
-                  void navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' } });
+                  void navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' }, hash:'load-balancer-strategy' });
                 }}>
                   <IconScale /> {t('channels.loadBalancingStrategy')}
                 </Button>

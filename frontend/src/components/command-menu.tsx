@@ -13,7 +13,7 @@
 //   /api-key-usage 是无用户会话页面，不能挂载需要用户身份的 GraphQL 查询。
 import React from 'react';
 import { useLocation, useNavigate, useRouter } from '@tanstack/react-router';
-import { IconArrowUpRight, IconLayoutGrid } from '@tabler/icons-react';
+import { useDestinations, sections as categories, type Destination } from './layout/destinations';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -25,7 +25,6 @@ import { useSignOut } from '@/features/auth/data/auth';
 import { useAuthStore } from '@/stores/authStore';
 import { Star } from 'lucide-react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
-import { destinationLabels, taskOrder, taskSection } from './layout/task-map';
 import { useSidebarData } from '../sidebar';
 
 function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
@@ -41,23 +40,17 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
     setScores(next);
     try { localStorage.setItem(key, JSON.stringify(next)); } catch { /* memory only */ }
   }
-  const { modules } = useSidebarData(true);
+  const entries = useDestinations(useSidebarData(true));
   const { t } = useTranslation();
   const isMobile = useIsMobile();
   const [section, setSection] = React.useState('all');
   const [query, setQuery] = React.useState('');
   const display = query ? 'all' : section;
-  const entries = modules.flatMap(m => m.groups.flatMap(group =>
-    group.items.flatMap(item => item.url && !String(item.url).startsWith('/system') && !item.isDisabled ? [{
-      item, section: taskSection(String(item.url)), group: group.title, sectionTitle: m.title,
-    }] : []))).sort((a, b) => taskOrder(String(a.item.url)) - taskOrder(String(b.item.url)));
-  const sections = ['workspace', 'gateway', 'teamSpace'].filter(id => entries.some(entry => entry.section === id)).map(id => ({ id, title: t('wivre.navigation.' + id) }));
-
-  const pinned = entries.filter(({item}) => scores[String(item.url)] >= 2)
-    .sort((a,b) => scores[String(b.item.url)] - scores[String(a.item.url)]).slice(0,4);
-  const openRoute = (to: string, params?: Record<string, string>) => {
+  const sections = categories.filter(id => entries.some(item => item.section===id)).map(id=>({id,title:t('wivre.navigation.'+id)}));
+  const pinned = entries.filter(item=>scores[item.id]>=2).sort((a,b)=>scores[b.id]-scores[a.id]).slice(0,4);
+  const openRoute = (item:Destination) => {
     setOpen(false);
-    void navigate({ to, ...(params ? { params } : {}) } as never);
+    void navigate({to:item.url,params:item.params,search:item.search} as never);
   };
 
   return (
@@ -82,11 +75,10 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             <section data-testid='favorite-routes' className='mt-2 max-h-[22dvh] shrink-0 overflow-auto'>
               <h3 className='mb-1 text-sm font-medium'>{t('wivre.favorites')}</h3>
               <div className='grid grid-cols-2 gap-2 sm:grid-cols-4'>
-                {pinned.map(({item}) => {
-                  const url = String(item.url);
-                  const title = destinationLabels[url] ? t(destinationLabels[url]) : item.title;
+                {pinned.map(item => {
+                  const {id:url,title}=item;
                   return <div key={url} data-frequent-route={url} className='group flex min-w-0 items-center rounded-xl bg-accent'>
-                    <button className='flex min-h-12 min-w-0 flex-1 items-center gap-1 px-2 text-sm' onClick={() => openRoute(url,item.params)}>
+                    <button className='flex min-h-12 min-w-0 flex-1 items-center gap-1 px-2 text-sm' onClick={() => openRoute(item)}>
                       <Star aria-hidden className='size-4 shrink-0 text-primary' /><span className='truncate'>{title}</span>
                     </button>
                     <button aria-label={t('wivre.unpin') + ' ' + title} className='min-h-12 min-w-11 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100' onClick={() => dismiss(url)}>×</button>
@@ -109,13 +101,11 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
             {/* cmdk reorders matching items inside its own group as the user types. */}
             {sections.filter(group => display === 'all' || display === group.id).map(category => (
             <CommandGroup key={category.id} value={category.id} heading={category.title} className='py-1 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 [&_[cmdk-group-items]]:gap-1 sm:[&_[cmdk-group-items]]:grid-cols-3 lg:[&_[cmdk-group-items]]:grid-cols-4'>
-              {entries.filter(entry => entry.section === category.id).map(({ item, sectionTitle, group }) => {
-                const Icon = item.icon ?? IconLayoutGrid;
-                const path = item.matchPath || String(item.url);
-                const title = destinationLabels[String(item.url)] ? t(destinationLabels[String(item.url)]) : item.title;
+              {entries.filter(entry => entry.section === category.id).map(item => {
+                const {id:path, title, icon:Icon} = item;
                 return (
-                  <CommandItem key={path} data-route={path} value={path} keywords={[title, item.title, group, sectionTitle, category.title]}
-                    onSelect={() => openRoute(String(item.url), item.params)}
+                  <CommandItem key={path} data-route={path} value={path} keywords={[title, ...(item.keywords ?? []), category.title]}
+                    onSelect={() => openRoute(item)}
                     className='wivre-tool min-h-12 cursor-pointer rounded-xl px-2'>
                     <Icon aria-hidden='true' className='size-[1.1rem] shrink-0' />
                     <span className='min-w-0 text-[13px] leading-tight break-words'>{title}</span>
@@ -124,22 +114,10 @@ function CommandMenuContent({ open, setOpen }: { open: boolean; setOpen: React.D
               })}
             </CommandGroup>
             ))}
-            {display === 'all' && (
-              <CommandGroup className='mt-1 border-t [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:grid-cols-2 sm:[&_[cmdk-group-items]]:grid-cols-3'>
-                {[
-                  ...(isMobile ? [] : [['/settings/profile', t('wivre.settingsHub')]]),
-                  ['/help-center', t('wivre.help')],
-                ].map(([path, label]) => (
-                  <CommandItem key={path} value={path} data-route={path} keywords={[label]} onSelect={() => openRoute(path)} className='min-h-12 cursor-pointer rounded-xl'>
-                    <IconArrowUpRight aria-hidden='true' />{label}
-                  </CommandItem>
-                ))}
-              </CommandGroup>
-            )}
           </CommandList>
         </Command>
         {isMobile && <div className='flex shrink-0 justify-between gap-1 border-t pt-1'>
-          <button data-route={display === 'all' ? '/settings/profile' : undefined} className='min-h-12 px-3' onClick={() => openRoute('/settings/profile')}>{t('wivre.settingsHub')}</button>
+          <button className='min-h-12 px-3' onClick={() => { setOpen(false); void navigate({to:'/settings/profile',search:{oidc_link:undefined}}); }}>{t('wivre.settingsHub')}</button>
           <button className='min-h-12 px-3' onClick={() => { setOpen(false); signOut(); }}>{t('sidebar.userMenu.logOut')}</button>
         </div>}
       </DialogContent>

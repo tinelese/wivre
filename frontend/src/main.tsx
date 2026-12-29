@@ -21,7 +21,6 @@ import { getBasePath } from '@/lib/app-path';
 import { isAndroidWebView } from '@/lib/browser-renderer';
 import { getSafeRedirect, shouldRedirectUnauthorizedToSignIn } from '@/lib/auth-redirect';
 import { handleServerError } from '@/utils/handle-server-error';
-import { FontProvider } from './context/font-context';
 import { SearchProvider } from './context/search-context';
 import { ThemeProvider } from './context/theme-context';
 import './index.css';
@@ -119,11 +118,9 @@ if (!rootElement.innerHTML) {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <ThemeProvider>
-          <FontProvider>
             <SearchProvider>
               <RouterProvider router={router} />
             </SearchProvider>
-          </FontProvider>
         </ThemeProvider>
       </QueryClientProvider>
     </StrictMode>

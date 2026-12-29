@@ -1,5 +1,7 @@
 'use client';
 
+import { DraftGuard } from './draft-guard';
+
 import { useEffect, useMemo, useState } from 'react';
 import { Loader2, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +66,7 @@ export function SecuritySettings() {
       </div>
     );
   }
+  if (!settings) return <p role='alert'>{t('common.errors.loadFailed')}</p>;
 
   return (
     <section className='wivre-access'>
@@ -98,7 +101,9 @@ export function SecuritySettings() {
         </Button>
       )}
       {hasChanges && settings && (
-        <div className='wivre-settings-save flex flex-wrap justify-end'>
+        <>
+            <DraftGuard dirty={hasChanges}/>
+            <div className='wivre-settings-save flex flex-wrap justify-end'>
           <Button variant='outline' disabled={updateSettings.isPending} onClick={() => {
             setBlockedIPs(settings.blockedIPs ?? []);
             setShowRequestLogIPBanIcon(settings.showRequestLogIPBanIcon ?? true);
@@ -109,6 +114,7 @@ export function SecuritySettings() {
               : <><Save />{t('system.buttons.save')}</>}
           </Button>
         </div>
+          </>
       )}
     </section>
   );

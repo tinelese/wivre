@@ -26,7 +26,7 @@ interface ProviderQuotaCollectionFormData {
 export function QuotaSettings() {
   const { t } = useTranslation();
   const { data: routingSettings, isError: isRoutingSettingsError, isLoading: isRoutingSettingsLoading } = useQuotaRoutingSettings();
-  const { data: collectionSettings, isLoading: isCollectionSettingsLoading } = useProviderQuotaCollectionSettings();
+  const { data: collectionSettings, isLoading: isCollectionSettingsLoading, isError: failedCollection, refetch: reloadCollection } = useProviderQuotaCollectionSettings();
   const updateQuotaRoutingSettings = useUpdateQuotaRoutingSettings();
   const updateProviderQuotaCollectionSettings = useUpdateProviderQuotaCollectionSettings();
 
@@ -61,9 +61,10 @@ export function QuotaSettings() {
   const handleCollectionSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
+      if (!collectionSettings || failedCollection) return;
       await updateProviderQuotaCollectionSettings.mutateAsync(collectionFormData);
     },
-    [collectionFormData, updateProviderQuotaCollectionSettings]
+    [collectionFormData, updateProviderQuotaCollectionSettings, collectionSettings, failedCollection]
   );
 
   const handleRoutingSubmit = useCallback(
@@ -90,6 +91,7 @@ export function QuotaSettings() {
           <CardDescription>{t('system.quota.collection.description')}</CardDescription>
         </CardHeader>
         <CardContent>
+          {failedCollection || !collectionSettings ? <Button variant='outline' onClick={()=>void reloadCollection()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button> :
           <form onSubmit={handleCollectionSubmit} className='space-y-6'>
             <div className='flex items-center justify-between' id='provider-quota-collection-enabled-switch'>
               <div className='space-y-0.5'>
@@ -131,7 +133,7 @@ export function QuotaSettings() {
                 {updateProviderQuotaCollectionSettings.isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : t('common.buttons.save')}
               </Button>
             </div>
-          </form>
+          </form>}
         </CardContent>
       </Card>
 

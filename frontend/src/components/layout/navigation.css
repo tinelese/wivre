@@ -140,15 +140,28 @@
   .wivre-shell #content {margin:56px .65rem .65rem 0;padding-top:0;isolation:isolate;background:var(--background);border:1px solid var(--border);border-radius:1.55rem}
   .wivre-shell .wivre-native-titlebar {background:none;border:0;box-shadow:none;backdrop-filter:none}
   .wivre-shell [data-state=collapsed] .wivre-scope span {opacity:0}
-  .wivre-shell [data-state=collapsed] .wivre-scope-project > :last-child {opacity:0;position:absolute;inset:0;width:100%;height:100%}
+
   .wivre-shell [data-state=collapsed] .wivre-scope-project:focus-within {outline:2px solid var(--ring)}
 }
 .wivre-scope {flex:none;min-width:0;padding:.55rem .5rem 0;overflow:hidden}
 .wivre-scope > div {display:flex;position:relative;align-items:center;gap:.75rem;min-height:42px;white-space:nowrap;padding-inline:14px;font-size:.8rem;color:var(--muted-foreground)}
 .wivre-scope > div > svg {flex:none;width:20px;height:20px}
-.wivre-scope :is(span,button) {min-width:0;overflow:hidden;text-overflow:ellipsis;transition:opacity .14s}
+.wivre-scope :is(span,button) {min-width:0;overflow:hidden;text-overflow:ellipsis}
 .wivre-scope .wivre-scope-project {background:var(--card);color:var(--foreground);border-radius:1rem;min-height:48px}
-.wivre-scope-project button {flex:1;padding:0;min-height:48px}
+.wivre-scope-project button {padding:0;min-height:48px}
+@media(min-width:768px) {
+  /* The project name remains in one fixed text box through both transitions. */
+  .wivre-shell .wivre-scope-project > :last-child {position:absolute;inset-block:0;inset-inline-start:46px;width:calc(var(--sidebar-width) - 5rem);max-width:none;display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+  .wivre-shell .wivre-scope-project:has(button) {cursor:pointer}
+  .wivre-shell .wivre-scope-project > button {inset-inline-start:0;width:calc(var(--sidebar-width) - 2rem);padding-inline-start:46px}
+  .wivre-shell .wivre-scope-project button span {flex:1;text-align:left}
+  .wivre-shell [data-state=collapsed] .wivre-scope-project > :last-child {opacity:0;visibility:hidden}
+  .wivre-shell [data-state=collapsed] .wivre-scope-project > button {visibility:visible;width:100%}
+}
+@media(min-width:768px) and (prefers-reduced-motion:no-preference) {
+  :root:not(.wivre-still) .wivre-shell .wivre-scope-project > :last-child {transition:opacity 115ms ease 155ms}
+  :root:not(.wivre-still) .wivre-shell [data-state=collapsed] .wivre-scope-project > :last-child {transition:opacity 65ms ease,visibility 0s 65ms}
+}
 @media (prefers-reduced-motion:no-preference) {
   :root:not(.wivre-still) .wivre-shell :is([data-slot=sidebar-container],[data-slot=sidebar-gap],#content) {transition:width 290ms cubic-bezier(.22,.75,.24,1)}
   :root:not(.wivre-still) .wivre-shell :is(.responsive-page-header,.wivre-home,.wivre-list-bar) {animation:wivre-arrive .25s cubic-bezier(.2,.7,.2,1)}
@@ -209,3 +222,32 @@
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--primary) 32%,transparent),inset 0 1px var(--wivre-rim);
 }
 .wivre-task[aria-current=page] svg {stroke-width:2.1;filter:drop-shadow(0 1px 5px color-mix(in srgb,var(--primary) 32%,transparent))}
+.wivre-shell .wivre-shortcuts {overflow-y:auto;scrollbar-width:thin}
+.wivre-task span {min-width:0;max-width:calc(100% - 1.95rem);overflow:hidden;text-overflow:ellipsis}
+.header-pins,.header-pins :is(a,button) {display:flex;align-items:center;justify-content:center}
+.header-pins {gap:.18rem;margin-inline-end:.35rem}
+.header-pins :is(a,button) {position:relative;min-width:2.55rem;height:2.55rem;border-radius:.85rem;gap:.38rem}
+.header-pins :is(a,button):hover {background:var(--muted)}
+.header-pins [aria-current=page],.mobile-pin[aria-current=page] {color:var(--accent-foreground);background:var(--accent)}
+.header-pins svg,.mobile-pin svg {flex:none;width:1.18rem;height:1.18rem;stroke-width:1.8}
+.header-pins a span {display:none}
+.header-overflow {max-height:min(70dvh,28rem);min-width:13rem;overflow:auto}
+.header-overflow a {min-height:2.8rem;cursor:pointer}
+.mobile-pin {display:flex;flex-direction:column;gap:.15rem;justify-content:center;align-items:center;min-height:48px;min-width:0;border-radius:1rem;font-size:.72rem;font-weight:550;color:var(--muted-foreground)}
+.mobile-pin span {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:.25rem}
+@media (min-width:768px) {
+  .wivre-command-row .wivre-window-start {flex:0 0 12rem}
+  .wivre-command-row .wivre-native-drag-zone {flex:0 0 clamp(136px,26vw,32rem)}
+  .wivre-actions {margin-inline-start:auto}
+}
+@media(min-width:768px) and (max-width:1023px) {
+  .wivre-command-row .wivre-window-start {flex-basis:6rem}
+  .wivre-command-row .wivre-native-drag-zone {flex-basis:136px}
+}
+@media(min-width:1180px) {
+  .header-pins:not(:has(>:nth-child(4))) a {padding-inline:.8rem}
+  .header-pins:not(:has(>:nth-child(4))) a span {display:inline-block;max-width:7rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:.86rem}
+}
+@media(pointer:coarse) {
+  .header-pins :is(a,button) {min-width:48px;min-height:48px}
+}
