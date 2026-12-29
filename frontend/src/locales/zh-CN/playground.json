@@ -1,4 +1,7 @@
 {
+  "playground.library.title": "项目提示词",
+  "playground.library.help": "展开查看内容，确认后追加到当前系统提示词。已启用的网关规则可能会重复应用这段内容。",
+  "playground.library.append": "追加到系统提示词",
   "playground.title": "工作台",
   "playground.description": "用于测试 AI 模型的交互式环境。",
   "playground.settings.modelSource": "测试模式",
