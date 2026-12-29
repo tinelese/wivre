@@ -358,6 +358,7 @@ edited	frontend/src/features/auth/sign-up/index.tsx	frontend/src/features/auth/s
 added	-	frontend/src/features/channels/components/channel-editor.css
 edited	frontend/src/features/channels/components/channel-expanded-row.tsx	frontend/src/features/channels/components/channel-expanded-row.tsx
 edited	frontend/src/features/channels/components/channel-health-cell.tsx	frontend/src/features/channels/components/channel-health-cell.tsx
+edited	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog.tsx	frontend/src/features/channels/components/channels-action-dialog.tsx
 edited	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx
 edited	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx

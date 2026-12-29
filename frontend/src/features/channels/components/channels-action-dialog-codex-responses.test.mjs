@@ -71,16 +71,13 @@ test('Codex form state never carries a WebSocket transport, other providers keep
   assert.equal(getResponsesTransportFromChannel({ type: 'openai_responses', baseURL: 'wss://api.openai.com/v1#', endpoints: [] }), 'websocket');
 });
 
-test('Codex API format is a fixed Responses label with a right-aligned, labeled WebSocket checkbox', () => {
+test('Codex API format is a fixed Responses label with one labeled transport selector', () => {
   const block = between("{selectedProvider === 'codex' && (", "{selectedProvider === 'claudecode' && (");
   assert.doesNotMatch(block, /SelectDropdown|OPENAI_RESPONSES_WEBSOCKET/, 'Codex must not offer a Responses / Responses WS selector');
   assert.match(block, /getApiFormatLabel\(OPENAI_RESPONSES\)/);
-  assert.match(block, /justify-between/);
-  assert.match(block, /<label[^>]*>\s*<Checkbox/, 'clicking the label toggles the checkbox');
-  assert.match(block, /checked=\{codexResponsesWebSocket\}/);
-  assert.match(block, /onCheckedChange=\{\(checked\) => setCodexResponsesWebSocket\(checked === true\)\}/);
-  assert.match(block, /data-testid='codex-responses-websocket-checkbox'/);
-  assert.match(block, /t\('channels\.dialogs\.fields\.apiFormat\.codexWebSocket\.label'\)/);
+  assert.match(block, /<label[^>]*>\s*\{getApiFormatLabel\(OPENAI_RESPONSES\)\}\s*<select data-testid='codex-transport'/);
+  assert.deepEqual(Array.from(block.matchAll(/<option value='([^']+)'/g), match => match[1]), ['http','available','prefer']);
+  assert.match(block, /setCodexResponsesWebSocket\(event.target.value !== 'http'\)/);
   assert.match(block, /data-testid='codex-responses-websocket-url'/);
   assert.match(block, /data-testid='codex-responses-websocket-upgrade-note'/);
 });
@@ -117,10 +114,10 @@ test('localizes the Codex WebSocket checkbox, derived URL and legacy upgrade not
   }
 });
 
-test('Codex exposes the separate default-off WebSocket preference and saves it on create and edit', () => {
+test('Codex maps the preferred transport to the WebSocket preference and saves it on create and edit', () => {
   const format = between("{selectedProvider === 'codex' && (", "{selectedProvider === 'claudecode' && (");
-  assert.match(format, /\{codexResponsesWebSocket && \(\s*<div[\s\S]*?data-testid='codex-prefer-responses-websocket'/);
-  assert.match(format, /checked=\{preferResponsesWebSocket \?\? initialRow\?\.settings\?\.preferResponsesWebSocket \?\? false\}/);
+  assert.match(format, /setPreferResponsesWebSocket\(event.target.value === 'prefer'\)/);
+  assert.match(format, /!codexResponsesWebSocket \? 'http' : \(preferResponsesWebSocket \?\? initialRow\?\.settings\?\.preferResponsesWebSocket\) \? 'prefer' : 'available'/);
   const submit = between('const onSubmit = async', 'const addModel = () =>');
   assert.match(submit, /const webSocketPreferencePatch = isCodexType \? \{ preferResponsesWebSocket \} : \{\}/);
   assert.equal(submit.match(/\.\.\.webSocketPreferencePatch,/g)?.length, 2);
