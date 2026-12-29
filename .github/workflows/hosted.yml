@@ -200,7 +200,7 @@ jobs:
           packages=(libzstd1 sqlite3)
           case "$PHASE" in
             candidate|backend|linux|review|portable)
-              packages+=(libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm libarchive-tools nsis p7zip-full)
+              packages+=(libgtk-3-dev libwebkit2gtk-4.1-dev libayatana-appindicator3-dev rpm libarchive-tools nsis p7zip-full python3-pil)
               ;;
           esac
           case "$PHASE-$WIVRE_PART" in
