@@ -39,9 +39,13 @@ export function AuthenticatedLayout({ children }: Props) {
   const lastVisit = useRef('');
   useEffect(() => {
     const path = location.pathname;
-    if (!historyUser || !mode || lastVisit.current === path) return;
-    lastVisit.current = path;
-    if (!sidebarData.modules.some(m => m.groups.some(g => g.items.some(i => i.url === path)))) return;
+    const visit = historyUser + ':' + path;
+    if (!historyUser || !mode || lastVisit.current === visit) return;
+    if (!sidebarData.modules.some(m => m.groups.some(g => g.items.some(i => i.url === path && !i.isDisabled)))) {
+      lastVisit.current = '';
+      return;
+    }
+    lastVisit.current = visit;
     const key = instanceKey('frequent:' + historyUser);
     try {
       const scores = JSON.parse(localStorage.getItem(key) || '{}') || {};

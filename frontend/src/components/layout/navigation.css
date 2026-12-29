@@ -36,7 +36,8 @@
   color:var(--foreground);
   cursor:pointer;
 }
-.wivre-shell .wivre-switch-mode {padding-inline:.75rem}
+.wivre-shell .wivre-switch-mode {padding-inline:.75rem;min-height:max(48px,3rem);height:auto;min-width:48px}
+.wivre-shell .wivre-switch-mode:enabled:active {scale:none!important;background:var(--accent)}
 .wivre-find {margin-inline-end:.25rem}
 .wivre-find kbd::after {content:attr(data-shortcut)}
 .wivre-find kbd {font-size:.7rem;display:none;align-items:center;border:1px solid var(--border);padding:.13rem .35rem;border-radius:.38rem;color:var(--muted-foreground)}
@@ -55,7 +56,7 @@
   .wivre-shell .wivre-actions {gap:0}
   .wivre-shell .wivre-actions > button {min-width:40px}
   .wivre-shell .wivre-switch-mode {padding-inline:.5rem}
-  .wivre-change-icon {display:none}
+  .wivre-native-titlebar .wivre-change-icon {display:none}
   .wivre-brand {max-width:8rem;gap:.25rem}
 }
 @media (max-width:767px) {
