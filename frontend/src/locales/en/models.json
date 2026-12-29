@@ -1,4 +1,5 @@
 {
+  "models.routing.invalidPriority": "Correct the rule priority to preview matching channels.",
   "models.title": "Models",
   "models.description": "Configure AI model associations, capabilities, and fallback rules.",
   "models.columns.icon": "Icon",

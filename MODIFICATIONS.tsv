@@ -414,6 +414,7 @@ edited	frontend/src/features/errors/unauthorized-error.tsx	frontend/src/features
 added	-	frontend/src/features/help-center/index.tsx
 edited	frontend/src/features/models/components/models-action-dialog.tsx	frontend/src/features/models/components/models-action-dialog.tsx
 edited	frontend/src/features/models/components/models-archive-dialog.tsx	frontend/src/features/models/components/models-archive-dialog.tsx
+edited	frontend/src/features/models/components/models-association-dialog.tsx	frontend/src/features/models/components/models-association-dialog.tsx
 edited	frontend/src/features/models/components/models-batch-create-dialog.tsx	frontend/src/features/models/components/models-batch-create-dialog.tsx
 edited	frontend/src/features/models/components/models-columns.tsx	frontend/src/features/models/components/models-columns.tsx
 edited	frontend/src/features/models/components/models-table.tsx	frontend/src/features/models/components/models-table.tsx
