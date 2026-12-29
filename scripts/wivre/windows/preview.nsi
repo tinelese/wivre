@@ -6,7 +6,12 @@ OutFile "TestSetup.exe"
 InstallDir "$LOCALAPPDATA\Programs\Wivre"
 RequestExecutionLevel user
 BrandingText " "
+!define MUI_FINISHPAGE_RUN "$INSTDIR\TestSetup.exe"
+!define MUI_FINISHPAGE_SHOWREADME
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION PreviewNoop
 !include "MUI2.nsh"
+Function PreviewNoop
+FunctionEnd
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -18,7 +23,7 @@ Function .onInit
   StrCpy $LANGUAGE 2052
 FunctionEnd
 Section
-  Sleep 900
+  Sleep 4000
 SectionEnd
 Section "Uninstall"
   Nop
