@@ -10,7 +10,6 @@ import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { AutoRefreshControl } from '@/components/auto-refresh-control';
 import { DateRangePicker } from '@/components/date-range-picker';
-import { RecordView } from './record-list';
 import { StatusChoices } from './status-choices';
 
 type Activity = 'threads' | 'traces';
@@ -129,17 +128,15 @@ export function FirstMessage({ message }: { message?: string | null }) {
   );
 }
 
-export function ActivityList<T extends { status?: string }>({ table, kind, loading, children }: {
+export function ActivityList<T extends { status?: string }>({ table, kind, loading }: {
   kind: Activity;
   table: Table<T>;
   loading?: boolean;
-  children: ReactNode;
 }) {
   const { t } = useTranslation();
   const thread = kind === 'threads';
   const rows = table.getRowModel().rows;
   return (
-    <RecordView kind={kind} desktopCards cards={
       <div className='wivre-activity-list' data-testid={kind + '-cards'}>
         {loading ? <p role='status'>{t('common.loading')}</p> : !rows.length ? <p>{t('common.noData')}</p> : rows.map(row => {
           const cells = new Map(row.getVisibleCells().map(cell => [cell.column.id, cell]));
@@ -168,8 +165,5 @@ export function ActivityList<T extends { status?: string }>({ table, kind, loadi
           );
         })}
       </div>
-    }>
-      {children}
-    </RecordView>
   );
 }

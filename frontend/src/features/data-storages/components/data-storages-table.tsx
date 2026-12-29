@@ -1,13 +1,11 @@
 'use client';
 
-import { ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { ColumnDef, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import type { PageInfo } from '@/gql/pagination';
 import { useTranslation } from 'react-i18next';
 import { CatalogToolbar } from '@/components/layout/catalog-toolbar';
 import { RecordList } from '@/components/layout/record-list';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { DataStorage } from '../data/data-storages';
 
@@ -83,46 +81,7 @@ export function DataStoragesTable({
         </Select>
       </CatalogToolbar>
       <div data-testid='data-storages-table-scroll' className='wivre-record-frame wivre-catalog relative min-h-0 flex-1 overflow-auto rounded-2xl border'>
-        <RecordList kind='storage' table={table} loading={loading} desktopCards>
-        <Table className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
-          <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
-            {table.getHeaderGroups().map((headerGroup) => (
-              <TableRow key={headerGroup.id} className='group/row border-0'>
-                {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id} className='text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase'>
-                    {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                  </TableHead>
-                ))}
-              </TableRow>
-            ))}
-          </TableHeader>
-          <TableBody className='space-y-1 !bg-[var(--table-background)] p-2'>
-            {loading ? (
-              <TableSkeleton rows={pageSize} columns={columns.length} />
-            ) : table.getRowModel().rows?.length ? (
-              table.getRowModel().rows.map((row) => (
-                <TableRow
-                  key={row.id}
-                  data-state={row.getIsSelected() && 'selected'}
-                  className='group/row table-row-hover rounded-xl border-0 !bg-[var(--table-background)] transition-all duration-200 ease-in-out'
-                >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className='border-0 bg-inherit px-4 py-3'>
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))
-            ) : (
-              <TableRow className='!bg-[var(--table-background)]'>
-                <TableCell colSpan={columns.length} className='h-24 !bg-[var(--table-background)] text-center'>
-                  {t('common.noData')}
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-        </RecordList>
+        <RecordList kind='storage' table={table} loading={loading} desktopCards />
       </div>
 
       <div className='mt-4 flex-shrink-0' data-testid='data-storages-pagination'>

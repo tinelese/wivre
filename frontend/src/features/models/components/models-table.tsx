@@ -1,6 +1,6 @@
 import { StatusChoices } from '@/components/layout/status-choices';
 import { Search } from 'lucide-react';
-import { RecordList, SelectionBar } from '@/components/layout/record-list';
+import { SelectionBar } from '@/components/layout/record-list';
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { format } from 'date-fns';
 import {
@@ -30,20 +30,16 @@ import {
   IconChevronsUp,
   IconLink,
 } from '@tabler/icons-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { PermissionGuard } from '@/components/permission-guard';
 import { useModelSettings } from '@/features/system/data/system';
 import { useModels } from '../context/models-context';
 import { referencePriceFields, type Model } from '../data/schema';
 import { useReferencePriceFormat } from './models-catalog-prices';
 
-const MotionTableRow = motion.create(TableRow);
 
 export function useDeveloperLabel() {
   const { t, i18n } = useTranslation();
@@ -95,7 +91,7 @@ export function ModelsTable({
   }), [available]);
   const data = rowsByView[view as keyof typeof rowsByView] ?? available;
   const countsAvailable = !loading && available.length === totalCount;
-  const formatPrice = useReferencePriceFormat();
+
   const { setSelectedModels, setResetRowSelection, setOpen, setCurrentDeveloper } = useModels();
   const { data: modelSettings } = useModelSettings();
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
@@ -264,7 +260,13 @@ export function ModelsTable({
                 <span className='text-muted-foreground text-sm'>
                   {t('models.groupedView.summary', { groups: groupedRows.size, models: data.length })}
                 </span>
-                <Button variant='outline' size='sm' onClick={toggleAllGroups}>
+                {canWrite && <label className='flex min-h-12 cursor-pointer items-center gap-2 text-sm'>
+                  <input type='checkbox' data-testid='models-select-all' className='size-5 accent-primary'
+                    ref={node => { if (node) node.indeterminate = table.getIsSomePageRowsSelected(); }}
+                    checked={table.getIsAllPageRowsSelected()} onChange={table.getToggleAllPageRowsSelectedHandler()} />
+                  {t('common.columns.selectAll')}
+                </label>}
+                <Button data-testid='model-groups-toggle' variant='outline' size='sm' onClick={toggleAllGroups}>
                   {allGroupsCollapsed ? <IconChevronsDown /> : <IconChevronsUp />}
                   {allGroupsCollapsed ? t('models.groupedView.expandAll') : t('models.groupedView.collapseAll')}
                 </Button>
@@ -275,318 +277,56 @@ export function ModelsTable({
         </div>
       </div>
       <div className='wivre-record-frame relative min-h-48 flex-1 overflow-auto rounded-2xl border border-[var(--table-border)]'>
-        <RecordList kind='models' table={table} loading={loading}>
-        <div className='min-w-max'>
-          <Table data-testid='models-table' className='border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'>
-            <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className='group/row border-0'>
-                  {headerGroup.headers.map((header) => {
-                    return (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        className={`${header.column.columnDef.meta?.className ?? ''} text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase`}
-                      >
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody className='space-y-1 !bg-[var(--table-background)] p-2'>
-              {loading ? (
-                <TableSkeleton rows={15} columns={columns.length} />
-              ) : groupedRows.size > 0 ? (
-                Array.from(groupedRows.entries()).map(([developer, rows]) => {
-                  const isCollapsed = collapsedGroups.has(developer);
-                  const developerRuleCount = developerRuleCounts.get(developer) || 0;
-                  return (
-                    <React.Fragment key={developer}>
-                      {/* Developer group header */}
-                      <TableRow
-                        className='bg-muted/40 hover:bg-muted/60 cursor-pointer border-0 transition-colors'
-                        onClick={() => toggleGroup(developer)}
-                      >
-                        <TableCell colSpan={columns.length} className='border-0 px-4 py-2.5'>
-                          <div className='flex items-center gap-2'>
-                            {isCollapsed ? (
-                              <IconChevronRight className='h-4 w-4 shrink-0' />
-                            ) : (
-                              <IconChevronDown className='h-4 w-4 shrink-0' />
-                            )}
-                            <span className='text-sm font-semibold'>{getDeveloperLabel(developer)}</span>
-                            <Badge variant='secondary' className='text-xs'>
-                              {rows.length}
-                            </Badge>
-                            {canWrite ? (
-                              <Button
-                                variant='ghost'
-                                size='sm'
-                                className='ml-auto h-7 px-2 text-xs'
-                                onClick={(event) => {
-                                  event.stopPropagation();
-                                  setCurrentDeveloper(developer);
-                                  setOpen('developerAssociation');
-                                }}
-                              >
-                                <IconLink className='mr-1 h-3.5 w-3.5' />
-                                {t('models.actions.manageDeveloperAssociation')}
-                                <Badge variant='secondary' className='ml-1 h-5 min-w-5 justify-center px-1 text-[10px]'>
-                                  {developerRuleCount}
-                                </Badge>
-                              </Button>
-                            ) : (
-                              <div className='text-muted-foreground ml-auto flex items-center gap-1.5 text-xs'>
-                                <IconLink className='h-3.5 w-3.5' />
-                                {t('models.actions.manageDeveloperAssociation')}
-                                <Badge variant='secondary' className='h-5 min-w-5 justify-center px-1 text-[10px]'>
-                                  {developerRuleCount}
-                                </Badge>
-                              </div>
-                            )}
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                      {/* Model rows within group */}
-                      {!isCollapsed &&
-                        rows.map((row) => {
-                          const model = row.original;
-                          const modelCard = model.modelCard;
-                          return (
-                            <React.Fragment key={row.id}>
-                              <MotionTableRow
-                                key={row.id}
-                                data-state={row.getIsSelected() && 'selected'}
-                                className='group/row table-row-hover rounded-xl border-0 !bg-[var(--table-background)] transition-all duration-200 ease-in-out'
-                              >
-                                {row.getVisibleCells().map((cell) => (
-                                  <TableCell
-                                    key={cell.id}
-                                    className={`${cell.column.columnDef.meta?.className ?? ''} border-0 bg-inherit px-4 py-3`}
-                                  >
-                                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                                  </TableCell>
-                                ))}
-                              </MotionTableRow>
-                              <AnimatePresence>
-                                {row.getIsExpanded() && (
-                                  <TableRow key={`${row.id}-expanded`} className='border-0'>
-                                    <TableCell colSpan={columns.length} className='border-0 p-0'>
-                                      <motion.div
-                                        initial={{ height: 0, opacity: 0 }}
-                                        animate={{ height: 'auto', opacity: 1 }}
-                                        exit={{ height: 0, opacity: 0 }}
-                                        transition={{ duration: 0.2, ease: 'easeInOut' }}
-                                        className='bg-muted/30 hover:bg-muted/50 p-6'
-                                      >
-                                        <div className='space-y-6'>
-                                          {/* Top Section: Basic Info (left) + Capabilities (right) */}
-                                          <div className='grid grid-cols-1 gap-6 md:grid-cols-2'>
-                                            {/* Basic Info */}
-                                            <div className='space-y-3'>
-                                              <h4 className='text-sm font-semibold'>{t('models.expandedRow.basic')}</h4>
-                                              <div className='space-y-2 text-sm'>
-                                                <div className='flex justify-between'>
-                                                  <span className='text-muted-foreground'>{t('models.columns.modelId')}:</span>
-                                                  <span className='font-mono text-xs'>{model.modelID}</span>
-                                                </div>
-                                                <div className='flex items-center justify-between'>
-                                                  <span className='text-muted-foreground'>{t('models.columns.developer')}:</span>
-                                                  <Badge variant='outline'>{getDeveloperLabel(model.developer)}</Badge>
-                                                </div>
-                                                <div className='flex items-center justify-between'>
-                                                  <span className='text-muted-foreground'>{t('models.columns.group')}:</span>
-                                                  <span>{model.group}</span>
-                                                </div>
-                                                <div className='flex justify-between'>
-                                                  <span className='text-muted-foreground'>{t('common.columns.createdAt')}:</span>
-                                                  <span>{format(model.createdAt, 'yyyy-MM-dd HH:mm')}</span>
-                                                </div>
-                                                <div className='flex justify-between'>
-                                                  <span className='text-muted-foreground'>{t('common.columns.updatedAt')}:</span>
-                                                  <span>{format(model.updatedAt, 'yyyy-MM-dd HH:mm')}</span>
-                                                </div>
-                                                {model.remark && (
-                                                  <div className='flex justify-between'>
-                                                    <span className='text-muted-foreground'>{t('models.columns.remark')}:</span>
-                                                    <span className='max-w-[200px] truncate text-right' title={model.remark}>
-                                                      {model.remark}
-                                                    </span>
-                                                  </div>
-                                                )}
-                                              </div>
-                                            </div>
-
-                                            {/* Capabilities */}
-                                            <div className='space-y-3'>
-                                              <h4 className='text-sm font-semibold'>{t('models.expandedRow.capabilities')}</h4>
-                                              <div className='space-y-2 text-sm'>
-                                                <div className='flex items-center justify-between'>
-                                                  <span className='text-muted-foreground'>{t('models.modelCard.toolCall')}:</span>
-                                                  <span>
-                                                    {modelCard?.toolCall ? <IconCheck className='h-4 w-4 text-green-600' /> : '-'}
-                                                  </span>
-                                                </div>
-                                                <div className='flex items-center justify-between'>
-                                                  <span className='text-muted-foreground'>{t('models.modelCard.vision')}:</span>
-                                                  <span>{modelCard?.vision ? <IconCheck className='h-4 w-4 text-green-600' /> : '-'}</span>
-                                                </div>
-                                                <div className='flex items-center justify-between'>
-                                                  <span className='text-muted-foreground'>{t('models.modelCard.temperature')}:</span>
-                                                  <span>
-                                                    {modelCard?.temperature ? <IconCheck className='h-4 w-4 text-green-600' /> : '-'}
-                                                  </span>
-                                                </div>
-                                                {/* Reasoning grouped */}
-                                                <div className='space-y-1'>
-                                                  <span className='text-muted-foreground'>{t('models.modelCard.reasoning')}:</span>
-                                                  <div className='ml-4 space-y-1'>
-                                                    <div className='flex items-center justify-between'>
-                                                      <span className='text-muted-foreground text-xs'>
-                                                        {t('models.modelCard.reasoningSupported')}:
-                                                      </span>
-                                                      <span>
-                                                        {modelCard?.reasoning?.supported ? (
-                                                          <IconCheck className='h-4 w-4 text-green-600' />
-                                                        ) : (
-                                                          '-'
-                                                        )}
-                                                      </span>
-                                                    </div>
-                                                    <div className='flex items-center justify-between'>
-                                                      <span className='text-muted-foreground text-xs'>
-                                                        {t('models.modelCard.reasoningDefault')}:
-                                                      </span>
-                                                      <span>
-                                                        {modelCard?.reasoning?.default ? (
-                                                          <IconCheck className='h-4 w-4 text-green-600' />
-                                                        ) : (
-                                                          '-'
-                                                        )}
-                                                      </span>
-                                                    </div>
-                                                  </div>
-                                                </div>
-                                              </div>
-                                            </div>
-                                          </div>
-
-                                          {/* Middle Section: Modalities + Limits (left) | Cost (right) */}
-                                          <div className='grid grid-cols-1 gap-6 border-t pt-4 md:grid-cols-2'>
-                                            {/* Left: Modalities + Limits */}
-                                            <div className='space-y-4'>
-                                              {/* Modalities */}
-                                              <div className='space-y-3'>
-                                                <h4 className='text-sm font-semibold'>{t('models.modelCard.modalities')}</h4>
-                                                <div className='space-y-2 text-sm'>
-                                                  <div className='flex items-start gap-2'>
-                                                    <span className='text-muted-foreground shrink-0'>{t('models.modelCard.input')}:</span>
-                                                    <div className='flex flex-wrap gap-1'>
-                                                      {modelCard?.modalities?.input?.length
-                                                        ? modelCard.modalities.input.map((m) => (
-                                                            <Badge key={m} variant='outline' className='text-xs'>
-                                                              {m}
-                                                            </Badge>
-                                                          ))
-                                                        : '-'}
-                                                    </div>
-                                                  </div>
-                                                  <div className='flex items-start gap-2'>
-                                                    <span className='text-muted-foreground shrink-0'>{t('models.modelCard.output')}:</span>
-                                                    <div className='flex flex-wrap gap-1'>
-                                                      {modelCard?.modalities?.output?.length
-                                                        ? modelCard.modalities.output.map((m) => (
-                                                            <Badge key={m} variant='outline' className='text-xs'>
-                                                              {m}
-                                                            </Badge>
-                                                          ))
-                                                        : '-'}
-                                                    </div>
-                                                  </div>
-                                                </div>
-                                              </div>
-
-                                              {/* Limits */}
-                                              <div className='space-y-3'>
-                                                <h4 className='text-sm font-semibold'>{t('models.modelCard.limit')}</h4>
-                                                <div className='space-y-2 text-sm'>
-                                                  <div className='flex justify-between'>
-                                                    <span className='text-muted-foreground'>{t('models.modelCard.context')}:</span>
-                                                    <span className='font-mono text-xs'>
-                                                      {modelCard?.limit?.context?.toLocaleString() ?? '-'}
-                                                    </span>
-                                                  </div>
-                                                  <div className='flex justify-between'>
-                                                    <span className='text-muted-foreground'>{t('models.modelCard.output')}:</span>
-                                                    <span className='font-mono text-xs'>
-                                                      {modelCard?.limit?.output?.toLocaleString() ?? '-'}
-                                                    </span>
-                                                  </div>
-                                                </div>
-                                              </div>
-                                            </div>
-
-                                            {/* Right: Cost */}
-                                            <div className='space-y-3'>
-                                              <h4 className='text-sm font-semibold'>{t('models.modelCard.cost')} ($/M)</h4>
-                                              <div className='space-y-2 text-sm'>
-                                                {referencePriceFields.map((field) => {
-                                                  const value = model.missingReferencePrices?.includes(field) ? undefined : modelCard?.cost?.[field];
-                                                  if (value == null && (field === 'cacheRead' || field === 'cacheWrite')) return null;
-                                                  return (
-                                                    <div className='flex justify-between' key={field}>
-                                                      <span className='text-muted-foreground'>{t('models.modelCard.' + field)}:</span>
-                                                      <span className='font-mono text-xs'>{value == null ? '—' : formatPrice(value)}</span>
-                                                    </div>
-                                                  );
-                                                })}
-                                              </div>
-                                            </div>
-                                          </div>
-
-                                          {/* Bottom Section: Dates */}
-                                          <div className='border-t pt-4'>
-                                            <h4 className='mb-3 text-sm font-semibold'>{t('models.modelCard.dates')}</h4>
-                                            <div className='flex gap-6 text-sm'>
-                                              <div className='flex gap-2'>
-                                                <span className='text-muted-foreground'>{t('models.modelCard.knowledge')}:</span>
-                                                <span>{modelCard?.knowledge || '-'}</span>
-                                              </div>
-                                              <div className='flex gap-2'>
-                                                <span className='text-muted-foreground'>{t('models.modelCard.releaseDate')}:</span>
-                                                <span>{modelCard?.releaseDate || '-'}</span>
-                                              </div>
-                                              <div className='flex gap-2'>
-                                                <span className='text-muted-foreground'>{t('models.modelCard.lastUpdated')}:</span>
-                                                <span>{modelCard?.lastUpdated || '-'}</span>
-                                              </div>
-                                            </div>
-                                          </div>
-                                        </div>
-                                      </motion.div>
-                                    </TableCell>
-                                  </TableRow>
-                                )}
-                              </AnimatePresence>
-                            </React.Fragment>
-                          );
-                        })}
-                    </React.Fragment>
-                  );
-                })
-              ) : (
-                <TableRow className='!bg-[var(--table-background)]'>
-                  <TableCell colSpan={columns.length} className='h-24 !bg-[var(--table-background)] text-center'>
-                    {t('common.noData')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+        <div className='wivre-model-list' data-testid='models-cards'>
+          {loading ? <p role='status'>{t('common.loading')}</p> : !groupedRows.size ? <p>{t('common.noData')}</p> :
+            Array.from(groupedRows, ([developer, rows]) => {
+              const collapsed = collapsedGroups.has(developer);
+              return <section key={developer}>
+                <div className='flex flex-wrap items-center justify-between gap-x-2 bg-muted/50 px-2'>
+                  <button type='button' data-testid='model-group' className='flex min-h-12 min-w-0 flex-auto items-center gap-2 text-left font-semibold'
+                    aria-expanded={!collapsed} onClick={() => toggleGroup(developer)}>
+                    {collapsed ? <IconChevronRight /> : <IconChevronDown />}
+                    <span className='break-all'>{getDeveloperLabel(developer)}</span>
+                    <Badge variant='secondary'>{rows.length}</Badge>
+                  </button>
+                  {canWrite && <Button type='button' className='min-h-12' variant='ghost' size='sm'
+                    onClick={() => { setCurrentDeveloper(developer); setOpen('developerAssociation'); }}>
+                    <IconLink />{t('models.actions.manageDeveloperAssociation')}
+                    <Badge variant='secondary'>{developerRuleCounts.get(developer) ?? 0}</Badge>
+                  </Button>}
+                </div>
+                {!collapsed && rows.map(row => {
+                  const cells = new Map(row.getVisibleCells().map(cell => [cell.column.id, cell]));
+                  const render = (id: string) => {
+                    const cell = cells.get(id);
+                    return cell && flexRender(cell.column.columnDef.cell, cell.getContext());
+                  };
+                  return <article key={row.id} data-selected={row.getIsSelected()}>
+                    <div className='wivre-model-line'>
+                      <div className='flex min-w-0 items-center gap-2'>
+                        {render('select')}{render('expand')}{render('icon')}
+                        <div className='min-w-0 flex-1'>
+                          {render('name')}
+                          <div className='break-all text-muted-foreground'>{render('modelID')}</div>
+                        </div>
+                      </div>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        {render('type')}
+                        {(['associationRules','associatedChannels'] as const).map(key =>
+                          <div className='flex items-center gap-1 text-xs' key={key}>
+                            {t('models.columns.' + key)}{render(key)}
+                          </div>)}
+                      </div>
+                      <div className='flex items-center justify-between gap-3'>
+                        {render('status')}{render('actions')}
+                      </div>
+                    </div>
+                    {row.getIsExpanded() && <ModelDetails model={row.original} />}
+                  </article>;
+                })}
+              </section>;
+            })}
         </div>
-        </RecordList>
       </div>
 
       {selectedCount > 0 && canWrite && (
@@ -639,4 +379,51 @@ export function ModelsTable({
       )}
     </div>
   );
+}
+
+
+function ModelDetails({ model }: { model: Model }) {
+  const { t } = useTranslation();
+  const formatPrice = useReferencePriceFormat();
+  const card = model.modelCard;
+  const yesNo = (value?: boolean | null) => value == null ? '—' : value ? '✓' : '×';
+  const groups: [string, [string, React.ReactNode][]][] = [
+    [t('models.expandedRow.basic'), [
+      [t('models.columns.group'), model.group],
+      [t('common.columns.createdAt'), format(model.createdAt, 'yyyy-MM-dd HH:mm')],
+      [t('common.columns.updatedAt'), format(model.updatedAt, 'yyyy-MM-dd HH:mm')],
+      [t('models.columns.remark'), model.remark],
+    ]],
+    [t('models.expandedRow.capabilities'), [
+      [t('models.modelCard.toolCall'), yesNo(card?.toolCall)],
+      [t('models.modelCard.vision'), yesNo(card?.vision)],
+      [t('models.modelCard.temperature'), yesNo(card?.temperature)],
+      [t('models.modelCard.reasoningSupported'), yesNo(card?.reasoning?.supported)],
+      [t('models.modelCard.reasoningDefault'), yesNo(card?.reasoning?.default)],
+    ]],
+    [t('models.modelCard.modalities'), [
+      [t('models.modelCard.input'), card?.modalities?.input?.join(', ')],
+      [t('models.modelCard.output'), card?.modalities?.output?.join(', ')],
+      [t('models.modelCard.context'), card?.limit?.context?.toLocaleString()],
+      [t('models.modelCard.limit') + ' · ' + t('models.modelCard.output'), card?.limit?.output?.toLocaleString()],
+    ]],
+    [t('models.modelCard.cost') + ' ($/M)', referencePriceFields.map(field => {
+      const cost = model.missingReferencePrices?.includes(field) ? undefined : card?.cost?.[field];
+      return [t('models.modelCard.' + field), cost == null ? '—' : formatPrice(cost)];
+    })],
+    [t('models.modelCard.dates'), [
+      [t('models.modelCard.knowledge'), card?.knowledge],
+      [t('models.modelCard.releaseDate'), card?.releaseDate],
+      [t('models.modelCard.lastUpdated'), card?.lastUpdated],
+    ]],
+  ];
+  return <div className='wivre-model-details' data-testid='model-details'>
+    {groups.map(([title, fields]) => <section className='min-w-0' key={title}>
+      <h4 className='mb-2 font-semibold'>{title}</h4>
+      <dl>{fields.map(([label,value]) => <div key={label} className='flex flex-wrap justify-between gap-x-2 py-0.5'>
+        <dt className='text-muted-foreground'>{label}</dt>
+        <dd className='break-all'>{value ?? '—'}</dd>
+      </div>)}</dl>
+    </section>)}
+  </div>;
 }

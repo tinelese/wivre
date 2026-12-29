@@ -1,13 +1,12 @@
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type ColumnDef, flexRender, getCoreRowModel, useReactTable } from '@tanstack/react-table';
+import { type ColumnDef, getCoreRowModel, useReactTable } from '@tanstack/react-table';
 import { Search, SearchX, RotateCw } from 'lucide-react';
 import type { PageInfo } from '@/gql/pagination';
 import { useDebounce } from '@/hooks/use-debounce';
 import { usePaginationSearch } from '@/hooks/use-pagination-search';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { RecordList } from './record-list';
 import { StatusChoices } from './status-choices';
@@ -105,29 +104,7 @@ export function TeamDirectory<T extends { id: string }>({
             {filtered && <Button variant='outline' onClick={() => update('', 'all')}>{t('common.filters.reset')}</Button>}
           </div>
         ) : (
-          <RecordList kind={projects ? 'projects' : 'users'} table={table} loading={loading} directoryActions={actions} desktopCards>
-            <Table>
-              <TableHeader className='sticky top-0 z-20 bg-[var(--table-header)]'>
-                {table.getHeaderGroups().map(group => (
-                  <TableRow key={group.id}>
-                    {group.headers.map(header => (
-                      <TableHead key={header.id}>{flexRender(header.column.columnDef.header, header.getContext())}</TableHead>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableHeader>
-              <TableBody>
-                {loading && <TableRow><TableCell colSpan={columns.length}>{t('common.loading')}</TableCell></TableRow>}
-                {table.getRowModel().rows.map(row => (
-                  <TableRow key={row.id}>
-                    {row.getVisibleCells().map(cell => (
-                      <TableCell key={cell.id}>{flexRender(cell.column.columnDef.cell, cell.getContext())}</TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </RecordList>
+          <RecordList kind={projects ? 'projects' : 'users'} table={table} loading={loading} directoryActions={actions} desktopCards />
         )}
       </div>
       {!failed && (previous || next || pageSize !== 20 || data.length >= 10) && (

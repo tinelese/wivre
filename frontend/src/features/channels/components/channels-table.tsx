@@ -30,11 +30,8 @@ import {
   IconEraser,
   IconShieldOff,
 } from '@tabler/icons-react';
-import { motion, AnimatePresence } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
-import { TableSkeleton } from '@/components/ui/table-skeleton';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { useChannels } from '../context/channels-context';
 import { useBulkEnableChannels, useBulkDisableChannels, type ChannelListColumnVisibility } from '../data/channels';
@@ -42,8 +39,6 @@ import { Channel, ChannelConnection } from '../data/schema';
 import { ChannelExpandedRow } from './channel-expanded-row';
 import { DataTableToolbar } from './data-table-toolbar';
 
-const MotionTableRow = motion.create(TableRow);
-const MotionExpandedRow = motion.create(TableRow);
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -142,7 +137,6 @@ export function ChannelsTable({
   canWrite = true,
 }: DataTableProps) {
   const { t } = useTranslation();
-  const fullTable = false;
 
   const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
@@ -341,12 +335,11 @@ export function ChannelsTable({
         statusChoices={statusChoices}
         providers={providers}
         onClearFilters={onClearFilters}
-        compact={!fullTable}
+        compact
 
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
-      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={!fullTable}>
-        {!fullTable ? (
+      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto lg:scroll-pr-44' data-cards={true}>
         <div className='wivre-channel-cards' data-testid='channel-cards'>
           {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
             table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
@@ -379,98 +372,6 @@ export function ChannelsTable({
               {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <ChannelSetup add={() => setOpen('add')} /> : t('wivre.noMatch')}
             </div>}
         </div>
-      ) : (
-        <div className={data.length ? 'min-w-max' : 'w-full'}>
-          <Table
-            data-testid='channels-table'
-            className='w-full border-separate border-spacing-0 rounded-2xl bg-[var(--table-background)]'
-          >
-            <TableHeader hidden={!data.length && !loading} className='sticky top-0 z-20 bg-[var(--table-header)] shadow-sm'>
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className='group/row border-0'>
-                  {headerGroup.headers.map((header) => {
-                    const isAction = header.column.id === 'action';
-                    return (
-                      <TableHead
-                        key={header.id}
-                        colSpan={header.colSpan}
-                        data-pinned-actions={isAction || undefined}
-                        data-column={header.column.id}
-                        className={`${header.column.columnDef.meta?.className ?? ''} ${isAction ? 'overflow-visible whitespace-nowrap' : 'overflow-hidden whitespace-nowrap'} text-muted-foreground border-0 text-xs font-semibold tracking-wider uppercase`}
-                      >
-                        {header.isPlaceholder ? null : flexRender(header.column.columnDef.header, header.getContext())}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
-            <TableBody className='!bg-[var(--table-background)]'>
-              {loading ? (
-                <TableSkeleton rows={pageSize} columns={columns.length} />
-              ) : table.getRowModel().rows?.length ? (
-                table.getRowModel().rows.map((row) => {
-                  const channel = row.original;
-                  return (
-                    <React.Fragment key={row.id}>
-                      <MotionTableRow
-                        key={row.id}
-                        data-state={row.getIsSelected() && 'selected'}
-                        className='group/row table-row-hover rounded-xl border-0 !bg-[var(--table-background)]'
-                      >
-                        {row.getVisibleCells().map((cell) => {
-                          const isAction = cell.column.id === 'action';
-                          return (
-                            <TableCell
-                              key={cell.id}
-                              data-pinned-actions={isAction || undefined}
-                              data-column={cell.column.id}
-                              className={`${cell.column.columnDef.meta?.className ?? ''} ${isAction ? 'overflow-visible whitespace-nowrap' : 'overflow-hidden'} border-0 bg-inherit px-2 py-3 transition-colors duration-200`}
-                            >
-                              {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                            </TableCell>
-                          );
-                        })}
-                      </MotionTableRow>
-                      <AnimatePresence initial={false}>
-                        {row.getIsExpanded() && (
-                          <MotionExpandedRow
-                            key={`${row.id}-expanded`}
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            className='border-0'
-                          >
-                            <TableCell colSpan={columns.length} className='border-0 p-0 whitespace-normal'>
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: 'auto', opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{ duration: 0.2, ease: 'easeInOut' }}
-                                className='overflow-hidden'
-                              >
-                                <ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel} />
-                              </motion.div>
-                            </TableCell>
-                          </MotionExpandedRow>
-                        )}
-                      </AnimatePresence>
-                    </React.Fragment>
-                  );
-                })
-              ) : (
-                <TableRow className='!bg-[var(--table-background)]'>
-                  <TableCell colSpan={columns.length} className='h-24 !bg-[var(--table-background)] text-center'>
-                    {canWrite && !nameFilter && !typeFilter.length && !statusFilter.length && !tagFilter && !modelFilter && !showErrorOnly && selectedTypeTab === 'all' ? (
-                      <ChannelSetup add={() => setOpen('add')} />
-                    ) : t('common.noData')}
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
-      )}
       </div>
       {(data.length > 0 || pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && <div className='mt-2 sm:mt-4 flex-shrink-0'>
         <ServerSidePagination

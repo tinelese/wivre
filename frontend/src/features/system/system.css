@@ -26,7 +26,7 @@
 .wivre-edit-body :is([data-slot=card-description],.text-muted-foreground) { font-size:.91rem; line-height:1.65; max-width:72ch; }
 .wivre-edit-body [data-slot=label] { font-size:.98rem; line-height:1.5; }
 .wivre-edit-body :is([data-slot=select-trigger],[data-slot=input]) { min-height:2.75rem; max-width:100%; }
-.wivre-edit-body [data-slot=button] { white-space:normal; min-height:2.75rem; height:auto; border-radius:.9rem; }
+.wivre-edit-body [data-slot=button] { white-space:nowrap; min-height:max(48px,2.75rem); height:auto; border-radius:.9rem; }
 .wivre-settings-save { position:sticky; bottom:.45rem; z-index:3; gap:.6rem; padding-block:.4rem; }
 .wivre-settings-save button { box-shadow:0 5px 18px -7px var(--glass-shadow); }
 .wivre-disk { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:1rem 1.8rem; align-items:center; }

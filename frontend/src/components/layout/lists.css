@@ -157,9 +157,6 @@
 .wivre-catalog-commands > button {padding-inline:.75rem;height:auto;min-height:2.42rem;white-space:normal;font-size:.84rem}
 .wivre-catalog-commands > button svg {margin:0}
 .wivre-catalog-commands .wivre-model-groups {margin-inline-end:auto;min-width:0}
-.wivre-route-counts {display:grid;grid-template-columns:1fr 1fr;gap:.6rem;padding:.58rem 0}
-.wivre-route-counts > div {display:flex;align-items:center;flex-wrap:wrap;gap:.38rem .52rem;justify-content:space-between;color:var(--muted-foreground);font-size:.8rem}
-.wivre-route-counts button {font-size:.88rem;color:var(--foreground);padding-inline:.6rem}
 .wivre-keys .wivre-key-types {background:var(--card);border-radius:1rem;align-items:stretch;overflow:visible}
 .wivre-key-types > label {white-space:normal;line-height:1.3;overflow-wrap:anywhere}
 .wivre-key-types > [data-state=checked] {
@@ -371,4 +368,18 @@
   .wivre-shell .wivre-record-list > article > * {margin:0;min-width:0;overflow-wrap:anywhere}
   .wivre-shell [data-testid=apikeys-cards] > article {grid-template-columns:minmax(14rem,1.5fr) minmax(14rem,1.2fr) .65fr .8fr .8fr}
   .wivre-shell .wivre-record-list .wivre-record-status {padding:0;border:0;flex-wrap:wrap}
+}
+
+.wivre-model-list {container:models / inline-size}
+.wivre-model-list article {border-bottom:1px solid var(--border)}
+.wivre-model-list article:hover {background:var(--muted)}
+.wivre-model-list article[data-selected=true] {background:var(--accent)}
+.wivre-model-line {display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;padding:.65rem}
+.wivre-model-line [aria-expanded] {min-width:44px;min-height:44px}
+.wivre-model-details {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:1.25rem;font-size:.875rem;background:var(--muted);padding:1rem}
+@container models (min-width:48rem) {
+  .wivre-model-line {grid-template-columns:minmax(15rem,1.25fr) minmax(12rem,1fr) auto;align-items:center;gap:1rem}
+}
+@media(pointer:coarse) {
+  .wivre-model-line button:not([role]) {min-width:48px;min-height:48px}
 }
