@@ -1378,8 +1378,22 @@ try {
         const cards = page.getByTestId('roles-cards');
         await expect(cards).toContainText(level + ' review');
         await expect(cards).not.toContainText((level === 'system' ? 'project' : 'system') + ' review');
-        await cards.getByRole('button', { name: 'Edit Role' }).first().click();
+        await cards.locator('article').filter({hasText:level + ' review'}).getByRole('button', { name: 'Edit Role' }).click();
         await expect(page.getByRole('dialog')).toBeVisible();
+        const scopes = page.getByTestId('scope-picker-' + level);
+        const current = scopes.locator('input[value=read_requests]');
+        await expect(current).toBeChecked();
+        await scopes.getByRole('searchbox').fill('查看请求记录');
+        await expect(current).toBeVisible();
+        await scopes.getByRole('searchbox').clear();
+        await scopes.getByTestId('only-granted').click();
+        await expect(scopes.getByRole('checkbox')).toHaveCount(1);
+        await current.uncheck();
+        await expect(scopes.getByRole('checkbox')).toHaveCount(0);
+        await scopes.getByTestId('only-granted').click();
+        await current.check();
+        await expect(current).toBeChecked();
+        await shot('role-' + level);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }

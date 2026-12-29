@@ -282,6 +282,7 @@ edited	frontend/src/components/project-guard.tsx	frontend/src/components/project
 edited	frontend/src/components/quota-badges.test.mjs	frontend/src/components/quota-badges.test.mjs
 edited	frontend/src/components/quota-badges.tsx	frontend/src/components/quota-badges.tsx
 added	-	frontend/src/components/recorded-cost.tsx
+edited	frontend/src/components/scopes-select.tsx	frontend/src/components/scopes-select.tsx
 edited	frontend/src/components/server-side-pagination.tsx	frontend/src/components/server-side-pagination.tsx
 edited	frontend/src/components/skip-to-main.tsx	frontend/src/components/skip-to-main.tsx
 added	-	frontend/src/components/theme-switch.css
@@ -443,6 +444,7 @@ edited	frontend/src/features/proejct-users/components/users-columns.tsx	frontend
 omitted	frontend/src/features/proejct-users/components/users-table.tsx	-
 edited	frontend/src/features/proejct-users/index.tsx	frontend/src/features/proejct-users/index.tsx
 omitted	frontend/src/features/project-roles/components/data-table-toolbar.tsx	-
+edited	frontend/src/features/project-roles/components/roles-action-dialog.tsx	frontend/src/features/project-roles/components/roles-action-dialog.tsx
 edited	frontend/src/features/project-roles/components/roles-columns.tsx	frontend/src/features/project-roles/components/roles-columns.tsx
 edited	frontend/src/features/project-roles/components/roles-table.tsx	frontend/src/features/project-roles/components/roles-table.tsx
 edited	frontend/src/features/project-roles/index.tsx	frontend/src/features/project-roles/index.tsx
@@ -476,6 +478,7 @@ edited	frontend/src/features/requests/utils/metric-colors.test.mjs	frontend/src/
 edited	frontend/src/features/requests/utils/metric-colors.ts	frontend/src/features/requests/utils/metric-colors.ts
 edited	frontend/src/features/requests/utils/request-conversation.ts	frontend/src/features/requests/utils/request-conversation.ts
 omitted	frontend/src/features/roles/components/data-table-toolbar.tsx	-
+edited	frontend/src/features/roles/components/roles-action-dialog.tsx	frontend/src/features/roles/components/roles-action-dialog.tsx
 edited	frontend/src/features/roles/components/roles-columns.tsx	frontend/src/features/roles/components/roles-columns.tsx
 edited	frontend/src/features/roles/components/roles-table.tsx	frontend/src/features/roles/components/roles-table.tsx
 edited	frontend/src/features/roles/data/roles.ts	frontend/src/features/roles/data/roles.ts

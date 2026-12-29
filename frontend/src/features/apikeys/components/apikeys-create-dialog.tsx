@@ -149,7 +149,7 @@ export function ApiKeysCreateDialog() {
                   <FormItem>
                     <FormLabel>{t('apikeys.dialogs.fields.scopes.label')}</FormLabel>
                     <FormControl>
-                      <ScopesSelect
+                      <ScopesSelect inline
                         level='all'
                         enablePermissionFilter
                         value={field.value || []}
