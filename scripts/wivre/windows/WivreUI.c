@@ -109,62 +109,139 @@ static void style(HWND h, BOOL main, BOOL taller) {
 
 // Unicode NSIS invokes cdecl plug-ins with five parameters, no stack values.
 #define ENTRY(name) __declspec(dllexport) void __cdecl name(HWND root, int size, WCHAR *vars, void **stack, void *extra)
+// A single canvas for location, installation and completion. Keep the NSIS
+// edit, progress, shell picker, shortcut options and default actions live.
+static int dpi;
+static HFONT fonts[4];
+static HBITMAP artwork;
+static HWND masthead;
+static int px(int n) { return MulDiv(n, dpi, 96); }
+static void place(HWND h, int x, int y, int w, int height, int font) {
+    if (!h) return;
+    SetWindowPos(h, NULL, px(x), px(y), px(w), px(height), SWP_NOZORDER | SWP_NOACTIVATE);
+    if (font >= 0) SendMessage(h, WM_SETFONT, (WPARAM)fonts[font], TRUE);
+}
+static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR key, DWORD_PTR ref) {
+    if (msg == WM_LBUTTONDOWN) {
+        ReleaseCapture();
+        SendMessage(GetParent(h), WM_NCLBUTTONDOWN, HTCAPTION, GetMessagePos());
+        return 0;
+    }
+    if (msg == WM_PAINT) {
+        PAINTSTRUCT ps;
+        HDC dc = BeginPaint(h, &ps);
+        HDC image = CreateCompatibleDC(dc);
+        HGDIOBJ prev = SelectObject(image, artwork);
+        SetStretchBltMode(dc, HALFTONE);
+        SetBrushOrgEx(dc, 0, 0, NULL);
+        StretchBlt(dc, 0, 0, px(620), px(160), image, 0, 0, 1240, 320, SRCCOPY);
+        SelectObject(image, prev);
+        DeleteDC(image);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, INK);
+        SelectObject(dc, fonts[3]);
+        TextOutW(dc, px(34), px(42), L"Wivre Desktop", 13);
+        WCHAR sub[256];
+        int len = GetWindowTextW(h, sub, ARRAYSIZE(sub));
+        SelectObject(dc, fonts[1]);
+        SetTextColor(dc, CORAL);
+        TextOutW(dc, px(36), px(95), sub, len);
+        EndPaint(h, &ps);
+        return 0;
+    }
+    if (msg == WM_NCDESTROY) {
+        RemoveWindowSubclass(h, banner, key);
+        DeleteObject(artwork);
+        for (int i=0; i<4; i++) DeleteObject(fonts[i]);
+    }
+    return DefSubclassProc(h, msg, w, l);
+}
 ENTRY(Frame) {
     if (high_contrast()) return;
-    BOOL dark = TRUE;
-    DwmSetWindowAttribute(root, 20, &dark, sizeof(dark));
-    COLORREF color = BASE;
-    DwmSetWindowAttribute(root, 35, &color, sizeof(color));
-    // The header separator in the stock dialog has no stable ID.
-    for (HWND child = GetWindow(root, GW_CHILD); child; child = GetWindow(child, GW_HWNDNEXT)) {
-        DWORD flags = GetWindowLongW(child, GWL_STYLE);
+    HMODULE dll;
+    if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &dll)) return;
+    artwork = LoadBitmapW(dll, MAKEINTRESOURCEW(101));
+    if (!artwork) return;
+    RECT work;
+    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
+    dpi = min(scale(root,96), min((work.right-work.left)*96/636, (work.bottom-work.top)*96/448));
+    int sizes[] = {14, 16, 20, 36};
+    for (int i=0; i<4; i++) fonts[i] = CreateFontW(-px(sizes[i]),0,0,0,i?600:400,
+        FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,
+        CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+    SetWindowLongW(root, GWL_STYLE, (GetWindowLongW(root, GWL_STYLE) & ~(WS_CAPTION|WS_BORDER|WS_DLGFRAME)) | WS_POPUP);
+    SetWindowLongW(root, GWL_EXSTYLE, GetWindowLongW(root,GWL_EXSTYLE) & ~(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE));
+    SetWindowPos(root, NULL, (work.left+work.right-px(620))/2, (work.top+work.bottom-px(432))/2,
+        px(620), px(432), SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
+    DWORD round = 2;
+    DwmSetWindowAttribute(root, 33, &round, sizeof(round));
+    for (HWND c=GetWindow(root,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {
         WCHAR name[24];
-        GetClassNameW(child, name, ARRAYSIZE(name));
-        if (!lstrcmpiW(name, L"Static") && (flags & SS_TYPEMASK) == SS_ETCHEDHORZ)
-            SetWindowPos(child, NULL, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE);
+        GetClassNameW(c,name,ARRAYSIZE(name));
+        if (!lstrcmpiW(name,L"Static")) place(c,0,0,0,0,-1);
     }
-    style(GetDlgItem(root, IDOK), TRUE, TRUE);
-    style(GetDlgItem(root, IDCANCEL), FALSE, TRUE);
-    style(GetDlgItem(root, 3), FALSE, TRUE);
+    masthead = CreateWindowW(L"STATIC", L"Wivre", WS_CHILD|WS_VISIBLE|SS_NOTIFY,
+        0,0,px(620),px(160),root,(HMENU)4905,NULL,NULL);
+    SetWindowSubclass(masthead,banner,1,0);
+    style(GetDlgItem(root,IDOK),TRUE,FALSE);
+    style(GetDlgItem(root,IDCANCEL),FALSE,FALSE);
+    style(GetDlgItem(root,3),FALSE,FALSE);
+}
+
+static HWND layout(HWND root) {
+    if (!masthead) return NULL;
+    HWND page = FindWindowExW(root, NULL, L"#32770", NULL);
+    place(page,36,178,548,170,0);
+    place(GetDlgItem(root,IDOK),422,360,162,46,1);
+    place(GetDlgItem(root,IDCANCEL),292,360,116,46,1);
+    place(GetDlgItem(root,3),36,360,116,46,1);
+    SetWindowPos(masthead, HWND_TOP,0,0,px(620),px(160),SWP_SHOWWINDOW|SWP_NOACTIVATE);
+    return page;
 }
 ENTRY(Location) {
-    if (high_contrast()) return;
-    HWND page = FindWindowExW(root, NULL, L"#32770", NULL);
-    HWND path = GetDlgItem(page, 1019);
-    if (!page || !path) return;
-    HWND box = GetDlgItem(page, 1020);
-    // Convert the etched group into a flat, labelled field. Keep the actual edit.
-    RECT r;
-    GetWindowRect(box, &r);
-    MapWindowPoints(NULL, page, (POINT*)&r, 2);
-    ShowWindow(box, SW_HIDE);
+    HWND page = layout(root);
+    if (!page) return;
+    HWND path=GetDlgItem(page,1019), box=GetDlgItem(page,1020), browse=GetDlgItem(page,1001);
     WCHAR title[256];
-    GetWindowTextW(box, title, ARRAYSIZE(title));
-    HWND label = GetDlgItem(page, 1006);
-    int gap = scale(page, 8);
-    int y = r.top - 5 * gap;
-    HWND caption = CreateWindowW(L"STATIC", title, WS_CHILD | WS_VISIBLE | SS_LEFT,
-        r.left, y, r.right-r.left, scale(page, 20), page, NULL, NULL, NULL);
-    SendMessage(caption, WM_SETFONT, SendMessage(label, WM_GETFONT, 0, 0), TRUE);
-    SetWindowLongW(caption, GWL_ID, 4901);
-    SetWindowLongW(path, GWL_EXSTYLE, GetWindowLongW(path, GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
-    SetWindowLongW(path, GWL_STYLE, GetWindowLongW(path, GWL_STYLE) & ~WS_BORDER);
-    HWND browse = GetDlgItem(page, 1001);
-    int row = y + 3 * gap;
-    int width = r.right - r.left;
-    int buttonWidth = width / 5;
-    SetWindowPos(browse, NULL, r.right-buttonWidth, row, buttonWidth, 4*gap,
-                 SWP_NOZORDER | SWP_NOACTIVATE);
-    SetWindowPos(path, NULL, r.left, row + gap/2, width-buttonWidth-gap, 3*gap,
-                 SWP_FRAMECHANGED | SWP_NOZORDER | SWP_NOACTIVATE);
-    SendMessage(path, EM_SETMARGINS, EC_LEFTMARGIN | EC_RIGHTMARGIN, MAKELPARAM(scale(path, 6), scale(path, 6)));
-    style(browse, FALSE, FALSE);
-    for (int i = 0; i < 2; ++i) {
-        HWND space = GetDlgItem(page, 1023+i);
-        SetWindowPos(space, NULL, r.left, row + (6 + 3*i)*gap, width, 3*gap,
-                     SWP_NOZORDER | SWP_NOACTIVATE);
-    }
+    GetWindowTextW(box,title,ARRAYSIZE(title));
+    place(box,0,0,0,0,-1);
+    HWND caption = CreateWindowW(L"STATIC",title,WS_CHILD|WS_VISIBLE|SS_LEFT,
+        0,0,0,0,page,(HMENU)4901,NULL,NULL);
+    place(caption,0,4,548,29,2);
+    place(GetDlgItem(page,1006),0,36,548,24,0);
+    SetWindowLongW(path,GWL_EXSTYLE,GetWindowLongW(path,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
+    SetWindowLongW(path,GWL_STYLE,GetWindowLongW(path,GWL_STYLE) & ~WS_BORDER);
+    SetWindowPos(path,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
+    place(path,0,72,422,32,0);
+    SendMessage(path,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(10),px(10)));
+    place(browse,434,68,114,40,0);
+    style(browse,FALSE,FALSE);
+    place(GetDlgItem(page,1023),0,122,266,44,0);
+    place(GetDlgItem(page,1024),274,122,274,44,0);
 }
 ENTRY(Progress) {
-    if (!high_contrast()) style(GetDlgItem(FindWindowExW(root, NULL, L"#32770", NULL), 1027), FALSE, FALSE);
+    HWND page=layout(root);
+    if (!page) return;
+    place(GetDlgItem(page,1006),0,4,548,26,0);
+    place(GetDlgItem(page,1004),0,37,548,12,-1);
+    place(GetDlgItem(page,1016),0,60,548,106,0);
+    place(GetDlgItem(page,1027),0,66,180,40,0);
+    style(GetDlgItem(page,1027),FALSE,FALSE);
+}
+ENTRY(Finish) {
+    HWND page=layout(root);
+    if (!page) return;
+    int label=0, option=0;
+    for (HWND c=GetWindow(page,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {
+        WCHAR name[24];
+        GetClassNameW(c,name,ARRAYSIZE(name));
+        if (!lstrcmpiW(name,L"Static")) {
+            if ((GetWindowLongW(c,GWL_STYLE)&SS_TYPEMASK)==SS_BITMAP) place(c,0,0,0,0,-1);
+            else if (label++==0) place(c,0,0,548,50,2);
+            else place(c,0,50,548,48,0);
+        } else if (!lstrcmpiW(name,L"Button")) {
+            place(c,0,100+option++*34,548,32,1);
+        }
+    }
 }

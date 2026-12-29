@@ -3,6 +3,7 @@ param([int]$ApplicationId, [string]$OutputFile, [ValidateSet('launcher','workspa
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
+if (-not ("WivreWindow" -as [type])) {
 Add-Type -ReferencedAssemblies System.Drawing -TypeDefinition @'
 using System;
 using System.Drawing;
@@ -49,6 +50,7 @@ public static class WivreWindow {
     }
 }
 '@
+}
 [void][WivreWindow]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $limit = [DateTime]::UtcNow.AddSeconds(32)
 $placed = [IntPtr]::Zero

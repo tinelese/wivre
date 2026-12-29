@@ -78,6 +78,13 @@ jobs:
           $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
           try {
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup.png" -View setup
+            Add-Type -AssemblyName System.Windows.Forms
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            $env:WIVRE_VERIFY_CONTROLS = '0'
+            Start-Sleep -Milliseconds 600
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-progress.png" -View setup
+            Start-Sleep -Seconds 5
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-finish.png" -View setup
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
@@ -85,7 +92,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: setup-preview
-          path: ${{ runner.temp }}/setup.png
+          path: ${{ runner.temp }}/setup*.png
           retention-days: 14
   native:
     if: >-
