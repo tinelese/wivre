@@ -85,6 +85,8 @@ static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
     GdiFlush();
     const double radius=min(px(18),min(width,height)*.5);
     const double line=max(1.,dpi/96.);
+    POINT cursor;
+    BOOL lit = GetPropW(h,L"WivreHover") && GetCursorPos(&cursor) && ScreenToClient(h,&cursor);
     for (int y=0;y<height;y++) {
         double v=(y+.5)/height;
         double dy=max(0.,radius-min(y+.5,height-y-.5));
@@ -96,6 +98,12 @@ static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
             double rim=min(1.,max(0.,line+.5-d));
             double glow=18*exp(-v*9)+11*exp((v-1)*13)+5*(1-v)-v*8;
             double spec=pow(1.-v,5)*36.+12.*exp(-d/2.);
+            if (lit) {
+                double u=(x+r.left-cursor.x)/max(1.,px(32));
+                double spot=1./(1.+u*u*2.);
+                glow+=spot*(6.+19.*exp(-d/4.));
+                spec+=spot*94.;
+            }
             BYTE *pixel=data+4*(y*width+x);
             for (int c=0;c<3;c++) {
                 int shift=8*(2-c);

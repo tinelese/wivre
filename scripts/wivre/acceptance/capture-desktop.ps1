@@ -72,9 +72,10 @@ while ([DateTime]::UtcNow -lt $limit) {
     $process = Get-Process -Id $ApplicationId
     $handle = $process.MainWindowHandle
     if ($handle -eq [IntPtr]::Zero -or ($View -ne 'setup' -and $process.MainWindowTitle -ne 'Wivre')) {continue}
-    if ($View -eq "setup" -and $OutputFile.EndsWith("-browse.png")) {
+    if ($View -eq "setup" -and $OutputFile -match '-(browse|running)\.png$') {
+        $control = if ($OutputFile.EndsWith("-browse.png")) {5101} else {1}
         $popup = [WivreWindow]::GetLastActivePopup($handle)
-        if ($popup -eq $handle -or [WivreWindow]::GetDlgItem($popup,5101) -eq [IntPtr]::Zero) { continue }
+        if ($popup -eq $handle -or [WivreWindow]::GetDlgItem($popup,$control) -eq [IntPtr]::Zero) { continue }
         $handle = $popup
     }
     if ($handle -ne $placed) {
