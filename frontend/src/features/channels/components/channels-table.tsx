@@ -359,7 +359,7 @@ export function ChannelsTable({
                 const cell=cells.find(cell=>cell.column.id===id);
                 return cell ? flexRender(cell.column.columnDef.cell,cell.getContext()) : null;
               }
-              return <article className='min-w-0 space-y-3 rounded-2xl border bg-card p-3' key={row.id} data-status={channel.status}>
+              return <article className='min-w-0' key={row.id} data-status={channel.status}>
                 <div className='flex items-center gap-2'>
                   {value('select')}
                   <div className='min-w-0 flex-1'>{value('name')}</div>
@@ -370,7 +370,7 @@ export function ChannelsTable({
                   <span className='min-w-0 flex-1 truncate'>{channel.supportedModels.join(', ') || '—'}</span>
                 </div>
                 {(activity || row.getIsExpanded()) && value('health')}
-                <div className='flex flex-wrap items-center justify-between gap-2'>
+                <div className='channel-controls flex flex-wrap items-center justify-between gap-2'>
                   <button className='min-h-11 rounded-xl border px-3 text-sm' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>{t('wivre.details')}</button>
                   {value('action')}
                 </div>

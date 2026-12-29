@@ -102,7 +102,6 @@
 .wivre-channel-results [data-column=action] {background-color:var(--card)}
 .wivre-channel-results [data-column=action]:is(th) {background-color:var(--table-header)}
 @container channel-rows (max-width:24rem) {
-  .wivre-channel-cards article {padding:.75rem}
   .wivre-channel-state .wivre-state-label {display:none}
   .wivre-channel-identity {gap:.45rem}
 }
@@ -333,12 +332,7 @@
 }
 @media (min-width:1024px) {
   .wivre-shell .wivre-view-switch {width:fit-content;margin:.25rem .5rem .65rem auto;border:1px solid var(--border);border-radius:1.1rem;z-index:3}
-  .wivre-shell .wivre-record-list,.wivre-shell .wivre-channel-cards {grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));gap:1rem;padding:.35rem}
-  .wivre-channel-cards article {display:flex;flex-direction:column;justify-content:space-between;min-height:13rem;padding:1.2rem;background:linear-gradient(150deg,var(--glass-highlight),transparent 70%),var(--card)}
-  .wivre-channel-cards article:has([aria-expanded=true]) {grid-column:1/-1}
-  .wivre-channel-cards article > div:nth-child(2) {display:grid;gap:.35rem;padding:.85rem 0;border-block:1px solid var(--border)}
-  .wivre-channel-cards article > div:nth-child(2) span:last-child {font-size:.9rem;color:var(--foreground)}
-  .wivre-channel-cards article[data-status=disabled] {border-style:dashed}
+  .wivre-shell .wivre-record-list {grid-template-columns:repeat(auto-fill,minmax(min(100%,22rem),1fr));gap:1rem;padding:.35rem}
   .wivre-record-list article {display:flex;flex-direction:column;gap:.55rem;padding:1.15rem}
   .wivre-record-list .wivre-record-status {margin-top:auto}
 }
@@ -351,4 +345,19 @@
   .wivre-request-cards > button:has([data-status=failed]):before {background:var(--wivre-error)}
   .wivre-request-cards > button:has([data-status=completed]):before {background:var(--wivre-ok)}
   .wivre-request-cards > button > span:last-child {grid-column:4;grid-row:1}
+}
+
+.wivre-channel-results[data-cards=true] {container:channel-list / inline-size}
+.wivre-shell .wivre-channel-cards {grid-template-columns:minmax(0,1fr);gap:0;padding:0}
+.wivre-shell .wivre-channel-cards article {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:.35rem;padding:.65rem;
+  border:0;border-bottom:1px solid var(--border);border-radius:0;box-shadow:none;background:transparent;
+}
+.wivre-channel-cards article > * {min-width:0;margin:0}
+.wivre-channel-cards article:is(:hover,:focus-within) {background:var(--muted)}
+.wivre-channel-cards article:has([role=checkbox][aria-checked=true]) {background:var(--accent)}
+@container channel-list (min-width:48rem) {
+  .wivre-shell .wivre-channel-cards article {grid-template-columns:minmax(16rem,1fr) minmax(9rem,.7fr) auto;align-items:center;gap:.25rem 1rem;padding:.45rem .75rem}
+  .wivre-channel-cards .channel-controls {grid-column:3;grid-row:1}
+  .wivre-channel-cards article > :nth-child(n+3):not(.channel-controls) {grid-column:1/-1}
 }

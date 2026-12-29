@@ -55,7 +55,7 @@ export function WorkspaceModeControl() {
         type='button'
         variant='ghost'
         size='icon'
-        className='wivre-switch-mode h-9 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
+        className='wivre-switch-mode min-h-12 min-w-12 w-auto shrink-0 gap-1.5 rounded-full px-2 text-muted-foreground hover:text-foreground'
         data-testid='workspace-mode'
         aria-label={mode ? t('workspaceMode.current', { mode: t('workspaceMode.' + mode) }) : t('workspaceMode.choose')}
         title={mode ? t('workspaceMode.switchTo', { mode: t('workspaceMode.' + nextMode) }) : t('workspaceMode.choose')}
@@ -64,7 +64,7 @@ export function WorkspaceModeControl() {
         onClick={() => mode ? chooseMode(nextMode) : setOpen(true)}
       >
         {mode === 'team' ? <IconUsers className='size-4' aria-hidden='true' /> : <IconUser className='size-4' aria-hidden='true' />}
-        {mode && <span className='hidden text-xs font-medium min-[360px]:max-md:inline min-[980px]:inline'>{t('workspaceMode.' + mode)}</span>}
+        {mode && <span className='text-sm font-medium'>{t('workspaceMode.' + mode)}</span>}
         {mode && <ArrowLeftRight className='wivre-change-icon size-3.5 opacity-80' aria-hidden='true' />}
       </Button>
       <Dialog

@@ -62,7 +62,7 @@ export function DataTableToolbar<TData>({
           {!compact && <DataTableViewOptions table={table} />}
           {(
             <Button variant='outline' data-testid='channel-view' onClick={onToggleView} aria-pressed={fullTable}
-              aria-label={t(fullTable ? 'wivre.cards' : 'wivre.table')} title={t(fullTable ? 'wivre.cards' : 'wivre.table')}>
+              aria-label={t(fullTable ? 'wivre.compactList' : 'wivre.table')} title={t(fullTable ? 'wivre.compactList' : 'wivre.table')}>
               {fullTable ? <IconList /> : <IconTable />}
             </Button>
           )}

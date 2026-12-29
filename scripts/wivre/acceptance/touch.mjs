@@ -90,12 +90,16 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
             assert.deepEqual(urls, destinations, stage + ' lost feature');
             await page.keyboard.press('Escape');
             await directory.waitFor({ state: 'hidden' });
+            await page.goto(base + '/settings/display');
             await page.getByTestId('workspace-mode').tap();
             const modeTarget = await page.getByTestId('workspace-mode').boundingBox();
             assert.ok(modeTarget && modeTarget.width >= 47.9 && modeTarget.height >= 47.9, stage + ' mode hit area after tap');
+            await page.goto(base + '/');
             await page.getByTestId('personal-actions').waitFor();
             await expect(page.getByTestId('team-actions')).toHaveCount(0);
+            await page.goto(base + '/settings/display');
             await page.getByTestId('workspace-mode').tap();
+            await page.goto(base + '/');
             await page.getByTestId('team-actions').waitFor();
           }
           if (route === '/channels' && ['phone-390-2_75x','ipad-air-portrait'].includes(name)) {

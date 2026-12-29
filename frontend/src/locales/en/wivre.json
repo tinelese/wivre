@@ -1,4 +1,10 @@
 {
+  "wivre.topbar": "Top bar",
+  "wivre.showName": "Brand name",
+  "wivre.showQuota": "Quota indicators",
+  "wivre.showPlugins": "Plugin actions",
+  "wivre.compactList": "Compact list",
+
   "wivre.signInFinishing": "Completing sign-in",
   "wivre.signInVerifying": "Verifying your account…",
   "wivre.signInCancelled": "Sign-in was interrupted. Choose an account to try again.",
