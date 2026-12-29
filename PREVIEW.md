@@ -1,5 +1,15 @@
 # Wivre preview and recovery
 
+## Beta20 candidate
+
+[Build ae3e64acb5](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056) · [Checksums](docs/beta20/SHA256SUMS) · [UI captures and workspace guide](WIVRE-DESIGN.md)
+
+Five desktop environments rehearsed upgrade from Beta19 with a synthetic profile and restored a separate backup copy. The Windows test ran the distributed installer and checked button styling and title-bar dragging. Android API 24 and 35 tested the exact debug APKs. Beta20 Android debug installs alongside Beta19 with a separate sandbox. The release APKs remain unsigned. These runs do not establish OEM launcher behavior, battery life, Android in-place upgrade or production provider compatibility.
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52495614539) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52495635713) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52495643142) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52495650081) · [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52495657070) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52495629051) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52495621559)
+
+The Beta20 review archive includes the matching build evidence and package digests. The top-level PREVIEW.json and PREVIEW.SHA256SUMS still describe the archived Beta9 build.
+
 ## Beta19 candidate
 
 [Build b85e313](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039) · [Workspace and Android screenshots](WIVRE-DESIGN.md)

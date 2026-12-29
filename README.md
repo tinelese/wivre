@@ -2,27 +2,15 @@
 
 # Wivre
 
-[Beta19 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18130010370) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18128509260) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18130005819) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18130190112) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18129106933) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18129536700) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18128803488) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039/artifacts/18129910972)
+[Beta20 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133018194) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133073097) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133952066) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18134056787) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132474321) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132988189) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133134192) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132419435)
 
-登录 GitHub 下载。Android 试用请选择 debug，release 尚未签名。Beta19 调试包与 Beta18 并存，数据独立。请先保留旧版和备份。查看[界面与操作指南](WIVRE-DESIGN.md)和[平台验收](WIVRE-STATUS.md)。
+登录 GitHub 下载，解压后核对 [SHA-256 清单](docs/beta20/SHA256SUMS)。Android 试用请选择 debug，release 尚未签名。Beta20 调试包可与 Beta19 并存，两者使用不同数据目录。请保留旧版和备份。制品预计保留至 2027 年 1 月 28 日。查看[实测截图与操作指南](WIVRE-DESIGN.md)和[平台验收](WIVRE-STATUS.md)。
 
 [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [版本与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
 Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商，一个项目为客户端签发独立密钥。桌面、手机和浏览器使用同一套管理工作区。Android 可以按需在设备本机启动网关，也可以连接使用 HTTPS 的远程网关。
 
-### 历史版本
-
-**[Beta13 预览版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702)**　[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18045315555) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042869351) · [macOS 通用版](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18042944248) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52279006702/artifacts/18044002322) · [其他架构和实测截图](WIVRE-STATUS.md)
-
-登录 GitHub 下载并解压，按包内 SHA256SUMS 核对。Android 试用选 debug APK，发行版 APK 尚未签名。Beta13 调试版与 Beta12 并存，两者的应用数据彼此独立。
-
-桌面版使用本机身份自动登录。要在系统浏览器打开同一网关，请使用 Wivre 托盘菜单的浏览器登录操作。直接输入本机管理地址时浏览器使用独立会话。团队成员请使用管理员分配的账号或已配置的 OIDC 登录。
-
-[beta9 历史安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850/artifacts/17935685517) · [SHA-256 校验清单](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.SHA256SUMS) · [换机与恢复资料](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md)
-
-这批安装包对应[提交 b89579796d](https://github.com/tinelese/wivre-recovery/tree/b89579796d14f20aef05293d768dcb338fe1d9be)。下载时请先登录 GitHub。按[构建记录](https://github.com/tinelese/wivre-recovery/actions/runs/52005553850)的保留设置，预计可下载至 2027 年 1 月 25 日 20:58 UTC。需要长期使用时，请另存安装包和清单。
-
-解压后在同一目录运行 `sha256sum -c SHA256SUMS`。macOS 可用 `shasum -a 256 -c SHA256SUMS`，Windows 可用 `Get-FileHash -Algorithm SHA256 文件名` 与本仓库清单核对。Android 试用选 `debug.apk` 结尾的文件。发行 APK 尚未签名。
+桌面本机模式使用设备所有者身份进入。要在系统浏览器打开同一个本机网关，请使用 Wivre 托盘菜单中的浏览器登录。直接输入本机管理地址会开启独立的浏览器会话。团队成员通过管理员分配的账户或已配置的 OIDC 登录。
 
 ## 从第一条请求开始
 
