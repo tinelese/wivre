@@ -139,7 +139,6 @@
   .wivre-shell [data-slot=sidebar-container] {overflow:hidden}
   .wivre-shell #content {margin:56px .65rem .65rem 0;padding-top:0;isolation:isolate;background:var(--background);border:1px solid var(--border);border-radius:1.55rem}
   .wivre-shell .wivre-native-titlebar {background:none;border:0;box-shadow:none;backdrop-filter:none}
-  .wivre-shell [data-state=collapsed] .wivre-scope span {opacity:0}
 
   .wivre-shell [data-state=collapsed] .wivre-scope-project:focus-within {outline:2px solid var(--ring)}
 }
@@ -147,7 +146,7 @@
 .wivre-scope > div {display:flex;position:relative;align-items:center;gap:.75rem;min-height:42px;white-space:nowrap;padding-inline:14px;font-size:.8rem;color:var(--muted-foreground)}
 .wivre-scope > div > svg {flex:none;width:20px;height:20px}
 .wivre-scope :is(span,button) {min-width:0;overflow:hidden;text-overflow:ellipsis}
-.wivre-scope .wivre-scope-project {background:var(--card);color:var(--foreground);border-radius:1rem;min-height:48px}
+.wivre-scope .wivre-scope-project {overflow:hidden;background:var(--card);color:var(--foreground);border-radius:1rem;min-height:48px}
 .wivre-scope-project button {padding:0;min-height:48px}
 @media(min-width:768px) {
   /* The project name remains in one fixed text box through both transitions. */

@@ -384,7 +384,7 @@ export function ChannelsTable({
                 {optional.length>0 && <dl className='channel-options'>{optional.map(key=>
                   <div key={key}><dt>{t((key==='createdAt'?'common':'channels')+'.columns.'+key)}</dt>
                     <dd>{value(key)}</dd></div>)}</dl>}
-                {row.getIsExpanded() && <ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/>}
+                {row.getIsExpanded() && <div className='col-span-full min-w-0 overflow-x-auto'><ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/></div>}
               </article>;
             }) : <div className='grid gap-3 p-4 text-center text-sm'>
               {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <ChannelSetup add={() => setOpen('add')} /> : t('wivre.noMatch')}
