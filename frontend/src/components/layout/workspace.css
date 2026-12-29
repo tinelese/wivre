@@ -25,25 +25,6 @@
   [data-slot=dialog-footer] [data-slot=button], [data-slot=dropdown-menu-item], [data-slot=select-item] {min-height:48px}
   .wivre-shell .wivre-native-titlebar .wivre-actions {gap:0}
 }
-.wivre-view-switch {
-  position:sticky;
-  left:0;
-  display:flex;
-  padding:.25rem;
-  gap:.25rem;
-  border-bottom:1px solid var(--border);
-  background:var(--card);
-}
-.wivre-view-switch button {
-  flex:1;
-  height:auto;
-  min-height:48px;
-  min-width:0;
-  border-radius:.875rem;
-  white-space:normal;
-  overflow-wrap:anywhere;
-}
-.wivre-view-switch [aria-pressed=true] {background:var(--accent);color:var(--accent-foreground)}
 .wivre-record-list {display:grid;min-width:0;gap:.65rem;padding:.5rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));align-items:start}
 .wivre-record-list > p {padding:1.5rem .75rem;text-align:center;font-size:.9rem;color:var(--muted-foreground)}
 .wivre-record-list article {min-width:0;padding:.625rem .85rem;border-radius:1rem;background:var(--card);border:1px solid var(--border);overflow-wrap:anywhere}
@@ -63,9 +44,7 @@
 .wivre-selection-bar > div {width:max-content;min-width:100%;padding:.25rem .5rem;gap:.25rem}
 .wivre-selection-bar button {width:auto;min-width:48px;height:auto;min-height:48px}
 .wivre-selection-bar button:first-child {position:sticky;left:0;background:var(--card);z-index:1}
-.wivre-models:has([data-testid=models-cards]) .wivre-model-groups {display:none}
 @media (max-width:767px) {
-  .wivre-shell [data-testid=channel-view], .wivre-shell [data-testid=request-view] {min-height:48px}
   .wivre-shell [data-testid=channel-cards] article {border-radius:1rem}
 }
 

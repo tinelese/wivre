@@ -1439,7 +1439,30 @@ try {
       });
       await page.setViewportSize({ width:390, height:844 });
       await visit('/models');
-      await page.getByRole('button', {name:/^Rules: 0/}).first().click({timeout:12000});
+      const modelsView = page.getByTestId('models-cards');
+      const sample = modelsView.locator('article').filter({hasText:'wivre-route-fixture'});
+      await expect(sample).toBeVisible();
+      const groupToggle = page.getByTestId('model-groups-toggle');
+      await groupToggle.click();
+      await expect(modelsView.locator('article')).toHaveCount(0);
+      await groupToggle.click();
+      await expect(sample).toBeVisible();
+      await page.getByTestId('models-select-all').check();
+      await expect(sample).toHaveAttribute('data-selected','true');
+      await page.getByTestId('models-select-all').uncheck();
+      await expect(sample).toHaveAttribute('data-selected','false');
+      const expandModel = sample.locator('button[aria-expanded][aria-label*="wivre-route-fixture"]');
+      await expandModel.click();
+      await expect(sample.getByTestId('model-details')).toContainText('$/M');
+      for (const width of [320, 1180, 390]) {
+        await page.setViewportSize({width,height:844});
+        await expect.poll(() => modelsView.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await shot('model-details-' + width);
+      }
+      await expandModel.click();
+      await expect(sample.getByTestId('model-details')).toHaveCount(0);
+      console.log('PASS single model list, group folding, selection, reference prices and responsive details');
+      await sample.getByRole('button', {name:/^Rules: 0/}).first().click({timeout:12000});
       const routing = page.getByTestId('routing-editor');
       await expect(routing).toBeVisible();
       await routing.getByRole('button', {name:'Add Rule'}).click();
