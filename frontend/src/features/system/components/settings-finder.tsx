@@ -110,7 +110,7 @@ export function SettingsFinder({ active }: { active: SystemTabKey | string }) {
                     'aria-current': current ? 'page' as const : undefined,
                     activeOptions: { exact: true, includeSearch: true },
                     activeProps: { 'aria-current': current ? 'page' as const : undefined, className: current ? 'is-selected' : '' },
-                    search: { tab: item.key },
+                    search: { tab: item.key as SystemTabKey },
                     onClick: () => {
                       close();
                       if (open && toggle.current?.offsetWidth) toggle.current.focus();

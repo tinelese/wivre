@@ -111,9 +111,7 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
             await expect(page.locator('.wivre-list-filters')).toBeVisible();
             await capture(name + '-filters');
             await page.getByTestId('channel-filters').tap();
-            await page.getByTestId('channel-view').tap();
-            await page.getByTestId('channels-table').waitFor();
-            await page.getByTestId('channel-view').tap();
+            await expect(page.getByTestId('channel-view')).toHaveCount(0);
             await page.getByTestId('channel-cards').waitFor();
           }
         }

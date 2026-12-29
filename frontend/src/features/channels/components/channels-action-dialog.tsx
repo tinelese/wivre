@@ -751,7 +751,7 @@ export function ChannelsActionDialog({
   const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const providerListRef = useRef<HTMLDivElement | null>(null);
   const [compatible, setCompatible] = useState(!initialRow);
-  const [showOthers, setShowOthers] = useState(false);
+
   const [providerSearch, setProviderSearch] = useState('');
   const [providerPicker, setProviderPicker] = useState(false);
   const [presetName, setPresetName] = useState('');
@@ -760,12 +760,13 @@ export function ChannelsActionDialog({
   const showFields = useCallback((key: string, invalid = false) => {
     setProviderPicker(false);
     setProviderSearch('');
-    setSection(key);
+    setSection(['runtime','reliability'].includes(key) ? 'runtime' : 'connection');
     requestAnimationFrame(() => {
       const fields = fieldsRef.current;
       const heading = fields?.querySelector<HTMLElement>('[data-editor-section="' + key + '"]');
       if (!fields || !heading) return;
       fields.scrollTop = 0;
+      if (key === 'models' || key === 'reliability') heading.scrollIntoView({block:'start'});
       const target = invalid && heading.querySelector<HTMLElement>('[aria-invalid=true]:not([type=hidden])');
       if (target) {
         target.focus({ preventScroll: true });
@@ -2719,7 +2720,7 @@ export function ChannelsActionDialog({
       setUseKimiCoding(initialRow.type === 'moonshot_coding');
     } else {
       setCompatible(true);
-      setShowOthers(false);
+
       setSelectedProvider('openai');
       setSelectedApiFormat(OPENAI_CHAT_COMPLETIONS);
       setResponsesTransport('http');
@@ -2745,7 +2746,8 @@ export function ChannelsActionDialog({
   const variant = variants[activeBrand];
   const providers = availableProviders.filter(({ key, label }) => {
     if (brandFor(key) !== key) return false;
-    if (!needle) return showOthers || brands.includes(key) || (!compatible && key === activeBrand);
+    if (!brands.includes(key) && !(initialRow && key === activeBrand)) return false;
+    if (!needle) return true;
     return [key,label,names[key],variants[key],key === 'xiaomi' ? 'xiaomi mimo 小米' : ''].some(text => text?.toLowerCase().includes(needle));
   }).sort((a,b) => (brands.indexOf(a.key)+1 || 99) - (brands.indexOf(b.key)+1 || 99));
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
@@ -2803,12 +2805,12 @@ export function ChannelsActionDialog({
                       <ChevronDown aria-hidden />
                     </button>
                     <div role='group' aria-label={t('channels.editor.sections')} className='wivre-editor-jump'>
-                      {['connection', 'models', 'runtime', 'reliability'].map((key) => (
+                      {['connection', 'runtime'].map((key) => (
                         <button key={key} type='button' data-testid={'channel-jump-' + key}
                           aria-controls={'channel-panel-' + key} aria-pressed={section === key && !providerPicker}
                           aria-current={section === key && !providerPicker ? 'location' : undefined} onClick={() => showFields(key)}>
-                          {t('channels.editor.' + key)}
-                          {key === 'models' && <small>{supportedModels.length}</small>}
+                          {t(key === 'connection' ? 'wivre.basic' : 'wivre.advanced')}
+                          {key === 'connection' && <small>{supportedModels.length}</small>}
                         </button>
                       ))}
                     </div>
@@ -2891,8 +2893,6 @@ export function ChannelsActionDialog({
                               );
                             })}
                           </RadioGroup>
-                          {!needle && <button type='button' className='my-1 min-h-12 w-full rounded-xl border text-sm' aria-expanded={showOthers}
-                            onClick={() => setShowOthers(!showOthers)}>{t('wivre.otherProviders')} {showOthers ? '−' : '+'}</button>}
                       </div>
                       {/* Hidden field to keep form type in sync */}
                       <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
@@ -2910,15 +2910,15 @@ export function ChannelsActionDialog({
                         </div>
                       </div>
 
-                      {!compatible && variant && !presetName && (
-                        <label className='grid min-w-0 gap-2 text-sm font-medium'>
-                          {t('wivre.connectionType')}
-                          <select data-testid='brand-method' className='min-h-12 w-full min-w-0 rounded-xl border bg-background px-3'
-                            disabled={!!isOAuthChannel} value={selectedProvider} onChange={event => handleProviderChange(event.target.value)}>
-                            <option value={activeBrand}>{names[activeBrand]} API</option>
-                            <option value={variant} disabled={isEdit && alwaysOAuthProviderKeys.includes(variant)}>{t('channels.providers.' + variant)}</option>
-                          </select>
-                        </label>
+                      {!compatible && variant && !presetName && !isOAuthChannel && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
+                        <div role='group' aria-label={providerName} className='grid grid-cols-2 gap-1 rounded-xl bg-muted p-1'>
+                          {[activeBrand,variant].map(key => <button key={key} type='button' data-testid={'access-' + key}
+                            aria-pressed={selectedProvider === key} disabled={hasPresetCredentials(form.watch('credentials')) && !initialRow}
+                            className='min-h-11 rounded-lg px-2 text-sm aria-pressed:bg-background aria-pressed:font-semibold'
+                            onClick={() => { if (key !== selectedProvider) handleProviderChange(key); }}>
+                            {key === activeBrand ? t('wivre.accessKey') : t('channels.providers.' + key)}
+                          </button>)}
+                        </div>
                       )}
                       {selectedProvider !== 'jina' &&
                         selectedProvider !== 'codex' &&
@@ -3890,7 +3890,7 @@ export function ChannelsActionDialog({
                       )}
 
                       </section>
-                      <section id='channel-panel-models' hidden={section !== 'models'} data-editor-section='models' tabIndex={-1} className='space-y-5'>
+                      <section id='channel-panel-models' hidden={section !== 'connection'} data-editor-section='models' tabIndex={-1} className='space-y-5'>
                       <div className='flex items-start gap-2'>
                         <Route className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                         <div className='min-w-0'>
@@ -4572,7 +4572,7 @@ export function ChannelsActionDialog({
                         </div>
                       </section>
 
-                      <section id='channel-panel-reliability' hidden={section !== 'reliability'} className='space-y-4' data-editor-section='reliability' tabIndex={-1}>
+                      <section id='channel-panel-reliability' hidden={section !== 'runtime'} className='space-y-4' data-editor-section='reliability' tabIndex={-1}>
                         <div className='flex items-start gap-2'>
                           <ShieldCheck className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
                           <div className='min-w-0'>

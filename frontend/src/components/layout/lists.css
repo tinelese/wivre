@@ -361,3 +361,14 @@
   .wivre-channel-cards .channel-controls {grid-column:3;grid-row:1}
   .wivre-channel-cards article > :nth-child(n+3):not(.channel-controls) {grid-column:1/-1}
 }
+
+.wivre-shell .wivre-record-list {display:flex;flex-direction:column;gap:0;padding:0;container:records / inline-size}
+.wivre-shell .wivre-record-list > article {width:100%;min-height:0;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:.8rem;gap:.6rem;background:transparent;box-shadow:none}
+.wivre-shell .wivre-record-list > article:hover {background:var(--muted)}
+.wivre-shell .wivre-record-list > article[data-selected=true] {background:var(--accent)}
+@container records (min-width:54rem) {
+  .wivre-shell .wivre-record-list > article {display:grid;grid-template-columns:minmax(14rem,1.45fr) repeat(3,minmax(0,1fr));align-items:center}
+  .wivre-shell .wivre-record-list > article > * {margin:0;min-width:0;overflow-wrap:anywhere}
+  .wivre-shell [data-testid=apikeys-cards] > article {grid-template-columns:minmax(14rem,1.5fr) minmax(14rem,1.2fr) .65fr .8fr .8fr}
+  .wivre-shell .wivre-record-list .wivre-record-status {padding:0;border:0;flex-wrap:wrap}
+}

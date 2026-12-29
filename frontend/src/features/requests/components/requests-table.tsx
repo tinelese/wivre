@@ -137,7 +137,7 @@ export function RequestsTable({
   const scope = JSON.stringify([entry, project, account]);
   const results = useRef<HTMLDivElement>(null);
   const returning = useRef(returnPosition?.scope === scope && entry ? returnPosition : null);
-  const [fullTable, setFullTable] = useState(returning.current?.fullTable ?? false);
+  const fullTable = false;
   const viewDetail = useCallback((id: string) => {
     const { scrollTop = 0, scrollLeft = 0 } = results.current ?? {};
     returnPosition = { id, scope, top: scrollTop, left: scrollLeft, fullTable };
@@ -386,7 +386,7 @@ export function RequestsTable({
         autoRefreshInterval={autoRefreshInterval}
         onAutoRefreshIntervalChange={onAutoRefreshIntervalChange}
         mobileCards={cards}
-        onSwitchView={() => setFullTable(!fullTable)}
+
         enableColumnOrdering
         enableMetricColors
         getColumnLabel={(id) => t(`requests.columns.${id}`, { defaultValue: id })}
