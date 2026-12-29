@@ -62,3 +62,12 @@ button.wivre-plugin-body:hover { background-color:color-mix(in srgb,var(--accent
   .wivre-plugin-title > :nth-child(2) { flex-basis:calc(100% - 3.65rem); }
   .wivre-plugin-title > :last-child { margin-inline-start:3.6rem; }
 }
+
+/* The installed list prioritises runtime status and controls. Discovery keeps its grid. */
+@container plugins (min-width:54rem) {
+  .wivre-installed .wivre-plugin-grid { grid-template-columns:minmax(0,1fr); gap:.6rem; }
+  .wivre-installed .wivre-plugin { flex-direction:row; align-items:stretch; border-radius:1rem; }
+  .wivre-installed .wivre-plugin-body { display:grid; grid-template-columns:minmax(15rem,1fr) minmax(12rem,1fr); align-items:center; column-gap:1.5rem; row-gap:.4rem; padding:1rem 1.2rem; }
+  .wivre-installed .wivre-plugin-body > :last-child { grid-column:1/-1; }
+  .wivre-installed .wivre-plugin-footer { width:16rem; flex:none; border:0; border-inline-start:1px solid var(--border); }
+}

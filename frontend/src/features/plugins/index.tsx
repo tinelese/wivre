@@ -50,7 +50,10 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
   const [pendingDelete, setPendingDelete] = useState<Plugin | null>(null);
   const [purgeTables, setPurgeTables] = useState(false);
   const [detailId, setDetailId] = useState<string | null>(null);
-  const [search, setSearch] = useState('');
+  const [terms, setTerms] = useState({ installed: '', market: '' });
+  const search = terms[tab];
+  const setSearch = (value: string) => setTerms(current => ({ ...current, [tab]: value }));
+  const [availability, setAvailability] = useState('all');
   const [state, setState] = useState('all');
 
   const runtimeStatuses = new Map((pluginsQuery.data?.pluginRuntimeStatuses ?? []).map((status) => [status.id, status]));
@@ -123,7 +126,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
               <div className='relative min-w-0 flex-1'>
                 <IconSearch className='text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2' />
                 <Input
-                  value={search}
+                  type='search' data-testid='plugin-search' value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   placeholder={t('plugins.search')}
                   aria-label={t('plugins.search')}
@@ -146,7 +149,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
             </div>
           </div>
 
-          <TabsContent value='installed'>
+          <TabsContent value='installed' className='wivre-installed'>
             {plugins.length > 0 && (
               <div className='wivre-status-choices mb-4' role='group' aria-label={t('plugins.filter.status')}>
                 {['all', 'active', 'disabled', 'error'].map((id) => (
@@ -216,6 +219,10 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
           <TabsContent value='market'>
             <PluginMarket
               search={search}
+              availability={availability}
+              setAvailability={setAvailability}
+              installed={new Map(plugins.map(plugin => [plugin.pluginID, plugin.id]))}
+              onInspect={setDetailId}
               clearSearch={() => setSearch('')}
               canManage={isOwner}
               busy={flow.busy}

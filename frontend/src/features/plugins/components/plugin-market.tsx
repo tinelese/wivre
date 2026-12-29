@@ -11,6 +11,10 @@ import { examplePluginText, matchesPluginSearch, PluginAvatar, PluginEmptyState,
 
 interface PluginMarketProps {
   search: string;
+  availability: string;
+  setAvailability: (value: string) => void;
+  installed: ReadonlyMap<string, string>;
+  onInspect: (id: string) => void;
   clearSearch: () => void;
   canManage: boolean;
   busy: boolean;
@@ -25,12 +29,11 @@ function isSet(value: string | null | undefined): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-export function PluginMarket({ search, clearSearch, canManage, busy, onInstall }: PluginMarketProps) {
+export function PluginMarket({ search, clearSearch, canManage, busy, onInstall, availability, setAvailability, installed, onInspect }: PluginMarketProps) {
   const { t } = useTranslation();
   const marketQuery = usePluginMarket();
   const [activeID, setActiveID] = useState<string | null>(null);
 
-  const [availability, setAvailability] = useState('all');
   const [confirmation, setConfirmation] = useState<PluginMarketEntry | null>(null);
   const [selections, setSelections] = useState<Record<string, string>>({});
   const entries = (marketQuery.data?.pluginMarket ?? []).map((entry) => {
@@ -141,7 +144,13 @@ export function PluginMarket({ search, clearSearch, canManage, busy, onInstall }
             </div>
             <div className='wivre-plugin-footer'>
               <MarketState entry={entry} />
-              <span className='ml-auto'>
+              <span className='ml-auto flex flex-wrap items-center gap-2'>
+                {entry.installedVersion && installed.has(entry.id) && !entry.sourceConflict && (
+                  <Button type='button' variant='outline' disabled={busy} data-testid='market-inspect'
+                    onClick={() => onInspect(installed.get(entry.id)!)}>
+                    {t('plugins.details')}
+                  </Button>
+                )}
                 <MarketAction entry={entry} canManage={canManage} busy={busy} active={activeID === marketKey(entry)}
                   onBegin={(target, intent) => {
                     if (intent === 'upgrade') setConfirmation(target);
