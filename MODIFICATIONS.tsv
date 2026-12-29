@@ -285,6 +285,7 @@ added	-	frontend/src/components/layout/task-map.ts
 added	-	frontend/src/components/layout/team-directory.tsx
 edited	frontend/src/components/layout/types.ts	frontend/src/components/layout/types.ts
 added	-	frontend/src/components/layout/welcome.css
+added	-	frontend/src/components/layout/workspace-menu.tsx
 added	-	frontend/src/components/layout/workspace-mode-control.tsx
 added	-	frontend/src/components/layout/workspace.css
 edited	frontend/src/components/navigation-progress.tsx	frontend/src/components/navigation-progress.tsx

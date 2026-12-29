@@ -1,3 +1,4 @@
+import { WorkspaceMenu } from './components/layout/workspace-menu';
 import { useAuthStore } from '@/stores/authStore';
 import { instanceKey } from '@/lib/app-path';
 import { useEffect, useRef } from 'react';
@@ -64,6 +65,7 @@ export function AuthenticatedLayout({ children }: Props) {
   return (
     <SidebarProvider defaultOpen={defaultOpen} className='wivre-shell fixed inset-0 min-h-0 flex-col overflow-hidden' data-mode={mode ?? 'welcome'}>
       <SkipToMain />
+      <WorkspaceMenu />
       <AppHeader sidebarData={sidebarData} />
       <div className='flex flex-1 overflow-hidden'>
         <AppSidebar sidebarData={sidebarData} />

@@ -123,6 +123,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-actions')).toHaveCount(0);
     await expect(page.getByTestId('team-project-usage')).toHaveCount(0);
     await record('personal-zh', true);
+    await personalHome.click({button:'right',position:{x:2,y:2}});
+    await expect(page.getByTestId('workspace-menu').getByText('刷新')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('workspace-menu')).toHaveCount(0);
     const inline = page.getByTestId('inline-presets');
     await expect(inline).toBeVisible();
     await expect(personalHome.getByRole('button', { name: '接入客户端' })).toHaveCount(0);
