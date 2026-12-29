@@ -52,10 +52,11 @@ assert (old_package["name"], old_package["versionName"], old_package["versionCod
     ("io.github.tinelese.wivre.debug.beta14", "1.0.0-beta14-debug", 1014),
     ("io.github.tinelese.wivre.debug.beta15", "1.0.0-beta15-debug", 1015),
     ("io.github.tinelese.wivre.debug.beta16", "1.0.0-beta16-debug", 1016),
+    ("io.github.tinelese.wivre.debug.beta17", "1.0.0-beta17-debug", 1017),
 }
-assert new_package["name"] == "io.github.tinelese.wivre.debug.beta17"
-assert new_package["versionName"] == "1.0.0-beta17-debug"
-assert new_package["versionCode"] == 1017
+assert new_package["name"] == "io.github.tinelese.wivre.debug.beta18"
+assert new_package["versionName"] == "1.0.0-beta18-debug"
+assert new_package["versionCode"] == 1018
 same_package = old_package["name"] == new_package["name"]
 same_signer = old_signers == new_signers
 higher_version = new_package["versionCode"] > old_package["versionCode"]
