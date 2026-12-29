@@ -1,31 +1,15 @@
-import { Link, Outlet } from '@tanstack/react-router';
-import { Bell, CircleUserRound, LayoutDashboard, Palette } from 'lucide-react';
-import { useTranslation } from 'react-i18next';
+import { Outlet, useLocation } from '@tanstack/react-router';
 import { Main } from '@/components/layout/main';
+import { SettingsFinder } from '../system/components/settings-finder';
+import '../system/system.css';
 import './settings.css';
 
-const destinations = [
-  ['/settings/profile', 'profile.title', CircleUserRound],
-  ['/settings/appearance', 'settings.nav.appearance', Palette],
-  ['/settings/display', 'wivre.customize', LayoutDashboard],
-  ['/settings/notifications', 'settings.nav.notifications', Bell],
-] as const;
-
 export default function Settings() {
-  const { t } = useTranslation();
-  return (
-    <Main className='wivre-preferences'>
-      <h1>{t('wivre.personalPreferences')}</h1>
-      <div className='wivre-preferences-layout'>
-        <nav aria-label={t('wivre.personalPreferences')}>
-          {destinations.map(([path, key, Icon]) => (
-            <Link key={path} to={path} search={{ oidc_link: undefined }} activeProps={{ 'aria-current': 'page' }}>
-              <Icon aria-hidden />{t(key)}
-            </Link>
-          ))}
-        </nav>
-        <Outlet />
-      </div>
-    </Main>
-  );
+  const active = useLocation({select:l => l.pathname.split('/').filter(Boolean).pop() || 'profile'});
+  return <Main className='wivre-system'>
+    <div className='wivre-settings'>
+      <SettingsFinder active={active} />
+      <div className='wivre-settings-pane'><Outlet /></div>
+    </div>
+  </Main>;
 }

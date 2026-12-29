@@ -1,12 +1,23 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Cable, Check, Database, Search, SlidersHorizontal, Waypoints, X } from 'lucide-react';
+import { UserRound, Cable, Check, Database, Search, SlidersHorizontal, Waypoints, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Input } from '@/components/ui/input';
 import { SYSTEM_PAGES, type SystemTabKey } from '../pages';
 
+const directory = {
+  ...SYSTEM_PAGES,
+  personal: {titleKey:'wivre.mine',tabs:[
+    {key:'profile',labelKey:'profile.title',ownerOnly:false},
+    {key:'appearance',labelKey:'settings.nav.appearance',ownerOnly:false},
+    {key:'display',labelKey:'wivre.customize',ownerOnly:false},
+    {key:'notifications',labelKey:'settings.nav.notifications',ownerOnly:false},
+  ]},
+};
 const groups = [
+  ['personal',UserRound],
   ['general', SlidersHorizontal], ['requests', Waypoints],
   ['integrations', Cable], ['operations', Database],
 ] as const;
@@ -15,7 +26,7 @@ function normalized(value: string) {
   return value.normalize('NFKC').toLowerCase().replace(/[\s_-]+/gu, '');
 }
 
-export function SettingsFinder({ active }: { active: SystemTabKey }) {
+export function SettingsFinder({ active }: { active: SystemTabKey | string }) {
   const { t } = useTranslation();
   const { isOwner } = usePermissions();
   const listId = useId();
@@ -24,14 +35,15 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
   const [query, setQuery] = useState('');
   const [panel, setPanel] = useState<string | null>(null);
   const open = panel !== null;
-  const selectedCategory = groups.find(([category]) => SYSTEM_PAGES[category].tabs.some(tab => tab.key === active))?.[0] ?? 'general';
+  const selectedCategory = groups.find(([category]) => directory[category].tabs.some(tab => tab.key === active))?.[0] ?? 'general';
   const search = normalized(query);
-  const sections = groups.map(([category, Icon]) => {
-    const group = SYSTEM_PAGES[category];
+  const { checkRouteAccess } = useRoutePermissions();
+  const sections = groups.filter(([id]) => id === 'personal' || checkRouteAccess(id === 'general' ? '/system' : '/system/' + id).hasAccess).map(([category, Icon]) => {
+    const group = directory[category];
     const label = category === 'general' ? t('home.gatewaySettings') : t(group.titleKey);
     const items = group.tabs.filter(item => !item.ownerOnly || isOwner).filter(({ key, labelKey }) =>
       !search || [label, key, ...['en', 'zh-CN'].flatMap(lng =>
-        [t(labelKey, { lng }), t('system.lookup.' + key, { lng })])].some(term => normalized(term).includes(search)));
+        [t(labelKey, { lng }), t('system.lookup.' + key, { lng, defaultValue: '' })])].some(term => normalized(term).includes(search)));
     return { category, Icon, label, items };
   });
   const count = sections.reduce((total, section) => total + section.items.length, 0);
@@ -106,6 +118,8 @@ export function SettingsFinder({ active }: { active: SystemTabKey }) {
                     },
                   };
                   const content = <><span>{t(item.labelKey)}</span>{current && <Check aria-hidden />}</>;
+                  if (category === 'personal') return <Link key={item.key} to={('/settings/' + item.key) as never}
+                    data-value={item.key} onClick={close} aria-current={current ? 'page' : undefined}>{content}</Link>;
                   return category === 'general'
                     ? <Link key={item.key} to='/system' {...props}>{content}</Link>
                     : <Link key={item.key} to='/system/$section' params={{ section: category }} {...props}>{content}</Link>;

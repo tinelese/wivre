@@ -42,3 +42,8 @@ export const destinationLabels: Record<string, string> = {
   '/channels': 'wivre.upstream',
   '/models': 'wivre.routing',
 };
+
+export const shortcutLimit = 6;
+export const initialShortcuts = (team: boolean) => team
+  ? ['/', 'team', 'activity', 'connect', '/project/api-keys', 'usage']
+  : ['/', 'connect', 'activity', '/project/api-keys', 'studio'];

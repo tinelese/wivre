@@ -1,4 +1,5 @@
-import { IconStack2, IconBox, IconHome, IconChartBar, IconArrowsExchange, IconKey } from '@tabler/icons-react';
+import { useShortcuts } from '@/stores/sidebarPrefsStore';
+import { IconSettings, IconStack2, IconBox, IconHome, IconChartBar, IconArrowsExchange, IconKey } from '@tabler/icons-react';
 import { ProjectSwitcher } from './project-switcher';
 import { getBasePath } from '@/lib/app-path';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
@@ -53,12 +54,17 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
   const instance = location.origin + getBasePath() + '/v1';
   const { handleCopy, isCopied } = useCopyToClipboard({ text: instance });
   const all = links(sidebarData);
+  const chosen = useShortcuts(state => team ? state.team : state.personal);
   const groups = [
     { title: t('wivre.navigation.workspace'), items: daily },
     { title: t('wivre.navigation.gateway'), items: resources },
     ...(team ? [{ title: t('wivre.navigation.teamSpace'), items: teamTasks }] : []),
   ];
   const shortcut = (key: string) => {
+    if (key === '/system') return <Link key={key} to='/settings/profile' search={{oidc_link: undefined}}
+      aria-current={/^\/(settings|system)(\/|$)/.test(path) ? 'page' : undefined}
+      className='wivre-task' title={t('wivre.settingsHub')}><IconSettings aria-hidden/><span>{t('wivre.settingsHub')}</span></Link>;
+    if (!chosen.includes(key)) return null;
     const urls = families[key] ?? [key];
     const url = urls.find(u => all.some(item => item.url === u));
     const source = all.find(item => item.url === url);
@@ -90,7 +96,7 @@ export function AppSidebar({ sidebarData, ...props }: IProps) {
       </div>}
       <SidebarContent className='wivre-shortcuts'>
         <nav aria-label={t('wivre.navigation.main')}>
-          {groups.map(group => group.items.some(key => (families[key] ?? [key]).some(url => all.some(item => item.url === url))) && (
+          {groups.map(group => group.items.some(key => chosen.includes(key) && (families[key] ?? [key]).some(url => all.some(item => item.url === url))) && (
             <section className='wivre-task-set' key={group.title}>
               <h2>{group.title}</h2>
               <div>{group.items.map(shortcut)}</div>

@@ -123,3 +123,20 @@ export const useSidebarPrefsStore = create<SidebarPrefsState>()((set, get) => ({
     set(next);
   },
 }));
+
+import { initialShortcuts, shortcutLimit } from '@/components/layout/task-map';
+function readShortcuts(team: boolean): string[] {
+  try {
+    const input = JSON.parse(localStorage.getItem(instanceKey('shortcuts-' + team)) || 'null');
+    if (Array.isArray(input)) return input.filter(i => typeof i === 'string').slice(0, shortcutLimit);
+  } catch { /* use defaults */ }
+  return initialShortcuts(team);
+}
+export const useShortcuts = create<{personal:string[]; team:string[]; save:(team:boolean,items:string[])=>void}>(set => ({
+  personal: readShortcuts(false), team: readShortcuts(true),
+  save(team, items) {
+    const next = [...new Set(items)].slice(0,shortcutLimit);
+    try {localStorage.setItem(instanceKey('shortcuts-' + team), JSON.stringify(next));} catch { /* in memory */ }
+    set(team ? {team:next} : {personal:next});
+  }
+}));
