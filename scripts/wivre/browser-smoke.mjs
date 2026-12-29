@@ -741,6 +741,7 @@ try {
       const providerSearch = page.getByTestId('provider-search');
       await expect(page.getByTestId('provider-openai')).toHaveAttribute('aria-checked','true');
       await expect(page.locator('.wivre-provider-options [role=radio]')).toHaveCount(8);
+      await shot('channel-brands-390');
       await providerSearch.fill('MiMo');
       await page.getByTestId('provider-xiaomi').click();
       await expect(page.locator('input[name=baseURL]')).toHaveValue(/xiaomimimo/);
@@ -751,6 +752,7 @@ try {
       await providerSearch.clear();
       await page.getByTestId('provider-openai').click();
       await expect(chooseProvider).toHaveAttribute('aria-expanded', 'false');
+      await shot('channel-default-390');
       await page.getByTestId('access-codex').click();
       const transport = page.getByTestId('codex-transport');
       for (const option of ['available','prefer','http']) {
@@ -1458,6 +1460,7 @@ try {
       await expect(modelsView.locator('article')).toHaveCount(0);
       await groupToggle.click();
       await expect(sample).toBeVisible();
+      await shot('model-list-390');
       await page.getByTestId('models-select-all').check();
       await expect(sample).toHaveAttribute('data-selected','true');
       await page.getByTestId('models-select-all').uncheck();
@@ -1468,6 +1471,7 @@ try {
       for (const width of [320, 1180, 390]) {
         await page.setViewportSize({width,height:844});
         await expect.poll(() => modelsView.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+        await sample.getByTestId('model-details').scrollIntoViewIfNeeded();
         await shot('model-details-' + width);
       }
       await expandModel.click();

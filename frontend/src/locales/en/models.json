@@ -286,7 +286,7 @@
   "models.developers.thinkingmachines": "Thinking Machines",
   "models.groupedView.expandAll": "Expand All",
   "models.groupedView.collapseAll": "Collapse All",
-  "models.groupedView.summary": "{{groups}} developers · {{models}} models",
+  "models.groupedView.summary": "Developers {{groups}} · Models {{models}}",
   "models.onboarding.steps.settingsButton.title": "Model Settings",
   "models.onboarding.steps.settingsButton.description": "Click here to access global model settings. Let's explore what you can configure.",
   "models.import.title": "Import and sync",

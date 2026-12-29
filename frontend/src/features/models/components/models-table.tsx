@@ -261,7 +261,7 @@ export function ModelsTable({
                   {t('models.groupedView.summary', { groups: groupedRows.size, models: data.length })}
                 </span>
                 {canWrite && <label className='flex min-h-12 cursor-pointer items-center gap-2 text-sm'>
-                  <input type='checkbox' data-testid='models-select-all' className='size-5 accent-primary'
+                  <input type='checkbox' data-testid='models-select-all' className='size-5 shrink-0 accent-primary'
                     ref={node => { if (node) node.indeterminate = table.getIsSomePageRowsSelected(); }}
                     checked={table.getIsAllPageRowsSelected()} onChange={table.getToggleAllPageRowsSelectedHandler()} />
                   {t('common.columns.selectAll')}
@@ -422,7 +422,7 @@ function ModelDetails({ model }: { model: Model }) {
       <h4 className='mb-2 font-semibold'>{title}</h4>
       <dl>{fields.map(([label,value]) => <div key={label} className='flex flex-wrap justify-between gap-x-2 py-0.5'>
         <dt className='text-muted-foreground'>{label}</dt>
-        <dd className='break-all'>{value ?? '—'}</dd>
+        <dd className='break-all'>{value == null || value === '' ? '—' : value}</dd>
       </div>)}</dl>
     </section>)}
   </div>;

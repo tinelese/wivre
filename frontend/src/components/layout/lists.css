@@ -111,7 +111,7 @@
   .wivre-channel-actions button {padding-inline:.65rem}
 }
 @media (pointer:coarse), (max-width:767px) {
-  .wivre-list-bar :is(button,input),.wivre-channel-actions button {min-height:48px;min-width:48px}
+  .wivre-list-bar :is(button,input:not([type=checkbox])),.wivre-channel-actions button {min-height:48px;min-width:48px}
   .wivre-list-search input {font-size:1rem}
   .wivre-shell .wivre-list-bar :is([data-testid=channel-view],[data-testid=request-view]) {justify-content:center;width:48px;padding:0}
 }
