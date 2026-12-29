@@ -119,6 +119,10 @@ Function WivreLocation
 FunctionEnd
 
 Function WivreFinish
+  System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
+  System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.ShowReadme, w " ", w " ")'
+  SetCtlColors $mui.FinishPage.Run FFF4ED 170F13
+  SetCtlColors $mui.FinishPage.ShowReadme FFF4ED 170F13
   System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreFinish", p $mui.FinishPage)'
   WivreUI::Finish /NOUNLOAD
   System::Call 'user32::RemovePropW(p $HWNDPARENT, w "WivreFinish")'
