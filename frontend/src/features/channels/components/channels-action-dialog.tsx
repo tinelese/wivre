@@ -751,6 +751,8 @@ export function ChannelsActionDialog({
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
   const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const providerListRef = useRef<HTMLDivElement | null>(null);
+  const [compatible, setCompatible] = useState(!initialRow);
+  const [showOthers, setShowOthers] = useState(false);
   const [providerSearch, setProviderSearch] = useState('');
   const [providerPicker, setProviderPicker] = useState(false);
   const [presetName, setPresetName] = useState('');
@@ -1257,7 +1259,7 @@ export function ChannelsActionDialog({
             }
           : {
               type: derivedChannelType,
-              baseURL: getDefaultBaseURL(derivedChannelType),
+              baseURL: '',
               name: '',
               policies: {
                 routingTier: 'standard',
@@ -1481,6 +1483,7 @@ export function ChannelsActionDialog({
     const format = provider.protocol === 'anthropic' ? 'anthropic/messages' : OPENAI_CHAT_COMPLETIONS;
     const type = getChannelTypeForApiFormat(provider.protocol, format);
     if (!type) return;
+    setCompatible(false);
     setPresetName(provider.name);
     showFields('connection');
     setSelectedProvider(provider.protocol);
@@ -1641,7 +1644,7 @@ export function ChannelsActionDialog({
             if (baseURL) {
               form.resetField('baseURL', { defaultValue: baseURL });
             }
-          } else if (!baseURLFieldState.isDirty && !isDuplicate) {
+          } else if (!compatible && !baseURLFieldState.isDirty && !isDuplicate) {
             const baseURL = getDefaultBaseURL(newChannelType);
             if (baseURL) {
               form.resetField('baseURL', { defaultValue: baseURL });
@@ -1650,7 +1653,7 @@ export function ChannelsActionDialog({
         }
       }
     },
-    [selectedProvider, form, useGeminiVertex, useAnthropicAws, useKimiCoding, isDuplicate, isEdit, isOAuthChannel]
+    [compatible, selectedProvider, form, useGeminiVertex, useAnthropicAws, useKimiCoding, isDuplicate, isEdit, isOAuthChannel]
   );
 
   const handleGeminiVertexChange = useCallback(
@@ -2716,6 +2719,8 @@ export function ChannelsActionDialog({
       setUseAnthropicAws(initialRow.type === 'anthropic_aws');
       setUseKimiCoding(initialRow.type === 'moonshot_coding');
     } else {
+      setCompatible(true);
+      setShowOthers(false);
       setSelectedProvider('openai');
       setSelectedApiFormat(OPENAI_CHAT_COMPLETIONS);
       setResponsesTransport('http');
@@ -2733,10 +2738,26 @@ export function ChannelsActionDialog({
   };
 
   const needle = providerSearch.trim().toLowerCase();
-  const providers = availableProviders.filter(({ key, label }) =>
-    !needle || key.toLowerCase().includes(needle) || label.toLowerCase().includes(needle));
+  const brands = ['openai','anthropic','gemini','xai','deepseek','minimax','zai','xiaomi'];
+  const variants: Record<string, string> = {openai:'codex', anthropic:'claudecode', gemini:'antigravity', xai:'xai_subscription'};
+  const brandFor = (key: string) => brands.find(brand => variants[brand] === key) ?? key;
+  const names: Record<string,string> = {anthropic:'Claude', xai:'Grok', openai:'OpenAI', gemini:'Gemini'};
+  const activeBrand = brandFor(selectedProvider);
+  const variant = variants[activeBrand];
+  const providers = availableProviders.filter(({ key, label }) => {
+    if (brandFor(key) !== key) return false;
+    if (!needle) return showOthers || brands.includes(key) || (!compatible && key === activeBrand);
+    return [key,label,names[key],variants[key],key === 'xiaomi' ? 'xiaomi mimo 小米' : ''].some(text => text?.toLowerCase().includes(needle));
+  }).sort((a,b) => (brands.indexOf(a.key)+1 || 99) - (brands.indexOf(b.key)+1 || 99));
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
-  const providerName = presetName || currentProvider?.label || selectedProvider;
+  const providerName = presetName || (compatible ? t('wivre.compatible') : names[selectedProvider] || currentProvider?.label || selectedProvider);
+  function chooseBrand(key: string) {
+    if (isOAuthChannel) return;
+    setCompatible(key === 'compatible');
+    handleProviderChange(key === 'compatible' ? 'openai' : key);
+    if (key === 'compatible') form.resetField('baseURL', {defaultValue:''});
+    showFields('connection');
+  }
   const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
 
   return (
@@ -2824,15 +2845,19 @@ export function ChannelsActionDialog({
                       )}
                           {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
                           <RadioGroup
-                            value={selectedProvider}
-                            onValueChange={handleProviderChange}
+                            value={compatible ? 'compatible' : activeBrand}
+                            onValueChange={chooseBrand}
                             disabled={!!isOAuthChannel}
                             aria-label={t('channels.dialogs.fields.provider.label')}
                             className='wivre-provider-options'
                           >
+                            {!initialRow && !needle && <label className='wivre-provider-option flex min-h-12 cursor-pointer items-center gap-2 rounded-xl border p-3 has-checked:bg-accent'>
+                              <RadioGroupItem value='compatible' data-testid='provider-compatible' onClick={() => showFields('connection')} />
+                              {t('wivre.compatible')}
+                            </label>}
                             {providers.map((provider) => {
                               const Icon = provider.icon;
-                              const isSelected = provider.key === selectedProvider;
+                              const isSelected = !compatible && provider.key === activeBrand;
                               const isProviderDisabled =
                                 isOAuthChannel || (isEdit && !isOAuthChannel && alwaysOAuthProviderKeys.includes(provider.key));
                               return (
@@ -2861,12 +2886,14 @@ export function ChannelsActionDialog({
                                     htmlFor={`provider-${provider.key}`}
                                     className='flex-1 cursor-pointer font-normal wrap-anywhere'
                                   >
-                                    {provider.label}
+                                    {names[provider.key] || provider.label}
                                   </FormLabel>
                                 </div>
                               );
                             })}
                           </RadioGroup>
+                          {!needle && <button type='button' className='my-1 min-h-12 w-full rounded-xl border text-sm' aria-expanded={showOthers}
+                            onClick={() => setShowOthers(!showOthers)}>{t('wivre.otherProviders')} {showOthers ? '−' : '+'}</button>}
                       </div>
                       {/* Hidden field to keep form type in sync */}
                       <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
@@ -2884,6 +2911,16 @@ export function ChannelsActionDialog({
                         </div>
                       </div>
 
+                      {!compatible && variant && !presetName && (
+                        <label className='grid min-w-0 gap-2 text-sm font-medium'>
+                          {t('wivre.connectionType')}
+                          <select data-testid='brand-method' className='min-h-12 w-full min-w-0 rounded-xl border bg-background px-3'
+                            disabled={!!isOAuthChannel} value={selectedProvider} onChange={event => handleProviderChange(event.target.value)}>
+                            <option value={activeBrand}>{names[activeBrand]} API</option>
+                            <option value={variant} disabled={isEdit && alwaysOAuthProviderKeys.includes(variant)}>{t('channels.providers.' + variant)}</option>
+                          </select>
+                        </label>
+                      )}
                       {selectedProvider !== 'jina' &&
                         selectedProvider !== 'codex' &&
                         selectedProvider !== 'claudecode' &&
@@ -2955,31 +2992,24 @@ export function ChannelsActionDialog({
                             {t('channels.dialogs.fields.apiFormat.label')}
                           </FormLabel>
                           <div className='space-y-1 md:col-span-6'>
-                            <div className='flex min-h-9 items-center justify-between gap-4'>
-                              <span className='text-sm'>{getApiFormatLabel(OPENAI_RESPONSES)}</span>
-                              <label className='flex cursor-pointer items-center gap-2 text-sm'>
-                                <Checkbox
-                                  checked={codexResponsesWebSocket}
-                                  onCheckedChange={(checked) => setCodexResponsesWebSocket(checked === true)}
-                                  data-testid='codex-responses-websocket-checkbox'
-                                />
-                                <span>{t('channels.dialogs.fields.apiFormat.codexWebSocket.label')}</span>
-                              </label>
-                            </div>
+                            <label className='grid gap-2 text-sm'>
+                              {getApiFormatLabel(OPENAI_RESPONSES)}
+                              <select data-testid='codex-transport' className='min-h-12 w-full rounded-xl border bg-background px-3'
+                                value={!codexResponsesWebSocket ? 'http' : (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) ? 'prefer' : 'available'}
+                                onChange={event => {
+                                  setCodexResponsesWebSocket(event.target.value !== 'http');
+                                  setPreferResponsesWebSocket(event.target.value === 'prefer');
+                                }}>
+                                <option value='http'>{t('wivre.httpOnly')}</option>
+                                <option value='available'>{t('wivre.httpFirst')}</option>
+                                <option value='prefer'>{t('wivre.wsFirst')}</option>
+                              </select>
+                            </label>
                             {codexResponsesWebSocketURL && (
-                              <p className='text-muted-foreground text-xs break-all' data-testid='codex-responses-websocket-url'>
-                                {t('channels.dialogs.fields.apiFormat.codexWebSocket.derivedURL', { url: codexResponsesWebSocketURL })}
-                              </p>
-                            )}
-                            {codexResponsesWebSocket && (
-                              <div className='flex items-center justify-between gap-4 py-2'>
-                                <PolicyFieldHeader testId='prefer-responses-websocket-tip' label={t('channels.endpoints.preferResponsesWebSocket.label')} description={t('channels.endpoints.preferResponsesWebSocket.description')} />
-                                <Switch
-                                  checked={preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket ?? false}
-                                  onCheckedChange={setPreferResponsesWebSocket}
-                                  data-testid='codex-prefer-responses-websocket'
-                                />
-                              </div>
+                              <details className='text-muted-foreground text-xs'>
+                                <summary className='cursor-pointer py-3'>WebSocket URL</summary>
+                                <code className='break-all' data-testid='codex-responses-websocket-url'>{codexResponsesWebSocketURL}</code>
+                              </details>
                             )}
                             {codexResponsesWebSocket &&
                               (initialCodexResponses.webSocketOnly || hasCodexResponsesWebSocketOverrideReplacement(initialRow)) && (

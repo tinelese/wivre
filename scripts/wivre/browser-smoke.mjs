@@ -760,12 +760,24 @@ try {
       const chooseProvider = page.getByTestId('choose-provider');
       await chooseProvider.click();
       const providerSearch = page.getByTestId('provider-search');
+      await expect(page.getByTestId('provider-compatible')).toHaveAttribute('aria-checked','true');
+      await providerSearch.fill('MiMo');
+      await page.getByTestId('provider-xiaomi').click();
+      await expect(page.locator('input[name=baseURL]')).toHaveValue(/xiaomimimo/);
+      await chooseProvider.click();
       await providerSearch.fill('DeepSeek');
       await expect(page.getByTestId('provider-deepseek')).toBeVisible();
       await expect(page.getByTestId('provider-openai')).toHaveCount(0);
       await providerSearch.clear();
       await page.getByTestId('provider-openai').click();
       await expect(chooseProvider).toHaveAttribute('aria-expanded', 'false');
+      await page.getByTestId('brand-method').selectOption('codex');
+      const transport = page.getByTestId('codex-transport');
+      for (const option of ['available','prefer','http']) {
+        await transport.selectOption(option);
+        await expect(transport).toHaveValue(option);
+      }
+      await page.getByTestId('brand-method').selectOption('openai');
       await page.setViewportSize(dimensions);
     }
     await selector.selectOption('wivre.deepseek/chat');
