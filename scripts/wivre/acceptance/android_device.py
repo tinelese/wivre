@@ -27,7 +27,7 @@ class Device:
         if variant not in ("debug", "deviceqa"):
             raise ValueError("Unknown test package")
         self.package = {
-            "debug": "io.github.tinelese.wivre.debug.beta17",
+            "debug": "io.github.tinelese.wivre.debug.beta18",
             "deviceqa": "io.github.tinelese.wivre.deviceqa",
         }[variant]
         self.apk = args.apk.resolve()
