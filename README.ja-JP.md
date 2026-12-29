@@ -2,7 +2,7 @@
 
 [中文](https://github.com/tinelese/wivre-recovery/blob/main/README.md) · [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [ビルド手順](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md)
 
-Wivre はデスクトップと Android 向けの AI ゲートウェイです。ブラウザーと同じ管理画面で、端末内のゲートウェイか HTTPS の接続先を選べます。GitHub にログインして [Beta19 をダウンロード](https://github.com/tinelese/wivre-recovery/actions/runs/52481747039)してください。Android ではデバッグ版を使用してください。Beta18 と Beta19 のデータは別々に保存されます。リリース版 APK は未署名です。[画面例](WIVRE-DESIGN.md) · [検証結果](PREVIEW.md)
+Wivre はデスクトップと Android 向けの AI ゲートウェイです。ブラウザーと同じ管理画面で、端末内のゲートウェイか HTTPS の接続先を選べます。GitHub にログインして [Beta20 をダウンロード](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056)してください。Android ではデバッグ版を使用してください。Beta19 と Beta20 のデータは別々に保存されます。リリース版 APK は未署名です。[画面例](WIVRE-DESIGN.md) · [SHA-256](docs/beta20/SHA256SUMS) · [検証結果](PREVIEW.md)
 
 1. Windows ではインストーラーを使うか、ポータブル版を展開して `Wivre.exe` を起動します。macOS ではユニバーサル版の `Wivre.app`、Linux ではアプリケーションメニューまたは `wivre-desktop` を使います。ローカルの既定アドレスは `127.0.0.1:18090` です。既存のサーバーには管理用 HTTPS URL で接続します。
 2. サーバー単体では、空のディレクトリで `WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre` を実行します。`http://127.0.0.1:8090/` で管理者を設定してください。

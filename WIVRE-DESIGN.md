@@ -1,6 +1,20 @@
 # Wivre 工作区设计评审
 
-## Beta19 操作指南
+## Beta20 实测界面
+
+图片取自 [ae3e64acb5](https://github.com/tinelese/wivre-recovery/tree/ae3e64acb566b3def82df160417e724e008ab32d) 对应安装包和隔离网关。地址、请求、用量与账户均为测试示例。
+
+| Windows 安装 | Windows 启动 | Windows 工作区 |
+| --- | --- | --- |
+| ![深色安装窗](docs/beta20/windows-setup.png) | ![启动选择](docs/beta20/windows-launcher.png) | ![概览与顶部工具区](docs/beta20/windows-workspace.png) |
+
+[个人工作区](docs/beta20/workspace-personal-zh.png) · [团队工作区](docs/beta20/workspace-team-zh.png) · [手机概览](docs/beta20/workspace-personal-mobile.png) · [浅色模式](docs/beta20/workspace-personal-day.png) · [全部功能](docs/beta20/workspace-tools-personal-zh.png)
+
+[渠道列表](docs/beta20/zh-1440-channels.png) · [密钥列表](docs/beta20/zh-1440-project-api-keys.png) · [手机插件](docs/beta20/zh-390-plugins.png) · [运维设置](docs/beta20/zh-390-system-operations.png)
+
+[Android 系统桌面](docs/beta20/launcher-grid.png) · [系统应用信息](docs/beta20/installed-icon.png) · [手机本机网关](docs/beta20/device-workspace.png) · [平板横屏](docs/beta20/tablet-workspace-wide.png)
+
+## Beta19 起的操作指南
 
 [首次选择模式](docs/beta19/workspace-first-zh.png) · [个人首页](docs/beta19/workspace-personal-zh.png) · [浅色首页](docs/beta19/workspace-personal-day.png) · [自定义导航](docs/beta19/navigation-preferences.png)
 
@@ -62,7 +76,7 @@
 
 ## 历史设计记录
 
-以下内容保留各版当时的布局和选择，当前行为以上方 Beta19 说明为准。
+以下内容保留各版当时的布局和选择，当前行为以上方 Beta20 实测与操作指南为准。
 ## 浏览器实测截图
 
 以下图片来自 e4f2e0a 的隔离测试网关，使用示例账号。Beta15 安装包早于这次改动。
