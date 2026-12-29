@@ -32,7 +32,6 @@ import {
   hasInvalidAssociationPriority,
   nextAssociationPriority,
 } from '../data/association-priority';
-import { toast } from 'sonner';
 import { ChannelModelsList } from './channel-models-list';
 
 const requestFormatConditionOptions = [
