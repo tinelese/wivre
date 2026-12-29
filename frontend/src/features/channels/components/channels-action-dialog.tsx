@@ -2757,11 +2757,11 @@ export function ChannelsActionDialog({
     showFields('connection');
   }
   const clientAuth = variant === 'codex' || variant === 'claudecode';
-  const choices = [
+  const choices: ReadonlyArray<{key:string;mode:AuthMode;label:string}> = [
     {key:activeBrand, mode:'official', label:t('wivre.accessKey')},
     {key:variant, mode:'official', label:t('channels.providers.' + variant, {defaultValue:variant || ''})},
-    ...(variant === 'codex' ? [{key:variant, mode:'auth-json', label:'auth.json'}] : []),
-    ...(clientAuth ? [{key:variant, mode:'third-party', label:(variant === 'codex' ? 'Codex ' : 'Claude Code ') + t('channels.dialogs.authMode.thirdParty')}] : []),
+    ...(variant === 'codex' ? [{key:variant, mode:'auth-json' as const, label:'auth.json'}] : []),
+    ...(clientAuth ? [{key:variant, mode:'third-party' as const, label:(variant === 'codex' ? 'Codex ' : 'Claude Code ') + t('channels.dialogs.authMode.thirdParty')}] : []),
   ] as const;
   function chooseCredential(key: string, mode: AuthMode) {
     if (isCodexType && authMode === 'third-party') {
@@ -2931,7 +2931,7 @@ export function ChannelsActionDialog({
                             aria-pressed={selectedProvider === key && (key === activeBrand || !clientAuth || authMode === mode)}
                             disabled={hasPresetCredentials(form.watch('credentials')) && !initialRow}
                             className='min-h-11 flex-auto cursor-pointer rounded-lg px-2 text-sm whitespace-nowrap aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:shadow-sm'
-                            onClick={() => chooseCredential(key, mode as AuthMode)}>{label}</button>)}
+                            onClick={() => chooseCredential(key, mode)}>{label}</button>)}
                         </div>
                       )}
                       {selectedProvider !== 'jina' &&
