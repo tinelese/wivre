@@ -1,5 +1,19 @@
 # Wivre 版本与验收范围
 
+## Beta21 候选版
+
+[Beta21 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18179402439) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18178918840) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18179446212) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18178772437) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18177609211) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18178978584) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18179915965) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339/artifacts/18177684096)
+
+候选源码 [db36daa4b7](https://github.com/tinelese/wivre-recovery/tree/db36daa4b7d26dfe1357bc8d55c219a0573a0ad0)。下载后按各目录的 SHA256SUMS 或[仓库中的 17 项清单](docs/beta21/SHA256SUMS)核对文件。GitHub Actions 制品预计保留到 2027-01-28。查看[安装过程、设置目录和模型界面](WIVRE-DESIGN.md)。
+
+- **设置和导航**　四组十五个目录入口。按角色过滤实际目的地，侧栏、顶栏和全部功能逐项核对。验证修改未保存时的离开提醒、存储清理预览与取消、侧栏项目名的位置和透明度，以及多入口顶栏在七档宽度下的拖动区域。
+- **前端**　[前端单测与两套类型检查](https://github.com/tinelese/wivre-recovery/actions/runs/52599160152)通过，635 项单测无跳过。候选版重新通过两套类型检查和打包。188 项浏览器检查、59 个工作区视图、45 项触控场景、102 个原始和双倍根字号视图。最终候选的字号验收覆盖 1,178 个键盘焦点和 10,191 个文字对比度采样点，无页面水平溢出。自动化无障碍规则未报告违规，仍需读屏和实际操作评估。
+- **桌面**　Windows、Ubuntu、macOS 15 和 macOS 26（Apple 芯片与 Intel）均完成从 Beta20 更新、重启和独立资料恢复。 Windows 使用分发的安装器验证系统语言、系统消息字体、选择目录与回填、工作区拖动和取消卸载。标题行距顶部 29 像素处的拖动测试实测移动 48 像素。另用[测试安装器](https://github.com/tinelese/wivre-recovery/actions/runs/52589763024)检查中文控件、目录取消、运行中提示、进度和完成页。
+- **Android**　13 项单元测试。在 API 24、API 35 手机模拟器和 API 35 平板模拟器测试。候选版调试 APK 验证本地网关和拒绝未受信任的 HTTPS 证书，独立 QA 包验证受信任的测试服务。测试版使用独立包名，Beta20 数据保留在原应用。ARM64 调试包 57.88 MiB，未签名发行包 50.61 MiB。
+- **边界**　未执行生产迁移。自动化使用隔离资料和测试上游。OEM 真机耗电、系统后台限制、Windows 中文系统实机与高对比度模式、正式签名和 macOS 公证仍未验证。调试版的安装测试使用模拟器架构，ARM64 包经过打包与文件检查。
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52602568901) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52602615761) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52602560879) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52602575952) · [macOS 26 Intel](https://github.com/tinelese/wivre-recovery/actions/runs/52602624530) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52602607645) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52602590687) · [API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52602583470) · [字号与对比度](https://github.com/tinelese/wivre-recovery/actions/runs/52602599689)
+
 ## Beta20 候选版
 
 [Beta20 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133018194) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133073097) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133952066) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18134056787) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132474321) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132988189) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18133134192) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056/artifacts/18132419435)

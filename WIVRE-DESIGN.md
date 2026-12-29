@@ -1,5 +1,117 @@
 # Wivre 工作区设计评审
 
+## Beta21 操作指南
+
+[候选构建](https://github.com/tinelese/wivre-recovery/actions/runs/52599716339) · [各平台验收和下载](WIVRE-STATUS.md) · [文件校验](docs/beta21/SHA256SUMS)
+
+### 先选目的地，再选固定位置
+
+在 **设置 → 导航与工作区** 选择侧栏、顶部或手机底栏。搜索某一项，勾选即可固定。已选列表可以调整顺序或移除入口。修改立即生效，恢复默认只重置当前位置。个人版和团队版分别保存。
+
+例如可以把“上游渠道”和“模型路由”同时放在侧栏，把“存储与清理”放在顶栏。点“存储与清理”直接看到数据库占用。桌面可以用 Ctrl+K 打开全部功能。手机用底部的“更多”打开同一份目录。
+
+![独立选择侧栏与顶部](docs/beta21/workspace-preferences-display.png)
+
+[全部功能](docs/beta21/workspace-tools-personal-zh.png) · [桌面个人版](docs/beta21/workspace-personal-zh.png) · [桌面团队版](docs/beta21/workspace-team-zh.png) · [手机个人版](docs/beta21/workspace-personal-mobile.png)
+
+- 侧栏和顶栏使用同一份有权访问的页面清单，支持逐项固定。侧栏可滚动，顶栏按可用宽度保留拖动区域，超出的项目在“更多”中。已选项目不会因窗口变窄而丢失。
+- 完整权限测试账户的个人版有 34 个候选项，团队版有 39 个。权限、项目和安装的插件会影响可选项。两种模式默认都固定六个侧栏入口。
+- 手机底栏最多固定三个入口，保留“更多”。默认显示概览、上游渠道和请求，团队版用项目替换上游渠道。常用按使用记录生成，可以移除。
+- “全部功能”中的快捷入口能直接打开地区、品牌、Claude Code 和 Codex 的对应页面。地区和品牌在目录中共用一个标题，Claude Code 和 Codex 共用另一个标题。四个编辑页均可单独固定。
+
+<details>
+<summary>逐项核对 34 个个人版入口和 5 个团队版新增入口</summary>
+
+| 分组 | 数量 | 可分别固定的页面 |
+| --- | --- | --- |
+| 工作区 | 8 | 概览、工作台、提示词、请求、追踪、线程、网关用量、项目用量 |
+| 网关 | 8 | 上游渠道、模型路由、API 密钥、插件管理、插件市场、提示保护、数据存储、渠道成功率 |
+| 项目与权限（团队版） | 5 | 项目、项目成员、项目角色、用户、角色 |
+| 设置与帮助 | 18 | 账户与登录、显示与提示、导航与工作区、地区、品牌、访问限制、版本与更新、重试与路由、请求转发、代理预设、供应商配额、事件通知、Claude Code、Codex、存储与清理、备份与恢复、缓存诊断、帮助中心 |
+
+查一条失败请求时，可以只固定“请求”和“追踪”。维护模型时，可以同时固定“上游渠道”和“模型路由”。页面上的相关标签仍然可以互相切换。
+
+“数据存储”管理存储服务。“存储与清理”查看本机占用、设置记录和清理历史。两者可以分别固定。
+
+</details>
+
+### 一个设置目录
+
+手机从“更多 → 设置”进入目录，点开设置后可以用左上方的“设置”回到目录。桌面在左边查找，右边编辑。搜索同时识别中英文和部分旧名称。无权访问的页面不会作为候选项。
+
+| 分组 | 目录入口 |
+| --- | --- |
+| 我的偏好 | 账户与登录、显示与提示、导航与工作区 |
+| 网关 | 地区与品牌、访问限制、版本与更新 |
+| 请求与集成 | 重试与路由、请求转发、代理预设、供应商配额、事件通知、客户端兼容 |
+| 数据与维护 | 存储与清理、备份与恢复、缓存诊断 |
+
+| 设置目录 | 数据库占用 | 自动清理 | 重试与超时 |
+| --- | --- | --- | --- |
+| ![目录](docs/beta21/workspace-settings-hub-mobile.png) | ![数据库](docs/beta21/workspace-settings-storage-phone.png) | ![清理](docs/beta21/workspace-storage-cleanup-phone.png) | ![重试](docs/beta21/workspace-settings-retry-phone.png) |
+
+- 打开“存储与清理”就能看到占用。SQLite 的主文件、预写日志和共享内存是文件统计。表、索引及可复用页描述数据库内部构成，不能把六项相加。无法读取的明细用横线表示。
+- 在“记录”中用下拉菜单选择新数据压缩方式。“清理”按数据类型设置自动保留天数，手动清理默认不选数据。先预览数量和范围，再确认执行。清理后可复用空间可能增加，数据库文件大小未必同步减少。“位置”只给具备相应权限的用户显示。
+- “重试与路由”把次数、间隔和超时放在前面。关闭重试后，超时、渠道选择和异常处理仍可调整。修改后可以撤销，离开未保存的表单时会提示。
+- “显示与提示”保留语言、外观、减少透明度、减少动态效果和延长提示显示时间。图表色板与字体选择已移除。自动检查正式版更新在“版本与更新”中，手动检查可选择包含 Beta 版。
+
+[手机账户与登录](docs/beta21/workspace-profile-phone.png) · [版本与更新](docs/beta21/workspace-settings-about-phone.png) · [桌面数据库明细](docs/beta21/workspace-settings-storage-desktop.png) · [清理确认](docs/beta21/workspace-cleanup-confirm.png)
+
+<details>
+<summary>查看全部 15 个设置入口和 17 个编辑页</summary>
+
+| 分组 | 打开截图 | 可以做什么 |
+| --- | --- | --- |
+| 我的偏好 | [账户与登录](docs/beta21/workspace-preferences-profile.png) · [手机](docs/beta21/workspace-profile-phone.png) | 修改姓名或头像后可保存或撤销。密码和已配置的第三方登录方式在同页展开。 |
+| 我的偏好 | [显示与提示](docs/beta21/workspace-preferences-appearance.png) | 语言、明暗主题、透明度、动态效果及提示时长在这里调整。旧通知链接仍可打开。 |
+| 我的偏好 | [导航与工作区](docs/beta21/workspace-preferences-display.png) | 切换个人版或团队版。侧栏、顶部、手机底栏分别选择和排序，顶部还可控制名称、配额和插件按钮。 |
+| 网关 | [地区与品牌 · 地区](docs/beta21/workspace-settings-general-desktop.png) · [手机](docs/beta21/workspace-settings-general-phone.png) | 修改费用显示货币或时区，先看金额和时间示例。 |
+| 网关 | [地区与品牌 · 品牌](docs/beta21/workspace-settings-brand-desktop.png) · [手机](docs/beta21/workspace-settings-brand-phone.png) | 修改名称、页面标题或上传标志，在提交前核对预览。 |
+| 网关 | [访问限制](docs/beta21/workspace-settings-security-desktop.png) · [手机](docs/beta21/workspace-settings-security-phone.png) | 管理拒绝访问的 IP 和网段，决定是否在请求日志显示封禁按钮。 |
+| 网关 | [版本与更新](docs/beta21/workspace-settings-about-desktop.png) · [手机](docs/beta21/workspace-settings-about-phone.png) | 查看版本，按需手动查询。所有者可设置自动检查正式版，构建和运行信息可展开。 |
+| 请求与集成 | [重试与路由](docs/beta21/workspace-settings-retry-desktop.png) · [手机](docs/beta21/workspace-settings-retry-phone.png) | 配置换渠道与原渠道重试次数、间隔和超时。展开渠道选择与异常处理可调整路由、错误输出和停用规则。 |
+| 请求与集成 | [请求转发](docs/beta21/workspace-settings-forwarding-desktop.png) · [手机](docs/beta21/workspace-settings-forwarding-phone.png) | 分别控制客户端 User-Agent、原样转发和费用字段。开关立即保存，原样转发的适用条件和影响在控件旁说明。 |
+| 请求与集成 | [代理预设](docs/beta21/workspace-settings-proxy-desktop.png) · [手机](docs/beta21/workspace-settings-proxy-phone.png) | 在渠道里配置代理，在这里改名和删除。无预设时可直接前往渠道，删除前再次确认。 |
+| 请求与集成 | [供应商配额](docs/beta21/workspace-settings-quota-desktop.png) · [手机](docs/beta21/workspace-settings-quota-phone.png) | 选择自动查询的供应商，设定配额不足时的路由策略。采集和路由可以分别保存。 |
+| 请求与集成 | [事件通知](docs/beta21/workspace-settings-webhook-desktop.png) · [手机](docs/beta21/workspace-settings-webhook-phone.png) | 为每个 Webhook 地址选择订阅事件、请求头与模板。列表显示当前启用状态。 |
+| 请求与集成 | [客户端兼容 · Claude Code](docs/beta21/workspace-settings-claude-code-desktop.png) · [手机](docs/beta21/workspace-settings-claude-code-phone.png) | 选择工具调用审查模型、备用模型与策略。恢复服务器默认值需要确认。 |
+| 请求与集成 | [客户端兼容 · Codex](docs/beta21/workspace-settings-codex-desktop.png) · [手机](docs/beta21/workspace-settings-codex-phone.png) | 控制 /codex 入口，选择模型目录来源。可以先测试当前选择，测试不会保存。 |
+| 数据与维护 | [存储与清理](docs/beta21/workspace-settings-storage-desktop.png) · [手机](docs/beta21/workspace-settings-storage-phone.png) | 占用明细常显。记录、清理和位置按任务切换，位置入口取决于存储权限。 |
+| 数据与维护 | [备份与恢复](docs/beta21/workspace-settings-backup-desktop.png) · [手机](docs/beta21/workspace-settings-backup-phone.png) | 所有者可按需选择备份范围，配置自动备份，或导入文件并指定冲突处理方式。 |
+| 数据与维护 | [缓存诊断](docs/beta21/workspace-settings-diagnostics-desktop.png) · [手机](docs/beta21/workspace-settings-diagnostics-phone.png) | 所有者可导出诊断快照。清理缓存会先确认，再重载渠道数据。 |
+
+</details>
+
+### 模型接入
+
+上游渠道负责连接与可用性，模型路由负责能力、价格和关联。两页都保留一个完整列表，窄屏按行换位。支持多选、排序、筛选和就地展开。下图使用隔离环境的测试数据，价格横线表示未提供，零价仍显示为零。
+
+[上游渠道](docs/beta21/zh-1440-channels.png) · [手机渠道](docs/beta21/zh-390-channels.png) · [手机模型路由](docs/beta21/model-list-390.png)
+
+![桌面模型路由](docs/beta21/model-list-desktop.png)
+
+### Windows 安装流程
+
+安装器读取 Windows 显示语言，中文环境使用简体中文，其余语言回退到英文。文字取自系统消息字体，并按显示缩放、文字大小和工作区尺寸适配。折射光带和面板使用内置图形，按钮高光跟随指针。高对比度环境优先采用系统控件。
+
+| 候选安装器 | 选择安装目录 | 卸载前确认 |
+| --- | --- | --- |
+| ![安装](docs/beta21/windows-setup.png) | ![目录](docs/beta21/windows-browse.png) | ![卸载确认](docs/beta21/windows-uninstall.png) |
+
+下面几张中文图取自[同版控件预览](https://github.com/tinelese/wivre-recovery/actions/runs/52589763024)。预览没有安装内容，所以空间显示为 0 KB。实际安装包会按文件计算空间。
+
+[中文安装页](docs/beta21/setup-zh.png) · [目录选择](docs/beta21/setup-browse.png) · [运行中提示](docs/beta21/setup-running.png) · [安装进度](docs/beta21/setup-progress.png) · [完成页](docs/beta21/setup-finish.png) · [卸载确认](docs/beta21/setup-uninstall.png)
+
+[Windows 启动](docs/beta21/windows-launcher.png) · [Windows 工作区](docs/beta21/windows-workspace.png)
+
+### Android
+
+[手机首屏](docs/beta21/device-welcome.png) · [手机工作区](docs/beta21/device-workspace.png) · [平板竖屏](docs/beta21/tablet-workspace.png) · [平板横屏](docs/beta21/tablet-workspace-wide.png) · [系统图标](docs/beta21/installed-icon.png) · [系统桌面](docs/beta21/launcher-grid.png)
+
+按 CPU 架构独立打包，保留网关的重定位压缩。ARM64 调试包 57.88 MiB，未签名发行包 50.61 MiB。调试包没有开启额外的资源裁剪。两者都在安装时解压本地网关，安装后的占用会更大。
+
+API 35 模拟器的 WebView 124.0.6367.219 在平板竖屏上曾重复绘制内容。最小屏宽达到 600 dp 且版本完全匹配时，应用仅对工作区 WebView 使用软件渲染。其他设备沿用默认合成方式。此处为模拟器结果，未测量真机流畅度和功耗。
+
 ## Beta20 实测界面
 
 图片取自 [ae3e64acb5](https://github.com/tinelese/wivre-recovery/tree/ae3e64acb566b3def82df160417e724e008ab32d) 对应安装包和隔离网关。地址、请求、用量与账户均为测试示例。
@@ -16,7 +128,7 @@
 
 Beta20 的 API 35 模拟器在首次选模式和工作区竖屏出现局部遮挡。手机与平板竖屏截图暂不作为视觉通过的证据。
 
-## Beta19 起的操作指南
+## Beta19 历史操作指南
 
 [首次选择模式](docs/beta19/workspace-first-zh.png) · [个人首页](docs/beta19/workspace-personal-zh.png) · [浅色首页](docs/beta19/workspace-personal-day.png) · [自定义导航](docs/beta19/navigation-preferences.png)
 
@@ -53,6 +165,22 @@ Beta20 的 API 35 模拟器在首次选模式和工作区竖屏出现局部遮�
 | 渠道基础配置 | 模型列表 | 批量添加 |
 | --- | --- | --- |
 | ![基础配置](docs/beta19/channel-default-390.png) | ![分组](docs/beta19/model-list-390.png) | ![批量添加](docs/beta19/model-batch-390.png) |
+
+<details>
+<summary>逐项核对 34 个个人版入口和 5 个团队版新增入口</summary>
+
+| 分组 | 数量 | 可分别固定的页面 |
+| --- | --- | --- |
+| 工作区 | 8 | 概览、工作台、提示词、请求、追踪、线程、网关用量、项目用量 |
+| 网关 | 8 | 上游渠道、模型路由、API 密钥、插件管理、插件市场、提示保护、数据存储、渠道成功率 |
+| 项目与权限（团队版） | 5 | 项目、项目成员、项目角色、用户、角色 |
+| 设置与帮助 | 18 | 账户与登录、显示与提示、导航与工作区、地区、品牌、访问限制、版本与更新、重试与路由、请求转发、代理预设、供应商配额、事件通知、Claude Code、Codex、存储与清理、备份与恢复、缓存诊断、帮助中心 |
+
+查一条失败请求时，可以只固定“请求”和“追踪”。维护模型时，可以同时固定“上游渠道”和“模型路由”。页面上的相关标签仍然可以互相切换。
+
+“数据存储”管理存储服务。“存储与清理”查看本机占用、设置记录和清理历史。两者可以分别固定。
+
+</details>
 
 ### 一个设置目录
 
