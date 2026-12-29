@@ -24,9 +24,9 @@ if (!$initial -or $browse -eq [IntPtr]::Zero) { throw 'No directory or browse ac
 $env:WIVRE_VERIFY_CONTROLS = '0'
 & $capture -ApplicationId $ApplicationId -OutputFile "$evidence/windows-browse.png" -View setup
 $modal = [WivreWindow]::GetLastActivePopup($window)
-$home = [WivreWindow]::GetDlgItem($modal,5104)
-if ($modal -eq $window -or $home -eq [IntPtr]::Zero) { throw 'Missing Wivre directory controls' }
-[void][WivreWindow]::PostMessage($home,245,[IntPtr]::Zero,[IntPtr]::Zero)
+$homeButton = [WivreWindow]::GetDlgItem($modal,5104)
+if ($modal -eq $window -or $homeButton -eq [IntPtr]::Zero) { throw 'Missing Wivre directory controls' }
+[void][WivreWindow]::PostMessage($homeButton,245,[IntPtr]::Zero,[IntPtr]::Zero)
 Start-Sleep -Milliseconds 400
 $path = [WivreWindow]::Address($modal,5101)
 if (!$path) { throw 'No path on Home' }
