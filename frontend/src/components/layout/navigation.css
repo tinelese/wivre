@@ -236,12 +236,17 @@
 .mobile-pin span {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline:.25rem}
 @media (min-width:768px) {
   .wivre-command-row .wivre-window-start {flex:0 0 12rem}
-  .wivre-command-row .wivre-native-drag-zone {flex:0 0 clamp(136px,26vw,32rem)}
-  .wivre-actions {margin-inline-start:auto}
+  /* Native hit testing is measured after navigation and on resize. Reserve
+     room for the widest set of actions so toggling a pin cannot move it.
+     The central grip includes the one-third point on smaller Windows screens. */
+  .wivre-command-row .wivre-native-drag-zone {flex:0 0 max(27vw,calc(100% - 50rem))}
+  .wivre-command-row .wivre-actions {margin-inline-start:auto;min-width:0;flex-shrink:1;justify-content:flex-end}
+  .wivre-actions .header-pins {min-width:0}
+  .wivre-actions .header-pins a span {min-width:0}
 }
 @media(min-width:768px) and (max-width:1023px) {
-  .wivre-command-row .wivre-window-start {flex-basis:6rem}
-  .wivre-command-row .wivre-native-drag-zone {flex-basis:136px}
+  .wivre-command-row .wivre-window-start {flex-basis:96px}
+  .wivre-command-row .wivre-native-drag-zone {flex-basis:max(27vw,calc(100% - 35rem))}
 }
 @media(min-width:1180px) {
   .header-pins:not(:has(>:nth-child(4))) a {padding-inline:.8rem}
