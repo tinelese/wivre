@@ -18,7 +18,12 @@ for name, width, height, size in [("header", 150, 57, 48), ("finish", 164, 314, 
     panel.paste(mark, ((width-mark.width)//2, (height-mark.height)//2), mark)
     panel.paste("#fe5138", (0, height-3, width, height))
     panel.save(script.parent / (name + ".bmp"))
-source = source.replace(anchor, '''BrandingText "Wivre"
+source = source.replace('BrandingText " "', 'BrandingText "Wivre"')
+source = source.replace(anchor, '''!define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame
+!define MUI_DIRECTORYPAGE_BGCOLOR "35272B"
+!define MUI_DIRECTORYPAGE_TEXTCOLOR "FFF4ED"
+!define MUI_DIRECTORYPAGE_TEXT_TOP "$(WivreGuide)"
+!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreLocation
 !define MUI_BGCOLOR "170F13"
 !define MUI_TEXTCOLOR "FFF4ED"
 !define MUI_HEADERIMAGE
@@ -28,5 +33,40 @@ source = source.replace(anchor, '''BrandingText "Wivre"
 !define MUI_WELCOMEFINISHPAGE_BITMAP "finish.bmp"
 !define MUI_INSTFILESPAGE_COLORS "FFF4ED 170F13"
 !include "MUI2.nsh"''')
+source = source.replace("!insertmacro MUI_PAGE_INSTFILES",
+                        "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreProgress\n!insertmacro MUI_PAGE_INSTFILES", 1)
+source += r"""
+LangString WivreGuide 1033 "Wivre Desktop$\r$\n$\r$\nInstall for this Windows account. You can start a local AI gateway or connect to an existing gateway after setup."
+LangString WivreGuide 2052 "Wivre 桌面版$\r$\n$\r$\n仅为当前 Windows 账户安装。安装完成后，可在本机启动 AI 网关，也可连接已有网关。"
+
+Function WivreFrame
+  SetCtlColors $HWNDPARENT FFF4ED 170F13
+  SetCtlColors $mui.Branding.Text FF806B 170F13
+  SetCtlColors $mui.Branding.Background FF806B 170F13
+  SetCtlColors $mui.Header.Text FF806B 170F13
+  ShowWindow $mui.Line.Standard 0
+  ShowWindow $mui.Line.FullWindow 0
+FunctionEnd
+
+Function WivreLocation
+  SetCtlColors $mui.DirectoryPage FFF4ED 170F13
+  SetCtlColors $mui.DirectoryPage.Text FFF4ED 170F13
+  SetCtlColors $mui.DirectoryPage.SpaceRequired DDCFD1 170F13
+  SetCtlColors $mui.DirectoryPage.SpaceAvailable DDCFD1 170F13
+  System::Call 'uxtheme::SetWindowTheme(p $mui.DirectoryPage.DirectoryBox, w "", w "")'
+  SetCtlColors $mui.DirectoryPage.DirectoryBox FF917F 170F13
+  CreateFont $0 "Segoe UI" 10 500
+  SendMessage $mui.DirectoryPage.Text 0x30 $0 1
+  SendMessage $mui.DirectoryPage.Directory 0xB1 0 0
+FunctionEnd
+
+Function WivreProgress
+  SetCtlColors $mui.InstFilesPage FFF4ED 170F13
+  SetCtlColors $mui.InstFilesPage.Text FFF4ED 170F13
+  System::Call 'uxtheme::SetWindowTheme(p $mui.InstFilesPage.ProgressBar, w "", w "")'
+  SendMessage $mui.InstFilesPage.ProgressBar 0x409 0 0x3851FE
+  SendMessage $mui.InstFilesPage.ProgressBar 0x2001 0 0x2B2735
+FunctionEnd
+"""
 script.write_text(source, encoding="utf-8-sig")
 os.execv("/usr/bin/makensis", ["makensis", *sys.argv[1:]])
