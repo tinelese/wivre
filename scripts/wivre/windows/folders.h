@@ -101,7 +101,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         const WCHAR *title=tr(L"Choose a folder",L"选择安装目录");
         SetWindowTextW(dlg,title);
         child(dlg,L"STATIC",title,SS_LEFT,0,36,24,407,40,2);
-        child(dlg,L"STATIC",tr(L"Folder",L"路径"),SS_LEFT,0,36,68,90,23,0);
+        child(dlg,L"STATIC",tr(L"Folder",L"路径"),SS_LEFT,0,36,62,90,22,0);
         HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,36,87,322,40,0);
         inset(edit);
         SendMessage(edit,EM_SETLIMITTEXT,MAX_PATH-9,0);

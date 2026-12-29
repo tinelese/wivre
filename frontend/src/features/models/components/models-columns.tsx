@@ -284,7 +284,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
       accessorKey: 'status',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('common.columns.status')} />,
       cell: StatusSwitchCell,
-      enableSorting: false,
+      enableSorting: true,
       enableHiding: false,
     },
     {

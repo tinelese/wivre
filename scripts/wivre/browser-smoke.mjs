@@ -1473,10 +1473,12 @@ try {
       await expect.poll(() => usage.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
       console.log('PASS owner member usage drilldown and cost ranking');
       await gql('mutation { completeSystemModelSettingOnboarding(input: {}) }');
-      await gql('mutation($input:CreateModelInput!) { createModel(input:$input){id} }', {
+      const fixture = await gql('mutation($input:CreateModelInput!) { createModel(input:$input,editedPrices:[{field:input,missing:true},{field:output,missing:false}]){id missingReferencePrices} }', {
         input: { developer:'deepseek', modelID:'wivre-route-fixture', type:'chat', name:'Routing fixture',
-          icon:'DeepSeek', group:'deepseek', modelCard:{}, settings:{ associations:[] } },
+          icon:'DeepSeek', group:'deepseek', modelCard:{limit:{context:128000,output:8192},cost:{input:0,output:0},toolCall:true,vision:true}, settings:{ associations:[] } },
       });
+      assert.ok(fixture.createModel.missingReferencePrices.includes('input'));
+      assert.ok(!fixture.createModel.missingReferencePrices.includes('output'));
       await page.setViewportSize({ width:390, height:844 });
       await visit('/models');
       const modelsView = page.getByTestId('models-cards');
@@ -1487,7 +1489,8 @@ try {
       await expect(modelsView.locator('article')).toHaveCount(0);
       await groupToggle.click();
       await expect(sample).toBeVisible();
-      await expect(sample.getByTestId('model-facts')).toContainText('—');
+      await expect(sample.getByTestId('model-facts')).toContainText('— / $0');
+      await expect(sample.getByTestId('model-facts')).toContainText('128,000');
       await shot('model-list-390');
       await page.setViewportSize({width:1440,height:900});
       await shot('model-list-desktop');
@@ -1638,6 +1641,8 @@ try {
     .replace(/(?:password|token|secret|api[_ -]?key)\s*[:=]\s*[^\s,;)]+/gi, '[credential redacted]')
     .slice(0, 700);
   const safePath = page && !page.isClosed() ? new URL(page.url()).pathname : '[no active page]';
+  const point = String(e?.stack ?? '').match(/browser-smoke[.]mjs:(\d+):(\d+)/);
+  if (point) console.error('ERROR: browser-smoke.mjs:' + point[1] + ':' + point[2]);
   console.error((e?.name || 'Error') + ': at ' + safePath + ': ' + safeMessage);
   if (page && !page.isClosed()) {
     await shot('failure').catch(() => {});
