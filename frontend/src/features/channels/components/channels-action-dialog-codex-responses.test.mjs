@@ -99,9 +99,9 @@ test('official and auth.json submit the canonical Base URL, and switching back t
   assert.match(submit, /isCodexType && \(authMode === 'official' \|\| authMode === 'auth-json'\)/);
   assert.match(submit, /const baseURL = getDefaultBaseURL\(currentType\);/);
 
-  const authTabs = between('value={authMode}', '<TabsList');
+  const authTabs = between('function chooseCredential', 'const hasSidePanel');
   assert.match(authTabs, /if \(isCodexType && authMode === 'third-party'\) \{\s*codexThirdPartyBaseURLRef\.current = form\.getValues\('baseURL'\)/);
-  assert.match(authTabs, /getDefaultBaseURL\(selectedType \|\| derivedChannelType\)/);
+  assert.match(authTabs, /getDefaultBaseURL\(key === selectedProvider .*derivedChannelType/);
   assert.match(authTabs, /form\.setValue\('baseURL', codexThirdPartyBaseURLRef\.current\)/);
 });
 
