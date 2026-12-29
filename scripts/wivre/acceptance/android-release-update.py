@@ -5,7 +5,7 @@ signed APKs and app data are never distribution artifacts. The release app is
 observed through its UI and its public local metadata, without private files.
 """
 from contextlib import ExitStack
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from http.client import HTTPConnection, HTTPException
 import json
 import os
@@ -67,18 +67,25 @@ def sign_pair(scratch, apks):
         "-storepass:env", "WIVRE_ONE_RUN_PASSWORD", "-keyalg", "RSA", "-keysize", "2048",
         "-validity", "2", "-dname", "CN=Wivre Disposable Emulator Only", "-noprompt",
     ], env=env, check=True)
+    public_certificate = subprocess.check_output([
+        "keytool", "-exportcert", "-keystore", key, "-alias", "qa",
+        "-storepass:env", "WIVRE_ONE_RUN_PASSWORD",
+    ], env=env)
+    expected = sha256(public_certificate).hexdigest()
     verified = []
     for path in apks:
         out = scratch / path.name.replace("-unsigned", "-qa")
         subprocess.run(["apksigner", "sign", "--ks", key, "--ks-key-alias", "qa", "--ks-pass",
                         "env:WIVRE_ONE_RUN_PASSWORD", "--out", out, path], check=True, env=env)
         text = subprocess.check_output(["apksigner", "verify", "--print-certs", out], text=True)
-        certificate = re.findall(r"^Signer #1 certificate SHA-256 digest:\s*([0-9a-f]{64})$", text, re.M)
-        require(len(certificate) == 1, "Missing disposable signer")
-        verified.append((out, certificate[0]))
-    require(verified[0][1] == verified[1][1], "Signer changed during rehearsal")
+        # Recent SDKs prefix these lines with the signing scheme and can
+        # repeat one signer. Match each reported digest to the generated key.
+        fingerprints = [line.rsplit(":", 1)[-1].strip().lower() for line in text.splitlines()
+                        if "certificate sha-256 digest:" in line.lower()]
+        require(set(fingerprints) == {expected}, f"Unexpected disposable certificate (records={len(fingerprints)})")
+        verified.append(out)
     key.unlink()
-    return [item[0] for item in verified]
+    return verified
 
 
 class LocalGateway:
