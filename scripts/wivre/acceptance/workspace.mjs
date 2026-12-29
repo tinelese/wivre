@@ -28,6 +28,31 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.waitForTimeout(320);
     await page.screenshot({ path: join(dest, 'workspace-' + name + '.png'), animations: 'disabled' });
   };
+  async function checkWindowsTitleBar() {
+    const viewport = page.viewportSize();
+    await page.evaluate(() => document.documentElement.style.setProperty('--wivre-right','138px'));
+    try {
+      for (const width of [768,820,976,1024,1180,1440,1920]) {
+        await page.setViewportSize({width, height:760});
+        await page.waitForTimeout(150);
+        const result = await page.locator('.wivre-native-drag-zone').evaluate(zone => {
+          const box=zone.getBoundingClientRect();
+          const header=zone.closest('header');
+          const overlaps=[...header.querySelectorAll('a,button,input')].some(node => {
+            const r=node.getBoundingClientRect();
+            return r.width>0 && (r.left<box.right && r.right>box.left || r.right>innerWidth-138+1);
+          });
+          return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,overlaps};
+        });
+        assert.ok(result.left<=width*.33 && result.right>=width*.33+5 && result.top<=29 && result.bottom>=29,
+          'Windows title grip misses drag start at '+width+': '+JSON.stringify(result));
+        assert.equal(result.overlaps,false,'Windows controls overlap the drag grip or caption at '+width);
+      }
+    } finally {
+      await page.evaluate(() => document.documentElement.style.removeProperty('--wivre-right'));
+      await page.setViewportSize(viewport);
+    }
+  }
   const root = page.locator('.wivre-directory');
   const grid = root.locator('[data-route]');
   const readRoutes = () => grid.evaluateAll(els => els.map(el => el.dataset.route).sort());
@@ -153,6 +178,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(teamHome.getByTestId('home-member')).toHaveAttribute('href', /users#new-member$/);
     await expect(page.getByTestId('team-actions').locator('button[aria-pressed=true]')).toHaveCount(1);
     await record('team-zh', true);
+    await checkWindowsTitleBar();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const projectLabel = page.locator('.wivre-scope-project > :last-child');
     await expect(projectLabel).toBeVisible();
@@ -515,6 +541,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     assert.deepEqual(await shortcuts.locator('input[type=checkbox]').evaluateAll(list=>list.map(el=>el.value)),options);
     const add = await remaining.evaluateAll(list=>list.slice(0,7).map(el=>el.value));
     for (const path of add) await shortcuts.locator('input[value="'+path+'"]').check();
+    await checkWindowsTitleBar();
     await page.getByTestId('header-pins').locator('button').click();
     const pins = await page.locator('.header-pins a,.header-overflow a').evaluateAll(list=>list.map(a=>a.dataset.destination).sort());
     assert.deepEqual(pins, await checked.evaluateAll(inputs=>inputs.map(el=>el.value).sort()));
@@ -526,6 +553,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.getByTestId('header-pins').locator('[data-destination="/system/operations?tab=storage"]').click();
     await page.waitForURL(base+'/system/operations?tab=storage');
     await expect(page.locator('[data-editor=storage]')).toBeVisible();
+    console.log('PASS Windows title drag point and caption clearance at seven widths before and after adding pins');
     console.log('PASS independent sidebar and header choices, persisted storage deep link');
     assert.deepEqual(faults, [], 'workspace browser exceptions');
     assert.deepEqual(report.flatMap(item => item.violations ?? []), [], 'workspace accessibility');
