@@ -27,6 +27,14 @@ for i in range(32):
             for x in range(470, width, 2)]
     draw.line(line, (132 + 3*i, 35 + i, 33 + i//2), width=2 if i in (0, 31) else 1)
 logo.thumbnail((234, 234), Image.Resampling.LANCZOS)
+# Fade the left edge before the wordmark.
+for x in range(470, 750):
+    alpha = max(0, (x-530)/220)
+    for y in range(height):
+        r,g,b = art.getpixel((x,y))
+        glow = math.exp(-((x - 960) / 380)**2 - ((y - 125) / 195)**2)
+        base = (24 + int(105*glow), 16 + int(12*glow), 20 + int(8*glow))
+        art.putpixel((x,y),tuple(round(c*alpha + ref*(1-alpha)) for c,ref in zip((r,g,b),base)))
 art.paste(logo, (995-logo.width//2, 151-logo.height//2), logo)
 art.save(script.parent / "banner.bmp")
 (script.parent / "art.rc").write_text('101 BITMAP "banner.bmp"\n')
@@ -47,6 +55,8 @@ source = source.replace(anchor, '''!addplugindir /x86-unicode "."
 !define MUI_DIRECTORYPAGE_TEXTCOLOR "FFF4ED"
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(WivreGuide)"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreLocation
+!define MUI_FINISHPAGE_TITLE "$(WivreReady)"
+!define MUI_FINISHPAGE_TEXT "$(WivreDone)"
 !define MUI_BGCOLOR "170F13"
 !define MUI_TEXTCOLOR "FFF4ED"
 !define MUI_INSTFILESPAGE_COLORS "FFF4ED 170F13"
@@ -58,6 +68,10 @@ source = source.replace("!insertmacro MUI_PAGE_FINISH",
 source += r"""
 LangString WivreSubtitle 1033 "AI gateway  /  Windows"
 LangString WivreSubtitle 2052 "AI 网关  /  Windows"
+LangString WivreReady 1033 "Wivre Desktop is ready"
+LangString WivreReady 2052 "Wivre Desktop 已就绪"
+LangString WivreDone 1033 "Open Wivre to start a local gateway or connect to another one."
+LangString WivreDone 2052 "打开 Wivre 后，即可在本机启动网关或连接已有网关。"
 LangString WivrePath 1033 "Install location"
 LangString WivrePath 2052 "安装位置"
 LangString WivreGuide 1033 "Only your Windows account will use this installation."
@@ -105,7 +119,9 @@ Function WivreLocation
 FunctionEnd
 
 Function WivreFinish
+  System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreFinish", p $mui.FinishPage)'
   WivreUI::Finish /NOUNLOAD
+  System::Call 'user32::RemovePropW(p $HWNDPARENT, w "WivreFinish")'
 FunctionEnd
 
 Function WivreProgress

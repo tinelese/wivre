@@ -179,8 +179,9 @@ ENTRY(Frame) {
     for (HWND c=GetWindow(root,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {
         WCHAR name[24];
         GetClassNameW(c,name,ARRAYSIZE(name));
-        if (!lstrcmpiW(name,L"Static")) place(c,0,0,0,0,-1);
+        if (!lstrcmpiW(name,L"Static") && GetDlgCtrlID(c)!=1044) place(c,0,0,0,0,-1);
     }
+    place(GetDlgItem(root,1044),36,178,548,170,-1);
     masthead = CreateWindowW(L"STATIC", L"Wivre", WS_CHILD|WS_VISIBLE|SS_NOTIFY,
         0,0,px(620),px(160),root,(HMENU)4905,NULL,NULL);
     SetWindowSubclass(masthead,banner,1,0);
@@ -191,11 +192,12 @@ ENTRY(Frame) {
 
 static HWND layout(HWND root) {
     if (!masthead) return NULL;
-    HWND page = FindWindowExW(root, NULL, L"#32770", NULL);
+    HWND page = (HWND)GetPropW(root,L"WivreFinish");
+    if (!page) page = FindWindowExW(root, NULL, L"#32770", NULL);
     place(page,36,178,548,170,0);
     place(GetDlgItem(root,IDOK),422,360,162,46,1);
     place(GetDlgItem(root,IDCANCEL),292,360,116,46,1);
-    place(GetDlgItem(root,3),36,360,116,46,1);
+    place(GetDlgItem(root,3),0,0,0,0,1);
     SetWindowPos(masthead, HWND_TOP,0,0,px(620),px(160),SWP_SHOWWINDOW|SWP_NOACTIVATE);
     return page;
 }
@@ -232,6 +234,7 @@ ENTRY(Progress) {
 ENTRY(Finish) {
     HWND page=layout(root);
     if (!page) return;
+    place(GetDlgItem(root,IDCANCEL),0,0,0,0,1);
     int label=0, option=0;
     for (HWND c=GetWindow(page,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {
         WCHAR name[24];
