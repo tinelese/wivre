@@ -16,7 +16,7 @@ def bounds(device, nodes, title):
 def rotation(device):
     assert device.device.startswith("emulator-") and device.sdk == "35"
     assert device.package == DEBUG_PACKAGE
-    assert device.shell("wm", "size") == "Physical size: 1280x1920"
+    assert device.shell("wm", "size") == "Physical size: 1200x1920"
     assert device.shell("wm", "density") == "Physical density: 240"
     saved = {key: device.shell("settings", "get", "system", key)
              for key in ("accelerometer_rotation", "user_rotation")}
