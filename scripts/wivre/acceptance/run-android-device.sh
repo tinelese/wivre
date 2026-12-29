@@ -72,6 +72,11 @@ case "$API" in
     24) hardware=(-memory 2048 -cores 2) ;;
     35|36|37.*) graphics=(-gpu software) ;;
 esac
+# Some headless AVDs repeat an entire strip of the old WebView surface
+# after rotation. Use GLES for this profile, still exercising hardware UI.
+if [[ ${ANDROID_FORM:-phone} == tablet ]]; then
+    graphics=(-gpu swiftshader -feature -Vulkan)
+fi
 {
     echo "image=$WIVRE_ANDROID_IMAGE"
     echo "form=${ANDROID_FORM:-phone}"

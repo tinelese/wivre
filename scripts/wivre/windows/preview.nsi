@@ -8,6 +8,7 @@ RequestExecutionLevel user
 BrandingText " "
 !define MUI_FINISHPAGE_RUN "$INSTDIR\TestSetup.exe"
 !define MUI_FINISHPAGE_SHOWREADME
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "创建桌面快捷方式"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION PreviewNoop
 !include "MUI2.nsh"
 Function PreviewNoop
