@@ -9,6 +9,7 @@
 - **桌面**　五个平台从 Beta19 完成更新、重启和隔离数据恢复。Windows 验证了实际安装包的自绘按钮、灰白分隔带检查，以及工作区顶部拖动。系统文件夹选择器沿用 Windows 原生样式。
 - **前端**　VPS 的 633 项单测、类型检查、网关交互回归、45 项触控检查和 38 个字号视图通过。构建评审包有 188 项浏览器检查、53 个工作区视图和无障碍扫描。工作区的布局和选项见[实测操作指南](WIVRE-DESIGN.md)。
 - **Android**　API 24 和 35 模拟器检查本机网关和 HTTPS 连接。API 35 检查了系统桌面、240 dpi 平板横竖屏、草稿保留和中文大字号。ARM64 调试包为 59.89 MiB，未签名发行包为 52.41 MiB，其中 51.94 MiB 是压缩后的网关库。Beta20 调试包使用独立包名，安装不会迁移 Beta19 的应用数据。
+- **已知显示问题**　API 35 模拟器在首次选模式及本机工作区竖屏出现局部遮挡。Beta20 的自动交互检查通过，但该视觉问题仍在处理。
 - **验收范围**　托管和合成环境未覆盖各厂商真机后台策略、耗电、正式签名升级或付费上游。Android、Windows 和 macOS 面向正式发行的签名及公证按平台另行验证。
 
 [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52495614539) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52495635713) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52495643142) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52495650081) · [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52495657070) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52495629051) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52495621559)

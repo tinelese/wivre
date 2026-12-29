@@ -12,7 +12,9 @@
 
 [渠道列表](docs/beta20/zh-1440-channels.png) · [密钥列表](docs/beta20/zh-1440-project-api-keys.png) · [手机插件](docs/beta20/zh-390-plugins.png) · [运维设置](docs/beta20/zh-390-system-operations.png)
 
-[Android 系统桌面](docs/beta20/launcher-grid.png) · [系统应用信息](docs/beta20/installed-icon.png) · [手机本机网关](docs/beta20/device-workspace.png) · [平板横屏](docs/beta20/tablet-workspace-wide.png)
+[Android 系统桌面](docs/beta20/launcher-grid.png) · [系统应用信息](docs/beta20/installed-icon.png) · [平板横屏](docs/beta20/tablet-workspace-wide.png)
+
+Beta20 的 API 35 模拟器在首次选模式和工作区竖屏出现局部遮挡。手机与平板竖屏截图暂不作为视觉通过的证据。
 
 ## Beta19 起的操作指南
 
