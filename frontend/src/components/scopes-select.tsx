@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAllScopes } from '@/gql/scopes';
+import { Input } from '@/components/ui/input';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -20,14 +21,17 @@ interface ScopesSelectProps {
   // must not filter by a single level.
   level?: 'system' | 'project' | 'all';
   enablePermissionFilter?: boolean;
+  inline?: boolean;
 }
 
-export function ScopesSelect({ value, onChange, portalContainer, level = 'project', enablePermissionFilter = false }: ScopesSelectProps) {
+export function ScopesSelect({ value, onChange, portalContainer, level = 'project', enablePermissionFilter = false, inline = false }: ScopesSelectProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const currentUser = useAuthStore((state) => state.auth.user);
   const selectedProjectId = useSelectedProjectId();
-  const { data: allScopes } = useAllScopes(level === 'all' ? undefined : level);
+  const [term, setTerm] = useState('');
+  const [chosen, setChosen] = useState(false);
+  const { data: allScopes, isLoading, isError, refetch } = useAllScopes(level === 'all' ? undefined : level);
 
   let filteredScopes = allScopes || [];
 
@@ -55,6 +59,45 @@ export function ScopesSelect({ value, onChange, portalContainer, level = 'projec
   const handleRemove = (scopeValue: string) => {
     onChange(value.filter((v) => v !== scopeValue));
   };
+
+  if (inline) {
+    const query = term.trim().toLowerCase();
+    const available = new Set(filteredScopes.map(s => s.scope));
+    const ids = [...available, ...value.filter(id => !available.has(id))];
+    const label = (id: string) => t('scopes.' + id, {defaultValue: allScopes?.find(s => s.scope === id)?.description || id});
+    const entries = ids.filter(id => (!chosen || value.includes(id)) && [id, label(id), t('scopes.' + id, {lng:'en', defaultValue:id}),
+      t('scopes.' + id, {lng:'zh-CN', defaultValue:id})].some(text => text.toLowerCase().includes(query)));
+    return (
+      <section data-testid={'scope-picker-' + level} aria-label={t('scopes.select.label')} className='min-w-0 space-y-2'>
+        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+          <Input className='min-h-11 min-w-0 flex-[1_1_12rem]' type='search' value={term}
+            onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
+            aria-label={t('scopes.select.searchPlaceholder')} placeholder={t('scopes.select.searchPlaceholder')}
+            onChange={event => setTerm(event.target.value)} />
+          <Button variant={chosen ? 'secondary' : 'outline'} type='button' className='min-h-11'
+            data-testid='only-granted' aria-pressed={chosen} onClick={() => setChosen(!chosen)}>
+            {t('scopes.select.selectedCount', {count: value.length})}
+          </Button>
+        </div>
+        {isLoading ? <p role='status'>{t('common.loading')}</p> : isError ? (
+          <Button type='button' variant='outline' onClick={() => void refetch()}>{t('common.buttons.retry')}</Button>
+        ) : !entries.length ? <p role='status' className='py-4 text-muted-foreground'>{t('scopes.select.noResults')}</p> : (
+          <div className='grid min-w-0 gap-2 sm:grid-cols-2'>
+            {entries.map(id => (
+              <label key={id} className='flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 hover:bg-muted has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-2'>
+                <input type='checkbox' checked={value.includes(id)} value={id} className='size-5 shrink-0 accent-primary'
+                  onChange={() => { if (available.has(id)) handleSelect(id); else handleRemove(id); }} />
+                <span className='min-w-0 text-sm wrap-anywhere'>
+                  {label(id)}
+                  <code className='block text-xs text-muted-foreground'>{id}</code>
+                </span>
+              </label>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <div className='space-y-2'>

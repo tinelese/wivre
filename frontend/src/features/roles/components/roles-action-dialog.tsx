@@ -47,8 +47,9 @@ export function CreateRoleDialog() {
 
   return (
     <Dialog open={isDialogOpen.create} onOpenChange={handleClose}>
-      <DialogContent className='max-w-2xl' ref={setDialogContent}>
+      <DialogContent className='max-h-[92dvh] overflow-y-auto overscroll-contain p-4 sm:max-w-3xl sm:p-6' ref={setDialogContent}>
         <DialogHeader>
+          <p className='text-sm font-medium text-primary'>{t('roles.title')}</p>
           <DialogTitle>{t('roles.dialogs.create.title')}</DialogTitle>
           <DialogDescription>{t('roles.dialogs.create.description')}</DialogDescription>
         </DialogHeader>
@@ -81,7 +82,7 @@ export function CreateRoleDialog() {
                     <FormDescription>{t('roles.dialogs.fields.scopes.description')}</FormDescription>
                   </div>
                   <FormControl>
-                    <ScopesSelect
+                    <ScopesSelect inline
                       level='system'
                       value={field.value || []}
                       onChange={field.onChange}
@@ -94,7 +95,7 @@ export function CreateRoleDialog() {
               )}
             />
 
-            <DialogFooter>
+            <DialogFooter className='sticky bottom-0 grid grid-cols-2 bg-background py-2 sm:flex [&>button]:min-h-12'>
               <Button type='button' variant='outline' onClick={handleClose}>
                 {t('common.buttons.cancel')}
               </Button>
@@ -153,8 +154,9 @@ export function EditRoleDialog() {
 
   return (
     <Dialog open={isDialogOpen.edit} onOpenChange={handleClose}>
-      <DialogContent className='max-w-2xl' ref={setDialogContent}>
+      <DialogContent className='max-h-[92dvh] overflow-y-auto overscroll-contain p-4 sm:max-w-3xl sm:p-6' ref={setDialogContent}>
         <DialogHeader>
+          <p className='text-sm font-medium text-primary'>{t('roles.title')}</p>
           <DialogTitle>{t('roles.dialogs.edit.title')}</DialogTitle>
           <DialogDescription>{t('roles.dialogs.edit.description')}</DialogDescription>
         </DialogHeader>
@@ -187,7 +189,7 @@ export function EditRoleDialog() {
                     <FormDescription>{t('roles.dialogs.fields.scopes.description')}</FormDescription>
                   </div>
                   <FormControl>
-                    <ScopesSelect
+                    <ScopesSelect inline
                       value={field.value || []}
                       onChange={field.onChange}
                       portalContainer={dialogContent}
@@ -200,7 +202,7 @@ export function EditRoleDialog() {
               )}
             />
 
-            <DialogFooter>
+            <DialogFooter className='sticky bottom-0 grid grid-cols-2 bg-background py-2 sm:flex [&>button]:min-h-12'>
               <Button type='button' variant='outline' onClick={handleClose}>
                 {t('common.buttons.cancel')}
               </Button>
