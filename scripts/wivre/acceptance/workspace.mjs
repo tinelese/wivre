@@ -153,6 +153,36 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(teamHome.getByTestId('home-member')).toHaveAttribute('href', /users#new-member$/);
     await expect(page.getByTestId('team-actions').locator('button[aria-pressed=true]')).toHaveCount(1);
     await record('team-zh', true);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const projectLabel = page.locator('.wivre-scope-project > :last-child');
+    await expect(projectLabel).toBeVisible();
+    await expect(projectLabel).toHaveCSS('opacity', '1');
+    for (const collapse of [true, false]) {
+      const frames = await projectLabel.evaluate(async label => {
+        const before = performance.now(), samples = [];
+        const read = () => {
+          const box = label.getBoundingClientRect(), style = getComputedStyle(label);
+          samples.push({width:box.width, top:box.top, text:label.textContent, visible:label.isConnected,
+            opacity:style.visibility==='hidden' ? 0 : Number(style.opacity)});
+        };
+        read();
+        document.querySelector('[data-slot=sidebar-trigger]').click();
+        do {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          read();
+        } while (performance.now()-before < 500);
+        return samples;
+      });
+      assert.ok(frames[0].text && frames.length > 1);
+      assert.equal(frames.at(-1).opacity, collapse ? 0 : 1);
+      for (const [i,sample] of frames.entries()) {
+        assert.ok(sample.visible && sample.text===frames[0].text, 'project label remounted');
+        assert.ok(Math.abs(sample.width-frames[0].width)<1 && Math.abs(sample.top-frames[0].top)<1, 'project label moved');
+        if (i) assert.ok((collapse ? -1 : 1)*(sample.opacity-frames[i-1].opacity)>=-.005, 'project label flashed');
+      }
+    }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    console.log('PASS project label position, width and monotonic opacity through sidebar transitions');
     await teamHome.locator('.wivre-lenses button').last().click();
     await expect(page.getByTestId('team-actions')).toBeHidden();
     await expect(page.getByTestId('dashboard-today')).toBeVisible();
@@ -243,6 +273,14 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.locator('#retry-enabled')).toBeVisible();
     await expect(page.locator('summary.wivre-policy-heading')).toHaveCount(2);
     await shot('retry-desktop');
+    const delay = page.locator('#retry-delay');
+    if (await delay.count()) {
+      await delay.fill('');
+      await expect(delay).toHaveValue('');
+      assert.equal(await delay.evaluate(input=>input.validity.valueMissing),true);
+      await page.locator('.wivre-settings-save button[type=button]').click();
+      await expect(delay).not.toHaveValue('');
+    }
     const retryEnabled = page.locator('#retry-enabled');
     const retryBefore = (await retryEnabled.getAttribute('aria-checked')) === 'true';
     await retryEnabled.click();
@@ -409,6 +447,16 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await expect(root).toHaveCount(0);
     }
     await page.setViewportSize({width: 1440, height: 900});
+    await page.setViewportSize({width:390,height:844});
+    await page.locator('nav.wivre-glass button[aria-haspopup=dialog]').click();
+    await page.getByTestId('settings-hub').click();
+    await expect(page.getByTestId('settings-find')).toBeVisible();
+    await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(15);
+    await record('settings-hub-mobile', true);
+    await page.locator('[data-value=profile]').click();
+    await expect(page.getByTestId('settings-find')).toBeHidden();
+    await expect(page.getByTestId('settings-directory')).toBeVisible();
+    await page.setViewportSize({width:1440,height:900});
     await page.goto(base + '/settings/appearance');
     await page.locator('[data-testid=mobile-language-switch] button[title=中文]').click();
     await page.getByRole('menuitem', {name:'English'}).click();
@@ -435,8 +483,16 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await remaining.first().click();
     await expect(checked).toHaveCount(6);
     const options = await shortcuts.locator('input[type=checkbox]').evaluateAll(list=>list.map(el=>el.value));
+    assert.deepEqual([...options].sort(), desktop, 'sidebar choices differ from all features');
     await page.getByTestId('area-toolbar').click();
     assert.deepEqual(await shortcuts.locator('input[type=checkbox]').evaluateAll(list=>list.map(el=>el.value)),options);
+    const add = await remaining.evaluateAll(list=>list.slice(0,7).map(el=>el.value));
+    for (const path of add) await shortcuts.locator('input[value="'+path+'"]').check();
+    await page.getByTestId('header-pins').locator('button').click();
+    const pins = await page.locator('.header-pins a,.header-overflow a').evaluateAll(list=>list.map(a=>a.dataset.destination).sort());
+    assert.deepEqual(pins, await checked.evaluateAll(inputs=>inputs.map(el=>el.value).sort()));
+    await page.keyboard.press('Escape');
+    for (const path of add) await shortcuts.locator('input[value="'+path+'"]').uncheck();
     await storage.check();
     await page.reload();
     await expect(page.getByTestId('header-pins').locator('[data-destination="/system/operations?tab=storage"]')).toBeVisible();

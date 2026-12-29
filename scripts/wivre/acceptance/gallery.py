@@ -144,7 +144,7 @@ for id, title, copy, items in [
             ("zh-390-home", "浅色概览"),
             ("zh-390-channels", "渠道 · 模型、协议和健康状态"),
             ("model-list-390", "模型路由 · 手机"),
-            ("workspace-settings-index", "设置目录"),
+            ("workspace-settings-hub-mobile", "设置目录"),
             ("workspace-storage-cleanup-phone", "手动清理与自动保留天数"),
             ("zh-390-project-requests", "请求状态"),
             ("zh-390-analytics", "用量分析"),
