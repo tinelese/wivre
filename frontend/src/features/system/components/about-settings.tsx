@@ -5,7 +5,7 @@ import { ExternalLink, RefreshCw, CheckCircle, AlertCircle } from 'lucide-react'
 import { useTranslation } from 'react-i18next';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
@@ -38,10 +38,6 @@ export function AboutSettings() {
   return (
     <div className='space-y-6'>
       <Card>
-        <CardHeader>
-          <CardTitle>{t('system.about.title')}</CardTitle>
-          <CardDescription>{t('system.about.description')}</CardDescription>
-        </CardHeader>
         <CardContent className='space-y-6'>
           {/* Version Info */}
           <div className='space-y-4'>

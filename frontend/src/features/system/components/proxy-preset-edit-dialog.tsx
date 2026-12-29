@@ -62,7 +62,8 @@ export function ProxyPresetEditDialog({ preset, trigger }: Props) {
         <Button
           variant='ghost'
           size='sm'
-          className='h-8 w-8 p-0'
+          aria-label={t('system.proxy.edit.title') + ' · ' + (preset.name || preset.url)}
+          className='size-12 p-0'
           onClick={() => setOpen(true)}
         >
           <Pencil className='h-4 w-4' />
@@ -75,7 +76,7 @@ export function ProxyPresetEditDialog({ preset, trigger }: Props) {
         </DialogHeader>
 
         <Form {...form}>
-          <form className='space-y-4'>
+          <form className='space-y-4' onSubmit={form.handleSubmit(onSubmit)} id='edit-proxy-preset'>
             <FormItem>
               <FormLabel>{t('system.proxy.columns.url')}</FormLabel>
               <FormControl>
@@ -100,10 +101,10 @@ export function ProxyPresetEditDialog({ preset, trigger }: Props) {
         </Form>
 
         <DialogFooter>
-          <Button variant='outline' onClick={() => setOpen(false)}>
+          <Button variant='outline' onClick={() => { form.reset({name:preset.name || ''}); setOpen(false); }}>
             {t('common.buttons.cancel')}
           </Button>
-          <Button onClick={form.handleSubmit(onSubmit)} disabled={savePreset.isPending}>
+          <Button type='submit' form='edit-proxy-preset' disabled={savePreset.isPending}>
             {savePreset.isPending ? t('common.buttons.saving') : t('common.buttons.save')}
           </Button>
         </DialogFooter>

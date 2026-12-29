@@ -7,7 +7,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -106,10 +106,6 @@ export function CodexCompatibilitySettings() {
 
   return (
     <Card data-testid='codex-compat-card'>
-      <CardHeader>
-        <CardTitle>{t('system.codex.title')}</CardTitle>
-        <CardDescription>{t('system.codex.description')}</CardDescription>
-      </CardHeader>
       <CardContent className='space-y-6'>
         {!access.canEdit && (
           <Alert data-testid='codex-compat-permission-notice'>

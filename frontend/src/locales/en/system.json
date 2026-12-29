@@ -544,6 +544,7 @@
   "system.providerQuota.sort.alphabetical": "Alphabetical",
   "system.providerQuota.sort.created": "Creation order",
   "system.tabs.proxy": "Proxy",
+  "system.proxy.deleteTitle": "Delete this proxy preset?",
   "system.proxy.title": "Proxy Presets",
   "system.proxy.description": "Manage saved proxy server configurations. These presets can be quickly selected when configuring channels.",
   "system.proxy.empty": "No proxy presets saved yet. Proxy configurations will be automatically saved here when you configure a channel with a custom proxy.",
