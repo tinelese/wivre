@@ -7,7 +7,6 @@ import ContentSection from '../components/content-section';
 import ProfileForm from './profile-form';
 import SecurityForm from '../security/security-form';
 import OidcManagement from '../security/oidc-management';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useOIDCProviders } from '@/features/auth/data/auth';
 
 export default function SettingsProfile() {
@@ -26,24 +25,19 @@ export default function SettingsProfile() {
 
   return (
     <ContentSection title={t('profile.title')} desc={t('profile.description')}>
-      <Tabs defaultValue="profile" className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="profile">{t('profile.title')}</TabsTrigger>
-          <TabsTrigger value="security">{t('security.title')}</TabsTrigger>
-          {providers.length > 0 && <TabsTrigger value="oidc">{t('security.oidc.tab')}</TabsTrigger>}
-        </TabsList>
-        <TabsContent value="profile">
-          <ProfileForm />
-        </TabsContent>
-        <TabsContent value="security">
+      <div className='grid gap-4'>
+        <ProfileForm />
+        <details className='wivre-disclosure'>
+          <summary>{t('security.title')}</summary>
           <SecurityForm />
-        </TabsContent>
+        </details>
         {providers.length > 0 && (
-          <TabsContent value="oidc">
+          <details className='wivre-disclosure' open={search.oidc_link === 'success' || undefined}>
+            <summary>{t('security.oidc.tab')}</summary>
             <OidcManagement providers={providers} />
-          </TabsContent>
+          </details>
         )}
-      </Tabs>
+      </div>
     </ContentSection>
   );
 }

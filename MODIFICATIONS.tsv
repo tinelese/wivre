@@ -505,6 +505,7 @@ edited	frontend/src/features/settings/display/index.tsx	frontend/src/features/se
 edited	frontend/src/features/settings/index.tsx	frontend/src/features/settings/index.tsx
 edited	frontend/src/features/settings/notifications/index.tsx	frontend/src/features/settings/notifications/index.tsx
 edited	frontend/src/features/settings/notifications/notifications-form.tsx	frontend/src/features/settings/notifications/notifications-form.tsx
+edited	frontend/src/features/settings/profile/index.tsx	frontend/src/features/settings/profile/index.tsx
 edited	frontend/src/features/settings/profile/profile-form.tsx	frontend/src/features/settings/profile/profile-form.tsx
 edited	frontend/src/features/settings/security/security-form.tsx	frontend/src/features/settings/security/security-form.tsx
 added	-	frontend/src/features/settings/settings.css

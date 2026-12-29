@@ -65,7 +65,7 @@
   "wivre.noTrend": "暂无每日汇总，图表会定期刷新。",
   "wivre.channelsEmpty": "添加第一个渠道",
   "wivre.channelHint": "选择供应商并填写密钥，或先到插件市场安装供应商预设。",
-  "wivre.theme": "主题与动效",
+  "wivre.theme": "语言与外观",
   "wivre.themeHint": "设置此浏览器的外观与动效，修改立即生效。",
   "wivre.opaque": "减少透明度",
   "wivre.reduce": "减少动态效果",

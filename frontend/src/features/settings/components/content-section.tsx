@@ -6,12 +6,12 @@ interface ContentSectionProps {
 
 export default function ContentSection({ title, desc, children }: ContentSectionProps) {
   return (
-    <section className='wivre-preference-card'>
-      <div className='mb-5 space-y-1 border-b pb-4'>
-        <h2 className='text-xl font-semibold tracking-tight'>{title}</h2>
-        <p className='text-sm leading-relaxed text-muted-foreground'>{desc}</p>
-      </div>
-      {children}
+    <section aria-labelledby='preference-title'>
+      <header className='wivre-preference-heading'>
+        <h1 id='preference-title'>{title}</h1>
+        <p>{desc}</p>
+      </header>
+      <div className='wivre-preference-card wivre-edit-body'>{children}</div>
     </section>
   );
 }

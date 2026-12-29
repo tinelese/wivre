@@ -1,4 +1,3 @@
-import { accountLanguage, saveLanguagePreference } from '@/lib/device-language';
 import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
@@ -14,14 +13,12 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useMe } from '@/features/auth/data/auth';
 
 type ProfileFormValues = {
   firstName: string;
   lastName: string;
   email: string;
-  preferLanguage: string;
   avatar?: string;
 };
 
@@ -55,9 +52,6 @@ export default function ProfileForm() {
         message: t('profile.form.validation.lastNameTooLong'),
       }),
     email: z.email(t('profile.form.validation.emailInvalid')),
-    preferLanguage: z.string().min(1, {
-      message: t('profile.form.validation.languageRequired'),
-    }),
     avatar: z.string().optional(),
   });
 
@@ -70,7 +64,6 @@ export default function ProfileForm() {
       firstName: currentUser?.firstName || '',
       lastName: currentUser?.lastName || '',
       email: currentUser?.email || '',
-      preferLanguage: accountLanguage(currentUser?.preferLanguage),
       avatar: currentUser?.avatar || '',
     },
     mode: 'onChange',
@@ -83,20 +76,17 @@ export default function ProfileForm() {
         input: {
           firstName: data.firstName,
           lastName: data.lastName,
-          preferLanguage: data.preferLanguage,
           avatar: data.avatar,
         },
       })) as { updateMe: any };
       return response.updateMe;
     },
     onSuccess: (updatedUser) => {
-      if (form.getFieldState('preferLanguage').isDirty) saveLanguagePreference(updatedUser.preferLanguage);
       // Update the auth store with new user data
       auth.setUser({
         ...auth.user!,
         firstName: updatedUser.firstName,
         lastName: updatedUser.lastName,
-        preferLanguage: updatedUser.preferLanguage,
         avatar: updatedUser.avatar,
       });
 
@@ -211,31 +201,6 @@ export default function ProfileForm() {
                 <Input type='email' placeholder={t('profile.form.fields.email.placeholder')} {...field} disabled />
               </FormControl>
               <FormDescription>{t('profile.form.fields.email.disabled_description')}</FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name='preferLanguage'
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>{t('profile.form.fields.preferLanguage.label')}</FormLabel>
-              <Select onValueChange={field.onChange} value={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder={t('profile.form.fields.preferLanguage.placeholder')} />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  <SelectItem value='en'>{t('profile.form.fields.preferLanguage.options.en')}</SelectItem>
-                  <SelectItem value='zh'>{t('profile.form.fields.preferLanguage.options.zh')}</SelectItem>
-                  {/* <SelectItem value='ja'>日本語</SelectItem> */}
-                  {/* <SelectItem value='ko'>한국어</SelectItem> */}
-                </SelectContent>
-              </Select>
-              <FormDescription>{t('profile.form.fields.preferLanguage.description')}</FormDescription>
               <FormMessage />
             </FormItem>
           )}
