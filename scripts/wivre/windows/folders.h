@@ -75,8 +75,8 @@ static void folderItem(DRAWITEMSTRUCT *item) {
     RECT r=item->rcItem;
     HDC dc=item->hDC;
     BOOL selected=(item->itemState&ODS_SELECTED)!=0;
-    SetDCBrushColor(dc,selected?RGB(96,47,47):RGB(36,27,33));
-    FillRect(dc,&r,GetStockObject(DC_BRUSH));
+    FillRect(dc,&r,material(item->hwndItem,dc));
+    if (selected) pill(item->hwndItem,dc,r,RGB(102,46,45),CORAL,FALSE);
     SetBkMode(dc,TRANSPARENT);
     SetTextColor(dc,CORAL);
     RECT mark=r;
@@ -114,6 +114,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         HWND list=child(dlg,L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_SORT|LBS_OWNERDRAWFIXED|
             LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,163,399,132,0);
         SetWindowTheme(list,L"DarkMode_Explorer",NULL);
+        SetWindowTextW(list,tr(L"Folders",L"文件夹"));
         SendMessage(list,LB_SETITEMHEIGHT,0,px(32));
         child(dlg,L"STATIC",L"",SS_LEFT|SS_NOPREFIX,NOTE,184,300,394,36,0);
         folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);
@@ -135,7 +136,8 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         backdrop(dlg,(HDC)w);
         return TRUE;
     case WM_CTLCOLORSTATIC: return (INT_PTR)material((HWND)l,(HDC)w);
-    case WM_CTLCOLORLISTBOX: case WM_CTLCOLOREDIT:
+    case WM_CTLCOLORLISTBOX: return (INT_PTR)material((HWND)l,(HDC)w);
+    case WM_CTLCOLOREDIT:
         SetBkColor((HDC)w,PANEL);
         SetTextColor((HDC)w,INK);
         SetDCBrushColor((HDC)w,PANEL);

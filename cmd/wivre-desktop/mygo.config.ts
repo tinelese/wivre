@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 // Desktop and server share a version. No external update feed is configured.
 const version = readFileSync("../../internal/build/VERSION", "utf8").trim().replace(/^v/, "");
 
+const prerelease = /-beta(\d+)$/.exec(version);
+const bundleBuild = prerelease ? 1000 + Number(prerelease[1]) : 2000;
+
 export default {
   name: "Wivre",
   slug: "wivre-desktop",
@@ -15,7 +18,7 @@ export default {
     infoPlist: {
       // Finder uses numeric versions. Keep the public prerelease label separately.
       CFBundleShortVersionString: version.split("-")[0],
-      CFBundleVersion: "1020",
+      CFBundleVersion: String(bundleBuild),
       WivreReleaseVersion: version,
     },
   },

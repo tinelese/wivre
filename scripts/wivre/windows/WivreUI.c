@@ -31,6 +31,8 @@ static int scale(HWND h, int n) {
 #include "glass.h"
 #include "widgets.h"
 
+static BOOL followPointer;
+
 static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
     RECT r;
     GetClientRect(h, &r);
@@ -69,8 +71,12 @@ static LRESULT CALLBACK button(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
         switch (msg) {
         case WM_MOUSEMOVE: {
             TRACKMOUSEEVENT tracking = {sizeof(tracking), TME_LEAVE, h, 0};
-            if (!GetPropW(h, L"WivreHover") && TrackMouseEvent(&tracking)) {
-                SetPropW(h, L"WivreHover", (HANDLE)1);
+            HANDLE last = GetPropW(h,L"WivreHover");
+            // Bucket horizontal motion. No repaint timer, and one hover state
+            // when Windows animations are disabled.
+            HANDLE next = (HANDLE)(INT_PTR)(followPointer ? 1 + LOWORD(l)/max(1,px(4)) : 1);
+            if (last!=next && (last || TrackMouseEvent(&tracking))) {
+                SetPropW(h, L"WivreHover", next);
                 InvalidateRect(h, NULL, FALSE);
             }
             break;
@@ -84,7 +90,18 @@ static LRESULT CALLBACK button(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
         case WM_PAINT: {
             PAINTSTRUCT ps;
             HDC dc = BeginPaint(h, &ps);
-            paint(h, dc, main, GetPropW(h, L"WivreHover") != NULL);
+            RECT r;
+            GetClientRect(h,&r);
+            HDC buffer=CreateCompatibleDC(dc);
+            HBITMAP frame=buffer ? CreateCompatibleBitmap(dc,r.right,r.bottom) : NULL;
+            HGDIOBJ old=frame ? SelectObject(buffer,frame) : NULL;
+            paint(h,frame ? buffer : dc,main,GetPropW(h,L"WivreHover")!=NULL);
+            if (frame) {
+                BitBlt(dc,0,0,r.right,r.bottom,buffer,0,0,SRCCOPY);
+                SelectObject(buffer,old);
+                DeleteObject(frame);
+            }
+            if (buffer) DeleteDC(buffer);
             EndPaint(h, &ps);
             return 0;
         }
@@ -116,7 +133,7 @@ static void style(HWND h, BOOL main, BOOL taller) {
 // Unicode NSIS invokes cdecl plug-ins with five parameters, no stack values.
 #define ENTRY(name) __declspec(dllexport) void __cdecl name(HWND root, int size, WCHAR *vars, void **stack, void *extra)
 // A single canvas for location, installation and completion. Keep the NSIS
-// edit, progress, shell picker, shortcut options and default actions live.
+// edit, progress, shortcut options and default actions live.
 static void place(HWND h, int x, int y, int w, int height, int font) {
     if (!h) return;
     SetWindowPos(h, NULL, px(x), px(y), px(w), px(height), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -152,12 +169,13 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
     return DefSubclassProc(h, msg, w, l);
 }
 ENTRY(Frame) {
+    chinese = (ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
     if (high_contrast()) return;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&followPointer,0);
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &plugin)) return;
     RECT work;
     SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
-    chinese = (ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
     initFonts(root,work);
     if (!initGlass(root)) return;
     SetWindowSubclass(root,glassPage,1,0);
@@ -209,6 +227,12 @@ ENTRY(Location) {
     SetWindowLongW(path,GWL_STYLE,GetWindowLongW(path,GWL_STYLE) & ~WS_BORDER);
     SetWindowPos(path,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
     place(path,0,68,422,40,0);
+    NONCLIENTMETRICSW ui = { .cbSize = sizeof(ui) };
+    LOGFONTW applied = {0};
+    if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS,sizeof(ui),&ui,0) &&
+        GetObjectW((HFONT)SendMessage(path,WM_GETFONT,0,0),sizeof(applied),&applied) &&
+        !lstrcmpiW(applied.lfFaceName,ui.lfMessageFont.lfFaceName) && applied.lfHeight==-px(14))
+        SetPropW(root,L"WivreSystemFont",(HANDLE)1);
     inset(path);
     SendMessage(path,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(10),px(10)));
     place(browse,434,68,114,40,0);

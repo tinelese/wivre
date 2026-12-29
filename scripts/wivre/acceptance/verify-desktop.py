@@ -65,7 +65,8 @@ def macos():
     assert info["CFBundleIdentifier"] == "io.github.tinelese.wivre.desktop"
     assert info["CFBundleExecutable"] == "Wivre"
     assert info["CFBundleShortVersionString"] == version.split("-")[0]
-    assert info["CFBundleVersion"] == "1020" and info["WivreReleaseVersion"] == version
+    build = 1000 + int(version.split("-beta")[1]) if "-beta" in version else 2000
+    assert info["CFBundleVersion"] == str(build) and info["WivreReleaseVersion"] == version
     icon = only(c / "Resources", "*.icns")
     with icon.open("rb") as f:
         magic, length = struct.unpack(">4sI", f.read(8))

@@ -24,6 +24,15 @@ FunctionEnd
 LangString MYGO_DESKTOP_SHORTCUT 1033 "Create a desktop shortcut"
 LangString MYGO_DESKTOP_SHORTCUT 2052 "创建桌面快捷方式"
 Section
+  ; Exercise both replies in the real NSIS worker context. Nothing is stopped.
+  StrCpy $2 2
+  WivreUI::Running /NOUNLOAD
+  StrCmp $2 0 +2
+    Abort
+  StrCpy $2 2
+  WivreUI::Running /NOUNLOAD
+  StrCmp $2 1 +2
+    Abort
   Sleep 4000
 SectionEnd
 Section "Uninstall"
