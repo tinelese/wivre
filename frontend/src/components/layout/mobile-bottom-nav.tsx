@@ -34,7 +34,7 @@ function routeItems(data: SidebarData): NavItem[] {
 export function MobileBottomNav({ sidebarData }: Props) {
   const isMobile = useIsMobile();
   const team = useWorkspaceModeStore(state => state.mode === 'team');
-  const primaryTargets = team ? teamTargets : personalTargets;
+  const primaryTargets = team ? teamTargets : [personalTargets[0], personalTargets[3], personalTargets[2], personalTargets[1]];
   const { pathname } = useLocation();
   const { t } = useTranslation();
   const items = useMemo(() => routeItems(sidebarData).filter((item) => 'url' in item && item.url && !item.isDisabled), [sidebarData]);

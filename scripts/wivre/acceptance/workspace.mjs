@@ -327,6 +327,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     for (const path of ['/channels', '/models', '/project/api-keys', '/project/requests', '/project/playground', '/plugins', '/system']) {
       assert.ok(personal.includes(path), 'missing feature ' + path);
     }
+    await root.getByTestId('edit-favorites').click();
+    await root.locator('[data-route="/channels"]').click();
+    await root.getByTestId('edit-favorites').click();
+    await expect(root.getByTestId('favorite-routes')).toBeVisible();
     await record('tools-personal-zh', true);
     await root.locator('input').fill('channels');
     await root.locator('[data-route="/channels"]').click();

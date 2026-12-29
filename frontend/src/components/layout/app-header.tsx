@@ -64,7 +64,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
       <GlassEdge />
       <div className='wivre-command-row'>
         <div className='wivre-window-start'>
-          <SidebarTrigger className='size-10 shrink-0 rounded-full' />
+          {!isMobile && <SidebarTrigger className='size-10 shrink-0 rounded-full' />}
           <Link to='/' className='wivre-brand' aria-label={displayName + ' ' + t('wivre.home')}>
             <BrandLogo brandLogo={brandSettings?.brandLogo} className='size-9 shrink-0' />
             {showName && <span className={showProjectSwitcher ? 'hidden truncate min-[460px]:inline' : 'truncate'}>{displayName}</span>}
