@@ -22,7 +22,7 @@ cp -Rp android/app/{build.gradle,proguard-rules.pro,src} "$work/app/"
 cd "$qa"
 openssl req -new -newkey rsa:2048 -x509 -noenc -days 2 -subj "/CN=Local Wivre QA" -addext "subjectAltName=IP:127.0.0.1" -addext "basicConstraints=critical,CA:TRUE" -addext "extendedKeyUsage=serverAuth" -keyout test-only.key -out localhost.crt
 cd "$work"
-sed -i "s/applicationIdSuffix '.debug.beta15'/applicationIdSuffix '.deviceqa'/" app/build.gradle
+sed -i "s/applicationIdSuffix '.debug.beta16'/applicationIdSuffix '.deviceqa'/" app/build.gradle
 sed -i 's|@xml/network_security_config|@xml/wivre_device_qa|' app/src/main/AndroidManifest.xml
 mkdir -p app/src/main/res/raw
 cp "$qa/localhost.crt" app/src/main/res/raw/wivre_device_qa.crt
