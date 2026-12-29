@@ -19,7 +19,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { AutoComplete } from '@/components/auto-complete';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { FilterBuilder, type FilterBuilderCondition, type FilterBuilderField, type FilterBuilderGroupListValue } from '@/components/filter-builder';
-import { Alert, AlertDescription } from '@/components/ui/alert';
 import { useAllChannelSummarys, useAllChannelTags } from '@/features/channels/data/channels';
 import { useModelSettings, useUpdateModelSettings } from '@/features/system/data/system';
 import { useModels } from '../context/models-context';
@@ -988,10 +987,18 @@ export function ModelsAssociationDialog() {
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent ref={dialogContentRef} data-testid='routing-editor' className='flex h-[96dvh] max-h-[58rem] w-full max-w-full flex-col gap-3 overflow-hidden p-3 sm:p-5 lg:max-w-6xl'>
-        <DialogHeader className='shrink-0 text-left'>
+        <DialogHeader className='min-w-0 shrink-0 gap-1 text-left'>
           <DialogTitle className='text-lg sm:text-xl'>
             {isDeveloperMode ? t('models.dialogs.developerAssociation.title') : t('models.dialogs.association.title')}
           </DialogTitle>
+          <div data-testid='routing-target' className='truncate pr-9 font-mono text-sm text-muted-foreground' title={isDeveloperMode ? developerLabel : currentRow?.modelID}>
+            {isDeveloperMode ? developerLabel : currentRow?.modelID}
+          </div>
+            <DialogDescription className='sr-only'>
+              {isDeveloperMode
+                ? t('models.dialogs.developerAssociation.description', { name: developerLabel })
+                : t('models.dialogs.association.description', { name: currentRow?.name })}
+            </DialogDescription>
         </DialogHeader>
 
         <div className='grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1 lg:hidden' role='group' aria-label={t('models.dialogs.association.title')}>
@@ -1007,19 +1014,6 @@ export function ModelsAssociationDialog() {
         <div className='flex min-h-0 flex-1 gap-5 overflow-hidden'>
           <div className={`min-h-0 min-w-0 flex-[2] flex-col lg:flex ${previewOpen ? 'hidden' : 'flex'}`}>
             <div className='min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-4'>
-            <DialogDescription className='shrink-0 text-sm sm:text-base'>
-              {isDeveloperMode
-                ? t('models.dialogs.developerAssociation.description', { name: developerLabel })
-                : t('models.dialogs.association.description', { name: currentRow?.name })}
-            </DialogDescription>
-            <Alert className='mt-3 shrink-0 py-2.5'>
-              <IconInfoCircle className='h-4 w-4' />
-              <AlertDescription className='text-xs sm:text-sm'>
-                {isDeveloperMode
-                  ? t('models.dialogs.developerAssociation.inheritanceHelp', { name: developerLabel })
-                  : t('models.dialogs.association.inheritanceHelp')}
-              </AlertDescription>
-            </Alert>
             {!isDeveloperMode && (
               <div className='mt-3 flex shrink-0 items-start justify-between gap-4 rounded-lg border px-4 py-3'>
                 <div className='space-y-1'>
@@ -1042,6 +1036,14 @@ export function ModelsAssociationDialog() {
               </div>
             )}
 
+            <details className='mt-2 rounded-xl border px-3 text-sm'>
+              <summary className='cursor-pointer py-3 font-medium'>{t('models.columns.associationRules')}</summary>
+              <p className='pb-3 text-muted-foreground'>
+                {isDeveloperMode
+                  ? t('models.dialogs.developerAssociation.inheritanceHelp', { name: developerLabel })
+                  : t('models.dialogs.association.inheritanceHelp')}
+              </p>
+            </details>
             <div className='pt-4'>
               <Form {...form}>
                 <form id='association-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-3'>

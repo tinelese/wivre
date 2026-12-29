@@ -1400,6 +1400,9 @@ try {
         await scopes.getByTestId('only-granted').click();
         await current.check();
         await expect(current).toBeChecked();
+        await scopes.getByRole('checkbox').last().evaluate(el => el.scrollIntoView({block:'center'}));
+        await expect(scopes.getByRole('searchbox')).toBeInViewport({ratio:0.95});
+        await expect(scopes.getByTestId('only-granted')).toBeInViewport({ratio:0.95});
         await shot('role-' + level);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -1449,6 +1452,8 @@ try {
       for (const width of [320, 390, 768, 1180]) {
         await page.setViewportSize({width, height: 820});
         await expect.poll(() => routing.evaluate(el => Math.max(...[el,...el.querySelectorAll('.overflow-y-auto')].map(x=>x.scrollWidth-x.clientWidth)))).toBeLessThanOrEqual(1);
+        await expect(routing.getByTestId('routing-target')).toHaveText(/\S/);
+        await expect(routing.getByTestId('routing-target')).toBeInViewport({ratio:0.95});
         await shot('routing-' + width);
       }
       await page.keyboard.press('Escape');

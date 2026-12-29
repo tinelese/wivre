@@ -69,8 +69,8 @@ export function ScopesSelect({ value, onChange, portalContainer, level = 'projec
       t('scopes.' + id, {lng:'zh-CN', defaultValue:id})].some(text => text.toLowerCase().includes(query)));
     return (
       <section data-testid={'scope-picker-' + level} aria-label={t('scopes.select.label')} className='min-w-0 space-y-2'>
-        <div className='flex min-w-0 flex-wrap items-center gap-2'>
-          <Input className='min-h-11 min-w-0 flex-[1_1_12rem]' type='search' value={term}
+        <div className='flex min-w-0 flex-wrap items-center gap-2 rounded-xl bg-background p-1 shadow-sm [@media(min-height:32rem)]:sticky [@media(min-height:32rem)]:top-0 [@media(min-height:32rem)]:z-10'>
+          <Input className='min-h-11 min-w-0 flex-[1_1_8rem]' type='search' value={term}
             onKeyDown={event => { if (event.key === 'Enter') event.preventDefault(); }}
             aria-label={t('scopes.select.searchPlaceholder')} placeholder={t('scopes.select.searchPlaceholder')}
             onChange={event => setTerm(event.target.value)} />
@@ -85,7 +85,7 @@ export function ScopesSelect({ value, onChange, portalContainer, level = 'projec
           <div className='grid min-w-0 gap-2 sm:grid-cols-2'>
             {entries.map(id => (
               <label key={id} className='flex min-h-14 min-w-0 cursor-pointer items-center gap-3 rounded-xl border px-3 py-2 hover:bg-muted has-checked:border-primary has-checked:bg-accent has-focus-visible:ring-2'>
-                <input type='checkbox' checked={value.includes(id)} value={id} className='size-5 shrink-0 accent-primary'
+                <input type='checkbox' checked={value.includes(id)} value={id} className='size-5 shrink-0 scroll-mt-36 scroll-mb-24 accent-primary'
                   onChange={() => { if (available.has(id)) handleSelect(id); else handleRemove(id); }} />
                 <span className='min-w-0 text-sm wrap-anywhere'>
                   {label(id)}
