@@ -1,4 +1,14 @@
 {
+  "wivre.favorites": "常用",
+  "wivre.editFavorites": "编辑常用",
+  "wivre.doneFavorites": "完成",
+  "wivre.compatible": "第三方兼容接口",
+  "wivre.httpOnly": "仅 HTTP",
+  "wivre.httpFirst": "优先 HTTP，允许 WebSocket",
+  "wivre.wsFirst": "优先 WebSocket，保留 HTTP",
+  "wivre.connectionType": "接入方式",
+  "wivre.otherProviders": "其他供应商",
+
   "wivre.topbar": "顶部工具栏",
   "wivre.showName": "品牌名称",
   "wivre.showQuota": "配额指示器",

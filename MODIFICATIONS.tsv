@@ -266,6 +266,7 @@ added	-	frontend/src/components/layout/glass-edge.tsx
 added	-	frontend/src/components/layout/lists.css
 edited	frontend/src/components/layout/menu-customize-dialog.tsx	frontend/src/components/layout/menu-customize-dialog.tsx
 added	-	frontend/src/components/layout/mobile-bottom-nav.tsx
+edited	frontend/src/components/layout/mobile-header-controls.tsx	frontend/src/components/layout/mobile-header-controls.tsx
 edited	frontend/src/components/layout/nav-group.tsx	frontend/src/components/layout/nav-group.tsx
 edited	frontend/src/components/layout/nav-user.tsx	frontend/src/components/layout/nav-user.tsx
 added	-	frontend/src/components/layout/navigation.css

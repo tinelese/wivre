@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { LanguageSwitch } from '@/components/language-switch';
-import { ThemeSwitch } from '@/components/theme-switch';
+
 
 export function MobileHeaderControls() {
   const { t } = useTranslation();
@@ -15,9 +15,7 @@ export function MobileHeaderControls() {
         <LanguageSwitch />
       </div>
 
-      <div data-testid='mobile-theme-switch'>
-        <ThemeSwitch />
-      </div>
+
     </div>
   );
 }

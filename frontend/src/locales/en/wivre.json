@@ -1,4 +1,14 @@
 {
+  "wivre.favorites": "Favorites",
+  "wivre.editFavorites": "Edit favorites",
+  "wivre.doneFavorites": "Done",
+  "wivre.compatible": "Third-party API",
+  "wivre.httpOnly": "HTTP only",
+  "wivre.httpFirst": "HTTP preferred · WebSocket available",
+  "wivre.wsFirst": "WebSocket preferred · HTTP fallback",
+  "wivre.connectionType": "Connection method",
+  "wivre.otherProviders": "Other providers",
+
   "wivre.topbar": "Top bar",
   "wivre.showName": "Brand name",
   "wivre.showQuota": "Quota indicators",
