@@ -1467,9 +1467,21 @@ try {
       await expect(toolPanel.getByRole('button')).toHaveCount(3);
       await toolPanel.getByRole('button', { name: 'Bulk Add' }).click();
       await expect(toolPanel).toBeHidden();
-      await expect(page.getByRole('dialog')).toBeVisible();
+      const batch = page.getByTestId('model-batch');
+      await expect(batch).toBeVisible();
+      await expect(batch.getByRole('heading')).toBeFocused();
+      await expect(batch.getByRole('dialog')).toHaveCount(0);
+      await batch.getByTestId('batch-add').click();
+      await expect(batch.getByTestId('batch-row')).toHaveCount(2);
+      for (const width of [320, 820, 1180, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await expect.poll(() => batch.getByTestId('batch-scroll').evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+      }
+      await batch.getByTestId('batch-remove').last().click();
+      await expect(batch.getByTestId('batch-row')).toHaveCount(1);
+      await shot('model-batch-390');
       await page.keyboard.press('Escape');
-      await expect(page.getByRole('dialog')).toHaveCount(0);
+      await expect(batch).toHaveCount(0);
       await page.getByTestId('models-select-all').check();
       await expect(sample).toHaveAttribute('data-selected','true');
       await page.getByTestId('models-select-all').uncheck();

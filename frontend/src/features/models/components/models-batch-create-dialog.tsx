@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, useCallback } from 'react';
+import { useRef, useEffect, useState, useMemo, useCallback } from 'react';
 import { IconPlus, IconTrash } from '@tabler/icons-react';
 import { toc } from '@lobehub/icons';
 import { useTranslation } from 'react-i18next';
@@ -6,7 +6,6 @@ import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { AutoComplete } from '@/components/auto-complete';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { useModels } from '../context/models-context';
@@ -58,6 +57,16 @@ export function ModelsBatchCreateDialog() {
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
 
   const isOpen = open === 'batchCreate';
+  const title = useRef<HTMLHeadingElement>(null);
+  const list = useRef<HTMLDivElement>(null);
+  const revealLast = useRef(false);
+
+  useEffect(() => {
+    if (revealLast.current) {
+      list.current?.lastElementChild?.scrollIntoView({ block: 'nearest' });
+      revealLast.current = false;
+    }
+  }, [rows.length]);
 
   const providers = useMemo(() => {
     if (!developersData) return [];
@@ -113,6 +122,7 @@ export function ModelsBatchCreateDialog() {
       toast.error(t('models.dialogs.batchCreate.maxRowsReached', { max: MAX_ROWS }));
       return;
     }
+    revealLast.current = true;
     setRows((prev) => [
       ...prev,
       {
@@ -136,15 +146,15 @@ export function ModelsBatchCreateDialog() {
     (id: string, modelId: string) => {
       setRows((prev) =>
         prev.map((row) => {
-          if (row.id !== id) return row;
+          if (row.id !== id || row.modelId === modelId) return row;
 
-          if (!row.developer) {
-            return { ...row, modelId, type: 'chat' as ModelType, name: '', group: '', modelCard: null };
+          if (!row.developer.trim()) {
+            return { ...row, modelId, type: 'chat' as ModelType, name: '', group: row.developer, modelCard: null };
           }
 
           const provider = providers.find((p) => p.id === row.developer);
           if (!provider) {
-            return { ...row, modelId, type: 'chat' as ModelType, name: '', group: '', modelCard: null };
+            return { ...row, modelId, type: 'chat' as ModelType, name: '', group: row.developer, modelCard: null };
           }
 
           const selectedModel = provider.models.find((m: ProviderModel) => m.id === modelId);
@@ -200,7 +210,7 @@ export function ModelsBatchCreateDialog() {
   const handleDeveloperChange = useCallback((id: string, developer: string) => {
     setRows((prev) =>
       prev.map((row) => {
-        if (row.id !== id) return row;
+        if (row.id !== id || row.developer === developer) return row;
         const icon = DEVELOPER_ICONS[developer] || developer;
         return {
           ...row,
@@ -249,10 +259,10 @@ export function ModelsBatchCreateDialog() {
     const errors: ValidationErrors = {};
     rows.forEach((row) => {
       const rowErrors: ValidationErrors[string] = {};
-      if (!row.developer) rowErrors.developer = true;
-      if (!row.modelId) rowErrors.modelId = true;
-      if (!row.name) rowErrors.name = true;
-      if (!row.icon) rowErrors.icon = true;
+      if (!row.developer.trim()) rowErrors.developer = true;
+      if (!row.modelId.trim()) rowErrors.modelId = true;
+      if (!row.name.trim()) rowErrors.name = true;
+      if (!row.icon.trim()) rowErrors.icon = true;
       if (Object.keys(rowErrors).length > 0) {
         errors[row.id] = rowErrors;
       }
@@ -260,24 +270,27 @@ export function ModelsBatchCreateDialog() {
 
     if (Object.keys(errors).length > 0) {
       setValidationErrors(errors);
+      requestAnimationFrame(() => {
+        const invalid = list.current?.querySelector('[data-field-error]');
+        invalid?.scrollIntoView({ block: 'center' });
+        invalid?.parentElement?.querySelector('input')?.focus({ preventScroll: true });
+      });
       return;
     }
 
     setValidationErrors({});
 
-    const validRows = rows.filter((row) => row.modelId && row.developer && row.name && row.icon && row.group);
-
-    if (validRows.length === 0) {
+    if (rows.length === 0) {
       return;
     }
 
-    const inputs: CreateModelInput[] = validRows.map((row) => ({
+    const inputs: CreateModelInput[] = rows.map((row) => ({
       developer: row.developer,
       modelID: row.modelId,
       type: row.type,
       name: row.name,
       icon: row.icon,
-      group: row.group,
+      group: row.group || row.developer,
       modelCard: row.modelCard || {
         reasoning: { supported: false, default: false },
         toolCall: false,
@@ -334,33 +347,22 @@ export function ModelsBatchCreateDialog() {
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent ref={setDialogContent} className='flex flex-col overflow-hidden sm:max-w-4xl' style={{ height: '600px' }}>
+      <DialogContent ref={setDialogContent} data-testid='model-batch' onOpenAutoFocus={event => {
+        event.preventDefault();
+        title.current?.focus({ preventScroll: true });
+      }} className='flex h-[min(42rem,94dvh)] min-w-0 flex-col gap-3 overflow-hidden p-4 sm:max-w-4xl sm:p-6'>
         <DialogHeader className='flex-shrink-0 text-left'>
-          <DialogTitle>{t('models.dialogs.batchCreate.title')}</DialogTitle>
+          <DialogTitle ref={title} tabIndex={-1} className='pr-8 outline-none'>{t('models.dialogs.batchCreate.title')}</DialogTitle>
           <DialogDescription>{t('models.dialogs.batchCreate.description')}</DialogDescription>
         </DialogHeader>
 
-        <div className='min-h-0 flex-1 overflow-x-auto overflow-y-auto pr-2 md:overflow-x-hidden'>
-          <div className='min-w-[600px] space-y-2'>
-            <div className='flex items-start gap-2 px-2 pb-2'>
-              <div className='min-w-32 flex-[2]'>
-                <Label className='text-sm font-medium'>{t('models.fields.developer')}</Label>
-              </div>
-              <div className='min-w-40 flex-[3]'>
-                <Label className='text-sm font-medium'>{t('models.fields.modelId')}</Label>
-              </div>
-              <div className='min-w-24 flex-[2]'>
-                <Label className='text-sm font-medium'>{t('models.fields.name')}</Label>
-              </div>
-              <div className='min-w-32 flex-[3]'>
-                <Label className='text-sm font-medium'>{t('models.fields.icon')}</Label>
-              </div>
-              <div className='w-8 flex-shrink-0'></div>
-            </div>
-            {rows.map((row) => (
-              <div key={row.id} className='rounded-lg border p-2'>
-                <div className='flex items-start gap-2'>
-                  <div className='min-w-32 flex-[2] space-y-1'>
+        <div data-testid='batch-scroll' className='min-h-0 min-w-0 flex-1 overflow-auto overscroll-contain px-0.5'>
+          <div ref={list} className='space-y-2'>
+            {rows.map((row, index) => (
+              <div key={row.id} data-testid='batch-row' className='rounded-xl border p-3'>
+                <div className='grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1.45fr_1.2fr_1fr_auto] [&_input]:min-h-12 [&_input]:min-w-0 [&_input]:text-base [&>div]:min-w-0'>
+                  <div className='space-y-1'>
+                    <span className='text-muted-foreground text-sm'>{t('models.fields.developer')}</span>
                     <AutoComplete
                       selectedValue={row.developer}
                       onSelectedValueChange={(value) => {
@@ -376,10 +378,11 @@ export function ModelsBatchCreateDialog() {
                       portalContainer={dialogContent}
                     />
                     {validationErrors[row.id]?.developer && (
-                      <p className='text-xs text-red-600'>{t('models.dialogs.batchCreate.required')}</p>
+                      <p data-field-error role='alert' className='text-sm text-destructive'>{t('models.dialogs.batchCreate.required')}</p>
                     )}
                   </div>
-                  <div className='min-w-40 flex-[3] space-y-1'>
+                  <div className='space-y-1'>
+                    <span className='text-muted-foreground text-sm'>{t('models.fields.modelId')}</span>
                     <AutoComplete
                       selectedValue={row.modelId}
                       onSelectedValueChange={(value) => {
@@ -396,11 +399,13 @@ export function ModelsBatchCreateDialog() {
                       portalContainer={dialogContent}
                     />
                     {validationErrors[row.id]?.modelId && (
-                      <p className='text-xs text-red-600'>{t('models.dialogs.batchCreate.required')}</p>
+                      <p data-field-error role='alert' className='text-sm text-destructive'>{t('models.dialogs.batchCreate.required')}</p>
                     )}
                   </div>
-                  <div className='min-w-24 flex-[2] space-y-1'>
+                  <div className='space-y-1'>
+                    <span className='text-muted-foreground text-sm'>{t('models.fields.name')}</span>
                     <Input
+                      aria-label={t('models.fields.name')}
                       value={row.name}
                       onChange={(e) => {
                         handleNameChange(row.id, e.target.value);
@@ -408,10 +413,12 @@ export function ModelsBatchCreateDialog() {
                       }}
                       placeholder={t('models.fields.name')}
                     />
-                    {validationErrors[row.id]?.name && <p className='text-xs text-red-600'>{t('models.dialogs.batchCreate.required')}</p>}
+                    {validationErrors[row.id]?.name && <p data-field-error role='alert' className='text-sm text-destructive'>{t('models.dialogs.batchCreate.required')}</p>}
                   </div>
-                  <div className='min-w-32 flex-[3] space-y-1'>
+                  <div className='space-y-1'>
+                    <span className='text-muted-foreground text-sm'>{t('models.fields.icon')}</span>
                     <AutoCompleteSelect
+                      inputProps={{ 'aria-label': t('models.fields.icon') }}
                       selectedValue={row.icon}
                       onSelectedValueChange={(value) => {
                         handleIconChange(row.id, value);
@@ -422,13 +429,14 @@ export function ModelsBatchCreateDialog() {
                       emptyMessage={t('models.fields.noIcons')}
                       portalContainer={dialogContent}
                     />
-                    {validationErrors[row.id]?.icon && <p className='text-xs text-red-600'>{t('models.dialogs.batchCreate.required')}</p>}
+                    {validationErrors[row.id]?.icon && <p data-field-error role='alert' className='text-sm text-destructive'>{t('models.dialogs.batchCreate.required')}</p>}
                   </div>
                   <Button
                     type='button'
                     variant='ghost'
                     size='icon'
-                    className='h-8 w-8 flex-shrink-0'
+                    className='size-12 justify-self-end lg:mt-6'
+                    data-testid='batch-remove' aria-label={t('common.buttons.remove') + ' ' + (index + 1)}
                     onClick={() => handleRemoveRow(row.id)}
                     disabled={rows.length === 1}
                   >
@@ -440,8 +448,8 @@ export function ModelsBatchCreateDialog() {
           </div>
         </div>
 
-        <div className='flex flex-shrink-0 flex-col gap-3 border-t pt-4'>
-          <Button type='button' variant='outline' onClick={handleAddRow} disabled={rows.length >= MAX_ROWS}>
+        <div className='flex flex-shrink-0 flex-col gap-2 border-t pt-2 [&_button]:min-h-12'>
+          <Button type='button' variant='outline' onClick={handleAddRow} data-testid='batch-add' disabled={rows.length >= MAX_ROWS}>
             <IconPlus className='mr-2 h-4 w-4' />
             {t('models.dialogs.batchCreate.addRow')} ({rows.length}/{MAX_ROWS})
           </Button>
