@@ -7,8 +7,8 @@ import sys
 
 from PIL import Image, ImageStat
 
-from android_pixels import mode_margin_break, tab_ink
-from android_regions import CLIENT_TABS, WORKSPACE_MODES
+from android_pixels import heading_ink, mode_margin_break, tab_ink
+from android_regions import CLIENT_TABS, TABLET_HEADINGS, TABLET_WORKSPACE, WORKSPACE_MODES
 
 root = Path(sys.argv[1])
 api = os.environ["API"]
@@ -92,7 +92,7 @@ if len({v["sha256"] for v in screens.values()}) != len(screens):
 # still have a large stale tile covering actual controls.
 scenes = {} if legacy else {"device-welcome": WORKSPACE_MODES, "device-workspace": CLIENT_TABS}
 if sdk == "35":
-    scenes.update({"tablet-workspace": CLIENT_TABS, "tablet-workspace-wide": CLIENT_TABS})
+    scenes.update({"tablet-workspace": TABLET_WORKSPACE, "tablet-workspace-wide": TABLET_WORKSPACE})
 paint_checks = {}
 for scene, labels in scenes.items():
     areas = json.loads((root / "debug" / (scene + "-regions.json")).read_text())
@@ -108,10 +108,11 @@ for scene, labels in scenes.items():
             if amount > .08:
                 raise ValueError(f"First-run dialog has a rectangular paint gap ({amount:.1%})")
         else:
-            ink = {label: tab_ink(screen, areas[label]) for label in labels}
+            ink = {label: (heading_ink if label in TABLET_HEADINGS else tab_ink)(screen, areas[label])
+                   for label in labels}
             paint_checks[scene] = ink
             if missing := [label for label, amount in ink.items() if amount < .012]:
-                raise ValueError("Missing or clipped tab paint in " + scene + ": " + ", ".join(missing))
+                raise ValueError("Missing or clipped text in " + scene + ": " + ", ".join(missing))
 report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens, "paintChecks": paint_checks}
 (root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
 print("PASS", len(screens), "distinct Android screenshots with non-uniform content")

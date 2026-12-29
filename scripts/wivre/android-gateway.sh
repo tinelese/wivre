@@ -50,10 +50,12 @@ for target in "${targets[@]}"; do
     fi
     strip="-s -w"
     if [[ "${GITHUB_WORKFLOW:-}" == *Android* ]]; then strip=""; fi
-    go build "${flags[@]}" -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="$strip -X github.com/tinelese/wivre/internal/build.Commit=${GITHUB_SHA:-$(git rev-parse HEAD)}" -o "$outfile" ./cmd/wivre-android
+    # APS2 packs the dynamic relocations and is supported from Android API 23.
+    go build "${flags[@]}" -mod=readonly -tags=nomsgpack -trimpath -buildmode=c-shared -ldflags="$strip -extldflags=-Wl,--pack-dyn-relocs=android -X github.com/tinelese/wivre/internal/build.Commit=${GITHUB_SHA:-$(git rev-parse HEAD)}" -o "$outfile" ./cmd/wivre-android
     rm -f "$root/$abi/libwivre.h"
     "$bin/llvm-readelf" -l "$outfile" | grep 'LOAD '
     "$bin/llvm-readelf" --dyn-syms --wide "$outfile" | grep -F 'Java_io_github_tinelese_wivre_GatewayService_nativeOpen'
     "$bin/llvm-readelf" -l "$outfile" | awk '/LOAD / {if ($NF!="0x4000" && $NF!="0x10000" && ENVIRON["GOARCH"]!="386" && ENVIRON["GOARCH"]!="arm") exit 1; seen=1} END {if(!seen)exit 1}'
+    "$bin/llvm-readelf" -d "$outfile" | awk '/\(ANDROID_RELA?\)/ {seen=1; print} END {if (!seen) exit 1}'
     du -h "$outfile"
 done

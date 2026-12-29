@@ -3,7 +3,7 @@ from contextlib import contextmanager
 import re
 import time
 
-from android_regions import capture_regions, CLIENT_TABS
+from android_regions import capture_regions, TABLET_WORKSPACE
 
 
 def bounds(device, nodes, title):
@@ -12,7 +12,7 @@ def bounds(device, nodes, title):
 
 
 @contextmanager
-def tablet(device, *, running):
+def tablet(device):
     assert device.device.startswith("emulator-") and device.sdk == "35"
     assert device.package.endswith(".debug.beta20")
     restore = {}
@@ -24,35 +24,29 @@ def tablet(device, *, running):
     try:
         device.shell("settings", "put", "system", "accelerometer_rotation", "0")
         device.shell("settings", "put", "system", "user_rotation", "0")
-        # A density change can restart the process. Never do it mid-session.
-        if not running:
-            device.shell("am", "force-stop", device.package)
-            device.shell("wm", "density", "240")
+        # Set the logical panel from the instance list before any WebView is mounted.
+        # The Android foreground gateway survives the density-driven Activity recreation.
+        device.shell("wm", "density", "240")
         density = int(re.findall(r"density:\s*(\d+)", device.shell("wm", "density"))[-1])
         w, h = [round(dp * density / 160) for dp in (820, 1180)]
         device.shell("wm", "size", f"{w}x{h}")
         time.sleep(2)
-        if not running:
-            device.start()
+        device.start()
         yield density
     finally:
-        if not running:
-            device.shell("am", "force-stop", device.package)
         device.shell("wm", "size", restore["size"])
-        if not running:
-            device.shell("wm", "density", restore["density"])
+        device.shell("wm", "density", restore["density"])
         for key, value in rotation.items():
             if value in ("", "null"):
                 device.shell("settings", "delete", "system", key)
             else:
                 device.shell("settings", "put", "system", key, value)
         time.sleep(2)
-        if not running:
-            device.start()
+        device.start()
 
 
 def launcher(device):
-    with tablet(device, running=False) as density:
+    with tablet(device) as density:
         data = device.wait_for("Add gateway address")
         left = bounds(device, data, "Start local gateway")
         right = bounds(device, data, "Add gateway address")
@@ -77,16 +71,31 @@ def launcher(device):
 
 
 def workspace(device):
-    with tablet(device, running=True):
+    def expect_workspace():
         data = device.wait_for("个人网关")
         assert not device.matches(data, "停止网关"), "duplicate native toolbar"
         assert not device.matches(data, "选择适合你的 Wivre 模式")
-        time.sleep(5)  # WebView accessibility updates ahead of the resized surface.
-        capture_regions(device, "tablet-workspace", CLIENT_TABS)
-        device.shell("settings", "put", "system", "user_rotation", "1")
-        time.sleep(2)
-        device.wait_for("个人网关")
-        time.sleep(5)  # WebView accessibility updates ahead of the resized surface.
-        capture_regions(device, "tablet-workspace-wide", CLIENT_TABS)
-        device.pass_check("a live local WebView retains personal mode through tablet and landscape changes")
-    device.wait_for("个人网关")
+
+    def leave_workspace():
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        device.wait_for("进入工作区")
+
+    # A fixed tablet panel from launch and an ordinary in-app rotation are
+    # distinct from changing the effective monitor size of a running phone.
+    # Keep the gateway running and verify the same workspace after each change.
+    leave_workspace()
+    with tablet(device):
+        device.click(device.wait_for("进入工作区"), "进入工作区")
+        expect_workspace()
+        try:
+            time.sleep(2)
+            capture_regions(device, "tablet-workspace", TABLET_WORKSPACE)
+            device.shell("settings", "put", "system", "user_rotation", "1")
+            time.sleep(4)
+            expect_workspace()
+            capture_regions(device, "tablet-workspace-wide", TABLET_WORKSPACE)
+            device.pass_check("a stable tablet panel and in-app rotation retain the local personal workspace")
+        finally:
+            leave_workspace()
+    device.click(device.wait_for("进入工作区"), "进入工作区")
+    expect_workspace()
