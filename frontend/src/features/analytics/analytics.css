@@ -83,7 +83,7 @@
 @container wivre-page (max-width:27rem) {
   .wivre-analysis [data-slot=tabs-trigger] svg { display:none; }
   .wivre-share-line { grid-template-columns:minmax(0,1fr) auto; gap:.35rem; }
-  .wivre-share-line > span:first-child { grid-column:1/-1; }
+  .wivre-share-line > button:first-child { grid-column:1/-1; }
   .wivre-analysis-numbers dt { flex-wrap:wrap; font-size:.82rem; gap:.26rem; }
   .wivre-analysis-numbers > div { padding:.76rem; }
   .wivre-analysis-numbers strong { font-size:1.12rem; }

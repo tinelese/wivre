@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Cell, Pie, PieChart } from 'recharts';
 import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
@@ -10,13 +10,15 @@ import { formatCurrencySimple } from '../utils/format-currency';
 type Metric = 'totalTokens' | 'requestCount' | 'cost';
 const colors = ['var(--chart-1)', 'var(--chart-2)', 'var(--chart-3)', 'var(--chart-4)', 'var(--chart-5)', 'var(--chart-6)'];
 
-export function DimensionDistribution({ data, currencyCode, isLoading }: {
+export function DimensionDistribution({ data, currencyCode, isLoading, metric, select, inspect }: {
+  metric: Metric;
+  select: (metric: string) => void;
+  inspect: (id: string) => void;
   data: AnalyticsDimensionStat[];
   currencyCode: string;
   isLoading: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const [metric, setMetric] = useState<Metric>('totalTokens');
   const cost = metric === 'cost';
   const fmt = (amount: number) => cost ? formatCurrencySimple(amount, currencyCode) : amount.toLocaleString(i18n.language);
   const ranked = data.map((row) => ({ row, value: cost ? knownCost(row.cost, row.pricedRecords) : row[metric] }))
@@ -31,7 +33,7 @@ export function DimensionDistribution({ data, currencyCode, isLoading }: {
 
   return (
     <div className='wivre-glass-card space-y-4 rounded-2xl border p-3 sm:p-5'>
-      <SegmentedFilter className='wivre-measures' aria-label={t('analytics.metric')} value={metric} onValueChange={(id) => setMetric(id as Metric)}>
+      <SegmentedFilter className='wivre-measures' aria-label={t('analytics.metric')} value={metric} onValueChange={select}>
         <FilterOption value='totalTokens'>Token</FilterOption>
         <FilterOption value='requestCount'>{t('analytics.chart.requestCount')}</FilterOption>
         <FilterOption value='cost'>{t('analytics.chart.cost')}</FilterOption>
@@ -62,7 +64,11 @@ export function DimensionDistribution({ data, currencyCode, isLoading }: {
               const color = colors[index] ?? 'var(--muted-foreground)';
               return (
                 <li key={row.id} className='wivre-share-line'>
-                  <span className='min-w-0 wrap-anywhere'><i aria-hidden style={{ backgroundColor: color }} />{row.name}</span>
+                  <button type='button' className='flex min-h-11 min-w-0 cursor-pointer items-center gap-2 text-left wrap-anywhere underline-offset-4 hover:underline'
+                    data-testid='inspect-dimension' aria-label={t('analytics.inspect', {name:row.name})} onClick={() => inspect(row.id)}>
+                    <i aria-hidden className='size-2.5 shrink-0 rounded-full' style={{ backgroundColor: color }} />
+                    {row.name}<ChevronRight aria-hidden className='size-4 shrink-0 text-primary' />
+                  </button>
                   <strong>{cost ? displayCost(value, row.pricedRecords, row.requestCount, fmt, t) : fmt(value ?? 0)}</strong>
                   <span>{share == null ? '—' : share.toFixed(1) + '%'}</span>
                   {share != null && <div aria-hidden><div style={{ width: share + '%', backgroundColor: color }} /></div>}

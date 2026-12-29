@@ -1,4 +1,6 @@
 {
+  "analytics.inspect": "查看 {{name}} 的明细",
+  "analytics.showAll": "显示全部明细",
   "analytics.inspect": "查看{{metric}}趋势",
   "analytics.overview.gatewayRequests": "请求总数",
   "analytics.overview.outcomes": "成功 {{completed}} · 失败 {{failed}} · 成功率 {{rate}}",
