@@ -72,11 +72,6 @@ case "$API" in
     24) hardware=(-memory 2048 -cores 2) ;;
     35|36|37.*) graphics=(-gpu software) ;;
 esac
-# Some headless AVDs repeat an entire strip of the old WebView surface
-# after rotation. Use Mesa for this profile, still exercising hardware UI.
-if [[ ${ANDROID_FORM:-phone} == tablet ]]; then
-    graphics=(-gpu lavapipe)
-fi
 {
     echo "image=$WIVRE_ANDROID_IMAGE"
     echo "form=${ANDROID_FORM:-phone}"
@@ -171,6 +166,10 @@ sdk=$("${adb_device[@]}" shell getprop ro.build.version.sdk | tr -d '\r')
     "${adb_device[@]}" shell wm density
     "${adb_device[@]}" shell dumpsys webviewupdate | grep -F 'Current WebView package' || :
 } >> "$evidence/emulator.txt"
+if [[ ${ANDROID_FORM:-phone} == tablet ]]; then
+    "${adb_device[@]}" shell setprop debug.hwui.renderer skiagl
+    "${adb_device[@]}" shell getprop debug.hwui.renderer >> "$evidence/emulator.txt"
+fi
 options=(--serial "$serial" --port 5037)
 if ! python3 -B scripts/wivre/acceptance/android-smoke.py "$debug_apk" \
     "$evidence/debug" "${options[@]}"; then

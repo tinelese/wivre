@@ -178,3 +178,11 @@
   .retention-rule label {min-width:min(100%,7rem)}
   .retention-rule > div {order:3;flex:1 0 100%;justify-content:flex-end}
 }
+@container settings-pane (max-width:31rem) {
+  .wivre-storage .wivre-backup-actions {gap:.3rem;margin-bottom:.55rem}
+  .wivre-storage .wivre-backup-actions button {flex-direction:row;min-height:3rem;padding:.45rem .15rem;gap:.3rem;font-size:.88rem}
+  .wivre-storage .wivre-backup-actions button svg {width:1rem;height:1rem}
+}
+@container settings-pane (max-width:20rem) {
+  .wivre-storage .wivre-backup-actions button svg {display:none}
+}

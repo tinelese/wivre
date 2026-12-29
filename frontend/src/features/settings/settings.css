@@ -1,4 +1,4 @@
-.wivre-preference-card { min-width:0; padding:.9rem 0; border-top:1px solid var(--border); container:preference / inline-size; }
+.wivre-preference-card { min-width:0; padding:clamp(.85rem,2.1cqi,1.4rem); container:preference / inline-size; }
 .wivre-preference-card :is([data-slot=tabs-list],[data-slot=tabs-trigger]) { max-width:100%; height:auto; white-space:nowrap; flex-wrap:nowrap; }
 .wivre-preference-card [data-slot=tabs-trigger] { min-height:2.8rem; }
 .wivre-preference-card [data-slot=tabs-list] {
