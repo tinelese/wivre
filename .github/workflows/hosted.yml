@@ -369,7 +369,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-linux-${{ github.sha }}
+          name: Wivre-beta20-linux-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/linux/*
           compression-level: 0
           if-no-files-found: error
@@ -378,7 +378,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-windows-${{ github.sha }}
+          name: Wivre-beta20-windows-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/windows/*
           compression-level: 0
           if-no-files-found: error
@@ -387,7 +387,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-macos-${{ github.sha }}
+          name: Wivre-beta20-macos-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/macos/*
           compression-level: 0
           if-no-files-found: error
@@ -396,7 +396,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-review-${{ github.sha }}
+          name: Wivre-beta20-review-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/review/*
           compression-level: 0
           if-no-files-found: error
@@ -405,7 +405,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-android-arm64-v8a-${{ github.sha }}
+          name: Wivre-beta20-android-arm64-v8a-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/android-arm64-v8a/*
           compression-level: 0
           if-no-files-found: error
@@ -414,7 +414,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-android-x86_64-${{ github.sha }}
+          name: Wivre-beta20-android-x86_64-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/android-x86_64/*
           compression-level: 0
           if-no-files-found: error
@@ -423,7 +423,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-android-armeabi-v7a-${{ github.sha }}
+          name: Wivre-beta20-android-armeabi-v7a-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/android-armeabi-v7a/*
           compression-level: 0
           if-no-files-found: error
@@ -432,7 +432,7 @@ jobs:
         if: success() && inputs.phase == 'candidate'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: Wivre-beta19-android-x86-${{ github.sha }}
+          name: Wivre-beta20-android-x86-${{ github.sha }}
           path: ~/output/${{ github.run_id }}/publish/android-x86/*
           compression-level: 0
           if-no-files-found: error
