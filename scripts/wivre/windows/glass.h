@@ -189,6 +189,7 @@ static void pill(HWND h,HDC dc,RECT r,COLORREF fill,COLORREF edge,BOOL main) {
 }
 
 static void chooseFolder(HWND page);
+static void showLog(HWND page, BOOL visible);
 
 static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
     if (msg==WM_NCDESTROY) {
@@ -207,6 +208,14 @@ static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
             }
             return (LRESULT)material((HWND)l,(HDC)w);
         case WM_COMMAND:
+            if (ref==2 && LOWORD(w)==1027 && HIWORD(w)==BN_CLICKED) {
+                BOOL visible=IsWindowVisible(GetDlgItem(h,1016));
+                // Let NSIS populate and scroll its own log on expansion.
+                if (!visible) DefSubclassProc(h,msg,w,l);
+                showLog(h,!visible);
+                SetFocus(GetDlgItem(h,1027));
+                return 0;
+            }
             if (ref==1 && LOWORD(w)==1001 && HIWORD(w)==BN_CLICKED) {
                 chooseFolder(h);
                 return 0;
