@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Add Wivre artwork to mygo's temporary installer before invoking NSIS."""
 import os
-import math
+from surface import surface
 import sys
 import subprocess
 from pathlib import Path
@@ -9,41 +9,26 @@ from PIL import Image
 
 script = Path(sys.argv[-1]).resolve()
 source = script.read_text(encoding="utf-8-sig")
+if '!insertmacro MUI_LANGUAGE "SimpChinese"' not in source:
+    raise SystemExit("Chinese setup strings must ship with the application")
 anchor = '!include "MUI2.nsh"'
 if script.name != "installer.nsi" or source.count(anchor) != 1 or "Wivre" not in source:
     raise SystemExit("Unexpected mygo installer template")
 logo = Image.open(Path(__file__).resolve().parents[3] / "frontend/public/wivre-mark.png").convert("RGBA")
-# Render the full-bleed masthead at 2x. Text stays live at the user's DPI.
-from PIL import ImageDraw
-width, height = 1240, 320
-art = Image.new("RGB", (width, height))
-for y in range(height):
-    for x in range(width):
-        glow = math.exp(-((x - 960) / 380)**2 - ((y - 125) / 195)**2)
-        art.putpixel((x, y), (24 + int(105 * glow), 16 + int(12 * glow), 20 + int(8 * glow)))
-draw = ImageDraw.Draw(art)
-for i in range(32):
-    line = [(x, 316 - i * 1.7 - (x-470)*.18 + (35+i*1.85)*math.sin(x*.008+i*.031))
-            for x in range(470, width, 2)]
-    draw.line(line, (132 + 3*i, 35 + i, 33 + i//2), width=2 if i in (0, 31) else 1)
-logo.thumbnail((234, 234), Image.Resampling.LANCZOS)
-# Fade the left edge before the wordmark.
-for x in range(470, 750):
-    alpha = max(0, (x-530)/220)
-    for y in range(height):
-        r,g,b = art.getpixel((x,y))
-        glow = math.exp(-((x - 960) / 380)**2 - ((y - 125) / 195)**2)
-        base = (24 + int(105*glow), 16 + int(12*glow), 20 + int(8*glow))
-        art.putpixel((x,y),tuple(round(c*alpha + ref*(1-alpha)) for c,ref in zip((r,g,b),base)))
-art.paste(logo, (995-logo.width//2, 151-logo.height//2), logo)
-art.save(script.parent / "banner.bmp")
-(script.parent / "art.rc").write_text('101 BITMAP "banner.bmp"\n')
+surface(logo,script.parent / "banner.bmp")
+(script.parent / "art.rc").write_text('''#include <windows.h>
+101 BITMAP "banner.bmp"
+102 DIALOGEX 0, 0, 280, 210
+STYLE WS_POPUP | WS_CLIPCHILDREN
+BEGIN
+END
+''')
 subprocess.run(["i686-w64-mingw32-windres", "art.rc", "art.o"], cwd=script.parent, check=True)
 # NSIS uses the Unicode x86 stub even for an amd64 app.
 subprocess.run([
     "i686-w64-mingw32-gcc", "-std=c11", "-Os", "-Wall", "-Werror", "-shared",
     "-s", "-Wl,--no-insert-timestamp", str(Path(__file__).with_name("WivreUI.c")),
-    str(script.parent / "art.o"), "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi",
+    str(script.parent / "art.o"), "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi", "-lshlwapi", "-lshell32", "-ladvapi32",
 ], check=True)
 source = source.replace(anchor, '''!addplugindir /x86-unicode "."
 !define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame
@@ -57,17 +42,47 @@ source = source.replace(anchor, '''!addplugindir /x86-unicode "."
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreLocation
 !define MUI_FINISHPAGE_TITLE "$(WivreReady)"
 !define MUI_FINISHPAGE_TEXT "$(WivreDone)"
+!define MUI_FINISHPAGE_RUN_TEXT "$(WivreLaunch)"
 !define MUI_BGCOLOR "170F13"
 !define MUI_TEXTCOLOR "FFF4ED"
 !define MUI_INSTFILESPAGE_COLORS "FFF4ED 170F13"
 !include "MUI2.nsh"''')
+source = source.replace("!insertmacro MUI_UNPAGE_CONFIRM",
+                        "!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.WivreConfirm\n!insertmacro MUI_UNPAGE_CONFIRM", 1)
+source = source.replace("!insertmacro MUI_UNPAGE_INSTFILES",
+                        "!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.WivreProgress\n!insertmacro MUI_UNPAGE_INSTFILES", 1)
 source = source.replace("!insertmacro MUI_PAGE_INSTFILES",
                         "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreProgress\n!insertmacro MUI_PAGE_INSTFILES", 1)
 source = source.replace("!insertmacro MUI_PAGE_FINISH",
                         "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreFinish\n!insertmacro MUI_PAGE_FINISH", 1)
+if "Function .onInit" in source or "Function un.onInit" in source:
+    raise SystemExit("Review the changed startup hooks before injecting language selection")
 source += r"""
-LangString WivreSubtitle 1033 "AI gateway  /  Windows"
-LangString WivreSubtitle 2052 "AI 网关  /  Windows"
+!macro WivreLanguage
+  System::Call 'kernel32::GetUserDefaultUILanguage() i .r0'
+  IntOp $0 $0 & 1023
+  StrCpy $LANGUAGE 1033
+  StrCmp $0 4 0 +2
+    StrCpy $LANGUAGE 2052
+  !ifdef WIVRE_FIXTURE
+    ; The fixture only, never present in the distributed package.
+    ReadEnvStr $0 WIVRE_FIXTURE_LANGUAGE
+    StrCmp $0 "zh" 0 +2
+      StrCpy $LANGUAGE 2052
+  !endif
+!macroend
+
+Function .onInit
+  !insertmacro WivreLanguage
+FunctionEnd
+Function un.onInit
+  !insertmacro WivreLanguage
+FunctionEnd
+LangString WivreLaunch 1033 "Open Wivre Desktop"
+LangString WivreLaunch 2052 "启动 Wivre Desktop"
+
+LangString WivreSubtitle 1033 "AI gateway for Windows"
+LangString WivreSubtitle 2052 "Windows 版 AI 网关"
 LangString WivreReady 1033 "Wivre Desktop is ready"
 LangString WivreReady 2052 "Wivre Desktop 已就绪"
 LangString WivreDone 1033 "Open Wivre to start a local gateway or connect to another one."
@@ -83,17 +98,13 @@ LangString WivreGuide 2052 "仅为当前 Windows 账户安装。"
   SetCtlColors $mui.Branding.Text FF806B 170F13
   SetCtlColors $mui.Branding.Background FF806B 170F13
   SetCtlColors $mui.Header.Text FF806B 170F13
-  CreateFont $0 "Segoe UI" 9 600
-  SendMessage $mui.Header.Text 0x30 $0 1
-  SendMessage $mui.Button.Next 0x30 $0 1
-  SendMessage $mui.Button.Cancel 0x30 $0 1
-  SendMessage $mui.Button.Back 0x30 $0 1
   ShowWindow $mui.Line.Standard 0
   ShowWindow $mui.Line.FullWindow 0
 !macroend
 
 Function WivreFrame
   !insertmacro WivreWindow
+  System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreLang", p $LANGUAGE)'
   WivreUI::Frame /NOUNLOAD
   GetDlgItem $0 $HWNDPARENT 4905
   StrCmp $0 0 +2
@@ -102,6 +113,11 @@ FunctionEnd
 
 Function un.WivreFrame
   !insertmacro WivreWindow
+  System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreLang", p $LANGUAGE)'
+  WivreUI::Frame /NOUNLOAD
+  GetDlgItem $0 $HWNDPARENT 4905
+  StrCmp $0 0 +2
+    SendMessage $0 0xC 0 "STR:$(WivreSubtitle)"
 FunctionEnd
 
 Function WivreLocation
@@ -126,6 +142,14 @@ Function WivreFinish
   System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreFinish", p $mui.FinishPage)'
   WivreUI::Finish /NOUNLOAD
   System::Call 'user32::RemovePropW(p $HWNDPARENT, w "WivreFinish")'
+FunctionEnd
+
+Function un.WivreConfirm
+  WivreUI::Confirm /NOUNLOAD
+FunctionEnd
+
+Function un.WivreProgress
+  WivreUI::Progress /NOUNLOAD
 FunctionEnd
 
 Function WivreProgress

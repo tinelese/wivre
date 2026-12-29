@@ -78,6 +78,31 @@ jobs:
           $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
           try {
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup.png" -View setup
+            $lang = if (([WivreWindow]::GetUserDefaultUILanguage() -band 1023) -eq 4) {2052} else {1033}
+            if ([WivreWindow]::GetProp($app.MainWindowHandle,"WivreLang").ToInt32() -ne $lang) { throw "Wrong system language" }
+          } finally {
+            if (!$app.HasExited) { $app.Kill() }
+          }
+          $env:WIVRE_FIXTURE_LANGUAGE='zh'
+          $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
+          try {
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-zh.png" -View setup
+            $main = $app.MainWindowHandle
+            if ([WivreWindow]::GetProp($main,"WivreLang").ToInt32() -ne 2052) { throw "Wrong Chinese UI language" }
+            $page = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
+            $browse = [WivreWindow]::GetDlgItem($page,1001)
+            if ($browse -eq [IntPtr]::Zero) {throw "No browse action"}
+            [void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
+            $env:WIVRE_VERIFY_CONTROLS='0'
+            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-browse.png" -View setup
+            $panel = [WivreWindow]::GetLastActivePopup($main)
+            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($panel,5104),245,[IntPtr]::Zero,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 350
+            $selected = [WivreWindow]::Address($panel,5101)
+            if (!$selected) {throw "Folder panel did not update"}
+            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($panel,1),245,[IntPtr]::Zero,[IntPtr]::Zero)
+            Start-Sleep -Milliseconds 350
+            if ([WivreWindow]::Address($page,1019) -ne (Join-Path $selected "Wivre")) {throw "The chosen directory did not return to setup"}
             Add-Type -AssemblyName System.Windows.Forms
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             $env:WIVRE_VERIFY_CONTROLS = '0'

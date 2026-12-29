@@ -5,6 +5,9 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <shlwapi.h>
+#include <shlobj.h>
+#include <strsafe.h>
 
 #define BASE RGB(23,15,19)
 #define INK RGB(255,244,237)
@@ -24,6 +27,8 @@ static int scale(HWND h, int n) {
     return MulDiv(n, dpi, 96);
 }
 
+#include "glass.h"
+
 static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
     RECT r;
     GetClientRect(h, &r);
@@ -35,14 +40,8 @@ static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
              : (down ? RGB(90,56,55) : hot ? RGB(77,52,56) : PANEL);
     COLORREF border = focused && enabled ? INK : main && enabled ? fill : RGB(103,81,86);
     int saved = SaveDC(dc);
-    SelectObject(dc, GetStockObject(DC_BRUSH));
-    SelectObject(dc, GetStockObject(DC_PEN));
-    SetDCBrushColor(dc, BASE);
-    FillRect(dc, &r, GetStockObject(DC_BRUSH));
-    SetDCBrushColor(dc, fill);
-    SetDCPenColor(dc, border);
-    int corner = scale(h, 14);
-    RoundRect(dc, 0, 0, r.right, r.bottom, corner, corner);
+    backdrop(h,dc);
+    pill(h,dc,r,fill,border,main);
     WCHAR label[256];
     GetWindowTextW(h, label, ARRAYSIZE(label));
     HFONT font = (HFONT)SendMessage(h, WM_GETFONT, 0, 0);
@@ -111,11 +110,6 @@ static void style(HWND h, BOOL main, BOOL taller) {
 #define ENTRY(name) __declspec(dllexport) void __cdecl name(HWND root, int size, WCHAR *vars, void **stack, void *extra)
 // A single canvas for location, installation and completion. Keep the NSIS
 // edit, progress, shell picker, shortcut options and default actions live.
-static int dpi;
-static HFONT fonts[4];
-static HBITMAP artwork;
-static HWND masthead;
-static int px(int n) { return MulDiv(n, dpi, 96); }
 static void place(HWND h, int x, int y, int w, int height, int font) {
     if (!h) return;
     SetWindowPos(h, NULL, px(x), px(y), px(w), px(height), SWP_NOZORDER | SWP_NOACTIVATE);
@@ -130,13 +124,7 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
     if (msg == WM_PAINT) {
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
-        HDC image = CreateCompatibleDC(dc);
-        HGDIOBJ prev = SelectObject(image, artwork);
-        SetStretchBltMode(dc, HALFTONE);
-        SetBrushOrgEx(dc, 0, 0, NULL);
-        StretchBlt(dc, 0, 0, px(620), px(160), image, 0, 0, 1240, 320, SRCCOPY);
-        SelectObject(image, prev);
-        DeleteDC(image);
+        backdrop(h,dc);
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, INK);
         SelectObject(dc, fonts[3]);
@@ -151,25 +139,21 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
     }
     if (msg == WM_NCDESTROY) {
         RemoveWindowSubclass(h, banner, key);
-        DeleteObject(artwork);
+        DeleteObject(sheet);
         for (int i=0; i<4; i++) DeleteObject(fonts[i]);
     }
     return DefSubclassProc(h, msg, w, l);
 }
 ENTRY(Frame) {
     if (high_contrast()) return;
-    HMODULE dll;
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &dll)) return;
-    artwork = LoadBitmapW(dll, MAKEINTRESOURCEW(101));
-    if (!artwork) return;
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &plugin)) return;
     RECT work;
-    SystemParametersInfoW(SPI_GETWORKAREA, 0, &work, 0);
-    dpi = min(scale(root,96), min((work.right-work.left)*96/636, (work.bottom-work.top)*96/448));
-    int sizes[] = {14, 16, 20, 36};
-    for (int i=0; i<4; i++) fonts[i] = CreateFontW(-px(sizes[i]),0,0,0,i?600:400,
-        FALSE,FALSE,FALSE,DEFAULT_CHARSET,OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,
-        CLEARTYPE_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+    SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+    chinese = (ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
+    initFonts(root,work);
+    if (!initGlass(root)) return;
+    SetWindowSubclass(root,glassPage,1,0);
     SetWindowLongW(root, GWL_STYLE, (GetWindowLongW(root, GWL_STYLE) & ~(WS_CAPTION|WS_BORDER|WS_DLGFRAME)) | WS_POPUP);
     SetWindowLongW(root, GWL_EXSTYLE, GetWindowLongW(root,GWL_EXSTYLE) & ~(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE));
     SetWindowPos(root, NULL, (work.left+work.right-px(620))/2, (work.top+work.bottom-px(432))/2,
@@ -181,7 +165,7 @@ ENTRY(Frame) {
         GetClassNameW(c,name,ARRAYSIZE(name));
         if (!lstrcmpiW(name,L"Static") && GetDlgCtrlID(c)!=1044) place(c,0,0,0,0,-1);
     }
-    place(GetDlgItem(root,1044),36,178,548,170,-1);
+    place(GetDlgItem(root,1044),36,164,548,168,-1);
     masthead = CreateWindowW(L"STATIC", L"Wivre", WS_CHILD|WS_VISIBLE|SS_NOTIFY,
         0,0,px(620),px(160),root,(HMENU)4905,NULL,NULL);
     SetWindowSubclass(masthead,banner,1,0);
@@ -194,7 +178,8 @@ static HWND layout(HWND root) {
     if (!masthead) return NULL;
     HWND page = (HWND)GetPropW(root,L"WivreFinish");
     if (!page) page = FindWindowExW(root, NULL, L"#32770", NULL);
-    place(page,36,178,548,170,0);
+    place(page,36,164,548,168,0);
+    SetWindowSubclass(page,glassPage,1,GetDlgItem(page,1019) ? 1 : 0);
     place(GetDlgItem(root,IDOK),422,360,162,46,1);
     place(GetDlgItem(root,IDCANCEL),292,360,116,46,1);
     place(GetDlgItem(root,3),0,0,0,0,1);
@@ -211,6 +196,7 @@ ENTRY(Location) {
     HWND caption = CreateWindowW(L"STATIC",title,WS_CHILD|WS_VISIBLE|SS_LEFT,
         0,0,0,0,page,(HMENU)4901,NULL,NULL);
     place(caption,0,4,548,29,2);
+    SetWindowSubclass(page,glassPage,1,1);
     place(GetDlgItem(page,1006),0,36,548,24,0);
     SetWindowLongW(path,GWL_EXSTYLE,GetWindowLongW(path,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
     SetWindowLongW(path,GWL_STYLE,GetWindowLongW(path,GWL_STYLE) & ~WS_BORDER);
@@ -225,10 +211,13 @@ ENTRY(Location) {
 ENTRY(Progress) {
     HWND page=layout(root);
     if (!page) return;
-    place(GetDlgItem(page,1006),0,4,548,26,0);
+    HWND heading=CreateWindowW(L"STATIC",tr(L"Applying changes",L"正在应用更改"),WS_CHILD|WS_VISIBLE,
+        0,0,0,0,page,NULL,NULL,NULL);
+    place(heading,0,2,548,28,2);
+    place(GetDlgItem(page,1006),0,55,548,24,0);
     place(GetDlgItem(page,1004),0,37,548,12,-1);
-    place(GetDlgItem(page,1016),0,60,548,106,0);
-    place(GetDlgItem(page,1027),0,66,180,40,0);
+    place(GetDlgItem(page,1016),0,81,548,82,0);
+    place(GetDlgItem(page,1027),0,90,180,40,0);
     style(GetDlgItem(page,1027),FALSE,FALSE);
 }
 ENTRY(Finish) {
@@ -248,3 +237,13 @@ ENTRY(Finish) {
         }
     }
 }
+ENTRY(Confirm) {
+    HWND page=layout(root);
+    if (!page) return;
+    place(GetDlgItem(page,1006),0,5,548,66,1);
+    place(GetDlgItem(page,1000),0,85,548,24,0);
+    place(GetDlgItem(page,1001),0,115,548,35,0);
+    place(GetDlgItem(page,1019),0,115,548,35,0);
+}
+
+#include "folders.h"

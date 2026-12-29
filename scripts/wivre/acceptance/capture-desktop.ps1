@@ -17,6 +17,18 @@ public static class WivreWindow {
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr parent);
+    [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent, int id);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string name);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, System.Text.StringBuilder text);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr GetProp(IntPtr parent,string key);
+    [DllImport("kernel32.dll")] public static extern ushort GetUserDefaultUILanguage();
+    public static string Address(IntPtr parent, int id) {
+        var text = new System.Text.StringBuilder(512);
+        SendMessage(GetDlgItem(parent,id),13,(IntPtr)text.Capacity,text);
+        return text.ToString();
+    }
     public static bool SetupControls(Bitmap bitmap) {
         int coral = 0, field = 0, paper = 0;
         for (int y = bitmap.Height/2; y < bitmap.Height; ++y)
@@ -60,6 +72,11 @@ while ([DateTime]::UtcNow -lt $limit) {
     $process = Get-Process -Id $ApplicationId
     $handle = $process.MainWindowHandle
     if ($handle -eq [IntPtr]::Zero -or ($View -ne 'setup' -and $process.MainWindowTitle -ne 'Wivre')) {continue}
+    if ($View -eq "setup" -and $OutputFile.EndsWith("-browse.png")) {
+        $popup = [WivreWindow]::GetLastActivePopup($handle)
+        if ($popup -eq $handle -or [WivreWindow]::GetDlgItem($popup,5101) -eq [IntPtr]::Zero) { continue }
+        $handle = $popup
+    }
     if ($handle -ne $placed) {
         $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
         $width = [Math]::Min($screen.Width - 32, $(if ($View -eq 'launcher') {740} else {1300}))
