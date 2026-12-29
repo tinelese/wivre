@@ -4,6 +4,14 @@
 
 [Navigation, setup and settings screenshots](WIVRE-DESIGN.md) were captured on the development branch after Beta15.
 
+## Beta16 candidate
+
+[Build 3361e26](https://github.com/tinelese/wivre-recovery/actions/runs/52435740009) includes channel sections, split routing previews, role filters and request inspection. Choose the debug APK for evaluation. It installs alongside Beta15 with separate data. Release APKs are unsigned.
+
+### Platform verification runs
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52438639206) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52438643730) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52438648139) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52438652943) · [Intel macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52438656969) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52438661220) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52438665390)
+
 ## Beta15 candidate
 
 [Build 1f15cbf](https://github.com/tinelese/wivre-recovery/actions/runs/52332233612) contains four Android splits and Windows, Linux and macOS packages. Release APKs remain unsigned. Use the debug APK for evaluation.
