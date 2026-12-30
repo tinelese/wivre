@@ -69,7 +69,7 @@ func (a *remoteCompactionAdapter) appendHistoryPair(ctx context.Context, id stri
 	if err != nil {
 		return false, ctx.Err()
 	}
-	items := historyAppendItems{verified, make(map[string]int)}
+	items := historyAppendItems{blocks: verified, sizes: make(map[string]int)}
 	var pair [2]unifiedHistorySnapshot
 	var blocks [2]map[string][]byte
 	for i, delta := range [][]byte{wire, original} {
@@ -116,13 +116,14 @@ func (a *remoteCompactionAdapter) finishHistoryAppend(ctx context.Context, id st
 var errMaterializeHistory = errors.New("history requires full re-encoding")
 
 type historyAppendItems struct {
-	blocks map[string][]byte
-	sizes  map[string]int
+	blocks  map[string][]byte
+	sizes   map[string]int
+	scratch []byte
 }
 
 // Project the exact length produced by the ordinary array marshal. Charge
 // each occurrence, even if a block or a whole item appears many times.
-func (a historyAppendItems) measure(header []byte, field string, refs [][]string) (int, int, error) {
+func (a *historyAppendItems) measure(header []byte, field string, refs [][]string) (int, int, error) {
 	var object map[string]json.RawMessage
 	if json.Unmarshal(header, &object) != nil || object == nil ||
 		mayHaveHistoryCheckpoint(header) || requestmedia.HasDiscarded(header) {
@@ -156,7 +157,12 @@ func (a historyAppendItems) measure(header []byte, field string, refs [][]string
 			}
 			raw := a.blocks[ids[0]]
 			if len(ids) > 1 {
-				raw = make([]byte, 0, size)
+				// Used only for the normal-form check. The manifest and
+				// publication always refer to the original, separate blocks.
+				if cap(a.scratch) < size {
+					a.scratch = make([]byte, 0, size)
+				}
+				raw = a.scratch[:0]
 				for _, id := range ids {
 					raw = append(raw, a.blocks[id]...)
 				}
@@ -178,7 +184,7 @@ func (a historyAppendItems) measure(header []byte, field string, refs [][]string
 	return length + total, total, nil
 }
 
-func (a historyAppendItems) extend(prior unifiedHistorySnapshot, delta, response []byte) (unifiedHistorySnapshot, map[string][]byte, error) {
+func (a *historyAppendItems) extend(prior unifiedHistorySnapshot, delta, response []byte) (unifiedHistorySnapshot, map[string][]byte, error) {
 	var none unifiedHistorySnapshot
 	oldThread := shared.ReadCodexRequestMetadata(nil, prior.Envelope).ThreadID
 	thread := shared.ReadCodexRequestMetadata(nil, delta).ThreadID
