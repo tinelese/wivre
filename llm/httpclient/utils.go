@@ -27,6 +27,21 @@ const maxRequestZstdWindowSize = 64 * 1024 * 1024
 var ErrRequestBodyTooLarge = errors.New("request body too large")
 
 func ReadHTTPRequest(rawReq *http.Request) (*Request, error) {
+	body, err := readLimited(rawReq.Body, maxRequestBodySize)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read request body: %w", err)
+	}
+
+	return RequestFromBuffer(rawReq, body)
+}
+
+// RequestFromBuffer accepts ownership of an already buffered body. It applies
+// the same size, decoding and metadata rules as ReadHTTPRequest. Callers must
+// supply the consumed request, not a second live stream for the same body.
+func RequestFromBuffer(rawReq *http.Request, body []byte) (*Request, error) {
+	if len(body) > maxRequestBodySize {
+		return nil, fmt.Errorf("failed to read request body: %w: limit is %d bytes", ErrRequestBodyTooLarge, maxRequestBodySize)
+	}
 	req := &Request{
 		Method:     rawReq.Method,
 		URL:        rawReq.URL.String(),
@@ -41,12 +56,8 @@ func ReadHTTPRequest(rawReq *http.Request) (*Request, error) {
 		RawRequest: rawReq,
 	}
 
-	body, err := readLimited(rawReq.Body, maxRequestBodySize)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read request body: %w", err)
-	}
-
 	if len(body) > 0 {
+		var err error
 		body, err = decodeRequestBody(body, req.Headers)
 		if err != nil {
 			return nil, err

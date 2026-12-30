@@ -63,3 +63,16 @@ func TestResponsesWebSocketLaneRecognizesGPT62SpeedAliases(t *testing.T) {
 		lane.end()
 	}
 }
+
+func TestRoutingFieldsReadEscapedStringsAndRejectNonStrings(t *testing.T) {
+	stream, typ, err := responsesWebSocketEnvelope([]byte(`{"t\u0079pe":"response.cre\u0061te","stream_id":"lane\u002d1","input":[{"type":"item"}]}`))
+	require.Nil(t, err)
+	require.Equal(t, "response.create", typ)
+	require.Equal(t, "lane-1", stream)
+	for _, raw := range []string{"null", "true", "123", "[]", "{}"} {
+		_, _, err = responsesWebSocketEnvelope([]byte(`{"type":"response.create","stream_id":` + raw + `}`))
+		require.NotNil(t, err)
+		_, _, err = responsesWebSocketEnvelope([]byte(`{"type":` + raw + `}`))
+		require.NotNil(t, err)
+	}
+}

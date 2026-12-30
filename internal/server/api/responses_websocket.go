@@ -1,7 +1,6 @@
 package api
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -160,7 +159,9 @@ func serveResponsesWebSocket(
 			continue
 		}
 
-		dispatcher.dispatch(lane, streamID, append([]byte(nil), message...))
+		// ReadMessage owns its byte slice. The lane is its only consumer
+		// after admission; the reader never mutates or recycles it.
+		dispatcher.dispatch(lane, streamID, message)
 	}
 }
 
@@ -562,25 +563,20 @@ func runResponsesWebSocketPings(ctx context.Context, writer *responsesWebSocketW
 }
 
 func responsesWebSocketEnvelope(message []byte) (string, string, *httpclient.Error) {
-	if err := validateResponsesWebSocketControlFields(message); err != nil {
+	fields, err := inspectResponsesWebSocketControls(message)
+	if err != nil {
 		return "", "", err
 	}
-	var payload map[string]json.RawMessage
-	if err := json.Unmarshal(message, &payload); err != nil || payload == nil {
-		return "", "", invalidResponsesWebSocketRequest("invalid Responses WebSocket event JSON payload", "")
-	}
-
-	var eventType string
-	if rawType, ok := payload["type"]; !ok || json.Unmarshal(rawType, &eventType) != nil || (eventType != responseCreateWebSocketEventType && eventType != responseSteerWebSocketEventType && eventType != responseInterruptWebSocketEventType) {
+	eventType := fields.event
+	if eventType != responseCreateWebSocketEventType && eventType != responseSteerWebSocketEventType && eventType != responseInterruptWebSocketEventType {
 		return "", "", invalidResponsesWebSocketRequest("expected a response.create, response.steer, or response.interrupt event", "type")
 	}
 
-	rawStreamID, ok := payload["stream_id"]
-	if !ok {
+	if !fields.hasStream {
 		return "", eventType, nil
 	}
-	var streamID string
-	if json.Unmarshal(rawStreamID, &streamID) != nil || !validResponsesWebSocketStreamID(streamID) {
+	streamID := fields.stream
+	if !validResponsesWebSocketStreamID(streamID) {
 		return "", "", responsesWebSocketRequestError(
 			"The 'stream_id' field must be a non-empty string with at most 256 characters and may only contain letters, numbers, underscores, hyphens, and periods.",
 			"stream_id",
@@ -700,16 +696,17 @@ func (s *responsesWebSocketSession) prepareRequest(
 
 	request := rawRequest.Clone(rawRequest.Context())
 	request.Method = http.MethodPost
-	request.Body = io.NopCloser(bytes.NewReader(body))
+	request.Body = http.NoBody
 	request.ContentLength = int64(len(body))
 	request.Header = responseWebSocketRequestHeaders(rawRequest.Header)
 
-	genericRequest, err := httpclient.ReadHTTPRequest(request)
+	genericRequest, err := httpclient.RequestFromBuffer(request, body)
 	if err != nil {
 		return nil, nil, invalidResponsesWebSocketRequest(fmt.Sprintf("failed to read response.create payload: %v", err), "")
 	}
 
-	genericRequest.JSONBody = append([]byte(nil), message...)
+	// The audit frame and the rewritten body use disjoint storage.
+	genericRequest.JSONBody = message
 
 	return genericRequest, nil, nil
 }

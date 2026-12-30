@@ -5,6 +5,7 @@ import (
 	"container/list"
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -125,7 +126,9 @@ func (s *responsesSessionStore) lookupOrLoad(ctx context.Context, responseID str
 		attempt.SetOrigin(origin)
 		ctx = shared.WithResponsesAttempt(ctx, attempt)
 	}
-	s.recordSnapshot(ctx, requestBody, responseBody, false)
+	// Decode once on a cold load. Never lend the cache's immutable bytes
+	// to callers that may expand or rewrite a continuation.
+	s.publishSnapshot(ctx, requestBody, responseBody, cloneResponseSessionRecord(record))
 	return record, nil
 }
 
@@ -171,11 +174,7 @@ func decodeResponsesSessionRecord(requestBody, responseBody []byte) *responsesSe
 }
 
 func (s *responsesSessionStore) record(ctx context.Context, requestBody, responseBody []byte) {
-	s.recordSnapshot(ctx, requestBody, responseBody, true)
-}
-
-func (s *responsesSessionStore) recordSnapshot(ctx context.Context, requestBody, responseBody []byte, archive bool) {
-	if archive && s.archive != nil {
+	if s.archive != nil {
 		if err := s.archive(ctx, requestBody, responseBody); err != nil {
 			log.Warn(ctx, "could not retain unified conversation history", log.Cause(err))
 		}
@@ -187,6 +186,10 @@ func (s *responsesSessionStore) recordSnapshot(ctx context.Context, requestBody,
 		}
 		record = &responsesSessionRecord{}
 	}
+	s.publishSnapshot(ctx, requestBody, responseBody, record)
+}
+
+func (s *responsesSessionStore) publishSnapshot(ctx context.Context, requestBody, responseBody []byte, record *responsesSessionRecord) {
 	if attempt := shared.GetResponsesAttempt(ctx); attempt != nil {
 		record.origin = attempt.Origin()
 	}
@@ -253,23 +256,17 @@ func (s *responsesSessionStore) recordSnapshot(ctx context.Context, requestBody,
 }
 
 func (s *responsesSessionStore) lookup(ctx context.Context, responseID string) *responsesSessionRecord {
-	record := s.retainedRecord(ctx, responseID)
+	return cloneResponseSessionRecord(s.retainedRecord(ctx, responseID))
+}
+
+func cloneResponseSessionRecord(record *responsesSessionRecord) *responsesSessionRecord {
 	if record == nil {
 		return nil
 	}
-
-	return &responsesSessionRecord{
-		memoryTask:   record.memoryTask,
-		memoryThread: record.memoryThread,
-		input:        cloneResponseSessionValues(record.input),
-		output:       cloneResponseSessionValues(record.output),
-		sessionID:    record.sessionID,
-		windowID:     record.windowID,
-		updatedAt:    record.updatedAt,
-		size:         record.size,
-		complete:     record.complete,
-		origin:       record.origin,
-	}
+	cloned := *record
+	cloned.input = cloneResponseSessionValues(record.input)
+	cloned.output = cloneResponseSessionValues(record.output)
+	return &cloned
 }
 
 // lookupIdentity reads only immutable routing metadata, without cloning history.
@@ -585,10 +582,6 @@ func (s *responsesSessionStream) terminalSnapshot() ([]byte, bool) {
 	return body, false
 }
 
-func cloneResponseSessionValue(value json.RawMessage) json.RawMessage {
-	return append(json.RawMessage(nil), value...)
-}
-
 func cloneResponseSessionValues(values []json.RawMessage) []json.RawMessage {
 	cloned := make([]json.RawMessage, len(values))
 	storage := make([]byte, rawResponseSessionValuesSize(values))
@@ -650,7 +643,16 @@ func responseSessionInputItems(value json.RawMessage) []json.RawMessage {
 	return []json.RawMessage{item}
 }
 
+// Most image and text turns contain neither key. Escaped object keys
+// always take the JSON path, even when only one letter was escaped.
+func mayNormalizeResponseItem(value []byte) bool {
+	return bytes.Contains(value, []byte(`"id"`)) || bytes.Contains(value, []byte(`"status"`)) || bytes.Contains(value, []byte(`\u`))
+}
+
 func normalizeResponseSessionInput(value json.RawMessage) (json.RawMessage, bool) {
+	if !mayNormalizeResponseItem(value) {
+		return value, false
+	}
 	var items []json.RawMessage
 	if json.Unmarshal(value, &items) != nil {
 		return value, false
@@ -669,12 +671,16 @@ func normalizeResponseSessionInput(value json.RawMessage) (json.RawMessage, bool
 }
 
 func normalizeResponseSessionItems(items []json.RawMessage) ([]json.RawMessage, bool) {
-	normalized := make([]json.RawMessage, 0, len(items))
+	// All consumers marshal immediately. Share untouched items, and only
+	// copy the slice of descriptors once the first item actually changes.
+	normalized := items
 	changed := false
-	for _, item := range items {
+	for index, item := range items {
+		if !mayNormalizeResponseItem(item) {
+			continue
+		}
 		var object map[string]json.RawMessage
 		if json.Unmarshal(item, &object) != nil || object == nil {
-			normalized = append(normalized, cloneResponseSessionValue(item))
 			continue
 		}
 		_, hasStatus := object["status"]
@@ -683,11 +689,9 @@ func normalizeResponseSessionItems(items []json.RawMessage) ([]json.RawMessage, 
 		localID := (itemType == "message" && strings.HasPrefix(itemID, "item_")) ||
 			(itemType == "function_call" && itemID != "" && itemID == responseSessionString(object["call_id"]))
 		if !hasStatus && !localID {
-			normalized = append(normalized, cloneResponseSessionValue(item))
 			continue
 		}
 		if responseSessionString(object["type"]) == "web_search_call" {
-			normalized = append(normalized, cloneResponseSessionValue(item))
 			continue
 		}
 
@@ -697,11 +701,13 @@ func normalizeResponseSessionItems(items []json.RawMessage) ([]json.RawMessage, 
 		}
 		encoded, err := json.Marshal(object)
 		if err != nil {
-			normalized = append(normalized, cloneResponseSessionValue(item))
 			continue
 		}
-		normalized = append(normalized, encoded)
-		changed = true
+		if !changed {
+			normalized = slices.Clone(items)
+			changed = true
+		}
+		normalized[index] = encoded
 	}
 	return normalized, changed
 }
