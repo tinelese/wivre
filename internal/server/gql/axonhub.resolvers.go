@@ -36,13 +36,23 @@ func (r *channelResolver) BudgetUsage(ctx context.Context, obj *ent.Channel) (*b
 	if err := authz.RequireScope(ctx, scopes.ScopeReadChannels); err != nil {
 		return nil, err
 	}
-	if obj == nil || obj.Settings == nil || obj.Settings.UsageBudget == nil {
+	if obj == nil {
+		return nil, nil
+	}
+	if obj.Settings == nil && !channelSettingsSelected(ctx) {
+		row, err := r.client.Channel.Query().Where(channel.IDEQ(obj.ID)).Select(channel.FieldSettings).Only(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("load channel budget: %w", err)
+		}
+		obj = row
+	}
+	if obj.Settings == nil || obj.Settings.UsageBudget == nil {
 		return nil, nil
 	}
 	if r.providerQuotaService == nil {
 		return nil, fmt.Errorf("provider quota service is not available")
 	}
-	return r.providerQuotaService.BudgetUsage(ctx, obj.ID, obj.Settings.UsageBudget)
+	return r.providerQuotaService.CurrentBudgetUsage(ctx, obj.ID, obj.Settings.UsageBudget)
 }
 
 // DefaultEndpoints is the resolver for the defaultEndpoints field.

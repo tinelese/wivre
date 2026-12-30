@@ -369,6 +369,8 @@ try {
   const budget = (await gql('query($id:ID!){node(id:$id){... on Channel{settings{usageBudget{limit}} budgetUsage{used exhausted}}}}',{id:channel.id})).node;
   assert.equal(budget.settings.usageBudget.limit,1000);
   assert.equal(budget.budgetUsage.used,42);
+  const independent = await gql('query($id:ID!){node(id:$id){... on Channel{budgetUsage{used}}}}',{id:channel.id});
+  assert.equal(independent.node.budgetUsage.used,42);
   assert.equal(budget.budgetUsage.exhausted,false);
   const removed = await gql('mutation($id:ID!){updateChannelSettings(id:$id,input:{usageBudget:null}){settings{usageBudget{limit}}}}',{id:channel.id});
   assert.equal(removed.updateChannelSettings.settings.usageBudget,null);
@@ -485,6 +487,8 @@ try {
     'inline bytes saved',
   );
 } catch (error) {
+  const at = error.stack?.match(/provider-e2e\.mjs:(\d+):(\d+)/);
+  console.error('ERROR: synthetic provider check failed at line ' + (at?.[1] || 'unknown'));
   console.error(error.message.replaceAll(synthetic, '[redacted]'));
   console.error(
     log

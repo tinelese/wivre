@@ -48,6 +48,16 @@ func budgetPeriod(now time.Time, period string, loc *time.Location) (start, rese
 // must already have authorized channel reads. Usage recorded without a
 // price contributes to record and token counts but never becomes free.
 func (svc *ProviderQuotaService) BudgetUsage(ctx context.Context, id int, budget *objects.ChannelBudget) (*ChannelBudgetUsage, error) {
+	return svc.readBudgetUsage(ctx, id, budget, false)
+}
+
+// CurrentBudgetUsage refreshes user-initiated reads and the next routing
+// decision together, even when the last route ran within the cache window.
+func (svc *ProviderQuotaService) CurrentBudgetUsage(ctx context.Context, id int, budget *objects.ChannelBudget) (*ChannelBudgetUsage, error) {
+	return svc.readBudgetUsage(ctx, id, budget, true)
+}
+
+func (svc *ProviderQuotaService) readBudgetUsage(ctx context.Context, id int, budget *objects.ChannelBudget, refresh bool) (*ChannelBudgetUsage, error) {
 	if budget == nil {
 		return nil, nil
 	}
@@ -88,7 +98,7 @@ func (svc *ProviderQuotaService) BudgetUsage(ctx context.Context, id int, budget
 		cache := item.(*channelBudgetSnapshot)
 		cache.Lock()
 		defer cache.Unlock()
-		if cache.metadata == nil || !start.Equal(cache.start) || now.Sub(cache.asOf) >= 3*time.Second {
+		if refresh || cache.metadata == nil || !start.Equal(cache.start) || now.Sub(cache.asOf) >= 3*time.Second {
 			data, err := read()
 			if err != nil {
 				return nil, fmt.Errorf("read channel budget: %w", err)
