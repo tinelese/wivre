@@ -20,6 +20,7 @@ export WIVRE_TEST_POSTGRES WIVRE_TEST_MYSQL
 WIVRE_TEST_POSTGRES=$(docker port "$pg" 5432/tcp)
 WIVRE_TEST_MYSQL=$(docker port "$my" 3306/tcp)
 go test -mod=readonly -count=1 -v -timeout 5m -run '^TestWivreStorageEngines$' ./scripts/wivre/acceptance/engines
-for name in postgres mysql; do
+go -C cmd/wivre-desktop test -mod=readonly -count=1 -v -timeout 2m -run '^TestWivreTrayStorageEngines$' .
+for name in postgres mysql tray-engines; do
     test -s "$WIVRE_ENGINE_REPORT/$name.json"
 done
