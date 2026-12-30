@@ -122,6 +122,48 @@ public static class WivreWindow {
 }
 '@
 }
+# Use the real WebView accessibility tree to locate controls in the isolated
+# English runner. Exercise them with the mouse, without injecting script or
+# giving the WebView extra privileges.
+function Find-WivreWorkspaceAction([IntPtr]$Window, [string]$Label) {
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($Window)
+    $byButton = [System.Windows.Automation.PropertyCondition]::new(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button)
+    $visible = 0
+    for ($i=0; $i -lt 20; $i++) {
+        $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$byButton)
+        $visible = 0
+        foreach ($button in $buttons) {
+            $facts = $button.Current
+            if ($facts.IsOffscreen -or !$facts.IsEnabled -or $facts.BoundingRectangle.IsEmpty) {continue}
+            $visible++
+            if ($facts.Name -match $Label) {return $facts.BoundingRectangle}
+        }
+        Start-Sleep -Milliseconds 300
+    }
+    throw "Workspace action $Label missing among $visible visible buttons"
+}
+function Open-WivrePersonalWorkspace([IntPtr]$Window) {
+    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,WindowsBase
+    foreach ($label in '^Personal\b','^Continue on this device$') {
+        $box = Find-WivreWorkspaceAction $Window $label
+        $x = [int]($box.X + $box.Width/2)
+        $y = [int]($box.Y + $box.Height/2)
+        $where = [System.Drawing.Point]::new($x,$y)
+        if (![WivreWindow]::Bounds($Window).Contains($where) -or ![WivreWindow]::SetCursorPos($x,$y)) {
+            throw 'Workspace choice is outside the application'
+        }
+        Start-Sleep -Milliseconds 170
+        if ([WivreWindow]::GetForegroundWindow() -ne $Window) {throw 'Workspace lost focus before choosing a mode'}
+        [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+        [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+        Start-Sleep -Milliseconds 800
+    }
+    $null = Find-WivreWorkspaceAction $Window '^All features\b'
+    Start-Sleep -Milliseconds 450
+    Write-Output 'PASS selected Personal, confirmed the device and reached the workspace'
+}
 # The hosted desktop can be narrower than the wide layout. Keep the right
 # edge visible and verify the actual client width before sending any input.
 function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
@@ -267,7 +309,13 @@ while ([DateTime]::UtcNow -lt $limit) {
         }
         $bitmap.Save($OutputFile, [System.Drawing.Imaging.ImageFormat]::Png)
         if ($painted -and ($Contrast -or $values[2] -lt 4)) {
-            if ($View -eq "workspace") { Confirm-WivreWorkspaceWindow $handle }
+            if ($View -eq "workspace") {
+                if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Personal workspace needs an isolated runner'}
+                Open-WivrePersonalWorkspace $handle
+                $graphics.CopyFromScreen($pt, [System.Drawing.Point]::Empty, $rect.Size)
+                $bitmap.Save((Join-Path (Split-Path $OutputFile) 'windows-personal.png'), [System.Drawing.Imaging.ImageFormat]::Png)
+                Confirm-WivreWorkspaceWindow $handle
+            }
             Write-Output "PASS $detail"
             exit 0
         }
