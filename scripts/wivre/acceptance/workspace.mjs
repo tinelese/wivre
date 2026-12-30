@@ -262,13 +262,25 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       const cleanButton = page.getByTestId('storage-task-cleanup');
       const placeButton = page.getByTestId('storage-task-location');
       const taskRegion = page.locator('#storage-task-content');
-      const background = element => element.evaluate(el => getComputedStyle(el).backgroundColor);
       const taskSelected = async (element, name) => {
         await expect(element).toHaveAttribute('aria-pressed', 'true');
         await expect(element).toHaveAttribute('aria-controls', 'storage-task-content');
         await expect(taskRegion).toHaveAccessibleName(name);
-        const other = element === recordButton ? cleanButton : recordButton;
-        assert.notEqual(await background(element), await background(other), 'Task selection disappeared in system colors');
+        // Read all three buttons in one rendered frame, including the one
+        // that just lost selection. Their colors must not fade through each other.
+        const buttons = await element.evaluate(async el => {
+          await new Promise(resolve => requestAnimationFrame(resolve));
+          return Array.from(el.parentElement.querySelectorAll('button'),button => {
+            const css = getComputedStyle(button);
+            return {target:button===el,pressed:button.getAttribute('aria-pressed'),paper:css.backgroundColor,
+              ink:css.color,duration:css.transitionDuration};
+          });
+        });
+        const selected = buttons.find(v => v.target);
+        assert.equal(buttons.length,3);
+        assert.equal(buttons.filter(v => v.pressed==='true').length,1);
+        assert.ok(buttons.every(v => v.paper !== v.ink && (v.target || v.paper !== selected.paper) && v.duration==='0s'),
+          'Task selection disappeared in system colors ' + JSON.stringify(buttons));
       };
       await taskSelected(recordButton, '记录');
       const chunks = page.locator('#storage-policy-store-chunks');
