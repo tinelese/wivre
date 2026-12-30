@@ -847,7 +847,7 @@ try {
           await jump.click();
           await expect(jump).toHaveAttribute('aria-pressed', 'true');
           await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(2);
-          await expect(editor.locator('[data-editor-section=' + key + '] h3')).toBeInViewport();
+          await expect(editor.locator('#channel-panel-' + key + ' h3').first()).toBeInViewport();
         }
         const name = page.getByTestId('channel-name-input');
         await expect(name).toHaveValue('DeepSeek');
