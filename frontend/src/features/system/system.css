@@ -63,9 +63,9 @@
   .wivre-backup-actions button { flex-direction:column; padding:.6rem .2rem; line-height:1.35; }
 }
 
-.wivre-providers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1.35rem}
-.wivre-providers > div {min-height:3rem;border-bottom:1px solid var(--border)}
-.wivre-providers label {flex:1;min-height:3rem}
+.wivre-quota-providers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1.35rem}
+.wivre-quota-providers > div {min-height:3rem;border-bottom:1px solid var(--border)}
+.wivre-quota-providers label {flex:1;min-height:3rem}
 .wivre-storage .wivre-backup-actions {
   display:flex;flex-wrap:wrap;gap:.35rem;border-bottom:1px solid var(--border);
 }

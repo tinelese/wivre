@@ -1029,23 +1029,10 @@ try {
     }
     if (extras) {
       await visit('/system/requests?tab=quota');
-      await expect(page.locator('.wivre-providers [role=switch]')).toHaveCount(7);
-      await page.getByTestId('budget-add').click();
-      const limit = page.locator('#budget-limit');
-      await limit.fill('-1');
-      await expect(page.getByTestId('budget-save')).toBeDisabled();
-      await limit.fill('50000');
-      await page.getByTestId('budget-save').click();
-      await expect(page.getByTestId('budget-editor')).toHaveCount(0);
-      await expect(page.getByTestId('channel-budgets')).toContainText('Studio test');
-      await page.reload();
-      await expect(page.getByTestId('channel-budgets')).toContainText('50,000');
+      await expect(page.locator('.wivre-quota-providers [role=switch]')).toHaveCount(0);
+      await expect(page.getByTestId('provider-quota-empty')).toBeVisible();
       await shot('channel-quota');
-      await page.getByTestId('budget-edit').click();
-      await page.getByTestId('budget-clear').click();
-      await expect(page.getByTestId('budget-add')).toBeVisible();
-      await expect(page.getByTestId('budget-edit')).toHaveCount(0);
-      console.log('PASS trimmed provider quota collection and personal budget save, reload and remove');
+      console.log('PASS generic loopback API keys do not offer account quota queries');
       await visit('/system/operations?tab=storage');
       const mode = page.locator('#storage-optimization-mode');
       await mode.click();
