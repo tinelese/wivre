@@ -280,7 +280,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
         assert.equal(buttons.length,3);
         assert.equal(buttons.filter(v => v.pressed==='true').length,1);
         assert.ok(buttons.every(v => v.paper !== v.ink && (v.target || v.paper !== selected.paper) && v.duration==='0s'),
-          'Task selection disappeared in system colors ' + JSON.stringify(buttons));
+          'Unexpected task ink, background or transition in system colors ' + JSON.stringify(buttons));
       };
       await taskSelected(recordButton, '记录');
       const chunks = page.locator('#storage-policy-store-chunks');

@@ -54,13 +54,12 @@ export function ThemeProvider({
 
     let cleanup: ReturnType<typeof setTimeout> | undefined;
     const applyTheme = (theme: Theme) => {
-      // Remove existing theme and color scheme classes
-      root.classList.remove('light', 'dark', 'wivre', 'blue', 'green', 'purple', 'orange', 'red', 'black', 'cream', 'claude', 'starry');
+      root.classList.remove('light', 'dark');
 
       const systemTheme = mediaQuery.matches ? 'dark' : 'light';
       const effectiveTheme = theme === 'system' ? systemTheme : theme;
 
-      // Add theme and color scheme classes with transition
+      // The Wivre palette stays mounted while the surface switches modes.
       const still = root.classList.contains('wivre-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       root.style.transition = still ? 'none' : 'background-color 0.22s ease, color 0.22s ease';
       root.classList.add(effectiveTheme, colorScheme);
