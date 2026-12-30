@@ -34,8 +34,12 @@ func (RequestBodyChunkRef) Fields() []ent.Field {
 
 func (RequestBodyChunkRef) Indexes() []ent.Index {
 	return []ent.Index{
-		index.Fields("request_id", "position").Unique().StorageKey("request_body_chunk_refs_by_request_position"),
-		index.Fields("execution_id", "position").Unique().StorageKey("request_body_chunk_refs_by_execution_position"),
+		// A reference belongs to exactly one owner. SQLite and PostgreSQL can
+		// omit the unused half of each index. MySQL keeps full unique indexes.
+		index.Fields("request_id", "position").Unique().StorageKey("request_body_chunk_refs_by_request_position").
+			Annotations(entsql.IndexWhere("request_id IS NOT NULL")),
+		index.Fields("execution_id", "position").Unique().StorageKey("request_body_chunk_refs_by_execution_position").
+			Annotations(entsql.IndexWhere("execution_id IS NOT NULL")),
 		index.Fields("chunk_id").StorageKey("request_body_chunk_refs_by_chunk"),
 	}
 }

@@ -46,6 +46,15 @@ func filterEquivalentDefaultChangesFrom(changes []aschema.Change, sqlite bool) [
 		kept := make([]aschema.Change, 0, len(mt.Changes))
 		for _, ic := range mt.Changes {
 			switch change := ic.(type) {
+			case *aschema.ModifyIndex:
+				// Atlas otherwise copies the entire SQLite reference table
+				// for a predicate-only change, resetting its ID high-water
+				// mark. Keep the replacement in the same Ent transaction.
+				if sqlite && mt.T.Name == "request_body_chunk_refs" && change.Change == aschema.ChangeAttr &&
+					change.From.Unique && change.To.Unique && change.From.Name == change.To.Name {
+					kept = append(kept, &aschema.DropIndex{I: change.From}, &aschema.AddIndex{I: change.To})
+					continue
+				}
 			case *aschema.ModifyColumn:
 				if isEquivalentDefaultChange(change) {
 					continue
