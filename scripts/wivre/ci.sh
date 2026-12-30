@@ -259,6 +259,8 @@ GO
             -test.v -test.timeout=8m -test.run '^TestWivreMediaReplay$' || return 1
     done
     check media-comparison python3 -B scripts/wivre/acceptance/compare-media.py "$OUT/evidence" || return 1
+    check block-sweep env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BLOCK_REPORT="$OUT/evidence/block-sweep.json" \
+        "$OUT/current-owners.test" -test.v -test.timeout=8m -test.run '^TestWivreMediaBlockSweep$' || return 1
     # Profile separately so the profiler never affects the paired timings.
     # Export aggregate symbol/cost tables only; keep profiles in job scratch.
     for label in native codex; do
