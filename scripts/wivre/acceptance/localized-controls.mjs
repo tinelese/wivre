@@ -170,8 +170,15 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
     await expect(group.locator('[data-editor-section]:visible')).toHaveCount(2);
     await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(more ? 10 : 4);
     const title = group.locator('h3').first();
-    await title.evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
-    await expect(title).toBeInViewport();
+    if (key === 'connection' || key === 'runtime' || key === 'reliability') {
+      await title.evaluate((el, key) => {
+        const fields = el.closest('.wivre-editor-fields');
+        fields.scrollTop = key === 'connection' ? 0 : fields.scrollTop + el.getBoundingClientRect().top - fields.getBoundingClientRect().top - 12;
+      }, key);
+    }
+    await expect(title).toBeInViewport({ratio:.96});
+    await expect(editor.locator('[data-slot=dialog-title]')).toBeInViewport({ratio:.96});
+    await expect(editor.locator('[data-slot=dialog-close]').first()).toBeInViewport({ratio:.96});
   };
   for (const [width,height] of [[1320,900],[390,844],[320,640],[844,390]]) {
     await page.setViewportSize({width,height});
@@ -214,6 +221,8 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   await expect(advanced).toHaveAttribute('aria-expanded','true');
   await expect(retries).toBeFocused();
   await expect(retries).toHaveAttribute('aria-invalid','true');
+  await expect(retries).toBeInViewport({ratio: .98});
+  await expect(editor.locator('[data-slot=dialog-title]')).toBeInViewport({ratio:.98});
   await capture('editor-validation');
   await retries.fill('2');
   await jump('connection');
@@ -230,7 +239,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   assert.ok(node.supportedModels.includes('review-demo'));
   assert.equal(node.settings.maxSingleChannelRetries, 2);
   console.log('PASS editing five channel sections at four sizes, masked keys, validation focus, draft changes, retry and model persistence');
-  return {sizes, omittedCredentials: true, validationFocus: true, keyManager: true, modelManager: true, saved: true};
+  return {sizes, pinnedFrame: true, omittedCredentials: true, validationFocus: true, keyManager: true, modelManager: true, saved: true};
 }
 
 export async function localizedControls({ page, output, base, visit, gql, selectChinese, localProvider, mockKey }) {

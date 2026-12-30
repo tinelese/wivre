@@ -1134,3 +1134,23 @@ header.wivre-native-titlebar {
 .wivre-magma {background-image:linear-gradient(100deg,#83180e,#ee2911 32%,#ffb15a 47%,#ff4422 55%,#83180e) !important;background-size:200% 100% !important;box-shadow:0 0 8px #f33b2188}
 @keyframes magma-progress {to {background-position:-200% 0}}
 @media(prefers-reduced-motion:no-preference) {html:not(.wivre-still) .wivre-magma {animation:magma-progress 1.6s linear infinite}}
+
+/* Shared by Settings, account and channel sections, independent of visit order. */
+.wivre-disclosure {border-top:1px solid var(--border);min-width:0}
+.wivre-disclosure > summary {
+  cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+  font-size:.95rem;font-weight:550;line-height:1.45;min-height:3rem;padding:.65rem .25rem;
+  list-style:none;overflow-wrap:anywhere;color:var(--foreground);
+}
+.wivre-disclosure > summary::-webkit-details-marker {display:none}
+.wivre-disclosure > summary::after {
+  content:'';width:.5rem;height:.5rem;flex:none;margin-inline-end:.45rem;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-.12rem) rotate(45deg);
+}
+.wivre-disclosure[open] > summary::after {transform:translateY(.12rem) rotate(225deg)}
+.wivre-disclosure > summary:hover {background:var(--muted)}
+@media (prefers-reduced-motion:no-preference) {
+  .wivre-disclosure > summary::after {transition:transform .16s ease}
+}
+.wivre-disclosure[open] {padding-bottom:.75rem}
+.wivre-disclosure > summary:focus-visible {outline:2px solid var(--ring);outline-offset:-2px}

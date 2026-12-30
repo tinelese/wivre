@@ -4,7 +4,7 @@ import test from 'node:test';
 import ts from 'typescript';
 
 // Exercise the dialog's Codex form-state recall without loading React, then pin
-// how the Codex form wires the WebSocket checkbox into the submitted input.
+// how the Codex form wires the WebSocket transport selector into the submitted input.
 const source = readFileSync(new URL('./channels-action-dialog.tsx', import.meta.url), 'utf8');
 const ast = ts.createSourceFile('channels-action-dialog.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
@@ -75,14 +75,16 @@ test('Codex API format is a fixed Responses label with one labeled transport sel
   const block = between("{selectedProvider === 'codex' && (", "{isCopilotType && (");
   assert.doesNotMatch(block, /SelectDropdown|OPENAI_RESPONSES_WEBSOCKET/, 'Codex must not offer a Responses / Responses WS selector');
   assert.match(block, /getApiFormatLabel\(OPENAI_RESPONSES\)/);
-  assert.match(block, /<label[^>]*>\s*\{getApiFormatLabel\(OPENAI_RESPONSES\)\}\s*<select data-testid='codex-transport'/);
-  assert.deepEqual(Array.from(block.matchAll(/<option value='([^']+)'/g), match => match[1]), ['http','available','prefer']);
-  assert.match(block, /setCodexResponsesWebSocket\(event.target.value !== 'http'\)/);
+  assert.match(block, /<label htmlFor='codex-transport'>\{getApiFormatLabel\(OPENAI_RESPONSES\)\}<\/label>/);
+  assert.match(block, /<SelectTrigger id='codex-transport' data-testid='codex-transport'/);
+  assert.doesNotMatch(block, /<select\b/);
+  assert.deepEqual(Array.from(block.matchAll(/<SelectItem value='([^']+)'/g), match => match[1]), ['http','available','prefer']);
+  assert.match(block, /setCodexResponsesWebSocket\(value !== 'http'\)/);
   assert.match(block, /data-testid='codex-responses-websocket-url'/);
   assert.match(block, /data-testid='codex-responses-websocket-upgrade-note'/);
 });
 
-test('Codex submit serializes the checkbox into canonical endpoints and requires an HTTP(S) Base URL', () => {
+test('Codex submit serializes the transport selector into canonical endpoints and requires an HTTP(S) Base URL', () => {
   const submit = between('const onSubmit = async', 'const addModel = () =>');
   assert.match(submit, /buildCodexResponsesEndpoints\(initialRow\?\.endpoints, codexResponsesWebSocket\)/);
   assert.match(submit, /isCodexType \? 'http' : responsesTransport/);
@@ -105,10 +107,10 @@ test('official and auth.json submit the canonical Base URL, and switching back t
   assert.match(authTabs, /form\.setValue\('baseURL', codexThirdPartyBaseURLRef\.current\)/);
 });
 
-test('localizes the Codex WebSocket checkbox, derived URL and legacy upgrade note', () => {
+test('localizes the Codex WebSocket transport selector, derived URL and legacy upgrade note', () => {
   for (const locale of ['en', 'zh-CN']) {
     const messages = JSON.parse(readFileSync(new URL(`../../../locales/${locale}/channels.json`, import.meta.url), 'utf8'));
-    assert.ok(messages['channels.dialogs.fields.apiFormat.codexWebSocket.label'], `${locale} checkbox label missing`);
+    assert.ok(messages['channels.dialogs.fields.apiFormat.codexWebSocket.label'], `${locale} transport selector label missing`);
     assert.match(messages['channels.dialogs.fields.apiFormat.codexWebSocket.derivedURL'] ?? '', /\{\{url\}\}/, `${locale} derived URL missing`);
     assert.ok(messages['channels.dialogs.fields.apiFormat.codexWebSocket.legacyUpgrade'], `${locale} legacy note missing`);
   }
@@ -116,7 +118,7 @@ test('localizes the Codex WebSocket checkbox, derived URL and legacy upgrade not
 
 test('Codex maps the preferred transport to the WebSocket preference and saves it on create and edit', () => {
   const format = between("{selectedProvider === 'codex' && (", "{isCopilotType && (");
-  assert.match(format, /setPreferResponsesWebSocket\(event.target.value === 'prefer'\)/);
+  assert.match(format, /setPreferResponsesWebSocket\(value === 'prefer'\)/);
   assert.match(format, /!codexResponsesWebSocket \? 'http' : \(preferResponsesWebSocket \?\? initialRow\?\.settings\?\.preferResponsesWebSocket\) \? 'prefer' : 'available'/);
   const submit = between('const onSubmit = async', 'const addModel = () =>');
   assert.match(submit, /const webSocketPreferencePatch = isCodexType \? \{ preferResponsesWebSocket \} : \{\}/);

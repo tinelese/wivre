@@ -831,14 +831,16 @@ export function ChannelsActionDialog({
       const target = targetId
         ? panel.querySelector<HTMLElement>('#' + targetId)
         : invalid && panel.querySelector<HTMLElement>('[aria-invalid=true]:not([type=hidden]):not(:disabled)');
-      if (target) {
-        target.focus({ preventScroll: true });
-        target.scrollIntoView({ block: 'center' });
-      } else {
-        const heading = panel.querySelector<HTMLElement>('h3');
-        heading?.focus({ preventScroll: true });
-        if (invalid || page !== 'connection') heading?.scrollIntoView({ block: 'start' });
-      }
+      const destination = target || panel.querySelector<HTMLElement>('h3');
+      if (!destination) return;
+      destination.focus({ preventScroll: true });
+      if (!invalid && page === 'connection' && !target) return;
+
+      // Keep the header and actions pinned. scrollIntoView would also
+      // scroll the portal or the page beneath this form on narrow screens.
+      const rect = destination.getBoundingClientRect();
+      const inset = target ? Math.max(12, (fields.clientHeight - rect.height) / 2) : 12;
+      fields.scrollTop += rect.top - fields.getBoundingClientRect().top - inset;
     });
   }, []);
 
@@ -3189,7 +3191,7 @@ export function ChannelsActionDialog({
             event.preventDefault();
             const target = hasSidePanel ? '[data-editor-view]:not([hidden]) [data-editor-back]'
               : !initialRow && !window.matchMedia('(pointer: coarse)').matches ? '[data-testid=channel-name-input]' : '[data-slot=dialog-title]';
-            if (event.currentTarget instanceof HTMLElement) event.currentTarget.querySelector<HTMLElement>(target)?.focus();
+            if (event.currentTarget instanceof HTMLElement) event.currentTarget.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
           }}
         >
           <DialogHeader>
@@ -3415,23 +3417,30 @@ export function ChannelsActionDialog({
                         </div>
 
                         {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
-                        <label className='wivre-plugin-preset'>
-                          {t('channels.pluginProvider.label')}
-                          <select className='border-input bg-background min-h-11 w-full min-w-0 rounded-xl border px-2' defaultValue=''
-                            disabled={hasCredentials}
-                            onChange={(event) => {
-                              const preset = presets.find(({ key }) => key === event.currentTarget.value);
-                              if (preset) applyProviderPreset(preset.provider);
-                              event.currentTarget.value = '';
-                            }}>
-                            <option value=''>{presetName || t('channels.pluginProvider.choose')}</option>
-                            {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
-                          </select>
-                          <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
-                          {presetName && currentProvider && (
-                            <span className='text-xs'>{t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}</span>
-                          )}
-                        </label>
+                          <div className='wivre-plugin-preset'>
+                            <label htmlFor='channel-provider-preset'>{t('channels.pluginProvider.label')}</label>
+                            <Select
+                              value=''
+                              disabled={hasCredentials}
+                              onValueChange={(value) => {
+                                const preset = presets.find(({ key }) => key === value);
+                                if (preset) applyProviderPreset(preset.provider);
+                              }}
+                            >
+                              <SelectTrigger id='channel-provider-preset' aria-label={t('channels.pluginProvider.label')}>
+                                <SelectValue placeholder={presetName || t('channels.pluginProvider.choose')} />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {presets.map(({ key, plugin, provider }) => (
+                                  <SelectItem key={key} value={key} data-preset={key}>{provider.name} · {plugin}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
+                            {presetName && currentProvider && (
+                              <span className='text-xs'>{t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}</span>
+                            )}
+                          </div>
                       )}
                         {variant && !presetName && (!isOAuthChannel || isCodexType) && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
                           <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
@@ -3596,20 +3605,25 @@ export function ChannelsActionDialog({
                         )}
                         {selectedProvider === 'codex' && (
                           <div className='min-w-0'>
-                            <label className='grid gap-2 text-sm font-medium'>
-                              {getApiFormatLabel(OPENAI_RESPONSES)}
-                              <select data-testid='codex-transport' className='w-full min-w-0'
-                                aria-label={t('channels.dialogs.transport')}
+                            <div className='grid gap-2 text-sm font-medium'>
+                              <label htmlFor='codex-transport'>{getApiFormatLabel(OPENAI_RESPONSES)}</label>
+                              <Select
                                 value={!codexResponsesWebSocket ? 'http' : (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) ? 'prefer' : 'available'}
-                                onChange={event => {
-                                  setCodexResponsesWebSocket(event.target.value !== 'http');
-                                  setPreferResponsesWebSocket(event.target.value === 'prefer');
-                                }}>
-                                <option value='http'>{t('wivre.httpOnly')}</option>
-                                <option value='available'>{t('channels.editor.httpFirst')}</option>
-                                <option value='prefer'>{t('channels.editor.wsFirst')}</option>
-                              </select>
-                            </label>
+                                onValueChange={(value) => {
+                                  setCodexResponsesWebSocket(value !== 'http');
+                                  setPreferResponsesWebSocket(value === 'prefer');
+                                }}
+                              >
+                                <SelectTrigger id='codex-transport' data-testid='codex-transport' aria-label={t('channels.dialogs.transport')}>
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value='http' data-transport='http'>{t('wivre.httpOnly')}</SelectItem>
+                                  <SelectItem value='available' data-transport='available'>{t('channels.editor.httpFirst')}</SelectItem>
+                                  <SelectItem value='prefer' data-transport='prefer'>{t('channels.editor.wsFirst')}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </div>
                             {codexResponsesWebSocket && (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) && (
                               <p className='mt-1.5 text-xs text-muted-foreground'>{t('channels.editor.wsImages')}</p>
                             )}
@@ -3766,7 +3780,7 @@ export function ChannelsActionDialog({
                         {fieldError('channel-oauth-start')}
                         {fieldError('channel-auth-json')}
                         {isXAISubscriptionType && (
-                          <details className='wivre-editor-extra'>
+                          <details className='wivre-disclosure'>
                             <summary>{t('channels.dialogs.xaiSso.label')}</summary>
                             <div className='grid gap-2'>
                               <Textarea

@@ -731,6 +731,7 @@ edited	frontend/src/features/auth/sign-in/login-styles.css	frontend/src/features
 edited	frontend/src/features/auth/sign-up/components/sign-up-form.tsx	frontend/src/features/auth/sign-up/components/sign-up-form.tsx
 edited	frontend/src/features/auth/sign-up/index.tsx	frontend/src/features/auth/sign-up/index.tsx
 added	-	frontend/src/features/channels/components/automatic-price-list.tsx
+edited	frontend/src/features/channels/components/channel-api-key-strategy.tsx	frontend/src/features/channels/components/channel-api-key-strategy.tsx
 added	-	frontend/src/features/channels/components/channel-editor-sections.test.mjs
 added	-	frontend/src/features/channels/components/channel-editor-sections.tsx
 added	-	frontend/src/features/channels/components/channel-editor-state.ts

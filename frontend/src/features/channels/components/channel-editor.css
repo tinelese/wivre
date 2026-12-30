@@ -12,7 +12,7 @@
   max-height: calc(100dvh - 1.5rem);
   min-width: 0;
   gap: 0;
-  overflow: hidden;
+  overflow: clip;
   border-radius: 1.45rem;
   padding: 0;
   text-align: start;
@@ -171,7 +171,7 @@
   background: color-mix(in srgb, var(--muted) 72%, transparent);
   overflow-wrap: anywhere;
 }
-.wivre-plugin-preset select { font-weight: 460; }
+.wivre-plugin-preset [data-slot='select-trigger'] { font-weight: 460; }
 .wivre-provider-options {
   display: grid;
   gap: .32rem;
@@ -379,7 +379,6 @@
 }
 .wivre-editor-access button:disabled[aria-pressed='false'] { opacity: .65; }
 .wivre-editor-fields details summary { font-size: .84rem; padding-block: .65rem; }
-.wivre-editor-extra { border-top: 1px solid var(--border); }
 .wivre-editor-saved {
   display: flex;
   align-items: center;
