@@ -140,6 +140,7 @@ function GatewaySummary({ stats }: { stats: DashboardStats }) {
         <strong data-testid='dashboard-today'>{formatNumber(requestVolume.requestsToday)}</strong>
         <p>
           <span>{t('dashboard.stats.thisWeek')} {formatNumber(requestVolume.requestsThisWeek)}</span>
+          <span>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</span>
           {growth !== null && <span>{t('home.change', { value: (growth > 0 ? '+' : '') + growth.toFixed(1) })}</span>}
         </p>
       </div>
@@ -150,18 +151,18 @@ function GatewaySummary({ stats }: { stats: DashboardStats }) {
           <div className='wivre-completion-track' aria-hidden='true' data-available={rate !== null}>
             {rate !== null && <div style={{ width: rate + '%' }} />}
           </div>
-          <small>{t('dashboard.stats.completedCount', { value: formatNumber(completedRequests) })}</small>
         </div>
         <div>
           <span>{t('dashboard.stats.allTimeRequests')}</span>
           <strong data-testid='dashboard-total'>{formatNumber(totalRequests)}</strong>
-          <small>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</small>
         </div>
         <div className={failedRequests > 0 ? 'wivre-failures' : undefined}>
           <span>{t('dashboard.stats.allTimeFailed')}</span>
           <strong data-testid='dashboard-failed'>{formatNumber(failedRequests)}</strong>
-          <small>{t('dashboard.stats.terminalNote')}</small>
         </div>
+        <small className='wivre-success-basis'>
+          {t('dashboard.stats.completedCount', { value: formatNumber(completedRequests) })} · {t('dashboard.stats.terminalNote')}
+        </small>
       </div>
       <div className='wivre-home-period'>
         {projectId && checkRouteAccess('/project/requests').hasAccess && (

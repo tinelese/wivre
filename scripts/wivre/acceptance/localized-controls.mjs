@@ -389,7 +389,12 @@ export async function localizedControls({ page, output, base, visit, gql, select
   for (const width of [1320, 390, 320]) {
     await size(width);
     const row = page.getByTestId('recent-preview').first();
-    await expect(row).toBeInViewport({ratio: width === 320 ? .3 : .9});
+    await expect(row).toBeInViewport({ ratio: .99 });
+    const dock = page.locator('nav.wivre-glass');
+    if (width < 768) {
+      const [bounds, bar] = await Promise.all([row.boundingBox(), dock.boundingBox()]);
+      assert.ok(bounds && bar && bounds.y + bounds.height <= bar.y, 'recent request covered at ' + width);
+    }
     assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await capture('home-active-' + width);
   }
@@ -417,6 +422,8 @@ export async function localizedControls({ page, output, base, visit, gql, select
   }
   await visit('/analytics');
   await expect(page.getByTestId('analytics-token-count')).toHaveText('60');
+  await expect(page.getByTestId('task-navigation')).toHaveCount(0);
+  await expect(page.getByTestId('usage-project-link')).toHaveAttribute('href', /\/project\/usage-stats$/);
   for (const width of [1320, 390]) {
     await size(width);
     for (const [kind, name] of [['cost', '已知费用'], ['requestCount', '用量记录'], ['totalTokens', '总消耗 Token']]) {

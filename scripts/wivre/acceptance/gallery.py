@@ -36,7 +36,8 @@ assert passed >= required, sorted(required - passed)
 root = run / "gallery"
 (root / "previews").mkdir(parents=True)
 (root / "evidence").mkdir()
-for name in ("routes.tsv", "browser.json", "accessibility.json", "views.json", "workspace.json", "touch.json"):
+for name in ("routes.tsv", "browser.json", "accessibility.json", "views.json", "workspace.json", "touch.json",
+             "localized-controls.json", "chart-layout.json"):
     shutil.copyfile(run / "evidence" / name, root / "evidence" / name)
 metrics = json.loads((root / "evidence/browser.json").read_text())
 widths = {item["width"] for item in metrics["layouts"]}
@@ -57,7 +58,8 @@ def shot(file, subtitle):
     name = file + ".png"
     source = (
         "evidence"
-        if name.startswith(("workspace-", "touch-", "zh-editor-", "zh-provider-", "zh-quota.", "zh-pricing.", "zh-oauth-"))
+        if name.startswith(("workspace-", "touch-", "zh-editor-", "zh-provider-", "zh-quota.", "zh-pricing.", "zh-oauth-",
+                            "zh-home-", "zh-usage-", "zh-plot-", "zh-settings-", "zh-price-"))
         else "native"
         if name.startswith("native-")
         else "remote"
@@ -128,16 +130,44 @@ for id, title, copy, items in [
         "渠道与供应商配额",
         "在隔离网关中编辑已有渠道。这里的余额由测试环境内的 HTTPS 模拟供应商返回。",
         [
-            ("zh-editor-connection", "连接 · 编辑地址与凭据"),
-            ("zh-editor-models", "模型 · 选择可用模型"),
+            ("zh-editor-connection", "连接与模型并排 · 编辑地址和凭据"),
+            ("zh-editor-models", "模型 · 添加、移除和撤销"),
             ("zh-editor-routing", "路由 · 映射与匹配"),
             ("zh-editor-runtime", "传输 · 请求和响应"),
             ("zh-editor-reliability", "重试 · 错误处理"),
             ("zh-editor-validation", "保存时定位需要修改的字段"),
             ("zh-pricing", "模型定价 · 自动匹配"),
+            ("zh-price-provider-1320", "手动选择参考价格 · 服务商"),
+            ("zh-price-model-1320", "选择服务商后查找模型"),
             ("zh-quota", "供应商配额 · 已连接的渠道"),
             ("zh-provider-reading", "插件读取的供应商余额"),
             ("zh-provider-toolbar", "从顶部工具栏查询余额"),
+        ],
+    ),
+    (
+        "usage",
+        "概览与网关用量",
+        "概览优先显示运行情况和最近请求。打开网关用量后，点整块指标切换趋势，或按模型等维度查看构成、排行和明细。图中数据来自回环测试。",
+        [
+            ("zh-home-personal-1320", "个人网关 · 最近请求、接入与调试"),
+            ("zh-home-active-1320", "团队工作区 · 请求与项目切换"),
+            ("zh-usage-1320", "网关用量 · 指标和日期"),
+            ("zh-plot-trend-1320", "按日查看用量变化"),
+            ("zh-usage-model-1320", "模型排行 · 展开明细"),
+            ("zh-plot-period-1320", "按需查看时段对比"),
+            ("zh-plot-performance-1320", "性能 · 按时段查看"),
+        ],
+    ),
+    (
+        "settings",
+        "设置",
+        "记录、清理、位置与备份使用相同的导航。低频选项在所在行展开，主菜单保留当前阅读位置。",
+        [
+            ("zh-settings-storage", "存储 · 记录和保留策略"),
+            ("zh-settings-backup", "备份与恢复"),
+            ("zh-settings-clients", "客户端兼容 · 内置策略和高级选项"),
+            ("zh-settings-forwarding", "请求转发 · 全局规则"),
+            ("zh-settings-events", "事件通知 · 可订阅事件"),
         ],
     ),
     (
@@ -164,6 +194,8 @@ for id, title, copy, items in [
             ("zh-390-home", "浅色概览"),
             ("zh-390-channels", "渠道 · 模型、协议和健康状态"),
             ("zh-editor-connection-390", "编辑渠道 · 手机"),
+            ("zh-editor-connection-320", "编辑渠道 · 小屏连接页"),
+            ("zh-price-provider-320", "选择服务商 · 320 像素宽"),
             ("zh-editor-model-list-320", "模型选择 · 320 像素宽"),
             ("zh-provider-reading-390", "查询供应商余额 · 手机"),
             ("zh-390-models", "模型路由 · 手机"),
@@ -176,6 +208,10 @@ for id, title, copy, items in [
             ("workspace-storage-cleanup-phone", "手动清理与自动保留天数"),
             ("zh-390-project-requests", "请求状态"),
             ("zh-390-analytics", "用量分析"),
+            ("zh-home-personal-390", "个人 · 最近请求"),
+            ("zh-home-active-390", "团队 · 最近请求"),
+            ("zh-usage-390", "手机 · 网关用量"),
+            ("zh-usage-dates-390", "选择更多日期"),
             ("zh-390-plugins", "内置插件"),
             ("zh-390-system-operations", "存储策略"),
             ("channel-editor-320", "小屏新增渠道 · 320 像素宽"),

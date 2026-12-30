@@ -107,5 +107,5 @@
   "dashboard.stats.terminalSuccess": "累计成功率",
   "dashboard.stats.allTimeFailed": "累计失败请求",
   "dashboard.stats.terminalNote": "成功率只计成功与失败请求",
-  "dashboard.stats.projectFailures": "当前项目失败请求"
+  "dashboard.stats.projectFailures": "项目失败请求"
 }

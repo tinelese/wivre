@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Logs } from 'lucide-react';
+import { ArrowUpRight, Logs } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -159,10 +159,20 @@ function AnalyticsWorkspace() {
     <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-3 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('wivre.gatewayUsage')}</h1>
-        {projectId && checkRouteAccess('/project/requests').hasAccess && (
-          <Button variant='outline' asChild>
-            <Link to='/project/requests'><Logs aria-hidden />{t('analytics.requests')}</Link>
-          </Button>
+        {projectId && (
+          <div className='flex flex-wrap items-center gap-x-2 text-sm'>
+            {checkRouteAccess('/project/usage-stats').hasAccess && (
+              <Link className='inline-flex min-h-12 items-center gap-1 px-2 hover:underline' to='/project/usage-stats'
+                data-testid='usage-project-link'>
+                {t('wivre.projectUsage')}<ArrowUpRight className='size-4' aria-hidden />
+              </Link>
+            )}
+            {checkRouteAccess('/project/requests').hasAccess && (
+              <Button variant='ghost' className='min-h-12 px-2' asChild>
+                <Link to='/project/requests'><Logs aria-hidden />{t('analytics.requests')}</Link>
+              </Button>
+            )}
+          </div>
         )}
       </div>
       <Tabs value={view} activationMode='manual' onValueChange={next => {

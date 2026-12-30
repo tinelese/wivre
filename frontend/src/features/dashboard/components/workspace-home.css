@@ -51,6 +51,7 @@
 .wivre-tallies > div {padding-inline:clamp(.75rem,1.5cqw,1.6rem);display:flex;flex-direction:column;gap:.5rem;min-width:0;overflow-wrap:anywhere}
 .wivre-tallies > div + div {border-inline-start:1px solid var(--border)}
 .wivre-tallies span,.wivre-tallies small {font-size:.8rem;line-height:1.42;color:var(--muted-foreground)}
+.wivre-tallies .wivre-success-basis {grid-column:1/-1;margin-top:.65rem;padding-inline:clamp(.75rem,1.5cqw,1.6rem);line-height:1.5;overflow-wrap:anywhere}
 .wivre-tallies .wivre-failures strong {color:var(--wivre-error)}
 .wivre-tallies strong {font-size:clamp(1.38rem,2.6cqw,2rem);font-weight:640;font-variant-numeric:tabular-nums;line-height:1.15;letter-spacing:-.03em}
 .wivre-completion-track {height:4px;border-radius:4px;background:var(--muted);overflow:hidden;max-width:7rem}
@@ -222,10 +223,19 @@
   .wivre-summary .wivre-tallies > div {padding-inline:clamp(.45rem,2.5cqi,.95rem)}
   .wivre-summary .wivre-tallies strong {font-size:clamp(1.05rem,4.4cqi,1.4rem)}
 }
-@container gateway-summary (max-width:22rem) {
-  .wivre-summary .wivre-tallies {grid-template-columns:minmax(0,1fr);padding:0 var(--home-pad)}
-  .wivre-summary .wivre-tallies > div {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:.2rem .75rem;padding:.65rem 0;border-inline-start:none}
+@container gateway-summary (max-width:26rem) {
+  .wivre-summary .wivre-volume {padding-block:.8rem}
+  .wivre-summary .wivre-tallies {padding-block:.75rem}
+  .wivre-summary .wivre-tallies > div {gap:.35rem;grid-row:span 3;grid-template-rows:subgrid;display:grid;align-content:start}
+  .wivre-summary .wivre-tallies strong {font-size:clamp(1rem,5.5cqi,1.2rem)}
+  .wivre-summary .wivre-success-basis {margin-top:.55rem}
+  .wivre-home-period {gap:.15rem .55rem;padding-inline:.65rem}
+  .wivre-home-period a {gap:.25rem;font-size:.82rem}
+}
+@container gateway-summary (max-width:17rem) {
+  .wivre-summary .wivre-tallies {grid-template-columns:minmax(0,1fr);padding:0 var(--home-pad) .5rem}
+  .wivre-summary .wivre-tallies > div {grid-row:auto;grid-template-rows:auto;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:.5rem 0;border-inline-start:none}
   .wivre-summary .wivre-tallies > div + div {border-top:1px solid var(--border)}
-  .wivre-summary .wivre-tallies small {grid-column:1/-1}
   .wivre-summary .wivre-completion-track {display:none}
+  .wivre-summary .wivre-success-basis {padding:0}
 }
