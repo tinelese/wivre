@@ -115,7 +115,7 @@ static inline Pigment smokedGlass(int ix,int iy,float x,float y) {
 // Parameterise the stream along its length, then shear the folds across
 // its thickness. Layers drift at different speeds under a frosted surface.
 typedef struct {
-    float centre,depth,mask,hot,foldA,foldB,foldC,swirl;
+    float centre,depth,mask,hot,foldA,foldB,foldC,swirl,drift;
 } Current;
 static Current currentAt(float x,float t) {
     float u=(x-FLOW_START)/(WIDTH-FLOW_START);
@@ -125,15 +125,24 @@ static Current currentAt(float x,float t) {
     float trail=sinf(x*.076f-t*1.86f+reach*2.4f+curl*.65f);
     Current a={
         63-43*u+meander*7.3f+reach*4.7f+curl*1.7f,
-        8.7f+u*5.8f+reach*2.4f+curl*1.65f,
+        10.5f+u*7.4f+reach*2.9f+curl*2.1f,
         fade((x-238)/142),
         .65f+.23f*curl+.12f*trail,
         .47f*reach+.27f*curl+.08f*trail,
         -.60f+.36f*meander+.17f*trail,
         .88f+.16f*curl+.34f*reach,
-        sinf(x*.037f-t*.85f+reach*2.6f)
+        sinf(x*.037f-t*.85f+reach*2.6f),x*.026f-t*.76f+meander*.23f
     };
     return a;
+}
+// Smooth value noise in advected coordinates. A dark crust separates
+// adjoining folds. Only the glowing seams reach the accent colour.
+static inline float eddies(float u,float v) {
+    int x=(int)u,y=(int)v;
+    if (u<x) --x;
+    if (v<y) --y;
+    float a=fade(u-x),b=fade(v-y);
+    return blend(blend(grain(x,y),grain(x+1,y),a),blend(grain(x,y+1),grain(x+1,y+1),a),b);
 }
 static inline Pigment lavaVeil(Pigment c,Current a,float y,float boundary) {
     float mask=a.mask*fade((boundary-y)/21);
@@ -141,20 +150,23 @@ static inline Pigment lavaVeil(Pigment c,Current a,float y,float boundary) {
     float plume=halo(d*.56f);
     // Soft radiance behind the veil. The dark current running alongside
     // the main fold keeps the brightest areas narrow and slightly sunken.
-    float r=d-a.foldA;
-    float twist=r+a.swirl*.44f*halo((d-.25f)*2.6f);
-    float fold=halo(twist*3.4f);
-    float vein=halo((twist+.20f)*8.5f);
-    float shell=halo((d-a.foldB)*4.8f);
-    float thread=halo((d-a.foldC)*7);
-    float shade=halo((twist-.42f)*5)*(.63f+.37f*a.swirl);
-    float glow=(.5f+.5f*a.hot)*fold+.26f*shell+.25f*thread;
-    float fire=unit(vein*(.27f+.8f*a.hot)+.3f*thread*a.hot+.23f*shell*(1-a.swirl));
-    float heat=mask*unit(.40f*plume+.68f*glow);
+    float swirl=eddies(a.drift-.45f*d,d*1.42f+a.swirl*.47f);
+    float fissure=eddies(a.drift*2.25f+swirl*.78f,d*3.6f-.58f*a.foldA);
+    float flow=swirl*.6f+fissure*.18f;
+    float twist=d-a.foldA+flow*.52f+a.swirl*.34f*halo((d-.25f)*2.6f);
+    float fold=halo(twist*2.3f);
+    float seam=halo((twist+.18f-.11f*fissure)*7.5f);
+    float shell=halo((d-a.foldB-flow*.45f)*3.7f);
+    float thread=halo((d-a.foldC+flow*.68f)*5.8f);
+    float shade=halo((twist-.52f+flow*.17f)*4.3f)*(.7f+.28f*a.swirl);
+    float liquid=unit(.64f+.69f*swirl+.32f*a.hot);
+    float glow=(.32f+.71f*liquid)*fold+.31f*shell+.27f*thread;
+    float fire=unit(seam*(.31f+.57f*a.hot+.42f*liquid)+.37f*thread*a.hot+.29f*shell*(1-a.swirl));
+    float heat=mask*unit(.45f*plume+.65f*glow);
     float shadow=mask*shade;
-    c.r+=mask*(44*plume+112*glow+39*fire)-54*shadow;
-    c.g+=mask*(2*plume+21*glow+60*fire*fire)-10*shadow;
-    c.b+=mask*(5*plume+5*glow+17*fire)-10*shadow;
+    c.r+=mask*(48*plume+108*glow+43*fire)-55*shadow;
+    c.g+=mask*(4*plume+23*glow+77*fire*fire)-13*shadow;
+    c.b+=mask*(3*plume+3*glow+22*fire)-12*shadow;
     c.a+=heat*.31f;
     return c;
 }
@@ -182,11 +194,11 @@ static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,flo
     float flux=under*fade(head/7)*fade((head-xx+17)/24);
     float shine=flux*(.22f+.78f*v.energy);
     float top=halo((y+7)*.17f);
-    float bounce=halo((y-8-v.eddy)*.25f);
+    float bounce=halo((y-8-v.eddy)*.25f)*fade((15-y)/5);
     float contact=under*halo((y-7)*.39f);
     float penumbra=flux*halo((y-10-v.energy*3)*.30f);
-    float occlusion=contact*.54f+penumbra*(.32f+.27f*v.energy);
-    float glow=shine*(top*86+bounce*62);
+    float occlusion=contact*.48f+penumbra*(.21f+.48f*v.energy);
+    float glow=shine*(top*102+bounce*58);
     glass.r=glass.r*(1-occlusion)+glow;
     glass.g=glass.g*(1-occlusion)+glow*(.20f+v.energy*.11f);
     glass.b=glass.b*(1-occlusion)+glow*.12f;
@@ -200,11 +212,11 @@ static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,flo
         float fill=xx<head ? 1 : 0;
         float ribbon=halo((y-v.eddy*1.83f+.54f*v.wave)*.66f);
         float strand=halo((y+1.55f+v.wave*.80f)*1.3f);
-        float energy=unit(.26f*ribbon+.24f*strand+.56f*v.energy+.35f*v.glint);
+        float energy=unit(.31f*ribbon+.27f*strand+.58f*v.energy+.32f*v.glint-.08f);
         float reflection=unit(1.3f-magnitude(y+3.6f)*1.15f);
         float molten=energy*energy;
         float red=203+67*energy+31*reflection-32*unit((d-2)*.33f);
-        float green=44+116*molten+42*reflection;
+        float green=37+137*molten+44*reflection;
         float blue=21+44*molten+22*reflection;
         glass.r=blend(glass.r,blend(28+.95f*yy,red,fill),inside);
         glass.g=blend(glass.g,blend(12+.38f*yy,green,fill),inside);

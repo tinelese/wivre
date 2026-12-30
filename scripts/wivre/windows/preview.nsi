@@ -36,7 +36,15 @@ Section
   ; Only emit the no-op fixture uninstaller in the runner's scratch area.
   ReadEnvStr $0 RUNNER_TEMP
   WriteUninstaller "$0\TestRemove.exe"
-  Sleep 7500
+  ; Wait only inside the preview. The PowerShell test releases this
+  ; section after observing the native bar and expanding the details.
+  StrCpy $1 0
+  capture:
+    IfFileExists "$0\WivrePreviewComplete" captured
+    Sleep 100
+    IntOp $1 $1 + 1
+    IntCmp $1 900 captured capture captured
+  captured:
 SectionEnd
 Section "Uninstall"
   Nop

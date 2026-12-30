@@ -36,6 +36,25 @@ try {
     Write-Output 'PASS transparency disabled, rounded solid fallback'
     if ([WivreWindow]::GetProp($window,'WivreMotion').ToInt32()) {throw 'Ignored client animation change'}
     & "$PSScriptRoot/installer-motion.ps1" -Window $window -ApplicationId $sample.Id -Prefix 'setup-large'
+    # The upper-right material remains visible, but its pixels must stop
+    # changing when the OS disables client-area animation.
+    $region = [WivreWindow]::Bounds([WivreWindow]::GetDlgItem($window,4906))
+    if ($region.Width -lt 180 -or $region.Height -lt 60) {throw 'Missing flow pane'}
+    $image = [System.Drawing.Bitmap]::new($region.Width,$region.Height)
+    $paint = [System.Drawing.Graphics]::FromImage($image)
+    try {
+        $pixels = @()
+        foreach ($frame in 1,2) {
+            Start-Sleep -Milliseconds 550
+            $paint.CopyFromScreen($region.Location,[System.Drawing.Point]::Empty,$region.Size)
+            $row=for ($x=20; $x -lt $region.Width-20; $x+=3) {
+                for ($y=12; $y -lt $region.Height-12; $y+=6) { $image.GetPixel($x,$y).ToArgb() }
+            }
+            $pixels += ($row -join ',')
+        }
+        if ($pixels[0] -ne $pixels[1]) {throw 'The material moved with animations disabled'}
+        Write-Output 'PASS stationary glass with motion disabled'
+    } finally { $paint.Dispose(); $image.Dispose() }
     $page = [WivreWindow]::FindWindowEx($window,[IntPtr]::Zero,'#32770',$null)
     [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($page,1001),245,[IntPtr]::Zero,[IntPtr]::Zero)
     $env:WIVRE_VERIFY_CONTROLS = '0'

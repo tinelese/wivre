@@ -3188,6 +3188,7 @@ added	-	scripts/wivre/acceptance/hosted-desktop-remote.sh
 added	-	scripts/wivre/acceptance/installer-contrast.ps1
 added	-	scripts/wivre/acceptance/installer-controls.cpp
 added	-	scripts/wivre/acceptance/installer-controls.ps1
+added	-	scripts/wivre/acceptance/installer-lava.ps1
 added	-	scripts/wivre/acceptance/installer-material.ps1
 added	-	scripts/wivre/acceptance/installer-motion.ps1
 added	-	scripts/wivre/acceptance/installer-panels.ps1
