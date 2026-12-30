@@ -5,6 +5,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -82,6 +83,17 @@ func TestNativeChromeAndTray(t *testing.T) {
 			}
 			time.Sleep(100 * time.Millisecond)
 		}
+		check, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+		defer cancel()
+		dom, err := view.Page().EvalContext(check, `JSON.stringify({ready:document.readyState,choice:window.__WIVRE_CHOICE__,
+			revision:window.__WIVRE_REVISION__,embedded:window.__WIVRE_VIEW__===true,element:!!document.querySelector('.wivre-native-drag-zone')})`)
+		t.Logf("native fixture embedded=%v state=%v error=%v", view.web != nil, dom, err)
+		mygo.RunOnMain(func() {
+			view.mu.Lock()
+			defer view.mu.Unlock()
+			t.Logf("listener=%v bounds=%+v locale=%s saved=%s menu=%q", view.observing, view.drag, mygo.App.Locale(),
+				readPanelPrefs(local.prefsPath).Language, local.trayMenu().Items()[0].Label)
+		})
 		t.Fatal("timeout waiting for", label)
 	}
 	menuMatches := func(code, label string) bool {
