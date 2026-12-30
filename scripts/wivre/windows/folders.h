@@ -129,11 +129,11 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         ribbon(dlg,78);
         label(dlg,title,4901,PAD,14,FLOW_START-PAD,40,TITLE_TEXT);
         label(dlg,tr(L"Folder",L"路径"),4902,PAD,54,FLOW_START-PAD,22,MUTED_TEXT);
-        HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,PAD,78,456,38,MESSAGE);
+        HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,PAD,78,444,38,MESSAGE);
         inset(edit);
         SendMessage(edit,EM_SETLIMITTEXT,MAX_PATH-9,0);
         SendMessage(edit,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(6),px(6)));
-        folderButton(dlg,tr(L"Open",L"打开"),OPEN,488,78,88,38);
+        folderButton(dlg,tr(L"Open",L"打开"),OPEN,486,78,90,38);
         folderButton(dlg,tr(L"Up",L"上一级"),UP,PAD,126,134,30);
         folderButton(dlg,tr(L"Home",L"用户目录"),HOME,PAD,160,134,30);
         folderButton(dlg,tr(L"Programs",L"应用目录"),PROGRAMS,PAD,194,134,30);

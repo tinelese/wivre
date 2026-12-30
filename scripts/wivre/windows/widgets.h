@@ -139,6 +139,103 @@ static void labelStyle(HWND h,int role) {
     if (h) SetWindowSubclass(h,labelProc,1,role);
 }
 
+// Common light model for the inset text field, quiet actions, and the
+// positive action. Use the parent coordinates for the exposed glass at
+// each corner. Preserve the native HWND hit area and keyboard focus.
+enum { NEUTRAL, PRIMARY, OPTION, NAVIGATION, TEXT_FIELD };
+static inline float cornerDistance(float x,float y,float width,float height,float radius) {
+    float a=min(x,width-x),b=min(y,height-y);
+    if (a>=radius || b>=radius) return min(a,b);
+    a-=radius;
+    b-=radius;
+    return radius-sqrtf(a*a+b*b);
+}
+static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL down,BOOL focus,BOOL enabled) {
+    RGBQUAD *bits=NULL;
+    int stride=0;
+    if (!buffer || contrastMode || FAILED(GetBufferedPaintBits(buffer,&bits,&stride)) ||
+        !bits || stride<r.right) return FALSE;
+    HWND root=GetAncestor(h,GA_ROOT);
+    RECT win;
+    GetWindowRect(h,&win);
+    MapWindowPoints(NULL,root,(POINT*)&win,2);
+    BOOL translucent=GetPropW(root,L"WivreAcrylic")!=NULL;
+    MARGINS band=margins(root);
+    float dip=96.0f/dpi,w=r.right*dip,height=r.bottom*dip;
+    int bandRight=px(WIDTH)-band.cxRightWidth,bandBottom=px(HEIGHT)-band.cyBottomHeight;
+    float hover=enabled ? hot*.001f : 0;
+    BOOL primary=role==PRIMARY && enabled;
+    for (int y=0;y<r.bottom;y++) {
+        float v=(y+.5f)*dip,t=v/height,top=1-t;
+        int iy=win.top+y;
+        for (int x=0;x<r.right;x++) {
+            int ix=win.left+x;
+            float u=(x+.5f)*dip;
+            float d=cornerDistance(u,v,w,height,7);
+            Pigment base=smokedGlass(ix,iy,(ix+.5f)*dip,(iy+.5f)*dip);
+            Pigment c=base;
+            float shine=halo((u-.24f*w+.8f*v)*.027f);
+            float frost=grain(ix,iy);
+            if (role==TEXT_FIELD || !enabled) {
+                c=(Pigment){43,27,31,1};
+                float innerEdge=unit(1.8f-d*.6f);
+                c.r-=9*innerEdge; c.g-=6*innerEdge; c.b-=5*innerEdge;
+            } else if (primary) {
+                // A red core and a fine refracted rim. Keep the centre dark
+                // enough for the system caption, including on hover.
+                float beam=top*(21+8*shine)+shine*5;
+                c=(Pigment){161+beam+23*hover+frost,35+beam*.55f+35*hover+frost,
+                            24+beam*.44f+25*hover+frost,.98f};
+            } else {
+                float sheen=(10+13*top+5*shine+16*hover);
+                if (role==NAVIGATION) sheen*=.10f+.78f*hover;
+                c.r+=1.35f*sheen; c.g+=.92f*sheen; c.b+=.95f*sheen;
+                c.a+=.08f+.10f*hover;
+            }
+            if (down) {
+                c.r*=.79f; c.g*=.79f; c.b*=.8f;
+            }
+            float stroke=unit((1.45f-d)*1.3f);
+            float spec=(.52f+.48f*top)*(.78f+.22f*shine);
+            if (role==NAVIGATION) stroke*=hover;
+            if (focus && enabled) {
+                stroke=unit((2.15f-d)*1.45f);
+                c.r=blend(c.r,255,stroke);
+                c.g=blend(c.g,primary ? 216 : 134,stroke);
+                c.b=blend(c.b,primary ? 196 : 106,stroke);
+            } else {
+                float rim=stroke*spec*(primary ? 118 : 65);
+                c.r+=rim; c.g+=rim*.64f; c.b+=rim*.56f;
+            }
+            c.a=blend(c.a,1,stroke);
+            float cover=unit(.5f+d/dip);
+            c.r=blend(base.r,c.r,cover); c.g=blend(base.g,c.g,cover); c.b=blend(base.b,c.b,cover);
+            c.a=blend(base.a,c.a,cover);
+            BOOL opaque=band.cxLeftWidth>=0 && ix>=band.cxLeftWidth && ix<bandRight &&
+                iy>=band.cyTopHeight && iy<bandBottom;
+            pigmentPixel(bits+y*stride+x,c,translucent && !opaque);
+        }
+    }
+    return TRUE;
+}
+
+static void folderSymbol(HDC dc,int height,BOOL focused) {
+    int ox=px(12),oy=(height-px(16))/2;
+    POINT outline[]={{0,3},{1,2},{6,2},{8,4},{15,4},{16,5},{16,13},{15,14},{1,14},{0,13},{0,3}};
+    for (int i=0;i<(int)ARRAYSIZE(outline);i++) {
+        outline[i].x=ox+px(outline[i].x);
+        outline[i].y=oy+px(outline[i].y);
+    }
+    COLORREF color=contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : focused ? ACCENT : MUTED;
+    HPEN pen=CreatePen(PS_SOLID,max(1,px(1)),color);
+    HGDIOBJ previous=SelectObject(dc,pen);
+    Polyline(dc,outline,ARRAYSIZE(outline));
+    MoveToEx(dc,ox,oy+px(6),NULL);
+    LineTo(dc,ox+px(16),oy+px(6));
+    SelectObject(dc,previous);
+    DeleteObject(pen);
+}
+
 // Only the non-client inset is custom. Keep native caret, IME and selection.
 static LRESULT CALLBACK insetEdit(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
     if (msg==WM_NCDESTROY) RemoveWindowSubclass(h,insetEdit,key);
@@ -147,7 +244,7 @@ static LRESULT CALLBACK insetEdit(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         RECT *r=(RECT*)l;
         r->top+=px(8);
         r->bottom-=px(5);
-        r->left+=px(4);
+        r->left+=px(32);
         r->right-=px(4);
         return result;
     }
@@ -156,18 +253,21 @@ static LRESULT CALLBACK insetEdit(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         GetWindowRect(h,&r);
         OffsetRect(&r,-r.left,-r.top);
         HDC dc=GetWindowDC(h);
-        ExcludeClipRect(dc,px(4),px(8),r.right-px(4),r.bottom-px(5));
-        FillRect(dc,&r,fieldMaterial(dc));
+        ExcludeClipRect(dc,px(32),px(8),r.right-px(4),r.bottom-px(5));
+        BOOL focus=GetFocus()==h;
+        HDC draw=NULL;
+        HPAINTBUFFER buffer=contrastMode ? NULL : BeginBufferedPaint(dc,&r,BPBF_TOPDOWNDIB,NULL,&draw);
+        if (!controlGlass(h,buffer,r,TEXT_FIELD,0,FALSE,focus,TRUE)) {
+            if (buffer) EndBufferedPaint(buffer,FALSE);
+            FillRect(dc,&r,fieldMaterial(dc));
+        } else EndBufferedPaint(buffer,TRUE);
+        folderSymbol(dc,r.bottom,focus);
         if (contrastMode) {
             FrameRect(dc,&r,GetSysColorBrush(COLOR_WINDOWTEXT));
             if (GetFocus()==h) {
                 InflateRect(&r,-2,-2);
                 FrameRect(dc,&r,GetSysColorBrush(COLOR_HIGHLIGHT));
             }
-        } else {
-            BOOL focus=GetFocus()==h;
-            r.top=r.bottom-max(1,px(focus ? 2 : 1));
-            FillRect(dc,&r,brush(dc,focus ? ACCENT : EDGE));
         }
         ReleaseDC(h,dc);
         return 0;
@@ -205,7 +305,6 @@ static void option(HWND h,HDC dc,RECT r,int hot,HPAINTBUFFER buffer) {
     caption(h,dc,r,mix(INK,ACCENT,hot),flags,buffer && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic"));
 }
 
-enum { NEUTRAL, PRIMARY, OPTION, NAVIGATION };
 static void paintButton(HWND h,HDC dc,int role) {
     RECT r;
     GetClientRect(h,&r);
@@ -220,23 +319,19 @@ static void paintButton(HWND h,HDC dc,int role) {
     if (role==OPTION) {
         option(h,surface,r,hot,buffer);
     } else {
-        COLORREF fill=role==PRIMARY ? mix(ACCENT,RGB(255,173,149),hot)
-            : mix(role==NAVIGATION ? BASE : BUTTON_FACE,RGB(104,54,56),hot);
-        if (down) fill=role==PRIMARY ? RGB(235,108,81) : PANEL;
-        if (!enabled) fill=PANEL;
-        FillRect(surface,&r,brush(surface,fill));
-        if (focused && enabled) {
-            RECT border=r;
-            InflateRect(&border,-px(2),-px(2));
-            FrameRect(surface,&border,brush(surface,role==PRIMARY ? BASE : INK));
+        BOOL glass=controlGlass(h,buffer,r,role,hot,down,focused,enabled);
+        if (!glass) {
+            FillRect(surface,&r,brush(surface,role==PRIMARY ? RGB(172,46,32) : BUTTON_FACE));
+            if (enabled && focused) FrameRect(surface,&r,brush(surface,ACCENT));
         }
         UINT flags=DT_VCENTER|DT_SINGLELINE;
         if (role==NAVIGATION) r.left+=px(12);
         else flags|=DT_CENTER;
         if (SendMessage(h,WM_QUERYUISTATE,0,0)&UISF_HIDEACCEL) flags|=DT_HIDEPREFIX;
         if (down) OffsetRect(&r,0,1);
-        caption(h,surface,r,!enabled ? MUTED : role==PRIMARY ? BASE : INK,flags,FALSE);
-        if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
+        BOOL composed=glass && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic");
+        caption(h,surface,r,enabled ? INK : MUTED,flags,composed);
+        if (buffer && !composed) BufferedPaintSetAlpha(buffer,NULL,255);
     }
     RestoreDC(surface,saved);
     if (buffer) EndBufferedPaint(buffer,TRUE);
