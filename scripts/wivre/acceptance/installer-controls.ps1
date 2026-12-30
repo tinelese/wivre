@@ -1,6 +1,6 @@
 # Compile the Windows SDK UI Automation client once on the disposable VM.
 # Never ship the probe in Wivre or require the SDK on an end user's machine.
-param([IntPtr]$Window, [IntPtr]$Page, [switch]$Folder)
+param([IntPtr]$Window, [IntPtr]$Page = [IntPtr]::Zero, [switch]$Folder)
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) {throw 'Hosted Windows only'}
 $probe = Join-Path $env:RUNNER_TEMP 'WivreControls.exe'

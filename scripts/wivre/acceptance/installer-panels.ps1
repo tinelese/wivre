@@ -20,6 +20,9 @@ if ($View -eq 'uninstall') {
 }
 if ([WivreWindow]::GetProp($window,'WivreSystemFont').ToInt32() -ne 1) { throw 'Unexpected path font' }
 $page = [WivreWindow]::FindWindowEx($window,[IntPtr]::Zero,'#32770',$null)
+if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+    & "$PSScriptRoot/installer-controls.ps1" -Window $window -Page $page
+}
 $initial = [WivreWindow]::Address($page,1019)
 $browse = [WivreWindow]::GetDlgItem($page,1001)
 if (!$initial -or $browse -eq [IntPtr]::Zero) { throw 'No directory or browse action' }
@@ -27,6 +30,9 @@ if (!$initial -or $browse -eq [IntPtr]::Zero) { throw 'No directory or browse ac
 $env:WIVRE_VERIFY_CONTROLS = '0'
 & $capture -ApplicationId $ApplicationId -OutputFile "$evidence/windows-browse.png" -View setup
 $modal = [WivreWindow]::GetLastActivePopup($window)
+if ($env:RUNNER_ENVIRONMENT -eq 'github-hosted') {
+    & "$PSScriptRoot/installer-controls.ps1" -Window $modal -Folder
+}
 $homeButton = [WivreWindow]::GetDlgItem($modal,5104)
 if ($modal -eq $window -or $homeButton -eq [IntPtr]::Zero) { throw 'Missing Wivre directory controls' }
 [void][WivreWindow]::PostMessage($homeButton,245,[IntPtr]::Zero,[IntPtr]::Zero)
