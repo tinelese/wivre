@@ -186,6 +186,8 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
       await jump(key);
       if (key === 'routing') await expect(control('key-strategy')).toHaveCount(0);
       if (key === 'connection') {
+        const providerName = editor.getByTestId('choose-provider').locator('strong');
+        assert.ok(await providerName.evaluate(el => el.scrollWidth <= el.clientWidth+1), 'provider clipped at ' + width);
         const [left, right] = await Promise.all([control('name-input').boundingBox(), editor.getByTestId('api-format-select').boundingBox()]);
         assert.ok(left && right && Math.abs(left.height - right.height) <= 1 && left.height >= 44, 'inconsistent fields at ' + width);
       }

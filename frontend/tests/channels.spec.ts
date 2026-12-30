@@ -1033,7 +1033,7 @@ test.describe('Admin Channels Management', () => {
 
       const dialog = await duplicateCodexRelay(page, name, baseURL)
       const transport = dialog.getByTestId('codex-transport')
-      await expect(transport).toHaveValue('available')
+      await expect(transport).toHaveText(/^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/)
       await expect(dialog.getByTestId('api-format-select')).toBeVisible()
       await expect(dialog.getByTestId('codex-responses-websocket-url')).toContainText(
         `wss://proxy-${suffix}.example.com:8443/openai/v1/responses`
@@ -1057,14 +1057,14 @@ test.describe('Admin Channels Management', () => {
       const row = await showChannel(page, name)
       await expect(row.getByTestId('endpoint-protocol-openai/responses')).toHaveClass(/violet/)
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-transport')).toHaveValue('available')
+      await expect(editDialog.getByTestId('codex-transport')).toHaveText(/^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/)
       await expect(editDialog.getByTestId('channel-base-url-input')).toHaveValue(baseURL)
       await editDialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click()
       await expect(editDialog).not.toBeVisible()
 
       await openRowAction(page, row, /^(Duplicate|复制)$/)
       const duplicateDialog = page.getByRole('dialog')
-      await expect(duplicateDialog.getByTestId('codex-transport')).toHaveValue('available')
+      await expect(duplicateDialog.getByTestId('codex-transport')).toHaveText(/^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/)
       await expect(duplicateDialog.getByTestId('channel-api-key-input')).toHaveValue('')
       await duplicateDialog.getByTestId('channel-api-key-input').fill(`sk-synthetic-${suffix}`)
       const duplicated = await captureGraphQL(page, 'DuplicateChannel', () =>
@@ -1082,8 +1082,9 @@ test.describe('Admin Channels Management', () => {
 
       const dialog = await duplicateCodexRelay(page, name, baseURL)
       const transport = dialog.getByTestId('codex-transport')
-      await transport.selectOption('http')
-      await expect(transport).toHaveValue('http')
+      await transport.click()
+      await page.getByRole('option', { name: /^(HTTP only|仅 HTTP)$/ }).click()
+      await expect(transport).toHaveText(/^(HTTP only|仅 HTTP)$/)
       await expect(dialog.getByTestId('codex-responses-websocket-url')).toHaveCount(0)
       await expect(dialog.getByTestId('channel-selected-models')).toContainText(CODEX_MODEL)
 
@@ -1099,7 +1100,7 @@ test.describe('Admin Channels Management', () => {
 
       const row = await showChannel(page, name)
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-transport')).toHaveValue('http')
+      await expect(editDialog.getByTestId('codex-transport')).toHaveText(/^(HTTP only|仅 HTTP)$/)
       const updated = await captureGraphQL(page, 'UpdateChannel', () => editDialog.getByTestId('channel-submit-button').click())
       expect(updated.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }])
       expect(familyFormats((await fetchChannel(page, saved.id)).endpoints)).toEqual([RESPONSES])
@@ -1150,7 +1151,8 @@ test.describe('Admin Channels Management', () => {
       const editBaseURL = editDialog.getByTestId('channel-base-url-input')
       await expect(editBaseURL).toBeDisabled()
       await expect(editBaseURL).toHaveValue(CODEX_BASE_URL)
-      await editDialog.getByTestId('codex-transport').selectOption('http')
+      await editDialog.getByTestId('codex-transport').click()
+      await page.getByRole('option', { name: /^(HTTP only|仅 HTTP)$/ }).click()
       const updated = await captureGraphQL(page, 'UpdateChannel', () => editDialog.getByTestId('channel-submit-button').click())
       expect(updated.variables.input.baseURL).toBe(CODEX_BASE_URL)
       expect(updated.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }])
@@ -1223,7 +1225,7 @@ test.describe('Admin Channels Management', () => {
       await expect(page.getByText('OpenAI (Responses WebSocket)', { exact: true })).toBeVisible()
 
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-transport')).toHaveValue('available')
+      await expect(editDialog.getByTestId('codex-transport')).toHaveText(/^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/)
       await expect(editDialog.getByTestId('codex-responses-websocket-upgrade-note')).toBeVisible()
       await expect(editDialog.getByTestId('channel-base-url-input')).toHaveValue(httpBaseURL)
       await expect(editDialog.getByTestId('codex-responses-websocket-url')).toContainText(
@@ -1391,7 +1393,7 @@ test.describe('Admin Channels Management', () => {
 
         const editDialog = await openEditDialog(page, row)
         const transport = editDialog.getByTestId('codex-transport')
-        await expect(transport).toHaveValue('available')
+        await expect(transport).toHaveText(/^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/)
         const derivedURL = editDialog.getByTestId('codex-responses-websocket-url')
         await expect(derivedURL).toContainText(`wss://visual-${suffix}.example.com/v1/responses`)
         const disclosure = editDialog.locator('details').filter({ has: derivedURL }).locator('summary')

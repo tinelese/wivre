@@ -537,6 +537,7 @@
   .wivre-editor .wivre-provider-choice { max-width: 42%; }
   .wivre-provider-choice { padding-inline: .48rem; gap: .32rem; }
   .wivre-provider-choice strong { font-size: .83rem; }
+  .wivre-provider-choice > svg:first-child { display: none; }
 }
 @container channel-fields (max-width: 28rem) {
   .wivre-editor-pair, .wivre-editor-binding { grid-template-columns: minmax(0, 1fr); }
