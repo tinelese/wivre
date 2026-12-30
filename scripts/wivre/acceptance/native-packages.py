@@ -173,6 +173,9 @@ def main():
         beta = re.fullmatch(r"1[.]0[.]0-beta([0-9]+)", version)
         if beta and int(beta[1]) >= 20:
             os.environ["WIVRE_VERIFY_CONTROLS"] = "1"
+        verify_contrast = beta and int(beta[1]) >= 23
+        if verify_contrast:
+            os.environ["WIVRE_VERIFY_ACCESSIBILITY"] = "1"
         setup = next(kit.glob("*.exe"))
         chooser = subprocess.Popen([str(setup)], cwd=temp, stdin=subprocess.DEVNULL)
         try:
@@ -184,6 +187,13 @@ def main():
             passed("Interactive setup displays Wivre artwork before installation")
         finally:
             stop(chooser)
+        if verify_contrast:
+            subprocess.run([
+                "powershell", "-NoProfile", "-NonInteractive", "-File",
+                str(Path(__file__).with_name("installer-contrast.ps1")),
+                "-SetupFile", str(setup), "-OutputDirectory", str(result), "-Prefix", "windows",
+            ], stdin=subprocess.DEVNULL, timeout=195, check=True)
+            passed("Windows UI Automation names, focus order and live system contrast in the installer and chooser")
     previous = temp / "wivre-previous"
     if previous.is_dir() or sys.platform == "linux":
         from desktop_restore import rehearse
