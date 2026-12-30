@@ -132,3 +132,45 @@ func TestUnifiedHistoryPublicationRace_Postgres(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 2, count, "losing writers must not leave unreachable blocks")
 }
+
+func TestUnifiedSnapshotRechecksMissingKeysAndVerifiesBeforeCommit(t *testing.T) {
+	client := enttest.NewEntClient(t, "sqlite3", "file:history-recheck?mode=memory&_fk=1")
+	t.Cleanup(func() { require.NoError(t, client.Close()) })
+	service := NewSystemService(SystemServiceParams{Ent: client})
+	ctx := contexts.WithProjectID(contexts.WithAPIKey(authz.WithTestBypass(ent.NewContext(t.Context(), client)), &ent.APIKey{ID: 41, ProjectID: 8}), 8)
+	block := "block:" + strings.Repeat("d", 64)
+	alias := "response:" + strings.Repeat("e", 64)
+	require.NoError(t, service.SaveUnifiedHistory(ctx, map[string]string{block: "original"}))
+	keys := []string{block, alias, block}
+	var calls []string
+	seal := func(key string) (string, error) {
+		calls = append(calls, key)
+		if key == alias {
+			// Simulate collection between the key projection and the writer.
+			_, err := client.System.Delete().Where(system.KeyHasSuffix(block)).Exec(ctx)
+			require.NoError(t, err)
+		}
+		return "new", nil
+	}
+	verify := func(tx context.Context) error {
+		records, err := service.LoadUnifiedHistory(tx, keys)
+		require.NoError(t, err)
+		require.Equal(t, map[string]string{block: "new", alias: "new"}, records)
+		return nil
+	}
+	require.NoError(t, service.PublishUnifiedSnapshot(ctx, keys, seal, verify))
+	require.Equal(t, []string{alias, block}, calls)
+	calls = nil
+	require.NoError(t, service.PublishUnifiedSnapshot(ctx, keys, seal, verify))
+	require.Empty(t, calls, "immutable records should not be re-encrypted")
+	rejected := errors.New("different immutable version")
+	extra := "block:" + strings.Repeat("f", 64)
+	require.ErrorIs(t, service.PublishUnifiedSnapshot(ctx, []string{extra, alias}, seal, func(context.Context) error {
+		return rejected
+	}), rejected)
+	stored, err := service.LoadUnifiedHistory(ctx, []string{extra})
+	require.NoError(t, err)
+	require.Empty(t, stored)
+	require.Error(t, service.PublishUnifiedSnapshot(ctx, []string{"block:bad"}, seal, verify))
+	require.Error(t, service.PublishUnifiedSnapshot(t.Context(), keys, seal, verify))
+}
