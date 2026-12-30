@@ -567,8 +567,11 @@ case "$phase" in
     replay-client) matched_client || exit 1 ;;
     replay-boundary)
         mkdir -p "$OUT/evidence"
-        check boundary env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" \
+        boundary_env=(GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" WIVRE_RESTORE_DB="$OUT/limits.db")
+        check boundary env "${boundary_env[@]}" \
             go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivreIngressBoundary$' || exit 1
+        check cold-boundary env "${boundary_env[@]}" \
+            go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/orchestrator -run '^TestWivreArchiveBoundary$' || exit 1
         ;;
     storage-engines)
         mkdir -p "$OUT/evidence"

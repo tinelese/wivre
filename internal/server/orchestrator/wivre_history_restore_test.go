@@ -92,3 +92,48 @@ func openWivreArchiveFixture(t *testing.T, path string) (context.Context, *remot
 	adapter := newRemoteCompactionAdapter(nil, nil, service)
 	return ctx, adapter, channel
 }
+
+// Open the pre-reconnect boundary fixture from a separate, read-only
+// process. Verify the last restorable turn in both owner-scoped views.
+func TestWivreArchiveBoundary(t *testing.T) {
+	path, report := os.Getenv("WIVRE_RESTORE_DB"), os.Getenv("WIVRE_BOUNDARY_REPORT")
+	if path == "" || report == "" {
+		return
+	}
+	limits, err := os.ReadFile(report)
+	require.NoError(t, err)
+	images := gjson.GetBytes(limits, "imageDigests").Array()
+	require.Len(t, images, 10)
+	ctx, adapter, channel := openWivreArchiveFixture(t, path)
+	var foundIDs, missingIDs []string
+	for n := 1; n <= 12; n++ {
+		id := fmt.Sprintf("resp_%02d", n)
+		for _, alias := range []string{historyWireAlias(id, channel), historyResponseAlias(id)} {
+			request, response, found, err := adapter.loadHistorySnapshot(ctx, alias)
+			require.NoError(t, err)
+			require.Equal(t, n <= 8, found, "turn %d", n)
+			if !found {
+				continue
+			}
+			require.Equal(t, id, gjson.GetBytes(response, "id").String())
+			require.False(t, gjson.GetBytes(request, "previous_response_id").Exists())
+			seen := 0
+			for _, row := range gjson.GetBytes(request, "input").Array() {
+				if link := row.Get("content.0.image_url"); link.Exists() {
+					require.Less(t, seen, len(images))
+					require.Equal(t, images[seen].String(), fmt.Sprintf("%x", sha256.Sum256([]byte(link.String()))))
+					seen++
+				}
+			}
+			require.Equal(t, n-1, seen)
+		}
+		if n <= 8 {
+			foundIDs = append(foundIDs, id)
+		} else {
+			missingIDs = append(missingIDs, id)
+		}
+	}
+	output, err := json.MarshalIndent(map[string]any{"bothVerified": foundIDs, "bothAbsent": missingIDs}, "", "  ")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(report), "limits-cold.json"), output, 0o600))
+}
