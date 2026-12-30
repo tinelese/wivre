@@ -43,16 +43,58 @@ import (
 	openairt "github.com/tinelese/wivre/llm/transformer/openai/realtime"
 )
 
+// Measure the lifetime of the gateway's upgraded sockets. The remote
+// httptest goroutine may observe EOF after the next handshake even though
+// the previous local Close has already finished. A rejected HTTP handshake
+// never owns a WebSocket and must not count.
+type reconnectTransport struct {
+	active atomic.Int32
+	peak   atomic.Int32
+}
+
+type reconnectSocket struct {
+	io.ReadWriteCloser
+	transport *reconnectTransport
+	once      sync.Once
+}
+
+func (s *reconnectSocket) Close() error {
+	var err error
+	s.once.Do(func() {
+		err = s.ReadWriteCloser.Close()
+		s.transport.active.Add(-1)
+	})
+	return err
+}
+
+func (m *reconnectTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	resp, err := http.DefaultTransport.RoundTrip(req)
+	if err != nil || resp.StatusCode != http.StatusSwitchingProtocols {
+		return resp, err
+	}
+	socket, ok := resp.Body.(io.ReadWriteCloser)
+	if !ok {
+		resp.Body.Close()
+		return nil, fmt.Errorf("upgraded upstream has no bidirectional socket")
+	}
+	n := m.active.Add(1)
+	for peak := m.peak.Load(); n > peak && !m.peak.CompareAndSwap(peak, n); peak = m.peak.Load() {
+	}
+	resp.Body = &reconnectSocket{ReadWriteCloser: socket, transport: m}
+	return resp, nil
+}
+
 type reconnectDialer struct {
-	url string
-	err error
+	url       string
+	err       error
+	transport *reconnectTransport
 }
 
 func (d reconnectDialer) Connect(ctx context.Context, _ string, _ string, _ *httpclient.ProxyConfig, _ time.Duration, _ ...string) (*websocket.Conn, error) {
 	if d.err != nil {
 		return nil, d.err
 	}
-	c, _, err := websocket.Dial(ctx, d.url, nil)
+	c, _, err := websocket.Dial(ctx, d.url, &websocket.DialOptions{HTTPClient: &http.Client{Transport: d.transport}})
 	if err == nil {
 		c.SetReadLimit(rt.MaxMessageBytes)
 	}
@@ -133,7 +175,8 @@ func newRealtimeHTTPFixtureOptions(t *testing.T, maxDuration time.Duration, tran
 	t.Cleanup(keys.Stop)
 	auth := biz.NewAuthService(biz.AuthServiceParams{SystemService: system, APIKeyService: keys, Ent: db})
 	models := biz.NewModelService(biz.ModelServiceParams{ModelCache: biz.NewModelCacheService(biz.ModelCacheServiceParams{Ent: db}), ChannelService: channels, SystemService: system, Ent: db})
-	var active, peak atomic.Int32
+	transport := &reconnectTransport{}
+	t.Cleanup(func() { require.Zero(t, transport.active.Load(), "each upgraded socket must close") })
 	observed := make(chan struct{}, 1)
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if handshakeFailure {
@@ -146,10 +189,6 @@ func newRealtimeHTTPFixtureOptions(t *testing.T, maxDuration time.Duration, tran
 		}
 		defer func() { _ = c.CloseNow() }()
 		c.SetReadLimit(rt.MaxMessageBytes)
-		n := active.Add(1)
-		defer active.Add(-1)
-		for old := peak.Load(); n > old && !peak.CompareAndSwap(old, n); old = peak.Load() {
-		}
 		if translation {
 			serveTranslationFixture(r.Context(), c)
 			return
@@ -184,7 +223,7 @@ func newRealtimeHTTPFixtureOptions(t *testing.T, maxDuration time.Duration, tran
 		}
 	}))
 	t.Cleanup(upstream.Close)
-	service := &orchestrator.RealtimeService{Transport: reconnectDialer{url: "ws" + strings.TrimPrefix(upstream.URL, "http"), err: dialError}, Channels: channels, Selector: orchestrator.NewDefaultSelector(channels, models, system), Usage: usage, Requests: requests, Auth: auth, Quota: biz.NewQuotaService(db, system)}
+	service := &orchestrator.RealtimeService{Transport: reconnectDialer{url: "ws" + strings.TrimPrefix(upstream.URL, "http"), err: dialError, transport: transport}, Channels: channels, Selector: orchestrator.NewDefaultSelector(channels, models, system), Usage: usage, Requests: requests, Auth: auth, Quota: biz.NewQuotaService(db, system)}
 	h := &RealtimeHandlers{service: service, cache: cache, drained: make(chan struct{}), sessions: make(map[uint64]context.CancelFunc)}
 	close(h.drained)
 	router := gin.New()
@@ -225,7 +264,40 @@ func newRealtimeHTTPFixtureOptions(t *testing.T, maxDuration time.Duration, tran
 		}
 		return c, resp, err
 	}
-	return db, dial, &peak, observed
+	return db, dial, &transport.peak, observed
+}
+
+// Negative control for all of the single-lease tests below. Deliberately
+// open two upstreams without admission, then close them independently.
+func TestRealtimeReconnectDetectsOverlappingSockets(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if err != nil {
+			t.Errorf("accept: %v", err)
+			return
+		}
+		defer func() { _ = conn.CloseNow() }()
+		_, _, _ = conn.Read(r.Context())
+	}))
+	defer server.Close()
+	m := &reconnectTransport{}
+	dialer := reconnectDialer{url: "ws" + strings.TrimPrefix(server.URL, "http"), transport: m}
+	dial := func() *websocket.Conn {
+		conn, err := dialer.Connect(t.Context(), "", "", nil, 0)
+		require.NoError(t, err)
+		t.Cleanup(func() { _ = conn.CloseNow() })
+		return conn
+	}
+	first := dial()
+	require.Equal(t, int32(1), m.active.Load())
+	second := dial()
+	require.Equal(t, int32(2), m.active.Load())
+	_ = first.CloseNow()
+	_ = first.CloseNow()
+	require.Equal(t, int32(1), m.active.Load())
+	_ = second.CloseNow()
+	require.Zero(t, m.active.Load())
+	require.Equal(t, int32(2), m.peak.Load())
 }
 
 func TestRealtimeHTTPReconnectWhileAuditStillDraining(t *testing.T) {

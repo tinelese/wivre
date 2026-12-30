@@ -375,6 +375,10 @@ GO
 }
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
+    # A closed WebSocket and the delayed exit of its remote handler
+    # are independent events. Keep the single-lease handoff under load.
+    check realtime-handoff go test -mod=readonly -count=24 -timeout 4m ./internal/server/api \
+        -run '^TestRealtime(ReconnectDetectsOverlappingSockets|HTTPImmediateReconnectWhileDisconnectDetectionIsPending|HTTPReconnectWhileAuditStillDraining)$' || :
     # Isolate each cold start in a fresh process, as on a phone.
     if check device-reopen-build go test -mod=readonly -c -o "$OUT/device-reopen.test" ./internal/mobile; then
         local trial
