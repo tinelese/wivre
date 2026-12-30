@@ -246,6 +246,7 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 	startedAt := time.Now()
 	lifecycleOwner, executionCtx := newStreamLifecycle(ctx)
 	ctx = executionCtx
+	ctx = biz.WithRequestBodyIndex(ctx, request)
 	ctx = codexMemoryRoutingContext(ctx, request, processor.responsesSessions)
 	memoryLease, admissionErr := codexBackgroundMemory.begin(ctx, request, lifecycleOwner.cancel)
 	if admissionErr != nil {

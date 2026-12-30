@@ -20,7 +20,6 @@ import (
 	"errors"
 	"fmt"
 	"math"
-	"slices"
 
 	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
@@ -60,6 +59,7 @@ const requestInlineEdge = 96
 type ChunkedRequestBody struct {
 	Manifest         objects.JSONRawMessage
 	chunks           [][]byte
+	index            *requestBlockIndex
 	inlineFirst      bool
 	inlineLast       bool
 	compress         bool
@@ -72,12 +72,16 @@ func (s *SystemService) PrepareChunkedRequestBody(body []byte, policy *StoragePo
 	if len(body) < requestBodyChunkThreshold || !gjson.ValidBytes(body) {
 		return nil
 	}
+	return s.planStoredRequest(bytes.Clone(body), policy)
+}
+
+// The request pipeline owns body for the synchronous save. The exported
+// preparation API above still protects deferred saves from caller mutations.
+func (s *SystemService) planStoredRequest(body []byte, policy *StoragePolicy) *ChunkedRequestBody {
 	plan := planRequestHistory(body, true)
-	if plan != nil {
-		plan.compress = s.RequestBodyZstdEnabled(policy)
-		plan.compressionLevel = s.RequestBodyZstdLevel(policy)
-		plan.skipSmall = policy != nil && policy.OptimizationMode == StorageOptimizationSpeed
-	}
+	plan.compress = s.RequestBodyZstdEnabled(policy)
+	plan.compressionLevel = s.RequestBodyZstdLevel(policy)
+	plan.skipSmall = policy != nil && policy.OptimizationMode == StorageOptimizationSpeed
 	return plan
 }
 
@@ -98,11 +102,10 @@ func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 	if len(body) < requestBodyChunkThreshold {
 		return nil
 	}
-	return planRequestHistory(body, gjson.ValidBytes(body))
+	return planRequestHistory(bytes.Clone(body), gjson.ValidBytes(body))
 }
 
 func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
-	body = bytes.Clone(body)
 	plan := &ChunkedRequestBody{chunks: make([][]byte, 0, 4+len(body)/(16<<10))}
 	metadata := requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body)}
 	add := func(from, end int, generic bool) {
@@ -155,6 +158,7 @@ func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
 	}
 	metadata.Chunks = len(plan.blocks())
 	plan.Manifest, _ = json.Marshal(metadata)
+	plan.index = indexRequestBlocks(plan.blocks(), metadata.SHA256)
 	return plan
 }
 
@@ -313,19 +317,13 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 
 	_, err := authz.RunAsHost(ctx, client, "save request body chunks", func(hostCtx context.Context) (struct{}, error) {
 		blocks := p.blocks()
-		byHash := make(map[string][]byte, len(blocks))
-		hashes := make([]string, len(blocks))
-		for i, chunk := range blocks {
-			hashes[i] = requestBodyHash(chunk)
-			byHash[hashes[i]] = chunk
+		index := p.index
+		if index == nil {
+			// A manually assembled plan may have its own historical cut points.
+			index = indexRequestBlocks(blocks, "")
 		}
-		uniqueHashes := make([]string, 0, len(byHash))
-		for hash := range byHash {
-			uniqueHashes = append(uniqueHashes, hash)
-		}
-		// All writers acquire overlapping chunk locks in the same order.
-		slices.Sort(uniqueHashes)
-		chunkIDs := make(map[string]int, len(byHash))
+		hashes, uniqueHashes := index.hashes, index.unique
+		chunkIDs := make(map[string]int, len(uniqueHashes))
 		for batch := 0; batch < len(uniqueHashes); batch += requestBodyChunkBatchSize {
 			keys := uniqueHashes[batch:min(batch+requestBodyChunkBatchSize, len(uniqueHashes))]
 			sqlite := client.Driver().Dialect() == dialect.SQLite
@@ -351,7 +349,7 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 			}
 			creates := make([]*ent.RequestBodyChunkCreate, len(keys))
 			for i, hash := range keys {
-				data, encoding := byHash[hash], requestBodyChunkEncodingRaw
+				data, encoding := blocks[index.position[hash]], requestBodyChunkEncodingRaw
 				if p.compress && chunkIDs[hash] == 0 && (!p.skipSmall || len(data) >= requestBodyChunkMin) {
 					data, encoding = encodeRequestBodyChunk(data, p.compressionLevel)
 				}

@@ -1929,6 +1929,8 @@ edited	internal/server/biz/request_body_chunks_postgres_test.go	internal/server/
 edited	internal/server/biz/request_body_chunks_replay_test.go	internal/server/biz/request_body_chunks_replay_test.go
 edited	internal/server/biz/request_body_chunks_tail_test.go	internal/server/biz/request_body_chunks_tail_test.go
 edited	internal/server/biz/request_body_chunks_test.go	internal/server/biz/request_body_chunks_test.go
+added	-	internal/server/biz/request_body_index.go
+added	-	internal/server/biz/request_body_index_test.go
 edited	internal/server/biz/request_channel_api_key_index_test.go	internal/server/biz/request_channel_api_key_index_test.go
 edited	internal/server/biz/request_channel_api_key_suffix_test.go	internal/server/biz/request_channel_api_key_suffix_test.go
 edited	internal/server/biz/request_error_message_test.go	internal/server/biz/request_error_message_test.go
