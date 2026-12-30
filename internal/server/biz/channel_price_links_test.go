@@ -132,7 +132,9 @@ func TestDeepSeekAutomaticReference(t *testing.T) {
 }
 
 func TestAutomaticRatesDoNotTreatUncoveredUsageAsFree(t *testing.T) {
-	idx := buildReferenceIndex([]byte(`{"providers":{"openai":{"models":[{"id":"a","cost":{"input":1,"output":2}},{"id":"b","cost":{"input":1,"output":2,"cache_read":0}}]}}`))
+	idx := buildReferenceIndex([]byte(`{"providers":{"openai":{"models":[{"id":"a","cost":{"input":1,"output":2}},{"id":"b","cost":{"input":1,"output":2,"cache_read":0}}]}}}`))
+	require.Len(t, idx["a"], 1)
+	require.Len(t, idx["b"], 1)
 	withCache := &llm.Usage{PromptTokens: 50, PromptTokensDetails: &llm.PromptTokensDetails{CachedTokens: 20}}
 	require.False(t, referenceCoversUsage(idx["a"][0].price(50), withCache))
 	require.True(t, referenceCoversUsage(idx["b"][0].price(50), withCache))
