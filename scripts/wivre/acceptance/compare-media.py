@@ -1,0 +1,49 @@
+"""Compare matched client frames, separating eligible turns from total traffic."""
+
+import json
+import math
+import statistics
+import sys
+from pathlib import Path
+
+root = Path(sys.argv[1])
+runs = {}
+index = None
+for key in ("beta25-1", "current-1", "current-2", "beta25-2"):
+    rows = json.loads((root / f"media-{key}.json").read_text())
+    signatures = [(s["Scenario"], s["Turn"], s["InputSHA"], s["InboundJSON"]) for s in rows]
+    if index is None:
+        index = signatures
+    assert index and signatures == index, "different client request streams"
+    assert all(s["OutTCP"] > 0 and s["CompleteUS"] >= s["FirstUS"] > 0 for s in rows)
+    runs[key] = rows
+
+
+def summary(samples):
+    metrics = {"n": len(samples), "deltas": sum(s["Delta"] for s in samples)}
+    for name in ("InboundJSON", "OutJSON", "OutTCP"):
+        metrics[name] = sum(s[name] for s in samples)
+    for key in ("FirstUS", "CompleteUS", "AllocBytes"):
+        data = sorted(s[key] for s in samples)
+        metrics[key] = {"p50": statistics.median(data), "p95": data[math.ceil(.95 * len(data)) - 1]}
+    return metrics
+
+
+result = {}
+for name, rows in runs.items():
+    by_case = {}
+    for scenario in ("native", "codex", "disabled", "text", "explicit"):
+        values = [s for s in rows if s["Scenario"] == scenario]
+        assert values
+        if scenario in ("native", "codex"):
+            eligible = values[1:-1]
+            assert len(eligible) == 24 and all(s["Delta"] == name.startswith("current") for s in eligible)
+            assert not values[0]["Delta"] and not values[-1]["Delta"]
+            by_case[scenario + "-eligible"] = summary(eligible)
+            by_case[scenario + "-unchanged"] = summary(values[:-1])
+        by_case[scenario] = summary(values)
+    result[name] = by_case
+
+out = root / "media.json"
+out.write_text(json.dumps(result, indent=2) + "\n")
+print(out.name, "four paired runs, two orders,", len(index), "matched frames per run")

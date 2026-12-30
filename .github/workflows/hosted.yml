@@ -26,6 +26,7 @@ on:
           - serial
           - storage-copy
           - storage-lab
+          - replay
           - storage-engines
           - container
           - tools
@@ -122,7 +123,7 @@ jobs:
             cmd/wivre-desktop/go.sum
             cmd/pack-plugin/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'storage-engines' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
+        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'replay' && inputs.phase != 'storage-engines' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -167,6 +168,13 @@ jobs:
           ref: b442edccdbf44ec32d3638875872ca6e2af83c4b
           persist-credentials: false
           path: .baseline-checkout
+      - name: Load Wivre Beta25 for the matched replay
+        if: inputs.phase == 'replay'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: cdf59306e7d6fa20ce241109f45147ce1fa21b39
+          persist-credentials: false
+          path: .baseline-checkout
       - name: Load the original tree for the change register
         if: inputs.phase == 'snapshot'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -186,7 +194,7 @@ jobs:
             mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
           fi
           case "$PHASE-$WIVRE_PART" in
-            backend-*|storage-lab-*|storage-engines-*|snapshot-*|tools-*|storage-copy-*|container-*|history-10g-*|candidate-mobile|candidate-portable) ;;
+            backend-*|storage-lab-*|replay-*|storage-engines-*|snapshot-*|tools-*|storage-copy-*|container-*|history-10g-*|candidate-mobile|candidate-portable) ;;
             *) npm install --ignore-scripts --no-fund --no-audit --prefix "$tools/js" pnpm@12.31.0 axe-core@4.14.1 typescript@7.1.2 ;;
           esac
           df -h .

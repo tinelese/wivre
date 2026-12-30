@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Only use the frozen, unmodified Wivre Beta23 checkout as the comparison target."""
+"""Only use a frozen, unmodified Wivre checkout as the comparison target."""
 
 from pathlib import Path
 from subprocess import check_output
 import sys
 
-baseline = "b442edccdbf44ec32d3638875872ca6e2af83c4b"
+version = sys.argv[2] if len(sys.argv) > 2 else "beta23"
+baseline = {
+    "beta23": "b442edccdbf44ec32d3638875872ca6e2af83c4b",
+    "beta25": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+}[version]
 tree = Path(sys.argv[1]).resolve()
 
 
@@ -14,6 +18,6 @@ def git(*args):
 
 
 if (git("rev-parse", "HEAD") != baseline or git("status", "--porcelain")
-        or (tree / "internal/build/VERSION").read_text().strip() != "v1.0.0-beta23"):
-    raise SystemExit("Expected a clean Wivre Beta23 checkout")
-print("Wivre Beta23", baseline)
+        or (tree / "internal/build/VERSION").read_text().strip() != f"v1.0.0-{version}"):
+    raise SystemExit(f"Expected a clean Wivre {version} checkout")
+print("Wivre", version, baseline)
