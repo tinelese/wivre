@@ -1,0 +1,680 @@
+{
+  "candidate": {
+    "run": 52652277371,
+    "source": "b442edccdbf44ec32d3638875872ca6e2af83c4b",
+    "version": "1.0.0-beta23",
+    "gatewaySHA256": "1015d9e8b115f6d28016981dff6f67b226462d6f2437f774334569afe435939b",
+    "artifacts": {
+      "review": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201915131",
+      "macos": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201715198",
+      "android-arm64-v8a": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201595938",
+      "windows": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201256960",
+      "android-x86": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200663584",
+      "android-armeabi-v7a": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200409378",
+      "android-x86_64": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199609550",
+      "linux": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199559596"
+    }
+  },
+  "fixture": "https://github.com/tinelese/wivre-recovery/actions/runs/52644163177",
+  "workspaceRegression": 52651660871,
+  "runs": {
+    "macos-15": 52655045213,
+    "windows-2025": 52655050987,
+    "macos-26": 52655057330,
+    "35tablet": 52655063243,
+    "35phone": 52655069156,
+    "reading": 52655074522,
+    "24phone": 52655081113,
+    "ubuntu-24.04": 52655086919,
+    "macos-26-intel": 52655092653,
+    "35upgrade": 52655098208,
+    "24upgrade": 52655104348,
+    "37.2upgrade": 52655111706,
+    "migration": 52655118090,
+    "serial": 52655125801
+  },
+  "desktop": {
+    "windows-2025": {
+      "os": "Windows",
+      "release": "2025Server",
+      "arch": "AMD64",
+      "checks": [
+        "Candidate setup follows the OS language and message font and returns the chosen path",
+        "Interactive setup displays Wivre artwork before installation",
+        "Windows UI Automation names, focus order and live system contrast in the installer and chooser",
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Rendered both actions in the updated chooser without starting the gateway",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests",
+        "Localized uninstall preview cancelled with application and uninstaller intact"
+      ],
+      "previousExecutableSHA256": "2fd55b28a2c3f6a0b4e775080c1968890fc898d45708ad9263fbc23bc592d6bf",
+      "executableSHA256": "3550c1b78b7314a6f8e4c23794859d7c5aa7b2b66513423670d3d1983b3712c5",
+      "restored": true,
+      "differentBuild": true
+    },
+    "ubuntu-24.04": {
+      "os": "Linux",
+      "release": "7.0.0-1020-azure",
+      "arch": "x86_64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "62caa17f39cfa98b8c0820010bde03b7765c1e3bda10356c52dba833d8c8d80d",
+      "executableSHA256": "b5485df1e3313961d4ebaade09dfe1b8e39741aaed076fbcfd2299b3d5f0f2de",
+      "restored": true,
+      "differentBuild": true
+    },
+    "macos-15": {
+      "os": "Darwin",
+      "release": "24.6.0",
+      "arch": "arm64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "e2e458911d933f4f3da603b0b9139817cf2d1a179339a2111823c16ec97210d0",
+      "executableSHA256": "e63758975c7140c023648af1ea400d8ee0477f5fae37ea8ee2f7e117da81d7f8",
+      "restored": true,
+      "differentBuild": true
+    },
+    "macos-26": {
+      "os": "Darwin",
+      "release": "25.6.0",
+      "arch": "arm64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "e2e458911d933f4f3da603b0b9139817cf2d1a179339a2111823c16ec97210d0",
+      "executableSHA256": "e63758975c7140c023648af1ea400d8ee0477f5fae37ea8ee2f7e117da81d7f8",
+      "restored": true,
+      "differentBuild": true
+    },
+    "macos-26-intel": {
+      "os": "Darwin",
+      "release": "25.6.0",
+      "arch": "x86_64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "e2e458911d933f4f3da603b0b9139817cf2d1a179339a2111823c16ec97210d0",
+      "executableSHA256": "e63758975c7140c023648af1ea400d8ee0477f5fae37ea8ee2f7e117da81d7f8",
+      "restored": true,
+      "differentBuild": true
+    }
+  },
+  "android": {
+    "debug": {
+      "24phone": {
+        "checks": {
+          "debug": 15,
+          "deviceqa": 3
+        },
+        "canInstallSideBySide": true
+      },
+      "35phone": {
+        "checks": {
+          "debug": 19,
+          "deviceqa": 7
+        },
+        "canInstallSideBySide": true
+      },
+      "35tablet": {
+        "checks": {
+          "debug": 20,
+          "deviceqa": 7
+        },
+        "canInstallSideBySide": true
+      }
+    },
+    "releaseRehearsals": {
+      "24upgrade": {
+        "previous": {
+          "run": "52614594217",
+          "version": "1.0.0-beta22",
+          "versionCode": 1022,
+          "unsignedSha256": "e61f502229cb842d8d9fb348484d2845ecccc2d44fafd4523ab9a669e14ae22d"
+        },
+        "candidate": {
+          "run": "52652277371",
+          "version": "1.0.0-beta23",
+          "versionCode": 1023,
+          "unsignedSha256": "f1572a250bdfa7cb6aa8429625059b3013e12a31f767780da54fcd3291121357"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86",
+        "sdk": "24",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 6,
+        "passed": [
+          "Previous release installed and saved an offline HTTPS address",
+          "Prior native gateway initialized on demand and stopped explicitly",
+          "In-place update retained application UID, label, URL path and stopped state",
+          "Updated local service retained its database identity and reported the newer version",
+          "Local gateway responded after Home at 4, 8 and 12 seconds",
+          "Force-stop, manual restart and explicit stop preserved the same instance"
+        ]
+      },
+      "35upgrade": {
+        "previous": {
+          "run": "52614594217",
+          "version": "1.0.0-beta22",
+          "versionCode": 1022,
+          "unsignedSha256": "fd5ac8b71e5db1e1600b896b585f86c91d706842f5bfd50cc607cc863cd4cce2"
+        },
+        "candidate": {
+          "run": "52652277371",
+          "version": "1.0.0-beta23",
+          "versionCode": 1023,
+          "unsignedSha256": "83853bf00bd7014643e1c881d046b58221d9b22bbb1d6ca042ea73f35bf01156"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86_64",
+        "sdk": "35",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 7,
+        "passed": [
+          "Previous release installed and saved an offline HTTPS address",
+          "Prior native gateway initialized on demand and stopped explicitly",
+          "In-place update retained application UID, label, URL path and stopped state",
+          "Updated local service retained its database identity and reported the newer version",
+          "The updated browser retained Chinese and the selected personal workspace",
+          "Local gateway responded after Home at 4, 8 and 12 seconds",
+          "Force-stop, manual restart and explicit stop preserved the same instance"
+        ]
+      },
+      "37.2upgrade": {
+        "previous": {
+          "run": "52614594217",
+          "version": "1.0.0-beta22",
+          "versionCode": 1022,
+          "unsignedSha256": "fd5ac8b71e5db1e1600b896b585f86c91d706842f5bfd50cc607cc863cd4cce2"
+        },
+        "candidate": {
+          "run": "52652277371",
+          "version": "1.0.0-beta23",
+          "versionCode": 1023,
+          "unsignedSha256": "83853bf00bd7014643e1c881d046b58221d9b22bbb1d6ca042ea73f35bf01156"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86_64",
+        "sdk": "37",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 7,
+        "passed": [
+          "Previous release installed and saved an offline HTTPS address",
+          "Prior native gateway initialized on demand and stopped explicitly",
+          "In-place update retained application UID, label, URL path and stopped state",
+          "Updated local service retained its database identity and reported the newer version",
+          "The updated browser retained Chinese and the selected personal workspace",
+          "Local gateway responded after Home at 4, 8 and 12 seconds",
+          "Force-stop, manual restart and explicit stop preserved the same instance"
+        ]
+      }
+    },
+    "unit": 13
+  },
+  "web": {
+    "unit": 635,
+    "browser": 188,
+    "axeViews": 26,
+    "axeViewsNeedingReview": 26,
+    "workspaceViews": 63,
+    "workspaceAxe": 57,
+    "touch": 45,
+    "automatedViolations": 0,
+    "reading": {
+      "views": 102,
+      "tabStops": 1178,
+      "points": 10182,
+      "belowThreshold": 0,
+      "maxSpillPixels": 0
+    }
+  },
+  "synthetic": {
+    "migration": {
+      "count": 18,
+      "timings": {
+        "populateMs": 736,
+        "inspectMs": 74,
+        "copyAndPauseMs": 94,
+        "resumeAndVerifyMs": 520,
+        "footprintMs": 14,
+        "volumeMs": 1,
+        "analyticsMs": 1,
+        "replayMs": 160,
+        "rollbackCopyMs": 17
+      },
+      "check": {
+        "rows": 18,
+        "tokens": 378
+      },
+      "replay": {
+        "requests": 18,
+        "responses": 18,
+        "batches": 3
+      },
+      "software": {
+        "reference": "242757eb3846089e63a4fc0b44e60a06056bf6a1cb5d03f6c7cc958361349689",
+        "candidate": "1015d9e8b115f6d28016981dff6f67b226462d6f2437f774334569afe435939b"
+      },
+      "rollback": {
+        "original": {
+          "rows": 18,
+          "tokens": 378
+        },
+        "matchedRequests": 10,
+        "afterIndependentWrite": {
+          "rows": 19,
+          "tokens": 399
+        },
+        "migratedCopyUnchanged": true
+      },
+      "total": {
+        "rows": 19,
+        "tokens": 399
+      },
+      "matchingSourceDigest": true,
+      "chunkedRecords": 36,
+      "responseRecords": 36,
+      "mainBytes": {
+        "before": 6561792,
+        "after": 2621440
+      },
+      "breakdownAvailable": true
+    },
+    "serial": {
+      "versions": {
+        "reference": "242757eb3846089e63a4fc0b44e60a06056bf6a1cb5d03f6c7cc958361349689",
+        "candidate": "1015d9e8b115f6d28016981dff6f67b226462d6f2437f774334569afe435939b"
+      },
+      "concurrency": 1,
+      "sampleDelayMs": 0,
+      "warmupPerTrial": 48,
+      "roundsPerTrial": 5,
+      "requestsPerRound": 240,
+      "measuredCallsPerVariant": 6000,
+      "absolute": {
+        "reference": {
+          "throughput": {
+            "min": 435.1043423451438,
+            "median": 459.7664315264044,
+            "max": 464.97074322713803
+          },
+          "p50": {
+            "min": 2.0753770000010263,
+            "median": 2.084577999999965,
+            "max": 2.2073989999989863
+          },
+          "p95": {
+            "min": 2.629759000001286,
+            "median": 2.6674659999998767,
+            "max": 2.9407259999989037
+          },
+          "p99": {
+            "min": 3.34729999999945,
+            "median": 3.552204999999958,
+            "max": 4.223379000000023
+          }
+        },
+        "candidate": {
+          "throughput": {
+            "min": 443.5439910035087,
+            "median": 457.14103554467385,
+            "max": 460.622025672415
+          },
+          "p50": {
+            "min": 2.0930349999998725,
+            "median": 2.1079250000002503,
+            "max": 2.177936999999474
+          },
+          "p95": {
+            "min": 2.644899999999325,
+            "median": 2.7083959999999934,
+            "max": 2.8115539999998873
+          },
+          "p99": {
+            "min": 3.770312999999078,
+            "median": 4.010837999999239,
+            "max": 4.312799000000268
+          }
+        }
+      },
+      "comparison": {
+        "throughputDeltaPercent": {
+          "min": -1.67679712788662,
+          "median": 0.18609321763010112,
+          "max": 1.9396838498270563
+        },
+        "p95DeltaMs": {
+          "min": -0.15194899999823974,
+          "median": 0.015140999998038751,
+          "max": 0.14408800000001065
+        }
+      },
+      "trials": [
+        {
+          "reference": {
+            "throughput": 464.97074322713803,
+            "p50": 2.083357999999862,
+            "p95": 2.6674659999998767,
+            "p99": 3.480912999999873
+          },
+          "candidate": {
+            "throughput": 458.21256616117034,
+            "p50": 2.0930349999998725,
+            "p95": 2.8115539999998873,
+            "p99": 3.770312999999078
+          },
+          "throughputDeltaPercent": -1.4534628607087097,
+          "p95DeltaMs": 0.14408800000001065,
+          "within": true
+        },
+        {
+          "reference": {
+            "throughput": 464.9370872705054,
+            "p50": 2.0753770000010263,
+            "p95": 2.629759000001286,
+            "p99": 3.552204999999958
+          },
+          "candidate": {
+            "throughput": 457.14103554467385,
+            "p50": 2.0979839999999967,
+            "p95": 2.644899999999325,
+            "p99": 4.010837999999239
+          },
+          "throughputDeltaPercent": -1.67679712788662,
+          "p95DeltaMs": 0.015140999998038751,
+          "within": true
+        },
+        {
+          "reference": {
+            "throughput": 435.1043423451438,
+            "p50": 2.2073989999989863,
+            "p95": 2.9407259999989037,
+            "p99": 4.223379000000023
+          },
+          "candidate": {
+            "throughput": 443.5439910035087,
+            "p50": 2.177936999999474,
+            "p95": 2.788777000000664,
+            "p99": 4.312799000000268
+          },
+          "throughputDeltaPercent": 1.9396838498270563,
+          "p95DeltaMs": -0.15194899999823974,
+          "within": true
+        },
+        {
+          "reference": {
+            "throughput": 450.2392529180074,
+            "p50": 2.135175999999774,
+            "p95": 2.7943139999997584,
+            "p99": 3.34729999999945
+          },
+          "candidate": {
+            "throughput": 455.99653570311835,
+            "p50": 2.1079250000002503,
+            "p95": 2.7083959999999934,
+            "p99": 3.892806999999266
+          },
+          "throughputDeltaPercent": 1.2787163153363146,
+          "p95DeltaMs": -0.08591799999976502,
+          "within": true
+        },
+        {
+          "reference": {
+            "throughput": 459.7664315264044,
+            "p50": 2.084577999999965,
+            "p95": 2.6390620000001945,
+            "p99": 4.032334000000446
+          },
+          "candidate": {
+            "throughput": 460.622025672415,
+            "p50": 2.1081670000003214,
+            "p95": 2.7005899999994654,
+            "p99": 4.143332999999984
+          },
+          "throughputDeltaPercent": 0.18609321763010112,
+          "p95DeltaMs": 0.06152799999927083,
+          "within": true
+        }
+      ],
+      "trialsMeetingBoth": 5,
+      "mediansWithinReferenceBand": true
+    },
+    "earlier": {
+      "candidate": "52614594217",
+      "source": "d308fe438e4eb81e4a4e1fe1dcdf209ab0ca9c8e",
+      "serialRun": 52638617011,
+      "serial": {
+        "versions": {
+          "reference": "242757eb3846089e63a4fc0b44e60a06056bf6a1cb5d03f6c7cc958361349689",
+          "candidate": "18ee4e406a6e9646e3d0d2b88ae47607d03a93b933aeb5b78e02e519eb8a2c3d"
+        },
+        "concurrency": 1,
+        "sampleDelayMs": 0,
+        "warmupPerTrial": 48,
+        "roundsPerTrial": 5,
+        "requestsPerRound": 240,
+        "measuredCallsPerVariant": 6000,
+        "absolute": {
+          "reference": {
+            "throughput": {
+              "min": 285.6508474219206,
+              "median": 291.75867626025087,
+              "max": 294.0591948657776
+            },
+            "p50": {
+              "min": 3.163285999999971,
+              "median": 3.236123000000589,
+              "max": 3.26528800000051
+            },
+            "p95": {
+              "min": 4.607292000000598,
+              "median": 4.758364999999685,
+              "max": 4.87034500000118
+            },
+            "p99": {
+              "min": 6.042091000000255,
+              "median": 6.39948000000004,
+              "max": 7.128385000001799
+            }
+          },
+          "candidate": {
+            "throughput": {
+              "min": 289.9300081658546,
+              "median": 294.13533158517504,
+              "max": 298.03216403100214
+            },
+            "p50": {
+              "min": 3.178194000000076,
+              "median": 3.1921299999994517,
+              "max": 3.268463000000338
+            },
+            "p95": {
+              "min": 4.372803000000204,
+              "median": 4.633159999999407,
+              "max": 4.80496200000016
+            },
+            "p99": {
+              "min": 6.042601999999533,
+              "median": 6.4710439999998925,
+              "max": 6.8265080000001035
+            }
+          }
+        },
+        "comparison": {
+          "throughputDeltaPercent": {
+            "min": -0.626774194973756,
+            "median": 1.271239544464886,
+            "max": 1.5887212911338766
+          },
+          "p95DeltaMs": {
+            "min": -0.4714530000001105,
+            "median": -0.06538300000102026,
+            "max": 0.045184999999037245
+          }
+        },
+        "trials": [
+          {
+            "reference": {
+              "throughput": 285.6508474219206,
+              "p50": 3.26528800000051,
+              "p95": 4.87034500000118,
+              "p99": 6.622027000000344
+            },
+            "candidate": {
+              "throughput": 290.189043253217,
+              "p50": 3.268463000000338,
+              "p95": 4.80496200000016,
+              "p99": 6.4710439999998925
+            },
+            "throughputDeltaPercent": 1.5887212911338766,
+            "p95DeltaMs": -0.06538300000102026,
+            "within": true
+          },
+          {
+            "reference": {
+              "throughput": 290.4431039930442,
+              "p50": 3.26399500000025,
+              "p95": 4.607292000000598,
+              "p99": 7.128385000001799
+            },
+            "candidate": {
+              "throughput": 294.13533158517504,
+              "p50": 3.186166999999841,
+              "p95": 4.625156000000061,
+              "p99": 6.042601999999533
+            },
+            "throughputDeltaPercent": 1.271239544464886,
+            "p95DeltaMs": 0.017863999999462976,
+            "within": true
+          },
+          {
+            "reference": {
+              "throughput": 294.0591948657776,
+              "p50": 3.163285999999971,
+              "p95": 4.69800000000032,
+              "p99": 6.042091000000255
+            },
+            "candidate": {
+              "throughput": 298.03216403100214,
+              "p50": 3.178194000000076,
+              "p95": 4.743184999999357,
+              "p99": 6.8265080000001035
+            },
+            "throughputDeltaPercent": 1.3510780259865518,
+            "p95DeltaMs": 0.045184999999037245,
+            "within": true
+          },
+          {
+            "reference": {
+              "throughput": 293.85343644789145,
+              "p50": 3.2227079999993293,
+              "p95": 4.844256000000314,
+              "p99": 6.196783000000323
+            },
+            "candidate": {
+              "throughput": 296.13600080386095,
+              "p50": 3.1921299999994517,
+              "p95": 4.372803000000204,
+              "p99": 6.190638000000035
+            },
+            "throughputDeltaPercent": 0.7767696657085876,
+            "p95DeltaMs": -0.4714530000001105,
+            "within": true
+          },
+          {
+            "reference": {
+              "throughput": 291.75867626025087,
+              "p50": 3.236123000000589,
+              "p95": 4.758364999999685,
+              "p99": 6.39948000000004
+            },
+            "candidate": {
+              "throughput": 289.9300081658546,
+              "p50": 3.252274000000398,
+              "p95": 4.633159999999407,
+              "p99": 6.534644999999728
+            },
+            "throughputDeltaPercent": -0.626774194973756,
+            "p95DeltaMs": -0.12520500000027823,
+            "within": true
+          }
+        ],
+        "trialsMeetingBoth": 5,
+        "mediansWithinReferenceBand": true
+      },
+      "fullHistoryRun": 52638611254,
+      "fullHistory": {
+        "count": 33000,
+        "timings": {
+          "populateMs": 669621,
+          "inspectMs": 18040,
+          "copyAndPauseMs": 125085,
+          "resumeAndVerifyMs": 706028,
+          "footprintMs": 5,
+          "volumeMs": 44,
+          "analyticsMs": 15,
+          "replayMs": 5975169,
+          "rollbackCopyMs": 49792
+        },
+        "check": {
+          "rows": 33000,
+          "tokens": 693000
+        },
+        "replay": {
+          "requests": 33000,
+          "responses": 33000,
+          "batches": 1650
+        },
+        "software": {
+          "reference": "242757eb3846089e63a4fc0b44e60a06056bf6a1cb5d03f6c7cc958361349689",
+          "candidate": "18ee4e406a6e9646e3d0d2b88ae47607d03a93b933aeb5b78e02e519eb8a2c3d"
+        },
+        "rollback": {
+          "original": {
+            "rows": 33000,
+            "tokens": 693000
+          },
+          "matchedRequests": 10,
+          "afterIndependentWrite": {
+            "rows": 33001,
+            "tokens": 693021
+          },
+          "migratedCopyUnchanged": true
+        },
+        "total": {
+          "rows": 33001,
+          "tokens": 693021
+        },
+        "matchingSourceDigest": true,
+        "chunkedRecords": 66000,
+        "responseRecords": 66000,
+        "mainBytes": {
+          "before": 11001217024,
+          "after": 3975868416
+        },
+        "breakdownAvailable": false
+      }
+    }
+  }
+}
