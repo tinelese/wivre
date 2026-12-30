@@ -160,3 +160,18 @@ input SaveChannelModelPriceInput {
 extend type Mutation {
   saveChannelModelPrices(channelId: ID!, input: [SaveChannelModelPriceInput!]!): [ChannelModelPrice!]!
 }
+
+# Automatic references are resolved at usage time. They are kept separate
+# from channel overrides, so saving one override cannot pin the others.
+type ChannelPriceLink {
+  modelID: String!
+  referenceModel: String!
+  provider: String!
+  source: String!
+  price: ModelPrice
+  contextThresholds: [Int!]!
+}
+
+extend type Query {
+  automaticChannelPrices(channelId: ID!): [ChannelPriceLink!]!
+}

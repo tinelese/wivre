@@ -1575,6 +1575,7 @@ edited	internal/server/biz/channel_override_concurrency_test.go	internal/server/
 edited	internal/server/biz/channel_override_template.go	internal/server/biz/channel_override_template.go
 edited	internal/server/biz/channel_override_template_test.go	internal/server/biz/channel_override_template_test.go
 edited	internal/server/biz/channel_price.go	internal/server/biz/channel_price.go
+added	-	internal/server/biz/channel_price_links.go
 edited	internal/server/biz/channel_price_test.go	internal/server/biz/channel_price_test.go
 edited	internal/server/biz/channel_probe.go	internal/server/biz/channel_probe.go
 edited	internal/server/biz/channel_probe_internal.go	internal/server/biz/channel_probe_internal.go
@@ -1982,6 +1983,7 @@ edited	internal/server/gql/plugin_token_stats_test.go	internal/server/gql/plugin
 edited	internal/server/gql/plugin_ui.go	internal/server/gql/plugin_ui.go
 edited	internal/server/gql/plugin_ui_test.go	internal/server/gql/plugin_ui_test.go
 edited	internal/server/gql/plugin_view.go	internal/server/gql/plugin_view.go
+edited	internal/server/gql/price.graphql	internal/server/gql/price.graphql
 edited	internal/server/gql/price.resolvers.go	internal/server/gql/price.resolvers.go
 edited	internal/server/gql/prompt.resolvers.go	internal/server/gql/prompt.resolvers.go
 edited	internal/server/gql/prompt_protection_rule.resolvers.go	internal/server/gql/prompt_protection_rule.resolvers.go
