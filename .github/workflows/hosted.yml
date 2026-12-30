@@ -219,17 +219,30 @@ jobs:
           if ! sudo timeout -k 15s 100s apt-get "${options[@]}" -qq update ||
              ! sudo timeout -k 15s 180s apt-get "${options[@]}" -y --no-install-recommends --download-only install "${packages[@]}"; then
             echo "::warning::Retrying Ubuntu downloads after a slow or unavailable runner mirror"
+            switched=false
             for original in /etc/apt/sources.list.d/ubuntu.sources /etc/apt/sources.list; do
-              if [[ -f "$original" ]] && grep -q 'azure\.archive\.ubuntu\.com/ubuntu' "$original"; then
-                # Use a temporary source list and retain the archive signature
-                # checks, suites, components and keyring from the runner image.
-                mirror="$RUNNER_TEMP/ubuntu.${original##*.}"
-                sed -E 's|https?://azure\.archive\.ubuntu\.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' "$original" > "$mirror"
-                options+=(-o "Dir::Etc::sourcelist=$mirror" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false)
+              [[ -s "$original" ]] || continue
+              # Current images use a mirror+file URI. Retrying the unmodified
+              # list picks the same slow Azure endpoint a second time.
+              mirror="$RUNNER_TEMP/ubuntu.${original##*.}"
+              sed -E -e 's|https?://azure\.archive\.ubuntu\.com/ubuntu|https://archive.ubuntu.com/ubuntu|g' \
+                     -e 's|mirror\+file:/+etc/apt/apt-mirrors\.txt|https://archive.ubuntu.com/ubuntu|g' \
+                     "$original" > "$mirror"
+              if ! cmp -s "$original" "$mirror"; then
+                fallback=("${options[@]}" -o "Dir::Etc::sourcelist=$mirror" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false)
+                # Keep the runner's suites, components, keyring and signatures.
+                # Never apply a timeout to dpkg or edit the system source list.
+                if sudo timeout -k 15s 120s apt-get "${fallback[@]}" -qq update &&
+                   sudo timeout -k 15s 360s apt-get "${fallback[@]}" -y --no-install-recommends --download-only install "${packages[@]}"; then
+                  options=("${fallback[@]}")
+                  switched=true
+                else
+                  echo "::warning::The alternate Ubuntu archive is unavailable. Resuming from the runner mirror list."
+                fi
                 break
               fi
             done
-            sudo apt-get "${options[@]}" -qq update
+            if [[ "$switched" == false ]]; then sudo apt-get "${options[@]}" -qq update; fi
           fi
           sudo apt-get "${options[@]}" install -y --no-install-recommends "${packages[@]}"
       - name: Get the checked frontend for this revision
