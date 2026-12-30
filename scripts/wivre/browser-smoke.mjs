@@ -1343,6 +1343,7 @@ try {
       await expect.poll(() => dimensions.at(-1)).toBe('model');
       await expect(page.getByTestId('analysis-ranking')).toContainText('120', { timeout: 16000 });
       await page.getByTestId('inspect-dimension').first().click();
+      await expect(page.getByTestId('analysis-table')).toBeFocused();
       await expect(page.getByTestId('show-all-dimensions')).toBeVisible();
       await expect(page.getByTestId('analysis-table').locator('article')).toHaveCount(1);
       await page.getByTestId('show-all-dimensions').click();

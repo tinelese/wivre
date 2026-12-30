@@ -11,7 +11,7 @@ import { formatCurrencySimple } from '../utils/format-currency';
 const measures = ['totalTokens', 'requestCount', 'cost'] as const;
 
 export function CombinedTrendChart({ data, isLoading, currencyCode, metric, setMetric, ref }: {
-  ref: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement>;
   metric: string;
   setMetric: (metric: string) => void;
   data: AnalyticsDailyStat[];

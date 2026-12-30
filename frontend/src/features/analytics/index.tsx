@@ -1,4 +1,4 @@
-import { type Ref, useLayoutEffect, useRef, useState } from 'react';
+import { type Ref, useCallback, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ChartNoAxesCombined, ChartPie, Logs, TableProperties } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +36,7 @@ function Trend({ currencyCode, metric, select, ref }: {
   currencyCode: string;
   metric: string;
   select: (metric: string) => void;
-  ref: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement>;
 }) {
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data, isLoading, isError, refetch } = useAnalyticsDailyStats(filter);
@@ -77,16 +77,15 @@ export default function AnalyticsPage() {
   const { t } = useTranslation();
   const [section, setSection] = useState('trend');
   const [metric, setMetric] = useState('totalTokens');
-  const chart = useRef<HTMLElement>(null);
-  const table = useRef<HTMLElement>(null);
   const [jump, setJump] = useState<{ to: 'trend' | 'details' }>();
+  const handled = useRef<typeof jump>(undefined);
 
-  // Move focus as part of the initiating commit. A frame callback could
-  // steal focus from the next metric between its keydown and keyup.
-  useLayoutEffect(() => {
-    if (!jump) return;
-    const destination = jump.to === 'trend' ? chart.current : table.current;
-    if (!destination) return;
+  // Inactive panels mount after the tab changes. Focus the actual section
+  // once when it attaches, or on a new activation of the same metric. Never
+  // defer a focus change to the next frame or replay it on a data refresh.
+  const focusPanel = useCallback((destination: HTMLElement | null) => {
+    if (!jump || !destination || handled.current === jump) return;
+    handled.current = jump;
     destination.focus({ preventScroll: true });
     destination.scrollIntoView({
       block: 'nearest',
@@ -118,7 +117,7 @@ export default function AnalyticsPage() {
       <AnalyticsFilterBar earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
       {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
         <OverviewCards inspect={inspect} metric={section === 'trend' ? metric : ''} overview={overview.data} isLoading={overview.isLoading} />}
-      <Tabs value={section} onValueChange={value => { setFocus(null); setSection(value); }} className='wivre-analysis gap-4'>
+      <Tabs value={section} onValueChange={value => { setJump(undefined); setFocus(null); setSection(value); }} className='wivre-analysis gap-4'>
         <TabsList aria-label={t('analytics.title')}>
           {sections.map(([id, Icon]) => (
             <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>
@@ -127,10 +126,10 @@ export default function AnalyticsPage() {
           ))}
         </TabsList>
         {/* Inactive tab content unmounts, including its minute-by-minute query. */}
-        <TabsContent value='trend'><Trend ref={chart} metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
+        <TabsContent value='trend'><Trend ref={jump?.to === 'trend' ? focusPanel : undefined} metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
         {(['distribution', 'details'] as const).map((id) => (
           <TabsContent key={id} value={id}>
-            <Breakdown ref={id === 'details' ? table : undefined} details={id === 'details'} dimension={dimension} select={value => { setFocus(null); setDimension(value); }} currencyCode={currencyCode}
+            <Breakdown ref={id === 'details' && jump?.to === 'details' ? focusPanel : undefined} details={id === 'details'} dimension={dimension} select={value => { setFocus(null); setDimension(value); }} currencyCode={currencyCode}
               metric={metric} changeMetric={setMetric} focus={focus} inspect={id => {
                 setFocus(id);
                 setSection('details');
