@@ -138,13 +138,15 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   await expect(editor).toBeVisible();
   await expect(name).toHaveValue('工作室');
   const credential = control('api-key-input');
-  await expect(credential).not.toBeEditable();
-  assert.ok(!(await credential.inputValue()).includes(mockKey), 'saved credentials must be masked');
-  await control('toggle-key').click();
   await expect(credential).toBeEditable();
-  assert.ok((await credential.inputValue()).includes(mockKey), 'show key should reveal the saved fixture value');
+  await expect(credential).toHaveValue('');
+  await expect(control('saved-key')).toHaveCount(0);
   await control('toggle-key').click();
-  await expect(credential).not.toBeEditable();
+  assert.equal(await control('saved-key').textContent() === mockKey, true, 'show action should reveal the saved fixture value');
+  await expect(credential).toHaveValue('');
+  await control('toggle-key').click();
+  await expect(control('saved-key')).toHaveCount(0);
+  await expect(credential).toHaveValue('');
   await control('manage-keys').click();
   await expect(editor.locator('#channel-key-panel')).toBeVisible();
   await page.getByTestId('close-channel-keys').click();
@@ -155,14 +157,21 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   await name.fill('设计工作室');
   const pages = ['connection', 'models', 'routing', 'runtime', 'reliability'];
   const sizes = [];
+  const advanced = control('advanced-toggle');
   const jump = async key => {
-    await control('jump-' + key).click();
-    await expect(control('jump-' + key)).toHaveAttribute('aria-pressed','true');
+    const more = !['connection', 'models'].includes(key);
+    if ((await advanced.getAttribute('aria-expanded') === 'true') !== more) await advanced.click();
+    await expect(advanced).toHaveAttribute('aria-expanded', String(more));
+    if (key === 'models') {
+      await control('focus-models').click();
+      await expect(editor.locator('#channel-panel-models h3').first()).toBeFocused();
+    }
     const group = editor.locator('#channel-panel-' + key);
-    await expect(group).toBeVisible();
     await expect(group.locator('[data-editor-section]:visible')).toHaveCount(2);
-    await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(2);
-    await expect(group.locator('h3').first()).toBeInViewport();
+    await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(more ? 10 : 4);
+    const title = group.locator('h3').first();
+    await title.evaluate(el => el.scrollIntoView({block:'start',behavior:'instant'}));
+    await expect(title).toBeInViewport();
   };
   for (const [width,height] of [[1320,900],[390,844],[320,640],[844,390]]) {
     await page.setViewportSize({width,height});
@@ -202,7 +211,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   await jump('connection');
   await expect(name).toHaveValue('设计工作室');
   await control('submit-button').click();
-  await expect(control('jump-reliability')).toHaveAttribute('aria-pressed','true');
+  await expect(advanced).toHaveAttribute('aria-expanded','true');
   await expect(retries).toBeFocused();
   await expect(retries).toHaveAttribute('aria-invalid','true');
   await capture('editor-validation');
@@ -220,7 +229,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   assert.equal(node.name, '设计工作室');
   assert.ok(node.supportedModels.includes('review-demo'));
   assert.equal(node.settings.maxSingleChannelRetries, 2);
-  console.log('PASS editing five channel pages at four sizes, masked keys, validation focus, draft changes, retry and model persistence');
+  console.log('PASS editing five channel sections at four sizes, masked keys, validation focus, draft changes, retry and model persistence');
   return {sizes, omittedCredentials: true, validationFocus: true, keyManager: true, modelManager: true, saved: true};
 }
 
@@ -343,7 +352,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
       const button = page.getByTestId('inspect-' + kind);
       await button.getByText(name, { exact: true }).click();
       await expect(button).toHaveAttribute('aria-pressed', 'true');
-      await expect(page.getByTestId('analysis-series').locator('input[value=' + kind + ']')).toBeChecked();
+      await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric', kind);
     }
     // Focus the next control in the same frame as a selection. A deferred
     // chart focus must not steal that key press, even if rendering is slow.
@@ -355,14 +364,27 @@ export async function localizedControls({ page, output, base, visit, gql, select
       document.querySelector('[data-testid=inspect-totalTokens]').focus({ preventScroll: true });
       await new Promise(requestAnimationFrame);
     });
-    await expect(page.getByTestId('analysis-series').locator('input[value=cost]')).toBeChecked();
+    await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric', 'cost');
     await expect(next).toBeFocused();
     await page.keyboard.press('Enter');
-    await expect(page.getByTestId('analysis-series').locator('input[value=totalTokens]')).toBeChecked();
+    await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric', 'totalTokens');
     await expect(page.getByTestId('analysis-series')).toBeFocused();
     await next.evaluate(el =>
       el.closest('section').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await capture('usage-' + width);
+    await page.getByTestId('analysis-model').click();
+    await expect(page.getByTestId('analysis-ranking')).toContainText('60');
+    await page.getByTestId('analysis-sort-cost').click();
+    await page.getByTestId('inspect-dimension').first().click();
+    await expect(page.getByTestId('analysis-detail')).toBeVisible();
+    await capture('usage-model-' + width);
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('inspect-dimension').first()).toBeFocused();
+    await page.getByTestId('analysis-performance').click();
+    await expect(page.getByTestId('analysis-performance-panel')).toBeVisible();
+    await page.getByTestId('analysis-performance').scrollIntoViewIfNeeded();
+    await capture('usage-performance-' + width);
+    await page.getByTestId('analysis-trend').click();
   }
   const directory = await checkDirectory(page, visit, capture);
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
