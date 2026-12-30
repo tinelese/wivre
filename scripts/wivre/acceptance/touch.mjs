@@ -100,6 +100,9 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
             await page.goto(base + '/settings/display');
             await page.getByTestId('workspace-mode').tap();
             await page.goto(base + '/');
+            const access = page.locator('.wivre-lenses button').first();
+            await access.waitFor();
+            if (await access.getAttribute('aria-pressed') === 'false') await access.tap();
             await page.getByTestId('team-actions').waitFor();
           }
           if (route === '/channels' && ['phone-390-2_75x','ipad-air-portrait'].includes(name)) {

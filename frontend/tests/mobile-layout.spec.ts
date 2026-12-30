@@ -391,6 +391,9 @@ test.describe('Wivre phone and iPad layouts', () => {
             await expect(page.getByTestId('personal-actions')).toBeVisible();
             await modeButton.click();
             await expect(modeButton).toHaveAttribute('data-current-mode', 'team');
+            const access = page.locator('.wivre-lenses button').first();
+            await access.waitFor();
+            if (await access.getAttribute('aria-pressed') === 'false') await access.tap();
             await expect(page.getByTestId('team-actions')).toBeVisible();
           }
 
