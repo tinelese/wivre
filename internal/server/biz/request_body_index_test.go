@@ -2,6 +2,7 @@ package biz
 
 import (
 	"bytes"
+	"context"
 	"sync/atomic"
 	"testing"
 
