@@ -164,7 +164,7 @@ func TestWivreIngressBoundary(t *testing.T) {
 	require.NoError(t, conn.Close())
 	reconnect := map[string]any{}
 	successful := 0
-	for _, prior := range []int{8, 9, count} {
+	for _, prior := range []int{1, 2, 3, 5, 8, 9, count} {
 		fresh := responsesIntegrationDial(t, gateway)
 		id := fmt.Sprintf("resp_%02d", prior)
 		next := fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","previous_response_id":%q,"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"after-reconnect"}]}]}`, id)
@@ -179,7 +179,7 @@ func TestWivreIngressBoundary(t *testing.T) {
 				continue
 			}
 			full++
-			require.Equal(t, 8, prior, "over-budget replay must not send truncated history")
+			require.LessOrEqual(t, prior, 8, "over-budget replay must not send truncated history")
 			seen := 0
 			for _, v := range gjson.GetBytes(sent.data, "input").Array() {
 				if link := v.Get("content.0.image_url"); link.Exists() {
@@ -188,11 +188,11 @@ func TestWivreIngressBoundary(t *testing.T) {
 					seen++
 				}
 			}
-			require.Equal(t, 7, seen)
+			require.Equal(t, prior-1, seen)
 			require.Contains(t, string(sent.data[len(sent.data)-min(len(sent.data), 8192):]), "after-reconnect")
 		}
 		t.Logf("boundary turn=%d status=%s code=%.80s detail=%.160s calls=%d full=%d", prior, kind, code, gjson.GetBytes(terminal, "error.message").String(), calls, full)
-		if prior == 8 {
+		if prior <= 8 {
 			if kind != "response.completed" || full != 1 {
 				t.Errorf("reconnect within logical limit failed for %s", id)
 			} else {
