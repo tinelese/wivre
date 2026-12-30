@@ -26,6 +26,7 @@ BATCH = 256
 SEED = 609241
 SCHEMA = """
 pragma foreign_keys=ON;
+create table plugins(id integer primary key, registry_identity text);
 create table projects(id integer primary key);
 insert into projects values(1),(2);
 create table request_body_chunks(
