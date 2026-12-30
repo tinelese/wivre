@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"hash"
 	"log/slog"
+	"maps"
 	"strings"
 	"sync/atomic"
 
@@ -98,6 +99,13 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 	}
 	match := false
 	for index, item := range items {
+		// The outbound converter marks replayed assistant messages as
+		// completed. Match that single protocol default on a private copy.
+		if message, ok := item.(map[string]any); ok && message["role"] == "assistant" && message["type"] == "message" && message["status"] == "completed" {
+			normalized := maps.Clone(message)
+			delete(normalized, "status")
+			item = normalized
+		}
 		if encoder.Encode(item) != nil {
 			return
 		}
