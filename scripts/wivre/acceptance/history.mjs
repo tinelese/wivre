@@ -33,6 +33,37 @@ function message(index) {
   return shared + '\ncase-' + index + '\n' + lines.join('\n');
 }
 
+// Compare the old and new reference predicates on the exact same copy.
+// The database is read-only, and only aggregate plans and timings leave CI.
+function ownerIndexEvidence(file) {
+  const db = new DatabaseSync(file, {readOnly:true});
+  const samples = [];
+  try {
+    for (const [key,other] of [['request_id','execution_id'],['execution_id','request_id']]) {
+      const ids = db.prepare('SELECT DISTINCT ' + key + ' AS id FROM request_body_chunk_refs WHERE ' + key + ' IS NOT NULL LIMIT 8').all();
+      assert.ok(ids.length > 0);
+      const variants = {};
+      for (const name of ['nullable','owner']) {
+        const query = 'SELECT position,chunk_id,request_id,execution_id FROM request_body_chunk_refs WHERE ' + key +
+          ' = ?' + (name === 'nullable' ? ' AND ' + other + ' IS NULL' : '') + ' ORDER BY position';
+        const plan = db.prepare('EXPLAIN QUERY PLAN ' + query).all(ids[0].id).map(row => row.detail);
+        const statement = db.prepare(query);
+        const started = performance.now();
+        const rows = ids.map(({id}) => statement.all(id));
+        const elapsedMs = Math.round((performance.now() - started) * 1000) / 1000;
+        variants[name] = {plan, elapsedMs, rows};
+      }
+      assert.deepEqual(variants.nullable.rows, variants.owner.rows);
+      assert.ok(variants.owner.plan.some(line => line.includes('SEARCH') && line.includes(key + '=?')), 'expected a direct owner index seek');
+      samples.push({key, bodies:ids.length, references:variants.owner.rows.flat().length,
+        nullablePlan:variants.nullable.plan, ownerPlan:variants.owner.plan, nullableMs:variants.nullable.elapsedMs, ownerMs:variants.owner.elapsedMs});
+    }
+    return samples;
+  } finally {
+    db.close();
+  }
+}
+
 async function readBack(agent, count, answer, size) {
   const seen = new Set();
   const cursors = new Set();
@@ -198,6 +229,7 @@ export async function replayHistory(options) {
     assert.ok(copied.after.pages < copied.before.pages);
   }
   const cloned = await start(candidate, 'snapshot', origin, old.key);
+  const ownerIndexes = ownerIndexEvidence(cloned.db);
   cloned.count = old.count;
   assert.deepEqual(accounting(cloned), check);
   const footprint = await timed('footprintMs', async () =>
@@ -265,7 +297,7 @@ export async function replayHistory(options) {
   console.log('PASS', copied.before.pages, 'to', copied.after.pages, 'bytes');
   console.log('PASS history and new inference', total, 'large database breakdown available', footprint.breakdownAvailable);
   return {
-    count, sampleDelayMs, timings, replay, analysis, volume, rollback, directUpgrade, before: copied.before, after: copied.after,
+    count, sampleDelayMs, timings, ownerIndexes, replay, analysis, volume, rollback, directUpgrade, before: copied.before, after: copied.after,
     chunkedRecords: copied.verifiedManifests, responseRecords: copied.verifiedResponses,
     responseBytesSaved: copied.responseBytesSaved, footprint, total, matchingSourceDigest: true, check,
     software: { reference: hash(reference), candidate: hash(candidate) }, inspected: inventory.counts,
