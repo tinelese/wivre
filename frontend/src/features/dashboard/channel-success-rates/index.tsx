@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Header } from '@/components/layout/header';
 import { Card, CardContent } from '@/components/ui/card';
 import ContentSection from '@/features/settings/components/content-section';
+import { terminalSuccessRate } from '../data/terminal-success-rate';
 
 type SortField = 'totalCount' | 'successCount' | 'failedCount' | 'successRate' | 'inputTokens' | 'outputTokens' | 'totalTokens';
 type SortOrder = 'asc' | 'desc';
@@ -28,7 +29,7 @@ export default function DashboardChannelSuccessRates() {
   const [showWarningsOnly, setShowWarningsOnly] = useState(false);
 
   // Fetch all data (limit = undefined)
-  const { data: channels, isLoading, error } = useChannelSuccessRates(undefined, timeWindow);
+  const { data: channels, isLoading, error, refetch } = useChannelSuccessRates(undefined, timeWindow);
 
   // Fetch token stats by channel (reuse existing API)
   const { data: tokenData } = useTokensByChannel(timeWindow);
@@ -71,38 +72,18 @@ export default function DashboardChannelSuccessRates() {
 
   // Sort channels
   const sortedChannels = useMemo(() => {
-    return [...filteredChannels].sort((a, b) => {
-      let aVal: number, bVal: number;
-      switch (sortField) {
-        case 'successCount':
-          aVal = a.successCount;
-          bVal = b.successCount;
-          break;
-        case 'failedCount':
-          aVal = a.failedCount;
-          bVal = b.failedCount;
-          break;
-        case 'successRate':
-          aVal = a.successRate;
-          bVal = b.successRate;
-          break;
-        case 'inputTokens':
-          aVal = tokenByChannel.get(a.channelId)?.inputTokens ?? 0;
-          bVal = tokenByChannel.get(b.channelId)?.inputTokens ?? 0;
-          break;
-        case 'outputTokens':
-          aVal = tokenByChannel.get(a.channelId)?.outputTokens ?? 0;
-          bVal = tokenByChannel.get(b.channelId)?.outputTokens ?? 0;
-          break;
-        case 'totalTokens':
-          aVal = tokenByChannel.get(a.channelId)?.totalTokens ?? 0;
-          bVal = tokenByChannel.get(b.channelId)?.totalTokens ?? 0;
-          break;
-        default:
-          aVal = a.totalCount;
-          bVal = b.totalCount;
+    const value = (row: typeof filteredChannels[number]) => {
+      if (sortField === 'successRate') return terminalSuccessRate(row.successCount, row.failedCount);
+      if (sortField === 'inputTokens' || sortField === 'outputTokens' || sortField === 'totalTokens') {
+        return tokenByChannel.get(row.channelId)?.[sortField] ?? null;
       }
-      return sortOrder === 'asc' ? aVal - bVal : bVal - aVal;
+      return row[sortField];
+    };
+    return [...filteredChannels].sort((a, b) => {
+      const left = value(a);
+      const right = value(b);
+      if (left == null || right == null) return Number(left == null) - Number(right == null);
+      return sortOrder === 'asc' ? left - right : right - left;
     });
   }, [filteredChannels, sortField, sortOrder, tokenByChannel]);
 
@@ -145,7 +126,7 @@ export default function DashboardChannelSuccessRates() {
   if (error) {
     return (
       <ContentSection title={t('dashboard.channelSuccessRates.pageTitle')} desc="">
-        <div className="text-red-500">加载失败: {error.message}</div>
+        <div role='alert'>{t('common.loadError')} <Button variant='outline' onClick={() => void refetch()}>{t('analytics.retry')}</Button></div>
       </ContentSection>
     );
   }
@@ -155,9 +136,10 @@ export default function DashboardChannelSuccessRates() {
   const total = sortedChannels.length;
 
   return (
-    <div className="flex flex-1 flex-col gap-4 p-8 pt-6">
+    <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-6 sm:p-8">
       <Header><h1 className='text-2xl font-semibold'>{t('dashboard.channelSuccessRates.pageTitle')}</h1></Header>
       <div className="space-y-4">
+        <p className='text-sm text-muted-foreground'>{t('analytics.successBasis')}</p>
         {/* Toolbar */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <Button onClick={handleBack} variant="outline" className="self-start">
@@ -259,7 +241,7 @@ export default function DashboardChannelSuccessRates() {
 
         {/* Empty state */}
         {!isLoading && paginatedChannels.length === 0 && (
-          <div className="py-12 text-center text-muted-foreground">暂无数据</div>
+          <div className="py-12 text-center text-muted-foreground">{t('dashboard.charts.noChannelData')}</div>
         )}
 
         {/* Channel cards grid */}
@@ -267,7 +249,7 @@ export default function DashboardChannelSuccessRates() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {paginatedChannels.map((channel) => {
               const tokens = tokenByChannel.get(channel.channelId);
-              const showTokens = tokens && tokens.totalTokens > 0;
+              const rate = terminalSuccessRate(channel.successCount, channel.failedCount);
 
               return (
                 <Card key={channel.channelId} className="hover-card min-w-0">
@@ -285,15 +267,15 @@ export default function DashboardChannelSuccessRates() {
                     {/* Success rate display */}
                     <div>
                       <div className="mb-1 flex items-baseline justify-between">
-                        <span className={`text-2xl font-bold ${getSuccessRateColor(channel.successRate)}`}>
-                          {channel.successRate.toFixed(1)}%
+                        <span className={`text-2xl font-bold ${rate == null ? 'text-muted-foreground' : getSuccessRateColor(rate)}`}>
+                          {rate == null ? '—' : rate.toFixed(1) + '%'}
                         </span>
-                        <span className="text-xs text-muted-foreground">{formatNumber(channel.totalCount)} total</span>
+                        <span className="text-xs text-muted-foreground">{t('analytics.executionCount', { total: formatNumber(channel.totalCount) })}</span>
                       </div>
 
                       {/* Progress bar */}
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-                        <div className={`h-full ${getProgressBarColor(channel.successRate)}`} style={{ width: `${channel.successRate}%` }} />
+                        <div hidden={rate == null} className={`h-full ${getProgressBarColor(channel.successRate)}`} style={{ width: `${channel.successRate}%` }} />
                       </div>
                     </div>
 
@@ -310,7 +292,7 @@ export default function DashboardChannelSuccessRates() {
                     </div>
 
                     {/* Token consumption (from tokenStatsByChannel API) */}
-                    {showTokens && (
+                    {tokens && (
                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                         <CoinsIcon className="h-3 w-3 shrink-0" />
                         <span>{t('dashboard.channelSuccessRates.inputTokens')}: {formatNumber(tokens.inputTokens)}</span>
@@ -344,7 +326,7 @@ export default function DashboardChannelSuccessRates() {
                 {t('dashboard.channelSuccessRates.next')}
               </Button>
               <Button onClick={scrollToTop} variant="outline" size="sm">
-                回到顶部
+                {t('analytics.backToTop')}
               </Button>
             </div>
           </div>

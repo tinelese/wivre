@@ -10,6 +10,7 @@ import { Separator } from '@/components/ui/separator';
 
 interface AnalyticsFacetedFilterProps {
   title: string;
+  kind: string;
   options?: {
     label: string;
     value: string;
@@ -18,6 +19,9 @@ interface AnalyticsFacetedFilterProps {
   selectedValues: string[];
   onSelectedValuesChange: (values: string[]) => void;
   isLoading?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  error?: boolean;
+  retry?: () => void;
   searchValue?: string;
   onSearchValueChange?: (value: string) => void;
   hasMore?: boolean;
@@ -28,10 +32,14 @@ interface AnalyticsFacetedFilterProps {
 /** Renders a searchable faceted filter controlled by the analytics filter store. */
 export function AnalyticsFacetedFilter({
   title,
+  kind,
   options = [],
   selectedValues,
   onSelectedValuesChange,
   isLoading = false,
+  onOpenChange,
+  error,
+  retry,
   searchValue,
   onSearchValueChange,
   hasMore = false,
@@ -62,12 +70,13 @@ export function AnalyticsFacetedFilter({
   return (
     <Popover
       onOpenChange={(open) => {
+        onOpenChange?.(open);
         if (!open) onSearchValueChange?.('');
       }}
     >
-      <div className='bg-background dark:bg-input/30 dark:border-input flex h-8 w-fit items-center rounded-md border border-dashed shadow-xs'>
+      <div className='usage-facet flex min-h-11 max-w-full min-w-0 flex-wrap items-center rounded-lg border'>
         <PopoverTrigger asChild>
-          <Button variant='ghost' size='sm' className='h-full rounded-md border-0 shadow-none'>
+          <Button variant='ghost' size='sm' data-testid={'analysis-filter-' + kind} className='min-h-11 rounded-md border-0 shadow-none'>
             <PlusCircledIcon className='h-4 w-4' />
             {title}
           </Button>
@@ -75,20 +84,20 @@ export function AnalyticsFacetedFilter({
         {selectedValueSet.size > 0 && (
           <>
             <Separator orientation='vertical' className='mx-2 h-4' />
-            <div className='mr-1 flex space-x-1'>
+            <div className='mx-1 flex min-w-0 flex-wrap gap-1'>
               {selectedValueSet.size > 2 && (
                 <Badge variant='secondary' className='rounded-sm px-1 font-normal'>
                   {t('common.selectedItems', { count: selectedValueSet.size })}
                 </Badge>
               )}
               {removableSelectedOptions.map((option) => (
-                <Badge variant='secondary' key={option.value} className='gap-0.5 rounded-sm py-0 pr-0.5 pl-1 font-normal'>
-                  {option.label}
+                <Badge variant='secondary' key={option.value} className='max-w-full gap-0.5 rounded-sm py-0 pr-0.5 pl-1 font-normal'>
+                  <span className='min-w-0 truncate' title={option.label}>{option.label}</span>
                   <button
                     type='button'
                     aria-label={`${t('common.clearFilters')}: ${option.label}`}
                     title={`${t('common.clearFilters')}: ${option.label}`}
-                    className='text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground inline-flex size-4 items-center justify-center rounded-sm transition-colors'
+                    className='text-muted-foreground hover:bg-muted-foreground/20 hover:text-foreground inline-flex size-11 shrink-0 items-center justify-center rounded-sm transition-colors'
                     onClick={() => removeSelectedValue(option.value)}
                   >
                     <Cross2Icon className='size-3' />
@@ -99,16 +108,18 @@ export function AnalyticsFacetedFilter({
           </>
         )}
       </div>
-      <PopoverContent className='w-[200px] p-0' align='start'>
+      <PopoverContent className='w-[min(18rem,calc(100vw_-_2rem))] p-0' align='start'>
         <Command shouldFilter={onSearchValueChange ? false : undefined}>
           <CommandInput
+            aria-label={title}
             placeholder={title}
             value={onSearchValueChange ? (searchValue ?? '') : undefined}
             onValueChange={onSearchValueChange}
           />
           <CommandList hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={onLoadMore}>
-            {!onSearchValueChange && <CommandEmpty>{isLoading ? t('common.loading') : t('common.noResultsFound')}</CommandEmpty>}
-            {onSearchValueChange && orderedOptions.length === 0 ? (
+            {error && <CommandItem onSelect={retry}>{t('common.loadError')} · {t('analytics.retry')}</CommandItem>}
+            {!error && !onSearchValueChange && <CommandEmpty>{isLoading ? t('common.loading') : t('common.noResultsFound')}</CommandEmpty>}
+            {!error && onSearchValueChange && orderedOptions.length === 0 ? (
               <div className='py-6 text-center text-sm'>{isLoading ? t('common.loading') : t('common.noResultsFound')}</div>
             ) : (
               <CommandGroup>
@@ -117,6 +128,9 @@ export function AnalyticsFacetedFilter({
                   return (
                     <CommandItem
                       key={option.value}
+                      value={option.value}
+                      keywords={[option.label]}
+                      className='min-h-11'
                       onSelect={() =>
                         onSelectedValuesChange(
                           isSelected
@@ -134,12 +148,15 @@ export function AnalyticsFacetedFilter({
                         <CheckIcon className='h-4 w-4' />
                       </div>
                       {option.icon && <option.icon className='text-muted-foreground h-4 w-4' />}
-                      <span>{option.label}</span>
+                      <span className='min-w-0 wrap-anywhere'>{option.label}</span>
                     </CommandItem>
                   );
                 })}
               </CommandGroup>
             )}
+            {hasMore && !isLoadingMore && <CommandItem value='load-next-options' onSelect={() => void onLoadMore?.()}>
+              {t('analytics.loadMore')}
+            </CommandItem>}
             {isLoadingMore && <div className='py-2 text-center text-sm'>{t('common.loading')}</div>}
             {selectedValueSet.size > 0 && (
               <>

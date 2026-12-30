@@ -19,6 +19,7 @@ async function openManager(page: Page) {
   await page.goto('/sign-in')
   await signInAsAdmin(page)
   await page.goto('/channels')
+  await page.getByTestId('channel-tools').or(page.getByTestId('channel-more')).click()
   await page.getByTestId('manage-templates-button').click()
   await expect(managerDialog(page)).toBeVisible()
 }
@@ -149,6 +150,7 @@ test.describe('Channel override template manager', () => {
     hold.release()
     await expect(page.getByText(/Template created successfully|模板创建成功/)).toBeVisible()
 
+    await page.getByTestId('channel-tools').or(page.getByTestId('channel-more')).click()
     await page.getByTestId('manage-templates-button').click()
     await expect(templateItem(page, created)).toBeVisible()
     await expect(dialog.getByTestId('template-form-name')).toHaveCount(0)
@@ -203,22 +205,21 @@ test.describe('Channel override template manager layout', () => {
     await page.keyboard.press('Escape')
     await expect(managerDialog(page)).toBeHidden()
 
-    // The create form is desktop sized, so the channel is created before the viewport shrinks.
+    // Create on desktop and continue with the same saved channel on a phone.
     await page.getByTestId('add-channel-button').click()
     const createDialog = page.getByRole('dialog')
     await createDialog.getByTestId('channel-name-input').fill(channelName)
-    await createDialog.getByTestId('provider-openai').click()
+    await expect(createDialog.getByTestId('choose-provider')).toContainText('OpenAI')
     await createDialog.getByTestId('channel-base-url-input').fill(`https://api.${channelName}.example.com`)
     await createDialog.getByTestId('channel-api-key-input').fill('sk-test-key')
-    await createDialog.getByTestId('quick-model-gpt-4o').click()
-    await createDialog.getByTestId('add-selected-models-button').click()
+    await createDialog.getByTestId('quick-model-gpt-6.3-astra').click()
     await createDialog.getByTestId('default-test-model-select').click()
     await page.getByRole('option').first().click()
     await Promise.all([waitForGraphQLOperation(page, 'CreateChannel'), createDialog.getByTestId('channel-submit-button').click()])
     await expect(createDialog).toBeHidden()
 
     await page.setViewportSize({ width: 375, height: 667 })
-    const row = page.getByTestId('channels-table').locator('tbody tr').filter({ hasText: channelName })
+    const row = page.getByTestId('channel-cards').locator('article').filter({ hasText: channelName })
     await row.getByTestId('row-actions').click()
     await page.getByRole('menu').getByRole('menuitem', { name: /Overrides|覆盖设置/i }).click()
     const overrideDialog = page.getByRole('dialog').filter({ has: page.getByTestId('override-dialog-title') })

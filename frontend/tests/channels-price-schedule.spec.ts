@@ -24,8 +24,8 @@ import { gotoAndEnsureAuth, waitForGraphQLOperation } from './auth.utils'
  * Used by the happy path and, as a best-effort fallback, by the failure path.
  */
 async function archiveChannel(page: Page, name: string) {
-  const channelsTable = page.locator('[data-testid="channels-table"]')
-  const channelRow = channelsTable.locator('tbody tr').filter({ hasText: name })
+  const channelsTable = page.locator('[data-testid="channel-cards"]')
+  const channelRow = channelsTable.locator('article').filter({ hasText: name })
 
   // Leave any dialog or popover behind before touching the table: the first Escape
   // closes an open picker popover, the second one the price dialog.
@@ -80,7 +80,7 @@ test.describe('Channel model price schedule', () => {
 
     // Wait for page to fully load and channels table to appear
     await page.waitForTimeout(2000)
-    const channelsTable = page.locator('[data-testid="channels-table"]')
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
     await channelsTable.waitFor({ state: 'visible', timeout: 15000 })
   })
 
@@ -97,7 +97,7 @@ test.describe('Channel model price schedule', () => {
   })
 
   test('daily time picker can select 22:00 and 23:00 at the bottom of the price dialog', async ({ page }) => {
-    const channelsTable = page.locator('[data-testid="channels-table"]')
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
 
     // ---------- create a channel so the price dialog can be opened ----------
     const uniqueSuffix = Date.now().toString().slice(-6)
@@ -108,18 +108,16 @@ test.describe('Channel model price schedule', () => {
     await expect(createDialog).toBeVisible()
 
     await createDialog.getByTestId('channel-name-input').fill(name)
-    await createDialog.getByTestId('provider-openai').click()
+    await expect(createDialog.getByTestId('choose-provider')).toContainText('OpenAI')
     await createDialog.getByTestId('channel-base-url-input').fill(`https://api.price-${uniqueSuffix}.example.com`)
     await createDialog.getByTestId('channel-api-key-input').fill(`sk-test-price-${uniqueSuffix}`)
 
     // At least one supported model is required to enable the create button.
-    const modelBadge = createDialog.getByTestId('quick-model-gpt-4o')
+    const modelBadge = createDialog.getByTestId('quick-model-gpt-6.3-astra')
     await expect(modelBadge).toBeVisible({ timeout: 5000 })
     await modelBadge.click()
     await page.waitForTimeout(300)
-    const addSelectedButton = createDialog.getByTestId('add-selected-models-button')
-    await expect(addSelectedButton).toBeEnabled({ timeout: 5000 })
-    await addSelectedButton.click()
+    await expect(createDialog.getByTestId('channel-selected-models')).toContainText('gpt-6.3-astra')
     await page.waitForTimeout(500)
 
     const defaultTestModelSelect = createDialog.getByTestId('default-test-model-select')
@@ -139,27 +137,9 @@ test.describe('Channel model price schedule', () => {
     // New channels are created with 'disabled' status. If an active status filter
     // excludes disabled channels (e.g. "Enabled" is pre-selected), clear the filter.
     await page.waitForTimeout(1000)
-    const statusBtn = page
-      .locator('button')
-      .filter({ hasText: /Status|状态/i })
-      .and(page.locator('[aria-haspopup="dialog"]'))
-      .first()
-    const statusBtnText = await statusBtn.textContent()
-    if (statusBtnText && /Enabled|启用/i.test(statusBtnText) && !/Disabled|禁用/i.test(statusBtnText)) {
-      await statusBtn.click()
-      await page.waitForTimeout(500)
-      const disabledOpt = page
-        .getByRole('option', { name: /Disabled|禁用/i })
-        .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-      if ((await disabledOpt.count()) > 0) {
-        await disabledOpt.first().click()
-        await page.waitForTimeout(500)
-      }
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(500)
-    }
+    await page.getByTestId('channel-status-filters').locator('[data-filter=all]').click()
 
-    const channelRow = channelsTable.locator('tbody tr').filter({ hasText: name })
+    const channelRow = channelsTable.locator('article').filter({ hasText: name })
     await expect(channelRow).toBeVisible({ timeout: 15000 })
 
     // ---------- open the model price dialog ---------------------------------

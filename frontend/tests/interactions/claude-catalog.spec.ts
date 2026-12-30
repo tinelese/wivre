@@ -31,8 +31,9 @@ for (const width of [390, 1280]) {
     await page.getByTestId('dark-theme').evaluate((el) => (el as HTMLButtonElement).click());
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('claude-catalog-source')).toHaveText('上游模型（1）');
-    await page.getByTestId('catalog-model-row').getByRole('checkbox').click();
-    await page.getByRole('button', { name: /确定选中.*1/ }).click();
+    await page.getByTestId('catalog-model-row').getByTestId('catalog-add-model').click();
+    await expect(page.getByTestId('catalog-add-model')).toBeDisabled();
+    await expect(page.getByTestId('channel-submit-button')).toBeInViewport({ ratio: .98 });
     await page.getByTestId('claude-catalog-source').scrollIntoViewIfNeeded();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath(`codex-claude-catalog-${width}-dark.png`) });
     const panel = page.getByTestId('channel-side-panel');
@@ -41,7 +42,9 @@ for (const width of [390, 1280]) {
     fallback = true;
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('claude-catalog-source')).toHaveText('预设列表 · 获取失败，请重试');
-    await expect(page.getByTestId('clean-fetched-models')).toBeDisabled();
+    await expect(page.getByTestId('clean-fetched-models')).toHaveCount(0);
+    await page.getByTestId('channel-bulk-models').click();
+    await expect(page.getByTestId('catalog-model-row').getByRole('checkbox')).toBeDisabled();
     await page.getByTestId('close-fetched-models').click();
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);

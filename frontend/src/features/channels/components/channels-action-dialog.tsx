@@ -32,7 +32,8 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import './channel-editor.css';
-import { ChannelEditorNavigation, ChannelEditorSection, type ChannelEditorPage } from './channel-editor-sections';
+import { ChannelEditorSection, type ChannelEditorSectionName } from './channel-editor-sections';
+import { applyModelChange, credentialTarget, modelChange, type ModelChange } from './channel-editor-state';
 import { usePlugins, type PluginProvider } from '@/features/plugins/data/plugins';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
@@ -80,6 +81,7 @@ import {
   useDisableChannelAPIKey,
   useEnableChannelAPIKey,
   useSyncChannelModels,
+  useTestChannel,
   type CodexCatalogSkippedReason,
   type CodexCatalogVersion,
   type ModelCatalogFallbackReason,
@@ -152,6 +154,7 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   showModelsPanel?: boolean;
   onOpenModelMapping?: () => void;
+  onOpenEndpoints?: () => void;
 }
 
 const MAX_MODELS_DISPLAY = 4;
@@ -459,6 +462,7 @@ const FetchedModelItem = memo(
     model,
     isAdded,
     isSelected,
+    bulk,
     disabled,
     onToggle,
     addedLabel,
@@ -469,6 +473,7 @@ const FetchedModelItem = memo(
     model: string;
     isAdded: boolean;
     isSelected: boolean;
+    bulk: boolean;
     disabled: boolean;
     onToggle: () => void;
     addedLabel: string;
@@ -486,7 +491,14 @@ const FetchedModelItem = memo(
             : 'hover:bg-accent cursor-pointer'
       }`}
     >
-      <Checkbox aria-label={model} checked={isSelected} disabled={disabled} onCheckedChange={onToggle} />
+      {bulk ? (
+        <Checkbox aria-label={model} checked={isSelected} disabled={disabled} onCheckedChange={onToggle} />
+      ) : (
+        <button type='button' className='wivre-editor-disclosure' aria-label={model} disabled={disabled}
+          data-testid='catalog-add-model' onClick={onToggle}>
+          {isAdded ? <Check aria-hidden /> : <Plus aria-hidden />}
+        </button>
+      )}
       <Tooltip>
         <TooltipTrigger asChild>
           <span className={`flex min-w-0 flex-1 flex-col ${disabled ? '' : 'cursor-pointer'}`} onClick={disabled ? undefined : onToggle}>
@@ -622,7 +634,7 @@ function hasCredentialEdits(dirty: unknown): boolean {
   return dirty !== null && typeof dirty === 'object' && Object.values(dirty).some(hasCredentialEdits);
 }
 
-function editorPageForError(field: string): ChannelEditorPage {
+function editorPageForError(field: string): ChannelEditorSectionName {
   if (['supportedModels', 'manualModels', 'autoSyncSupportedModels', 'autoSyncModelPattern', 'defaultTestModel'].includes(field)) {
     return 'models';
   }
@@ -736,6 +748,7 @@ export function ChannelsActionDialog({
   onOpenChange,
   showModelsPanel = false,
   onOpenModelMapping,
+  onOpenEndpoints,
 }: Props) {
   const { t } = useTranslation();
   const isEdit = !!currentRow;
@@ -750,6 +763,7 @@ export function ChannelsActionDialog({
   const updateChannelSettings = useUpdateChannelSettings();
   const fetchModels = useFetchModels();
   const syncChannelModels = useSyncChannelModels();
+  const testChannel = useTestChannel();
   const { data: allChannelNames = [], isSuccess: allChannelNamesLoaded } = useAllChannelNames({ enabled: open && isDuplicate });
   const { data: allTags = [], isLoading: isLoadingTags } = useAllChannelTags();
   const { data: proxyPresets = [] } = useProxyPresets();
@@ -762,7 +776,10 @@ export function ChannelsActionDialog({
   const [supportedModels, setSupportedModels] = useState<string[]>(() => initialRow?.supportedModels || []);
   const [manualModels, setManualModels] = useState<string[]>(() => initialRow?.manualModels || []);
   const [newModel, setNewModel] = useState('');
-  const [selectedDefaultModels, setSelectedDefaultModels] = useState<string[]>([]);
+  const [recentlyAdded, setRecentlyAdded] = useState<string[]>([]);
+  const [modelConfirmation, setModelConfirmation] = useState<ModelChange | null>(null);
+  const [catalogRemovals, setCatalogRemovals] = useState<string[]>([]);
+  const [isBulkSelecting, setIsBulkSelecting] = useState(false);
   const [fetchedModels, setFetchedModels] = useState<string[]>([]);
   const [modelCatalog, setModelCatalog] = useState<{
     provider: 'codex' | 'claudecode';
@@ -781,7 +798,11 @@ export function ChannelsActionDialog({
   const [providerSearch, setProviderSearch] = useState('');
   const [providerPicker, setProviderPicker] = useState(false);
   const [presetName, setPresetName] = useState('');
-  const [section, setSection] = useState<ChannelEditorPage>(showModelsPanel ? 'models' : 'connection');
+  const [advanced, setAdvanced] = useState(false);
+  const [leaveFor, setLeaveFor] = useState<'close' | 'mapping' | 'endpoints' | null>(null);
+  const [confirmSync, setConfirmSync] = useState(false);
+  const [replacement, setReplacement] = useState('');
+  const [keyTarget, setKeyTarget] = useState<string | null>(null);
   const fieldsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelTrigger = useRef<HTMLElement | null>(null);
@@ -792,11 +813,12 @@ export function ChannelsActionDialog({
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
   const [issue, setIssue] = useState<{ target: string; message: string } | null>(null);
 
-  const showFields = useCallback((page: ChannelEditorPage, invalid = false, targetId?: string) => {
+  const showFields = useCallback((page: ChannelEditorSectionName, invalid = false, targetId?: string) => {
     setProviderPicker(false);
     setProviderSearch('');
-    setSection(page);
+    if (page !== 'connection' && page !== 'models') setAdvanced(true);
     if (invalid) {
+      setShowApiKey(false);
       setShowFetchedModelsPanel(false);
       setShowSupportedModelsPanel(false);
       setShowApiKeysPanel(false);
@@ -805,7 +827,7 @@ export function ChannelsActionDialog({
       const fields = fieldsRef.current;
       const panel = fields?.querySelector<HTMLElement>('#channel-panel-' + page);
       if (!fields || !panel || panel.hidden) return;
-      fields.scrollTop = 0;
+      if (!invalid && page === 'connection') fields.scrollTop = 0;
       const target = targetId
         ? panel.querySelector<HTMLElement>('#' + targetId)
         : invalid && panel.querySelector<HTMLElement>('[aria-invalid=true]:not([type=hidden]):not(:disabled)');
@@ -813,12 +835,14 @@ export function ChannelsActionDialog({
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'center' });
       } else {
-        panel.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+        const heading = panel.querySelector<HTMLElement>('h3');
+        heading?.focus({ preventScroll: true });
+        if (invalid || page !== 'connection') heading?.scrollIntoView({ block: 'start' });
       }
     });
   }, []);
 
-  function reportIssue(page: ChannelEditorPage, target: string, message: string) {
+  function reportIssue(page: ChannelEditorSectionName, target: string, message: string) {
     setIssue({ target, message });
     showFields(page, true, target);
   }
@@ -835,8 +859,7 @@ export function ChannelsActionDialog({
 
   // Expandable panel states
   const [showFetchedModelsPanel, setShowFetchedModelsPanel] = useState(false);
-  const [showSupportedModelsPanel, setShowSupportedModelsPanel] = useState(false);
-  const [confirmOpenModelMapping, setConfirmOpenModelMapping] = useState(false);
+  const [showSupportedModelsPanel, setShowSupportedModelsPanel] = useState(showModelsPanel && !!initialRow?.supportedModels.length);
   const modelPreview = useChannelModelPreview(supportedModels, initialRow?.settings, open && showSupportedModelsPanel);
   const [fetchedModelsSearch, setFetchedModelsSearch] = useState('');
   const [supportedModelsSearch, setSupportedModelsSearch] = useState('');
@@ -880,6 +903,7 @@ export function ChannelsActionDialog({
   const [proxyUrl, setProxyUrl] = useState(() => initialRow?.settings?.proxy?.url || '');
   const [proxyUsername, setProxyUsername] = useState(() => initialRow?.settings?.proxy?.username || '');
   const [proxyPassword, setProxyPassword] = useState(() => initialRow?.settings?.proxy?.password || '');
+  const [disableConnectionReuse, setDisableConnectionReuse] = useState(() => !!initialRow?.settings?.proxy?.disableConnectionReuse);
   const [passThroughUserAgent, setPassThroughUserAgent] = useState<boolean | null>(() => {
     return initialRow?.settings?.passThroughUserAgent ?? null;
   });
@@ -961,6 +985,21 @@ export function ChannelsActionDialog({
     }
     return undefined;
   }, [proxyType, proxyUrl, proxyUsername, proxyPassword]);
+
+  const proxyDraft = {
+    type: proxyType,
+    ...(proxyType === ProxyType.URL && {
+      url: proxyUrl,
+      username: proxyUsername || undefined,
+      password: proxyPassword || undefined,
+      disableConnectionReuse,
+    }),
+  };
+  const proxyChanged = proxyType !== (initialRow?.settings?.proxy?.type ?? ProxyType.ENVIRONMENT)
+    || proxyUrl !== (initialRow?.settings?.proxy?.url ?? '')
+    || proxyUsername !== (initialRow?.settings?.proxy?.username ?? '')
+    || proxyPassword !== (initialRow?.settings?.proxy?.password ?? '')
+    || disableConnectionReuse !== !!initialRow?.settings?.proxy?.disableConnectionReuse;
 
   const handleProxyPresetSelect = (presetUrl: string) => {
     const preset = proxyPresets.find((p) => p.url === presetUrl);
@@ -1117,6 +1156,9 @@ export function ChannelsActionDialog({
     setUseFetchedModels(false);
     setShowFetchedModelsPanel(false);
     setSelectedFetchedModels([]);
+    setCatalogRemovals([]);
+    setIsBulkSelecting(false);
+    setModelConfirmation(null);
   }, []);
 
   useEffect(() => {
@@ -1133,7 +1175,7 @@ export function ChannelsActionDialog({
       setPatternError(null);
       resetFetchedCatalog();
       setShowSupportedModelsPanel(false);
-      setSelectedDefaultModels([]);
+      setRecentlyAdded([]);
       setFetchedModelsSearch('');
       setSupportedModelsSearch('');
       setShowNotAddedModelsOnly(false);
@@ -1283,7 +1325,7 @@ export function ChannelsActionDialog({
     },
   });
   const { dirtyFields } = form.formState;
-  const hasFormChanges = Object.keys(dirtyFields).length > 0;
+  const hasFormChanges = hasCredentialEdits(dirtyFields);
   const keepSavedClaudeOAuth =
     isEdit &&
     currentRow?.type === 'claudecode' &&
@@ -1300,6 +1342,7 @@ export function ChannelsActionDialog({
     proxyUrl,
     proxyUsername,
     proxyPassword,
+    disableConnectionReuse,
     passThroughUserAgent,
     passThroughBody,
     httpProtocol,
@@ -1447,20 +1490,75 @@ export function ChannelsActionDialog({
   }, [selectedType, derivedChannelType, selectedApiFormat, responsesTransport, t]);
 
   const watchedBaseURL = form.watch('baseURL');
+  const flatMode = authMode === 'third-party' ? 'third-party' : 'api-key';
+  const fetchAddress = getModelFetchBaseURL(selectedApiFormat, watchedBaseURL, realtimeHost);
+  const activeTarget = credentialTarget(activeChannelType, flatMode, fetchAddress);
+  const originalFormat = initialRow && getInitialApiFormatForChannel(
+    initialRow.type,
+    CHANNEL_CONFIGS[initialRow.type]?.apiFormat || OPENAI_CHAT_COMPLETIONS,
+    initialRow.settings?.modelProtocols,
+    initialRow.settings?.realtime
+  );
+  const originalTarget = initialRow && originalFormat
+    ? credentialTarget(
+        initialRow.type,
+        getSavedAuthMode(initialRow) === 'third-party' ? 'third-party' : 'api-key',
+        getModelFetchBaseURL(originalFormat, getInitialBaseURL(initialRow), initialRow.settings?.realtime?.baseURL ?? undefined)
+      )
+    : null;
+  const sameTarget = !!originalTarget && activeTarget === originalTarget;
+  const savedFlatKeys = initialRow?.credentials?.apiKeys ?? [];
+  const hasSavedFlatKeys = savedFlatKeys.some((key) => key.trim());
+  const isSingleKey = savedFlatKeys.length === 1 && hasSavedFlatKeys;
+  const savedPlainKey = !hasSavedFlatKeys && !!initialRow?.credentials?.apiKey &&
+    getSavedAuthMode(initialRow) !== 'official' && !alwaysOAuthProviderKeys.includes(initialRow.type);
+  const hasSavedKeys = hasSavedFlatKeys || savedPlainKey;
+  const replacingSavedKey = isSingleKey || savedPlainKey || (hasSavedKeys && !sameTarget);
+  const typedKey = !!keyTarget && keyTarget === activeTarget && !!apiKeysCount;
+  const canKeepKeys = sameTarget && !keyTarget;
+  const needsFreshKey = (hasSavedKeys || !!keyTarget) && !canKeepKeys && !typedKey;
+  const originalSecret = isSingleKey ? savedFlatKeys[0] : savedPlainKey ? initialRow?.credentials?.apiKey : undefined;
+  const credentialValues = form.watch('credentials');
+  // The target can also change while a project credential is being edited.
+  // A project name or region edit must not authorize sending its old secret.
+  const savedProjectSecrets = new Set([
+    ...(initialRow?.credentials?.vertexApiKeys ?? []).map((entry) => entry.apiKey),
+    ...(initialRow?.credentials?.vertexServiceAccounts ?? []).map((entry) => entry.jsonData),
+    initialRow?.credentials?.gcp?.jsonData,
+  ].filter(Boolean));
+  const inheritedProjectSecret = !sameTarget && (
+    (isGeminiVertex && (
+      credentialValues?.vertexApiKeys?.some((row) => savedProjectSecrets.has(row.apiKey)) ||
+      credentialValues?.vertexServiceAccounts?.some((row) => savedProjectSecrets.has(row.jsonData))
+    )) ||
+    (activeChannelType === 'anthropic_gcp' && savedProjectSecrets.has(credentialValues?.gcp?.jsonData))
+  );
   const claudeCredential = isClaudeCodeType
     ? getFetchModelsApiKey({
         type: activeChannelType,
         authMode,
-        oauthApiKey: form.watch('credentials.apiKey'),
-        apiKeys: form.watch('credentials.apiKeys'),
+        oauthApiKey: credentialValues?.apiKey,
+        apiKeys,
       })
     : undefined;
-  useEffect(() => {
+  // Invalidate synchronously when any credential field changes. This includes
+  // Vertex rows, OAuth imports and pasting a replacement for the only key.
+  useLayoutEffect(() => {
+    const subscription = form.watch((_, { name }) => {
+      if (name === 'credentials' || name?.startsWith('credentials.')) {
+        catalogGeneration.current++;
+        resetFetchedCatalog();
+      }
+    });
+    return () => subscription.unsubscribe();
+  }, [form, resetFetchedCatalog]);
+  useLayoutEffect(() => {
     resetFetchedCatalog();
-    return () => {
-      catalogGeneration.current++;
-    };
-  }, [activeChannelType, authMode, claudeCredential, watchedBaseURL, currentRow?.id, open, resetFetchedCatalog]);
+    setShowApiKey(false);
+    setRevealedServiceAccountIds(new Set());
+    return () => { catalogGeneration.current++; };
+  }, [activeChannelType, authMode, selectedApiFormat, responsesTransport, watchedBaseURL, realtimeHost, currentRow?.id,
+      proxyType, proxyConfig, disableConnectionReuse, open, resetFetchedCatalog]);
   const codexResponsesWebSocketURL =
     isCodexType && codexResponsesWebSocket ? getCodexResponsesWebSocketURL(watchedBaseURL, initialRow?.endpoints) : undefined;
 
@@ -1483,6 +1581,8 @@ export function ChannelsActionDialog({
     if (!type) return;
 
     setPresetName(provider.name);
+    setManualModels([]);
+    setRecentlyAdded([]);
     showFields('connection');
     setSelectedProvider(provider.protocol);
     setSelectedApiFormat(format);
@@ -1734,8 +1834,6 @@ export function ChannelsActionDialog({
   }, [isCommandCodeType, isOllamaType]);
 
   useEffect(() => {
-    if (isEdit || isDuplicate) return;
-
     if (!isCodexType) {
       resetCodexOAuth();
     }
@@ -1750,6 +1848,7 @@ export function ChannelsActionDialog({
       setXaiSSOToken('');
     }
 
+    if (isEdit || isDuplicate) return;
     const providerToChannelType: Partial<Record<string, ChannelType>> = {
       claudecode: authMode === 'official' ? 'claudecode' : undefined,
       codex: authMode === 'official' || authMode === 'auth-json' ? 'codex' : undefined,
@@ -1855,6 +1954,7 @@ export function ChannelsActionDialog({
   );
 
   const applyXAISSO = useCallback(async () => {
+    const generation = catalogGeneration.current;
     const token = xaiSSOToken.trim();
     if (!token) {
       toast.error(t('channels.dialogs.xaiSso.errors.required'));
@@ -1867,6 +1967,7 @@ export function ChannelsActionDialog({
         sso_token: token,
         ...(proxyConfig ? { proxy: proxyConfig } : {}),
       });
+      if (generation !== catalogGeneration.current) return;
       setIssue(null);
       form.clearErrors('credentials');
       form.setValue('credentials.apiKey', result.credentials, {
@@ -1885,7 +1986,9 @@ export function ChannelsActionDialog({
 
   const applyCodexAuthJSON = useCallback(async () => {
     try {
+      const generation = catalogGeneration.current;
       const result = await codexDecodeAuthJSON({ auth_json: codexAuthJSONText });
+      if (generation !== catalogGeneration.current) return;
       setIssue(null);
       form.clearErrors('credentials');
       form.setValue('credentials.apiKey', result.credentials, {
@@ -1903,6 +2006,7 @@ export function ChannelsActionDialog({
   const savedMode = getSavedAuthMode(currentRow);
   const keepSavedCredentials =
     currentRow?.type === activeChannelType &&
+    (!hasSavedKeys || sameTarget) &&
     (!savedMode || savedMode === authMode || (savedMode === 'official' && authMode === 'auth-json')) &&
     !hasCredentialEdits(dirtyFields.credentials);
 
@@ -1917,11 +2021,16 @@ export function ChannelsActionDialog({
       showFields('models', true);
       return;
     }
-    if (activeDefaultSelection.length > 0) {
-      reportIssue('models', 'channel-quick-apply', t('channels.editor.addPending'));
+    if (inheritedProjectSecret) {
+      reportIssue('connection', 'channel-credential-target', t('channels.editor.projectTarget'));
       return;
     }
-    if (!isEdit && proxyType === ProxyType.URL && !proxyUrl.trim()) {
+    if (showKeyInput && (needsFreshKey || (!apiKeysCount && !savedPlainKey && hasSavedKeys))) {
+      form.setError('credentials.apiKeys', { type: 'manual', message: t('channels.editor.newTarget') });
+      showFields('connection', true);
+      return;
+    }
+    if (proxyType === ProxyType.URL && !proxyUrl.trim()) {
       reportIssue('runtime', 'channel-proxy-url', t('channels.editor.proxyRequired'));
       return;
     }
@@ -2031,6 +2140,11 @@ export function ChannelsActionDialog({
             }
           : { ...submittedCredentials, vertexApiKeys: undefined, vertexServiceAccounts: undefined };
       if (valuesForSubmit.type !== 'anthropic_gcp') delete credentials.gcp;
+      if (showKeyInput && typedKey) {
+        // A singular legacy credential takes precedence on some providers.
+        // A replacement must never submit it alongside the new array.
+        credentials.apiKey = undefined;
+      }
 
       // A third-party Codex channel authenticates with a plain API key: reject an
       // empty or inherited OAuth-shaped credential instead of saving it.
@@ -2147,6 +2261,7 @@ export function ChannelsActionDialog({
           selectedApiFormat === 'zenmux/video' ||
           existingModelProtocols?.some((protocol) => protocol.apiFormats.includes('zenmux/video')) === true;
         const settingsPatch: Partial<ChannelSettings> = {
+          ...(proxyChanged ? { proxy: proxyDraft } : {}),
           realtime,
           passThroughUserAgent,
           passThroughBody,
@@ -2226,18 +2341,9 @@ export function ChannelsActionDialog({
         });
         toast.success(t('channels.messages.updateSuccess'));
       } else {
-        const proxyConfig = {
-          type: proxyType as 'disabled' | 'environment' | 'url',
-          ...(proxyType === ProxyType.URL && {
-            url: proxyUrl,
-            username: proxyUsername || undefined,
-            password: proxyPassword || undefined,
-          }),
-        };
-
         const nextSettings = mergeChannelSettingsForUpdate(settingsForSubmit, {
           realtime,
-          proxy: proxyConfig,
+          proxy: proxyDraft,
           passThroughUserAgent,
           passThroughBody,
           httpProtocol,
@@ -2281,30 +2387,39 @@ export function ChannelsActionDialog({
         } else {
           await createChannel.mutateAsync(createInput);
         }
+      }
 
-        // Auto-save proxy preset (preserve existing name if available)
-        if (hasSystemScope('write_settings') && proxyType === ProxyType.URL && proxyUrl) {
-          const existingPreset = proxyPresets.find((p) => p.url === proxyUrl);
-          saveProxyPreset.mutate({
-            name: existingPreset?.name,
-            url: proxyUrl,
-            username: proxyUsername || undefined,
-            password: proxyPassword || undefined,
-          });
-        }
+      if ((!isEdit || proxyChanged) && hasSystemScope('write_settings') && proxyType === ProxyType.URL && proxyUrl) {
+        const existingPreset = proxyPresets.find((p) => p.url === proxyUrl);
+        saveProxyPreset.mutate({
+          name: existingPreset?.name,
+          url: proxyUrl,
+          username: proxyUsername || undefined,
+          password: proxyPassword || undefined,
+        });
       }
 
       resetDialogState();
       onOpenChange(false);
-    } catch (_error) {
-      void _error;
+    } catch (error) {
+      // Request failures are already handled by their mutation hooks.
+      if (error instanceof z.ZodError) toast.error(t('channels.editor.saveFailed'));
     }
   };
 
   const addModel = () => {
-    if (newModel.trim() && !supportedModels.includes(newModel.trim())) {
+    if (/[,，]/.test(newModel)) {
+      batchAddModels();
+      return;
+    }
+    if (supportedModels.includes(newModel.trim())) {
+      setNewModel('');
+      return;
+    }
+    if (newModel.trim()) {
       setSupportedModels([...supportedModels, newModel.trim()]);
       setManualModels([...manualModels, newModel.trim()]);
+      setRecentlyAdded([newModel.trim()]);
       setNewModel('');
     }
   };
@@ -2323,6 +2438,7 @@ export function ChannelsActionDialog({
       return;
     }
 
+    setRecentlyAdded([...new Set(models.filter((model) => !supportedModels.includes(model)))]);
     setSupportedModels((prev) => {
       const combinedModels = new Set([...prev, ...models]);
       if (combinedModels.size === prev.length) return prev;
@@ -2339,8 +2455,7 @@ export function ChannelsActionDialog({
   }, [newModel, supportedModels]);
 
   const removeModel = (model: string) => {
-    setSupportedModels(supportedModels.filter((m) => m !== model));
-    setManualModels(manualModels.filter((m) => m !== model));
+    requestModelChange(modelChange(supportedModels, [], [model]));
   };
 
   const isModelManual = (model: string): boolean => {
@@ -2348,33 +2463,49 @@ export function ChannelsActionDialog({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
-      if (/[,，]/.test(newModel)) batchAddModels();
-      else addModel();
+      addModel();
     }
   };
 
-  const toggleDefaultModel = (model: string) => {
-    if (issue?.target === 'channel-quick-apply') setIssue(null);
-    setSelectedDefaultModels((prev) => (prev.includes(model) ? prev.filter((m) => m !== model) : [...prev, model]));
-  };
+  function applyChange(change: ModelChange) {
+    const next = applyModelChange(supportedModels, manualModels, change);
+    setSupportedModels(next.supported);
+    setManualModels(next.manual);
+    setRecentlyAdded(change.add);
+    setSelectedFetchedModels([]);
+    setCatalogRemovals([]);
+    setIsBulkSelecting(false);
+    setModelConfirmation(null);
+  }
 
-  const addSelectedDefaultModels = () => {
-    if (issue?.target === 'channel-quick-apply') setIssue(null);
-    const newModels = activeDefaultSelection.filter((model) => !supportedModels.includes(model));
-    if (newModels.length > 0) {
-      setSupportedModels((prev) => [...prev, ...newModels]);
-      setSelectedDefaultModels([]);
-    }
-  };
+  function requestModelChange(change: ModelChange) {
+    if (change.remove.length) setModelConfirmation(change);
+    else if (change.add.length) applyChange(change);
+  }
+
+  function addSuggestedModel(model: string) {
+    requestModelChange(modelChange(supportedModels, [model]));
+  }
+
+  function undoAddition() {
+    applyChange(modelChange(supportedModels, [], recentlyAdded));
+  }
 
   const handleClearAllSupportedModels = () => {
     setSupportedModels([]);
     setManualModels([]);
+    setRecentlyAdded([]);
   };
 
+  const usingFlatKeys = !isGeminiVertex && activeChannelType !== 'anthropic_gcp' &&
+    !alwaysOAuthProviderKeys.includes(activeChannelType) &&
+    (!(isCodexType || isClaudeCodeType) || authMode === 'third-party');
+  const blockedFetch = inheritedProjectSecret || (usingFlatKeys && (needsFreshKey || !activeTarget || (!apiKeysCount && hasSavedFlatKeys))) ||
+    (!!initialRow && !sameTarget && !usingFlatKeys && !hasCredentialEdits(dirtyFields.credentials));
   const handleFetchModels = useCallback(async () => {
+    if (blockedFetch) return;
     const channelType = form.getValues('type');
     const baseURL = getModelFetchBaseURL(selectedApiFormat, form.getValues('baseURL'), realtimeHost);
     const apiKeys = form.getValues('credentials.apiKeys');
@@ -2398,8 +2529,9 @@ export function ChannelsActionDialog({
         firstApiKey = getFetchModelsApiKey({
           type: channelType,
           authMode,
-          oauthApiKey,
-          apiKeys: (channelType === 'codex' && authMode !== 'third-party') || alwaysOAuthProviderKeys.includes(channelType) ? [] : apiKeys,
+          oauthApiKey: usingFlatKeys && typedKey ? undefined : oauthApiKey,
+          apiKeys: (channelType === 'codex' && authMode !== 'third-party') || alwaysOAuthProviderKeys.includes(channelType) ||
+            (channelType === 'claudecode' && authMode === 'official' && !sameTarget) ? [] : apiKeys,
         });
       }
 
@@ -2407,14 +2539,15 @@ export function ChannelsActionDialog({
       const sameSavedClaudeOAuth = claudeOAuth && keepSavedClaudeOAuth && baseURL === currentRow?.baseURL;
       // A blank draft in official mode must not borrow the stored third-party key.
       const codexAccount = channelType === 'codex' && authMode !== 'third-party';
-      const includeChannelID = isEdit && (!claudeOAuth || sameSavedClaudeOAuth || !!firstApiKey) &&
+      const includeChannelID = isEdit && sameTarget && !hasCredentialEdits(dirtyFields.credentials) && (!claudeOAuth || sameSavedClaudeOAuth || !!firstApiKey) &&
         (!codexAccount || keepSavedCredentials || !!firstApiKey);
       const result = await fetchModels.mutateAsync({
         channelType,
         baseURL,
-        apiKey: sameSavedClaudeOAuth ? undefined : firstApiKey || undefined,
+        apiKey: sameSavedClaudeOAuth || (includeChannelID && keepSavedCredentials && usingFlatKeys && baseURL === currentRow?.baseURL)
+          ? undefined : firstApiKey || undefined,
         proxy: claudeOAuth
-          ? { type: proxyType, ...proxyConfig, disableConnectionReuse: currentRow?.settings?.proxy?.disableConnectionReuse ?? undefined }
+          ? { type: proxyType, ...proxyConfig, disableConnectionReuse }
           : undefined,
         projectID: selectedVertexCredential?.projectID.trim() || undefined,
         region: selectedVertexCredential?.region?.trim() || undefined,
@@ -2423,10 +2556,16 @@ export function ChannelsActionDialog({
 
       if (generation !== catalogGeneration.current) return;
       if (result.error) {
-        toast.error(result.error);
+        toast.error(t('common.errors.internalServerError'));
         return;
       }
+      if (!result.fallback) {
+        const count = result.models.length;
+        toast.success(t(count > 100 ? 'channels.messages.fetchModelsSuccessLarge' : 'channels.messages.fetchModelsSuccess', { count }));
+      }
 
+      setIsBulkSelecting(false);
+      setCatalogRemovals([]);
       setModelCatalog(
         channelType === 'codex' || (channelType === 'claudecode' && (claudeOAuth || result.fallback))
           ? {
@@ -2458,10 +2597,10 @@ export function ChannelsActionDialog({
       setFetchedModelsSearch('');
       setShowNotAddedModelsOnly(false);
       setApplyPatternFilter(false);
-    } catch (_error) {
-      // Error is already handled by the mutation
+    } catch {
+      if (generation === catalogGeneration.current) toast.error(t('common.errors.internalServerError'));
     }
-  }, [fetchModels, form, isEdit, currentRow, authMode, selectedApiFormat, realtimeHost, keepSavedClaudeOAuth, keepSavedCredentials, proxyConfig, proxyType]);
+  }, [t, fetchModels, form, isEdit, currentRow, authMode, selectedApiFormat, realtimeHost, keepSavedClaudeOAuth, keepSavedCredentials, proxyConfig, proxyType, blockedFetch, dirtyFields.credentials, sameTarget, typedKey, usingFlatKeys, disableConnectionReuse]);
 
   const handleSyncNow = useCallback(async () => {
     if (!currentRow) return [];
@@ -2470,6 +2609,7 @@ export function ChannelsActionDialog({
       return [];
     }
 
+    const generation = ++catalogGeneration.current;
     const channelId = currentRow.id;
     const formPattern = form.getValues('autoSyncModelPattern') || '';
     const result = await syncChannelModels.mutateAsync({
@@ -2477,16 +2617,19 @@ export function ChannelsActionDialog({
       channelType: currentRow.type,
       pattern: formPattern.trim() ? formPattern : undefined,
     });
-    if (result.fallback) return [];
+    if (result.fallback || generation !== catalogGeneration.current) return [];
+    setRecentlyAdded([]);
+    resetFetchedCatalog();
 
     // Sync is authoritative for both lists; refreshing only supportedModels
     // leaves manualModels stale and makes the header count drift from the badges.
     setSupportedModels(result.supportedModels || []);
     setManualModels(result.manualModels || []);
     return result.supportedModels || [];
-  }, [currentRow, form, patternError, syncChannelModels]);
+  }, [currentRow, form, patternError, syncChannelModels, resetFetchedCatalog]);
 
   const canFetchModels = () => {
+    if (blockedFetch) return false;
     const baseURL = getModelFetchBaseURL(selectedApiFormat, form.watch('baseURL'), realtimeHost);
     const apiKeys = form.watch('credentials.apiKeys');
     const hasApiKey = apiKeys?.some((key) => key.trim().length > 0);
@@ -2524,7 +2667,6 @@ export function ChannelsActionDialog({
     if (!currentType || (useFetchedModels && fetchedModels.length > 0)) return [];
     return getDefaultModels(currentType);
   }, [currentType, selectedApiFormat, useFetchedModels, fetchedModels.length]);
-  const activeDefaultSelection = selectedDefaultModels.filter((model) => quickModels.includes(model) && !supportedModels.includes(model));
   const visibleSuggestions = showAllSuggestions ? quickModels : quickModels.slice(0, MAX_QUICK_MODELS);
 
   // Filter suggestions only; the complete fetched list still drives sync and deprecation checks.
@@ -2551,37 +2693,36 @@ export function ChannelsActionDialog({
     patternError,
   ]);
 
-  // Toggle selection for fetched model
-  const toggleFetchedModelSelection = useCallback((model: string) => {
-    setSelectedFetchedModels((prev) => (prev.includes(model) ? prev.filter((m) => m !== model) : [...prev, model]));
-  }, []);
+  // Single actions only append. Bulk deletion is a separate, explicit
+  // intention and requires reviewing the exact list before changing the draft.
+  function toggleFetchedModelSelection(model: string) {
+    if (!isBulkSelecting) {
+      addSuggestedModel(model);
+      return;
+    }
+    const exists = supportedModels.includes(model);
+    if (exists && modelCatalog?.fallback) return;
+    const update = exists ? setCatalogRemovals : setSelectedFetchedModels;
+    update((prev) => prev.includes(model) ? prev.filter((id) => id !== model) : [...prev, model]);
+  }
 
-  // Select all filtered models
-  const selectAllFilteredModels = useCallback(() => {
-    setSelectedFetchedModels(
-      modelCatalog?.fallback ? filteredFetchedModels.filter((model) => !supportedModels.includes(model)) : filteredFetchedModels
-    );
-  }, [modelCatalog, filteredFetchedModels, supportedModels]);
+  function selectAllFilteredModels() {
+    setSelectedFetchedModels(filteredFetchedModels.filter((model) => !supportedModels.includes(model)));
+  }
 
-  // Deselect all
-  const deselectAllFetchedModels = useCallback(() => {
+  function deselectAllFetchedModels() {
     setSelectedFetchedModels([]);
-  }, []);
+    setCatalogRemovals([]);
+  }
 
-  // Add or remove selected fetched models to supported models
-  const addSelectedFetchedModels = useCallback(() => {
-    const selected = new Set(selectedFetchedModels);
-    const additions = selectedFetchedModels.filter((model) => !supportedModels.includes(model));
-    const remaining = modelCatalog?.fallback ? supportedModels : supportedModels.filter((model) => !selected.has(model));
-    setSupportedModels([...remaining, ...additions]);
-    if (!modelCatalog?.fallback) setManualModels((prev) => prev.filter((model) => !selected.has(model)));
-    setSelectedFetchedModels([]);
-  }, [modelCatalog, selectedFetchedModels, supportedModels]);
+  const catalogChange = modelChange(supportedModels, selectedFetchedModels, catalogRemovals, !!modelCatalog?.fallback);
 
   // Close panel handler
   const closeFetchedModelsPanel = useCallback(() => {
     setShowFetchedModelsPanel(false);
     setSelectedFetchedModels([]);
+    setCatalogRemovals([]);
+    setIsBulkSelecting(false);
     setFetchedModelsSearch('');
     setShowNotAddedModelsOnly(false);
     setApplyPatternFilter(false);
@@ -2612,6 +2753,7 @@ export function ChannelsActionDialog({
         setConfirmRemoveKey(null);
         return;
       }
+      setReplacement(validNextKeys.join('\n'));
       form.setValue('credentials.apiKeys', validNextKeys, { shouldDirty: true, shouldTouch: true });
       setSelectedKeysToRemove(new Set());
       setConfirmRemoveSelectedOpen(false);
@@ -2620,26 +2762,13 @@ export function ChannelsActionDialog({
     [form, t]
   );
 
-  // Remove deprecated models (models in supportedModels but not in fetchedModels and not manual)
-  const removeDeprecatedModels = useCallback(() => {
-    if (modelCatalog?.fallback) return;
+  const deprecatedModels = useMemo(() => {
+    if (modelCatalog?.fallback || !fetchedModels.length) return [];
     const fetchedModelsSet = new Set(fetchedModels);
     const manualModelsSet = new Set(manualModels);
-    // Deprecated = not fetched AND not manual
-    const deprecatedModels = supportedModels.filter((model) => !fetchedModelsSet.has(model) && !manualModelsSet.has(model));
-    // Keep fetched models and manual models in supportedModels
-    setSupportedModels((prev) => prev.filter((model) => fetchedModelsSet.has(model) || manualModelsSet.has(model)));
-    // Remove deprecated models from manualModels (should be none, but for consistency)
-    setManualModels((prev) => prev.filter((model) => !deprecatedModels.includes(model)));
-  }, [modelCatalog, fetchedModels, supportedModels, manualModels]);
-
-  // Count of deprecated models
-  const deprecatedModelsCount = useMemo(() => {
-    const fetchedModelsSet = new Set(fetchedModels);
-    const manualModelsSet = new Set(manualModels);
-    // Count only models that are neither fetched nor manual
-    return supportedModels.filter((model) => !fetchedModelsSet.has(model) && !manualModelsSet.has(model)).length;
-  }, [supportedModels, fetchedModels, manualModels]);
+    return supportedModels.filter((model) => !fetchedModelsSet.has(model) && !manualModelsSet.has(model));
+  }, [fetchedModels, manualModels, modelCatalog, supportedModels]);
+  const deprecatedModelsCount = deprecatedModels.length;
 
   // Models to display (limited to MAX_MODELS_DISPLAY unless expanded)
   const displayedSupportedModels = useMemo(() => {
@@ -2683,7 +2812,11 @@ export function ChannelsActionDialog({
     setProviderSearch('');
     setPresetName('');
     setProviderPicker(false);
-    setSection(showModelsPanel ? 'models' : 'connection');
+    setAdvanced(false);
+    setLeaveFor(null);
+    setConfirmSync(false);
+    setReplacement('');
+    setKeyTarget(null);
     setIssue(null);
     setShowAllSuggestions(false);
     setEditMetadata(false);
@@ -2693,7 +2826,7 @@ export function ChannelsActionDialog({
     setNewModel('');
     setSupportedModels(initialRow?.supportedModels || []);
     setManualModels(initialRow?.manualModels || []);
-    setSelectedDefaultModels([]);
+    setRecentlyAdded([]);
     resetFetchedCatalog();
     // Reset expandable panel states
     setShowSupportedModelsPanel(false);
@@ -2717,6 +2850,7 @@ export function ChannelsActionDialog({
     setProxyUrl(initialRow?.settings?.proxy?.url || '');
     setProxyUsername(initialRow?.settings?.proxy?.username || '');
     setProxyPassword(initialRow?.settings?.proxy?.password || '');
+    setDisableConnectionReuse(!!initialRow?.settings?.proxy?.disableConnectionReuse);
     setRealtimeHost(initialRow?.settings?.realtime?.baseURL || undefined);
     setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(initialRow?.settings?.realtime?.handshakeTimeoutMs));
     setRealtimeClientEventsPerSecond(getRealtimeClientEventsPerSecondInputValue(initialRow?.settings?.realtime?.clientEventsPerSecond));
@@ -2766,12 +2900,21 @@ export function ChannelsActionDialog({
     }
   };
 
-  // A controlled open change does not run the Dialog close handler, so discard
-  // edits explicitly before switching to alias settings.
-  const openModelMapping = () => {
+  function finishEditing(destination: 'close' | 'mapping' | 'endpoints') {
     resetDialogState();
-    onOpenModelMapping?.();
-  };
+    if (destination === 'mapping') onOpenModelMapping?.();
+    else if (destination === 'endpoints') onOpenEndpoints?.();
+    else onOpenChange(false);
+  }
+
+  function leaveEditor(destination: 'close' | 'mapping' | 'endpoints') {
+    if (isSubmitting || syncChannelModels.isPending) return;
+    if (hasFormChanges || localSettingsSnapshot !== initialLocalSettings.current || newModel.trim() || pendingModels) {
+      setLeaveFor(destination);
+    } else {
+      finishEditing(destination);
+    }
+  }
 
   const debouncedProvider = useDebounce(providerSearch, 150);
   const needle = providerSearch ? debouncedProvider.trim().toLowerCase() : '';
@@ -2794,7 +2937,7 @@ export function ChannelsActionDialog({
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
-    if (isOAuthChannel) return;
+    if (providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(key))) return;
     setIssue(null);
     setShowApiKey(false);
     setShowAllSuggestions(false);
@@ -2920,7 +3063,14 @@ export function ChannelsActionDialog({
     !!form.watch('credentials.apiKey') &&
     (!!dirtyFields.credentials?.apiKey || (initialRow?.type === activeChannelType && getSavedAuthMode(initialRow) !== 'third-party'))
   ));
-  const pendingModels = selectedFetchedModels.length > 0;
+  const pendingModels = catalogChange.add.length + catalogChange.remove.length > 0;
+  const undoCount = recentlyAdded.filter((id) => supportedModels.includes(id)).length;
+  const undoButton = undoCount > 0 && (
+    <button type='button' className='wivre-editor-disclosure' onClick={undoAddition}
+      disabled={pendingModels} data-testid='channel-undo-models'>
+      {t('channels.editor.undoAddition', { count: undoCount })}
+    </button>
+  );
 
   function closePanel() {
     if (showFetchedModelsPanel) closeFetchedModelsPanel();
@@ -2941,13 +3091,15 @@ export function ChannelsActionDialog({
       return;
     }
     if (hasSidePanel) {
+      setShowApiKey(false);
+      setRevealedServiceAccountIds(new Set());
       panelRef.current?.querySelector<HTMLElement>('[data-editor-view]:not([hidden]) [data-editor-back]')?.focus();
     } else if (hadSidePanel.current) {
       const trigger = panelTrigger.current;
       if (trigger && trigger.getClientRects().length && !trigger.matches(':disabled')) {
         trigger.focus({ preventScroll: true });
       } else {
-        fieldsRef.current?.querySelector<HTMLElement>(':scope > div:not([hidden]) h3')?.focus();
+        fieldsRef.current?.querySelector<HTMLElement>('#channel-panel-models h3')?.focus();
       }
       panelTrigger.current = null;
     }
@@ -2962,21 +3114,21 @@ export function ChannelsActionDialog({
     else searchRef.current?.focus();
   }, [providerPicker, open]);
 
-  function navigate(page: ChannelEditorPage) {
-    if (pendingModels) {
-      toast.error(t('channels.messages.modelsNotConfirmed'));
-      return;
+  function concealSecrets() {
+    setShowApiKey(false);
+    setRevealedServiceAccountIds(new Set());
+    setShowCommandCodeAuthCookie(false);
+    setShowOllamaAuthCookie(false);
+  }
+
+  function toggleAdvanced() {
+    concealSecrets();
+    if (advanced) {
+      setAdvanced(false);
+      fieldsRef.current?.scrollTo({ top: 0 });
+    } else {
+      showFields('routing');
     }
-    closePanel();
-    if (page !== 'connection') {
-      setShowApiKey(false);
-      setRevealedServiceAccountIds(new Set());
-    }
-    if (page !== 'routing') {
-      setShowCommandCodeAuthCookie(false);
-      setShowOllamaAuthCookie(false);
-    }
-    showFields(page);
   }
 
   const submitForm = form.handleSubmit(onSubmit, (errors) => {
@@ -3008,18 +3160,25 @@ export function ChannelsActionDialog({
       <Dialog
         open={open}
         onOpenChange={(state) => {
-          if (!state) resetDialogState();
-          onOpenChange(state);
+          if (state) onOpenChange(true);
+          else leaveEditor('close');
         }}
       >
         <DialogContent
           ref={setDialogContent}
           data-testid='channel-editor'
-          data-page={section}
           data-picker={providerPicker}
           data-panel={hasSidePanel}
-          data-new={!initialRow}
+          data-view={showApiKeysPanel ? 'keys' : hasSidePanel ? 'models' : 'main'}
+          data-mode={isEdit ? 'edit' : isDuplicate ? 'duplicate' : 'create'}
           className='wivre-editor'
+          onKeyDown={(event) => {
+            if (event.key !== 'Enter' || (!event.metaKey && !event.ctrlKey) || event.nativeEvent.isComposing) return;
+            if (providerPicker || event.defaultPrevented || event.currentTarget.querySelector('[aria-expanded=true][role=combobox]')) return;
+            if (!event.currentTarget.contains(event.target as Node)) return;
+            event.preventDefault();
+            event.currentTarget.querySelector<HTMLButtonElement>('[data-testid=channel-submit-button]')?.click();
+          }}
           onEscapeKeyDown={(event) => {
             if (!providerPicker && !hasSidePanel) return;
             event.preventDefault();
@@ -3028,7 +3187,8 @@ export function ChannelsActionDialog({
           }}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            const target = hasSidePanel ? '[data-editor-view]:not([hidden]) [data-editor-back]' : '[data-slot=dialog-title]';
+            const target = hasSidePanel ? '[data-editor-view]:not([hidden]) [data-editor-back]'
+              : !initialRow && !window.matchMedia('(pointer: coarse)').matches ? '[data-testid=channel-name-input]' : '[data-slot=dialog-title]';
             if (event.currentTarget instanceof HTMLElement) event.currentTarget.querySelector<HTMLElement>(target)?.focus();
           }}
         >
@@ -3052,7 +3212,7 @@ export function ChannelsActionDialog({
               disabled={providerLocked}
               onClick={() => {
                 if (providerPicker) closeProviderPicker();
-                else setProviderPicker(true);
+                else { concealSecrets(); setProviderPicker(true); }
               }}
             >
               {ProviderIcon && !presetName && <ProviderIcon size={18} />}
@@ -3060,6 +3220,13 @@ export function ChannelsActionDialog({
               <strong>{providerName}</strong>
               {providerLocked ? <LockKeyhole aria-hidden /> : <ChevronDown aria-hidden />}
             </button>
+            {!providerPicker && !hasSidePanel && (
+              <button type='button' className='wivre-editor-model-jump' data-testid='channel-focus-models'
+                aria-label={t('channels.editor.modelCount', { count: supportedModels.length })}
+                aria-controls='channel-panel-models' onClick={() => { concealSecrets(); showFields('models'); }}>
+                <List aria-hidden />{supportedModels.length}
+              </button>
+            )}
           </DialogHeader>
 
           <div className='wivre-editor-layout'>
@@ -3069,6 +3236,15 @@ export function ChannelsActionDialog({
                 noValidate
                 className='wivre-editor-form'
                 onSubmit={(event) => {
+                  if (providerPicker || isSubmitting || syncChannelModels.isPending) {
+                    event.preventDefault();
+                    return;
+                  }
+                  if (newModel.trim() && !supportedModels.includes(newModel.trim())) {
+                    event.preventDefault();
+                    reportIssue('models', 'channel-model-entry', t('channels.editor.modelInputPending'));
+                    return;
+                  }
                   if (pendingModels) {
                     event.preventDefault();
                     toast.error(t('channels.messages.modelsNotConfirmed'));
@@ -3085,9 +3261,8 @@ export function ChannelsActionDialog({
                   if (issue && event.target instanceof HTMLElement && event.target.id === issue.target) setIssue(null);
                 }}
               >
-                <ChannelEditorNavigation page={section} count={supportedModels.length} onSelect={navigate} />
                 <div className='wivre-editor-columns'>
-                  <div className='wivre-providers' id='wivre-providers'>
+                  <div className='wivre-providers' id='wivre-providers' hidden={!providerPicker}>
                     <div className='wivre-provider-search'>
                       <Search aria-hidden />
                       <Input
@@ -3097,7 +3272,17 @@ export function ChannelsActionDialog({
                         data-testid='provider-search'
                         placeholder={t('channels.editor.search')}
                         aria-label={t('channels.editor.search')}
-                        onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
+                        onKeyDown={(event) => {
+                          if (event.nativeEvent.isComposing) return;
+                          if (event.key === 'Enter') {
+                            event.preventDefault();
+                            if (debouncedProvider === providerSearch && providers.length === 1) chooseBrand(providers[0].key);
+                          }
+                          if (event.key === 'ArrowDown') {
+                            event.preventDefault();
+                            providerListRef.current?.querySelector<HTMLElement>('[role=radio]:not(:disabled)')?.focus();
+                          }
+                        }}
                         onChange={(event) => {
                           setProviderSearch(event.target.value);
                           if (providerListRef.current) providerListRef.current.scrollTop = 0;
@@ -3105,32 +3290,21 @@ export function ChannelsActionDialog({
                       />
                     </div>
                     <div ref={providerListRef} className='wivre-provider-list'>
-                      {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
-                        <label className='wivre-plugin-preset'>
-                          {t('channels.pluginProvider.label')}
-                          <select className='border-input bg-background min-h-11 w-full min-w-0 rounded-xl border px-2' defaultValue=''
-                            disabled={hasCredentials}
-                            onChange={(event) => {
-                              const preset = presets.find(({ key }) => key === event.currentTarget.value);
-                              if (preset) applyProviderPreset(preset.provider);
-                              event.currentTarget.value = '';
-                            }}>
-                            <option value=''>{presetName || t('channels.pluginProvider.choose')}</option>
-                            {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
-                          </select>
-                          <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
-                          {presetName && currentProvider && (
-                            <span className='text-xs'>{t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}</span>
-                          )}
-                        </label>
-                      )}
                       {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
                       <RadioGroup
                         value={presetName ? '' : activeBrand}
-                        onValueChange={chooseBrand}
                         disabled={providerLocked}
                         aria-label={t('channels.dialogs.fields.provider.label')}
                         className='wivre-provider-options'
+                        onKeyDownCapture={(event) => {
+                          if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                          const choices = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
+                          if (!choices.length) return;
+                          event.stopPropagation();
+                          event.preventDefault();
+                          const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
+                          choices[(choices.indexOf(event.target as HTMLElement) + step + choices.length) % choices.length].focus();
+                        }}
                       >
                         {providers.map((provider) => {
                           const Icon = provider.icon;
@@ -3146,7 +3320,13 @@ export function ChannelsActionDialog({
                                 id={`provider-${provider.key}`}
                                 disabled={disabled}
                                 data-testid={`provider-${provider.key}`}
-                                onClick={() => { if (providerPicker && provider.key === activeBrand) showFields('connection'); }}
+                                onClick={() => chooseBrand(provider.key)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                    event.preventDefault();
+                                    chooseBrand(provider.key);
+                                  }
+                                }}
                               />
                               {Icon && <Icon size={20} className='shrink-0' />}
                               <label htmlFor={`provider-${provider.key}`}>
@@ -3160,8 +3340,21 @@ export function ChannelsActionDialog({
                   </div>
                   <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
 
-                  <div ref={fieldsRef} className='wivre-editor-fields'>
-                    <div id='channel-panel-connection' hidden={section !== 'connection'}>
+                  <div ref={fieldsRef} className='wivre-editor-fields' hidden={providerPicker}>
+                    <div className='wivre-editor-main'>
+                        {!providerLocked && (
+                          <div className='wivre-quick-providers' role='group' aria-label={t('channels.dialogs.fields.provider.label')}>
+                            {providers.filter(({ key }) => brands.includes(key)).map(({ key, label, icon: Icon }) => (
+                              <button type='button' key={key} data-testid={'quick-provider-' + key}
+                                aria-pressed={!presetName && activeBrand === key} onClick={() => chooseBrand(key)}>
+                                {Icon && <Icon size={16} aria-hidden />}
+                                <span>{names[key] || label}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+
+                    <div id='channel-panel-connection'>
                       <ChannelEditorSection
                         name='connection'
                         title={t('channels.dialogs.sections.connection.title')}
@@ -3221,6 +3414,25 @@ export function ChannelsActionDialog({
                           />
                         </div>
 
+                        {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
+                        <label className='wivre-plugin-preset'>
+                          {t('channels.pluginProvider.label')}
+                          <select className='border-input bg-background min-h-11 w-full min-w-0 rounded-xl border px-2' defaultValue=''
+                            disabled={hasCredentials}
+                            onChange={(event) => {
+                              const preset = presets.find(({ key }) => key === event.currentTarget.value);
+                              if (preset) applyProviderPreset(preset.provider);
+                              event.currentTarget.value = '';
+                            }}>
+                            <option value=''>{presetName || t('channels.pluginProvider.choose')}</option>
+                            {presets.map(({ key, plugin, provider }) => <option key={key} value={key}>{provider.name} · {plugin}</option>)}
+                          </select>
+                          <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
+                          {presetName && currentProvider && (
+                            <span className='text-xs'>{t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}</span>
+                          )}
+                        </label>
+                      )}
                         {variant && !presetName && (!isOAuthChannel || isCodexType) && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
                           <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
                             {choices.filter(choice => !isOAuthChannel || choice.key === 'codex').map(({ key, mode, label }) => (
@@ -3376,6 +3588,12 @@ export function ChannelsActionDialog({
                             );
                           }}
                         />
+                        {isEdit && onOpenEndpoints && activeChannelType !== 'xai_subscription' && channelPermissions.canWrite && (
+                          <button type='button' className='wivre-editor-endpoints wivre-editor-disclosure'
+                            data-testid='channel-open-endpoints' onClick={() => leaveEditor('endpoints')}>
+                            {t('channels.endpoints.title')} <ChevronRight aria-hidden />
+                          </button>
+                        )}
                         {selectedProvider === 'codex' && (
                           <div className='min-w-0'>
                             <label className='grid gap-2 text-sm font-medium'>
@@ -3418,7 +3636,7 @@ export function ChannelsActionDialog({
                       <ChannelEditorSection
                         name='credentials'
                         title={credentialTitle()}
-                        action={isEdit && showKeyInput && (
+                        action={initialRow && showKeyInput && sameTarget && hasSavedKeys && (
                           <div className='wivre-editor-key-actions'>
                             <button
                               type='button'
@@ -3430,9 +3648,9 @@ export function ChannelsActionDialog({
                               }}
                             >
                               {showApiKey ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                              {showApiKey ? t('channels.editor.hide') : t('channels.editor.reveal')}
+                              {showApiKey ? t('channels.editor.hide') : t(replacingSavedKey ? 'channels.editor.showSaved' : 'channels.editor.reveal')}
                             </button>
-                            <button
+                            {isEdit && <button
                               type='button'
                               disabled={!apiKeysCount}
                               aria-label={t('channels.editor.copyKeys')}
@@ -3447,8 +3665,8 @@ export function ChannelsActionDialog({
                               }}
                             >
                               <Copy aria-hidden />
-                            </button>
-                            <button
+                            </button>}
+                            {isEdit && <button
                               type='button'
                               data-testid='channel-manage-keys'
                               disabled={!apiKeysCount}
@@ -3461,15 +3679,22 @@ export function ChannelsActionDialog({
                                 }
                                 panelTrigger.current = event.currentTarget;
                                 setShowApiKey(false);
+                                setShowFetchedModelsPanel(false);
+                                setShowSupportedModelsPanel(false);
                                 setShowApiKeysPanel(true);
                               }}
                             >
                               <KeyRound aria-hidden />
                               {t('channels.editor.manage', { count: apiKeysCount })}
-                            </button>
+                            </button>}
                           </div>
                         )}
                       >
+                        {inheritedProjectSecret && (
+                          <p id='channel-credential-target' role='alert' tabIndex={-1} className='text-destructive'>
+                            {t('channels.editor.projectTarget')}
+                          </p>
+                        )}
                         {accountLinked && (
                           <p className='wivre-editor-saved' role='status' data-testid='channel-account-status'>
                             <Check aria-hidden />
@@ -3948,19 +4173,33 @@ export function ChannelsActionDialog({
                             name='credentials.apiKeys'
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel className='sr-only'>{t('wivre.accessKey')}</FormLabel>
+                                <FormLabel className='sr-only'>{t(replacingSavedKey ? 'channels.editor.replaceKey' : 'wivre.accessKey')}</FormLabel>
+                                {showApiKey && sameTarget && originalSecret && (
+                                  <code className='wivre-editor-secret' data-testid='channel-saved-key'>{originalSecret}</code>
+                                )}
                                 <FormControl>
                                   <Textarea
                                     ref={field.ref}
                                     name={field.name}
-                                    value={(isEdit && !showApiKey
-                                      ? (field.value ?? []).map((key) => key.length > 8 ? key.slice(0, 4) + '••••' + key.slice(-4) : '••••')
-                                      : field.value ?? []
-                                    ).join('\n')}
-                                    onChange={(event) => field.onChange(event.target.value.split('\n'))}
+                                    value={needsFreshKey && activeTarget ? '' : replacingSavedKey
+                                      ? (keyTarget === activeTarget || !activeTarget ? replacement : '')
+                                      : (hasSavedKeys && !showApiKey
+                                        ? (field.value ?? []).map((key) => key.length > 8 ? key.slice(0, 4) + '••••' + key.slice(-4) : '••••')
+                                        : field.value ?? []
+                                      ).join('\n')}
+                                    onChange={(event) => {
+                                      const value = event.target.value;
+                                      const keep = replacingSavedKey && !value.trim();
+                                      if (replacingSavedKey) setReplacement(value);
+                                      setKeyTarget(value.trim() ? activeTarget ?? 'invalid' : null);
+                                      field.onChange(keep ? [...savedFlatKeys] : value.split('\n'));
+                                      form.clearErrors('credentials.apiKeys');
+                                    }}
                                     onBlur={field.onBlur}
-                                    readOnly={isEdit && !showApiKey}
-                                    placeholder={t(isEdit ? 'channels.dialogs.fields.apiKey.editPlaceholder' : 'channels.dialogs.fields.apiKey.placeholder')}
+                                    readOnly={hasSavedKeys && !replacingSavedKey && !showApiKey}
+                                    placeholder={t(replacingSavedKey
+                                      ? (sameTarget ? 'channels.editor.replaceKey' : 'channels.editor.enterNewKey')
+                                      : 'channels.dialogs.fields.apiKey.placeholder')}
                                     rows={2}
                                     className='field-sizing-fixed min-h-20 resize-y font-mono text-sm'
                                     autoComplete='off'
@@ -3973,12 +4212,26 @@ export function ChannelsActionDialog({
                                   />
                                 </FormControl>
                                 <FormDescription>
-                                  {t(isEdit && !showApiKey ? 'channels.editor.keysSaved' : 'channels.editor.keysHint')}
+                                  {needsFreshKey ? t('channels.editor.newTarget')
+                                    : isDuplicate && hasSavedKeys && canKeepKeys ? t('channels.editor.duplicateKey')
+                                    : replacingSavedKey && sameTarget ? t('channels.editor.replaceHint')
+                                    : hasSavedKeys && !showApiKey && !replacingSavedKey ? t('channels.editor.keysSaved')
+                                    : t('channels.editor.keysHint')}
                                 </FormDescription>
                                 <FormMessage />
                               </FormItem>
                             )}
                           />
+                        )}
+                        {apiKeyMode && apiKeysCount > 1 && (
+                          <FormItem className='wivre-editor-strategy' data-testid='channel-key-strategy'>
+                            <ApiKeyStrategyFields
+                              value={apiKeyStrategy}
+                              switchAfter={apiKeyRoundRobinSwitchAfter}
+                              onChange={setApiKeyStrategy}
+                              onSwitchAfterChange={setApiKeyRoundRobinSwitchAfter}
+                            />
+                          </FormItem>
                         )}
                         {isZenmuxType && (
                           <FormField
@@ -4012,10 +4265,10 @@ export function ChannelsActionDialog({
                       </ChannelEditorSection>
                     </div>
 
-                    <div id='channel-panel-models' hidden={section !== 'models'}>
+                    <div id='channel-panel-models'>
                       <ChannelEditorSection
                         name='models'
-                        title={t('channels.dialogs.fields.supportedModels.label')}
+                        title={t('channels.dialogs.fields.supportedModels.label') + ' · ' + supportedModels.length}
                         action={
                           <Button
                             type='button'
@@ -4026,14 +4279,15 @@ export function ChannelsActionDialog({
                               panelTrigger.current = event.currentTarget;
                               void handleFetchModels();
                             }}
-                            disabled={!canFetchModels() || fetchModels.isPending || pendingModels}
+                            disabled={!canFetchModels() || fetchModels.isPending || pendingModels || syncChannelModels.isPending}
                           >
                             <RefreshCw className={fetchModels.isPending ? 'animate-spin' : ''} aria-hidden />
                             {t('channels.dialogs.buttons.fetchModels')}
                           </Button>
                         }
                       >
-                        <div className='wivre-editor-model-entry'>
+                        <div className='wivre-editor-model-entry' id='channel-model-entry' tabIndex={-1}
+                          onInput={() => { if (issue?.target === 'channel-model-entry') setIssue(null); }}>
                           <div className='min-w-0'>
                             {useFetchedModels && fetchedModels.length > 20 ? (
                               <AutoComplete
@@ -4057,20 +4311,19 @@ export function ChannelsActionDialog({
                               />
                             )}
                           </div>
-                          <Button type='button' onClick={addModel} variant='secondary' disabled={!newModel.trim()} data-testid='channel-add-model'>
-                            <Plus aria-hidden />
-                            {t('channels.dialogs.buttons.add')}
-                          </Button>
                           <Tooltip>
                             <TooltipTrigger asChild>
-                              <Button type='button' onClick={batchAddModels} variant='outline' disabled={!newModel.trim()}>
-                                {t('channels.dialogs.buttons.batchAdd')}
+                              <Button type='button' onClick={addModel} variant='secondary'
+                                disabled={!newModel.trim()} data-testid='channel-add-model'>
+                                <Plus aria-hidden />
+                                {t(/[,，]/.test(newModel) ? 'channels.dialogs.buttons.batchAdd' : 'channels.dialogs.buttons.add')}
                               </Button>
                             </TooltipTrigger>
                             <TooltipContent>{t('channels.dialogs.buttons.batchAddTooltip')}</TooltipContent>
                           </Tooltip>
                         </div>
 
+                        {newModel.trim() && fieldError('channel-model-entry')}
                         {supportedModels.length === 0 ? (
                           <p className='text-muted-foreground' role='status'>{t('channels.dialogs.fields.supportedModels.required')}</p>
                         ) : (
@@ -4079,7 +4332,9 @@ export function ChannelsActionDialog({
                               <span className='wivre-editor-model' key={model}>
                                 <span>{model}</span>
                                 <ManualModelBadge isManual={isModelManual(model)} />
-                                <button type='button' aria-label={t('channels.editor.removeModel', { model })} onClick={() => removeModel(model)}>
+                                <button type='button' aria-label={t('channels.editor.removeModel', { model })}
+                                  disabled={pendingModels || (showFetchedModelsPanel && !!modelCatalog?.fallback)}
+                                  onClick={() => removeModel(model)}>
                                   <X aria-hidden />
                                 </button>
                               </span>
@@ -4098,6 +4353,7 @@ export function ChannelsActionDialog({
                                 panelTrigger.current = event.currentTarget;
                                 setShowSupportedModelsPanel(true);
                                 setShowFetchedModelsPanel(false);
+                                setShowApiKeysPanel(false);
                               }}
                               disabled={pendingModels}
                             >
@@ -4105,6 +4361,7 @@ export function ChannelsActionDialog({
                               {t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
                               <ChevronRight aria-hidden />
                             </button>
+                            {!hasSidePanel && undoButton}
                           </div>
                         )}
 
@@ -4112,37 +4369,21 @@ export function ChannelsActionDialog({
                           <div className='grid min-w-0 gap-2'>
                             <div className='wivre-editor-line'>
                               <h4>{t('channels.dialogs.fields.supportedModels.defaultModelsLabel')}</h4>
-                              <Button
-                                type='button'
-                                {...inputProps('channel-quick-apply')}
-                                onClick={addSelectedDefaultModels}
-                                size='sm'
-                                variant='outline'
-                                disabled={activeDefaultSelection.length === 0}
-                                data-testid='add-selected-models-button'
-                              >
-                                <Plus aria-hidden />
-                                {activeDefaultSelection.length > 0
-                                  ? t('channels.dialogs.buttons.addSelectedCount', { count: activeDefaultSelection.length })
-                                  : t('channels.dialogs.buttons.addSelected')}
-                              </Button>
                             </div>
-                            {fieldError('channel-quick-apply')}
                             <div className='wivre-editor-models' id='channel-suggestions'>
                               {visibleSuggestions.map((model) => {
                                 const added = supportedModels.includes(model);
-                                const selected = activeDefaultSelection.includes(model);
                                 return (
                                   <button
                                     type='button'
                                     key={model}
                                     className='wivre-editor-suggestion'
-                                    aria-pressed={added || selected}
+                                    aria-pressed={added}
                                     disabled={added}
-                                    onClick={() => toggleDefaultModel(model)}
+                                    onClick={() => addSuggestedModel(model)}
                                     data-testid={`quick-model-${model}`}
                                   >
-                                    {(selected || added) && <Check aria-hidden />}
+                                    {added ? <Check aria-hidden /> : <Plus aria-hidden />}
                                     {model}
                                   </button>
                                 );
@@ -4233,8 +4474,8 @@ export function ChannelsActionDialog({
                                     type='button'
                                     size='sm'
                                     variant='outline'
-                                    onClick={handleSyncNow}
-                                    disabled={syncChannelModels.isPending || updateChannelSettings.isPending}
+                                    onClick={() => setConfirmSync(true)}
+                                    disabled={syncChannelModels.isPending || updateChannelSettings.isPending || fetchModels.isPending || pendingModels || !sameTarget}
                                   >
                                     <Play className={`mr-1 h-3 w-3 ${syncChannelModels.isPending ? 'animate-spin' : ''}`} />
                                     {syncChannelModels.isPending
@@ -4287,7 +4528,9 @@ export function ChannelsActionDialog({
                       </ChannelEditorSection>
                     </div>
 
-                    <div id='channel-panel-routing' hidden={section !== 'routing'}>
+                    </div>
+                    <div id='channel-advanced-fields' className='wivre-editor-advanced' hidden={!advanced}>
+                    <div id='channel-panel-routing'>
                       <ChannelEditorSection name='routing' title={t('channels.editor.routingRules')}>
                         <div className='wivre-editor-pair'>
                           <FormField
@@ -4340,16 +4583,6 @@ export function ChannelsActionDialog({
                             )}
                           />
                         </div>
-                        {apiKeyMode && apiKeysCount > 1 && (
-                          <FormItem className='wivre-editor-strategy' data-testid='channel-key-strategy'>
-                            <ApiKeyStrategyFields
-                              value={apiKeyStrategy}
-                              switchAfter={apiKeyRoundRobinSwitchAfter}
-                              onChange={setApiKeyStrategy}
-                              onSwitchAfterChange={setApiKeyRoundRobinSwitchAfter}
-                            />
-                          </FormItem>
-                        )}
                         <div className='wivre-editor-policies' data-testid='codex-policy-settings'>
                           {isCodexType && (
                             <>
@@ -4659,7 +4892,7 @@ export function ChannelsActionDialog({
                       </ChannelEditorSection>
                     </div>
 
-                    <div id='channel-panel-runtime' hidden={section !== 'runtime'}>
+                    <div id='channel-panel-runtime'>
                       <ChannelEditorSection name='runtime' title={t('channels.dialogs.httpTransport.label')}>
                         <div className='wivre-editor-pair'>
                           <div className='min-w-0 space-y-1'>
@@ -4702,13 +4935,6 @@ export function ChannelsActionDialog({
                           </div>
                         </div>
                         <p className='text-muted-foreground'>{t('channels.dialogs.httpTransport.description')}</p>
-                        {isEdit ? (
-                          <div className='wivre-editor-proxy'>
-                            <span>{t('channels.dialogs.proxy.fields.type.label')}</span>
-                            <strong>{t(`channels.dialogs.proxy.types.${proxyType}`)}</strong>
-                            <p className='text-muted-foreground'>{t('channels.editor.proxyMenu')}</p>
-                          </div>
-                        ) : (
                           <div className='wivre-editor-pair'>
                             <FormItem>
                               <FormLabel>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
@@ -4786,7 +5012,19 @@ export function ChannelsActionDialog({
                               </>
                             )}
                           </div>
-                        )}
+                          {proxyType === ProxyType.URL && (
+                            <label className='flex items-center gap-2'>
+                              <Checkbox checked={disableConnectionReuse} onCheckedChange={(checked) => setDisableConnectionReuse(checked === true)} />
+                              {t('channels.dialogs.proxy.fields.disableConnectionReuse.label')}
+                            </label>
+                          )}
+                          {currentRow && (
+                            <Button type='button' variant='outline' size='sm' data-testid='channel-test-proxy'
+                              disabled={testChannel.isPending || (proxyType === ProxyType.URL && !proxyUrl.trim())}
+                              onClick={() => testChannel.mutate({ channelID: currentRow.id, modelID: currentRow.defaultTestModel, proxy: proxyDraft })}>
+                              <Play aria-hidden />{t(testChannel.isPending ? 'channels.dialogs.proxy.testing' : 'channels.editor.testSavedProxy')}
+                            </Button>
+                          )}
                       </ChannelEditorSection>
 
                       <ChannelEditorSection name='forwarding' title={t('channels.editor.forwarding')}>
@@ -4834,7 +5072,7 @@ export function ChannelsActionDialog({
                       </ChannelEditorSection>
                     </div>
 
-                    <div id='channel-panel-reliability' hidden={section !== 'reliability'}>
+                    <div id='channel-panel-reliability'>
                       <ChannelEditorSection name='reliability' title={t('channels.editor.timeouts')}>
                         <FormItem className='min-w-0 space-y-1.5'>
                           <div className='flex min-h-5 items-center gap-1.5'>
@@ -5084,6 +5322,7 @@ export function ChannelsActionDialog({
                         </FormItem>
                       </ChannelEditorSection>
                     </div>
+                    </div>
                   </div>
                 </div>
               </form>
@@ -5157,12 +5396,18 @@ export function ChannelsActionDialog({
                       </label>
                     )}
                   </div>
-                  <div className='flex gap-1'>
-                    <Button type='button' variant='outline' size='sm' className='h-6 px-2 text-xs' onClick={selectAllFilteredModels}>
-                      {t('channels.dialogs.buttons.selectAll')}
-                    </Button>
-                    <Button type='button' variant='outline' size='sm' className='h-6 px-2 text-xs' onClick={deselectAllFetchedModels}>
-                      {t('channels.dialogs.buttons.deselectAll')}
+                  <div className='flex flex-wrap gap-1'>
+                    {isBulkSelecting && (
+                      <Button type='button' variant='outline' size='sm' onClick={selectAllFilteredModels}>
+                        {t('channels.editor.selectNew')}
+                      </Button>
+                    )}
+                    <Button type='button' size='sm' variant='outline' aria-pressed={isBulkSelecting}
+                      data-testid='channel-bulk-models' onClick={() => {
+                        deselectAllFetchedModels();
+                        setIsBulkSelecting(!isBulkSelecting);
+                      }}>
+                      {t(isBulkSelecting ? 'common.buttons.cancel' : 'channels.editor.bulkModels')}
                     </Button>
                   </div>
                 </div>
@@ -5185,7 +5430,7 @@ export function ChannelsActionDialog({
                     {fetchedModelsVirtualizer.getVirtualItems().map((virtualItem) => {
                       const model = filteredFetchedModels[virtualItem.index];
                       const isAdded = supportedModels.includes(model);
-                      const isSelected = selectedFetchedModels.includes(model);
+                      const isSelected = selectedFetchedModels.includes(model) || catalogRemovals.includes(model);
                       const pricing = fetchedModelPrices[model];
                       const perMillionLabel = t('channels.dialogs.fetchModels.perMillion');
                       const summaryParts: string[] = [];
@@ -5237,7 +5482,8 @@ export function ChannelsActionDialog({
                             model={model}
                             isAdded={isAdded}
                             isSelected={isSelected}
-                            disabled={isAdded && modelCatalog?.fallback === true}
+                            bulk={isBulkSelecting}
+                            disabled={isAdded && (!isBulkSelecting || modelCatalog?.fallback === true)}
                             onToggle={() => toggleFetchedModelSelection(model)}
                             addedLabel={t('channels.dialogs.fields.supportedModels.added')}
                             willRemoveLabel={t('channels.dialogs.fields.supportedModels.willRemove')}
@@ -5250,32 +5496,24 @@ export function ChannelsActionDialog({
                   </div>
                 </div>
 
-                {/* Action Buttons */}
-                <div className='mt-2 flex gap-2 border-t pt-2'>
-                  <Button
-                    type='button'
-                    className='flex-1'
-                    size='sm'
-                    onClick={addSelectedFetchedModels}
-                    data-testid='channel-apply-models'
-                    disabled={selectedFetchedModels.length === 0}
-                  >
-                    {selectedFetchedModels.some((model) => supportedModels.includes(model))
-                      ? t('channels.dialogs.buttons.confirmSelection')
-                      : t('channels.dialogs.buttons.addSelectedCount', { count: selectedFetchedModels.length })}
-                  </Button>
-                  <Button
-                    type='button'
-                    variant='outline'
-                    className='flex-1'
-                    size='sm'
-                    data-testid='clean-fetched-models'
-                    onClick={removeDeprecatedModels}
-                    disabled={modelCatalog?.fallback || fetchedModels.length === 0 || deprecatedModelsCount === 0}
-                  >
-                    <Trash2 className='mr-1 h-4 w-4' />
-                    {t('channels.dialogs.buttons.removeDeprecated', { count: deprecatedModelsCount })}
-                  </Button>
+                <div className='mt-2 flex flex-wrap gap-2 border-t pt-2'>
+                  {isBulkSelecting ? (
+                    <Button type='button' className='flex-1' size='sm' data-testid='channel-apply-models'
+                      disabled={!pendingModels} onClick={() => requestModelChange(catalogChange)}>
+                      {t('channels.editor.reviewModels', { add: catalogChange.add.length, remove: catalogChange.remove.length })}
+                    </Button>
+                  ) : (
+                    <>
+                      {showFetchedModelsPanel && undoButton}
+                      {deprecatedModelsCount > 0 && (
+                        <Button type='button' variant='outline' size='sm' data-testid='clean-fetched-models'
+                          onClick={() => requestModelChange(modelChange(supportedModels, [], deprecatedModels, !!modelCatalog?.fallback))}>
+                          <Trash2 aria-hidden />
+                          {t('channels.dialogs.buttons.removeDeprecated', { count: deprecatedModelsCount })}
+                        </Button>
+                      )}
+                    </>
+                  )}
                 </div>
               </div>
 
@@ -5294,7 +5532,7 @@ export function ChannelsActionDialog({
                   </Button>
                   <h3>{t('channels.dialogs.fields.apiKey.panelTitle', { count: apiKeysCount })}</h3>
                 </div>
-                <p className='text-muted-foreground mb-3 text-xs'>{t('channels.dialogs.fields.apiKey.panelDescription')}</p>
+                <p className='text-muted-foreground mb-3 text-xs'>{t('channels.editor.keyTiming')}</p>
 
                 {/* Search */}
                 <div className='relative mb-3'>
@@ -5629,13 +5867,7 @@ export function ChannelsActionDialog({
                     variant='outline'
                     size='sm'
                     className='mb-3 shrink-0'
-                    onClick={() => {
-                      if (hasFormChanges || localSettingsSnapshot !== initialLocalSettings.current) {
-                        setConfirmOpenModelMapping(true);
-                      } else {
-                        openModelMapping();
-                      }
-                    }}
+                    onClick={() => leaveEditor('mapping')}
                   >
                     {t('channels.modelPreview.openSettings')}
                   </Button>
@@ -5700,41 +5932,25 @@ export function ChannelsActionDialog({
               <Button type='button' onClick={closeProviderPicker}>{t('channels.editor.continue', { name: providerName })}</Button>
             ) : (
               <>
-                {supportedModels.length > 0 && section !== 'models' && (
-                  <button
-                    type='button'
-                    className='wivre-editor-model-count'
-                    onClick={() => navigate('models')}
-                    disabled={pendingModels}
-                  >
-                    <List aria-hidden />
-                    {t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
+                {!hasSidePanel && (
+                  <button type='button' className='wivre-editor-disclosure wivre-advanced-toggle'
+                    data-testid='channel-advanced-toggle' aria-controls='channel-advanced-fields'
+                    aria-expanded={advanced} onClick={toggleAdvanced}>
+                    <ChevronDown aria-hidden />
+                    {t('channels.editor.advanced')}
+                    <span>{t('channels.editor.advancedTopics')}</span>
                   </button>
                 )}
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => {
-                    resetDialogState();
-                    onOpenChange(false);
-                  }}
-                >
+                {hasSidePanel && (
+                  <span className='wivre-editor-count' role='status'>{t('channels.editor.modelCount', { count: supportedModels.length })}</span>
+                )}
+                <Button type='button' variant='outline' onClick={() => leaveEditor('close')} disabled={isSubmitting}>
                   {t('common.buttons.cancel')}
                 </Button>
-                {!supportedModels.length && section !== 'models' && (
-                  <Button type='button' onClick={() => navigate('models')} data-testid='channel-pick-models'>
-                    {t('channels.editor.selectModels')}
-                    <ChevronRight aria-hidden />
-                  </Button>
-                )}
-                <Button
-                  type='submit'
-                  form='channel-form'
-                  disabled={isSubmitting || supportedModels.length === 0 || pendingModels}
-                  data-testid='channel-submit-button'
-                >
-                  {isSubmitting
-                    ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
+                <Button type='submit' form='channel-form'
+                  disabled={isSubmitting || !supportedModels.length || pendingModels || syncChannelModels.isPending}
+                  data-testid='channel-submit-button'>
+                  {isSubmitting ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
                     : isEdit ? t('common.buttons.saveChanges') : t('common.buttons.create')}
                 </Button>
               </>
@@ -5743,16 +5959,36 @@ export function ChannelsActionDialog({
         </DialogContent>
       </Dialog>
       <ConfirmDialog
-        open={confirmOpenModelMapping}
-        onOpenChange={setConfirmOpenModelMapping}
-        title={t('channels.modelPreview.openSettings')}
-        desc={t('channels.modelPreview.unsavedChanges')}
+        open={!!leaveFor}
+        onOpenChange={(next) => { if (!next) setLeaveFor(null); }}
+        title={t('channels.editor.discardTitle')}
+        desc={t('channels.editor.discardDetail')}
         cancelBtnText={t('common.buttons.cancel')}
-        confirmText={t('channels.modelPreview.openSettings')}
-        handleConfirm={() => {
-          setConfirmOpenModelMapping(false);
-          openModelMapping();
-        }}
+        confirmText={t('channels.editor.discard')}
+        destructive
+        handleConfirm={() => { if (leaveFor) finishEditing(leaveFor); }}
+      />
+      <ConfirmDialog
+        open={confirmSync}
+        onOpenChange={setConfirmSync}
+        title={t('channels.dialogs.buttons.syncNow')}
+        desc={t('channels.editor.syncNowWarning')}
+        cancelBtnText={t('common.buttons.cancel')}
+        confirmText={t('channels.dialogs.buttons.syncNow')}
+        handleConfirm={() => { setConfirmSync(false); void handleSyncNow().catch(() => undefined); }}
+      />
+      <ConfirmDialog
+        open={!!modelConfirmation}
+        onOpenChange={(next) => { if (!next) setModelConfirmation(null); }}
+        title={t('channels.editor.reviewModels', { add: modelConfirmation?.add.length, remove: modelConfirmation?.remove.length })}
+        desc={<div className='max-h-[45dvh] overflow-auto break-all'>
+          {modelConfirmation?.add.map((id) => <p key={id}>+ {id}</p>)}
+          {modelConfirmation?.remove.map((id) => <p className='text-destructive' key={id}>− {id}</p>)}
+        </div>}
+        cancelBtnText={t('common.buttons.cancel')}
+        confirmText={t('common.buttons.confirm')}
+        destructive
+        handleConfirm={() => { if (modelConfirmation) applyChange(modelConfirmation); }}
       />
     </>
   );

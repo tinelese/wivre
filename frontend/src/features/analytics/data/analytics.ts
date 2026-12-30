@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
+import { useReportViewer } from '@/features/dashboard/data/report-viewer';
+
+export type Dimension = 'channel' | 'model' | 'apiKey' | 'user';
+export type Measure = 'totalTokens' | 'requestCount' | 'cost';
 
 // --- Zod Schemas ---
 
@@ -152,11 +156,14 @@ export function toGraphQLFilter(filter: AnalyticsFilter | null): Record<string, 
 // --- React Query Hooks ---
 
 export function useAnalyticsMetadata() {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['analyticsMetadata'],
-    queryFn: async () => {
+    queryKey: ['analyticsMetadata', viewer],
+    enabled: !!viewer,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
       const data = await graphqlRequest<{ analyticsMetadata: AnalyticsMetadata }>(
-        ANALYTICS_METADATA_QUERY
+        ANALYTICS_METADATA_QUERY, undefined, undefined, { signal }
       );
       return analyticsMetadataSchema.parse(data.analyticsMetadata);
     },
@@ -164,51 +171,65 @@ export function useAnalyticsMetadata() {
   });
 }
 
+// An explicitly closed interval is a snapshot. Allow one final refresh
+// for in-flight requests, then stop polling once the interval is historical.
+function pollingInterval(filter: AnalyticsFilter | null) {
+  return (): number | false => filter?.endTime && Date.parse(filter.endTime) < Date.now() - 60_000 ? false : 60_000;
+}
+
 export function useAnalyticsOverview(filter: AnalyticsFilter | null) {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['analyticsOverview', filter],
-    queryFn: async () => {
+    queryKey: ['analyticsOverview', filter, viewer],
+    enabled: !!viewer,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
       const gqlFilter = toGraphQLFilter(filter);
       const data = await graphqlRequest<{ analyticsOverview: AnalyticsOverview }>(
         ANALYTICS_OVERVIEW_QUERY,
-        { filter: gqlFilter }
+        { filter: gqlFilter }, undefined, { signal }
       );
       return analyticsOverviewSchema.parse(data.analyticsOverview);
     },
-    refetchInterval: 60000,
-    staleTime: 15000,
+    refetchInterval: pollingInterval(filter),
+    staleTime: 60_000,
   });
 }
 
 export function useAnalyticsDailyStats(filter: AnalyticsFilter | null) {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['analyticsDailyStats', filter],
-    queryFn: async () => {
+    queryKey: ['analyticsDailyStats', filter, viewer],
+    enabled: !!viewer,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
       const gqlFilter = toGraphQLFilter(filter);
       const data = await graphqlRequest<{ analyticsDailyStats: AnalyticsDailyStat[] }>(
         ANALYTICS_DAILY_STATS_QUERY,
-        { filter: gqlFilter }
+        { filter: gqlFilter }, undefined, { signal }
       );
       return data.analyticsDailyStats.map((item) => analyticsDailyStatSchema.parse(item));
     },
-    refetchInterval: 60000,
-    staleTime: 15000,
+    refetchInterval: pollingInterval(filter),
+    staleTime: 60_000,
   });
 }
 
-export function useAnalyticsDimensionStats(filter: AnalyticsFilter | null, dimension: string) {
+export function useAnalyticsDimensionStats(filter: AnalyticsFilter | null, dimension: Dimension) {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['analyticsDimensionStats', filter, dimension],
-    queryFn: async () => {
+    queryKey: ['analyticsDimensionStats', filter, dimension, viewer],
+    enabled: !!viewer,
+    refetchOnWindowFocus: false,
+    queryFn: async ({ signal }) => {
       const gqlFilter = toGraphQLFilter(filter);
       const data = await graphqlRequest<{ analyticsDimensionStats: AnalyticsDimensionStat[] }>(
         ANALYTICS_DIMENSION_STATS_QUERY,
-        { filter: gqlFilter, dimension }
+        { filter: gqlFilter, dimension }, undefined, { signal }
       );
       return data.analyticsDimensionStats.map((item) => analyticsDimensionStatSchema.parse(item));
     },
-    enabled: !!dimension,
-    refetchInterval: 60000,
-    staleTime: 15000,
+    refetchInterval: pollingInterval(filter),
+    staleTime: 60_000,
   });
 }

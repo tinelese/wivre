@@ -1,17 +1,17 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { PerformanceChart, PerformanceDataPoint } from './performance-chart';
+import { PerformanceChart } from './performance-chart';
 import { useModelPerformanceStats, ModelPerformanceStat } from '../data/dashboard';
 
 interface ModelPerformanceStatsProps {
-  onTotalRequestsChange?: (total: number) => void;
+  onTotalRequestsChange?: (total: number | null) => void;
 }
 
 export function ModelPerformanceStats({ onTotalRequestsChange }: ModelPerformanceStatsProps) {
   const { t } = useTranslation();
-  const { data: performanceStats, isLoading, error } = useModelPerformanceStats();
+  const { data: performanceStats, isLoading, error, refetch } = useModelPerformanceStats();
 
-  const mappedData: PerformanceDataPoint[] | undefined = useMemo(() =>
+  const mappedData = useMemo(() =>
     performanceStats?.map((stat: ModelPerformanceStat) => ({
       id: stat.modelId,
       name: stat.modelId,
@@ -30,8 +30,8 @@ export function ModelPerformanceStats({ onTotalRequestsChange }: ModelPerformanc
       error={error}
       onTotalRequestsChange={onTotalRequestsChange}
       emptyMessage={t('dashboard.charts.noModelData')}
-      errorMessage={t('dashboard.charts.errorLoadingModelData')}
-      idField="modelId"
+      refetch={refetch}
+      label={t('dashboard.charts.modelPerformance')}
     />
   );
 }

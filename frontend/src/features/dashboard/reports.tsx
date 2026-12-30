@@ -1,216 +1,173 @@
-import { useState, useMemo } from 'react';
-import { Link } from '@tanstack/react-router';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTranslation } from 'react-i18next';
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { TimePeriod } from '@/components/time-period-selector';
+import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
+import { displayCost, knownCost } from '@/utils/recorded-cost';
 import { formatNumber } from '@/utils/format-number';
-import { useRoutePermissions } from '@/hooks/useRoutePermissions';
-import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { TimePeriodSelector, type TimePeriod } from '@/components/time-period-selector';
-import { ChannelPerformanceStats } from './components/channel-performance-stats';
-import { ChannelSuccessRate } from './components/channel-success-rate';
-import { DailyRequestStats } from './components/daily-requests-stats';
-import { FastestChannelsCard } from './components/fastest-channels-card';
-import { FastestModelsCard } from './components/fastest-models-card';
-import { ModelPerformanceStats } from './components/model-performance-stats';
-import { RequestsByAPIKeyChart } from './components/requests-by-api-key-chart';
-import { RequestsByChannelChart } from './components/requests-by-channel-chart';
-import { RequestsByModelChart } from './components/requests-by-model-chart';
-import { TokenStatsCard } from './components/token-stats-card';
-import { TokensByAPIKeyChart } from './components/tokens-by-api-key-chart';
-import { TokensByChannelChart } from './components/tokens-by-channel-chart';
-import { TokensByModelChart } from './components/tokens-by-model-chart';
-import { TokensByUserChart } from './components/tokens-by-user-chart';
+import { amountFormatter } from '@/features/analytics/utils/format-currency';
+import { ReportWindow, useReportWindow } from './components/report-window';
+import {
+  useRequestsByChannel, useRequestsByModel, useRequestsByAPIKey,
+  useTokensByChannel, useTokensByModel, useTokensByAPIKey,
+  type RequestsByChannel, type RequestsByModel, type RequestsByAPIKey,
+  type TokensByChannel, type TokensByModel, type TokensByAPIKey,
+} from './data/dashboard';
 
-export default function DashboardReports({ team }: { team: boolean }) {
-  const { t } = useTranslation();
-  const { isProjectOwner } = useRoutePermissions();
-  const [modelTotalRequests, setModelTotalRequests] = useState(0);
-  const [channelTotalRequests, setChannelTotalRequests] = useState(0);
+type RecordRow = RequestsByChannel | RequestsByModel | RequestsByAPIKey;
+type TokenRow = TokensByChannel | TokensByModel | TokensByAPIKey;
+type WindowQuery<T> = {
+  data?: T[];
+  isLoading: boolean;
+  isError: boolean;
+  refetch: () => Promise<unknown>;
+};
 
-  const [channelTimePeriod, setChannelTimePeriod] = useState<TimePeriod>('allTime');
-  const [channelTokensTimePeriod, setChannelTokensTimePeriod] = useState<TimePeriod>('allTime');
-  const [modelTimePeriod, setModelTimePeriod] = useState<TimePeriod>('allTime');
-  const [modelTokensTimePeriod, setModelTokensTimePeriod] = useState<TimePeriod>('allTime');
-  const [apiKeyTimePeriod, setApiKeyTimePeriod] = useState<TimePeriod>('allTime');
-  const [apiKeyTokensTimePeriod, setApiKeyTokensTimePeriod] = useState<TimePeriod>('allTime');
-  const [userTokensTimePeriod, setUserTokensTimePeriod] = useState<TimePeriod>('day');
+function nameOf(row: RecordRow | TokenRow) {
+  if ('channelName' in row) return row.channelName;
+  if ('modelId' in row) return row.modelId;
+  return row.apiKeyName;
+}
 
-  const modelPerformanceDescription = useMemo(() => {
-    return t('dashboard.charts.performanceDescription', { count: formatNumber(modelTotalRequests) });
-  }, [t, modelTotalRequests]);
+function share(n: number, total: number) {
+  return total > 0 ? ' · ' + (n / total * 100).toFixed(1) + '%' : '';
+}
 
-  const channelPerformanceDescription = useMemo(() => {
-    return t('dashboard.charts.performanceDescription', { count: formatNumber(channelTotalRequests) });
-  }, [t, channelTotalRequests]);
-
-  const showUsers = team && isProjectOwner;
-  const sections = ['overview', ...(showUsers ? ['users'] : []), 'channels', 'models', ...(!team ? ['apiKeys'] : []), 'performance'];
+// The gateway returns separate top tens, ranked by record count and by
+// input + output. Their populations need not coincide with each other.
+function Comparison({ records, tokens, currencyCode, recordsPeriod, tokensPeriod, setRecordsPeriod, setTokensPeriod }: ComparisonProps & {
+  records: WindowQuery<RecordRow>;
+  tokens: WindowQuery<TokenRow>;
+}) {
+  const { t, i18n } = useTranslation();
+  const fmt = (n: number) => n.toLocaleString(i18n.language);
+  const currency = amountFormatter(t, i18n.language, currencyCode);
+  const counts = (records.data ?? []).map((row, i) => ({
+    ...row, name: nameOf(row), rank: i + 1, cost: knownCost(row.cost, row.pricedRecords),
+  }));
+  const parts = (tokens.data ?? []).map((row, i) => ({ ...row, name: nameOf(row), rank: i + 1 }));
+  const recordCount = counts.reduce((sum, row) => sum + row.count, 0);
+  const totalCost = counts.reduce((sum, row) => sum + (row.cost ?? 0), 0);
+  const tokenCount = parts.reduce((sum, row) => sum + row.totalTokens, 0);
+  const recordFields = [
+    ['count', 'analytics.chart.requestCount', 'var(--chart-1)'],
+    ['cost', 'analytics.chart.cost', 'var(--chart-5)'],
+  ] as const;
+  const tokenFields = [
+    ['inputTokens', 'dashboard.stats.inputTokens', 'var(--chart-1)'],
+    ['outputTokens', 'dashboard.stats.outputTokens', 'var(--chart-2)'],
+    ['cachedTokens', 'dashboard.stats.cachedTokens', 'var(--chart-3)'],
+  ] as const;
+  function recordInfo(row: typeof counts[number]) {
+    return <>
+      <span>{fmt(row.count)} {t('dashboard.stats.requests')}{share(row.count, recordCount)}</span>
+      <span>{displayCost(row.cost, row.pricedRecords, row.count, currency, t)}{row.cost != null && share(row.cost, totalCost)}</span>
+      <small>{t('usageCost.coverage', { priced: fmt(row.pricedRecords), total: fmt(row.count) })}</small>
+    </>;
+  }
+  function tokenInfo(row: typeof parts[number]) {
+    return <>
+      <span>{fmt(row.totalTokens)} Token{share(row.totalTokens, tokenCount)}</span>
+      <small>{t('analytics.periodTokens', { input: fmt(row.inputTokens), output: fmt(row.outputTokens),
+        cached: fmt(row.cachedTokens), reasoning: fmt(row.reasoningTokens) })}</small>
+    </>;
+  }
 
   return (
-    <Tabs defaultValue='overview' className='wivre-reports min-w-0 gap-4'>
-      <TabsList aria-label={t('dashboard.sections.analytics')} className='h-auto max-w-full flex-wrap justify-start gap-1 rounded-2xl p-1'>
-        {sections.map(section => (
-          <TabsTrigger key={section} value={section} data-testid={'home-report-' + section} className='min-h-12 flex-auto rounded-xl px-3 whitespace-normal'>
-            {t(section === 'overview' ? 'home.activity' : 'dashboard.sections.' + section)}
-          </TabsTrigger>
-        ))}
-      </TabsList>
-      <TabsContent value='overview' className='wivre-report-grid'>
-        <Card>
-          <CardHeader><CardTitle>{t('dashboard.charts.dailyRequestOverview')}</CardTitle></CardHeader>
-          <CardContent><DailyRequestStats /></CardContent>
-        </Card>
-        <div className='min-w-0 space-y-4'>
-          <TokenStatsCard />
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.channelSuccessRate')}</CardTitle>
-              <CardAction>
-                <Link to='/dashboard/channel-success-rates' className='inline-flex min-h-10 items-center text-sm text-accent-foreground underline-offset-4 hover:underline'>
-                  {t('dashboard.viewAll')}
-                </Link>
-              </CardAction>
-            </CardHeader>
-            <CardContent><ChannelSuccessRate /></CardContent>
-          </Card>
-        </div>
-      </TabsContent>
-      <TabsContent value='channels' className='space-y-4'>
-        <div className='grid gap-4 md:grid-cols-2'>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.requestsCostByChannel')}</CardTitle>
-              <CardDescription>{t('dashboard.charts.requestsCostByChannelDescription')}</CardDescription>
-              <CardAction>
-                <TimePeriodSelector value={channelTimePeriod} onChange={setChannelTimePeriod} />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <RequestsByChannelChart timePeriod={channelTimePeriod} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.tokensByChannel')}</CardTitle>
-              <CardDescription>{t('dashboard.charts.tokensByChannelDescription')}</CardDescription>
-              <CardAction>
-                <TimePeriodSelector value={channelTokensTimePeriod} onChange={setChannelTokensTimePeriod} />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <TokensByChannelChart timePeriod={channelTokensTimePeriod} />
-            </CardContent>
-          </Card>
-        </div>
-      </TabsContent>
-
-      <TabsContent value='models' className='space-y-4'>
-        <div className='grid gap-4 md:grid-cols-2'>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.requestsCostByModel')}</CardTitle>
-              <CardDescription>{t('dashboard.charts.requestsCostByModelDescription')}</CardDescription>
-              <CardAction>
-                <TimePeriodSelector value={modelTimePeriod} onChange={setModelTimePeriod} />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <RequestsByModelChart timePeriod={modelTimePeriod} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.tokensByModel')}</CardTitle>
-              <CardDescription>{t('dashboard.charts.tokensByModelDescription')}</CardDescription>
-              <CardAction>
-                <TimePeriodSelector value={modelTokensTimePeriod} onChange={setModelTokensTimePeriod} />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <TokensByModelChart timePeriod={modelTokensTimePeriod} />
-            </CardContent>
-          </Card>
-        </div>
-      </TabsContent>
-
-      <TabsContent value='apiKeys' className='space-y-4'>
-        <div className='grid gap-4 md:grid-cols-2'>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.requestsCostByAPIKey')}</CardTitle>
-              <CardDescription>{t('dashboard.charts.requestsCostByAPIKeyDescription')}</CardDescription>
-              <CardAction>
-                <TimePeriodSelector value={apiKeyTimePeriod} onChange={setApiKeyTimePeriod} />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <RequestsByAPIKeyChart timePeriod={apiKeyTimePeriod} />
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.tokensByAPIKey')}</CardTitle>
-              <CardDescription>{t('dashboard.charts.tokensByAPIKeyDescription')}</CardDescription>
-              <CardAction>
-                <TimePeriodSelector value={apiKeyTokensTimePeriod} onChange={setApiKeyTokensTimePeriod} />
-              </CardAction>
-            </CardHeader>
-            <CardContent>
-              <TokensByAPIKeyChart timePeriod={apiKeyTokensTimePeriod} />
-            </CardContent>
-          </Card>
-        </div>
-      </TabsContent>
-
-      {showUsers && (
-        <TabsContent value='users' className='space-y-4'>
-          <div className='grid gap-4 md:grid-cols-1 lg:grid-cols-7'>
-            <Card className='col-span-1 lg:col-span-4'>
-              <CardHeader>
-                <CardTitle>{t('dashboard.charts.tokensByUser')}</CardTitle>
-                <CardDescription>{t('dashboard.charts.tokensByUserDescription')}</CardDescription>
-                <CardAction>
-                  <TimePeriodSelector value={userTokensTimePeriod} onChange={setUserTokensTimePeriod} />
-                </CardAction>
-              </CardHeader>
-              <CardContent>
-                <TokensByUserChart timePeriod={userTokensTimePeriod} />
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-      )}
-
-      <TabsContent value='performance' className='space-y-4'>
-        <div className='grid gap-4 md:grid-cols-1 lg:grid-cols-7'>
-          <Card className='col-span-1 lg:col-span-4'>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.modelPerformance')}</CardTitle>
-              <CardDescription>{modelPerformanceDescription}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ModelPerformanceStats onTotalRequestsChange={setModelTotalRequests} />
-            </CardContent>
-          </Card>
-          <div className='col-span-1 lg:col-span-3'>
-            <FastestModelsCard />
-          </div>
-        </div>
-        <div className='grid gap-4 md:grid-cols-1 lg:grid-cols-7'>
-          <Card className='col-span-1 lg:col-span-4'>
-            <CardHeader>
-              <CardTitle>{t('dashboard.charts.channelPerformance')}</CardTitle>
-              <CardDescription>{channelPerformanceDescription}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ChannelPerformanceStats onTotalRequestsChange={setChannelTotalRequests} />
-            </CardContent>
-          </Card>
-          <div className='col-span-1 lg:col-span-3'>
-            <FastestChannelsCard />
-          </div>
-        </div>
-      </TabsContent>
-    </Tabs>
+    <div className='usage-calendar-compare'>
+      <p>{t('analytics.periodPopulation')}</p>
+      {(['records', 'tokens'] as const).map(kind => {
+        const byRecords = kind === 'records';
+        const title = t(byRecords ? 'analytics.recordsAndCost' : 'analytics.tokenBreakdown');
+        const chartData = byRecords ? counts : parts;
+        const query = byRecords ? records : tokens;
+        const fields = byRecords ? recordFields : tokenFields;
+        return (
+          <section key={kind} data-testid={'analysis-period-' + kind}>
+            <header>
+              <h3>{title}</h3>
+              <ReportWindow value={byRecords ? recordsPeriod : tokensPeriod} label={title}
+                change={byRecords ? setRecordsPeriod : setTokensPeriod} />
+            </header>
+            {query.isError ? (
+              <p role='alert'>{t('common.loadError')} <Button variant='outline' onClick={() => void query.refetch()}>{t('analytics.retry')}</Button></p>
+            ) : query.isLoading ? <Skeleton className='h-56' /> : !chartData.length ? <p>{t('analytics.overview.empty')}</p> : (
+              <>
+                <ul className='usage-chart-key'>
+                  {fields.map(([key, label, color]) => <li key={key}><i aria-hidden style={{ background: color }} />{t(label)}</li>)}
+                </ul>
+                <div className='usage-period-chart'>
+                  <ResponsiveContainer width='100%' height='100%'>
+                    <BarChart data={chartData} margin={{ top: 8, left: 0, right: 6, bottom: 0 }}>
+                      <CartesianGrid strokeDasharray='3 3' stroke='var(--border)' vertical={false} />
+                      <XAxis dataKey='rank' tickLine={false} fontSize={12} />
+                      <YAxis width={44} tickLine={false} axisLine={false} tickFormatter={n => formatNumber(n)} fontSize={11} />
+                      {byRecords && <YAxis yAxisId='cost' orientation='right' width={52} tickLine={false} axisLine={false}
+                        fontSize={11} tickFormatter={n => n.toLocaleString(i18n.language, { maximumSignificantDigits: 3 })} />}
+                      <Tooltip filterNull={false} cursor={{ fill: 'var(--muted)' }} content={({ active, payload }) => {
+                        const item = payload?.[0]?.payload as typeof counts[number] | typeof parts[number] | undefined;
+                        if (!active || !item) return null;
+                        return <div className='wivre-trend-tooltip grid gap-1'>
+                          <strong>{item.name}</strong>{'count' in item ? recordInfo(item) : tokenInfo(item)}
+                        </div>;
+                      }} />
+                      {fields.map(([key, label, color]) => (
+                        <Bar key={key} dataKey={key} name={t(label)} fill={color} yAxisId={key === 'cost' ? 'cost' : 0}
+                          radius={[4, 4, 0, 0]} maxBarSize={30} isAnimationActive={false} />
+                      ))}
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+                <ol className='usage-period-list'>
+                  {chartData.map(item => (
+                    <li key={item.rank}>
+                      <strong>{item.rank}. {item.name}</strong>
+                      <div>{'count' in item ? recordInfo(item) : tokenInfo(item)}</div>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </section>
+        );
+      })}
+    </div>
   );
+}
+
+interface ComparisonProps {
+  currencyCode?: string;
+  recordsPeriod: TimePeriod;
+  tokensPeriod: TimePeriod;
+  setRecordsPeriod: (value: TimePeriod) => void;
+  setTokensPeriod: (value: TimePeriod) => void;
+}
+
+function Channels(props: ComparisonProps) {
+  const records = useRequestsByChannel(props.recordsPeriod);
+  const tokens = useTokensByChannel(props.tokensPeriod);
+  return <Comparison {...props} records={records} tokens={tokens} />;
+}
+
+function Models(props: ComparisonProps) {
+  const records = useRequestsByModel(props.recordsPeriod);
+  const tokens = useTokensByModel(props.tokensPeriod);
+  return <Comparison {...props} records={records} tokens={tokens} />;
+}
+
+function Keys(props: ComparisonProps) {
+  const records = useRequestsByAPIKey(props.recordsPeriod);
+  const tokens = useTokensByAPIKey(props.tokensPeriod);
+  return <Comparison {...props} records={records} tokens={tokens} />;
+}
+
+export default function PeriodReports({ view, currencyCode }: {
+  view: 'channel' | 'model' | 'apiKey';
+  currencyCode?: string;
+}) {
+  const [recordsPeriod, setRecordsPeriod] = useReportWindow(view + '-records', 'allTime');
+  const [tokensPeriod, setTokensPeriod] = useReportWindow(view + '-tokens', 'allTime');
+  const Report = { channel: Channels, model: Models, apiKey: Keys }[view];
+  return <Report currencyCode={currencyCode} recordsPeriod={recordsPeriod} tokensPeriod={tokensPeriod}
+    setRecordsPeriod={setRecordsPeriod} setTokensPeriod={setTokensPeriod} />;
 }

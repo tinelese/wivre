@@ -613,13 +613,15 @@ const RELAY_PROTOCOL_ACTIVE_CLASSES: Record<RelayProtocol, string> = {
  */
 const EndpointProtocolsCell = memo(({ channel }: { channel: Channel }) => {
   const { t } = useTranslation();
+  const { channelPermissions } = usePermissions();
+  const { setCurrentRow, setOpen } = useChannels();
   const protocols = useMemo(
     () => getChannelRelayProtocols(channel.defaultEndpoints, channel.endpoints, channel.settings?.realtime?.enabled),
     [channel.defaultEndpoints, channel.endpoints, channel.settings?.realtime?.enabled]
   );
 
-  return (
-    <div className='flex items-center justify-center gap-1.5'>
+  const icons = (
+    <span className='flex items-center justify-center gap-1.5'>
       {RELAY_PROTOCOLS.map((protocol) => {
         const active = protocols.has(protocol);
         const Icon = RELAY_PROTOCOL_ICONS[protocol];
@@ -650,7 +652,16 @@ const EndpointProtocolsCell = memo(({ channel }: { channel: Channel }) => {
           </Tooltip>
         );
       })}
-    </div>
+    </span>
+  );
+  if (channel.type === 'xai_subscription' || !channelPermissions.canWrite) return icons;
+  return (
+    <button type='button' data-testid='channel-endpoints'
+      className='hover:bg-accent flex min-h-11 items-center rounded-md px-1'
+      aria-label={t('channels.endpoints.title') + ' · ' + channel.name}
+      onClick={() => { setCurrentRow(channel); setOpen('endpoints'); }}>
+      {icons}
+    </button>
   );
 });
 

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { Activity, ArrowUpRight, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Copy, FlaskConical, FolderKanban, KeyRound, Network, ShieldCheck, UserPlus, Users, Waypoints } from 'lucide-react';
+import { Activity, ArrowUpRight, CircleAlert, ChartNoAxesCombined, Check, ChevronRight, CircleCheck, Copy, FlaskConical, FolderKanban, KeyRound, Network, ShieldCheck, UserPlus, Users, Waypoints } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { VolcanicFlow } from '@/components/volcanic-flow';
@@ -127,6 +127,7 @@ function Endpoint() {
 function GatewaySummary({ stats }: { stats: DashboardStats }) {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
+  const projectId = useSelectedProjectId();
   const { requestVolume, completedRequests, failedRequests, totalRequests } = stats;
   const rate = terminalSuccessRate(completedRequests, failedRequests);
   const period = requestVolume.requestsLastWeek;
@@ -144,7 +145,7 @@ function GatewaySummary({ stats }: { stats: DashboardStats }) {
       </div>
       <div className='wivre-tallies'>
         <div>
-          <span>{t('dashboard.cards.successRate')}</span>
+          <span>{t('dashboard.stats.terminalSuccess')}</span>
           <strong data-testid='dashboard-success'>{rate === null ? '—' : rate.toFixed(1) + '%'}</strong>
           <div className='wivre-completion-track' aria-hidden='true' data-available={rate !== null}>
             {rate !== null && <div style={{ width: rate + '%' }} />}
@@ -154,13 +155,22 @@ function GatewaySummary({ stats }: { stats: DashboardStats }) {
         <div>
           <span>{t('dashboard.stats.allTimeRequests')}</span>
           <strong data-testid='dashboard-total'>{formatNumber(totalRequests)}</strong>
-          <small className={failedRequests > 0 ? 'wivre-failures' : undefined}>{t('home.failed')} {formatNumber(failedRequests)}</small>
+          <small>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</small>
+        </div>
+        <div className={failedRequests > 0 ? 'wivre-failures' : undefined}>
+          <span>{t('dashboard.stats.allTimeFailed')}</span>
+          <strong data-testid='dashboard-failed'>{formatNumber(failedRequests)}</strong>
+          <small>{t('dashboard.stats.terminalNote')}</small>
         </div>
       </div>
       <div className='wivre-home-period'>
-        <span>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</span>
+        {projectId && checkRouteAccess('/project/requests').hasAccess && (
+          <Link to='/project/requests' search={{ status: ['failed'] }} data-testid='home-failed-link'>
+            <CircleAlert aria-hidden />{t('dashboard.stats.projectFailures')}<ArrowUpRight aria-hidden />
+          </Link>
+        )}
         {checkRouteAccess('/analytics').hasAccess && (
-          <Link to='/analytics'><ChartNoAxesCombined aria-hidden='true' />{t('home.usage')}<ArrowUpRight aria-hidden='true' /></Link>
+          <Link to='/analytics' data-testid='home-usage'><ChartNoAxesCombined aria-hidden='true' />{t('wivre.gatewayUsage')}<ArrowUpRight aria-hidden='true' /></Link>
         )}
       </div>
     </section>
@@ -214,9 +224,7 @@ function TeamWorkspace({ stats }: { stats: DashboardStats }) {
           <Activity aria-hidden="true" />{t('wivre.requests')}
         </button>
       </div>
-      <div hidden={showTraffic}>
-        <div className="wivre-team-directory"><TeamActions /><TeamProjects /></div>
-      </div>
+      {!showTraffic && <div className="wivre-team-directory"><TeamActions /><TeamProjects /></div>}
       <div className="wivre-team-feed" data-focus={showTraffic}>
         <GatewaySummary stats={stats} />
         <RecentRequests />
