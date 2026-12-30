@@ -249,6 +249,8 @@ GO
         check "prepare-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version.test" ./internal/server/api || return 1
         check "owners-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version-owners.test" ./internal/server/biz || return 1
     done
+    check media-loop-short env GOMAXPROCS=2 GOMEMLIMIT=512MiB "$OUT/current.test" \
+        -test.v -test.timeout=2m -test.run '^TestWivreMediaLoop$' || return 1
     check implicit-recovery env GOMAXPROCS=2 GOMEMLIMIT=512MiB "$OUT/current.test" \
         -test.v -test.timeout=2m -test.run '^TestWivreImplicitImagePrefixRecovery$' || return 1
     for label in beta25-1 current-1 current-2 beta25-2; do
@@ -259,6 +261,9 @@ GO
         check "storage-owners-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB \
             WIVRE_OWNER_REPORT="$OUT/evidence/owners-$label.json" "$OUT/$version-owners.test" \
             -test.v -test.timeout=8m -test.run '^TestWivreOwnerReplay$' || return 1
+        check "loop-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
+            WIVRE_LOOP_REPORT="$OUT/evidence/loop-$label.json" "$OUT/$version.test" \
+            -test.v -test.timeout=15m -test.run '^TestWivreMediaLoop$' || return 1
         check "media-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
             WIVRE_MEDIA_REPORT="$OUT/evidence/media-$label.json" "$OUT/$version.test" \
             -test.v -test.timeout=8m -test.run '^TestWivreMediaReplay$' || return 1

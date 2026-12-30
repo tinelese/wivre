@@ -75,7 +75,7 @@ type mediaFrame struct {
 	wire int64
 }
 
-func mediaProvider(t *testing.T, reject string) (*httptest.Server, <-chan mediaFrame) {
+func mediaProvider(t *testing.T, reject string, loopLength ...int) (*httptest.Server, <-chan mediaFrame) {
 	t.Helper()
 	requests := make(chan mediaFrame, 2)
 	var sockets, calls atomic.Int32
@@ -118,13 +118,21 @@ func mediaProvider(t *testing.T, reject string) (*httptest.Server, <-chan mediaF
 			id := fmt.Sprintf("resp_%02d", number)
 			item := fmt.Sprintf("msg_%02d", number)
 			output := mediaAnswer(int(number))
-			for _, event := range []string{
+			events := []string{
 				fmt.Sprintf(`{"type":"response.created","sequence_number":0,"response":{"id":%q,"object":"response","model":"synthetic-model","status":"in_progress","output":[]}}`, id),
 				fmt.Sprintf(`{"type":"response.output_item.added","sequence_number":1,"output_index":0,"item":{"type":"message","id":%q,"status":"in_progress","role":"assistant","content":[]}}`, item),
 				fmt.Sprintf(`{"type":"response.output_text.delta","sequence_number":2,"output_index":0,"content_index":0,"item_id":%q,"delta":"ok-%02d"}`, item, number),
 				fmt.Sprintf(`{"type":"response.output_item.done","sequence_number":3,"output_index":0,"item":%s}`, output),
-				fmt.Sprintf(`{"type":"response.completed","sequence_number":4,"response":{"id":%q,"object":"response","model":"synthetic-model","status":"completed","output":[%s],"usage":{"input_tokens":48,"output_tokens":12,"total_tokens":60}}}`, id, output),
-			} {
+			}
+			if len(loopLength) != 0 && needsScreenTool(int(number), loopLength[0]) {
+				call := mediaToolCall(int(number))
+				events = append(events,
+					fmt.Sprintf(`{"type":"response.output_item.added","sequence_number":4,"output_index":1,"item":%s}`, call),
+					fmt.Sprintf(`{"type":"response.output_item.done","sequence_number":5,"output_index":1,"item":%s}`, call))
+				output += "," + call
+			}
+			events = append(events, fmt.Sprintf(`{"type":"response.completed","sequence_number":%d,"response":{"id":%q,"object":"response","model":"synthetic-model","status":"completed","output":[%s],"usage":{"input_tokens":48,"output_tokens":12,"total_tokens":60}}}`, len(events), id, output))
+			for _, event := range events {
 				if err := conn.WriteMessage(websocket.TextMessage, []byte(event)); err != nil {
 					t.Error(err)
 					return
@@ -137,6 +145,14 @@ func mediaProvider(t *testing.T, reject string) (*httptest.Server, <-chan mediaF
 	srv.Start()
 	t.Cleanup(srv.Close)
 	return srv, requests
+}
+
+func needsScreenTool(turn, limit int) bool {
+	return turn != limit/3 && turn != 2*limit/3 && turn != limit
+}
+
+func mediaToolCall(turn int) string {
+	return fmt.Sprintf(`{"type":"function_call","call_id":"call_%d","name":"screen","arguments":"{}"}`, turn)
 }
 
 func mediaAnswer(turn int) string {
@@ -366,5 +382,114 @@ func TestWivreImplicitImagePrefixRecovery(t *testing.T) {
 				return err == nil && count == want
 			}, 5*time.Second, 20*time.Millisecond)
 		})
+	}
+}
+
+// Three user messages, 409 tool results, and three inline PNGs across
+// 412 sequential requests. The user-visible answer and every new tool
+// result are checked on both builds. This is a synthetic, local workload.
+func TestWivreMediaLoop(t *testing.T) {
+	report := os.Getenv("WIVRE_LOOP_REPORT")
+	baseline := report != "" && os.Getenv("WIVRE_REPLAY_BASELINE") == "beta25"
+	size, rounds := 112, 9
+	if report != "" {
+		size, rounds = 384, 412
+	}
+	images := mediaImagePair(t, size)
+	server, requests := mediaProvider(t, "", rounds)
+	client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
+		c.SetType(channel.TypeCodex)
+		c.SetEndpoints([]objects.ChannelEndpoint{{APIFormat: "openai/responses-ws"}})
+		c.SetSettings(&objects.ChannelSettings{
+			PreferResponsesWebSocket: true,
+			ModelProtocols:           []objects.ModelProtocol{{Model: "synthetic-model", APIFormats: []string{"openai/responses-ws"}}},
+		})
+	})
+	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+	conn := responsesIntegrationDial(t, responsesIntegrationGateway(t, client, handlers, project))
+	var samples []mediaSample
+	var history []string
+	var socket int32
+	users, screenshots := 0, 0
+	for step := 1; step <= rounds; step++ {
+		if step > 1 {
+			history = append(history, mediaAnswer(step-1))
+		}
+		next := fmt.Sprintf("next-%03d", step)
+		tool := step > 1 && needsScreenTool(step-1, rounds)
+		capture := step == 2 || step == rounds/3+2 || step == 2*rounds/3+2
+		var image string
+		if tool {
+			result := fmt.Sprintf("%q", next)
+			if capture {
+				image = images[screenshots%len(images)]
+				result = fmt.Sprintf(`[{"type":"input_text","text":%q},{"type":"input_image","detail":"auto","image_url":%q}]`, next, image)
+				screenshots++
+			}
+			history = append(history, mediaToolCall(step-1),
+				fmt.Sprintf(`{"type":"function_call_output","call_id":"call_%d","output":%s}`, step-1, result))
+		} else {
+			users++
+			history = append(history, fmt.Sprintf(`{"type":"message","role":"user","content":[{"type":"input_text","text":%q}]}`, next))
+		}
+		turn := fmt.Sprintf("turn-%d", step)
+		meta := fmt.Sprintf(`{"session_id":"demo","thread_id":"demo-thread","window_id":"demo-thread:0","turn_id":%q,"request_kind":"turn"}`, turn)
+		body := []byte(fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","client_metadata":{"session_id":"demo","thread_id":"demo-thread","turn_id":%q,"x-codex-turn-metadata":%q},"tools":[{"type":"function","name":"screen","parameters":{"type":"object","properties":{}}}],"input":[%s]}`,
+			turn, meta, strings.Join(history, ",")))
+		var before, after runtime.MemStats
+		if report != "" {
+			runtime.ReadMemStats(&before)
+		}
+		first, total := mediaTurn(t, conn, body, step)
+		if report != "" {
+			runtime.ReadMemStats(&after)
+		}
+		got := <-requests
+		if step == 1 {
+			socket = got.conn
+		}
+		previous := gjson.GetBytes(got.data, "previous_response_id").String()
+		items := gjson.GetBytes(got.data, "input").Array()
+		require.NotEmpty(t, items)
+		require.Equal(t, turn, gjson.GetBytes(got.data, "client_metadata.turn_id").String())
+		require.Equal(t, meta, gjson.GetBytes(got.data, "client_metadata.x-codex-turn-metadata").String())
+		require.Equal(t, !baseline && step > 2, previous != "", "step %d, count %d, socket %d, bytes %d", step, len(items), got.conn, len(got.data))
+		if previous != "" {
+			require.Equal(t, socket, got.conn)
+			require.Equal(t, fmt.Sprintf("resp_%02d", step-1), previous)
+			require.Equal(t, 1, len(items))
+		} else {
+			require.Equal(t, len(history), len(items))
+		}
+		last := items[len(items)-1]
+		switch {
+		case !tool:
+			require.Equal(t, next, last.Get("content.0.text").String())
+		case capture:
+			require.Equal(t, next, last.Get("output.0.text").String())
+			require.Equal(t, sha256.Sum256([]byte(image)), sha256.Sum256([]byte(last.Get("output.1.image_url").String())))
+		default:
+			require.Equal(t, next, last.Get("output").String())
+		}
+		if tool {
+			require.Equal(t, fmt.Sprintf("call_%d", step-1), last.Get("call_id").String())
+		}
+		samples = append(samples, mediaSample{
+			Scenario: "loop", Turn: step, InputSHA: fmt.Sprintf("%x", sha256.Sum256(body)), InboundJSON: len(body),
+			OutJSON: len(got.data), OutTCP: got.wire, Delta: previous != "", FirstUS: first.Microseconds(),
+			CompleteUS: total.Microseconds(), AllocBytes: after.TotalAlloc - before.TotalAlloc,
+		})
+	}
+	require.Equal(t, 3, users)
+	require.Equal(t, 3, screenshots)
+	require.Eventually(t, func() bool {
+		count, err := client.RequestExecution.Query().Count(ctx)
+		return err == nil && count == rounds
+	}, 5*time.Second, 20*time.Millisecond)
+	require.Empty(t, requests)
+	if report != "" {
+		encoded, err := json.MarshalIndent(samples, "", "  ")
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(report, encoded, 0o600))
 	}
 }

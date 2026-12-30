@@ -188,3 +188,34 @@ func TestNativeToolScreenshotsFollowOnlyExactHistory(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeImageHistoryRespectsClientIdentity(t *testing.T) {
+	const field = "x-codex-turn-metadata"
+	before := map[string]any{"thread_id": "one", "turn_id": "old", "root_turn_id": "root", "x-codex-window-id": "one:0",
+		field: `{"thread_id":"one","turn_id":"old","request_kind":"turn"}`}
+	after := map[string]any{"thread_id": "one", "turn_id": "new", "root_turn_id": "root", "x-codex-window-id": "one:0",
+		field: `{"thread_id":"one","turn_id":"new","request_kind":"turn"}`}
+	require.Equal(t, imageHistoryIdentity(before), imageHistoryIdentity(after))
+	require.Equal(t, "new", after["turn_id"])
+	require.Contains(t, after[field], "new")
+	for _, key := range []string{"thread_id", "root_turn_id", "x-codex-window-id", "unknown"} {
+		raw := after[key]
+		after[key] = "other"
+		require.NotEqual(t, imageHistoryIdentity(before), imageHistoryIdentity(after), key)
+		if raw == nil {
+			delete(after, key)
+		} else {
+			after[key] = raw
+		}
+	}
+	for _, raw := range []string{
+		`{"thread_id":"one","turn_id":"new","request_kind":"memory"}`,
+		`{"thread_id":"two","turn_id":"new","request_kind":"turn"}`,
+		`{"thread_id":"one","turn_id":"new","turn_id":"x","request_kind":"turn"}`,
+		`{"thread_id":"one","turn_id":"new",`,
+	} {
+		after[field] = raw
+		require.NotEqual(t, imageHistoryIdentity(before), imageHistoryIdentity(after))
+	}
+	require.NotEqual(t, imageHistoryIdentity(map[string]any{"turn_id": "old"}), imageHistoryIdentity(map[string]any{"turn_id": "new"}))
+}

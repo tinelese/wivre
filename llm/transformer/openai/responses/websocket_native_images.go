@@ -8,6 +8,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"hash"
 	"maps"
 	"strings"
@@ -83,7 +84,11 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 	}
 	options := make(map[string]any, len(payload))
 	for key, value := range payload {
-		if key != "input" {
+		switch key {
+		case "input":
+		case "client_metadata":
+			options[key] = imageHistoryIdentity(value)
+		default:
 			options[key] = value
 		}
 	}
@@ -128,6 +133,44 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 	t.shortened = true
 	payload["input"] = items[prior.count:]
 	payload["previous_response_id"] = id
+}
+
+// Only a per-turn label can vary inside an explicitly identified thread.
+// Fingerprint a private copy. The full fresh metadata always goes upstream.
+// Changes to the session, thread, window, root, request kind or any unknown
+// field retain their original significance.
+func imageHistoryIdentity(value any) any {
+	meta, ok := value.(map[string]any)
+	if !ok {
+		return value
+	}
+	thread, _ := meta["thread_id"].(string)
+	if strings.TrimSpace(thread) == "" {
+		return value
+	}
+	copy := maps.Clone(meta)
+	if turn, _ := meta["turn_id"].(string); turn != "" {
+		delete(copy, "turn_id")
+	}
+	const field = "x-codex-turn-metadata"
+	if raw, _ := meta[field].(string); raw != "" && len(raw) <= 8192 {
+		var fields map[string]json.RawMessage
+		var id, turn string
+		// Strictly decode the nested JSON. A duplicate or ill-formed
+		// field leaves the exact original metadata in the fingerprint.
+		if jsonv2.Unmarshal([]byte(raw), &fields) != nil ||
+			json.Unmarshal(fields["thread_id"], &id) != nil || id != thread ||
+			json.Unmarshal(fields["turn_id"], &turn) != nil || turn == "" {
+			return value
+		}
+		delete(fields, "turn_id")
+		encoded, err := json.Marshal(fields)
+		if err != nil {
+			return value
+		}
+		copy[field] = string(encoded)
+	}
+	return copy
 }
 
 // Only self-contained message and tool parts are stable across turns.
