@@ -68,7 +68,7 @@ try {
       const chunks = [];
       for await (const b of req) chunks.push(b);
       const body = JSON.parse(Buffer.concat(chunks));
-      if (!body.stream || body.model !== 'demo-model') {
+      if (!body.stream || body.model !== 'gpt-6.3-astra') {
         res.writeHead(400);
         res.end();
         return;
@@ -79,7 +79,7 @@ try {
         id: 'chatcmpl-wivre' + calls,
         object: 'chat.completion.chunk',
         created: Math.floor(Date.now() / 1000),
-        model: 'demo-model',
+        model: 'gpt-6.3-astra',
       };
       for (const delta of [{ role: 'assistant', content: 'Wi' }, { content: answer.slice(2) }, {}]) {
         res.write(
@@ -127,7 +127,7 @@ try {
           name: 'Test Gateway',
           protocol: 'openai',
           baseURL: origin + '/v1',
-          models: version === '1.0.0' ? ['demo-model'] : ['demo-model', 'demo-extra'],
+          models: version === '1.0.0' ? ['gpt-6.3-astra'] : ['gpt-6.3-astra', 'demo-extra'],
           quota: { metric: 'tokens', period: 'month', limit: version === '1.0.0' ? 1000 : 2000 },
         },
       ],
@@ -367,6 +367,13 @@ try {
   const rows = db.prepare('select prompt_tokens, completion_tokens, total_tokens from usage_logs').all();
   assert.equal(rows.length, 2);
   for (const row of rows) assert.deepEqual(Object.values(row), [17, 4, 21]);
+  const prices = db.prepare('select total_cost, cost_price_reference_id from usage_logs order by id').all();
+  for (const row of prices) {
+    assert.match(row.cost_price_reference_id, /^catalog:openai:gpt-6[.]3-astra:/);
+    assert.ok(Math.abs(row.total_cost - (17*8 + 4*40)/1e6) < 1e-10);
+  }
+  assert.equal(db.prepare('select count(*) n from channel_model_prices').get().n, 0);
+  console.log('PASS recorded costs from automatic rates without saved channel prices');
   console.log('PASS SQLite accounting', rows.length, 'records, 42 tokens');
   const budget = (await gql('query($id:ID!){node(id:$id){... on Channel{settings{usageBudget{limit}} budgetUsage{used exhausted}}}}',{id:channel.id})).node;
   assert.equal(budget.settings.usageBudget.limit,1000);
@@ -374,6 +381,10 @@ try {
   const independent = await gql('query($id:ID!){node(id:$id){... on Channel{budgetUsage{used}}}}',{id:channel.id});
   assert.equal(independent.node.budgetUsage.used,42);
   assert.equal(budget.budgetUsage.exhausted,false);
+  await gql('mutation($id:ID!){updateChannelSettings(id:$id,input:{usageBudget:{metric:"tokens",period:"month",limit:42}}){id}}',{id:channel.id});
+  const exhausted = await gql('query($id:ID!){node(id:$id){... on Channel{budgetUsage{used exhausted}}}}',{id:channel.id});
+  assert.equal(exhausted.node.budgetUsage.used,42);
+  assert.equal(exhausted.node.budgetUsage.exhausted,true);
   const removed = await gql('mutation($id:ID!){updateChannelSettings(id:$id,input:{usageBudget:null}){settings{usageBudget{limit}}}}',{id:channel.id});
   assert.equal(removed.updateChannelSettings.settings.usageBudget,null);
   console.log('PASS provider plugin quota template, local usage, upgrade isolation and clearing');
