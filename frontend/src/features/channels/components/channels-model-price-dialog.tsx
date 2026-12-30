@@ -3,12 +3,13 @@ import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { z } from 'zod';
 import { useFieldArray, useForm, useWatch, type Control } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { IconCopy, IconDownload, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react';
+import { IconCopy, IconDots, IconDownload, IconPlus, IconTrash, IconUpload } from '@tabler/icons-react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { Card, CardContent } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
@@ -1432,26 +1433,30 @@ export function ChannelsModelPriceDialog() {
               </div>
             </div>
 
-            <DialogFooter pinned align='between' className='mt-2'>
-              <div className='flex flex-wrap items-center gap-2'>
-                <Button type='button' variant='outline' data-testid={custom ? 'price-add-button' : undefined} onClick={addPrice}>
-                  <IconPlus className='mr-2 h-4 w-4' />
-                  {t('price.addPrice')}
+            <DialogFooter pinned layout='inline' align='between' className='mt-2 flex-wrap gap-1.5' data-testid='price-footer'>
+              <div className='flex items-center gap-1.5'>
+                <Button type='button' variant='outline' data-testid={custom ? 'price-add-button' : undefined} onClick={addPrice}
+                  aria-label={t('price.addPrice')} className='max-sm:size-11 max-sm:p-0'>
+                  <IconPlus className='size-4' aria-hidden />
+                  <span className='hidden sm:inline'>{t('price.addPrice')}</span>
                 </Button>
-                <Button type='button' variant='outline' onClick={handleExport} disabled={!currentPrices?.length}>
-                  <IconDownload className='mr-2 h-4 w-4' />
-                  {t('price.export.button')}
-                </Button>
-                <Button
-                  type='button'
-                  variant='outline'
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={!currentPrices}
-                  title={!currentPrices ? t('price.import.disabledLoading') : undefined}
-                >
-                  <IconUpload className='mr-2 h-4 w-4' />
-                  {t('price.import.button')}
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type='button' variant='outline' data-testid='price-file-actions' className='max-sm:size-11 max-sm:p-0'
+                      aria-label={t('price.files')}>
+                      <IconDots className='size-4' aria-hidden />
+                      <span className='hidden sm:inline'>{t('price.files')}</span>
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align='start' side='top' collisionPadding={12} className='min-w-44'>
+                    <DropdownMenuItem disabled={!currentPrices} className='min-h-11' onSelect={() => fileInputRef.current?.click()}>
+                      <IconUpload aria-hidden />{t('price.import.button')}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled={!currentPrices?.length} className='min-h-11' onSelect={handleExport}>
+                      <IconDownload aria-hidden />{t('price.export.button')}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 <input
                   ref={fileInputRef}
                   className='hidden'
@@ -1475,7 +1480,7 @@ export function ChannelsModelPriceDialog() {
             </DialogFooter>
           </form>
         </Form>
-        {!custom && <DialogFooter pinned align='between'>
+        {!custom && <DialogFooter pinned layout='inline' align='between' className='flex-wrap'>
           <Button type='button' variant='outline' disabled={!currentPrices} data-testid='price-add-button' onClick={addPrice}>
             <IconPlus aria-hidden />{t('price.addPrice')}
           </Button>

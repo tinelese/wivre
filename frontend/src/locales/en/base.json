@@ -398,7 +398,7 @@
   "sidebar.modulesLabel": "Filter by section",
   "price.auto.title": "Automatic links",
   "price.auto.manual": "Channel prices ({{count}})",
-  "price.auto.help": "Channel prices take priority, followed by the model library and bundled rates. Prices below are per million tokens.",
+  "price.auto.help": "Prices per million tokens. Your channel price takes priority over the model library and bundled estimates. Subscription plans may bill differently.",
   "price.auto.summary": "{{linked}} linked · {{pending}} need a price",
   "price.auto.unit": "Input {{input}} · Output {{output}}",
   "price.auto.context": "Context tiers above {{sizes}} tokens",
@@ -414,5 +414,9 @@
   "price.auto.peak": "Peak rate",
   "price.auto.offPeak": "Off-peak rate",
   "price.auto.calendar": "Holiday schedule unavailable",
-  "price.auto.changes": "Updates by time of day. A manual price stays fixed."
+  "price.auto.changes": "Updates by time of day. A manual price stays fixed.",
+  "price.files": "Import or export",
+  "price.find": "Search models or providers",
+  "price.noResult": "No matching models",
+  "price.noModels": "Add a supported model to the channel to see its rate."
 }

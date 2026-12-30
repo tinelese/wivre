@@ -916,6 +916,14 @@ try {
         await expect(popup).toHaveCount(0);
         await expect(dialog).toBeVisible();
       }
+      const footer = dialog.getByTestId('price-footer');
+      const footerHeight = await footer.evaluate(el => el.getBoundingClientRect().height);
+      assert.ok(footerHeight <= 64, 'pricing actions should occupy one phone row');
+      await dialog.getByTestId('price-file-actions').click();
+      await expect(page.getByRole('menuitem',{name:'Import Prices'})).toBeVisible();
+      await expect(page.getByRole('menuitem',{name:'Export Prices'})).toBeDisabled();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeVisible();
       await page.keyboard.press('Escape');
       await expect(dialog).toHaveCount(0);
       await page.setViewportSize(prev);
