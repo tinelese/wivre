@@ -505,15 +505,13 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 		if len(refs) != metadata.Chunks {
 			return nil, errors.New("request body chunk count mismatch")
 		}
-		// Never reserve memory from an untrusted manifest. Bound the initial
-		// capacity using real reference count and grow only after verification.
+		// Derive the final allocation from verified block sizes. Large media
+		// must not reallocate the growing body for every capacity step.
 		size := len(metadata.Prefix) + len(metadata.Suffix)
 		if metadata.Size-size > len(refs)*requestBodyChunkMax {
 			return nil, errors.New("request body exceeds block capacity")
 		}
-		body := make([]byte, 0, min(metadata.Size, 1<<20))
-		body = append(body, metadata.Prefix...)
-		decoded := make(map[int][]byte)
+		decoded := make(map[int][]byte, len(refs))
 		for i, ref := range refs {
 			validOwner := requestID > 0 && ref.RequestID != nil && *ref.RequestID == requestID && ref.ExecutionID == nil ||
 				executionID > 0 && ref.ExecutionID != nil && *ref.ExecutionID == executionID && ref.RequestID == nil
@@ -534,11 +532,16 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 			if len(raw) > metadata.Size-size {
 				return nil, errors.New("request body exceeds manifest size")
 			}
-			body = append(body, raw...)
+			refs[i].Data = raw
 			size += len(raw)
 		}
 		if size != metadata.Size {
 			return nil, errors.New("request body size mismatch")
+		}
+		body := make([]byte, 0, size)
+		body = append(body, metadata.Prefix...)
+		for i := range refs {
+			body = append(body, refs[i].Data...)
 		}
 		body = append(body, metadata.Suffix...)
 		if requestBodyHash(body) != metadata.SHA256 {

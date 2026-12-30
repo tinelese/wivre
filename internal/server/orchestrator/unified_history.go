@@ -227,39 +227,9 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 	for key := range blocks {
 		keys = append(keys, key)
 	}
-	slices.Sort(keys)
-	existing, err := a.systemService.LoadUnifiedHistory(ctx, keys)
-	if err != nil {
-		return err
-	}
-	entries := make(map[string]string, len(blocks))
-	for _, key := range keys {
-		if sealed := existing[key]; sealed != "" {
-			if key == alias {
-				prior, err := a.openHistoryRecord(ctx, key, sealed, 128)
-				if err != nil {
-					return err
-				}
-				if string(prior) != root {
-					return errors.New("history identifier already belongs to a different immutable version")
-				}
-			}
-			entries[key] = sealed
-			continue
-		}
-		sealed, err := a.sealHistoryRecord(ctx, key, blocks[key])
-		if err != nil {
-			return err
-		}
-		entries[key] = sealed
-	}
-	// Verify the published alias inside the same transaction. A competing writer
-	// may have won after our initial lookup; rolling back also removes this
-	// losing publication's otherwise unreachable blocks.
-	return a.systemService.RunInTransaction(ctx, func(txCtx context.Context) error {
-		if err := a.systemService.SaveUnifiedHistory(txCtx, entries); err != nil {
-			return err
-		}
+	return a.systemService.PublishUnifiedSnapshot(ctx, keys, func(key string) (string, error) {
+		return a.sealHistoryRecord(ctx, key, blocks[key])
+	}, func(txCtx context.Context) error {
 		published, err := a.systemService.LoadUnifiedHistory(txCtx, []string{alias})
 		if err != nil {
 			return err

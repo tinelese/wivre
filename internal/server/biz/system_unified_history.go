@@ -87,34 +87,105 @@ func (s *SystemService) SaveUnifiedHistory(ctx context.Context, entries map[stri
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
-	ctx = authz.WithSystemBypass(ctx, "save-owned-unified-history")
-	return s.RunInTransaction(ctx, func(txCtx context.Context) error {
-		client := s.entFromContext(txCtx)
-		for offset := 0; offset < len(keys); offset += 128 {
-			batch := keys[offset:min(offset+128, len(keys))]
-			full := make([]string, len(batch))
-			for i, key := range batch {
-				full[i] = prefix + key
+	return s.saveUnifiedRecords(ctx, prefix, keys, func(key string) (string, error) { return entries[key], nil }, nil)
+}
+
+// PublishUnifiedSnapshot reads only the existing keys. An ordinary append
+// prepares its few new encrypted records outside the write transaction.
+// Recheck every key under the transaction and materialize any that vanished.
+// Verify the final alias there too, so a competing writer cannot publish
+// missing blocks or leave the losing manifest behind.
+func (s *SystemService) PublishUnifiedSnapshot(ctx context.Context, keys []string, seal func(string) (string, error), verify func(context.Context) error) error {
+	prefix, err := unifiedHistoryOwner(ctx)
+	if err != nil {
+		return err
+	}
+	if len(keys) == 0 || len(keys) > 65536 || seal == nil || verify == nil {
+		return errors.New("invalid history snapshot")
+	}
+	keys = slices.Clone(keys)
+	slices.Sort(keys)
+	keys = slices.Compact(keys)
+	for _, key := range keys {
+		if !validHistoryKey(key) {
+			return errors.New("invalid history record identity")
+		}
+	}
+	readCtx := authz.WithSystemBypass(ctx, "check-owned-history-keys")
+	prepared := make(map[string]string)
+	for offset := 0; offset < len(keys); offset += 128 {
+		batch := keys[offset:min(offset+128, len(keys))]
+		found, err := s.existingHistoryRecords(readCtx, prefix, batch)
+		if err != nil {
+			return err
+		}
+		for _, key := range batch {
+			if found[key] {
+				continue
 			}
-			existing, err := client.System.Query().Where(system.KeyIn(full...)).Select(system.FieldKey).Strings(txCtx)
+			value, err := seal(key)
 			if err != nil {
 				return err
 			}
-			found := make(map[string]bool, len(existing))
-			for _, key := range existing {
-				found[key] = true
+			prepared[key] = value
+		}
+	}
+	return s.saveUnifiedRecords(ctx, prefix, keys, func(key string) (string, error) {
+		if value, ok := prepared[key]; ok {
+			return value, nil
+		}
+		return seal(key)
+	}, verify)
+}
+
+func (s *SystemService) existingHistoryRecords(ctx context.Context, prefix string, batch []string) (map[string]bool, error) {
+	full := make([]string, len(batch))
+	for i, key := range batch {
+		full[i] = prefix + key
+	}
+	existing, err := s.entFromContext(ctx).System.Query().Where(system.KeyIn(full...)).Select(system.FieldKey).Strings(ctx)
+	if err != nil {
+		return nil, err
+	}
+	found := make(map[string]bool, len(existing))
+	for _, key := range existing {
+		found[strings.TrimPrefix(key, prefix)] = true
+	}
+	return found, nil
+}
+
+func (s *SystemService) saveUnifiedRecords(ctx context.Context, prefix string, keys []string, valueFor func(string) (string, error), verify func(context.Context) error) error {
+	return s.RunInTransaction(ctx, func(txCtx context.Context) error {
+		writeCtx := authz.WithSystemBypass(txCtx, "save-owned-unified-history")
+		client := s.entFromContext(writeCtx)
+		for offset := 0; offset < len(keys); offset += 128 {
+			batch := keys[offset:min(offset+128, len(keys))]
+			found, err := s.existingHistoryRecords(writeCtx, prefix, batch)
+			if err != nil {
+				return err
 			}
-			creates := make([]*ent.SystemCreate, 0, len(batch))
+			var creates []*ent.SystemCreate
 			for _, key := range batch {
-				if !found[prefix+key] {
-					creates = append(creates, client.System.Create().SetKey(prefix+key).SetValue(entries[key]))
+				if found[key] {
+					continue
 				}
+				value, err := valueFor(key)
+				if err != nil {
+					return err
+				}
+				if value == "" || len(value) > 8<<20 {
+					return errors.New("invalid history record")
+				}
+				creates = append(creates, client.System.Create().SetKey(prefix+key).SetValue(value))
 			}
 			for pos := 0; pos < len(creates); pos += 32 {
-				if err := client.System.CreateBulk(creates[pos:min(pos+32, len(creates))]...).OnConflictColumns(system.FieldKey).DoNothing().Exec(txCtx); err != nil {
+				if err := client.System.CreateBulk(creates[pos:min(pos+32, len(creates))]...).OnConflictColumns(system.FieldKey).DoNothing().Exec(writeCtx); err != nil {
 					return err
 				}
 			}
+		}
+		if verify != nil {
+			return verify(txCtx)
 		}
 		return nil
 	})
