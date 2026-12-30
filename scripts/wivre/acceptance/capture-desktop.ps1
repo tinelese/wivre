@@ -28,14 +28,22 @@ public static class WivreWindow {
         Rectangle area;
         if (!GetClientRect(setup,out area) || area.Width<330 || area.Height<180) return false;
         Point p=new Point(area.Width/2, area.Height/10);
-        if (!ClientToScreen(setup,ref p) || GetAncestor(WindowFromPoint(p),2)!=setup ||
-            !SetCursorPos(p.X,p.Y)) return false;
+        if (!ClientToScreen(setup,ref p)) return false;
+        // After Windows applies a contrast theme a system surface can
+        // briefly cover the test window. Bring only our test caption into
+        // view and restore normal stacking before taking any measurements.
+        const uint keepBounds = 0x13; // NOSIZE, NOMOVE, NOACTIVATE
+        bool obscured=GetAncestor(WindowFromPoint(p),2)!=setup;
+        if (obscured && !SetWindowPos(setup,new IntPtr(-1),0,0,0,0,keepBounds)) return false;
         try {
-            if (GetAncestor(WindowFromPoint(p),2)!=setup) return false;
+            if (GetAncestor(WindowFromPoint(p),2)!=setup || !SetCursorPos(p.X,p.Y) ||
+                GetAncestor(WindowFromPoint(p),2)!=setup || !IsWindowEnabled(setup)) return false;
             mouse_event(2,0,0,0,UIntPtr.Zero);
             mouse_event(4,0,0,0,UIntPtr.Zero);
             return true;
         } finally {
+            if (obscured && !SetWindowPos(setup,new IntPtr(-2),0,0,0,0,keepBounds))
+                throw new InvalidOperationException("Could not restore ordinary setup window stacking");
             SetCursorPos(3,3);
         }
     }
@@ -385,8 +393,9 @@ while ([DateTime]::UtcNow -lt $limit) {
     if ([WivreWindow]::GetForegroundWindow() -ne $handle) {
         $detail = "waiting for focus on window=$handle, active popup=$([WivreWindow]::GetLastActivePopup($handle)), visible=$([WivreWindow]::IsWindowVisible($handle))"
         $placeReference = $View -eq 'setup'
-        $requested = [WivreWindow]::SetForegroundWindow($handle)
-        if (!$requested -and !$activatedSetup -and $View -eq 'setup' -and $handle -eq $process.MainWindowHandle) {
+        [void][WivreWindow]::SetForegroundWindow($handle)
+        if (!$activatedSetup -and $View -eq 'setup' -and $handle -eq $process.MainWindowHandle -and
+            [WivreWindow]::GetForegroundWindow() -ne $handle) {
             $activatedSetup = [WivreWindow]::FocusSetupCaption($handle)
             if ($activatedSetup) { Write-Output "Activated $stage with one verified caption click" }
         }
