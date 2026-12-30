@@ -7,6 +7,8 @@ static HFONT fonts[4];
 static HICON mark;
 static HWND masthead;
 
+enum { CAPTION_MIN=4910, CAPTION_CLOSE=4911, FRAME_SHOULDER=29 };
+
 enum {
     WIDTH = 608, HEIGHT = 364, PAD = 32, CONTENT = WIDTH - 2 * PAD,
     BODY = 88, LINE = 278, ACTION_Y = 302, ACTION_HEIGHT = 38,
@@ -49,66 +51,136 @@ static void readAppearance(HWND root) {
     flag(root,L"WivreContrast",contrastMode);
 }
 
-// Numeric constants keep the x86 NSIS plug-in buildable on older MinGW SDKs.
+// DWMWA_SYSTEMBACKDROP_TYPE was added after the MinGW headers used here.
+// Keep the OS blur path distinct from a layered window's constant opacity.
 enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
-       ROUND_FRAME=2, NO_MATERIAL=1, DESKTOP_ACRYLIC=3 };
+       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=235 };
 static BOOL transparencyEnabled(void) {
     DWORD enabled=1, size=sizeof(enabled);
-    // Server can accept the attribute, yet draw an opaque grey rectangle
-    // behind the entire clipped window. Use the solid rounded surface there.
-    if (contrastMode || IsWindowsServer() || GetSystemMetrics(SM_REMOTESESSION)) return FALSE;
+    SYSTEM_POWER_STATUS power;
+    // Older SDKs named the SystemStatusFlag byte Reserved1.
+    if (contrastMode || (GetSystemPowerStatus(&power) && ((const BYTE*)&power)[3]==1)) return FALSE;
     if (RegGetValueW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
         L"EnableTransparency",RRF_RT_REG_DWORD,NULL,&enabled,&size)==ERROR_SUCCESS && !enabled) return FALSE;
     return TRUE;
 }
 
-static MARGINS margins(HWND h) {
-    DWORD band=(DWORD)(ULONG_PTR)GetPropW(h,L"WivreNativeRows");
-    if (!band) return (MARGINS){-1,-1,-1,-1};
-    // Use the actual pixels occupied by native controls, also at fractional DPI.
-    return (MARGINS){px(PAD),px(WIDTH)-px(PAD)-px(CONTENT),LOWORD(band),px(HEIGHT)-HIWORD(band)};
+// Use a cubic superellipse on each shoulder. Its curvature reaches zero at
+// the straight sides. Compute pixel-centre intersections only on resize.
+static HRGN frameRegion(int width,int height) {
+    int radius=min(px(FRAME_SHOULDER),min(width,height)/2);
+    HRGN shape=CreateRectRgn(0,radius,width,height-radius);
+    HRGN slice=CreateRectRgn(0,0,0,0);
+    if (!shape || !slice) goto failed;
+    for (int i=0;i<radius;i++) {
+        float v=1-(i+.5f)/radius;
+        int inset=(int)(radius*(1-cbrtf(1-v*v*v))+.5f);
+        for (int side=0;side<2;side++) {
+            int y=side ? height-1-i : i;
+            if (!SetRectRgn(slice,inset,y,width-inset,y+1) || CombineRgn(shape,shape,slice,RGN_OR)==ERROR)
+                goto failed;
+        }
+    }
+    DeleteObject(slice);
+    return shape;
+failed:
+    if (slice) DeleteObject(slice);
+    if (shape) DeleteObject(shape);
+    return NULL;
+}
+static void shapeFrame(HWND h) {
+    if (GetPropW(h,L"WivreRegion")) return;
+    RECT r;
+    GetWindowRect(h,&r);
+    HRGN shape=frameRegion(r.right-r.left,r.bottom-r.top);
+    if (shape && SetWindowRgn(h,shape,FALSE)) {
+        flag(h,L"WivreRegion",TRUE); // USER owns the region now.
+    } else {
+        if (shape) DeleteObject(shape);
+        DWORD rounded=2;
+        DwmSetWindowAttribute(h,CORNER_ATTRIBUTE,&rounded,sizeof(rounded));
+    }
+}
+
+// Only native GDI clients require an opaque island. Never protect the
+// entire row of an edit: its rounding, gap and Browse all expose glass.
+static MARGINS margins(HWND root) {
+    HWND field=(HWND)GetPropW(root,L"WivreField");
+    if (!field || !IsWindow(field)) return (MARGINS){-1,-1,-1,-1};
+    RECT box,r;
+    GetClientRect(root,&box);
+    GetClientRect(field,&r);
+    MapWindowPoints(field,root,(POINT*)&r,2);
+    HWND list=(HWND)GetPropW(root,L"WivrePickerList");
+    if (list && IsWindow(list)) {
+        // The address, tools and list share a single inset column. DWM
+        // exposes one rectangular interior per top-level window.
+        RECT items;
+        GetWindowRect(list,&items);
+        MapWindowPoints(NULL,root,(POINT*)&items,2);
+        UnionRect(&r,&r,&items);
+    }
+    return (MARGINS){r.left,box.right-r.right,r.top,box.bottom-r.bottom};
+}
+static void setTransmission(HWND h,BOOL enable) {
+    LONG ex=GetWindowLongW(h,GWL_EXSTYLE);
+    if (enable) {
+        if (!(ex&WS_EX_LAYERED)) SetWindowLongW(h,GWL_EXSTYLE,ex|WS_EX_LAYERED);
+        if (SetLayeredWindowAttributes(h,0,COMPAT_ALPHA,LWA_ALPHA)) {
+            SetPropW(h,L"WivreTransmission",(HANDLE)(UINT_PTR)COMPAT_ALPHA);
+            return;
+        }
+    }
+    if ((ex&WS_EX_LAYERED) || enable) {
+        SetWindowLongW(h,GWL_EXSTYLE,ex&~WS_EX_LAYERED);
+        SetWindowPos(h,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOACTIVATE|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
+    }
+    RemovePropW(h,L"WivreTransmission");
 }
 static void configureFrame(HWND h) {
     BOOL dark=TRUE;
-    DWORD kind=DESKTOP_ACRYLIC,corner=ROUND_FRAME;
+    BOOL allow=transparencyEnabled();
+    // On Server a successful attribute request may still yield an opaque
+    // grey surface. Use the supported compositor opacity path there.
+    BOOL request=allow && !IsWindowsServer() && !GetSystemMetrics(SM_REMOTESESSION);
+    if (!allow || request) setTransmission(h,FALSE);
     MARGINS extend=margins(h);
-    // Clear any previous solid-mode clipping before requesting DWM corners.
-    // DwmIsCompositionEnabled can report false based on the NSIS manifest.
-    // The compositor calls below test the actual capabilities instead.
-    BOOL request=transparencyEnabled();
-    if (request && GetPropW(h,L"WivreRegion")) {
-        if (SetWindowRgn(h,NULL,FALSE)) RemovePropW(h,L"WivreRegion");
-        else request=FALSE;
-    }
-    BOOL glass=request &&
-        SUCCEEDED(DwmSetWindowAttribute(h,CORNER_ATTRIBUTE,&corner,sizeof(corner))) &&
-        SUCCEEDED(DwmSetWindowAttribute(h,DARK_ATTRIBUTE,&dark,sizeof(dark))) &&
-        SUCCEEDED(DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind))) &&
-        SUCCEEDED(DwmExtendFrameIntoClientArea(h,&extend));
+    DWORD kind=DESKTOP_ACRYLIC;
+    DwmSetWindowAttribute(h,DARK_ATTRIBUTE,&dark,sizeof(dark));
+    BOOL glass=request && SUCCEEDED(DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind))) &&
+               SUCCEEDED(DwmExtendFrameIntoClientArea(h,&extend));
     if (!glass) {
         MARGINS none={0};
         kind=NO_MATERIAL;
         DwmExtendFrameIntoClientArea(h,&none);
         DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind));
-        if (!GetPropW(h,L"WivreRegion")) {
-            HRGN shape=CreateRoundRectRgn(0,0,px(WIDTH)+1,px(HEIGHT)+1,px(26),px(26));
-            if (shape && !SetWindowRgn(h,shape,TRUE)) DeleteObject(shape);
-            else if (shape) flag(h,L"WivreRegion",TRUE);
-        }
+        // Constant opacity cannot blur the owner's text under a modal.
+        // Keep that text out of the chooser and the worker prompt.
+        setTransmission(h,allow && GetPropW(h,L"WivreMain"));
     }
     flag(h,L"WivreAcrylic",glass);
+    shapeFrame(h);
 }
-static void nativeRows(HWND window,int top,int height) {
-    if (height) SetPropW(window,L"WivreNativeRows",(HANDLE)(UINT_PTR)MAKELONG(top,top+height));
-    else RemovePropW(window,L"WivreNativeRows");
+static void nativeField(HWND window,HWND field) {
+    if (field) SetPropW(window,L"WivreField",field);
+    else RemovePropW(window,L"WivreField");
     configureFrame(window);
-    InvalidateRect(window,NULL,TRUE);
+    RedrawWindow(window,NULL,NULL,RDW_ERASE|RDW_FRAME|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
-static void dialogFrame(HWND dlg,int top,int height) {
-    RECT r;
-    GetWindowRect(GetParent(dlg),&r);
-    SetWindowPos(dlg,HWND_TOP,r.left,r.top,px(WIDTH),px(HEIGHT),SWP_NOACTIVATE);
-    nativeRows(dlg,top,height);
+static RECT workingArea(HWND h) {
+    MONITORINFO monitor={.cbSize=sizeof(monitor)};
+    if (!GetMonitorInfoW(MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST),&monitor))
+        SystemParametersInfoW(SPI_GETWORKAREA,0,&monitor.rcWork,0);
+    return monitor.rcWork;
+}
+static void dialogFrame(HWND dlg,int width,int height) {
+    HWND owner=GetParent(dlg);
+    RECT r,work=workingArea(owner);
+    GetWindowRect(owner,&r);
+    int x=max(work.left,min(work.right-px(width),(r.left+r.right-px(width))/2));
+    int y=max(work.top,min(work.bottom-px(height),(r.top+r.bottom-px(height))/2));
+    SetWindowPos(dlg,HWND_TOP,x,y,px(width),px(height),SWP_NOACTIVATE);
+    shapeFrame(dlg);
 }
 
 static HBRUSH brush(HDC dc,COLORREF color) {
@@ -136,20 +208,10 @@ static void paintSurface(HWND h,HDC dc,HPAINTBUFFER buffer) {
     RECT r;
     GetClientRect(h,&r);
     HWND root=GetAncestor(h,GA_ROOT);
-    BOOL glass=GetPropW(root,L"WivreAcrylic")!=NULL;
     int part=GetDlgCtrlID(h)==FLOW_PANEL && h!=root ? GLASS_CURRENT : GLASS_FACE;
     if (!glassPixels(h,buffer,part,0)) {
         FillRect(dc,&r,contrastMode ? fieldMaterial(dc) : brush(dc,BASE));
         if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
-    }
-    if (glass && GetPropW(root,L"WivreNativeRows")) {
-        MARGINS m=margins(root);
-        RECT band={m.cxLeftWidth,m.cyTopHeight,px(WIDTH)-m.cxRightWidth,px(HEIGHT)-m.cyBottomHeight};
-        MapWindowPoints(root,h,(POINT*)&band,2);
-        if (IntersectRect(&band,&r,&band)) {
-            FillRect(dc,&band,brush(dc,BASE));
-            if (buffer) BufferedPaintSetAlpha(buffer,&band,255);
-        }
     }
     if (h==root && !GetPropW(h,L"WivrePicker")) {
         RECT rule={px(PAD),px(LINE),px(PAD)+px(CONTENT),px(LINE)+1};
@@ -189,6 +251,9 @@ static void updateAppearance(HWND root,HWND window) {
     RedrawWindow(window,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_FRAME|RDW_ALLCHILDREN);
 }
 
+static BOOL canClose(HWND h) {
+    return !GetPropW(h,L"WivreProgress") || IsWindowEnabled(GetDlgItem(h,IDCANCEL));
+}
 static void chooseFolder(HWND page);
 static void showLog(HWND page, BOOL visible);
 static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
@@ -201,7 +266,7 @@ static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         }
     } else {
         switch (msg) {
-        case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
+        case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED: case WM_POWERBROADCAST:
             if (GetAncestor(h,GA_ROOT)==h) updateAppearance(h,h);
             break;
         case WM_ERASEBKGND:
@@ -212,7 +277,21 @@ static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         case WM_CTLCOLORDLG: case WM_CTLCOLORSTATIC: case WM_CTLCOLORBTN:
             if (GetDlgCtrlID((HWND)l)==4903) return (LRESULT)fieldMaterial((HDC)w);
             return (LRESULT)material((HWND)l,(HDC)w);
+        case WM_CLOSE:
+            if (!canClose(h)) return 0;
+            break;
+        case WM_SYSCOMMAND:
+            if ((w&0xfff0)==SC_CLOSE && !canClose(h)) return 0;
+            break;
         case WM_COMMAND:
+            if (LOWORD(w)==CAPTION_MIN && HIWORD(w)==BN_CLICKED) {
+                PostMessageW(h,WM_SYSCOMMAND,SC_MINIMIZE,0);
+                return 0;
+            }
+            if (LOWORD(w)==CAPTION_CLOSE && HIWORD(w)==BN_CLICKED) {
+                if (canClose(h)) PostMessageW(h,WM_CLOSE,0,0);
+                return 0;
+            }
             if (ref==2 && LOWORD(w)==1027 && HIWORD(w)==BN_CLICKED) {
                 BOOL visible=IsWindowVisible(GetDlgItem(h,1016));
                 if (!visible) DefSubclassProc(h,msg,w,l);

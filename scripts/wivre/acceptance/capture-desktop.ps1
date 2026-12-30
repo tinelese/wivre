@@ -33,6 +33,13 @@ public static class WivreWindow {
     }
     [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out Rectangle rect);
     [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool IsWindowEnabled(IntPtr h);
+    [DllImport("user32.dll")] private static extern bool GetLayeredWindowAttributes(IntPtr h,out uint key,out byte opacity,out uint flags);
+    [DllImport("user32.dll",EntryPoint="SendMessageW",CharSet=CharSet.Unicode)] private static extern IntPtr SetText(IntPtr h,int msg,IntPtr w,string text);
+    public static void Edit(IntPtr h,string text) {
+        if (h==IntPtr.Zero || SetText(h,12,IntPtr.Zero,text)==IntPtr.Zero)
+            throw new InvalidOperationException("Could not enter a path in the active folder edit");
+    }
     [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
     [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int command);
     [DllImport("user32.dll")] private static extern int GetWindowRgn(IntPtr h, IntPtr region);
@@ -51,6 +58,14 @@ public static class WivreWindow {
         if (acrylic && (contrast || DwmGetWindowAttribute(h,38,out kind,4) != 0 || kind != 3))
             throw new InvalidOperationException("Unexpected DWM material");
         string style = acrylic ? "DWM desktop acrylic requested" : "solid";
+        int transmission=GetProp(h,"WivreTransmission").ToInt32();
+        if (transmission!=0) {
+            uint key,flags;
+            byte opacity;
+            if (contrast || acrylic || transmission!=235 || !GetLayeredWindowAttributes(h,out key,out opacity,out flags) ||
+                opacity!=transmission || flags!=2) throw new InvalidOperationException("Wrong compositor opacity");
+            style="compositor opacity "+opacity+"/255, no blur";
+        }
         if (GetProp(h,"WivreRegion") == IntPtr.Zero) {
             if (DwmGetWindowAttribute(h,33,out kind,4) != 0 || kind != 2)
                 throw new InvalidOperationException("No window rounding");
@@ -63,6 +78,20 @@ public static class WivreWindow {
                 PtInRegion(region,0,0) || PtInRegion(region,box.Width-1,0) ||
                 PtInRegion(region,0,box.Height-1) || PtInRegion(region,box.Width-1,box.Height-1))
                 throw new InvalidOperationException("Expected four clipped corners and an intact center");
+            if (GetDlgItem(h,5101)==IntPtr.Zero) {
+                // Check the whole shoulder at the current scale. An ordinary
+                // round rect or a four-pixel corner notch fails this test.
+                int radius=(int)Math.Round(29.0*box.Width/608.0);
+                for (int y=0;y<radius;++y) {
+                    double v=1-(y+.5)/radius;
+                    int x=(int)(radius*(1-Math.Pow(1-v*v*v,1.0/3))+.5);
+                    foreach (int side in new []{y,box.Height-1-y}) {
+                        if (!PtInRegion(region,x+1,side) || !PtInRegion(region,box.Width-2-x,side) ||
+                            (x>=2 && (PtInRegion(region,x-2,side) || PtInRegion(region,box.Width+1-x,side))))
+                            throw new InvalidOperationException("Discontinuous installer shoulder");
+                    }
+                }
+            }
             return style + ", four clipped corners";
         } finally {
             DeleteObject(region);
@@ -84,7 +113,13 @@ public static class WivreWindow {
             }
         return new []{ background, text, glass };
     }
-    public static int[] SetupSamples(Bitmap bitmap) {
+    private static bool FieldChannel(int observed,int foreground,int opacity) {
+        if (opacity==0) return observed==foreground;
+        int lo=foreground*opacity/255;
+        return observed>=lo && observed<=lo+256-opacity;
+    }
+    public static int[] SetupSamples(Bitmap bitmap,IntPtr window) {
+        int opacity=GetProp(window,"WivreTransmission").ToInt32();
         int accent = 0, field = 0, action = 0, ink = 0;
         for (int y = 0; y < bitmap.Height; ++y)
             for (int x = 0; x < bitmap.Width; ++x) {
@@ -94,7 +129,8 @@ public static class WivreWindow {
                     if (y > bitmap.Height*8/10 && x > bitmap.Width*7/10) ++action;
                 }
                 if (x < bitmap.Width*2/3 && y > bitmap.Height*4/10 && y < bitmap.Height*6/10 &&
-                    c.R == 43 && c.G == 27 && c.B == 31) ++field;
+                    x>=bitmap.Width*32/608 && y>=bitmap.Height*167/364 && y<bitmap.Height*209/364 &&
+                    FieldChannel(c.R,43,opacity) && FieldChannel(c.G,27,opacity) && FieldChannel(c.B,31,opacity)) ++field;
                 if (c.R > 158 && c.G > 158 && c.B > 158 && y < bitmap.Height*3/4) ++ink;
             }
         return new []{accent,field,action,ink};
@@ -309,7 +345,7 @@ while ([DateTime]::UtcNow -lt $limit) {
             $detail = "$style, system-palette background, text, fixed colors = $samples"
             $painted = $samples[0] -gt $rect.Width * $rect.Height * .52 -and $samples[1] -gt 150 -and $samples[2] -lt 100
         } elseif ($View -eq 'setup') {
-            $samples = [WivreWindow]::SetupSamples($bitmap)
+            $samples = [WivreWindow]::SetupSamples($bitmap,$handle)
             $area = $rect.Width * $rect.Height
             $detail = "$style, accent, field, action, ink = $samples, black rows $($values[2])"
             $painted = $samples[0] -gt 80 -and $samples[0] -lt $area * .065 -and $samples[3] -gt 180

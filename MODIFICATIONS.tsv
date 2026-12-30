@@ -3292,6 +3292,7 @@ added	-	scripts/wivre/acceptance/installer-controls.ps1
 added	-	scripts/wivre/acceptance/installer-lava.ps1
 added	-	scripts/wivre/acceptance/installer-material.ps1
 added	-	scripts/wivre/acceptance/installer-motion.ps1
+added	-	scripts/wivre/acceptance/installer-navigation.ps1
 added	-	scripts/wivre/acceptance/installer-panels.ps1
 added	-	scripts/wivre/acceptance/installer-preferences.ps1
 added	-	scripts/wivre/acceptance/installer-type.ps1

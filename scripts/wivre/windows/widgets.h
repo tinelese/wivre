@@ -142,7 +142,8 @@ static void labelStyle(HWND h,int role) {
 // Common light model for the inset text field, quiet actions, and the
 // positive action. Use the parent coordinates for the exposed glass at
 // each corner. Preserve the native HWND hit area and keyboard focus.
-enum { NEUTRAL, PRIMARY, OPTION, NAVIGATION, TEXT_FIELD };
+enum { NEUTRAL, PRIMARY, OPTION, NAVIGATION, TEXT_FIELD, MIN_COMMAND, CLOSE_COMMAND,
+       BACK_COMMAND, FORWARD_COMMAND, UP_COMMAND };
 static inline float cornerDistance(float x,float y,float width,float height,float radius) {
     float a=min(x,width-x),b=min(y,height-y);
     if (a>=radius || b>=radius) return min(a,b);
@@ -162,7 +163,9 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
     BOOL translucent=GetPropW(root,L"WivreAcrylic")!=NULL;
     MARGINS band=margins(root);
     float dip=96.0f/dpi,w=r.right*dip,height=r.bottom*dip;
-    int bandRight=px(WIDTH)-band.cxRightWidth,bandBottom=px(HEIGHT)-band.cyBottomHeight;
+    RECT frame;
+    GetClientRect(root,&frame);
+    int bandRight=frame.right-band.cxRightWidth,bandBottom=frame.bottom-band.cyBottomHeight;
     float hover=enabled ? hot*.001f : 0;
     BOOL primary=role==PRIMARY && enabled;
     for (int y=0;y<r.bottom;y++) {
@@ -172,11 +175,11 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
             int ix=win.left+x;
             float u=(x+.5f)*dip;
             float d=cornerDistance(u,v,w,height,7);
-            Pigment base=smokedGlass(ix,iy,(ix+.5f)*dip,(iy+.5f)*dip);
+            Pigment base=smokedGlass(ix,iy,(ix+.5f)*dip,(iy+.5f)*dip,frame.right*dip,frame.bottom*dip);
             Pigment c=base;
             float shine=halo((u-.24f*w+.8f*v)*.027f);
             float frost=grain(ix,iy);
-            if (role==TEXT_FIELD || !enabled) {
+            if (role==TEXT_FIELD) {
                 c=(Pigment){43,27,31,1};
                 float innerEdge=unit(1.8f-d*.6f);
                 c.r-=9*innerEdge; c.g-=6*innerEdge; c.b-=5*innerEdge;
@@ -188,16 +191,17 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
                             24+beam*.44f+25*hover+frost,.98f};
             } else {
                 float sheen=(10+13*top+5*shine+16*hover);
-                if (role==NAVIGATION) sheen*=.10f+.78f*hover;
+                if (role==NAVIGATION || role>=MIN_COMMAND) sheen*=.01f+.94f*hover;
+                if (role==CLOSE_COMMAND) c.r+=103*hover;
                 c.r+=1.35f*sheen; c.g+=.92f*sheen; c.b+=.95f*sheen;
-                c.a+=.08f+.10f*hover;
+                c.a+=role==NAVIGATION || role>=MIN_COMMAND ? .20f*hover : .08f+.10f*hover;
             }
             if (down) {
                 c.r*=.79f; c.g*=.79f; c.b*=.8f;
             }
             float stroke=unit((1.45f-d)*1.3f);
             float spec=(.52f+.48f*top)*(.78f+.22f*shine);
-            if (role==NAVIGATION) stroke*=hover;
+            if (role==NAVIGATION || role>=MIN_COMMAND) stroke*=hover;
             if (focus && enabled) {
                 stroke=unit((2.15f-d)*1.45f);
                 c.r=blend(c.r,255,stroke);
@@ -305,6 +309,45 @@ static void option(HWND h,HDC dc,RECT r,int hot,HPAINTBUFFER buffer) {
     caption(h,dc,r,mix(INK,ACCENT,hot),flags,buffer && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic"));
 }
 
+// Keep the localized HWND caption for UI Automation. The mark uses the
+// actual device scale and does not depend on a symbol font being installed.
+static void commandGlyph(HDC dc,HPAINTBUFFER buffer,RECT r,int role,BOOL enabled,BOOL down) {
+    int size=px(14),cx=(r.left+r.right)/2,cy=(r.top+r.bottom)/2+(down ? 1 : 0);
+    COLORREF ink=contrastMode ? GetSysColor(enabled ? COLOR_BTNTEXT : COLOR_GRAYTEXT) :
+        enabled ? INK : RGB(155,129,132);
+    int thickness=max(1,px(2));
+    for (int i=0;i<size;i++) {
+        int half=size/2,x=cx-half+i,y=cy-half+i;
+        RECT mark={x,cy,x+1,cy+thickness};
+        RECT second=mark;
+        switch (role) {
+        case CLOSE_COMMAND:
+            mark.top=y;
+            mark.bottom=y+thickness;
+            second.top=cy+half-i;
+            second.bottom=second.top+thickness;
+            break;
+        case BACK_COMMAND: case FORWARD_COMMAND:
+            second.left=cx+(role==BACK_COMMAND ? -1 : 1)*(half-abs(i-half));
+            second.right=second.left+thickness;
+            second.top=y;
+            second.bottom=y+1;
+            break;
+        case UP_COMMAND:
+            mark=(RECT){cx,y,cx+thickness,y+1};
+            second.top=cy-half+abs(i-half);
+            second.bottom=second.top+thickness;
+            break;
+        }
+        FillRect(dc,&mark,brush(dc,ink));
+        FillRect(dc,&second,brush(dc,ink));
+        if (buffer) {
+            BufferedPaintSetAlpha(buffer,&mark,255);
+            BufferedPaintSetAlpha(buffer,&second,255);
+        }
+    }
+}
+
 static void paintButton(HWND h,HDC dc,int role) {
     RECT r;
     GetClientRect(h,&r);
@@ -316,7 +359,17 @@ static void paintButton(HWND h,HDC dc,int role) {
     BOOL down=(SendMessage(h,BM_GETSTATE,0,0)&BST_PUSHED)!=0;
     BOOL focused=GetFocus()==h;
     int hot=animate(h,enabled && GetPropW(h,L"WivreHover") ? FULL : 0,180);
-    if (role==OPTION) {
+    if (role>=MIN_COMMAND && contrastMode) {
+        FillRect(surface,&r,GetSysColorBrush(COLOR_BTNFACE));
+        FrameRect(surface,&r,GetSysColorBrush(focused ? COLOR_HIGHLIGHT : COLOR_BTNTEXT));
+        if (focused) {
+            RECT cue=r;
+            InflateRect(&cue,-px(3),-px(3));
+            DrawFocusRect(surface,&cue);
+        }
+        commandGlyph(surface,buffer,r,role,enabled,down);
+        if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
+    } else if (role==OPTION) {
         option(h,surface,r,hot,buffer);
     } else {
         BOOL glass=controlGlass(h,buffer,r,role,hot,down,focused,enabled);
@@ -328,9 +381,12 @@ static void paintButton(HWND h,HDC dc,int role) {
         if (role==NAVIGATION) r.left+=px(12);
         else flags|=DT_CENTER;
         if (SendMessage(h,WM_QUERYUISTATE,0,0)&UISF_HIDEACCEL) flags|=DT_HIDEPREFIX;
-        if (down) OffsetRect(&r,0,1);
         BOOL composed=glass && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic");
-        caption(h,surface,r,enabled ? INK : MUTED,flags,composed);
+        if (role>=MIN_COMMAND) commandGlyph(surface,buffer,r,role,enabled,down);
+        else {
+            if (down) OffsetRect(&r,0,1);
+            caption(h,surface,r,enabled ? INK : MUTED,flags,composed);
+        }
         if (buffer && !composed) BufferedPaintSetAlpha(buffer,NULL,255);
     }
     RestoreDC(surface,saved);
@@ -341,6 +397,7 @@ static void paintButton(HWND h,HDC dc,int role) {
 // immediately without overriding its enabled state, text or default action.
 static void progressCommand(HWND h,BOOL enabled) {
     if (!h || (GetDlgCtrlID(h)!=IDOK && GetDlgCtrlID(h)!=IDCANCEL) || !GetPropW(GetParent(h),L"WivreProgress")) return;
+    if (GetDlgCtrlID(h)==IDCANCEL) EnableWindow(GetDlgItem(GetParent(h),CAPTION_CLOSE),enabled);
     int width=GetDlgCtrlID(h)==IDOK ? 144 : 104;
     SetWindowPos(h,NULL,0,0,enabled ? px(width) : 0,enabled ? px(ACTION_HEIGHT) : 0,
         SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
@@ -354,7 +411,7 @@ static LRESULT CALLBACK button(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DW
     } else if (msg==WM_MOUSELEAVE) {
         RemovePropW(h,L"WivreHover");
         InvalidateRect(h,NULL,FALSE);
-    } else if (!contrastMode) {
+    } else if (!contrastMode || role>=MIN_COMMAND) {
         switch (msg) {
         case WM_MOUSEMOVE:
             if (!GetPropW(h,L"WivreHover")) {

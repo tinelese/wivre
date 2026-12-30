@@ -34,6 +34,7 @@ try {
     if ([WivreWindow]::GetProp($window,'WivreAcrylic').ToInt32() -or
         ![WivreWindow]::GetProp($window,'WivreRegion').ToInt32()) {throw 'Expected an opaque, rounded fallback'}
     Write-Output 'PASS transparency disabled, rounded solid fallback'
+    & "$PSScriptRoot/installer-material.ps1" -Window $window -Prefix setup-large -Solid
     if ([WivreWindow]::GetProp($window,'WivreMotion').ToInt32()) {throw 'Ignored client animation change'}
     & "$PSScriptRoot/installer-motion.ps1" -Window $window -ApplicationId $sample.Id -Prefix 'setup-large'
     # The upper-right material remains visible, but its pixels must stop

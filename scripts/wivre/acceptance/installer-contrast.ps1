@@ -75,18 +75,21 @@ try {
     $folder = [WivreWindow]::GetLastActivePopup($root)
     & "$PSScriptRoot/installer-controls.ps1" -Window $folder -Folder
     Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,5101))
-    foreach ($id in 5103,5102,5104,5105,5106,5107) {
+    foreach ($id in 5103,5115,5104,5112,5113,5114,5105,5106,5107) {
         [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
         Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,$id))
     }
     [System.Windows.Forms.SendKeys]::SendWait('{HOME}')
     Start-Sleep -Milliseconds 250
     $chosen = [WivreWindow]::Address($folder,5101)
-    if (!$chosen) {throw 'Selected an empty address'}
+    $selected = [WivreWindow]::Address($folder,5117)
+    if (!$chosen -or !$selected -or $selected -eq (Join-Path $chosen 'Wivre') -or
+        ![WivreWindow]::IsWindowVisible([WivreWindow]::GetDlgItem($folder,5116))) {throw 'No folder preview for selection'}
     & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-selected-browse.png" -View setup -Contrast
     [WivreContrastPreference]::Apply($false)
     & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-restored-browse.png" -View setup
-    if ([WivreWindow]::GetProp($root,'WivreContrast').ToInt32() -or [WivreWindow]::Address($folder,5101) -ne $chosen) {
+    if ([WivreWindow]::GetProp($root,'WivreContrast').ToInt32() -or [WivreWindow]::Address($folder,5101) -ne $chosen -or
+        [WivreWindow]::Address($folder,5117) -ne $selected) {
         throw 'Live contrast change did not restore the original interaction'
     }
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')

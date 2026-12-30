@@ -9,7 +9,7 @@
 #include <cstdlib>
 
 using Microsoft::WRL::ComPtr;
-static bool check(IUIAutomation *client, HWND parent, int id, CONTROLTYPEID expected, const wchar_t *label=nullptr) {
+static bool check(IUIAutomation *client, HWND parent, int id, CONTROLTYPEID expected, const wchar_t *label=nullptr,bool enabled=true) {
     HWND window=GetDlgItem(parent,id);
     ComPtr<IUIAutomationElement> element;
     if (!window || FAILED(client->ElementFromHandle(window,&element))) {
@@ -17,7 +17,7 @@ static bool check(IUIAutomation *client, HWND parent, int id, CONTROLTYPEID expe
         return false;
     }
     CONTROLTYPEID type=0;
-    BOOL focus=FALSE, hidden=TRUE;
+    BOOL focus=FALSE, hidden=TRUE, active=FALSE;
     BSTR name=nullptr;
     wchar_t cls[128]={};
     GetClassNameW(window,cls,128);
@@ -25,7 +25,8 @@ static bool check(IUIAutomation *client, HWND parent, int id, CONTROLTYPEID expe
         SUCCEEDED(element->get_CurrentIsKeyboardFocusable(&focus)) &&
         SUCCEEDED(element->get_CurrentIsOffscreen(&hidden)) &&
         SUCCEEDED(element->get_CurrentName(&name)) &&
-        type==expected && focus && !hidden && name && *name && (!label || !lstrcmpW(label,name));
+        SUCCEEDED(element->get_CurrentIsEnabled(&active)) && (active!=FALSE)==enabled &&
+        type==expected && (focus || !enabled) && !hidden && name && *name && (!label || !lstrcmpW(label,name));
     char text[512]={};
     if (name) WideCharToMultiByte(CP_UTF8,0,name,-1,text,static_cast<int>(sizeof(text)),nullptr,nullptr);
     printf("%s UI Automation %d (%ls) role=%d expected=%d focusable=%d offscreen=%d name='%s'\n",
@@ -45,10 +46,15 @@ int main(int argc,char **argv) {
             ok=check(client.Get(),root,5101,UIA_EditControlTypeId,zh ? L"路径" : L"Folder");
             for (int id=5102;id<=5106;++id) ok &= check(client.Get(),root,id,UIA_ButtonControlTypeId);
             ok &= check(client.Get(),root,5107,UIA_ListControlTypeId,zh ? L"文件夹" : L"Folders");
+            ok &= check(client.Get(),root,5110,UIA_ButtonControlTypeId,zh ? L"后退" : L"Back",false);
+            ok &= check(client.Get(),root,5111,UIA_ButtonControlTypeId,zh ? L"前进" : L"Forward",false);
+            for (int id=5112;id<=5115;++id) ok &= check(client.Get(),root,id,UIA_ButtonControlTypeId);
         } else {
             ok=check(client.Get(),page,1019,UIA_EditControlTypeId,zh ? L"安装位置" : L"Install location");
             ok &= check(client.Get(),page,1001,UIA_ButtonControlTypeId);
+            ok &= check(client.Get(),root,4910,UIA_ButtonControlTypeId,zh ? L"最小化" : L"Minimize");
         }
+        ok &= check(client.Get(),root,4911,UIA_ButtonControlTypeId,zh ? L"关闭" : L"Close");
         ok &= check(client.Get(),root,1,UIA_ButtonControlTypeId);
         ok &= check(client.Get(),root,2,UIA_ButtonControlTypeId);
     }
