@@ -236,6 +236,25 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
 export async function localizedControls({ page, output, base, visit, gql, selectChinese, localProvider, mockKey }) {
   const dest = resolve(output, '../evidence');
   const measurements = [];
+  const plots = {};
+  async function chart(name, container) {
+    await expect(container).toBeVisible();
+    await container.evaluate(el => el.scrollIntoView({block:'center', behavior:'instant'}));
+    const ready = await container.locator('svg .recharts-line-dot,svg .recharts-line-curve,svg .recharts-bar-rectangle path')
+      .first().waitFor({ state: 'attached', timeout: 7000 }).then(() => true, () => false);
+    plots[name] = await container.evaluate(el => ({
+      nodes: [el, ...el.querySelectorAll('div,svg,g,path,circle')].slice(0, 24).map(node => {
+        const {width, height} = node.getBoundingClientRect();
+        const css = getComputedStyle(node);
+        return [node.tagName,node.getAttribute('class'),Math.round(width),Math.round(height),css.visibility,css.opacity];
+      }),
+      marks: Array.from(el.querySelectorAll('svg .recharts-line-dot,svg .recharts-line-curve,svg .recharts-bar-rectangle path'))
+        .filter(node => node.getBoundingClientRect().width > 0 && node.checkVisibility({opacityProperty:true,visibilityProperty:true})).length,
+    }));
+    writeFileSync(join(dest, 'chart-layout.json'), JSON.stringify(plots, null, 2));
+    await capture('plot-' + name);
+    assert.ok(ready && plots[name].marks > 0, 'no chart marks visible at ' + name);
+  }
   const capture = async name => {
     await page.waitForTimeout(300);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -372,8 +391,12 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await next.evaluate(el =>
       el.closest('section').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await capture('usage-' + width);
+    await chart('trend-' + width, page.locator('.wivre-trend'));
     await page.getByTestId('analysis-model').click();
     await expect(page.getByTestId('analysis-ranking')).toContainText('60');
+    await page.getByTestId('analysis-periods').click();
+    await chart('period-' + width,page.getByTestId('analysis-period-records').locator('.usage-period-chart'));
+    await page.getByTestId('analysis-periods').click();
     await page.getByTestId('analysis-sort-cost').click();
     await page.getByTestId('inspect-dimension').first().click();
     await expect(page.getByTestId('analysis-detail')).toBeVisible();
@@ -384,6 +407,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await expect(page.getByTestId('analysis-performance-panel')).toBeVisible();
     await page.getByTestId('analysis-performance').scrollIntoViewIfNeeded();
     await capture('usage-performance-' + width);
+    await chart('performance-' + width, page.locator('.usage-performance-chart .usage-period-chart').first());
     await page.getByTestId('analysis-trend').click();
   }
   const directory = await checkDirectory(page, visit, capture);
