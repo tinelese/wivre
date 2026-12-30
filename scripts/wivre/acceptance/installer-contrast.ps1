@@ -65,7 +65,7 @@ try {
     foreach ($prop in 'WivreSystemFont','WivreContrast') {
         if ([WivreWindow]::GetProp($root,$prop).ToInt32() -ne 1) { throw "Missing $prop" }
     }
-    if ([WivreWindow]::GetProp($root,'WivreMotion').ToInt32()) {throw 'Pointer effects active in contrast mode'}
+    if ([WivreWindow]::GetProp($root,'WivreMotion').ToInt32()) {throw 'Animation active in contrast mode'}
     $page = [WivreWindow]::FindWindowEx($root,[IntPtr]::Zero,"#32770",$null)
     & "$PSScriptRoot/installer-controls.ps1" -Window $root -Page $page
     $browse = [WivreWindow]::GetDlgItem($page,1001)

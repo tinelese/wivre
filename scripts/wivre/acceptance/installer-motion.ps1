@@ -1,34 +1,43 @@
-# Move the pointer over the setup window. Compare only the badge, never the
-# blinking caret, the changing free-space label or any other application.
+# Sample only the real default button. A static before/after pair cannot
+# distinguish a timed transition from a single immediate hover repaint.
 param([IntPtr]$Window, [int]$ApplicationId, [string]$Prefix = 'setup')
 $ErrorActionPreference = 'Stop'
-$bounds = [System.Drawing.Rectangle]::Empty
-$pt = [System.Drawing.Point]::Empty
-if (![WivreWindow]::GetClientRect($Window,[ref]$bounds) -or ![WivreWindow]::ClientToScreen($Window,[ref]$pt)) {
-    throw 'Setup is not visible'
-}
 $animated = [WivreWindow]::GetProp($Window,'WivreMotion').ToInt32() -eq 1
-$files = @()
-foreach ($edge in 'left','right') {
-    $x = $pt.X + [int]($bounds.Width * $(if ($edge -eq 'left') {0.15} else {0.93}))
-    $y = $pt.Y + [int]($bounds.Height * 0.11)
-    if (![WivreWindow]::SetCursorPos($x,$y)) { throw 'No pointer over setup' }
-    $file = Join-Path $env:RUNNER_TEMP "$Prefix-light-$edge.png"
-    & "$PSScriptRoot/capture-desktop.ps1" -ApplicationId $ApplicationId -OutputFile $file -View setup
-    $files += $file
-}
-$left = [System.Drawing.Bitmap]::new($files[0])
-$right = [System.Drawing.Bitmap]::new($files[1])
+$button = [WivreWindow]::GetDlgItem($Window,1)
+$rect = [WivreWindow]::Bounds($button)
+$frame = [WivreWindow]::Bounds($Window)
+if ($rect.Width -lt 60 -or $rect.Height -lt 24 -or !$frame.Contains($rect) -or
+    (Get-Process -Id $ApplicationId).MainWindowHandle -ne $Window) {throw 'No setup action under test'}
+if (![WivreWindow]::SetCursorPos(($frame.Left+20),($frame.Top+20))) {throw 'No setup cursor'}
+Start-Sleep -Milliseconds 350
+$count = 18
+$sheet = [System.Drawing.Bitmap]::new($rect.Width,($rect.Height*$count))
+$graphics = [System.Drawing.Graphics]::FromImage($sheet)
 try {
-    $changed = 0
-    for ($y=[int]($left.Height*0.05); $y -lt $left.Height*0.30; $y+=3) {
-        for ($x=[int]($left.Width*0.735); $x -lt $left.Width*0.93; $x+=3) {
-            if ($left.GetPixel($x,$y).ToArgb() -ne $right.GetPixel($x,$y).ToArgb()) { $changed++ }
+    $samples = @()
+    for ($i=0;$i -lt $count;$i++) {
+        if ([WivreWindow]::GetForegroundWindow() -ne $Window) {throw 'Setup lost focus during transition'}
+        $top = $i * $rect.Height
+        $graphics.CopyFromScreen($rect.Location,[System.Drawing.Point]::new(0,$top),$rect.Size)
+        $samples += $sheet.GetPixel([int]($rect.Width*.1),($top+[int]($rect.Height*.5))).G
+        if ($i -eq 0) {
+            $x = $rect.Left + [int]($rect.Width*.5)
+            $y = $rect.Top + [int]($rect.Height*.5)
+            if (![WivreWindow]::SetCursorPos($x,$y)) {throw 'Cannot hover setup action'}
         }
+        Start-Sleep -Milliseconds 16
     }
-    if (($animated -and $changed -lt 50) -or (!$animated -and $changed)) { throw "Unexpected badge movement ($animated, $changed)" }
-    Write-Output "PASS setup badge follows animation preference ($animated, $changed changed samples)"
+    $sheet.Save((Join-Path $env:RUNNER_TEMP "$Prefix-motion.png"),[System.Drawing.Imaging.ImageFormat]::Png)
+    $mid = @($samples | Where-Object {$_ -gt $samples[0]+1 -and $_ -lt $samples[-1]-1} | Sort-Object -Unique)
+    if ($samples[-1] - $samples[0] -lt 30 -or $samples[-1] -ne $samples[-2] -or $samples[-1] -ne $samples[-3]) {
+        throw "Hover did not settle, samples $samples"
+    }
+    if (($animated -and $mid.Count -lt 2) -or (!$animated -and $mid.Count)) {
+        throw "Unexpected interpolation for motion=$animated, samples $samples"
+    }
+    Write-Output "PASS hover motion=$animated, $($mid.Count) distinct intermediate shades, samples $samples"
 } finally {
-    $left.Dispose()
-    $right.Dispose()
+    [void][WivreWindow]::SetCursorPos(($frame.Left+20),($frame.Top+20))
+    $graphics.Dispose()
+    $sheet.Dispose()
 }

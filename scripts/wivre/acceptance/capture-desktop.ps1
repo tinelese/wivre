@@ -30,6 +30,43 @@ public static class WivreWindow {
         SendMessage(GetDlgItem(parent,id),13,(IntPtr)text.Capacity,text);
         return text.ToString();
     }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr h, out Rectangle rect);
+    [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h);
+    [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int command);
+    [DllImport("user32.dll")] private static extern int GetWindowRgn(IntPtr h, IntPtr region);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("gdi32.dll")] private static extern bool PtInRegion(IntPtr region, int x, int y);
+    [DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr obj);
+    [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(IntPtr h, uint id, out int value, int size);
+    public static Rectangle Bounds(IntPtr h) {
+        Rectangle r;
+        if (!GetWindowRect(h, out r)) throw new InvalidOperationException("No window bounds");
+        return new Rectangle(r.X, r.Y, r.Width - r.X, r.Height - r.Y);
+    }
+    public static string FrameStyle(IntPtr h, bool contrast) {
+        bool acrylic = GetProp(h,"WivreAcrylic") != IntPtr.Zero;
+        int kind;
+        if (acrylic && (contrast || DwmGetWindowAttribute(h,38,out kind,4) != 0 || kind != 3))
+            throw new InvalidOperationException("Unexpected DWM material");
+        string style = acrylic ? "DWM desktop acrylic requested" : "solid";
+        if (GetProp(h,"WivreRegion") == IntPtr.Zero) {
+            if (DwmGetWindowAttribute(h,33,out kind,4) != 0 || kind != 2)
+                throw new InvalidOperationException("No window rounding");
+            return style + ", DWM rounding requested";
+        }
+        IntPtr region = CreateRectRgn(0,0,0,0);
+        try {
+            Rectangle box = Bounds(h);
+            if (GetWindowRgn(h,region) != 3 || !PtInRegion(region,box.Width/2,box.Height/2) ||
+                PtInRegion(region,0,0) || PtInRegion(region,box.Width-1,0) ||
+                PtInRegion(region,0,box.Height-1) || PtInRegion(region,box.Width-1,box.Height-1))
+                throw new InvalidOperationException("Expected four clipped corners and an intact center");
+            return style + ", four clipped corners";
+        } finally {
+            DeleteObject(region);
+        }
+    }
     [DllImport("user32.dll")] static extern int GetSysColor(int id);
     private static int Rgb(int id) {
         int bgr = GetSysColor(id);
@@ -42,20 +79,24 @@ public static class WivreWindow {
                 int c = bitmap.GetPixel(x,y).ToArgb() & 0xffffff;
                 if (c == paper) ++background;
                 else if (c == ink) ++text;
-                else if (c == 0x35272b || c == 0xff7f68) ++glass;
+                else if (c == 0x2b2e33 || c == 0xff856b || c == 0x1f2124) ++glass;
             }
         return new []{ background, text, glass };
     }
-    public static bool SetupControls(Bitmap bitmap) {
-        int coral = 0, field = 0, paper = 0;
-        for (int y = bitmap.Height/2; y < bitmap.Height; ++y)
+    public static int[] SetupSamples(Bitmap bitmap) {
+        int accent = 0, field = 0, action = 0, ink = 0;
+        for (int y = 0; y < bitmap.Height; ++y)
             for (int x = 0; x < bitmap.Width; ++x) {
                 var c = bitmap.GetPixel(x, y);
-                if (y > bitmap.Height*85/100 && x > bitmap.Width/2 && c.R > 210 && c.G < 180 && c.B < 150) ++coral;
-                if (x < bitmap.Width*2/3 && c.R == 53 && c.G == 39 && c.B == 43) ++field;
-                if (c.R > 240 && c.G > 240 && c.B > 240) ++paper;
+                if (c.R >= 200 && c.R - c.G >= 50 && c.B < 165) {
+                    ++accent;
+                    if (y > bitmap.Height*8/10 && x > bitmap.Width*7/10) ++action;
+                }
+                if (x < bitmap.Width*2/3 && y > bitmap.Height*4/10 && y < bitmap.Height*6/10 &&
+                    c.R == 43 && c.G == 46 && c.B == 51) ++field;
+                if (c.R > 158 && c.G > 158 && c.B > 158 && y < bitmap.Height*3/4) ++ink;
             }
-        return coral > 400 && field > 600 && paper < bitmap.Width * bitmap.Height / 120;
+        return new []{accent,field,action,ink};
     }
     public static int[] Inspect(Bitmap bitmap) {
         int left = 0, right = 0, run = 0, longest = 0;
@@ -79,6 +120,84 @@ public static class WivreWindow {
     }
 }
 '@
+}
+# The hosted desktop can be narrower than the wide layout. Keep the right
+# edge visible and verify the actual client width before sending any input.
+function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
+    $original = [WivreWindow]::Bounds($Window)
+    $bounds = [System.Drawing.Rectangle]::Empty
+    $origin = [System.Drawing.Point]::Empty
+    $work = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+    if (![WivreWindow]::GetClientRect($Window,[ref]$bounds)) {throw 'Missing workspace bounds'}
+    $border = $original.Width - $bounds.Width
+    try {
+        foreach ($target in 976,1320) {
+            $outer = $target + $border
+            $left = $work.Right - $outer - 12
+            foreach ($ratio in 0.50,0.33) {
+                if (![WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$left,$original.Y,$outer,$original.Height,0x0040)) {
+                    throw "Could not resize the workspace to $target"
+                }
+                Start-Sleep -Milliseconds 600
+                $origin = [System.Drawing.Point]::Empty
+                if (![WivreWindow]::GetClientRect($Window,[ref]$bounds) -or
+                    ![WivreWindow]::ClientToScreen($Window,[ref]$origin) -or $bounds.Width -ne $target) {
+                    throw "Requested client width $target, got $($bounds.Width), desktop $($work.Width)"
+                }
+                $x = $origin.X + [int]($target * $ratio)
+                $y = $origin.Y + 29
+                if (!$work.Contains($x,$y) -or !$work.Contains(($x+48),$y) -or ![WivreWindow]::SetCursorPos($x,$y)) {
+                    throw "Requested drag point is outside the desktop at $target x $ratio"
+                }
+                Start-Sleep -Milliseconds 150
+                if ([WivreWindow]::GetForegroundWindow() -ne $Window) {throw 'Workspace lost focus before drag'}
+                try {
+                    [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+                    foreach ($dx in 8,16,24,32,40,48) {
+                        Start-Sleep -Milliseconds 60
+                        [void][WivreWindow]::SetCursorPos(($x+$dx),$y)
+                    }
+                } finally {
+                    [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+                }
+                Start-Sleep -Milliseconds 250
+                $after = [System.Drawing.Point]::Empty
+                if (![WivreWindow]::ClientToScreen($Window,[ref]$after)) {throw 'Window unavailable after drag'}
+                $moved = $after.X - $origin.X
+                if ($moved -lt 24 -or $moved -gt 56 -or [Math]::Abs($after.Y - $origin.Y) -gt 3) {
+                    throw "Window did not follow horizontal drag at width $target, x=$ratio, y=29 (delta $moved)"
+                }
+                if (![WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$left,$original.Y,0,0,0x0001)) {
+                    throw 'Could not restore the workspace after drag'
+                }
+                Write-Output "PASS workspace width $target, x=$ratio, y=29 moved $moved px"
+            }
+            Start-Sleep -Milliseconds 300
+            $restored = [System.Drawing.Point]::Empty
+            if (![WivreWindow]::ClientToScreen($Window,[ref]$restored) -or $restored -ne $origin) {
+                throw 'Workspace position did not restore'
+            }
+            # TitleBarHidden has three 46 DIP Windows caption buttons.
+            $x = $origin.X + $target - [int](115 * [WivreWindow]::GetDpiForWindow($Window) / 96)
+            if (!$work.Contains($x,$y) -or ![WivreWindow]::SetCursorPos($x,$y)) {throw 'Minimize is outside the desktop'}
+            Start-Sleep -Milliseconds 180
+            if ([WivreWindow]::GetForegroundWindow() -ne $Window) {throw 'Workspace lost focus before minimize'}
+            [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+            [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+            for ($i=0; $i -lt 20 -and ![WivreWindow]::IsIconic($Window); $i++) {Start-Sleep -Milliseconds 100}
+            if (![WivreWindow]::IsIconic($Window)) {throw "Minimize click did not reach its button at width $target"}
+            [void][WivreWindow]::ShowWindow($Window,9)
+            [void][WivreWindow]::SetForegroundWindow($Window)
+            Start-Sleep -Milliseconds 500
+            if ([WivreWindow]::IsIconic($Window) -or ![WivreWindow]::IsWindowVisible($Window)) {
+                throw "Workspace did not restore at width $target"
+            }
+            Write-Output "PASS workspace width $target minimized by click and restored"
+        }
+    } finally {
+        if ([WivreWindow]::IsIconic($Window)) { [void][WivreWindow]::ShowWindow($Window,9) }
+        [void][WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$original.X,$original.Y,$original.Width,$original.Height,0x0040)
+    }
 }
 [void][WivreWindow]::SetThreadDpiAwarenessContext([IntPtr](-4))
 $limit = [DateTime]::UtcNow.AddSeconds(32)
@@ -118,40 +237,27 @@ while ([DateTime]::UtcNow -lt $limit) {
         $graphics.CopyFromScreen($pt, [System.Drawing.Point]::Empty, $rect.Size)
         $values = [WivreWindow]::Inspect($bitmap)
         $detail = "$View $($rect.Width)x$($rect.Height) red samples $($values[0])/$($values[1]) black rows $($values[2])"
-        $painted = if ($View -eq 'setup') {$values[1] -ge 8} elseif ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
+        $painted = if ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
+        if ($View -eq 'setup') {
+            $style = [WivreWindow]::FrameStyle($handle,[bool]$Contrast)
+        }
         if ($Contrast) {
             if ($View -ne 'setup') { throw 'Expected an installer contrast check' }
             $samples = [WivreWindow]::ContrastSamples($bitmap)
-            $detail = "system-palette background, text, old fixed colors = $samples"
+            $detail = "$style, system-palette background, text, fixed colors = $samples"
             $painted = $samples[0] -gt $rect.Width * $rect.Height * .52 -and $samples[1] -gt 150 -and $samples[2] -lt 100
-        } elseif ($View -eq 'setup' -and $env:WIVRE_VERIFY_CONTROLS -eq '1') {
-            $painted = $painted -and [WivreWindow]::SetupControls($bitmap)
+        } elseif ($View -eq 'setup') {
+            $samples = [WivreWindow]::SetupSamples($bitmap)
+            $area = $rect.Width * $rect.Height
+            $detail = "$style, accent, field, action, ink = $samples, black rows $($values[2])"
+            $painted = $samples[0] -gt 80 -and $samples[0] -lt $area * .065 -and $samples[3] -gt 180
+            if ($env:WIVRE_VERIFY_CONTROLS -eq '1') {
+                $painted = $painted -and $samples[1] -gt $area * .024 -and $samples[2] -gt $area * .013
+            }
         }
         $bitmap.Save($OutputFile, [System.Drawing.Imaging.ImageFormat]::Png)
         if ($painted -and ($Contrast -or $values[2] -lt 4)) {
-            if ($View -eq "workspace") {
-                # Use the center of the free title area, well below the 7 DIP fallback.
-                $x = $pt.X + [int]($rect.Width * 0.33)
-                $y = $pt.Y + 29
-                if (-not [WivreWindow]::SetCursorPos($x, $y)) {throw "No desktop cursor"}
-                Start-Sleep -Milliseconds 180
-                if ([WivreWindow]::GetForegroundWindow() -ne $handle) {continue}
-                try {
-                    [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
-                    foreach ($dx in 8,16,24,32,40,48) {
-                        Start-Sleep -Milliseconds 60
-                        [void][WivreWindow]::SetCursorPos(($x+$dx),$y)
-                    }
-                } finally {
-                    [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
-                }
-                Start-Sleep -Milliseconds 250
-                $after = [System.Drawing.Point]::Empty
-                if (-not [WivreWindow]::ClientToScreen($handle,[ref]$after)) {throw "Window unavailable after drag"}
-                $moved = $after.X - $pt.X
-                if ($moved -lt 24) {throw "Window did not move from title row at y=29 (delta $moved)"}
-                Write-Output "PASS workspace drag moved $moved px at y=29"
-            }
+            if ($View -eq "workspace") { Confirm-WivreWorkspaceWindow $handle }
             Write-Output "PASS $detail"
             exit 0
         }

@@ -1,8 +1,7 @@
 #!/usr/bin/python3
-"""Add Wivre artwork to mygo's temporary installer before invoking NSIS."""
+"""Integrate the native Wivre UI into mygo's temporary installer."""
 import os
 import re
-from surface import surface
 import sys
 import subprocess
 from pathlib import Path
@@ -16,9 +15,9 @@ anchor = '!include "MUI2.nsh"'
 if script.name != "installer.nsi" or source.count(anchor) != 1 or "Wivre" not in source:
     raise SystemExit("Unexpected mygo installer template")
 logo = Image.open(Path(__file__).resolve().parents[3] / "frontend/public/wivre-mark.png").convert("RGBA")
-surface(logo,script.parent / "banner.bmp")
+logo.save(script.parent / "mark.ico", sizes=[(n,n) for n in (40,50,60,80,100,120)])
 (script.parent / "art.rc").write_text('''#include <windows.h>
-101 BITMAP "banner.bmp"
+101 ICON "mark.ico"
 102 DIALOGEX 0, 0, 280, 210
 STYLE WS_POPUP | WS_CLIPCHILDREN
 BEGIN
@@ -36,17 +35,11 @@ source = source.replace(anchor, '''!addplugindir /x86-unicode "."
 !define MUI_CUSTOMFUNCTION_UNGUIINIT un.WivreFrame
 !define MUI_DIRECTORYPAGE_TEXT_DESTINATION "$(WivrePath)"
 !define MUI_PAGE_HEADER_TEXT "Wivre Desktop"
-!define MUI_PAGE_HEADER_SUBTEXT "$(WivreSubtitle)"
-!define MUI_DIRECTORYPAGE_BGCOLOR "35272B"
-!define MUI_DIRECTORYPAGE_TEXTCOLOR "FFF4ED"
 !define MUI_DIRECTORYPAGE_TEXT_TOP "$(WivreGuide)"
 !define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreLocation
 !define MUI_FINISHPAGE_TITLE "$(WivreReady)"
 !define MUI_FINISHPAGE_TEXT "$(WivreDone)"
 !define MUI_FINISHPAGE_RUN_TEXT "$(WivreLaunch)"
-!define MUI_BGCOLOR "170F13"
-!define MUI_TEXTCOLOR "FFF4ED"
-!define MUI_INSTFILESPAGE_COLORS "FFF4ED 170F13"
 !include "MUI2.nsh"''')
 source = source.replace("!insertmacro MUI_UNPAGE_CONFIRM",
                         "!define MUI_PAGE_CUSTOMFUNCTION_SHOW un.WivreConfirm\n!insertmacro MUI_UNPAGE_CONFIRM", 1)
@@ -90,8 +83,6 @@ FunctionEnd
 LangString WivreLaunch 1033 "Open Wivre Desktop"
 LangString WivreLaunch 2052 "启动 Wivre Desktop"
 
-LangString WivreSubtitle 1033 "AI gateway for Windows"
-LangString WivreSubtitle 2052 "Windows 版 AI 网关"
 LangString WivreReady 1033 "Wivre Desktop is ready"
 LangString WivreReady 2052 "Wivre Desktop 已就绪"
 LangString WivreDone 1033 "Open Wivre to start a local gateway or connect to another one."
@@ -102,52 +93,27 @@ LangString WivreGuide 1033 "Only your Windows account will use this installation
 LangString WivreGuide 2052 "仅为当前 Windows 账户安装。"
 
 !macro WivreWindow
-
-  SetCtlColors $HWNDPARENT FFF4ED 170F13
-  SetCtlColors $mui.Branding.Text FF806B 170F13
-  SetCtlColors $mui.Branding.Background FF806B 170F13
-  SetCtlColors $mui.Header.Text FF806B 170F13
   ShowWindow $mui.Line.Standard 0
   ShowWindow $mui.Line.FullWindow 0
+  System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreLang", p $LANGUAGE)'
+  WivreUI::Frame /NOUNLOAD
 !macroend
 
 Function WivreFrame
   !insertmacro WivreWindow
-  System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreLang", p $LANGUAGE)'
-  WivreUI::Frame /NOUNLOAD
-  GetDlgItem $0 $HWNDPARENT 4905
-  StrCmp $0 0 +2
-    SendMessage $0 0xC 0 "STR:$(WivreSubtitle)"
 FunctionEnd
 
 Function un.WivreFrame
   !insertmacro WivreWindow
-  System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreLang", p $LANGUAGE)'
-  WivreUI::Frame /NOUNLOAD
-  GetDlgItem $0 $HWNDPARENT 4905
-  StrCmp $0 0 +2
-    SendMessage $0 0xC 0 "STR:$(WivreSubtitle)"
 FunctionEnd
 
 Function WivreLocation
-  SetCtlColors $mui.DirectoryPage FFF4ED 170F13
-  SetCtlColors $mui.DirectoryPage.Text FFF4ED 170F13
-  SetCtlColors $mui.DirectoryPage.SpaceRequired DDCFD1 170F13
-  SetCtlColors $mui.DirectoryPage.SpaceAvailable DDCFD1 170F13
   ShowWindow $mui.Line.Standard 0
-
   WivreUI::Location /NOUNLOAD
-  GetDlgItem $0 $mui.DirectoryPage 4901
-  StrCmp $0 0 +2
-    SetCtlColors $0 FF917F 170F13
   SendMessage $mui.DirectoryPage.Directory 0xB1 0 0
 FunctionEnd
 
 Function WivreFinish
-  System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.Run, w " ", w " ")'
-  System::Call 'uxtheme::SetWindowTheme(p $mui.FinishPage.ShowReadme, w " ", w " ")'
-  SetCtlColors $mui.FinishPage.Run FFF4ED 170F13
-  SetCtlColors $mui.FinishPage.ShowReadme FFF4ED 170F13
   System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreFinish", p $mui.FinishPage)'
   WivreUI::Finish /NOUNLOAD
   System::Call 'user32::RemovePropW(p $HWNDPARENT, w "WivreFinish")'
@@ -166,11 +132,6 @@ FunctionEnd
 
 Function WivreProgress
   WivreUI::Progress /NOUNLOAD
-  SetCtlColors $mui.InstFilesPage FFF4ED 170F13
-  SetCtlColors $mui.InstFilesPage.Text FFF4ED 170F13
-  System::Call 'uxtheme::SetWindowTheme(p $mui.InstFilesPage.ProgressBar, w "", w "")'
-  SendMessage $mui.InstFilesPage.ProgressBar 0x409 0 0x3851FE
-  SendMessage $mui.InstFilesPage.ProgressBar 0x2001 0 0x2B2735
 FunctionEnd
 """
 script.write_text(source, encoding="utf-8-sig")

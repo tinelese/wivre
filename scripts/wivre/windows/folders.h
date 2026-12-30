@@ -8,15 +8,10 @@ typedef struct {
     BOOL drives;
 } FolderState;
 
-static HWND child(HWND dlg,WCHAR *type,const WCHAR *title,DWORD styleBits,int id,int x,int y,int w,int height,int font) {
-    HWND c=CreateWindowExW(0,type,title,WS_CHILD|WS_VISIBLE|styleBits,0,0,0,0,dlg,(HMENU)(INT_PTR)id,plugin,NULL);
-    place(c,x,y,w,height,font);
-    return c;
-}
 static void folderButton(HWND dlg,const WCHAR *text,int id,int x,int y,int width,int height) {
     HWND c=child(dlg,L"BUTTON",text,WS_TABSTOP|(id==IDOK?BS_DEFPUSHBUTTON:BS_PUSHBUTTON),
-        id,x,y,width,height,id==IDOK?1:0);
-    style(c,id==IDOK,FALSE);
+        id,x,y,width,height,id==IDOK ? COMMAND : MESSAGE);
+    style(c,id==IDOK ? PRIMARY : id==OPEN || id==IDCANCEL ? NEUTRAL : NAVIGATION);
 }
 
 static void note(HWND dlg,const WCHAR *message) {
@@ -90,21 +85,17 @@ static void folderItem(DRAWITEMSTRUCT *item) {
     HDC dc=item->hDC;
     BOOL selected=(item->itemState&ODS_SELECTED)!=0;
     BOOL focused=(item->itemState&ODS_FOCUS)!=0;
-    COLORREF foreground=contrastMode ? GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT) : INK;
-    if (contrastMode && selected) FillRect(dc,&r,GetSysColorBrush(COLOR_HIGHLIGHT));
-    else {
-        FillRect(dc,&r,material(item->hwndItem,dc));
-        if (!contrastMode && (selected || focused))
-            pill(item->hwndItem,dc,r,selected ? RGB(102,46,45) : PANEL,focused ? INK : CORAL,FALSE);
+    if (contrastMode) {
+        FillRect(dc,&r,GetSysColorBrush(selected ? COLOR_HIGHLIGHT : COLOR_WINDOW));
+        SetTextColor(dc,GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT));
+        if (focused) DrawFocusRect(dc,&r);
+    } else {
+        FillRect(dc,&r,brush(dc,selected ? BUTTON_FACE : PANEL));
+        if (focused) FrameRect(dc,&r,brush(dc,ACCENT));
+        SetTextColor(dc,INK);
     }
-    if (contrastMode && focused) DrawFocusRect(dc,&r);
     SetBkMode(dc,TRANSPARENT);
-    SetTextColor(dc,contrastMode ? foreground : CORAL);
-    RECT mark=r;
-    mark.left+=px(10);
-    DrawTextW(dc,L"\x203A",1,&mark,DT_SINGLELINE|DT_VCENTER);
-    SetTextColor(dc,foreground);
-    r.left+=px(28);
+    r.left+=px(12);
     r.right-=px(5);
     DrawTextW(dc,label,-1,&r,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
 }
@@ -131,36 +122,32 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     case WM_INITDIALOG: {
         s=(FolderState*)l;
         SetWindowLongPtr(dlg,DWLP_USER,l);
-        RECT root;
-        GetWindowRect(GetParent(dlg),&root);
-        SetWindowPos(dlg,HWND_TOP,root.left,root.top,px(620),px(432),SWP_NOACTIVATE);
-        DWORD round=2;
-        DwmSetWindowAttribute(dlg,33,&round,sizeof(round));
+        flag(dlg,L"WivrePicker",TRUE);
+        dialogFrame(dlg,px(78),px(258)-px(78));
         const WCHAR *title=tr(L"Choose a folder",L"选择安装目录");
         SetWindowTextW(dlg,title);
-        child(dlg,L"STATIC",title,SS_LEFT,0,36,24,407,40,2);
-        child(dlg,L"STATIC",tr(L"Folder",L"路径"),SS_LEFT,0,36,62,90,22,0);
-        HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,36,87,322,40,0);
+        label(dlg,title,4901,PAD,14,CONTENT,40,TITLE_TEXT);
+        label(dlg,tr(L"Folder",L"路径"),4902,PAD,54,CONTENT,22,MUTED_TEXT);
+        HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,PAD,78,456,38,MESSAGE);
         inset(edit);
         SendMessage(edit,EM_SETLIMITTEXT,MAX_PATH-9,0);
         SendMessage(edit,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(6),px(6)));
-        folderButton(dlg,tr(L"Open",L"打开"),OPEN,365,87,76,40);
-        folderButton(dlg,tr(L"Up",L"上一级"),UP,35,163,137,35);
-        folderButton(dlg,tr(L"Home",L"用户目录"),HOME,35,202,137,35);
-        folderButton(dlg,tr(L"Programs",L"应用目录"),PROGRAMS,35,241,137,35);
-        folderButton(dlg,tr(L"Drives",L"本机磁盘"),DRIVES,35,280,137,35);
-        // Windows UI Automation obtains a list box name from a preceding
-        // label. WM_SETTEXT on the list itself is ignored by that provider.
-        child(dlg,L"STATIC",tr(L"Folders",L"文件夹"),SS_LEFT,LIST_TITLE,184,157,399,21,0);
+        folderButton(dlg,tr(L"Open",L"打开"),OPEN,488,78,88,38);
+        folderButton(dlg,tr(L"Up",L"上一级"),UP,PAD,126,134,30);
+        folderButton(dlg,tr(L"Home",L"用户目录"),HOME,PAD,160,134,30);
+        folderButton(dlg,tr(L"Programs",L"应用目录"),PROGRAMS,PAD,194,134,30);
+        folderButton(dlg,tr(L"Drives",L"本机磁盘"),DRIVES,PAD,228,134,30);
+        // UI Automation obtains a list box name from a preceding label.
+        label(dlg,tr(L"Folders",L"文件夹"),LIST_TITLE,182,126,394,22,MUTED_TEXT);
         HWND list=child(dlg,L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_SORT|LBS_OWNERDRAWFIXED|
-            LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,179,399,118,0);
+            LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,182,148,394,108,MESSAGE);
         SetWindowSubclass(list,folderKeys,1,0);
         SetWindowSubclass(edit,folderKeys,1,0);
         SetWindowTheme(list,contrastMode ? NULL : L"DarkMode_Explorer",NULL);
-        SendMessage(list,LB_SETITEMHEIGHT,0,px(29));
-        child(dlg,L"STATIC",L"",SS_LEFT|SS_NOPREFIX,NOTE,184,300,394,36,0);
-        folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);
-        folderButton(dlg,tr(L"Use folder",L"选择此目录"),IDOK,422,360,162,46);
+        SendMessage(list,LB_SETITEMHEIGHT,0,px(27));
+        label(dlg,L"",NOTE,PAD,266,CONTENT,32,MUTED_TEXT);
+        folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,SECONDARY_X,ACTION_Y,104,ACTION_HEIGHT);
+        folderButton(dlg,tr(L"Use folder",L"选择此目录"),IDOK,PRIMARY_X,ACTION_Y,144,ACTION_HEIGHT);
         WCHAR path[MAX_PATH];
         StringCchCopyW(path,ARRAYSIZE(path),s->current);
         while (!PathIsDirectoryW(path) && !PathIsRootW(path) && PathRemoveFileSpecW(path)) {}
@@ -170,7 +157,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         SendMessage(edit,EM_SETSEL,0,-1);
         return FALSE;
     }
-    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE:
+    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
         updateAppearance(GetParent(dlg),dlg);
         break;
     case WM_LBUTTONDOWN:
@@ -181,10 +168,10 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         backdrop(dlg,(HDC)w);
         return TRUE;
     case WM_CTLCOLORSTATIC: return (INT_PTR)material((HWND)l,(HDC)w);
-    case WM_CTLCOLORLISTBOX: return (INT_PTR)material((HWND)l,(HDC)w);
+    case WM_CTLCOLORLISTBOX: return (INT_PTR)fieldMaterial((HDC)w);
     case WM_CTLCOLOREDIT: return (INT_PTR)fieldMaterial((HDC)w);
     case WM_MEASUREITEM:
-        ((MEASUREITEMSTRUCT*)l)->itemHeight=px(29);
+        ((MEASUREITEMSTRUCT*)l)->itemHeight=px(27);
         return TRUE;
     case WM_DRAWITEM:
         folderItem((DRAWITEMSTRUCT*)l);
