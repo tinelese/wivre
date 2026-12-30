@@ -3714,12 +3714,12 @@ export function ChannelsActionDialog({
                           />
                         )}
 
-                      <ApiKeyStrategyFields
+                      {apiKeyMode && <ApiKeyStrategyFields
                         value={apiKeyStrategy}
                         switchAfter={apiKeyRoundRobinSwitchAfter}
                         onChange={(value) => setApiKeyStrategy(value)}
                         onSwitchAfterChange={(value) => setApiKeyRoundRobinSwitchAfter(value)}
-                      />
+                      />}
 
                       {isZenmuxType && (
                         <FormField

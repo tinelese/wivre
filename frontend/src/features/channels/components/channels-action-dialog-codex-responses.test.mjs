@@ -72,7 +72,7 @@ test('Codex form state never carries a WebSocket transport, other providers keep
 });
 
 test('Codex API format is a fixed Responses label with one labeled transport selector', () => {
-  const block = between("{selectedProvider === 'codex' && (", "{selectedProvider === 'claudecode' && !compatible && (");
+  const block = between("{selectedProvider === 'codex' && (", "{isCopilotType && (");
   assert.doesNotMatch(block, /SelectDropdown|OPENAI_RESPONSES_WEBSOCKET/, 'Codex must not offer a Responses / Responses WS selector');
   assert.match(block, /getApiFormatLabel\(OPENAI_RESPONSES\)/);
   assert.match(block, /<label[^>]*>\s*\{getApiFormatLabel\(OPENAI_RESPONSES\)\}\s*<select data-testid='codex-transport'/);
@@ -115,7 +115,7 @@ test('localizes the Codex WebSocket checkbox, derived URL and legacy upgrade not
 });
 
 test('Codex maps the preferred transport to the WebSocket preference and saves it on create and edit', () => {
-  const format = between("{selectedProvider === 'codex' && (", "{selectedProvider === 'claudecode' && !compatible && (");
+  const format = between("{selectedProvider === 'codex' && (", "{isCopilotType && (");
   assert.match(format, /setPreferResponsesWebSocket\(event.target.value === 'prefer'\)/);
   assert.match(format, /!codexResponsesWebSocket \? 'http' : \(preferResponsesWebSocket \?\? initialRow\?\.settings\?\.preferResponsesWebSocket\) \? 'prefer' : 'available'/);
   const submit = between('const onSubmit = async', 'const addModel = () =>');
