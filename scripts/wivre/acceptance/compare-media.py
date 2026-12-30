@@ -83,3 +83,16 @@ for key in runs:
     loop[key] = summary(rows)
     assert loop[key]["deltas"] == (410 if key.startswith("current") else 0)
 (root / "loop.json").write_text(json.dumps(loop, indent=2) + "\n")
+
+# Read every stored ingress frame and paired execution after the measured loop.
+archive = {}
+for key, stats in loop.items():
+    stored = json.loads((root / f"loop-{key}-db.json").read_text())
+    assert stored["pairs"] == len(stored["readUS"]) == stats["n"]
+    assert stored["verifiedInputBytes"] == stats["InboundJSON"]
+    assert stored["growthBytes"] > 0 and stored["executionBytes"] > 0
+    assert stored["growthBytes"] == stored["pagesAfterBytes"] - stored["pagesBeforeBytes"]
+    values = sorted(stored["readUS"])
+    stored["readUS"] = {"p50": statistics.median(values), "p95": values[math.ceil(.95 * len(values)) - 1]}
+    archive[key] = stored
+(root / "loop-db.json").write_text(json.dumps(archive, indent=2) + "\n")
