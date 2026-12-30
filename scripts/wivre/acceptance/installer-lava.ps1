@@ -66,6 +66,9 @@ if ($hi -le $lo) {throw 'Missing progress range'}
 $shots=[System.Collections.Generic.List[System.Drawing.Bitmap]]::new()
 $stamps=@()
 $expected=0
+$counters='WivreFaces','WivreRibbons','WivreTracks'
+$counts=@{}
+foreach ($key in $counters) {$counts[$key]=[WivreWindow]::GetProp($Window,$key).ToInt32()}
 $cpu=($app.TotalProcessorTime).TotalMilliseconds
 try {
     try {
@@ -96,6 +99,7 @@ try {
             } finally { $draw.Dispose() }
             $stamps+=$clock.ElapsedMilliseconds
         }
+        foreach ($key in $counters) {$counts[$key]=[WivreWindow]::GetProp($Window,$key).ToInt32()-$counts[$key]}
         $app.Refresh()
         $cpu=[Math]::Round($app.TotalProcessorTime.TotalMilliseconds-$cpu)
     } finally {
@@ -117,7 +121,7 @@ try {
     }
     $report=[ordered]@{
         frames=$count; elapsedMs=$stamps[-1]; timestampsMs=$stamps; setupCpuMs=$cpu
-        trackPixels=$gauge.Width; expectedPixels=$expected; heldPixels=@($edge | Sort-Object -Unique)
+        paintCounts=$counts; trackPixels=$gauge.Width; expectedPixels=$expected; heldPixels=@($edge | Sort-Object -Unique)
         heldFrames=$edge.Count; lavaRange=[WivreLight]::Temporal($liquid)
         reflectionRange=[WivreLight]::Temporal($gleam); shadowRange=[WivreLight]::Temporal($shade)
         headerRange=[WivreLight]::Temporal($header); unfilledRange=[WivreLight]::Temporal($cold)
@@ -130,7 +134,7 @@ try {
         throw 'Progress moved without a native position change'
     }
     if ($report.headerRange -lt 8 -or $report.lavaRange -lt 16 -or $report.reflectionRange -lt 12 -or
-        $report.shadowRange -lt 2 -or $report.reflectionCorrelation -lt .30) {
+        $report.shadowRange -lt 2 -or $report.reflectionCorrelation -lt .30 -or $report.shadowCorrelation -gt -.30) {
         throw 'Insufficient motion or localized lighting of the held progress bar'
     }
     Write-Output "PASS moving lava with stable native progress, reflections, contact shadow and a stationary empty track"
