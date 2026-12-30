@@ -3,6 +3,8 @@ package responses
 import (
 	"bytes"
 	"encoding/json"
+	"slices"
+	"strings"
 
 	"github.com/tinelese/wivre/llm"
 )
@@ -42,7 +44,12 @@ func attachOpenAIResponsesRequestExtensions(chatReq *llm.Request, req *Request, 
 		return
 	}
 
-	raw := parseRawRequestFragments(rawBody)
+	// A structurally represented message already has all of its input.
+	// Unknown native items still need the verbatim array and their indices.
+	needsItems := slices.ContainsFunc(req.Input.Items, func(item Item) bool {
+		return !isStructurallyRepresentedInputItem(item.Type)
+	})
+	raw := parseRawRequestFragments(rawBody, needsItems)
 	var experimental json.RawMessage
 	reasoningContext := ""
 	numericEffort := ""
@@ -81,7 +88,7 @@ type rawRequestFragments struct {
 	InputItems []json.RawMessage
 }
 
-func parseRawRequestFragments(rawBody []byte) rawRequestFragments {
+func parseRawRequestFragments(rawBody []byte, needsItems bool) rawRequestFragments {
 	if len(rawBody) == 0 {
 		return rawRequestFragments{}
 	}
@@ -91,16 +98,26 @@ func parseRawRequestFragments(rawBody []byte) rawRequestFragments {
 		ToolChoice json.RawMessage   `json:"tool_choice"`
 		Input      json.RawMessage   `json:"input"`
 	}
-	if err := json.Unmarshal(rawBody, &raw); err != nil {
-		return rawRequestFragments{}
-	}
-	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(rawBody, &fields); err != nil {
+	fields, err := ReadRequestFields(rawBody)
+	if err != nil {
 		return rawRequestFragments{}
 	}
 
+	// Preserve encoding/json's case-insensitive struct matching in source
+	// order if an alternate spelling of a known key was supplied.
+	if hasFoldedFragmentName(fields) {
+		if json.Unmarshal(rawBody, &raw) != nil {
+			return rawRequestFragments{}
+		}
+	} else {
+		raw.Input, raw.ToolChoice = fields["input"], fields["tool_choice"]
+		if tools := fields["tools"]; len(tools) != 0 && json.Unmarshal(tools, &raw.Tools) != nil {
+			return rawRequestFragments{}
+		}
+	}
+
 	var inputItems []json.RawMessage
-	if len(raw.Input) > 0 && json.Unmarshal(raw.Input, &inputItems) != nil {
+	if needsItems && len(raw.Input) > 0 && json.Unmarshal(raw.Input, &inputItems) != nil {
 		inputItems = nil
 	}
 
@@ -112,13 +129,24 @@ func parseRawRequestFragments(rawBody []byte) rawRequestFragments {
 	}
 }
 
+func hasFoldedFragmentName(fields map[string]json.RawMessage) bool {
+	for name := range fields {
+		for _, canonical := range [...]string{"input", "tools", "tool_choice"} {
+			if name != canonical && strings.EqualFold(name, canonical) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func attachOpenAIResponsesRawRequestFields(chatReq *llm.Request, rawBody []byte, fieldNames []string) {
 	if chatReq == nil || len(rawBody) == 0 {
 		return
 	}
 
-	var fields map[string]json.RawMessage
-	if json.Unmarshal(rawBody, &fields) != nil {
+	fields, err := ReadRequestFields(rawBody)
+	if err != nil {
 		return
 	}
 	rawFields := selectRawRequestFields(fields, fieldNames)
@@ -368,8 +396,8 @@ func marshalRequestPayload(payload Request, llmReq *llm.Request) ([]byte, error)
 		return nil, err
 	}
 
-	var obj map[string]json.RawMessage
-	if err := json.Unmarshal(body, &obj); err != nil {
+	obj, err := ReadRequestFields(body)
+	if err != nil {
 		return nil, err
 	}
 	mergeRawRequestFields(obj, requestExt)
@@ -426,8 +454,8 @@ func marshalCompactRequestPayload(payload CompactAPIRequest, llmReq *llm.Request
 		return body, nil
 	}
 
-	var obj map[string]json.RawMessage
-	if err := json.Unmarshal(body, &obj); err != nil {
+	obj, err := ReadRequestFields(body)
+	if err != nil {
 		return nil, err
 	}
 	mergeRawRequestFields(obj, requestExt)

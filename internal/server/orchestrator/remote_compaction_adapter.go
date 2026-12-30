@@ -1534,7 +1534,17 @@ func (a *remoteCompactionAdapter) markBridgeStreamFailed(ctx context.Context, ex
 }
 
 func parseRemoteCompactionRequest(body []byte) (*remoteCompactionReference, string, string, error) {
-	envelope, input, err := decodeResponsesInput(body)
+	envelope, err := responses.ReadRequestFields(body)
+	if err != nil {
+		return nil, "", "", fmt.Errorf("decode Responses request: %w", err)
+	}
+	// The outer decoder already validated the array. Unless a checkpoint
+	// (including an escaped type) is possible, nothing needs the raw items.
+	rawInput := envelope["input"]
+	if len(rawInput) > 0 && rawInput[0] == '[' && !mayHaveHistoryCheckpoint(rawInput) {
+		return nil, responseEnvelopeThreadID(envelope), responseEnvelopeModel(envelope), nil
+	}
+	input, err := decodeResponseItems(rawInput)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -1672,18 +1682,26 @@ func decodeResponsesInput(body []byte) (map[string]json.RawMessage, []json.RawMe
 	if err := json.Unmarshal(body, &envelope); err != nil {
 		return nil, nil, fmt.Errorf("decode Responses request: %w", err)
 	}
+	input, err := decodeResponseItems(envelope["input"])
+	if err != nil {
+		return nil, nil, err
+	}
+	return envelope, input, nil
+}
+
+func decodeResponseItems(raw json.RawMessage) ([]json.RawMessage, error) {
 	var input []json.RawMessage
-	if raw := envelope["input"]; len(raw) > 0 {
+	if len(raw) > 0 {
 		if err := json.Unmarshal(raw, &input); err != nil {
 			var text string
 			if json.Unmarshal(raw, &text) != nil {
-				return nil, nil, fmt.Errorf("decode Responses input: %w", err)
+				return nil, fmt.Errorf("decode Responses input: %w", err)
 			}
 			input = responseSessionInputItems(raw)
 		}
 	}
 
-	return envelope, input, nil
+	return input, nil
 }
 
 func setResponseEnvelopeInput(envelope map[string]json.RawMessage, input []json.RawMessage) error {

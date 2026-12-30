@@ -137,8 +137,8 @@ func decodeResponsesSessionRecord(requestBody, responseBody []byte) *responsesSe
 		return nil
 	}
 
-	var requestPayload map[string]json.RawMessage
-	if json.Unmarshal(requestBody, &requestPayload) != nil || requestPayload == nil ||
+	requestPayload, err := responses.ReadRequestFields(requestBody)
+	if err != nil || requestPayload == nil ||
 		responseSessionString(requestPayload["previous_response_id"]) != "" {
 		return nil
 	}
