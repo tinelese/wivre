@@ -1,5 +1,196 @@
 # Wivre 工作区设计评审
 
+## Beta25 操作指南
+
+[候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [平台验证](WIVRE-STATUS.md) · [升级前备份](RECOVERY.md) · [存储和速度](STORAGE.md) · [SHA-256](docs/beta25/SHA256SUMS)
+
+从 Beta23 或 Beta24 升级前先退出网关和托盘，另存整个资料目录、程序、配置和外部文件。首次打开 Beta23 的副本时会转换历史记录。旧版本回退要使用升级前的独立副本。Android 调试版有单独的资料目录。
+
+### 安装和桌面
+
+- **安装目录**　安装器读取 Windows 界面语言与系统消息字体。简体中文和英文共用一套界面。点“浏览”可选择父目录，返回后确认实际安装路径。目录选择、确认和卸载延续同一套布局。安装到当前用户。
+- **材质与动效**　在支持的本机 Windows 11 桌面上使用系统 Acrylic 毛玻璃和外窗圆角。外窗、输入路径与操作按钮共用暗红色玻璃。顶缘的红色细流与进度条保持运动，玻璃边缘的反光和下方暗影跟随亮部移动。进度长度取自实际安装器。打开目录选择时暂停底层动画。系统关闭动画后保留静态进度和文字。可查看[安装器动效录像](docs/beta25/setup-flow.mp4)。远程会话、Server、关闭透明效果或系统不支持时使用实色背景，高对比度模式跟随系统配色。
+- **窗口与语言**　拖动顶部中间的空白即可移动窗口。宽度不足时，最右侧的常用工具收进“更多”。在本机网关的“设置 → 显示与提示”选择中文、English 或跟随系统，托盘菜单同步变化。托盘更改也会传回本机工作区。远程网页无权改写本机语言。
+- **固定入口**　在“设置 → 导航与工作区”选择侧栏或顶部，从有权访问的全部功能逐项固定。例如可以分别固定请求、追踪、线程和存储与清理。桌面用 Ctrl+K 搜索。手机底栏最多固定三项，另保留“更多”。切换个人版和团队版会分开记住顺序。
+- **设置与模型**　一级菜单和内容分别滚动。存储页直接显示占用，记录、清理、位置为同级小菜单。切换它们保留左侧位置。模型列表保留完整详情，桌面和手机按可用宽度排版。
+
+### 接入渠道
+
+进入“上游渠道 → 添加渠道”，先选择服务商，再到“连接”选择凭据。使用 API 密钥时选择实际协议。使用账号时点相应的 OAuth 按钮，进入授权界面。Codex 和 Claude Code 的旧“兼容”选项表示第三方 API 密钥接口，容易和账号授权混淆。已有的第三方配置仍可编辑。
+
+|服务商|账号入口|说明|
+|---|---|---|
+|OpenAI|Codex OAuth|保留已有 auth.json 导入入口|
+|Anthropic|Claude Code OAuth|独立于 API 密钥模式|
+|Google|Gemini OAuth|沿用 Gemini 的 Antigravity 授权流程|
+|xAI|Grok OAuth|沿用 xAI 的订阅账号流程|
+
+自动测试检查了四个入口和授权起始地址，未提交真实账号或调用付费服务。
+
+### 编辑已有渠道
+
+进入“上游渠道”，点渠道行上的编辑按钮。切换任务会保留草稿。统一用底部的“保存更改”提交，出错时会转到对应分区并定位字段。
+
+|任务|可改内容|
+|---|---|
+|连接|名称、服务商、API 格式、地址、凭据、标签和备注。保留已有密钥或 OAuth 账号时无需再次填写。更换账号时再授权。|
+|模型|获取、搜索、添加或移除模型，配置测试与同步。|
+|路由|设置路由层级、流式策略与供应商配额策略。多密钥渠道还可选择密钥使用方式。|
+|传输|设置透传方式、代理与超时。|
+|重试|查看重试条件和请求整理规则。|
+
+### 自动定价
+
+模型价格中，渠道定价优先，其次是模型库和内置参考价。选择已有明确价格的模型即可自动计算后续记录，无需为每个渠道逐项保存。修改渠道定价不会回写历史。订阅兑换、折扣和第三方转售价格可能不同。仅有美元参考价而网关使用其他币种时，请在渠道定价中确认换算。自动估算缺少必需的缓存费率时不记为免费。
+
+DeepSeek Flash 和 V4 Pro 支持[人民币时段价](https://api-docs.deepseek.com/zh-cn/quick_start/pricing/)及[美元时段价](https://api-docs.deepseek.com/quick_start/pricing/)。快照取自 2026 年 12 月 30 日，节假日采用[2026 年](https://www.beijing.gov.cn/cs/gncs/zcwj/202603/t20260327_4568275.html)和[2027 年](https://www.forestry.gov.cn/lyj/1/szxx/20261105/695102.html)公布的假期安排。后续年份如无法判定高峰时段，保留为未定价。既有模型 ID 和用户设置保持原样。
+
+在“上游渠道 → 渠道行菜单 → 模型价格”查看自动关联结果。只想更改单个渠道的价格时，切换到“渠道定价”。
+
+### 查询供应商配额
+
+- 在“设置 → 供应商配额”查看已连接且能查询的渠道。已有内置采集器沿用自己的采集设置。顶部配额入口按需开启。
+- 供应商提供余额接口时，可用[扩展清单](plugins/examples/quota-preset/manifest.json)声明路径和字段。打开页面只列出扩展来源。点击“查询配额”后网关才向显示的地址发出一次请求。真实零余额显示为零，接口异常会明确提示。扩展查询结果只用于展示。
+- 没有对应接口时，无法推算真实余额。渠道路由策略决定内置采集器判定配额耗尽后如何处理。阅读[接入示例和支持范围](docs/zh/development/plugins.md#读取供应商配额)。
+
+### 继续中断的请求
+
+如果 Responses 的上游在输出前拒绝完整历史，返回特定的无参数 `30000` 错误，Wivre 在符合条件且还有重试次数时尝试一次同渠道恢复。它保留消息、代理交付内容、调用与工具结果，清除旧轮次的可选传输信息。只带未解析历史引用、请求已取消或已向客户端输出内容时，不启动这项恢复。连续拒绝会保留错误和追踪编号。该机制不会猜测上游未指出的参数。
+
+### 网关用量
+
+在“网关用量”点击“用量记录”“总消耗 Token”或“已知费用”会切换到对应趋势。标题、数字、说明与四角都能点击。键盘用户可用 Tab 聚焦后按空格键或 Enter。费用下的覆盖数用于判断还有多少条记录缺少定价。
+
+### 界面实测
+
+[Windows 安装与桌面](#setup) · [安装器专项检查](#fixture) · [编辑渠道](#editor) · [在手机上编辑](#phone-editor) · [接入账号](#accounts) · [供应商配额与用量](#limits) · [模型自动关联](#auto) · [英文账号与配额](#provider) · [英文定价菜单](#price) · [设置与导航](#settings) · [侧栏收放](#side) · [Android](#devices)
+
+以下共 86 张原始图。桌面、网页和 Android 来自[同一次打包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357)，Windows 中文、放大字体及动画样本另用[控件预览程序](https://github.com/tinelese/wivre-recovery/actions/runs/52727422248)采集。Windows Server 的截图只能说明实色回退效果。[查看进度条与光影录像](docs/beta25/setup-flow.mp4)。
+
+<a id="setup"></a>
+
+### Windows 安装与桌面
+
+在安装包内直接选择目录。支持系统消息字体、高对比度和减少动画。以下安装窗口来自 Windows Server，使用纯色回退。
+
+[安装位置](docs/beta25/windows-setup.png) · [选择目录](docs/beta25/windows-browse.png) · [确认所选目录](docs/beta25/windows-selected-browse.png) · [选择本地或远程网关](docs/beta25/windows-launcher.png)
+
+[选择个人版和团队版](docs/beta25/windows-workspace.png) · [进入个人版后的工作区](docs/beta25/windows-personal.png) · [卸载与保留数据](docs/beta25/windows-uninstall.png) · [系统高对比度](docs/beta25/windows-contrast.png)
+
+[高对比度下选择文件夹](docs/beta25/windows-contrast-browse.png)
+
+<a id="fixture"></a>
+
+### 安装器专项检查
+
+中英文、150% 字号、动画过程和高对比度使用同一组控件的预览程序。预览程序中的所需空间为占位值。
+
+[简体中文](docs/beta25/setup-zh.png) · [中文目录选择窗口](docs/beta25/setup-browse.png) · [入场文字逐帧采样](docs/beta25/setup-entrance.png) · [中文进度界面](docs/beta25/setup-progress.png)
+
+[进度条逐帧采样](docs/beta25/setup-progress-motion.png) · [放大字体](docs/beta25/setup-large.png) · [放大字体下选择文件夹](docs/beta25/setup-large-browse.png) · [高对比度](docs/beta25/setup-contrast.png)
+
+[安装完成面板](docs/beta25/setup-finish.png) · [进度固定时的岩浆与周边反光](docs/beta25/setup-held.png) · [中文卸载窗口](docs/beta25/setup-uninstall.png)
+
+<a id="editor"></a>
+
+### 编辑渠道
+
+在已有渠道里按任务切换。切换时保留未保存的内容。默认隐藏凭据，改名或修改模型后无需重新输入。保存时会定位到需要补全的字段。
+
+[连接与身份](docs/beta25/zh-editor-connection.png) · [模型与测试](docs/beta25/zh-editor-models.png) · [路由与配额策略](docs/beta25/zh-editor-routing.png) · [请求透传和超时](docs/beta25/zh-editor-runtime.png)
+
+[重试与整理](docs/beta25/zh-editor-reliability.png) · [定位需补充的字段](docs/beta25/zh-editor-validation.png) · [管理已选模型](docs/beta25/zh-editor-model-list-1320.png)
+
+<a id="phone-editor"></a>
+
+### 在手机上编辑
+
+保存和取消位于底部。各页保留相同的任务顺序。
+
+[连接](docs/beta25/zh-editor-connection-390.png) · [模型](docs/beta25/zh-editor-models-390.png) · [路由](docs/beta25/zh-editor-routing-390.png) · [传输](docs/beta25/zh-editor-runtime-390.png)
+
+[重试](docs/beta25/zh-editor-reliability-390.png) · [窄屏连接](docs/beta25/zh-editor-connection-320.png) · [窄屏模型](docs/beta25/zh-editor-models-320.png) · [窄屏管理列表](docs/beta25/zh-editor-model-list-320.png)
+
+<a id="accounts"></a>
+
+### 接入账号
+
+选择服务商后，在“连接与身份”里选择登录方式。以下为手机宽度下的中文实测。
+
+[OpenAI 的 API 格式](docs/beta25/zh-channel-formats.png) · [Codex OAuth](docs/beta25/zh-oauth-openai.png) · [Claude Code OAuth](docs/beta25/zh-oauth-anthropic.png) · [Gemini OAuth](docs/beta25/zh-oauth-gemini.png)
+
+[Grok OAuth](docs/beta25/zh-oauth-xai.png)
+
+<a id="limits"></a>
+
+### 供应商配额与用量
+
+点击查询向测试供应商发起 HTTPS 请求。账户剩余积分、已用和重置时间来自接口。用量记录、总消耗 Token、已知费用三块均可整块点击。图中的 60 Token 和费用取自同一次模拟调用。
+
+[尚未连接可查询账号时](docs/beta25/zh-quota.png) · [供应商余额与账号](docs/beta25/zh-provider-reading.png) · [从顶部工具栏查询](docs/beta25/zh-provider-toolbar.png) · [手机查看余额](docs/beta25/zh-provider-reading-390.png)
+
+[供应商确实返回零余额](docs/beta25/zh-provider-zero-320.png) · [直接点指标切换趋势](docs/beta25/zh-usage-1320.png) · [手机用量与估算费用](docs/beta25/zh-usage-390.png)
+
+<a id="auto"></a>
+
+### 模型自动关联
+
+渠道菜单中的“模型价格”会列出来源。下拉框分别在桌面、平板和窄屏上实测。
+
+[模型价格来源和缺失项](docs/beta25/zh-pricing.png) · [桌面服务商菜单](docs/beta25/zh-price-provider-1320.png) · [桌面模型菜单](docs/beta25/zh-price-model-1320.png) · [平板服务商菜单](docs/beta25/zh-price-provider-820.png)
+
+[平板模型菜单](docs/beta25/zh-price-model-820.png) · [手机服务商菜单](docs/beta25/zh-price-provider-390.png) · [手机模型菜单](docs/beta25/zh-price-model-390.png) · [窄屏服务商菜单](docs/beta25/zh-price-provider-320.png)
+
+[窄屏模型菜单](docs/beta25/zh-price-model-320.png)
+
+<a id="provider"></a>
+
+### 英文账号与配额
+
+账号授权检查只生成授权地址。已接入的供应商支持查询时，设置页显示该账号及读取入口。
+
+[查看可查询的供应商](docs/beta25/channel-quota.png) · [Codex OAuth](docs/beta25/channel-oauth-openai.png) · [Claude Code OAuth](docs/beta25/channel-oauth-anthropic.png) · [Gemini OAuth](docs/beta25/channel-oauth-gemini.png)
+
+[Grok OAuth](docs/beta25/channel-oauth-xai.png)
+
+<a id="price"></a>
+
+### 英文定价菜单
+
+支持的模型先匹配已有渠道定价，再查模型库和内置参考。未知、歧义或缺少必要单价的记录保留为未定价。
+
+[参考价、时段与缓存单价](docs/beta25/price-automatic.png) · [桌面服务商列表](docs/beta25/price-picker-1320.png) · [平板选择服务商](docs/beta25/price-picker-820.png) · [手机价格菜单](docs/beta25/price-picker-390.png)
+
+<a id="settings"></a>
+
+### 设置与导航
+
+一级目录和内容区分别滚动。进入记录、清理、位置时保留目录位置。侧栏和工具栏分别固定常用功能。
+
+[存储与清理](docs/beta25/workspace-settings-storage-desktop.png) · [手机清理菜单](docs/beta25/workspace-storage-cleanup-phone.png) · [手机记录偏好](docs/beta25/workspace-settings-storage-phone.png) · [手机设置目录](docs/beta25/workspace-settings-hub-mobile.png)
+
+[独立固定侧栏与工具栏](docs/beta25/workspace-preferences-display.png) · [全部功能](docs/beta25/workspace-tools-personal-zh.png) · [模型完整详情](docs/beta25/zh-1440-model-details.png) · [手机完整详情](docs/beta25/zh-390-model-details.png)
+
+<a id="side"></a>
+
+### 侧栏收放
+
+以 Wivre Desktop 为项目名称。验证每次展开和收起过程中的标题位置及透明度变化，保留收放两端的截图。
+
+[976 像素，展开](docs/beta25/sidebar-976-expanded.png) · [976 像素，收起](docs/beta25/sidebar-976-collapsed.png) · [1024 像素，展开](docs/beta25/sidebar-1024-expanded.png) · [1024 像素，收起](docs/beta25/sidebar-1024-collapsed.png)
+
+[1440 像素，展开](docs/beta25/sidebar-1440-expanded.png) · [1440 像素，收起](docs/beta25/sidebar-1440-collapsed.png)
+
+<a id="devices"></a>
+
+### Android
+
+图片来自隔离模拟器。不同版本的调试包可以并存，发行包原地升级演练使用一次性签名。
+
+[Android 首次启动](docs/beta25/device-welcome.png) · [手机工作区](docs/beta25/device-workspace.png) · [平板旋转后保留未提交的名称](docs/beta25/tablet-editor-wide.png) · [平板竖屏](docs/beta25/tablet-workspace.png)
+
+[平板横屏](docs/beta25/tablet-workspace-wide.png) · [发行包升级后保留网关地址](docs/beta25/upgrade-updated.png) · [升级后恢复工作区](docs/beta25/upgrade-workspace.png)
+
 ## Beta23 操作指南
 
 [候选构建](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371) · [各平台验收和下载](WIVRE-STATUS.md) · [文件校验](docs/beta23/SHA256SUMS)

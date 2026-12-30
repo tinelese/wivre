@@ -2,22 +2,22 @@
 
 Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[下载 Beta23](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371) · [查看安装包摘要](../docs/beta23/SHA256SUMS) · [手机和平板界面](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
+[下载 Beta25](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [SHA-256](../docs/beta25/SHA256SUMS) · [手机和平板截图](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
 
 ## 选择安装包
 
-- 在 ARM64 手机上试用，请选 [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201595938) 里的 `wivre-1.0.0-beta23-arm64-v8a-debug.apk`，大小为 57.86 MiB。其他架构有 [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200409378)、[x86](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200663584) 和 [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199609550)。登录 GitHub 后可下载。
-- 调试包名为 `io.github.tinelese.wivre.debug.beta23`。它能与 Beta22 等早期调试版并存，各自保留独立数据。启动新版前请先在旧版通知中停止网关，释放 `127.0.0.1:18090`。卸载旧版之前先备份需要的数据。
-- 发行包名为 `io.github.tinelese.wivre`。ARM64 的 `release-unsigned` 文件为 50.60 MiB，尚未签名。版本 1.0.0-beta23，versionCode 1023，最低 API 24，目标 API 37。Android 依赖和包名见 [build.gradle](app/build.gradle)。
-- 使用 [API 24 手机](https://github.com/tinelese/wivre-recovery/actions/runs/52655081113)、[API 35 手机](https://github.com/tinelese/wivre-recovery/actions/runs/52655069156)、[API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52655063243)模拟器验证候选调试包。ARM64 包已完成文件检查，尚未在实体手机上验证。
+- 多数较新的实体手机使用 [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723)。试用请安装 `wivre-1.0.0-beta25-arm64-v8a-debug.apk`，大小为 57.96 MiB。另有 [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853)、[x86](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721) 和 [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656)。GitHub 下载需要登录。
+- 调试版包名为 `io.github.tinelese.wivre.debug.beta25`。它与 Beta23、Beta24 并存，使用独立的资料目录。先从旧版通知停止网关，释放 `127.0.0.1:18090`。请保留旧版及其备份，直至确认资料已妥善保存。
+- 发行版包名为 `io.github.tinelese.wivre`。ARM64 的 `release-unsigned` 为 50.69 MiB，尚未签名。版本 1.0.0-beta25，versionCode 1025，最低 API 24，目标 API 37。见 [build.gradle](app/build.gradle)。
+- [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52731228840) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52731214226) · [API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52731206986)。这些检查使用模拟器，ARM64 真机和长期后台运行仍待验证。
 
 ## 覆盖升级与调试版并存
 
-[API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52655104348)、[API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52655098208)、[API 37.2](https://github.com/tinelese/wivre-recovery/actions/runs/52655111706) 的手机模拟器分别取 Beta22 和 Beta23 的未签名发行包。每次演练都为两个版本生成一份共用的临时签名身份。安装 Beta22、保存带路径的地址、启动网关并停止后，以保留应用数据的方式安装 Beta23。检查版本号和应用 UID，核对网关实例标识、地址与停止状态。API 35 和 37.2 另核对中文与个人版工作区。设备返回桌面后第 4、8、12 秒均可访问网关，强制停止后可手动重启。此结果仅反映这些模拟器的短时行为。
+[API 24 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52731259490) · [API 35 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52731250987) · [API 37.2 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52731266876)
 
-[升级后的地址](../docs/beta23/upgrade-updated.png) · [升级后的工作区](../docs/beta23/upgrade-workspace.png) · [前一轮 Beta21 到 Beta22 的 API 35 记录](https://github.com/tinelese/wivre-recovery/actions/runs/52641359780)
+每次在同一台模拟器上使用同一把一次性测试密钥签署 Beta23 和 Beta25。安装前一版，保存带子路径的网关地址，启动并停止本机网关，再原地升级。核对版本、应用 UID、实例标识、地址及停止状态。API 35 和 37.2 也核对了语言和个人版工作区。另在 [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52731276340) 上核对了 Beta24 升级到 Beta25。未上传密钥或重签包。调试版不会自动导入旧版数据。
 
-上述演练没有上传临时签名密钥或重签包。调试版仍然使用版本独立的包名，安装 Beta23 调试包不会导入 Beta22 的本机资料。
+[升级后保存的地址](../docs/beta25/upgrade-updated.png) · [重新进入工作区](../docs/beta25/upgrade-workspace.png) · [桌面及服务端存储升级](../RECOVERY.md)
 
 ## 使用网关
 

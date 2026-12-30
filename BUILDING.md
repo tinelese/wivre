@@ -128,6 +128,7 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |review|Run the integration suite plus the native Linux app and package approved screenshots in an offline gallery|
 |migration|Compare Wivre Beta23 and the candidate, then read an isolated Beta23 database copy with a synthetic project key|
 |storage-lab|Compile the same replay fixture with Wivre Beta23 and the current revision. Compare the two in ABBA order on the same machine. Each mode includes mixed prompts, responses, dialogue history and stored event streams|
+|storage-engines|Check Wivre schema ownership, chunk reuse and binary response recovery on disposable PostgreSQL and MySQL instances|
 |storage-copy|Pause and resume compression of a generated 10 GiB SQLite subset. Check the source digest and reconstructed content|
 |serial|Run five unpaced serial comparisons with 6,000 measured calls per server and verify their order and accounting|
 |history|Resume a paced 3,400-row synthetic copy and read every request and response through the management API|
@@ -147,6 +148,10 @@ The history phase also runs five paired observations. Each alternates which proc
 
 Use the standard SDK package names `platforms;android-37.0` and `build-tools;37.0.0`. The platform archive uses a fractional API level in its package path. A read-only SDK needs the official package metadata as well as the platform libraries. Check that Gradle can discover the installation before relying on an offline build. Allow space for JVM service threads when sizing the build machine. The Android check verifies the debug signature, release alignment, both application identifiers and the two JUnit suites.
 
+
+### SQL storage checks
+
+Dispatch the existing hosted workflow with `phase=storage-engines` on the recovery repository. The job uses PostgreSQL 17 and MySQL 8.4 containers bound to ephemeral loopback ports on a GitHub-hosted Ubuntu runner. No application connection string is accepted. Each container holds a disposable database in temporary storage. The test checks the ownership guard, creates the Wivre schema, stores repeated request histories and large response frames, closes the database, reopens it and compares each payload byte for byte. It checks project boundaries and short event escapes too. The uploaded records contain engine versions, counts, sizes and the results of the checks.
 
 ## Rechecking an existing installation kit
 

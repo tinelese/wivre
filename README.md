@@ -2,9 +2,11 @@
 
 # Wivre
 
-[Beta23 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201256960) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201595938) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201715198) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199559596) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200409378) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200663584) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199609550) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201915131)
+[Beta25 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233151196) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232797522) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996783) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232666563)
 
-登录 GitHub 下载后，按 [SHA-256 清单](docs/beta23/SHA256SUMS)核对文件。Android 试用请选择 debug，release 尚未签名。Beta23 调试包与 Beta22 等早期版本分别保存数据。请保留旧版和备份。使用本机模式时，先从旧版通知中停止网关，释放 127.0.0.1:18090。制品预计保留至 2027-01-29。查看[Android 安装说明](android/README.md)、[界面截图与操作指南](WIVRE-DESIGN.md)和[平台验收](WIVRE-STATUS.md)。
+**从 Beta23 或 Beta24 升级前先备份。** 完全退出网关和托盘，保留程序、数据目录、配置与外部对象。先在副本上验证。Beta25 首次打开 Beta23 副本会转换 Wivre 历史记录，原 AxonHub 数据库不再接入。回退请用[升级前快照](RECOVERY.md)。查看[存储对照](STORAGE.md)与[界面操作指南](WIVRE-DESIGN.md)。
+
+登录 GitHub 后下载，按 [SHA-256 清单](docs/beta25/SHA256SUMS)核对。Windows 安装包 43.41 MiB。Android 试用选 [ARM64 调试包](android/README.md)，57.96 MiB。Beta23、Beta24 和 Beta25 调试版使用不同包名，可并存，资料各自保留。启动新版前先从旧版通知停止网关。发行 APK 尚未签名。候选制品预计保留至 2027-01-29。查看[各平台验证结果](WIVRE-STATUS.md)。
 
 [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [版本与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
@@ -15,7 +17,7 @@ Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商�
 ## 从第一条请求开始
 
 1. **启动网关**。Windows 可用当前用户安装包，或解压后运行 `Wivre.exe`。macOS 解压通用包后得到 `Wivre.app`。Linux 从应用菜单打开或运行 `wivre-desktop`。桌面版选择“启动本机网关”时默认监听 `127.0.0.1:18090`。也可连接已有的 Wivre HTTPS 管理地址，保留端口和部署子路径。
-2. **添加渠道**。进入“上游渠道”选择协议、上游地址、模型和默认测试模型。供应商密钥仅保存在渠道中。也可先在插件市场启用供应商预设。请核对预设和供应商当前可用模型。测试上游可能计费。
+2. **添加渠道**。进入“上游渠道”先选服务商，再选择 API 密钥或对应的 OAuth 登录。核对上游地址、模型和默认测试模型。供应商密钥仅保存在渠道中。也可先在插件市场启用供应商预设。请核对预设和供应商当前可用模型。测试上游可能计费。
 3. **选择模型和项目**。确认模型可通过目标渠道路由。切换到目标项目，创建只供当前客户端使用的 API 密钥。
 4. **接入客户端**。在概览打开“接入客户端”，复制 API 地址、Codex 配置片段或 Claude Code 环境变量示例。把项目密钥保存在本机的 `WIVRE_API_KEY` 环境变量中。示例保留当前部署子路径，不读取或修改本地配置文件。[Codex 配置](https://developers.openai.com/codex/config-advanced/)与 [Claude Code 网关配置](https://code.claude.com/docs/en/llm-gateway-connect)分别使用 Responses 和 Messages。
 5. **验证结果**。用工作台发出一次短请求。到“请求”打开详情核对返回结果、耗时和用量。失败时先查看每次尝试的渠道和原因，再修改路由或启停渠道。趋势和成功率图表按周期更新。
@@ -24,7 +26,9 @@ Wivre 是跨桌面和 Android 的 AI 网关。一个渠道连接上游供应商�
 
 例如发送三次请求，其中两次成功并各有一条用量日志，一次失败且没有用量。此时请求总数为 3，成功率为 66.7%，用量记录为 2。分析页的时间和维度筛选同时用于两类记录。请求取发起时间，用量取入账时间，跨日时两者可能分属不同日期。
 
-费用由网关按已有价格计算。已设置的免费价格可显示为零。没有价格的记录会标为“暂无价格”。只为部分记录计价时，金额是这些记录的小计。请用供应商账单复核实际扣费。
+打开渠道行菜单的“模型价格”核对价格来源。优先使用已有渠道价格，其次匹配模型库和内置参考价。已设置的免费价格可显示为零。没有价格的记录会标为“暂无价格”。只为部分记录计价时，金额是这些记录的小计。请用供应商账单复核实际扣费。
+
+在“设置 → 供应商配额”查看已连接账号。若供应商开放了余额接口，也可用[扩展](docs/zh/development/plugins.md#读取供应商配额)声明查询路径和响应字段。核对账号与目标地址后点“查询配额”，网关才会为该扩展发起一次请求。
 
 ## 独立服务端与 Android
 
