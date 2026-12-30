@@ -2553,6 +2553,8 @@ edited	internal/server/orchestrator/web_search_policy.go	internal/server/orchest
 edited	internal/server/orchestrator/web_search_policy_test.go	internal/server/orchestrator/web_search_policy_test.go
 edited	internal/server/orchestrator/websocket_socks_retry_test.go	internal/server/orchestrator/websocket_socks_retry_test.go
 added	-	internal/server/orchestrator/wivre_compaction_fields_test.go
+added	-	internal/server/orchestrator/wivre_history_append.go
+added	-	internal/server/orchestrator/wivre_history_append_test.go
 added	-	internal/server/orchestrator/wivre_history_index.go
 added	-	internal/server/orchestrator/wivre_history_index_test.go
 added	-	internal/server/orchestrator/wivre_history_restore_test.go

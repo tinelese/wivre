@@ -25,10 +25,13 @@ assert scale in ("probe", "screen")
 n = 9 if scale == "probe" else 412
 ticks = int((root / "ticks.txt").read_text())
 assert ticks > 0
-order = ["complete-1", "continued-1", "continued-2", "complete-2"]
+suite = sys.argv[3]
+assert suite in ("client", "archive")
+order = (["before-1", "after-1", "after-2", "before-2"] if suite == "archive" else
+         ["complete-1", "continued-1", "continued-2", "complete-2"])
 signatures, restored, reports, raw = {}, None, {}, {}
 for label in order[:2 if n == 9 else 4]:
-    mode = label.split("-")[0]
+    mode = "continued" if suite == "archive" else label.split("-")[0]
     tag = f"{scale}-{label}"
     rows = read(tag)
     db = read(tag + "-db")
@@ -43,6 +46,8 @@ for label in order[:2 if n == 9 else 4]:
     assert db["verifiedInputBytes"] == sum(s["InboundJSON"] for s in rows)
     assert db["imageBytes"] < db["verifiedInputBytes"]
     assert db["executionBytes"] > 0
+    if suite == "archive":
+        assert signatures.setdefault("executionBytes", db["executionBytes"]) == db["executionBytes"]
     assert len(db["readUS"]) == n
     for turn, sample in enumerate(rows, 1):
         assert sample["Turn"] == turn and sample["Delta"] == (turn > 2)
@@ -68,6 +73,6 @@ for label in order[:2 if n == 9 else 4]:
     summary.update(cpuSeconds=db["cpuTicks"] / ticks, readUS=stats(db["readUS"]), coldUS=stats(cold["readUS"]))
     reports[label] = summary
 
-(root / f"clients-{scale}.json").write_text(json.dumps({
+(root / f"{suite}s-{scale}.json").write_text(json.dumps({
     "turns": n, "contentSHA256": restored, "raw": raw, "trials": reports,
 }, indent=2) + "\n")

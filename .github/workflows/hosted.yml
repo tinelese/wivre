@@ -30,6 +30,7 @@ on:
           - replay-volume
           - replay-boundary
           - replay-client
+          - replay-archive
           - storage-engines
           - container
           - tools
@@ -126,7 +127,7 @@ jobs:
             cmd/wivre-desktop/go.sum
             cmd/pack-plugin/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'replay' && inputs.phase != 'replay-volume' && inputs.phase != 'replay-boundary' && inputs.phase != 'replay-client' && inputs.phase != 'storage-engines' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
+        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'replay' && inputs.phase != 'replay-volume' && inputs.phase != 'replay-boundary' && inputs.phase != 'replay-client' && inputs.phase != 'replay-archive' && inputs.phase != 'storage-engines' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -176,6 +177,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: cdf59306e7d6fa20ce241109f45147ce1fa21b39
+          persist-credentials: false
+          path: .baseline-checkout
+      - name: Load the frozen Wivre gateway before the archive append optimization
+        if: inputs.phase == 'replay-archive'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: 16acfb3e8a9f76be271c3177e6ad7a89abee5f83
           persist-credentials: false
           path: .baseline-checkout
       - name: Load the original tree for the change register
