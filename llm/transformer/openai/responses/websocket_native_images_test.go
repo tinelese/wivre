@@ -132,3 +132,59 @@ func TestNativeFullImageReplayRequiresLastAcceptedTurn(t *testing.T) {
 		})
 	}
 }
+
+func TestNativeToolScreenshotsFollowOnlyExactHistory(t *testing.T) {
+	const start = `{"type":"message","role":"user","content":"inspect"},`
+	const call = `{"type":"function_call","call_id":"call_1","name":"screen","arguments":"{}"}`
+	const answer = `{"type":"custom_tool_call","call_id":"call_2","name":"click","input":"here"}`
+	const extra = `{"type":"custom_tool_call_output","call_id":"call_2","output":"ok"}`
+	payload := func(t *testing.T, items string) map[string]any {
+		t.Helper()
+		p, err := buildWebSocketCreatePayload([]byte(`{"model":"test","input":[` + items + `]}`))
+		require.NoError(t, err)
+		return p
+	}
+	data := strings.Repeat("a", minInlineImage)
+	result := `{"type":"function_call_output","call_id":"call_1","output":[{"type":"input_text","text":"screen"},{"type":"input_image","image_url":"data:image/png;base64,` + data + `"}]}`
+	original := start + call + "," + result
+	for _, tc := range []struct{ name, replace, with string }{
+		{"match", "", ""},
+		{"pixel", "aaaa", "aaab"},
+		{"name", "click", "submit"},
+		{"input", "here", "there"},
+		{"remote", "data:image/png;base64,", "https://example.invalid/"},
+		{"file", `"image_url":`, `"file_id":"file_x","image_url":`},
+		{"encrypted", `"arguments":`, `"encrypted_function_args":"opaque","arguments":`},
+		{"wrong-kind", "custom_tool_call_output", "function_call_output"},
+		{"unpaired", `"call_2","output":`, `"call_9","output":`},
+		{"duplicate", `"call_2"`, `"call_1"`},
+		{"foreign-output", `"output":"ok"`, `"output":[{"type":"input_image","image_url":"https://example.invalid"}]`},
+		{"opaque", `"output":"ok"`, `"output":[{"type":"item_reference","id":"foreign"}]`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, pc, origin := nativeImageOwner(t)
+			first := &webSocketLease{pooled: pc, native: true, generation: pc.generation}
+			first.prepareNativeImages(ctx, payload(t, original), true)
+			require.NotNil(t, first.media)
+			output := strings.Replace(answer, "{", `{"id":"fc_1","status":"completed",`, 1)
+			first.rememberNativeImages("turn", []byte(`{"type":"response.completed","response":{"id":"turn","status":"completed","output":[`+output+`]}}`))
+			shared.GetResponsesLane(ctx).Remember(shared.ResponsesRecord{ID: "turn", Origin: origin})
+			next := &webSocketLease{pooled: pc, native: true, reused: true, generation: pc.generation}
+			input := original + "," + answer + "," + extra
+			if tc.replace != "" {
+				input = strings.ReplaceAll(input, tc.replace, tc.with)
+			}
+			p := payload(t, input)
+			next.prepareNativeImages(ctx, p, true)
+			if tc.name == "match" {
+				require.Equal(t, "turn", p["previous_response_id"])
+				require.Len(t, p["input"], 1)
+				require.Equal(t, "call_2", p["input"].([]any)[0].(map[string]any)["call_id"])
+			} else {
+				require.NotContains(t, p, "previous_response_id")
+				require.Len(t, p["input"], 5)
+			}
+			require.Zero(t, pc.retainedBytes)
+		})
+	}
+}
