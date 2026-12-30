@@ -3228,6 +3228,7 @@ edited	llm/transformer/openai/responses/websocket_retention_test.go	llm/transfor
 edited	llm/transformer/openai/responses/websocket_socks_test.go	llm/transformer/openai/responses/websocket_socks_test.go
 edited	llm/transformer/openai/responses/websocket_stateless_test.go	llm/transformer/openai/responses/websocket_stateless_test.go
 edited	llm/transformer/openai/responses/websocket_transfer_benchmark_test.go	llm/transformer/openai/responses/websocket_transfer_benchmark_test.go
+added	-	llm/transformer/openai/responses/wivre_websocket_create_test.go
 edited	llm/transformer/openai/tool_call_index.go	llm/transformer/openai/tool_call_index.go
 edited	llm/transformer/openai/tool_call_index_test.go	llm/transformer/openai/tool_call_index_test.go
 edited	llm/transformer/openai/tool_choice.go	llm/transformer/openai/tool_choice.go

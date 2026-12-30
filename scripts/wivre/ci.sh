@@ -593,6 +593,8 @@ case "$phase" in
     replay-archive) matched_client archive || exit 1 ;;
     replay-boundary)
         mkdir -p "$OUT/evidence"
+        check decode-large env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_DECODE_REPORT="$OUT/evidence/frames.json" \
+            go -C llm test -mod=readonly -count=1 -timeout 3m ./transformer/openai/responses -run '^TestWivreLargeCreate' || exit 1
         boundary_env=(GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" WIVRE_RESTORE_DB="$OUT/limits.db")
         check boundary env "${boundary_env[@]}" \
             go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivre(IngressBoundary|TransformedContinuation)$' || test -s "$OUT/evidence/limits.json" || exit 1
