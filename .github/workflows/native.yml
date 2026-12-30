@@ -229,6 +229,12 @@ jobs:
           go version
           go env GOOS GOARCH CGO_ENABLED
           go -C cmd/wivre-desktop test -mod=readonly -count=1 -timeout 30m ./...
+          native=(go -C cmd/wivre-desktop test -tags=wivre_native_test -v -run '^TestNativeChromeAndTray$' -count=1 -timeout 3m .)
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            env -u XDG_RUNTIME_DIR dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24' "${native[@]}"
+          else
+            "${native[@]}"
+          fi
           git diff --exit-code --quiet
       - name: Check the candidate workflow and verify its published checksums
         if: inputs.candidate_run != ''

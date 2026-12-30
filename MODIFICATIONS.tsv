@@ -147,6 +147,7 @@ moved and edited	cmd/axonhub-desktop/resources/tray.png	cmd/wivre-desktop/resour
 moved and edited	cmd/axonhub-desktop/session.go	cmd/wivre-desktop/session.go
 moved and edited	cmd/axonhub-desktop/session_test.go	cmd/wivre-desktop/session_test.go
 moved and edited	cmd/axonhub-desktop/startup_test.go	cmd/wivre-desktop/startup_test.go
+added	-	cmd/wivre-desktop/tray_acceptance_test.go
 moved and edited	cmd/axonhub-desktop/updates.go	cmd/wivre-desktop/updates.go
 moved and edited	cmd/axonhub-desktop/updates_test.go	cmd/wivre-desktop/updates_test.go
 added	-	cmd/wivre-desktop/workspace.go

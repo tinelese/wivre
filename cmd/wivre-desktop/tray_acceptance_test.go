@@ -1,0 +1,131 @@
+//go:build wivre_native_test
+
+// This executable runs in an isolated native UI session. It is never built
+// into the desktop client. No application database, account or external URL.
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/egoist/mygo"
+)
+
+func TestMain(m *testing.M) {
+	result := make(chan int, 1)
+	mygo.App.OnWindowAllClosed(func() {})
+	mygo.App.WhenReady(func() {
+		go func() {
+			defer recoverLog("native acceptance")
+			defer mygo.App.Quit()
+			result <- m.Run()
+		}()
+	})
+	if err := mygo.App.Run(); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	select {
+	case rc := <-result:
+		os.Exit(rc)
+	default:
+		os.Exit(1)
+	}
+}
+
+func TestNativeChromeAndTray(t *testing.T) {
+	const html = `<!doctype html><html><body style="margin:0">
+		<div class="wivre-native-drag-zone" style="height:56px;margin:0 auto;width:60%"></div>
+		<script>
+		window.received = '';
+		window.addEventListener('wivre:language', e => {window.received=e.detail.choice});
+		window.change = value => {
+			window.__WIVRE_CHOICE__=value;
+			window.__WIVRE_REVISION__=(window.__WIVRE_REVISION__||0)+1;
+			window.dispatchEvent(new Event('wivre:chrome'));
+		};
+		window.change('zh');
+		</script></body></html>`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html;charset=utf-8")
+		_, _ = fmt.Fprint(w, html)
+	}))
+	defer server.Close()
+	local := newShell(server.URL, desktopSession{})
+	local.prefsPath = panelPrefsPath(t.TempDir())
+	local.prefs.Language = "en"
+	var trayErr error
+	mygo.RunOnMain(func() {
+		local.applyLanguage()
+		local.tray, trayErr = mygo.NewTray(mygo.TrayOptions{Icon: trayIcon(), ToolTip: "Wivre"})
+		local.watchChrome()
+		local.workspace = managementWindow(server.URL+"/", server.URL+"/", "chrome-check", local)
+	})
+	if trayErr != nil {
+		t.Fatal(trayErr)
+	}
+	defer mygo.RunOnMain(func() {
+		local.quitting = true
+		local.workspace.Close()
+		local.tray.Destroy()
+	})
+	view := local.workspace
+	waitFor := func(label string, condition func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(20 * time.Second); time.Now().Before(deadline); {
+			if condition() {
+				return
+			}
+			time.Sleep(100 * time.Millisecond)
+		}
+		t.Fatal("timeout waiting for", label)
+	}
+	menuMatches := func(code, label string) bool {
+		ok := false
+		mygo.RunOnMain(func() {
+			items := local.trayMenu().Items()
+			ok = local.prefs.Language == code && len(items) > 2 && items[0].Label == label
+		})
+		return ok && readPanelPrefs(local.prefsPath).Language == code
+	}
+	waitFor("Chinese native menu following DOM ready", func() bool { return menuMatches("zh-Hans", "打开管理页") })
+	t.Log("PASS WebView changed the native tray to zh-Hans")
+	if view.web != nil {
+		waitFor("center title-bar target", func() bool {
+			view.mu.Lock()
+			defer view.mu.Unlock()
+			return view.drag != nil && view.drag.Width > 250 && view.drag.Height >= 48
+		})
+		if _, err := view.Page().Eval(`document.querySelector(".wivre-native-drag-zone").style.width="160px";window.change("en")`); err != nil {
+			t.Fatal(err)
+		}
+		waitFor("updated title-bar target", func() bool {
+			view.mu.Lock()
+			defer view.mu.Unlock()
+			return view.drag != nil && view.drag.Width >= 159 && view.drag.Width <= 161
+		})
+		t.Log("PASS native title-bar geometry updated after layout change")
+	} else if _, err := view.Page().Eval(`window.change("en")`); err != nil {
+		t.Fatal(err)
+	}
+	waitFor("English status-item menu", func() bool { return menuMatches("en", "Open admin") })
+	t.Log("PASS WebView changed the native tray to English")
+	mygo.RunOnMain(func() { local.setLanguage("zh-Hans") })
+	waitFor("language update back to WebView", func() bool {
+		value, err := mygo.EvalAs[string](view.Page(), "window.received")
+		return err == nil && value == "zh"
+	})
+	if _, err := view.Page().Eval(`window.change("system")`); err != nil {
+		t.Fatal(err)
+	}
+	want := "Open admin"
+	if nativeSystemLanguage() == "zh" {
+		want = "打开管理页"
+	}
+	waitFor("follow-system menu", func() bool { return menuMatches("", want) })
+	t.Log("PASS two-way locale and follow-system preference")
+}
