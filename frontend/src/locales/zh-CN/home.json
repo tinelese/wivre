@@ -14,7 +14,7 @@
   "home.failed": "失败请求",
   "home.allTime": "累计",
   "home.change": "本周较上周 {{value}}%",
-  "home.month": "网关本月请求 {{value}} 次",
+  "home.month": "本月 {{value}}",
   "home.projectUsage": "项目用量",
   "home.records": "按累计用量记录数排序，最多显示五个项目。",
   "home.noUsage": "产生第一条用量记录后，这里将显示各项目的使用情况。",

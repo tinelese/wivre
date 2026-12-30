@@ -107,5 +107,5 @@
   "dashboard.stats.terminalSuccess": "All-time success rate",
   "dashboard.stats.allTimeFailed": "All-time failures",
   "dashboard.stats.terminalNote": "Rate uses completed and failed requests",
-  "dashboard.stats.projectFailures": "Current project failures"
+  "dashboard.stats.projectFailures": "Project failures"
 }

@@ -14,7 +14,7 @@
   "home.failed": "Failed requests",
   "home.allTime": "All time",
   "home.change": "vs last week {{value}}%",
-  "home.month": "Gateway · {{value}} requests this month",
+  "home.month": "This month {{value}}",
   "home.projectUsage": "Usage by project",
   "home.records": "Top 5 projects by recorded usage entries, all time.",
   "home.noUsage": "Project activity will appear after the first usage record.",
