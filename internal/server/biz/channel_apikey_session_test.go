@@ -57,3 +57,41 @@ func TestTraceStickyKeyProvider_DisabledCachedCredentialIsReplaced(t *testing.T)
 	require.Contains(t, ch.cachedEnabledAPIKeys, next)
 	require.Equal(t, next, provider.Get(ctx))
 }
+
+func TestSharedStickyAffinitySurvivesSnapshotAndRespectsOptOut(t *testing.T) {
+	keys := []string{"fixture-a", "fixture-b", "fixture-c", "fixture-d"}
+	state := new(apiKeySelectionState)
+	provider := func(disabled ...string) *sharedStickyKeyProvider {
+		ch := withStrategy(newKeyChannel(42, keys, disabled...), objects.APIKeyStrategySticky)
+		ch.apiKeyState = state
+		return newSharedStickyKeyProvider(ch)
+	}
+	for _, source := range []string{"thread", "transport", "prompt"} {
+		t.Run(source, func(t *testing.T) {
+			ctx := contexts.EnsureContainer(shared.WithSessionScope(t.Context(), "project:1"))
+			switch source {
+			case "thread":
+				ctx = contexts.WithThread(ctx, &ent.Thread{ID: 888})
+			case "transport":
+				ctx = shared.WithSessionID(ctx, "tenant-session")
+			}
+			ctx = WithPromptAffinity(ctx, "private-prefix")
+			seed := channelAPIKeyAffinitySeed(ctx)
+			require.NotEmpty(t, seed)
+			require.NotContains(t, seed, "private-prefix")
+			expect := rendezvousSelect(keys, seed)
+			require.Equal(t, expect, provider().Get(ctx))
+			require.Equal(t, expect, provider().Get(ctx))
+			changed := provider(expect).Get(ctx)
+			require.NotEqual(t, expect, changed)
+			require.Equal(t, changed, provider().Get(ctx))
+		})
+	}
+	require.Empty(t, channelAPIKeyAffinitySeed(WithPromptAffinity(t.Context(), "private-prefix")))
+	ctx := shared.WithSessionScope(t.Context(), "project:1")
+	require.Empty(t, channelAPIKeyAffinitySeed(WithPromptAffinity(ctx, "")))
+	require.NotEqual(t, channelAPIKeyAffinitySeed(WithPromptAffinity(ctx, "private-prefix")),
+		channelAPIKeyAffinitySeed(WithPromptAffinity(shared.WithSessionScope(ctx, "project:2"), "private-prefix")))
+	ctx = shared.WithSessionID(ctx, "session")
+	require.Equal(t, channelAPIKeyAffinitySeed(ctx), channelAPIKeyAffinitySeed(WithPromptAffinity(ctx, "private-prefix")))
+}

@@ -2014,6 +2014,7 @@ edited	internal/server/biz/video.go	internal/server/biz/video.go
 edited	internal/server/biz/video_test.go	internal/server/biz/video_test.go
 edited	internal/server/biz/webhook_notifier.go	internal/server/biz/webhook_notifier.go
 edited	internal/server/biz/webhook_notifier_test.go	internal/server/biz/webhook_notifier_test.go
+added	-	internal/server/biz/wivre_affinity_replay_test.go
 added	-	internal/server/biz/wivre_block_sweep_test.go
 added	-	internal/server/biz/wivre_body_owner_test.go
 added	-	internal/server/biz/wivre_events.go
