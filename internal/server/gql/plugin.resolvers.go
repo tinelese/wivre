@@ -235,7 +235,7 @@ func (r *mutationResolver) CreatePluginUISession(ctx context.Context, pluginID s
 // Providers is the resolver for the providers field.
 func (r *pluginResolver) Providers(ctx context.Context, obj *plugin.InstalledPlugin) ([]*PluginProvider, error) {
 	return lo.Map(obj.Providers, func(item objects.PluginProviderSpec, _ int) *PluginProvider {
-		return &PluginProvider{ID: item.ID, Name: item.Name, BaseURL: item.BaseURL, Protocol: item.Protocol, Models: item.Models}
+		return &PluginProvider{ID: item.ID, Name: item.Name, BaseURL: item.BaseURL, Protocol: item.Protocol, Models: item.Models, Quota: item.Quota}
 	}), nil
 }
 

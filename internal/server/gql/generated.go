@@ -443,6 +443,7 @@ type ComplexityRoot struct {
 		AutoSyncModelPattern    func(childComplexity int) int
 		AutoSyncSupportedModels func(childComplexity int) int
 		BaseURL                 func(childComplexity int) int
+		BudgetUsage             func(childComplexity int) int
 		ChannelModelPrices      func(childComplexity int) int
 		ChannelProbes           func(childComplexity int) int
 		CreatedAt               func(childComplexity int) int
@@ -469,6 +470,20 @@ type ComplexityRoot struct {
 		Type                    func(childComplexity int) int
 		UpdatedAt               func(childComplexity int) int
 		UsageLogs               func(childComplexity int, after *entgql.Cursor[int], first *int, before *entgql.Cursor[int], last *int, orderBy *ent.UsageLogOrder, where *ent.UsageLogWhereInput) int
+	}
+
+	ChannelBudget struct {
+		Currency func(childComplexity int) int
+		Limit    func(childComplexity int) int
+		Metric   func(childComplexity int) int
+		Period   func(childComplexity int) int
+	}
+
+	ChannelBudgetUsage struct {
+		Exhausted  func(childComplexity int) int
+		Incomplete func(childComplexity int) int
+		ResetAt    func(childComplexity int) int
+		Used       func(childComplexity int) int
 	}
 
 	ChannelConnection struct {
@@ -742,6 +757,7 @@ type ComplexityRoot struct {
 		RetryableStatusCodes        func(childComplexity int) int
 		SyncModelPrices             func(childComplexity int) int
 		TransformOptions            func(childComplexity int) int
+		UsageBudget                 func(childComplexity int) int
 	}
 
 	ChannelSuccessRate struct {
@@ -1517,6 +1533,7 @@ type ComplexityRoot struct {
 		Models   func(childComplexity int) int
 		Name     func(childComplexity int) int
 		Protocol func(childComplexity int) int
+		Quota    func(childComplexity int) int
 	}
 
 	PluginRuntimeStatus struct {
@@ -2648,6 +2665,7 @@ type ChannelResolver interface {
 	Settings(ctx context.Context, obj *ent.Channel) (*objects.ChannelSettings, error)
 
 	ProviderQuotaStatus(ctx context.Context, obj *ent.Channel) (*ent.ProviderQuotaStatus, error)
+	BudgetUsage(ctx context.Context, obj *ent.Channel) (*biz.ChannelBudgetUsage, error)
 	DefaultEndpoints(ctx context.Context, obj *ent.Channel) ([]*objects.ChannelEndpoint, error)
 	AllModelEntries(ctx context.Context, obj *ent.Channel) ([]*biz.ChannelModelEntry, error)
 	Credentials(ctx context.Context, obj *ent.Channel) (*objects.ChannelCredentials, error)
@@ -3085,6 +3103,7 @@ type UserRoleResolver interface {
 }
 
 type UpdateChannelSettingsInputResolver interface {
+	UsageBudget(ctx context.Context, obj *biz.UpdateChannelSettingsInput, data *objects.ChannelBudget) error
 	QuotaReserve(ctx context.Context, obj *biz.UpdateChannelSettingsInput, data *objects.ChannelQuotaReserve) error
 }
 
@@ -4391,6 +4410,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Channel.BaseURL(childComplexity), true
+	case "Channel.budgetUsage":
+		if e.complexity.Channel.BudgetUsage == nil {
+			break
+		}
+
+		return e.complexity.Channel.BudgetUsage(childComplexity), true
 	case "Channel.channelModelPrices":
 		if e.complexity.Channel.ChannelModelPrices == nil {
 			break
@@ -4562,6 +4587,56 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Channel.UsageLogs(childComplexity, args["after"].(*entgql.Cursor[int]), args["first"].(*int), args["before"].(*entgql.Cursor[int]), args["last"].(*int), args["orderBy"].(*ent.UsageLogOrder), args["where"].(*ent.UsageLogWhereInput)), true
+
+	case "ChannelBudget.currency":
+		if e.complexity.ChannelBudget.Currency == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudget.Currency(childComplexity), true
+	case "ChannelBudget.limit":
+		if e.complexity.ChannelBudget.Limit == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudget.Limit(childComplexity), true
+	case "ChannelBudget.metric":
+		if e.complexity.ChannelBudget.Metric == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudget.Metric(childComplexity), true
+	case "ChannelBudget.period":
+		if e.complexity.ChannelBudget.Period == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudget.Period(childComplexity), true
+
+	case "ChannelBudgetUsage.exhausted":
+		if e.complexity.ChannelBudgetUsage.Exhausted == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudgetUsage.Exhausted(childComplexity), true
+	case "ChannelBudgetUsage.incomplete":
+		if e.complexity.ChannelBudgetUsage.Incomplete == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudgetUsage.Incomplete(childComplexity), true
+	case "ChannelBudgetUsage.resetAt":
+		if e.complexity.ChannelBudgetUsage.ResetAt == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudgetUsage.ResetAt(childComplexity), true
+	case "ChannelBudgetUsage.used":
+		if e.complexity.ChannelBudgetUsage.Used == nil {
+			break
+		}
+
+		return e.complexity.ChannelBudgetUsage.Used(childComplexity), true
 
 	case "ChannelConnection.edges":
 		if e.complexity.ChannelConnection.Edges == nil {
@@ -5656,6 +5731,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ChannelSettings.TransformOptions(childComplexity), true
+	case "ChannelSettings.usageBudget":
+		if e.complexity.ChannelSettings.UsageBudget == nil {
+			break
+		}
+
+		return e.complexity.ChannelSettings.UsageBudget(childComplexity), true
 
 	case "ChannelSuccessRate.channelDisabled":
 		if e.complexity.ChannelSuccessRate.ChannelDisabled == nil {
@@ -9535,6 +9616,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PluginProvider.Protocol(childComplexity), true
+	case "PluginProvider.quota":
+		if e.complexity.PluginProvider.Quota == nil {
+			break
+		}
+
+		return e.complexity.PluginProvider.Quota(childComplexity), true
 
 	case "PluginRuntimeStatus.id":
 		if e.complexity.PluginRuntimeStatus.ID == nil {
@@ -14450,6 +14537,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 		ec.unmarshalInputCatalogImportScope,
 		ec.unmarshalInputCatalogImportSelection,
 		ec.unmarshalInputCatalogRouteChoice,
+		ec.unmarshalInputChannelBudgetInput,
 		ec.unmarshalInputChannelCredentialsInput,
 		ec.unmarshalInputChannelEndpointInput,
 		ec.unmarshalInputChannelModelAssociationInput,
@@ -22504,6 +22592,8 @@ func (ec *executionContext) fieldContext_ApplyChannelOverrideTemplatePayload_cha
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -23520,6 +23610,8 @@ func (ec *executionContext) fieldContext_BulkImportChannelsResult_channels(_ con
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -23673,6 +23765,8 @@ func (ec *executionContext) fieldContext_BulkUpdateChannelAutoDisablePayload_cha
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -23826,6 +23920,8 @@ func (ec *executionContext) fieldContext_BulkUpdateChannelOrderingResult_channel
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -25776,6 +25872,8 @@ func (ec *executionContext) fieldContext_Channel_settings(_ context.Context, fie
 				return ec.fieldContext_ChannelSettings_providerQuota(ctx, field)
 			case "quotaRoutingMode":
 				return ec.fieldContext_ChannelSettings_quotaRoutingMode(ctx, field)
+			case "usageBudget":
+				return ec.fieldContext_ChannelSettings_usageBudget(ctx, field)
 			case "quotaReserve":
 				return ec.fieldContext_ChannelSettings_quotaReserve(ctx, field)
 			}
@@ -26269,6 +26367,45 @@ func (ec *executionContext) fieldContext_Channel_providerQuotaStatus(_ context.C
 	return fc, nil
 }
 
+func (ec *executionContext) _Channel_budgetUsage(ctx context.Context, field graphql.CollectedField, obj *ent.Channel) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Channel_budgetUsage,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Channel().BudgetUsage(ctx, obj)
+		},
+		nil,
+		ec.marshalOChannelBudgetUsage2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋbizᚐChannelBudgetUsage,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_Channel_budgetUsage(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Channel",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "used":
+				return ec.fieldContext_ChannelBudgetUsage_used(ctx, field)
+			case "resetAt":
+				return ec.fieldContext_ChannelBudgetUsage_resetAt(ctx, field)
+			case "incomplete":
+				return ec.fieldContext_ChannelBudgetUsage_incomplete(ctx, field)
+			case "exhausted":
+				return ec.fieldContext_ChannelBudgetUsage_exhausted(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ChannelBudgetUsage", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Channel_defaultEndpoints(ctx context.Context, field graphql.CollectedField, obj *ent.Channel) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -26469,6 +26606,238 @@ func (ec *executionContext) fieldContext_Channel_liveLimiterStats(_ context.Cont
 				return ec.fieldContext_ChannelLimiterStats_queueSize(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ChannelLimiterStats", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudget_metric(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudget_metric,
+		func(ctx context.Context) (any, error) {
+			return obj.Metric, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudget_metric(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudget_period(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudget_period,
+		func(ctx context.Context) (any, error) {
+			return obj.Period, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudget_period(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudget_limit(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudget_limit,
+		func(ctx context.Context) (any, error) {
+			return obj.Limit, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudget_limit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudget_currency(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelBudget) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudget_currency,
+		func(ctx context.Context) (any, error) {
+			return obj.Currency, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudget_currency(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudget",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudgetUsage_used(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelBudgetUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudgetUsage_used,
+		func(ctx context.Context) (any, error) {
+			return obj.Used, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudgetUsage_used(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudgetUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudgetUsage_resetAt(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelBudgetUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudgetUsage_resetAt,
+		func(ctx context.Context) (any, error) {
+			return obj.ResetAt, nil
+		},
+		nil,
+		ec.marshalNTime2timeᚐTime,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudgetUsage_resetAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudgetUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudgetUsage_incomplete(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelBudgetUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudgetUsage_incomplete,
+		func(ctx context.Context) (any, error) {
+			return obj.Incomplete, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudgetUsage_incomplete(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudgetUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelBudgetUsage_exhausted(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelBudgetUsage) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelBudgetUsage_exhausted,
+		func(ctx context.Context) (any, error) {
+			return obj.Exhausted, nil
+		},
+		nil,
+		ec.marshalNBoolean2bool,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelBudgetUsage_exhausted(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelBudgetUsage",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Boolean does not have child fields")
 		},
 	}
 	return fc, nil
@@ -26900,6 +27269,8 @@ func (ec *executionContext) fieldContext_ChannelEdge_node(_ context.Context, fie
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -27668,6 +28039,8 @@ func (ec *executionContext) fieldContext_ChannelModelPrice_channel(_ context.Con
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -30110,6 +30483,8 @@ func (ec *executionContext) fieldContext_ChannelProbe_channel(_ context.Context,
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -32276,6 +32651,45 @@ func (ec *executionContext) fieldContext_ChannelSettings_quotaRoutingMode(_ cont
 	return fc, nil
 }
 
+func (ec *executionContext) _ChannelSettings_usageBudget(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelSettings_usageBudget,
+		func(ctx context.Context) (any, error) {
+			return obj.UsageBudget, nil
+		},
+		nil,
+		ec.marshalOChannelBudget2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelBudget,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelSettings_usageBudget(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelSettings",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "metric":
+				return ec.fieldContext_ChannelBudget_metric(ctx, field)
+			case "period":
+				return ec.fieldContext_ChannelBudget_period(ctx, field)
+			case "limit":
+				return ec.fieldContext_ChannelBudget_limit(ctx, field)
+			case "currency":
+				return ec.fieldContext_ChannelBudget_currency(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ChannelBudget", field.Name)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _ChannelSettings_quotaReserve(ctx context.Context, field graphql.CollectedField, obj *objects.ChannelSettings) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -33370,6 +33784,8 @@ func (ec *executionContext) fieldContext_ClearChannelOverrideTemplatesPayload_ch
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -39135,6 +39551,8 @@ func (ec *executionContext) fieldContext_ModelChannelConnection_channel(_ contex
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -40432,6 +40850,8 @@ func (ec *executionContext) fieldContext_Mutation_createChannel(ctx context.Cont
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -40539,6 +40959,8 @@ func (ec *executionContext) fieldContext_Mutation_duplicateChannel(ctx context.C
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -40646,6 +41068,8 @@ func (ec *executionContext) fieldContext_Mutation_bulkCreateChannels(ctx context
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -40753,6 +41177,8 @@ func (ec *executionContext) fieldContext_Mutation_updateChannel(ctx context.Cont
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -40860,6 +41286,8 @@ func (ec *executionContext) fieldContext_Mutation_updateChannelSettings(ctx cont
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -40967,6 +41395,8 @@ func (ec *executionContext) fieldContext_Mutation_saveChannelEndpoints(ctx conte
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -41119,6 +41549,8 @@ func (ec *executionContext) fieldContext_Mutation_updateChannelStatus(ctx contex
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -49621,6 +50053,8 @@ func (ec *executionContext) fieldContext_Plugin_providers(_ context.Context, fie
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			switch field.Name {
+			case "quota":
+				return ec.fieldContext_PluginProvider_quota(ctx, field)
 			case "id":
 				return ec.fieldContext_PluginProvider_id(ctx, field)
 			case "name":
@@ -51336,6 +51770,45 @@ func (ec *executionContext) fieldContext_PluginMarketEntry_updateFrom(_ context.
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginProvider_quota(ctx context.Context, field graphql.CollectedField, obj *PluginProvider) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginProvider_quota,
+		func(ctx context.Context) (any, error) {
+			return obj.Quota, nil
+		},
+		nil,
+		ec.marshalOChannelBudget2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelBudget,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginProvider_quota(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginProvider",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "metric":
+				return ec.fieldContext_ChannelBudget_metric(ctx, field)
+			case "period":
+				return ec.fieldContext_ChannelBudget_period(ctx, field)
+			case "limit":
+				return ec.fieldContext_ChannelBudget_limit(ctx, field)
+			case "currency":
+				return ec.fieldContext_ChannelBudget_currency(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ChannelBudget", field.Name)
 		},
 	}
 	return fc, nil
@@ -56436,6 +56909,8 @@ func (ec *executionContext) fieldContext_ProviderQuotaStatus_channel(_ context.C
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -57775,6 +58250,8 @@ func (ec *executionContext) fieldContext_Query_allChannelSummarys(ctx context.Co
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -62982,6 +63459,8 @@ func (ec *executionContext) fieldContext_Request_channel(_ context.Context, fiel
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -64334,6 +64813,8 @@ func (ec *executionContext) fieldContext_RequestExecution_channel(_ context.Cont
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -72488,6 +72969,8 @@ func (ec *executionContext) fieldContext_UnassociatedChannel_channel(_ context.C
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -73602,6 +74085,8 @@ func (ec *executionContext) fieldContext_UsageLog_channel(_ context.Context, fie
 				return ec.fieldContext_Channel_channelModelPrices(ctx, field)
 			case "providerQuotaStatus":
 				return ec.fieldContext_Channel_providerQuotaStatus(ctx, field)
+			case "budgetUsage":
+				return ec.fieldContext_Channel_budgetUsage(ctx, field)
 			case "defaultEndpoints":
 				return ec.fieldContext_Channel_defaultEndpoints(ctx, field)
 			case "allModelEntries":
@@ -80811,6 +81296,58 @@ func (ec *executionContext) unmarshalInputCatalogRouteChoice(ctx context.Context
 	return it, nil
 }
 
+func (ec *executionContext) unmarshalInputChannelBudgetInput(ctx context.Context, obj any) (objects.ChannelBudget, error) {
+	var it objects.ChannelBudget
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	if _, present := asMap["currency"]; !present {
+		asMap["currency"] = ""
+	}
+
+	fieldsInOrder := [...]string{"metric", "period", "limit", "currency"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "metric":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("metric"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Metric = data
+		case "period":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("period"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Period = data
+		case "limit":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("limit"))
+			data, err := ec.unmarshalNFloat2float64(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Limit = data
+		case "currency":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("currency"))
+			data, err := ec.unmarshalNString2string(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.Currency = data
+		}
+	}
+
+	return it, nil
+}
+
 func (ec *executionContext) unmarshalInputChannelCredentialsInput(ctx context.Context, obj any) (objects.ChannelCredentials, error) {
 	var it objects.ChannelCredentials
 	asMap := map[string]any{}
@@ -83928,7 +84465,7 @@ func (ec *executionContext) unmarshalInputChannelSettingsInput(ctx context.Conte
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"codexSearchOnly", "codexImageOnly", "codexPreserveSpeedModel", "codexSearchModel", "codexImageModel", "realtime", "extraModelPrefix", "modelMappings", "autoTrimedModelPrefixes", "hideOriginalModels", "hideMappedModels", "lowercaseModelId", "proxy", "httpProtocol", "http2ConnectionShards", "transformOptions", "headerOverrideOperations", "bodyOverrideOperations", "passThroughUserAgent", "passThroughBody", "syncModelPrices", "preferResponsesWebSocket", "rateLimit", "retryableStatusCodes", "retryableErrorPatterns", "maxSingleChannelRetries", "responseTimeout", "modelProtocols", "apiKeyStrategy", "apiKeyRoundRobinSwitchAfter", "providerQuota", "quotaRoutingMode", "quotaReserve"}
+	fieldsInOrder := [...]string{"codexSearchOnly", "codexImageOnly", "codexPreserveSpeedModel", "codexSearchModel", "codexImageModel", "realtime", "extraModelPrefix", "modelMappings", "autoTrimedModelPrefixes", "hideOriginalModels", "hideMappedModels", "lowercaseModelId", "proxy", "httpProtocol", "http2ConnectionShards", "transformOptions", "headerOverrideOperations", "bodyOverrideOperations", "passThroughUserAgent", "passThroughBody", "syncModelPrices", "preferResponsesWebSocket", "rateLimit", "retryableStatusCodes", "retryableErrorPatterns", "maxSingleChannelRetries", "responseTimeout", "modelProtocols", "apiKeyStrategy", "apiKeyRoundRobinSwitchAfter", "providerQuota", "quotaRoutingMode", "usageBudget", "quotaReserve"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -84159,6 +84696,13 @@ func (ec *executionContext) unmarshalInputChannelSettingsInput(ctx context.Conte
 				return it, err
 			}
 			it.QuotaRoutingMode = data
+		case "usageBudget":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageBudget"))
+			data, err := ec.unmarshalOChannelBudgetInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelBudget(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.UsageBudget = data
 		case "quotaReserve":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("quotaReserve"))
 			data, err := ec.unmarshalOChannelQuotaReserveInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelQuotaReserve(ctx, v)
@@ -100523,7 +101067,7 @@ func (ec *executionContext) unmarshalInputUpdateChannelSettingsInput(ctx context
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"codexSearchOnly", "codexImageOnly", "codexPreserveSpeedModel", "codexSearchModel", "codexImageModel", "httpProtocol", "http2ConnectionShards", "maxSingleChannelRetries", "realtime", "extraModelPrefix", "modelMappings", "autoTrimedModelPrefixes", "hideOriginalModels", "hideMappedModels", "lowercaseModelId", "proxy", "transformOptions", "headerOverrideOperations", "bodyOverrideOperations", "passThroughUserAgent", "passThroughBody", "syncModelPrices", "preferResponsesWebSocket", "rateLimit", "retryableStatusCodes", "retryableErrorPatterns", "modelProtocols", "apiKeyStrategy", "apiKeyRoundRobinSwitchAfter", "providerQuota", "quotaRoutingMode", "quotaReserve"}
+	fieldsInOrder := [...]string{"codexSearchOnly", "codexImageOnly", "codexPreserveSpeedModel", "codexSearchModel", "codexImageModel", "httpProtocol", "http2ConnectionShards", "maxSingleChannelRetries", "realtime", "extraModelPrefix", "modelMappings", "autoTrimedModelPrefixes", "hideOriginalModels", "hideMappedModels", "lowercaseModelId", "proxy", "transformOptions", "headerOverrideOperations", "bodyOverrideOperations", "passThroughUserAgent", "passThroughBody", "syncModelPrices", "preferResponsesWebSocket", "rateLimit", "retryableStatusCodes", "retryableErrorPatterns", "modelProtocols", "apiKeyStrategy", "apiKeyRoundRobinSwitchAfter", "providerQuota", "quotaRoutingMode", "usageBudget", "quotaReserve"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -100747,6 +101291,15 @@ func (ec *executionContext) unmarshalInputUpdateChannelSettingsInput(ctx context
 				return it, err
 			}
 			it.QuotaRoutingMode = data
+		case "usageBudget":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("usageBudget"))
+			data, err := ec.unmarshalOChannelBudgetInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelBudget(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			if err = ec.resolvers.UpdateChannelSettingsInput().UsageBudget(ctx, &it, data); err != nil {
+				return it, err
+			}
 		case "quotaReserve":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("quotaReserve"))
 			data, err := ec.unmarshalOChannelQuotaReserveInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelQuotaReserve(ctx, v)
@@ -109458,6 +110011,39 @@ func (ec *executionContext) _Channel(ctx context.Context, sel ast.SelectionSet, 
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		case "budgetUsage":
+			field := field
+
+			innerFunc := func(ctx context.Context, _ *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Channel_budgetUsage(ctx, field, obj)
+				return res
+			}
+
+			if field.Deferrable != nil {
+				dfs, ok := deferred[field.Deferrable.Label]
+				di := 0
+				if ok {
+					dfs.AddField(field)
+					di = len(dfs.Values) - 1
+				} else {
+					dfs = graphql.NewFieldSet([]graphql.CollectedField{field})
+					deferred[field.Deferrable.Label] = dfs
+				}
+				dfs.Concurrently(di, func(ctx context.Context) graphql.Marshaler {
+					return innerFunc(ctx, dfs)
+				})
+
+				// don't run the out.Concurrently() call below
+				out.Values[i] = graphql.Null
+				continue
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "defaultEndpoints":
 			field := field
 
@@ -109629,6 +110215,114 @@ func (ec *executionContext) _Channel(ctx context.Context, sel ast.SelectionSet, 
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var channelBudgetImplementors = []string{"ChannelBudget"}
+
+func (ec *executionContext) _ChannelBudget(ctx context.Context, sel ast.SelectionSet, obj *objects.ChannelBudget) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, channelBudgetImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ChannelBudget")
+		case "metric":
+			out.Values[i] = ec._ChannelBudget_metric(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "period":
+			out.Values[i] = ec._ChannelBudget_period(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "limit":
+			out.Values[i] = ec._ChannelBudget_limit(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "currency":
+			out.Values[i] = ec._ChannelBudget_currency(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var channelBudgetUsageImplementors = []string{"ChannelBudgetUsage"}
+
+func (ec *executionContext) _ChannelBudgetUsage(ctx context.Context, sel ast.SelectionSet, obj *biz.ChannelBudgetUsage) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, channelBudgetUsageImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ChannelBudgetUsage")
+		case "used":
+			out.Values[i] = ec._ChannelBudgetUsage_used(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "resetAt":
+			out.Values[i] = ec._ChannelBudgetUsage_resetAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "incomplete":
+			out.Values[i] = ec._ChannelBudgetUsage_incomplete(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "exhausted":
+			out.Values[i] = ec._ChannelBudgetUsage_exhausted(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -111907,6 +112601,8 @@ func (ec *executionContext) _ChannelSettings(ctx context.Context, sel ast.Select
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
 		case "quotaRoutingMode":
 			out.Values[i] = ec._ChannelSettings_quotaRoutingMode(ctx, field, obj)
+		case "usageBudget":
+			out.Values[i] = ec._ChannelSettings_usageBudget(ctx, field, obj)
 		case "quotaReserve":
 			out.Values[i] = ec._ChannelSettings_quotaReserve(ctx, field, obj)
 		default:
@@ -117855,6 +118551,8 @@ func (ec *executionContext) _PluginProvider(ctx context.Context, sel ast.Selecti
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("PluginProvider")
+		case "quota":
+			out.Values[i] = ec._PluginProvider_quota(ctx, field, obj)
 		case "id":
 			out.Values[i] = ec._PluginProvider_id(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
@@ -139432,6 +140130,28 @@ func (ec *executionContext) marshalOChannel2ᚖgithubᚗcomᚋtineleseᚋwivre�
 		return graphql.Null
 	}
 	return ec._Channel(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalOChannelBudget2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelBudget(ctx context.Context, sel ast.SelectionSet, v *objects.ChannelBudget) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ChannelBudget(ctx, sel, v)
+}
+
+func (ec *executionContext) unmarshalOChannelBudgetInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelBudget(ctx context.Context, v any) (*objects.ChannelBudget, error) {
+	if v == nil {
+		return nil, nil
+	}
+	res, err := ec.unmarshalInputChannelBudgetInput(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalOChannelBudgetUsage2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋbizᚐChannelBudgetUsage(ctx context.Context, sel ast.SelectionSet, v *biz.ChannelBudgetUsage) graphql.Marshaler {
+	if v == nil {
+		return graphql.Null
+	}
+	return ec._ChannelBudgetUsage(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalOChannelCredentials2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelCredentials(ctx context.Context, sel ast.SelectionSet, v *objects.ChannelCredentials) graphql.Marshaler {

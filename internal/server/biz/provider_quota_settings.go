@@ -5,8 +5,11 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/log"
+	"github.com/tinelese/wivre/internal/scopes"
 )
 
 const SystemKeyProviderQuotaCollectionSettings = "provider_quota_collection_settings"
@@ -155,4 +158,34 @@ func (s *SystemService) IsProviderQuotaCollectionEnabled(ctx context.Context, pr
 		return false, err
 	}
 	return settings.Enabled && settings.Providers[providerType], nil
+}
+
+// CollectionProviderTypes keeps the visible directory aligned with Wivre's
+// channel picker. Existing installations retain controls for other services
+// only when they have a channel that uses that checker.
+func (svc *ProviderQuotaService) CollectionProviderTypes(ctx context.Context) ([]string, error) {
+	visible := []string{"codex", "claudecode", "antigravity", "xai_subscription", "deepseek", "minimax", "zai"}
+	if svc == nil || svc.db == nil || !authz.HasScope(ctx, scopes.ScopeReadChannels) {
+		return visible, nil
+	}
+	rows, err := svc.entFromContext(ctx).Channel.Query().Where(channel.StatusNEQ(channel.StatusArchived)).
+		Select(channel.FieldType, channel.FieldBaseURL).All(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read channels for quota collection: %w", err)
+	}
+	extra := make(map[string]bool)
+	for _, ch := range rows {
+		if k := svc.getProviderType(ch); k != "" {
+			extra[k] = true
+		}
+	}
+	for _, k := range visible {
+		delete(extra, k)
+	}
+	for _, k := range supportedProviderQuotaTypes {
+		if extra[k] {
+			visible = append(visible, k)
+		}
+	}
+	return visible, nil
 }

@@ -31,6 +31,20 @@ func (r *aPIKeyProfileTemplateResolver) LinkedProfilesCount(ctx context.Context,
 	return r.apiKeyProfileTemplateService.CountLinkedProfiles(ctx, obj)
 }
 
+// BudgetUsage is the resolver for the budgetUsage field.
+func (r *channelResolver) BudgetUsage(ctx context.Context, obj *ent.Channel) (*biz.ChannelBudgetUsage, error) {
+	if err := authz.RequireScope(ctx, scopes.ScopeReadChannels); err != nil {
+		return nil, err
+	}
+	if obj == nil || obj.Settings == nil || obj.Settings.UsageBudget == nil {
+		return nil, nil
+	}
+	if r.providerQuotaService == nil {
+		return nil, fmt.Errorf("provider quota service is not available")
+	}
+	return r.providerQuotaService.BudgetUsage(ctx, obj.ID, obj.Settings.UsageBudget)
+}
+
 // DefaultEndpoints is the resolver for the defaultEndpoints field.
 func (r *channelResolver) DefaultEndpoints(ctx context.Context, obj *ent.Channel) ([]*objects.ChannelEndpoint, error) {
 	if obj == nil {
@@ -1101,6 +1115,16 @@ func (r *traceResolver) FirstText(ctx context.Context, obj *ent.Trace) (*string,
 // UsageMetadata is the resolver for the usageMetadata field.
 func (r *traceResolver) UsageMetadata(ctx context.Context, obj *ent.Trace) (*biz.UsageMetadata, error) {
 	return r.traceService.UsageMetadata(ctx, obj.ID)
+}
+
+// UsageBudget is the resolver for the usageBudget field.
+func (r *updateChannelSettingsInputResolver) UsageBudget(ctx context.Context, obj *biz.UpdateChannelSettingsInput, data *objects.ChannelBudget) error {
+	if err := data.Validate(); err != nil {
+		return err
+	}
+	obj.UsageBudget = data
+	obj.UsageBudgetSet = true
+	return nil
 }
 
 // QuotaReserve is the resolver for the quotaReserve field.

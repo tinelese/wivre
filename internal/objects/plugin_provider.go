@@ -10,10 +10,10 @@ import (
 
 // PluginProviderSpec is an opt-in HTTPS channel preset. It cannot execute code or supply credentials.
 type PluginProviderSpec struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Protocol string   `json:"protocol"`
-	BaseURL  string   `json:"baseURL"`
+	ID       string         `json:"id"`
+	Name     string         `json:"name"`
+	Protocol string         `json:"protocol"`
+	BaseURL  string         `json:"baseURL"`
 	Models   []string       `json:"models"`
 	Quota    *ChannelBudget `json:"quota,omitempty"`
 }
