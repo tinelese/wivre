@@ -1456,16 +1456,25 @@ func (s *webSocketStream) Next() bool {
 	}
 
 	typ := streamEventType(msg)
-	if s.lease.media != nil {
-		s.lease.media.observe(typ)
-	}
 	if typ == "response.interrupt.accepted" || typ == "response.interrupt.failed" {
 		s.observeInterruptAcknowledgement(msg)
 	}
 	if typ == "error" && isWebSocketRecoveryEvent(msg) {
+		// A lost server cache is safe to correct only before any upstream
+		// event or control write. Leave ambiguous disconnects untouched.
+		s.mu.Lock()
+		if m := lease.media; m != nil && m.shortened && !s.closed && !s.sawEvent && !m.disabled.Swap(true) {
+			if attempt := shared.GetResponsesAttempt(s.ctx); attempt != nil {
+				attempt.RejectImagePrefix()
+			}
+		}
+		s.mu.Unlock()
 		s.setErr(shared.ResponsesRecoveryError())
 		s.finish(true)
 		return false
+	}
+	if lease.media != nil {
+		lease.media.observe(typ)
 	}
 	switch typ {
 	case "response.completed", "response.incomplete", "response.failed", "response.cancelled":
@@ -1712,6 +1721,7 @@ func (s *webSocketStream) isClosed() bool {
 func (s *webSocketStream) setCurrent(event *httpclient.StreamEvent) {
 	s.mu.Lock()
 	s.current = event
+	s.sawEvent = true
 	s.mu.Unlock()
 }
 

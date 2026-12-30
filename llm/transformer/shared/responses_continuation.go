@@ -54,8 +54,9 @@ func (o ResponsesOrigin) SameEndpoint(other ResponsesOrigin) bool {
 }
 
 type ResponsesAttempt struct {
-	mu     sync.Mutex
-	origin ResponsesOrigin
+	mu                 sync.Mutex
+	origin             ResponsesOrigin
+	imagePrefixMissing bool
 }
 
 func (a *ResponsesAttempt) Origin() ResponsesOrigin {
@@ -67,7 +68,24 @@ func (a *ResponsesAttempt) Origin() ResponsesOrigin {
 func (a *ResponsesAttempt) SetOrigin(origin ResponsesOrigin) {
 	a.mu.Lock()
 	a.origin = origin
+	a.imagePrefixMissing = false
 	a.mu.Unlock()
+}
+
+// RejectImagePrefix marks only a first-frame cache miss for a previous
+// response ID added by Wivre. Explicit client continuations stay separate.
+func (a *ResponsesAttempt) RejectImagePrefix() {
+	a.mu.Lock()
+	a.imagePrefixMissing = true
+	a.mu.Unlock()
+}
+
+func (a *ResponsesAttempt) TakeImagePrefixMiss() (ResponsesOrigin, bool) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	missing := a.imagePrefixMissing
+	a.imagePrefixMissing = false
+	return a.origin, missing
 }
 
 type (

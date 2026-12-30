@@ -21,11 +21,12 @@ import (
 const minInlineImage = 32 << 10
 
 type nativeImageTurn struct {
-	hash     hash.Hash
-	count    int
-	started  int
-	finished int
-	disabled atomic.Bool
+	hash      hash.Hash
+	count     int
+	started   int
+	finished  int
+	shortened bool
+	disabled  atomic.Bool
 }
 
 func (t *nativeImageTurn) observe(event string) {
@@ -124,6 +125,7 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 			return
 		}
 	}
+	t.shortened = true
 	payload["input"] = items[prior.count:]
 	payload["previous_response_id"] = id
 }

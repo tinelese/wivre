@@ -75,7 +75,7 @@ type mediaFrame struct {
 	wire int64
 }
 
-func mediaProvider(t *testing.T) (*httptest.Server, <-chan mediaFrame) {
+func mediaProvider(t *testing.T, reject string) (*httptest.Server, <-chan mediaFrame) {
 	t.Helper()
 	requests := make(chan mediaFrame, 2)
 	var sockets, calls atomic.Int32
@@ -102,6 +102,18 @@ func mediaProvider(t *testing.T) (*httptest.Server, <-chan mediaFrame) {
 			default:
 				t.Error("unexpected extra upstream request")
 				return
+			}
+			if reject != "" && (number == 2 || reject == "repeat" && number == 3) {
+				if reject == "late" {
+					if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.created","response":{"id":"resp_02","status":"in_progress","output":[]}}`)); err != nil {
+						t.Error(err)
+						return
+					}
+				}
+				if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"error","error":{"type":"invalid_request_error","code":"previous_response_not_found","message":"missing"}}`)); err != nil {
+					t.Error(err)
+				}
+				continue
 			}
 			id := fmt.Sprintf("resp_%02d", number)
 			item := fmt.Sprintf("msg_%02d", number)
@@ -186,7 +198,7 @@ func TestWivreMediaReplay(t *testing.T) {
 	var samples []mediaSample
 	for _, scenario := range []string{"native", "codex", "text", "disabled", "explicit", "tool"} {
 		t.Run(scenario, func(t *testing.T) {
-			server, requests := mediaProvider(t)
+			server, requests := mediaProvider(t, "")
 			client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
 				if scenario == "codex" || scenario == "tool" {
 					c.SetType(channel.TypeCodex)
@@ -290,5 +302,69 @@ func TestWivreMediaReplay(t *testing.T) {
 		result, err := json.MarshalIndent(samples, "", "  ")
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(report, result, 0o600))
+	}
+}
+
+func TestWivreImplicitImagePrefixRecovery(t *testing.T) {
+	image := mediaImagePair(t, 112)[0]
+	first := fmt.Sprintf(`{"type":"message","role":"user","content":[{"type":"input_image","image_url":%q}]}`, image)
+	begin := `{"type":"response.create","model":"synthetic-model","input":[`
+	second := []byte(begin + first + "," + mediaAnswer(1) + `,{"type":"message","role":"user","content":"next"}]}`)
+	for _, mode := range []string{"miss", "late", "repeat"} {
+		t.Run(mode, func(t *testing.T) {
+			server, requests := mediaProvider(t, mode)
+			client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
+				c.SetEndpoints([]objects.ChannelEndpoint{{APIFormat: "openai/responses-ws"}})
+				c.SetSettings(&objects.ChannelSettings{
+					PreferResponsesWebSocket: true,
+					ModelProtocols:           []objects.ModelProtocol{{Model: "synthetic-model", APIFormats: []string{"openai/responses-ws"}}},
+				})
+			})
+			conn := responsesIntegrationDial(t, responsesIntegrationGateway(t, client, handlers, project))
+			mediaTurn(t, conn, []byte(begin+first+`]}`), 1)
+			initial := <-requests
+			require.Greater(t, len(initial.data), 32000)
+			if mode == "miss" {
+				mediaTurn(t, conn, second, 3)
+			} else {
+				require.NoError(t, conn.SetReadDeadline(time.Now().Add(10*time.Second)))
+				require.NoError(t, conn.WriteMessage(websocket.TextMessage, second))
+				for {
+					_, event, err := conn.ReadMessage()
+					require.NoError(t, err)
+					typ := gjson.GetBytes(event, "type").String()
+					if typ == "error" || typ == "response.failed" {
+						break
+					}
+					require.Equal(t, "response.created", typ)
+				}
+			}
+			miss := <-requests
+			require.Equal(t, initial.conn, miss.conn)
+			require.Equal(t, "resp_01", gjson.GetBytes(miss.data, "previous_response_id").String())
+			require.Equal(t, int64(1), gjson.GetBytes(miss.data, "input.#").Int())
+			if mode != "late" {
+				select {
+				case full := <-requests:
+					require.NotEqual(t, miss.conn, full.conn)
+					require.False(t, gjson.GetBytes(full.data, "previous_response_id").Exists())
+					require.Equal(t, int64(3), gjson.GetBytes(full.data, "input.#").Int())
+					got := gjson.GetBytes(full.data, "input.0.content.0.image_url").String()
+					require.Equal(t, sha256.Sum256([]byte(image)), sha256.Sum256([]byte(got)))
+				default:
+					t.Fatal("explicit prefix miss did not recover the original image")
+				}
+			}
+			require.Empty(t, requests)
+			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+			want := 3
+			if mode == "late" {
+				want = 2
+			}
+			require.Eventually(t, func() bool {
+				count, err := client.RequestExecution.Query().Count(ctx)
+				return err == nil && count == want
+			}, 5*time.Second, 20*time.Millisecond)
+		})
 	}
 }

@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"maps"
@@ -17,7 +18,13 @@ import (
 	"github.com/tinelese/wivre/llm/transformer/shared"
 )
 
+type missingImagePrefix struct {
+	origin shared.ResponsesOrigin
+	input  [sha256.Size]byte
+}
+
 type responsesContinuation struct {
+	restoreImage    *missingImagePrefix
 	store           *responsesSessionStore
 	original        []byte
 	effective       []byte
@@ -373,6 +380,15 @@ func verifyResponsesAttempt(p *PersistentOutboundTransformer) pipeline.Middlewar
 		origin := shared.ResponsesOrigin{ChannelID: channel.ID, Endpoint: request.URL, Format: request.APIFormat, Model: p.GetCurrentModelID(), Auth: responses.ContinuationAuthIdentity(request)}
 		if model := gjson.GetBytes(request.Body, "model").String(); model != "" {
 			origin.Model = model
+		}
+		if retry := c.restoreImage; retry != nil {
+			if !retry.origin.SameEndpoint(origin) || !request.AllowNativeImageReplay ||
+				gjson.GetBytes(request.Body, "previous_response_id").Exists() ||
+				retry.input != sha256.Sum256([]byte(gjson.GetBytes(request.Body, "input").Raw)) {
+				return nil, shared.ResponsesRecoveryError()
+			}
+			request.AllowNativeImageReplay = false
+			request.ResponsesStateless = true
 		}
 		if c.relayToolReplay && (!c.owner.Origin.SameEndpoint(origin) || gjson.GetBytes(request.Body, "previous_response_id").Exists()) {
 			return nil, compactionSourceContinuationUnavailable("the accepted tool turn changed destination")

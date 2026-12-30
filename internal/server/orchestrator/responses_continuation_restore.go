@@ -2,12 +2,14 @@ package orchestrator
 
 import (
 	"context"
+	"crypto/sha256"
 
 	"github.com/tidwall/gjson"
 
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/llm"
 	"github.com/tinelese/wivre/llm/transformer/openai/responses"
+	"github.com/tinelese/wivre/llm/transformer/shared"
 )
 
 // RestoreResponsesContinuation restores a lost native connection from completed,
@@ -26,6 +28,22 @@ func (p *PersistentOutboundTransformer) RestoreResponsesContinuation(ctx context
 	}
 	if state.RawProviderRequest != nil {
 		format = state.RawProviderRequest.APIFormat
+	}
+	// For an implicit continuation the client's complete input never
+	// left this attempt. Re-enter the pipeline's existing one-shot recovery
+	// path. No archive lookup, fallback destination or free-standing POST.
+	if attempt := shared.GetResponsesAttempt(ctx); attempt != nil && c != nil && c.previous == "" && c.complete &&
+		c.restoreImage == nil && state.RawProviderRequest != nil && state.RawProviderRequest.AllowNativeImageReplay &&
+		format == string(llm.APIFormatOpenAIResponseWebSocket) && !state.DeliveryAcknowledged &&
+		!state.StreamCompleted && !state.AccountingFinal && ctx.Err() == nil {
+		if origin, missing := attempt.TakeImagePrefixMiss(); missing {
+			c.restoreImage = &missingImagePrefix{
+				origin: origin,
+				input:  sha256.Sum256([]byte(gjson.GetBytes(state.RawProviderRequest.Body, "input").Raw)),
+			}
+			p.resetContinuationAttempt()
+			return request, nil
+		}
 	}
 	if state.SystemService == nil || state.RequestService == nil ||
 		c == nil || c.previous == "" || c.complete || state.RawRequest == nil ||
@@ -63,10 +81,15 @@ func (p *PersistentOutboundTransformer) RestoreResponsesContinuation(ctx context
 	// model failover or publishing an intermediate foreground failure.
 	c.original, c.previous, c.owner = body, "", nil
 	state.RawRequest, state.LlmRequest = raw, &restored
+	p.resetContinuationAttempt()
+	log.Info(ctx, "restored lost native continuation from completed wire history", log.Int("input_items", int(gjson.GetBytes(body, "input.#").Int())))
+	return &restored, nil
+}
+
+func (p *PersistentOutboundTransformer) resetContinuationAttempt() {
+	state := p.state
 	state.RequestExec = nil
 	state.PassThroughApplied, state.CleanEOFCompletionEvidence, state.StreamCompleted = false, false, false
 	state.OutboundStreamTerminal = streamTerminalNone
 	p.resetPassThroughStreamState()
-	log.Info(ctx, "restored lost native continuation from completed wire history", log.Int("input_items", int(gjson.GetBytes(body, "input.#").Int())))
-	return &restored, nil
 }
