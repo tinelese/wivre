@@ -11,6 +11,7 @@ import (
 	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/contexts"
 	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/schema/schematype"
 	"github.com/tinelese/wivre/internal/ent/system"
 )
 
@@ -143,13 +144,23 @@ func (s *SystemService) existingHistoryRecords(ctx context.Context, prefix strin
 	for i, key := range batch {
 		full[i] = prefix + key
 	}
-	existing, err := s.entFromContext(ctx).System.Query().Where(system.KeyIn(full...)).Select(system.FieldKey).Strings(ctx)
+	// A soft delete keeps the unique key. Treat it as unavailable instead
+	// of silently skipping its INSERT and leaving a dangling manifest.
+	var existing []struct {
+		Key       string
+		DeletedAt int `sql:"deleted_at"`
+	}
+	err := s.entFromContext(ctx).System.Query().Where(system.KeyIn(full...)).
+		Select(system.FieldKey, system.FieldDeletedAt).Scan(schematype.SkipSoftDelete(ctx), &existing)
 	if err != nil {
 		return nil, err
 	}
 	found := make(map[string]bool, len(existing))
-	for _, key := range existing {
-		found[strings.TrimPrefix(key, prefix)] = true
+	for _, row := range existing {
+		if row.DeletedAt != 0 {
+			return nil, errors.New("a required history record was removed")
+		}
+		found[strings.TrimPrefix(row.Key, prefix)] = true
 	}
 	return found, nil
 }
