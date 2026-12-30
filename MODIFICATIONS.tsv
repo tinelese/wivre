@@ -564,8 +564,10 @@ added	-	docs/beta25/zh-provider-zero-320.png
 added	-	docs/beta25/zh-quota.png
 added	-	docs/beta25/zh-usage-1320.png
 added	-	docs/beta25/zh-usage-390.png
+edited	docs/en/api-reference/openai-api.md	docs/en/api-reference/openai-api.md
 edited	docs/en/development/plugins.md	docs/en/development/plugins.md
 edited	docs/en/getting-started/quick-start.md	docs/en/getting-started/quick-start.md
+edited	docs/en/guides/channel-management.md	docs/en/guides/channel-management.md
 edited	docs/en/guides/claude-code-integration.md	docs/en/guides/claude-code-integration.md
 edited	docs/en/guides/codex-integration.md	docs/en/guides/codex-integration.md
 added	-	docs/workspace/channel-editor-390.png
@@ -582,8 +584,10 @@ added	-	docs/workspace/workspace-personal-mobile.png
 added	-	docs/workspace/workspace-settings-codex-desktop.png
 added	-	docs/workspace/workspace-settings-storage-desktop.png
 added	-	docs/workspace/workspace-tools-personal-zh.png
+edited	docs/zh/api-reference/openai-api.md	docs/zh/api-reference/openai-api.md
 edited	docs/zh/development/plugins.md	docs/zh/development/plugins.md
 edited	docs/zh/getting-started/quick-start.md	docs/zh/getting-started/quick-start.md
+edited	docs/zh/guides/channel-management.md	docs/zh/guides/channel-management.md
 edited	docs/zh/guides/claude-code-integration.md	docs/zh/guides/claude-code-integration.md
 edited	docs/zh/guides/codex-integration.md	docs/zh/guides/codex-integration.md
 omitted	frontend/.env.development	-

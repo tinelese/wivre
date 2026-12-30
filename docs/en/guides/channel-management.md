@@ -299,13 +299,13 @@ than sent with incomplete history.
 
 For HTTP clients that resend full history, enable **Prefer Responses WebSocket**
 on a channel with both Responses transports to reduce repeated uploads. On the
-same live upstream socket, AxonHub checks the input fingerprint and the last
+same live upstream socket, Wivre checks the input fingerprint and the last
 response's output. A matching replay sends only new items with
 `previous_response_id`. The client may omit generated item IDs, completed
 status, and empty text annotations or log probabilities on supported output
-items. When comparing the last response's function calls, AxonHub ignores
+items. When comparing the last response's function calls, Wivre ignores
 whitespace between JSON tokens in `arguments`. Whitespace inside strings, key
-order, and number spelling must still match. AxonHub sends full input on a fresh
+order, and number spelling must still match. Wivre sends full input on a fresh
 socket, when history or model changes, or when a conversation, stored prompt,
 or context management setting supplies server-side state. If the provider
 rejects a continuation, the recovery rules below apply.
@@ -323,18 +323,7 @@ Native WebSocket continuation sends the next delta on its matching live
 upstream session. A stale, missing, expired, or over-budget context cannot be
 silently replayed on another endpoint or channel.
 
-When the complete context is unavailable, AxonHub returns HTTP 400 or a
-WebSocket error with code `previous_response_not_found` and asks the client to
-resend the full input without `previous_response_id`. This recovery error does
-not enter ordinary channel failover. One failed WebSocket lane does not close
-unrelated lanes on the same downstream connection.
-
-The current bounded defaults are 16 MiB for one retained HTTP record or stream
-capture, 64 MiB for aggregate retained payload, and 128 MiB for one frame or
-queued frame per downstream connection. Exceeding a retention budget removes
-optional replay history, but keeps valid native response identity when the
-provider session can continue. If a later turn needs history that was not
-retained, the client must resend the full input.
+When context is unavailable, Wivre returns HTTP 400 or a `previous_response_not_found` WebSocket error. Other conversations on the connection can continue. Only resend a full input without `previous_response_id` when it fits the 64 MiB body limit. If it is larger, start a new conversation with shorter context. See [ingress and recovery limits](../api-reference/openai-api.md).
 
 **Example** (GLM Coding Plan channel, three endpoints + override):
 

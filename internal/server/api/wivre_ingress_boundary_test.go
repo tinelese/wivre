@@ -192,16 +192,18 @@ func TestWivreIngressBoundary(t *testing.T) {
 			require.Equal(t, prior-1, seen)
 			require.Contains(t, string(sent.data[len(sent.data)-min(len(sent.data), 8192):]), "after-reconnect")
 		}
-		t.Logf("boundary turn=%d status=%s code=%.80s detail=%.160s calls=%d full=%d", prior, kind, code, gjson.GetBytes(terminal, "error.message").String(), calls, full)
+		t.Logf("boundary turn=%d status=%s code=%.80s calls=%d full=%d", prior, kind, code, calls, full)
 		if prior <= 8 {
-			if kind != "response.completed" || full != 1 {
+			if kind != "response.completed" || full != 1 || calls != 1 {
 				t.Errorf("reconnect within logical limit failed for %s", id)
 			} else {
 				successful++
 			}
 		} else {
 			require.Equal(t, "error", kind)
-			require.LessOrEqual(t, calls, 1)
+			require.Equal(t, "previous_response_not_found", code)
+			require.Contains(t, gjson.GetBytes(terminal, "error.message").String(), "shorter context")
+			require.Zero(t, calls)
 			require.Zero(t, full)
 		}
 		reconnect[id] = map[string]any{"type": kind, "code": code, "upstreamCalls": calls, "fullCorrections": full}
