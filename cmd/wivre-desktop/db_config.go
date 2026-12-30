@@ -217,5 +217,9 @@ func pingDB(ctx context.Context, cfg dbConfig) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, dbPingTimeout)
 	defer cancel()
-	return db.Ping(ctx, cfg.Dialect, cfg.DSN)
+	err := db.Ping(ctx, cfg.Dialect, cfg.DSN)
+	if errors.Is(err, db.ErrForeignStorage) {
+		return errors.New(localized("该数据库不属于 Wivre。请选择空库或 Wivre 的数据目录。", "Choose an empty database or an existing Wivre data directory."))
+	}
+	return err
 }

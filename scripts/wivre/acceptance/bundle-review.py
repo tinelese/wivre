@@ -187,6 +187,10 @@ repo = "https://github.com/tinelese/wivre-recovery"
 
 对应[源码提交]({repo}/commit/{commit})与[构建记录]({repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]})。将评审包完整解压，打开[界面图集](gallery/index.html)可离线查看中英文界面、桌面启动及远程实例确认。
 
+## 安装前
+
+Beta24 会升级 Wivre Beta23 的本机历史。请先保留一致备份，按[恢复指南](RECOVERY.md)操作。升级后不要用旧程序打开新库。Wivre 不再打开 AxonHub 数据库。Android 调试包独立安装，发行包仍需正式签名。文档中的旧版链接用于历史对照，本包对应的版本、文件和摘要以本页与 evidence 目录为准。
+
 ## 已随本次构建验证
 
 - Linux 安装、重装和卸载保留测试资料。实际打开本机桌面工作区和隔离的 HTTPS 子路径，核对实例标识与绑定地址。

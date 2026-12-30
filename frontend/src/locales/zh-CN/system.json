@@ -681,7 +681,7 @@
   "quota.claude.scopedWeekly": "模型周额度",
   "quota.claude.reason.upstream": "暂时无法使用（{{reason}}）。",
   "system.storage.policy.optimizationMode.label": "存储优化偏好",
-  "system.storage.policy.optimizationMode.description": "速度档跳过小请求块，从 24 KiB 起压缩响应。平衡档使用轻量压缩，从 16 KiB 起压缩响应。空间档从 4 KiB 起压缩响应，对部分请求块尝试更高压缩级别，至少再省 3% 才采用。仅影响数据库新写入，采集和保留时间可独立设置。",
+  "system.storage.policy.optimizationMode.description": "速度、平衡、空间分别从 16、4、1 KiB 起尝试压缩回复。仅影响新写入，采集和保留时间可独立设置。",
   "system.storage.policy.optimizationMode.balanced": "平衡",
   "system.storage.policy.optimizationMode.speed": "速度",
   "system.storage.policy.optimizationMode.space": "空间",

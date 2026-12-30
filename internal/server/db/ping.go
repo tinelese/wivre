@@ -9,6 +9,11 @@ import (
 // answers, and closes it. It runs no migration, so a caller can test a DSN
 // before the server starts on it.
 func Ping(ctx context.Context, dialectName, dsn string) error {
+	// The desktop calls Ping before opening a gateway, including from its
+	// database settings panel. Never enable WAL on a rejected database.
+	if err := preflightWivreStorage(ctx, dialectName, dsn, true); err != nil {
+		return err
+	}
 	_, sqlDB, err := openDB(dialectName, ensureSQLiteDSN(dialectName, dsn, false), 1, 1, 0, 0)
 	if err != nil {
 		return err

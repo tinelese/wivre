@@ -1905,6 +1905,7 @@ edited	internal/server/codex_routes_test.go	internal/server/codex_routes_test.go
 edited	internal/server/codex_standalone_routes_test.go	internal/server/codex_standalone_routes_test.go
 edited	internal/server/config.go	internal/server/config.go
 edited	internal/server/db/ent.go	internal/server/db/ent.go
+edited	internal/server/db/ping.go	internal/server/db/ping.go
 edited	internal/server/db/removed_provider_quotas.go	internal/server/db/removed_provider_quotas.go
 edited	internal/server/db/removed_provider_quotas_test.go	internal/server/db/removed_provider_quotas_test.go
 edited	internal/server/db/schema_default_filter_test.go	internal/server/db/schema_default_filter_test.go
