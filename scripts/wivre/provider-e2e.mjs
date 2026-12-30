@@ -19,6 +19,9 @@ const answer = 'Wivre' + ' · synthetic receipt'.repeat(440);
 const files = new Map();
 const release = Promise.withResolvers();
 let paused = false;
+let balanceCalls = 0;
+let redirectCalls = 0;
+let balanceMode = 'initial';
 let server,
   gateway,
   db,
@@ -57,6 +60,29 @@ try {
     async (req, res) => {
       if (files.has(req.url)) {
         res.end(files.get(req.url));
+        return;
+      }
+      if (req.url === '/should-not-follow') {
+        redirectCalls++;
+        res.writeHead(403).end();
+        return;
+      }
+      if (req.url === '/v1/account/balance') {
+        balanceCalls++;
+        if (req.method !== 'GET' || req.headers.authorization !== 'Bearer ' + synthetic) {
+          res.writeHead(401).end();
+          return;
+        }
+        if (balanceMode === 'redirect') {
+          res.writeHead(302, { Location: '/should-not-follow' }).end();
+          return;
+        }
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({
+          data: { available: balanceMode === 'initial' ? '71.25' : balanceMode === 'empty' ? 0 : null,
+            used: balanceMode === 'initial' ? 28.75 : 100, total: 100, reset: 1893456000 },
+          debug: 'unexposed-provider-data',
+        }));
         return;
       }
       if (req.url != '/v1/chat/completions' || req.headers.authorization !== 'Bearer ' + synthetic) {
@@ -127,8 +153,9 @@ try {
           name: 'Test Gateway',
           protocol: 'openai',
           baseURL: origin + '/v1',
+          quota: { path: '/v1/account/balance', auth: 'bearer', unit: 'credits', remaining: 'data.available',
+            used: 'data.used', limit: 'data.total', resetAt: 'data.reset' },
           models: version === '1.0.0' ? ['gpt-6.3-astra'] : ['gpt-6.3-astra', 'demo-extra'],
-          quota: { metric: 'tokens', period: 'month', limit: version === '1.0.0' ? 1000 : 2000 },
         },
       ],
     };
@@ -249,14 +276,23 @@ try {
   };
   const { id } = await install('1.0.0');
   const { enablePlugin } = await gql(
-    'mutation($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled providers{id name protocol baseURL models quota { metric period limit currency }}}}',
+    'mutation($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled providers{id name protocol baseURL models}}}',
     { id },
   );
   assert.ok(enablePlugin.enabled);
   const p = enablePlugin.providers[0];
   assert.equal(p.baseURL, origin + '/v1');
-  assert.deepEqual(p.quota, {metric:'tokens',period:'month',limit:1000,currency:''});
   console.log('PASS signed index, install, enable, provider');
+  const sources = async () => (await gql('{pluginQuotaSources{sourceID plugin provider channel endpoint account}}')).pluginQuotaSources;
+  const query = async (sourceID) => (await gql(
+    'mutation($id:String!){queryPluginQuota(sourceID:$id){remaining limit used resetAt unit checkedAt}}',
+    { id: sourceID },
+  )).queryPluginQuota;
+  const expectRejected = async (sourceID) => {
+    await assert.rejects(query(sourceID), (error) =>
+      !error.message.includes(synthetic) && !error.message.includes('unexposed-provider-data') && error.message.includes('/admin/graphql'));
+  };
+  assert.equal((await sources()).length, 0);
   const { createChannel: channel } = await gql(
     'mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}',
     {
@@ -265,7 +301,6 @@ try {
         type: p.protocol,
         baseURL: p.baseURL,
         supportedModels: p.models,
-        settings: {usageBudget: p.quota},
         defaultTestModel: p.models[0],
         credentials: { apiKeys: [synthetic] },
       },
@@ -273,6 +308,32 @@ try {
   );
   if (channel.status !== 'enabled')
     await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: channel.id });
+  const choices = await sources();
+  assert.equal(choices.length, 1);
+  const choice = choices[0];
+  assert.ok(!JSON.stringify(choice).includes(synthetic));
+  assert.equal(choice.channel, p.name);
+  assert.equal(choice.account, 1);
+  assert.equal(choice.endpoint, origin + '/v1/account/balance');
+  assert.equal(balanceCalls, 0, 'listing quota sources must not contact the provider');
+  await expectRejected('https://other.invalid');
+  assert.equal(balanceCalls, 0);
+  const reading = await query(choice.sourceID);
+  assert.equal(reading.remaining, 71.25);
+  assert.equal(reading.used, 28.75);
+  assert.equal(reading.limit, 100);
+  assert.equal(reading.unit, 'credits');
+  assert.ok(Number.isFinite(Date.parse(reading.checkedAt)));
+  assert.equal(Date.parse(reading.resetAt), 1893456000 * 1000);
+  balanceMode = 'empty';
+  assert.equal((await query(choice.sourceID)).remaining, 0);
+  balanceMode = 'malformed';
+  await expectRejected(choice.sourceID);
+  balanceMode = 'redirect';
+  await expectRejected(choice.sourceID);
+  assert.equal(balanceCalls, 4);
+  assert.equal(redirectCalls, 0);
+  console.log('PASS provider-only balance, explicit requests, zero, invalid response, no redirects or credential disclosure');
   const { createAPIKey: key } = await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}', {
     input: { name: 'Wivre smoke', projectID },
   });
@@ -346,10 +407,17 @@ try {
     await discover();
   });
   console.log('PASS model discovery, live upgrade during first delta, SSE order, DONE, token totals');
+  assert.notEqual((await sources())[0].sourceID, choice.sourceID);
+  await expectRejected(choice.sourceID);
   const previousVersion = await install('1.0.0');
   assert.equal(previousVersion.id, id);
   assert.equal(previousVersion.enabled, true);
+  const restoredSource = (await sources())[0];
   await gql('mutation($id:ID!){disablePlugin(id:$id){enabled}}', { id });
+  assert.deepEqual(await sources(), []);
+  await expectRejected(restoredSource.sourceID);
+  assert.equal(balanceCalls, 4);
+  console.log('PASS quota queries rejected for replaced and disabled plugin versions');
   await gql('mutation($id:ID!){deletePlugin(id:$id)}', { id });
   assert.equal(
     (await gql('{plugins{pluginID}}')).plugins.some((v) => v.pluginID === pluginID),
@@ -375,19 +443,6 @@ try {
   assert.equal(db.prepare('select count(*) n from channel_model_prices').get().n, 0);
   console.log('PASS recorded costs from automatic rates without saved channel prices');
   console.log('PASS SQLite accounting', rows.length, 'records, 42 tokens');
-  const budget = (await gql('query($id:ID!){node(id:$id){... on Channel{settings{usageBudget{limit}} budgetUsage{used exhausted}}}}',{id:channel.id})).node;
-  assert.equal(budget.settings.usageBudget.limit,1000);
-  assert.equal(budget.budgetUsage.used,42);
-  const independent = await gql('query($id:ID!){node(id:$id){... on Channel{budgetUsage{used}}}}',{id:channel.id});
-  assert.equal(independent.node.budgetUsage.used,42);
-  assert.equal(budget.budgetUsage.exhausted,false);
-  await gql('mutation($id:ID!){updateChannelSettings(id:$id,input:{usageBudget:{metric:"tokens",period:"month",limit:42}}){id}}',{id:channel.id});
-  const exhausted = await gql('query($id:ID!){node(id:$id){... on Channel{budgetUsage{used exhausted}}}}',{id:channel.id});
-  assert.equal(exhausted.node.budgetUsage.used,42);
-  assert.equal(exhausted.node.budgetUsage.exhausted,true);
-  const removed = await gql('mutation($id:ID!){updateChannelSettings(id:$id,input:{usageBudget:null}){settings{usageBudget{limit}}}}',{id:channel.id});
-  assert.equal(removed.updateChannelSettings.settings.usageBudget,null);
-  console.log('PASS provider plugin quota template, local usage, upgrade isolation and clearing');
   const reconcile = (expected) => {
     const records = db.prepare(`
       select r.id, t.trace_id, th.thread_id, ch.name, e.model_id, u.total_tokens

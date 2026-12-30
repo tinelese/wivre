@@ -10,6 +10,11 @@ import (
 )
 
 func (r *Resolver) pluginQuotaDefinitions(ctx context.Context) ([]biz.PluginQuotaDefinition, error) {
+	// A plugin declares the mapping. Only a direct operator can list or
+	// initiate an upstream account query, including through the plugin API.
+	if err := authz.RequireDirectUser(ctx); err != nil {
+		return nil, err
+	}
 	if err := authz.RequireScope(ctx, scopes.ScopeReadSettings); err != nil {
 		return nil, err
 	}

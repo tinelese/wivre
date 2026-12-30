@@ -96,7 +96,7 @@ func TestReadPluginQuotaOnlyAcceptsProviderData(t *testing.T) {
 				}
 			}))
 			defer server.Close()
-			target := pluginQuotaTarget{PluginQuotaSource: PluginQuotaSource{Endpoint: server.URL}, key: "synthetic", spec: q}
+			target := pluginQuotaTarget{UpstreamQuotaSource: UpstreamQuotaSource{Endpoint: server.URL}, key: "synthetic", spec: q}
 			result, err := readPluginQuota(t.Context(), server.Client(), target)
 			if scenario == "zero" {
 				require.NoError(t, err)
