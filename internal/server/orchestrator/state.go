@@ -55,6 +55,7 @@ type PersistenceState struct {
 	// types whose status field was explicitly rejected by that upstream.
 	responsesRejectedStatusRules        map[int][]responsesRejectedStatusRule
 	responsesRejectedStatusRetryChannel int
+	wivreRelay                         *wivreRelayAttempt
 	responsesCompactionSkipChannel      int
 	responsesBindingOriginalBody        []byte
 	compactionRecovery                  *compactionRecoveryEvidence
