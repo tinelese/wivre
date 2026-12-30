@@ -259,6 +259,20 @@ GO
             -test.v -test.timeout=8m -test.run '^TestWivreMediaReplay$' || return 1
     done
     check media-comparison python3 -B scripts/wivre/acceptance/compare-media.py "$OUT/evidence" || return 1
+    # Profile separately so the profiler never affects the paired timings.
+    # Export aggregate symbol/cost tables only; keep profiles in job scratch.
+    for label in native codex; do
+        check "profile-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_MEDIA_REPORT="$OUT/$label-report.json" \
+            "$OUT/current.test" -test.timeout=8m -test.run "^TestWivreMediaReplay$/^$label$" \
+            -test.cpuprofile="$OUT/$label-cpu.pprof" -test.memprofile="$OUT/$label-mem.pprof" || return 1
+        for profile in cpu mem; do
+            local options=()
+            if [[ "$profile" == mem ]]; then options+=(-alloc_space); fi
+            check "top-$label-$profile" go tool pprof "${options[@]}" -top -cum -nodecount=180 -nodefraction=.005 \
+                "$OUT/current.test" "$OUT/$label-$profile.pprof" || return 1
+            cp "$OUT/logs/top-$label-$profile.log" "$OUT/evidence/top-$label-$profile.txt"
+        done
+    done
 }
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
