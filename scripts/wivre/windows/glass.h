@@ -54,7 +54,7 @@ static void readAppearance(HWND root) {
 // DWMWA_SYSTEMBACKDROP_TYPE was added after the MinGW headers used here.
 // Keep the OS blur path distinct from a layered window's constant opacity.
 enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
-       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=235 };
+       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=235, PICKER_RECHECK=WM_APP+72 };
 static BOOL transparencyEnabled(void) {
     DWORD enabled=1, size=sizeof(enabled);
     SYSTEM_POWER_STATUS power;
@@ -126,16 +126,36 @@ static void setTransmission(HWND h,BOOL enable) {
     LONG ex=GetWindowLongW(h,GWL_EXSTYLE);
     if (enable) {
         if (!(ex&WS_EX_LAYERED)) SetWindowLongW(h,GWL_EXSTYLE,ex|WS_EX_LAYERED);
-        if (SetLayeredWindowAttributes(h,0,COMPAT_ALPHA,LWA_ALPHA)) {
-            SetPropW(h,L"WivreTransmission",(HANDLE)(UINT_PTR)COMPAT_ALPHA);
-            return;
-        }
+        BYTE opacity=GetPropW(h,L"WivreMasked") ? 0 : COMPAT_ALPHA;
+        if (SetLayeredWindowAttributes(h,0,opacity,LWA_ALPHA) &&
+            SetPropW(h,L"WivreTransmission",(HANDLE)(UINT_PTR)COMPAT_ALPHA)) return;
     }
     if ((ex&WS_EX_LAYERED) || enable) {
         SetWindowLongW(h,GWL_EXSTYLE,ex&~WS_EX_LAYERED);
         SetWindowPos(h,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOACTIVATE|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
     }
     RemovePropW(h,L"WivreTransmission");
+    RemovePropW(h,L"WivreMasked");
+}
+
+// This is the same-thread modal directory picker only. Never hide the
+// NSIS window, transfer focus or change its enabled state. Suppress just
+// the owner's contribution to the composition while the picker is visible.
+static void restoreOwner(HWND owner) {
+    if (!owner || !RemovePropW(owner,L"WivreMasked")) return;
+    if (GetPropW(owner,L"WivreTransmission")) setTransmission(owner,TRUE);
+    RedrawWindow(owner,NULL,NULL,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN);
+}
+static void pickerTransmission(HWND dlg,BOOL allow) {
+    HWND owner=GetWindow(dlg,GW_OWNER);
+    if (allow && (HWND)GetPropW(owner,L"WivreChooser")==dlg && !IsWindowEnabled(owner) &&
+        GetPropW(owner,L"WivreTransmission")) {
+        setTransmission(dlg,TRUE);
+        if (GetPropW(dlg,L"WivreTransmission") && SetPropW(owner,L"WivreMasked",dlg) &&
+            SetLayeredWindowAttributes(owner,0,0,LWA_ALPHA)) return;
+    }
+    setTransmission(dlg,FALSE);
+    restoreOwner(owner);
 }
 static void configureFrame(HWND h) {
     BOOL dark=TRUE;
@@ -154,10 +174,13 @@ static void configureFrame(HWND h) {
         kind=NO_MATERIAL;
         DwmExtendFrameIntoClientArea(h,&none);
         DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind));
-        // Constant opacity cannot blur the owner's text under a modal.
-        // Keep that text out of the chooser and the worker prompt.
-        setTransmission(h,allow && GetPropW(h,L"WivreMain"));
+        if (!GetPropW(h,L"WivrePicker")) setTransmission(h,allow && GetPropW(h,L"WivreMain"));
     }
+    if (GetPropW(h,L"WivrePicker")) pickerTransmission(h,allow && !glass);
+    // Theme changes may reach an owned dialog before its owner. Reconcile
+    // once after both transitions, never by a timer or activation polling.
+    HWND picker=(HWND)GetPropW(h,L"WivreChooser");
+    if (picker && IsWindow(picker)) PostMessageW(picker,PICKER_RECHECK,0,0);
     flag(h,L"WivreAcrylic",glass);
     shapeFrame(h);
 }
@@ -266,7 +289,8 @@ static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         }
     } else {
         switch (msg) {
-        case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED: case WM_POWERBROADCAST:
+        case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
+        case WM_POWERBROADCAST: case WM_DISPLAYCHANGE:
             if (GetAncestor(h,GA_ROOT)==h) updateAppearance(h,h);
             break;
         case WM_ERASEBKGND:

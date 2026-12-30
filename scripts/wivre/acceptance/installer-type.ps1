@@ -47,6 +47,7 @@ try {
         $pixels = @()
         foreach ($frame in 1,2) {
             Start-Sleep -Milliseconds 550
+            [WivreBackdrop]::Require($window)
             $paint.CopyFromScreen($region.Location,[System.Drawing.Point]::Empty,$region.Size)
             $row=for ($x=20; $x -lt $region.Width-20; $x+=3) {
                 for ($y=12; $y -lt $region.Height-12; $y+=6) { $image.GetPixel($x,$y).ToArgb() }

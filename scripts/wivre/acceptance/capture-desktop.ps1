@@ -52,6 +52,23 @@ public static class WivreWindow {
         if (!GetWindowRect(h, out r)) throw new InvalidOperationException("No window bounds");
         return new Rectangle(r.X, r.Y, r.Width - r.X, r.Height - r.Y);
     }
+    public static int Opacity(IntPtr h) {
+        uint key,flags;
+        byte opacity;
+        return GetLayeredWindowAttributes(h,out key,out opacity,out flags) && flags==2 ? opacity : -1;
+    }
+    public static void VerifyPicker(IntPtr main,IntPtr popup) {
+        if (GetProp(main,"WivreTransmission")!=IntPtr.Zero) {
+            if (Opacity(main)!=0 || Opacity(popup)!=235 || GetProp(main,"WivreMasked")!=popup ||
+                IsWindowEnabled(main)) throw new InvalidOperationException("Picker did not isolate the underlying setup text");
+        } else if (Opacity(main)==0 || GetProp(main,"WivreMasked")!=IntPtr.Zero)
+            throw new InvalidOperationException("Solid or DWM setup was unexpectedly masked");
+    }
+    public static void VerifyOwner(IntPtr main,int expected) {
+        if (Opacity(main)!=expected || GetProp(main,"WivreMasked")!=IntPtr.Zero ||
+            GetProp(main,"WivreChooser")!=IntPtr.Zero || !IsWindowEnabled(main))
+            throw new InvalidOperationException("Closing the picker did not restore the original owner");
+    }
     public static string FrameStyle(IntPtr h, bool contrast) {
         bool acrylic = GetProp(h,"WivreAcrylic") != IntPtr.Zero;
         int kind;
@@ -298,6 +315,7 @@ function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
     }
 }
 [void][WivreWindow]::SetThreadDpiAwarenessContext([IntPtr](-4))
+if ($View -eq 'setup') { & "$PSScriptRoot/installer-backdrop.ps1" }
 $limit = [DateTime]::UtcNow.AddSeconds(32)
 $placed = [IntPtr]::Zero
 $detail = "No visible Wivre window"
@@ -317,6 +335,12 @@ while ([DateTime]::UtcNow -lt $limit) {
         $width = [Math]::Min($screen.Width - 32, $(if ($View -eq 'launcher') {740} else {1300}))
         $height = [Math]::Min($screen.Height - 32, $(if ($View -eq 'launcher') {560} else {840}))
         [void][WivreWindow]::SetWindowPos($handle, [IntPtr]::Zero, 12, 12, $width, $height, $(if ($View -eq "setup") {0x0041} else {0x0040}))
+        if ($View -eq 'setup') {
+            [WivreBackdrop]::Present($process.MainWindowHandle,$handle)
+            # Leave actions neutral after the previous real click. The
+            # separate hover and drag probes position their own pointer.
+            [void][WivreWindow]::SetCursorPos(3,3)
+        }
         [void][WivreWindow]::SetForegroundWindow($handle)
         $placed = $handle
         continue
@@ -332,12 +356,20 @@ while ([DateTime]::UtcNow -lt $limit) {
     $bitmap = New-Object System.Drawing.Bitmap($rect.Width, $rect.Height)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
     try {
+        if ($View -eq 'setup') { [WivreBackdrop]::Require($handle) }
         $graphics.CopyFromScreen($pt, [System.Drawing.Point]::Empty, $rect.Size)
+        if ($View -eq 'setup' -and ($handle -eq $process.MainWindowHandle -or
+            [WivreWindow]::Opacity($process.MainWindowHandle) -eq 0)) {
+            [WivreBackdrop]::VerifyEnds($bitmap)
+        }
         $values = [WivreWindow]::Inspect($bitmap)
         $detail = "$View $($rect.Width)x$($rect.Height) red samples $($values[0])/$($values[1]) black rows $($values[2])"
         $painted = if ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
         if ($View -eq 'setup') {
             $style = [WivreWindow]::FrameStyle($handle,[bool]$Contrast)
+            if ([WivreWindow]::GetDlgItem($handle,5101).ToInt64()) {
+                [WivreWindow]::VerifyPicker($process.MainWindowHandle,$handle)
+            }
         }
         if ($Contrast) {
             if ($View -ne 'setup') { throw 'Expected an installer contrast check' }

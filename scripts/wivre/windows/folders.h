@@ -331,6 +331,12 @@ static void buildBrowser(HWND dlg,FolderState *s) {
         if (GetWindowLongW(c,GWL_STYLE)&WS_TABSTOP) SetWindowSubclass(c,folderKeys,1,0);
     }
     SetPropW(dlg,L"WivrePickerList",list);
+    if (edit && list && GetDlgItem(dlg,IDOK) && GetDlgItem(dlg,IDCANCEL))
+        SetPropW(GetWindow(dlg,GW_OWNER),L"WivreChooser",dlg);
+    else {
+        EndDialog(dlg,IDCANCEL);
+        return;
+    }
     nativeField(dlg,edit);
     WCHAR path[MAX_PATH];
     StringCchCopyW(path,MAX_PATH,s->current);
@@ -435,9 +441,19 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         s->updating=TRUE;
         buildBrowser(dlg,s);
         return FALSE;
-    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED: case WM_POWERBROADCAST:
-        updateAppearance(GetParent(dlg),dlg);
+    case WM_SHOWWINDOW:
+        if (w && s) PostMessageW(dlg,PICKER_RECHECK,0,0);
         break;
+    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
+    case WM_POWERBROADCAST: case WM_DISPLAYCHANGE: case PICKER_RECHECK:
+        updateAppearance(GetWindow(dlg,GW_OWNER),dlg);
+        break;
+    case WM_DESTROY: {
+        HWND owner=GetWindow(dlg,GW_OWNER);
+        if ((HWND)GetPropW(owner,L"WivreChooser")==dlg) RemovePropW(owner,L"WivreChooser");
+        restoreOwner(owner);
+        break;
+    }
     case WM_LBUTTONDOWN:
         ReleaseCapture();
         SendMessage(dlg,WM_NCLBUTTONDOWN,HTCAPTION,GetMessagePos());
@@ -464,7 +480,13 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
 static void chooseFolder(HWND page) {
     FolderState s={.path=GetDlgItem(page,1019)};
     if (GetWindowTextLengthW(s.path)<MAX_PATH) GetWindowTextW(s.path,s.current,MAX_PATH);
-    if (DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),GetAncestor(page,GA_ROOT),folderProc,(LPARAM)&s)==IDOK) {
+    HWND owner=GetAncestor(page,GA_ROOT);
+    INT_PTR answer=DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),owner,folderProc,(LPARAM)&s);
+    // Fallback for creation or teardown failure, including a lost owner
+    // relation during WM_DESTROY. Both cleanup operations are idempotent.
+    RemovePropW(owner,L"WivreChooser");
+    restoreOwner(owner);
+    if (answer==IDOK) {
         SetFocus(s.path);
         revealLeaf(s.path,s.result);
     } else SetFocus(GetDlgItem(page,1001));

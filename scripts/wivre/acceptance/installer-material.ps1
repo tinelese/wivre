@@ -1,7 +1,7 @@
 # A compositor request alone does not prove that light passes through.
 # The test owns both windows and samples only the installer rectangle.
 param([IntPtr]$Window,[string]$OutputDirectory=$env:RUNNER_TEMP,
-      [string]$Prefix='setup',[switch]$RequireTransmission,[switch]$Solid)
+      [string]$Prefix='setup',[switch]$RequireTransmission,[switch]$Solid,[IntPtr]$PickerOwner=[IntPtr]::Zero)
 $ErrorActionPreference='Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Hosted preview only' }
 if (!('WivrePhotometry' -as [type])) {
@@ -78,17 +78,31 @@ public static class WivrePhotometry {
 '@
 }
 $bounds=[WivreWindow]::Bounds($Window)
-$page=[WivreWindow]::FindWindowEx($Window,[IntPtr]::Zero,'#32770',$null)
-$edit=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($page,1019))
-$browse=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($page,1001))
-$edit.Offset((-$bounds.Left),(-$bounds.Top))
-$browse.Offset((-$bounds.Left),(-$bounds.Top))
-if ($browse.Left-$edit.Right -lt 6 -or $browse.Top -ne $edit.Top -or $browse.Height -ne $edit.Height) {
-    throw 'The path and Browse no longer have a measurable aligned gap'
+$behind=$Window
+if ($PickerOwner.ToInt64()) {
+    $behind=$PickerOwner
+    [WivreWindow]::VerifyPicker($PickerOwner,$Window)
+    $edit=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($Window,5101))
+    $edit.Offset((-$bounds.Left),(-$bounds.Top))
+    $scale=$edit.Height/38.0
+    # Sample the top, sidebar margin and gap beside the actual list. The
+    # test plate remains behind the original setup, never ahead of it.
+    $top=[Drawing.Rectangle]::new([int](28*$scale),[int](49*$scale),[int](100*$scale),[int](8*$scale))
+    $body=[Drawing.Rectangle]::new([int](8*$scale),[int](120*$scale),[int](12*$scale),[int](104*$scale))
+    $gap=[Drawing.Rectangle]::new([int](157*$scale),[int](149*$scale),[int](6*$scale),[int](80*$scale))
+} else {
+    $page=[WivreWindow]::FindWindowEx($Window,[IntPtr]::Zero,'#32770',$null)
+    $edit=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($page,1019))
+    $browse=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($page,1001))
+    $edit.Offset((-$bounds.Left),(-$bounds.Top))
+    $browse.Offset((-$bounds.Left),(-$bounds.Top))
+    if ($browse.Left-$edit.Right -lt 6 -or $browse.Top -ne $edit.Top -or $browse.Height -ne $edit.Height) {
+        throw 'The path and Browse no longer have a measurable aligned gap'
+    }
+    $gap=[Drawing.Rectangle]::new(($edit.Right+2),$edit.Top,($browse.Left-$edit.Right-4),$edit.Height)
+    $body=[Drawing.Rectangle]::new([int]($bounds.Width*.12),[int]($bounds.Height*.702),[int]($bounds.Width*.55),[int]($bounds.Height*.032))
+    $top=[Drawing.Rectangle]::new([int]($bounds.Width*.12),[int]($bounds.Height*.224),[int]($bounds.Width*.47),[int]($bounds.Height*.012))
 }
-$gap=[Drawing.Rectangle]::new(($edit.Right+2),$edit.Top,($browse.Left-$edit.Right-4),$edit.Height)
-$body=[Drawing.Rectangle]::new([int]($bounds.Width*.12),[int]($bounds.Height*.702),[int]($bounds.Width*.55),[int]($bounds.Height*.032))
-$top=[Drawing.Rectangle]::new([int]($bounds.Width*.12),[int]($bounds.Height*.224),[int]($bounds.Width*.47),[int]($bounds.Height*.012))
 $acrylic=[WivreWindow]::GetProp($Window,'WivreAcrylic').ToInt32() -eq 1
 $alpha=[WivreWindow]::GetProp($Window,'WivreTransmission').ToInt32()
 $mode=if ($acrylic) {'acrylic'} elseif ($alpha) {'transmission'} else {'solid'}
@@ -118,7 +132,7 @@ try {
             $board.BackgroundImageLayout='Tile'
             $board.BackgroundImage=$pattern
         } else { $board.BackColor=$color }
-        if (![WivreWindow]::SetWindowPos($board.Handle,$Window,($bounds.X-32),($bounds.Y-32),($bounds.Width+64),($bounds.Height+64),0x0050)) {
+        if (![WivreWindow]::SetWindowPos($board.Handle,$behind,($bounds.X-32),($bounds.Y-32),($bounds.Width+64),($bounds.Height+64),0x0050)) {
             throw 'Cannot place the reference surface'
         }
         $board.Refresh()
@@ -128,6 +142,7 @@ try {
         if ([WivreWindow]::GetForegroundWindow() -ne $Window -or [WivreWindow]::Bounds($Window) -ne $bounds) {
             throw 'Installer moved or lost focus'
         }
+        [WivreBackdrop]::RequirePlate($Window,$board.Handle)
         $image=[Drawing.Bitmap]::new($bounds.Width,$bounds.Height)
         $graphics=[Drawing.Graphics]::FromImage($image)
         try {

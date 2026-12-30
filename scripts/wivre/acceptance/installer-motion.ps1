@@ -13,6 +13,7 @@ function Get-WivreFrames([IntPtr]$Owner,[System.Drawing.Rectangle]$Box,[string]$
     try {
         for ($j=0; $j -lt $count; $j++) {
             if ([WivreWindow]::GetForegroundWindow() -ne $Owner) {throw 'Setup lost focus during transition'}
+            [WivreBackdrop]::Require($Owner)
             $graphics.CopyFromScreen($Box.Location,[System.Drawing.Point]::new(0,($j*$Box.Height)),$Box.Size)
             if ($j -eq 0 -and $Trigger) { & $Trigger }
             # Sample closely while moving, then leave enough time to settle.
