@@ -1,0 +1,85 @@
+# Use the real Windows preference only in an isolated hosted test user.
+# Run the same non-installing fixture both before and after a live change.
+$ErrorActionPreference = 'Stop'
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Expected a disposable Windows runner' }
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class WivreContrastPreference {
+    [StructLayout(LayoutKind.Sequential)]
+    private struct HC { public uint Size, Flags; public IntPtr Scheme; }
+    [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
+    private static extern bool Preference(uint action,uint size,ref HC value,uint flags);
+    private static HC Read() {
+        HC data = new HC { Size = (uint)Marshal.SizeOf(typeof(HC)) };
+        if (!Preference(0x42,data.Size,ref data,0)) throw new InvalidOperationException("Cannot read contrast setting");
+        return data;
+    }
+    public static bool Get() { return (Read().Flags & 1) != 0; }
+    public static void Apply(bool on) {
+        HC data=Read();
+        if (Get() == on) return;
+        data.Flags = on ? data.Flags | 1u : data.Flags & ~1u;
+        data.Scheme = IntPtr.Zero;
+        if (!Preference(0x43,data.Size,ref data,2))
+            throw new InvalidOperationException("Cannot set contrast mode " + Marshal.GetLastWin32Error());
+        for (int i=0;i<50;++i) {
+            System.Threading.Thread.Sleep(200);
+            if (Get() == on) return;
+        }
+        throw new InvalidOperationException("Windows did not apply contrast mode");
+    }
+}
+'@
+function Confirm-WivreFocus([IntPtr]$target) {
+    for ($i=0; $i -lt 25; $i++) {
+        Start-Sleep -Milliseconds 100
+        $focus = [System.Windows.Automation.AutomationElement]::FocusedElement
+        if ($null -ne $focus -and $focus.Current.NativeWindowHandle -eq $target.ToInt32()) {return}
+    }
+    throw "Unexpected keyboard focus on '$($focus.Current.Name)'"
+}
+$initial = [WivreContrastPreference]::Get()
+$app = $null
+$env:WIVRE_VERIFY_CONTROLS = '0'
+$capture = Join-Path $PSScriptRoot 'capture-desktop.ps1'
+try {
+    [WivreContrastPreference]::Apply($true)
+    $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
+    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-contrast.png" -View setup -Contrast
+    $root = $app.MainWindowHandle
+    foreach ($prop in 'WivreSystemFont','WivreContrast') {
+        if ([WivreWindow]::GetProp($root,$prop).ToInt32() -ne 1) { throw "Missing $prop" }
+    }
+    if ([WivreWindow]::GetProp($root,'WivreMotion').ToInt32()) {throw 'Pointer effects active in contrast mode'}
+    $page = [WivreWindow]::FindWindowEx($root,[IntPtr]::Zero,"#32770",$null)
+    & "$PSScriptRoot/installer-controls.ps1" -Window $root -Page $page
+    $browse = [WivreWindow]::GetDlgItem($page,1001)
+    $path = [WivreWindow]::Address($page,1019)
+    [void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
+    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-contrast-browse.png" -View setup -Contrast
+    $folder = [WivreWindow]::GetLastActivePopup($root)
+    & "$PSScriptRoot/installer-controls.ps1" -Window $folder -Folder
+    Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,5101))
+    foreach ($id in 5103,5102,5104,5105,5106,5107) {
+        [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
+        Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,$id))
+    }
+    [System.Windows.Forms.SendKeys]::SendWait('{HOME}')
+    Start-Sleep -Milliseconds 250
+    $chosen = [WivreWindow]::Address($folder,5101)
+    [WivreContrastPreference]::Apply($false)
+    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-restored-browse.png" -View setup
+    if ([WivreWindow]::GetProp($root,'WivreContrast').ToInt32() -or [WivreWindow]::Address($folder,5101) -ne $chosen) {
+        throw 'Live contrast change did not restore the original interaction'
+    }
+    [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+    Confirm-WivreFocus $browse
+    if ([WivreWindow]::Address($page,1019) -ne $path) {throw 'Escape changed the parent path'}
+    $env:WIVRE_VERIFY_CONTROLS = '1'
+    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-restored.png" -View setup
+    Write-Output 'PASS Windows high contrast startup, system colors, keyboard order, live theme change and focus return'
+} finally {
+    if ($null -ne $app -and !$app.HasExited) { $app.Kill() }
+    [WivreContrastPreference]::Apply($initial)
+}

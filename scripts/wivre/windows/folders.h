@@ -69,20 +69,28 @@ static void drives(HWND dlg,FolderState *s) {
     note(dlg,tr(L"Choose a drive to browse.",L"选择要浏览的磁盘。"));
 }
 static void folderItem(DRAWITEMSTRUCT *item) {
-    if (item->itemID==(UINT)-1) return;
+    if (item->itemID==(UINT)-1) {
+        if (item->itemState&ODS_FOCUS) DrawFocusRect(item->hDC,&item->rcItem);
+        return;
+    }
     WCHAR label[MAX_PATH];
     SendMessageW(item->hwndItem,LB_GETTEXT,item->itemID,(LPARAM)label);
     RECT r=item->rcItem;
     HDC dc=item->hDC;
     BOOL selected=(item->itemState&ODS_SELECTED)!=0;
-    FillRect(dc,&r,material(item->hwndItem,dc));
-    if (selected) pill(item->hwndItem,dc,r,RGB(102,46,45),CORAL,FALSE);
+    COLORREF foreground=contrastMode ? GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT) : INK;
+    if (contrastMode && selected) FillRect(dc,&r,GetSysColorBrush(COLOR_HIGHLIGHT));
+    else {
+        FillRect(dc,&r,material(item->hwndItem,dc));
+        if (selected) pill(item->hwndItem,dc,r,RGB(102,46,45),CORAL,FALSE);
+    }
+    if (item->itemState&ODS_FOCUS) DrawFocusRect(dc,&r);
     SetBkMode(dc,TRANSPARENT);
-    SetTextColor(dc,CORAL);
+    SetTextColor(dc,contrastMode ? foreground : CORAL);
     RECT mark=r;
     mark.left+=px(10);
     DrawTextW(dc,L"\x203A",1,&mark,DT_SINGLELINE|DT_VCENTER);
-    SetTextColor(dc,INK);
+    SetTextColor(dc,foreground);
     r.left+=px(28);
     r.right-=px(5);
     DrawTextW(dc,label,-1,&r,DT_SINGLELINE|DT_VCENTER|DT_END_ELLIPSIS|DT_NOPREFIX);
@@ -132,7 +140,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
             LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,163,399,132,0);
         SetWindowSubclass(list,folderKeys,1,0);
         SetWindowSubclass(edit,folderKeys,1,0);
-        SetWindowTheme(list,L"DarkMode_Explorer",NULL);
+        SetWindowTheme(list,contrastMode ? NULL : L"DarkMode_Explorer",NULL);
         SetWindowTextW(list,tr(L"Folders",L"文件夹"));
         SendMessage(list,LB_SETITEMHEIGHT,0,px(32));
         child(dlg,L"STATIC",L"",SS_LEFT|SS_NOPREFIX,NOTE,184,300,394,36,0);
@@ -147,6 +155,9 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         SendMessage(edit,EM_SETSEL,0,-1);
         return FALSE;
     }
+    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE:
+        updateAppearance(GetParent(dlg),dlg);
+        break;
     case WM_LBUTTONDOWN:
         ReleaseCapture();
         SendMessage(dlg,WM_NCLBUTTONDOWN,HTCAPTION,GetMessagePos());
@@ -156,11 +167,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         return TRUE;
     case WM_CTLCOLORSTATIC: return (INT_PTR)material((HWND)l,(HDC)w);
     case WM_CTLCOLORLISTBOX: return (INT_PTR)material((HWND)l,(HDC)w);
-    case WM_CTLCOLOREDIT:
-        SetBkColor((HDC)w,PANEL);
-        SetTextColor((HDC)w,INK);
-        SetDCBrushColor((HDC)w,PANEL);
-        return (INT_PTR)GetStockObject(DC_BRUSH);
+    case WM_CTLCOLOREDIT: return (INT_PTR)fieldMaterial((HDC)w);
     case WM_MEASUREITEM:
         ((MEASUREITEMSTRUCT*)l)->itemHeight=px(32);
         return TRUE;
@@ -226,6 +233,6 @@ static void chooseFolder(HWND page) {
     if (DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),GetAncestor(page,GA_ROOT),folderProc,(LPARAM)&s)==IDOK) {
         SetWindowTextW(s.path,s.result);
         SendMessage(s.path,EM_SETSEL,0,0);
-    }
-    SetFocus(s.path);
+        SetFocus(s.path);
+    } else SetFocus(GetDlgItem(page,1001));
 }

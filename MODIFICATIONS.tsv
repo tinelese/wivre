@@ -3057,6 +3057,8 @@ added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
 added	-	scripts/wivre/acceptance/history.mjs
 added	-	scripts/wivre/acceptance/hosted-desktop-remote.sh
+added	-	scripts/wivre/acceptance/installer-contrast.ps1
+added	-	scripts/wivre/acceptance/installer-controls.ps1
 added	-	scripts/wivre/acceptance/installer-motion.ps1
 added	-	scripts/wivre/acceptance/installer-panels.ps1
 added	-	scripts/wivre/acceptance/installer-type.ps1
