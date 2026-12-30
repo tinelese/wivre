@@ -70,7 +70,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
   await size(1320);
   await visit('/channels');
   await page.getByTestId('row-actions').first().click();
-  await page.getByRole('menuitem', { name: '模型定价', exact: true }).click();
+  await page.getByRole('menuitem', { name: '模型价格', exact: true }).click();
   const dialog = page.getByTestId('channel-price-dialog');
   const items = dialog.getByTestId('price-links');
   await expect(items.locator('li[data-source=catalog]')).toContainText(model);
