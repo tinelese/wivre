@@ -19,6 +19,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"slices"
 
 	"entgo.io/ent/dialect"
@@ -426,31 +427,38 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 	if err := json.Unmarshal(manifest, &metadata); err != nil {
 		return nil, fmt.Errorf("decode request body manifest: %w", err)
 	}
-	if metadata.Version != 2 || metadata.Size < requestBodyChunkThreshold || metadata.Chunks < 1 ||
+	if metadata.Version != 2 || metadata.Size < requestBodyChunkThreshold || metadata.Chunks < 1 || metadata.Chunks > metadata.Size ||
 		len(metadata.Prefix) > requestInlineEdge || len(metadata.Suffix) > requestInlineEdge ||
 		len(metadata.SHA256) != sha256.Size*2 {
 		return nil, errors.New("invalid request body manifest")
 	}
 
 	return authz.RunAsHost(ctx, client, "load request body chunks", func(hostCtx context.Context) (objects.JSONRawMessage, error) {
+		// Each reference has exactly one owner. A second WHERE condition
+		// on the *other* owner's NULLs lets SQLite walk that whole half of
+		// the index in position order for every single body. Seek by the
+		// concrete owner and validate the opposite column on returned rows.
 		query := client.RequestBodyChunkRef.Query()
 		if requestID > 0 {
-			query.Where(requestbodychunkref.RequestIDEQ(requestID), requestbodychunkref.ExecutionIDIsNil())
+			query.Where(requestbodychunkref.RequestIDEQ(requestID))
 		} else {
-			query.Where(requestbodychunkref.ExecutionIDEQ(executionID), requestbodychunkref.RequestIDIsNil())
+			query.Where(requestbodychunkref.ExecutionIDEQ(executionID))
 		}
 		type block struct {
-			Position int
-			ChunkID  int `sql:"chunk_id"`
-			Hash     string
-			Data     []byte
-			Encoding int16
+			Position    int
+			ChunkID     int  `sql:"chunk_id"`
+			RequestID   *int `sql:"request_id"`
+			ExecutionID *int `sql:"execution_id"`
+			Hash        string
+			Data        []byte
+			Encoding    int16
 		}
 		var refs []block
-		query.Order(ent.Asc(requestbodychunkref.FieldPosition))
+		query.Order(ent.Asc(requestbodychunkref.FieldPosition)).Limit(min(metadata.Chunks, math.MaxInt-1) + 1)
 		if metadata.Chunks <= 32 {
 			// One indexed read instead of two edge queries for most requests.
-			err := query.Limit(33).Select(requestbodychunkref.FieldPosition, requestbodychunkref.FieldChunkID).
+			err := query.Select(requestbodychunkref.FieldPosition, requestbodychunkref.FieldChunkID,
+				requestbodychunkref.FieldRequestID, requestbodychunkref.FieldExecutionID).
 				Modify(func(q *sql.Selector) {
 					blocks := sql.Table(requestbodychunk.Table)
 					q.Join(blocks).On(q.C(requestbodychunkref.FieldChunkID), blocks.C(requestbodychunk.FieldID))
@@ -475,7 +483,10 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 				if b == nil {
 					return nil, fmt.Errorf("missing Wivre block at position %d", i)
 				}
-				refs[i] = block{Position: row.Position, ChunkID: b.ID, Hash: b.Hash, Data: b.Data, Encoding: b.Encoding}
+				refs[i] = block{
+					Position: row.Position, ChunkID: b.ID, RequestID: row.RequestID, ExecutionID: row.ExecutionID,
+					Hash: b.Hash, Data: b.Data, Encoding: b.Encoding,
+				}
 			}
 		}
 		if len(refs) != metadata.Chunks {
@@ -491,7 +502,9 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 		body = append(body, metadata.Prefix...)
 		decoded := make(map[int][]byte)
 		for i, ref := range refs {
-			if ref.Position != i {
+			validOwner := requestID > 0 && ref.RequestID != nil && *ref.RequestID == requestID && ref.ExecutionID == nil ||
+				executionID > 0 && ref.ExecutionID != nil && *ref.ExecutionID == executionID && ref.RequestID == nil
+			if !validOwner || ref.Position != i {
 				return nil, fmt.Errorf("request body chunk is missing or corrupt at position %d", i)
 			}
 			raw, ok := decoded[ref.ChunkID]
