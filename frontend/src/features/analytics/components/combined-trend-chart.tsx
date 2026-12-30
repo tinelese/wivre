@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
@@ -9,7 +10,8 @@ import { formatCurrencySimple } from '../utils/format-currency';
 
 const measures = ['totalTokens', 'requestCount', 'cost'] as const;
 
-export function CombinedTrendChart({ data, isLoading, currencyCode, metric, setMetric }: {
+export function CombinedTrendChart({ data, isLoading, currencyCode, metric, setMetric, ref }: {
+  ref: Ref<HTMLElement>;
   metric: string;
   setMetric: (metric: string) => void;
   data: AnalyticsDailyStat[];
@@ -36,7 +38,7 @@ export function CombinedTrendChart({ data, isLoading, currencyCode, metric, setM
   ] as const;
 
   return (
-    <section className='wivre-glass-card min-w-0 space-y-4 rounded-2xl border p-3 sm:p-5' tabIndex={-1} aria-label={t('analytics.chart.trendTitle')} data-testid='analysis-series'>
+    <section ref={ref} className='wivre-glass-card min-w-0 space-y-4 rounded-2xl border p-3 sm:p-5' tabIndex={-1} aria-label={t('analytics.chart.trendTitle')} data-testid='analysis-series'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <h2 className='font-semibold'>{t('analytics.chart.trendTitle')}</h2>
         <SegmentedFilter aria-label={t('analytics.metric')} className='wivre-measures' value={metric} onValueChange={setMetric}>

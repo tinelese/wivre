@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type Ref, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ChartNoAxesCombined, ChartPie, Logs, TableProperties } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -32,14 +32,20 @@ function RetryPanel({ retry }: { retry: () => void }) {
   );
 }
 
-function Trend({ currencyCode, metric, select }: { currencyCode: string; metric: string; select: (metric: string) => void }) {
+function Trend({ currencyCode, metric, select, ref }: {
+  currencyCode: string;
+  metric: string;
+  select: (metric: string) => void;
+  ref: Ref<HTMLElement>;
+}) {
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data, isLoading, isError, refetch } = useAnalyticsDailyStats(filter);
   if (isError) return <RetryPanel retry={() => void refetch()} />;
-  return <CombinedTrendChart metric={metric} setMetric={select} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
+  return <CombinedTrendChart ref={ref} metric={metric} setMetric={select} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
 }
 
-function Breakdown({ details, dimension, select, currencyCode, metric, changeMetric, focus, inspect }: {
+function Breakdown({ details, dimension, select, currencyCode, metric, changeMetric, focus, inspect, ref }: {
+  ref?: Ref<HTMLElement>;
   metric: string;
   changeMetric: (metric: string) => void;
   focus: string | null;
@@ -56,7 +62,7 @@ function Breakdown({ details, dimension, select, currencyCode, metric, changeMet
   const active = dimensions.includes(dimension) ? dimension : 'channel';
   const { data, isLoading, isError, refetch } = useAnalyticsDimensionStats(filter, active);
   return (
-    <section tabIndex={-1} className='space-y-3' data-testid={details ? 'analysis-table' : 'analysis-shares'}>
+    <section ref={ref} tabIndex={-1} className='space-y-3' data-testid={details ? 'analysis-table' : 'analysis-shares'}>
       <SegmentedFilter aria-label={t('analytics.table.dimension')} className='wivre-measures' value={active} onValueChange={select}>
         {dimensions.map((id) => <FilterOption key={id} value={id}>{t('analytics.table.' + id)}</FilterOption>)}
       </SegmentedFilter>
@@ -71,14 +77,27 @@ export default function AnalyticsPage() {
   const { t } = useTranslation();
   const [section, setSection] = useState('trend');
   const [metric, setMetric] = useState('totalTokens');
+  const chart = useRef<HTMLElement>(null);
+  const table = useRef<HTMLElement>(null);
+  const [jump, setJump] = useState<{ to: 'trend' | 'details' }>();
+
+  // Move focus as part of the initiating commit. A frame callback could
+  // steal focus from the next metric between its keydown and keyup.
+  useLayoutEffect(() => {
+    if (!jump) return;
+    const destination = jump.to === 'trend' ? chart.current : table.current;
+    if (!destination) return;
+    destination.focus({ preventScroll: true });
+    destination.scrollIntoView({
+      block: 'nearest',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }, [jump]);
+
   function inspect(next: string) {
     setMetric(next);
     setSection('trend');
-    requestAnimationFrame(() => {
-      const chart = document.querySelector<HTMLElement>('[data-testid="analysis-series"]');
-      chart?.focus({ preventScroll: true });
-      chart?.scrollIntoView({ block: 'nearest', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
-    });
+    setJump({ to: 'trend' });
   }
   const [dimension, setDimension] = useState('channel');
   const [focus, setFocus] = useState<string | null>(null);
@@ -108,14 +127,14 @@ export default function AnalyticsPage() {
           ))}
         </TabsList>
         {/* Inactive tab content unmounts, including its minute-by-minute query. */}
-        <TabsContent value='trend'><Trend metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
+        <TabsContent value='trend'><Trend ref={chart} metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
         {(['distribution', 'details'] as const).map((id) => (
           <TabsContent key={id} value={id}>
-            <Breakdown details={id === 'details'} dimension={dimension} select={value => { setFocus(null); setDimension(value); }} currencyCode={currencyCode}
+            <Breakdown ref={id === 'details' ? table : undefined} details={id === 'details'} dimension={dimension} select={value => { setFocus(null); setDimension(value); }} currencyCode={currencyCode}
               metric={metric} changeMetric={setMetric} focus={focus} inspect={id => {
                 setFocus(id);
                 setSection('details');
-                requestAnimationFrame(() => document.querySelector<HTMLElement>('[data-testid=analysis-table]')?.focus());
+                setJump({ to: 'details' });
               }} />
           </TabsContent>
         ))}

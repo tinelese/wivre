@@ -290,13 +290,28 @@ export async function localizedControls({ page, output, base, visit, gql, select
       await expect(button).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByTestId('analysis-series').locator('input[value=' + kind + ']')).toBeChecked();
     }
-    await page.getByTestId('inspect-totalTokens').evaluate(el =>
+    // Focus the next control in the same frame as a selection. A deferred
+    // chart focus must not steal that key press, even if rendering is slow.
+    const next = page.getByTestId('inspect-totalTokens');
+    await page.getByTestId('inspect-cost').evaluate(async cost => {
+      cost.focus({ preventScroll: true });
+      cost.click();
+      await Promise.resolve();
+      document.querySelector('[data-testid=inspect-totalTokens]').focus({ preventScroll: true });
+      await new Promise(requestAnimationFrame);
+    });
+    await expect(page.getByTestId('analysis-series').locator('input[value=cost]')).toBeChecked();
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('analysis-series').locator('input[value=totalTokens]')).toBeChecked();
+    await expect(page.getByTestId('analysis-series')).toBeFocused();
+    await next.evaluate(el =>
       el.closest('section').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await capture('usage-' + width);
   }
   const directory = await checkDirectory(page, visit);
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
-    measurements, directory, channelEditor, accountChoices: 4, usageTitles: 6, totalTokens: 60,
+    measurements, directory, channelEditor, accountChoices: 4, usageTitles: 6, rapidFocusWidths: [1320, 390], totalTokens: 60,
   }, null, 2));
-  console.log('PASS localized account options, both price pickers, provider query eligibility and six title clicks');
+  console.log('PASS localized account options, both price pickers, provider query eligibility and six title clicks with same-frame keyboard focus');
 }
