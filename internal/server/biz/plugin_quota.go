@@ -33,7 +33,7 @@ type PluginQuotaDefinition struct {
 	Provider     objects.PluginProviderSpec
 }
 
-type PluginQuotaSource struct {
+type UpstreamQuotaSource struct {
 	ID       string
 	Plugin   string
 	Provider string
@@ -42,7 +42,7 @@ type PluginQuotaSource struct {
 	Account  int
 }
 
-type PluginQuotaReading struct {
+type UpstreamQuotaReading struct {
 	Remaining float64
 	Limit     *float64
 	Used      *float64
@@ -52,7 +52,7 @@ type PluginQuotaReading struct {
 }
 
 type pluginQuotaTarget struct {
-	PluginQuotaSource
+	UpstreamQuotaSource
 	spec  objects.PluginQuotaSpec
 	key   string
 	proxy *httpclient.ProxyConfig
@@ -118,7 +118,7 @@ func pluginQuotaTargets(def PluginQuotaDefinition, ch *ent.Channel) []pluginQuot
 		}
 		digest := sha256.Sum256(data)
 		target := pluginQuotaTarget{
-			PluginQuotaSource: PluginQuotaSource{
+			UpstreamQuotaSource: UpstreamQuotaSource{
 				ID: hex.EncodeToString(digest[:]), Plugin: def.Name, Provider: p.Name,
 				Channel: ch.Name, Account: i + 1, Endpoint: endpoint,
 			},
@@ -154,18 +154,18 @@ func (svc *ProviderQuotaService) pluginTargets(ctx context.Context, defs []Plugi
 	return targets, nil
 }
 
-func (svc *ProviderQuotaService) PluginQuotaSources(ctx context.Context, defs []PluginQuotaDefinition) ([]PluginQuotaSource, error) {
+func (svc *ProviderQuotaService) PluginQuotaSources(ctx context.Context, defs []PluginQuotaDefinition) ([]UpstreamQuotaSource, error) {
 	targets, err := svc.pluginTargets(ctx, defs)
 	if err != nil {
 		return nil, err
 	}
-	return lo.Map(targets, func(t pluginQuotaTarget, _ int) PluginQuotaSource { return t.PluginQuotaSource }), nil
+	return lo.Map(targets, func(t pluginQuotaTarget, _ int) UpstreamQuotaSource { return t.UpstreamQuotaSource }), nil
 }
 
 // Re-resolve both the installed provider and live channel before each query.
 // A disabled key, edited channel, removed installation or upgrade invalidates
 // the selection. The browser can supply no URLs, headers or credentials.
-func (svc *ProviderQuotaService) QueryPluginQuota(ctx context.Context, defs []PluginQuotaDefinition, id string) (*PluginQuotaReading, error) {
+func (svc *ProviderQuotaService) QueryPluginQuota(ctx context.Context, defs []PluginQuotaDefinition, id string) (*UpstreamQuotaReading, error) {
 	if len(id) != sha256.Size*2 {
 		return nil, errQuotaSourceChanged
 	}
@@ -195,7 +195,7 @@ var (
 	quotaDecimal          = regexp.MustCompile(`^-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?$`)
 )
 
-func readPluginQuota(ctx context.Context, client *http.Client, target pluginQuotaTarget) (*PluginQuotaReading, error) {
+func readPluginQuota(ctx context.Context, client *http.Client, target pluginQuotaTarget) (*UpstreamQuotaReading, error) {
 	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target.Endpoint, nil)
@@ -242,7 +242,7 @@ func pluginQuotaNumber(data []byte, path string) (*float64, bool) {
 	return &value, true
 }
 
-func parsePluginQuota(q objects.PluginQuotaSpec, data []byte) (*PluginQuotaReading, error) {
+func parsePluginQuota(q objects.PluginQuotaSpec, data []byte) (*UpstreamQuotaReading, error) {
 	if !json.Valid(data) || !gjson.ParseBytes(data).IsObject() {
 		return nil, errQuotaResponse
 	}
@@ -258,7 +258,7 @@ func parsePluginQuota(q objects.PluginQuotaSpec, data []byte) (*PluginQuotaReadi
 		}
 		left = lo.ToPtr(max(0, *limit-*used))
 	}
-	reading := &PluginQuotaReading{Remaining: *left, Limit: limit, Used: used, Unit: q.Unit, CheckedAt: time.Now().UTC()}
+	reading := &UpstreamQuotaReading{Remaining: *left, Limit: limit, Used: used, Unit: q.Unit, CheckedAt: time.Now().UTC()}
 	if q.ResetAt != "" {
 		raw := gjson.GetBytes(data, q.ResetAt)
 		if raw.Type == gjson.Null && raw.Exists() {

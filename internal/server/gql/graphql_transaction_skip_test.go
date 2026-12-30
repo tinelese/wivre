@@ -37,6 +37,11 @@ func TestSkipGraphqlTransaction(t *testing.T) {
 			wantSkip: true,
 		},
 		{
+			name:     "quota extension query does not hold a SQL transaction during HTTPS",
+			op:       mutationOp("ReadExternalBalance", "queryPluginQuota"),
+			wantSkip: true,
+		},
+		{
 			name:     "resetChannelQuotaNow skips",
 			op:       mutationOp("Whatever", "resetChannelQuotaNow"),
 			wantSkip: true,
