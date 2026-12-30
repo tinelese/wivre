@@ -273,7 +273,7 @@ GO
         "$OUT/current-owners.test" -test.v -test.timeout=8m -test.run '^TestWivreMediaBlockSweep$' || return 1
     # Profile separately so the profiler never affects the paired timings.
     # Export aggregate symbol/cost tables only; keep profiles in job scratch.
-    for label in native codex; do
+    for label in native codex explicit; do
         check "profile-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_MEDIA_REPORT="$OUT/$label-report.json" \
             "$OUT/current.test" -test.timeout=8m -test.run "^TestWivreMediaReplay$/^$label$" \
             -test.cpuprofile="$OUT/$label-cpu.pprof" -test.memprofile="$OUT/$label-mem.pprof" || return 1
