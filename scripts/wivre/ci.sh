@@ -376,11 +376,6 @@ case "$phase" in
         check mobile-library bash scripts/wivre/android-gateway.sh || exit 1
         android || exit 1
         ;;
-    workspace)
-        pack_web || exit 1
-        server || exit 1
-        check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
-        ;;
     interface)
         pack_web || exit 1
         check mobile-lifecycle go test -mod=readonly -count=1 -timeout 3m ./internal/mobile || :
@@ -406,7 +401,7 @@ case "$phase" in
         integration
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
-    readability)
+    workspace|readability)
         [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] || exit 1
         mkdir -p "$OUT/evidence"
         if [[ -f "$RUNNER_TEMP/wivre-packages/candidate.json" ]]; then
@@ -417,8 +412,12 @@ case "$phase" in
             pack_web || exit 1
             server || exit 1
         fi
-        check readability node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/reading" --reading || :
-        if [[ -s "$OUT/reading/reading.json" ]]; then cp "$OUT/reading/reading.json" "$OUT/evidence/reading.json"; fi
+        if [[ "$phase" == workspace ]]; then
+            check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace --desktop-label || :
+        else
+            check readability node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/reading" --reading || :
+            if [[ -s "$OUT/reading/reading.json" ]]; then cp "$OUT/reading/reading.json" "$OUT/evidence/reading.json"; fi
+        fi
         ;;
     migration|history|history-10g|serial)
         if [[ "$RUNNER_ENVIRONMENT" == github-hosted && -f "$RUNNER_TEMP/wivre-packages/candidate.json" ]]; then

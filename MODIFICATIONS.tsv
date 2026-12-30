@@ -3161,6 +3161,7 @@ added	-	scripts/wivre/acceptance/readability.mjs
 added	-	scripts/wivre/acceptance/reference-routes.tsv
 added	-	scripts/wivre/acceptance/routes.py
 added	-	scripts/wivre/acceptance/run-android-device.sh
+added	-	scripts/wivre/acceptance/sidebar.mjs
 added	-	scripts/wivre/acceptance/storage-report.py
 added	-	scripts/wivre/acceptance/storage-volume.py
 added	-	scripts/wivre/acceptance/summarize-browser-failures.py

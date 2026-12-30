@@ -604,7 +604,17 @@ try {
   await page.getByTestId('mode-team').waitFor({ state: 'hidden' });
   if (process.argv.includes('--workspace') || (auditMode && !process.argv.includes('--separate-workspace'))) {
     const { exerciseWorkspace } = await import('./acceptance/workspace.mjs');
-    await exerciseWorkspace(browser, base, token, output, routeFixture);
+    const desktopLabel = process.argv.includes('--desktop-label');
+    if (desktopLabel) {
+      // This gateway was just initialized with an empty temporary home.
+      // Use its real project name field, not a text overlay in the browser.
+      const projects = (await gql('{ projects(first:2){edges{node{id}}} }')).projects.edges;
+      assert.equal(projects.length, 1);
+      const change = await gql('mutation($id:ID!){updateProject(id:$id,input:{name:"Wivre Desktop"}){name}}',
+        {id:projects[0].node.id});
+      assert.equal(change.updateProject.name,'Wivre Desktop');
+    }
+    await exerciseWorkspace(browser, base, token, output, routeFixture, desktopLabel);
   }
   if (process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     const { exerciseTouch } = await import('./acceptance/touch.mjs');
