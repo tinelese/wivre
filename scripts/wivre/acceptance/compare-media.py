@@ -95,9 +95,26 @@ for key, stats in loop.items():
     assert stored["verifiedInputBytes"] == stats["InboundJSON"]
     assert stored["history"]["response"] == stored["history"]["wire"] == stats["n"]
     assert stored["history"]["encodedBytes"] > 0 and stored["history"]["block"] > 0
+    assert stored["history"]["snapshotBytes"] > 0 and stored["peakRSSKiB"] > 0
     assert stored["growthBytes"] > 0 and stored["executionBytes"] > 0
     assert stored["growthBytes"] == stored["pagesAfterBytes"] - stored["pagesBeforeBytes"]
     values = sorted(stored["readUS"])
     stored["readUS"] = {"p50": statistics.median(values), "p95": values[math.ceil(.95 * len(values)) - 1]}
     archive[key] = stored
 (root / "loop-db.json").write_text(json.dumps(archive, indent=2) + "\n")
+
+# An independent process must recover every item of both durable views.
+cold = {}
+signature = None
+for run in [*runs, "upgrade"]:
+    item = json.loads((root / f"cold-{run}.json").read_text())
+    digest = (item["logicalBytes"], item["inputOutputSHA256"])
+    if signature is None:
+        signature = digest
+    assert digest == signature and item["snapshots"] == 824, f"different restored transcript on {run}"
+    for metric in ("readUS", "allocBytes"):
+        values = sorted(item[metric])
+        assert len(values) == 824 and values[0] > 0
+        item[metric] = {"p50": statistics.median(values), "p95": values[math.ceil(.95 * len(values)) - 1]}
+    cold[run] = item
+(root / "cold.json").write_text(json.dumps(cold, indent=2) + "\n")

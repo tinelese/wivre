@@ -234,6 +234,7 @@ func mediaHistoryInventory(t *testing.T, db *sql.DB) map[string]int64 {
 		require.Len(t, parts, 4)
 		counts[parts[2]]++
 		counts["encodedBytes"] += size
+		counts[parts[2]+"Bytes"] += size
 	}
 	require.NoError(t, rows.Err())
 	return counts
@@ -541,6 +542,18 @@ func TestWivreMediaLoop(t *testing.T) {
 	require.Equal(t, int64(rounds), archive["response"], "loop history inventory: %v", archive)
 	require.Equal(t, int64(rounds), archive["wire"], "loop wire inventory: %v", archive)
 	endBytes := mediaLoopPages(t, db)
+	// Capture high-water RSS before any offline readback or copying. This
+	// is the entire test process including the client and loopback server.
+	var peakKiB int64
+	if status, err := os.ReadFile("/proc/self/status"); err == nil {
+		for _, line := range strings.Split(string(status), "\n") {
+			if strings.HasPrefix(line, "VmHWM:") {
+				_, err := fmt.Sscanf(line, "VmHWM: %d kB", &peakKiB)
+				require.NoError(t, err)
+				break
+			}
+		}
+	}
 	service := handlers.ResponseCompletionHandlers.ChatCompletionOrchestrator.RequestService
 	parents := client.Request.Query().Order(ent.Asc(request.FieldID)).IDsX(ctx)
 	children := client.RequestExecution.Query().Order(ent.Asc(requestexecution.FieldID)).IDsX(ctx)
@@ -570,7 +583,14 @@ func TestWivreMediaLoop(t *testing.T) {
 		executionBytes += int64(len(out))
 	}
 	if report != "" {
+		if dest := os.Getenv("WIVRE_RESTORE_DB"); dest != "" {
+			// The compact copy is only for the read-only process. Page
+			// statistics above are always from the untouched live database.
+			_, err := db.ExecContext(ctx, "VACUUM INTO ?", dest)
+			require.NoError(t, err)
+		}
 		stats := map[string]any{
+			"peakRSSKiB": peakKiB,
 			"history": archive, "pagesBeforeBytes": startBytes, "pagesAfterBytes": endBytes, "growthBytes": endBytes - startBytes,
 			"verifiedInputBytes": inputBytes, "executionBytes": executionBytes, "pairs": rounds, "readUS": times,
 			"blocks": client.RequestBodyChunk.Query().CountX(ctx), "references": client.RequestBodyChunkRef.Query().CountX(ctx),
