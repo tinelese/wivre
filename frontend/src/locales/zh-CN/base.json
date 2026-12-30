@@ -398,7 +398,7 @@
   "sidebar.modulesLabel": "按功能分组筛选",
   "price.auto.title": "自动关联",
   "price.auto.manual": "渠道定价（{{count}}）",
-  "price.auto.help": "优先使用渠道定价，其次是模型库和内置报价。以下是每百万 Token 的参考单价。",
+  "price.auto.help": "每百万 Token 的参考单价。优先使用渠道定价，其次是模型库和内置估价。订阅实际扣费以供应商为准。",
   "price.auto.summary": "已自动关联 {{linked}} 个，待定价 {{pending}} 个",
   "price.auto.unit": "输入 {{input}} · 输出 {{output}}",
   "price.auto.context": "上下文超过 {{sizes}} Token 后按阶梯计价",
@@ -414,5 +414,9 @@
   "price.auto.peak": "高峰时段",
   "price.auto.offPeak": "空闲时段",
   "price.auto.calendar": "暂缺该年度节假日信息",
-  "price.auto.changes": "按时段自动切换。设为渠道定价后使用固定价格。"
+  "price.auto.changes": "按时段自动切换。设为渠道定价后使用固定价格。",
+  "price.files": "导入与导出",
+  "price.find": "搜索模型或服务商",
+  "price.noResult": "没有符合条件的模型",
+  "price.noModels": "先在渠道中添加支持的模型，即可查看参考单价。"
 }
