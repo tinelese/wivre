@@ -656,6 +656,10 @@ try {
     console.log('PASS help topics, storage shortcut and compatibility redirects');
     await visit('/');
   }
+  if (process.argv.includes('--workspace') && process.argv.includes('--desktop-label')) {
+    const { localizedControls } = await import('./acceptance/localized-controls.mjs');
+    await localizedControls({ page, output, base, visit, gql, selectChinese, localProvider, mockKey });
+  }
   if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);
     console.log('PASS', checks.length, 'public checks');
