@@ -6,6 +6,7 @@ package api
 import (
 	"bytes"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -22,6 +23,7 @@ import (
 	"testing"
 	"time"
 
+	entsql "entgo.io/ent/dialect/sql"
 	"github.com/gorilla/websocket"
 	"github.com/stretchr/testify/require"
 	"github.com/tidwall/gjson"
@@ -29,6 +31,8 @@ import (
 	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/channel"
+	"github.com/tinelese/wivre/internal/ent/request"
+	"github.com/tinelese/wivre/internal/ent/requestexecution"
 	"github.com/tinelese/wivre/internal/objects"
 )
 
@@ -407,6 +411,8 @@ func TestWivreMediaLoop(t *testing.T) {
 	})
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	conn := responsesIntegrationDial(t, responsesIntegrationGateway(t, client, handlers, project))
+	db := client.Driver().(*entsql.Driver).DB()
+	startBytes := mediaLoopPages(t, db)
 	var samples []mediaSample
 	var history []string
 	var socket int32
@@ -483,13 +489,85 @@ func TestWivreMediaLoop(t *testing.T) {
 	require.Equal(t, 3, users)
 	require.Equal(t, 3, screenshots)
 	require.Eventually(t, func() bool {
-		count, err := client.RequestExecution.Query().Count(ctx)
+		count, err := client.RequestExecution.Query().Where(requestexecution.StatusEQ(requestexecution.StatusCompleted)).Count(ctx)
+		if err != nil || count != rounds {
+			return false
+		}
+		count, err = client.Request.Query().Where(request.StatusEQ(request.StatusCompleted)).Count(ctx)
 		return err == nil && count == rounds
 	}, 5*time.Second, 20*time.Millisecond)
 	require.Empty(t, requests)
+
+	// Include all tables and indexes. Do not vacuum, force a checkpoint or
+	// change the storage policy. Read both persisted owners outside timing.
+	endBytes := mediaLoopPages(t, db)
+	service := handlers.ResponseCompletionHandlers.ChatCompletionOrchestrator.RequestService
+	parents := client.Request.Query().Order(ent.Asc(request.FieldID)).IDsX(ctx)
+	children := client.RequestExecution.Query().Order(ent.Asc(requestexecution.FieldID)).IDsX(ctx)
+	require.Len(t, parents, rounds)
+	require.Len(t, children, rounds)
+	var inputBytes, executionBytes int64
+	times := make([]int64, 0, rounds)
+	for index, id := range parents {
+		start := time.Now()
+		in, err := service.LoadRequestBody(ctx, client.Request.GetX(ctx, id))
+		require.NoError(t, err)
+		child := client.RequestExecution.GetX(ctx, children[index])
+		require.Equal(t, id, child.RequestID)
+		out, err := service.LoadRequestExecutionRequestBody(ctx, child)
+		times = append(times, time.Since(start).Microseconds())
+		require.NoError(t, err)
+		require.Equal(t, samples[index].InputSHA, fmt.Sprintf("%x", sha256.Sum256(in)), "stored input at %d", index+1)
+		require.True(t, bytes.Contains(out, []byte(fmt.Sprintf("next-%03d", index+1))), "missing stored execution at %d", index+1)
+		inputBytes += int64(len(in))
+		executionBytes += int64(len(out))
+	}
 	if report != "" {
+		stats := map[string]any{
+			"pagesBeforeBytes": startBytes, "pagesAfterBytes": endBytes, "growthBytes": endBytes - startBytes,
+			"verifiedInputBytes": inputBytes, "executionBytes": executionBytes, "pairs": rounds, "readUS": times,
+			"blocks": client.RequestBodyChunk.Query().CountX(ctx), "references": client.RequestBodyChunkRef.Query().CountX(ctx),
+		}
+		if tableBytes := mediaLoopTables(db); len(tableBytes) != 0 {
+			stats["tables"] = tableBytes
+		}
+		storage, err := json.MarshalIndent(stats, "", "  ")
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(strings.TrimSuffix(report, ".json")+"-db.json", storage, 0o600))
 		encoded, err := json.MarshalIndent(samples, "", "  ")
 		require.NoError(t, err)
 		require.NoError(t, os.WriteFile(report, encoded, 0o600))
 	}
+}
+
+func mediaLoopPages(t *testing.T, db *sql.DB) int64 {
+	t.Helper()
+	var pages, size int64
+	require.NoError(t, db.QueryRow("PRAGMA page_count").Scan(&pages))
+	require.NoError(t, db.QueryRow("PRAGMA page_size").Scan(&size))
+	return pages * size
+}
+
+// dbstat is optional in SQLite builds. Only disclose schema names and
+// aggregate page sizes, including each table's own indexes.
+func mediaLoopTables(db *sql.DB) map[string]int64 {
+	rows, err := db.Query(`SELECT m.tbl_name, sum(s.pgsize) FROM dbstat s
+		JOIN sqlite_master m ON m.name=s.name GROUP BY m.tbl_name HAVING sum(s.pgsize) >= 65536`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	result := make(map[string]int64)
+	for rows.Next() {
+		var key string
+		var size int64
+		if rows.Scan(&key, &size) != nil {
+			return nil
+		}
+		result[key] = size
+	}
+	if rows.Err() != nil {
+		return nil
+	}
+	return result
 }
