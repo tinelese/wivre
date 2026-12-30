@@ -290,15 +290,15 @@ WebSocket 之间转换 Responses 请求、响应或事件封装。此回退不�
 
 如果 HTTP 客户端每轮都发送完整历史，可在同时提供两种 Responses 传输方式的渠道上
 开启“优先使用 Responses WebSocket”，减少向上游重复上传的数据。复用同一条上游
-连接时，AxonHub 会核对输入指纹和上一轮的输出。匹配成功后，只发送新增内容和
+连接时，Wivre 会核对输入指纹和上一轮的输出。匹配成功后，只发送新增内容和
 `previous_response_id`。回传部分类型的输出时，客户端可以省略服务端生成的条目 ID、
-已完成状态以及空的文本注释或对数概率列表。核对上一轮的函数调用时，AxonHub 会忽略
+已完成状态以及空的文本注释或对数概率列表。核对上一轮的函数调用时，Wivre 会忽略
 `arguments` 中 JSON 标记之间的空白。字符串内的空白、键的顺序和数字的写法仍须一致。
-新建连接、修改历史或切换模型时，AxonHub 会发送完整输入。请求使用服务端会话、
+新建连接、修改历史或切换模型时，Wivre 会发送完整输入。请求使用服务端会话、
 已存储的提示词或上下文管理设置时，也会发送完整输入。若上游拒绝续接，则按下文的规则恢复。
 
 即使输入超过 16 MiB，指纹大小也固定不变。上一轮输出仍受原有的保留预算限制。
-连接官方 Codex WebSocket 时，AxonHub 还会协商 `permessage-deflate` 压缩，
+连接官方 Codex WebSocket 时，Wivre 还会协商 `permessage-deflate` 压缩，
 各条消息独立压缩。若服务端拒绝压缩，连接仍可正常传输。这些优化只影响发往上游的
 数据量，客户端上传的数据量和模型的令牌限制保持不变。
 
@@ -306,15 +306,7 @@ WebSocket 之间转换 Responses 请求、响应或事件封装。此回退不�
 连接代次。原生 WebSocket 续接会在匹配的上游会话中发送下一轮增量内容。过期、缺失、
 失效或超出预算的上下文不会被静默发送到其他端点或渠道。
 
-当完整上下文不可用时，AxonHub 返回 HTTP 400，或返回带有
-`previous_response_not_found` 代码的 WebSocket 错误，并要求客户端删除
-`previous_response_id`、重新发送完整输入。此恢复错误不会进入普通渠道故障转移。
-同一个下游连接上的其他 WebSocket lane 不会因某一个 lane 的恢复错误而关闭。
-
-当前有界默认值为：单条 HTTP 保留记录或流捕获 16 MiB、保留载荷总量 64 MiB、单个
-下游连接的单帧或排队帧 128 MiB。超过保留预算时，只会移除可选的回放历史；如果提供商
-会话仍可继续，则保留有效的原生 response identity。后续请求如果需要已被移除的历史，
-客户端必须重新发送完整输入。
+无法恢复时，Wivre 返回 HTTP 400 或带 `previous_response_not_found` 的 WebSocket 错误。同一连接上的其他会话仍可使用。完整请求不超过 64 MiB 时，可移除 `previous_response_id` 后重发。超限时请用较短的上下文新开会话。详见[请求和恢复上限](../api-reference/openai-api.md)。
 
 **示例**（GLM Coding Plan 渠道，三个端点 + 覆盖）：
 

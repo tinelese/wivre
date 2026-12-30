@@ -102,14 +102,14 @@ channel. For example:
 
 ### Continuation and recovery
 
-`previous_response_id` is not a portable channel-wide token. AxonHub checks its
+`previous_response_id` is not a portable channel-wide token. Wivre checks its
 channel, endpoint origin, model, authentication identity, and, for native
 WebSocket continuation, upstream connection generation. A native WebSocket
 turn uses the matching live upstream session and sends only the next delta.
 Switching channel or transport requires a certified complete input history.
 
 If the required history is missing, expired, over budget, or belongs to a
-different origin, AxonHub stops before upstream dispatch and returns HTTP 400,
+different origin, Wivre stops before upstream dispatch and returns HTTP 400,
 or a WebSocket error like:
 
 ```json
@@ -119,17 +119,23 @@ or a WebSocket error like:
   "error": {
     "type": "invalid_request_error",
     "code": "previous_response_not_found",
-    "message": "Continuation context is unavailable; resend the full input without previous_response_id."
+    "message": "Continuation context is unavailable. If it fits the request size limit, resend the full input without previous_response_id. Otherwise start a new conversation with a shorter context."
   }
 }
 ```
 
-This recovery error is not retried through ordinary channel failover. Resend
-the full input without `previous_response_id` to recover. The current bounded
-defaults are 16 MiB per retained HTTP record or stream capture, 64 MiB for
-aggregate retained payload, and 128 MiB for one frame or queued frame per
-downstream connection. These bounds describe gateway recovery behavior, not a
-provider context-window guarantee.
+Wivre can restore a previously accepted window on a new connection if its identity, origin and history are verifiable. A failed recovery does not trigger ordinary channel failover. Keep the same WebSocket open where possible. For clients that support `previous_response_id`, use the ID from the last completed response and submit only new items. Never split a single prompt into several billable model calls to work around a limit.
+
+| Boundary | Limit |
+| --- | --- |
+| HTTP body, before and after decompression | 64 MiB |
+| WebSocket frame or aggregate queue on one connection | 128 MiB |
+| Request body reconstructed from `response.create` | 64 MiB |
+| One retained HTTP record or captured response stream | 16 MiB |
+| Aggregate retained session payload | 64 MiB |
+| Expanded recovery source including prior responses | 64 MiB |
+
+A live conversation can continue after the expanded history exceeds the recovery budget. Its request log can still be readable. If a later reconnection fails, resend the complete history without `previous_response_id` only if it fits. Otherwise begin a new conversation with a shorter context. Wivre does not trim the conversation automatically. Provider context limits apply separately.
 
 Native Images remains an HTTP boundary. Image generation and editing use the
 OpenAI-compatible `/v1/images/generations` and `/v1/images/edits` endpoints,

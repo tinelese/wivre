@@ -35,7 +35,7 @@ func ResponsesRecoveryError() error {
 	return errors.Join(ErrResponsesContinuationUnavailable, &httpclient.Error{
 		StatusCode: http.StatusBadRequest,
 		Status:     http.StatusText(http.StatusBadRequest),
-		Body:       []byte(`{"error":{"type":"invalid_request_error","code":"previous_response_not_found","message":"Continuation context is unavailable; resend the full input without previous_response_id."}}`),
+		Body:       []byte(`{"error":{"type":"invalid_request_error","code":"previous_response_not_found","message":"Continuation context is unavailable. If it fits the request size limit, resend the full input without previous_response_id. Otherwise start a new conversation with a shorter context."}}`),
 	})
 }
 

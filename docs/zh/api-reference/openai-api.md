@@ -98,11 +98,11 @@ response 和 item ID、工具数据、图像操作与结果，以及支持的未
 
 ### 连续对话与恢复
 
-`previous_response_id` 不是可以跨渠道使用的全局令牌。AxonHub 会检查其渠道、端点来源、
+`previous_response_id` 不是可以跨渠道使用的全局令牌。Wivre 会检查其渠道、端点来源、
 模型、认证身份，以及原生 WebSocket 续接所需的上游连接代次。原生 WebSocket 下一轮会在
 匹配的上游会话中发送增量内容。切换渠道或传输方式时，必须具备经过确认的完整输入历史。
 
-如果所需历史缺失、过期、超出预算或属于其他来源，AxonHub 会在发送上游请求前停止处理，
+如果所需历史缺失、过期、超出预算或属于其他来源，Wivre 会在发送上游请求前停止处理，
 返回 HTTP 400，或返回类似下面的 WebSocket 错误：
 
 ```json
@@ -112,14 +112,23 @@ response 和 item ID、工具数据、图像操作与结果，以及支持的未
   "error": {
     "type": "invalid_request_error",
     "code": "previous_response_not_found",
-    "message": "Continuation context is unavailable; resend the full input without previous_response_id."
+    "message": "Continuation context is unavailable. If it fits the request size limit, resend the full input without previous_response_id. Otherwise start a new conversation with a shorter context."
   }
 }
 ```
 
-此恢复错误不会进入普通渠道故障转移。恢复时，请删除 `previous_response_id` 并重新发送
-完整输入。当前有界默认值为：每条 HTTP 保留记录或流捕获 16 MiB、保留载荷总量 64 MiB、
-每个下游连接的单帧或排队帧 128 MiB。这些数值描述网关的恢复行为，不代表提供商的上下文窗口上限。
+重新连接时，Wivre 会核对身份、上游来源和已保存的历史。具备完整上下文时才恢复请求。恢复失败不会触发普通渠道切换。尽量保持原 WebSocket 连接。客户端支持 `previous_response_id` 时，从上一轮完成事件中取出回复 ID，下一轮只提交新增内容。请勿把单个问题拆成多次可能计费的模型调用。
+
+| 约束 | 上限 |
+| --- | --- |
+| HTTP 原始正文与解压后的正文 | 各 64 MiB |
+| 单条 WebSocket 消息或同一连接内的排队总量 | 128 MiB |
+| 从 `response.create` 重建后的请求正文 | 64 MiB |
+| 单条 HTTP 会话保留记录或一次响应流捕获 | 16 MiB |
+| 会话保留内容总量 | 64 MiB |
+| 包含先前回复的展开恢复源 | 64 MiB |
+
+展开后的历史超过恢复预算时，当前连接仍可能正常对话，记录也能查询。断线后如需重发，先检查完整历史的大小。未超限时删除 `previous_response_id` 并发送完整输入。超限时请用较短的上下文新开会话。Wivre 不会自动删减内容。模型的上下文上限由供应商另行决定。
 
 原生 Images 始终使用 HTTP 边界。图像生成和编辑使用 OpenAI 兼容的
 `/v1/images/generations` 与 `/v1/images/edits`，模型发现使用 `/v1/models`；这些请求
