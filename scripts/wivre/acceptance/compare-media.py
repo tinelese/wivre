@@ -47,3 +47,24 @@ for name, rows in runs.items():
 out = root / "media.json"
 out.write_text(json.dumps(result, indent=2) + "\n")
 print(out.name, "four paired runs, two orders,", len(index), "matched frames per run")
+
+owners = {}
+index = None
+for key in runs:
+    rows = json.loads((root / f"owners-{key}.json").read_text())
+    signatures = [(s["Name"], s["RequestDigest"], s["LogicalBytes"]) for s in rows]
+    if index is None:
+        index = signatures
+    assert len(index) == 5 and signatures == index
+    summaries = {}
+    for row in rows:
+        assert row["DatabaseBytes"] > 0
+        if row["Name"] != "small":
+            assert row["References"] >= 64
+        for metric in ("SaveUS", "LoadUS", "SaveAlloc", "LoadAlloc"):
+            values = sorted(row[metric])
+            assert len(values) == 32
+            row[metric] = {"p50": statistics.median(values), "p95": values[math.ceil(.95 * len(values)) - 1]}
+        summaries[row["Name"]] = row
+    owners[key] = summaries
+(root / "owners.json").write_text(json.dumps(owners, indent=2) + "\n")
