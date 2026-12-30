@@ -319,18 +319,28 @@ function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
 if ($View -eq 'setup') { & "$PSScriptRoot/installer-backdrop.ps1" }
 $limit = [DateTime]::UtcNow.AddSeconds(32)
 $placed = [IntPtr]::Zero
-$detail = "No visible Wivre window"
+$stage = Split-Path $OutputFile -Leaf
+$detail = "waiting for first visible window"
+$previousWait = ""
+Write-Output "Inspecting $stage, app=$ApplicationId, view=$View, contrast=$Contrast"
 while ([DateTime]::UtcNow -lt $limit) {
     Start-Sleep -Milliseconds 500
+    if ($previousWait -ne $detail) {
+        Write-Output "Waiting for $stage, $detail"
+        $previousWait = $detail
+    }
     $process = Get-Process -Id $ApplicationId
     $handle = $process.MainWindowHandle
+    $detail = "main=$handle, responding=$($process.Responding)"
     if ($handle -eq [IntPtr]::Zero -or ($View -ne 'setup' -and $process.MainWindowTitle -ne 'Wivre')) {continue}
     if ($View -eq "setup" -and $OutputFile -match '-(browse|running)\.png$') {
         $control = if ($OutputFile.EndsWith("-browse.png")) {5101} else {1}
         $popup = [WivreWindow]::GetLastActivePopup($handle)
+        $detail = "main=$handle, active popup=$popup, waiting for control=$control"
         if ($popup -eq $handle -or [WivreWindow]::GetDlgItem($popup,$control) -eq [IntPtr]::Zero) { continue }
         $handle = $popup
     }
+    $detail = "placing window=$handle"
     if ($handle -ne $placed) {
         $screen = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
         $width = [Math]::Min($screen.Width - 32, $(if ($View -eq 'launcher') {740} else {1300}))
@@ -347,12 +357,15 @@ while ([DateTime]::UtcNow -lt $limit) {
         continue
     }
     if ([WivreWindow]::GetForegroundWindow() -ne $handle) {
+        $detail = "waiting for focus on window=$handle, active popup=$([WivreWindow]::GetLastActivePopup($handle)), visible=$([WivreWindow]::IsWindowVisible($handle))"
         [void][WivreWindow]::SetForegroundWindow($handle)
         continue
     }
     $rect = [System.Drawing.Rectangle]::Empty
     $pt = [System.Drawing.Point]::Empty
+    $detail = "waiting for client area of window=$handle"
     if (-not [WivreWindow]::GetClientRect($handle,[ref]$rect) -or -not [WivreWindow]::ClientToScreen($handle,[ref]$pt)) {continue}
+    $detail = "client area of window=$handle at $pt, $rect"
     if (($View -ne "setup" -and ($rect.Width -lt 540 -or $rect.Height -lt 400)) -or $rect.Width -lt 330 -or $rect.Height -lt 180 -or $pt.X -lt 0 -or $pt.Y -lt 0) {continue}
     $bitmap = New-Object System.Drawing.Bitmap($rect.Width, $rect.Height)
     $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
@@ -403,4 +416,4 @@ while ([DateTime]::UtcNow -lt $limit) {
         $bitmap.Dispose()
     }
 }
-throw "Wivre client did not pass rendering checks. $detail"
+throw "Wivre client did not pass rendering checks for $stage. $detail"
