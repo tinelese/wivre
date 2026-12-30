@@ -312,7 +312,7 @@ export function ModelsTable({
                     const cell = cells.get(id);
                     return cell && flexRender(cell.column.columnDef.cell, cell.getContext());
                   };
-                  return <article key={row.id} data-selected={row.getIsSelected()}>
+                  return <article key={row.id} aria-label={row.original.modelID} data-selected={row.getIsSelected()}>
                     <div className='wivre-model-line'>
                       <div className='model-identity'>
                         {render('select')}{render('expand')}{render('icon')}
@@ -412,13 +412,24 @@ function ModelFacts({model}:{model:Model}) {
     [t('wivre.list.vision'),card?.vision],
     [t('wivre.list.reasoning'),card?.reasoning?.supported],
   ] as const;
+  const input = rate('input');
+  const output = rate('output');
   return <div className='model-facts' data-testid='model-facts'>
     <dl>
       <div><dt>{t('wivre.list.context')}</dt><dd>{card?.limit?.context?.toLocaleString() ?? '—'}</dd></div>
-      <div><dt>{t('wivre.list.prices')}</dt><dd>{rate('input')} / {rate('output')}</dd></div>
+      <div><dt>{t('wivre.list.prices')}</dt><dd>
+        <span aria-hidden>{input} / {output}</span>
+        <span className='sr-only'>
+          {t('models.modelCard.input')} {input === '—' ? t('wivre.list.unreported') : input} ·{' '}
+          {t('models.modelCard.output')} {output === '—' ? t('wivre.list.unreported') : output}
+        </span>
+      </dd></div>
     </dl>
     <div className='model-traits'>{traits.map(([label,state])=>
-      <span key={label} data-supported={state===true}>{label} {state==null?'—':state?'✓':'×'}</span>)}</div>
+      <span key={label} data-supported={state===true}>{label}{' '}
+        <span aria-hidden>{state==null?'—':state?'✓':'×'}</span>
+        <span className='sr-only'>{t(state == null ? 'wivre.list.unreported' : state ? 'wivre.list.supported' : 'wivre.list.unsupported')}</span>
+      </span>)}</div>
   </div>;
 }
 
@@ -426,7 +437,9 @@ function ModelDetails({ model }: { model: Model }) {
   const { t } = useTranslation();
   const formatPrice = useReferencePriceFormat();
   const card = model.modelCard;
-  const yesNo = (value?: boolean | null) => value == null ? '—' : value ? '✓' : '×';
+  const capability = (value?: boolean | null) =>
+    t(value == null ? 'wivre.list.unreported' : value ? 'wivre.list.supported' : 'wivre.list.unsupported');
+  const reasoningDefault = card?.reasoning?.default;
   const groups: [string, [string, React.ReactNode][]][] = [
     [t('models.expandedRow.basic'), [
       [t('models.columns.group'), model.group],
@@ -435,11 +448,11 @@ function ModelDetails({ model }: { model: Model }) {
       [t('models.columns.remark'), model.remark],
     ]],
     [t('models.expandedRow.capabilities'), [
-      [t('models.modelCard.toolCall'), yesNo(card?.toolCall)],
-      [t('models.modelCard.vision'), yesNo(card?.vision)],
-      [t('models.modelCard.temperature'), yesNo(card?.temperature)],
-      [t('models.modelCard.reasoningSupported'), yesNo(card?.reasoning?.supported)],
-      [t('models.modelCard.reasoningDefault'), yesNo(card?.reasoning?.default)],
+      [t('models.modelCard.toolCall'), capability(card?.toolCall)],
+      [t('models.modelCard.vision'), capability(card?.vision)],
+      [t('models.modelCard.temperature'), capability(card?.temperature)],
+      [t('models.modelCard.reasoning'), capability(card?.reasoning?.supported)],
+      [t('wivre.list.defaultReasoning'), t(reasoningDefault == null ? 'wivre.list.unreported' : reasoningDefault ? 'wivre.list.yes' : 'wivre.list.no')],
     ]],
     [t('models.modelCard.modalities'), [
       [t('models.modelCard.input'), card?.modalities?.input?.join(', ')],
@@ -449,7 +462,7 @@ function ModelDetails({ model }: { model: Model }) {
     ]],
     [t('models.modelCard.cost') + ' ($/M)', referencePriceFields.map(field => {
       const cost = model.missingReferencePrices?.includes(field) ? undefined : card?.cost?.[field];
-      return [t('models.modelCard.' + field), cost == null ? '—' : formatPrice(cost)];
+      return [t('models.modelCard.' + field), cost == null ? t('wivre.list.unreported') : formatPrice(cost)];
     })],
     [t('models.modelCard.dates'), [
       [t('models.modelCard.knowledge'), card?.knowledge],
@@ -457,7 +470,7 @@ function ModelDetails({ model }: { model: Model }) {
       [t('models.modelCard.lastUpdated'), card?.lastUpdated],
     ]],
   ];
-  return <div className='wivre-model-details' data-testid='model-details'>
+  return <div id={'model-details-' + model.id} className='wivre-model-details' data-testid='model-details'>
     {groups.map(([title, fields]) => <section className='min-w-0' key={title}>
       <h4 className='mb-2 font-semibold'>{title}</h4>
       <dl>{fields.map(([label,value]) => <div key={label} className='flex flex-wrap justify-between gap-x-2 py-0.5'>

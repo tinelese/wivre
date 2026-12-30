@@ -598,6 +598,7 @@ edited	frontend/src/features/errors/not-found-error.tsx	frontend/src/features/er
 added	-	frontend/src/features/errors/status-page.tsx
 edited	frontend/src/features/errors/unauthorized-error.tsx	frontend/src/features/errors/unauthorized-error.tsx
 added	-	frontend/src/features/help-center/index.tsx
+edited	frontend/src/features/models/components/data-table-row-actions.tsx	frontend/src/features/models/components/data-table-row-actions.tsx
 edited	frontend/src/features/models/components/models-action-dialog.tsx	frontend/src/features/models/components/models-action-dialog.tsx
 edited	frontend/src/features/models/components/models-archive-dialog.tsx	frontend/src/features/models/components/models-archive-dialog.tsx
 edited	frontend/src/features/models/components/models-association-dialog.tsx	frontend/src/features/models/components/models-association-dialog.tsx

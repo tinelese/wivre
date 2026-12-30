@@ -49,13 +49,13 @@ export function DataTableRowActions({ row }: DataTableRowActionsProps) {
         data-testid='row-edit-button'
       >
         <IconEdit size={16} />
-        <span className='sr-only'>{t('common.actions.edit')}</span>
+        <span className='sr-only'>{t('common.actions.edit')} · {model.modelID}</span>
       </Button>
       <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button variant='ghost' className='data-[state=open]:bg-muted flex h-8 w-8 p-0' data-testid='row-actions'>
             <DotsHorizontalIcon className='h-4 w-4' />
-            <span className='sr-only'>{t('common.actions.openMenu')}</span>
+            <span className='sr-only'>{t('common.actions.openMenu')} · {model.modelID}</span>
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align='end' className='w-[160px]'>
