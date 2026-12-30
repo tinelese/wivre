@@ -34,6 +34,17 @@ func NewEntClient(cfg Config) *ent.Client {
 		opts = append(opts, ent.Debug())
 	}
 
+	// Do not run provider cleanup, automatic WAL or schema changes against
+	// a foreign gateway, even if it uses the same table names.
+	if err := preflightWivreStorage(cfg.Dialect, cfg.DSN, !cfg.DisableAutoMigration); err != nil {
+		panic(err)
+	}
+	if cfg.ReadReplica.DSN != "" {
+		if err := preflightWivreStorage(cfg.Dialect, cfg.ReadReplica.DSN, !cfg.DisableAutoMigration); err != nil {
+			panic(err)
+		}
+	}
+
 	masterDSN := ensureSQLiteDSN(cfg.Dialect, cfg.DSN, cfg.DisableSQLiteAutoWAL)
 	dbDialect, masterDB, err := openDB(cfg.Dialect, masterDSN,
 		cfg.MaxOpenConns, cfg.MaxIdleConns, cfg.ConnMaxLifetime, cfg.ConnMaxIdleTime)

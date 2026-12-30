@@ -24,6 +24,7 @@ class StorageCopy(unittest.TestCase):
         self.addCleanup(self.db.close)
         self.db.executescript("""
           pragma journal_mode=WAL;
+          create table plugins(id integer primary key, registry_identity text);
           create table request_body_chunks(id integer primary key,project_id integer,hash text,encoding integer,data blob);
           create table request_body_chunk_refs(id integer primary key,chunk_id integer);
           create table usage_logs(id integer primary key,prompt_tokens integer,completion_tokens integer,total_tokens integer);
@@ -147,6 +148,26 @@ class StorageCopy(unittest.TestCase):
         )
         self.assertEqual(again["verifiedResponses"], 0)
 
+    def test_refuses_foreign_schema(self):
+        self.db.executescript("drop table plugins;create table plugins (id integer primary key);")
+        self.assertIn("Wivre backup", self.run_cli("--inspect", self.src, fail=True))
+        self.assertIn("Wivre backup", self.run_cli("--copy", self.src, "--output", self.dest, fail=True))
+        self.assertFalse((self.dest / "working.db").exists())
+
+    def test_native_wivre_frames(self):
+        self.db.execute("create table requests(id integer primary key,response_body text,response_frame blob)")
+        body = json.dumps({"message": "Wivre native storage " * 1200})
+        self.db.execute("insert into requests values(1,?,null)", (body,))
+        self.db.commit()
+        result = self.run_cli("--copy", self.src, "--output", self.dest, "--include-responses")
+        self.assertEqual(result["verifiedFrames"], 1)
+        with sqlite3.connect(self.dest / "wivre.db") as db:
+            raw = db.execute("select response_frame from requests").fetchone()[0]
+            self.assertEqual(raw[:4], b"WVB2")
+            db.execute("update requests set response_frame=?", (raw[:-1],))
+        db.close()
+        self.run_cli("--copy", self.dest / "wivre.db", "--output", self.src.parent / "damaged", fail=True)
+
     def test_busy_job(self):
         self.run_cli("--copy", self.src, "--output", self.dest, "--batch", 1, "--max-batches", 1)
         with (self.dest / "ready").open("rb") as marker:
@@ -159,7 +180,7 @@ class StorageCopy(unittest.TestCase):
           create table requests(id integer primary key,project_id integer,request_body_chunked integer,request_body text);
           alter table request_body_chunk_refs add column request_id integer;
           alter table request_body_chunk_refs add column position integer;
-          insert into requests values(1,1,1,'{}');
+          insert into requests values(1,1,1,'{"v":2,"c":1,"n":40000,"h":"wrong"}');
           update request_body_chunk_refs set request_id=1,position=0 where id=1;
         """)
         self.assertIn(

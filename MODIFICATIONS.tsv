@@ -1090,6 +1090,7 @@ edited	internal/ent/migrate/datamigrate/v1.0.0-beta8.go	internal/ent/migrate/dat
 edited	internal/ent/migrate/datamigrate/v1.0.0-beta8_test.go	internal/ent/migrate/datamigrate/v1.0.0-beta8_test.go
 edited	internal/ent/migrate/datamigrate/v1.0.0-beta9.go	internal/ent/migrate/datamigrate/v1.0.0-beta9.go
 edited	internal/ent/migrate/datamigrate/v1.0.0-beta9_test.go	internal/ent/migrate/datamigrate/v1.0.0-beta9_test.go
+added	-	internal/ent/migrate/datamigrate/wivre_beta24.go
 edited	internal/ent/migrate/schema.go	internal/ent/migrate/schema.go
 edited	internal/ent/model.go	internal/ent/model.go
 edited	internal/ent/model/model.go	internal/ent/model/model.go
@@ -1888,6 +1889,7 @@ edited	internal/server/biz/webhook_notifier_test.go	internal/server/biz/webhook_
 added	-	internal/server/biz/wivre_frames.go
 added	-	internal/server/biz/wivre_frames_test.go
 added	-	internal/server/biz/wivre_storage_test.go
+added	-	internal/server/biz/wivre_upgrade_test.go
 edited	internal/server/codex_cli_compatibility_test.go	internal/server/codex_cli_compatibility_test.go
 edited	internal/server/codex_images_routes_test.go	internal/server/codex_images_routes_test.go
 edited	internal/server/codex_models_routes_test.go	internal/server/codex_models_routes_test.go
@@ -1902,6 +1904,8 @@ edited	internal/server/db/ent.go	internal/server/db/ent.go
 edited	internal/server/db/removed_provider_quotas.go	internal/server/db/removed_provider_quotas.go
 edited	internal/server/db/removed_provider_quotas_test.go	internal/server/db/removed_provider_quotas_test.go
 edited	internal/server/db/schema_default_filter_test.go	internal/server/db/schema_default_filter_test.go
+added	-	internal/server/db/wivre_storage.go
+added	-	internal/server/db/wivre_storage_test.go
 edited	internal/server/dependencies/executors.go	internal/server/dependencies/executors.go
 edited	internal/server/dependencies/fx_module.go	internal/server/dependencies/fx_module.go
 edited	internal/server/desktop_login.go	internal/server/desktop_login.go
