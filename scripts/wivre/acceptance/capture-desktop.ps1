@@ -89,7 +89,7 @@ public static class WivreWindow {
         for (int y = 0; y < bitmap.Height; ++y)
             for (int x = 0; x < bitmap.Width; ++x) {
                 var c = bitmap.GetPixel(x, y);
-                if (c.R >= 200 && c.R - c.G >= 50 && c.B < 165 && y > bitmap.Height/4) {
+                if (c.R >= 152 && c.R - c.G >= 68 && c.B < 149 && y > bitmap.Height/4) {
                     ++accent;
                     if (y > bitmap.Height*8/10 && x > bitmap.Width*7/10) ++action;
                 }

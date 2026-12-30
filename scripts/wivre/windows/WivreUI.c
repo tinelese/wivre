@@ -127,7 +127,7 @@ ENTRY(Location) {
     labelStyle(GetDlgItem(page,1006),MUTED_TEXT);
     SetWindowLongW(path,GWL_EXSTYLE,GetWindowLongW(path,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
     SetWindowLongW(path,GWL_STYLE,GetWindowLongW(path,GWL_STYLE) & ~WS_BORDER);
-    place(path,0,79,440,40,MESSAGE);
+    place(path,0,79,424,42,MESSAGE);
     NONCLIENTMETRICSW ui={.cbSize=sizeof(ui)};
     LOGFONTW applied={0};
     if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS,sizeof(ui),&ui,0) &&
@@ -136,13 +136,13 @@ ENTRY(Location) {
         flag(root,L"WivreSystemFont",TRUE);
     inset(path);
     SendMessage(path,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(8),px(8)));
-    place(browse,440,79,104,40,MESSAGE);
+    place(browse,434,79,110,42,MESSAGE);
     style(browse,NEUTRAL);
     place(GetDlgItem(page,1023),0,137,256,44,MESSAGE);
     place(GetDlgItem(page,1024),264,137,280,44,MESSAGE);
     labelStyle(GetDlgItem(page,1023),MUTED_TEXT);
     labelStyle(GetDlgItem(page,1024),MUTED_TEXT);
-    nativeRows(root,px(BODY)+px(79),px(40));
+    nativeRows(root,px(BODY)+px(79),px(42));
 }
 
 static void showLog(HWND page,BOOL visible) {
