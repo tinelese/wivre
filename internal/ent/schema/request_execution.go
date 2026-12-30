@@ -6,6 +6,7 @@ import (
 
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -124,6 +125,14 @@ func (RequestExecution) Fields() []ent.Field {
 		field.JSON("response_headers", objects.JSONRawMessage{}).
 			Optional().
 			Comment("Response headers received from the upstream provider, with sensitive values masked"),
+		field.Bytes("response_frame").Optional().Sensitive().
+			SchemaType(map[string]string{dialect.MySQL: "longblob"}).
+			Annotations(entgql.Skip(entgql.SkipAll)).
+			Comment("Wivre response frame, read with the corresponding response_body marker"),
+		field.Bytes("response_chunks_frame").Optional().Sensitive().
+			SchemaType(map[string]string{dialect.MySQL: "longblob"}).
+			Annotations(entgql.Skip(entgql.SkipAll)).
+			Comment("Wivre stream frame, read independently of the final response"),
 		field.JSON("response_body", objects.JSONRawMessage{}).Optional().Annotations(
 			entgql.Directives(forceResolver()),
 		),
