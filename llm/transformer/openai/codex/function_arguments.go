@@ -13,7 +13,7 @@ import (
 // Normalize only blank function arguments. Custom tools and malformed nonempty
 // arguments retain their original meaning and provider validation behavior.
 func normalizeEmptyFunctionArguments(request *httpclient.Request) *httpclient.Request {
-	if request == nil {
+	if request == nil || !mayHaveCodexToken(request.Body, `"function_call"`) {
 		return request
 	}
 	body := request.Body
