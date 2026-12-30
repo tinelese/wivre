@@ -263,6 +263,52 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   return {sizes, pinnedFrame: true, omittedCredentials: true, validationFocus: true, keyManager: true, modelManager: true, saved: true};
 }
 
+// Exercise the stored preference, not just the local React state. This channel
+// uses a dedicated model and stays on the disposable loopback address.
+async function checkImageHistory({ page, visit, gql, localProvider, mockKey, capture }) {
+  await page.setViewportSize({width: 1320, height: 900});
+  await visit('/channels');
+  await page.getByTestId('add-channel-button').click();
+  await page.getByTestId('choose-provider').click();
+  await page.getByTestId('provider-openai').click();
+  await page.getByTestId('api-format-select').click();
+  await page.getByRole('option').filter({ hasText: /Responses WebSocket/ }).click();
+  const editor = page.getByTestId('channel-editor');
+  const images = editor.getByTestId('native-image-history');
+  const control = key => editor.getByTestId('channel-' + key);
+  await expect(images).not.toBeChecked();
+  await control('name-input').fill('图片历史');
+  const endpoint = localProvider.replace(/^http/, 'ws');
+  await control('base-url-input').fill(endpoint);
+  await images.click();
+  await control('model-input').fill('image-history-local');
+  await control('add-model').click();
+  await expect(control('selected-models')).toContainText('image-history-local');
+  await control('api-key-input').fill(mockKey);
+  const created = page.waitForResponse(res => res.request().postData()?.includes('mutation CreateChannel('), {timeout: 14000});
+  await control('submit-button').click();
+  const result = await (await created).json();
+  const id = result.data?.createChannel?.id;
+  assert.ok(id && !result.errors, 'WebSocket channel should be created');
+  await expect(editor).not.toBeVisible();
+  const read = async () => (await gql('query($id:ID!){node(id:$id){... on Channel{type baseURL settings{preferResponsesWebSocket}}}}', { id })).node;
+  const saved = await read();
+  assert.equal(saved.type, 'openai_responses');
+  assert.equal(saved.baseURL, endpoint);
+  assert.equal(saved.settings.preferResponsesWebSocket, true);
+  await visit('/channels');
+  await page.getByRole('button', {name: '编辑 · 图片历史', exact: true}).first().click();
+  await expect(images).toBeChecked();
+  await expect(control('api-key-input')).toHaveValue('');
+  await capture('editor-history');
+  await images.click();
+  await control('submit-button').click();
+  await expect(editor).not.toBeVisible();
+  assert.equal((await read()).settings.preferResponsesWebSocket, false);
+  console.log('PASS native Responses WebSocket, image history off by default, create, reload, edit, persisted off');
+  return {defaultOff: true, savedOn: true, reopened: true, savedOff: true};
+}
+
 export async function localizedControls({ page, output, base, visit, gql, selectChinese, localProvider, mockKey }) {
   const dest = resolve(output, '../evidence');
   const measurements = [];
@@ -524,6 +570,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await page.getByTestId('analysis-trend').click();
   }
   const directory = await checkDirectory(page, visit, capture);
+  channelEditor.imageHistory = await checkImageHistory({page, visit, gql, localProvider, mockKey, capture});
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
     measurements, directory, channelEditor, accountChoices: 4, usageTitles: 6, rapidFocusWidths: [1320, 390], totalTokens: 60,
   }, null, 2));

@@ -133,6 +133,7 @@ for id, title, copy, items in [
             ("zh-editor-create", "添加 · 连接和模型在同一屏"),
             ("zh-editor-duplicate", "复制 · 确认新名称和凭据处理方式"),
             ("zh-editor-connection", "连接与模型并排 · 编辑地址和凭据"),
+            ("zh-editor-history", "Responses WebSocket · 选择是否复用已验证的图片历史"),
             ("zh-editor-models", "模型 · 添加、移除和撤销"),
             ("zh-editor-routing", "路由 · 映射与匹配"),
             ("zh-editor-runtime", "传输 · 请求和响应"),
