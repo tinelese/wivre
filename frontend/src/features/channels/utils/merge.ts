@@ -144,6 +144,7 @@ export function mergeChannelSettingsForUpdate(
     codexPreserveSpeedModel: pick('codexPreserveSpeedModel', existing?.codexPreserveSpeedModel ?? false),
     codexSearchModel: pick('codexSearchModel', existing?.codexSearchModel ?? ''),
     quotaRoutingMode: pick('quotaRoutingMode', existing?.quotaRoutingMode ?? undefined),
+    usageBudget: pick('usageBudget', existing?.usageBudget ?? null),
     quotaReserve: pick('quotaReserve', existing?.quotaReserve ?? null),
   };
 }

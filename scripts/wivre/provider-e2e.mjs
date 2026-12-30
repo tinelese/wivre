@@ -128,6 +128,7 @@ try {
           protocol: 'openai',
           baseURL: origin + '/v1',
           models: version === '1.0.0' ? ['demo-model'] : ['demo-model', 'demo-extra'],
+          quota: { metric: 'tokens', period: 'month', limit: version === '1.0.0' ? 1000 : 2000 },
         },
       ],
     };
@@ -248,12 +249,13 @@ try {
   };
   const { id } = await install('1.0.0');
   const { enablePlugin } = await gql(
-    'mutation($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled providers{id name protocol baseURL models}}}',
+    'mutation($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled providers{id name protocol baseURL models quota { metric period limit currency }}}}',
     { id },
   );
   assert.ok(enablePlugin.enabled);
   const p = enablePlugin.providers[0];
   assert.equal(p.baseURL, origin + '/v1');
+  assert.deepEqual(p.quota, {metric:'tokens',period:'month',limit:1000,currency:''});
   console.log('PASS signed index, install, enable, provider');
   const { createChannel: channel } = await gql(
     'mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}',
@@ -263,6 +265,7 @@ try {
         type: p.protocol,
         baseURL: p.baseURL,
         supportedModels: p.models,
+        settings: {usageBudget: p.quota},
         defaultTestModel: p.models[0],
         credentials: { apiKeys: [synthetic] },
       },
@@ -363,6 +366,13 @@ try {
   assert.equal(rows.length, 2);
   for (const row of rows) assert.deepEqual(Object.values(row), [17, 4, 21]);
   console.log('PASS SQLite accounting', rows.length, 'records, 42 tokens');
+  const budget = (await gql('query($id:ID!){node(id:$id){... on Channel{settings{usageBudget{limit}} budgetUsage{used exhausted}}}}',{id:channel.id})).node;
+  assert.equal(budget.settings.usageBudget.limit,1000);
+  assert.equal(budget.budgetUsage.used,42);
+  assert.equal(budget.budgetUsage.exhausted,false);
+  const removed = await gql('mutation($id:ID!){updateChannelSettings(id:$id,input:{usageBudget:null}){settings{usageBudget{limit}}}}',{id:channel.id});
+  assert.equal(removed.updateChannelSettings.settings.usageBudget,null);
+  console.log('PASS provider plugin quota template, local usage, upgrade isolation and clearing');
   const reconcile = (expected) => {
     const records = db.prepare(`
       select r.id, t.trace_id, th.thread_id, ch.name, e.model_id, u.total_tokens

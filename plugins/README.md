@@ -70,3 +70,11 @@ python3 -B scripts/wivre/acceptance/pack-beta9.py /path/to/wivre-plugin /tmp/wiv
 [供应商演练](https://github.com/tinelese/wivre-recovery/actions/runs/51937010321)从空实例开始，用隔离的本地 HTTPS 地址和临时签名目录安装声明式预设。系统用预设创建渠道和项目密钥，经 `/v1/models` 发现模型。客户端收到第一个文本增量时，模拟上游暂停发送。网关在同一进程内完成确认升级，既有渠道仍只提供原来选定的模型。上游恢复后，客户端收到完整文本、用量和结束标记。
 
 回退、停用、卸载及关闭模拟目录后，既有渠道仍可发出下一条请求。随后暂停并恢复 SQLite 副本转换，在副本上重新启动并发出第三条请求。演练逐条核对渠道、模型、请求、执行、追踪、会话与用量，合计 63 个合成令牌。该结果只覆盖声明式供应商预设，未替第三方可执行插件验证持久化数据迁移和外部动作回退。
+
+## 渠道配额模板
+
+参考[周配额模板](examples/quota-preset/manifest.json)。渠道预设可以在 `providers[].quota` 声明一条配额。安装并启用插件后，在设置的供应商配额页选择「添加配额」，选中目标渠道，点模板预填，确认数值后保存。模板无需权限，不能自行修改渠道、读取凭证或请求供应商接口。更新或卸载插件不改变用户已保存的配额。
+
+- `period` 可选 `day`、`week`、`month`。按网关时区从零点起算，每周从周一开始。
+- `metric` 可选 `records`（已有用量记录）、`tokens`（总 Token）或 `cost`（已知费用）。`limit` 必须大于零，记录数和 Token 为整数。费用还需要 `currency`，例如 `USD`，必须与网关一致。
+- 经授权读取渠道的插件可以查询 `Channel.settings.usageBudget`、`Channel.budgetUsage { used resetAt exhausted incomplete }` 和独立的 `providerQuotaStatus`。本地配额根据网关保留的用量记录统计，数据可能有约三秒延迟。缺失价格或币种不匹配会标记不完整。清理用量记录将影响累计值，请保留整个计费周期。忽略配额时仅展示，在配额路由模式下，已耗尽的渠道退出候选列表。

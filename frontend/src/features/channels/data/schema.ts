@@ -474,6 +474,12 @@ export const channelSettingsSchema = z.object({
     .nullable()
     .optional(),
   apiKeyRoundRobinSwitchAfter: z.number().int().min(0).max(2147483647).optional().nullable(),
+  usageBudget: z.object({
+    metric: z.enum(['records', 'tokens', 'cost']),
+    period: z.enum(['day', 'week', 'month']),
+    limit: z.number().positive(),
+    currency: z.string().default(''),
+  }).nullish(),
   quotaReserve: z.object({
     fiveHourPercent: z.number().int().min(1).max(100).nullable().optional(),
     sevenDayPercent: z.number().int().min(1).max(100).nullable().optional(),
@@ -485,6 +491,7 @@ export const channelSettingsSchema = z.object({
 });
 
 export type ChannelSettings = z.infer<typeof channelSettingsSchema>;
+export type ChannelBudget = NonNullable<ChannelSettings['usageBudget']>;
 export type ChannelQuotaRoutingMode = NonNullable<ChannelSettings['quotaRoutingMode']>;
 
 // Channel Model Entry

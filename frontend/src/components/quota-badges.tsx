@@ -10,6 +10,7 @@
 //   限流窗口不能相加；逐 key 明细只在展开后挂载。
 //   Mistral 是例外：月度花费按 ISO 币种汇总（多币种总电池取有可用 key 参与的币种池最小值），不渲染 PeriodQuotaEstimate；
 //   金额必须经 currencies.format 格式化，不能硬编码货币符号。
+import { BudgetStatus } from '@/features/system/components/budget-status';
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { format } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
@@ -3751,7 +3752,7 @@ function buildQuotaDisplayItems(
 
 export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean; onRefresh: () => void }) {
   const { t } = useTranslation();
-  const { channels, isLoading, isError, error } = useProviderQuotaStatuses();
+  const { channels, budgets, isLoading, isError, error } = useProviderQuotaStatuses();
   const { data: routingSettings } = useQuotaRoutingSettings();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [grouped, setGrouped] = useState(() => readStoredBoolean(QUOTA_GROUPED_STORAGE_KEY, true));
@@ -3837,7 +3838,7 @@ export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean
     [channels, dedupedChannels, routingSettings?.defaultMode]
   );
 
-  if (!isLoading && !isError && channels.length === 0) return null;
+  if (!isLoading && !isError && channels.length === 0 && !budgets.length) return null;
   const renderContent = () => {
     if (isLoading) {
       return (
@@ -3890,7 +3891,8 @@ export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type='button' className='hover:bg-muted relative rounded-md p-2 transition-colors'>
+        <button type='button' aria-label={t('system.providerQuota.title')} className='hover:bg-muted relative rounded-md p-2 transition-colors'>
+          {budgets.some(row => row.budgetUsage?.exhausted) && <span className='absolute right-1 top-1 size-2 rounded-full bg-destructive' />}
           <QuotaBadgeTrigger channels={sortedChannels} isLoading={isLoading} isError={isError} />
         </button>
       </PopoverTrigger>
@@ -3981,6 +3983,12 @@ export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean
             </div>
           )}
 
+          {budgets.length > 0 && selectedCategory === 'all' && (
+            <div data-testid='toolbar-budgets' className='max-h-[28dvh] space-y-3 overflow-y-auto border-b py-2'>
+              <p className='text-xs font-medium text-muted-foreground'>{t('system.budget.title')}</p>
+              {budgets.map(row => <BudgetStatus key={row.id} row={row} />)}
+            </div>
+          )}
           {renderContent()}
         </div>
       </PopoverContent>

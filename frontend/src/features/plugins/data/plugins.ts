@@ -19,7 +19,7 @@ const PLUGIN_FIELDS = `
   manifestPermissions
   grantedNetwork
   manifestNetwork
-  providers { id name protocol baseURL models }
+  providers { id name protocol baseURL models quota { metric period limit currency } }
   manifestHooks {
     request { enabled requestTypes }
     attempt { enabled apiFormats }
@@ -191,6 +191,7 @@ export interface PluginManifestHooks {
 }
 
 export interface PluginProvider {
+  quota?: import('@/features/channels/data/schema').ChannelBudget | null;
   id: string;
   name: string;
   protocol: 'openai' | 'anthropic';
