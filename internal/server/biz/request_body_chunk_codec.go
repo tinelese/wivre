@@ -7,7 +7,6 @@
 package biz
 
 import (
-	"bytes"
 	"encoding/base64"
 	"fmt"
 	"runtime"
@@ -100,8 +99,9 @@ func packMedia(raw []byte) []byte {
 	packed[0], packed[1] = byte(start), byte(len(raw)-end)
 	packed = append(packed, raw[:start]...)
 	data, err := base64.RawStdEncoding.AppendDecode(packed, raw[start:end])
-	// Decode normally tolerates line breaks. They must never be stripped.
-	if err != nil || len(data)-len(packed) != (end-start)/4*3 || bytes.ContainsAny(raw[start:end], "\r\n") {
+	// The source length is divisible by four. Ignoring even one
+	// newline would shorten the result, forcing the lossless fallback.
+	if err != nil || len(data)-len(packed) != (end-start)/4*3 {
 		return nil
 	}
 	return append(data, raw[end:]...)

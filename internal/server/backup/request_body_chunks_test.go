@@ -22,6 +22,7 @@ import (
 	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/ent/requestbodychunk"
+	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/internal/server/biz"
 )
 
@@ -55,6 +56,12 @@ func chunkedBackupRequest(t *testing.T) (*ent.Client, *BackupService, context.Co
 
 func TestBackupChunkedRequestBodiesRoundTrip(t *testing.T) {
 	client, service, ctx, req, body := chunkedBackupRequest(t)
+	response := objects.JSONRawMessage(`{"text":"` + strings.Repeat("answer ", 5000) + `"}`)
+	events := []objects.JSONRawMessage{objects.JSONRawMessage(`{"text":"start"}`), response}
+	update := client.Request.UpdateOneID(req.ID)
+	biz.StoreDatabaseResponse(update, response, biz.StorageOptimizationBalanced)
+	biz.StoreDatabaseStream(update, events, biz.StorageOptimizationBalanced)
+	require.NoError(t, update.Exec(ctx))
 	data, err := service.Backup(ctx, BackupOptions{IncludeAPIKeys: true, IncludeRequestLogs: true, IncludeUsageStats: true})
 	require.NoError(t, err)
 	require.NotContains(t, string(data), "request_body_chunked")
@@ -62,6 +69,10 @@ func TestBackupChunkedRequestBodiesRoundTrip(t *testing.T) {
 	require.NoError(t, json.Unmarshal(data, &backup))
 	require.Equal(t, BackupVersion, backup.Version)
 	require.Len(t, backup.UsageRequests, 1)
+	require.Equal(t, response, backup.UsageRequests[0].ResponseBody)
+	require.Equal(t, events, backup.UsageRequests[0].ResponseChunks)
+	require.NotContains(t, string(data), "response_frame")
+	require.NotContains(t, string(data), "response_chunks_frame")
 	require.Equal(t, bytes.TrimSpace(body), []byte(backup.UsageRequests[0].RequestBody))
 	chunkCount := client.RequestBodyChunk.Query().CountX(ctx)
 	referenceCount := client.RequestBodyChunkRef.Query().CountX(ctx)
@@ -82,6 +93,14 @@ func TestBackupChunkedRequestBodiesRoundTrip(t *testing.T) {
 	require.NoError(t, service.Restore(ctx, bytes.NewReader(data), options))
 	restored := client.Request.Query().OnlyX(ctx)
 	require.True(t, restored.RequestBodyChunked)
+	require.NotEmpty(t, restored.ResponseFrame)
+	require.NotEmpty(t, restored.ResponseChunksFrame)
+	reply, err := biz.DecodeDatabaseResponse(restored.ResponseBody, restored.ResponseFrame)
+	require.NoError(t, err)
+	require.Equal(t, response, reply)
+	history, err := biz.DecodeDatabaseStream(restored.ResponseChunks, restored.ResponseChunksFrame)
+	require.NoError(t, err)
+	require.Equal(t, events, history)
 	require.True(t, client.RequestBodyChunk.Query().Where(requestbodychunk.EncodingEQ(1)).ExistX(ctx))
 	loaded, err := biz.LoadChunkedRequestBody(ctx, client, restored.ProjectID, restored.ID, 0, restored.RequestBody)
 	require.NoError(t, err)

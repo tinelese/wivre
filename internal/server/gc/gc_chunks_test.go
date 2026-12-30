@@ -239,3 +239,31 @@ func TestLegacyPayloadCleanupClearsChunkReferences(t *testing.T) {
 		require.Equal(t, []byte(body), []byte(loaded))
 	}
 }
+
+func TestCleanupWivreResponseFrames(t *testing.T) {
+	worker, ctx, client, project := setupChunkBodyCleanupWorker(t)
+	when := time.Now().AddDate(0, 0, -10)
+	req := createChunkGCRequest(t, worker, ctx, project.ID, 0, when, chunkGCBody("history"))
+	exec := createChunkGCExecution(t, worker, ctx, req, when, chunkGCBody("history"))
+	reply := objects.JSONRawMessage(`{"text":"` + strings.Repeat("answer ", 1100) + `"}`)
+	events := []objects.JSONRawMessage{reply}
+	first := client.Request.UpdateOneID(req.ID)
+	biz.StoreDatabaseResponse(first, reply, biz.StorageOptimizationBalanced)
+	biz.StoreDatabaseStream(first, events, biz.StorageOptimizationBalanced)
+	require.NoError(t, first.Exec(ctx))
+	second := client.RequestExecution.UpdateOneID(exec.ID)
+	biz.StoreDatabaseResponse(second, reply, biz.StorageOptimizationBalanced)
+	biz.StoreDatabaseStream(second, events, biz.StorageOptimizationBalanced)
+	require.NoError(t, second.Exec(ctx))
+	require.NotEmpty(t, client.Request.GetX(ctx, req.ID).ResponseFrame)
+	require.NotEmpty(t, client.RequestExecution.GetX(ctx, exec.ID).ResponseFrame)
+	require.NoError(t, worker.cleanupResponseBodies(ctx, 7))
+	require.Empty(t, client.Request.GetX(ctx, req.ID).ResponseFrame)
+	require.Empty(t, client.RequestExecution.GetX(ctx, exec.ID).ResponseFrame)
+	require.NotEmpty(t, client.Request.GetX(ctx, req.ID).ResponseChunksFrame)
+	require.NotEmpty(t, client.RequestExecution.GetX(ctx, exec.ID).ResponseChunksFrame)
+	require.NoError(t, worker.cleanupResponseChunks(ctx, 7))
+	require.Empty(t, client.Request.GetX(ctx, req.ID).ResponseChunksFrame)
+	require.Empty(t, client.RequestExecution.GetX(ctx, exec.ID).ResponseChunksFrame)
+	require.True(t, client.Request.GetX(ctx, req.ID).RequestBodyChunked)
+}
