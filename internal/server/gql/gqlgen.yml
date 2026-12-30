@@ -517,6 +517,9 @@ models:
   ModelIdentityWithStatus:
     model:
       - github.com/tinelese/wivre/internal/server/biz.ModelIdentityWithStatus
+  ChannelPriceLink:
+    model:
+      - github.com/tinelese/wivre/internal/server/biz.ChannelPriceLink
   SaveChannelModelPriceInput:
     model:
       - github.com/tinelese/wivre/internal/server/biz.SaveChannelModelPriceInput
