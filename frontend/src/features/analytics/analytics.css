@@ -53,7 +53,10 @@
 .wivre-time-row [aria-expanded=true] {background:var(--accent);color:var(--accent-foreground)}
 .wivre-analysis .usage-ranges {width:auto;gap:.2rem;border-bottom:none}
 .wivre-analysis .usage-ranges button {font-size:.86rem;min-height:44px;padding:.5rem .6rem;border-width:2px}
-.wivre-analysis .usage-ranges button:disabled {cursor:default;opacity:.6}
+.wivre-time-row .usage-time-actions {max-width:100%}
+.wivre-time-row .usage-time-actions [data-testid=date-range-trigger] {height:auto;padding-block:.5rem}
+.wivre-time-row .usage-time-actions [data-testid=date-range-trigger] span {white-space:normal;overflow-wrap:anywhere;text-align:start}
+.usage-facet [data-slot=button] svg {flex:none}
 .usage-facet [data-slot=button] {font-size:.85rem;max-width:100%;white-space:normal;height:auto;line-height:1.4}
 .usage-facet [data-slot=badge] {min-width:0}
 .wivre-analysis-numbers {
@@ -194,7 +197,11 @@
 @container wivre-page (max-width:42rem) {
   .wivre-analysis :is(.usage-views,.usage-ranges) {display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 .25rem}
   .wivre-analysis .usage-views [role=tab],.wivre-analysis .usage-ranges button {padding-inline:.2rem;font-size:.87rem}
-  .wivre-analysis .usage-ranges button {font-size:.81rem}
+  .wivre-analysis .usage-ranges button {font-size:.86rem}
+  .wivre-time-row {gap:.25rem}
+  .wivre-time-row .usage-time-actions {gap:.25rem .5rem;width:100%}
+  .wivre-time-row .usage-time-actions > .grid {flex:1 1 8.8rem}
+  .wivre-time-row .usage-time-actions [data-testid=date-range-trigger] {justify-content:center}
   .usage-members .usage-rank-track {margin-top:.4rem}
   .usage-success li>strong {flex-basis:100%}
 }
@@ -211,7 +218,7 @@
   .wivre-analysis .usage-views:has(> :nth-child(7)) {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @container wivre-page (max-width:18rem) {
-  .wivre-analysis :is(.usage-views,.usage-ranges) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wivre-analysis .usage-views {grid-template-columns:repeat(2,minmax(0,1fr))}
   .wivre-analysis-numbers {grid-template-columns:minmax(0,1fr)}
   .wivre-analysis-numbers > .usage-measure + .usage-measure {border-inline-start:none;border-top:1px solid var(--border)}
 }
