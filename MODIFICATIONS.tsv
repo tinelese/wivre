@@ -3194,6 +3194,7 @@ added	-	scripts/wivre/acceptance/installer-panels.ps1
 added	-	scripts/wivre/acceptance/installer-preferences.ps1
 added	-	scripts/wivre/acceptance/installer-type.ps1
 added	-	scripts/wivre/acceptance/launcher_icon.py
+added	-	scripts/wivre/acceptance/localized-controls.mjs
 added	-	scripts/wivre/acceptance/native-packages.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
