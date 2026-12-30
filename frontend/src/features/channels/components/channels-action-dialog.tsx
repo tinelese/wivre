@@ -3610,8 +3610,11 @@ export function ChannelsActionDialog({
                                 <option value='prefer'>{t('channels.editor.wsFirst')}</option>
                               </select>
                             </label>
+                            {codexResponsesWebSocket && (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) && (
+                              <p className='mt-1.5 text-xs text-muted-foreground'>{t('channels.editor.wsImages')}</p>
+                            )}
                             {codexResponsesWebSocketURL && (
-                              <details className='text-muted-foreground text-xs'>
+                              <details className='wivre-disclosure text-muted-foreground text-xs'>
                                 <summary className='cursor-pointer py-3'>{t('channels.editor.webSocketURL')}</summary>
                                 <code className='break-all' data-testid='codex-responses-websocket-url'>{codexResponsesWebSocketURL}</code>
                               </details>

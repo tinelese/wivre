@@ -78,7 +78,6 @@
 .wivre-trend,.usage-period-chart {contain:inline-size;max-width:100%;min-width:0;width:100%;height:clamp(14rem,29cqi,22rem)}
 .wivre-trend[data-compare=true] {height:13rem}
 .usage-period-chart {height:clamp(13rem,26cqi,19rem)}
-.wivre-analysis .recharts-wrapper {max-width:100%}
 .wivre-trend-tooltip {
   max-width:min(16rem,68cqi);
   overflow-wrap:anywhere;
