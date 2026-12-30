@@ -3191,6 +3191,7 @@ added	-	scripts/wivre/acceptance/catalog-revision.txt
 added	-	scripts/wivre/acceptance/compare-storage.py
 added	-	scripts/wivre/acceptance/container.sh
 added	-	scripts/wivre/acceptance/desktop_restore.py
+added	-	scripts/wivre/acceptance/engines/storage_test.go
 added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
 added	-	scripts/wivre/acceptance/history.mjs
@@ -3215,6 +3216,7 @@ added	-	scripts/wivre/acceptance/reference-routes.tsv
 added	-	scripts/wivre/acceptance/routes.py
 added	-	scripts/wivre/acceptance/run-android-device.sh
 added	-	scripts/wivre/acceptance/sidebar.mjs
+added	-	scripts/wivre/acceptance/storage-engines.sh
 added	-	scripts/wivre/acceptance/storage-report.py
 added	-	scripts/wivre/acceptance/storage-volume.py
 added	-	scripts/wivre/acceptance/summarize-browser-failures.py
