@@ -1895,6 +1895,7 @@ edited	internal/server/biz/webhook_notifier_test.go	internal/server/biz/webhook_
 added	-	internal/server/biz/wivre_body_owner_test.go
 added	-	internal/server/biz/wivre_frames.go
 added	-	internal/server/biz/wivre_frames_test.go
+added	-	internal/server/biz/wivre_query_plan_test.go
 added	-	internal/server/biz/wivre_replay_matrix_test.go
 added	-	internal/server/biz/wivre_storage_test.go
 added	-	internal/server/biz/wivre_upgrade_test.go
