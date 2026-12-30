@@ -54,8 +54,23 @@ jobs:
           sudo apt-get install -y --no-install-recommends nsis python3-pil gcc-mingw-w64-i686-posix
           cp scripts/wivre/windows/preview.nsi "$RUNNER_TEMP/installer.nsi"
           scripts/wivre/windows/makensis -V2 "$RUNNER_TEMP/installer.nsi"
+          # NSIS opts into Common Controls v6. The standalone check needs
+          # matching exports from ComCtl32 for the same control procedures.
+          cat > "$RUNNER_TEMP/material.manifest" <<'XML'
+          <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+            <assemblyIdentity type="win32" name="Wivre.MaterialTest" version="1.0.0.0" processorArchitecture="x86"/>
+            <dependency><dependentAssembly>
+              <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="x86" publicKeyToken="6595b64144ccf1df" language="*"/>
+            </dependentAssembly></dependency>
+          </assembly>
+          XML
+          cd "$RUNNER_TEMP"
+          echo '1 24 "material.manifest"' > material.rc
+          i686-w64-mingw32-windres material.rc material.o
+          cd "$GITHUB_WORKSPACE"
           i686-w64-mingw32-gcc -std=c11 -O3 -msse2 -mfpmath=sse -fno-math-errno -Wall -Werror -static -static-libgcc \
-            scripts/wivre/acceptance/installer-alpha.c -o "$RUNNER_TEMP/TestMaterial.exe" \
+            scripts/wivre/acceptance/installer-alpha.c "$RUNNER_TEMP/material.o" -o "$RUNNER_TEMP/TestMaterial.exe" \
             -lcomctl32 -lgdi32 -ldwmapi -lshlwapi -lshell32 -ladvapi32 -luxtheme
           i686-w64-mingw32-objdump -p "$RUNNER_TEMP/TestMaterial.exe" | grep 'DLL Name:'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
