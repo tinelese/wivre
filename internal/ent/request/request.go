@@ -48,6 +48,10 @@ const (
 	FieldRequestBodyChunked = "request_body_chunked"
 	// FieldResponseHeaders holds the string denoting the response_headers field in the database.
 	FieldResponseHeaders = "response_headers"
+	// FieldResponseFrame holds the string denoting the response_frame field in the database.
+	FieldResponseFrame = "response_frame"
+	// FieldResponseChunksFrame holds the string denoting the response_chunks_frame field in the database.
+	FieldResponseChunksFrame = "response_chunks_frame"
 	// FieldResponseBody holds the string denoting the response_body field in the database.
 	FieldResponseBody = "response_body"
 	// FieldResponseChunks holds the string denoting the response_chunks field in the database.
@@ -172,6 +176,8 @@ var Columns = []string{
 	FieldRequestBody,
 	FieldRequestBodyChunked,
 	FieldResponseHeaders,
+	FieldResponseFrame,
+	FieldResponseChunksFrame,
 	FieldResponseBody,
 	FieldResponseChunks,
 	FieldChannelID,

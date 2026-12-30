@@ -130,6 +130,30 @@ func (_u *RequestExecutionUpdate) ClearResponseHeaders() *RequestExecutionUpdate
 	return _u
 }
 
+// SetResponseFrame sets the "response_frame" field.
+func (_u *RequestExecutionUpdate) SetResponseFrame(v []byte) *RequestExecutionUpdate {
+	_u.mutation.SetResponseFrame(v)
+	return _u
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (_u *RequestExecutionUpdate) ClearResponseFrame() *RequestExecutionUpdate {
+	_u.mutation.ClearResponseFrame()
+	return _u
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (_u *RequestExecutionUpdate) SetResponseChunksFrame(v []byte) *RequestExecutionUpdate {
+	_u.mutation.SetResponseChunksFrame(v)
+	return _u
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (_u *RequestExecutionUpdate) ClearResponseChunksFrame() *RequestExecutionUpdate {
+	_u.mutation.ClearResponseChunksFrame()
+	return _u
+}
+
 // SetResponseBody sets the "response_body" field.
 func (_u *RequestExecutionUpdate) SetResponseBody(v objects.JSONRawMessage) *RequestExecutionUpdate {
 	_u.mutation.SetResponseBody(v)
@@ -526,6 +550,18 @@ func (_u *RequestExecutionUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if _u.mutation.ResponseHeadersCleared() {
 		_spec.ClearField(requestexecution.FieldResponseHeaders, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.ResponseFrame(); ok {
+		_spec.SetField(requestexecution.FieldResponseFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseFrameCleared() {
+		_spec.ClearField(requestexecution.FieldResponseFrame, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.ResponseChunksFrame(); ok {
+		_spec.SetField(requestexecution.FieldResponseChunksFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseChunksFrameCleared() {
+		_spec.ClearField(requestexecution.FieldResponseChunksFrame, field.TypeBytes)
+	}
 	if value, ok := _u.mutation.ResponseBody(); ok {
 		_spec.SetField(requestexecution.FieldResponseBody, field.TypeJSON, value)
 	}
@@ -775,6 +811,30 @@ func (_u *RequestExecutionUpdateOne) AppendResponseHeaders(v objects.JSONRawMess
 // ClearResponseHeaders clears the value of the "response_headers" field.
 func (_u *RequestExecutionUpdateOne) ClearResponseHeaders() *RequestExecutionUpdateOne {
 	_u.mutation.ClearResponseHeaders()
+	return _u
+}
+
+// SetResponseFrame sets the "response_frame" field.
+func (_u *RequestExecutionUpdateOne) SetResponseFrame(v []byte) *RequestExecutionUpdateOne {
+	_u.mutation.SetResponseFrame(v)
+	return _u
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (_u *RequestExecutionUpdateOne) ClearResponseFrame() *RequestExecutionUpdateOne {
+	_u.mutation.ClearResponseFrame()
+	return _u
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (_u *RequestExecutionUpdateOne) SetResponseChunksFrame(v []byte) *RequestExecutionUpdateOne {
+	_u.mutation.SetResponseChunksFrame(v)
+	return _u
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (_u *RequestExecutionUpdateOne) ClearResponseChunksFrame() *RequestExecutionUpdateOne {
+	_u.mutation.ClearResponseChunksFrame()
 	return _u
 }
 
@@ -1203,6 +1263,18 @@ func (_u *RequestExecutionUpdateOne) sqlSave(ctx context.Context) (_node *Reques
 	}
 	if _u.mutation.ResponseHeadersCleared() {
 		_spec.ClearField(requestexecution.FieldResponseHeaders, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ResponseFrame(); ok {
+		_spec.SetField(requestexecution.FieldResponseFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseFrameCleared() {
+		_spec.ClearField(requestexecution.FieldResponseFrame, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.ResponseChunksFrame(); ok {
+		_spec.SetField(requestexecution.FieldResponseChunksFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseChunksFrameCleared() {
+		_spec.ClearField(requestexecution.FieldResponseChunksFrame, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.ResponseBody(); ok {
 		_spec.SetField(requestexecution.FieldResponseBody, field.TypeJSON, value)

@@ -135,6 +135,16 @@ func RequestBodyChunked(v bool) predicate.RequestExecution {
 	return predicate.RequestExecution(sql.FieldEQ(FieldRequestBodyChunked, v))
 }
 
+// ResponseFrame applies equality check predicate on the "response_frame" field. It's identical to ResponseFrameEQ.
+func ResponseFrame(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldEQ(FieldResponseFrame, v))
+}
+
+// ResponseChunksFrame applies equality check predicate on the "response_chunks_frame" field. It's identical to ResponseChunksFrameEQ.
+func ResponseChunksFrame(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldEQ(FieldResponseChunksFrame, v))
+}
+
 // ErrorMessage applies equality check predicate on the "error_message" field. It's identical to ErrorMessageEQ.
 func ErrorMessage(v string) predicate.RequestExecution {
 	return predicate.RequestExecution(sql.FieldEQ(FieldErrorMessage, v))
@@ -1023,6 +1033,106 @@ func ResponseHeadersIsNil() predicate.RequestExecution {
 // ResponseHeadersNotNil applies the NotNil predicate on the "response_headers" field.
 func ResponseHeadersNotNil() predicate.RequestExecution {
 	return predicate.RequestExecution(sql.FieldNotNull(FieldResponseHeaders))
+}
+
+// ResponseFrameEQ applies the EQ predicate on the "response_frame" field.
+func ResponseFrameEQ(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldEQ(FieldResponseFrame, v))
+}
+
+// ResponseFrameNEQ applies the NEQ predicate on the "response_frame" field.
+func ResponseFrameNEQ(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldNEQ(FieldResponseFrame, v))
+}
+
+// ResponseFrameIn applies the In predicate on the "response_frame" field.
+func ResponseFrameIn(vs ...[]byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldIn(FieldResponseFrame, vs...))
+}
+
+// ResponseFrameNotIn applies the NotIn predicate on the "response_frame" field.
+func ResponseFrameNotIn(vs ...[]byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldNotIn(FieldResponseFrame, vs...))
+}
+
+// ResponseFrameGT applies the GT predicate on the "response_frame" field.
+func ResponseFrameGT(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldGT(FieldResponseFrame, v))
+}
+
+// ResponseFrameGTE applies the GTE predicate on the "response_frame" field.
+func ResponseFrameGTE(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldGTE(FieldResponseFrame, v))
+}
+
+// ResponseFrameLT applies the LT predicate on the "response_frame" field.
+func ResponseFrameLT(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldLT(FieldResponseFrame, v))
+}
+
+// ResponseFrameLTE applies the LTE predicate on the "response_frame" field.
+func ResponseFrameLTE(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldLTE(FieldResponseFrame, v))
+}
+
+// ResponseFrameIsNil applies the IsNil predicate on the "response_frame" field.
+func ResponseFrameIsNil() predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldIsNull(FieldResponseFrame))
+}
+
+// ResponseFrameNotNil applies the NotNil predicate on the "response_frame" field.
+func ResponseFrameNotNil() predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldNotNull(FieldResponseFrame))
+}
+
+// ResponseChunksFrameEQ applies the EQ predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameEQ(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldEQ(FieldResponseChunksFrame, v))
+}
+
+// ResponseChunksFrameNEQ applies the NEQ predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameNEQ(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldNEQ(FieldResponseChunksFrame, v))
+}
+
+// ResponseChunksFrameIn applies the In predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameIn(vs ...[]byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldIn(FieldResponseChunksFrame, vs...))
+}
+
+// ResponseChunksFrameNotIn applies the NotIn predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameNotIn(vs ...[]byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldNotIn(FieldResponseChunksFrame, vs...))
+}
+
+// ResponseChunksFrameGT applies the GT predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameGT(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldGT(FieldResponseChunksFrame, v))
+}
+
+// ResponseChunksFrameGTE applies the GTE predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameGTE(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldGTE(FieldResponseChunksFrame, v))
+}
+
+// ResponseChunksFrameLT applies the LT predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameLT(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldLT(FieldResponseChunksFrame, v))
+}
+
+// ResponseChunksFrameLTE applies the LTE predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameLTE(v []byte) predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldLTE(FieldResponseChunksFrame, v))
+}
+
+// ResponseChunksFrameIsNil applies the IsNil predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameIsNil() predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldIsNull(FieldResponseChunksFrame))
+}
+
+// ResponseChunksFrameNotNil applies the NotNil predicate on the "response_chunks_frame" field.
+func ResponseChunksFrameNotNil() predicate.RequestExecution {
+	return predicate.RequestExecution(sql.FieldNotNull(FieldResponseChunksFrame))
 }
 
 // ResponseBodyIsNil applies the IsNil predicate on the "response_body" field.

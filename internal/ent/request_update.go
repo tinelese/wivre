@@ -91,6 +91,30 @@ func (_u *RequestUpdate) ClearResponseHeaders() *RequestUpdate {
 	return _u
 }
 
+// SetResponseFrame sets the "response_frame" field.
+func (_u *RequestUpdate) SetResponseFrame(v []byte) *RequestUpdate {
+	_u.mutation.SetResponseFrame(v)
+	return _u
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (_u *RequestUpdate) ClearResponseFrame() *RequestUpdate {
+	_u.mutation.ClearResponseFrame()
+	return _u
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (_u *RequestUpdate) SetResponseChunksFrame(v []byte) *RequestUpdate {
+	_u.mutation.SetResponseChunksFrame(v)
+	return _u
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (_u *RequestUpdate) ClearResponseChunksFrame() *RequestUpdate {
+	_u.mutation.ClearResponseChunksFrame()
+	return _u
+}
+
 // SetResponseBody sets the "response_body" field.
 func (_u *RequestUpdate) SetResponseBody(v objects.JSONRawMessage) *RequestUpdate {
 	_u.mutation.SetResponseBody(v)
@@ -579,6 +603,18 @@ func (_u *RequestUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.ResponseHeadersCleared() {
 		_spec.ClearField(request.FieldResponseHeaders, field.TypeJSON)
 	}
+	if value, ok := _u.mutation.ResponseFrame(); ok {
+		_spec.SetField(request.FieldResponseFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseFrameCleared() {
+		_spec.ClearField(request.FieldResponseFrame, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.ResponseChunksFrame(); ok {
+		_spec.SetField(request.FieldResponseChunksFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseChunksFrameCleared() {
+		_spec.ClearField(request.FieldResponseChunksFrame, field.TypeBytes)
+	}
 	if value, ok := _u.mutation.ResponseBody(); ok {
 		_spec.SetField(request.FieldResponseBody, field.TypeJSON, value)
 	}
@@ -900,6 +936,30 @@ func (_u *RequestUpdateOne) AppendResponseHeaders(v objects.JSONRawMessage) *Req
 // ClearResponseHeaders clears the value of the "response_headers" field.
 func (_u *RequestUpdateOne) ClearResponseHeaders() *RequestUpdateOne {
 	_u.mutation.ClearResponseHeaders()
+	return _u
+}
+
+// SetResponseFrame sets the "response_frame" field.
+func (_u *RequestUpdateOne) SetResponseFrame(v []byte) *RequestUpdateOne {
+	_u.mutation.SetResponseFrame(v)
+	return _u
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (_u *RequestUpdateOne) ClearResponseFrame() *RequestUpdateOne {
+	_u.mutation.ClearResponseFrame()
+	return _u
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (_u *RequestUpdateOne) SetResponseChunksFrame(v []byte) *RequestUpdateOne {
+	_u.mutation.SetResponseChunksFrame(v)
+	return _u
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (_u *RequestUpdateOne) ClearResponseChunksFrame() *RequestUpdateOne {
+	_u.mutation.ClearResponseChunksFrame()
 	return _u
 }
 
@@ -1420,6 +1480,18 @@ func (_u *RequestUpdateOne) sqlSave(ctx context.Context) (_node *Request, err er
 	}
 	if _u.mutation.ResponseHeadersCleared() {
 		_spec.ClearField(request.FieldResponseHeaders, field.TypeJSON)
+	}
+	if value, ok := _u.mutation.ResponseFrame(); ok {
+		_spec.SetField(request.FieldResponseFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseFrameCleared() {
+		_spec.ClearField(request.FieldResponseFrame, field.TypeBytes)
+	}
+	if value, ok := _u.mutation.ResponseChunksFrame(); ok {
+		_spec.SetField(request.FieldResponseChunksFrame, field.TypeBytes, value)
+	}
+	if _u.mutation.ResponseChunksFrameCleared() {
+		_spec.ClearField(request.FieldResponseChunksFrame, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.ResponseBody(); ok {
 		_spec.SetField(request.FieldResponseBody, field.TypeJSON, value)

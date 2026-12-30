@@ -546,6 +546,8 @@ var schemaGraph = func() *sqlgraph.Schema {
 			request.FieldRequestBody:                {Type: field.TypeJSON, Column: request.FieldRequestBody},
 			request.FieldRequestBodyChunked:         {Type: field.TypeBool, Column: request.FieldRequestBodyChunked},
 			request.FieldResponseHeaders:            {Type: field.TypeJSON, Column: request.FieldResponseHeaders},
+			request.FieldResponseFrame:              {Type: field.TypeBytes, Column: request.FieldResponseFrame},
+			request.FieldResponseChunksFrame:        {Type: field.TypeBytes, Column: request.FieldResponseChunksFrame},
 			request.FieldResponseBody:               {Type: field.TypeJSON, Column: request.FieldResponseBody},
 			request.FieldResponseChunks:             {Type: field.TypeJSON, Column: request.FieldResponseChunks},
 			request.FieldChannelID:                  {Type: field.TypeInt, Column: request.FieldChannelID},
@@ -627,6 +629,8 @@ var schemaGraph = func() *sqlgraph.Schema {
 			requestexecution.FieldRequestBody:                {Type: field.TypeJSON, Column: requestexecution.FieldRequestBody},
 			requestexecution.FieldRequestBodyChunked:         {Type: field.TypeBool, Column: requestexecution.FieldRequestBodyChunked},
 			requestexecution.FieldResponseHeaders:            {Type: field.TypeJSON, Column: requestexecution.FieldResponseHeaders},
+			requestexecution.FieldResponseFrame:              {Type: field.TypeBytes, Column: requestexecution.FieldResponseFrame},
+			requestexecution.FieldResponseChunksFrame:        {Type: field.TypeBytes, Column: requestexecution.FieldResponseChunksFrame},
 			requestexecution.FieldResponseBody:               {Type: field.TypeJSON, Column: requestexecution.FieldResponseBody},
 			requestexecution.FieldResponseChunks:             {Type: field.TypeJSON, Column: requestexecution.FieldResponseChunks},
 			requestexecution.FieldErrorMessage:               {Type: field.TypeString, Column: requestexecution.FieldErrorMessage},
@@ -4067,6 +4071,16 @@ func (f *RequestFilter) WhereResponseHeaders(p entql.BytesP) {
 	f.Where(p.Field(request.FieldResponseHeaders))
 }
 
+// WhereResponseFrame applies the entql []byte predicate on the response_frame field.
+func (f *RequestFilter) WhereResponseFrame(p entql.BytesP) {
+	f.Where(p.Field(request.FieldResponseFrame))
+}
+
+// WhereResponseChunksFrame applies the entql []byte predicate on the response_chunks_frame field.
+func (f *RequestFilter) WhereResponseChunksFrame(p entql.BytesP) {
+	f.Where(p.Field(request.FieldResponseChunksFrame))
+}
+
 // WhereResponseBody applies the entql json.RawMessage predicate on the response_body field.
 func (f *RequestFilter) WhereResponseBody(p entql.BytesP) {
 	f.Where(p.Field(request.FieldResponseBody))
@@ -4563,6 +4577,16 @@ func (f *RequestExecutionFilter) WhereRequestBodyChunked(p entql.BoolP) {
 // WhereResponseHeaders applies the entql json.RawMessage predicate on the response_headers field.
 func (f *RequestExecutionFilter) WhereResponseHeaders(p entql.BytesP) {
 	f.Where(p.Field(requestexecution.FieldResponseHeaders))
+}
+
+// WhereResponseFrame applies the entql []byte predicate on the response_frame field.
+func (f *RequestExecutionFilter) WhereResponseFrame(p entql.BytesP) {
+	f.Where(p.Field(requestexecution.FieldResponseFrame))
+}
+
+// WhereResponseChunksFrame applies the entql []byte predicate on the response_chunks_frame field.
+func (f *RequestExecutionFilter) WhereResponseChunksFrame(p entql.BytesP) {
+	f.Where(p.Field(requestexecution.FieldResponseChunksFrame))
 }
 
 // WhereResponseBody applies the entql json.RawMessage predicate on the response_body field.
