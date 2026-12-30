@@ -98,24 +98,24 @@ func TestWivreStoredResponsePreferences(t *testing.T) {
 		mode      string
 		threshold int
 	}{
-		{"", 64 << 10}, {StorageOptimizationSpeed, 24 << 10}, {StorageOptimizationBalanced, 16 << 10}, {StorageOptimizationSpace, 4 << 10},
+		{"", 4 << 10}, {StorageOptimizationSpeed, 16 << 10}, {StorageOptimizationBalanced, 4 << 10}, {StorageOptimizationSpace, 1 << 10},
 	} {
 		for _, size := range []int{tc.threshold - 1, tc.threshold, 128 << 10} {
 			raw := append([]byte("{\"text\":\""), bytes.Repeat([]byte{'a'}, size-11)...)
 			raw = append(raw, '"', '}')
 			require.Len(t, raw, size)
-			stored := compressStoredResponseForDatabase(t.Context(), raw, tc.mode)
-			require.Equal(t, size >= tc.threshold, isCompressedStoredPayload(stored))
-			decoded, err := DecodeStoredPayload(stored)
+			stored, frame := packResponse(raw, tc.mode)
+			require.Equal(t, size >= tc.threshold, HasResponseFrame(stored))
+			decoded, err := DecodeDatabaseResponse(stored, frame)
 			require.NoError(t, err)
-			require.Equal(t, raw, decoded)
+			require.Equal(t, raw, []byte(decoded))
 		}
 		unsafeJSON := []byte("{\"tool\":\"\\u0000\"}")
-		stored := compressStoredResponseForDatabase(t.Context(), unsafeJSON, tc.mode)
-		require.True(t, isCompressedStoredPayload(stored))
-		decoded, err := DecodeStoredPayload(stored)
+		stored, frame := packResponse(unsafeJSON, tc.mode)
+		require.True(t, HasResponseFrame(stored))
+		decoded, err := DecodeDatabaseResponse(stored, frame)
 		require.NoError(t, err)
-		require.Equal(t, unsafeJSON, decoded)
+		require.Equal(t, unsafeJSON, []byte(decoded))
 	}
 }
 
@@ -149,7 +149,7 @@ func TestWivreResponseMatrix(t *testing.T) {
 				stored += len(marker) + len(frame)
 				recovered, err := DecodeDatabaseResponse(marker, frame)
 				require.NoError(t, err)
-				require.Equal(t, raw, recovered)
+				require.Equal(t, raw, []byte(recovered))
 			}
 			slices.Sort(durations)
 			t.Logf("RESPONSE %d %s n=%d logical=%d stored=%d write50us=%d write95us=%d write99us=%d", round, mode, len(inputs), logical, stored, durations[len(inputs)/2], durations[len(inputs)*95/100], durations[len(inputs)*99/100])

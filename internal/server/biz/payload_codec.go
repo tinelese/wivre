@@ -9,9 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"sync"
 
-	"github.com/klauspost/compress/zstd"
 	"github.com/tidwall/gjson"
 
 	"github.com/tinelese/wivre/internal/log"
@@ -19,15 +17,15 @@ import (
 )
 
 const (
-	databasePayloadCodecMarker          = "axonhub.payload"
-	databasePayloadCodecVersion         = 1
+	databasePayloadCodecMarker          = "p2"
+	databasePayloadCodecVersion         = 2
 	databasePayloadCompressionThreshold = 64 * 1024
-	databaseRequestBodyReferenceMarker  = "axonhub.request_body_ref"
-	databaseRequestBodyReferenceVersion = 1
+	databaseRequestBodyReferenceMarker  = "r2"
+	databaseRequestBodyReferenceVersion = 2
 )
 
 type databasePayloadEnvelope struct {
-	Marker     string `json:"_axonhub_payload"`
+	Marker     string `json:"_wivre"`
 	Codec      string `json:"codec"`
 	Version    int    `json:"version"`
 	RawBytes   int    `json:"raw_bytes"`
@@ -36,7 +34,7 @@ type databasePayloadEnvelope struct {
 }
 
 type databaseRequestBodyReferenceEnvelope struct {
-	Marker    string `json:"_axonhub_payload"`
+	Marker    string `json:"_wivre"`
 	Version   int    `json:"version"`
 	RequestID int    `json:"request_id"`
 	RawBytes  int    `json:"raw_bytes"`
@@ -44,55 +42,28 @@ type databaseRequestBodyReferenceEnvelope struct {
 }
 
 var (
-	databasePayloadEnvelopePrefix      = []byte(`{"_axonhub_payload":"axonhub.payload"`)
-	databaseRequestBodyReferencePrefix = []byte(`{"_axonhub_payload":"axonhub.request_body_ref"`)
-	databasePayloadEncoderPool         sync.Pool
-	databasePayloadDecoderPool         sync.Pool
+	databasePayloadEnvelopePrefix      = []byte(`{"_wivre":"p2"`)
+	databaseRequestBodyReferencePrefix = []byte(`{"_wivre":"r2"`)
 )
 
 // CompressStoredPayload losslessly encodes large or JSON-NUL-containing payloads for database persistence.
 func CompressStoredPayload(raw []byte) (objects.JSONRawMessage, error) {
-	return compressPayload(raw, databasePayloadCompressionThreshold)
+	return wrapInlineRequest(raw, false)
 }
 
-// Apply response preferences only to new database records. Keep the same
-// self-describing envelope for old readers and required JSON-escape handling.
-func responseCompressionThreshold(mode string) int {
-	switch mode {
-	case StorageOptimizationSpeed:
-		return 24 * 1024
-	case StorageOptimizationBalanced:
-		return 16 * 1024
-	case StorageOptimizationSpace:
-		return 4 * 1024
-	default:
-		return databasePayloadCompressionThreshold
-	}
-}
-
-func compressPayload(raw []byte, threshold int) (objects.JSONRawMessage, error) {
-	needsEnvelope := hasJSONNulEscape(raw) || containsJSONSurrogateEscape(raw)
-	if (len(raw) < threshold && !needsEnvelope) || isCompressedStoredPayload(raw) {
+// Inline bodies can require escaping even below the message-store threshold
+// (JSON nulls, invalid surrogates and marker-shaped user values).
+func wrapInlineRequest(raw []byte, fromWire bool) (objects.JSONRawMessage, error) {
+	reserved := isCompressedStoredPayload(raw)
+	needsEnvelope := hasJSONNulEscape(raw) || containsJSONSurrogateEscape(raw) ||
+		fromWire && (reserved || storedPayloadHasMarker(raw, databaseRequestBodyReferencePrefix, databaseRequestBodyReferenceMarker))
+	if (len(raw) < databasePayloadCompressionThreshold && !needsEnvelope) || reserved && !fromWire {
 		return objects.JSONRawMessage(raw), nil
 	}
-
-	encoder := databasePayloadEncoderPool.Get()
-	if encoder == nil {
-		created, err := zstd.NewWriter(nil,
-			zstd.WithEncoderLevel(zstd.SpeedFastest),
-			zstd.WithEncoderConcurrency(1),
-		)
-		if err != nil {
-			return nil, fmt.Errorf("create payload compressor: %w", err)
-		}
-		encoder = created
+	if len(raw) > frameLimit {
+		return objects.JSONRawMessage(raw), nil
 	}
-	zstdEncoder, ok := encoder.(*zstd.Encoder)
-	if !ok {
-		return nil, errors.New("invalid payload compressor in pool")
-	}
-	compressed := zstdEncoder.EncodeAll(raw, nil)
-	databasePayloadEncoderPool.Put(zstdEncoder)
+	compressed := wivreEncoder().EncodeAll(raw, nil)
 
 	if !needsEnvelope && base64.RawStdEncoding.EncodedLen(len(compressed)) >= len(raw) {
 		return objects.JSONRawMessage(raw), nil
@@ -146,35 +117,19 @@ func DecodeStoredPayload(raw []byte) ([]byte, error) {
 	if err := json.Unmarshal(raw, &envelope); err != nil {
 		return nil, fmt.Errorf("decode compressed payload envelope: %w", err)
 	}
-	if envelope.Codec != "zstd" || envelope.Version != databasePayloadCodecVersion {
+	if envelope.Marker != databasePayloadCodecMarker || envelope.Codec != "zstd" || envelope.Version != databasePayloadCodecVersion {
 		return nil, errors.New("unsupported compressed payload codec or version")
 	}
-	if envelope.RawBytes < 0 {
+	if envelope.RawBytes <= 0 || envelope.RawBytes > frameLimit || !isSHA256Hex(envelope.SHA256) || len(envelope.Compressed) > base64.RawStdEncoding.EncodedLen(frameLimit+(1<<20)) {
 		return nil, errors.New("invalid compressed payload length")
 	}
 	compressed, err := base64.RawStdEncoding.DecodeString(envelope.Compressed)
 	if err != nil {
 		return nil, fmt.Errorf("decode compressed payload data: %w", err)
 	}
-	decoder := databasePayloadDecoderPool.Get()
-	if decoder == nil {
-		created, err := zstd.NewReader(nil, zstd.WithDecoderConcurrency(1))
-		if err != nil {
-			return nil, fmt.Errorf("create payload decompressor: %w", err)
-		}
-		decoder = created
-	}
-	zstdDecoder, ok := decoder.(*zstd.Decoder)
-	if !ok {
-		return nil, errors.New("invalid payload decompressor in pool")
-	}
-	decompressed, err := zstdDecoder.DecodeAll(compressed, nil)
-	databasePayloadDecoderPool.Put(zstdDecoder)
+	decompressed, err := decodeWivreData(compressed, envelope.RawBytes)
 	if err != nil {
-		return nil, fmt.Errorf("decompress stored payload: %w", err)
-	}
-	if len(decompressed) != envelope.RawBytes {
-		return nil, fmt.Errorf("decompressed payload length mismatch: got %d, want %d", len(decompressed), envelope.RawBytes)
+		return nil, fmt.Errorf("decode inline Wivre payload: %w", err)
 	}
 	digest := sha256.Sum256(decompressed)
 	if hex.EncodeToString(digest[:]) != envelope.SHA256 {
@@ -353,16 +308,12 @@ func storedPayloadHasMarker(raw, prefix []byte, marker string) bool {
 	}
 	// PostgreSQL jsonb reorders object keys and adds spaces. Keep the cheap
 	// serializer-prefix path, then identify normalized envelopes by their field.
-	return bytes.Contains(raw, []byte(`"_axonhub_payload"`)) &&
-		gjson.GetBytes(raw, "_axonhub_payload").String() == marker
+	return bytes.Contains(raw, []byte(`"_wivre"`)) &&
+		gjson.GetBytes(raw, "_wivre").String() == marker
 }
 
 func compressStoredPayloadForDatabase(ctx context.Context, raw objects.JSONRawMessage) objects.JSONRawMessage {
-	return compressStoredResponseForDatabase(ctx, raw, "")
-}
-
-func compressStoredResponseForDatabase(ctx context.Context, raw objects.JSONRawMessage, mode string) objects.JSONRawMessage {
-	compressed, err := compressPayload(raw, responseCompressionThreshold(mode))
+	compressed, err := wrapInlineRequest(raw, true)
 	if err != nil {
 		log.Warn(ctx, "Failed to compress database payload; storing original data", log.Cause(err))
 		return raw
