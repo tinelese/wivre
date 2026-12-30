@@ -501,6 +501,7 @@ added	-	frontend/THIRD-PARTY-NOTICES.md
 edited	frontend/index.html	frontend/index.html
 edited	frontend/package.json	frontend/package.json
 edited	frontend/playwright.config.ts	frontend/playwright.config.ts
+edited	frontend/playwright.interactions.config.ts	frontend/playwright.interactions.config.ts
 edited	frontend/pnpm-lock.yaml	frontend/pnpm-lock.yaml
 edited	frontend/pnpm-workspace.yaml	frontend/pnpm-workspace.yaml
 edited	frontend/public/favicon.ico	frontend/public/favicon.ico
@@ -918,6 +919,7 @@ added	-	frontend/src/utils/recorded-cost.ts
 edited	frontend/tests/auth.utils.ts	frontend/tests/auth.utils.ts
 edited	frontend/tests/channels.spec.ts	frontend/tests/channels.spec.ts
 edited	frontend/tests/codex-compat.utils.ts	frontend/tests/codex-compat.utils.ts
+edited	frontend/tests/interactions/codex-channel.spec.ts	frontend/tests/interactions/codex-channel.spec.ts
 edited	frontend/tests/mobile-layout.spec.ts	frontend/tests/mobile-layout.spec.ts
 edited	frontend/tests/responsive-page-header.spec.ts	frontend/tests/responsive-page-header.spec.ts
 edited	frontend/tests/setup.spec.ts	frontend/tests/setup.spec.ts

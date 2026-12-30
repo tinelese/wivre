@@ -858,7 +858,7 @@ export function ChannelsActionDialog({
   const [confirmRemoveKey, setConfirmRemoveKey] = useState<string | null>(null);
   const [confirmDisableKey, setConfirmDisableKey] = useState<string | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode>(() => getSavedAuthMode(initialRow) ?? 'official');
-  const [codexAuthJSONText, setCodexAuthJSONText] = useState(() => getSavedCodexAuthJSONText(initialRow));
+  const [codexAuthJSONText, setCodexAuthJSONText] = useState('');
   const [xaiSSOToken, setXaiSSOToken] = useState('');
   const [isImportingXAISSO, setIsImportingXAISSO] = useState(false);
   const [patternError, setPatternError] = useState<string | null>(null);
@@ -1090,7 +1090,7 @@ export function ChannelsActionDialog({
     // Detect authMode for codex and claudecode
     const savedAuthMode = getSavedAuthMode(initialRow);
     if (savedAuthMode) setAuthMode(savedAuthMode);
-    if (initialRow.type === 'codex') setCodexAuthJSONText(getSavedCodexAuthJSONText(initialRow));
+    setCodexAuthJSONText('');
   }, [initialRow]);
 
   useEffect(() => {
@@ -1902,7 +1902,9 @@ export function ChannelsActionDialog({
 
   const savedMode = getSavedAuthMode(currentRow);
   const keepSavedCredentials =
-    currentRow?.type === activeChannelType && (!savedMode || savedMode === authMode) && !hasCredentialEdits(dirtyFields.credentials);
+    currentRow?.type === activeChannelType &&
+    (!savedMode || savedMode === authMode || (savedMode === 'official' && authMode === 'auth-json')) &&
+    !hasCredentialEdits(dirtyFields.credentials);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIssue(null);
@@ -2687,6 +2689,7 @@ export function ChannelsActionDialog({
     setEditMetadata(false);
     form.reset();
     setAuthMode(getSavedAuthMode(initialRow) ?? 'official');
+    setCodexAuthJSONText('');
     setNewModel('');
     setSupportedModels(initialRow?.supportedModels || []);
     setManualModels(initialRow?.manualModels || []);
@@ -2791,7 +2794,17 @@ export function ChannelsActionDialog({
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
-    if (isOAuthChannel) return;
+    if (isOAuthChannel) {
+      // The same connected Codex account can be refreshed by either
+      // supported sign-in method. Its provider and endpoint stay locked.
+      if (isCodexType && key === 'codex' && mode !== 'third-party') {
+        setIssue(null);
+        form.clearErrors('credentials');
+        setAuthMode(mode);
+        if (mode !== 'auth-json') setCodexAuthJSONText('');
+      }
+      return;
+    }
     setIssue(null);
     setShowApiKey(false);
     setShowAllSuggestions(false);
@@ -2823,7 +2836,17 @@ export function ChannelsActionDialog({
     });
   }
   function chooseCredential(key: string, mode: AuthMode) {
-    if (isOAuthChannel) return;
+    if (isOAuthChannel) {
+      // The same connected Codex account can be refreshed by either
+      // supported sign-in method. Its provider and endpoint stay locked.
+      if (isCodexType && key === 'codex' && mode !== 'third-party') {
+        setIssue(null);
+        form.clearErrors('credentials');
+        setAuthMode(mode);
+        if (mode !== 'auth-json') setCodexAuthJSONText('');
+      }
+      return;
+    }
     setIssue(null);
     form.clearErrors('credentials');
     const returning = key === activeBrand;
@@ -3061,7 +3084,7 @@ export function ChannelsActionDialog({
                     toast.error(t('channels.messages.modelsNotConfirmed'));
                     return;
                   }
-                  if (authMode === 'auth-json' && codexAuthJSONText.trim() && codexAuthJSONText !== getSavedCodexAuthJSONText(initialRow)) {
+                  if (authMode === 'auth-json' && codexAuthJSONText.trim()) {
                     event.preventDefault();
                     reportIssue('connection', 'channel-auth-json', t('channels.editor.confirmImport'));
                     return;
@@ -3208,9 +3231,9 @@ export function ChannelsActionDialog({
                           />
                         </div>
 
-                        {variant && !presetName && !isOAuthChannel && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
+                        {variant && !presetName && (!isOAuthChannel || isCodexType) && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
                           <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
-                            {choices.map(({ key, mode, label }) => (
+                            {choices.filter(choice => !isOAuthChannel || choice.key === 'codex').map(({ key, mode, label }) => (
                               <button
                                 key={key + mode}
                                 type='button'
