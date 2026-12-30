@@ -682,7 +682,7 @@
   "quota.claude.scopedWeekly": "Model weekly limit",
   "quota.claude.reason.upstream": "Not available right now ({{reason}}).",
   "system.storage.policy.optimizationMode.label": "Storage optimization preference",
-  "system.storage.policy.optimizationMode.description": "Speed skips small request chunks and compresses responses from 24 KiB. Balanced uses light compression and starts at 16 KiB for responses. Space starts at 4 KiB and tries denser compression for selected request chunks when it can save at least 3% more. Changes affect new database writes only. Capture and retention are separate.",
+  "system.storage.policy.optimizationMode.description": "Speed, Balanced and Space try reply compression from 16, 4 and 1 KiB respectively. Capture and retention stay separate. Changes affect new writes only.",
   "system.storage.policy.optimizationMode.balanced": "Balanced",
   "system.storage.policy.optimizationMode.speed": "Speed",
   "system.storage.policy.optimizationMode.space": "Space",

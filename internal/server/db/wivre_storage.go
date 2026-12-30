@@ -10,12 +10,13 @@ import (
 	"time"
 )
 
-var errForeignStorage = errors.New("Wivre needs an empty database or a Wivre profile. This database belongs to another application. Choose a new Wivre data directory")
+// ErrForeignStorage is returned before the gateway changes another application's database.
+var ErrForeignStorage = errors.New("Wivre needs an empty database or a Wivre profile. This database belongs to another application. Choose a new Wivre data directory")
 
 // Before opening SQLite with WAL or any application pragmas, look for the
 // Wivre registry ownership field present in Beta23, including custom-branded,
 // offline installations which have never called /meta/wivre.json.
-func preflightWivreStorage(dialectName, dsn string, autoMigrate bool) error {
+func preflightWivreStorage(parent context.Context, dialectName, dsn string, autoMigrate bool) error {
 	family := dialectFamily(dialectName)
 	if family == "sqlite" {
 		file, query, _ := strings.Cut(dsn, "?")
@@ -41,7 +42,7 @@ func preflightWivreStorage(dialectName, dsn string, autoMigrate bool) error {
 		return fmt.Errorf("open Wivre storage inventory: %w", err)
 	}
 	defer db.Close()
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	ctx, cancel := context.WithTimeout(parent, 15*time.Second)
 	defer cancel()
 	return verifyWivreStorage(ctx, db, family, autoMigrate)
 }
@@ -58,14 +59,14 @@ func verifyWivreStorage(ctx context.Context, db *sql.DB, family string, autoMigr
 				return fmt.Errorf("inspect Wivre %s: %w", table, err)
 			}
 			if exists {
-				return errForeignStorage
+				return ErrForeignStorage
 			}
 		}
 		return nil
 	}
 	rows, err := db.QueryContext(ctx, "SELECT registry_identity FROM plugins WHERE 1=0")
 	if err != nil {
-		return fmt.Errorf("%w: %w", errForeignStorage, err)
+		return fmt.Errorf("%w: %w", ErrForeignStorage, err)
 	}
 	if err := rows.Close(); err != nil {
 		return fmt.Errorf("close Wivre ownership query: %w", err)

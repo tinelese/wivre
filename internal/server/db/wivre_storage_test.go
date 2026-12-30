@@ -12,7 +12,7 @@ import (
 func TestWivreStorageOwnershipBeforeSchemaWrites(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "original.db")
 	dsn := "file:" + path + "?_pragma=journal_mode(WAL)&_pragma=user_version(123)"
-	require.NoError(t, preflightWivreStorage("sqlite", dsn, true))
+	require.NoError(t, preflightWivreStorage(t.Context(), "sqlite", dsn, true))
 	db, err := sql.Open("sqlite", path)
 	require.NoError(t, err)
 	_, err = db.Exec(`create table systems(id integer, value text);
@@ -24,7 +24,8 @@ func TestWivreStorageOwnershipBeforeSchemaWrites(t *testing.T) {
 	require.NoError(t, db.Close())
 	before, err := os.ReadFile(path)
 	require.NoError(t, err)
-	require.ErrorIs(t, preflightWivreStorage("sqlite", dsn, true), errForeignStorage)
+	require.ErrorIs(t, preflightWivreStorage(t.Context(), "sqlite", dsn, true), ErrForeignStorage)
+	require.ErrorIs(t, Ping(t.Context(), "sqlite3", dsn), ErrForeignStorage)
 	require.Panics(t, func() { NewEntClient(Config{Dialect: "sqlite3", DSN: dsn}) })
 	after, err := os.ReadFile(path)
 	require.NoError(t, err)
@@ -35,6 +36,6 @@ func TestWivreStorageOwnershipBeforeSchemaWrites(t *testing.T) {
 	defer db.Close()
 	_, err = db.Exec("alter table plugins add column registry_identity text")
 	require.NoError(t, err)
-	require.NoError(t, preflightWivreStorage("sqlite", dsn, true))
-	require.Error(t, preflightWivreStorage("sqlite", dsn, false))
+	require.NoError(t, preflightWivreStorage(t.Context(), "sqlite", dsn, true))
+	require.Error(t, preflightWivreStorage(t.Context(), "sqlite", dsn, false))
 }
