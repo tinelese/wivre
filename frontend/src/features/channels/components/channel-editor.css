@@ -140,7 +140,7 @@
 
 /* On wider screens a new channel has a provider list next to its connection
    fields. Editing, duplicating and small windows use the title bar picker. */
-.wivre-providers {
+.wivre-editor .wivre-providers {
   display: none;
   flex-direction: column;
   flex: 1;

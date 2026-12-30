@@ -2,6 +2,7 @@
 
 import { useSettingDraft } from './use-setting-draft';
 import { DraftGuard } from './draft-guard';
+import { PluginQuotaSources, RefreshProviderQuotas } from './plugin-quota-sources';
 import React, { useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -9,7 +10,6 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Separator } from '@/components/ui/separator';
 import { Switch } from '@/components/ui/switch';
 import {
   useProviderQuotaCollectionSettings,
@@ -84,7 +84,8 @@ export function QuotaSettings() {
         </CardHeader>
         <CardContent>
           {failedCollection || !collectionSettings ? <Button variant='outline' onClick={()=>void reloadCollection()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button> :
-          <form onSubmit={handleCollectionSubmit} className='space-y-6'>
+          <>
+          {collectionFormData.providers.length > 0 && <form onSubmit={handleCollectionSubmit} className='space-y-4'>
             <div className='flex items-center justify-between gap-4' id='provider-quota-collection-enabled-switch'>
               <div className='space-y-0.5'>
                 <Label htmlFor='provider-quota-collection-enabled' className='text-base'>
@@ -99,9 +100,7 @@ export function QuotaSettings() {
               />
             </div>
 
-            <Separator />
-
-            <div className='wivre-providers'>
+            <div className='wivre-quota-providers'>
               {collectionFormData.providers.map((provider) => {
                 const switchID = `provider-quota-collection-${provider.provider}`;
                 return (
@@ -124,7 +123,11 @@ export function QuotaSettings() {
                 {updateProviderQuotaCollectionSettings.isPending ? <Loader2 className='h-4 w-4 animate-spin' /> : t('common.buttons.save')}
               </Button>
             </div>
+            {!collectionChanged && collectionFormData.enabled && collectionFormData.providers.some(item => item.enabled) &&
+              <RefreshProviderQuotas disabled={updateProviderQuotaCollectionSettings.isPending} />}
           </form>}
+          <PluginQuotaSources hasBuiltIn={collectionFormData.providers.length > 0} />
+          </>}
         </CardContent>
       </Card>
 

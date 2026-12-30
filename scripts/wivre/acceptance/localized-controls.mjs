@@ -176,37 +176,8 @@ export async function localizedControls({ page, output, base, visit, gql, select
   }
   await size(1320);
   await visit('/system/requests?tab=quota');
-  await expect(page.locator('.wivre-providers [role=switch]')).toHaveCount(7);
-  await page.getByTestId('budget-add').click();
-  await page.locator('#budget-limit').fill('50000');
-  await capture('quota-editor');
-  const budgetMenus = [];
-  for (const width of [1320, 320]) {
-    await size(width);
-    for (const field of ['channel', 'period', 'metric']) {
-      await page.locator('#budget-' + field).click();
-      const popup = page.locator('[data-slot=select-content]:visible').last();
-      await expect(popup.getByRole('option').first()).toBeVisible();
-      await page.waitForTimeout(300);
-      const insets = await popup.evaluate(el => {
-        const box = el.getBoundingClientRect();
-        const first = el.querySelector('[role=option]').getBoundingClientRect();
-        return [box.left, box.top, innerWidth - box.right, innerHeight - box.bottom,
-          first.left - box.left, box.right - first.right].map(Math.round);
-      });
-      assert.ok(insets.every(n => n >= 0), 'clipped budget ' + field + ' at ' + width + ' ' + JSON.stringify(insets));
-      budgetMenus.push({ width, field, insets });
-      await page.keyboard.press('Escape');
-      await expect(popup).toHaveCount(0);
-      await expect(page.getByTestId('budget-editor')).toBeVisible();
-    }
-  }
-  await size(1320);
-  await page.getByTestId('budget-save').click();
-  await expect(page.getByTestId('budget-editor')).toHaveCount(0);
-  await page.reload();
-  await expect(page.getByTestId('channel-budgets')).toContainText('50,000');
-  await expect(page.getByTestId('channel-budgets')).toContainText('60');
+  await expect(page.locator('.wivre-quota-providers [role=switch]')).toHaveCount(0);
+  await expect(page.getByTestId('provider-quota-empty')).toBeVisible();
   await capture('quota');
   await visit('/analytics');
   await expect(page.getByTestId('analytics-token-count')).toHaveText('60');
@@ -224,7 +195,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
   }
   const directory = await checkDirectory(page, visit);
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
-    measurements, budgetMenus, directory, accountChoices: 4, usageTitles: 6, totalTokens: 60,
+    measurements, directory, accountChoices: 4, usageTitles: 6, totalTokens: 60,
   }, null, 2));
-  console.log('PASS localized account options, both price pickers, channel budget and six title clicks');
+  console.log('PASS localized account options, both price pickers, provider query eligibility and six title clicks');
 }

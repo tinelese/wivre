@@ -803,6 +803,7 @@ edited	frontend/src/features/system/components/diagnostics-settings.tsx	frontend
 added	-	frontend/src/features/system/components/draft-guard.tsx
 edited	frontend/src/features/system/components/forwarding-settings.tsx	frontend/src/features/system/components/forwarding-settings.tsx
 edited	frontend/src/features/system/components/general-settings.tsx	frontend/src/features/system/components/general-settings.tsx
+added	-	frontend/src/features/system/components/plugin-quota-sources.tsx
 edited	frontend/src/features/system/components/proxy-preset-edit-dialog.tsx	frontend/src/features/system/components/proxy-preset-edit-dialog.tsx
 edited	frontend/src/features/system/components/proxy-presets-settings.tsx	frontend/src/features/system/components/proxy-presets-settings.tsx
 edited	frontend/src/features/system/components/quota-settings.test.mjs	frontend/src/features/system/components/quota-settings.test.mjs
