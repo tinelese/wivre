@@ -36,7 +36,6 @@ type PluginTaskExecution {
 }
 
 type PluginProvider {
- quota: ChannelBudget
  id: String!
  name: String!
  baseURL: String!

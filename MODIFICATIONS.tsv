@@ -1300,8 +1300,6 @@ edited	internal/metrics/realtime.go	internal/metrics/realtime.go
 added	-	internal/mobile/gateway.go
 added	-	internal/mobile/gateway_test.go
 edited	internal/objects/channel.go	internal/objects/channel.go
-added	-	internal/objects/channel_budget.go
-added	-	internal/objects/channel_budget_test.go
 edited	internal/objects/condition.go	internal/objects/condition.go
 edited	internal/objects/plugin.go	internal/objects/plugin.go
 edited	internal/objects/plugin_hooks.go	internal/objects/plugin_hooks.go
@@ -1531,8 +1529,6 @@ edited	internal/server/biz/channel_apikey_test.go	internal/server/biz/channel_ap
 edited	internal/server/biz/channel_auto_disable.go	internal/server/biz/channel_auto_disable.go
 edited	internal/server/biz/channel_auto_disable_test.go	internal/server/biz/channel_auto_disable_test.go
 edited	internal/server/biz/channel_auto_model_price_test.go	internal/server/biz/channel_auto_model_price_test.go
-added	-	internal/server/biz/channel_budget.go
-added	-	internal/server/biz/channel_budget_test.go
 edited	internal/server/biz/channel_bulk.go	internal/server/biz/channel_bulk.go
 edited	internal/server/biz/channel_bulk_test.go	internal/server/biz/channel_bulk_test.go
 edited	internal/server/biz/channel_credential_recovery_test.go	internal/server/biz/channel_credential_recovery_test.go
@@ -1943,7 +1939,6 @@ edited	internal/server/gql/axonhub.resolvers.go	internal/server/gql/axonhub.reso
 edited	internal/server/gql/axonhub_resolvers_test.go	internal/server/gql/axonhub_resolvers_test.go
 edited	internal/server/gql/backup.resolvers.go	internal/server/gql/backup.resolvers.go
 edited	internal/server/gql/backup_upload_test.go	internal/server/gql/backup_upload_test.go
-added	-	internal/server/gql/budget_metadata.go
 edited	internal/server/gql/catalog_helpers.go	internal/server/gql/catalog_helpers.go
 edited	internal/server/gql/channel_apikey_quota_test.go	internal/server/gql/channel_apikey_quota_test.go
 edited	internal/server/gql/channel_endpoint_defaults_test.go	internal/server/gql/channel_endpoint_defaults_test.go

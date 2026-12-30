@@ -177,16 +177,11 @@ func DiffManifest(old, next *objects.PluginManifest) ManifestDiff {
 	}
 }
 
-func sameQuota(a, b *objects.ChannelBudget) bool {
-	return a == b || a != nil && b != nil && *a == *b
-}
-
 func changedProviders(old, next []objects.PluginProviderSpec) []string {
 	var changes []string
 	for _, item := range next {
 		if !slices.ContainsFunc(old, func(prev objects.PluginProviderSpec) bool {
-			return prev.ID == item.ID && prev.Protocol == item.Protocol && prev.Name == item.Name && prev.BaseURL == item.BaseURL &&
-				slices.Equal(prev.Models, item.Models) && sameQuota(prev.Quota, item.Quota)
+			return prev.ID == item.ID && prev.Protocol == item.Protocol && prev.Name == item.Name && prev.BaseURL == item.BaseURL && slices.Equal(prev.Models, item.Models)
 		}) {
 			changes = append(changes, "providers: "+item.Name+" · "+item.BaseURL)
 		}

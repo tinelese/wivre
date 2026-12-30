@@ -649,27 +649,3 @@ func quotaRoutingIDs(candidates []*ChannelModelsCandidate) []int {
 	}
 	return ids
 }
-
-type budgetQuotaProvider struct {
-	mockQuotaStatusProvider
-	checked int
-}
-
-func (p *budgetQuotaProvider) BudgetUsage(context.Context, int, *objects.ChannelBudget) (*biz.ChannelBudgetUsage, error) {
-	p.checked++
-	return &biz.ChannelBudgetUsage{Exhausted: true}, nil
-}
-
-func TestQuotaGateRespectsCustomBudgetAndIgnoreMode(t *testing.T) {
-	provider := &budgetQuotaProvider{}
-	gate := NewQuotaRoutingGate(provider, biz.QuotaRoutingSettings{DefaultMode: objects.QuotaRoutingModeBackpressure})
-	over := quotaRoutingCandidate(1, "")
-	over.Channel.Settings.UsageBudget = &objects.ChannelBudget{Metric: "tokens", Period: "day", Limit: 100}
-	other := quotaRoutingCandidate(2, "")
-	ignored := quotaRoutingCandidate(3, objects.QuotaRoutingModeIgnoreQuota)
-	ignored.Channel.Settings.UsageBudget = over.Channel.Settings.UsageBudget
-	got, fallback := gate.Filter(context.Background(), []*ChannelModelsCandidate{over, other, ignored}, &llm.Request{}, 0)
-	require.Equal(t, []*ChannelModelsCandidate{other, ignored}, got)
-	require.Empty(t, fallback)
-	require.Equal(t, 1, provider.checked)
-}

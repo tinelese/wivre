@@ -395,7 +395,6 @@ type ProviderQuotaService struct {
 
 	mu            sync.Mutex
 	quotaCache    sync.Map
-	budgets       sync.Map
 	reserveChecks singleflight.Group
 }
 
@@ -658,7 +657,6 @@ func (svc *ProviderQuotaService) updateQuotaCache(channelID int, providerType st
 // Channel provider identity changes invalidate the previous provider's quota
 // result, so serialize this with quota checks before removing the record.
 func (svc *ProviderQuotaService) InvalidateChannelQuota(ctx context.Context, channelID int) error {
-	svc.budgets.Delete(channelID)
 	svc.mu.Lock()
 	defer svc.mu.Unlock()
 

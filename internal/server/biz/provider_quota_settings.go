@@ -160,31 +160,33 @@ func (s *SystemService) IsProviderQuotaCollectionEnabled(ctx context.Context, pr
 	return settings.Enabled && settings.Providers[providerType], nil
 }
 
-// CollectionProviderTypes keeps the visible directory aligned with Wivre's
-// channel picker. Existing installations retain controls for other services
-// only when they have a channel that uses that checker.
+// CollectionProviderTypes lists actual upstream queries for usable accounts.
+// A protocol choice by itself does not establish a quota endpoint.
 func (svc *ProviderQuotaService) CollectionProviderTypes(ctx context.Context) ([]string, error) {
-	visible := []string{"codex", "claudecode", "antigravity", "xai_subscription", "deepseek", "minimax", "zai"}
+	visible := []string{}
 	if svc == nil || svc.db == nil || !authz.HasScope(ctx, scopes.ScopeReadChannels) {
 		return visible, nil
 	}
 	rows, err := svc.entFromContext(ctx).Channel.Query().Where(channel.StatusNEQ(channel.StatusArchived)).
-		Select(channel.FieldType, channel.FieldBaseURL).All(ctx)
+		Select(channel.FieldType, channel.FieldBaseURL, channel.FieldCredentials, channel.FieldStatus,
+			channel.FieldAutoDisabledAt, channel.FieldDisabledAPIKeys, channel.FieldErrorMessage).All(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read channels for quota collection: %w", err)
 	}
-	extra := make(map[string]bool)
+	active := make(map[string]bool)
 	for _, ch := range rows {
-		if k := svc.getProviderType(ch); k != "" {
-			extra[k] = true
+		if !isQuotaPollableChannel(ch) || !hasCredentialsForProvider(ch) {
+			continue
+		}
+		if name := svc.getProviderType(ch); name != "" {
+			if checker := svc.checkers[name]; checker != nil && checker.SupportsChannel(ch) {
+				active[name] = true
+			}
 		}
 	}
-	for _, k := range visible {
-		delete(extra, k)
-	}
-	for _, k := range supportedProviderQuotaTypes {
-		if extra[k] {
-			visible = append(visible, k)
+	for _, name := range supportedProviderQuotaTypes {
+		if active[name] {
+			visible = append(visible, name)
 		}
 	}
 	return visible, nil
