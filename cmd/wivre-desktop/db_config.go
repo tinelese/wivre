@@ -5,12 +5,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/samber/lo"
 	"gopkg.in/yaml.v3"
 
@@ -217,11 +219,50 @@ func pingDB(ctx context.Context, cfg dbConfig) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, dbPingTimeout)
 	defer cancel()
-	err := db.Ping(ctx, cfg.Dialect, cfg.DSN)
-	if errors.Is(err, db.ErrForeignStorage) {
+	return databasePingError(cfg.Dialect, db.Ping(ctx, cfg.Dialect, cfg.DSN))
+}
+
+// A driver may echo a supplied DSN in a parse or connection error. Only
+// expose a stable category to the tray and startup log, even on invalid input.
+func databasePingError(dialect string, err error) error {
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, db.ErrForeignStorage):
 		return errors.New(formForeignDB)
+	case errors.Is(err, context.DeadlineExceeded):
+		return errors.New(formDBTimeout)
+	case dbKindIndex(dialect) == 0:
+		return errors.New(formDBFile)
 	}
-	return err
+
+	if cause, ok := errors.AsType[*mysql.MySQLError](err); ok {
+		switch cause.Number {
+		case 1044, 1045:
+			return errors.New(formDBAccess)
+		case 1046, 1049:
+			return errors.New(formDBName)
+		}
+	}
+	type stateError interface {
+		error
+		SQLState() string
+	}
+	if cause, ok := errors.AsType[stateError](err); ok {
+		switch cause.SQLState() {
+		case "28000", "28P01", "42501":
+			return errors.New(formDBAccess)
+		case "3D000":
+			return errors.New(formDBName)
+		}
+	}
+	if cause, ok := errors.AsType[net.Error](err); ok {
+		if cause.Timeout() {
+			return errors.New(formDBTimeout)
+		}
+		return errors.New(formDBNetwork)
+	}
+	return errors.New(formDBConnect)
 }
 
 // Reject obvious cross-driver pastes before opening a connection or letting

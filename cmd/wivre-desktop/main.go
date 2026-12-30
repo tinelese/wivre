@@ -95,7 +95,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 		return err
 	}
 	if err := pingDB(context.Background(), cfg); err != nil {
-		return fmt.Errorf("connect to the %s database: %w", dbKinds[dbKindIndex(cfg.Dialect)].Label, err)
+		return err
 	}
 
 	preferredLanguage := desktopPreferredLanguage(shell.prefs.Language, mygo.App.Locale())

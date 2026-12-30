@@ -44,6 +44,12 @@ const (
 	formConnected   = "Connected"
 	formSaved       = "Saved. Restarting…"
 	formDSNEmpty    = "DSN is empty"
+	formDBFile      = "Could not open SQLite. Check the file path and folder permissions."
+	formDBAccess    = "Access denied. Check the account, password and database permissions."
+	formDBName      = "Select an existing database. Check the name in the DSN."
+	formDBNetwork   = "Server unreachable. Check the host, port and database service."
+	formDBTimeout   = "Connection timed out. Check that the database is available."
+	formDBConnect   = "Connection failed. Check the DSN, server settings and TLS options."
 	formPortInvalid = "Port must be from 1 to 65535"
 	formForeignDB   = "Choose an empty database or an existing Wivre data directory."
 	formSQLiteDSN   = "Choose a SQLite file or leave the field blank to use the default."
@@ -167,7 +173,7 @@ func (s *shell) finishDatabaseTest(seq uint64, save bool, checked desktopSetting
 }
 
 // formStatusText is a known settings status in the language the app shows.
-// A database error stays as the server or driver wrote it.
+// Resolve the category on each draw so language changes also apply offline.
 func formStatusText(status string) string {
 	switch status {
 	case formConnecting:
@@ -178,6 +184,18 @@ func formStatusText(status string) string {
 		return locales.SavedRestarting()
 	case formDSNEmpty:
 		return locales.DsnEmpty()
+	case formDBFile:
+		return localized("无法打开 SQLite。请检查文件路径和目录权限。", formDBFile)
+	case formDBAccess:
+		return localized("数据库拒绝访问。请核对账号、密码和访问权限。", formDBAccess)
+	case formDBName:
+		return localized("找不到指定数据库。请检查连接地址中的库名。", formDBName)
+	case formDBNetwork:
+		return localized("无法连接服务器。请检查主机、端口和数据库服务。", formDBNetwork)
+	case formDBTimeout:
+		return localized("连接超时。请确认数据库是否可用。", formDBTimeout)
+	case formDBConnect:
+		return localized("连接失败。请核对连接地址、服务器设置和 TLS 选项。", formDBConnect)
 	case formForeignDB:
 		return localized("该数据库不属于 Wivre。请选择空库或 Wivre 的数据目录。", formForeignDB)
 	case formSQLiteDSN:
@@ -253,7 +271,7 @@ func (s *shell) startBanner(c *ui.Context, p panelPalette) {
 		ui.Icon(c, iconAlert).Size(15, 15).TextColor(p.danger).Shrink(0)
 		ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
 			ui.Text(c, locales.CouldntStart()).FontSize(12.5).FontWeight(600).TextColor(p.dangerText)
-			ui.Text(c, s.startErr).FontSize(11.5).TextColor(p.soft).MaxLines(4)
+			ui.Text(c, formStatusText(s.startErr)).FontSize(11.5).TextColor(p.soft).MaxLines(4)
 		})
 	})
 }

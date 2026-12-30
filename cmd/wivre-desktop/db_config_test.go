@@ -1,12 +1,17 @@
 package main
 
 import (
+	"context"
+	"errors"
+	"fmt"
 	"net"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 func TestDBConfigRoundTripKeepsOtherKeys(t *testing.T) {
@@ -227,6 +232,33 @@ func TestReadDesktopSettingsLoosePort(t *testing.T) {
 		}
 		if got.Port != want {
 			t.Fatalf("%q: port = %d, want %d", body, got.Port, want)
+		}
+	}
+}
+
+type trayStateError string
+
+func (e trayStateError) Error() string    { return "private connection value" }
+func (e trayStateError) SQLState() string { return string(e) }
+
+func TestWivreTrayDatabaseErrorsOmitConnectionData(t *testing.T) {
+	for _, sample := range []struct {
+		driver string
+		cause  error
+		want   string
+	}{
+		{"mysql", &mysql.MySQLError{Number: 1045, Message: "private"}, formDBAccess},
+		{"mysql", &mysql.MySQLError{Number: 1049, Message: "private"}, formDBName},
+		{"postgres", trayStateError("28P01"), formDBAccess},
+		{"postgres", trayStateError("3D000"), formDBName},
+		{"postgres", &net.OpError{Err: errors.New("private")}, formDBNetwork},
+		{"mysql", context.DeadlineExceeded, formDBTimeout},
+		{"postgres", errors.New("private"), formDBConnect},
+		{"sqlite3", errors.New("private"), formDBFile},
+	} {
+		result := databasePingError(sample.driver, fmt.Errorf("private DSN: %w", sample.cause))
+		if result == nil || result.Error() != sample.want || errors.Unwrap(result) != nil {
+			t.Errorf("unexpected %s failure classification", sample.driver)
 		}
 	}
 }

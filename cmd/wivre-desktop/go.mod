@@ -19,6 +19,7 @@ replace github.com/gin-contrib/sse => github.com/looplj/sse v0.0.0-2026022302044
 require (
 	github.com/egoist/mygo v0.11.1
 	github.com/gin-gonic/gin v1.12.0
+	github.com/go-sql-driver/mysql v1.11.0
 	github.com/tinelese/wivre v0.0.0-00010101000000-000000000000
 	github.com/tinelese/wivre/llm v0.0.0
 	github.com/samber/lo v1.53.0
@@ -106,7 +107,6 @@ require (
 	github.com/go-playground/locales v0.14.1 // indirect
 	github.com/go-playground/universal-translator v0.18.1 // indirect
 	github.com/go-playground/validator/v10 v10.30.3 // indirect
-	github.com/go-sql-driver/mysql v1.11.0 // indirect
 	github.com/go-text/typesetting v0.3.5 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
 	github.com/gobwas/glob v1.1.0 // indirect
