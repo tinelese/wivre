@@ -278,7 +278,7 @@ integration() {
         if [[ -s "$image" ]]; then cp "$image" "$OUT/evidence/"; fi
     done
     check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit --separate-workspace || :
-    check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
+    check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace --desktop-label || :
     mkdir -p "$OUT/evidence"
     check route-proof python3 -B scripts/wivre/acceptance/routes.py scripts/wivre/acceptance/reference-routes.tsv \
         "$OUT/screen/checks.json" "$OUT/logs/browser.log" "$OUT/evidence/routes.tsv" || :
