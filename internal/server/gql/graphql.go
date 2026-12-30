@@ -210,7 +210,7 @@ func skipGraphqlTransaction(oc *graphql.OperationContext) bool {
 	}
 	for _, f := range graphql.CollectFields(oc, op.SelectionSet, []string{"Mutation"}) {
 		switch f.Name {
-		case "bulkImportChannels", "applyCatalogImport", "checkProviderQuotas", "resetChannelQuotaNow":
+		case "bulkImportChannels", "applyCatalogImport", "checkProviderQuotas", "queryPluginQuota", "resetChannelQuotaNow":
 			return true
 		case "runPluginTask", "enablePlugin", "installPlugin", "installPluginFromMarket", "pluginTableOperation":
 			// Plugin tasks and storage operations manage their own transactions.

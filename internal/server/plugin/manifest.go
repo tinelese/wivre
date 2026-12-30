@@ -181,9 +181,15 @@ func changedProviders(old, next []objects.PluginProviderSpec) []string {
 	var changes []string
 	for _, item := range next {
 		if !slices.ContainsFunc(old, func(prev objects.PluginProviderSpec) bool {
-			return prev.ID == item.ID && prev.Protocol == item.Protocol && prev.Name == item.Name && prev.BaseURL == item.BaseURL && slices.Equal(prev.Models, item.Models)
+			return prev.ID == item.ID && prev.Protocol == item.Protocol && prev.Name == item.Name && prev.BaseURL == item.BaseURL &&
+				slices.Equal(prev.Models, item.Models) && (prev.Quota == item.Quota ||
+				prev.Quota != nil && item.Quota != nil && *prev.Quota == *item.Quota)
 		}) {
-			changes = append(changes, "providers: "+item.Name+" · "+item.BaseURL)
+			description := "providers: " + item.Name + " · " + item.BaseURL
+			if item.Quota != nil {
+				description += " · GET " + item.Quota.Path + " (" + item.Quota.Unit + ")"
+			}
+			changes = append(changes, description)
 		}
 	}
 	return changes

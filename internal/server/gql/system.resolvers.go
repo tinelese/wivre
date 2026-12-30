@@ -322,6 +322,25 @@ func (r *mutationResolver) CheckProviderQuotas(ctx context.Context) (bool, error
 	return true, nil
 }
 
+// QueryPluginQuota is the resolver for the queryPluginQuota field.
+func (r *mutationResolver) QueryPluginQuota(ctx context.Context, sourceID string) (*PluginQuotaReading, error) {
+	if err := authz.RequireScope(ctx, scopes.ScopeWriteChannels); err != nil {
+		return nil, err
+	}
+	defs, err := r.pluginQuotaDefinitions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	reading, err := r.providerQuotaService.QueryPluginQuota(ctx, defs, sourceID)
+	if err != nil {
+		return nil, err
+	}
+	return &PluginQuotaReading{
+		Remaining: reading.Remaining, Limit: reading.Limit, Used: reading.Used,
+		Unit: reading.Unit, ResetAt: reading.ResetAt, CheckedAt: reading.CheckedAt,
+	}, nil
+}
+
 // ResetChannelQuotaNow is the resolver for the resetChannelQuotaNow field.
 func (r *mutationResolver) ResetChannelQuotaNow(ctx context.Context, channelID objects.GUID, creditID *string) (bool, error) {
 	if !scopes.UserHasScope(ctx, scopes.ScopeWriteChannels) {
@@ -783,6 +802,26 @@ func (r *queryResolver) ProviderQuotaCollectionSettings(ctx context.Context) (*b
 	}
 
 	return r.systemService.ProviderQuotaCollectionSettings(ctx)
+}
+
+// PluginQuotaSources is the resolver for the pluginQuotaSources field.
+func (r *queryResolver) PluginQuotaSources(ctx context.Context) ([]*PluginQuotaSource, error) {
+	defs, err := r.pluginQuotaDefinitions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sources, err := r.providerQuotaService.PluginQuotaSources(ctx, defs)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*PluginQuotaSource, 0, len(sources))
+	for _, source := range sources {
+		result = append(result, &PluginQuotaSource{
+			SourceID: source.ID, Plugin: source.Plugin, Provider: source.Provider,
+			Channel: source.Channel, Endpoint: source.Endpoint, Account: source.Account,
+		})
+	}
+	return result, nil
 }
 
 // SecuritySettings is the resolver for the securitySettings field.
