@@ -1,5 +1,7 @@
 # Use the real Windows preference only in an isolated hosted test user.
-# Run the same non-installing fixture both before and after a live change.
+# A live change must preserve the open picker in both the fixture and setup.
+param([string]$SetupFile = "$env:RUNNER_TEMP/TestSetup.exe",
+      [string]$OutputDirectory = $env:RUNNER_TEMP, [string]$Prefix = 'setup')
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Expected a disposable Windows runner' }
 Add-Type -TypeDefinition @'
@@ -57,8 +59,8 @@ $env:WIVRE_VERIFY_CONTROLS = '0'
 $capture = Join-Path $PSScriptRoot 'capture-desktop.ps1'
 try {
     [WivreContrastPreference]::Apply($true)
-    $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
-    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-contrast.png" -View setup -Contrast
+    $app = Start-Process -FilePath $SetupFile -PassThru
+    & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-contrast.png" -View setup -Contrast
     $root = $app.MainWindowHandle
     foreach ($prop in 'WivreSystemFont','WivreContrast') {
         if ([WivreWindow]::GetProp($root,$prop).ToInt32() -ne 1) { throw "Missing $prop" }
@@ -69,7 +71,7 @@ try {
     $browse = [WivreWindow]::GetDlgItem($page,1001)
     $path = [WivreWindow]::Address($page,1019)
     [void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
-    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-contrast-browse.png" -View setup -Contrast
+    & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-contrast-browse.png" -View setup -Contrast
     $folder = [WivreWindow]::GetLastActivePopup($root)
     & "$PSScriptRoot/installer-controls.ps1" -Window $folder -Folder
     Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,5101))
@@ -80,8 +82,10 @@ try {
     [System.Windows.Forms.SendKeys]::SendWait('{HOME}')
     Start-Sleep -Milliseconds 250
     $chosen = [WivreWindow]::Address($folder,5101)
+    if (!$chosen) {throw 'Selected an empty address'}
+    & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-selected-browse.png" -View setup -Contrast
     [WivreContrastPreference]::Apply($false)
-    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-restored-browse.png" -View setup
+    & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-restored-browse.png" -View setup
     if ([WivreWindow]::GetProp($root,'WivreContrast').ToInt32() -or [WivreWindow]::Address($folder,5101) -ne $chosen) {
         throw 'Live contrast change did not restore the original interaction'
     }
@@ -89,7 +93,7 @@ try {
     Confirm-WivreFocus $browse
     if ([WivreWindow]::Address($page,1019) -ne $path) {throw 'Escape changed the parent path'}
     $env:WIVRE_VERIFY_CONTROLS = '1'
-    & $capture -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-restored.png" -View setup
+    & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-restored.png" -View setup
     Write-Output 'PASS Windows high contrast startup, system colors, keyboard order, live theme change and focus return'
 } finally {
     if ($null -ne $app -and !$app.HasExited) { $app.Kill() }

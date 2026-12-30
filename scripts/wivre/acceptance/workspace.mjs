@@ -256,7 +256,60 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.locator('[data-value=storage]')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('storage-summary')).toBeVisible();
     await shot('storage');
+    await page.emulateMedia({ forcedColors:'active' });
+    try {
+      const recordButton = page.getByTestId('storage-task-record');
+      const cleanButton = page.getByTestId('storage-task-cleanup');
+      const placeButton = page.getByTestId('storage-task-location');
+      const taskRegion = page.locator('#storage-task-content');
+      const background = element => element.evaluate(el => getComputedStyle(el).backgroundColor);
+      const taskSelected = async (element, name) => {
+        await expect(element).toHaveAttribute('aria-pressed', 'true');
+        await expect(element).toHaveAttribute('aria-controls', 'storage-task-content');
+        await expect(taskRegion).toHaveAccessibleName(name);
+        const other = element === recordButton ? cleanButton : recordButton;
+        assert.notEqual(await background(element), await background(other), 'Task selection disappeared in system colors');
+      };
+      await taskSelected(recordButton, '记录');
+      const chunks = page.locator('#storage-policy-store-chunks');
+      await expect(chunks).toBeEnabled();
+      await expect(chunks).toHaveAccessibleDescription(/.+/);
+      const switchState = async () => {
+        const thumb = chunks.locator('[data-slot=switch-thumb]');
+        const tone = await background(chunks);
+        assert.notEqual(tone, await background(thumb), 'Switch thumb blends into its track');
+        return {checked:await chunks.getAttribute('aria-checked'), left:(await thumb.boundingBox()).x};
+      };
+      const originalSwitch = await switchState();
+      await chunks.press('Space');
+      await expect(chunks).not.toHaveAttribute('aria-checked',originalSwitch.checked);
+      await expect.poll(async () => Math.abs((await switchState()).left - originalSwitch.left)).toBeGreaterThan(4);
+      await chunks.press('Space');
+      await expect(chunks).toHaveAttribute('aria-checked',originalSwitch.checked);
+      await expect(page.getByTestId('storage-policy-save')).toBeHidden();
+      await recordButton.focus();
+      await page.keyboard.press('Tab');
+      await expect(cleanButton).toBeFocused();
+      await expect(cleanButton).toHaveCSS('outline-style', 'dashed');
+      await record('storage-contrast',true);
+      await page.keyboard.press('Space');
+      await taskSelected(cleanButton, '清理');
+      await expect(page.locator('#storage-retention')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(placeButton).toBeFocused();
+      await page.keyboard.press('Enter');
+      await taskSelected(placeButton, '位置');
+      await expect(page.locator('#storage-destination')).toBeVisible();
+      await recordButton.press('Enter');
+      await taskSelected(recordButton, '记录');
+      console.log('PASS system colors, switch states, keyboard focus, storage tasks and descriptions');
+    } finally {
+      await page.emulateMedia({forcedColors:'none'});
+    }
+    // Reload to repeat the first-visit, lazy location check on a phone.
     await page.setViewportSize({ width: 360, height: 780 });
+    await page.reload();
+    await expect(page.getByTestId('storage-summary')).toBeVisible();
     await expect(page.getByTestId('settings-find')).toBeHidden();
     await shot('storage-phone');
     const disk = page.getByTestId('storage-summary');

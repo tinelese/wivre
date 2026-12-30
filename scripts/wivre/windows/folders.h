@@ -24,6 +24,15 @@ static void note(HWND dlg,const WCHAR *message) {
     RedrawWindow(GetDlgItem(dlg,NOTE),NULL,NULL,RDW_ERASE|RDW_INVALIDATE);
 }
 
+// On long paths leave the selected leaf in view. Keep the original text
+// in the native edit so Home and Ctrl+A still work as expected.
+static void revealLeaf(HWND edit,const WCHAR *path) {
+    SetWindowTextW(edit,path);
+    int end=GetWindowTextLengthW(edit);
+    SendMessage(edit,EM_SETSEL,end,end);
+    SendMessage(edit,EM_SCROLLCARET,0,0);
+}
+
 static void showFolders(HWND dlg,FolderState *s,const WCHAR *path) {
     HWND list=GetDlgItem(dlg,LIST);
     WCHAR full[MAX_PATH], pattern[MAX_PATH];
@@ -41,7 +50,7 @@ static void showFolders(HWND dlg,FolderState *s,const WCHAR *path) {
     s->drives=FALSE;
     SetDlgItemTextW(dlg,LIST_TITLE,tr(L"Folders",L"文件夹"));
     StringCchCopyW(s->current,ARRAYSIZE(s->current),full);
-    SetDlgItemTextW(dlg,ADDRESS,full);
+    revealLeaf(GetDlgItem(dlg,ADDRESS),full);
     SendMessage(list,WM_SETREDRAW,FALSE,0);
     SendMessage(list,LB_RESETCONTENT,0,0);
     if (files!=INVALID_HANDLE_VALUE) {
@@ -80,13 +89,15 @@ static void folderItem(DRAWITEMSTRUCT *item) {
     RECT r=item->rcItem;
     HDC dc=item->hDC;
     BOOL selected=(item->itemState&ODS_SELECTED)!=0;
+    BOOL focused=(item->itemState&ODS_FOCUS)!=0;
     COLORREF foreground=contrastMode ? GetSysColor(selected ? COLOR_HIGHLIGHTTEXT : COLOR_WINDOWTEXT) : INK;
     if (contrastMode && selected) FillRect(dc,&r,GetSysColorBrush(COLOR_HIGHLIGHT));
     else {
         FillRect(dc,&r,material(item->hwndItem,dc));
-        if (selected) pill(item->hwndItem,dc,r,RGB(102,46,45),CORAL,FALSE);
+        if (!contrastMode && (selected || focused))
+            pill(item->hwndItem,dc,r,selected ? RGB(102,46,45) : PANEL,focused ? INK : CORAL,FALSE);
     }
-    if (item->itemState&ODS_FOCUS) DrawFocusRect(dc,&r);
+    if (contrastMode && focused) DrawFocusRect(dc,&r);
     SetBkMode(dc,TRANSPARENT);
     SetTextColor(dc,contrastMode ? foreground : CORAL);
     RECT mark=r;
@@ -191,7 +202,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
             if (selected==LB_ERR) break;
             SendDlgItemMessageW(dlg,LIST,LB_GETTEXT,selected,(LPARAM)name);
             if (!PathCombineW(path,s->drives?NULL:s->current,name)) break;
-            SetDlgItemTextW(dlg,ADDRESS,path);
+            revealLeaf(GetDlgItem(dlg,ADDRESS),path);
             if (HIWORD(w)==LBN_DBLCLK) showFolders(dlg,s,path);
             return TRUE;
         }
@@ -235,8 +246,7 @@ static void chooseFolder(HWND page) {
     FolderState s={.path=GetDlgItem(page,1019)};
     GetWindowTextW(s.path,s.current,ARRAYSIZE(s.current));
     if (DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),GetAncestor(page,GA_ROOT),folderProc,(LPARAM)&s)==IDOK) {
-        SetWindowTextW(s.path,s.result);
-        SendMessage(s.path,EM_SETSEL,0,0);
         SetFocus(s.path);
+        revealLeaf(s.path,s.result);
     } else SetFocus(GetDlgItem(page,1001));
 }
