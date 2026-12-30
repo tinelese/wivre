@@ -25,13 +25,13 @@ func TestWivreMediaBlockSweep(t *testing.T) {
 	}
 	type result struct {
 		Case       string
-		MinimumKiB int
+		TargetKiB int
 		References int
 		Bytes      int64
 	}
 	var results []result
 	for _, kind := range []string{"repeat", "rewrap", "patch", "unique"} {
-		for _, kib := range []int{0, 4, 8, 12, 16, 24, 32, 48} {
+		for _, kib := range []int{0, 12, 16, 20, 24, 28, 32, 40} {
 			t.Run(fmt.Sprintf("%s/%d", kind, kib), func(t *testing.T) {
 				client, db, backend := newPayloadReplayDatabase(t, "")
 				ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
