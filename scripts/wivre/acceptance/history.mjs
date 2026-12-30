@@ -70,6 +70,71 @@ async function readBack(agent, count, answer, size) {
   return { requests: seen.size, responses: seen.size, batches };
 }
 
+// Exercise the first start a desktop user gets when no offline repack was
+// requested. A separate SQLite backup keeps the original and rollback paths
+// untouched. Inspect only row identities and format versions in the report.
+async function verifyFirstStart(options, old, expected, original, check) {
+  const { root, start, stop, candidate, origin, accounting, latest, answer } = options;
+  const profile = 'direct-upgrade';
+  const dir = join(root, profile);
+  mkdirSync(dir, { mode: 0o700 });
+  const copy = join(dir, 'wivre.db');
+  const source = new DatabaseSync(old.db, { readOnly: true });
+  try {
+    await backup(source, copy);
+  } finally {
+    source.close();
+  }
+
+  function inventory(version) {
+    const db = new DatabaseSync(copy, { readOnly: true });
+    try {
+      assert.equal(db.prepare('PRAGMA integrity_check').get().integrity_check, 'ok');
+      assert.equal(db.prepare('PRAGMA foreign_key_check').all().length, 0);
+      const result = {};
+      for (const table of ['requests', 'request_executions']) {
+        const rows = db.prepare(
+          'SELECT id,project_id,created_at,updated_at,request_body_chunked,CAST(request_body AS TEXT) AS body ' +
+          'FROM ' + table + ' ORDER BY id',
+        ).all();
+        assert.equal(rows.length, expected);
+        result[table] = rows.map(({ body, request_body_chunked: chunked, ...identity }) => {
+          assert.ok(identity.updated_at != null && identity.created_at != null);
+          const descriptor = JSON.parse(body);
+          if (chunked) {
+            assert.equal(descriptor.v ?? descriptor.version, version);
+          } else if (version === 2) {
+            assert.equal(Object.hasOwn(descriptor, '_axonhub_payload'), false);
+          }
+          return { ...identity, chunked };
+        });
+      }
+      assert.equal(result.requests.filter(row => row.chunked).length, expected);
+      result.chunks = db.prepare('SELECT count(*) AS count, sum(length(data)) AS bytes FROM request_body_chunks').get();
+      result.refs = db.prepare('SELECT count(*) AS count FROM request_body_chunk_refs').get().count;
+      return result;
+    } finally {
+      db.close();
+    }
+  }
+  const baseline = inventory(1);
+  const runs = [];
+  for (const stage of ['firstStart', 'restart']) {
+    const agent = await start(candidate, profile, origin, old.key);
+    agent.count = old.count;
+    try {
+      assert.deepEqual(accounting(agent), check);
+      assert.deepEqual(await latest(agent, true), original);
+      runs.push({ stage, ...await readBack(agent, expected, answer, 7) });
+    } finally {
+      await stop(agent);
+    }
+    assert.deepEqual(inventory(2), baseline);
+  }
+  console.log('PASS direct upgrade and restart without repacking, unchanged histories and usage');
+  return { runs, sameTimestamps: true, sameProjectAndRowIds: true, chunks: baseline.chunks, refs: baseline.refs };
+}
+
 export async function replayHistory(options) {
   const { reference, candidate, root, quick, start, stop, origin, chat, invoke, answer, hash, accounting } = options;
   assert.ok(reference, 'supply the reference executable for history replay');
@@ -107,6 +172,7 @@ export async function replayHistory(options) {
   if (large) assert.ok(statSync(old.db).size >= 10 * 1024 ** 3, 'Expected a full 10 GiB database');
   const check = accounting(old);
   const beforeHash = hash(old.db);
+  const directUpgrade = quick ? await verifyFirstStart(options, old, count, original, check) : undefined;
   const tool = fileURLToPath(new URL('../storage-copy.py', import.meta.url));
   const run = (...args) => JSON.parse(execFileSync('python3', [tool, ...args], {
     encoding: 'utf8', timeout: large ? 3600000 : 1200000,
@@ -199,7 +265,7 @@ export async function replayHistory(options) {
   console.log('PASS', copied.before.pages, 'to', copied.after.pages, 'bytes');
   console.log('PASS history and new inference', total, 'large database breakdown available', footprint.breakdownAvailable);
   return {
-    count, sampleDelayMs, timings, replay, analysis, volume, rollback, before: copied.before, after: copied.after,
+    count, sampleDelayMs, timings, replay, analysis, volume, rollback, directUpgrade, before: copied.before, after: copied.after,
     chunkedRecords: copied.verifiedManifests, responseRecords: copied.verifiedResponses,
     responseBytesSaved: copied.responseBytesSaved, footprint, total, matchingSourceDigest: true, check,
     software: { reference: hash(reference), candidate: hash(candidate) }, inspected: inventory.counts,
