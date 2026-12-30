@@ -163,6 +163,7 @@ func TestWivreIngressBoundary(t *testing.T) {
 	// from exactly the same database. At most one full correction is allowed.
 	require.NoError(t, conn.Close())
 	reconnect := map[string]any{}
+	successful := 0
 	for _, prior := range []int{8, 9, count} {
 		fresh := responsesIntegrationDial(t, gateway)
 		id := fmt.Sprintf("resp_%02d", prior)
@@ -190,9 +191,13 @@ func TestWivreIngressBoundary(t *testing.T) {
 			require.Equal(t, 7, seen)
 			require.Contains(t, string(sent.data[len(sent.data)-min(len(sent.data), 8192):]), "after-reconnect")
 		}
+		t.Logf("boundary turn=%d status=%s code=%.80s detail=%.160s calls=%d full=%d", prior, kind, code, gjson.GetBytes(terminal, "error.message").String(), calls, full)
 		if prior == 8 {
-			require.Equal(t, "response.completed", kind, "reconnect error %s", code)
-			require.Equal(t, 1, full)
+			if kind != "response.completed" || full != 1 {
+				t.Errorf("reconnect within logical limit failed for %s", id)
+			} else {
+				successful++
+			}
 		} else {
 			require.Equal(t, "error", kind)
 			require.LessOrEqual(t, calls, 1)
@@ -203,7 +208,7 @@ func TestWivreIngressBoundary(t *testing.T) {
 	}
 	require.Eventually(t, func() bool {
 		n, err := client.UsageLog.Query().Count(ctx)
-		return err == nil && n == count+1
+		return err == nil && n == count+successful
 	}, 5*time.Second, 50*time.Millisecond)
 	usage := client.UsageLog.Query().AllX(ctx)
 	accounted := map[int]bool{}
@@ -212,7 +217,7 @@ func TestWivreIngressBoundary(t *testing.T) {
 		accounted[row.RequestID] = true
 		require.EqualValues(t, 60, row.TotalTokens)
 	}
-	require.Len(t, accounted, count+1)
+	require.Len(t, accounted, count+successful)
 	result, err := json.MarshalIndent(map[string]any{
 		"httpBytes": len(body), "zstdBytes": len(zipped), "frameBytes": len(frame),
 		"httpStatus": plain, "zstdStatus": compressed, "wsStatus": status,
