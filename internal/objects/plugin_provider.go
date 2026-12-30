@@ -10,12 +10,11 @@ import (
 
 // PluginProviderSpec is an opt-in HTTPS channel preset. It cannot execute code or supply credentials.
 type PluginProviderSpec struct {
-	ID       string         `json:"id"`
-	Name     string         `json:"name"`
-	Protocol string         `json:"protocol"`
-	BaseURL  string         `json:"baseURL"`
-	Models   []string       `json:"models"`
-	Quota    *ChannelBudget `json:"quota,omitempty"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	Protocol string   `json:"protocol"`
+	BaseURL  string   `json:"baseURL"`
+	Models   []string `json:"models"`
 }
 
 var providerID = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,47}$`)
@@ -30,9 +29,6 @@ func validateProviders(items []PluginProviderSpec) error {
 			return errors.New("providers require unique IDs and nonempty names")
 		}
 		seen[p.ID] = true
-		if err := p.Quota.Validate(); err != nil {
-			return fmt.Errorf("provider %s quota: %w", p.ID, err)
-		}
 		if p.Protocol != "openai" && p.Protocol != "anthropic" {
 			return fmt.Errorf("unsupported provider protocol %q", p.Protocol)
 		}

@@ -194,27 +194,6 @@ input OllamaQuotaSettingsInput {
   authCookie: String
 }
 
-type ChannelBudget {
-  metric: String!
-  period: String!
-  limit: Float!
-  currency: String!
-}
-
-input ChannelBudgetInput {
-  metric: String!
-  period: String!
-  limit: Float!
-  currency: String! = ""
-}
-
-type ChannelBudgetUsage {
-  used: Float!
-  resetAt: Time!
-  incomplete: Boolean!
-  exhausted: Boolean!
-}
-
 type ChannelProviderQuotaSettings {
   commandCode: CommandCodeQuotaSettings
   ollama: OllamaQuotaSettings
@@ -277,7 +256,6 @@ type ChannelSettings {
   apiKeyRoundRobinSwitchAfter: Int
   providerQuota: ChannelProviderQuotaSettings @goField(forceResolver: true)
   quotaRoutingMode: ChannelQuotaRoutingMode
-  usageBudget: ChannelBudget
   quotaReserve: ChannelQuotaReserve
 }
 
@@ -474,7 +452,6 @@ input ChannelSettingsInput {
   apiKeyRoundRobinSwitchAfter: Int
   providerQuota: ChannelProviderQuotaSettingsInput
   quotaRoutingMode: ChannelQuotaRoutingMode
-  usageBudget: ChannelBudgetInput
   quotaReserve: ChannelQuotaReserveInput
 }
 
@@ -513,7 +490,6 @@ input UpdateChannelSettingsInput {
   apiKeyRoundRobinSwitchAfter: Int
   providerQuota: ChannelProviderQuotaSettingsInput
   quotaRoutingMode: ChannelQuotaRoutingMode
-  usageBudget: ChannelBudgetInput
   quotaReserve: ChannelQuotaReserveInput
 }
 
@@ -1038,8 +1014,6 @@ extend type Thread {
 }
 
 extend type Channel {
-  budgetUsage: ChannelBudgetUsage @goField(forceResolver: true)
-
   """
   Built-in endpoints resolved dynamically from the channel type.
   The first item is the primary endpoint.

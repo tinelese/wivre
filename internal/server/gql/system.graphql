@@ -196,6 +196,26 @@ input UpdateQuotaRoutingSettingsInput {
   defaultMode: QuotaRoutingMode
 }
 
+"""Read-only query offered by a currently enabled provider extension and a matching channel."""
+type PluginQuotaSource {
+  sourceID: String!
+  plugin: String!
+  provider: String!
+  channel: String!
+  endpoint: String!
+  account: Int!
+}
+
+"""A provider response. No credential, raw payload or local usage estimate is returned."""
+type PluginQuotaReading {
+  remaining: Float!
+  limit: Float
+  used: Float
+  unit: String!
+  resetAt: Time
+  checkedAt: Time!
+}
+
 type ProviderQuotaCollectionProvider {
   provider: String!
   enabled: Boolean!
@@ -473,6 +493,7 @@ extend type Mutation {
   updateProviderQuotaCollectionSettings(input: UpdateProviderQuotaCollectionSettingsInput!): Boolean!
   updateSecuritySettings(input: UpdateSecuritySettingsInput!): Boolean!
   checkProviderQuotas: Boolean!
+  queryPluginQuota(sourceID: String!): PluginQuotaReading!
   resetChannelQuotaNow(channelID: ID!, creditID: String): Boolean!
   triggerGcCleanup(input: TriggerGcCleanupInput!): Boolean!
   saveProxyPreset(input: SaveProxyPresetInput!): Boolean!
@@ -546,6 +567,7 @@ extend type Query {
   videoStorageSettings: VideoStorageSettings!
   quotaRoutingSettings: QuotaRoutingSettings!
   providerQuotaCollectionSettings: ProviderQuotaCollectionSettings!
+  pluginQuotaSources: [PluginQuotaSource!]!
   securitySettings: SecuritySettings!
   proxyPresets: [ProxyPreset!]!
   userAgentPassThroughSettings: UserAgentPassThroughSettings!

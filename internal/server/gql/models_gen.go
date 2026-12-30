@@ -446,12 +446,11 @@ type PassThroughSettings struct {
 }
 
 type PluginProvider struct {
-	Quota    *objects.ChannelBudget `json:"quota,omitempty"`
-	ID       string                 `json:"id"`
-	Name     string                 `json:"name"`
-	BaseURL  string                 `json:"baseURL"`
-	Protocol string                 `json:"protocol"`
-	Models   []string               `json:"models"`
+	ID       string   `json:"id"`
+	Name     string   `json:"name"`
+	BaseURL  string   `json:"baseURL"`
+	Protocol string   `json:"protocol"`
+	Models   []string `json:"models"`
 }
 
 type PluginTaskExecution struct {

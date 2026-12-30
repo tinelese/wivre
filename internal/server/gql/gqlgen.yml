@@ -220,15 +220,6 @@ models:
   RetryableErrorPatternInput:
     model:
       - github.com/tinelese/wivre/internal/objects.RetryableErrorPattern
-  ChannelBudget:
-    model:
-      - github.com/tinelese/wivre/internal/objects.ChannelBudget
-  ChannelBudgetInput:
-    model:
-      - github.com/tinelese/wivre/internal/objects.ChannelBudget
-  ChannelBudgetUsage:
-    model:
-      - github.com/tinelese/wivre/internal/server/biz.ChannelBudgetUsage
   ChannelQuotaReserve:
     model:
       - github.com/tinelese/wivre/internal/objects.ChannelQuotaReserve
@@ -776,8 +767,6 @@ models:
     model:
       - github.com/tinelese/wivre/internal/server/biz.UpdateChannelSettingsInput
     fields:
-      usageBudget:
-        resolver: true
       quotaReserve:
         resolver: true
   SystemGeneralSettings:
