@@ -3,7 +3,7 @@
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Expected an isolated hosted runner' }
 # Invert the runner's original client-animation setting only for the second
-# sample. The identical fixture covers both the static and moving material.
+# sample. The same fixture exercises both immediate and animated hover.
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -26,9 +26,12 @@ public static class WivreMotionPreference {
 $motion = [WivreMotionPreference]::Get()
 $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Accessibility')
 $old = $key.GetValue('TextScaleFactor')
+$appearance = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize')
+$oldTransparency = $appearance.GetValue('EnableTransparency')
 $sample = $null
 try {
     [WivreMotionPreference]::Apply(!$motion)
+    $appearance.SetValue('EnableTransparency',0,[Microsoft.Win32.RegistryValueKind]::DWord)
     $key.SetValue('TextScaleFactor',150,[Microsoft.Win32.RegistryValueKind]::DWord)
     $env:WIVRE_VERIFY_CONTROLS = '1'
     $sample = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
@@ -48,6 +51,9 @@ try {
         $big.Dispose()
     }
     $window = $sample.MainWindowHandle
+    if ([WivreWindow]::GetProp($window,'WivreAcrylic').ToInt32() -or
+        ![WivreWindow]::GetProp($window,'WivreRegion').ToInt32()) {throw 'Expected an opaque, rounded fallback'}
+    Write-Output 'PASS transparency disabled, rounded solid fallback'
     if (([WivreWindow]::GetProp($window,'WivreMotion').ToInt32() -ne 0) -eq $motion) {throw 'Ignored client animation change'}
     & "$PSScriptRoot/installer-motion.ps1" -Window $window -ApplicationId $sample.Id -Prefix 'setup-large'
     $page = [WivreWindow]::FindWindowEx($window,[IntPtr]::Zero,'#32770',$null)
@@ -62,5 +68,8 @@ try {
     if ($null -eq $old) { $key.DeleteValue('TextScaleFactor',$false) }
     else { $key.SetValue('TextScaleFactor',$old,[Microsoft.Win32.RegistryValueKind]::DWord) }
     $key.Close()
+    if ($null -eq $oldTransparency) { $appearance.DeleteValue('EnableTransparency',$false) }
+    else { $appearance.SetValue('EnableTransparency',$oldTransparency,[Microsoft.Win32.RegistryValueKind]::DWord) }
+    $appearance.Close()
     [WivreMotionPreference]::Apply($motion)
 }

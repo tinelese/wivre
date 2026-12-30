@@ -1,5 +1,5 @@
-// Theme the existing NSIS controls. Windows retains keyboard, accessibility,
-// validation, click and default-button behaviour. No separate window loop.
+// Keep the NSIS windows and their native input, validation, accessibility,
+// default buttons and worker. Only presentation and layout belong here.
 #define UNICODE
 #define _UNICODE
 #include <windows.h>
@@ -9,11 +9,15 @@
 #include <shlobj.h>
 #include <strsafe.h>
 #include <uxtheme.h>
+#include <versionhelpers.h>
 
-#define BASE RGB(23,15,19)
-#define INK RGB(255,244,237)
-#define PANEL RGB(53,39,43)
-#define CORAL RGB(255,127,104)
+#define BASE RGB(31,33,36)
+#define INK RGB(244,245,246)
+#define MUTED RGB(185,190,198)
+#define PANEL RGB(43,46,51)
+#define BUTTON_FACE RGB(56,60,66)
+#define EDGE RGB(73,77,83)
+#define ACCENT RGB(255,133,107)
 
 static BOOL high_contrast(void) {
     HIGHCONTRASTW mode = { .cbSize = sizeof(mode) };
@@ -28,248 +32,113 @@ static int scale(HWND h, int n) {
     return MulDiv(n, dpi, 96);
 }
 
-static BOOL followPointer, contrastMode;
 #include "glass.h"
 #include "widgets.h"
 
-static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
-    RECT r;
-    GetClientRect(h, &r);
-    BOOL enabled = IsWindowEnabled(h);
-    BOOL down = (SendMessage(h, BM_GETSTATE, 0, 0) & BST_PUSHED) != 0;
-    BOOL focused = GetFocus() == h;
-    COLORREF fill = !enabled ? RGB(45,35,40) :
-        main ? (down ? RGB(237,96,78) : hot ? RGB(255,157,132) : CORAL)
-             : (down ? RGB(90,56,55) : hot ? RGB(77,52,56) : PANEL);
-    COLORREF border = focused && enabled ? INK : main && enabled ? fill : RGB(103,81,86);
-    int saved = SaveDC(dc);
-    backdrop(h,dc);
-    if (GetPropW(h,L"WivreOption")) {
-        option(h,dc,r,hot);
-        RestoreDC(dc,saved);
-        return;
-    }
-    pill(h,dc,r,fill,border,main);
-    WCHAR label[256];
-    GetWindowTextW(h, label, ARRAYSIZE(label));
-    HFONT font = (HFONT)SendMessage(h, WM_GETFONT, 0, 0);
-    if (font) SelectObject(dc, font);
-    SetTextColor(dc, !enabled ? RGB(184,168,172) : main ? BASE : INK);
-    SetBkMode(dc, TRANSPARENT);
-    UINT flags = DT_CENTER | DT_VCENTER | DT_SINGLELINE;
-    if (SendMessage(h, WM_QUERYUISTATE, 0, 0) & UISF_HIDEACCEL) flags |= DT_HIDEPREFIX;
-    if (down) OffsetRect(&r, 0, 1);
-    DrawTextW(dc, label, -1, &r, flags);
-    RestoreDC(dc, saved);
-}
-
-static LRESULT CALLBACK button(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR key, DWORD_PTR main) {
-    if (msg == WM_NCDESTROY) {
-        RemovePropW(h,L"WivreHover");
-        RemoveWindowSubclass(h, button, key);
-    } else if (!contrastMode) {
-        switch (msg) {
-        case WM_MOUSEMOVE: {
-            TRACKMOUSEEVENT tracking = {sizeof(tracking), TME_LEAVE, h, 0};
-            HANDLE last = GetPropW(h,L"WivreHover");
-            // Bucket horizontal motion. No repaint timer, and one hover state
-            // when Windows animations are disabled.
-            HANDLE next = (HANDLE)(INT_PTR)(followPointer ? 1 + LOWORD(l)/max(1,px(4)) : 1);
-            if (last!=next && (last || TrackMouseEvent(&tracking))) {
-                SetPropW(h, L"WivreHover", next);
-                InvalidateRect(h, NULL, FALSE);
-            }
-            break;
-        }
-        case WM_MOUSELEAVE:
-            RemovePropW(h, L"WivreHover");
-            InvalidateRect(h, NULL, FALSE);
-            break;
-        case WM_ERASEBKGND:
-            return 1;
-        case WM_PAINT: {
-            PAINTSTRUCT ps;
-            HDC dc = BeginPaint(h, &ps);
-            RECT r;
-            GetClientRect(h,&r);
-            HDC buffer=CreateCompatibleDC(dc);
-            HBITMAP frame=buffer ? CreateCompatibleBitmap(dc,r.right,r.bottom) : NULL;
-            HGDIOBJ old=frame ? SelectObject(buffer,frame) : NULL;
-            paint(h,frame ? buffer : dc,main,GetPropW(h,L"WivreHover")!=NULL);
-            if (frame) {
-                BitBlt(dc,0,0,r.right,r.bottom,buffer,0,0,SRCCOPY);
-                SelectObject(buffer,old);
-                DeleteObject(frame);
-            }
-            if (buffer) DeleteDC(buffer);
-            EndPaint(h, &ps);
-            return 0;
-        }
-        case WM_PRINTCLIENT:
-            paint(h, (HDC)w, main, FALSE);
-            return 0;
-        case WM_SETFOCUS: case WM_KILLFOCUS: case WM_ENABLE: case WM_SETTEXT:
-        case WM_UPDATEUISTATE: case BM_SETCHECK: case BM_SETSTATE: case BM_SETSTYLE:
-            InvalidateRect(h, NULL, FALSE);
-            break;
-        }
-    }
-    return DefSubclassProc(h, msg, w, l);
-}
-
-static void style(HWND h, BOOL main, BOOL taller) {
-    if (!h) return;
-    SetWindowSubclass(h, button, 1, main);
-    if (taller) {
-        RECT r;
-        GetWindowRect(h, &r);
-        MapWindowPoints(NULL, GetParent(h), (POINT*)&r, 2);
-        int extra = scale(h, 8);
-        SetWindowPos(h, NULL, r.left, r.top - extra/2, r.right-r.left, r.bottom-r.top+extra,
-                     SWP_NOZORDER | SWP_NOACTIVATE);
-    }
-}
-
 // Unicode NSIS invokes cdecl plug-ins with five parameters, no stack values.
 #define ENTRY(name) __declspec(dllexport) void __cdecl name(HWND root, int size, WCHAR *vars, void **stack, void *extra)
-// A single canvas for location, installation and completion. Keep the NSIS
-// edit, progress, shortcut options and default actions live.
-static void place(HWND h, int x, int y, int w, int height, int font) {
+
+static void place(HWND h,int x,int y,int width,int height,int font) {
     if (!h) return;
-    SetWindowPos(h, NULL, px(x), px(y), px(w), px(height), SWP_NOZORDER | SWP_NOACTIVATE);
-    if (font >= 0) SendMessage(h, WM_SETFONT, (WPARAM)fonts[font], TRUE);
+    SetWindowPos(h,NULL,px(x),px(y),px(width),px(height),SWP_NOZORDER|SWP_NOACTIVATE);
+    if (font>=0) SendMessage(h,WM_SETFONT,(WPARAM)fonts[font],TRUE);
 }
-static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR key, DWORD_PTR ref) {
-    if (msg == WM_MOUSEMOVE && followPointer) {
-        // Repaint only the badge when its reflected light would move.
-        HANDLE old = GetPropW(h, L"WivreLight");
-        int step = max(1, px(4));
-        DWORD x = min(LOWORD(l), px(620)) / step, y = min(HIWORD(l), px(160)) / step;
-        HANDLE next = (HANDLE)(UINT_PTR)(1 + MAKELONG(x,y));
-        TRACKMOUSEEVENT tracking = {sizeof(tracking), TME_LEAVE, h, 0};
-        if (old != next && (old || TrackMouseEvent(&tracking))) {
-            SetPropW(h, L"WivreLight", next);
-            RECT lens = badgeRect();
-            InvalidateRect(h, &lens, FALSE);
-        }
-    }
-    if (msg == WM_MOUSELEAVE) {
-        RemovePropW(h, L"WivreLight");
-        RECT lens = badgeRect();
-        InvalidateRect(h, &lens, FALSE);
-    }
-    if (msg == WM_LBUTTONDOWN) {
-        ReleaseCapture();
-        SendMessage(GetParent(h), WM_NCLBUTTONDOWN, HTCAPTION, GetMessagePos());
-        return 0;
-    }
-    if (msg == WM_PAINT) {
-        PAINTSTRUCT ps;
-        HDC dc = BeginPaint(h, &ps);
-        RECT lens=badgeRect();
-        if (followPointer && GetPropW(h,L"WivreLight") && RectVisible(dc,&lens) && lightBadge(h,dc,lens))
-            ExcludeClipRect(dc,lens.left,lens.top,lens.right,lens.bottom);
-        backdrop(h,dc);
-        SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : INK);
-        SelectObject(dc, fonts[3]);
-        TextOutW(dc, px(34), px(42), L"Wivre Desktop", 13);
-        WCHAR sub[256];
-        int len = GetWindowTextW(h, sub, ARRAYSIZE(sub));
-        SelectObject(dc, fonts[1]);
-        SetTextColor(dc, contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : CORAL);
-        TextOutW(dc, px(36), px(95), sub, len);
-        EndPaint(h, &ps);
-        return 0;
-    }
-    if (msg == WM_NCDESTROY) {
-        RemovePropW(h, L"WivreLight");
-        RemoveWindowSubclass(h, banner, key);
-        DeleteObject(sheet);
-        for (int i=0; i<4; i++) DeleteObject(fonts[i]);
-    }
-    return DefSubclassProc(h, msg, w, l);
+static HWND child(HWND dlg,const WCHAR *type,const WCHAR *title,DWORD bits,int id,int x,int y,int w,int height,int font) {
+    HWND c=CreateWindowExW(0,type,title,WS_CHILD|WS_VISIBLE|bits,0,0,0,0,dlg,(HMENU)(INT_PTR)id,plugin,NULL);
+    place(c,x,y,w,height,font);
+    return c;
 }
+static HWND label(HWND dlg,const WCHAR *text,int id,int x,int y,int w,int height,int role) {
+    HWND h=child(dlg,L"STATIC",text,SS_LEFT|SS_NOPREFIX,id,x,y,w,height,role==TITLE_TEXT ? HEADING : MESSAGE);
+    labelStyle(h,role);
+    return h;
+}
+static HWND brand(HWND h) {
+    HWND title=child(h,L"STATIC",L"Wivre Desktop",SS_NOTIFY,4905,0,0,WIDTH,80,BRAND);
+    labelStyle(title,BRAND_TEXT);
+    return title;
+}
+
 ENTRY(Frame) {
-    chinese = (ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
+    chinese=(ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
     readAppearance(root);
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &plugin)) return;
+        GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)Frame,&plugin)) return;
     RECT work;
     SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
     initFonts(root,work);
-    if (!initGlass(root)) return;
+    BufferedPaintInit();
     SetWindowSubclass(root,glassPage,1,0);
-    SetWindowLongW(root, GWL_STYLE, (GetWindowLongW(root, GWL_STYLE) & ~(WS_CAPTION|WS_BORDER|WS_DLGFRAME)) | WS_POPUP);
-    SetWindowLongW(root, GWL_EXSTYLE, GetWindowLongW(root,GWL_EXSTYLE) & ~(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE));
-    SetWindowPos(root, NULL, (work.left+work.right-px(620))/2, (work.top+work.bottom-px(432))/2,
-        px(620), px(432), SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
-    DWORD round = 2;
-    DwmSetWindowAttribute(root, 33, &round, sizeof(round));
+    SetWindowLongW(root,GWL_STYLE,(GetWindowLongW(root,GWL_STYLE) & ~(WS_CAPTION|WS_BORDER|WS_DLGFRAME)) |
+        WS_POPUP|WS_CLIPCHILDREN);
+    SetWindowLongW(root,GWL_EXSTYLE,GetWindowLongW(root,GWL_EXSTYLE) & ~(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE));
+    SetWindowPos(root,NULL,(work.left+work.right-px(WIDTH))/2,(work.top+work.bottom-px(HEIGHT))/2,
+        px(WIDTH),px(HEIGHT),SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
     for (HWND c=GetWindow(root,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {
         WCHAR name[24];
         GetClassNameW(c,name,ARRAYSIZE(name));
         if (!lstrcmpiW(name,L"Static") && GetDlgCtrlID(c)!=1044) place(c,0,0,0,0,-1);
     }
-    place(GetDlgItem(root,1044),36,164,548,168,-1);
-    masthead = CreateWindowW(L"STATIC", L"Wivre", WS_CHILD|WS_VISIBLE|SS_NOTIFY,
-        0,0,px(620),px(160),root,(HMENU)4905,NULL,NULL);
-    SetWindowSubclass(masthead,banner,1,0);
-    style(GetDlgItem(root,IDOK),TRUE,FALSE);
-    style(GetDlgItem(root,IDCANCEL),FALSE,FALSE);
-    style(GetDlgItem(root,3),FALSE,FALSE);
+    place(GetDlgItem(root,1044),PAD,BODY,CONTENT,LINE-BODY,-1);
+    masthead=brand(root);
+    style(GetDlgItem(root,IDOK),PRIMARY);
+    style(GetDlgItem(root,IDCANCEL),NEUTRAL);
+    style(GetDlgItem(root,3),NEUTRAL);
 }
 
 static HWND layout(HWND root) {
     if (!masthead) return NULL;
-    HWND page = (HWND)GetPropW(root,L"WivreFinish");
-    if (!page) page = FindWindowExW(root, NULL, L"#32770", NULL);
-    place(page,36,164,548,168,0);
-    SetWindowSubclass(page,glassPage,1,GetDlgItem(page,1019) ? 1 : 0);
-    place(GetDlgItem(root,IDOK),422,360,162,46,1);
-    place(GetDlgItem(root,IDCANCEL),292,360,116,46,1);
-    place(GetDlgItem(root,3),0,0,0,0,1);
-    SetWindowPos(masthead, HWND_TOP,0,0,px(620),px(160),SWP_SHOWWINDOW|SWP_NOACTIVATE);
+    HWND page=(HWND)GetPropW(root,L"WivreFinish");
+    if (!page) page=FindWindowExW(root,NULL,L"#32770",NULL);
+    if (!page) return NULL;
+    place(page,PAD,BODY,CONTENT,LINE-BODY,MESSAGE);
+    SetWindowLongW(page,GWL_STYLE,GetWindowLongW(page,GWL_STYLE)|WS_CLIPCHILDREN);
+    SetWindowSubclass(page,glassPage,1,0);
+    place(GetDlgItem(root,IDOK),PRIMARY_X,ACTION_Y,144,ACTION_HEIGHT,COMMAND);
+    place(GetDlgItem(root,IDCANCEL),SECONDARY_X,ACTION_Y,104,ACTION_HEIGHT,MESSAGE);
+    place(GetDlgItem(root,3),0,0,0,0,COMMAND);
+    SetWindowPos(masthead,HWND_TOP,0,0,px(WIDTH),px(80),SWP_SHOWWINDOW|SWP_NOACTIVATE);
     return page;
 }
+
 ENTRY(Location) {
-    HWND page = layout(root);
+    HWND page=layout(root);
     if (!page) return;
-    HWND path=GetDlgItem(page,1019), box=GetDlgItem(page,1020), browse=GetDlgItem(page,1001);
+    HWND path=GetDlgItem(page,1019),box=GetDlgItem(page,1020),browse=GetDlgItem(page,1001);
     WCHAR title[256];
     GetWindowTextW(box,title,ARRAYSIZE(title));
     place(box,0,0,0,0,-1);
-    HWND caption = CreateWindowW(L"STATIC",title,WS_CHILD|WS_VISIBLE|SS_LEFT,
-        0,0,0,0,page,(HMENU)4901,NULL,NULL);
-    place(caption,0,4,548,29,2);
-    // Native accessibility proxies associate a text box with its preceding
-    // static label. Move only the label so Tab still goes from path to Browse.
+    HWND caption=label(page,title,4901,0,0,CONTENT,40,TITLE_TEXT);
+    // Associate the native edit with its preceding label without moving
+    // the input or changing the keyboard order from path to Browse.
     SetWindowPos(caption,GetWindow(path,GW_HWNDPREV),0,0,0,0,SWP_NOACTIVATE|SWP_NOMOVE|SWP_NOSIZE);
     SetWindowSubclass(page,glassPage,1,1);
-    place(GetDlgItem(page,1006),0,36,548,24,0);
+    place(GetDlgItem(page,1006),0,40,CONTENT,28,MESSAGE);
+    labelStyle(GetDlgItem(page,1006),MUTED_TEXT);
     SetWindowLongW(path,GWL_EXSTYLE,GetWindowLongW(path,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
     SetWindowLongW(path,GWL_STYLE,GetWindowLongW(path,GWL_STYLE) & ~WS_BORDER);
-    SetWindowPos(path,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
-    place(path,0,68,422,40,0);
-    NONCLIENTMETRICSW ui = { .cbSize = sizeof(ui) };
-    LOGFONTW applied = {0};
+    place(path,0,79,440,40,MESSAGE);
+    NONCLIENTMETRICSW ui={.cbSize=sizeof(ui)};
+    LOGFONTW applied={0};
     if (SystemParametersInfoW(SPI_GETNONCLIENTMETRICS,sizeof(ui),&ui,0) &&
         GetObjectW((HFONT)SendMessage(path,WM_GETFONT,0,0),sizeof(applied),&applied) &&
         !lstrcmpiW(applied.lfFaceName,ui.lfMessageFont.lfFaceName) && applied.lfHeight==-px(14))
-        SetPropW(root,L"WivreSystemFont",(HANDLE)1);
+        flag(root,L"WivreSystemFont",TRUE);
     inset(path);
-    SendMessage(path,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(10),px(10)));
-    place(browse,434,68,114,40,0);
-    style(browse,FALSE,FALSE);
-    place(GetDlgItem(page,1023),0,122,266,44,0);
-    place(GetDlgItem(page,1024),274,122,274,44,0);
+    SendMessage(path,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(8),px(8)));
+    place(browse,440,79,104,40,MESSAGE);
+    style(browse,NEUTRAL);
+    place(GetDlgItem(page,1023),0,137,256,44,MESSAGE);
+    place(GetDlgItem(page,1024),264,137,280,44,MESSAGE);
+    labelStyle(GetDlgItem(page,1023),MUTED_TEXT);
+    labelStyle(GetDlgItem(page,1024),MUTED_TEXT);
+    nativeRows(root,px(BODY)+px(79),px(40));
 }
-static void showLog(HWND page, BOOL visible) {
-    HWND log=GetDlgItem(page,1016), toggle=GetDlgItem(page,1027);
+
+static void showLog(HWND page,BOOL visible) {
+    HWND log=GetDlgItem(page,1016),toggle=GetDlgItem(page,1027);
     if (!log || !toggle) return;
     ShowWindow(log,visible ? SW_SHOWNA : SW_HIDE);
-    place(GetDlgItem(page,1004),0,visible ? 45 : 64,548,12,-1);
-    place(GetDlgItem(page,1006),0,visible ? 61 : 93,548,24,0);
     SetWindowTextW(toggle,visible ? tr(L"Hide &details",L"收起详情") : tr(L"Show &details",L"显示详情"));
     ShowWindow(toggle,SW_SHOWNA);
     if (visible) {
@@ -277,102 +146,98 @@ static void showLog(HWND page, BOOL visible) {
         GetClientRect(log,&client);
         ListView_SetColumnWidth(log,0,client.right);
     }
+    nativeRows(GetAncestor(page,GA_ROOT),px(BODY)+px(107),visible ? px(73) : 0);
     RedrawWindow(page,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 
 ENTRY(Progress) {
     HWND page=layout(root);
     if (!page) return;
-    HWND heading=CreateWindowW(L"STATIC",tr(L"Applying changes",L"正在应用更改"),WS_CHILD|WS_VISIBLE,
-        0,0,0,0,page,NULL,NULL,NULL);
-    place(heading,0,4,386,32,2);
-    place(GetDlgItem(page,1006),0,93,548,24,0);
-    place(GetDlgItem(page,1004),0,64,548,12,-1);
+    label(page,GetPropW(root,L"WivreUninstall") ? tr(L"Uninstalling Wivre",L"正在卸载 Wivre") :
+        tr(L"Installing Wivre",L"正在安装 Wivre"),4901,0,0,390,40,TITLE_TEXT);
+    place(GetDlgItem(page,1006),0,80,CONTENT,24,MESSAGE);
+    labelStyle(GetDlgItem(page,1006),STATUS_TEXT);
+    place(GetDlgItem(page,1004),0,58,CONTENT,6,-1);
     SetWindowSubclass(GetDlgItem(page,1004),progressBar,1,0);
-    // NSIS fills its own list view as files are written. Keep selection,
-    // copying and the keyboard while matching the directory field treatment.
-    HWND detail=GetDlgItem(page,1016);
+    HWND detail=GetDlgItem(page,1016),toggle=GetDlgItem(page,1027);
     if (detail) {
         logColors(detail);
         SetWindowLongW(detail,GWL_EXSTYLE,GetWindowLongW(detail,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
         SetWindowLongW(detail,GWL_STYLE,GetWindowLongW(detail,GWL_STYLE) & ~WS_BORDER);
-        place(detail,0,87,548,76,0);
+        place(detail,0,107,CONTENT,73,MESSAGE);
         SetWindowPos(detail,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
         ListView_SetExtendedListViewStyleEx(detail,LVS_EX_DOUBLEBUFFER,LVS_EX_DOUBLEBUFFER);
-        HRGN clip=CreateRoundRectRgn(0,0,px(548)+1,px(76)+1,px(16),px(16));
-        if (clip && !SetWindowRgn(detail,clip,TRUE)) DeleteObject(clip);
     }
-    HWND toggle=GetDlgItem(page,1027);
-    place(toggle,402,0,146,37,0);
-    style(toggle,FALSE,FALSE);
+    place(toggle,410,0,134,34,MESSAGE);
+    style(toggle,NEUTRAL);
     if (detail && toggle) {
         SetWindowSubclass(page,glassPage,1,2);
-        showLog(page,(GetWindowLongW(detail,GWL_STYLE) & WS_VISIBLE)!=0);
-    }
+        showLog(page,(GetWindowLongW(detail,GWL_STYLE)&WS_VISIBLE)!=0);
+    } else nativeRows(root,0,0);
 }
 ENTRY(Finish) {
     HWND page=layout(root);
     if (!page) return;
-    place(GetDlgItem(root,IDCANCEL),0,0,0,0,1);
-    int label=0, option=0;
+    place(GetDlgItem(root,IDCANCEL),0,0,0,0,COMMAND);
+    int line=0,option=0;
     for (HWND c=GetWindow(page,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {
         WCHAR name[24];
         GetClassNameW(c,name,ARRAYSIZE(name));
         if (!lstrcmpiW(name,L"Static")) {
             if ((GetWindowLongW(c,GWL_STYLE)&SS_TYPEMASK)==SS_BITMAP) place(c,0,0,0,0,-1);
-            else if (label++==0) place(c,0,0,548,50,2);
-            else place(c,0,50,548,48,0);
+            else if (line++==0) {
+                place(c,0,0,CONTENT,40,HEADING);
+                labelStyle(c,TITLE_TEXT);
+            } else {
+                place(c,0,40,CONTENT,48,MESSAGE);
+                labelStyle(c,MUTED_TEXT);
+            }
         } else if (!lstrcmpiW(name,L"Button")) {
-            place(c,0,96+option++*36,548,32,0);
-            SetPropW(c,L"WivreOption",(HANDLE)1);
-            style(c,FALSE,FALSE);
+            place(c,0,91+option++*36,CONTENT,30,MESSAGE);
+            style(c,OPTION);
         }
     }
+    nativeRows(root,0,0);
 }
 #include "folders.h"
 
 ENTRY(Confirm) {
     HWND page=layout(root);
     if (!page || !vars[9*size]) return;
+    flag(root,L"WivreUninstall",TRUE);
     // The generated page has a fixed-size static label with no stable ID.
-    // Keep the actual NSIS confirmation button and show the same $INSTDIR
-    // in a selectable read-only field with the shared glass treatment.
+    // Retain its actual NSIS confirmation button and selectable $INSTDIR.
     for (HWND c=GetWindow(page,GW_CHILD);c;c=GetWindow(c,GW_HWNDNEXT)) ShowWindow(c,SW_HIDE);
-    child(page,L"STATIC",tr(L"Uninstall Wivre Desktop?",L"卸载 Wivre Desktop？"),
-        SS_LEFT,4901,0,6,548,34,2);
-    child(page,L"STATIC",tr(L"Remove the application files from this folder.",L"将从以下目录移除应用程序文件。"),
-        SS_LEFT,4902,0,48,548,37,0);
+    label(page,tr(L"Uninstall Wivre Desktop?",L"卸载 Wivre Desktop？"),4901,0,0,CONTENT,40,TITLE_TEXT);
+    label(page,tr(L"Remove the application files from this folder.",L"将从以下目录移除应用程序文件。"),
+        4902,0,40,CONTENT,30,MUTED_TEXT);
     HWND location=child(page,L"EDIT",vars+9*size,WS_TABSTOP|ES_READONLY|ES_AUTOHSCROLL,
-        4903,0,94,548,42,0);
+        4903,0,79,CONTENT,40,MESSAGE);
     inset(location);
-    SendMessage(location,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(10),px(10)));
+    SendMessage(location,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(8),px(8)));
     SendMessage(location,EM_SETSEL,0,0);
+    nativeRows(root,px(BODY)+px(79),px(40));
 }
 
-// The app and uninstaller share this prompt. The worker keeps ownership
-// of CloseApp and proceeds only after an affirmative response.
+// The worker keeps ownership of CloseApp. Proceed only after an affirmative response.
 static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     switch (msg) {
     case WM_INITDIALOG: {
-        RECT r;
-        GetWindowRect(GetParent(dlg),&r);
-        SetWindowPos(dlg,HWND_TOP,r.left,r.top,px(620),px(432),SWP_NOACTIVATE);
-        DWORD round=2;
-        DwmSetWindowAttribute(dlg,33,&round,sizeof(round));
+        dialogFrame(dlg,0,0);
         SetWindowTextW(dlg,L"Wivre Desktop");
-        child(dlg,L"STATIC",L"Wivre Desktop",SS_LEFT,0,36,48,398,58,3);
-        child(dlg,L"STATIC",tr(L"Wivre is still running",L"Wivre 仍在运行"),SS_LEFT,0,36,182,528,38,2);
+        brand(dlg);
+        label(dlg,tr(L"Wivre is still running",L"Wivre 仍在运行"),4901,PAD,BODY,CONTENT,40,TITLE_TEXT);
         const WCHAR *details=l ?
           tr(L"Save your work first. If Wivre hasn't quit after 10 seconds, setup will force it to close.",
               L"请先保存工作。若 Wivre 在 10 秒内未退出，安装程序将强制关闭它。") :
           tr(L"Close Wivre manually and try again.",L"请手动退出 Wivre 后重试。");
-        child(dlg,L"STATIC",details,SS_LEFT,0,36,236,535,80,1);
-        if (l) folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);
-        folderButton(dlg,l ? tr(L"Close and continue",L"关闭并继续"):tr(L"OK",L"知道了"),IDOK,416,360,168,46);
+        label(dlg,details,4902,PAD,BODY+46,CONTENT,86,NORMAL_TEXT);
+        if (l) folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,ACTION_Y,104,ACTION_HEIGHT);
+        folderButton(dlg,l ? tr(L"Close and continue",L"关闭并继续"):tr(L"OK",L"知道了"),IDOK,408,ACTION_Y,168,ACTION_HEIGHT);
         SetFocus(GetDlgItem(dlg,l ? IDCANCEL:IDOK));
         return FALSE;
     }
-    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE:
+    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
         updateAppearance(GetParent(dlg),dlg);
         break;
     case WM_ERASEBKGND: backdrop(dlg,(HDC)w); return TRUE;
@@ -389,8 +254,12 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
 ENTRY(Running) {
     BOOL ask=vars[2*size]==L'2';
     int answer;
-    if (masthead && sheet) answer=(int)DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),root,promptProc,ask);
-    else answer=MessageBoxW(root,ask ? tr(L"Close Wivre and continue?",L"关闭 Wivre 并继续？"):
+    if (masthead) {
+        // NSIS invokes this prompt from its worker thread.
+        BufferedPaintInit();
+        answer=(int)DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),root,promptProc,ask);
+        BufferedPaintUnInit();
+    } else answer=MessageBoxW(root,ask ? tr(L"Close Wivre and continue?",L"关闭 Wivre 并继续？"):
         tr(L"Quit Wivre and try again.",L"请退出 Wivre 后重试。"),L"Wivre Desktop",ask ? MB_OKCANCEL|MB_DEFBUTTON2 : MB_OK);
     vars[2*size]=answer==IDOK ? L'1':L'0';
     vars[2*size+1]=0;
