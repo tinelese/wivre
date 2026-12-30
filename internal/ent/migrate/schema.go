@@ -864,11 +864,17 @@ var (
 				Name:    "request_body_chunk_refs_by_request_position",
 				Unique:  true,
 				Columns: []*schema.Column{RequestBodyChunkRefsColumns[2], RequestBodyChunkRefsColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "request_id IS NOT NULL",
+				},
 			},
 			{
 				Name:    "request_body_chunk_refs_by_execution_position",
 				Unique:  true,
 				Columns: []*schema.Column{RequestBodyChunkRefsColumns[4], RequestBodyChunkRefsColumns[1]},
+				Annotation: &entsql.IndexAnnotation{
+					Where: "execution_id IS NOT NULL",
+				},
 			},
 			{
 				Name:    "request_body_chunk_refs_by_chunk",
