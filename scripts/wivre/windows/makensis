@@ -31,7 +31,7 @@ subprocess.run([
     "-Wall", "-Werror", "-shared",
     *(["-DWIVRE_PREVIEW"] if "!define WIVRE_FIXTURE" in source else []),
     "-s", "-Wl,--no-insert-timestamp", str(Path(__file__).with_name("WivreUI.c")),
-    str(script.parent / "art.o"), "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi", "-lshlwapi", "-lshell32", "-ladvapi32", "-luxtheme",
+    str(script.parent / "art.o"), "-o", str(script.parent / "WivreUI.dll"), "-lcomctl32", "-lgdi32", "-ldwmapi", "-lshlwapi", "-lshell32", "-lole32", "-luuid", "-ladvapi32", "-luxtheme",
 ], check=True)
 source = source.replace(anchor, '''!addplugindir /x86-unicode "."
 !define MUI_CUSTOMFUNCTION_GUIINIT WivreFrame

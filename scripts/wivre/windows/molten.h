@@ -93,7 +93,10 @@ static inline float grain(int x,int y) {
     k=(k^(k>>16))*0x7feb352du;
     return (float)(k>>24)/127.5f-1;
 }
-static inline Pigment smokedGlass(int ix,int iy,float x,float y) {
+static inline Pigment smokedGlass(int ix,int iy,float x,float y,float width,float height) {
+    float dx=min(x,width-x),dy=min(y,height-y);
+    x*=WIDTH/width;
+    y*=HEIGHT/height;
     float top=unit(1-y/HEIGHT);
     float red=halo((x-568)*.0043f)*halo((y-19)*.0078f);
     float lower=halo((x-30)*.0042f)*halo((y-378)*.0104f);
@@ -104,13 +107,15 @@ static inline Pigment smokedGlass(int ix,int iy,float x,float y) {
         32+13*top+40*red+18*lower+9*wash-4*seam+light,
         13+5*top+3*red+3*lower+3*wash-2*seam+light,
         18+4*top+4*red+4*lower+3*wash-2*seam+light,
-        .745f-.09f*red-.035f*wash
+        .605f-.068f*red-.031f*wash
     };
     // A single inner bevel follows the clipped edge, never the content.
-    float dx=min(x,WIDTH-x),dy=min(y,HEIGHT-y);
-    if (dx<12 || dy<12) {
+    if (dx<FRAME_SHOULDER || dy<FRAME_SHOULDER) {
         float edge=min(dx,dy);
-        if (dx<12 && dy<12) edge=12-sqrtf((12-dx)*(12-dx)+(12-dy)*(12-dy));
+        if (dx<FRAME_SHOULDER && dy<FRAME_SHOULDER) {
+            float a=FRAME_SHOULDER-dx,b=FRAME_SHOULDER-dy;
+            edge=FRAME_SHOULDER-cbrtf(a*a*a+b*b*b);
+        }
         float rim=unit(1.45f-magnitude(edge-.62f)*1.3f);
         float shine=(.48f+top*.52f)*(rim*56+12*halo(edge*.52f));
         c.r+=shine; c.g+=shine*.58f; c.b+=shine*.49f;
@@ -236,7 +241,7 @@ static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,flo
 // Retain only the fixed tint, rim and frost in the two animated areas.
 // A child may be moved or replaced on a new NSIS page. Keep its cache local
 // to the owning window and rebuild it only if the pixel geometry changed.
-static const Pigment *fixedPigment(FixedGlass *cache,POINT p,int width,int height,float dip) {
+static const Pigment *fixedPigment(FixedGlass *cache,POINT p,int width,int height,float dip,float frameW,float frameH) {
     if (width>4096 || height>512) return NULL;
     if (cache->width==width && cache->height==height && cache->x==p.x && cache->y==p.y) return cache->base;
     if (cache->base) HeapFree(GetProcessHeap(),0,cache->base);
@@ -249,7 +254,7 @@ static const Pigment *fixedPigment(FixedGlass *cache,POINT p,int width,int heigh
         for (int x=0;x<width;++x) {
             for (int y=0;y<height;++y) {
                 int ix=x+p.x,iy=y+p.y;
-                cache->base[x*height+y]=smokedGlass(ix,iy,(ix+.5f)*dip,(iy+.5f)*dip);
+                cache->base[x*height+y]=smokedGlass(ix,iy,(ix+.5f)*dip,(iy+.5f)*dip,frameW,frameH);
             }
         }
     }
@@ -273,11 +278,15 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
     POINT offset={0};
     MapWindowPoints(h,root,&offset,1);
     float dip=96.0f/dpi;
+    RECT box;
+    GetClientRect(root,&box);
+    float frameW=box.right*dip,frameH=box.bottom*dip;
+    MARGINS m=margins(root);
     float seconds=0;
     Flow *flow=flowFor(root);
     const Pigment *base=NULL;
     if (flow && part!=GLASS_FACE) {
-        base=fixedPigment(part==GLASS_CURRENT ? &flow->top : &flow->track,offset,r.right,r.bottom,dip);
+        base=fixedPigment(part==GLASS_CURRENT ? &flow->top : &flow->track,offset,r.right,r.bottom,dip,frameW,frameH);
         syncFlow(root,flow);
         if (motion) seconds=flow->elapsed*.001f;
     }
@@ -287,15 +296,23 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
         float local=(x+.5f)*dip,screen=(ix+.5f)*dip;
         Current current={0};
         Emission emission={0};
-        if (part==GLASS_CURRENT) current=currentAt(screen,seconds);
+        if (part==GLASS_CURRENT) {
+            current=currentAt(FLOW_START+local*(WIDTH-FLOW_START)/length,seconds);
+            current.mask*=fade((length-local)/55);
+        }
         if (part==GLASS_PROGRESS) emission=moltenAt(local,seconds,head);
         for (int y=0;y<r.bottom;++y) {
             int iy=offset.y+y;
             float row=(iy+.5f)*dip;
-            Pigment c=base ? base[x*r.bottom+y] : smokedGlass(ix,iy,screen,row);
-            if (part==GLASS_CURRENT) c=lavaVeil(c,current,row,r.bottom*dip);
+            Pigment c=base ? base[x*r.bottom+y] : smokedGlass(ix,iy,screen,row,frameW,frameH);
+            if (part==GLASS_CURRENT) {
+                // Fade the stream before the title commands and lower edge.
+                c=lavaVeil(c,current,row*80/(r.bottom*dip),80);
+            }
             if (part==GLASS_PROGRESS) c=moltenGauge(c,emission,local,(y+.5f)*dip,length,head);
-            pigmentPixel(bits+y*stride+x,c,acrylic);
+            BOOL opaque=m.cxLeftWidth>=0 && ix>=m.cxLeftWidth && ix<box.right-m.cxRightWidth &&
+                iy>=m.cyTopHeight && iy<box.bottom-m.cyBottomHeight;
+            pigmentPixel(bits+y*stride+x,c,acrylic && !opaque);
         }
     }
 #ifdef WIVRE_PREVIEW

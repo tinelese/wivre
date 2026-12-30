@@ -23,6 +23,9 @@ $page = [WivreWindow]::FindWindowEx($window,[IntPtr]::Zero,'#32770',$null)
 if ($env:WIVRE_VERIFY_ACCESSIBILITY -eq '1') {
     & "$PSScriptRoot/installer-controls.ps1" -Window $window -Page $page
 }
+& "$PSScriptRoot/installer-material.ps1" -Window $window -OutputDirectory $evidence -Prefix windows
+& "$PSScriptRoot/installer-navigation.ps1" -Window $window -ApplicationId $ApplicationId
+& "$PSScriptRoot/installer-navigation.ps1" -Window $window -ApplicationId $ApplicationId -Browser -OutputDirectory $evidence -Prefix windows
 $initial = [WivreWindow]::Address($page,1019)
 $browse = [WivreWindow]::GetDlgItem($page,1001)
 if (!$initial -or $browse -eq [IntPtr]::Zero) { throw 'No directory or browse action' }

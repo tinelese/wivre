@@ -71,7 +71,7 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           i686-w64-mingw32-gcc -std=c11 -O3 -msse2 -mfpmath=sse -fno-math-errno -Wall -Werror -static -static-libgcc \
             scripts/wivre/acceptance/installer-alpha.c "$RUNNER_TEMP/material.o" -o "$RUNNER_TEMP/TestMaterial.exe" \
-            -lcomctl32 -lgdi32 -ldwmapi -lshlwapi -lshell32 -ladvapi32 -luxtheme
+            -lcomctl32 -lgdi32 -ldwmapi -lshlwapi -lshell32 -lole32 -luuid -ladvapi32 -luxtheme
           i686-w64-mingw32-objdump -p "$RUNNER_TEMP/TestMaterial.exe" | grep 'DLL Name:'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -103,21 +103,26 @@ jobs:
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup.png" -View setup
             $lang = if (([WivreWindow]::GetUserDefaultUILanguage() -band 1023) -eq 4) {2052} else {1033}
             if ([WivreWindow]::GetProp($app.MainWindowHandle,"WivreLang").ToInt32() -ne $lang) { throw "Wrong system language" }
+            & ./scripts/wivre/acceptance/installer-navigation.ps1 -Window $app.MainWindowHandle -ApplicationId $app.Id -Close
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
           $env:WIVRE_FIXTURE_LANGUAGE='zh'
           & ./scripts/wivre/acceptance/installer-preferences.ps1
           $motion = [WivreMotionPreference]::Get()
+          $theme = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Windows\CurrentVersion\Themes\Personalize')
+          $previousTransparency = $theme.GetValue('EnableTransparency')
           try {
+            $theme.SetValue('EnableTransparency',1,[Microsoft.Win32.RegistryValueKind]::DWord)
             [WivreMotionPreference]::Apply($true)
             $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-zh.png" -View setup
             $main = $app.MainWindowHandle
             if ([WivreWindow]::GetProp($main,"WivreLang").ToInt32() -ne 2052) { throw "Wrong Chinese UI language" }
             if (![WivreWindow]::GetProp($main,'WivreMotion').ToInt32()) {throw 'Ignored client animation setting'}
-            & ./scripts/wivre/acceptance/installer-material.ps1 -Window $main
+            & ./scripts/wivre/acceptance/installer-material.ps1 -Window $main -RequireTransmission
             & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id
+            & ./scripts/wivre/acceptance/installer-navigation.ps1 -Window $main -ApplicationId $app.Id -Browser
             $page = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
             if ([WivreWindow]::GetProp($main,"WivreSystemFont").ToInt32() -ne 1) { throw "Path field ignored the Windows message font or size" }
             $original = [WivreWindow]::Address($page,1019)
@@ -172,6 +177,7 @@ jobs:
             Start-Sleep -Milliseconds 600
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-progress.png" -View setup
             $progress = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
+            & ./scripts/wivre/acceptance/installer-navigation.ps1 -Window $main -ApplicationId $app.Id -Progress
             & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id -ProgressBar ([WivreWindow]::GetDlgItem($progress,1004))
             & ./scripts/wivre/acceptance/installer-lava.ps1 -Window $main -ApplicationId $app.Id -ProgressBar ([WivreWindow]::GetDlgItem($progress,1004))
             $show = [WivreWindow]::GetDlgItem($progress,1027)
@@ -199,6 +205,9 @@ jobs:
             if ($ink -lt 100) {throw "Empty setup completion panel"}
           } finally {
             if (!$app.HasExited) { $app.Kill() }
+            if ($null -eq $previousTransparency) { $theme.DeleteValue('EnableTransparency',$false) }
+            else { $theme.SetValue('EnableTransparency',$previousTransparency,[Microsoft.Win32.RegistryValueKind]::DWord) }
+            $theme.Close()
             [WivreMotionPreference]::Apply($motion)
           }
           $app = Start-Process "$env:RUNNER_TEMP/TestRemove.exe" -ArgumentList "_?=$env:RUNNER_TEMP\Wivre" -PassThru
@@ -220,6 +229,7 @@ jobs:
           path: |
             ${{ runner.temp }}/setup*.png
             ${{ runner.temp }}/setup-lava.json
+            ${{ runner.temp }}/setup*material.json
           retention-days: 14
       - name: Save raw frames from the installer preview
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

@@ -54,15 +54,26 @@ static HWND label(HWND dlg,const WCHAR *text,int id,int x,int y,int w,int height
     labelStyle(h,role);
     return h;
 }
-static void ribbon(HWND h,int height) {
-    HWND pane=child(h,L"STATIC",L"",SS_NOTIFY,FLOW_PANEL,FLOW_START,0,WIDTH-FLOW_START,height,-1);
+static void ribbon(HWND h,int width,int height,BOOL mainWindow) {
+    // Reserve the hit rectangles as well as the captions. The animated
+    // child never receives a click intended for the title commands.
+    int end=width-(mainWindow ? 108 : 64);
+    HWND pane=child(h,L"STATIC",L"",SS_NOTIFY,FLOW_PANEL,FLOW_START,0,end-FLOW_START,height,-1);
     if (pane) {
         labelStyle(pane,CURRENT_TEXT);
         attachFlow(h,pane);
     }
+    if (mainWindow) {
+        HWND minimize=child(h,L"BUTTON",tr(L"Minimize",L"最小化"),WS_TABSTOP|BS_PUSHBUTTON,
+            CAPTION_MIN,width-104,10,40,34,MESSAGE);
+        style(minimize,MIN_COMMAND);
+    }
+    HWND close=child(h,L"BUTTON",tr(L"Close",L"关闭"),WS_TABSTOP|BS_PUSHBUTTON,
+        CAPTION_CLOSE,width-60,10,40,34,MESSAGE);
+    style(close,CLOSE_COMMAND);
 }
-static HWND brand(HWND h) {
-    ribbon(h,80);
+static HWND brand(HWND h,BOOL mainWindow) {
+    ribbon(h,WIDTH,80,mainWindow);
     HWND title=child(h,L"STATIC",L"Wivre Desktop",SS_NOTIFY,4905,0,0,FLOW_START,80,BRAND);
     labelStyle(title,BRAND_TEXT);
     return title;
@@ -71,15 +82,15 @@ static HWND brand(HWND h) {
 ENTRY(Frame) {
     chinese=(ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
     readAppearance(root);
+    flag(root,L"WivreMain",TRUE);
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,(LPCWSTR)Frame,&plugin)) return;
-    RECT work;
-    SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+    RECT work=workingArea(root);
     initFonts(root,work);
     BufferedPaintInit();
     SetWindowSubclass(root,glassPage,1,0);
     SetWindowLongW(root,GWL_STYLE,(GetWindowLongW(root,GWL_STYLE) & ~(WS_CAPTION|WS_BORDER|WS_DLGFRAME)) |
-        WS_POPUP|WS_CLIPCHILDREN);
+        WS_POPUP|WS_SYSMENU|WS_MINIMIZEBOX|WS_CLIPCHILDREN);
     SetWindowLongW(root,GWL_EXSTYLE,GetWindowLongW(root,GWL_EXSTYLE) & ~(WS_EX_DLGMODALFRAME|WS_EX_WINDOWEDGE));
     SetWindowPos(root,NULL,(work.left+work.right-px(WIDTH))/2,(work.top+work.bottom-px(HEIGHT))/2,
         px(WIDTH),px(HEIGHT),SWP_NOZORDER|SWP_NOACTIVATE|SWP_FRAMECHANGED);
@@ -89,7 +100,7 @@ ENTRY(Frame) {
         if (!lstrcmpiW(name,L"Static") && GetDlgCtrlID(c)!=1044) place(c,0,0,0,0,-1);
     }
     place(GetDlgItem(root,1044),PAD,BODY,CONTENT,LINE-BODY,-1);
-    masthead=brand(root);
+    masthead=brand(root,TRUE);
     style(GetDlgItem(root,IDOK),PRIMARY);
     style(GetDlgItem(root,IDCANCEL),NEUTRAL);
     style(GetDlgItem(root,3),NEUTRAL);
@@ -101,6 +112,7 @@ static HWND layout(HWND root) {
     if (!page) page=FindWindowExW(root,NULL,L"#32770",NULL);
     if (!page) return NULL;
     RemovePropW(root,L"WivreProgress");
+    EnableWindow(GetDlgItem(root,CAPTION_CLOSE),TRUE);
     place(page,PAD,BODY,CONTENT,LINE-BODY,MESSAGE);
     SetWindowLongW(page,GWL_STYLE,GetWindowLongW(page,GWL_STYLE)|WS_CLIPCHILDREN);
     SetWindowSubclass(page,glassPage,1,0);
@@ -142,7 +154,7 @@ ENTRY(Location) {
     place(GetDlgItem(page,1024),264,137,280,44,MESSAGE);
     labelStyle(GetDlgItem(page,1023),MUTED_TEXT);
     labelStyle(GetDlgItem(page,1024),MUTED_TEXT);
-    nativeRows(root,px(BODY)+px(79),px(42));
+    nativeField(root,path);
 }
 
 static void showLog(HWND page,BOOL visible) {
@@ -157,7 +169,7 @@ static void showLog(HWND page,BOOL visible) {
         GetClientRect(log,&client);
         ListView_SetColumnWidth(log,0,client.right);
     }
-    nativeRows(GetAncestor(page,GA_ROOT),px(BODY)+px(80),visible ? px(100) : 0);
+    nativeField(GetAncestor(page,GA_ROOT),visible ? log : NULL);
     RedrawWindow(page,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 
@@ -209,7 +221,7 @@ ENTRY(Progress) {
         placeDetails(page,toggle);
         SetWindowSubclass(page,glassPage,1,2);
         showLog(page,(GetWindowLongW(detail,GWL_STYLE)&WS_VISIBLE)!=0);
-    } else nativeRows(root,0,0);
+    } else nativeField(root,NULL);
 }
 ENTRY(Finish) {
     HWND page=layout(root);
@@ -233,7 +245,7 @@ ENTRY(Finish) {
             style(c,OPTION);
         }
     }
-    nativeRows(root,0,0);
+    nativeField(root,NULL);
 }
 #include "folders.h"
 
@@ -252,16 +264,17 @@ ENTRY(Confirm) {
     inset(location);
     SendMessage(location,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(8),px(8)));
     SendMessage(location,EM_SETSEL,0,0);
-    nativeRows(root,px(BODY)+px(79),px(40));
+    nativeField(root,location);
 }
 
 // The worker keeps ownership of CloseApp. Proceed only after an affirmative response.
 static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     switch (msg) {
     case WM_INITDIALOG: {
-        dialogFrame(dlg,0,0);
+        dialogFrame(dlg,WIDTH,HEIGHT);
+        nativeField(dlg,NULL);
         SetWindowTextW(dlg,L"Wivre Desktop");
-        brand(dlg);
+        brand(dlg,FALSE);
         label(dlg,tr(L"Wivre is still running",L"Wivre 仍在运行"),4901,PAD,BODY,CONTENT,40,TITLE_TEXT);
         const WCHAR *details=l ?
           tr(L"Save your work first. If Wivre hasn't quit after 10 seconds, setup will force it to close.",
@@ -273,13 +286,14 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         SetFocus(GetDlgItem(dlg,l ? IDCANCEL:IDOK));
         return FALSE;
     }
-    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
+    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED: case WM_POWERBROADCAST:
         updateAppearance(GetParent(dlg),dlg);
         break;
     case WM_ERASEBKGND: backdrop(dlg,(HDC)w); return TRUE;
     case WM_CTLCOLORSTATIC: return (INT_PTR)material((HWND)l,(HDC)w);
     case WM_CLOSE: EndDialog(dlg,IDCANCEL); return TRUE;
     case WM_COMMAND:
+        if (LOWORD(w)==CAPTION_CLOSE) { EndDialog(dlg,IDCANCEL); return TRUE; }
         if (LOWORD(w)==IDOK || LOWORD(w)==IDCANCEL) {
             EndDialog(dlg,LOWORD(w));
             return TRUE;
