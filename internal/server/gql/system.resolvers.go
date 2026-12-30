@@ -313,6 +313,12 @@ func (r *mutationResolver) UpdateSecuritySettings(ctx context.Context, input Upd
 
 // CheckProviderQuotas is the resolver for the checkProviderQuotas field.
 func (r *mutationResolver) CheckProviderQuotas(ctx context.Context) (bool, error) {
+	if err := authz.RequireDirectUser(ctx); err != nil {
+		return false, err
+	}
+	if err := authz.RequireScope(ctx, scopes.ScopeReadChannels); err != nil {
+		return false, err
+	}
 	if r.providerQuotaService == nil {
 		return false, fmt.Errorf("provider quota service is not available")
 	}
@@ -324,6 +330,9 @@ func (r *mutationResolver) CheckProviderQuotas(ctx context.Context) (bool, error
 
 // QueryPluginQuota is the resolver for the queryPluginQuota field.
 func (r *mutationResolver) QueryPluginQuota(ctx context.Context, sourceID string) (*PluginQuotaReading, error) {
+	if err := authz.RequireDirectUser(ctx); err != nil {
+		return nil, err
+	}
 	if err := authz.RequireScope(ctx, scopes.ScopeWriteChannels); err != nil {
 		return nil, err
 	}

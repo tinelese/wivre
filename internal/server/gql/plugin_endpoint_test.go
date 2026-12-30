@@ -109,6 +109,7 @@ func TestPluginGraphql(t *testing.T) {
 	before, err := fx.db.User.Get(ctx, fx.readerID)
 	require.NoError(t, err)
 	selfService := []string{
+		`mutation { checkProviderQuotas }`,
 		`mutation { queryPluginQuota(sourceID: "untrusted") { remaining } }`,
 		`query { pluginQuotaSources { sourceID } }`,
 		`mutation { updateMe(input: {firstName: "Hacked"}) { id } }`,
