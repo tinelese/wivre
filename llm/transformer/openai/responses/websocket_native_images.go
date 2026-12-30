@@ -9,7 +9,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"hash"
-	"log/slog"
 	"maps"
 	"strings"
 	"sync/atomic"
@@ -61,7 +60,6 @@ func (pc *pooledWebSocketConn) takeNativeImages() (webSocketInput, string) {
 
 func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[string]any, enabled bool) {
 	prior, id := l.pooled.takeNativeImages()
-	slog.DebugContext(ctx, "Wivre image replay", "enabled", enabled, "stateless", l.stateless, "generation", l.generation, "prior", prior.count, "reused", l.reused)
 	if !enabled || l.stateless || l.generation == 0 {
 		return
 	}
@@ -70,7 +68,6 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 		return
 	}
 	origin := attempt.Origin()
-	slog.DebugContext(ctx, "Wivre image replay", "format", origin.Format, "bound", origin.ChannelID > 0 && origin.Endpoint != "" && origin.Model != "")
 	if origin.ChannelID == 0 || origin.Model == "" || origin.Format != "openai/responses-ws" || origin.Endpoint == "" {
 		return
 	}
@@ -80,7 +77,6 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 		}
 	}
 	items, ok := payload["input"].([]any)
-	slog.DebugContext(ctx, "Wivre image replay", "items", len(items), "hasMedia", nativeImageHistory(items))
 	if !ok || !nativeImageHistory(items) {
 		return
 	}
@@ -114,12 +110,10 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 		}
 	}
 	l.media = t
-	slog.DebugContext(ctx, "Wivre image replay", "prefix", match)
 	if !match || !l.reused || id == "" || len(items) <= prior.count {
 		return
 	}
 	accepted := lane.Record()
-	slog.DebugContext(ctx, "Wivre image replay", "known", accepted.ID == id, "sameConnection", accepted.Origin.Generation == l.generation, "endpoint", accepted.Origin.SameEndpoint(origin), "live", lane.HasLease(accepted.Origin))
 	if accepted.ID != id || accepted.Origin.Generation != l.generation ||
 		!accepted.Origin.SameEndpoint(origin) || !lane.HasLease(accepted.Origin) {
 		return

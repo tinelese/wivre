@@ -11,7 +11,6 @@ import (
 	"fmt"
 	"image"
 	"image/png"
-	"log/slog"
 	"math/rand"
 	"net"
 	"net/http"
@@ -187,11 +186,6 @@ func TestWivreMediaReplay(t *testing.T) {
 	var samples []mediaSample
 	for _, scenario := range []string{"native", "codex", "text", "disabled", "explicit"} {
 		t.Run(scenario, func(t *testing.T) {
-			if report != "" && !baseline {
-				previous := slog.Default()
-				slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug})))
-				t.Cleanup(func() { slog.SetDefault(previous) })
-			}
 			server, requests := mediaProvider(t)
 			client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
 				if scenario == "codex" {
@@ -216,7 +210,6 @@ func TestWivreMediaReplay(t *testing.T) {
 				turns = 3
 			}
 			var lastConn int32
-			var firstFrame []byte
 			for step := 1; step <= turns; step++ {
 				pixel := 0
 				if canShorten && step == turns {
@@ -255,31 +248,6 @@ func TestWivreMediaReplay(t *testing.T) {
 				previous := gjson.GetBytes(received.data, "previous_response_id").String()
 				delta := previous != ""
 				expectDelta := step > 1 && (scenario == "explicit" || (!baseline && canShorten && pixel == 0))
-				if step == 1 {
-					firstFrame = received.data
-				}
-				if expectDelta != delta {
-					// Report key names and equality only, never account, user or prompt values.
-					var changed, fields []string
-					gjson.ParseBytes(received.data).ForEach(func(key, value gjson.Result) bool {
-						if key.Str != "input" && value.Raw != gjson.GetBytes(firstFrame, key.Str).Raw {
-							changed = append(changed, key.Str)
-						}
-						return true
-					})
-					for _, query := range []string{"input.1", "input.1.content.0"} {
-						gjson.GetBytes(received.data, query).ForEach(func(key, _ gjson.Result) bool {
-							fields = append(fields, key.Str)
-							return true
-						})
-					}
-					t.Logf("Replay difference case=%s opts=%v item0Same=%t assistantFields=%v", scenario, changed,
-						gjson.GetBytes(received.data, "input.0").Raw == gjson.GetBytes(firstFrame, "input.0").Raw, fields)
-					check := gjson.GetBytes(received.data, "input.1")
-					t.Logf("Replay difference case=%s step=%d conn=%d previous=%d items=%d message=%t hasID=%t text=%t",
-						scenario, step, received.conn, lastConn, gjson.GetBytes(received.data, "input.#").Int(),
-						check.Get("type").String() == "message", check.Get("id").Exists(), check.Get("content.0.text").Exists())
-				}
 				require.Equal(t, expectDelta, delta, "step %d, input count %d, bytes %d", step, gjson.GetBytes(received.data, "input.#").Int(), len(received.data))
 				if delta {
 					require.Equal(t, lastConn, received.conn)
