@@ -48,6 +48,7 @@ h2.wivre-policy-heading { padding-top:1.3rem; border-top:1px solid var(--border)
 .wivre-retry-grid > div > :last-child { margin-top:auto; max-width:100%; }
 .wivre-retry-grid > div > div:last-child { flex-wrap:wrap; }
 .wivre-backup [hidden] { display:none; }
+.wivre-edit-body .wivre-backup > [data-slot=card] { border-block-start:0; padding-block-start:0; }
 .wivre-backup [data-slot=card-content] > div:has(> div > [role=switch]) { display:grid; gap:0 2rem; grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr)); }
 .wivre-backup [data-slot=card-content] div:has(> [role=switch]) { min-height:3.35rem; margin:0; gap:1rem; border-bottom:1px solid var(--border); }
 .wivre-restore-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(12rem,35%); align-items:center; gap:.45rem 1.5rem; }
