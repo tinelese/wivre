@@ -1,7 +1,6 @@
 'use client';
 
 import { useSettingDraft } from './use-setting-draft';
-import { ChannelBudgets } from './channel-budgets';
 import { DraftGuard } from './draft-guard';
 import React, { useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
@@ -129,7 +128,6 @@ export function QuotaSettings() {
         </CardContent>
       </Card>
 
-      <ChannelBudgets />
       <Card>
         <CardHeader>
           <CardTitle>{t('system.quota.routing.title')}</CardTitle>
