@@ -36,7 +36,11 @@ func TestWivreArchiveColdRead(t *testing.T) {
 	var reads, allocations []int64
 	h := sha256.New()
 	var rawBytes int64
-	for turn := 1; turn <= 412; turn++ {
+	rounds := 412
+	if os.Getenv("WIVRE_LOOP_SCALE") == "probe" {
+		rounds = 9
+	}
+	for turn := 1; turn <= rounds; turn++ {
 		id := fmt.Sprintf("resp_%02d", turn)
 		for _, alias := range []string{historyWireAlias(id, channel), historyResponseAlias(id)} {
 			var before, after runtime.MemStats

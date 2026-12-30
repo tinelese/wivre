@@ -230,6 +230,31 @@ storage_lab() {
     done
     check storage-compare python3 -B scripts/wivre/acceptance/compare-storage.py "$OUT/evidence"
 }
+# Compare client protocols with a single gateway build. Keep every field
+# and every output in the transcript check. Only counts and digests leave CI.
+matched_client() {
+    local scale label mode db
+    mkdir -p "$OUT/evidence"
+    getconf CLK_TCK >"$OUT/evidence/ticks.txt" || return 1
+    check client-build go test -mod=readonly -c -o "$OUT/client.test" ./internal/server/api || return 1
+    check client-restore go test -mod=readonly -c -o "$OUT/client-read.test" ./internal/server/orchestrator || return 1
+    for scale in probe screen; do
+        for label in complete-1 continued-1 continued-2 complete-2; do
+            if [[ "$scale" == probe && $label == *-2 ]]; then continue; fi
+            mode="${label%-*}"
+            db="$OUT/archive-$scale-$label.db"
+            check "$scale-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_LOOP_SCALE="$scale" WIVRE_LOOP_CLIENT="$mode" \
+                WIVRE_RESTORE_DB="$db" WIVRE_LOOP_REPORT="$OUT/evidence/$scale-$label.json" "$OUT/client.test" \
+                -test.v -test.timeout=60m -test.run '^TestWivreMediaLoop$' || return 1
+            check "cold-$scale-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_LOOP_SCALE="$scale" \
+                WIVRE_RESTORE_DB="$db" WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$scale-$label.json" "$OUT/client-read.test" \
+                -test.v -test.timeout=20m -test.run '^TestWivreArchiveColdRead$' || return 1
+            rm -- "$db"
+        done
+        check "compare-$scale" python3 -B scripts/wivre/acceptance/compare-clients.py "$OUT/evidence" "$scale" || return 1
+    done
+}
+
 # A single job owns both binaries. The same inputs, test harness, CPU and
 # memory limits are used in both orders. No client data or hosted provider.
 matched_replay() {
@@ -539,6 +564,7 @@ case "$phase" in
     storage-lab) storage_lab || exit 1 ;;
     replay) matched_replay || exit 1 ;;
     replay-volume) matched_replay volume || exit 1 ;;
+    replay-client) matched_client || exit 1 ;;
     replay-boundary)
         mkdir -p "$OUT/evidence"
         check boundary env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" \

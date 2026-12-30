@@ -29,6 +29,7 @@ on:
           - replay
           - replay-volume
           - replay-boundary
+          - replay-client
           - storage-engines
           - container
           - tools
@@ -125,7 +126,7 @@ jobs:
             cmd/wivre-desktop/go.sum
             cmd/pack-plugin/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'replay' && inputs.phase != 'replay-volume' && inputs.phase != 'replay-boundary' && inputs.phase != 'storage-engines' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
+        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'replay' && inputs.phase != 'replay-volume' && inputs.phase != 'replay-boundary' && inputs.phase != 'replay-client' && inputs.phase != 'storage-engines' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           node-version: 26.15.1
           package-manager-cache: false
