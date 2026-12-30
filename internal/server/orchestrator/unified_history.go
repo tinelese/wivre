@@ -1,10 +1,13 @@
 package orchestrator
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/json/jsontext"
+	"io"
 	"errors"
 	"fmt"
 	"slices"
@@ -89,6 +92,7 @@ type unifiedHistorySnapshot struct {
 	Input    [][]string      `json:"input"`
 	Output   [][]string      `json:"output,omitempty"`
 	Response json.RawMessage `json:"response,omitempty"`
+	Pages    []string        `json:"pages,omitempty"`
 }
 
 func historyDigest(data []byte) string {
@@ -152,6 +156,32 @@ func (a *remoteCompactionAdapter) openHistoryRecord(ctx context.Context, key, se
 	return body, nil
 }
 
+// Large unchanged image items stay in the request buffer until the
+// synchronous snapshot write finishes. The normal decoder still handles
+// string input, duplicate object fields, invalid UTF-8 and malformed JSON.
+func historyInputItems(raw json.RawMessage) ([]json.RawMessage, error) {
+	if len(raw) >= historyBlockBytes && raw[0] == '[' {
+		d := jsontext.NewDecoder(bytes.NewBuffer(raw))
+		if _, err := d.ReadToken(); err == nil {
+			var items []json.RawMessage
+			for d.PeekKind() != ']' {
+				value, err := d.ReadValue()
+				if err != nil {
+					return decodeResponseItems(raw)
+				}
+				end := int(d.InputOffset())
+				items = append(items, raw[end-len(value):end:end])
+			}
+			if _, err := d.ReadToken(); err == nil {
+				if _, err := d.ReadToken(); err == io.EOF {
+					return items, nil
+				}
+			}
+		}
+	}
+	return decodeResponseItems(raw)
+}
+
 func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias string, body, response []byte) error {
 	if len(body)+len(response) > nativeCompactionMaxSourceBytes {
 		return errors.New("unified history snapshot exceeds 64 MiB")
@@ -173,7 +203,7 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 	if err != nil {
 		return fmt.Errorf("decode Responses request: %w", err)
 	}
-	input, err := decodeResponseItems(envelope["input"])
+	input, err := historyInputItems(envelope["input"])
 	if err != nil {
 		return err
 	}
@@ -222,11 +252,15 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 	if err != nil {
 		return err
 	}
-	if len(manifest) > 4<<20 || len(blocks) > 65530 {
+	if len(manifest) > historyManifestLimit || len(blocks) > 65530 {
 		return errors.New("unified history manifest exceeds limit")
 	}
 	root := "snapshot:" + historyDigest(manifest)
-	blocks[root] = manifest
+	encoded, pages, err := indexHistorySnapshot(snapshot, manifest, len(blocks), historyIndexItems)
+	if err != nil {
+		return err
+	}
+	blocks[root] = encoded
 	blocks[alias] = []byte(root)
 	keys := make([]string, 0, len(blocks))
 	for key := range blocks {
@@ -235,7 +269,11 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 	return a.systemService.PublishUnifiedSnapshot(ctx, keys, func(key string) (string, error) {
 		return a.sealHistoryRecord(ctx, key, blocks[key])
 	}, func(txCtx context.Context) error {
-		published, err := a.systemService.LoadUnifiedHistory(txCtx, []string{alias})
+		verify := []string{alias}
+		if len(pages) != 0 {
+			verify = append(verify, root)
+		}
+		published, err := a.systemService.LoadUnifiedHistory(txCtx, verify)
 		if err != nil {
 			return err
 		}
@@ -245,6 +283,9 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 		}
 		if string(prior) != root {
 			return errors.New("history identifier already belongs to a different immutable version")
+		}
+		if len(pages) != 0 {
+			return a.publishHistoryPages(txCtx, root, published[root], manifest, encoded, pages)
 		}
 		return nil
 	})
@@ -270,16 +311,13 @@ func (a *remoteCompactionAdapter) loadHistorySnapshot(ctx context.Context, alias
 	if entries[root] == "" {
 		return nil, nil, false, errors.New("history snapshot is missing or expired")
 	}
-	manifest, err := a.openHistoryRecord(ctx, root, entries[root], 4<<20)
+	manifest, err := a.openHistoryRecord(ctx, root, entries[root], historyManifestLimit)
 	if err != nil {
 		return nil, nil, false, err
 	}
-	if root != "snapshot:"+historyDigest(manifest) {
-		return nil, nil, false, errors.New("history manifest digest mismatch")
-	}
-	var snapshot unifiedHistorySnapshot
-	if err := json.Unmarshal(manifest, &snapshot); err != nil || snapshot.Version != 1 {
-		return nil, nil, false, errors.New("unsupported history manifest")
+	snapshot, err := a.readHistoryIndex(ctx, root, manifest)
+	if err != nil {
+		return nil, nil, false, err
 	}
 	keys := make([]string, 0)
 	for _, items := range [][][]string{snapshot.Input, snapshot.Output} {
@@ -311,13 +349,22 @@ func (a *remoteCompactionAdapter) loadHistorySnapshot(ctx context.Context, alias
 	unpack := func(refs [][]string) ([]json.RawMessage, error) {
 		items := make([]json.RawMessage, 0, len(refs))
 		for _, ids := range refs {
-			var item []byte
+			size := 0
 			for _, id := range ids {
-				total += len(decoded[id])
-				if total > nativeCompactionMaxSourceBytes {
+				size += len(decoded[id])
+				if size > nativeCompactionMaxSourceBytes-total {
 					return nil, errors.New("expanded history exceeds 64 MiB")
 				}
-				item = append(item, decoded[id]...)
+			}
+			total += size
+			var item []byte
+			if len(ids) == 1 {
+				item = decoded[ids[0]]
+			} else {
+				item = make([]byte, 0, size)
+				for _, id := range ids {
+					item = append(item, decoded[id]...)
+				}
 			}
 			if !json.Valid(item) {
 				return nil, errors.New("invalid archived history item")
