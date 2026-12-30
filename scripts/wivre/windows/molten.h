@@ -1,0 +1,258 @@
+// One clock per top-level NSIS window. The confirmation prompt may live on
+// the worker thread, so never share a mutable bitmap between the windows.
+enum { FLOW_TIMER=0x574D, FLOW_PANEL=4906, FLOW_START=232, BAND_HEIGHT=40 };
+typedef struct {
+    HWND ribbon, gauge;
+    DWORD previous, elapsed;
+    BOOL active;
+} Flow;
+
+static Flow *flowFor(HWND root) {
+    return (Flow*)GetPropW(root,L"WivreFlow");
+}
+static void syncFlow(HWND root,Flow *flow) {
+    BOOL active=motion && !contrastMode && IsWindowVisible(root) &&
+        IsWindowEnabled(root) && !IsIconic(root) && GetForegroundWindow()==root;
+    if (active && !flow->active) {
+        flow->previous=GetTickCount();
+        flow->active=SetTimer(root,FLOW_TIMER,40,NULL)!=0;
+    } else if (!active && flow->active) {
+        KillTimer(root,FLOW_TIMER);
+        flow->active=FALSE;
+    }
+}
+static LRESULT CALLBACK flowProc(HWND root,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR data) {
+    Flow *flow=(Flow*)data;
+    if (msg==WM_NCDESTROY) {
+        KillTimer(root,FLOW_TIMER);
+        RemovePropW(root,L"WivreFlow");
+        RemoveWindowSubclass(root,flowProc,id);
+        HeapFree(GetProcessHeap(),0,flow);
+        return DefSubclassProc(root,msg,w,l);
+    }
+    if (msg==WM_TIMER && w==FLOW_TIMER) {
+        syncFlow(root,flow);
+        if (flow->active) {
+            DWORD now=GetTickCount();
+            flow->elapsed+=min(100u,now-flow->previous);
+            flow->previous=now;
+            if (IsWindowVisible(flow->ribbon)) InvalidateRect(flow->ribbon,NULL,FALSE);
+            if (flow->gauge && IsWindowVisible(flow->gauge)) InvalidateRect(flow->gauge,NULL,FALSE);
+        }
+        return 0;
+    }
+    if (msg==WM_ACTIVATE || msg==WM_SIZE || msg==WM_ENABLE || msg==WM_SETTINGCHANGE ||
+        msg==WM_SYSCOLORCHANGE || msg==WM_SHOWWINDOW || msg==WM_WINDOWPOSCHANGED) {
+        LRESULT result=DefSubclassProc(root,msg,w,l);
+        if (flowFor(root)==flow) syncFlow(root,flow);
+        return result;
+    }
+    return DefSubclassProc(root,msg,w,l);
+}
+static void attachFlow(HWND root,HWND ribbon) {
+    Flow *flow=HeapAlloc(GetProcessHeap(),HEAP_ZERO_MEMORY,sizeof(*flow));
+    if (!flow) return;
+    flow->ribbon=ribbon;
+    if (!SetPropW(root,L"WivreFlow",flow) || !SetWindowSubclass(root,flowProc,1,(DWORD_PTR)flow)) {
+        RemovePropW(root,L"WivreFlow");
+        HeapFree(GetProcessHeap(),0,flow);
+        return;
+    }
+    syncFlow(root,flow);
+}
+
+// All terms are in device-independent pixels. Write premultiplied BGRA on
+// Windows' desktop acrylic. Opaque mode uses the same pigment and optics.
+typedef struct { float r,g,b,a; } Pigment;
+static inline float unit(float n) { return n<0 ? 0 : n>1 ? 1 : n; }
+static inline float fade(float n) { n=unit(n); return n*n*(3-2*n); }
+static inline float halo(float d) { return 1.0f/(1+d*d); }
+static inline float magnitude(float v) { return v<0 ? -v : v; }
+static inline float blend(float a,float b,float amount) { return a+(b-a)*amount; }
+static inline BYTE channelValue(float c,float alpha) {
+    return c<=0 ? 0 : (BYTE)((c>255 ? 255 : c)*alpha+0.5f);
+}
+static inline void pigmentPixel(RGBQUAD *p,Pigment c,BOOL acrylic) {
+    float a=acrylic ? unit(c.a) : 1;
+    p->rgbBlue=channelValue(c.b,a);
+    p->rgbGreen=channelValue(c.g,a);
+    p->rgbRed=channelValue(c.r,a);
+    p->rgbReserved=(BYTE)(a*255+.5f);
+}
+static inline float grain(int x,int y) {
+    // Static spatial grain, not temporal noise. It also breaks up banding
+    // on the slow gradients when the compositor uses an 8-bit surface.
+    UINT k=(UINT)x*0x45d9f3bu+(UINT)y*0x27d4eb2du;
+    k=(k^(k>>16))*0x7feb352du;
+    return (float)(k>>24)/127.5f-1;
+}
+static inline Pigment smokedGlass(int ix,int iy,float x,float y) {
+    float top=unit(1-y/HEIGHT);
+    float red=halo((x-568)*.0043f)*halo((y-19)*.0078f);
+    float lower=halo((x-30)*.0042f)*halo((y-378)*.0104f);
+    float wash=halo((x+.76f*y-636)*.0068f);
+    float light=grain(ix,iy)*1.55f;
+    float seam=halo((y-LINE)*.035f);
+    Pigment c={
+        32+13*top+40*red+18*lower+9*wash-4*seam+light,
+        13+5*top+3*red+3*lower+3*wash-2*seam+light,
+        18+4*top+4*red+4*lower+3*wash-2*seam+light,
+        .745f-.09f*red-.035f*wash
+    };
+    // A single inner bevel follows the clipped edge, never the content.
+    float dx=min(x,WIDTH-x),dy=min(y,HEIGHT-y);
+    if (dx<12 || dy<12) {
+        float edge=min(dx,dy);
+        if (dx<12 && dy<12) edge=12-sqrtf((12-dx)*(12-dx)+(12-dy)*(12-dy));
+        float rim=unit(1.45f-magnitude(edge-.62f)*1.3f);
+        float shine=(.48f+top*.52f)*(rim*56+12*halo(edge*.52f));
+        c.r+=shine; c.g+=shine*.58f; c.b+=shine*.49f;
+        c.a+=rim*.12f;
+    }
+    return c;
+}
+
+// Parameterise the stream along its length, then shear the folds across
+// its thickness. Layers drift at different speeds under a frosted surface.
+typedef struct {
+    float centre,depth,mask,hot,foldA,foldB,foldC,swirl;
+} Current;
+static Current currentAt(float x,float t) {
+    float u=(x-FLOW_START)/(WIDTH-FLOW_START);
+    float meander=sinf(x*.020f-t*.32f+.46f*sinf(x*.012f-t*.28f));
+    float reach=sinf(x*.011f-t*.48f+1.12f);
+    float curl=sinf(x*.041f-t*1.03f+meander*1.52f);
+    float trail=sinf(x*.076f-t*1.86f+reach*2.4f+curl*.65f);
+    Current a={
+        63-43*u+meander*7.3f+reach*4.7f+curl*1.7f,
+        8.7f+u*5.8f+reach*2.4f+curl*1.65f,
+        fade((x-238)/142),
+        .65f+.23f*curl+.12f*trail,
+        .47f*reach+.27f*curl+.08f*trail,
+        -.60f+.36f*meander+.17f*trail,
+        .88f+.16f*curl+.34f*reach,
+        sinf(x*.037f-t*.85f+reach*2.6f)
+    };
+    return a;
+}
+static inline Pigment lavaVeil(Pigment c,Current a,float y,float boundary) {
+    float mask=a.mask*fade((boundary-y)/21);
+    float d=(y-a.centre)/a.depth;
+    float plume=halo(d*.56f);
+    // Soft radiance behind the veil. The dark current running alongside
+    // the main fold keeps the brightest areas narrow and slightly sunken.
+    float r=d-a.foldA;
+    float twist=r+a.swirl*.44f*halo((d-.25f)*2.6f);
+    float fold=halo(twist*3.4f);
+    float vein=halo((twist+.20f)*8.5f);
+    float shell=halo((d-a.foldB)*4.8f);
+    float thread=halo((d-a.foldC)*7);
+    float shade=halo((twist-.42f)*5)*(.63f+.37f*a.swirl);
+    float glow=(.5f+.5f*a.hot)*fold+.26f*shell+.25f*thread;
+    float fire=unit(vein*(.27f+.8f*a.hot)+.3f*thread*a.hot+.23f*shell*(1-a.swirl));
+    float heat=mask*unit(.40f*plume+.68f*glow);
+    float shadow=mask*shade;
+    c.r+=mask*(44*plume+112*glow+39*fire)-54*shadow;
+    c.g+=mask*(2*plume+21*glow+60*fire*fire)-10*shadow;
+    c.b+=mask*(5*plume+5*glow+17*fire)-10*shadow;
+    c.a+=heat*.31f;
+    return c;
+}
+
+typedef struct {float energy,eddy,wave,glint; } Emission;
+static Emission moltenAt(float x,float t,float head) {
+    float a=sinf(x*.030f-t*1.50f);
+    float b=sinf(x*.070f-t*3.40f+a*1.1f);
+    float c=sinf(x*.123f-t*6.25f+b*.74f);
+    float front=halo((head-x)*.097f);
+    Emission v={ unit(.5f+.28f*a+.16f*b+.06f*c+.60f*front),
+                 .8f*a+.34f*b+.20f*c, b+.38f*c, front };
+    return v;
+}
+static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,float length,float head) {
+    float y=yy-BAND_HEIGHT*.5f;
+    float d=magnitude(y);
+    float edge=min(xx,length-xx);
+    float arc=d-5;
+    if (edge<5) arc=sqrtf((5-edge)*(5-edge)+d*d)-5;
+    float inside=unit(.55f-arc);
+    float under=fade((20-d)/5)*fade(edge/6);
+    // Only completed material emits light. There is no extra progress from
+    // the flowing texture, including when the installer pauses on a file.
+    float flux=under*fade(head/7)*fade((head-xx+17)/24);
+    float shine=flux*(.22f+.78f*v.energy);
+    float top=halo((y+7)*.17f);
+    float bounce=halo((y-8-v.eddy)*.25f);
+    float contact=under*halo((y-7)*.39f);
+    float penumbra=flux*halo((y-10-v.energy*3)*.30f);
+    float occlusion=contact*.54f+penumbra*(.32f+.27f*v.energy);
+    float glow=shine*(top*86+bounce*62);
+    glass.r=glass.r*(1-occlusion)+glow;
+    glass.g=glass.g*(1-occlusion)+glow*(.20f+v.energy*.11f);
+    glass.b=glass.b*(1-occlusion)+glow*.12f;
+    glass.a+=.2f*shine+.18f*occlusion;
+    // A light-catching lower lip and dark upper recess make the empty
+    // portion easy to distinguish from both its shadow and the active fill.
+    float lip=unit(1-magnitude(arc-.85f));
+    float gleam=lip*(y>0 ? 37 : 17);
+    glass.r+=gleam; glass.g+=gleam*.51f; glass.b+=gleam*.41f;
+    if (inside>0) {
+        float fill=xx<head ? 1 : 0;
+        float ribbon=halo((y-v.eddy*1.83f+.54f*v.wave)*.66f);
+        float strand=halo((y+1.55f+v.wave*.80f)*1.3f);
+        float energy=unit(.26f*ribbon+.24f*strand+.56f*v.energy+.35f*v.glint);
+        float reflection=unit(1.3f-magnitude(y+3.6f)*1.15f);
+        float molten=energy*energy;
+        float red=203+67*energy+31*reflection-32*unit((d-2)*.33f);
+        float green=44+116*molten+42*reflection;
+        float blue=21+44*molten+22*reflection;
+        glass.r=blend(glass.r,blend(28+.95f*yy,red,fill),inside);
+        glass.g=blend(glass.g,blend(12+.38f*yy,green,fill),inside);
+        glass.b=blend(glass.b,blend(16+.38f*yy,blue,fill),inside);
+        glass.a=blend(glass.a,fill ? 1 : .94f,inside);
+    }
+    return glass;
+}
+
+// Paint directly into the top-down DIB which also receives static text.
+// Gradient and grain positions are relative to the outer frame, so that
+// child HWND edges don't reveal the boundaries of the GDI paint buffers.
+enum { GLASS_FACE, GLASS_CURRENT, GLASS_PROGRESS };
+static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
+    if (!buffer || contrastMode) return FALSE;
+    int stride=0;
+    RGBQUAD *bits=NULL;
+    RECT r;
+    GetClientRect(h,&r);
+    if (r.right<=0 || r.bottom<=0 || FAILED(GetBufferedPaintBits(buffer,&bits,&stride)) ||
+        !bits || stride<r.right) return FALSE;
+    HWND root=GetAncestor(h,GA_ROOT);
+    BOOL acrylic=GetPropW(root,L"WivreAcrylic")!=NULL;
+    POINT offset={0};
+    MapWindowPoints(h,root,&offset,1);
+    float dip=96.0f/dpi;
+    float seconds=0;
+    Flow *flow=flowFor(root);
+    if (flow && part!=GLASS_FACE) {
+        syncFlow(root,flow);
+        if (motion) seconds=flow->elapsed*.001f;
+    }
+    float length=r.right*dip,head=MulDiv(value,r.right,1000)*dip;
+    for (int x=0;x<r.right;++x) {
+        int ix=offset.x+x;
+        float local=(x+.5f)*dip,screen=(ix+.5f)*dip;
+        Current current={0};
+        Emission emission={0};
+        if (part==GLASS_CURRENT) current=currentAt(screen,seconds);
+        if (part==GLASS_PROGRESS) emission=moltenAt(local,seconds,head);
+        for (int y=0;y<r.bottom;++y) {
+            int iy=offset.y+y;
+            float row=(iy+.5f)*dip;
+            Pigment c=smokedGlass(ix,iy,screen,row);
+            if (part==GLASS_CURRENT) c=lavaVeil(c,current,row,r.bottom*dip);
+            if (part==GLASS_PROGRESS) c=moltenGauge(c,emission,local,(y+.5f)*dip,length,head);
+            pigmentPixel(bits+y*stride+x,c,acrylic);
+        }
+    }
+    return TRUE;
+}

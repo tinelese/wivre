@@ -126,8 +126,9 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         dialogFrame(dlg,px(78),px(258)-px(78));
         const WCHAR *title=tr(L"Choose a folder",L"选择安装目录");
         SetWindowTextW(dlg,title);
-        label(dlg,title,4901,PAD,14,CONTENT,40,TITLE_TEXT);
-        label(dlg,tr(L"Folder",L"路径"),4902,PAD,54,CONTENT,22,MUTED_TEXT);
+        ribbon(dlg,78);
+        label(dlg,title,4901,PAD,14,FLOW_START-PAD,40,TITLE_TEXT);
+        label(dlg,tr(L"Folder",L"路径"),4902,PAD,54,FLOW_START-PAD,22,MUTED_TEXT);
         HWND edit=child(dlg,L"EDIT",L"",WS_TABSTOP|ES_AUTOHSCROLL,ADDRESS,PAD,78,456,38,MESSAGE);
         inset(edit);
         SendMessage(edit,EM_SETLIMITTEXT,MAX_PATH-9,0);

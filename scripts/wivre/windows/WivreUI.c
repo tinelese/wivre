@@ -2,6 +2,7 @@
 // default buttons and worker. Only presentation and layout belong here.
 #define UNICODE
 #define _UNICODE
+#include <math.h>
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
@@ -11,13 +12,13 @@
 #include <uxtheme.h>
 #include <versionhelpers.h>
 
-#define BASE RGB(31,33,36)
-#define INK RGB(244,245,246)
-#define MUTED RGB(198,203,211)
-#define PANEL RGB(43,46,51)
-#define BUTTON_FACE RGB(56,60,66)
-#define EDGE RGB(73,77,83)
-#define ACCENT RGB(255,133,107)
+#define BASE RGB(36,14,18)
+#define INK RGB(255,246,243)
+#define MUTED RGB(233,208,205)
+#define PANEL RGB(43,27,31)
+#define BUTTON_FACE RGB(77,41,44)
+#define EDGE RGB(105,60,58)
+#define ACCENT RGB(255,132,104)
 
 static BOOL high_contrast(void) {
     HIGHCONTRASTW mode = { .cbSize = sizeof(mode) };
@@ -53,8 +54,16 @@ static HWND label(HWND dlg,const WCHAR *text,int id,int x,int y,int w,int height
     labelStyle(h,role);
     return h;
 }
+static void ribbon(HWND h,int height) {
+    HWND pane=child(h,L"STATIC",L"",SS_NOTIFY,FLOW_PANEL,FLOW_START,0,WIDTH-FLOW_START,height,-1);
+    if (pane) {
+        labelStyle(pane,CURRENT_TEXT);
+        attachFlow(h,pane);
+    }
+}
 static HWND brand(HWND h) {
-    HWND title=child(h,L"STATIC",L"Wivre Desktop",SS_NOTIFY,4905,0,0,WIDTH,80,BRAND);
+    ribbon(h,80);
+    HWND title=child(h,L"STATIC",L"Wivre Desktop",SS_NOTIFY,4905,0,0,FLOW_START,80,BRAND);
     labelStyle(title,BRAND_TEXT);
     return title;
 }
@@ -98,7 +107,7 @@ static HWND layout(HWND root) {
     place(GetDlgItem(root,IDOK),PRIMARY_X,ACTION_Y,144,ACTION_HEIGHT,COMMAND);
     place(GetDlgItem(root,IDCANCEL),SECONDARY_X,ACTION_Y,104,ACTION_HEIGHT,MESSAGE);
     place(GetDlgItem(root,3),0,0,0,0,COMMAND);
-    SetWindowPos(masthead,HWND_TOP,0,0,px(WIDTH),px(80),SWP_SHOWWINDOW|SWP_NOACTIVATE);
+    SetWindowPos(masthead,HWND_TOP,0,0,px(FLOW_START),px(80),SWP_SHOWWINDOW|SWP_NOACTIVATE);
     return page;
 }
 
@@ -181,8 +190,12 @@ ENTRY(Progress) {
         tr(L"Installing Wivre",L"正在安装 Wivre"),4901,0,0,390,40,TITLE_TEXT);
     place(GetDlgItem(page,1006),0,80,CONTENT,24,MESSAGE);
     labelStyle(GetDlgItem(page,1006),STATUS_TEXT);
-    place(GetDlgItem(page,1004),0,58,CONTENT,6,-1);
-    SetWindowSubclass(GetDlgItem(page,1004),progressBar,1,0);
+    HWND gauge=GetDlgItem(page,1004);
+    place(gauge,0,40,CONTENT,BAND_HEIGHT,-1);
+    if (gauge && SetWindowSubclass(gauge,progressBar,1,0)) {
+        Flow *flow=flowFor(root);
+        if (flow) flow->gauge=gauge;
+    }
     HWND detail=GetDlgItem(page,1016),toggle=GetDlgItem(page,1027);
     if (detail) {
         logColors(detail);

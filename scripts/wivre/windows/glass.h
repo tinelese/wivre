@@ -130,17 +130,18 @@ static HBRUSH material(HWND h,HDC dc) {
     if (GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic")) return (HBRUSH)GetStockObject(BLACK_BRUSH);
     return brush(dc,BASE);
 }
+#include "molten.h"
+
 static void paintSurface(HWND h,HDC dc,HPAINTBUFFER buffer) {
     RECT r;
     GetClientRect(h,&r);
     HWND root=GetAncestor(h,GA_ROOT);
     BOOL glass=GetPropW(root,L"WivreAcrylic")!=NULL;
-    if (glass && buffer) {
-        // A premultiplied graphite tint keeps muted text legible even over
-        // a bright desktop. Leave the blur and its imagery entirely to DWM.
-        FillRect(dc,&r,brush(dc,RGB(7,9,12)));
-        BufferedPaintSetAlpha(buffer,NULL,112);
-    } else FillRect(dc,&r,material(h,dc));
+    int part=GetDlgCtrlID(h)==FLOW_PANEL && h!=root ? GLASS_CURRENT : GLASS_FACE;
+    if (!glassPixels(h,buffer,part,0)) {
+        FillRect(dc,&r,contrastMode ? fieldMaterial(dc) : brush(dc,BASE));
+        if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
+    }
     if (glass && GetPropW(root,L"WivreNativeRows")) {
         MARGINS m=margins(root);
         RECT band={m.cxLeftWidth,m.cyTopHeight,px(WIDTH)-m.cxRightWidth,px(HEIGHT)-m.cyBottomHeight};
@@ -160,7 +161,7 @@ static void backdrop(HWND h,HDC dc) {
     RECT r;
     GetClientRect(h,&r);
     HDC surface=NULL;
-    HPAINTBUFFER buffer=GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic") ?
+    HPAINTBUFFER buffer=!contrastMode ?
         BeginBufferedPaint(dc,&r,BPBF_TOPDOWNDIB,NULL,&surface) : NULL;
     paintSurface(h,buffer ? surface : dc,buffer);
     if (buffer) EndBufferedPaint(buffer,TRUE);

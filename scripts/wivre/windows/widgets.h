@@ -88,11 +88,11 @@ static void caption(HWND h,HDC dc,RECT r,COLORREF color,UINT flags,BOOL composit
     DrawTextW(dc,text,-1,&r,flags);
 }
 
-enum { NORMAL_TEXT, MUTED_TEXT, TITLE_TEXT, BRAND_TEXT, STATUS_TEXT };
+enum { NORMAL_TEXT, MUTED_TEXT, TITLE_TEXT, BRAND_TEXT, STATUS_TEXT, CURRENT_TEXT };
 static LRESULT CALLBACK labelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR role) {
     if (msg==WM_NCDESTROY) RemoveWindowSubclass(h,labelProc,key);
     if (msg==WM_ERASEBKGND) return TRUE;
-    if (msg==WM_LBUTTONDOWN && (role==BRAND_TEXT || role==TITLE_TEXT)) {
+    if (msg==WM_LBUTTONDOWN && (role==BRAND_TEXT || role==TITLE_TEXT || role==CURRENT_TEXT)) {
         ReleaseCapture();
         SendMessageW(GetAncestor(h,GA_ROOT),WM_NCLBUTTONDOWN,HTCAPTION,GetMessagePos());
         return 0;
@@ -122,7 +122,7 @@ static LRESULT CALLBACK labelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
             flags=DT_LEFT|DT_SINGLELINE|DT_PATH_ELLIPSIS|DT_NOPREFIX;
         }
         if (contrastMode) color=GetSysColor(COLOR_WINDOWTEXT);
-        caption(h,surface,r,color,flags,buffer && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic"));
+        if (role!=CURRENT_TEXT) caption(h,surface,r,color,flags,buffer && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic"));
         RestoreDC(surface,saved);
         if (buffer) EndBufferedPaint(buffer,TRUE);
         EndPaint(h,&ps);
@@ -221,7 +221,7 @@ static void paintButton(HWND h,HDC dc,int role) {
         option(h,surface,r,hot,buffer);
     } else {
         COLORREF fill=role==PRIMARY ? mix(ACCENT,RGB(255,173,149),hot)
-            : mix(role==NAVIGATION ? BASE : BUTTON_FACE,RGB(78,82,89),hot);
+            : mix(role==NAVIGATION ? BASE : BUTTON_FACE,RGB(104,54,56),hot);
         if (down) fill=role==PRIMARY ? RGB(235,108,81) : PANEL;
         if (!enabled) fill=PANEL;
         FillRect(surface,&r,brush(surface,fill));
@@ -294,7 +294,11 @@ static void style(HWND h,int role) {
 }
 
 static LRESULT CALLBACK progressBar(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
-    if (msg==WM_NCDESTROY) RemoveWindowSubclass(h,progressBar,key);
+    if (msg==WM_NCDESTROY) {
+        Flow *flow=flowFor(GetAncestor(h,GA_ROOT));
+        if (flow && flow->gauge==h) flow->gauge=NULL;
+        RemoveWindowSubclass(h,progressBar,key);
+    }
     if (msg==WM_ERASEBKGND) return 1;
     if (msg==WM_PAINT) {
         PAINTSTRUCT ps;
@@ -305,21 +309,23 @@ static LRESULT CALLBACK progressBar(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR k
         if (!buffer) surface=dc;
         int now=(int)SendMessage(h,PBM_GETPOS,0,0), low=(int)SendMessage(h,PBM_GETRANGE,TRUE,0);
         int high=(int)SendMessage(h,PBM_GETRANGE,FALSE,0);
-        int target=high>low ? MulDiv(now-low,FULL,high-low) : 0;
+        int target=high>low ? MulDiv(min(high,max(low,now))-low,FULL,high-low) : 0;
         int value=animate(h,target,160);
-        FillRect(surface,&r,brush(surface,contrastMode ? GetSysColor(COLOR_WINDOW) : EDGE));
-        if (contrastMode) {
-            FrameRect(surface,&r,GetSysColorBrush(COLOR_WINDOWTEXT));
-            InflateRect(&r,-1,-1);
+        if (!glassPixels(h,buffer,GLASS_PROGRESS,value)) {
+            FillRect(surface,&r,brush(surface,contrastMode ? GetSysColor(COLOR_WINDOW) : BASE));
+            r.top+=px(15);
+            r.bottom-=px(15);
+            if (contrastMode) {
+                FrameRect(surface,&r,GetSysColorBrush(COLOR_WINDOWTEXT));
+                InflateRect(&r,-1,-1);
+            } else FillRect(surface,&r,brush(surface,EDGE));
+            if (value>0) {
+                r.right=r.left+MulDiv(value,r.right-r.left,FULL);
+                FillRect(surface,&r,brush(surface,contrastMode ? GetSysColor(COLOR_HIGHLIGHT) : ACCENT));
+            }
+            if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
         }
-        if (value>0) {
-            r.right=r.left+MulDiv(value,r.right-r.left,FULL);
-            FillRect(surface,&r,brush(surface,contrastMode ? GetSysColor(COLOR_HIGHLIGHT) : ACCENT));
-        }
-        if (buffer) {
-            BufferedPaintSetAlpha(buffer,NULL,255);
-            EndBufferedPaint(buffer,TRUE);
-        }
+        if (buffer) EndBufferedPaint(buffer,TRUE);
         EndPaint(h,&ps);
         return 0;
     }
