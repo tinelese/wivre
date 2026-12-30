@@ -151,8 +151,7 @@ jobs:
             [void][WivreWindow]::PostMessage($show,245,[IntPtr]::Zero,[IntPtr]::Zero)
             Start-Sleep -Milliseconds 350
             if ([WivreWindow]::IsWindowVisible($list)) {throw "Log did not collapse"}
-            [IO.File]::WriteAllText("$env:RUNNER_TEMP/WivrePreviewComplete",'ready')
-            for ($i=0; $i -lt 60 -and [WivreWindow]::IsWindowVisible($progress); $i++) {
+            for ($i=0; $i -lt 400 -and [WivreWindow]::IsWindowVisible($progress); $i++) {
               Start-Sleep -Milliseconds 100
             }
             if ([WivreWindow]::IsWindowVisible($progress)) {throw 'The preview did not reach the finish panel'}

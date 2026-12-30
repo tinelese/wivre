@@ -36,15 +36,9 @@ Section
   ; Only emit the no-op fixture uninstaller in the runner's scratch area.
   ReadEnvStr $0 RUNNER_TEMP
   WriteUninstaller "$0\TestRemove.exe"
-  ; Wait only inside the preview. The PowerShell test releases this
-  ; section after observing the native bar and expanding the details.
-  StrCpy $1 0
-  capture:
-    IfFileExists "$0\WivrePreviewComplete" captured
-    Sleep 100
-    IntOp $1 $1 + 1
-    IntCmp $1 900 captured capture captured
-  captured:
+  ; Keep the worker on one command while the fixture measures a held
+  ; position. An NSIS polling loop itself changes the native progress.
+  Sleep 30000
 SectionEnd
 Section "Uninstall"
   Nop
