@@ -79,7 +79,7 @@ function Comparison({ records, tokens, currencyCode, recordsPeriod, tokensPeriod
       {(['records', 'tokens'] as const).map(kind => {
         const byRecords = kind === 'records';
         const title = t(byRecords ? 'analytics.recordsAndCost' : 'analytics.tokenBreakdown');
-        const chartData = byRecords ? counts : parts;
+        const chartData: Array<typeof counts[number] | typeof parts[number]> = byRecords ? counts : parts;
         const query = byRecords ? records : tokens;
         const fields = byRecords ? recordFields : tokenFields;
         return (

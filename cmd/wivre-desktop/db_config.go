@@ -219,7 +219,7 @@ func pingDB(ctx context.Context, cfg dbConfig) error {
 	defer cancel()
 	err := db.Ping(ctx, cfg.Dialect, cfg.DSN)
 	if errors.Is(err, db.ErrForeignStorage) {
-		return errors.New(localized("该数据库不属于 Wivre。请选择空库或 Wivre 的数据目录。", "Choose an empty database or an existing Wivre data directory."))
+		return errors.New(formForeignDB)
 	}
 	return err
 }
@@ -241,15 +241,15 @@ func validateDesktopDSN(cfg dbConfig) error {
 	switch dbKindIndex(cfg.Dialect) {
 	case 0:
 		if postgres || mysql {
-			return errors.New(localized("请选择 SQLite 文件，或留空使用默认位置。", "Choose a SQLite file or leave the field blank to use the default."))
+			return errors.New(formSQLiteDSN)
 		}
 	case 1:
 		if sqlite || postgres || strings.HasPrefix(value, "mysql://") {
-			return errors.New(localized("请输入下方示例格式的 MySQL 连接地址。", "Enter a MySQL DSN in the format shown below."))
+			return errors.New(formMySQLDSN)
 		}
 	case 2:
 		if sqlite || mysql {
-			return errors.New(localized("请输入 PostgreSQL 连接地址或连接参数。", "Enter a PostgreSQL URL or connection parameters."))
+			return errors.New(formPostgresDSN)
 		}
 	}
 	return nil
