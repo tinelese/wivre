@@ -189,7 +189,7 @@ repo = "https://github.com/tinelese/wivre-recovery"
 
 ## 安装前
 
-Beta24 会升级 Wivre Beta23 的本机历史。请先保留一致备份，按[恢复指南](RECOVERY.md)操作。升级后不要用旧程序打开新库。Wivre 不再打开 AxonHub 数据库。Android 调试包独立安装，发行包仍需正式签名。文档中的旧版链接用于历史对照，本包对应的版本、文件和摘要以本页与 evidence 目录为准。
+Wivre {version} 会在首次启动时检查并升级 Wivre Beta23 和 Beta24 的本机历史。请先保留一致备份，按[恢复指南](RECOVERY.md)操作。升级后不要用旧程序打开新库。Wivre 不再打开 AxonHub 数据库。Android 调试包独立安装，发行包仍需正式签名。文档中的旧版链接用于历史对照，本包对应的版本、文件和摘要以本页与 evidence 目录为准。
 
 ## 已随本次构建验证
 

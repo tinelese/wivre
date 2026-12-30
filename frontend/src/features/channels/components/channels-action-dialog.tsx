@@ -2794,17 +2794,7 @@ export function ChannelsActionDialog({
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
-    if (isOAuthChannel) {
-      // The same connected Codex account can be refreshed by either
-      // supported sign-in method. Its provider and endpoint stay locked.
-      if (isCodexType && key === 'codex' && mode !== 'third-party') {
-        setIssue(null);
-        form.clearErrors('credentials');
-        setAuthMode(mode);
-        if (mode !== 'auth-json') setCodexAuthJSONText('');
-      }
-      return;
-    }
+    if (isOAuthChannel) return;
     setIssue(null);
     setShowApiKey(false);
     setShowAllSuggestions(false);
