@@ -1584,12 +1584,13 @@ func (s *RequestService) prepareResponseChunks(ctx context.Context, dataStorage 
 	if !storeChunks {
 		return nil, "", nil
 	}
-	var chunkBytes []objects.JSONRawMessage
+	var batch wivreEventBatch
+	chunkBytes := make([]objects.JSONRawMessage, 0, min(len(chunks), 4096))
 	for _, chunk := range chunks {
 		if shouldSkipStoredStreamChunk(chunk) {
 			continue
 		}
-		b, err := marshalStreamEventForStorage(chunk)
+		b, err := batch.marshal(chunk, len(chunks))
 		if err != nil {
 			log.Warn(ctx, "Failed to marshal chunk, skipping", log.Cause(err))
 			continue
@@ -1600,8 +1601,7 @@ func (s *RequestService) prepareResponseChunks(ctx context.Context, dataStorage 
 		return nil, "", nil
 	}
 	if s.shouldUseExternalStorage(ctx, dataStorage) {
-		// External storage keeps the exact marshaled bytes; only the jsonb column
-		// needs the reversible envelope prepared above.
+		// Only the database path uses Wivre stream frames.
 		payload, err := json.Marshal(chunkBytes)
 		if err != nil {
 			return nil, "", fmt.Errorf("failed to marshal all chunks: %w", err)

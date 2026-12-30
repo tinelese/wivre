@@ -121,7 +121,7 @@ func packResponse(body objects.JSONRawMessage, mode string) (objects.JSONRawMess
 	}
 	// A provider's literal marker is data. Preserve it without recursively
 	// interpreting a second marker after decoding.
-	required := HasResponseFrame(body) || isCompressedStoredPayload(body) ||
+	required := HasResponseFrame(body) || isExternalResponseBodyMarker(body) || isCompressedStoredPayload(body) ||
 		hasJSONNulEscape(body) || containsJSONSurrogateEscape(body)
 	if !required && len(body) < responseFrameThreshold(mode) {
 		return body, nil
@@ -155,14 +155,20 @@ func StoreDatabaseResponse[T responseWriter[T]](update T, body objects.JSONRawMe
 // Keep the already-marshaled events. A length prefix costs one to four bytes,
 // avoids an additional JSON pass and preserves original stream event boundaries.
 func packStream(chunks []objects.JSONRawMessage, mode string) ([]objects.JSONRawMessage, []byte) {
+	required := HasStreamFrame(chunks)
 	size := 0
 	for _, chunk := range chunks {
 		if len(chunk) == 0 || len(chunk) > frameLimit-size-binary.MaxVarintLen32 {
 			return chunks, nil
 		}
 		size += len(chunk) + binary.MaxVarintLen32
+		// Short streams can also contain escapes rejected or normalized by
+		// jsonb. Preserve their bytes even below the compression threshold.
+		if !required && bytes.IndexByte(chunk, '\\') >= 0 &&
+			(hasJSONNulEscape(chunk) || containsJSONSurrogateEscape(chunk)) {
+			required = true
+		}
 	}
-	required := HasStreamFrame(chunks)
 	if !required && size < responseFrameThreshold(mode) {
 		return chunks, nil
 	}
