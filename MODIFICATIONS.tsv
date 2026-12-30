@@ -2550,6 +2550,7 @@ edited	internal/server/orchestrator/websocket_socks_retry_test.go	internal/serve
 added	-	internal/server/orchestrator/wivre_compaction_fields_test.go
 added	-	internal/server/orchestrator/wivre_history_index.go
 added	-	internal/server/orchestrator/wivre_history_index_test.go
+added	-	internal/server/orchestrator/wivre_history_restore_test.go
 added	-	internal/server/orchestrator/wivre_responses_relay.go
 added	-	internal/server/orchestrator/wivre_responses_relay_test.go
 edited	internal/server/orchestrator/xai_reasoning_content.go	internal/server/orchestrator/xai_reasoning_content.go

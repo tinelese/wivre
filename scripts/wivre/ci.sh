@@ -237,6 +237,7 @@ matched_replay() {
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" beta25 || return 1
     mkdir -p "$OUT/evidence"
     cp internal/server/api/wivre_media_replay_test.go "$ref/internal/server/api/"
+    cp internal/server/orchestrator/wivre_history_restore_test.go "$ref/internal/server/orchestrator/"
     cp internal/server/biz/wivre_{owner,affinity}_replay_test.go "$ref/internal/server/biz/"
     # The request-scoped hint did not exist in Beta25. Leave the old context
     # unchanged, preserving the original calls to both persistence services.
@@ -252,6 +253,7 @@ GO
         tree="$ref"
         if [[ $version == current ]]; then tree="$PWD"; fi
         check "prepare-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version.test" ./internal/server/api || return 1
+        check "restore-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version-restore.test" ./internal/server/orchestrator || return 1
         check "owners-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version-owners.test" ./internal/server/biz || return 1
     done
     check media-loop-short env GOMAXPROCS=2 GOMEMLIMIT=512MiB "$OUT/current.test" \
@@ -267,8 +269,19 @@ GO
             WIVRE_OWNER_REPORT="$OUT/evidence/owners-$label.json" "$OUT/$version-owners.test" \
             -test.v -test.timeout=8m -test.run '^TestWivreOwnerReplay$' || return 1
         check "loop-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
-            WIVRE_LOOP_REPORT="$OUT/evidence/loop-$label.json" "$OUT/$version.test" \
+            WIVRE_RESTORE_DB="$OUT/archive-$label.db" WIVRE_LOOP_REPORT="$OUT/evidence/loop-$label.json" "$OUT/$version.test" \
             -test.v -test.timeout=15m -test.run '^TestWivreMediaLoop$' || return 1
+        # The database stays on the disposable runner. Restore in a
+        # separate process and export timings, counts and a digest only.
+        check "cold-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
+            WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$label.json" "$OUT/$version-restore.test" \
+            -test.v -test.timeout=10m -test.run '^TestWivreArchiveColdRead$' || return 1
+        if [[ $label == beta25-1 ]]; then
+            check cold-upgrade env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
+                WIVRE_RESTORE_REPORT="$OUT/evidence/cold-upgrade.json" "$OUT/current-restore.test" \
+                -test.v -test.timeout=10m -test.run '^TestWivreArchiveColdRead$' || return 1
+        fi
+        rm -- "$OUT/archive-$label.db"
         check "media-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
             WIVRE_MEDIA_REPORT="$OUT/evidence/media-$label.json" "$OUT/$version.test" \
             -test.v -test.timeout=8m -test.run '^TestWivreMediaReplay$' || return 1
