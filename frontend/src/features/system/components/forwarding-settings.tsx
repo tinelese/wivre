@@ -94,15 +94,15 @@ export function ForwardingSettings() {
   ];
   return (
     <section className='wivre-forwarding'>
-      <p>{t('system.forwarding.immediate')}</p>
       {rules.map(rule => (
         <div className='wivre-rule' key={rule.id}>
           <Label htmlFor={rule.id}>{t('system.' + rule.key + '.label')}</Label>
           <p id={rule.id + '-help'}>{t('system.' + rule.key + '.helpText')}</p>
-          <Switch id={rule.id} aria-describedby={rule.id + '-help'} checked={rule.checked}
+          <Switch id={rule.id} aria-describedby={rule.id + '-help forwarding-policy'} checked={rule.checked}
             onCheckedChange={rule.change} disabled={rule.disabled} />
         </div>
       ))}
+      <p id='forwarding-policy'>{t('system.forwarding.immediate')}</p>
     </section>
   );
 }

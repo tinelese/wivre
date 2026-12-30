@@ -7,7 +7,7 @@ import { expect } from '../../../frontend/node_modules/@playwright/test/index.mj
 
 // Compare every rendered frame while the second-level control changes.
 // A final-only check misses scroll jumps followed by a focus restoration.
-async function checkDirectory(page, visit) {
+async function checkDirectory(page, visit, capture) {
   const samples = [];
   const tree = page.locator('.settings-tree');
   const position = () => tree.evaluate(el => [el.scrollTop, el.getBoundingClientRect().y, el.clientHeight]);
@@ -62,6 +62,61 @@ async function checkDirectory(page, visit) {
       await exercise(prefix + key, control, () => expect(control).toHaveAttribute('aria-pressed', 'true'));
     }
   }
+  // Reuse the same layout for links and local tasks. Compare computed styles
+  // on the actual built pages, including overrides from global utilities.
+  let selection;
+  for (const [route, key] of [
+    ['/system/operations?tab=storage', 'storage'],
+    ['/system/operations?tab=backup', 'backup'],
+    ['/system/integrations?tab=claude-code', 'clients'],
+  ]) {
+    await open(route);
+    const active = page.locator('.wivre-settings-pane .setting-subpages :is([aria-pressed=true],[aria-current=page])');
+    await expect(active).toHaveCount(1);
+    const style = await active.evaluate(el => {
+      const css = getComputedStyle(el);
+      return [el.offsetHeight, css.fontSize, css.borderRadius, css.borderBottomWidth, css.borderBottomColor];
+    });
+    assert.ok(style[0] >= 44 && style[2] === '0px' && style[3] === '2px');
+    selection ??= style;
+    assert.deepEqual(style, selection, 'inconsistent setting switcher at ' + key);
+    if (key !== 'clients') await capture('settings-' + key);
+  }
+  let disclosure;
+  for (const [route, key, count] of [
+    ['/system/integrations?tab=claude-code', 'clients', 2],
+    ['/system/integrations?tab=webhook', 'events', 1],
+    ['/system/requests?tab=retry', 'retry', 2],
+  ]) {
+    await open(route);
+    const headings = page.locator('.wivre-edit-body details > summary');
+    for (let i = 0; i < count; ++i) {
+      const title = headings.nth(i);
+      await expect(title).toBeVisible();
+      const style = await title.evaluate(el => {
+        const css = getComputedStyle(el);
+        return [el.offsetHeight, css.fontSize, css.fontWeight, css.padding, css.listStyleType,
+          getComputedStyle(el, '::after').borderBottomWidth];
+      });
+      disclosure ??= style;
+      assert.ok(style[0] >= 44 && style[4] === 'none' && parseFloat(style[5]) > 0);
+      assert.deepEqual(style, disclosure, 'inconsistent expansion row at ' + key);
+      const group = title.locator('..');
+      await exercise(key + '-' + i, title, () => expect(group).toHaveJSProperty('open', true));
+      await title.press('Enter');
+      await expect(group).toHaveJSProperty('open', false);
+    }
+    if (key !== 'retry') {
+      await headings.first().evaluate(el => el.scrollIntoView({block:'center',behavior:'instant'}));
+      await capture('settings-' + key);
+    }
+  }
+  await open('/system/requests?tab=forwarding');
+  const forwarding = page.locator('.wivre-forwarding');
+  await expect(forwarding.locator(':scope > .wivre-rule:first-child')).toBeVisible();
+  await expect(forwarding.locator('[role=switch][aria-describedby$="forwarding-policy"]')).toHaveCount(3);
+  await expect(forwarding.locator('#forwarding-policy:last-child')).toBeVisible();
+  await capture('settings-forwarding');
   await open('/settings/appearance');
   const messages = page.locator('#messages [role=switch]');
   const old = await messages.getAttribute('aria-checked');
@@ -309,7 +364,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
       el.closest('section').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await capture('usage-' + width);
   }
-  const directory = await checkDirectory(page, visit);
+  const directory = await checkDirectory(page, visit, capture);
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
     measurements, directory, channelEditor, accountChoices: 4, usageTitles: 6, rapidFocusWidths: [1320, 390], totalTokens: 60,
   }, null, 2));

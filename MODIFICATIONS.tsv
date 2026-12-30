@@ -900,6 +900,7 @@ edited	frontend/src/features/system/components/quota-settings.test.mjs	frontend/
 edited	frontend/src/features/system/components/quota-settings.tsx	frontend/src/features/system/components/quota-settings.tsx
 edited	frontend/src/features/system/components/retry-settings.tsx	frontend/src/features/system/components/retry-settings.tsx
 edited	frontend/src/features/system/components/security-settings.tsx	frontend/src/features/system/components/security-settings.tsx
+added	-	frontend/src/features/system/components/setting-tasks.tsx
 added	-	frontend/src/features/system/components/settings-finder.tsx
 edited	frontend/src/features/system/components/storage-policy-settings.tsx	frontend/src/features/system/components/storage-policy-settings.tsx
 edited	frontend/src/features/system/components/storage-settings.tsx	frontend/src/features/system/components/storage-settings.tsx
