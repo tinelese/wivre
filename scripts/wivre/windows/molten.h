@@ -1,8 +1,14 @@
 // One clock per top-level NSIS window. The confirmation prompt may live on
 // the worker thread, so never share a mutable bitmap between the windows.
 enum { FLOW_TIMER=0x574D, FLOW_PANEL=4906, FLOW_START=232, BAND_HEIGHT=40 };
+typedef struct { float r,g,b,a; } Pigment;
+typedef struct {
+    int width,height,x,y;
+    Pigment *base;
+} FixedGlass;
 typedef struct {
     HWND ribbon, gauge;
+    FixedGlass top,track;
     DWORD previous, elapsed;
     BOOL active;
 } Flow;
@@ -27,6 +33,8 @@ static LRESULT CALLBACK flowProc(HWND root,UINT msg,WPARAM w,LPARAM l,UINT_PTR i
         KillTimer(root,FLOW_TIMER);
         RemovePropW(root,L"WivreFlow");
         RemoveWindowSubclass(root,flowProc,id);
+        if (flow->top.base) HeapFree(GetProcessHeap(),0,flow->top.base);
+        if (flow->track.base) HeapFree(GetProcessHeap(),0,flow->track.base);
         HeapFree(GetProcessHeap(),0,flow);
         return DefSubclassProc(root,msg,w,l);
     }
@@ -63,7 +71,6 @@ static void attachFlow(HWND root,HWND ribbon) {
 
 // All terms are in device-independent pixels. Write premultiplied BGRA on
 // Windows' desktop acrylic. Opaque mode uses the same pigment and optics.
-typedef struct { float r,g,b,a; } Pigment;
 static inline float unit(float n) { return n<0 ? 0 : n>1 ? 1 : n; }
 static inline float fade(float n) { n=unit(n); return n*n*(3-2*n); }
 static inline float halo(float d) { return 1.0f/(1+d*d); }
@@ -226,6 +233,29 @@ static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,flo
     return glass;
 }
 
+// Retain only the fixed tint, rim and frost in the two animated areas.
+// A child may be moved or replaced on a new NSIS page. Keep its cache local
+// to the owning window and rebuild it only if the pixel geometry changed.
+static const Pigment *fixedPigment(FixedGlass *cache,POINT p,int width,int height,float dip) {
+    if (width>4096 || height>512) return NULL;
+    if (cache->width==width && cache->height==height && cache->x==p.x && cache->y==p.y) return cache->base;
+    if (cache->base) HeapFree(GetProcessHeap(),0,cache->base);
+    cache->base=HeapAlloc(GetProcessHeap(),0,width*height*sizeof(Pigment));
+    cache->width=width;
+    cache->height=height;
+    cache->x=p.x;
+    cache->y=p.y;
+    if (cache->base) {
+        for (int x=0;x<width;++x) {
+            for (int y=0;y<height;++y) {
+                int ix=x+p.x,iy=y+p.y;
+                cache->base[x*height+y]=smokedGlass(ix,iy,(ix+.5f)*dip,(iy+.5f)*dip);
+            }
+        }
+    }
+    return cache->base;
+}
+
 // Paint directly into the top-down DIB which also receives static text.
 // Gradient and grain positions are relative to the outer frame, so that
 // child HWND edges don't reveal the boundaries of the GDI paint buffers.
@@ -245,7 +275,9 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
     float dip=96.0f/dpi;
     float seconds=0;
     Flow *flow=flowFor(root);
+    const Pigment *base=NULL;
     if (flow && part!=GLASS_FACE) {
+        base=fixedPigment(part==GLASS_CURRENT ? &flow->top : &flow->track,offset,r.right,r.bottom,dip);
         syncFlow(root,flow);
         if (motion) seconds=flow->elapsed*.001f;
     }
@@ -260,11 +292,15 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
         for (int y=0;y<r.bottom;++y) {
             int iy=offset.y+y;
             float row=(iy+.5f)*dip;
-            Pigment c=smokedGlass(ix,iy,screen,row);
+            Pigment c=base ? base[x*r.bottom+y] : smokedGlass(ix,iy,screen,row);
             if (part==GLASS_CURRENT) c=lavaVeil(c,current,row,r.bottom*dip);
             if (part==GLASS_PROGRESS) c=moltenGauge(c,emission,local,(y+.5f)*dip,length,head);
             pigmentPixel(bits+y*stride+x,c,acrylic);
         }
     }
+#ifdef WIVRE_PREVIEW
+    const WCHAR *counter=part==GLASS_FACE ? L"WivreFaces" : part==GLASS_CURRENT ? L"WivreRibbons" : L"WivreTracks";
+    SetPropW(root,counter,(HANDLE)((UINT_PTR)GetPropW(root,counter)+1));
+#endif
     return TRUE;
 }
