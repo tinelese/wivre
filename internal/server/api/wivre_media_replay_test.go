@@ -184,11 +184,11 @@ func TestWivreMediaReplay(t *testing.T) {
 	}
 	images := mediaImagePair(t, size)
 	var samples []mediaSample
-	for _, scenario := range []string{"native", "codex", "text", "disabled", "explicit"} {
+	for _, scenario := range []string{"native", "codex", "text", "disabled", "explicit", "tool"} {
 		t.Run(scenario, func(t *testing.T) {
 			server, requests := mediaProvider(t)
 			client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
-				if scenario == "codex" {
+				if scenario == "codex" || scenario == "tool" {
 					c.SetType(channel.TypeCodex)
 				}
 				c.SetEndpoints([]objects.ChannelEndpoint{{APIFormat: "openai/responses-ws"}})
@@ -203,7 +203,11 @@ func TestWivreMediaReplay(t *testing.T) {
 			turns := rounds
 			history := []string{}
 			hasMedia := scenario != "text"
-			canShorten := scenario == "native" || scenario == "codex"
+			canShorten := scenario == "native" || scenario == "codex" || scenario == "tool"
+			imagePath := "input.0.content.1.image_url"
+			if scenario == "tool" {
+				imagePath = "input.2.output.1.image_url"
+			}
 			if canShorten {
 				turns++ // final negative control changes just one pixel
 			} else if scenario != "text" {
@@ -217,8 +221,18 @@ func TestWivreMediaReplay(t *testing.T) {
 				}
 				if hasMedia && (step == 1 || pixel == 1) {
 					imageItem := fmt.Sprintf(`{"type":"message","role":"user","content":[{"type":"input_text","text":"look"},{"type":"input_image","image_url":%q}]}`, images[pixel])
+					if scenario == "tool" {
+						imageItem = fmt.Sprintf(`{"type":"function_call_output","call_id":"call_shot","output":[{"type":"input_text","text":"screen"},{"type":"input_image","detail":"auto","image_url":%q}]}`, images[pixel])
+						if step == 1 {
+							history = append(history,
+								`{"type":"message","role":"user","content":"inspect the view"}`,
+								`{"type":"function_call","call_id":"call_shot","name":"screen","arguments":"{}"}`)
+						}
+					}
 					if step == 1 {
 						history = append(history, imageItem)
+					} else if scenario == "tool" {
+						history[2] = imageItem
 					} else {
 						history[0] = imageItem
 					}
@@ -255,7 +269,7 @@ func TestWivreMediaReplay(t *testing.T) {
 					require.Equal(t, int64(1), gjson.GetBytes(received.data, "input.#").Int())
 					require.Equal(t, fmt.Sprintf("next-%02d", step), gjson.GetBytes(received.data, "input.0.content.0.text").String())
 				} else if hasMedia {
-					actual := gjson.GetBytes(received.data, "input.0.content.1.image_url").String()
+					actual := gjson.GetBytes(received.data, imagePath).String()
 					require.Equal(t, sha256.Sum256([]byte(images[pixel])), sha256.Sum256([]byte(actual)))
 				}
 				lastConn = received.conn

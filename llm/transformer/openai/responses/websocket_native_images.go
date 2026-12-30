@@ -128,13 +128,59 @@ func (l *webSocketLease) prepareNativeImages(ctx context.Context, payload map[st
 	payload["previous_response_id"] = id
 }
 
+// Only self-contained message and tool parts are stable across turns.
+// Reusing a URL or file reference is not proof of identical pixels.
+func nativeImageParts(raw any) (image, safe bool) {
+	if _, text := raw.(string); text {
+		return false, true
+	}
+	parts, ok := raw.([]any)
+	if !ok || len(parts) == 0 {
+		return false, false
+	}
+	for _, part := range parts {
+		content, _ := part.(map[string]any)
+		if content["file_id"] != nil || content["file_url"] != nil || content["encrypted_content"] != nil {
+			return false, false
+		}
+		switch content["type"] {
+		case "input_text", "output_text":
+			if _, ok := content["text"].(string); !ok {
+				return false, false
+			}
+		case "input_image":
+			url, _ := content["image_url"].(string)
+			header, data, ok := strings.Cut(url, ",")
+			if !ok || data == "" {
+				return false, false
+			}
+			switch header {
+			case "data:image/png;base64", "data:image/webp;base64", "data:image/jpeg;base64", "data:image/gif;base64":
+				image = image || len(data) >= minInlineImage
+			default:
+				return false, false
+			}
+		default:
+			return false, false
+		}
+	}
+	return image, true
+}
+
 func nativeImageHistory(items []any) bool {
 	found := false
+	// A tool result must refer to exactly one earlier call of its own
+	// type. Keep completed IDs marked to reject ambiguous replays.
+	calls := map[string]string{}
+	pending := 0
 	for _, raw := range items {
 		item, ok := raw.(map[string]any)
-		if !ok {
+		if !ok || item["encrypted_function_args"] != nil || item["file_id"] != nil ||
+			(item["status"] != nil && item["status"] != "completed") ||
+			(item["type"] != "reasoning" && item["encrypted_content"] != nil) {
 			return false
 		}
+		call, _ := item["call_id"].(string)
 		switch item["type"] {
 		case "message", nil:
 			switch item["role"] {
@@ -142,28 +188,28 @@ func nativeImageHistory(items []any) bool {
 			default:
 				return false
 			}
-			parts, _ := item["content"].([]any)
-			for _, part := range parts {
-				content, _ := part.(map[string]any)
-				switch content["type"] {
-				case "input_text", "output_text":
-				case "input_image":
-					url, _ := content["image_url"].(string)
-					if !strings.HasPrefix(url, "data:image/") {
-						// A remote URL can serve different bytes next turn.
-						return false
-					}
-					if len(url) >= minInlineImage {
-						found = true
-					}
-				default:
-					return false
-				}
-			}
-		case "function_call", "function_call_output", "custom_tool_call", "custom_tool_call_output":
-			if _, ok := item["call_id"].(string); !ok {
+			image, safe := nativeImageParts(item["content"])
+			if !safe {
 				return false
 			}
+			found = found || image
+		case "function_call", "custom_tool_call":
+			if _, duplicate := calls[call]; duplicate || !nativeToolArguments(item) {
+				return false
+			}
+			calls[call] = item["type"].(string) + "_output"
+			pending++
+		case "function_call_output", "custom_tool_call_output":
+			if call == "" || calls[call] != item["type"] {
+				return false
+			}
+			calls[call] = ""
+			pending--
+			image, safe := nativeImageParts(item["output"])
+			if !safe {
+				return false
+			}
+			found = found || image
 		case "reasoning":
 			if encrypted, _ := item["encrypted_content"].(string); encrypted == "" {
 				return false
@@ -172,7 +218,18 @@ func nativeImageHistory(items []any) bool {
 			return false
 		}
 	}
-	return found
+	return found && pending == 0
+}
+
+func nativeToolArguments(item map[string]any) bool {
+	field := "arguments"
+	if item["type"] == "custom_tool_call" {
+		field = "input"
+	}
+	call, _ := item["call_id"].(string)
+	name, _ := item["name"].(string)
+	_, ok := item[field].(string)
+	return ok && call != "" && name != "" && item["encrypted_function_args"] == nil
 }
 
 // Only a complete, self-contained terminal output may extend the prefix.
@@ -236,15 +293,12 @@ func (t *nativeImageTurn) complete(id string, raw []byte) webSocketInput {
 				return webSocketInput{}
 			}
 		case "function_call", "custom_tool_call":
-			field := "arguments"
-			if item["type"] == "custom_tool_call" {
-				field = "input"
-			}
-			call, _ := item["call_id"].(string)
-			name, _ := item["name"].(string)
-			if _, ok := item[field].(string); !ok || call == "" || name == "" {
+			if !nativeToolArguments(item) {
 				return webSocketInput{}
 			}
+			// The outbound converter preserves call_id, name, namespace
+			// and arguments, and omits the transient output item ID.
+			delete(item, "id")
 		default:
 			return webSocketInput{}
 		}

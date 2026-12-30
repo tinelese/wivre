@@ -32,10 +32,10 @@ def summary(samples):
 result = {}
 for name, rows in runs.items():
     by_case = {}
-    for scenario in ("native", "codex", "disabled", "text", "explicit"):
+    for scenario in ("native", "codex", "disabled", "text", "explicit", "tool"):
         values = [s for s in rows if s["Scenario"] == scenario]
         assert values
-        if scenario in ("native", "codex"):
+        if scenario in ("native", "codex", "tool"):
             eligible = values[1:-1]
             assert len(eligible) == 24 and all(s["Delta"] == name.startswith("current") for s in eligible)
             assert not values[0]["Delta"] and not values[-1]["Delta"]

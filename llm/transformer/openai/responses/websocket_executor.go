@@ -724,7 +724,7 @@ func (e *WebSocketExecutor) acquirePreparedLease(ctx context.Context, request *h
 		}
 	}
 	if lease.native && lease.pooled != nil {
-		lease.prepareNativeImages(ctx, payload, request.AllowNativeImageReplay)
+		lease.prepareNativeImages(ctx, payload, request.AllowNativeImageReplay && len(request.Body) >= minInlineImage)
 	}
 	if attempt := shared.GetResponsesAttempt(ctx); attempt != nil {
 		origin := attempt.Origin()
