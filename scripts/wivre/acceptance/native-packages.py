@@ -57,7 +57,9 @@ def capture_windows(process, view):
         "powershell", "-NoProfile", "-NonInteractive", "-File",
         str(Path(__file__).with_name("capture-desktop.ps1")),
         "-ApplicationId", str(process.pid), "-OutputFile", str(target), "-View", view,
-    ], stdin=subprocess.DEVNULL, timeout=55, check=True)
+    ], stdin=subprocess.DEVNULL, timeout=85, check=True)
+    if view == "workspace":
+        require(target.with_name("windows-personal.png").is_file(), "Missing activated desktop workspace")
     require(target.is_file() and target.read_bytes()[:8] == bytes.fromhex("89504e470d0a1a0a"), "Invalid PNG")
 
 
