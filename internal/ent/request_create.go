@@ -209,6 +209,18 @@ func (_c *RequestCreate) SetResponseHeaders(v objects.JSONRawMessage) *RequestCr
 	return _c
 }
 
+// SetResponseFrame sets the "response_frame" field.
+func (_c *RequestCreate) SetResponseFrame(v []byte) *RequestCreate {
+	_c.mutation.SetResponseFrame(v)
+	return _c
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (_c *RequestCreate) SetResponseChunksFrame(v []byte) *RequestCreate {
+	_c.mutation.SetResponseChunksFrame(v)
+	return _c
+}
+
 // SetResponseBody sets the "response_body" field.
 func (_c *RequestCreate) SetResponseBody(v objects.JSONRawMessage) *RequestCreate {
 	_c.mutation.SetResponseBody(v)
@@ -675,6 +687,14 @@ func (_c *RequestCreate) createSpec() (*Request, *sqlgraph.CreateSpec) {
 		_spec.SetField(request.FieldResponseHeaders, field.TypeJSON, value)
 		_node.ResponseHeaders = value
 	}
+	if value, ok := _c.mutation.ResponseFrame(); ok {
+		_spec.SetField(request.FieldResponseFrame, field.TypeBytes, value)
+		_node.ResponseFrame = value
+	}
+	if value, ok := _c.mutation.ResponseChunksFrame(); ok {
+		_spec.SetField(request.FieldResponseChunksFrame, field.TypeBytes, value)
+		_node.ResponseChunksFrame = value
+	}
 	if value, ok := _c.mutation.ResponseBody(); ok {
 		_spec.SetField(request.FieldResponseBody, field.TypeJSON, value)
 		_node.ResponseBody = value
@@ -973,6 +993,42 @@ func (u *RequestUpsert) UpdateResponseHeaders() *RequestUpsert {
 // ClearResponseHeaders clears the value of the "response_headers" field.
 func (u *RequestUpsert) ClearResponseHeaders() *RequestUpsert {
 	u.SetNull(request.FieldResponseHeaders)
+	return u
+}
+
+// SetResponseFrame sets the "response_frame" field.
+func (u *RequestUpsert) SetResponseFrame(v []byte) *RequestUpsert {
+	u.Set(request.FieldResponseFrame, v)
+	return u
+}
+
+// UpdateResponseFrame sets the "response_frame" field to the value that was provided on create.
+func (u *RequestUpsert) UpdateResponseFrame() *RequestUpsert {
+	u.SetExcluded(request.FieldResponseFrame)
+	return u
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (u *RequestUpsert) ClearResponseFrame() *RequestUpsert {
+	u.SetNull(request.FieldResponseFrame)
+	return u
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (u *RequestUpsert) SetResponseChunksFrame(v []byte) *RequestUpsert {
+	u.Set(request.FieldResponseChunksFrame, v)
+	return u
+}
+
+// UpdateResponseChunksFrame sets the "response_chunks_frame" field to the value that was provided on create.
+func (u *RequestUpsert) UpdateResponseChunksFrame() *RequestUpsert {
+	u.SetExcluded(request.FieldResponseChunksFrame)
+	return u
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (u *RequestUpsert) ClearResponseChunksFrame() *RequestUpsert {
+	u.SetNull(request.FieldResponseChunksFrame)
 	return u
 }
 
@@ -1355,6 +1411,48 @@ func (u *RequestUpsertOne) UpdateResponseHeaders() *RequestUpsertOne {
 func (u *RequestUpsertOne) ClearResponseHeaders() *RequestUpsertOne {
 	return u.Update(func(s *RequestUpsert) {
 		s.ClearResponseHeaders()
+	})
+}
+
+// SetResponseFrame sets the "response_frame" field.
+func (u *RequestUpsertOne) SetResponseFrame(v []byte) *RequestUpsertOne {
+	return u.Update(func(s *RequestUpsert) {
+		s.SetResponseFrame(v)
+	})
+}
+
+// UpdateResponseFrame sets the "response_frame" field to the value that was provided on create.
+func (u *RequestUpsertOne) UpdateResponseFrame() *RequestUpsertOne {
+	return u.Update(func(s *RequestUpsert) {
+		s.UpdateResponseFrame()
+	})
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (u *RequestUpsertOne) ClearResponseFrame() *RequestUpsertOne {
+	return u.Update(func(s *RequestUpsert) {
+		s.ClearResponseFrame()
+	})
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (u *RequestUpsertOne) SetResponseChunksFrame(v []byte) *RequestUpsertOne {
+	return u.Update(func(s *RequestUpsert) {
+		s.SetResponseChunksFrame(v)
+	})
+}
+
+// UpdateResponseChunksFrame sets the "response_chunks_frame" field to the value that was provided on create.
+func (u *RequestUpsertOne) UpdateResponseChunksFrame() *RequestUpsertOne {
+	return u.Update(func(s *RequestUpsert) {
+		s.UpdateResponseChunksFrame()
+	})
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (u *RequestUpsertOne) ClearResponseChunksFrame() *RequestUpsertOne {
+	return u.Update(func(s *RequestUpsert) {
+		s.ClearResponseChunksFrame()
 	})
 }
 
@@ -1941,6 +2039,48 @@ func (u *RequestUpsertBulk) UpdateResponseHeaders() *RequestUpsertBulk {
 func (u *RequestUpsertBulk) ClearResponseHeaders() *RequestUpsertBulk {
 	return u.Update(func(s *RequestUpsert) {
 		s.ClearResponseHeaders()
+	})
+}
+
+// SetResponseFrame sets the "response_frame" field.
+func (u *RequestUpsertBulk) SetResponseFrame(v []byte) *RequestUpsertBulk {
+	return u.Update(func(s *RequestUpsert) {
+		s.SetResponseFrame(v)
+	})
+}
+
+// UpdateResponseFrame sets the "response_frame" field to the value that was provided on create.
+func (u *RequestUpsertBulk) UpdateResponseFrame() *RequestUpsertBulk {
+	return u.Update(func(s *RequestUpsert) {
+		s.UpdateResponseFrame()
+	})
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (u *RequestUpsertBulk) ClearResponseFrame() *RequestUpsertBulk {
+	return u.Update(func(s *RequestUpsert) {
+		s.ClearResponseFrame()
+	})
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (u *RequestUpsertBulk) SetResponseChunksFrame(v []byte) *RequestUpsertBulk {
+	return u.Update(func(s *RequestUpsert) {
+		s.SetResponseChunksFrame(v)
+	})
+}
+
+// UpdateResponseChunksFrame sets the "response_chunks_frame" field to the value that was provided on create.
+func (u *RequestUpsertBulk) UpdateResponseChunksFrame() *RequestUpsertBulk {
+	return u.Update(func(s *RequestUpsert) {
+		s.UpdateResponseChunksFrame()
+	})
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (u *RequestUpsertBulk) ClearResponseChunksFrame() *RequestUpsertBulk {
+	return u.Update(func(s *RequestUpsert) {
+		s.ClearResponseChunksFrame()
 	})
 }
 

@@ -58,6 +58,10 @@ type RequestExecution struct {
 	RequestBodyChunked bool `json:"request_body_chunked,omitempty"`
 	// Response headers received from the upstream provider, with sensitive values masked
 	ResponseHeaders objects.JSONRawMessage `json:"response_headers,omitempty"`
+	// Wivre response frame, read with the corresponding response_body marker
+	ResponseFrame []byte `json:"-"`
+	// Wivre stream frame, read independently of the final response
+	ResponseChunksFrame []byte `json:"-"`
 	// ResponseBody holds the value of the "response_body" field.
 	ResponseBody objects.JSONRawMessage `json:"response_body,omitempty"`
 	// ResponseChunks holds the value of the "response_chunks" field.
@@ -154,7 +158,7 @@ func (*RequestExecution) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case requestexecution.FieldRequestBody, requestexecution.FieldResponseHeaders, requestexecution.FieldResponseBody, requestexecution.FieldResponseChunks, requestexecution.FieldRequestHeaders:
+		case requestexecution.FieldRequestBody, requestexecution.FieldResponseHeaders, requestexecution.FieldResponseFrame, requestexecution.FieldResponseChunksFrame, requestexecution.FieldResponseBody, requestexecution.FieldResponseChunks, requestexecution.FieldRequestHeaders:
 			values[i] = new([]byte)
 		case requestexecution.FieldRequestBodyChunked, requestexecution.FieldStream, requestexecution.FieldPassThroughApplied:
 			values[i] = new(sql.NullBool)
@@ -301,6 +305,18 @@ func (_m *RequestExecution) assignValues(columns []string, values []any) error {
 				if err := json.Unmarshal(*value, &_m.ResponseHeaders); err != nil {
 					return fmt.Errorf("unmarshal field response_headers: %w", err)
 				}
+			}
+		case requestexecution.FieldResponseFrame:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field response_frame", values[i])
+			} else if value != nil {
+				_m.ResponseFrame = *value
+			}
+		case requestexecution.FieldResponseChunksFrame:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field response_chunks_frame", values[i])
+			} else if value != nil {
+				_m.ResponseChunksFrame = *value
 			}
 		case requestexecution.FieldResponseBody:
 			if value, ok := values[i].(*[]byte); !ok {
@@ -503,6 +519,10 @@ func (_m *RequestExecution) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("response_headers=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ResponseHeaders))
+	builder.WriteString(", ")
+	builder.WriteString("response_frame=<sensitive>")
+	builder.WriteString(", ")
+	builder.WriteString("response_chunks_frame=<sensitive>")
 	builder.WriteString(", ")
 	builder.WriteString("response_body=")
 	builder.WriteString(fmt.Sprintf("%v", _m.ResponseBody))

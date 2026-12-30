@@ -21325,6 +21325,8 @@ type RequestMutation struct {
 	request_body_chunked              *bool
 	response_headers                  *objects.JSONRawMessage
 	appendresponse_headers            objects.JSONRawMessage
+	response_frame                    *[]byte
+	response_chunks_frame             *[]byte
 	response_body                     *objects.JSONRawMessage
 	appendresponse_body               objects.JSONRawMessage
 	response_chunks                   *[]objects.JSONRawMessage
@@ -22165,6 +22167,104 @@ func (m *RequestMutation) ResetResponseHeaders() {
 	m.response_headers = nil
 	m.appendresponse_headers = nil
 	delete(m.clearedFields, request.FieldResponseHeaders)
+}
+
+// SetResponseFrame sets the "response_frame" field.
+func (m *RequestMutation) SetResponseFrame(b []byte) {
+	m.response_frame = &b
+}
+
+// ResponseFrame returns the value of the "response_frame" field in the mutation.
+func (m *RequestMutation) ResponseFrame() (r []byte, exists bool) {
+	v := m.response_frame
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResponseFrame returns the old "response_frame" field's value of the Request entity.
+// If the Request object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RequestMutation) OldResponseFrame(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResponseFrame is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResponseFrame requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResponseFrame: %w", err)
+	}
+	return oldValue.ResponseFrame, nil
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (m *RequestMutation) ClearResponseFrame() {
+	m.response_frame = nil
+	m.clearedFields[request.FieldResponseFrame] = struct{}{}
+}
+
+// ResponseFrameCleared returns if the "response_frame" field was cleared in this mutation.
+func (m *RequestMutation) ResponseFrameCleared() bool {
+	_, ok := m.clearedFields[request.FieldResponseFrame]
+	return ok
+}
+
+// ResetResponseFrame resets all changes to the "response_frame" field.
+func (m *RequestMutation) ResetResponseFrame() {
+	m.response_frame = nil
+	delete(m.clearedFields, request.FieldResponseFrame)
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (m *RequestMutation) SetResponseChunksFrame(b []byte) {
+	m.response_chunks_frame = &b
+}
+
+// ResponseChunksFrame returns the value of the "response_chunks_frame" field in the mutation.
+func (m *RequestMutation) ResponseChunksFrame() (r []byte, exists bool) {
+	v := m.response_chunks_frame
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResponseChunksFrame returns the old "response_chunks_frame" field's value of the Request entity.
+// If the Request object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RequestMutation) OldResponseChunksFrame(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResponseChunksFrame is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResponseChunksFrame requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResponseChunksFrame: %w", err)
+	}
+	return oldValue.ResponseChunksFrame, nil
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (m *RequestMutation) ClearResponseChunksFrame() {
+	m.response_chunks_frame = nil
+	m.clearedFields[request.FieldResponseChunksFrame] = struct{}{}
+}
+
+// ResponseChunksFrameCleared returns if the "response_chunks_frame" field was cleared in this mutation.
+func (m *RequestMutation) ResponseChunksFrameCleared() bool {
+	_, ok := m.clearedFields[request.FieldResponseChunksFrame]
+	return ok
+}
+
+// ResetResponseChunksFrame resets all changes to the "response_chunks_frame" field.
+func (m *RequestMutation) ResetResponseChunksFrame() {
+	m.response_chunks_frame = nil
+	delete(m.clearedFields, request.FieldResponseChunksFrame)
 }
 
 // SetResponseBody sets the "response_body" field.
@@ -23284,7 +23384,7 @@ func (m *RequestMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RequestMutation) Fields() []string {
-	fields := make([]string, 0, 30)
+	fields := make([]string, 0, 32)
 	if m.created_at != nil {
 		fields = append(fields, request.FieldCreatedAt)
 	}
@@ -23329,6 +23429,12 @@ func (m *RequestMutation) Fields() []string {
 	}
 	if m.response_headers != nil {
 		fields = append(fields, request.FieldResponseHeaders)
+	}
+	if m.response_frame != nil {
+		fields = append(fields, request.FieldResponseFrame)
+	}
+	if m.response_chunks_frame != nil {
+		fields = append(fields, request.FieldResponseChunksFrame)
 	}
 	if m.response_body != nil {
 		fields = append(fields, request.FieldResponseBody)
@@ -23413,6 +23519,10 @@ func (m *RequestMutation) Field(name string) (ent.Value, bool) {
 		return m.RequestBodyChunked()
 	case request.FieldResponseHeaders:
 		return m.ResponseHeaders()
+	case request.FieldResponseFrame:
+		return m.ResponseFrame()
+	case request.FieldResponseChunksFrame:
+		return m.ResponseChunksFrame()
 	case request.FieldResponseBody:
 		return m.ResponseBody()
 	case request.FieldResponseChunks:
@@ -23482,6 +23592,10 @@ func (m *RequestMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldRequestBodyChunked(ctx)
 	case request.FieldResponseHeaders:
 		return m.OldResponseHeaders(ctx)
+	case request.FieldResponseFrame:
+		return m.OldResponseFrame(ctx)
+	case request.FieldResponseChunksFrame:
+		return m.OldResponseChunksFrame(ctx)
 	case request.FieldResponseBody:
 		return m.OldResponseBody(ctx)
 	case request.FieldResponseChunks:
@@ -23625,6 +23739,20 @@ func (m *RequestMutation) SetField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetResponseHeaders(v)
+		return nil
+	case request.FieldResponseFrame:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResponseFrame(v)
+		return nil
+	case request.FieldResponseChunksFrame:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResponseChunksFrame(v)
 		return nil
 	case request.FieldResponseBody:
 		v, ok := value.(objects.JSONRawMessage)
@@ -23845,6 +23973,12 @@ func (m *RequestMutation) ClearedFields() []string {
 	if m.FieldCleared(request.FieldResponseHeaders) {
 		fields = append(fields, request.FieldResponseHeaders)
 	}
+	if m.FieldCleared(request.FieldResponseFrame) {
+		fields = append(fields, request.FieldResponseFrame)
+	}
+	if m.FieldCleared(request.FieldResponseChunksFrame) {
+		fields = append(fields, request.FieldResponseChunksFrame)
+	}
 	if m.FieldCleared(request.FieldResponseBody) {
 		fields = append(fields, request.FieldResponseBody)
 	}
@@ -23909,6 +24043,12 @@ func (m *RequestMutation) ClearField(name string) error {
 		return nil
 	case request.FieldResponseHeaders:
 		m.ClearResponseHeaders()
+		return nil
+	case request.FieldResponseFrame:
+		m.ClearResponseFrame()
+		return nil
+	case request.FieldResponseChunksFrame:
+		m.ClearResponseChunksFrame()
 		return nil
 	case request.FieldResponseBody:
 		m.ClearResponseBody()
@@ -23992,6 +24132,12 @@ func (m *RequestMutation) ResetField(name string) error {
 		return nil
 	case request.FieldResponseHeaders:
 		m.ResetResponseHeaders()
+		return nil
+	case request.FieldResponseFrame:
+		m.ResetResponseFrame()
+		return nil
+	case request.FieldResponseChunksFrame:
+		m.ResetResponseChunksFrame()
 		return nil
 	case request.FieldResponseBody:
 		m.ResetResponseBody()
@@ -25708,6 +25854,8 @@ type RequestExecutionMutation struct {
 	request_body_chunked              *bool
 	response_headers                  *objects.JSONRawMessage
 	appendresponse_headers            objects.JSONRawMessage
+	response_frame                    *[]byte
+	response_chunks_frame             *[]byte
 	response_body                     *objects.JSONRawMessage
 	appendresponse_body               objects.JSONRawMessage
 	response_chunks                   *[]objects.JSONRawMessage
@@ -26690,6 +26838,104 @@ func (m *RequestExecutionMutation) ResetResponseHeaders() {
 	delete(m.clearedFields, requestexecution.FieldResponseHeaders)
 }
 
+// SetResponseFrame sets the "response_frame" field.
+func (m *RequestExecutionMutation) SetResponseFrame(b []byte) {
+	m.response_frame = &b
+}
+
+// ResponseFrame returns the value of the "response_frame" field in the mutation.
+func (m *RequestExecutionMutation) ResponseFrame() (r []byte, exists bool) {
+	v := m.response_frame
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResponseFrame returns the old "response_frame" field's value of the RequestExecution entity.
+// If the RequestExecution object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RequestExecutionMutation) OldResponseFrame(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResponseFrame is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResponseFrame requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResponseFrame: %w", err)
+	}
+	return oldValue.ResponseFrame, nil
+}
+
+// ClearResponseFrame clears the value of the "response_frame" field.
+func (m *RequestExecutionMutation) ClearResponseFrame() {
+	m.response_frame = nil
+	m.clearedFields[requestexecution.FieldResponseFrame] = struct{}{}
+}
+
+// ResponseFrameCleared returns if the "response_frame" field was cleared in this mutation.
+func (m *RequestExecutionMutation) ResponseFrameCleared() bool {
+	_, ok := m.clearedFields[requestexecution.FieldResponseFrame]
+	return ok
+}
+
+// ResetResponseFrame resets all changes to the "response_frame" field.
+func (m *RequestExecutionMutation) ResetResponseFrame() {
+	m.response_frame = nil
+	delete(m.clearedFields, requestexecution.FieldResponseFrame)
+}
+
+// SetResponseChunksFrame sets the "response_chunks_frame" field.
+func (m *RequestExecutionMutation) SetResponseChunksFrame(b []byte) {
+	m.response_chunks_frame = &b
+}
+
+// ResponseChunksFrame returns the value of the "response_chunks_frame" field in the mutation.
+func (m *RequestExecutionMutation) ResponseChunksFrame() (r []byte, exists bool) {
+	v := m.response_chunks_frame
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// OldResponseChunksFrame returns the old "response_chunks_frame" field's value of the RequestExecution entity.
+// If the RequestExecution object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RequestExecutionMutation) OldResponseChunksFrame(ctx context.Context) (v []byte, err error) {
+	if !m.op.Is(OpUpdateOne) {
+		return v, errors.New("OldResponseChunksFrame is only allowed on UpdateOne operations")
+	}
+	if m.id == nil || m.oldValue == nil {
+		return v, errors.New("OldResponseChunksFrame requires an ID field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldResponseChunksFrame: %w", err)
+	}
+	return oldValue.ResponseChunksFrame, nil
+}
+
+// ClearResponseChunksFrame clears the value of the "response_chunks_frame" field.
+func (m *RequestExecutionMutation) ClearResponseChunksFrame() {
+	m.response_chunks_frame = nil
+	m.clearedFields[requestexecution.FieldResponseChunksFrame] = struct{}{}
+}
+
+// ResponseChunksFrameCleared returns if the "response_chunks_frame" field was cleared in this mutation.
+func (m *RequestExecutionMutation) ResponseChunksFrameCleared() bool {
+	_, ok := m.clearedFields[requestexecution.FieldResponseChunksFrame]
+	return ok
+}
+
+// ResetResponseChunksFrame resets all changes to the "response_chunks_frame" field.
+func (m *RequestExecutionMutation) ResetResponseChunksFrame() {
+	m.response_chunks_frame = nil
+	delete(m.clearedFields, requestexecution.FieldResponseChunksFrame)
+}
+
 // SetResponseBody sets the "response_body" field.
 func (m *RequestExecutionMutation) SetResponseBody(orm objects.JSONRawMessage) {
 	m.response_body = &orm
@@ -27540,7 +27786,7 @@ func (m *RequestExecutionMutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *RequestExecutionMutation) Fields() []string {
-	fields := make([]string, 0, 30)
+	fields := make([]string, 0, 32)
 	if m.created_at != nil {
 		fields = append(fields, requestexecution.FieldCreatedAt)
 	}
@@ -27594,6 +27840,12 @@ func (m *RequestExecutionMutation) Fields() []string {
 	}
 	if m.response_headers != nil {
 		fields = append(fields, requestexecution.FieldResponseHeaders)
+	}
+	if m.response_frame != nil {
+		fields = append(fields, requestexecution.FieldResponseFrame)
+	}
+	if m.response_chunks_frame != nil {
+		fields = append(fields, requestexecution.FieldResponseChunksFrame)
 	}
 	if m.response_body != nil {
 		fields = append(fields, requestexecution.FieldResponseBody)
@@ -27675,6 +27927,10 @@ func (m *RequestExecutionMutation) Field(name string) (ent.Value, bool) {
 		return m.RequestBodyChunked()
 	case requestexecution.FieldResponseHeaders:
 		return m.ResponseHeaders()
+	case requestexecution.FieldResponseFrame:
+		return m.ResponseFrame()
+	case requestexecution.FieldResponseChunksFrame:
+		return m.ResponseChunksFrame()
 	case requestexecution.FieldResponseBody:
 		return m.ResponseBody()
 	case requestexecution.FieldResponseChunks:
@@ -27744,6 +28000,10 @@ func (m *RequestExecutionMutation) OldField(ctx context.Context, name string) (e
 		return m.OldRequestBodyChunked(ctx)
 	case requestexecution.FieldResponseHeaders:
 		return m.OldResponseHeaders(ctx)
+	case requestexecution.FieldResponseFrame:
+		return m.OldResponseFrame(ctx)
+	case requestexecution.FieldResponseChunksFrame:
+		return m.OldResponseChunksFrame(ctx)
 	case requestexecution.FieldResponseBody:
 		return m.OldResponseBody(ctx)
 	case requestexecution.FieldResponseChunks:
@@ -27902,6 +28162,20 @@ func (m *RequestExecutionMutation) SetField(name string, value ent.Value) error 
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.SetResponseHeaders(v)
+		return nil
+	case requestexecution.FieldResponseFrame:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResponseFrame(v)
+		return nil
+	case requestexecution.FieldResponseChunksFrame:
+		v, ok := value.([]byte)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetResponseChunksFrame(v)
 		return nil
 	case requestexecution.FieldResponseBody:
 		v, ok := value.(objects.JSONRawMessage)
@@ -28122,6 +28396,12 @@ func (m *RequestExecutionMutation) ClearedFields() []string {
 	if m.FieldCleared(requestexecution.FieldResponseHeaders) {
 		fields = append(fields, requestexecution.FieldResponseHeaders)
 	}
+	if m.FieldCleared(requestexecution.FieldResponseFrame) {
+		fields = append(fields, requestexecution.FieldResponseFrame)
+	}
+	if m.FieldCleared(requestexecution.FieldResponseChunksFrame) {
+		fields = append(fields, requestexecution.FieldResponseChunksFrame)
+	}
 	if m.FieldCleared(requestexecution.FieldResponseBody) {
 		fields = append(fields, requestexecution.FieldResponseBody)
 	}
@@ -28192,6 +28472,12 @@ func (m *RequestExecutionMutation) ClearField(name string) error {
 		return nil
 	case requestexecution.FieldResponseHeaders:
 		m.ClearResponseHeaders()
+		return nil
+	case requestexecution.FieldResponseFrame:
+		m.ClearResponseFrame()
+		return nil
+	case requestexecution.FieldResponseChunksFrame:
+		m.ClearResponseChunksFrame()
 		return nil
 	case requestexecution.FieldResponseBody:
 		m.ClearResponseBody()
@@ -28281,6 +28567,12 @@ func (m *RequestExecutionMutation) ResetField(name string) error {
 		return nil
 	case requestexecution.FieldResponseHeaders:
 		m.ResetResponseHeaders()
+		return nil
+	case requestexecution.FieldResponseFrame:
+		m.ResetResponseFrame()
+		return nil
+	case requestexecution.FieldResponseChunksFrame:
+		m.ResetResponseChunksFrame()
 		return nil
 	case requestexecution.FieldResponseBody:
 		m.ResetResponseBody()
