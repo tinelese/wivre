@@ -398,9 +398,9 @@
   "sidebar.modulesLabel": "Filter by section",
   "price.auto.title": "Automatic links",
   "price.auto.manual": "Channel prices ({{count}})",
-  "price.auto.help": "Channel prices take priority, followed by the model library and bundled USD reference rates. These are estimates per million tokens.",
+  "price.auto.help": "Channel prices take priority, followed by the model library and bundled rates. Prices below are per million tokens.",
   "price.auto.summary": "{{linked}} linked · {{pending}} need a price",
-  "price.auto.unit": "In {{input}} · Out {{output}} {{currency}}",
+  "price.auto.unit": "Input {{input}} · Output {{output}}",
   "price.auto.context": "Context tiers above {{sizes}} tokens",
   "price.auto.customize": "Set price",
   "price.auto.override": "Channel price takes priority",
@@ -408,5 +408,11 @@
   "price.auto.catalog": "Bundled rate",
   "price.auto.unmatched": "No matching rate",
   "price.auto.currency": "Convert the USD rate in Channel prices",
-  "price.auto.failed": "Could not load automatic prices."
+  "price.auto.failed": "Could not load automatic prices.",
+  "price.auto.read": "Cache read {{value}}",
+  "price.auto.write": "Cache write {{value}}",
+  "price.auto.peak": "Peak rate",
+  "price.auto.offPeak": "Off-peak rate",
+  "price.auto.calendar": "Holiday schedule unavailable",
+  "price.auto.changes": "Updates by time of day. A manual price stays fixed."
 }

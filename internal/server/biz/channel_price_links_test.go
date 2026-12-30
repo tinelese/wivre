@@ -4,6 +4,7 @@ import (
 	"context"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -83,4 +84,59 @@ func TestPriceLinkPreviewMatchesUsageWithoutSaving(t *testing.T) {
 	require.NotNil(t, total)
 	require.InDelta(t, 0.125*10/1e6, *total, 1e-10)
 	require.Equal(t, "manual", ref)
+}
+
+func TestDeepSeekAutomaticReference(t *testing.T) {
+	ctx := WithModelLibraryPriceMemo(t.Context())
+	require.False(t, modelLibraryPriceMemoFromContext(ctx).quotedAt.IsZero())
+	for _, tc := range []struct {
+		when string
+		want string
+	}{
+		{"2026-12-30T00:59:59Z", "offPeak"}, {"2026-12-30T01:00:00Z", "peak"},
+		{"2026-12-30T03:59:59Z", "peak"}, {"2026-12-30T04:00:00Z", "offPeak"},
+		{"2026-12-30T06:00:00Z", "peak"}, {"2026-12-30T10:00:00Z", "offPeak"},
+		{"2027-02-08T06:15:00Z", "offPeak"}, {"2027-02-14T06:15:00Z", "offPeak"},
+		{"2027-02-15T06:15:00Z", "peak"}, {"2028-01-10T06:15:00Z", "calendar"},
+	} {
+		at, err := time.Parse(time.RFC3339, tc.when)
+		require.NoError(t, err)
+		for _, model := range []string{"deepseek-flash", "deepseek-v4-flash", "deepseek-v4-pro"} {
+			r := bundledReferences().find(channel.TypeDeepseek, model)
+			require.NotNil(t, r)
+			for _, code := range []string{"USD", "CNY"} {
+				price, source, ref := r.quote(code, 10, at)
+				require.Equal(t, tc.want, source)
+				if tc.want == "calendar" {
+					require.Nil(t, price)
+					continue
+				}
+				require.Contains(t, ref, code)
+				want := 0.15
+				if code == "CNY" {
+					want = 1
+				}
+				if model == "deepseek-v4-pro" {
+					want = 0.66
+					if code == "CNY" {
+						want = 4.5
+					}
+				}
+				if source == "peak" {
+					want *= 2
+				}
+				require.Equal(t, want, price.Items[0].Pricing.UsagePerUnit.InexactFloat64())
+			}
+		}
+	}
+}
+
+func TestAutomaticRatesDoNotTreatUncoveredUsageAsFree(t *testing.T) {
+	idx := buildReferenceIndex([]byte(`{"providers":{"openai":{"models":[{"id":"a","cost":{"input":1,"output":2}},{"id":"b","cost":{"input":1,"output":2,"cache_read":0}}]}}`))
+	withCache := &llm.Usage{PromptTokens: 50, PromptTokensDetails: &llm.PromptTokensDetails{CachedTokens: 20}}
+	require.False(t, referenceCoversUsage(idx["a"][0].price(50), withCache))
+	require.True(t, referenceCoversUsage(idx["b"][0].price(50), withCache))
+	withCache.PromptTokensDetails.WriteCached1HourTokens = 10
+	require.False(t, referenceCoversUsage(idx["b"][0].price(50), withCache))
+	require.False(t, referenceCoversUsage(idx["a"][0].price(50), &llm.Usage{CompletionTokensDetails: &llm.CompletionTokensDetails{AudioTokens: 3}}))
 }

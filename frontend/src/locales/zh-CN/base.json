@@ -398,9 +398,9 @@
   "sidebar.modulesLabel": "按功能分组筛选",
   "price.auto.title": "自动关联",
   "price.auto.manual": "渠道定价（{{count}}）",
-  "price.auto.help": "优先使用渠道定价，其次是模型库和内置美元报价。以下是每百万 Token 的参考单价。",
+  "price.auto.help": "优先使用渠道定价，其次是模型库和内置报价。以下是每百万 Token 的参考单价。",
   "price.auto.summary": "已自动关联 {{linked}} 个，待定价 {{pending}} 个",
-  "price.auto.unit": "输入 {{input}} · 输出 {{output}} {{currency}}",
+  "price.auto.unit": "输入 {{input}} · 输出 {{output}}",
   "price.auto.context": "上下文超过 {{sizes}} Token 后按阶梯计价",
   "price.auto.customize": "自定义",
   "price.auto.override": "使用渠道定价",
@@ -408,5 +408,11 @@
   "price.auto.catalog": "内置报价",
   "price.auto.unmatched": "未匹配报价",
   "price.auto.currency": "请在渠道定价中换算美元报价",
-  "price.auto.failed": "暂时无法读取自动报价。"
+  "price.auto.failed": "暂时无法读取自动报价。",
+  "price.auto.read": "缓存读取 {{value}}",
+  "price.auto.write": "缓存写入 {{value}}",
+  "price.auto.peak": "高峰时段",
+  "price.auto.offPeak": "空闲时段",
+  "price.auto.calendar": "暂缺该年度节假日信息",
+  "price.auto.changes": "按时段自动切换。设为渠道定价后使用固定价格。"
 }

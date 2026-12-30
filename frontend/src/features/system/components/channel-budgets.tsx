@@ -54,7 +54,7 @@ export function ChannelBudgets() {
 }
 
 function BudgetEditor({ rows, done, close }: { rows: BudgetRow[]; done: () => void; close: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { hasSystemScope } = usePermissions();
   const plugins = usePlugins(hasSystemScope('read_plugins'));
   const templates = hasSystemScope('read_plugins') ? plugins.data?.plugins.filter(plugin => plugin.enabled)
@@ -95,7 +95,9 @@ function BudgetEditor({ rows, done, close }: { rows: BudgetRow[]; done: () => vo
             {templates.map(({id, label, rule}) => <Button key={id} type='button' variant='outline'
               className='h-auto min-h-11 justify-start whitespace-normal text-left' disabled={!!rule.currency && rule.currency !== settings?.currencyCode}
               onClick={() => { setMetric(rule.metric); setPeriod(rule.period); setAmount(String(rule.limit)); }}>
-              {label} · {rule.limit} {rule.currency || t('system.budget.' + rule.metric)} · {t('system.budget.' + rule.period)}
+              {label} · {rule.currency ? t('currencies.format', {
+                val: rule.limit, currency: rule.currency, locale: i18n.language, maximumFractionDigits: 6,
+              }) : rule.limit.toLocaleString(i18n.language) + ' ' + t('system.budget.' + rule.metric)} · {t('system.budget.' + rule.period)}
             </Button>)}
           </div>}
           <div className='grid grid-cols-2 gap-3'>

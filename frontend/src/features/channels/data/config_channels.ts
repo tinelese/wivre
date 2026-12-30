@@ -183,7 +183,7 @@ export const CHANNEL_CONFIGS: Record<ChannelType, ChannelConfig> = {
   deepseek: {
     channelType: 'deepseek',
     baseURL: 'https://api.deepseek.com/v1',
-    defaultModels: ['deepseek-chat', 'deepseek-reasoner'],
+    defaultModels: ['deepseek-flash', 'deepseek-v4-pro'],
     apiFormat: OPENAI_CHAT_COMPLETIONS,
     color: 'bg-blue-100 text-blue-800 border-blue-200',
     icon: DeepSeek,
@@ -191,7 +191,7 @@ export const CHANNEL_CONFIGS: Record<ChannelType, ChannelConfig> = {
   deepseek_anthropic: {
     channelType: 'deepseek_anthropic',
     baseURL: 'https://api.deepseek.com/anthropic',
-    defaultModels: ['deepseek-chat', 'deepseek-reasoner'],
+    defaultModels: ['deepseek-flash', 'deepseek-v4-pro'],
     apiFormat: ANTHROPIC_MESSAGES,
     color: 'bg-blue-100 text-blue-800 border-blue-200',
     icon: DeepSeek,

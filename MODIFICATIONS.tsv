@@ -655,6 +655,7 @@ edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/
 added	-	frontend/src/features/channels/data/automatic-prices.ts
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
+edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts
 edited	frontend/src/features/channels/hooks/use-oauth-flow.ts	frontend/src/features/channels/hooks/use-oauth-flow.ts
 edited	frontend/src/features/channels/index.tsx	frontend/src/features/channels/index.tsx
@@ -1794,6 +1795,7 @@ edited	internal/server/biz/realtime_modalities_test.go	internal/server/biz/realt
 edited	internal/server/biz/realtime_request.go	internal/server/biz/realtime_request.go
 edited	internal/server/biz/realtime_translation_billing.go	internal/server/biz/realtime_translation_billing.go
 edited	internal/server/biz/realtime_translation_billing_test.go	internal/server/biz/realtime_translation_billing_test.go
+added	-	internal/server/biz/reference_quote.go
 edited	internal/server/biz/request.go	internal/server/biz/request.go
 edited	internal/server/biz/request_audio_test.go	internal/server/biz/request_audio_test.go
 edited	internal/server/biz/request_body_chunk_codec.go	internal/server/biz/request_body_chunk_codec.go
