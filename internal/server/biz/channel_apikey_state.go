@@ -39,7 +39,7 @@ type apiKeySelectionState struct {
 	// the first key.
 	rrCounter uint64
 
-	// stickyCache remembers traceID → key for the sticky strategy, for the same
+	// stickyCache remembers affinity seed → key for the sticky strategy, for the same
 	// reason: a rebuild must not scatter an ongoing session across keys.
 	stickyCache *lru.Cache[string, string]
 
@@ -162,12 +162,12 @@ func (st *apiKeySelectionState) nextRoundRobinKey(ch *Channel, per int) string {
 	return enabled[index]
 }
 
-// stickyKeyFor returns the sticky key of a trace, remembering the choice on the
+// stickyKeyFor returns the sticky key for an affinity seed, remembering the choice on the
 // shared state so a channel rebuild keeps the same key. The cache outlives the
 // provider it used to live in, so a remembered key is only reused while it is
-// still in the enabled set: once it is disabled or removed, the trace moves to a
+// still in the enabled set: once it is disabled or removed, the session moves to a
 // key that can actually serve.
-func (st *apiKeySelectionState) stickyKeyFor(ch *Channel, traceID string) string {
+func (st *apiKeySelectionState) stickyKeyFor(ch *Channel, seed string) string {
 	enabled := ch.cachedEnabledAPIKeys
 	if len(enabled) == 0 {
 		return ""
@@ -184,12 +184,12 @@ func (st *apiKeySelectionState) stickyKeyFor(ch *Channel, traceID string) string
 		st.stickyCache, _ = lru.New[string, string](traceStickyLRUSize)
 	}
 
-	if cached, ok := st.stickyCache.Get(traceID); ok && slices.Contains(enabled, cached) {
+	if cached, ok := st.stickyCache.Get(seed); ok && slices.Contains(enabled, cached) {
 		return cached
 	}
 
-	selected := rendezvousSelect(enabled, traceID)
-	st.stickyCache.Add(traceID, selected)
+	selected := rendezvousSelect(enabled, seed)
+	st.stickyCache.Add(seed, selected)
 
 	return selected
 }

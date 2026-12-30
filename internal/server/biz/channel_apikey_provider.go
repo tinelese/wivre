@@ -2,6 +2,8 @@ package biz
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"hash/fnv"
 	"math/rand/v2"
 	"slices"
@@ -97,6 +99,23 @@ func (p *TraceStickyKeyProvider) Get(ctx context.Context) string {
 	return selectedKey
 }
 
+type promptAffinityKey struct{}
+
+// WithPromptAffinity is a selection hint only. It cannot create a shared
+// transport session, change the wire key, or take precedence over a trace,
+// thread or owned session. Store a bounded digest, never the client's text.
+func WithPromptAffinity(ctx context.Context, key string) context.Context {
+	if len(key) == 0 || len(key) > 256 {
+		return ctx
+	}
+	scope, ok := shared.GetSessionScope(ctx)
+	if !ok || scope == "" || channelAPIKeyAffinitySeed(ctx) != "" {
+		return ctx
+	}
+	digest := sha256.Sum256([]byte(scope + "\x00" + key))
+	return context.WithValue(ctx, promptAffinityKey{}, "prompt:"+hex.EncodeToString(digest[:]))
+}
+
 func channelAPIKeyAffinitySeed(ctx context.Context) string {
 	// Preserve existing trace assignments across upgrades. Tracing is optional;
 	// transport sessions must not rotate credentials merely because it is off.
@@ -113,7 +132,8 @@ func channelAPIKeyAffinitySeed(ctx context.Context) string {
 			return "session:" + scope + "\x00" + sessionID
 		}
 	}
-	return ""
+	seed, _ := ctx.Value(promptAffinityKey{}).(string)
+	return seed
 }
 
 // rendezvousSelect picks a key using Highest Random Weight (Rendezvous) hashing.

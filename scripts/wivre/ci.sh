@@ -232,7 +232,7 @@ matched_replay() {
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" beta25 || return 1
     mkdir -p "$OUT/evidence"
     cp internal/server/api/wivre_media_replay_test.go "$ref/internal/server/api/"
-    cp internal/server/biz/wivre_owner_replay_test.go "$ref/internal/server/biz/"
+    cp internal/server/biz/wivre_{owner,affinity}_replay_test.go "$ref/internal/server/biz/"
     # The request-scoped hint did not exist in Beta25. Leave the old context
     # unchanged, preserving the original calls to both persistence services.
     cat > "$ref/internal/server/biz/wivre_replay_context_test.go" <<'GO'
@@ -251,6 +251,9 @@ GO
     done
     for label in beta25-1 current-1 current-2 beta25-2; do
         version="${label%-*}"
+        check "affinity-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
+            WIVRE_AFFINITY_REPORT="$OUT/evidence/affinity-$label.json" "$OUT/$version-owners.test" \
+            -test.v -test.timeout=2m -test.run '^TestWivreKeyAffinityReplay$' || return 1
         check "storage-owners-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB \
             WIVRE_OWNER_REPORT="$OUT/evidence/owners-$label.json" "$OUT/$version-owners.test" \
             -test.v -test.timeout=8m -test.run '^TestWivreOwnerReplay$' || return 1

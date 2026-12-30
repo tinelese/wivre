@@ -848,6 +848,9 @@ func (p *PersistentOutboundTransformer) TransformRequest(ctx context.Context, ll
 		}
 	}
 
+	if llmRequest.PromptCacheKey != nil && candidate.Channel != nil && len(candidate.Channel.GetEnabledAPIKeys()) > 1 {
+		ctx = biz.WithPromptAffinity(ctx, *llmRequest.PromptCacheKey)
+	}
 	transformStarted := time.Now()
 	httpRequest, err := p.wrapped.TransformRequest(ctx, llmRequest)
 	if err != nil {

@@ -143,14 +143,8 @@ func (p *RandomKeyProvider) Get(ctx context.Context) string {
 	return selectedKey
 }
 
-// sharedStickyKeyProvider is the fork's sticky provider: it selects a key
-// deterministically per traceID and remembers the choice on the shared
-// per-channel state.
-//
-// The upstream TraceStickyKeyProvider keeps its trace→key memory inside the
-// provider, which a channel rebuild discards: every channel change rebuilds
-// every provider, so an ongoing session would be scattered across keys. This
-// variant keeps that memory where it survives the rebuilds.
+// Keep the trace, thread or scoped session on the same enabled key
+// across channel rebuilds, using the existing bounded per-channel state.
 type sharedStickyKeyProvider struct {
 	channel *Channel
 	state   *apiKeySelectionState
@@ -179,14 +173,10 @@ func (p *sharedStickyKeyProvider) Get(ctx context.Context) string {
 
 	var selectedKey string
 
-	if trace, ok := contexts.GetTrace(ctx); ok && trace != nil {
-		selectedKey = p.state.stickyKeyFor(ch, trace.TraceID)
-
+	if seed := channelAPIKeyAffinitySeed(ctx); seed != "" {
+		selectedKey = p.state.stickyKeyFor(ch, seed)
 		if log.DebugEnabled(ctx) {
-			log.Debug(ctx, "Trace sticky key selected",
-				log.String("trace_id", trace.TraceID),
-				log.String("key_prefix", safeAPIKeyPrefix(selectedKey)),
-			)
+			log.Debug(ctx, "Session sticky key selected")
 		}
 	} else {
 		//nolint:gosec // not a security issue, just a random selection.
