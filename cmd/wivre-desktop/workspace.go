@@ -185,6 +185,22 @@ func (w *workspaceWindow) draw(c *ui.Context) {
 	})
 }
 
+// Only an explicit click on a supported account consent URL can leave an
+// untrusted WebView. Never create a privileged child or forward callbacks.
+func accountConsentURL(raw string) bool {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.User != nil || u.Fragment != "" || u.RawPath != "" || u.Query().Get("response_type") != "code" {
+		return false
+	}
+	switch u.Host + u.Path {
+	case "auth.openai.com/oauth/authorize", "claude.ai/oauth/authorize",
+		"accounts.google.com/o/oauth2/v2/auth", "auth.x.ai/oauth2/authorize":
+		return true
+	default:
+		return false
+	}
+}
+
 func managementWindow(base, entry, profile string, local *shell) *workspaceWindow {
 	useAccessoryPolicy()
 	page := mygo.PageOptions{Session: mygo.NewSession("wivre-" + profile), Untrusted: true, DevTools: mygo.DevToolsDisabled}
@@ -213,6 +229,16 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 	}
 	w.Page().OnDOMReady(func() {
 		go w.observeChrome(w.Page(), local)
+	})
+	w.Page().SetWindowOpenHandler(func(e mygo.WindowOpenRequest) *mygo.WindowOptions {
+		if e.UserInitiated && accountConsentURL(e.URL) {
+			w.Update(func() {
+				if !w.IsDestroyed() {
+					_ = mygo.Shell.OpenExternal(e.URL)
+				}
+			})
+		}
+		return nil
 	})
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
 		if insideWorkspace(base, e.URL) {

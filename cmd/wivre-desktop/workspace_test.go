@@ -45,3 +45,16 @@ func TestTrayAndWorkspaceUseTheSameLanguageChoice(t *testing.T) {
 		}
 	}
 }
+
+func TestWorkspaceAccountLinks(t *testing.T) {
+	for _, hostPath := range []string{"auth.openai.com/oauth/authorize", "claude.ai/oauth/authorize", "accounts.google.com/o/oauth2/v2/auth", "auth.x.ai/oauth2/authorize"} {
+		if !accountConsentURL("https://" + hostPath + "?response_type=code") {
+			t.Fatalf("blocked supported consent URL %s", hostPath)
+		}
+	}
+	for _, dst := range []string{"http://auth.x.ai/oauth2/authorize?a", "https://example.com/oauth/authorize?a", "https://auth.x.ai/oauth2/callback?code=sample", "https://auth.x.ai/oauth2/authorize"} {
+		if accountConsentURL(dst) {
+			t.Fatalf("unexpected external link %s", dst)
+		}
+	}
+}

@@ -780,25 +780,42 @@ try {
       await shot('channel-default-390');
       const formatPicker = page.getByTestId('api-format-select');
       const baseField = page.getByTestId('channel-base-url-input');
-      for (const [brand, client, variant] of [['anthropic','Claude Code','claudecode'], ['openai','Codex','codex']]) {
+      for (const [brand, label, variant, host] of [
+        ['gemini','Gemini OAuth','antigravity','accounts.google.com'],
+        ['xai','Grok OAuth','xai_subscription','auth.x.ai'],
+        ['anthropic','Claude Code OAuth','claudecode','claude.ai'],
+        ['openai','Codex OAuth','codex','auth.openai.com'],
+      ]) {
         await chooseProvider.click();
         await page.getByTestId('provider-' + brand).click();
         await formatPicker.click();
-        await page.getByRole('option', {name: client + ' compatible', exact:true}).click();
-        await expect(page.getByTestId('access-' + brand)).toHaveAttribute('aria-pressed','true');
+        await expect(page.getByRole('option',{name:/Codex compatible|Claude Code compatible/})).toHaveCount(0);
+        await page.keyboard.press('Escape');
         const url = 'https://example.invalid/' + variant;
         await baseField.fill(url);
-        await page.getByTestId('access-' + variant).click();
-        await expect(baseField).toBeDisabled();
-        await expect(baseField).not.toHaveValue(url);
+        const login = page.getByTestId('access-' + variant);
+        await expect(login).toHaveText(label);
+        await login.click();
+        await expect(login).toHaveAttribute('aria-pressed','true');
+        await expect(formatPicker).toHaveCount(0);
+        await expect(page.getByTestId('oauth-login')).toBeVisible();
+        await shot('channel-oauth-' + brand);
+        // Verify the four real start handlers without leaving the test app,
+        // submitting an account, or saving a consent URL in the artifacts.
+        await page.getByTestId('oauth-start').click();
+        await expect.poll(() => page.getByTestId('oauth-authorize').evaluateAll(nodes => {
+          const href = nodes[0]?.href;
+          if (!href) return null;
+          const target = new URL(href);
+          return {host:target.host, scheme:target.protocol, flow:target.searchParams.get('response_type')};
+        })).toEqual({host, scheme:'https:', flow:'code'});
         await page.getByTestId('access-' + brand).click();
-        await expect(formatPicker).toContainText(client + ' compatible');
-        await expect(baseField).toHaveValue(url);
-        await formatPicker.click();
-        await page.getByRole('option', {name: brand === 'openai' ? 'OpenAI (Chat Completions)' : 'Anthropic (Messages)', exact:true}).click();
+        await expect(page.getByTestId('access-' + brand)).toHaveAttribute('aria-pressed','true');
+        await expect(page.getByTestId('oauth-login')).toHaveCount(0);
+        await expect(formatPicker).toBeVisible();
         await expect(baseField).toHaveValue(url);
       }
-      console.log('PASS compatible formats, official defaults and restored custom addresses');
+      console.log('PASS four OAuth starts, API formats and restored custom addresses');
       await page.getByTestId('access-codex').click();
       const transport = page.getByTestId('codex-transport');
       for (const option of ['available','prefer','http']) {
@@ -879,12 +896,20 @@ try {
         await input.click();
         const popup = dialog.locator('[data-slot=popover-content]:visible').last();
         await expect(popup).toBeVisible();
-        await expect.poll(()=>popup.evaluate(el=>{
-          const box=el.getBoundingClientRect(), modal=el.closest('[role=dialog]').getBoundingClientRect();
-          return box.left>=Math.max(0,modal.left)+4 && box.top>=Math.max(0,modal.top)+3 &&
-            box.right<=Math.min(innerWidth,modal.right)-4 && box.bottom<=Math.min(innerHeight,modal.bottom)-3;
-        }),{message:'price provider list clipped at '+width}).toBe(true);
+        await page.waitForTimeout(400);
         await shot('price-picker-'+width);
+        const geometry=await popup.evaluate(el=>{
+          const box=el.getBoundingClientRect(), modal=el.closest('[role=dialog]').getBoundingClientRect();
+          const input=el.closest('[role=dialog]').querySelector('#price-provider-picker').getBoundingClientRect();
+          const bounds=rect=>[rect.left,rect.top,rect.right,rect.bottom].map(Math.round);
+          return {
+            box:bounds(box), dialog:bounds(modal), input:bounds(input),
+            list:bounds(el.querySelector('[cmdk-list]').getBoundingClientRect()),
+            fits:box.left>=Math.max(0,modal.left)+4 && box.top>=Math.max(0,modal.top)+3 &&
+              box.right<=Math.min(innerWidth,modal.right)-4 && box.bottom<=Math.min(innerHeight,modal.bottom)-3
+          };
+        });
+        if (!geometry.fits) throw Error('price provider list clipped at '+width+' '+JSON.stringify(geometry));
         await page.keyboard.press('Escape');
         await expect(popup).toHaveCount(0);
         await expect(dialog).toBeVisible();
