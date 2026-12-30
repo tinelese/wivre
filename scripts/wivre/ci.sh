@@ -215,6 +215,8 @@ storage_lab() {
         if [[ $label == current ]]; then tree="$PWD"; fi
         check "prepare-$label" go -C "$tree" test -mod=readonly -c -o "$OUT/$label.test" ./internal/server/biz || return 1
     done
+    check sqlite-read-plan env WIVRE_STORAGE_EXPLAIN="$OUT/evidence/read-plan.json" "$OUT/current.test" \
+        -test.v -test.timeout=1m -test.run '^TestWivreSQLiteReadPlan$' || return 1
     for label in beta23-1 current-1 current-2 beta23-2; do
         check "storage-$label" env GOMAXPROCS=2 WIVRE_STORAGE_MATRIX=1 "$OUT/${label%-*}.test" \
             -test.v -test.timeout=10m -test.run '^TestWivre(StorageMatrix|ResponseMatrix|ReplayMatrix)$' || return 1
