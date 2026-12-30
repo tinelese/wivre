@@ -51,6 +51,16 @@ def launcher(device):
         time.sleep(2)
         data = device.wait_for("Lab")
         assert any(e.get("class") == "android.widget.EditText" and e.get("text") == "Lab" for e in data)
+        # The rotated IME can animate in after the dialog becomes visible.
+        # A stale Cancel coordinate would type into the name field instead.
+        for _ in range(5):
+            previous = bounds(device, data, "Cancel")
+            data = device.wait_for("Cancel")
+            if bounds(device, data, "Cancel") == previous and previous[0] >= 960:
+                break
+        else:
+            raise RuntimeError("Rotated editor did not settle")
+        assert any(e.get("class") == "android.widget.EditText" and e.get("text") == "Lab" for e in data)
         device.screenshot("tablet-editor-wide")
         device.click(data, "Cancel")
         device.wait_for("Start local gateway")
