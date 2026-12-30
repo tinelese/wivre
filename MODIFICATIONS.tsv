@@ -1475,6 +1475,7 @@ edited	internal/server/api/system.go	internal/server/api/system.go
 edited	internal/server/api/system_storage.go	internal/server/api/system_storage.go
 edited	internal/server/api/typesafe.go	internal/server/api/typesafe.go
 edited	internal/server/api/upstream_error_policy.go	internal/server/api/upstream_error_policy.go
+added	-	internal/server/api/wivre_responses_relay_test.go
 added	-	internal/server/api/wivre_test.go
 edited	internal/server/api/xai.go	internal/server/api/xai.go
 edited	internal/server/api/xai_test.go	internal/server/api/xai_test.go
@@ -2405,6 +2406,8 @@ edited	internal/server/orchestrator/vertex_credential_consumers_test.go	internal
 edited	internal/server/orchestrator/web_search_policy.go	internal/server/orchestrator/web_search_policy.go
 edited	internal/server/orchestrator/web_search_policy_test.go	internal/server/orchestrator/web_search_policy_test.go
 edited	internal/server/orchestrator/websocket_socks_retry_test.go	internal/server/orchestrator/websocket_socks_retry_test.go
+added	-	internal/server/orchestrator/wivre_responses_relay.go
+added	-	internal/server/orchestrator/wivre_responses_relay_test.go
 edited	internal/server/orchestrator/xai_reasoning_content.go	internal/server/orchestrator/xai_reasoning_content.go
 edited	internal/server/orchestrator/xai_reasoning_content_test.go	internal/server/orchestrator/xai_reasoning_content_test.go
 edited	internal/server/orchestrator/xai_tool_choice.go	internal/server/orchestrator/xai_tool_choice.go

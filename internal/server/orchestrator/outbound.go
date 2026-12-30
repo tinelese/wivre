@@ -1047,7 +1047,7 @@ func (p *PersistentOutboundTransformer) GetRequestedModel() string {
 // HasMoreChannels returns true if there are more candidates available for retry.
 // It implements the pipeline.Retryable interface.
 func (p *PersistentOutboundTransformer) HasMoreChannels() bool {
-	if p.state.PluginOverloaded {
+	if p.state.PluginOverloaded || p.state.wivreRelay != nil && p.state.wivreRelay.pending {
 		return false
 	}
 	return p.state.CurrentCandidateIndex+1 < len(p.state.ChannelModelsCandidates)

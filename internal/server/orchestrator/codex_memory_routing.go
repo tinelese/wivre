@@ -63,6 +63,11 @@ func (s *CodexMemorySelector) Select(ctx context.Context, req *llm.Request) ([]*
 // AllowRetry applies one budget across channel switches, same-channel retries
 // and continuation repair. It never enables retries disabled by global policy.
 func (p *PersistentOutboundTransformer) AllowRetry(err error) bool {
+	// A traced relay 400 is scoped to one credential and one attempt.
+	// Do not fan out a rejected continuation across models or channels.
+	if p.state != nil && p.state.wivreRelay != nil && wivreRelayTrace(err) != "" {
+		return p.state.wivreRelay.pending
+	}
 	if p.state == nil || p.state.memoryTask == shared.CodexMemoryNone {
 		return true
 	}
