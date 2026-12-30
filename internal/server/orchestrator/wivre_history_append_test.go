@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -36,11 +37,15 @@ func TestWivreHistoryAppend(t *testing.T) {
 		{ID: state.APIKey.ID + 1, ProjectID: state.APIKey.ProjectID},
 		{ID: state.APIKey.ID, ProjectID: state.APIKey.ProjectID + 1},
 	} {
-		other := contexts.WithProjectID(contexts.WithAPIKey(ctx, owner), owner.ProjectID)
+		other := contexts.WithProjectID(contexts.WithAPIKey(contexts.CloneRequestContext(ctx), owner), owner.ProjectID)
 		ok, err := a.appendHistoryPair(other, "after", next, raw, done)
 		require.NoError(t, err)
 		require.False(t, ok)
 	}
+	active, err := historyState(ctx)
+	require.NoError(t, err)
+	require.Equal(t, state.APIKey.ID, active.APIKey.ID)
+	require.Equal(t, state.APIKey.ProjectID, active.APIKey.ProjectID)
 	for _, rejected := range [][]byte{
 		bytes.Replace(next, []byte("synthetic"), []byte("other"), 1),
 		bytes.Replace(next, []byte("new & final"), []byte("compaction_trigger"), 1),
@@ -94,20 +99,79 @@ func TestWivreHistoryAppend(t *testing.T) {
 	require.False(t, saved)
 	require.Equal(t, before, client.System.Query().CountX(ctx))
 
-	prior, found, err := a.loadHistoryManifest(ctx, historyWireAlias("before", channel))
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	_, err = a.appendHistoryPair(cancelled, "after", next, raw, done)
+	require.ErrorIs(t, err, context.Canceled)
+
+	ctx = withUnifiedHistoryOrigin(ctx, raw)
+	prior, found, err := a.loadHistoryManifest(ctx, historyResponseAlias("before"))
 	require.NoError(t, err)
 	require.True(t, found)
-	block := client.System.Query().Where(system.KeyHasSuffix(":" + prior.Input[1][0])).OnlyX(ctx)
+	unique := client.System.Query().Where(system.KeyHasSuffix(":" + prior.Input[0][0])).OnlyX(ctx)
+	sharedBlock := client.System.Query().Where(system.KeyHasSuffix(":" + prior.Input[1][0])).OnlyX(ctx)
 	for _, remove := range []bool{false, true} {
-		if remove {
-			require.NoError(t, block.Update().SetDeletedAt(1234).Exec(ctx))
-		} else {
-			require.NoError(t, block.Update().SetValue("damaged").Exec(ctx))
+		for _, both := range []bool{false, true} {
+			block := unique
+			if both {
+				block = sharedBlock
+			}
+			if remove {
+				require.NoError(t, block.Update().SetDeletedAt(1234).Exec(ctx))
+			} else {
+				require.NoError(t, block.Update().SetValue("damaged").Exec(ctx))
+			}
+			id := fmt.Sprintf("damage-%t-%t", remove, both)
+			reply := bytes.Replace(done, []byte("after"), []byte(id), 1)
+			require.Error(t, a.archiveHistoryResponse(ctx, next, reply))
+			cold := newRemoteCompactionAdapter(nil, nil, a.systemService)
+			wire, got, _, found, err := cold.loadHistoryWindow(ctx, id)
+			require.NoError(t, err)
+			require.Equal(t, !both, found)
+			if !both {
+				require.Contains(t, string(wire), "entry 0000")
+				require.JSONEq(t, string(reply), string(got))
+			}
+			for _, alias := range []string{historyResponseAlias(id), historyWireAlias(id, channel)} {
+				_, found, err := cold.loadHistoryManifest(ctx, alias)
+				require.NoError(t, err)
+				require.Equal(t, !both && alias == historyWireAlias(id, channel), found)
+			}
+			if !remove {
+				require.NoError(t, block.Update().SetValue(block.Value).Exec(ctx))
+			}
 		}
-		saved, err = a.appendHistoryPair(ctx, "after", next, raw, done)
-		require.Error(t, err)
-		require.False(t, saved)
 	}
+}
+
+func TestWivreHistoryAppendStoragePolicyChangesBetweenViews(t *testing.T) {
+	ctx, _, state, a := unifiedHistoryFixture(t)
+	origin := shared.ResponsesOrigin{ChannelID: historyChannelID(state), Endpoint: "wss://example.invalid", Auth: "fixture", Model: "synthetic"}
+	body := []byte(`{"model":"synthetic","input":[{"role":"user","content":[{"type":"input_image","image_url":"data:image/png;base64,YWJj"}]}]}`)
+	reply := []byte(`{"id":"start","status":"completed","output":[]}`)
+	delta := []byte(`{"model":"synthetic","previous_response_id":"start","input":[{"role":"user","content":"keep"}]}`)
+	done := []byte(`{"id":"end","status":"completed","output":[]}`)
+	require.NoError(t, a.saveHistorySnapshot(ctx, historyResponseAlias("start"), body, reply))
+	source, err := a.resolveCompactionSourceContinuation(ctx, &remoteCompactionSource{body: delta}, state)
+	require.NoError(t, err)
+	snapshot, blocks, err := packHistorySnapshot(source.body, done)
+	require.NoError(t, err)
+	require.NoError(t, a.saveHistorySnapshot(ctx, historyWireAlias("end", origin.ChannelID), source.body, done))
+	require.NoError(t, a.saveHistoryWindow(ctx, "end", origin))
+
+	require.NoError(t, a.systemService.SetStoragePolicy(ctx, &biz.StoragePolicy{StoreRequestBody: true, StoreResponseBody: true, DiscardBase64Media: true}))
+	require.NoError(t, a.finishHistoryAppend(ctx, "end", delta, done, snapshot, blocks))
+	cold := newRemoteCompactionAdapter(nil, nil, a.systemService)
+	wire, _, _, found, err := cold.loadHistoryWindow(ctx, "end")
+	require.NoError(t, err)
+	require.True(t, found)
+	require.Equal(t, source.body, wire)
+	_, _, _, err = cold.loadHistorySnapshot(ctx, historyResponseAlias("end"))
+	require.ErrorIs(t, err, shared.ErrResponsesContinuationUnavailable)
+	require.NoError(t, a.saveHistorySnapshot(ctx, historyResponseAlias("filtered"), source.body, done))
+	root, _ := publishedHistoryIndex(t, ctx, cold, historyResponseAlias("end"))
+	want, _ := publishedHistoryIndex(t, ctx, cold, historyResponseAlias("filtered"))
+	require.Equal(t, want, root)
 }
 
 func TestWivreHistoryAppendNormalFormAndBudget(t *testing.T) {
@@ -133,4 +197,20 @@ func TestWivreHistoryAppendNormalFormAndBudget(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 2*historyBlockBytes, bytesRead)
 	require.Equal(t, len(`{"input":[],"model":"synthetic"}`)+1+bytesRead, n)
+
+	// Fill the final reference exactly, counting every comma and header.
+	prefix, _, err := items.measure(header, "input", refs[:len(refs)-1])
+	require.NoError(t, err)
+	for _, extra := range []int{0, 1} {
+		last := "block:" + strings.Repeat(fmt.Sprint(extra+1), 64)
+		refs[len(refs)-1] = []string{last}
+		items.blocks[last] = []byte(`"` + strings.Repeat("b", nativeCompactionMaxSourceBytes-prefix-3+extra) + `"`)
+		size, _, err := items.measure(header, "input", refs)
+		if extra == 0 {
+			require.NoError(t, err)
+			require.Equal(t, nativeCompactionMaxSourceBytes, size)
+		} else {
+			require.ErrorIs(t, err, errMaterializeHistory)
+		}
+	}
 }

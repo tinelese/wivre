@@ -53,7 +53,7 @@ check() {
                 # Extract known failure classes only, never response bodies.
                 grep -oE 'could not restore native continuation from completed wire history|restored lost native continuation from completed wire history|could not retain unified conversation history|predecessor (model|chain)[a-z ]+|authenticated predecessor lookup is unavailable|a completed predecessor is missing|resolved source exceeds the source size limit|failed to restore persisted Responses session|history [a-z]+ (is|exceeds) [a-z0-9. ]+|invalid archived history item|context deadline exceeded' "$OUT/logs/$label.log" | head -32 || :
             fi
-            if [[ "$label" == main-unit || "$label" == storage-* ]]; then
+            if [[ "$label" == main-unit || "$label" == storage-* || "$label" == append-tests ]]; then
                 grep -E '^(--- FAIL: Test[A-Za-z0-9_]+ \(|FAIL[[:space:]]+github.com/)' "$OUT/logs/$label.log" | cut -c1-170 || :
                 grep -E '^[[:space:]]*(Error Trace:|Error:|Messages:|Test:)' "$OUT/logs/$label.log" | head -50 | cut -c1-172 || :
             fi
@@ -242,12 +242,12 @@ matched_client() {
     mkdir -p "$OUT/evidence"
     if [[ $suite == archive ]]; then
         sequence=(before-1 after-1 after-2 before-2)
+        check append-tests go test -mod=readonly -count=1 -v -timeout 4m ./internal/server/orchestrator -run '^TestWivreHistory(Append|Page)' || return 1
         check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" beta26 || return 1
         cp internal/server/api/wivre_media_replay_test.go "$ref/internal/server/api/"
         cp internal/server/orchestrator/wivre_history_restore_test.go "$ref/internal/server/orchestrator/"
         check prior-client go -C "$ref" test -mod=readonly -c -o "$OUT/prior.test" ./internal/server/api || return 1
         check prior-restore go -C "$ref" test -mod=readonly -c -o "$OUT/prior-read.test" ./internal/server/orchestrator || return 1
-        check append-tests go test -mod=readonly -count=1 -v -timeout 4m ./internal/server/orchestrator -run '^TestWivreHistory(Append|Page)' || return 1
     fi
     getconf CLK_TCK >"$OUT/evidence/ticks.txt" || return 1
     check client-build go test -mod=readonly -c -o "$OUT/client.test" ./internal/server/api || return 1
