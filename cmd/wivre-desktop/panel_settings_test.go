@@ -95,3 +95,74 @@ func TestParseListenPort(t *testing.T) {
 		t.Fatal("a non-numeric port was accepted")
 	}
 }
+
+func TestWivreDatabaseDraftIsolation(t *testing.T) {
+	s := settingsShell(t)
+	s.openSettings()
+	initial := s.formConfig()
+	if initial.Dialect != "sqlite3" || !strings.HasPrefix(initial.DSN, "file:") {
+		t.Fatalf("expected desktop SQLite configuration")
+	}
+	s.form.showDSN, s.form.busy, s.form.status = true, true, formConnecting
+	old := s.form.seq
+	s.changeDatabase(1)
+	if s.formConfig() != (dbConfig{Dialect: "mysql"}) || s.form.showDSN || s.form.busy || s.form.status != "" {
+		t.Fatal("an SQLite draft or its connection state leaked into MySQL")
+	}
+	s.testDatabase(true)
+	if s.form.busy || s.form.status != formDSNEmpty {
+		t.Fatal("blank server connection should fail before pinging")
+	}
+	const my = "demo@tcp(localhost:3306)/fixture"
+	const pg = "postgres://demo@localhost/fixture"
+	s.form.dsn = my
+	s.changeDatabase(2)
+	if s.formConfig() != (dbConfig{Dialect: "postgres"}) {
+		t.Fatal("MySQL draft was shown as a PostgreSQL URL")
+	}
+	s.form.dsn = pg
+	s.changeDatabase(0)
+	if s.formConfig() != initial {
+		t.Fatal("SQLite path was lost")
+	}
+	s.form.busy = true
+	if s.finishDatabaseTest(old, true, desktopSettings{DB: dbConfig{Dialect: "mysql", DSN: my}}, nil) || !s.form.busy {
+		t.Fatal("a stale save affected a newer test")
+	}
+	s.changeDatabase(2)
+	if s.form.dsn != pg {
+		t.Fatal("lost PostgreSQL draft")
+	}
+	s.changeDatabase(1)
+	if s.form.dsn != my {
+		t.Fatal("lost MySQL draft")
+	}
+	s.closeSettings()
+	s.openSettings()
+	if s.formConfig() != initial {
+		t.Fatal("unconfirmed changes were persisted")
+	}
+	s.changeDatabase(1)
+	if s.form.dsn != "" {
+		t.Fatal("a server connection survived discard")
+	}
+}
+
+func TestWivreDesktopDriverBoundaries(t *testing.T) {
+	fixtures := []dbConfig{
+		{"sqlite3", `file:C:\Users\fixture\wivre.db?cache=shared`},
+		{"mysql", "test:demo@tcp(127.0.0.1:3306)/wivre?parseTime=true"},
+		{"postgres", "postgresql://test:demo@127.0.0.1/wivre"},
+	}
+	for _, driver := range fixtures {
+		for _, sample := range fixtures {
+			err := validateDesktopDSN(dbConfig{Dialect: driver.Dialect, DSN: sample.DSN})
+			if (err == nil) != (driver.Dialect == sample.Dialect) {
+				t.Fatalf("unexpected validation of %s data under %s", sample.Dialect, driver.Dialect)
+			}
+			if err != nil && strings.Contains(err.Error(), "demo") {
+				t.Fatal("validation message exposed the supplied connection string")
+			}
+		}
+	}
+}
