@@ -80,7 +80,7 @@ public static class WivreWindow {
                 int c = bitmap.GetPixel(x,y).ToArgb() & 0xffffff;
                 if (c == paper) ++background;
                 else if (c == ink) ++text;
-                else if (c == 0x2b2e33 || c == 0xff856b || c == 0x1f2124) ++glass;
+                else if (c == 0x2b1b1f || c == 0xff8468 || c == 0x240e12) ++glass;
             }
         return new []{ background, text, glass };
     }
@@ -89,12 +89,12 @@ public static class WivreWindow {
         for (int y = 0; y < bitmap.Height; ++y)
             for (int x = 0; x < bitmap.Width; ++x) {
                 var c = bitmap.GetPixel(x, y);
-                if (c.R >= 200 && c.R - c.G >= 50 && c.B < 165) {
+                if (c.R >= 200 && c.R - c.G >= 50 && c.B < 165 && y > bitmap.Height/4) {
                     ++accent;
                     if (y > bitmap.Height*8/10 && x > bitmap.Width*7/10) ++action;
                 }
                 if (x < bitmap.Width*2/3 && y > bitmap.Height*4/10 && y < bitmap.Height*6/10 &&
-                    c.R == 43 && c.G == 46 && c.B == 51) ++field;
+                    c.R == 43 && c.G == 27 && c.B == 31) ++field;
                 if (c.R > 158 && c.G > 158 && c.B > 158 && y < bitmap.Height*3/4) ++ink;
             }
         return new []{accent,field,action,ink};

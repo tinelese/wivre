@@ -28,7 +28,9 @@ try {
         try {
             $graphics.CopyFromScreen($bounds.Location,[System.Drawing.Point]::Empty,$bounds.Size)
             $image.Save("$env:RUNNER_TEMP/setup-surface-$($color.Name).png",[System.Drawing.Imaging.ImageFormat]::Png)
-            $samples += $image.GetPixel([int]($image.Width*.75),[int]($image.Height*.14))
+            # The animated current is confined to the upper right. Sample
+            # stationary glass between the header and title for both colors.
+            $samples += $image.GetPixel([int]($image.Width*.27),[int]($image.Height*.231))
             foreach ($x in 0,($image.Width-1)) {
                 foreach ($y in 0,($image.Height-1)) {
                     $c = $image.GetPixel($x,$y)
