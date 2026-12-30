@@ -633,6 +633,8 @@ edited	frontend/src/features/auth/sign-in/login-styles.css	frontend/src/features
 edited	frontend/src/features/auth/sign-up/components/sign-up-form.tsx	frontend/src/features/auth/sign-up/components/sign-up-form.tsx
 edited	frontend/src/features/auth/sign-up/index.tsx	frontend/src/features/auth/sign-up/index.tsx
 added	-	frontend/src/features/channels/components/automatic-price-list.tsx
+added	-	frontend/src/features/channels/components/channel-editor-sections.test.mjs
+added	-	frontend/src/features/channels/components/channel-editor-sections.tsx
 added	-	frontend/src/features/channels/components/channel-editor.css
 edited	frontend/src/features/channels/components/channel-expanded-row.tsx	frontend/src/features/channels/components/channel-expanded-row.tsx
 edited	frontend/src/features/channels/components/channel-health-cell.tsx	frontend/src/features/channels/components/channel-health-cell.tsx
@@ -794,8 +796,6 @@ added	-	frontend/src/features/settings/settings.css
 edited	frontend/src/features/system/components/about-settings.tsx	frontend/src/features/system/components/about-settings.tsx
 edited	frontend/src/features/system/components/backup-settings.tsx	frontend/src/features/system/components/backup-settings.tsx
 edited	frontend/src/features/system/components/brand-settings.tsx	frontend/src/features/system/components/brand-settings.tsx
-added	-	frontend/src/features/system/components/budget-status.tsx
-added	-	frontend/src/features/system/components/channel-budgets.tsx
 edited	frontend/src/features/system/components/claude-code-settings.tsx	frontend/src/features/system/components/claude-code-settings.tsx
 edited	frontend/src/features/system/components/codex-catalog-test-panel.tsx	frontend/src/features/system/components/codex-catalog-test-panel.tsx
 edited	frontend/src/features/system/components/codex-compatibility-settings.tsx	frontend/src/features/system/components/codex-compatibility-settings.tsx
@@ -816,7 +816,6 @@ edited	frontend/src/features/system/components/tabs.tsx	frontend/src/features/sy
 added	-	frontend/src/features/system/components/use-setting-draft.ts
 edited	frontend/src/features/system/components/video-storage-settings.tsx	frontend/src/features/system/components/video-storage-settings.tsx
 edited	frontend/src/features/system/components/webhook-settings.tsx	frontend/src/features/system/components/webhook-settings.tsx
-added	-	frontend/src/features/system/data/budgets.ts
 edited	frontend/src/features/system/data/quotas.ts	frontend/src/features/system/data/quotas.ts
 edited	frontend/src/features/system/data/system.ts	frontend/src/features/system/data/system.ts
 edited	frontend/src/features/system/index.tsx	frontend/src/features/system/index.tsx

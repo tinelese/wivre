@@ -143,7 +143,6 @@ const CREATE_CHANNEL_MUTATION = `
         codexSearchModel
         syncModelPrices
         quotaRoutingMode
-        usageBudget { metric period limit currency }
         quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
         proxy {
           type
@@ -276,7 +275,6 @@ const DUPLICATE_CHANNEL_MUTATION = `
         codexSearchModel
         syncModelPrices
         quotaRoutingMode
-        usageBudget { metric period limit currency }
         quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
         proxy {
           type
@@ -409,7 +407,6 @@ const BULK_CREATE_CHANNELS_MUTATION = `
         codexSearchModel
         syncModelPrices
         quotaRoutingMode
-        usageBudget { metric period limit currency }
         quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
         proxy {
           type
@@ -541,7 +538,6 @@ const CHANNEL_FIELDS_FRAGMENT = `
         codexSearchModel
         syncModelPrices
         quotaRoutingMode
-        usageBudget { metric period limit currency }
         quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
         proxy {
           type
@@ -842,7 +838,6 @@ const BULK_IMPORT_CHANNELS_MUTATION = `
         codexSearchModel
           syncModelPrices
           quotaRoutingMode
-          usageBudget { metric period limit currency }
           quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
           transformOptions {
             forceArrayInstructions
@@ -1107,7 +1102,6 @@ const BULK_UPDATE_CHANNEL_ORDERING_MUTATION = `
         codexSearchModel
           syncModelPrices
           quotaRoutingMode
-          usageBudget { metric period limit currency }
           quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
           transformOptions {
             forceArrayInstructions
@@ -1437,7 +1431,6 @@ const CHANNEL_QUERY_FULL_NODE_SELECTION = `
         codexSearchModel
             syncModelPrices
             quotaRoutingMode
-            usageBudget { metric period limit currency }
             quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
             bodyOverrideOperations {
               op
@@ -1585,7 +1578,6 @@ const CHANNEL_QUERY_ROUTING_STATUS_SELECTION = `
         codexSearchModel
         realtime { enabled protocol baseURL path handshakeTimeoutMs clientEventsPerSecond }
              quotaRoutingMode
-             usageBudget { metric period limit currency }
              quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
              syncModelPrices
            }
@@ -1614,7 +1606,6 @@ const CHANNEL_QUERY_PROXY_SELECTION = `
         codexSearchModel
         realtime { enabled protocol baseURL path handshakeTimeoutMs clientEventsPerSecond }
             quotaRoutingMode
-            usageBudget { metric period limit currency }
             quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
             syncModelPrices
             proxy {
@@ -1639,7 +1630,6 @@ const CHANNEL_QUERY_HEALTH_SELECTION = `
             codexPreserveSpeedModel
         codexSearchModel
             quotaRoutingMode
-            usageBudget { metric period limit currency }
             quotaReserve { fiveHourPercent sevenDayPercent allowSearch allowImage allowMemory }
           }
           credentials {
@@ -2075,12 +2065,12 @@ export function useUpdateChannelSettings() {
         // input object with no channel fields (callers may pass an empty
         // object after pruning fields) is settings-only too.
         const hasChannelFields = Object.values(input ?? {}).some((value) => value !== undefined);
-        // Apart from budgets and reserves, the patch input cannot distinguish null from an
+        // The GraphQL patch input cannot distinguish an explicit null from an
         // absent field, so patches that use null to clear a stored value
         // (e.g. rateLimit: null, providerQuota: null) must keep the
         // clear-capable full-update path, where the client-side merge applies
         // the null.
-        const hasExplicitNullClear = Object.entries(patch ?? {}).some(([key, value]) => value === null && key !== 'usageBudget' && key !== 'quotaReserve');
+        const hasExplicitNullClear = Object.values(patch ?? {}).some((value) => value === null);
         if (!hasChannelFields && !hasExplicitNullClear) {
           return updateChannelSettingsRequest(id, patch);
         }

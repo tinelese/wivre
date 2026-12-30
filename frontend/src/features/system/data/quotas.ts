@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
-import type { ChannelBudget, ChannelQuotaRoutingMode } from '@/features/channels/data/schema';
+import type { ChannelQuotaRoutingMode } from '@/features/channels/data/schema';
 
 const CHECK_PROVIDER_QUOTAS_QUERY = `
   mutation CheckProviderQuotas {
@@ -26,9 +26,7 @@ const PROVIDER_QUOTA_STATUSES_QUERY = `
           orderingWeight
           settings {
             quotaRoutingMode
-            usageBudget { metric period limit currency }
           }
-          budgetUsage { used resetAt incomplete exhausted }
           # The persisted per-key view is only recomputed during collection, so
           # the current disable records carry the ownership the popover shows:
           # a key an operator took over manually is never quota-owned again.
@@ -1028,14 +1026,7 @@ type ProviderQuotaStatusNode = {
   accountKey?: string | null;
 };
 
-export type BudgetRow = {
-  id: string;
-  name: string;
-  settings: { usageBudget?: ChannelBudget | null } | null;
-  budgetUsage: { used: number; resetAt: string; incomplete: boolean; exhausted: boolean } | null;
-};
-
-type QueryChannelNode = BudgetRow & {
+type QueryChannelNode = {
   id: string;
   name: string;
   type: string;
@@ -1413,12 +1404,8 @@ export function useProviderQuotaStatuses() {
     [nodes, query.data]
   );
 
-  const budgets = useMemo(() => (query.data?.queryChannels?.edges ?? [])
-    .flatMap(edge => edge?.node?.settings?.usageBudget ? [edge.node] : []), [query.data]);
-
   return {
     channels,
-    budgets,
     isLoading: query.isLoading,
     isError: query.isError,
     error: query.error,

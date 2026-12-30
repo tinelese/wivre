@@ -1,6 +1,6 @@
 'use client';
 
-import { type ComponentProps, useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
+import { type ComponentProps, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, memo } from 'react';
 import { z } from 'zod';
 import { useFieldArray, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -13,7 +13,11 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  PanelLeft,
+  Check,
+  KeyRound,
+  List,
+  LockKeyhole,
+  Tags,
   Plus,
   Trash2,
   Eye,
@@ -22,16 +26,13 @@ import {
   Play,
   Info,
   Ban,
-  Settings2,
-  ShieldCheck,
-  SlidersHorizontal,
-  Route,
   Upload,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import './channel-editor.css';
+import { ChannelEditorNavigation, ChannelEditorSection, type ChannelEditorPage } from './channel-editor-sections';
 import { usePlugins, type PluginProvider } from '@/features/plugins/data/plugins';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
@@ -153,7 +154,8 @@ interface Props {
   onOpenModelMapping?: () => void;
 }
 
-const MAX_MODELS_DISPLAY = 2;
+const MAX_MODELS_DISPLAY = 4;
+const MAX_QUICK_MODELS = 8;
 
 const duplicateNameRegex = /^(.*) \((\d+)\)$/;
 
@@ -209,10 +211,10 @@ function CompactPolicyMenu<T extends string>({
           type='button'
           variant='outline'
           size='sm'
-          className='h-8 max-w-full gap-1.5 px-2.5 font-normal shadow-none'
+          className='wivre-editor-policy w-full justify-between font-normal shadow-none'
           data-testid={testId}
         >
-          <span className='truncate'>{t(String(`${translationPrefix}.${value}.label`))}</span>
+          <span>{t(String(`${translationPrefix}.${value}.label`))}</span>
           <ChevronDown className='text-muted-foreground size-3 shrink-0' />
         </Button>
       </DropdownMenuTrigger>
@@ -484,7 +486,7 @@ const FetchedModelItem = memo(
             : 'hover:bg-accent cursor-pointer'
       }`}
     >
-      <Checkbox checked={isSelected} disabled={disabled} onCheckedChange={onToggle} />
+      <Checkbox aria-label={model} checked={isSelected} disabled={disabled} onCheckedChange={onToggle} />
       <Tooltip>
         <TooltipTrigger asChild>
           <span className={`flex min-w-0 flex-1 flex-col ${disabled ? '' : 'cursor-pointer'}`} onClick={disabled ? undefined : onToggle}>
@@ -513,7 +515,7 @@ const FetchedModelItem = memo(
 FetchedModelItem.displayName = 'FetchedModelItem';
 
 // Memoized SupportedModelItem component
-const SupportedModelItem = memo(({ model, isManual, onRemove }: { model: string; isManual: boolean; onRemove: () => void }) => (
+const SupportedModelItem = memo(({ model, isManual, onRemove, removeLabel }: { model: string; isManual: boolean; onRemove: () => void; removeLabel: string }) => (
   <div className='hover:bg-accent flex items-center gap-2 rounded-md p-2 text-sm'>
     <Tooltip>
       <TooltipTrigger asChild>
@@ -524,7 +526,7 @@ const SupportedModelItem = memo(({ model, isManual, onRemove }: { model: string;
       </TooltipContent>
     </Tooltip>
     <ManualModelBadge isManual={isManual} />
-    <Button type='button' variant='ghost' size='sm' className='hover:text-destructive h-6 w-6 shrink-0 p-0' onClick={onRemove}>
+    <Button type='button' variant='ghost' size='sm' className='hover:text-destructive shrink-0 p-0' aria-label={removeLabel} onClick={onRemove}>
       <X className='h-3 w-3' />
     </Button>
   </div>
@@ -565,7 +567,8 @@ function brandFor(key: string) {
 
 const alwaysOAuthProviderKeys = ['antigravity', 'github_copilot', 'xai_subscription'];
 
-function isOfficialCodexChannel(channel: { credentials?: { apiKey?: string | null } | null }): boolean {
+function isOfficialCodexChannel(channel: { credentials?: { apiKey?: string | null; isOAuth?: boolean } | null }): boolean {
+  if (channel.credentials?.isOAuth) return true;
   try {
     const apiKey = channel.credentials?.apiKey || '';
     const json = JSON.parse(apiKey);
@@ -610,6 +613,21 @@ function getSavedAuthMode(row: Channel | undefined): AuthMode | undefined {
 
 function getSavedCodexAuthJSONText(row: Channel | undefined): string {
   return row?.type === 'codex' ? extractCodexAuthJSONText(row.credentials?.apiKey ?? undefined) || '' : '';
+}
+
+// React Hook Form can retain empty nested objects for pristine field arrays.
+// Only a changed leaf is a reason to replace credentials on the server.
+function hasCredentialEdits(dirty: unknown): boolean {
+  if (dirty === true) return true;
+  return dirty !== null && typeof dirty === 'object' && Object.values(dirty).some(hasCredentialEdits);
+}
+
+function editorPageForError(field: string): ChannelEditorPage {
+  if (['supportedModels', 'manualModels', 'autoSyncSupportedModels', 'autoSyncModelPattern', 'defaultTestModel'].includes(field)) {
+    return 'models';
+  }
+  if (field === 'policies' || field === 'settings.providerQuota') return 'routing';
+  return 'connection';
 }
 
 // Codex forms edit only an HTTP(S) Base URL: official and auth.json rows show the
@@ -760,29 +778,60 @@ export function ChannelsActionDialog({
   const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const providerListRef = useRef<HTMLDivElement | null>(null);
 
-
   const [providerSearch, setProviderSearch] = useState('');
   const [providerPicker, setProviderPicker] = useState(false);
   const [presetName, setPresetName] = useState('');
-  const [section, setSection] = useState('connection');
-  const fieldsRef = useRef<HTMLDivElement | null>(null);
-  const showFields = useCallback((key: string, invalid = false) => {
+  const [section, setSection] = useState<ChannelEditorPage>(showModelsPanel ? 'models' : 'connection');
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const panelTrigger = useRef<HTMLElement | null>(null);
+  const hadSidePanel = useRef(false);
+  const providerButton = useRef<HTMLButtonElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const [editMetadata, setEditMetadata] = useState(false);
+  const [showAllSuggestions, setShowAllSuggestions] = useState(false);
+  const [issue, setIssue] = useState<{ target: string; message: string } | null>(null);
+
+  const showFields = useCallback((page: ChannelEditorPage, invalid = false, targetId?: string) => {
     setProviderPicker(false);
     setProviderSearch('');
-    setSection(['runtime','reliability'].includes(key) ? 'runtime' : 'connection');
+    setSection(page);
+    if (invalid) {
+      setShowFetchedModelsPanel(false);
+      setShowSupportedModelsPanel(false);
+      setShowApiKeysPanel(false);
+    }
     requestAnimationFrame(() => {
       const fields = fieldsRef.current;
-      const heading = fields?.querySelector<HTMLElement>('[data-editor-section="' + key + '"]');
-      if (!fields || !heading) return;
+      const panel = fields?.querySelector<HTMLElement>('#channel-panel-' + page);
+      if (!fields || !panel || panel.hidden) return;
       fields.scrollTop = 0;
-      if (key === 'models' || key === 'reliability') heading.scrollIntoView({block:'start'});
-      const target = invalid && heading.querySelector<HTMLElement>('[aria-invalid=true]:not([type=hidden])');
+      const target = targetId
+        ? panel.querySelector<HTMLElement>('#' + targetId)
+        : invalid && panel.querySelector<HTMLElement>('[aria-invalid=true]:not([type=hidden]):not(:disabled)');
       if (target) {
         target.focus({ preventScroll: true });
         target.scrollIntoView({ block: 'center' });
-      } else heading.focus({ preventScroll: true });
+      } else {
+        panel.querySelector<HTMLElement>('h3')?.focus({ preventScroll: true });
+      }
     });
   }, []);
+
+  function reportIssue(page: ChannelEditorPage, target: string, message: string) {
+    setIssue({ target, message });
+    showFields(page, true, target);
+  }
+
+  function fieldError(target: string) {
+    if (issue?.target !== target) return null;
+    return <p className='text-destructive text-sm' role='alert' id={target + '-error'}>{issue.message}</p>;
+  }
+
+  function inputProps(target: string) {
+    const invalid = issue?.target === target;
+    return { id: target, 'aria-invalid': invalid, 'aria-describedby': invalid ? target + '-error' : undefined };
+  }
 
   // Expandable panel states
   const [showFetchedModelsPanel, setShowFetchedModelsPanel] = useState(false);
@@ -793,13 +842,12 @@ export function ChannelsActionDialog({
   const [supportedModelsSearch, setSupportedModelsSearch] = useState('');
   const [selectedFetchedModels, setSelectedFetchedModels] = useState<string[]>([]);
   const [showNotAddedModelsOnly, setShowNotAddedModelsOnly] = useState(false);
-  const [supportedModelsExpanded, setSupportedModelsExpanded] = useState(false);
   const [showClearAllPopover, setShowClearAllPopover] = useState(false);
   const [applyPatternFilter, setApplyPatternFilter] = useState(false);
   const hasAutoSetDuplicateNameRef = useRef(false);
   const codexThirdPartyBaseURLRef = useRef('');
   const claudeThirdPartyBaseURLRef = useRef('');
-  const keyDraft = useRef<{ brand: string; url: string; format: ApiFormatOption; client: boolean } | null>(null);
+  const keyDraft = useRef<{ brand: string; url: string; format: ApiFormatOption; client: boolean; apiKey?: string } | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
   const [showCommandCodeAuthCookie, setShowCommandCodeAuthCookie] = useState(false);
   const [showOllamaAuthCookie, setShowOllamaAuthCookie] = useState(false);
@@ -931,7 +979,9 @@ export function ChannelsActionDialog({
     exchangeFn: codexOAuthExchange,
     proxyConfig,
     onSuccess: (credentials) => {
-      form.setValue('credentials.apiKey', credentials, { shouldDirty: true });
+      form.setValue('credentials.apiKey', credentials, { shouldDirty: true, shouldValidate: true });
+      form.clearErrors('credentials');
+      setIssue(null);
     },
   });
 
@@ -940,7 +990,9 @@ export function ChannelsActionDialog({
     exchangeFn: claudecodeOAuthExchange,
     proxyConfig,
     onSuccess: (credentials) => {
-      form.setValue('credentials.apiKey', credentials, { shouldDirty: true });
+      form.setValue('credentials.apiKey', credentials, { shouldDirty: true, shouldValidate: true });
+      form.clearErrors('credentials');
+      setIssue(null);
     },
   });
 
@@ -949,7 +1001,9 @@ export function ChannelsActionDialog({
     exchangeFn: xaiOAuthExchange,
     proxyConfig,
     onSuccess: (credentials) => {
-      form.setValue('credentials.apiKey', credentials, { shouldDirty: true });
+      form.setValue('credentials.apiKey', credentials, { shouldDirty: true, shouldValidate: true });
+      form.clearErrors('credentials');
+      setIssue(null);
     },
   });
 
@@ -958,7 +1012,9 @@ export function ChannelsActionDialog({
     exchangeFn: antigravityOAuthExchange,
     proxyConfig,
     onSuccess: (credentials) => {
-      form.setValue('credentials.apiKey', credentials, { shouldDirty: true });
+      form.setValue('credentials.apiKey', credentials, { shouldDirty: true, shouldValidate: true });
+      form.clearErrors('credentials');
+      setIssue(null);
     },
   });
   const { reset: resetCodexOAuth } = codexOAuth;
@@ -1082,7 +1138,6 @@ export function ChannelsActionDialog({
       setSupportedModelsSearch('');
       setShowNotAddedModelsOnly(false);
       setApplyPatternFilter(false);
-      setSupportedModelsExpanded(false);
     }
   }, [open, resetFetchedCatalog]);
 
@@ -1090,7 +1145,7 @@ export function ChannelsActionDialog({
     if (!open) return;
 
     const timer = setTimeout(() => {
-      const target = providerRefs.current[selectedProvider];
+      const target = providerRefs.current[brandFor(selectedProvider)];
       const container = providerListRef.current;
       if (target && container) {
         const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top;
@@ -1185,124 +1240,47 @@ export function ChannelsActionDialog({
 
   const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
-    defaultValues:
-      isEdit && currentRow
-        ? {
-            type: currentRow.type,
-            baseURL: getInitialBaseURL(currentRow),
-            name: currentRow.name,
-            policies: {
-              ...currentRow.policies,
-              routingTier: currentRow.policies?.routingTier ?? 'standard',
-              stream: currentRow.policies?.stream ?? 'unlimited',
-              remoteCompaction:
-                currentRow.policies?.remoteCompaction ?? (currentRow.policies?.supportsRemoteCompaction ? 'native' : 'auto'),
-              supportsRemoteCompaction: currentRow.policies?.supportsRemoteCompaction ?? false,
-              webSearch: currentRow.policies?.webSearch ?? 'native',
-              imageGeneration: currentRow.policies?.imageGeneration ?? 'native',
-              codexSpeed: currentRow.policies?.codexSpeed ?? 'auto',
-              codexMemory: currentRow.policies?.codexMemory ?? 'normal',
-              supportsWebSearch: currentRow.policies?.supportsWebSearch ?? true,
-              codexIdentity: currentRow.policies?.codexIdentity ?? 'off',
-            },
-            supportedModels: currentRow.supportedModels,
-            autoSyncSupportedModels: currentRow.autoSyncSupportedModels,
-            autoSyncModelPattern: currentRow.autoSyncModelPattern || '',
-            defaultTestModel: currentRow.defaultTestModel,
-            tags: currentRow.tags || [],
-            remark: currentRow.remark || '',
-            credentials: {
-              // OAuth 类型的凭据存储在 apiKey 字段，不放入 apiKeys
-              apiKey: currentRow.credentials?.apiKey || undefined,
-              apiKeys: currentRow.credentials?.apiKeys || [],
-              vertexApiKeys: currentRow.type === 'gemini_vertex' ? (currentRow.credentials?.vertexApiKeys ?? undefined) : [],
-              vertexServiceAccounts:
-                currentRow.type === 'gemini_vertex' ? (currentRow.credentials?.vertexServiceAccounts ?? undefined) : [],
-              managementApiKey: currentRow.credentials?.managementApiKey || undefined,
-              gcp: {
-                region: currentRow.credentials?.gcp?.region || '',
-                projectID: currentRow.credentials?.gcp?.projectID || '',
-                jsonData: currentRow.credentials?.gcp?.jsonData || '',
-              },
-            },
-            settings: currentRow.settings ?? undefined,
-          }
-        : duplicateFromRow
-          ? {
-              type: duplicateFromRow.type,
-              baseURL: getInitialBaseURL(duplicateFromRow),
-              name: duplicateFromRow.name,
-              policies: {
-                ...duplicateFromRow.policies,
-                routingTier: duplicateFromRow.policies?.routingTier ?? 'standard',
-                stream: duplicateFromRow.policies?.stream ?? 'unlimited',
-                remoteCompaction:
-                  duplicateFromRow.policies?.remoteCompaction ?? (duplicateFromRow.policies?.supportsRemoteCompaction ? 'native' : 'auto'),
-                supportsRemoteCompaction: duplicateFromRow.policies?.supportsRemoteCompaction ?? false,
-                webSearch: duplicateFromRow.policies?.webSearch ?? 'native',
-              imageGeneration: duplicateFromRow.policies?.imageGeneration ?? 'native',
-              codexSpeed: duplicateFromRow.policies?.codexSpeed ?? 'auto',
-              codexMemory: duplicateFromRow.policies?.codexMemory ?? 'normal',
-                supportsWebSearch: duplicateFromRow.policies?.supportsWebSearch ?? true,
-                codexIdentity: duplicateFromRow.policies?.codexIdentity ?? 'off',
-              },
-              supportedModels: duplicateFromRow.supportedModels,
-              autoSyncSupportedModels: duplicateFromRow.autoSyncSupportedModels,
-              autoSyncModelPattern: duplicateFromRow.autoSyncModelPattern || '',
-              defaultTestModel: duplicateFromRow.defaultTestModel,
-              tags: duplicateFromRow.tags || [],
-              remark: duplicateFromRow.remark || '',
-              settings: duplicateFromRow.settings ?? undefined,
-              credentials: {
-                // OAuth 类型的凭据存储在 apiKey 字段，不放入 apiKeys
-                apiKey: duplicateFromRow.credentials?.apiKey || undefined,
-                apiKeys: duplicateFromRow.credentials?.apiKeys || [],
-                vertexApiKeys: duplicateFromRow.type === 'gemini_vertex' ? (duplicateFromRow.credentials?.vertexApiKeys ?? undefined) : [],
-                vertexServiceAccounts:
-                  duplicateFromRow.type === 'gemini_vertex'
-                    ? (duplicateFromRow.credentials?.vertexServiceAccounts ?? undefined)
-                    : [],
-                managementApiKey: duplicateFromRow.credentials?.managementApiKey || undefined,
-                gcp: {
-                  region: duplicateFromRow.credentials?.gcp?.region || '',
-                  projectID: duplicateFromRow.credentials?.gcp?.projectID || '',
-                  jsonData: duplicateFromRow.credentials?.gcp?.jsonData || '',
-                },
-              },
-            }
-          : {
-              type: derivedChannelType,
-              baseURL: '',
-              name: '',
-              policies: {
-                routingTier: 'standard',
-                stream: 'unlimited',
-                remoteCompaction: 'auto',
-                supportsRemoteCompaction: false,
-                webSearch: 'native',
-                imageGeneration: 'native',
-                codexSpeed: 'auto',
-                codexMemory: 'normal',
-                supportsWebSearch: true,
-                codexIdentity: 'off',
-              },
-              credentials: {
-                apiKeys: [],
-                vertexApiKeys: [],
-                vertexServiceAccounts: [],
-                managementApiKey: undefined,
-                gcp: {
-                  region: '',
-                  projectID: '',
-                  jsonData: '',
-                },
-              },
-              supportedModels: [],
-              defaultTestModel: '',
-              tags: [],
-              remark: '',
-              settings: undefined,
-            },
+    shouldFocusError: false,
+    defaultValues: {
+      type: initialRow?.type ?? derivedChannelType,
+      baseURL: initialRow ? getInitialBaseURL(initialRow) : getDefaultBaseURL(derivedChannelType),
+      name: initialRow?.name ?? '',
+      policies: {
+        ...initialRow?.policies,
+        routingTier: initialRow?.policies?.routingTier ?? 'standard',
+        stream: initialRow?.policies?.stream ?? 'unlimited',
+        remoteCompaction:
+          initialRow?.policies?.remoteCompaction ?? (initialRow?.policies?.supportsRemoteCompaction ? 'native' : 'auto'),
+        supportsRemoteCompaction: initialRow?.policies?.supportsRemoteCompaction ?? false,
+        webSearch: initialRow?.policies?.webSearch ?? 'native',
+        imageGeneration: initialRow?.policies?.imageGeneration ?? 'native',
+        codexSpeed: initialRow?.policies?.codexSpeed ?? 'auto',
+        codexMemory: initialRow?.policies?.codexMemory ?? 'normal',
+        supportsWebSearch: initialRow?.policies?.supportsWebSearch ?? true,
+        codexIdentity: initialRow?.policies?.codexIdentity ?? 'off',
+      },
+      supportedModels: initialRow?.supportedModels ?? [],
+      autoSyncSupportedModels: initialRow?.autoSyncSupportedModels ?? false,
+      autoSyncModelPattern: initialRow?.autoSyncModelPattern || '',
+      defaultTestModel: initialRow?.defaultTestModel ?? '',
+      tags: initialRow?.tags ?? [],
+      remark: initialRow?.remark ?? '',
+      settings: initialRow?.settings ?? undefined,
+      credentials: {
+        // Imported auth.json is not a normalized OAuth payload. Reuse the
+        // stored account on edit until a new authorization succeeds.
+        apiKey: isEdit && getSavedCodexAuthJSONText(initialRow) ? undefined : initialRow?.credentials?.apiKey || undefined,
+        apiKeys: initialRow?.credentials?.apiKeys ?? [],
+        vertexApiKeys: initialRow?.type === 'gemini_vertex' ? initialRow.credentials?.vertexApiKeys ?? [] : [],
+        vertexServiceAccounts: initialRow?.type === 'gemini_vertex' ? initialRow.credentials?.vertexServiceAccounts ?? [] : [],
+        managementApiKey: initialRow?.credentials?.managementApiKey || undefined,
+        gcp: {
+          region: initialRow?.credentials?.gcp?.region ?? '',
+          projectID: initialRow?.credentials?.gcp?.projectID ?? '',
+          jsonData: initialRow?.credentials?.gcp?.jsonData ?? '',
+        },
+      },
+    },
   });
   const { dirtyFields } = form.formState;
   const hasFormChanges = Object.keys(dirtyFields).length > 0;
@@ -1324,6 +1302,13 @@ export function ChannelsActionDialog({
     proxyPassword,
     passThroughUserAgent,
     passThroughBody,
+    httpProtocol,
+    http2ConnectionShards,
+    codexSearchModel,
+    codexImageModel,
+    codexSearchOnly,
+    codexImageOnly,
+    quotaReserve,
     quotaRoutingMode,
     retryableStatusCodesText,
     retryableErrorPatternsText,
@@ -1797,9 +1782,17 @@ export function ChannelsActionDialog({
     resetXaiOAuth,
   ]);
 
+  // Zod also sees the live list when an empty legacy channel gains its first model.
+  useEffect(() => {
+    if (open) form.setValue('supportedModels', supportedModels);
+  }, [form, open, supportedModels]);
+
   const watchedDefaultTestModel = form.watch('defaultTestModel');
   useEffect(() => {
-    if (supportedModels.length === 0) return;
+    if (supportedModels.length === 0) {
+      if (watchedDefaultTestModel) form.setValue('defaultTestModel', '');
+      return;
+    }
     const realtimeModels = getRealtimeQuickModels(selectedApiFormat);
     const realtimeTestModel = realtimeModels && supportedModels.find((model) => realtimeModels.includes(model));
     if (realtimeModels && realtimeTestModel && (!watchedDefaultTestModel || !realtimeModels.includes(watchedDefaultTestModel) || !supportedModels.includes(watchedDefaultTestModel))) {
@@ -1813,23 +1806,17 @@ export function ChannelsActionDialog({
         return;
       }
     }
-    if (!isEdit && !isDuplicate) {
-      if (!watchedDefaultTestModel || !supportedModels.includes(watchedDefaultTestModel)) {
-        form.setValue('defaultTestModel', supportedModels[0]);
-      }
-      return;
-    }
-    if (watchedDefaultTestModel && !supportedModels.includes(watchedDefaultTestModel)) {
+    if (!watchedDefaultTestModel || !supportedModels.includes(watchedDefaultTestModel)) {
       form.setValue('defaultTestModel', supportedModels[0]);
     }
-  }, [supportedModels, watchedDefaultTestModel, selectedApiFormat, isEdit, isDuplicate, form]);
+  }, [supportedModels, watchedDefaultTestModel, selectedApiFormat, form]);
 
   const renderOAuthSection = useCallback(
     (oauth: ReturnType<typeof useOAuthFlow>, description: string) => (
-      <section className='min-w-0 space-y-3 rounded-xl border p-3' data-testid='oauth-login'>
+      <section className='min-w-0 space-y-3' data-testid='oauth-login'>
         <p className='text-sm text-muted-foreground'>{description}</p>
         <div className='flex flex-wrap items-center gap-2'>
-          <Button type='button' variant='secondary' data-testid='oauth-start' onClick={oauth.start} disabled={oauth.isStarting || oauth.isExchanging}>
+          <Button id='channel-oauth-start' type='button' variant='secondary' data-testid='oauth-start' onClick={oauth.start} disabled={oauth.isStarting || oauth.isExchanging}>
             {oauth.isStarting ? t('channels.dialogs.oauth.buttons.starting') : t('channels.dialogs.oauth.buttons.startOAuth')}
           </Button>
           {oauth.authUrl && (
@@ -1880,6 +1867,8 @@ export function ChannelsActionDialog({
         sso_token: token,
         ...(proxyConfig ? { proxy: proxyConfig } : {}),
       });
+      setIssue(null);
+      form.clearErrors('credentials');
       form.setValue('credentials.apiKey', result.credentials, {
         shouldDirty: true,
         shouldTouch: true,
@@ -1897,49 +1886,76 @@ export function ChannelsActionDialog({
   const applyCodexAuthJSON = useCallback(async () => {
     try {
       const result = await codexDecodeAuthJSON({ auth_json: codexAuthJSONText });
+      setIssue(null);
+      form.clearErrors('credentials');
       form.setValue('credentials.apiKey', result.credentials, {
         shouldDirty: true,
         shouldTouch: true,
         shouldValidate: true,
       });
+      setCodexAuthJSONText((draft) => draft === codexAuthJSONText ? '' : draft);
       toast.success(t('channels.dialogs.codexAuthJson.messages.applied'));
     } catch {
       toast.error(t('channels.dialogs.codexAuthJson.messages.invalid'));
     }
   }, [codexAuthJSONText, form, t]);
 
+  const savedMode = getSavedAuthMode(currentRow);
+  const keepSavedCredentials =
+    currentRow?.type === activeChannelType && (!savedMode || savedMode === authMode) && !hasCredentialEdits(dirtyFields.credentials);
+
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
-    // Check if there are selected fetched models that haven't been confirmed
-    if (selectedFetchedModels.length > 0) {
-      toast.error(t('channels.messages.modelsNotConfirmed'));
+    setIssue(null);
+    if (!values.name?.trim()) {
+      form.setError('name', { type: 'required', message: t('channels.editor.nameRequired') });
+      showFields('connection', true);
       return;
     }
-
+    if (supportedModels.length === 0) {
+      showFields('models', true);
+      return;
+    }
+    if (activeDefaultSelection.length > 0) {
+      reportIssue('models', 'channel-quick-apply', t('channels.editor.addPending'));
+      return;
+    }
+    if (!isEdit && proxyType === ProxyType.URL && !proxyUrl.trim()) {
+      reportIssue('runtime', 'channel-proxy-url', t('channels.editor.proxyRequired'));
+      return;
+    }
+    if (values.autoSyncSupportedModels && patternError) {
+      showFields('models', true, 'channel-sync-pattern');
+      return;
+    }
     try {
       if (values.credentials?.apiKeys) {
         values.credentials.apiKeys = [...new Set(values.credentials.apiKeys.map((key) => key.trim()).filter((key) => key.length > 0))];
       }
 
-      if (quotaReserve && [quotaReserve.fiveHourPercent, quotaReserve.sevenDayPercent].some((percent) => percent != null && (!Number.isInteger(percent) || percent < 1 || percent > 100))) {
-        toast.error(t('channels.dialogs.fields.quotaReserve.validation'));
+      if ((isCodexType || isClaudeCodeType) && quotaReserve &&
+        [quotaReserve.fiveHourPercent, quotaReserve.sevenDayPercent].some((percent) => percent != null && (!Number.isInteger(percent) || percent < 1 || percent > 100))) {
+        const fiveHour = quotaReserve.fiveHourPercent;
+        const invalidFiveHour = fiveHour != null && (!Number.isInteger(fiveHour) || fiveHour < 1 || fiveHour > 100);
+        reportIssue('routing', invalidFiveHour ? 'quota-reserve-fiveHourPercent' : 'quota-reserve-sevenDayPercent',
+          t('channels.dialogs.fields.quotaReserve.validation'));
         return;
       }
 
       const retryableStatusCodes = parseRetryableStatusCodesInput(retryableStatusCodesText);
       if (retryableStatusCodes === null) {
-        toast.error(t('channels.dialogs.retryableStatusCodes.validation'));
+        reportIssue('reliability', 'channel-retry-status', t('channels.dialogs.retryableStatusCodes.validation'));
         return;
       }
 
       const retryableErrorPatterns = parseRetryableErrorPatternsInput(retryableErrorPatternsText);
       if (retryableErrorPatterns === null) {
-        toast.error(t('channels.dialogs.retryableErrorPatterns.validation'));
+        reportIssue('reliability', 'channel-retry-patterns', t('channels.dialogs.retryableErrorPatterns.validation'));
         return;
       }
 
       const maxSingleChannelRetriesParsed = parseMaxSingleChannelRetriesInput(maxSingleChannelRetriesText);
       if (!maxSingleChannelRetriesParsed.valid) {
-        toast.error(t('channels.dialogs.maxSingleChannelRetries.validation'));
+        reportIssue('reliability', 'channel-retry-count', t('channels.dialogs.maxSingleChannelRetries.validation'));
         return;
       }
       const maxSingleChannelRetries = maxSingleChannelRetriesParsed.value;
@@ -1949,7 +1965,8 @@ export function ChannelsActionDialog({
       const nonStreamResponseTimeoutSeconds =
         responseTimeoutMode === 'CUSTOM' ? parseResponseTimeoutSeconds(nonStreamResponseTimeoutText) : null;
       if (streamFirstEventTimeoutSeconds === undefined || nonStreamResponseTimeoutSeconds === undefined) {
-        toast.error(t('channels.dialogs.responseTimeout.validation'));
+        reportIssue('reliability', streamFirstEventTimeoutSeconds === undefined ? 'channel-stream-timeout' : 'channel-non-stream-timeout',
+          t('channels.dialogs.responseTimeout.validation'));
         return;
       }
 
@@ -1969,7 +1986,14 @@ export function ChannelsActionDialog({
       try {
         realtime = realtimeForSelection(selectedApiFormat, matchingRealtime, getChannelBaseURLInputValue(selectedApiFormat, values.baseURL, realtimeHost), realtimeTimeout, realtimeClientEventsPerSecond) ?? null;
       } catch (error) {
-        toast.error(t(error instanceof Error ? error.message : 'channels.realtime.invalidHost'));
+        const key = error instanceof Error ? error.message : 'channels.realtime.invalidHost';
+        if (key === 'channels.endpoints.realtime.invalidTimeout') {
+          reportIssue('reliability', 'channel-realtime-handshake', t(key));
+        } else if (key === 'channels.endpoints.realtime.invalidClientEventsPerSecond') {
+          reportIssue('reliability', 'channel-realtime-events', t(key));
+        } else {
+          reportIssue('connection', 'channel-realtime-url', t('channels.realtime.invalidHost'));
+        }
         return;
       }
 
@@ -1977,7 +2001,7 @@ export function ChannelsActionDialog({
         ? values
         : {
             ...values,
-            type: derivedChannelType,
+            type: duplicateFromRow && selectedType === duplicateFromRow.type ? duplicateFromRow.type : derivedChannelType,
           };
 
       // Vertex credentials are project-bound triples and are the only credential for
@@ -2004,6 +2028,7 @@ export function ChannelsActionDialog({
               vertexServiceAccounts: toVertexServiceAccountInputs(vertexServiceAccounts),
             }
           : { ...submittedCredentials, vertexApiKeys: undefined, vertexServiceAccounts: undefined };
+      if (valuesForSubmit.type !== 'anthropic_gcp') delete credentials.gcp;
 
       // A third-party Codex channel authenticates with a plain API key: reject an
       // empty or inherited OAuth-shaped credential instead of saving it.
@@ -2013,13 +2038,28 @@ export function ChannelsActionDialog({
         oauthApiKey: values.credentials?.apiKey,
         apiKeys: values.credentials?.apiKeys,
       });
-      if (thirdPartyCredentialError) {
+      if (!keepSavedCredentials && thirdPartyCredentialError) {
         showFields('connection', true);
         form.setError('credentials.apiKeys', {
           type: 'manual',
           message: t(thirdPartyCredentialError),
         });
         return;
+      }
+
+      // Switching a key-based channel to an account requires a new login.
+      // The old key list must never accompany the newly linked account.
+      const usingAccount = ((isCodexType || isClaudeCodeType) && authMode !== 'third-party') ||
+        isAntigravityType || isXAISubscriptionType || isCopilotType;
+      if (usingAccount && !keepSavedCredentials && !keepSavedClaudeOAuth) {
+        const sameAccount = initialRow?.type === activeChannelType &&
+          (getSavedAuthMode(initialRow) === 'official' || alwaysOAuthProviderKeys.includes(activeChannelType));
+        const savedClaudeToken = sameAccount && isClaudeCodeType && credentials.apiKeys?.some(isClaudeCodeOAuthCredential);
+        if ((!credentials.apiKey && !savedClaudeToken) || (!sameAccount && !dirtyFields.credentials?.apiKey)) {
+          reportIssue('connection', authMode === 'auth-json' ? 'channel-auth-json' : 'channel-oauth-start', t('channels.editor.accountRequired'));
+          return;
+        }
+        if (credentials.apiKey) credentials.apiKeys = undefined;
       }
 
       const dataWithModels = {
@@ -2123,7 +2163,6 @@ export function ChannelsActionDialog({
           // field when the patch omits it and carries the null clear through.
           providerQuota: settingsForSubmit?.providerQuota,
           ...quotaRoutingModeSettingsPatch(quotaRoutingMode),
-          ...(isDuplicate && initialRow?.settings?.usageBudget ? { usageBudget: initialRow.settings.usageBudget } : {}),
           quotaReserve: quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
@@ -2172,7 +2211,7 @@ export function ChannelsActionDialog({
 
         // A catalog preview can refresh the saved credentials while the form is open.
         if (
-          keepSavedClaudeOAuth ||
+          keepSavedCredentials || keepSavedClaudeOAuth ||
           (!hasApiKey && !hasApiKeys && !hasManagementApiKey && !hasGcpCredentials && !hasVertexApiKeys && !hasVertexServiceAccounts)
         ) {
           delete updateInput.credentials;
@@ -2207,7 +2246,6 @@ export function ChannelsActionDialog({
 
           responseTimeout,
           ...quotaRoutingModeSettingsPatch(quotaRoutingMode),
-          ...(isDuplicate && initialRow?.settings?.usageBudget ? { usageBudget: initialRow.settings.usageBudget } : {}),
           quotaReserve: quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
@@ -2254,9 +2292,7 @@ export function ChannelsActionDialog({
         }
       }
 
-      form.reset();
-      setSupportedModels([]);
-      setManualModels([]);
+      resetDialogState();
       onOpenChange(false);
     } catch (_error) {
       void _error;
@@ -2310,17 +2346,20 @@ export function ChannelsActionDialog({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
       e.preventDefault();
-      addModel();
+      if (/[,，]/.test(newModel)) batchAddModels();
+      else addModel();
     }
   };
 
   const toggleDefaultModel = (model: string) => {
+    if (issue?.target === 'channel-quick-apply') setIssue(null);
     setSelectedDefaultModels((prev) => (prev.includes(model) ? prev.filter((m) => m !== model) : [...prev, model]));
   };
 
   const addSelectedDefaultModels = () => {
+    if (issue?.target === 'channel-quick-apply') setIssue(null);
     const newModels = activeDefaultSelection.filter((model) => !supportedModels.includes(model));
     if (newModels.length > 0) {
       setSupportedModels((prev) => [...prev, ...newModels]);
@@ -2358,14 +2397,16 @@ export function ChannelsActionDialog({
           type: channelType,
           authMode,
           oauthApiKey,
-          apiKeys,
+          apiKeys: (channelType === 'codex' && authMode !== 'third-party') || alwaysOAuthProviderKeys.includes(channelType) ? [] : apiKeys,
         });
       }
 
       const claudeOAuth = channelType === 'claudecode' && authMode === 'official';
       const sameSavedClaudeOAuth = claudeOAuth && keepSavedClaudeOAuth && baseURL === currentRow?.baseURL;
       // A blank draft in official mode must not borrow the stored third-party key.
-      const includeChannelID = isEdit && (!claudeOAuth || sameSavedClaudeOAuth || !!firstApiKey);
+      const codexAccount = channelType === 'codex' && authMode !== 'third-party';
+      const includeChannelID = isEdit && (!claudeOAuth || sameSavedClaudeOAuth || !!firstApiKey) &&
+        (!codexAccount || keepSavedCredentials || !!firstApiKey);
       const result = await fetchModels.mutateAsync({
         channelType,
         baseURL,
@@ -2418,7 +2459,7 @@ export function ChannelsActionDialog({
     } catch (_error) {
       // Error is already handled by the mutation
     }
-  }, [fetchModels, form, isEdit, currentRow, authMode, selectedApiFormat, realtimeHost, keepSavedClaudeOAuth, proxyConfig, proxyType]);
+  }, [fetchModels, form, isEdit, currentRow, authMode, selectedApiFormat, realtimeHost, keepSavedClaudeOAuth, keepSavedCredentials, proxyConfig, proxyType]);
 
   const handleSyncNow = useCallback(async () => {
     if (!currentRow) return [];
@@ -2478,10 +2519,11 @@ export function ChannelsActionDialog({
   const quickModels = useMemo(() => {
     const realtimeModels = getRealtimeQuickModels(selectedApiFormat);
     if (realtimeModels) return realtimeModels;
-    if (useFetchedModels || !currentType) return [];
+    if (!currentType || (useFetchedModels && fetchedModels.length > 0)) return [];
     return getDefaultModels(currentType);
-  }, [currentType, selectedApiFormat, useFetchedModels]);
-  const activeDefaultSelection = selectedDefaultModels.filter((model) => quickModels.includes(model));
+  }, [currentType, selectedApiFormat, useFetchedModels, fetchedModels.length]);
+  const activeDefaultSelection = selectedDefaultModels.filter((model) => quickModels.includes(model) && !supportedModels.includes(model));
+  const visibleSuggestions = showAllSuggestions ? quickModels : quickModels.slice(0, MAX_QUICK_MODELS);
 
   // Filter suggestions only; the complete fetched list still drives sync and deprecation checks.
   const filteredFetchedModels = useMemo(() => {
@@ -2526,30 +2568,13 @@ export function ChannelsActionDialog({
 
   // Add or remove selected fetched models to supported models
   const addSelectedFetchedModels = useCallback(() => {
-    const modelsToRemove: string[] = [];
-
-    setSupportedModels((prev) => {
-      const modelsToAdd: string[] = [];
-
-      selectedFetchedModels.forEach((model) => {
-        if (prev.includes(model)) {
-          if (!modelCatalog?.fallback) modelsToRemove.push(model);
-        } else {
-          modelsToAdd.push(model);
-        }
-      });
-
-      const afterRemoval = prev.filter((m) => !modelsToRemove.includes(m));
-      return [...afterRemoval, ...modelsToAdd];
-    });
-
-    // Remove toggled-off models from manualModels
-    if (modelsToRemove.length > 0) {
-      setManualModels((prev) => prev.filter((m) => !modelsToRemove.includes(m)));
-    }
-
+    const selected = new Set(selectedFetchedModels);
+    const additions = selectedFetchedModels.filter((model) => !supportedModels.includes(model));
+    const remaining = modelCatalog?.fallback ? supportedModels : supportedModels.filter((model) => !selected.has(model));
+    setSupportedModels([...remaining, ...additions]);
+    if (!modelCatalog?.fallback) setManualModels((prev) => prev.filter((model) => !selected.has(model)));
     setSelectedFetchedModels([]);
-  }, [modelCatalog, selectedFetchedModels]);
+  }, [modelCatalog, selectedFetchedModels, supportedModels]);
 
   // Close panel handler
   const closeFetchedModelsPanel = useCallback(() => {
@@ -2636,6 +2661,7 @@ export function ChannelsActionDialog({
   const fetchedModelsVirtualizer = useVirtualizer({
     count: filteredFetchedModels.length,
     getScrollElement: () => fetchedModelsParentRef.current,
+    getItemKey: (index) => filteredFetchedModels[index],
     estimateSize: () => 56,
     overscan: 5,
   });
@@ -2655,7 +2681,10 @@ export function ChannelsActionDialog({
     setProviderSearch('');
     setPresetName('');
     setProviderPicker(false);
-    setSection('connection');
+    setSection(showModelsPanel ? 'models' : 'connection');
+    setIssue(null);
+    setShowAllSuggestions(false);
+    setEditMetadata(false);
     form.reset();
     setAuthMode(getSavedAuthMode(initialRow) ?? 'official');
     setNewModel('');
@@ -2670,7 +2699,6 @@ export function ChannelsActionDialog({
     setSupportedModelsSearch('');
     setShowNotAddedModelsOnly(false);
     setApplyPatternFilter(false);
-    setSupportedModelsExpanded(false);
     setApiKeysSearch('');
     setSelectedKeysToRemove(new Set());
     setConfirmRemoveSelectedOpen(false);
@@ -2726,8 +2754,6 @@ export function ChannelsActionDialog({
       setUseAnthropicAws(initialRow.type === 'anthropic_aws');
       setUseKimiCoding(initialRow.type === 'moonshot_coding');
     } else {
-
-
       setSelectedProvider('openai');
       setSelectedApiFormat(OPENAI_CHAT_COMPLETIONS);
       setResponsesTransport('http');
@@ -2744,32 +2770,47 @@ export function ChannelsActionDialog({
     onOpenModelMapping?.();
   };
 
-  const needle = providerSearch.trim().toLowerCase();
-  const names: Record<string,string> = {anthropic:'Claude', xai:'Grok', openai:'OpenAI', gemini:'Gemini'};
+  const debouncedProvider = useDebounce(providerSearch, 150);
+  const needle = providerSearch ? debouncedProvider.trim().toLowerCase() : '';
+  const names: Record<string, string> = { anthropic: 'Claude', xai: 'Grok', openai: 'OpenAI', gemini: 'Gemini' };
   const activeBrand = brandFor(selectedProvider);
+  const originalBrand = initialRow && brandFor(getProviderFromChannelType(initialRow.type) || 'openai');
   const variant = variants[activeBrand];
-  const providers = availableProviders.filter(({ key, label }) => {
-    if (brandFor(key) !== key) return false;
-    if (!brands.includes(key) && !(initialRow && key === activeBrand)) return false;
-    if (!needle) return true;
-    return [key,label,names[key],variants[key],oauthNames[variants[key]],key === 'gemini' ? 'Google' : '',key === 'xiaomi' ? 'xiaomi mimo 小米' : ''].some(text => text?.toLowerCase().includes(needle));
-  }).sort((a,b) => (brands.indexOf(a.key)+1 || 99) - (brands.indexOf(b.key)+1 || 99));
+  const providers = availableProviders
+    .filter(({ key, label }) => {
+      if (brandFor(key) !== key) return false;
+      if (!brands.includes(key) && key !== originalBrand) return false;
+      if (!needle) return true;
+      return [
+        key, label, names[key], variants[key], oauthNames[variants[key]],
+        key === 'gemini' ? 'Google' : '',
+        key === 'xiaomi' ? 'xiaomi mimo 小米' : '',
+      ].some((text) => text?.toLowerCase().includes(needle));
+    })
+    .sort((a, b) => (brands.indexOf(a.key) + 1 || 99) - (brands.indexOf(b.key) + 1 || 99));
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
     if (isOAuthChannel) return;
-    if (presetName || key !== activeBrand) handleProviderChange(key);
+    setIssue(null);
+    setShowApiKey(false);
+    setShowAllSuggestions(false);
+    if (presetName || key !== activeBrand) {
+      if (!apiKeyMode) form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
+      keyDraft.current = null;
+      form.clearErrors('credentials');
+      handleProviderChange(key);
+    }
     showFields('connection');
   }
   const clientAuth = variant === 'codex' || variant === 'claudecode';
-  const choices: ReadonlyArray<{key:string;mode:AuthMode;label:string}> = [
-    {key:activeBrand, mode:'official', label:t('wivre.accessKey')},
-    {key:variant, mode:'official', label:oauthNames[variant]},
-    ...(variant === 'codex' ? [{key:variant, mode:'auth-json' as const, label:'auth.json'}] : []),
-
-  ] as const;
+  const choices: ReadonlyArray<{ key: string; mode: AuthMode; label: string }> = [
+    { key: activeBrand, mode: 'official', label: t('wivre.accessKey') },
+    { key: variant, mode: 'official', label: oauthNames[variant] },
+    ...(variant === 'codex' ? [{ key: variant, mode: 'auth-json' as const, label: 'auth.json' }] : []),
+  ];
   const compatible = clientAuth && selectedProvider === variant && authMode === 'third-party';
-  const apiKeyMode = selectedProvider === activeBrand || compatible;
+  const apiKeyMode = (selectedProvider === activeBrand && !isCopilotType) || compatible;
   const formatItems: { value: string; label: string }[] = availableApiFormatOptions.map(format => ({
     value: format, label: getApiFormatOptionLabel(format),
   }));
@@ -2783,6 +2824,8 @@ export function ChannelsActionDialog({
   }
   function chooseCredential(key: string, mode: AuthMode) {
     if (isOAuthChannel) return;
+    setIssue(null);
+    form.clearErrors('credentials');
     const returning = key === activeBrand;
     if (returning && apiKeyMode) return;
     if (isCodexType && authMode === 'third-party') {
@@ -2792,9 +2835,22 @@ export function ChannelsActionDialog({
       claudeThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
     }
     if (apiKeyMode && mode !== 'third-party') {
-      keyDraft.current = { brand: activeBrand, url: form.getValues('baseURL') ?? '', format: selectedApiFormatOption, client: compatible };
+      keyDraft.current = {
+        brand: activeBrand,
+        url: form.getValues('baseURL') ?? '',
+        format: selectedApiFormatOption,
+        client: compatible,
+        apiKey: form.getValues('credentials.apiKey'),
+      };
+      form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
+      setShowApiKey(false);
     }
     const saved = keyDraft.current;
+    if (returning) {
+      // Only the key draft belongs to the API format. A newly authorized
+      // account must never become the key of a different endpoint.
+      form.setValue('credentials.apiKey', saved?.brand === activeBrand ? saved.apiKey : undefined, { shouldDirty: true });
+    }
     if (returning && saved?.brand === activeBrand && saved.client) {
       key = variant;
       mode = 'third-party';
@@ -2834,6 +2890,105 @@ export function ChannelsActionDialog({
     }
   }
   const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
+  const ProviderIcon = availableProviders.find(({ key }) => key === activeBrand)?.icon;
+  const hasCredentials = hasPresetCredentials(form.watch('credentials'));
+  const providerLocked = isOAuthChannel || (!!presetName && hasCredentials);
+  const showKeyInput = apiKeyMode && !isGeminiVertex && selectedType !== 'anthropic_gcp';
+  const credentialTitle = () => {
+    if (showKeyInput) return t('wivre.accessKey');
+    if (isGeminiVertex) return t('channels.dialogs.fields.vertexCredential.label');
+    if (selectedType === 'anthropic_gcp') return t('channels.types.anthropic_gcp');
+    if (authMode === 'auth-json') return t('channels.dialogs.codexAuthJson.label');
+    if (isCopilotType) return 'GitHub Copilot';
+    return oauthNames[variant] || t('channels.editor.credentials');
+  };
+  const accountError = !apiKeyMode && (form.formState.errors.credentials?.apiKey || form.formState.errors.credentials?.apiKeys);
+  const accountLinked = !apiKeyMode && (isOAuthChannel || (
+    !!form.watch('credentials.apiKey') &&
+    (!!dirtyFields.credentials?.apiKey || (initialRow?.type === activeChannelType && getSavedAuthMode(initialRow) !== 'third-party'))
+  ));
+  const pendingModels = selectedFetchedModels.length > 0;
+
+  function closePanel() {
+    if (showFetchedModelsPanel) closeFetchedModelsPanel();
+    if (showSupportedModelsPanel) closeSupportedModelsPanel();
+    if (showApiKeysPanel) closeApiKeysPanel();
+  }
+
+  function closeProviderPicker() {
+    setProviderPicker(false);
+    setProviderSearch('');
+    requestAnimationFrame(() => providerButton.current?.focus());
+  }
+
+  useLayoutEffect(() => {
+    if (!open) {
+      hadSidePanel.current = false;
+      panelTrigger.current = null;
+      return;
+    }
+    if (hasSidePanel) {
+      panelRef.current?.querySelector<HTMLElement>('[data-editor-view]:not([hidden]) [data-editor-back]')?.focus();
+    } else if (hadSidePanel.current) {
+      const trigger = panelTrigger.current;
+      if (trigger && trigger.getClientRects().length && !trigger.matches(':disabled')) {
+        trigger.focus({ preventScroll: true });
+      } else {
+        fieldsRef.current?.querySelector<HTMLElement>(':scope > div:not([hidden]) h3')?.focus();
+      }
+      panelTrigger.current = null;
+    }
+    hadSidePanel.current = hasSidePanel;
+  }, [open, hasSidePanel, showSupportedModelsPanel, showApiKeysPanel]);
+
+  useEffect(() => {
+    if (!providerPicker || !open) return;
+    // Keep the list in view when a touch keyboard would cover it.
+    const radio = providerListRef.current?.querySelector<HTMLElement>('[role=radio][aria-checked=true]');
+    if (radio && window.matchMedia('(pointer: coarse)').matches) radio.focus();
+    else searchRef.current?.focus();
+  }, [providerPicker, open]);
+
+  function navigate(page: ChannelEditorPage) {
+    if (pendingModels) {
+      toast.error(t('channels.messages.modelsNotConfirmed'));
+      return;
+    }
+    closePanel();
+    if (page !== 'connection') {
+      setShowApiKey(false);
+      setRevealedServiceAccountIds(new Set());
+    }
+    if (page !== 'routing') {
+      setShowCommandCodeAuthCookie(false);
+      setShowOllamaAuthCookie(false);
+    }
+    showFields(page);
+  }
+
+  const submitForm = form.handleSubmit(onSubmit, (errors) => {
+    setIssue(null);
+    if (errors.name) form.setError('name', { type: 'required', message: t('channels.editor.nameRequired') });
+    if (errors.baseURL) {
+      const placeholder = /[<>]/.test(form.getValues('baseURL') ?? '');
+      form.setError('baseURL', { type: 'validate', message: t(placeholder ? 'channels.editor.urlPlaceholder' : 'channels.editor.urlRequired') });
+    }
+    if (errors.defaultTestModel) {
+      form.setError('defaultTestModel', { type: 'required', message: t('channels.editor.testModelRequired') });
+    }
+    if (showKeyInput && errors.credentials?.apiKeys?.message) {
+      form.setError('credentials.apiKeys', { type: 'required', message: t('channels.editor.keyRequired') });
+    }
+    const field = Object.keys(errors)[0];
+    if (field === 'tags' || field === 'remark') setEditMetadata(true);
+    if (field === 'credentials' && !apiKeyMode) {
+      const target = authMode === 'auth-json' ? 'channel-auth-json' : 'channel-oauth-start';
+      showFields('connection', true, target);
+      return;
+    }
+    const page = editorPageForError(field === 'settings' && errors.settings?.providerQuota ? 'settings.providerQuota' : field);
+    showFields(page, true);
+  });
 
   return (
     <>
@@ -2847,63 +3002,101 @@ export function ChannelsActionDialog({
         <DialogContent
           ref={setDialogContent}
           data-testid='channel-editor'
+          data-page={section}
           data-picker={providerPicker}
           data-panel={hasSidePanel}
-          className={`wivre-editor flex flex-col overflow-hidden ${hasSidePanel ? 'sm:max-w-6xl' : 'sm:max-w-5xl'}`}
+          data-new={!initialRow}
+          className='wivre-editor'
+          onEscapeKeyDown={(event) => {
+            if (!providerPicker && !hasSidePanel) return;
+            event.preventDefault();
+            if (providerPicker) closeProviderPicker();
+            else closePanel();
+          }}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            const target = hasSidePanel ? '[data-editor-view]:not([hidden]) [data-editor-back]' : '[data-slot=dialog-title]';
+            if (event.currentTarget instanceof HTMLElement) event.currentTarget.querySelector<HTMLElement>(target)?.focus();
+          }}
         >
-          <DialogHeader className='flex-shrink-0 text-left'>
-            <DialogTitle>{isEdit ? t('channels.dialogs.edit.title') : t('channels.dialogs.create.title')}</DialogTitle>
-            <DialogDescription>
+          <DialogHeader>
+            <div className='wivre-editor-title'>
+              <DialogTitle tabIndex={-1}>
+                {isEdit ? t('channels.dialogs.edit.title') : isDuplicate ? t('channels.editor.duplicate') : t('channels.dialogs.create.title')}
+              </DialogTitle>
+              {initialRow && <span title={initialRow.name}>{initialRow.name}</span>}
+            </div>
+            <DialogDescription className='sr-only'>
               {isEdit ? t('channels.dialogs.edit.description') : t('channels.dialogs.create.description')}
             </DialogDescription>
-          </DialogHeader>
-          <div className='wivre-editor-layout flex min-h-0 flex-1 overflow-hidden md:gap-4'>
-            {/* Main Form Section */}
-            <div
-              className={`min-h-0 min-w-0 flex-1 flex-col overflow-hidden py-1 transition-all duration-300 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'hidden xl:flex xl:pr-2' : 'flex'}`}
+            <button
+              type='button'
+              ref={providerButton}
+              className='wivre-provider-choice'
+              aria-expanded={providerPicker}
+              aria-controls='wivre-providers'
+              data-testid='choose-provider'
+              disabled={providerLocked}
+              onClick={() => {
+                if (providerPicker) closeProviderPicker();
+                else setProviderPicker(true);
+              }}
             >
-              <Form {...form}>
-                <form id='channel-form' noValidate onSubmit={form.handleSubmit(onSubmit, (errors) => {
-                  const key = Object.keys(errors)[0];
-                  const panel = ['supportedModels', 'manualModels', 'policies', 'autoSyncSupportedModels', 'autoSyncModelPattern'].includes(key)
-                    ? 'models' : key === 'defaultTestModel' ? 'runtime'
-                    : ['tags', 'remark'].includes(key) ? 'reliability' : 'connection';
-                  showFields(panel, true);
-                })} className='wivre-editor-form'>
-                  <div className='wivre-editor-tools'>
-                    <button type='button' className='wivre-provider-choice' aria-expanded={providerPicker}
-                      aria-controls='wivre-providers' data-testid='choose-provider'
-                      onClick={() => { setProviderSearch(''); setProviderPicker(!providerPicker); }}>
-                      <span>{t('channels.dialogs.fields.provider.label')}</span>
-                      <strong>{providerName}</strong>
-                      <ChevronDown aria-hidden />
-                    </button>
-                    <div role='group' aria-label={t('channels.editor.sections')} className='wivre-editor-jump'>
-                      {['connection', 'runtime'].map((key) => (
-                        <button key={key} type='button' data-testid={'channel-jump-' + key}
-                          aria-controls={'channel-panel-' + key} aria-pressed={section === key && !providerPicker}
-                          aria-current={section === key && !providerPicker ? 'location' : undefined} onClick={() => showFields(key)}>
-                          {t(key === 'connection' ? 'wivre.basic' : 'wivre.advanced')}
-                          {key === 'connection' && <small>{supportedModels.length}</small>}
-                        </button>
-                      ))}
+              {ProviderIcon && !presetName && <ProviderIcon size={18} />}
+              <span className='sr-only'>{t('channels.dialogs.fields.provider.label')}</span>
+              <strong>{providerName}</strong>
+              {providerLocked ? <LockKeyhole aria-hidden /> : <ChevronDown aria-hidden />}
+            </button>
+          </DialogHeader>
+
+          <div className='wivre-editor-layout'>
+            <Form {...form}>
+              <form
+                id='channel-form'
+                noValidate
+                className='wivre-editor-form'
+                onSubmit={(event) => {
+                  if (pendingModels) {
+                    event.preventDefault();
+                    toast.error(t('channels.messages.modelsNotConfirmed'));
+                    return;
+                  }
+                  if (authMode === 'auth-json' && codexAuthJSONText.trim() && codexAuthJSONText !== getSavedCodexAuthJSONText(initialRow)) {
+                    event.preventDefault();
+                    reportIssue('connection', 'channel-auth-json', t('channels.editor.confirmImport'));
+                    return;
+                  }
+                  void submitForm(event);
+                }}
+                onInput={(event) => {
+                  if (issue && event.target instanceof HTMLElement && event.target.id === issue.target) setIssue(null);
+                }}
+              >
+                <ChannelEditorNavigation page={section} count={supportedModels.length} onSelect={navigate} />
+                <div className='wivre-editor-columns'>
+                  <div className='wivre-providers' id='wivre-providers'>
+                    <div className='wivre-provider-search'>
+                      <Search aria-hidden />
+                      <Input
+                        ref={searchRef}
+                        type='search'
+                        value={providerSearch}
+                        data-testid='provider-search'
+                        placeholder={t('channels.editor.search')}
+                        aria-label={t('channels.editor.search')}
+                        onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
+                        onChange={(event) => {
+                          setProviderSearch(event.target.value);
+                          if (providerListRef.current) providerListRef.current.scrollTop = 0;
+                        }}
+                      />
                     </div>
-                  </div>
-                  <div className='wivre-editor-columns'>
-                    <div className='wivre-providers' id='wivre-providers'>
-                      <div className='wivre-provider-search'>
-                        <Search aria-hidden />
-                        <Input type='search' value={providerSearch} data-testid='provider-search'
-                          placeholder={t('channels.editor.search')} aria-label={t('channels.editor.search')}
-                          onKeyDown={(event) => { if (event.key === 'Enter') event.preventDefault(); }}
-                          onChange={(event) => { setProviderSearch(event.target.value); if (providerListRef.current) providerListRef.current.scrollTop = 0; }} />
-                      </div>
-                      <div ref={providerListRef} className='wivre-provider-list'>
+                    <div ref={providerListRef} className='wivre-provider-list'>
                       {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
                         <label className='wivre-plugin-preset'>
                           {t('channels.pluginProvider.label')}
                           <select className='border-input bg-background min-h-11 w-full min-w-0 rounded-xl border px-2' defaultValue=''
-                            disabled={hasPresetCredentials(form.watch('credentials'))}
+                            disabled={hasCredentials}
                             onChange={(event) => {
                               const preset = presets.find(({ key }) => key === event.currentTarget.value);
                               if (preset) applyProviderPreset(preset.provider);
@@ -2918,194 +3111,277 @@ export function ChannelsActionDialog({
                           )}
                         </label>
                       )}
-                          {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
-                          <RadioGroup
-                            value={presetName ? '' : activeBrand}
-                            onValueChange={chooseBrand}
-                            disabled={!!isOAuthChannel || (!!presetName && hasPresetCredentials(form.watch('credentials')))}
-                            aria-label={t('channels.dialogs.fields.provider.label')}
-                            className='wivre-provider-options'
-                          >
-                            {providers.map((provider) => {
-                              const Icon = provider.icon;
-                              const isSelected = !presetName && provider.key === activeBrand;
-                              const isProviderDisabled =
-                                (!!presetName && hasPresetCredentials(form.watch('credentials'))) || isOAuthChannel || (isEdit && !isOAuthChannel && alwaysOAuthProviderKeys.includes(provider.key));
-                              return (
-                                <div
-                                  key={provider.key}
-                                  ref={(el) => {
-                                    providerRefs.current[provider.key] = el;
-                                  }}
-                                  className={`wivre-provider-option flex items-center gap-2 rounded-xl border p-3 transition-colors ${
-                                    isProviderDisabled
-                                      ? isSelected
-                                        ? 'border-primary bg-muted/80 cursor-not-allowed shadow-sm'
-                                        : 'cursor-not-allowed opacity-60'
-                                      : (isSelected ? 'border-primary bg-accent/40 shadow-sm' : '') + ' hover:bg-accent/50'
-                                  }`}
-                                >
-                                  <RadioGroupItem
-                                    value={provider.key}
-                                    id={`provider-${provider.key}`}
-                                    disabled={!!isProviderDisabled}
-                                    data-testid={`provider-${provider.key}`}
-                                    onClick={() => { if (providerPicker) showFields('connection'); }}
-                                  />
-                                  {Icon && <Icon size={20} className='flex-shrink-0' />}
-                                  <FormLabel
-                                    htmlFor={`provider-${provider.key}`}
-                                    className='flex-1 cursor-pointer font-normal wrap-anywhere'
-                                  >
-                                    {names[provider.key] || provider.label}
-                                  </FormLabel>
-                                </div>
-                              );
-                            })}
-                          </RadioGroup>
-                      </div>
-                      {/* Hidden field to keep form type in sync */}
-                      <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
-                    </div>
-
-                    {/* Right Side - Form Fields */}
-                    <div ref={fieldsRef} className='wivre-editor-fields @container/channel-fields min-w-0 flex-1 space-y-5 overflow-y-auto [&_[data-slot=select-trigger]]:w-full [&_[data-slot=select-trigger]]:min-w-0 [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:truncate'
->
-                      <section id='channel-panel-connection' hidden={section !== 'connection'} data-editor-section='connection' tabIndex={-1} className='space-y-5'>
-                      <div className='flex items-start gap-2'>
-                        <SlidersHorizontal className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
-                        <div className='min-w-0'>
-                          <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.connection.title')}</h3>
-                          <p className='text-muted-foreground hidden text-xs md:block'>{t('channels.dialogs.sections.connection.description')}</p>
-                        </div>
-                      </div>
-
-                      {variant && !presetName && !isOAuthChannel && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
-                        <div role='group' aria-label={providerName} className='flex flex-wrap gap-1 rounded-xl bg-muted p-1'>
-                          {choices.map(({key, mode, label}) => <button key={key + mode} type='button'
-                            data-testid={'access-' + (mode === 'official' ? key : mode)}
-                            aria-pressed={key === activeBrand ? apiKeyMode : selectedProvider === key && (!clientAuth || authMode === mode)}
-                            disabled={hasPresetCredentials(form.watch('credentials')) && !initialRow}
-                            className='min-h-11 flex-auto cursor-pointer rounded-lg px-2 text-sm whitespace-nowrap aria-pressed:bg-background aria-pressed:font-semibold aria-pressed:shadow-sm'
-                            onClick={() => chooseCredential(key, mode)}>{label}</button>)}
-                        </div>
-                      )}
-                      {!apiKeyMode && variant && (
-                        <div className='min-w-0' data-testid={isCodexType ? 'codex-authorization-section' : 'oauth-authorization-section'}>
-                          {isOAuthChannel && <p className='text-sm font-semibold mb-2'>{oauthNames[variant]}</p>}
-                          {isCodexType && authMode === 'official' && renderOAuthSection(codexOAuth, t('channels.dialogs.fields.apiFormat.codex.description'))}
-                          {isClaudeCodeType && authMode === 'official' && renderOAuthSection(claudecodeOAuth, t('channels.dialogs.fields.apiFormat.claudecode.description'))}
-                          {isAntigravityType && renderOAuthSection(antigravityOAuth, t('channels.dialogs.fields.apiFormat.antigravity.description'))}
-                          {isXAISubscriptionType && renderOAuthSection(xaiOAuth, t('channels.dialogs.fields.apiFormat.xaiSubscription.description'))}
-                          {isCodexType && authMode === 'auth-json' && (
-                            <div className='rounded-md border p-3'>
-                              <div className='space-y-2'>
-                                <FormLabel className='text-sm font-medium'>{t('channels.dialogs.codexAuthJson.label')}</FormLabel>
-                                <Textarea
-                                  value={codexAuthJSONText}
-                                  onChange={(e) => setCodexAuthJSONText(e.target.value)}
-                                  placeholder={t('channels.dialogs.codexAuthJson.placeholder')}
-                                  className='min-h-[160px] resize-y font-mono text-xs'
-                                  data-testid='codex-auth-json-input'
-                                />
-                                <Button
-                                  type='button'
-                                  variant='secondary'
-                                  onClick={applyCodexAuthJSON}
-                                  data-testid='codex-auth-json-apply'
-                                >
-                                  {t('channels.dialogs.codexAuthJson.applyButton')}
-                                </Button>
-                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.codexAuthJson.description')}</p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                      {selectedProvider !== 'jina' &&
-                        apiKeyMode &&
-                        selectedProvider !== 'antigravity' &&
-                        selectedProvider !== 'typesafe' && (
-                          <FormItem className='space-y-2'>
-                            <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</FormLabel>
-                            <div className='space-y-1'>
-                              <SelectDropdown
-                                key={selectedProvider}
-                                defaultValue={compatible ? 'existing-client' : selectedApiFormatOption}
-                                onValueChange={chooseFormat}
-                                disabled={!!isOAuthChannel}
-                                placeholder={t('channels.dialogs.fields.apiFormat.placeholder')}
-                                data-testid='api-format-select'
-                                isControlled={true}
-                                items={formatItems}
+                      {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
+                      <RadioGroup
+                        value={presetName ? '' : activeBrand}
+                        onValueChange={chooseBrand}
+                        disabled={providerLocked}
+                        aria-label={t('channels.dialogs.fields.provider.label')}
+                        className='wivre-provider-options'
+                      >
+                        {providers.map((provider) => {
+                          const Icon = provider.icon;
+                          const disabled = providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(provider.key));
+                          return (
+                            <div
+                              key={provider.key}
+                              ref={(el) => { providerRefs.current[provider.key] = el; }}
+                              className='wivre-provider-option'
+                            >
+                              <RadioGroupItem
+                                value={provider.key}
+                                id={`provider-${provider.key}`}
+                                disabled={disabled}
+                                data-testid={`provider-${provider.key}`}
+                                onClick={() => { if (providerPicker && provider.key === activeBrand) showFields('connection'); }}
                               />
-                              {selectedApiFormat === 'gemini/contents' && (
-                                <div className='mt-3'>
-                                  <label
-                                    className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                                  >
-                                    <Checkbox
-                                      checked={useGeminiVertex}
-                                      onCheckedChange={(checked) => handleGeminiVertexChange(checked === true)}
-                                      disabled={!!isOAuthChannel}
-                                    />
-                                    <span>{t('channels.dialogs.fields.apiFormat.geminiVertex.label')}</span>
-                                  </label>
-                                </div>
-                              )}
-                              {selectedApiFormat === 'anthropic/messages' && selectedProvider === 'anthropic' && (
-                                <div className='mt-3 space-y-2'>
-                                  <label
-                                    className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                                  >
-                                    <Checkbox
-                                      checked={useAnthropicAws}
-                                      onCheckedChange={(checked) => handleAnthropicAwsChange(checked === true)}
-                                      disabled={!!isOAuthChannel}
-                                    />
-                                    <span>{t('channels.dialogs.fields.apiFormat.anthropicAWS.label')}</span>
-                                  </label>
-                                </div>
-                              )}
-                              {selectedApiFormat === 'anthropic/messages' && selectedProvider === 'moonshot' && (
-                                <div className='mt-3 space-y-2'>
-                                  <label
-                                    className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
-                                  >
-                                    <Checkbox
-                                      checked={useKimiCoding}
-                                      onCheckedChange={(checked) => handleKimiCodingChange(checked === true)}
-                                      disabled={!!isOAuthChannel}
-                                    />
-                                    <span>{t('channels.dialogs.fields.apiFormat.kimiCoding.label')}</span>
-                                  </label>
-                                </div>
-                              )}
+                              {Icon && <Icon size={20} className='shrink-0' />}
+                              <label htmlFor={`provider-${provider.key}`}>
+                                {names[provider.key] || provider.label}
+                              </label>
                             </div>
-                          </FormItem>
+                          );
+                        })}
+                      </RadioGroup>
+                    </div>
+                  </div>
+                  <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
+
+                  <div ref={fieldsRef} className='wivre-editor-fields'>
+                    <div id='channel-panel-connection' hidden={section !== 'connection'}>
+                      <ChannelEditorSection
+                        name='connection'
+                        title={t('channels.dialogs.sections.connection.title')}
+                        action={
+                          <button
+                            type='button'
+                            className='wivre-editor-disclosure'
+                            aria-expanded={editMetadata}
+                            aria-controls='channel-metadata'
+                            data-testid='channel-metadata-toggle'
+                            onClick={() => setEditMetadata((value) => !value)}
+                          >
+                            <Tags aria-hidden />
+                            {t('channels.editor.metadata')}
+                            <ChevronDown aria-hidden />
+                          </button>
+                        }
+                      >
+                        <div id='channel-metadata' className='wivre-editor-pair' hidden={!editMetadata}>
+                          <FormField
+                            control={form.control}
+                            name='tags'
+                            render={({ field }) => (
+                              <FormItem className='min-w-0' role='group' aria-label={t('channels.dialogs.fields.tags.label')}>
+                                <span className='text-sm font-medium'>{t('channels.dialogs.fields.tags.label')}</span>
+                                <TagsAutocompleteInput
+                                  value={field.value || []}
+                                  onChange={field.onChange}
+                                  placeholder={t('channels.dialogs.fields.tags.placeholder')}
+                                  suggestions={allTags}
+                                  isLoading={isLoadingTags}
+                                />
+                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.tags.description')}</p>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+
+                          <FormField
+                            control={form.control}
+                            name='remark'
+                            render={({ field }) => (
+                              <FormItem className='min-w-0 space-y-1.5'>
+                                <FormLabel className='min-h-5 text-sm font-medium'>{t('channels.dialogs.fields.remark.label')}</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    placeholder={t('channels.dialogs.fields.remark.placeholder')}
+                                    className='min-h-[72px] resize-y'
+                                    {...field}
+                                    value={field.value || ''}
+                                  />
+                                </FormControl>
+                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.remark.description')}</p>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+
+                        {variant && !presetName && !isOAuthChannel && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
+                          <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
+                            {choices.map(({ key, mode, label }) => (
+                              <button
+                                key={key + mode}
+                                type='button'
+                                data-testid={'access-' + (mode === 'official' ? key : mode)}
+                                aria-pressed={key === activeBrand ? apiKeyMode : selectedProvider === key && (!clientAuth || authMode === mode)}
+                                disabled={hasCredentials && !initialRow}
+                                onClick={() => chooseCredential(key, mode)}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
                         )}
-                      {selectedProvider === 'codex' && (
-                        <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-                          <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                            {t('channels.dialogs.transport')}
-                          </FormLabel>
-                          <div className='space-y-1 md:col-span-6'>
-                            <label className='grid gap-2 text-sm'>
+                        <div className='wivre-editor-pair'>
+                          <FormField
+                            control={form.control}
+                            name='name'
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel>{t('channels.dialogs.fields.name.label')}</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    placeholder={t('channels.dialogs.fields.name.placeholder')}
+                                    autoComplete='off'
+                                    data-testid='channel-name-input'
+                                    {...field}
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          {selectedProvider !== 'jina' &&
+                            apiKeyMode &&
+                            selectedProvider !== 'antigravity' &&
+                            selectedProvider !== 'typesafe' && (
+                              <FormItem className='min-w-0'>
+                                <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</FormLabel>
+                                <div className='space-y-1'>
+                                  <SelectDropdown
+                                    key={selectedProvider}
+                                    defaultValue={compatible ? 'existing-client' : selectedApiFormatOption}
+                                    onValueChange={chooseFormat}
+                                    disabled={!!isOAuthChannel}
+                                    placeholder={t('channels.dialogs.fields.apiFormat.placeholder')}
+                                    data-testid='api-format-select'
+                                    isControlled={true}
+                                    items={formatItems}
+                                  />
+                                  {selectedApiFormat === 'gemini/contents' && (
+                                    <div className='mt-3'>
+                                      <label
+                                        className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                                      >
+                                        <Checkbox
+                                          checked={useGeminiVertex}
+                                          onCheckedChange={(checked) => handleGeminiVertexChange(checked === true)}
+                                          disabled={!!isOAuthChannel}
+                                        />
+                                        <span>{t('channels.dialogs.fields.apiFormat.geminiVertex.label')}</span>
+                                      </label>
+                                    </div>
+                                  )}
+                                  {selectedApiFormat === 'anthropic/messages' && selectedProvider === 'anthropic' && (
+                                    <div className='mt-3 space-y-2'>
+                                      <label
+                                        className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                                      >
+                                        <Checkbox
+                                          checked={useAnthropicAws}
+                                          onCheckedChange={(checked) => handleAnthropicAwsChange(checked === true)}
+                                          disabled={!!isOAuthChannel}
+                                        />
+                                        <span>{t('channels.dialogs.fields.apiFormat.anthropicAWS.label')}</span>
+                                      </label>
+                                    </div>
+                                  )}
+                                  {selectedApiFormat === 'anthropic/messages' && selectedProvider === 'moonshot' && (
+                                    <div className='mt-3 space-y-2'>
+                                      <label
+                                        className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
+                                      >
+                                        <Checkbox
+                                          checked={useKimiCoding}
+                                          onCheckedChange={(checked) => handleKimiCodingChange(checked === true)}
+                                          disabled={!!isOAuthChannel}
+                                        />
+                                        <span>{t('channels.dialogs.fields.apiFormat.kimiCoding.label')}</span>
+                                      </label>
+                                    </div>
+                                  )}
+                                </div>
+                              </FormItem>
+                            )}
+                        </div>
+                        <FormField
+                          control={form.control}
+                          name='baseURL'
+                          render={({ field, fieldState }) => {
+                            const antigravityItems = ANTIGRAVITY_BASE_URLS.some((item) => item.value === field.value)
+                              ? ANTIGRAVITY_BASE_URLS
+                              : field.value
+                                ? [...ANTIGRAVITY_BASE_URLS, { label: field.value, value: field.value }]
+                                : ANTIGRAVITY_BASE_URLS;
+
+                            return (
+                              <FormItem className='min-w-0'>
+                                <FormLabel {...(isRealtimeProtocol(selectedApiFormat) ? { htmlFor: 'channel-realtime-url' } : {})}>
+                                  {t('channels.dialogs.fields.baseURL.label')}
+                                </FormLabel>
+                                {selectedProvider === 'antigravity' ? (
+                                  <SelectDropdown
+                                    defaultValue={field.value || getDefaultBaseURL('antigravity')}
+                                    onValueChange={field.onChange}
+                                    items={antigravityItems}
+                                    isControlled
+                                    data-testid='channel-base-url-select'
+                                  />
+                                ) : (
+                                  // Use type='url' (ignored by Bitwarden's field collector) and autoComplete='off'
+                                  // so password managers do not treat Base URL as a login or password field.
+                                  <FormControl>
+                                    <Input
+                                      {...field}
+                                      type='url'
+                                      value={isRealtimeProtocol(selectedApiFormat)
+                                        ? getChannelBaseURLInputValue(selectedApiFormat, field.value, realtimeHost)
+                                        : field.value ?? ''}
+                                      onChange={isRealtimeProtocol(selectedApiFormat) ? (event) => setRealtimeHost(event.target.value) : field.onChange}
+                                      placeholder={isRealtimeProtocol(selectedApiFormat) ? '' : baseURLPlaceholder}
+                                      autoComplete='off'
+                                      data-bwignore='true'
+                                      data-1p-ignore='true'
+                                      data-lpignore='true'
+                                      data-form-type='other'
+                                      {...(isRealtimeProtocol(selectedApiFormat) ? inputProps('channel-realtime-url') : {})}
+                                      aria-invalid={!!fieldState.error || issue?.target === 'channel-realtime-url'}
+                                      data-testid='channel-base-url-input'
+                                      disabled={
+                                        (isCodexType && authMode !== 'third-party') ||
+                                        (isClaudeCodeType && authMode === 'official') ||
+                                        isXAISubscriptionType
+                                      }
+                                    />
+                                  </FormControl>
+                                )}
+                                <FormMessage />
+                                {fieldError('channel-realtime-url')}
+                              </FormItem>
+                            );
+                          }}
+                        />
+                        {selectedProvider === 'codex' && (
+                          <div className='min-w-0'>
+                            <label className='grid gap-2 text-sm font-medium'>
                               {getApiFormatLabel(OPENAI_RESPONSES)}
-                              <select data-testid='codex-transport' className='min-h-12 w-full rounded-xl border bg-background px-3'
+                              <select data-testid='codex-transport' className='w-full min-w-0'
+                                aria-label={t('channels.dialogs.transport')}
                                 value={!codexResponsesWebSocket ? 'http' : (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) ? 'prefer' : 'available'}
                                 onChange={event => {
                                   setCodexResponsesWebSocket(event.target.value !== 'http');
                                   setPreferResponsesWebSocket(event.target.value === 'prefer');
                                 }}>
                                 <option value='http'>{t('wivre.httpOnly')}</option>
-                                <option value='available'>{t('wivre.httpFirst')}</option>
-                                <option value='prefer'>{t('wivre.wsFirst')}</option>
+                                <option value='available'>{t('channels.editor.httpFirst')}</option>
+                                <option value='prefer'>{t('channels.editor.wsFirst')}</option>
                               </select>
                             </label>
                             {codexResponsesWebSocketURL && (
                               <details className='text-muted-foreground text-xs'>
-                                <summary className='cursor-pointer py-3'>WebSocket URL</summary>
+                                <summary className='cursor-pointer py-3'>{t('channels.editor.webSocketURL')}</summary>
                                 <code className='break-all' data-testid='codex-responses-websocket-url'>{codexResponsesWebSocketURL}</code>
                               </details>
                             )}
@@ -3123,81 +3399,137 @@ export function ChannelsActionDialog({
                                 </p>
                               )}
                           </div>
-                        </FormItem>
-                      )}
-
-                      {isCodexType && (
-                        <CodexToolSettings
-                          searchOnly={codexSearchOnly}
-                          imageOnly={codexImageOnly}
-                          searchModel={codexSearchModel}
-                          imageModel={codexImageModel}
-                          models={[...supportedModels, ...fetchedModels]}
-                          onSearchOnlyChange={(enabled) => {
-                            setCodexSearchOnly(enabled);
-                            if (enabled) form.setValue('policies.webSearch', 'native');
-                          }}
-                          onImageOnlyChange={(enabled) => {
-                            setCodexImageOnly(enabled);
-                            if (enabled) form.setValue('policies.imageGeneration', 'native');
-                          }}
-                          onSearchModelChange={setCodexSearchModel}
-                          onImageModelChange={(model) => {
-                            setCodexImageModel(model);
-                            if (model && !supportedModels.includes(model)) {
-                              setSupportedModels((prev) => [...new Set([...prev, model])]);
-                              setManualModels((prev) => [...new Set([...prev, model])]);
-                            }
-                          }}
-                        />
-                      )}
-                      {isCopilotType && (
-                        <div className='space-y-4'>
-                          <CopilotDeviceFlow
-                            existingCredentials={form.watch('credentials.apiKey')}
-                            onSuccess={(token) => {
-                              // Store as OAuth JSON format expected by backend
-                              const oauthCredentials = JSON.stringify({
-                                access_token: token,
-                                token_type: 'bearer',
-                              });
-                              form.setValue('credentials.apiKey', oauthCredentials, { shouldDirty: true, shouldValidate: true });
-                            }}
-                            onError={(error) => {
-                              toast.error(error);
-                            }}
-                          />
-                        </div>
-                      )}
-                      <FormField
-                        control={form.control}
-                        name='name'
-                        render={({ field, fieldState }) => (
-                          <FormItem className='space-y-2'>
-                            <FormLabel className='font-medium'>{t('channels.dialogs.fields.name.label')}</FormLabel>
-                            <div className='space-y-1'>
-                              <Input
-                                placeholder={t('channels.dialogs.fields.name.placeholder')}
-                                autoComplete='off'
-                                aria-invalid={!!fieldState.error}
-                                data-testid='channel-name-input'
-                                {...field}
-                              />
-                              <FormMessage />
-                            </div>
-                          </FormItem>
                         )}
-                      />
+                      </ChannelEditorSection>
 
-                      {isXAISubscriptionType && (
-                        <div className='space-y-4'>
-                          <div className='rounded-md border p-3'>
-                            <div className='space-y-2'>
-                              <FormLabel htmlFor='xai-sso-token' className='text-sm font-medium'>
-                                {t('channels.dialogs.xaiSso.label')}
-                              </FormLabel>
+                      <ChannelEditorSection
+                        name='credentials'
+                        title={credentialTitle()}
+                        action={isEdit && showKeyInput && (
+                          <div className='wivre-editor-key-actions'>
+                            <button
+                              type='button'
+                              aria-pressed={showApiKey}
+                              data-testid='channel-toggle-key'
+                              onClick={() => {
+                                if (showApiKeysPanel) closeApiKeysPanel();
+                                setShowApiKey((value) => !value);
+                              }}
+                            >
+                              {showApiKey ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+                              {showApiKey ? t('channels.editor.hide') : t('channels.editor.reveal')}
+                            </button>
+                            <button
+                              type='button'
+                              disabled={!apiKeysCount}
+                              aria-label={t('channels.editor.copyKeys')}
+                              title={t('channels.editor.copyKeys')}
+                              onClick={async () => {
+                                try {
+                                  await copyTextToClipboard((apiKeys ?? []).join('\n'));
+                                  toast.success(t('channels.messages.credentialsCopied'));
+                                } catch {
+                                  toast.error(t('common.errors.copyFailed'));
+                                }
+                              }}
+                            >
+                              <Copy aria-hidden />
+                            </button>
+                            <button
+                              type='button'
+                              data-testid='channel-manage-keys'
+                              disabled={!apiKeysCount}
+                              aria-expanded={showApiKeysPanel}
+                              aria-controls='channel-key-panel'
+                              onClick={(event) => {
+                                if (showApiKeysPanel) {
+                                  closeApiKeysPanel();
+                                  return;
+                                }
+                                panelTrigger.current = event.currentTarget;
+                                setShowApiKey(false);
+                                setShowApiKeysPanel(true);
+                              }}
+                            >
+                              <KeyRound aria-hidden />
+                              {t('channels.editor.manage', { count: apiKeysCount })}
+                            </button>
+                          </div>
+                        )}
+                      >
+                        {accountLinked && (
+                          <p className='wivre-editor-saved' role='status' data-testid='channel-account-status'>
+                            <Check aria-hidden />
+                            {t(dirtyFields.credentials?.apiKey ? 'channels.editor.accountUpdated' : 'channels.editor.accountSaved')}
+                          </p>
+                        )}
+                        {!apiKeyMode && variant && (
+                          <div className='min-w-0' data-testid={isCodexType ? 'codex-authorization-section' : 'oauth-authorization-section'}>
+                            {isCodexType && authMode === 'official' && renderOAuthSection(codexOAuth, t('channels.dialogs.fields.apiFormat.codex.description'))}
+                            {isClaudeCodeType && authMode === 'official' && renderOAuthSection(claudecodeOAuth, t('channels.dialogs.fields.apiFormat.claudecode.description'))}
+                            {isAntigravityType && renderOAuthSection(antigravityOAuth, t('channels.dialogs.fields.apiFormat.antigravity.description'))}
+                            {isXAISubscriptionType && renderOAuthSection(xaiOAuth, t('channels.dialogs.fields.apiFormat.xaiSubscription.description'))}
+                            {isCodexType && authMode === 'auth-json' && (
+                              <div className='grid min-w-0 gap-2'>
+                                <label className='sr-only' htmlFor='channel-auth-json'>
+                                  {t('channels.dialogs.codexAuthJson.label')}
+                                </label>
+                                <Textarea
+                                  {...inputProps('channel-auth-json')}
+                                  value={codexAuthJSONText}
+                                  onChange={(e) => setCodexAuthJSONText(e.target.value)}
+                                  autoComplete='off'
+                                  spellCheck={false}
+                                  placeholder={t('channels.dialogs.codexAuthJson.placeholder')}
+                                  className='min-h-32 resize-y font-mono text-xs'
+                                  data-testid='codex-auth-json-input'
+                                />
+                                <Button
+                                  type='button'
+                                  variant='secondary'
+                                  className='justify-self-start'
+                                  onClick={applyCodexAuthJSON}
+                                  disabled={!codexAuthJSONText.trim()}
+                                  data-testid='codex-auth-json-apply'
+                                >
+                                  {t('channels.dialogs.codexAuthJson.applyButton')}
+                                </Button>
+                                <p className='text-muted-foreground'>{t('channels.dialogs.codexAuthJson.description')}</p>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        {isCopilotType && (
+                          <div className='space-y-4'>
+                            <CopilotDeviceFlow
+                              existingCredentials={form.watch('credentials.apiKey')}
+                              onSuccess={(token) => {
+                                // Store as OAuth JSON format expected by backend
+                                const oauthCredentials = JSON.stringify({
+                                  access_token: token,
+                                  token_type: 'bearer',
+                                });
+                                form.setValue('credentials.apiKey', oauthCredentials, { shouldDirty: true, shouldValidate: true });
+                              }}
+                              onError={(error) => {
+                                toast.error(error);
+                              }}
+                            />
+                          </div>
+                        )}
+                        {accountError && (
+                          <p role='alert' className='text-destructive'>
+                            {t(accountError.message?.startsWith('channels.') ? accountError.message : 'channels.editor.accountRequired')}
+                          </p>
+                        )}
+                        {fieldError('channel-oauth-start')}
+                        {fieldError('channel-auth-json')}
+                        {isXAISubscriptionType && (
+                          <details className='wivre-editor-extra'>
+                            <summary>{t('channels.dialogs.xaiSso.label')}</summary>
+                            <div className='grid gap-2'>
                               <Textarea
-                                id='xai-sso-token'
+                                aria-label={t('channels.dialogs.xaiSso.label')}
                                 value={xaiSSOToken}
                                 onChange={(event) => setXaiSSOToken(event.target.value)}
                                 spellCheck={false}
@@ -3217,186 +3549,38 @@ export function ChannelsActionDialog({
                               </Button>
                               <p className='text-muted-foreground text-xs'>{t('channels.dialogs.xaiSso.description')}</p>
                             </div>
-                          </div>
-                        </div>
-                      )}
-
-                      <FormField
-                        control={form.control}
-                        name='baseURL'
-                        render={({ field, fieldState }) => {
-                          const antigravityItems = ANTIGRAVITY_BASE_URLS.some((item) => item.value === field.value)
-                            ? ANTIGRAVITY_BASE_URLS
-                            : field.value
-                              ? [...ANTIGRAVITY_BASE_URLS, { label: field.value, value: field.value }]
-                              : ANTIGRAVITY_BASE_URLS;
-
-                          return (
-                            <FormItem className='space-y-2'>
-                              <FormLabel className='font-medium'>
-                                {t('channels.dialogs.fields.baseURL.label')}
-                              </FormLabel>
-                              <div className='space-y-1'>
-                                {selectedProvider === 'antigravity' ? (
-                                  <SelectDropdown
-                                    defaultValue={field.value || getDefaultBaseURL('antigravity')}
-                                    onValueChange={field.onChange}
-                                    items={antigravityItems}
-                                    isControlled
-                                    data-testid='channel-base-url-select'
-                                  />
-                                ) : (
-                                  // Use type='url' (ignored by Bitwarden's field collector) and autoComplete='off'
-                                  // so password managers do not treat Base URL as a login or password field.
-                                  <Input
-                                    {...field}
-                                    type='url'
-                                    value={isRealtimeProtocol(selectedApiFormat)
-                                      ? getChannelBaseURLInputValue(selectedApiFormat, field.value, realtimeHost)
-                                      : field.value ?? ''}
-                                    onChange={isRealtimeProtocol(selectedApiFormat) ? (event) => setRealtimeHost(event.target.value) : field.onChange}
-                                    placeholder={isRealtimeProtocol(selectedApiFormat) ? '' : baseURLPlaceholder}
-                                    autoComplete='off'
-                                    data-bwignore='true'
-                                    data-1p-ignore='true'
-                                    data-lpignore='true'
-                                    data-form-type='other'
-                                    aria-invalid={!isRealtimeProtocol(selectedApiFormat) && !!fieldState.error}
-                                    data-testid='channel-base-url-input'
-                                    disabled={
-                                      (isCodexType && authMode !== 'third-party') ||
-                                      (isClaudeCodeType && authMode === 'official') ||
-                                      isXAISubscriptionType
-                                    }
-                                  />
-                                )}
-                                <FormMessage />
-                              </div>
-                            </FormItem>
-                          );
-                        }}
-                      />
-
-                      {isGeminiVertex && (
-                        <FormField
-                          control={form.control}
-                          name='credentials.vertexApiKeys'
-                          render={({ fieldState }) => {
-                            const apiKeyRows = vertexApiKeyFields.fields;
-                            const watchedServiceAccounts = form.watch('credentials.vertexServiceAccounts');
-                            const serviceAccountRows = vertexServiceAccountFields.fields.map((row, index) => ({
-                              ...row,
-                              ...watchedServiceAccounts?.[index],
-                            }));
-                            return (
-                              <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-                                <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                                  {t('channels.dialogs.fields.vertexCredential.label')}
-                                </FormLabel>
-                                <div className='min-w-0 space-y-3 md:col-span-6'>
-                                  {/* API key entries render first so the list order matches the management dialog. */}
-                                  {apiKeyRows.map((_, index) => (
-                                    <div
-                                      className='grid gap-3 rounded-md border p-3'
-                                      key={vertexApiKeyFields.fields[index]?.id ?? index}
-                                    >
-                                      <div className='flex items-center gap-2'>
-                                        <Badge variant='secondary'>{t('channels.dialogs.fields.vertexCredential.apiKeyBadge')}</Badge>
-                                      </div>
-                                      <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end'>
-                                        <FormField
-                                          control={form.control}
-                                          name={`credentials.vertexApiKeys.${index}.projectID`}
-                                          render={({ field: rowField }) => (
-                                            <FormItem className='grid gap-1.5'>
-                                              <FormLabel className='text-muted-foreground text-xs font-medium'>
-                                                {t('channels.dialogs.fields.vertexCredential.projectIDLabel')}
-                                              </FormLabel>
-                                              <FormControl>
-                                                <Input
-                                                  value={rowField.value}
-                                                  onChange={(event) => rowField.onChange(event.target.value)}
-                                                  placeholder={t('channels.dialogs.fields.vertexCredential.projectIDPlaceholder')}
-                                                />
-                                              </FormControl>
-                                              <FormMessage />
-                                            </FormItem>
-                                          )}
-                                        />
-                                        <FormField
-                                          control={form.control}
-                                          name={`credentials.vertexApiKeys.${index}.region`}
-                                          render={({ field: rowField }) => (
-                                            <FormItem className='grid gap-1.5'>
-                                              <FormLabel className='text-muted-foreground text-xs font-medium'>
-                                                {t('channels.dialogs.fields.vertexCredential.regionLabel')}
-                                              </FormLabel>
-                                              <FormControl>
-                                                <Input
-                                                  value={rowField.value}
-                                                  onChange={(event) => rowField.onChange(event.target.value)}
-                                                  placeholder={VERTEX_DEFAULT_REGION}
-                                                />
-                                              </FormControl>
-                                              <FormMessage />
-                                            </FormItem>
-                                          )}
-                                        />
-                                        <Button
-                                          type='button'
-                                          variant='ghost'
-                                          size='icon'
-                                          onClick={() => vertexApiKeyFields.remove(index)}
-                                          aria-label={t('channels.dialogs.fields.vertexCredential.remove')}
-                                        >
-                                          <Trash2 className='h-4 w-4' />
-                                        </Button>
-                                      </div>
-                                      <FormField
-                                        control={form.control}
-                                        name={`credentials.vertexApiKeys.${index}.apiKey`}
-                                        render={({ field: rowField }) => (
-                                          <FormItem className='grid gap-1.5'>
-                                            <FormLabel className='text-muted-foreground text-xs font-medium'>
-                                              {t('channels.dialogs.fields.vertexCredential.apiKeyLabel')}
-                                            </FormLabel>
-                                            <FormControl>
-                                              <Input
-                                                type='password'
-                                                value={rowField.value}
-                                                onChange={(event) => rowField.onChange(event.target.value)}
-                                                placeholder={t('channels.dialogs.fields.vertexCredential.apiKeyPlaceholder')}
-                                              />
-                                            </FormControl>
-                                            <FormMessage />
-                                          </FormItem>
-                                        )}
-                                      />
-                                    </div>
-                                  ))}
-
-                                  {/* Service account entries render second and keep the pasted JSON hidden until edited. */}
-                                  {serviceAccountRows.map((row, index) => {
-                                    const fieldID = vertexServiceAccountFields.fields[index]?.id ?? `service-account-${index}`;
-                                    const identity = getVertexServiceAccountIdentity(row.jsonData);
-                                    const isRevealed = row.jsonData.trim().length === 0 || revealedServiceAccountIds.has(fieldID);
-                                    const revealJSON = () =>
-                                      setRevealedServiceAccountIds((previous) => new Set(previous).add(fieldID));
-                                    return (
-                                      <div className='grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3' key={fieldID}>
-                                        <div className='flex flex-wrap items-center justify-between gap-2'>
-                                          <Badge variant='secondary'>
-                                            {t('channels.dialogs.fields.vertexCredential.serviceAccountBadge')}
-                                          </Badge>
-                                          <span className='text-muted-foreground truncate text-xs'>
-                                            {identity.clientEmail ||
-                                              t('channels.dialogs.fields.vertexCredential.serviceAccountMissing')}
-                                          </span>
+                          </details>
+                        )}
+                        {isGeminiVertex && (
+                          <FormField
+                            control={form.control}
+                            name='credentials.vertexApiKeys'
+                            render={({ fieldState }) => {
+                              const apiKeyRows = vertexApiKeyFields.fields;
+                              const watchedServiceAccounts = form.watch('credentials.vertexServiceAccounts');
+                              const serviceAccountRows = vertexServiceAccountFields.fields.map((row, index) => ({
+                                ...row,
+                                ...watchedServiceAccounts?.[index],
+                              }));
+                              return (
+                                <FormItem className='min-w-0'>
+                                  <FormLabel className='sr-only'>
+                                    {t('channels.dialogs.fields.vertexCredential.label')}
+                                  </FormLabel>
+                                  <div className='min-w-0 space-y-3'>
+                                    {/* API key entries render first so the list order matches the management dialog. */}
+                                    {apiKeyRows.map((_, index) => (
+                                      <div
+                                        className='grid gap-3 rounded-md border p-3'
+                                        key={vertexApiKeyFields.fields[index]?.id ?? index}
+                                      >
+                                        <div className='flex items-center gap-2'>
+                                          <Badge variant='secondary'>{t('channels.dialogs.fields.vertexCredential.apiKeyBadge')}</Badge>
                                         </div>
-                                        <div className='grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem_auto] sm:items-end'>
+                                        <div className='wivre-editor-binding'>
                                           <FormField
                                             control={form.control}
-                                            name={`credentials.vertexServiceAccounts.${index}.projectID`}
+                                            name={`credentials.vertexApiKeys.${index}.projectID`}
                                             render={({ field: rowField }) => (
                                               <FormItem className='grid gap-1.5'>
                                                 <FormLabel className='text-muted-foreground text-xs font-medium'>
@@ -3415,7 +3599,7 @@ export function ChannelsActionDialog({
                                           />
                                           <FormField
                                             control={form.control}
-                                            name={`credentials.vertexServiceAccounts.${index}.region`}
+                                            name={`credentials.vertexApiKeys.${index}.region`}
                                             render={({ field: rowField }) => (
                                               <FormItem className='grid gap-1.5'>
                                                 <FormLabel className='text-muted-foreground text-xs font-medium'>
@@ -3436,7 +3620,7 @@ export function ChannelsActionDialog({
                                             type='button'
                                             variant='ghost'
                                             size='icon'
-                                            onClick={() => vertexServiceAccountFields.remove(index)}
+                                            onClick={() => vertexApiKeyFields.remove(index)}
                                             aria-label={t('channels.dialogs.fields.vertexCredential.remove')}
                                           >
                                             <Trash2 className='h-4 w-4' />
@@ -3444,508 +3628,400 @@ export function ChannelsActionDialog({
                                         </div>
                                         <FormField
                                           control={form.control}
-                                          name={`credentials.vertexServiceAccounts.${index}.jsonData`}
+                                          name={`credentials.vertexApiKeys.${index}.apiKey`}
                                           render={({ field: rowField }) => (
-                                            <FormItem className='grid min-w-0 grid-cols-1 gap-1.5'>
+                                            <FormItem className='grid gap-1.5'>
                                               <FormLabel className='text-muted-foreground text-xs font-medium'>
-                                                {t('channels.dialogs.fields.vertexCredential.jsonLabel')}
+                                                {t('channels.dialogs.fields.vertexCredential.apiKeyLabel')}
                                               </FormLabel>
-                                              {isRevealed ? (
-                                                <>
-                                                  <FormControl>
-                                                    <Textarea
-                                                      value={rowField.value}
-                                                      onChange={(event) => {
-                                                        revealJSON();
-                                                        vertexJSONReads.current.delete(fieldID);
-                                                        rowField.onChange(event.target.value);
-                                                        const parsed = parseVertexServiceAccountJSON(event.target.value);
-                                                        if (parsed.ok && !form.getValues(`credentials.vertexServiceAccounts.${index}.projectID`)?.trim()) {
-                                                          form.setValue(`credentials.vertexServiceAccounts.${index}.projectID`, parsed.value.projectID, {
-                                                            shouldDirty: true,
-                                                            shouldValidate: true,
-                                                          });
-                                                        }
-                                                      }}
-                                                      onBlur={rowField.onBlur}
-                                                      placeholder={t('channels.dialogs.fields.vertexCredential.jsonPlaceholder')}
-                                                      rows={3}
-                                                      wrap='off'
-                                                      className='field-sizing-fixed min-h-0 min-w-0 max-w-full resize overflow-x-auto whitespace-pre font-mono text-xs'
-                                                    />
-                                                  </FormControl>
-                                                  <div className='flex flex-wrap items-center gap-2'>
-                                                    <Button type='button' variant='outline' size='sm' asChild>
-                                                      <label className='cursor-pointer'>
-                                                        <input
-                                                          type='file'
-                                                          accept='.json,application/json'
-                                                          className='hidden'
-                                                          onChange={(event) => {
-                                                            const input = event.currentTarget;
-                                                            const file = event.target.files?.[0];
-                                                            event.target.value = '';
-                                                            if (!file) return;
-                                                            const readID = Symbol();
-                                                            vertexJSONReads.current.set(fieldID, readID);
-                                                            void file.text().then((text) => {
-                                                              const currentIndex = vertexServiceAccountRowsRef.current.findIndex((field) => field.id === fieldID);
-                                                              if (!input.isConnected || currentIndex < 0 || vertexJSONReads.current.get(fieldID) !== readID) return;
-                                                              const parsed = parseVertexServiceAccountJSON(text);
-                                                              if (!parsed.ok) {
-                                                                toast.error(vertexServiceAccountParseErrorMessage(parsed.error));
-                                                              }
-                                                              form.setValue(`credentials.vertexServiceAccounts.${currentIndex}.jsonData`, text, {
-                                                                shouldDirty: true,
-                                                                shouldValidate: true,
-                                                              });
-                                                              if (parsed.ok && !form.getValues(`credentials.vertexServiceAccounts.${currentIndex}.projectID`)?.trim()) {
-                                                                form.setValue(`credentials.vertexServiceAccounts.${currentIndex}.projectID`, parsed.value.projectID, {
-                                                                  shouldDirty: true,
-                                                                  shouldValidate: true,
-                                                                });
-                                                              }
-                                                              revealJSON();
-                                                            }).catch(() => {
-                                                              if (input.isConnected && vertexJSONReads.current.get(fieldID) === readID) {
-                                                                toast.error(t('channels.dialogs.fields.vertexCredential.readFileError'));
-                                                              }
-                                                            });
-                                                          }}
-                                                        />
-                                                        <Upload className='mr-2 h-4 w-4' />
-                                                        {t('channels.dialogs.fields.vertexCredential.loadFile')}
-                                                      </label>
-                                                    </Button>
-                                                    {row.jsonData.trim().length > 0 && (
-                                                      <Button
-                                                        type='button'
-                                                        variant='ghost'
-                                                        size='sm'
-                                                        onClick={() =>
-                                                          setRevealedServiceAccountIds((previous) => {
-                                                            const next = new Set(previous);
-                                                            next.delete(fieldID);
-                                                            return next;
-                                                          })
-                                                        }
-                                                      >
-                                                        {t('channels.dialogs.fields.vertexCredential.hideJSON')}
-                                                      </Button>
-                                                    )}
-                                                  </div>
-                                                </>
-                                              ) : (
-                                                <div className='flex flex-wrap items-center gap-2'>
-                                                  <span className='text-muted-foreground text-xs'>
-                                                    {t('channels.dialogs.fields.vertexCredential.jsonHidden')}
-                                                  </span>
-                                                  <Button type='button' variant='outline' size='sm' onClick={revealJSON}>
-                                                    {t('channels.dialogs.fields.vertexCredential.editJSON')}
-                                                  </Button>
-                                                </div>
-                                              )}
+                                              <FormControl>
+                                                <Input
+                                                  type='password'
+                                                  autoComplete='off'
+                                                  data-bwignore='true'
+                                                  data-1p-ignore='true'
+                                                  data-lpignore='true'
+                                                  data-form-type='other'
+                                                  value={rowField.value}
+                                                  onChange={(event) => rowField.onChange(event.target.value)}
+                                                  placeholder={t('channels.dialogs.fields.vertexCredential.apiKeyPlaceholder')}
+                                                />
+                                              </FormControl>
                                               <FormMessage />
                                             </FormItem>
                                           )}
                                         />
                                       </div>
-                                    );
-                                  })}
+                                    ))}
 
-                                  <div className='flex flex-wrap gap-2'>
-                                    <Button
-                                      type='button'
-                                      variant='secondary'
-                                      onClick={() => vertexApiKeyFields.append(emptyVertexAPIKey())}
-                                    >
-                                      <Plus className='mr-2 h-4 w-4' />
-                                      {t('channels.dialogs.fields.vertexCredential.addApiKey')}
-                                    </Button>
-                                    <Button
-                                      type='button'
-                                      variant='secondary'
-                                      onClick={() => {
-                                        vertexServiceAccountFields.append(emptyVertexServiceAccount());
-                                        void form.trigger('credentials.vertexServiceAccounts');
-                                      }}
-                                    >
-                                      <Plus className='mr-2 h-4 w-4' />
-                                      {t('channels.dialogs.fields.vertexCredential.addServiceAccount')}
-                                    </Button>
+                                    {/* Service account entries render second and keep the pasted JSON hidden until edited. */}
+                                    {serviceAccountRows.map((row, index) => {
+                                      const fieldID = vertexServiceAccountFields.fields[index]?.id ?? `service-account-${index}`;
+                                      const identity = getVertexServiceAccountIdentity(row.jsonData);
+                                      const isRevealed = row.jsonData.trim().length === 0 || revealedServiceAccountIds.has(fieldID);
+                                      const revealJSON = () =>
+                                        setRevealedServiceAccountIds((previous) => new Set(previous).add(fieldID));
+                                      return (
+                                        <div className='grid min-w-0 grid-cols-1 gap-3 rounded-md border p-3' key={fieldID}>
+                                          <div className='flex flex-wrap items-center justify-between gap-2'>
+                                            <Badge variant='secondary'>
+                                              {t('channels.dialogs.fields.vertexCredential.serviceAccountBadge')}
+                                            </Badge>
+                                            <span className='text-muted-foreground truncate text-xs'>
+                                              {identity.clientEmail ||
+                                                t('channels.dialogs.fields.vertexCredential.serviceAccountMissing')}
+                                            </span>
+                                          </div>
+                                          <div className='wivre-editor-binding'>
+                                            <FormField
+                                              control={form.control}
+                                              name={`credentials.vertexServiceAccounts.${index}.projectID`}
+                                              render={({ field: rowField }) => (
+                                                <FormItem className='grid gap-1.5'>
+                                                  <FormLabel className='text-muted-foreground text-xs font-medium'>
+                                                    {t('channels.dialogs.fields.vertexCredential.projectIDLabel')}
+                                                  </FormLabel>
+                                                  <FormControl>
+                                                    <Input
+                                                      value={rowField.value}
+                                                      onChange={(event) => rowField.onChange(event.target.value)}
+                                                      placeholder={t('channels.dialogs.fields.vertexCredential.projectIDPlaceholder')}
+                                                    />
+                                                  </FormControl>
+                                                  <FormMessage />
+                                                </FormItem>
+                                              )}
+                                            />
+                                            <FormField
+                                              control={form.control}
+                                              name={`credentials.vertexServiceAccounts.${index}.region`}
+                                              render={({ field: rowField }) => (
+                                                <FormItem className='grid gap-1.5'>
+                                                  <FormLabel className='text-muted-foreground text-xs font-medium'>
+                                                    {t('channels.dialogs.fields.vertexCredential.regionLabel')}
+                                                  </FormLabel>
+                                                  <FormControl>
+                                                    <Input
+                                                      value={rowField.value}
+                                                      onChange={(event) => rowField.onChange(event.target.value)}
+                                                      placeholder={VERTEX_DEFAULT_REGION}
+                                                    />
+                                                  </FormControl>
+                                                  <FormMessage />
+                                                </FormItem>
+                                              )}
+                                            />
+                                            <Button
+                                              type='button'
+                                              variant='ghost'
+                                              size='icon'
+                                              onClick={() => vertexServiceAccountFields.remove(index)}
+                                              aria-label={t('channels.dialogs.fields.vertexCredential.remove')}
+                                            >
+                                              <Trash2 className='h-4 w-4' />
+                                            </Button>
+                                          </div>
+                                          <FormField
+                                            control={form.control}
+                                            name={`credentials.vertexServiceAccounts.${index}.jsonData`}
+                                            render={({ field: rowField }) => (
+                                              <FormItem className='grid min-w-0 grid-cols-1 gap-1.5'>
+                                                <FormLabel className='text-muted-foreground text-xs font-medium'>
+                                                  {t('channels.dialogs.fields.vertexCredential.jsonLabel')}
+                                                </FormLabel>
+                                                {isRevealed ? (
+                                                  <>
+                                                    <FormControl>
+                                                      <Textarea
+                                                        value={rowField.value}
+                                                        onChange={(event) => {
+                                                          revealJSON();
+                                                          vertexJSONReads.current.delete(fieldID);
+                                                          rowField.onChange(event.target.value);
+                                                          const parsed = parseVertexServiceAccountJSON(event.target.value);
+                                                          if (parsed.ok && !form.getValues(`credentials.vertexServiceAccounts.${index}.projectID`)?.trim()) {
+                                                            form.setValue(`credentials.vertexServiceAccounts.${index}.projectID`, parsed.value.projectID, {
+                                                              shouldDirty: true,
+                                                              shouldValidate: true,
+                                                            });
+                                                          }
+                                                        }}
+                                                        onBlur={rowField.onBlur}
+                                                        placeholder={t('channels.dialogs.fields.vertexCredential.jsonPlaceholder')}
+                                                        rows={3}
+                                                        wrap='off'
+                                                        className='field-sizing-fixed min-h-0 min-w-0 max-w-full resize overflow-x-auto whitespace-pre font-mono text-xs'
+                                                      />
+                                                    </FormControl>
+                                                    <div className='flex flex-wrap items-center gap-2'>
+                                                      <Button type='button' variant='outline' size='sm' asChild>
+                                                        <label className='cursor-pointer'>
+                                                          <input
+                                                            type='file'
+                                                            accept='.json,application/json'
+                                                            className='hidden'
+                                                            onChange={(event) => {
+                                                              const input = event.currentTarget;
+                                                              const file = event.target.files?.[0];
+                                                              event.target.value = '';
+                                                              if (!file) return;
+                                                              const readID = Symbol();
+                                                              vertexJSONReads.current.set(fieldID, readID);
+                                                              void file.text().then((text) => {
+                                                                const currentIndex = vertexServiceAccountRowsRef.current.findIndex((field) => field.id === fieldID);
+                                                                if (!input.isConnected || currentIndex < 0 || vertexJSONReads.current.get(fieldID) !== readID) return;
+                                                                const parsed = parseVertexServiceAccountJSON(text);
+                                                                if (!parsed.ok) {
+                                                                  toast.error(vertexServiceAccountParseErrorMessage(parsed.error));
+                                                                }
+                                                                form.setValue(`credentials.vertexServiceAccounts.${currentIndex}.jsonData`, text, {
+                                                                  shouldDirty: true,
+                                                                  shouldValidate: true,
+                                                                });
+                                                                if (parsed.ok && !form.getValues(`credentials.vertexServiceAccounts.${currentIndex}.projectID`)?.trim()) {
+                                                                  form.setValue(`credentials.vertexServiceAccounts.${currentIndex}.projectID`, parsed.value.projectID, {
+                                                                    shouldDirty: true,
+                                                                    shouldValidate: true,
+                                                                  });
+                                                                }
+                                                                revealJSON();
+                                                              }).catch(() => {
+                                                                if (input.isConnected && vertexJSONReads.current.get(fieldID) === readID) {
+                                                                  toast.error(t('channels.dialogs.fields.vertexCredential.readFileError'));
+                                                                }
+                                                              });
+                                                            }}
+                                                          />
+                                                          <Upload className='mr-2 h-4 w-4' />
+                                                          {t('channels.dialogs.fields.vertexCredential.loadFile')}
+                                                        </label>
+                                                      </Button>
+                                                      {row.jsonData.trim().length > 0 && (
+                                                        <Button
+                                                          type='button'
+                                                          variant='ghost'
+                                                          size='sm'
+                                                          onClick={() =>
+                                                            setRevealedServiceAccountIds((previous) => {
+                                                              const next = new Set(previous);
+                                                              next.delete(fieldID);
+                                                              return next;
+                                                            })
+                                                          }
+                                                        >
+                                                          {t('channels.dialogs.fields.vertexCredential.hideJSON')}
+                                                        </Button>
+                                                      )}
+                                                    </div>
+                                                  </>
+                                                ) : (
+                                                  <div className='flex flex-wrap items-center gap-2'>
+                                                    <span className='text-muted-foreground text-xs'>
+                                                      {t('channels.dialogs.fields.vertexCredential.jsonHidden')}
+                                                    </span>
+                                                    <Button type='button' variant='outline' size='sm' onClick={revealJSON}>
+                                                      {t('channels.dialogs.fields.vertexCredential.editJSON')}
+                                                    </Button>
+                                                  </div>
+                                                )}
+                                                <FormMessage />
+                                              </FormItem>
+                                            )}
+                                          />
+                                        </div>
+                                      );
+                                    })}
+
+                                    <div className='flex flex-wrap gap-2'>
+                                      <Button
+                                        type='button'
+                                        variant='secondary'
+                                        onClick={() => vertexApiKeyFields.append(emptyVertexAPIKey())}
+                                      >
+                                        <Plus className='mr-2 h-4 w-4' />
+                                        {t('channels.dialogs.fields.vertexCredential.addApiKey')}
+                                      </Button>
+                                      <Button
+                                        type='button'
+                                        variant='secondary'
+                                        onClick={() => {
+                                          vertexServiceAccountFields.append(emptyVertexServiceAccount());
+                                          void form.trigger('credentials.vertexServiceAccounts');
+                                        }}
+                                      >
+                                        <Plus className='mr-2 h-4 w-4' />
+                                        {t('channels.dialogs.fields.vertexCredential.addServiceAccount')}
+                                      </Button>
+                                    </div>
+                                    <FormDescription>{t('channels.dialogs.fields.vertexCredential.description')}</FormDescription>
+                                    {fieldState.error?.root?.message ? (
+                                      <p className='text-destructive text-sm' role='alert'>
+                                        {fieldState.error.root.message}
+                                      </p>
+                                    ) : (
+                                      <FormMessage />
+                                    )}
                                   </div>
-                                  <FormDescription>{t('channels.dialogs.fields.vertexCredential.description')}</FormDescription>
-                                  {fieldState.error?.root?.message ? (
-                                    <p className='text-destructive text-sm' role='alert'>
-                                      {fieldState.error.root.message}
-                                    </p>
+                                </FormItem>
+                              );
+                            }}
+                          />
+                        )}
+                        {selectedType === 'anthropic_gcp' && (
+                          <div className='wivre-editor-pair'>
+                            <FormField
+                              control={form.control}
+                              name='credentials.gcp.projectID'
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>{t('channels.dialogs.fields.vertexCredential.projectIDLabel')}</FormLabel>
+                                  <FormControl><Input {...field} value={field.value ?? ''} /></FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name='credentials.gcp.region'
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel>{t('channels.dialogs.fields.vertexCredential.regionLabel')}</FormLabel>
+                                  <FormControl><Input {...field} value={field.value ?? ''} /></FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name='credentials.gcp.jsonData'
+                              render={({ field, fieldState }) => (
+                                <FormItem className='col-span-full'>
+                                  <div className='wivre-editor-line'>
+                                    <FormLabel>{t('channels.dialogs.fields.vertexCredential.jsonLabel')}</FormLabel>
+                                    {showApiKey && field.value && (
+                                      <Button type='button' variant='ghost' size='sm' onClick={() => setShowApiKey(false)}>
+                                        {t('channels.dialogs.fields.vertexCredential.hideJSON')}
+                                      </Button>
+                                    )}
+                                  </div>
+                                  {showApiKey || !field.value || fieldState.error ? (
+                                    <FormControl>
+                                      <Textarea
+                                        {...field}
+                                        value={field.value ?? ''}
+                                        autoComplete='off'
+                                        spellCheck={false}
+                                        className='min-h-24 resize-y font-mono text-xs'
+                                        onChange={(event) => {
+                                          setShowApiKey(true);
+                                          field.onChange(event);
+                                        }}
+                                      />
+                                    </FormControl>
                                   ) : (
-                                    <FormMessage />
+                                    <Button type='button' variant='outline' onClick={() => setShowApiKey(true)}>
+                                      {t('channels.dialogs.fields.vertexCredential.editJSON')}
+                                    </Button>
                                   )}
-                                </div>
-                              </FormItem>
-                            );
-                          }}
-                        />
-                      )}
-
-                      {!isGeminiVertex &&
-                        (!(isCodexType || isClaudeCodeType || isCopilotType || isXAISubscriptionType) || authMode === 'third-party') &&
-                        selectedProvider !== 'antigravity' &&
-                        selectedType !== 'anthropic_gcp' && (
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                        )}
+                        {showKeyInput && (
                           <FormField
                             control={form.control}
                             name='credentials.apiKeys'
-                            render={({ field, fieldState }) => (
-                              <FormItem className='space-y-2'>
-                                <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiKey.label')}</FormLabel>
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className='sr-only'>{t('wivre.accessKey')}</FormLabel>
+                                <FormControl>
+                                  <Textarea
+                                    ref={field.ref}
+                                    name={field.name}
+                                    value={(isEdit && !showApiKey
+                                      ? (field.value ?? []).map((key) => key.length > 8 ? key.slice(0, 4) + '••••' + key.slice(-4) : '••••')
+                                      : field.value ?? []
+                                    ).join('\n')}
+                                    onChange={(event) => field.onChange(event.target.value.split('\n'))}
+                                    onBlur={field.onBlur}
+                                    readOnly={isEdit && !showApiKey}
+                                    placeholder={t(isEdit ? 'channels.dialogs.fields.apiKey.editPlaceholder' : 'channels.dialogs.fields.apiKey.placeholder')}
+                                    rows={2}
+                                    className='field-sizing-fixed min-h-20 resize-y font-mono text-sm'
+                                    autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
+                                    data-form-type='other'
+                                    spellCheck={false}
+                                    data-testid='channel-api-key-input'
+                                  />
+                                </FormControl>
+                                <FormDescription>
+                                  {t(isEdit && !showApiKey ? 'channels.editor.keysSaved' : 'channels.editor.keysHint')}
+                                </FormDescription>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                        {isZenmuxType && (
+                          <FormField
+                            control={form.control}
+                            name='credentials.managementApiKey'
+                            render={({ field }) => (
+                              <FormItem className='min-w-0'>
+                                <FormLabel htmlFor='channel-management-key'>
+                                  {t('channels.dialogs.fields.managementApiKey.label')}
+                                </FormLabel>
                                 <div className='space-y-1'>
-                                  {isEdit ? (
-                                    <div className='relative'>
-                                      <Tooltip open={!showApiKey ? undefined : false}>
-                                        <TooltipTrigger asChild>
-                                          <Textarea
-                                            value={
-                                              showApiKey
-                                                ? field.value?.join('\n') || ''
-                                                : (field.value || [])
-                                                    .map((k) => (k.length > 8 ? k.slice(0, 4) + '****' + k.slice(-4) : '****'))
-                                                    .join('\n')
-                                            }
-                                            onChange={(e) => {
-                                              if (!showApiKey) return;
-                                              const keys = e.target.value.split('\n');
-                                              field.onChange(keys);
-                                            }}
-                                            onBlur={() => {
-                                              if (!showApiKey) return;
-                                              field.onBlur();
-                                            }}
-                                            readOnly={!showApiKey}
-                                            placeholder={t('channels.dialogs.fields.apiKey.editPlaceholder')}
-                                            className='min-h-[80px] resize-y pr-10 font-mono text-sm'
-                                            autoComplete='off'
-                                            data-bwignore='true'
-                                            data-1p-ignore='true'
-                                            data-lpignore='true'
-                                            data-form-type='other'
-                                            spellCheck={false}
-                                            aria-invalid={!!fieldState.error}
-                                            data-testid='channel-api-key-input'
-                                          />
-                                        </TooltipTrigger>
-                                        <TooltipContent>
-                                          <p>{t('channels.dialogs.fields.apiKey.revealToEditHint')}</p>
-                                        </TooltipContent>
-                                      </Tooltip>
-                                      <div className='absolute top-2 right-2 flex flex-col gap-1'>
-                                        <Button
-                                          type='button'
-                                          variant='ghost'
-                                          size='sm'
-                                          className='h-7 w-7 p-0'
-                                          onClick={() => {
-                                            const next = !showApiKey;
-                                            setShowApiKey(next);
-
-                                            if (!next) {
-                                              setShowApiKeysPanel(false);
-                                              return;
-                                            }
-
-                                            if (next) {
-                                              setShowApiKeysPanel(true);
-                                              setShowFetchedModelsPanel(false);
-                                              setShowSupportedModelsPanel(false);
-                                            }
-                                          }}
-                                        >
-                                          {showApiKey ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
-                                        </Button>
-                                        <Button
-                                          type='button'
-                                          variant='ghost'
-                                          size='sm'
-                                          className='h-7 w-7 p-0'
-                                          onClick={async () => {
-                                            const keys = field.value || [];
-                                            if (keys.length > 0) {
-                                              try {
-                                                await copyTextToClipboard(keys.join('\n'));
-                                                toast.success(t('channels.messages.credentialsCopied'));
-                                              } catch {
-                                                toast.error(t('common.errors.copyFailed'));
-                                              }
-                                            }
-                                          }}
-                                        >
-                                          <Copy className='h-4 w-4' />
-                                        </Button>
-                                      </div>
-                                      <p className='text-muted-foreground mt-1 text-xs'>
-                                        {t('channels.dialogs.fields.apiKey.multiLineHint')}
-                                      </p>
-                                    </div>
-                                  ) : (
-                                    <>
-                                      <Textarea
-                                        value={field.value?.join('\n') || ''}
-                                        onChange={(e) => {
-                                          const keys = e.target.value.split('\n');
-                                          field.onChange(keys);
-                                        }}
-                                        onBlur={() => field.onBlur()}
-                                        placeholder={t('channels.dialogs.fields.apiKey.placeholder')}
-                                        className='min-h-[80px] resize-y font-mono text-sm'
-                                        autoComplete='off'
-                                        data-bwignore='true'
-                                        data-1p-ignore='true'
-                                        data-lpignore='true'
-                                        data-form-type='other'
-                                        spellCheck={false}
-                                        aria-invalid={!!fieldState.error}
-                                        data-testid='channel-api-key-input'
-                                      />
-                                      <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.apiKey.multiLineHint')}</p>
-                                    </>
-                                  )}
-                                  <FormMessage />
+                                  <Input
+                                    id='channel-management-key'
+                                    type='password'
+                                    placeholder={t('channels.dialogs.fields.managementApiKey.placeholder')}
+                                    autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
+                                    data-form-type='other'
+                                    spellCheck={false}
+                                    {...field}
+                                    value={field.value ?? ''}
+                                  />
+                                  <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.managementApiKey.hint')}</p>
                                 </div>
                               </FormItem>
                             )}
                           />
                         )}
+                      </ChannelEditorSection>
+                    </div>
 
-                      {apiKeyMode && <ApiKeyStrategyFields
-                        value={apiKeyStrategy}
-                        switchAfter={apiKeyRoundRobinSwitchAfter}
-                        onChange={(value) => setApiKeyStrategy(value)}
-                        onSwitchAfterChange={(value) => setApiKeyRoundRobinSwitchAfter(value)}
-                      />}
-
-                      {isZenmuxType && (
-                        <FormField
-                          control={form.control}
-                          name='credentials.managementApiKey'
-                          render={({ field }) => (
-                            <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-                              <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                                {t('channels.dialogs.fields.managementApiKey.label')}
-                              </FormLabel>
-                              <div className='space-y-1 md:col-span-6'>
-                                <Input
-                                  type='password'
-                                  placeholder={t('channels.dialogs.fields.managementApiKey.placeholder')}
-                                  autoComplete='off'
-                                  data-bwignore='true'
-                                  data-1p-ignore='true'
-                                  data-lpignore='true'
-                                  data-form-type='other'
-                                  spellCheck={false}
-                                  {...field}
-                                  value={field.value ?? ''}
-                                />
-                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.managementApiKey.hint')}</p>
-                              </div>
-                            </FormItem>
-                          )}
-                        />
-                      )}
-
-                      </section>
-                      <section id='channel-panel-models' hidden={section !== 'connection'} data-editor-section='models' tabIndex={-1} className='space-y-5'>
-                      <div className='flex items-start gap-2'>
-                        <Route className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
-                        <div className='min-w-0'>
-                          <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.models.title')}</h3>
-                          <p className='text-muted-foreground text-xs'>{t('channels.dialogs.sections.models.description')}</p>
-                        </div>
-                      </div>
-
-                      <FormField
-                        control={form.control}
-                        name='policies.routingTier'
-                        render={({ field }) => (
-                          <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5'>
-                            <PolicyFieldHeader
-                              label={t('channels.dialogs.fields.routingTier.label')}
-                              description={t('channels.dialogs.fields.routingTier.description')}
-                              testId='routing-tier-tip'
-                            />
-                            <div className='space-y-1'>
-                              <FormControl>
-                                <CompactPolicyMenu
-                                  value={field.value ?? 'standard'}
-                                  onValueChange={field.onChange}
-                                  options={ROUTING_TIER_OPTIONS}
-                                  translationPrefix='channels.dialogs.fields.routingTier.options'
-                                  testId='routing-tier'
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-                      {isCommandCodeType && (
-                        <FormField
-                          control={form.control}
-                          name='settings.providerQuota.commandCode.authCookie'
-                          render={({ field, fieldState }) => (
-                            <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-                              <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                                {t('channels.dialogs.fields.commandCodeQuota.authCookie.label')}
-                              </FormLabel>
-                              <div className='space-y-1 md:col-span-6'>
-                                <div className='relative'>
-                                  <Input
-                                    type={showCommandCodeAuthCookie ? 'text' : 'password'}
-                                    value={field.value ?? ''}
-                                    onChange={field.onChange}
-                                    onBlur={field.onBlur}
-                                    placeholder={t('channels.dialogs.fields.commandCodeQuota.authCookie.placeholder')}
-                                    autoComplete='off'
-                                    data-bwignore='true'
-                                    data-1p-ignore='true'
-                                    data-lpignore='true'
-                                    data-form-type='other'
-                                    spellCheck={false}
-                                    aria-invalid={!!fieldState.error}
-                                    data-testid='channel-commandcode-auth-cookie-input'
-                                    className='pr-10 font-mono text-xs'
-                                  />
-                                  <Button
-                                    type='button'
-                                    variant='ghost'
-                                    size='sm'
-                                    className='absolute top-0 right-0 h-full px-3'
-                                    onClick={() => setShowCommandCodeAuthCookie((visible) => !visible)}
-                                  >
-                                    {showCommandCodeAuthCookie ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
-                                  </Button>
-                                </div>
-                                <FormDescription className='text-xs'>
-                                  {t('channels.dialogs.fields.commandCodeQuota.authCookie.description')}
-                                </FormDescription>
-                                <FormMessage />
-                              </div>
-                            </FormItem>
-                          )}
-                        />
-                      )}
-
-                      {isOllamaType && (
-                        <FormField
-                          control={form.control}
-                          name='settings.providerQuota.ollama.authCookie'
-                          render={({ field, fieldState }) => (
-                            <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-                              <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                                {t('channels.dialogs.fields.ollamaQuota.authCookie.label')}
-                              </FormLabel>
-                              <div className='space-y-1 md:col-span-6'>
-                                <div className='relative'>
-                                  <Input
-                                    type={showOllamaAuthCookie ? 'text' : 'password'}
-                                    value={field.value ?? ''}
-                                    onChange={field.onChange}
-                                    onBlur={field.onBlur}
-                                    placeholder={t('channels.dialogs.fields.ollamaQuota.authCookie.placeholder')}
-                                    autoComplete='off'
-                                    data-bwignore='true'
-                                    data-1p-ignore='true'
-                                    data-lpignore='true'
-                                    data-form-type='other'
-                                    spellCheck={false}
-                                    aria-invalid={!!fieldState.error}
-                                    data-testid='channel-ollama-auth-cookie-input'
-                                    className='pr-10 font-mono text-xs'
-                                  />
-                                  <Button
-                                    type='button'
-                                    variant='ghost'
-                                    size='sm'
-                                    className='absolute top-0 right-0 h-full px-3'
-                                    onClick={() => setShowOllamaAuthCookie((visible) => !visible)}
-                                  >
-                                    {showOllamaAuthCookie ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
-                                  </Button>
-                                </div>
-                                <FormDescription className='text-xs'>
-                                  {t('channels.dialogs.fields.ollamaQuota.authCookie.description')}
-                                </FormDescription>
-                                <FormMessage />
-                              </div>
-                            </FormItem>
-                          )}
-                        />
-                      )}
-
-                      <FormItem className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-                        <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>
-                          {t('channels.dialogs.fields.quotaRoutingMode.label')}
-                        </FormLabel>
-                        <div className='space-y-1 md:col-span-6'>
-                          <Select value={quotaRoutingMode} onValueChange={(value) => setQuotaRoutingMode(value as ChannelQuotaRoutingMode)}>
-                            <SelectTrigger>
-                              <SelectValue placeholder={t('channels.dialogs.fields.quotaRoutingMode.options.INHERIT')} />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value='INHERIT'>
-                                {quotaRoutingSettings?.defaultMode
-                                  ? t('channels.dialogs.fields.quotaRoutingMode.options.INHERIT_WITH_MODE', {
-                                      mode: t(`channels.dialogs.fields.quotaRoutingMode.options.${quotaRoutingSettings.defaultMode}`),
-                                    })
-                                  : t('channels.dialogs.fields.quotaRoutingMode.options.INHERIT')}
-                              </SelectItem>
-                              <SelectItem value='IGNORE_QUOTA'>
-                                {t('channels.dialogs.fields.quotaRoutingMode.options.IGNORE_QUOTA')}
-                              </SelectItem>
-                              <SelectItem value='REMOVE_ON_EXHAUSTED'>
-                                {t('channels.dialogs.fields.quotaRoutingMode.options.REMOVE_ON_EXHAUSTED')}
-                              </SelectItem>
-                              <SelectItem value='BACKPRESSURE'>
-                                {t('channels.dialogs.fields.quotaRoutingMode.options.BACKPRESSURE')}
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
-                          <FormDescription className='text-xs'>
-                            {t(`channels.dialogs.fields.quotaRoutingMode.descriptions.${quotaRoutingMode}`)}
-                          </FormDescription>
-                        </div>
-                      </FormItem>
-
-                      {(isCodexType || selectedProvider === 'claudecode') && <ChannelQuotaReserveFields value={quotaReserve} onChange={setQuotaReserve} />}
-
-                      <FormField
-                        control={form.control}
-                        name='policies.stream'
-                        render={({ field }) => (
-                          <FormItem className='space-y-2'>
-                            <FormLabel className='font-medium'>{t('channels.dialogs.fields.streamPolicy.label')}</FormLabel>
-                            <div className='max-w-72 space-y-1'>
-                              <SelectDropdown
-                                defaultValue={(field.value as string) || 'unlimited'}
-                                onValueChange={(value) => field.onChange(value)}
-                                placeholder={t('channels.dialogs.fields.streamPolicy.placeholder')}
-                                data-testid='channel-stream-policy-select'
-                                isControlled={true}
-                                items={[
-                                  { value: 'unlimited', label: t('channels.dialogs.fields.streamPolicy.options.unlimited') },
-                                  { value: 'require', label: t('channels.dialogs.fields.streamPolicy.options.require') },
-                                  { value: 'forbid', label: t('channels.dialogs.fields.streamPolicy.options.forbid') },
-                                ]}
-                              />
-                              <FormMessage />
-                            </div>
-                          </FormItem>
-                        )}
-                      />
-
-                      <div className='space-y-2'>
-                        <FormLabel className='font-medium'>{t('channels.dialogs.fields.supportedModels.label')}</FormLabel>
-                        <div className='space-y-2'>
-                          <div className='flex flex-col gap-2 sm:flex-row'>
+                    <div id='channel-panel-models' hidden={section !== 'models'}>
+                      <ChannelEditorSection
+                        name='models'
+                        title={t('channels.dialogs.fields.supportedModels.label')}
+                        action={
+                          <Button
+                            type='button'
+                            variant='outline'
+                            size='sm'
+                            data-testid='channel-fetch-models'
+                            onClick={(event) => {
+                              panelTrigger.current = event.currentTarget;
+                              void handleFetchModels();
+                            }}
+                            disabled={!canFetchModels() || fetchModels.isPending || pendingModels}
+                          >
+                            <RefreshCw className={fetchModels.isPending ? 'animate-spin' : ''} aria-hidden />
+                            {t('channels.dialogs.buttons.fetchModels')}
+                          </Button>
+                        }
+                      >
+                        <div className='wivre-editor-model-entry'>
+                          <div className='min-w-0'>
                             {useFetchedModels && fetchedModels.length > 20 ? (
                               <AutoComplete
                                 items={fetchedModels.filter(isSuggestedModel).map((model) => ({ value: model, label: model }))}
@@ -3963,371 +4039,681 @@ export function ChannelsActionDialog({
                                 value={newModel}
                                 onChange={(e) => setNewModel(e.target.value)}
                                 onKeyDown={handleKeyDown}
-                                className='flex-1'
+                                aria-label={t('channels.dialogs.fields.supportedModels.description')}
+                                data-testid='channel-model-input'
                               />
                             )}
-                            <Button type='button' onClick={addModel} size='sm'>
-                              {t('channels.dialogs.buttons.add')}
-                            </Button>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button type='button' onClick={batchAddModels} size='sm' variant='outline'>
-                                  {t('channels.dialogs.buttons.batchAdd')}
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{t('channels.dialogs.buttons.batchAddTooltip')}</p>
-                              </TooltipContent>
-                            </Tooltip>
                           </div>
+                          <Button type='button' onClick={addModel} variant='secondary' disabled={!newModel.trim()} data-testid='channel-add-model'>
+                            <Plus aria-hidden />
+                            {t('channels.dialogs.buttons.add')}
+                          </Button>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <Button type='button' onClick={batchAddModels} variant='outline' disabled={!newModel.trim()}>
+                                {t('channels.dialogs.buttons.batchAdd')}
+                              </Button>
+                            </TooltipTrigger>
+                            <TooltipContent>{t('channels.dialogs.buttons.batchAddTooltip')}</TooltipContent>
+                          </Tooltip>
+                        </div>
 
-                          {supportedModels.length === 0 && (
-                            <p className='text-destructive text-sm'>{t('channels.dialogs.fields.supportedModels.required')}</p>
-                          )}
-
-                          {/* Supported models display - limited to 3 with expand button */}
-                          <div className='flex flex-wrap items-center gap-1'>
+                        {supportedModels.length === 0 ? (
+                          <p className='text-muted-foreground' role='status'>{t('channels.dialogs.fields.supportedModels.required')}</p>
+                        ) : (
+                          <div className='wivre-editor-models' data-testid='channel-selected-models'>
                             {displayedSupportedModels.map((model) => (
-                              <Badge key={model} variant='secondary' className='text-xs'>
-                                {model}
-                                <ManualModelBadge isManual={isModelManual(model)} className='ml-1' />
-                                <button type='button' onClick={() => removeModel(model)} className='hover:text-destructive ml-1'>
-                                  <X size={12} />
+                              <span className='wivre-editor-model' key={model}>
+                                <span>{model}</span>
+                                <ManualModelBadge isManual={isModelManual(model)} />
+                                <button type='button' aria-label={t('channels.editor.removeModel', { model })} onClick={() => removeModel(model)}>
+                                  <X aria-hidden />
                                 </button>
-                              </Badge>
+                              </span>
                             ))}
-                            {supportedModels.length > MAX_MODELS_DISPLAY && !supportedModelsExpanded && (
+                            <button
+                              type='button'
+                              className='wivre-editor-disclosure'
+                              data-testid='channel-manage-models'
+                              aria-expanded={showSupportedModelsPanel}
+                              aria-controls='channel-model-panel'
+                              onClick={(event) => {
+                                if (showSupportedModelsPanel) {
+                                  closeSupportedModelsPanel();
+                                  return;
+                                }
+                                panelTrigger.current = event.currentTarget;
+                                setShowSupportedModelsPanel(true);
+                                setShowFetchedModelsPanel(false);
+                              }}
+                              disabled={pendingModels}
+                            >
+                              <List aria-hidden />
+                              {t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
+                              <ChevronRight aria-hidden />
+                            </button>
+                          </div>
+                        )}
+
+                        {quickModels.length > 0 && (
+                          <div className='grid min-w-0 gap-2'>
+                            <div className='wivre-editor-line'>
+                              <h4>{t('channels.dialogs.fields.supportedModels.defaultModelsLabel')}</h4>
                               <Button
                                 type='button'
-                                variant='ghost'
+                                {...inputProps('channel-quick-apply')}
+                                onClick={addSelectedDefaultModels}
                                 size='sm'
-                                className='h-6 px-2 text-xs'
-                                onClick={() => {
-                                  setShowSupportedModelsPanel(true);
-                                  setShowFetchedModelsPanel(false);
-                                  setShowApiKeysPanel(false);
-                                }}
+                                variant='outline'
+                                disabled={activeDefaultSelection.length === 0}
+                                data-testid='add-selected-models-button'
                               >
-                                <ChevronRight className='mr-1 h-3 w-3' />
-                                {t('channels.dialogs.fields.supportedModels.showMore', {
-                                  count: supportedModels.length - MAX_MODELS_DISPLAY,
-                                })}
+                                <Plus aria-hidden />
+                                {activeDefaultSelection.length > 0
+                                  ? t('channels.dialogs.buttons.addSelectedCount', { count: activeDefaultSelection.length })
+                                  : t('channels.dialogs.buttons.addSelected')}
                               </Button>
-                            )}
-                          </div>
-
-                          {/* Auto sync checkbox */}
-                          <div className='grid grid-cols-1 gap-5 pt-3'>
-                            <FormField
-                              control={form.control}
-                              name='autoSyncSupportedModels'
-                              render={({ field }) => (
-                                <FormItem
-                                  className={`flex items-center gap-2 ${isCodexType || isClaudeCodeType || isCopilotType ? 'opacity-60' : ''} ${isCodexType ? 'border-border/60 border-b pb-3' : ''}`}
+                            </div>
+                            {fieldError('channel-quick-apply')}
+                            <div className='wivre-editor-models' id='channel-suggestions'>
+                              {visibleSuggestions.map((model) => {
+                                const added = supportedModels.includes(model);
+                                const selected = activeDefaultSelection.includes(model);
+                                return (
+                                  <button
+                                    type='button'
+                                    key={model}
+                                    className='wivre-editor-suggestion'
+                                    aria-pressed={added || selected}
+                                    disabled={added}
+                                    onClick={() => toggleDefaultModel(model)}
+                                    data-testid={`quick-model-${model}`}
+                                  >
+                                    {(selected || added) && <Check aria-hidden />}
+                                    {model}
+                                  </button>
+                                );
+                              })}
+                              {quickModels.length > MAX_QUICK_MODELS && (
+                                <button
+                                  type='button'
+                                  aria-expanded={showAllSuggestions}
+                                  aria-controls='channel-suggestions'
+                                  className='wivre-editor-disclosure'
+                                  onClick={() => setShowAllSuggestions((value) => !value)}
                                 >
-                                  {wrapUnsupported(
-                                    isCodexType || isClaudeCodeType || isCopilotType,
-                                    <Checkbox
-                                      checked={field.value}
-                                      onCheckedChange={field.onChange}
-                                      data-testid='auto-sync-supported-models-checkbox'
-                                      disabled={isCodexType || isClaudeCodeType || isCopilotType}
-                                      className={isCodexType || isClaudeCodeType || isCopilotType ? 'pointer-events-none' : undefined}
-                                    />,
-                                    'inline-flex items-center'
-                                  )}
-                                  <div className='flex flex-1 items-center justify-between'>
-                                    <div className='space-y-0.5'>
-                                      <div className='flex items-center gap-1.5'>
-                                        <FormLabel className='cursor-pointer text-sm font-normal'>
-                                          {t('channels.dialogs.fields.autoSyncSupportedModels.label')}
-                                        </FormLabel>
-                                        <Tooltip>
-                                          <TooltipTrigger asChild>
-                                            <button
-                                              type='button'
-                                              className='text-muted-foreground hover:text-foreground inline-flex items-center'
-                                              aria-label={t('channels.dialogs.fields.autoSyncSupportedModels.description')}
-                                              data-testid='auto-sync-supported-models-tip'
-                                            >
-                                              <Info className='h-3.5 w-3.5' />
-                                            </button>
-                                          </TooltipTrigger>
-                                          <TooltipContent>
-                                            <p>{t('channels.dialogs.fields.autoSyncSupportedModels.description')}</p>
-                                          </TooltipContent>
-                                        </Tooltip>
-                                      </div>
-                                    </div>
-                                    {isEdit && field.value && (
-                                      <Button
-                                        type='button'
-                                        size='sm'
-                                        variant='outline'
-                                        onClick={handleSyncNow}
-                                        disabled={syncChannelModels.isPending || updateChannelSettings.isPending}
-                                      >
-                                        <Play className={`mr-1 h-3 w-3 ${syncChannelModels.isPending ? 'animate-spin' : ''}`} />
-                                        {syncChannelModels.isPending
-                                          ? t('channels.dialogs.buttons.syncingNow')
-                                          : t('channels.dialogs.buttons.syncNow')}
-                                      </Button>
-                                    )}
-                                  </div>
-                                </FormItem>
+                                  {showAllSuggestions
+                                    ? t('channels.editor.less')
+                                    : t('channels.dialogs.fields.supportedModels.showMore', { count: quickModels.length - MAX_QUICK_MODELS })}
+                                  <ChevronDown aria-hidden />
+                                </button>
                               )}
-                            />
+                            </div>
+                          </div>
+                        )}
+                      </ChannelEditorSection>
 
-                            <div className='flex min-w-0 flex-wrap items-center gap-x-6 gap-y-3' data-testid='codex-policy-settings'>
-                              {isCodexType && (
-                                <>
-                                <FormField
-                                  control={form.control}
-                                  name='policies.remoteCompaction'
-                                  render={({ field }) => (
-                                    <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5'>
-                                      <PolicyFieldHeader
-                                        label={t('channels.dialogs.fields.remoteCompactionPolicy.label')}
-                                        description={t('channels.dialogs.fields.remoteCompactionPolicy.description')}
-                                        testId='remote-compaction-policy-tip'
-                                      />
-                                      <FormControl>
-                                        <CompactPolicyMenu
-                                          value={field.value ?? 'auto'}
-                                          onValueChange={field.onChange}
-                                          options={REMOTE_COMPACTION_POLICY_OPTIONS}
-                                          translationPrefix='channels.dialogs.fields.remoteCompactionPolicy.options'
-                                          testId='remote-compaction-policy'
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={form.control}
-                                  name='policies.webSearch'
-                                  render={({ field }) => (
-                                    <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5'>
-                                      <PolicyFieldHeader
-                                        label={t('channels.dialogs.fields.webSearchPolicy.label')}
-                                        description={t('channels.dialogs.fields.webSearchPolicy.description')}
-                                        testId='web-search-policy-tip'
-                                      />
-                                      <FormControl>
-                                        <CompactPolicyMenu
-                                          value={field.value === 'other_channels' || field.value === 'mcp_only' ? field.value : 'native'}
-                                          onValueChange={(value) => {
-                                            field.onChange(value);
-                                            if (value === 'other_channels') setCodexSearchOnly(false);
-                                          }}
-                                          options={WEB_SEARCH_POLICY_OPTIONS}
-                                          translationPrefix='channels.dialogs.fields.webSearchPolicy.options'
-                                          testId='web-search-policy'
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={form.control}
-                                  name='policies.imageGeneration'
-                                  render={({ field }) => (
-                                    <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5'>
-                                      <PolicyFieldHeader label={t('channels.dialogs.fields.imageGenerationPolicy.label')} description={t('channels.dialogs.fields.imageGenerationPolicy.description')} testId='image-generation-policy-tip' />
-                                      <FormControl>
-                                        <CompactPolicyMenu value={field.value ?? 'native'} onValueChange={(value) => {
-                                          field.onChange(value);
-                                          if (value === 'other_channels') setCodexImageOnly(false);
-                                        }} options={[{ value: 'native' }, { value: 'other_channels' }]} translationPrefix='channels.dialogs.fields.imageGenerationPolicy.options' testId='image-generation-policy' />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                <FormField
-                                  control={form.control}
-                                  name='policies.codexSpeed'
-                                  render={({ field }) => (
-                                    <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5'>
-                                      <PolicyFieldHeader label={t('channels.dialogs.fields.codexSpeedPolicy.label')} description={t('channels.dialogs.fields.codexSpeedPolicy.description')} testId='codex-speed-policy-tip' />
-                                      <FormControl>
-                                        <CompactPolicyMenu value={field.value ?? 'auto'} onValueChange={field.onChange} options={[{ value: 'auto' }, { value: 'standard' }, { value: 'fast' }, { value: 'ultrafast' }]} translationPrefix='channels.dialogs.fields.codexSpeedPolicy.options' testId='codex-speed-policy' />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                                {authMode !== 'third-party' && (
-                                  <FormField
-                                    control={form.control}
-                                    name='policies.codexIdentity'
-                                    render={({ field }) => (
-                                      <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5'>
-                                        <PolicyFieldHeader
-                                          label={t('channels.dialogs.fields.codexIdentityPolicy.label')}
-                                          description={t('channels.dialogs.fields.codexIdentityPolicy.description')}
-                                          testId='codex-identity-policy-tip'
-                                        />
-                                        <FormControl>
-                                          <CompactPolicyMenu
-                                            value={field.value ?? 'off'}
-                                            onValueChange={field.onChange}
-                                            options={CODEX_IDENTITY_POLICY_OPTIONS}
-                                            translationPrefix='channels.dialogs.fields.codexIdentityPolicy.options'
-                                            testId='codex-identity-policy'
-                                          />
-                                        </FormControl>
-                                        <FormMessage />
-                                      </FormItem>
-                                    )}
-                                  />
-                                )}
-                                </>
+                      <ChannelEditorSection name='model-sync' title={t('channels.editor.testing')}>
+                        <FormField
+                          control={form.control}
+                          name='defaultTestModel'
+                          render={({ field }) => (
+                            <FormItem className='min-w-0 space-y-1.5'>
+                              <FormLabel className='min-h-5 text-sm font-medium'>
+                                {t('channels.dialogs.fields.defaultTestModel.label')}
+                              </FormLabel>
+                              <SelectDropdown
+                                defaultValue={field.value}
+                                onValueChange={field.onChange}
+                                items={supportedModels.map((model) => ({ value: model, label: model }))}
+                                placeholder={t('channels.dialogs.fields.defaultTestModel.description')}
+                                disabled={supportedModels.length === 0}
+                                isControlled={true}
+                                data-testid='default-test-model-select'
+                              />
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name='autoSyncSupportedModels'
+                          render={({ field }) => (
+                            <FormItem className='wivre-editor-sync'>
+                              {wrapUnsupported(
+                                isCodexType || isClaudeCodeType || isCopilotType,
+                                <Checkbox
+                                  id='channel-auto-sync'
+                                  checked={!!field.value}
+                                  onCheckedChange={field.onChange}
+                                  data-testid='auto-sync-supported-models-checkbox'
+                                  disabled={isCodexType || isClaudeCodeType || isCopilotType}
+                                  className={isCodexType || isClaudeCodeType || isCopilotType ? 'pointer-events-none' : undefined}
+                                />,
+                                'inline-flex items-center'
                               )}
+                              <div className='wivre-editor-line flex-1'>
+                                <div className='space-y-0.5'>
+                                  <div className='flex items-center gap-1.5'>
+                                    <FormLabel htmlFor='channel-auto-sync' className='cursor-pointer text-sm font-normal'>
+                                      {t('channels.dialogs.fields.autoSyncSupportedModels.label')}
+                                    </FormLabel>
+                                    <Tooltip>
+                                      <TooltipTrigger asChild>
+                                        <button
+                                          type='button'
+                                          className='text-muted-foreground hover:text-foreground inline-flex items-center'
+                                          aria-label={t('channels.dialogs.fields.autoSyncSupportedModels.description')}
+                                          data-testid='auto-sync-supported-models-tip'
+                                        >
+                                          <Info className='h-3.5 w-3.5' />
+                                        </button>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p>{t('channels.dialogs.fields.autoSyncSupportedModels.description')}</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  </div>
+                                </div>
+                                {isEdit && field.value && (
+                                  <Button
+                                    type='button'
+                                    size='sm'
+                                    variant='outline'
+                                    onClick={handleSyncNow}
+                                    disabled={syncChannelModels.isPending || updateChannelSettings.isPending}
+                                  >
+                                    <Play className={`mr-1 h-3 w-3 ${syncChannelModels.isPending ? 'animate-spin' : ''}`} />
+                                    {syncChannelModels.isPending
+                                      ? t('channels.dialogs.buttons.syncingNow')
+                                      : t('channels.dialogs.buttons.syncNow')}
+                                  </Button>
+                                )}
+                              </div>
+                            </FormItem>
+                          )}
+                        />
+                        {watchedAutoSync && (
+                          <FormField
+                            control={form.control}
+                            name='autoSyncModelPattern'
+                            render={({ field }) => (
+                              <FormItem className='min-w-0'>
+                                <FormLabel htmlFor='channel-sync-pattern'>
+                                  {t('channels.dialogs.fields.autoSyncModelPattern.label')}
+                                </FormLabel>
+                                <FormControl>
+                                  <Input
+                                    id='channel-sync-pattern'
+                                    aria-invalid={!!patternError}
+                                    placeholder={t('channels.dialogs.fields.autoSyncModelPattern.placeholder')}
+                                    {...field}
+                                    value={field.value || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      field.onChange(val);
+                                      if (val === '') {
+                                        setPatternError(null);
+                                      } else if (isValidModelPattern(val)) {
+                                        setPatternError(null);
+                                      } else {
+                                        setPatternError(t('channels.dialogs.fields.autoSyncModelPattern.invalid'));
+                                      }
+                                    }}
+                                    className='font-mono text-sm'
+                                  />
+                                </FormControl>
+                                <p className='text-muted-foreground text-xs'>
+                                  {t('channels.dialogs.fields.autoSyncModelPattern.description')}
+                                </p>
+                                {patternError && <p role='alert' className='text-destructive'>{patternError}</p>}
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                      </ChannelEditorSection>
+                    </div>
+
+                    <div id='channel-panel-routing' hidden={section !== 'routing'}>
+                      <ChannelEditorSection name='routing' title={t('channels.editor.routingRules')}>
+                        <div className='wivre-editor-pair'>
+                          <FormField
+                            control={form.control}
+                            name='policies.routingTier'
+                            render={({ field }) => (
+                              <FormItem className='min-w-0'>
+                                <PolicyFieldHeader
+                                  label={t('channels.dialogs.fields.routingTier.label')}
+                                  description={t('channels.dialogs.fields.routingTier.description')}
+                                  testId='routing-tier-tip'
+                                />
+                                <div className='space-y-1'>
+                                  <FormControl>
+                                    <CompactPolicyMenu
+                                      value={field.value ?? 'standard'}
+                                      onValueChange={field.onChange}
+                                      options={ROUTING_TIER_OPTIONS}
+                                      translationPrefix='channels.dialogs.fields.routingTier.options'
+                                      testId='routing-tier'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </div>
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name='policies.stream'
+                            render={({ field }) => (
+                              <FormItem className='space-y-2'>
+                                <FormLabel className='font-medium'>{t('channels.dialogs.fields.streamPolicy.label')}</FormLabel>
+                                <div className='space-y-1'>
+                                  <SelectDropdown
+                                    defaultValue={(field.value as string) || 'unlimited'}
+                                    onValueChange={(value) => field.onChange(value)}
+                                    placeholder={t('channels.dialogs.fields.streamPolicy.placeholder')}
+                                    data-testid='channel-stream-policy-select'
+                                    isControlled={true}
+                                    items={[
+                                      { value: 'unlimited', label: t('channels.dialogs.fields.streamPolicy.options.unlimited') },
+                                      { value: 'require', label: t('channels.dialogs.fields.streamPolicy.options.require') },
+                                      { value: 'forbid', label: t('channels.dialogs.fields.streamPolicy.options.forbid') },
+                                    ]}
+                                  />
+                                  <FormMessage />
+                                </div>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                        {apiKeyMode && (
+                          <FormItem className='wivre-editor-strategy'>
+                            <ApiKeyStrategyFields
+                              value={apiKeyStrategy}
+                              switchAfter={apiKeyRoundRobinSwitchAfter}
+                              onChange={setApiKeyStrategy}
+                              onSwitchAfterChange={setApiKeyRoundRobinSwitchAfter}
+                            />
+                          </FormItem>
+                        )}
+                        <div className='wivre-editor-policies' data-testid='codex-policy-settings'>
+                          {isCodexType && (
+                            <>
                               <FormField
                                 control={form.control}
-                                name='policies.codexMemory'
+                                name='policies.remoteCompaction'
                                 render={({ field }) => (
-                                  <FormItem className='flex min-w-0 flex-wrap items-center space-y-0 gap-x-2 gap-y-1.5' data-testid='codex-memory-policy-setting'>
+                                  <FormItem className='min-w-0'>
                                     <PolicyFieldHeader
-                                      label={t('channels.dialogs.fields.codexMemoryPolicy.label')}
-                                      description={t('channels.dialogs.fields.codexMemoryPolicy.description')}
-                                      testId='codex-memory-policy-tip'
+                                      label={t('channels.dialogs.fields.remoteCompactionPolicy.label')}
+                                      description={t('channels.dialogs.fields.remoteCompactionPolicy.description')}
+                                      testId='remote-compaction-policy-tip'
                                     />
                                     <FormControl>
                                       <CompactPolicyMenu
-                                        value={field.value ?? 'normal'}
-                                        onValueChange={(value) => {
-                                          field.onChange(value);
-                                        }}
-                                        options={[{ value: 'normal' }, { value: 'exclude' }, { value: 'only' }]}
-                                        translationPrefix='channels.dialogs.fields.codexMemoryPolicy.options'
-                                        testId='codex-memory-policy'
+                                        value={field.value ?? 'auto'}
+                                        onValueChange={field.onChange}
+                                        options={REMOTE_COMPACTION_POLICY_OPTIONS}
+                                        translationPrefix='channels.dialogs.fields.remoteCompactionPolicy.options'
+                                        testId='remote-compaction-policy'
                                       />
                                     </FormControl>
                                     <FormMessage />
                                   </FormItem>
                                 )}
                               />
-                            </div>
-
-                            {/* Auto sync model pattern */}
-                            {form.watch('autoSyncSupportedModels') && (
                               <FormField
                                 control={form.control}
-                                name='autoSyncModelPattern'
+                                name='policies.webSearch'
                                 render={({ field }) => (
-                                  <FormItem className='pl-6'>
-                                    <FormLabel className='text-sm font-normal'>
-                                      {t('channels.dialogs.fields.autoSyncModelPattern.label')}
-                                    </FormLabel>
+                                  <FormItem className='min-w-0'>
+                                    <PolicyFieldHeader
+                                      label={t('channels.dialogs.fields.webSearchPolicy.label')}
+                                      description={t('channels.dialogs.fields.webSearchPolicy.description')}
+                                      testId='web-search-policy-tip'
+                                    />
                                     <FormControl>
-                                      <Input
-                                        placeholder={t('channels.dialogs.fields.autoSyncModelPattern.placeholder')}
-                                        {...field}
-                                        value={field.value || ''}
-                                        onChange={(e) => {
-                                          const val = e.target.value;
-                                          field.onChange(val);
-                                          if (val === '') {
-                                            setPatternError(null);
-                                          } else if (isValidModelPattern(val)) {
-                                            setPatternError(null);
-                                          } else {
-                                            setPatternError(t('channels.dialogs.fields.autoSyncModelPattern.invalid'));
-                                          }
+                                      <CompactPolicyMenu
+                                        value={field.value === 'other_channels' || field.value === 'mcp_only' ? field.value : 'native'}
+                                        onValueChange={(value) => {
+                                          field.onChange(value);
+                                          if (value === 'other_channels') setCodexSearchOnly(false);
                                         }}
-                                        className='font-mono text-sm'
+                                        options={WEB_SEARCH_POLICY_OPTIONS}
+                                        translationPrefix='channels.dialogs.fields.webSearchPolicy.options'
+                                        testId='web-search-policy'
                                       />
                                     </FormControl>
-                                    <p className='text-muted-foreground text-xs'>
-                                      {t('channels.dialogs.fields.autoSyncModelPattern.description')}
-                                    </p>
-                                    {patternError && <p className='text-destructive text-xs'>{patternError}</p>}
+                                    <FormMessage />
                                   </FormItem>
                                 )}
                               />
+                              <FormField
+                                control={form.control}
+                                name='policies.imageGeneration'
+                                render={({ field }) => (
+                                  <FormItem className='min-w-0'>
+                                    <PolicyFieldHeader label={t('channels.dialogs.fields.imageGenerationPolicy.label')} description={t('channels.dialogs.fields.imageGenerationPolicy.description')} testId='image-generation-policy-tip' />
+                                    <FormControl>
+                                      <CompactPolicyMenu value={field.value ?? 'native'} onValueChange={(value) => {
+                                        field.onChange(value);
+                                        if (value === 'other_channels') setCodexImageOnly(false);
+                                      }} options={[{ value: 'native' }, { value: 'other_channels' }]} translationPrefix='channels.dialogs.fields.imageGenerationPolicy.options' testId='image-generation-policy' />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              <FormField
+                                control={form.control}
+                                name='policies.codexSpeed'
+                                render={({ field }) => (
+                                  <FormItem className='min-w-0'>
+                                    <PolicyFieldHeader label={t('channels.dialogs.fields.codexSpeedPolicy.label')} description={t('channels.dialogs.fields.codexSpeedPolicy.description')} testId='codex-speed-policy-tip' />
+                                    <FormControl>
+                                      <CompactPolicyMenu value={field.value ?? 'auto'} onValueChange={field.onChange} options={[{ value: 'auto' }, { value: 'standard' }, { value: 'fast' }, { value: 'ultrafast' }]} translationPrefix='channels.dialogs.fields.codexSpeedPolicy.options' testId='codex-speed-policy' />
+                                    </FormControl>
+                                    <FormMessage />
+                                  </FormItem>
+                                )}
+                              />
+                              {authMode !== 'third-party' && (
+                                <FormField
+                                  control={form.control}
+                                  name='policies.codexIdentity'
+                                  render={({ field }) => (
+                                    <FormItem className='min-w-0'>
+                                      <PolicyFieldHeader
+                                        label={t('channels.dialogs.fields.codexIdentityPolicy.label')}
+                                        description={t('channels.dialogs.fields.codexIdentityPolicy.description')}
+                                        testId='codex-identity-policy-tip'
+                                      />
+                                      <FormControl>
+                                        <CompactPolicyMenu
+                                          value={field.value ?? 'off'}
+                                          onValueChange={field.onChange}
+                                          options={CODEX_IDENTITY_POLICY_OPTIONS}
+                                          translationPrefix='channels.dialogs.fields.codexIdentityPolicy.options'
+                                          testId='codex-identity-policy'
+                                        />
+                                      </FormControl>
+                                      <FormMessage />
+                                    </FormItem>
+                                  )}
+                                />
+                              )}
+                            </>
+                          )}
+                          <FormField
+                            control={form.control}
+                            name='policies.codexMemory'
+                            render={({ field }) => (
+                              <FormItem className='min-w-0' data-testid='codex-memory-policy-setting'>
+                                <PolicyFieldHeader
+                                  label={t('channels.dialogs.fields.codexMemoryPolicy.label')}
+                                  description={t('channels.dialogs.fields.codexMemoryPolicy.description')}
+                                  testId='codex-memory-policy-tip'
+                                />
+                                <FormControl>
+                                  <CompactPolicyMenu
+                                    value={field.value ?? 'normal'}
+                                    onValueChange={(value) => {
+                                      field.onChange(value);
+                                    }}
+                                    options={[{ value: 'normal' }, { value: 'exclude' }, { value: 'only' }]}
+                                    translationPrefix='channels.dialogs.fields.codexMemoryPolicy.options'
+                                    testId='codex-memory-policy'
+                                  />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
                             )}
-                          </div>
-
-                          {/* Quick add models section */}
-                          <div className='pt-3'>
-                            <div className='mb-2 flex flex-wrap items-center justify-between gap-2'>
-                              <span className='text-sm font-medium'>{t('channels.dialogs.fields.supportedModels.defaultModelsLabel')}</span>
-                              <div className='flex items-center gap-2'>
-                                <Button
-                                  type='button'
-                                  data-testid='channel-fetch-models'
-                                  onClick={handleFetchModels}
-                                  size='sm'
-                                  variant='outline'
-                                  disabled={!canFetchModels() || fetchModels.isPending}
-                                >
-                                  <RefreshCw className={`mr-1 h-4 w-4 ${fetchModels.isPending ? 'animate-spin' : ''}`} />
-                                  {t('channels.dialogs.buttons.fetchModels')}
-                                </Button>
-                                <Button
-                                  type='button'
-                                  onClick={addSelectedDefaultModels}
-                                  size='sm'
-                                  variant='outline'
-                                  disabled={activeDefaultSelection.length === 0}
-                                  data-testid='add-selected-models-button'
-                                >
-                                  <Plus className='mr-1 h-4 w-4' />
-                                  {t('channels.dialogs.buttons.addSelected')}
-                                </Button>
-                              </div>
-                            </div>
-                            <div className='flex flex-wrap gap-2'>
-                              {quickModels.map((model: string) => (
-                                <Badge
-                                  key={model}
-                                  variant={activeDefaultSelection.includes(model) ? 'default' : 'secondary'}
-                                  className='cursor-pointer text-xs'
-                                  onClick={() => toggleDefaultModel(model)}
-                                  data-testid={`quick-model-${model}`}
-                                >
-                                  {model}
-                                  {activeDefaultSelection.includes(model) && <span className='ml-1'>✓</span>}
-                                </Badge>
-                              ))}
-                            </div>
-                          </div>
+                          />
                         </div>
-                      </div>
+                        {isCodexType && (
+                          <CodexToolSettings
+                            searchOnly={codexSearchOnly}
+                            imageOnly={codexImageOnly}
+                            searchModel={codexSearchModel}
+                            imageModel={codexImageModel}
+                            models={[...supportedModels, ...fetchedModels]}
+                            onSearchOnlyChange={(enabled) => {
+                              setCodexSearchOnly(enabled);
+                              if (enabled) form.setValue('policies.webSearch', 'native');
+                            }}
+                            onImageOnlyChange={(enabled) => {
+                              setCodexImageOnly(enabled);
+                              if (enabled) form.setValue('policies.imageGeneration', 'native');
+                            }}
+                            onSearchModelChange={setCodexSearchModel}
+                            onImageModelChange={(model) => {
+                              setCodexImageModel(model);
+                              if (model && !supportedModels.includes(model)) {
+                                setSupportedModels((prev) => [...new Set([...prev, model])]);
+                                setManualModels((prev) => [...new Set([...prev, model])]);
+                              }
+                            }}
+                          />
+                        )}
+                      </ChannelEditorSection>
 
-                      </section>
-                      <section id='channel-panel-runtime' hidden={section !== 'runtime'} className='space-y-4' data-editor-section='runtime' tabIndex={-1}>
-                        <div className='flex items-start gap-2'>
-                          <Settings2 className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
-                          <div className='min-w-0'>
-                            <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.runtime.title')}</h3>
-                            <p className='text-muted-foreground text-xs'>{t('channels.dialogs.sections.runtime.description')}</p>
-                          </div>
-                        </div>
-
-                      {!isEdit && (
-                        <FormItem className='space-y-2'>
-                          <FormLabel className='font-medium'>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
-                          <div className='space-y-3'>
-                            <Select value={proxyType} onValueChange={(value) => setProxyType(value as ProxyType)}>
-                              <FormControl>
-                                <SelectTrigger>
-                                  <SelectValue placeholder={t('channels.dialogs.proxy.fields.type.placeholder')} />
-                                </SelectTrigger>
-                              </FormControl>
+                      <ChannelEditorSection name='quota' title={t('channels.editor.providerQuota')}>
+                        <FormItem className='min-w-0'>
+                          <FormLabel htmlFor='channel-quota-routing'>
+                            {t('channels.dialogs.fields.quotaRoutingMode.label')}
+                          </FormLabel>
+                          <div className='space-y-1'>
+                            <Select value={quotaRoutingMode} onValueChange={(value) => setQuotaRoutingMode(value as ChannelQuotaRoutingMode)}>
+                              <SelectTrigger id='channel-quota-routing' data-testid='channel-quota-routing'>
+                                <SelectValue placeholder={t('channels.dialogs.fields.quotaRoutingMode.options.INHERIT')} />
+                              </SelectTrigger>
                               <SelectContent>
-                                <SelectItem value={ProxyType.DISABLED}>{t('channels.dialogs.proxy.types.disabled')}</SelectItem>
-                                <SelectItem value={ProxyType.ENVIRONMENT}>{t('channels.dialogs.proxy.types.environment')}</SelectItem>
-                                <SelectItem value={ProxyType.URL}>{t('channels.dialogs.proxy.types.url')}</SelectItem>
+                                <SelectItem value='INHERIT'>
+                                  {quotaRoutingSettings?.defaultMode
+                                    ? t('channels.dialogs.fields.quotaRoutingMode.options.INHERIT_WITH_MODE', {
+                                        mode: t(`channels.dialogs.fields.quotaRoutingMode.options.${quotaRoutingSettings.defaultMode}`),
+                                      })
+                                    : t('channels.dialogs.fields.quotaRoutingMode.options.INHERIT')}
+                                </SelectItem>
+                                <SelectItem value='IGNORE_QUOTA'>
+                                  {t('channels.dialogs.fields.quotaRoutingMode.options.IGNORE_QUOTA')}
+                                </SelectItem>
+                                <SelectItem value='REMOVE_ON_EXHAUSTED'>
+                                  {t('channels.dialogs.fields.quotaRoutingMode.options.REMOVE_ON_EXHAUSTED')}
+                                </SelectItem>
+                                <SelectItem value='BACKPRESSURE'>
+                                  {t('channels.dialogs.fields.quotaRoutingMode.options.BACKPRESSURE')}
+                                </SelectItem>
                               </SelectContent>
                             </Select>
+                            <FormDescription className='text-xs'>
+                              {t(`channels.dialogs.fields.quotaRoutingMode.descriptions.${quotaRoutingMode}`)}
+                            </FormDescription>
+                          </div>
+                        </FormItem>
+                        {isCommandCodeType && (
+                          <FormField
+                            control={form.control}
+                            name='settings.providerQuota.commandCode.authCookie'
+                            render={({ field, fieldState }) => (
+                              <FormItem className='min-w-0'>
+                                <FormLabel htmlFor='channel-commandcode-cookie'>
+                                  {t('channels.dialogs.fields.commandCodeQuota.authCookie.label')}
+                                </FormLabel>
+                                <div className='space-y-1'>
+                                  <div className='relative'>
+                                    <Input
+                                      id='channel-commandcode-cookie'
+                                      type={showCommandCodeAuthCookie ? 'text' : 'password'}
+                                      value={field.value ?? ''}
+                                      onChange={field.onChange}
+                                      onBlur={field.onBlur}
+                                      placeholder={t('channels.dialogs.fields.commandCodeQuota.authCookie.placeholder')}
+                                      autoComplete='off'
+                                      data-bwignore='true'
+                                      data-1p-ignore='true'
+                                      data-lpignore='true'
+                                      data-form-type='other'
+                                      spellCheck={false}
+                                      aria-invalid={!!fieldState.error}
+                                      data-testid='channel-commandcode-auth-cookie-input'
+                                      className='pr-10 font-mono text-xs'
+                                    />
+                                    <Button
+                                      type='button'
+                                      variant='ghost'
+                                      size='sm'
+                                      className='absolute top-0 right-0 h-full px-3'
+                                      aria-label={t(showCommandCodeAuthCookie ? 'channels.editor.hide' : 'channels.editor.reveal')}
+                                      aria-pressed={showCommandCodeAuthCookie}
+                                      onClick={() => setShowCommandCodeAuthCookie((visible) => !visible)}
+                                    >
+                                      {showCommandCodeAuthCookie ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
+                                    </Button>
+                                  </div>
+                                  <FormDescription className='text-xs'>
+                                    {t('channels.dialogs.fields.commandCodeQuota.authCookie.description')}
+                                  </FormDescription>
+                                  <FormMessage />
+                                </div>
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                        {isOllamaType && (
+                          <FormField
+                            control={form.control}
+                            name='settings.providerQuota.ollama.authCookie'
+                            render={({ field, fieldState }) => (
+                              <FormItem className='min-w-0'>
+                                <FormLabel htmlFor='channel-ollama-cookie'>
+                                  {t('channels.dialogs.fields.ollamaQuota.authCookie.label')}
+                                </FormLabel>
+                                <div className='space-y-1'>
+                                  <div className='relative'>
+                                    <Input
+                                      id='channel-ollama-cookie'
+                                      type={showOllamaAuthCookie ? 'text' : 'password'}
+                                      value={field.value ?? ''}
+                                      onChange={field.onChange}
+                                      onBlur={field.onBlur}
+                                      placeholder={t('channels.dialogs.fields.ollamaQuota.authCookie.placeholder')}
+                                      autoComplete='off'
+                                      data-bwignore='true'
+                                      data-1p-ignore='true'
+                                      data-lpignore='true'
+                                      data-form-type='other'
+                                      spellCheck={false}
+                                      aria-invalid={!!fieldState.error}
+                                      data-testid='channel-ollama-auth-cookie-input'
+                                      className='pr-10 font-mono text-xs'
+                                    />
+                                    <Button
+                                      type='button'
+                                      variant='ghost'
+                                      size='sm'
+                                      className='absolute top-0 right-0 h-full px-3'
+                                      aria-label={t(showOllamaAuthCookie ? 'channels.editor.hide' : 'channels.editor.reveal')}
+                                      aria-pressed={showOllamaAuthCookie}
+                                      onClick={() => setShowOllamaAuthCookie((visible) => !visible)}
+                                    >
+                                      {showOllamaAuthCookie ? <EyeOff className='h-4 w-4' /> : <Eye className='h-4 w-4' />}
+                                    </Button>
+                                  </div>
+                                  <FormDescription className='text-xs'>
+                                    {t('channels.dialogs.fields.ollamaQuota.authCookie.description')}
+                                  </FormDescription>
+                                  <FormMessage />
+                                </div>
+                              </FormItem>
+                            )}
+                          />
+                        )}
+                        {(isCodexType || isClaudeCodeType) && (
+                          <>
+                            <ChannelQuotaReserveFields
+                              value={quotaReserve}
+                              onChange={(value) => {
+                                setQuotaReserve(value);
+                                if (issue?.target.startsWith('quota-reserve-')) setIssue(null);
+                              }}
+                            />
+                            {fieldError('quota-reserve-fiveHourPercent')}
+                            {fieldError('quota-reserve-sevenDayPercent')}
+                          </>
+                        )}
+                      </ChannelEditorSection>
+                    </div>
 
+                    <div id='channel-panel-runtime' hidden={section !== 'runtime'}>
+                      <ChannelEditorSection name='runtime' title={t('channels.dialogs.httpTransport.label')}>
+                        <div className='wivre-editor-pair'>
+                          <div className='min-w-0 space-y-1'>
+                            <label htmlFor='channel-http-version'>{t('channels.dialogs.httpTransport.protocol')}</label>
+                            <Select
+                              value={httpProtocol}
+                              onValueChange={(value) => {
+                                const protocol = value as HTTPProtocolOption;
+                                setHTTPProtocol(protocol);
+                                if (protocol === 'http1') setHTTP2ConnectionShards(1);
+                              }}
+                            >
+                              <SelectTrigger id='channel-http-version' data-testid='channel-http-protocol-select'>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value='auto'>{t('channels.dialogs.httpTransport.options.auto')}</SelectItem>
+                                <SelectItem value='http1'>{t('channels.dialogs.httpTransport.options.http1')}</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className='min-w-0 space-y-1'>
+                            <label htmlFor='channel-http-shards'>{t('channels.dialogs.httpTransport.shards')}</label>
+                            <Select
+                              value={String(httpProtocol === 'http1' ? 1 : http2ConnectionShards)}
+                              onValueChange={(value) => setHTTP2ConnectionShards(Number(value))}
+                              disabled={httpProtocol === 'http1'}
+                            >
+                              <SelectTrigger id='channel-http-shards' data-testid='channel-http2-shards-select'>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {HTTP2_CONNECTION_SHARD_OPTIONS.map((shards) => (
+                                  <SelectItem key={shards} value={String(shards)}>
+                                    {shards}
+                                  </SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </div>
+                        <p className='text-muted-foreground'>{t('channels.dialogs.httpTransport.description')}</p>
+                        {isEdit ? (
+                          <div className='wivre-editor-proxy'>
+                            <span>{t('channels.dialogs.proxy.fields.type.label')}</span>
+                            <strong>{t(`channels.dialogs.proxy.types.${proxyType}`)}</strong>
+                            <p className='text-muted-foreground'>{t('channels.editor.proxyMenu')}</p>
+                          </div>
+                        ) : (
+                          <div className='wivre-editor-pair'>
+                            <FormItem>
+                              <FormLabel>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
+                              <Select value={proxyType} onValueChange={(value) => setProxyType(value as ProxyType)}>
+                                <FormControl>
+                                  <SelectTrigger>
+                                    <SelectValue placeholder={t('channels.dialogs.proxy.fields.type.placeholder')} />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value={ProxyType.DISABLED}>{t('channels.dialogs.proxy.types.disabled')}</SelectItem>
+                                  <SelectItem value={ProxyType.ENVIRONMENT}>{t('channels.dialogs.proxy.types.environment')}</SelectItem>
+                                  <SelectItem value={ProxyType.URL}>{t('channels.dialogs.proxy.types.url')}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormItem>
                             {proxyType === ProxyType.URL && proxyPresets.length > 0 && (
-                              <div className='space-y-1'>
+                              <FormItem>
                                 <FormLabel className='text-sm'>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
                                 <Select onValueChange={handleProxyPresetSelect}>
                                   <FormControl>
@@ -4343,76 +4729,64 @@ export function ChannelsActionDialog({
                                     ))}
                                   </SelectContent>
                                 </Select>
-                              </div>
+                              </FormItem>
                             )}
-
                             {proxyType === ProxyType.URL && (
                               <>
-                                <div className='space-y-1'>
-                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.url.label')}</FormLabel>
+                                <FormItem className='col-span-full'>
+                                  <FormLabel htmlFor='channel-proxy-url'>{t('channels.dialogs.proxy.fields.url.label')}</FormLabel>
                                   <Input
+                                    {...inputProps('channel-proxy-url')}
+                                    type='url'
+                                    autoComplete='off'
                                     placeholder={t('channels.dialogs.proxy.fields.url.placeholder')}
                                     value={proxyUrl}
-                                    onChange={(e) => setProxyUrl(e.target.value)}
+                                    onChange={(event) => setProxyUrl(event.target.value)}
                                   />
-                                </div>
-
-                                <div className='space-y-1'>
-                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.username.label')}</FormLabel>
+                                  {fieldError('channel-proxy-url')}
+                                </FormItem>
+                                <FormItem>
+                                  <FormLabel htmlFor='channel-proxy-username'>{t('channels.dialogs.proxy.fields.username.label')}</FormLabel>
                                   <Input
+                                    id='channel-proxy-username'
+                                    autoComplete='off'
                                     placeholder={t('channels.dialogs.proxy.fields.username.placeholder')}
                                     value={proxyUsername}
-                                    onChange={(e) => setProxyUsername(e.target.value)}
+                                    onChange={(event) => setProxyUsername(event.target.value)}
                                   />
-                                </div>
-
-                                <div className='space-y-1'>
-                                  <FormLabel className='text-sm'>{t('channels.dialogs.proxy.fields.password.label')}</FormLabel>
+                                </FormItem>
+                                <FormItem>
+                                  <FormLabel htmlFor='channel-proxy-password'>{t('channels.dialogs.proxy.fields.password.label')}</FormLabel>
                                   <Input
+                                    id='channel-proxy-password'
                                     type='password'
+                                    autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
+                                    data-form-type='other'
                                     placeholder={t('channels.dialogs.proxy.fields.password.placeholder')}
                                     value={proxyPassword}
-                                    onChange={(e) => setProxyPassword(e.target.value)}
+                                    onChange={(event) => setProxyPassword(event.target.value)}
                                   />
-                                </div>
+                                </FormItem>
                               </>
                             )}
                           </div>
-                        </FormItem>
-                      )}
+                        )}
+                      </ChannelEditorSection>
 
-                        <div className='grid grid-cols-1 items-start gap-x-4 gap-y-4 @lg/channel-fields:grid-cols-2'>
-                          <FormField
-                            control={form.control}
-                            name='defaultTestModel'
-                            render={({ field }) => (
-                              <FormItem className='min-w-0 space-y-1.5'>
-                                <FormLabel className='min-h-5 text-sm font-medium'>
-                                  {t('channels.dialogs.fields.defaultTestModel.label')}
-                                </FormLabel>
-                                <SelectDropdown
-                                  defaultValue={field.value}
-                                  onValueChange={field.onChange}
-                                  items={supportedModels.map((model) => ({ value: model, label: model }))}
-                                  placeholder={t('channels.dialogs.fields.defaultTestModel.description')}
-                                  disabled={supportedModels.length === 0}
-                                  isControlled={true}
-                                  data-testid='default-test-model-select'
-                                />
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
+                      <ChannelEditorSection name='forwarding' title={t('channels.editor.forwarding')}>
+                        <div className='wivre-editor-pair'>
                           <FormItem className='min-w-0 space-y-1.5'>
-                            <FormLabel className='min-h-5 text-sm font-medium'>
+                            <FormLabel htmlFor='channel-forward-agent'>
                               {t('channels.dialogs.userAgentPassThrough.label')}
                             </FormLabel>
                             <Select
                               value={passThroughUserAgent === null ? 'inherit' : passThroughUserAgent ? 'enabled' : 'disabled'}
                               onValueChange={(value) => setPassThroughUserAgent(value === 'inherit' ? null : value === 'enabled')}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger id='channel-forward-agent'>
                                 <SelectValue placeholder={t('channels.dialogs.userAgentPassThrough.inherit')} />
                               </SelectTrigger>
                               <SelectContent>
@@ -4422,14 +4796,13 @@ export function ChannelsActionDialog({
                               </SelectContent>
                             </Select>
                           </FormItem>
-
                           <FormItem className='min-w-0 space-y-1.5'>
-                            <FormLabel className='min-h-5 text-sm font-medium'>{t('channels.dialogs.bodyPassThrough.label')}</FormLabel>
+                            <FormLabel htmlFor='channel-forward-body'>{t('channels.dialogs.bodyPassThrough.label')}</FormLabel>
                             <Select
                               value={passThroughBody === null ? 'inherit' : passThroughBody ? 'enabled' : 'disabled'}
                               onValueChange={(value) => setPassThroughBody(value === 'inherit' ? null : value === 'enabled')}
                             >
-                              <SelectTrigger>
+                              <SelectTrigger id='channel-forward-body'>
                                 <SelectValue placeholder={t('channels.dialogs.bodyPassThrough.inherit')} />
                               </SelectTrigger>
                               <SelectContent>
@@ -4444,230 +4817,174 @@ export function ChannelsActionDialog({
                               </p>
                             )}
                           </FormItem>
-
-                          <FormItem className='min-w-0 space-y-1.5'>
-                            <div className='flex min-h-5 items-center gap-1.5'>
-                              <FormLabel className='text-sm font-medium'>{t('channels.dialogs.httpTransport.label')}</FormLabel>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type='button'
-                                    className='text-muted-foreground hover:text-foreground inline-flex items-center'
-                                    aria-label={t('channels.dialogs.httpTransport.description')}
-                                  >
-                                    <Info className='h-3.5 w-3.5' />
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent className='max-w-sm text-wrap'>
-                                  <p>{t('channels.dialogs.httpTransport.description')}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                            <div className='grid grid-cols-2 gap-2'>
-                              <div className='min-w-0 space-y-1'>
-                                <span className='text-muted-foreground text-xs'>{t('channels.dialogs.httpTransport.protocol')}</span>
-                                <Select
-                                  value={httpProtocol}
-                                  onValueChange={(value) => {
-                                    const protocol = value as HTTPProtocolOption;
-                                    setHTTPProtocol(protocol);
-                                    if (protocol === 'http1') setHTTP2ConnectionShards(1);
-                                  }}
-                                >
-                                  <SelectTrigger data-testid='channel-http-protocol-select'>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    <SelectItem value='auto'>{t('channels.dialogs.httpTransport.options.auto')}</SelectItem>
-                                    <SelectItem value='http1'>{t('channels.dialogs.httpTransport.options.http1')}</SelectItem>
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                              <div className='min-w-0 space-y-1'>
-                                <span className='text-muted-foreground text-xs'>{t('channels.dialogs.httpTransport.shards')}</span>
-                                <Select
-                                  value={String(httpProtocol === 'http1' ? 1 : http2ConnectionShards)}
-                                  onValueChange={(value) => setHTTP2ConnectionShards(Number(value))}
-                                  disabled={httpProtocol === 'http1'}
-                                >
-                                  <SelectTrigger data-testid='channel-http2-shards-select'>
-                                    <SelectValue />
-                                  </SelectTrigger>
-                                  <SelectContent>
-                                    {HTTP2_CONNECTION_SHARD_OPTIONS.map((shards) => (
-                                      <SelectItem key={shards} value={String(shards)}>
-                                        {shards}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </div>
-                            </div>
-                          </FormItem>
                         </div>
-                      </section>
+                      </ChannelEditorSection>
+                    </div>
 
-                      <section id='channel-panel-reliability' hidden={section !== 'runtime'} className='space-y-4' data-editor-section='reliability' tabIndex={-1}>
-                        <div className='flex items-start gap-2'>
-                          <ShieldCheck className='text-muted-foreground mt-0.5 h-4 w-4 shrink-0' />
-                          <div className='min-w-0'>
-                            <h3 className='text-sm font-medium'>{t('channels.dialogs.sections.reliability.title')}</h3>
-                            <p className='text-muted-foreground text-xs'>{t('channels.dialogs.sections.reliability.description')}</p>
-                          </div>
-                        </div>
-
-                      <FormItem className='min-w-0 space-y-1.5'>
-                        <div className='flex min-h-5 items-center gap-1.5'>
-                          <FormLabel className='font-medium'>{t('channels.dialogs.responseTimeout.label')}</FormLabel>
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <button
-                                type='button'
-                                className='text-muted-foreground hover:text-foreground inline-flex items-center'
-                                aria-label={t('channels.dialogs.responseTimeout.tooltip')}
-                              >
-                                <Info className='h-3.5 w-3.5' />
-                              </button>
-                            </TooltipTrigger>
-                            <TooltipContent className='max-w-sm'>
-                              <p>{t('channels.dialogs.responseTimeout.tooltip')}</p>
-                            </TooltipContent>
-                          </Tooltip>
-                        </div>
-                        <div className='space-y-3'>
-                          <Select
-                            value={responseTimeoutMode}
-                            onValueChange={(value) => setResponseTimeoutMode(value as 'INHERIT' | 'CUSTOM')}
-                          >
-                            <SelectTrigger data-testid='response-timeout-mode'>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value='INHERIT'>
-                                {globalRetryPolicy
-                                  ? t('channels.dialogs.responseTimeout.inheritWithValues', {
-                                      stream: formatGlobalTimeoutSeconds(globalRetryPolicy.streamFirstEventTimeoutSeconds),
-                                      nonStream: formatGlobalTimeoutSeconds(globalRetryPolicy.nonStreamResponseTimeoutSeconds),
-                                    })
-                                  : t('channels.dialogs.responseTimeout.inherit')}
-                              </SelectItem>
-                              <SelectItem value='CUSTOM'>{t('channels.dialogs.responseTimeout.custom')}</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          {responseTimeoutMode === 'CUSTOM' && (
-                            <div className='grid grid-cols-1 gap-3 @lg/channel-fields:grid-cols-2'>
-                              <div className='space-y-1'>
-                                <span className='text-sm font-medium'>{t('channels.dialogs.responseTimeout.streamFirstEvent.label')}</span>
-                                <div className='flex items-center gap-2'>
-                                  <Input
-                                    type='number'
-                                    min={0}
-                                    max={RESPONSE_TIMEOUT_MAX_SECONDS}
-                                    value={streamFirstEventTimeoutText}
-                                    onChange={(event) => setStreamFirstEventTimeoutText(event.target.value)}
-                                    placeholder={formatGlobalTimeoutPlaceholder(globalRetryPolicy?.streamFirstEventTimeoutSeconds)}
-                                    className='w-32'
-                                    data-testid='response-timeout-stream-first-event'
-                                  />
-                                  <span className='text-muted-foreground text-sm'>s</span>
-                                </div>
-                                <p className='text-muted-foreground text-xs'>
-                                  {t('channels.dialogs.responseTimeout.streamFirstEvent.description')}
-                                </p>
-                              </div>
-                              <div className='space-y-1'>
-                                <span className='text-sm font-medium'>{t('channels.dialogs.responseTimeout.nonStream.label')}</span>
-                                <div className='flex items-center gap-2'>
-                                  <Input
-                                    type='number'
-                                    min={0}
-                                    max={RESPONSE_TIMEOUT_MAX_SECONDS}
-                                    value={nonStreamResponseTimeoutText}
-                                    onChange={(event) => setNonStreamResponseTimeoutText(event.target.value)}
-                                    placeholder={formatGlobalTimeoutPlaceholder(globalRetryPolicy?.nonStreamResponseTimeoutSeconds)}
-                                    className='w-32'
-                                    data-testid='response-timeout-non-stream'
-                                  />
-                                  <span className='text-muted-foreground text-sm'>s</span>
-                                </div>
-                                <p className='text-muted-foreground text-xs'>
-                                  {t('channels.dialogs.responseTimeout.nonStream.description')}
-                                </p>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      </FormItem>
-
-                      {isRealtimeProtocol(selectedApiFormat) && (
-                        <FormItem className='min-w-0 space-y-1.5' data-testid='channel-realtime-timeout'>
+                    <div id='channel-panel-reliability' hidden={section !== 'reliability'}>
+                      <ChannelEditorSection name='reliability' title={t('channels.editor.timeouts')}>
+                        <FormItem className='min-w-0 space-y-1.5'>
                           <div className='flex min-h-5 items-center gap-1.5'>
-                            <FormLabel className='text-sm font-medium'>{t('channels.endpoints.realtime.handshakeTimeout')}</FormLabel>
+                            <FormLabel htmlFor='channel-timeout-mode'>{t('channels.dialogs.responseTimeout.label')}</FormLabel>
                             <Tooltip>
                               <TooltipTrigger asChild>
                                 <button
                                   type='button'
                                   className='text-muted-foreground hover:text-foreground inline-flex items-center'
-                                  aria-label={t('channels.endpoints.realtime.handshakeTimeoutHint')}
+                                  aria-label={t('channels.dialogs.responseTimeout.tooltip')}
                                 >
                                   <Info className='h-3.5 w-3.5' />
                                 </button>
                               </TooltipTrigger>
                               <TooltipContent className='max-w-sm'>
-                                <p>{t('channels.endpoints.realtime.handshakeTimeoutHint')}</p>
+                                <p>{t('channels.dialogs.responseTimeout.tooltip')}</p>
                               </TooltipContent>
                             </Tooltip>
                           </div>
-                          <div className='min-w-0'>
-                            <Input
-                              type='number'
-                              min={1000}
-                              max={60000}
-                              value={realtimeTimeout}
-                              placeholder={t('channels.endpoints.realtime.handshakeTimeoutPlaceholder')}
-                              onChange={(event) => setRealtimeTimeout(event.target.value)}
-                            />
+                          <div className='space-y-3'>
+                            <Select
+                              value={responseTimeoutMode}
+                              onValueChange={(value) => setResponseTimeoutMode(value as 'INHERIT' | 'CUSTOM')}
+                            >
+                              <SelectTrigger id='channel-timeout-mode' data-testid='response-timeout-mode'>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value='INHERIT'>
+                                  {globalRetryPolicy
+                                    ? t('channels.dialogs.responseTimeout.inheritWithValues', {
+                                        stream: formatGlobalTimeoutSeconds(globalRetryPolicy.streamFirstEventTimeoutSeconds),
+                                        nonStream: formatGlobalTimeoutSeconds(globalRetryPolicy.nonStreamResponseTimeoutSeconds),
+                                      })
+                                    : t('channels.dialogs.responseTimeout.inherit')}
+                                </SelectItem>
+                                <SelectItem value='CUSTOM'>{t('channels.dialogs.responseTimeout.custom')}</SelectItem>
+                              </SelectContent>
+                            </Select>
+                            {responseTimeoutMode === 'CUSTOM' && (
+                              <div className='wivre-editor-pair'>
+                                <div className='space-y-1'>
+                                  <label htmlFor='channel-stream-timeout'>{t('channels.dialogs.responseTimeout.streamFirstEvent.label')}</label>
+                                  <div className='flex items-center gap-2'>
+                                    <Input
+                                      {...inputProps('channel-stream-timeout')}
+                                      inputMode='numeric'
+                                      type='number'
+                                      min={0}
+                                      max={RESPONSE_TIMEOUT_MAX_SECONDS}
+                                      value={streamFirstEventTimeoutText}
+                                      onChange={(event) => setStreamFirstEventTimeoutText(event.target.value)}
+                                      placeholder={formatGlobalTimeoutPlaceholder(globalRetryPolicy?.streamFirstEventTimeoutSeconds)}
+                                      className='flex-1'
+                                      data-testid='response-timeout-stream-first-event'
+                                    />
+                                    <span className='text-muted-foreground text-sm'>s</span>
+                                  </div>
+                                  {fieldError('channel-stream-timeout')}
+                                  <p className='text-muted-foreground text-xs'>
+                                    {t('channels.dialogs.responseTimeout.streamFirstEvent.description')}
+                                  </p>
+                                </div>
+                                <div className='space-y-1'>
+                                  <label htmlFor='channel-non-stream-timeout'>{t('channels.dialogs.responseTimeout.nonStream.label')}</label>
+                                  <div className='flex items-center gap-2'>
+                                    <Input
+                                      {...inputProps('channel-non-stream-timeout')}
+                                      inputMode='numeric'
+                                      type='number'
+                                      min={0}
+                                      max={RESPONSE_TIMEOUT_MAX_SECONDS}
+                                      value={nonStreamResponseTimeoutText}
+                                      onChange={(event) => setNonStreamResponseTimeoutText(event.target.value)}
+                                      placeholder={formatGlobalTimeoutPlaceholder(globalRetryPolicy?.nonStreamResponseTimeoutSeconds)}
+                                      className='flex-1'
+                                      data-testid='response-timeout-non-stream'
+                                    />
+                                    <span className='text-muted-foreground text-sm'>s</span>
+                                  </div>
+                                  {fieldError('channel-non-stream-timeout')}
+                                  <p className='text-muted-foreground text-xs'>
+                                    {t('channels.dialogs.responseTimeout.nonStream.description')}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         </FormItem>
-                      )}
-
-                      {isRealtimeProtocol(selectedApiFormat) && (
-                        <FormItem className='min-w-0 space-y-1.5' data-testid='channel-realtime-client-events-per-second'>
-                          <div className='flex min-h-5 items-center gap-1.5'>
-                            <FormLabel className='text-sm font-medium'>{t('channels.endpoints.realtime.clientEventsPerSecond')}</FormLabel>
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <button
-                                  type='button'
-                                  className='text-muted-foreground hover:text-foreground inline-flex items-center'
-                                  aria-label={t('channels.endpoints.realtime.clientEventsPerSecondHint')}
-                                >
-                                  <Info className='h-3.5 w-3.5' />
-                                </button>
-                              </TooltipTrigger>
-                              <TooltipContent className='max-w-sm'>
-                                <p>{t('channels.endpoints.realtime.clientEventsPerSecondHint')}</p>
-                              </TooltipContent>
-                            </Tooltip>
+                        {isRealtimeProtocol(selectedApiFormat) && (
+                          <div className='wivre-editor-pair'>
+                            <FormItem className='min-w-0 space-y-1.5' data-testid='channel-realtime-timeout'>
+                              <div className='flex min-h-5 items-center gap-1.5'>
+                                <FormLabel htmlFor='channel-realtime-handshake' className='text-sm font-medium'>{t('channels.endpoints.realtime.handshakeTimeout')}</FormLabel>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type='button'
+                                      className='text-muted-foreground hover:text-foreground inline-flex items-center'
+                                      aria-label={t('channels.endpoints.realtime.handshakeTimeoutHint')}
+                                    >
+                                      <Info className='h-3.5 w-3.5' />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className='max-w-sm'>
+                                    <p>{t('channels.endpoints.realtime.handshakeTimeoutHint')}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
+                              <div className='min-w-0'>
+                                <Input
+                                  {...inputProps('channel-realtime-handshake')}
+                                  type='number'
+                                  min={1000}
+                                  max={60000}
+                                  value={realtimeTimeout}
+                                  placeholder={t('channels.endpoints.realtime.handshakeTimeoutPlaceholder')}
+                                  onChange={(event) => setRealtimeTimeout(event.target.value)}
+                                />
+                              </div>
+                              {fieldError('channel-realtime-handshake')}
+                            </FormItem>
+                            <FormItem className='min-w-0 space-y-1.5' data-testid='channel-realtime-client-events-per-second'>
+                              <div className='flex min-h-5 items-center gap-1.5'>
+                                <FormLabel htmlFor='channel-realtime-events' className='text-sm font-medium'>{t('channels.endpoints.realtime.clientEventsPerSecond')}</FormLabel>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <button
+                                      type='button'
+                                      className='text-muted-foreground hover:text-foreground inline-flex items-center'
+                                      aria-label={t('channels.endpoints.realtime.clientEventsPerSecondHint')}
+                                    >
+                                      <Info className='h-3.5 w-3.5' />
+                                    </button>
+                                  </TooltipTrigger>
+                                  <TooltipContent className='max-w-sm'>
+                                    <p>{t('channels.endpoints.realtime.clientEventsPerSecondHint')}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </div>
+                              <div className='min-w-0'>
+                                <Input
+                                  {...inputProps('channel-realtime-events')}
+                                  type='number'
+                                  min={256}
+                                  max={4096}
+                                  step={1}
+                                  value={realtimeClientEventsPerSecond}
+                                  placeholder={t('channels.endpoints.realtime.clientEventsPerSecondPlaceholder')}
+                                  onChange={(event) => setRealtimeClientEventsPerSecond(event.target.value)}
+                                />
+                              </div>
+                              {fieldError('channel-realtime-events')}
+                            </FormItem>
                           </div>
-                          <div className='min-w-0'>
-                            <Input
-                              type='number'
-                              min={256}
-                              max={4096}
-                              step={1}
-                              value={realtimeClientEventsPerSecond}
-                              placeholder={t('channels.endpoints.realtime.clientEventsPerSecondPlaceholder')}
-                              onChange={(event) => setRealtimeClientEventsPerSecond(event.target.value)}
-                            />
-                          </div>
-                        </FormItem>
-                      )}
+                        )}
+                      </ChannelEditorSection>
 
-                        <div className='grid grid-cols-1 items-start gap-x-4 gap-y-4 @lg/channel-fields:grid-cols-2'>
+                      <ChannelEditorSection name='retry-rules' title={t('channels.editor.retryRules')}>
+                        <div className='wivre-editor-pair'>
                           <FormItem className='min-w-0 space-y-1.5'>
                             <div className='flex min-h-5 items-center gap-1.5'>
-                              <FormLabel className='text-sm font-medium'>
+                              <FormLabel htmlFor='channel-retry-count' className='text-sm font-medium'>
                                 {t('channels.dialogs.maxSingleChannelRetries.label')}
                               </FormLabel>
                               <Tooltip>
@@ -4687,17 +5004,19 @@ export function ChannelsActionDialog({
                             </div>
                             <div className='min-w-0'>
                               <Input
+                                {...inputProps('channel-retry-count')}
+                                inputMode='numeric'
                                 value={maxSingleChannelRetriesText}
                                 onChange={(event) => setMaxSingleChannelRetriesText(event.target.value)}
                                 placeholder={t('channels.dialogs.maxSingleChannelRetries.placeholder')}
                                 className='font-mono text-sm'
                               />
                             </div>
+                            {fieldError('channel-retry-count')}
                           </FormItem>
-
                           <FormItem className='min-w-0 space-y-1.5'>
                             <div className='flex min-h-5 items-center gap-1.5'>
-                              <FormLabel className='text-sm font-medium'>{t('channels.dialogs.retryableStatusCodes.label')}</FormLabel>
+                              <FormLabel htmlFor='channel-retry-status' className='text-sm font-medium'>{t('channels.dialogs.retryableStatusCodes.label')}</FormLabel>
                               <Tooltip>
                                 <TooltipTrigger asChild>
                                   <button
@@ -4714,99 +5033,65 @@ export function ChannelsActionDialog({
                               </Tooltip>
                             </div>
                             <Input
+                              {...inputProps('channel-retry-status')}
                               value={retryableStatusCodesText}
                               onChange={(event) => setRetryableStatusCodesText(event.target.value)}
                               placeholder={t('channels.dialogs.retryableStatusCodes.placeholder')}
                               className='font-mono text-sm'
                             />
+                            {fieldError('channel-retry-status')}
                           </FormItem>
-
-                          <FormItem className='min-w-0 space-y-1.5'>
-                            <div className='flex min-h-5 items-center gap-1.5'>
-                              <FormLabel className='text-sm font-medium'>{t('channels.dialogs.retryableErrorPatterns.label')}</FormLabel>
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <button
-                                    type='button'
-                                    className='text-muted-foreground hover:text-foreground inline-flex items-center'
-                                    aria-label={t('channels.dialogs.retryableErrorPatterns.description')}
-                                  >
-                                    <Info className='h-3.5 w-3.5' />
-                                  </button>
-                                </TooltipTrigger>
-                                <TooltipContent className='max-w-sm text-wrap'>
-                                  <p>{t('channels.dialogs.retryableErrorPatterns.description')}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            </div>
-                            <Textarea
-                              value={retryableErrorPatternsText}
-                              onChange={(event) => setRetryableErrorPatternsText(event.target.value)}
-                              placeholder={t('channels.dialogs.retryableErrorPatterns.placeholder')}
-                              className='min-h-[72px] resize-y font-mono text-sm'
-                            />
-                          </FormItem>
-
-                          <FormField
-                            control={form.control}
-                            name='tags'
-                            render={({ field }) => (
-                              <FormItem className='min-w-0 space-y-1.5'>
-                                <FormLabel className='min-h-5 text-sm font-medium'>{t('channels.dialogs.fields.tags.label')}</FormLabel>
-                                <TagsAutocompleteInput
-                                  value={field.value || []}
-                                  onChange={field.onChange}
-                                  placeholder={t('channels.dialogs.fields.tags.placeholder')}
-                                  suggestions={allTags}
-                                  isLoading={isLoadingTags}
-                                />
-                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.tags.description')}</p>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
-
-                          <FormField
-                            control={form.control}
-                            name='remark'
-                            render={({ field }) => (
-                              <FormItem className='min-w-0 space-y-1.5'>
-                                <FormLabel className='min-h-5 text-sm font-medium'>{t('channels.dialogs.fields.remark.label')}</FormLabel>
-                                <Textarea
-                                  placeholder={t('channels.dialogs.fields.remark.placeholder')}
-                                  className='min-h-[72px] resize-y'
-                                  {...field}
-                                  value={field.value || ''}
-                                />
-                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.remark.description')}</p>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
                         </div>
-                      </section>
+                        <FormItem className='min-w-0 space-y-1.5'>
+                          <div className='flex min-h-5 items-center gap-1.5'>
+                            <FormLabel htmlFor='channel-retry-patterns' className='text-sm font-medium'>{t('channels.dialogs.retryableErrorPatterns.label')}</FormLabel>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <button
+                                  type='button'
+                                  className='text-muted-foreground hover:text-foreground inline-flex items-center'
+                                  aria-label={t('channels.dialogs.retryableErrorPatterns.description')}
+                                >
+                                  <Info className='h-3.5 w-3.5' />
+                                </button>
+                              </TooltipTrigger>
+                              <TooltipContent className='max-w-sm text-wrap'>
+                                <p>{t('channels.dialogs.retryableErrorPatterns.description')}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </div>
+                          <Textarea
+                            {...inputProps('channel-retry-patterns')}
+                            value={retryableErrorPatternsText}
+                            onChange={(event) => setRetryableErrorPatternsText(event.target.value)}
+                            placeholder={t('channels.dialogs.retryableErrorPatterns.placeholder')}
+                            className='min-h-[72px] resize-y font-mono text-sm'
+                          />
+                          {fieldError('channel-retry-patterns')}
+                        </FormItem>
+                      </ChannelEditorSection>
                     </div>
                   </div>
-                </form>
-              </Form>
-            </div>
-
-            {/* Expandable Side Panel */}
-            <div
-              className={`border-border min-h-0 min-w-0 flex-col overflow-hidden pt-1.5 xl:border-l xl:pl-4 ${showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel ? 'flex w-full xl:w-[360px] xl:shrink-0' : 'hidden'}`}
-              data-testid='channel-side-panel'
-            >
-              {/* Fetched Models Panel Content */}
-              <div
-                className={`flex h-full min-h-0 flex-col transition-opacity duration-200 ${showFetchedModelsPanel ? 'opacity-100' : 'pointer-events-none absolute opacity-0'}`}
-              >
-                <div className='mb-3 flex items-center justify-between'>
-                  <h3 className='text-sm font-semibold'>{t('channels.dialogs.fields.supportedModels.fetchedModelsLabel')}</h3>
-                  <Button type='button' variant='ghost' size='sm' className='h-6 w-6 p-0' onClick={closeFetchedModelsPanel} aria-label={t('channels.dialogs.buttons.backToChannel')} data-testid='close-fetched-models'>
-                    <ChevronLeft className='h-4 w-4' />
-                  </Button>
                 </div>
+              </form>
+            </Form>
 
+            <div ref={panelRef} hidden={!hasSidePanel} className='wivre-editor-side' data-testid='channel-side-panel'>
+              <div hidden={!showFetchedModelsPanel} data-editor-view='catalog'>
+                <div className='wivre-editor-side-title'>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    data-editor-back
+                    onClick={closeFetchedModelsPanel}
+                    aria-label={t('channels.dialogs.buttons.backToChannel')}
+                    data-testid='close-fetched-models'
+                  >
+                    <ChevronLeft aria-hidden />
+                  </Button>
+                  <h3>{t('channels.dialogs.fields.supportedModels.fetchedModelsLabel')}</h3>
+                </div>
                 {modelCatalog?.version && (
                   <p className='text-muted-foreground mb-2 text-xs'>
                     {t('channels.messages.codexCatalogVersion', {
@@ -4834,6 +5119,7 @@ export function ChannelsActionDialog({
                 <div className='relative mb-3'>
                   <Search className='text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2' />
                   <Input
+                    aria-label={t('channels.dialogs.fields.supportedModels.searchPlaceholder')}
                     placeholder={t('channels.dialogs.fields.supportedModels.searchPlaceholder')}
                     value={fetchedModelsSearch}
                     onChange={(e) => setFetchedModelsSearch(e.target.value)}
@@ -4842,7 +5128,7 @@ export function ChannelsActionDialog({
                 </div>
 
                 {/* Filter and Actions */}
-                <div className='mb-3 flex items-center justify-between gap-2'>
+                <div className='mb-3 flex flex-wrap items-center justify-between gap-2'>
                   <div className='flex flex-col gap-1.5'>
                     <label className='flex cursor-pointer items-center gap-2 text-xs'>
                       <Checkbox
@@ -4869,7 +5155,10 @@ export function ChannelsActionDialog({
                 </div>
 
                 {/* Model List */}
-                <div ref={fetchedModelsParentRef} className='min-h-0 flex-1 overflow-auto pr-3'>
+                <div ref={fetchedModelsParentRef} className='wivre-editor-results'>
+                  {fetchedModels.length !== 0 && filteredFetchedModels.length === 0 && (
+                    <p className='text-muted-foreground py-6 text-center'>{t('wivre.noMatch')}</p>
+                  )}
                   {fetchedModels.length === 0 && (
                     <p className='text-muted-foreground py-6 text-center text-xs'>{t('channels.dialogs.fetchModels.noModels')}</p>
                   )}
@@ -4921,12 +5210,13 @@ export function ChannelsActionDialog({
                       return (
                         <div
                           key={virtualItem.key}
+                          data-index={virtualItem.index}
+                          ref={fetchedModelsVirtualizer.measureElement}
                           style={{
                             position: 'absolute',
                             top: 0,
                             left: 0,
                             width: '100%',
-                            height: `${virtualItem.size}px`,
                             transform: `translateY(${virtualItem.start}px)`,
                           }}
                         >
@@ -4954,6 +5244,7 @@ export function ChannelsActionDialog({
                     className='flex-1'
                     size='sm'
                     onClick={addSelectedFetchedModels}
+                    data-testid='channel-apply-models'
                     disabled={selectedFetchedModels.length === 0}
                   >
                     {selectedFetchedModels.some((model) => supportedModels.includes(model))
@@ -4967,7 +5258,7 @@ export function ChannelsActionDialog({
                     size='sm'
                     data-testid='clean-fetched-models'
                     onClick={removeDeprecatedModels}
-                    disabled={modelCatalog?.fallback || deprecatedModelsCount === 0}
+                    disabled={modelCatalog?.fallback || fetchedModels.length === 0 || deprecatedModelsCount === 0}
                   >
                     <Trash2 className='mr-1 h-4 w-4' />
                     {t('channels.dialogs.buttons.removeDeprecated', { count: deprecatedModelsCount })}
@@ -4975,25 +5266,28 @@ export function ChannelsActionDialog({
                 </div>
               </div>
 
-              {showFetchedModelsPanel && showSupportedModelsPanel && <div className='border-border my-2 border-t' />}
-
-              {/* API Keys Panel Content */}
-              <div
-                className={`flex h-full min-h-0 flex-col transition-opacity duration-200 ${showApiKeysPanel ? 'opacity-100' : 'pointer-events-none absolute opacity-0'}`}
-              >
-                <div className='mb-3 flex items-center justify-between'>
-                  <h3 className='text-sm font-semibold'>{t('channels.dialogs.fields.apiKey.panelTitle', { count: apiKeysCount })}</h3>
-                  <Button type='button' variant='ghost' size='sm' className='h-6 w-6 p-0' onClick={closeApiKeysPanel}>
-                    <ChevronLeft className='h-4 w-4' />
+              <div hidden={!showApiKeysPanel} id='channel-key-panel' data-editor-view='keys'>
+                <div className='wivre-editor-side-title'>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    data-editor-back
+                    onClick={closeApiKeysPanel}
+                    data-testid='close-channel-keys'
+                    aria-label={t('channels.dialogs.buttons.backToChannel')}
+                  >
+                    <ChevronLeft aria-hidden />
                   </Button>
+                  <h3>{t('channels.dialogs.fields.apiKey.panelTitle', { count: apiKeysCount })}</h3>
                 </div>
-
                 <p className='text-muted-foreground mb-3 text-xs'>{t('channels.dialogs.fields.apiKey.panelDescription')}</p>
 
                 {/* Search */}
                 <div className='relative mb-3'>
                   <Search className='text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2' />
                   <Input
+                    aria-label={t('channels.dialogs.fields.apiKey.searchPlaceholder')}
                     placeholder={t('channels.dialogs.fields.apiKey.searchPlaceholder')}
                     value={apiKeysSearch}
                     onChange={(e) => setApiKeysSearch(e.target.value)}
@@ -5002,9 +5296,9 @@ export function ChannelsActionDialog({
                 </div>
 
                 {/* Keys List */}
-                <ScrollArea className='min-h-0 flex-1' type='always'>
+                <ScrollArea className='wivre-editor-results' type='always'>
                   <div className='space-y-1 pr-3'>
-                    {(() => {
+                    {showApiKeysPanel && (() => {
                       const validKeys = [...new Set((apiKeys || []).map((key) => key.trim()).filter((key) => key.length > 0))];
                       const isLastKey = validKeys.length <= 1;
                       const enabledKeysCount = validKeys.filter((k) => savedAPIKeySet.has(k) && !disabledKeySet.has(k)).length;
@@ -5018,10 +5312,10 @@ export function ChannelsActionDialog({
                           const isSelected = selectedKeysToRemove.has(key);
                           const isDisabled = disabledKeySet.has(key);
                           const isSavedKey = savedAPIKeySet.has(key);
-                          const masked = key.length > 8 ? `${key.slice(0, 4)}****${key.slice(-4)}` : `****${key.slice(-4)}`;
+                          const masked = key.length > 8 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '••••';
 
                           return (
-                            <div key={key} className='hover:bg-accent flex items-center justify-between gap-2 rounded-md p-2 text-sm'>
+                            <div key={key} className='hover:bg-accent flex flex-wrap items-center justify-between gap-2 rounded-md p-2 text-sm'>
                               <div className='flex min-w-0 items-center gap-2'>
                                 <Checkbox
                                   checked={isSelected}
@@ -5064,7 +5358,7 @@ export function ChannelsActionDialog({
                                       onOpenChange={(isOpen) => setConfirmDisableKey(isOpen ? key : null)}
                                     >
                                       <PopoverTrigger asChild>
-                                        <Button type='button' variant='ghost' size='sm' className='h-7 w-7 p-0'>
+                                        <Button type='button' variant='ghost' size='sm' className='h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.enable')}>
                                           <RefreshCw className='h-4 w-4' />
                                         </Button>
                                       </PopoverTrigger>
@@ -5098,6 +5392,7 @@ export function ChannelsActionDialog({
                                             variant='ghost'
                                             size='sm'
                                             className='text-muted-foreground h-7 w-7 p-0'
+                                            aria-label={t('channels.dialogs.keyManagement.disable')}
                                             disabled
                                           >
                                             <Ban className='h-4 w-4' />
@@ -5119,6 +5414,7 @@ export function ChannelsActionDialog({
                                           variant='ghost'
                                           size='sm'
                                           className='h-7 w-7 p-0 text-orange-500'
+                                          aria-label={t('channels.dialogs.keyManagement.disable')}
                                           disabled={disableAPIKey.isPending || isFetchingDisabledKeys}
                                         >
                                           <Ban className='h-4 w-4' />
@@ -5158,6 +5454,7 @@ export function ChannelsActionDialog({
                                           variant='ghost'
                                           size='sm'
                                           className='text-muted-foreground h-7 w-7 p-0'
+                                          aria-label={t('channels.dialogs.keyManagement.delete')}
                                           disabled
                                         >
                                           <Trash2 className='h-4 w-4' />
@@ -5174,7 +5471,7 @@ export function ChannelsActionDialog({
                                     onOpenChange={(isOpen) => setConfirmRemoveKey(isOpen ? key : null)}
                                   >
                                     <PopoverTrigger asChild>
-                                      <Button type='button' variant='ghost' size='sm' className='text-destructive h-7 w-7 p-0'>
+                                      <Button type='button' variant='ghost' size='sm' className='text-destructive h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.delete')}>
                                         <Trash2 className='h-4 w-4' />
                                       </Button>
                                     </PopoverTrigger>
@@ -5210,7 +5507,7 @@ export function ChannelsActionDialog({
                         {t('channels.dialogs.fields.apiKey.removeSelected', { count: selectedKeysToRemove.size })}
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className='w-80' align='end'>
+                    <PopoverContent className='w-80 max-w-[calc(100vw-2rem)]' align='end'>
                       <div className='flex flex-col gap-3'>
                         <p className='text-sm'>
                           {t('channels.dialogs.fields.apiKey.confirmRemoveSelected', { count: selectedKeysToRemove.size })}
@@ -5245,31 +5542,34 @@ export function ChannelsActionDialog({
                 </div>
               </div>
 
-              {/* Supported Models Panel Content */}
-              <div
-                className={`flex h-full min-h-0 flex-col transition-opacity duration-200 ${showSupportedModelsPanel ? 'opacity-100' : 'pointer-events-none absolute opacity-0'}`}
-              >
-                <div className='mb-3 flex items-center justify-between'>
-                  <div className='flex items-center gap-2'>
-                    <Button type='button' variant='ghost' size='sm' className='h-6 w-6 p-0' onClick={closeSupportedModelsPanel}>
-                      <PanelLeft className='h-4 w-4' />
-                    </Button>
-                    <h3 className='text-sm font-semibold'>
-                      {manualModels.length > 0
-                        ? t('channels.dialogs.fields.supportedModels.allModelsWithManual', {
-                            autoCount: Math.max(0, supportedModels.length - manualModels.length),
-                            manualCount: manualModels.length,
-                          })
-                        : t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
-                    </h3>
-                  </div>
+              <div hidden={!showSupportedModelsPanel} id='channel-model-panel' data-editor-view='models'>
+                <div className='wivre-editor-side-title'>
+                  <Button
+                    type='button'
+                    variant='ghost'
+                    size='icon'
+                    data-editor-back
+                    onClick={closeSupportedModelsPanel}
+                    data-testid='close-channel-models'
+                    aria-label={t('channels.dialogs.buttons.backToChannel')}
+                  >
+                    <ChevronLeft aria-hidden />
+                  </Button>
+                  <h3 className='flex-1'>
+                    {manualModels.length > 0
+                      ? t('channels.dialogs.fields.supportedModels.allModelsWithManual', {
+                          autoCount: Math.max(0, supportedModels.length - manualModels.length),
+                          manualCount: manualModels.length,
+                        })
+                      : t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
+                  </h3>
                   <Popover open={showClearAllPopover} onOpenChange={setShowClearAllPopover}>
                     <PopoverTrigger asChild>
-                      <Button type='button' variant='ghost' size='sm' className='h-6 w-6 p-0' disabled={supportedModels.length === 0}>
-                        <X className='h-4 w-4' />
+                      <Button type='button' variant='ghost' size='icon' aria-label={t('channels.dialogs.buttons.clearAll')} disabled={supportedModels.length === 0}>
+                        <Trash2 aria-hidden />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className='border-destructive/50 bg-background w-80' align='end'>
+                    <PopoverContent className='border-destructive/50 bg-background w-80 max-w-[calc(100vw-2rem)]' align='end'>
                       <div className='space-y-3'>
                         <div className='space-y-1'>
                           <h4 className='leading-none font-medium'>{t('channels.dialogs.fields.supportedModels.clearAllTitle')}</h4>
@@ -5302,6 +5602,7 @@ export function ChannelsActionDialog({
                 <div className='relative mb-3'>
                   <Search className='text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2' />
                   <Input
+                    aria-label={t('channels.modelPreview.search')}
                     placeholder={t('channels.modelPreview.search')}
                     value={supportedModelsSearch}
                     onChange={(e) => setSupportedModelsSearch(e.target.value)}
@@ -5338,7 +5639,10 @@ export function ChannelsActionDialog({
                 )}
 
                 {/* Model List */}
-                <div ref={supportedModelsParentRef} className='min-h-0 flex-1 overflow-auto pr-3'>
+                <div ref={supportedModelsParentRef} className='wivre-editor-results'>
+                  {filteredSupportedModels.length === 0 && (
+                    <p className='text-muted-foreground py-6 text-center'>{t('wivre.noMatch')}</p>
+                  )}
                   <div
                     style={{
                       height: `${supportedModelsVirtualizer.getTotalSize()}px`,
@@ -5362,7 +5666,12 @@ export function ChannelsActionDialog({
                             transform: `translateY(${virtualItem.start}px)`,
                           }}
                         >
-                          <SupportedModelItem model={model} isManual={isModelManual(model)} onRemove={() => removeModel(model)} />
+                          <SupportedModelItem
+                            model={model}
+                            isManual={isModelManual(model)}
+                            onRemove={() => removeModel(model)}
+                            removeLabel={t('channels.editor.removeModel', { model })}
+                          />
                           {modelPreview.data && !modelPreview.isError && !modelPreview.isUpdating && <ChannelModelAliases group={group} />}
                         </div>
                       );
@@ -5372,32 +5681,51 @@ export function ChannelsActionDialog({
               </div>
             </div>
           </div>
-          <DialogFooter pinned>
-            {providerPicker && <Button type='button' className='wivre-provider-done' onClick={() => showFields('connection')}>
-              {t('channels.editor.continue', { name: providerName })}
-            </Button>}
-            <Button type='button' variant='outline' onClick={() => onOpenChange(false)}>
-              {t('common.buttons.cancel')}
-            </Button>
-            {!hasSidePanel && !supportedModels.length && (
-              <Button type='button' onClick={() => showFields('models')} className='wivre-pick-models'>
-                {t('channels.editor.selectModels')}
-              </Button>
+
+          <DialogFooter layout='inline' pinned>
+            {providerPicker ? (
+              <Button type='button' onClick={closeProviderPicker}>{t('channels.editor.continue', { name: providerName })}</Button>
+            ) : (
+              <>
+                {supportedModels.length > 0 && (
+                  <button
+                    type='button'
+                    className='wivre-editor-model-count'
+                    onClick={() => navigate('models')}
+                    disabled={pendingModels}
+                  >
+                    <List aria-hidden />
+                    {t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
+                  </button>
+                )}
+                <Button
+                  type='button'
+                  variant='outline'
+                  onClick={() => {
+                    resetDialogState();
+                    onOpenChange(false);
+                  }}
+                >
+                  {t('common.buttons.cancel')}
+                </Button>
+                {!supportedModels.length && section !== 'models' && (
+                  <Button type='button' onClick={() => navigate('models')} data-testid='channel-pick-models'>
+                    {t('channels.editor.selectModels')}
+                    <ChevronRight aria-hidden />
+                  </Button>
+                )}
+                <Button
+                  type='submit'
+                  form='channel-form'
+                  disabled={isSubmitting || supportedModels.length === 0 || pendingModels}
+                  data-testid='channel-submit-button'
+                >
+                  {isSubmitting
+                    ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
+                    : isEdit ? t('common.buttons.saveChanges') : t('common.buttons.create')}
+                </Button>
+              </>
             )}
-            <Button
-              type='submit'
-              form='channel-form'
-              disabled={isSubmitting || supportedModels.length === 0}
-              data-testid='channel-submit-button'
-            >
-              {isSubmitting
-                ? isEdit
-                  ? t('common.buttons.editing')
-                  : t('common.buttons.creating')
-                : isEdit
-                  ? t('common.buttons.edit')
-                  : t('common.buttons.create')}
-            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
