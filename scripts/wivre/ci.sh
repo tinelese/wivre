@@ -280,6 +280,9 @@ GO
             check cold-upgrade env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
                 WIVRE_RESTORE_REPORT="$OUT/evidence/cold-upgrade.json" "$OUT/current-restore.test" \
                 -test.v -test.timeout=10m -test.run '^TestWivreArchiveColdRead$' || return 1
+            check history-pages env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
+                WIVRE_INDEX_REPORT="$OUT/evidence/history-pages.json" "$OUT/current-restore.test" \
+                -test.v -test.timeout=5m -test.run '^TestWivreHistoryIndexSweep$' || return 1
         fi
         rm -- "$OUT/archive-$label.db"
         check "media-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
