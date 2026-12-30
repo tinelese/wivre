@@ -32,7 +32,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     const viewport = page.viewportSize();
     await page.evaluate(() => document.documentElement.style.setProperty('--wivre-right','138px'));
     try {
-      for (const width of [768,820,976,1024,1180,1440,1920]) {
+      for (const width of [600,700,768,820,976,1024,1180,1320,1440,1920]) {
         await page.setViewportSize({width, height:760});
         await page.waitForTimeout(150);
         const result = await page.locator('.wivre-native-drag-zone').evaluate(zone => {
@@ -44,8 +44,8 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
           });
           return {left:box.left,right:box.right,top:box.top,bottom:box.bottom,overlaps};
         });
-        assert.ok(result.left<=width*.33 && result.right>=width*.33+5 && result.top<=29 && result.bottom>=29,
-          'Windows title grip misses drag start at '+width+': '+JSON.stringify(result));
+        assert.ok(result.left<=width*.33 && result.right>=width*.5+12 && result.top<=29 && result.bottom>=29,
+          'Windows title grip misses one-third or centre at '+width+': '+JSON.stringify(result));
         assert.equal(result.overlaps,false,'Windows controls overlap the drag grip or caption at '+width);
       }
     } finally {
@@ -701,7 +701,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await page.getByTestId('header-pins').locator('[data-destination="/system/operations?tab=storage"]').click();
     await page.waitForURL(base+'/system/operations?tab=storage');
     await expect(page.locator('[data-editor=storage]')).toBeVisible();
-    console.log('PASS Windows title drag point and caption clearance at seven widths before and after adding pins');
+    console.log('PASS Windows title drag at centre and one-third with caption clearance at ten widths before and after adding pins');
     console.log('PASS independent sidebar and header choices, persisted storage deep link');
     assert.deepEqual(faults, [], 'workspace browser exceptions');
     assert.deepEqual(report.flatMap(item => item.violations ?? []), [], 'workspace accessibility');

@@ -31,3 +31,17 @@ func TestWorkspaceTitleBarMeasurement(t *testing.T) {
 		t.Fatalf("lost web header coordinates: %+v", bounds)
 	}
 }
+
+func TestTrayAndWorkspaceUseTheSameLanguageChoice(t *testing.T) {
+	for choice, want := range map[string]string{"en": "en", "zh": "zh-Hans", "system": ""} {
+		got, ok := panelChoice(choice)
+		if !ok || got != want || workspaceChoice(got) != choice {
+			t.Errorf("workspace %q mapped to %q (valid %t)", choice, got, ok)
+		}
+	}
+	for _, value := range []string{"", "system-default", "EN", "zh-CN", "invalid"} {
+		if _, ok := panelChoice(value); ok {
+			t.Errorf("accepted %q", value)
+		}
+	}
+}

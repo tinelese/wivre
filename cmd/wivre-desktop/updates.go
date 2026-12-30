@@ -78,7 +78,7 @@ func (s *shell) trayMenu() *mygo.Menu {
 	if !s.interactive && !s.offline {
 		items = slices.Insert(items, 1, &mygo.MenuItem{Label: browserActionLabel(), Click: func(*mygo.MenuItem, *mygo.Window) { s.openBrowser() }})
 	}
-	items = append(items, &mygo.MenuItem{Role: mygo.RoleQuit})
+	items = append(items, &mygo.MenuItem{Label: locales.Quit(), Role: mygo.RoleQuit})
 	return mygo.NewMenu(items)
 }
 
@@ -116,6 +116,7 @@ func (s *shell) applyLanguage() {
 func (s *shell) watchChrome() {
 	mygo.App.OnLocaleChanged(func(string) {
 		s.refreshTrayMenu()
+		s.publishLanguage()
 	})
 }
 
@@ -136,7 +137,12 @@ func (s *shell) languageCard(c *ui.Context, p panelPalette) {
 					code = codes[i]
 				}
 			}
+			before := mygo.App.Locale()
 			s.setLanguage(code)
+			if before == mygo.App.Locale() {
+				// "Follow system" may currently resolve to the explicit language.
+				s.publishLanguage()
+			}
 		}
 	})
 }

@@ -11,7 +11,7 @@ test('fresh profiles follow the OS, and only device sessions ignore a generated 
   const storage = { getItem: key => values.get(key), setItem: (key, value) => values.set(key, value), removeItem: key => values.delete(key) };
   for (const [name, value] of Object.entries({ window: {}, navigator: { languages: ['zh-Hans-CN','en'] }, localStorage: storage, sessionStorage: storage })) {
     const original = Object.getOwnPropertyDescriptor(globalThis, name);
-    Object.defineProperty(globalThis, name, { configurable: true, value });
+    Object.defineProperty(globalThis, name, { configurable: true, writable: true, value });
     t.after(() => original ? Object.defineProperty(globalThis, name, original) : delete globalThis[name]);
   }
   const lang = await import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
@@ -26,4 +26,23 @@ test('fresh profiles follow the OS, and only device sessions ignore a generated 
   assert.equal(lang.accountLanguage('en'), 'zh');
   window.__WIVRE_LOCALE__ = 'en-US';
   assert.equal(lang.accountLanguage('zh'), 'en');
+  const native = new EventTarget();
+  const changes = [];
+  native.addEventListener('wivre:chrome', () => changes.push(native.__WIVRE_CHOICE__));
+  globalThis.window = Object.assign(native, { __WIVRE_VIEW__: true, __WIVRE_LOCALE__: 'zh', __WIVRE_PREFERRED__: 'en' });
+  values.set('wivre:/local:interface_language', 'zh');
+  let effective = '';
+  lang.bindDesktopLanguage(code => { effective = code; });
+  lang.saveLanguagePreference('en');
+  lang.saveLanguagePreference('en');
+  lang.saveLanguagePreference('system');
+  assert.equal(lang.startupLanguage(), 'zh');
+  assert.deepEqual(changes, ['zh', 'en', 'system']);
+  native.dispatchEvent(new CustomEvent('wivre:language', {detail:{choice:'en',system:'zh'}}));
+  assert.equal(effective, 'en');
+  assert.equal(lang.startupLanguage(), 'en');
+  native.dispatchEvent(new CustomEvent('wivre:language', {detail:{choice:'system',system:'zh'}}));
+  assert.equal(effective, 'zh');
+  assert.equal(lang.startupLanguage(), 'zh');
+  assert.equal(changes.length, 5);
 });

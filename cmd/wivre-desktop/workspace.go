@@ -185,11 +185,13 @@ func (w *workspaceWindow) draw(c *ui.Context) {
 	})
 }
 
-func managementWindow(base, entry, profile string) *workspaceWindow {
+func managementWindow(base, entry, profile string, local *shell) *workspaceWindow {
 	useAccessoryPolicy()
 	page := mygo.PageOptions{Session: mygo.NewSession("wivre-" + profile), Untrusted: true, DevTools: mygo.DevToolsDisabled}
-	if profile == "local" {
-		page.PreloadScript = "window.__WIVRE_LOCALE__ = " + strconv.Quote(normalizeDesktopLanguage(mygo.App.Locale())) + ";"
+	page.PreloadScript = "window.__WIVRE_VIEW__ = true;"
+	if local != nil {
+		page.PreloadScript += "window.__WIVRE_LOCALE__ = " + strconv.Quote(nativeSystemLanguage()) +
+			";window.__WIVRE_PREFERRED__ = " + strconv.Quote(workspaceChoice(local.prefs.Language)) + ";"
 	}
 	w := &workspaceWindow{}
 	w.Window = mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850,
@@ -209,6 +211,9 @@ func managementWindow(base, entry, profile string) *workspaceWindow {
 		w.Window.OnResize(func() { w.updateInsets() })
 		w.Window.Invalidate()
 	}
+	w.Page().OnDOMReady(func() {
+		go w.observeChrome(w.Page(), local)
+	})
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
 		if insideWorkspace(base, e.URL) {
 			return
@@ -295,7 +300,7 @@ func showLauncher() {
 				} else {
 					notice = localized("连接已建立，但无法保存地址。", "Connected, but the address could not be saved.")
 				}
-				remote := managementWindow(base, base, fmt.Sprintf("%x", sha256.Sum256([]byte(base+id))))
+				remote := managementWindow(base, base, fmt.Sprintf("%x", sha256.Sum256([]byte(base+id))), nil)
 				w.Hide()
 				remote.OnClosed(func() { w.Show(); w.Focus() })
 			})

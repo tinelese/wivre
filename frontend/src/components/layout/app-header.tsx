@@ -4,7 +4,8 @@ import { DestinationLink, useDestinations, usePlacement } from './destinations';
 import { useExperience } from '@/stores/experience';
 import { GlassEdge } from '@/components/layout/glass-edge';
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useLayoutEffect, useRef } from 'react';
+import { notifyDesktopLayout } from '@/lib/device-language';
 import { Link, useLocation } from '@tanstack/react-router';
 
 import { IconFolder } from '@tabler/icons-react';
@@ -27,15 +28,36 @@ import { toast } from 'sonner';
 
 export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   const {selected} = usePlacement(useDestinations(sidebarData),'toolbar');
-  const [width,setWidth] = useState(window.innerWidth);
-  useEffect(()=>{
-    const resize = () => setWidth(window.innerWidth);
-    window.addEventListener('resize',resize);
-    return ()=>window.removeEventListener('resize',resize);
-  },[]);
+  const row = useRef<HTMLDivElement>(null);
+  const grip = useRef<HTMLDivElement>(null);
+  const [available, setAvailable] = useState(() => window.innerWidth / 2 - 36);
+  useLayoutEffect(() => {
+    const container = row.current;
+    const target = grip.current;
+    if (!container || !target) return;
+    // Count only space beyond the centre, after the native caption buttons.
+    // Titlebar insets can arrive after React renders, without a window resize.
+    const measure = () => {
+      const end = container.getBoundingClientRect().right;
+      setAvailable(Math.floor(end - window.innerWidth / 2 - 24));
+      notifyDesktopLayout();
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(container);
+    observer.observe(target);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
   const { showQuota, showPlugins, showName } = useExperience();
-  const slots = Math.max(1,Math.min(6,Math.floor((width-570-(showQuota?180:0)-(showPlugins?150:0))/58)));
-  const visible = selected.length>slots ? slots-1 : slots;
+  const compactPlugins = available < 448;
+  const pinRoom = available - 52 - (showQuota ? 52 : 0) - (showPlugins ? (compactPlugins ? 52 : 156) : 0);
+  const slots = Math.max(1, Math.min(6, Math.floor((pinRoom - 6) / 52)));
+  const visible = selected.length > slots ? slots - 1 : slots;
+  const showPinNames = selected.length <= 3 && pinRoom >= selected.length * 172 + 6;
   const { pathname } = useLocation();
   const { data: brandSettings } = useBrandSettings();
   const { t } = useTranslation();
@@ -74,7 +96,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
   return (
     <header className='wivre-glass wivre-native-titlebar fixed top-0 z-50 w-full'>
       <GlassEdge />
-      <div className='wivre-command-row'>
+      <div ref={row} className='wivre-command-row'>
         <div className='wivre-window-start'>
           {!isMobile && <SidebarTrigger className='size-10 shrink-0 rounded-full' />}
           <Link to='/' className='wivre-brand' aria-label={displayName + ' ' + t('wivre.home')}>
@@ -88,10 +110,10 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
             <ProjectSwitcher />
           </div>
         )}
-        <div aria-hidden='true' className='wivre-native-drag-zone' />
+        <div ref={grip} aria-hidden='true' className='wivre-native-drag-zone' />
         <div className='wivre-actions flex shrink-0 items-center gap-0.5 lg:gap-1'>
 
-          {!isMobile && selected.length>0 && <nav className='header-pins' data-testid='header-pins' aria-label={t('wivre.topbar')}>
+          {!isMobile && selected.length>0 && <nav className='header-pins' data-show-names={showPinNames} data-testid='header-pins' aria-label={t('wivre.topbar')}>
             {selected.slice(0,visible).map(item=><DestinationLink key={item.id} item={item}/>)}
             {selected.length>visible && <DropdownMenu>
               <DropdownMenuTrigger aria-label={t('wivre.nav.more')}><Ellipsis aria-hidden/></DropdownMenuTrigger>
@@ -107,7 +129,7 @@ export function AppHeader({ sidebarData }: { sidebarData: SidebarData }) {
             <QuotaBadges onRefresh={handleRefresh} isRefreshing={isRefreshing} />
           </PermissionGuard>}
 
-          {showPlugins && <PluginHeaderActions isMobile={isMobile} />}
+          {showPlugins && <PluginHeaderActions isMobile={isMobile || compactPlugins} />}
 
           {!isMobile && <NavUser user={sidebarData.user} />}
         </div>
