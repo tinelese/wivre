@@ -19,6 +19,7 @@ import (
 
 	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/ent/requestexecution"
 	"github.com/tinelese/wivre/internal/objects"
@@ -232,4 +233,67 @@ func TestWivreIngressBoundary(t *testing.T) {
 	}, "", "  ")
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(report, result, 0o600))
+}
+
+// The existing relay fixture exercises raw pass-through. Normal transformed
+// channels also build a new JSON body from the typed request. Check the
+// actual upstream frame as well as the returned result on that path.
+func TestWivreTransformedContinuation(t *testing.T) {
+	for _, provider := range []channel.Type{channel.TypeOpenaiResponses, channel.TypeCodex} {
+		for _, kind := range []string{"reconnect", "expired", "new-window"} {
+			t.Run(string(provider)+"/"+kind, func(t *testing.T) {
+				reject := ""
+				if kind == "expired" {
+					reject = "early"
+				}
+				upstream, calls := mediaProvider(t, reject)
+				client, handlers, project := newResponsesIntegrationFixture(t, upstream.URL, func(c *ent.ChannelCreate) {
+					c.SetType(provider)
+					c.SetEndpoints([]objects.ChannelEndpoint{{APIFormat: "openai/responses-ws"}})
+					c.SetSettings(&objects.ChannelSettings{
+						PreferResponsesWebSocket: true,
+						ModelProtocols:           []objects.ModelProtocol{{Model: "synthetic-model", APIFormats: []string{"openai/responses-ws"}}},
+					})
+				})
+				setupMediaHistory(t, client, handlers)
+				server := responsesIntegrationGateway(t, client, handlers, project)
+				conn := responsesIntegrationDial(t, server)
+				const first = `{"type":"response.create","model":"synthetic-model","client_metadata":{"x-codex-window-id":"a:1"},"input":[{"role":"user","content":"first user"}]}`
+				mediaTurn(t, conn, []byte(first), 1)
+				<-calls
+				window, index := "a:1", 2
+				switch kind {
+				case "reconnect":
+					require.NoError(t, conn.Close())
+					conn = responsesIntegrationDial(t, server)
+				case "expired":
+					index = 3
+				case "new-window":
+					window = "a:2"
+				}
+				next := fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","client_metadata":{"x-codex-window-id":%q},"previous_response_id":"resp_01","input":[{"role":"user","content":"second user"}]}`, window)
+				mediaTurn(t, conn, []byte(next), index)
+				if kind == "expired" {
+					require.Equal(t, "resp_01", gjson.GetBytes((<-calls).data, "previous_response_id").String())
+				}
+				recovered := (<-calls).data
+				require.False(t, gjson.GetBytes(recovered, "previous_response_id").Exists())
+				text := gjson.GetBytes(recovered, "input").Raw
+				require.Contains(t, text, "second user")
+				if kind == "new-window" {
+					require.NotContains(t, text, "first user")
+					require.NotContains(t, text, "ok-01")
+				} else {
+					require.Contains(t, text, "first user")
+					require.Contains(t, text, "ok-01")
+				}
+				require.Empty(t, calls)
+				ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+				require.Eventually(t, func() bool {
+					n, err := client.UsageLog.Query().Count(ctx)
+					return err == nil && n == 2
+				}, 3*time.Second, 10*time.Millisecond)
+			})
+		}
+	}
 }

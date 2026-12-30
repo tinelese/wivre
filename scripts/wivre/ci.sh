@@ -573,7 +573,7 @@ case "$phase" in
         mkdir -p "$OUT/evidence"
         boundary_env=(GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" WIVRE_RESTORE_DB="$OUT/limits.db")
         check boundary env "${boundary_env[@]}" \
-            go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivreIngressBoundary$' || test -s "$OUT/evidence/limits.json" || exit 1
+            go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivre(IngressBoundary|TransformedContinuation)$' || test -s "$OUT/evidence/limits.json" || exit 1
         check cold-boundary env "${boundary_env[@]}" \
             go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/orchestrator -run '^TestWivreArchiveBoundary$' || exit 1
         ;;
