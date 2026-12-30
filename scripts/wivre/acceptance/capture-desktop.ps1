@@ -99,6 +99,27 @@ public static class WivreWindow {
             }
         return new []{accent,field,action,ink};
     }
+    public static Point ContinuePosition(Bitmap image) {
+        int first = image.Height, last = 0, left = image.Width, right = 0;
+        for (int y = image.Height/2; y < image.Height-25; ++y) {
+            int matches = 0, start = image.Width, end = 0;
+            for (int x = image.Width/2; x < image.Width-25; ++x) {
+                var c = image.GetPixel(x,y);
+                if (c.R >= 140 && c.R > 1.6 * Math.Max(c.G,c.B)) {
+                    start = Math.Min(start,x);
+                    end = x;
+                    ++matches;
+                }
+            }
+            if (matches < 105) continue;
+            first = Math.Min(first,y);
+            last = y;
+            left = Math.Min(left,start);
+            right = Math.Max(right,end);
+        }
+        if (last-first < 22 || last-first > 70 || right-left > 330) return Point.Empty;
+        return new Point((left+right)/2,(first+last)/2);
+    }
     public static int[] Inspect(Bitmap bitmap) {
         int left = 0, right = 0, run = 0, longest = 0;
         for (int y = 0; y < bitmap.Height; y += 3)
@@ -122,46 +143,35 @@ public static class WivreWindow {
 }
 '@
 }
-# Use the real WebView accessibility tree to locate controls in the isolated
-# English runner. Exercise them with the mouse, without injecting script or
-# giving the WebView extra privileges.
-function Find-WivreWorkspaceAction([IntPtr]$Window, [string]$Label) {
-    $root = [System.Windows.Automation.AutomationElement]::FromHandle($Window)
-    $byButton = [System.Windows.Automation.PropertyCondition]::new(
-        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
-        [System.Windows.Automation.ControlType]::Button)
-    $visible = 0
-    for ($i=0; $i -lt 20; $i++) {
-        $buttons = $root.FindAll([System.Windows.Automation.TreeScope]::Descendants,$byButton)
-        $visible = 0
-        foreach ($button in $buttons) {
-            $facts = $button.Current
-            if ($facts.IsOffscreen -or !$facts.IsEnabled -or $facts.BoundingRectangle.IsEmpty) {continue}
-            $visible++
-            if ($facts.Name -match $Label) {return $facts.BoundingRectangle}
-        }
-        Start-Sleep -Milliseconds 300
+# This WebView does not expose a UI Automation subtree on the hosted server.
+# Check for the centered mode dialog, then locate its next primary action in
+# the actual client pixels. Use real mouse input on the isolated test profile.
+function Select-WivreAction([IntPtr]$Window, [System.Drawing.Point]$Origin, [int]$X, [int]$Y) {
+    $where = [System.Drawing.Point]::new(($Origin.X + $X),($Origin.Y + $Y))
+    if (![WivreWindow]::Bounds($Window).Contains($where) -or ![WivreWindow]::SetCursorPos($where.X,$where.Y)) {
+        throw 'Workspace choice is outside the application'
     }
-    throw "Workspace action $Label missing among $visible visible buttons"
+    Start-Sleep -Milliseconds 170
+    if ([WivreWindow]::GetForegroundWindow() -ne $Window) {throw 'Workspace lost focus before choosing a mode'}
+    [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
+    [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
+    Start-Sleep -Milliseconds 1350
 }
-function Open-WivrePersonalWorkspace([IntPtr]$Window) {
-    Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes,WindowsBase
-    foreach ($label in '^Personal\b','^Continue on this device$') {
-        $box = Find-WivreWorkspaceAction $Window $label
-        $x = [int]($box.X + $box.Width/2)
-        $y = [int]($box.Y + $box.Height/2)
-        $where = [System.Drawing.Point]::new($x,$y)
-        if (![WivreWindow]::Bounds($Window).Contains($where) -or ![WivreWindow]::SetCursorPos($x,$y)) {
-            throw 'Workspace choice is outside the application'
-        }
-        Start-Sleep -Milliseconds 170
-        if ([WivreWindow]::GetForegroundWindow() -ne $Window) {throw 'Workspace lost focus before choosing a mode'}
-        [WivreWindow]::mouse_event(2,0,0,0,[UIntPtr]::Zero)
-        [WivreWindow]::mouse_event(4,0,0,0,[UIntPtr]::Zero)
-        Start-Sleep -Milliseconds 800
+function Open-WivrePersonalWorkspace([IntPtr]$Window, $Origin, $Screen, $Image) {
+    $x = [int]($Image.Width / 2 - 150)
+    $y = [int]($Image.Height / 2 + 42)
+    if ($Image.GetPixel($x,$y).R -lt 200 -or $Image.GetPixel(130,70).R -gt 190) {
+        throw 'Expected a centered workspace choice over a dimmed desktop'
     }
-    $null = Find-WivreWorkspaceAction $Window '^All features\b'
-    Start-Sleep -Milliseconds 450
+    Select-WivreAction $Window $Origin $x $y
+    $Screen.CopyFromScreen($Origin,[System.Drawing.Point]::Empty,$Image.Size)
+    $action = [WivreWindow]::ContinuePosition($Image)
+    if ($action.IsEmpty) {throw 'Device confirmation is not visible'}
+    Select-WivreAction $Window $Origin $action.X $action.Y
+    $Screen.CopyFromScreen($Origin,[System.Drawing.Point]::Empty,$Image.Size)
+    if ($Image.GetPixel(130,70).R -lt 195 -or $Image.GetPixel(316,25).R -lt 195) {
+        throw 'Expected the workspace with the modal backdrop removed'
+    }
     Write-Output 'PASS selected Personal, confirmed the device and reached the workspace'
 }
 # The hosted desktop can be narrower than the wide layout. Keep the right
@@ -311,7 +321,7 @@ while ([DateTime]::UtcNow -lt $limit) {
         if ($painted -and ($Contrast -or $values[2] -lt 4)) {
             if ($View -eq "workspace") {
                 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted') {throw 'Personal workspace needs an isolated runner'}
-                Open-WivrePersonalWorkspace $handle
+                Open-WivrePersonalWorkspace $handle $pt $graphics $bitmap
                 $graphics.CopyFromScreen($pt, [System.Drawing.Point]::Empty, $rect.Size)
                 $bitmap.Save((Join-Path (Split-Path $OutputFile) 'windows-personal.png'), [System.Drawing.Imaging.ImageFormat]::Png)
                 Confirm-WivreWorkspaceWindow $handle
