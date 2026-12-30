@@ -45,6 +45,10 @@ const (
 	formSaved       = "Saved. Restarting…"
 	formDSNEmpty    = "DSN is empty"
 	formPortInvalid = "Port must be from 1 to 65535"
+	formForeignDB   = "Choose an empty database or an existing Wivre data directory."
+	formSQLiteDSN   = "Choose a SQLite file or leave the field blank to use the default."
+	formMySQLDSN    = "Enter a MySQL DSN in the format shown below."
+	formPostgresDSN = "Enter a PostgreSQL URL or connection parameters."
 )
 
 // startOffline opens the panel on settings with why the server did not
@@ -174,6 +178,14 @@ func formStatusText(status string) string {
 		return locales.SavedRestarting()
 	case formDSNEmpty:
 		return locales.DsnEmpty()
+	case formForeignDB:
+		return localized("该数据库不属于 Wivre。请选择空库或 Wivre 的数据目录。", formForeignDB)
+	case formSQLiteDSN:
+		return localized("请选择 SQLite 文件，或留空使用默认位置。", formSQLiteDSN)
+	case formMySQLDSN:
+		return localized("请输入下方示例格式的 MySQL 连接地址。", formMySQLDSN)
+	case formPostgresDSN:
+		return localized("请输入 PostgreSQL 连接地址或连接参数。", formPostgresDSN)
 	case formPortInvalid:
 		return locales.PortInvalid()
 	default:
