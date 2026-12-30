@@ -15,6 +15,7 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
+import { AutomaticPriceList } from './automatic-price-list';
 import { ModelPriceEditor } from '@/components/model-price-editor';
 import { PriceScheduleEditor } from '@/components/price-schedule-editor';
 import { useProvidersData } from '@/features/models/data/providers';
@@ -452,8 +453,11 @@ function mapSaveInputsToFormData(inputs: SaveChannelModelPriceInput[]): PriceFor
 
 function normalizeProviderKeyFromChannelType(type?: string | null) {
   if (!type) return '';
-  const first = type.split('_')[0] || '';
-  return first;
+  const brand = type.split('_')[0];
+  if (brand === 'codex') return 'openai';
+  if (brand === 'claudecode') return 'anthropic';
+  if (brand === 'antigravity' || brand === 'gemini') return 'google';
+  return brand || '';
 }
 
 function getProviderModelLabel(model: ProviderModel) {
@@ -463,18 +467,14 @@ function getProviderModelLabel(model: ProviderModel) {
 }
 
 function findProviderModelById(providersData: ProvidersData, modelId: string, providerId?: string) {
-  const provider = providerId ? providersData.providers[providerId] : undefined;
-  if (provider?.models?.length) {
-    const found = provider.models.find((m) => m.id === modelId);
-    if (found) return { providerId, model: found };
-  }
-
-  for (const [pid, p] of Object.entries(providersData.providers)) {
-    const found = (p.models || []).find((m) => m.id === modelId);
-    if (found) return { providerId: pid, model: found };
-  }
-
-  return null;
+  const matches = Object.entries(providersData.providers)
+    .flatMap(([id, provider]) => (provider.models || []).filter(model => model.id === modelId && model.cost &&
+      [model.cost.input, model.cost.output, model.cost.cache_read, model.cost.cache_write].some(value => value != null))
+      .map(model => ({ providerId: id, model })));
+  const exact = matches.filter(match => match.providerId === providerId);
+  if (exact.length === 1) return exact[0];
+  if (providerId && providersData.providers[providerId]) return null;
+  return matches.length === 1 ? matches[0] : null;
 }
 
 function buildItemsFromProviderModel(
@@ -499,13 +499,6 @@ function buildItemsFromProviderModel(
   if (cost?.output != null) pushUsagePerUnit('completion_tokens', cost.output);
   if (cost?.cache_read != null) pushUsagePerUnit('prompt_cached_tokens', cost.cache_read);
   if (cost?.cache_write != null) pushUsagePerUnit('prompt_write_cached_tokens', cost.cache_write);
-
-  if (items.length === 0) {
-    items.push({
-      itemCode: 'prompt_tokens',
-      pricing: { mode: 'usage_per_unit', usagePerUnit: '0' },
-    });
-  }
 
   return items;
 }
@@ -688,7 +681,9 @@ export function ChannelsModelPriceDialog() {
   const { open, setOpen, currentRow } = useChannels();
   const { data: settings } = useGeneralSettings();
   const isOpen = open === 'price';
-  const { data: currentPrices, isLoading } = useChannelModelPrices(currentRow?.id || '');
+  const [custom, setCustom] = useState(false);
+  useEffect(() => { setCustom(false); }, [isOpen, currentRow?.id]);
+  const { data: currentPrices, isLoading, isError: pricesFailed } = useChannelModelPrices(isOpen ? currentRow?.id || '' : '');
   const savePrices = useSaveChannelModelPrices();
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
 
@@ -710,6 +705,7 @@ export function ChannelsModelPriceDialog() {
 
   const priceListRef = useRef<HTMLDivElement>(null);
   const rowVirtualizer = useVirtualizer({
+    enabled: custom,
     count: fields.length,
     getScrollElement: () => priceListRef.current,
     estimateSize: () => 300,
@@ -747,7 +743,7 @@ export function ChannelsModelPriceDialog() {
     return value;
   }, [supportedModels, watchedPrices]);
 
-  const { data: providersData } = useProvidersData();
+  const { data: providersData } = useProvidersData(isOpen && custom);
 
   const providerOptions = useMemo(
     () =>
@@ -1057,6 +1053,7 @@ export function ChannelsModelPriceDialog() {
   );
 
   const addPrice = useCallback(() => {
+    setCustom(true);
     // New card is appended at the end; scroll into view once it renders.
     pendingScrollToNewCardRef.current = true;
     append({
@@ -1075,8 +1072,9 @@ export function ChannelsModelPriceDialog() {
   const removePrice = useCallback((index: number) => remove(index), [remove]);
 
   const requireExchangeRate = useCallback(() => {
-    if (exchangeRate === null) {
+    if (!isValidDefaultExchangeRate(exchangeRate)) {
       toast.error(t('price.apply.exchangeRateRequired'));
+      return null;
     }
     return exchangeRate;
   }, [exchangeRate, t]);
@@ -1093,6 +1091,10 @@ export function ChannelsModelPriceDialog() {
   const applyProviderModelById = useCallback(
     (modelId: string, providerId?: string) => {
       if (!providersData) return;
+      if (!supportedModels.includes(modelId)) {
+        toast.error(t('price.apply.notFound', { modelId }));
+        return;
+      }
       const found = findProviderModelById(providersData, modelId, providerId);
       if (!found) {
         toast.error(t('price.apply.notFound', { modelId }));
@@ -1118,7 +1120,7 @@ export function ChannelsModelPriceDialog() {
       });
       toast.success(t('price.apply.added', { modelId }));
     },
-    [append, applyProviderModelToIndex, getValues, providersData, t, multiplier, requireExchangeRate]
+    [append, applyProviderModelToIndex, getValues, providersData, t, multiplier, requireExchangeRate, supportedModels]
   );
 
   const onModelSelected = useCallback(
@@ -1232,15 +1234,40 @@ export function ChannelsModelPriceDialog() {
           <DialogDescription>{t('price.description', { name: currentRow?.name })}</DialogDescription>
         </DialogHeader>
 
+        <div className='flex shrink-0 gap-2 border-b' role='group' aria-label={t('price.title')}>
+          {([false, true] as const).map(edit => <button type='button' key={String(edit)} aria-pressed={custom === edit}
+            data-testid={edit ? 'price-custom' : 'price-automatic'} disabled={!currentPrices} onClick={() => setCustom(edit)}
+            className='min-h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground'>
+            {edit ? t('price.auto.manual', { count: fields.length }) : t('price.auto.title')}
+          </button>)}
+        </div>
+        {pricesFailed && <p role='alert'>{t('price.auto.failed')}</p>}
+        {!custom && currentRow && currentPrices && (
+          <AutomaticPriceList channel={currentRow.id} currency={settings?.currencyCode}
+            overrides={new Set((watchedPrices ?? []).map(item => item?.modelId ?? ''))}
+            onCustomize={link => {
+              setCustom(true);
+              pendingScrollToNewCardRef.current = true;
+              append({
+                modelId: link.modelID,
+                price: link.price ? mapPriceToForm(link.price) : {
+                  items: [{ itemCode: 'prompt_tokens', pricing: { mode: 'usage_per_unit', usagePerUnit: '' } }],
+                },
+              });
+            }} />
+        )}
+        {!custom && isLoading && <p role='status'>{t('common.loading')}</p>}
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit, onSubmitError)} className='flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden'>
+          <form onSubmit={form.handleSubmit(onSubmit, onSubmitError)}
+            className={custom ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'hidden'}>
             <Card className='mb-4 max-h-[15vh] shrink-0 overflow-y-auto md:max-h-none md:overflow-visible'>
               <CardContent className='pt-0 md:pt-4'>
                 <div className='text-muted-foreground mb-3 text-xs'>{t('price.apply.usdHint')}</div>
                 <div className='grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_80px_auto_auto] md:items-end'>
                   <div className='min-w-0' data-testid='price-provider'>
-                    <FormLabel className='text-sm'>{t('price.apply.provider')}</FormLabel>
+                    <label htmlFor='price-provider-picker' className='text-sm'>{t('price.apply.provider')}</label>
                     <AutoCompleteSelect
+                      inputProps={{ id: 'price-provider-picker' }}
                       selectedValue={selectedProviderId}
                       onSelectedValueChange={(value) => {
                         setSelectedProviderId(value);
@@ -1254,8 +1281,9 @@ export function ChannelsModelPriceDialog() {
                     />
                   </div>
                   <div className='min-w-0'>
-                    <FormLabel className='text-sm'>{t('price.apply.model')}</FormLabel>
+                    <label htmlFor='price-model-picker' className='text-sm'>{t('price.apply.model')}</label>
                     <AutoCompleteSelect
+                      inputProps={{ id: 'price-model-picker' }}
                       selectedValue={selectedModelId}
                       onSelectedValueChange={(value) => {
                         setSelectedModelId(value);
@@ -1331,13 +1359,10 @@ export function ChannelsModelPriceDialog() {
                             missed += 1;
                             return;
                           }
-                          const existingIndex = prices.findIndex((p) => p?.modelId === modelId);
-                          if (existingIndex >= 0) {
-                            applyProviderModelToIndex(existingIndex, found.model, rate);
+                          if (existingModelIds.has(modelId)) {
                             applied += 1;
                             return;
                           }
-                          if (existingModelIds.has(modelId)) return;
                           append({
                             modelId,
                             price: { items: buildItemsFromProviderModel(found.model, multiplier, rate) },
@@ -1409,11 +1434,11 @@ export function ChannelsModelPriceDialog() {
 
             <DialogFooter pinned align='between' className='mt-6'>
               <div className='flex flex-wrap items-center gap-2'>
-                <Button type='button' variant='outline' data-testid='price-add-button' onClick={addPrice}>
+                <Button type='button' variant='outline' data-testid={custom ? 'price-add-button' : undefined} onClick={addPrice}>
                   <IconPlus className='mr-2 h-4 w-4' />
                   {t('price.addPrice')}
                 </Button>
-                <Button type='button' variant='outline' onClick={handleExport} disabled={!currentPrices}>
+                <Button type='button' variant='outline' onClick={handleExport} disabled={!currentPrices?.length}>
                   <IconDownload className='mr-2 h-4 w-4' />
                   {t('price.export.button')}
                 </Button>
@@ -1443,13 +1468,19 @@ export function ChannelsModelPriceDialog() {
                 <Button type='button' variant='ghost' onClick={handleClose}>
                   {t('common.buttons.cancel')}
                 </Button>
-                <Button type='submit' disabled={savePrices.isPending}>
+                <Button type='submit' disabled={savePrices.isPending || !currentPrices}>
                   {t('common.buttons.save')}
                 </Button>
               </div>
             </DialogFooter>
           </form>
         </Form>
+        {!custom && <DialogFooter pinned align='between'>
+          <Button type='button' variant='outline' disabled={!currentPrices} data-testid='price-add-button' onClick={addPrice}>
+            <IconPlus aria-hidden />{t('price.addPrice')}
+          </Button>
+          <Button type='button' onClick={handleClose}>{t('common.close')}</Button>
+        </DialogFooter>}
       </DialogContent>
     </Dialog>
   );

@@ -631,6 +631,7 @@ edited	frontend/src/features/auth/sign-in/index.tsx	frontend/src/features/auth/s
 edited	frontend/src/features/auth/sign-in/login-styles.css	frontend/src/features/auth/sign-in/login-styles.css
 edited	frontend/src/features/auth/sign-up/components/sign-up-form.tsx	frontend/src/features/auth/sign-up/components/sign-up-form.tsx
 edited	frontend/src/features/auth/sign-up/index.tsx	frontend/src/features/auth/sign-up/index.tsx
+added	-	frontend/src/features/channels/components/automatic-price-list.tsx
 added	-	frontend/src/features/channels/components/channel-editor.css
 edited	frontend/src/features/channels/components/channel-expanded-row.tsx	frontend/src/features/channels/components/channel-expanded-row.tsx
 edited	frontend/src/features/channels/components/channel-health-cell.tsx	frontend/src/features/channels/components/channel-health-cell.tsx
@@ -650,6 +651,7 @@ edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx
 edited	frontend/src/features/channels/components/data-table-view-options.tsx	frontend/src/features/channels/components/data-table-view-options.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
+added	-	frontend/src/features/channels/data/automatic-prices.ts
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts
@@ -706,6 +708,7 @@ edited	frontend/src/features/models/components/models-columns.tsx	frontend/src/f
 omitted	frontend/src/features/models/components/models-onboarding-flow.tsx	-
 edited	frontend/src/features/models/components/models-table.tsx	frontend/src/features/models/components/models-table.tsx
 edited	frontend/src/features/models/components/models-unassociated-dialog.tsx	frontend/src/features/models/components/models-unassociated-dialog.tsx
+edited	frontend/src/features/models/data/providers.ts	frontend/src/features/models/data/providers.ts
 edited	frontend/src/features/models/data/schema.ts	frontend/src/features/models/data/schema.ts
 edited	frontend/src/features/models/index.tsx	frontend/src/features/models/index.tsx
 edited	frontend/src/features/onboarding/auto-disable-channel-onboarding-flow.tsx	frontend/src/features/onboarding/auto-disable-channel-onboarding-flow.tsx

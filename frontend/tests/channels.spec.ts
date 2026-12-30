@@ -1018,6 +1018,7 @@ test.describe('Admin Channels Management', () => {
       await openRowAction(page, row, /模型价格|Model Price/i)
       const dialog = page.getByTestId('channel-price-dialog')
       await expect(dialog).toBeVisible()
+      await dialog.getByTestId('price-custom').click()
       return dialog
     }
 
@@ -1051,7 +1052,7 @@ test.describe('Admin Channels Management', () => {
       releaseCatalog()
       await expect(dialog.getByTestId('price-provider').getByRole('combobox')).toHaveValue('Test catalog')
       await expect(rate).toHaveJSProperty('valueAsNumber', 7)
-      const fill = dialog.getByRole('button', { name: /Match & Fill|一键匹配并填充/i })
+      const fill = dialog.getByRole('button', { name: /Fill missing prices|补全空缺价格/i })
       const promptPrice = dialog.getByTestId('price-per-unit-prompt_tokens')
       await fill.click()
       await expect(promptPrice).toHaveValue('14.0000')
@@ -1063,7 +1064,7 @@ test.describe('Admin Channels Management', () => {
       await rate.fill('0')
       await expect(dialog.getByTestId('price-set-default-exchange-rate')).toBeDisabled()
       await fill.click()
-      await expect(promptPrice).toHaveValue('0.0000')
+      await expect(promptPrice).toHaveValue(/^14(?:\.0+)?$/)
     })
 
     test('does not switch a card to a catalog model while the exchange rate is unknown', async ({ page }) => {
