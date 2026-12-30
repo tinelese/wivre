@@ -243,7 +243,9 @@ export async function localizedControls({ page, output, base, visit, gql, select
     const ready = await container.locator('svg .recharts-line-dot,svg .recharts-line-curve,svg .recharts-bar-rectangle path')
       .first().waitFor({ state: 'attached', timeout: 7000 }).then(() => true, () => false);
     plots[name] = await container.evaluate(el => ({
-      nodes: [el, ...el.querySelectorAll('div,svg,g,path,circle')].slice(0, 24).map(node => {
+      width: el.clientWidth,
+      surface: el.querySelector('svg.recharts-surface')?.getBoundingClientRect().width ?? 0,
+      nodes: [el, ...el.querySelectorAll('div,svg')].slice(0, 8).map(node => {
         const {width, height} = node.getBoundingClientRect();
         const css = getComputedStyle(node);
         return [node.tagName,node.getAttribute('class'),Math.round(width),Math.round(height),css.visibility,css.opacity];
@@ -253,6 +255,8 @@ export async function localizedControls({ page, output, base, visit, gql, select
     }));
     writeFileSync(join(dest, 'chart-layout.json'), JSON.stringify(plots, null, 2));
     await capture('plot-' + name);
+    assert.ok(plots[name].width > 160 && Math.abs(plots[name].width - plots[name].surface) <= 1,
+      'chart surface does not fill ' + name);
     assert.ok(ready && plots[name].marks > 0, 'no chart marks visible at ' + name);
   }
   const capture = async name => {
