@@ -26,7 +26,7 @@ export function LanguageSwitch() {
       </DropdownMenuTrigger>
       <DropdownMenuContent align='end'>
         {isDeviceSession() && (
-          <DropdownMenuItem onClick={() => changeLanguage('system')}>{t('theme.font.followSystem')}</DropdownMenuItem>
+          <DropdownMenuItem onClick={() => changeLanguage('system')}>{t('language.followSystem')}</DropdownMenuItem>
         )}
         {languages.map((language) => (
           <DropdownMenuItem

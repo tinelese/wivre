@@ -11,6 +11,7 @@ test('first paint respects saved preferences and survives unavailable or invalid
     [{ 'wivre-ui-theme': 'light', 'wivre-ui-color-scheme': 'starry' }, true, ['light', 'wivre']],
     [{ 'wivre-ui-theme': 'dark', 'wivre-ui-color-scheme': 'blue' }, false, ['dark', 'wivre']],
     [{ 'wivre-ui-theme': 'system' }, true, ['dark', 'wivre']],
+    [{ 'wivre-ui-theme': 'system', 'wivre-ui-font': 'serif', 'wivre-ui-color-scheme': 'cream' }, false, ['light', 'wivre']],
     [{ 'wivre-ui-theme': 'invalid', 'wivre-ui-color-scheme': 'invalid' }, false, ['light', 'wivre']],
     [{ 'wivre-ui-color-scheme': 'claude' }, true, ['dark', 'wivre']],
     [{ 'wivre-ui-color-scheme': 'wivre' }, false, ['light', 'wivre']],
