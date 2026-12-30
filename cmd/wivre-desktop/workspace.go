@@ -99,6 +99,7 @@ type workspaceWindow struct {
 	drag    *dragBounds
 	timer   *time.Timer
 	retries int
+	observing bool
 }
 
 func (w *workspaceWindow) Page() *mygo.Page {
@@ -227,9 +228,12 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 		w.Window.OnResize(func() { w.updateInsets() })
 		w.Window.Invalidate()
 	}
-	w.Page().OnDOMReady(func() {
-		go w.observeChrome(w.Page(), local)
-	})
+	// WebView2 may finish loading without forwarding the untrusted
+	// page's DOM-ready event. Both paths share one observer.
+	observe := func() { w.startChromeObserver(local) }
+	w.Page().OnDOMReady(observe)
+	w.Page().OnDidFinishLoad(observe)
+	time.AfterFunc(time.Second, observe)
 	w.Page().SetWindowOpenHandler(func(e mygo.WindowOpenRequest) *mygo.WindowOptions {
 		if e.UserInitiated && accountConsentURL(e.URL) {
 			w.Update(func() {

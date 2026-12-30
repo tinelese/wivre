@@ -30,11 +30,27 @@ func panelChoice(choice string) (string, bool) {
 	}
 }
 
+func (w *workspaceWindow) startChromeObserver(local *shell) {
+	w.mu.Lock()
+	if w.observing || w.IsDestroyed() {
+		w.mu.Unlock()
+		return
+	}
+	w.observing = true
+	w.mu.Unlock()
+	go w.observeChrome(w.Page(), local)
+}
+
 // The WebView remains untrusted. Wait for a DOM notification rather than
 // polling or exposing a native method or an HTTP endpoint. Eval ends on
 // navigation or close. A remote gateway can only signal a layout change.
 func (w *workspaceWindow) observeChrome(page *mygo.Page, local *shell) {
 	defer recoverLog("observe workspace chrome")
+	defer func() {
+		w.mu.Lock()
+		w.observing = false
+		w.mu.Unlock()
+	}()
 	var revision uint64
 	var previous string
 	for {
