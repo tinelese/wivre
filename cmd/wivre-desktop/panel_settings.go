@@ -29,6 +29,7 @@ const (
 type settingsForm struct {
 	kind    int
 	dsn     string
+	drafts  map[int]string
 	port    string
 	lan     bool
 	showDSN bool
@@ -74,8 +75,24 @@ func (s *shell) closeSettings() {
 	if s.offline {
 		return
 	}
-	s.form.seq++
+	s.form = settingsForm{seq: s.form.seq + 1}
 	s.page = pageOverview
+}
+
+// changeDatabase keeps a draft for each driver only for this visit. A
+// connection string is never reinterpreted as a different kind of database.
+func (s *shell) changeDatabase(next int) {
+	if next == s.form.kind || next < 0 || next >= len(dbKinds) {
+		return
+	}
+	if s.form.drafts == nil {
+		s.form.drafts = make(map[int]string, len(dbKinds))
+	}
+	s.form.drafts[s.form.kind] = s.form.dsn
+	s.form.kind = next
+	s.form.dsn = s.form.drafts[next]
+	s.form.showDSN = false
+	s.formEdited()
 }
 
 // formConfig is the database the form describes. An empty SQLite DSN is
@@ -101,6 +118,10 @@ func (s *shell) testDatabase(save bool) {
 		return
 	}
 	cfg := s.formConfig()
+	if err := validateDesktopDSN(cfg); err != nil {
+		s.form.status, s.form.tone = err.Error(), toneDanger
+		return
+	}
 	lan := s.form.lan
 	s.form.seq++
 	seq := s.form.seq
@@ -110,27 +131,35 @@ func (s *shell) testDatabase(save bool) {
 		defer recoverLog("desktop settings ping")
 		err := pingDB(context.Background(), cfg)
 		s.win.Update(func() {
-			if seq != s.form.seq {
-				return
+			if s.finishDatabaseTest(seq, save, desktopSettings{Port: port, LAN: lan, DB: cfg}, err) {
+				mygo.App.Relaunch()
 			}
-			s.form.busy = false
-			if err != nil {
-				s.form.status, s.form.tone = err.Error(), toneDanger
-				return
-			}
-			if !save {
-				s.form.status, s.form.tone = formConnected, toneSuccess
-				return
-			}
-			if err := writeDesktopSettings(s.configPath, desktopSettings{Port: port, LAN: lan, DB: cfg}); err != nil {
-				log.Warn(context.Background(), "desktop config not saved", log.Cause(err))
-				s.form.status, s.form.tone = err.Error(), toneDanger
-				return
-			}
-			s.form.status, s.form.tone = formSaved, toneSuccess
-			mygo.App.Relaunch()
 		})
 	}()
+}
+
+// The UI thread alone may persist a successful check. Check the generation
+// even after moving away and back to the very same database.
+func (s *shell) finishDatabaseTest(seq uint64, save bool, checked desktopSettings, err error) bool {
+	if seq != s.form.seq || !s.form.busy {
+		return false
+	}
+	s.form.busy = false
+	if err != nil {
+		s.form.status, s.form.tone = err.Error(), toneDanger
+		return false
+	}
+	if !save {
+		s.form.status, s.form.tone = formConnected, toneSuccess
+		return false
+	}
+	if err := writeDesktopSettings(s.configPath, checked); err != nil {
+		log.Warn(context.Background(), "desktop config not saved", log.Cause(err))
+		s.form.status, s.form.tone = err.Error(), toneDanger
+		return false
+	}
+	s.form.status, s.form.tone = formSaved, toneSuccess
+	return true
 }
 
 // formStatusText is a known settings status in the language the app shows.
@@ -156,7 +185,7 @@ func formStatusText(status string) string {
 func (s *shell) formEdited() {
 	s.form.seq++
 	s.form.busy = false
-	s.form.status = ""
+	s.form.status, s.form.tone = "", toneMuted
 }
 
 func (s *shell) settingsView(c *ui.Context, p panelPalette) {
@@ -218,21 +247,22 @@ func (s *shell) startBanner(c *ui.Context, p panelPalette) {
 }
 
 func (s *shell) databaseCard(c *ui.Context, p panelPalette) {
-	kind := dbKinds[s.form.kind]
 	card(c, p).Padding(12).Gap(10).Children(func() {
 		sectionLabel(c, p, locales.Database())
 		labels := make([]string, len(dbKinds))
 		for i, k := range dbKinds {
 			labels[i] = k.Label
 		}
-		if segmented(c, p, &s.form.kind, labels...) {
-			s.formEdited()
+		selected := s.form.kind
+		if segmented(c, p, &selected, labels...) {
+			s.changeDatabase(selected)
 		}
+		kind := dbKinds[s.form.kind]
 
 		ui.Column(c).Gap(6).Children(func() {
 			ui.Text(c, locales.Dsn()).FontSize(12).TextColor(p.muted)
 			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-				input := ui.TextInput(c, &s.form.dsn).Grow(1).MinWidth(0).Font("monospace").FontSize(11.5).
+				input := ui.TextInput(c.Key("dsn-"+kind.Dialect), &s.form.dsn).Grow(1).MinWidth(0).Font("monospace").FontSize(11.5).
 					Placeholder(kind.Example).Label(locales.Dsn())
 				if !s.form.showDSN && kind.Dialect != "sqlite3" {
 					input.Password()

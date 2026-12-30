@@ -212,8 +212,8 @@ func parseListenPort(value string) (int, error) {
 
 // pingDB checks that the server could open cfg, within dbPingTimeout.
 func pingDB(ctx context.Context, cfg dbConfig) error {
-	if strings.TrimSpace(cfg.DSN) == "" {
-		return errors.New(formDSNEmpty)
+	if err := validateDesktopDSN(cfg); err != nil {
+		return err
 	}
 	ctx, cancel := context.WithTimeout(ctx, dbPingTimeout)
 	defer cancel()
@@ -222,4 +222,35 @@ func pingDB(ctx context.Context, cfg dbConfig) error {
 		return errors.New(localized("该数据库不属于 Wivre。请选择空库或 Wivre 的数据目录。", "Choose an empty database or an existing Wivre data directory."))
 	}
 	return err
+}
+
+// Reject obvious cross-driver pastes before opening a connection or letting
+// SQLite create a file with a server connection string as its name. Leave
+// accepted URL and keyword formats to their own drivers.
+func validateDesktopDSN(cfg dbConfig) error {
+	value := strings.ToLower(strings.TrimSpace(cfg.DSN))
+	if value == "" {
+		return errors.New(formDSNEmpty)
+	}
+	sqlite := strings.HasPrefix(value, "file:") || value == ":memory:" ||
+		(len(value) >= 3 && value[1] == ':' && (value[2] == '\\' || value[2] == '/'))
+	mysql := strings.Contains(value, "@tcp(") || strings.Contains(value, "@unix(") ||
+		strings.HasPrefix(value, "tcp(") || strings.HasPrefix(value, "unix(") || strings.HasPrefix(value, "mysql://")
+	postgres := strings.HasPrefix(value, "postgres://") || strings.HasPrefix(value, "postgresql://") ||
+		strings.HasPrefix(value, "host=") || strings.HasPrefix(value, "dbname=") || strings.HasPrefix(value, "user=")
+	switch dbKindIndex(cfg.Dialect) {
+	case 0:
+		if postgres || mysql {
+			return errors.New(localized("请选择 SQLite 文件，或留空使用默认位置。", "Choose a SQLite file or leave the field blank to use the default."))
+		}
+	case 1:
+		if sqlite || postgres || strings.HasPrefix(value, "mysql://") {
+			return errors.New(localized("请输入下方示例格式的 MySQL 连接地址。", "Enter a MySQL DSN in the format shown below."))
+		}
+	case 2:
+		if sqlite || mysql {
+			return errors.New(localized("请输入 PostgreSQL 连接地址或连接参数。", "Enter a PostgreSQL URL or connection parameters."))
+		}
+	}
+	return nil
 }
