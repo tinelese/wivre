@@ -476,8 +476,12 @@ func (r *mutationResolver) ResetClaudeCodeSafeguardsSettings(ctx context.Context
 
 // Providers is the resolver for the providers field.
 func (r *providerQuotaCollectionSettingsResolver) Providers(ctx context.Context, obj *biz.ProviderQuotaCollectionSettings) ([]*biz.ProviderQuotaCollectionProvider, error) {
-	providers := make([]*biz.ProviderQuotaCollectionProvider, 0, len(obj.Providers))
-	for _, providerType := range biz.SupportedProviderQuotaTypes() {
+	types, err := r.providerQuotaService.CollectionProviderTypes(ctx)
+	if err != nil {
+		return nil, err
+	}
+	providers := make([]*biz.ProviderQuotaCollectionProvider, 0, len(types))
+	for _, providerType := range types {
 		providers = append(providers, &biz.ProviderQuotaCollectionProvider{
 			Provider: providerType,
 			Enabled:  obj.Providers[providerType],

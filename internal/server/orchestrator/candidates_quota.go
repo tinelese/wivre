@@ -143,6 +143,21 @@ func (g *QuotaRoutingGate) evaluate(
 		return decision
 	}
 
+	// Reuse the existing routing choice. A template alone never changes
+	// routing, and an unavailable local aggregate cannot disable a channel.
+	if settings := candidate.Channel.Settings; settings != nil && settings.UsageBudget != nil {
+		if provider, ok := g.provider.(interface {
+			BudgetUsage(context.Context, int, *objects.ChannelBudget) (*biz.ChannelBudgetUsage, error)
+		}); ok {
+			budget, err := provider.BudgetUsage(ctx, candidate.Channel.ID, settings.UsageBudget)
+			if err == nil && budget != nil && budget.Exhausted {
+				decision.state = provider_quota.RoutingExhausted
+				decision.reason = "channel_budget_exhausted"
+				return decision
+			}
+		}
+	}
+
 	status := g.provider.GetQuotaStatus(ctx, candidate.Channel.ID)
 	if status == nil {
 		decision.keepPhaseOne = true

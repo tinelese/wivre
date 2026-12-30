@@ -1295,6 +1295,7 @@ added	-	internal/mobile/gateway.go
 added	-	internal/mobile/gateway_test.go
 edited	internal/objects/channel.go	internal/objects/channel.go
 added	-	internal/objects/channel_budget.go
+added	-	internal/objects/channel_budget_test.go
 edited	internal/objects/condition.go	internal/objects/condition.go
 edited	internal/objects/plugin.go	internal/objects/plugin.go
 edited	internal/objects/plugin_hooks.go	internal/objects/plugin_hooks.go
@@ -1525,6 +1526,7 @@ edited	internal/server/biz/channel_auto_disable.go	internal/server/biz/channel_a
 edited	internal/server/biz/channel_auto_disable_test.go	internal/server/biz/channel_auto_disable_test.go
 edited	internal/server/biz/channel_auto_model_price_test.go	internal/server/biz/channel_auto_model_price_test.go
 added	-	internal/server/biz/channel_budget.go
+added	-	internal/server/biz/channel_budget_test.go
 edited	internal/server/biz/channel_bulk.go	internal/server/biz/channel_bulk.go
 edited	internal/server/biz/channel_bulk_test.go	internal/server/biz/channel_bulk_test.go
 edited	internal/server/biz/channel_credential_recovery_test.go	internal/server/biz/channel_credential_recovery_test.go
