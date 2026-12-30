@@ -1,5 +1,19 @@
 # Wivre preview and recovery
 
+## Beta25 candidate
+
+[Candidate cdf59306e7](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [Download hashes](docs/beta25/SHA256SUMS) · [Measurements](docs/beta25/verification.json) · [Installer recording](docs/beta25/setup-flow.mp4) · [Gallery](WIVRE-DESIGN.md) · [Verification by platform](WIVRE-STATUS.md)
+
+Back up the application, data directory, settings and external objects together. Open a separate copy first. The gateway converts Wivre Beta23 history and rejects databases belonging to AxonHub. To roll back, use a separate copy of the original snapshot. Beta24 local budgets no longer affect routing. See [recovery](RECOVERY.md).
+
+The five sections of the channel editor retain draft changes and leave existing credentials untouched when changing other fields. The gateway looks up known model prices automatically and leaves unmatched models unpriced. A [provider extension](docs/en/development/plugins.md#query-a-provider-balance) can describe a read-only balance endpoint. The tests use a loopback HTTPS provider. A narrowly matched Responses 400 error is eligible for a single replay before output if full history and the retry policy allow it. The exact upstream rejection has not been reproduced with a live account.
+
+The [Windows test](https://github.com/tinelese/wivre-recovery/actions/runs/52731176400) covers the installed package, folder selection, desktop dragging and restoration. The [animation fixture](https://github.com/tinelese/wivre-recovery/actions/runs/52727422248) tracks light and shadow while progress is stationary. Windows Server uses the opaque fallback. Windows 11 desktop transparency still needs a physical check.
+
+The package passed 639 web unit tests and 188 browser checks. The [large synthetic run](https://github.com/tinelese/wivre-recovery/actions/runs/52731182932) replayed 33,000 request and reply pairs after an offline copy, checked usage totals and reopened an independent pre-upgrade snapshot with Beta23. Debug APKs keep separate app data. Release upgrades used temporary test signatures on emulators. Distribution signing, physical OEM devices and real provider accounts remain unverified.
+
+Earlier results follow.
+
 ## Beta23 candidate
 
 [Candidate b442edccdb](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371) · [SHA-256 manifest](docs/beta23/SHA256SUMS) · [Verified measurements](docs/beta23/verification.json) · [Installer and workspace gallery](WIVRE-DESIGN.md) · [Downloads and verification](WIVRE-STATUS.md)

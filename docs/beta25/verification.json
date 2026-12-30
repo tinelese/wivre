@@ -1,0 +1,4644 @@
+{
+  "candidate": {
+    "run": 52728060357,
+    "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+    "version": "1.0.0-beta25",
+    "gatewaySHA256": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e",
+    "artifacts": {
+      "windows": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233151196",
+      "android-x86_64": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656",
+      "android-armeabi-v7a": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853",
+      "linux": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996783",
+      "macos": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232797522",
+      "android-arm64-v8a": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723",
+      "review": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232666563",
+      "android-x86": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721"
+    }
+  },
+  "fixture": "https://github.com/tinelese/wivre-recovery/actions/runs/52727422248",
+  "workspaceRegression": 52731290526,
+  "runs": {
+    "windows-2025": 52731176400,
+    "history-10g": 52731182932,
+    "macos-15": 52731190815,
+    "macos-26": 52731198697,
+    "35tablet": 52731206986,
+    "35phone": 52731214226,
+    "reading": 52731221846,
+    "24phone": 52731228840,
+    "ubuntu-24.04": 52731236402,
+    "macos-26-intel": 52731243624,
+    "35upgrade": 52731250987,
+    "24upgrade": 52731259490,
+    "37.2upgrade": 52731266876,
+    "migration": 52731275155,
+    "serial": 52731282891,
+    "workspace": 52731290526
+  },
+  "desktop": {
+    "windows-2025": {
+      "os": "Windows",
+      "release": "2025Server",
+      "arch": "AMD64",
+      "checks": [
+        "Candidate setup follows the OS language and message font and returns the chosen path",
+        "Interactive setup displays Wivre artwork before installation",
+        "Windows UI Automation names, focus order and live system contrast in the installer and chooser",
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Rendered both actions in the updated chooser without starting the gateway",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests",
+        "Localized uninstall preview cancelled with application and uninstaller intact"
+      ],
+      "previousExecutableSHA256": "3550c1b78b7314a6f8e4c23794859d7c5aa7b2b66513423670d3d1983b3712c5",
+      "executableSHA256": "3d45ab89824b0ead3a75e56ad9b52212fe7430a3aad338a3a6df57bda19e3ab3",
+      "restored": true,
+      "differentBuild": true
+    },
+    "ubuntu-24.04": {
+      "os": "Linux",
+      "release": "7.0.0-1018-aws",
+      "arch": "x86_64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "b5485df1e3313961d4ebaade09dfe1b8e39741aaed076fbcfd2299b3d5f0f2de",
+      "executableSHA256": "addaaf5337d07bec15ecaed238ed16cc9ad0351192e9832d60a17aed56bae021",
+      "restored": true,
+      "differentBuild": true
+    },
+    "macos-15": {
+      "os": "Darwin",
+      "release": "24.6.0",
+      "arch": "arm64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "e63758975c7140c023648af1ea400d8ee0477f5fae37ea8ee2f7e117da81d7f8",
+      "executableSHA256": "72b7c9779b4db9a6be0626739cc408aa7ff19033e4d655fe36d7d12f01989b3b",
+      "restored": true,
+      "differentBuild": true
+    },
+    "macos-26": {
+      "os": "Darwin",
+      "release": "25.6.0",
+      "arch": "arm64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "e63758975c7140c023648af1ea400d8ee0477f5fae37ea8ee2f7e117da81d7f8",
+      "executableSHA256": "72b7c9779b4db9a6be0626739cc408aa7ff19033e4d655fe36d7d12f01989b3b",
+      "restored": true,
+      "differentBuild": true
+    },
+    "macos-26-intel": {
+      "os": "Darwin",
+      "release": "25.6.0",
+      "arch": "x86_64",
+      "checks": [
+        "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+        "Changed the installed build and retained identity, owner file and project",
+        "Opened the pre-update backup in another home with independent SQLite and log paths",
+        "Restarted the restored copy, verified separate writes and preserved original and backup file digests"
+      ],
+      "previousExecutableSHA256": "e63758975c7140c023648af1ea400d8ee0477f5fae37ea8ee2f7e117da81d7f8",
+      "executableSHA256": "72b7c9779b4db9a6be0626739cc408aa7ff19033e4d655fe36d7d12f01989b3b",
+      "restored": true,
+      "differentBuild": true
+    }
+  },
+  "android": {
+    "debug": {
+      "24phone": {
+        "checks": {
+          "debug": 15,
+          "deviceqa": 3
+        },
+        "canInstallSideBySide": true
+      },
+      "35phone": {
+        "checks": {
+          "debug": 19,
+          "deviceqa": 7
+        },
+        "canInstallSideBySide": true
+      },
+      "35tablet": {
+        "checks": {
+          "debug": 20,
+          "deviceqa": 7
+        },
+        "canInstallSideBySide": true
+      }
+    },
+    "releaseRehearsals": {
+      "24upgrade": {
+        "previous": {
+          "run": "52652277371",
+          "version": "1.0.0-beta23",
+          "versionCode": 1023,
+          "unsignedSha256": "f1572a250bdfa7cb6aa8429625059b3013e12a31f767780da54fcd3291121357"
+        },
+        "candidate": {
+          "run": "52728060357",
+          "version": "1.0.0-beta25",
+          "versionCode": 1025,
+          "unsignedSha256": "1c206066395946cae4e024a36bc8b521feacee998d7d7a113961d5e5a3aea541"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86",
+        "sdk": "24",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 6,
+        "passed": [
+          "Previous release installed and saved an offline HTTPS address",
+          "Prior native gateway initialized on demand and stopped explicitly",
+          "In-place update retained application UID, label, URL path and stopped state",
+          "Updated local service retained its database identity and reported the newer version",
+          "Local gateway responded after Home at 4, 8 and 12 seconds",
+          "Force-stop, manual restart and explicit stop preserved the same instance"
+        ]
+      },
+      "35upgrade": {
+        "previous": {
+          "run": "52652277371",
+          "version": "1.0.0-beta23",
+          "versionCode": 1023,
+          "unsignedSha256": "83853bf00bd7014643e1c881d046b58221d9b22bbb1d6ca042ea73f35bf01156"
+        },
+        "candidate": {
+          "run": "52728060357",
+          "version": "1.0.0-beta25",
+          "versionCode": 1025,
+          "unsignedSha256": "ecf9763538ce49cde3304e323fd3275a1865cdf8f64f8a41d90f01f0bf9f151e"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86_64",
+        "sdk": "35",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 7,
+        "passed": [
+          "Previous release installed and saved an offline HTTPS address",
+          "Prior native gateway initialized on demand and stopped explicitly",
+          "In-place update retained application UID, label, URL path and stopped state",
+          "Updated local service retained its database identity and reported the newer version",
+          "The updated browser retained Chinese and the selected personal workspace",
+          "Local gateway responded after Home at 4, 8 and 12 seconds",
+          "Force-stop, manual restart and explicit stop preserved the same instance"
+        ]
+      },
+      "37.2upgrade": {
+        "previous": {
+          "run": "52652277371",
+          "version": "1.0.0-beta23",
+          "versionCode": 1023,
+          "unsignedSha256": "83853bf00bd7014643e1c881d046b58221d9b22bbb1d6ca042ea73f35bf01156"
+        },
+        "candidate": {
+          "run": "52728060357",
+          "version": "1.0.0-beta25",
+          "versionCode": 1025,
+          "unsignedSha256": "ecf9763538ce49cde3304e323fd3275a1865cdf8f64f8a41d90f01f0bf9f151e"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86_64",
+        "sdk": "37",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 7,
+        "passed": [
+          "Previous release installed and saved an offline HTTPS address",
+          "Prior native gateway initialized on demand and stopped explicitly",
+          "In-place update retained application UID, label, URL path and stopped state",
+          "Updated local service retained its database identity and reported the newer version",
+          "The updated browser retained Chinese and the selected personal workspace",
+          "Local gateway responded after Home at 4, 8 and 12 seconds",
+          "Force-stop, manual restart and explicit stop preserved the same instance"
+        ]
+      }
+    },
+    "unit": 13,
+    "api24Retry": {
+      "cause": "The emulator Messenger process stopped and its system dialog covered the first Wivre screen.",
+      "firstAttempt": "https://github.com/tinelese/wivre-recovery/actions/runs/52731228840/attempts/1",
+      "appPackage": "com.google.android.apps.messaging",
+      "passedAttempt": 2,
+      "verifiedEvidence": 18232913145
+    }
+  },
+  "web": {
+    "unit": 639,
+    "browser": 188,
+    "axeViews": 26,
+    "axeViewsNeedingReview": 26,
+    "workspaceViews": 63,
+    "workspaceAxe": 57,
+    "touch": 45,
+    "automatedViolations": 0,
+    "reading": {
+      "views": 102,
+      "tabStops": 1172,
+      "points": 10170,
+      "belowThreshold": 0,
+      "maxSpillPixels": 0
+    },
+    "flows": [
+      "PASS first-run form, completed setup redirect and recovery round trip",
+      "PASS public screens and OIDC callback recovery 1440",
+      "PASS public screens and OIDC callback recovery 320",
+      "PASS login validation announces only rendered messages",
+      "PASS isolated login and reload",
+      "PASS help topics, storage shortcut and compatibility redirects",
+      "PASS Codex and Claude Code subpath previews",
+      "PASS bundled market selection, digest and enable",
+      "PASS all four marketplace packages installed with scoped grants",
+      "PASS catalog selection, checksum, cancel version change and installed filters",
+      "PASS four OAuth starts, API formats and restored custom addresses",
+      "PASS provider search, form anchors and preserved channel settings across phone and tablet sizes",
+      "PASS provider preset, credential lock, channel submission",
+      "PASS automatic USD references, unpriced models and price dropdown containment",
+      "PASS local API call for populated dashboard",
+      "PASS diagnostic event delivery and quota UI bridge",
+      "PASS storage policy and footprint",
+      "PASS generic loopback API keys do not offer account quota queries",
+      "PASS storage settings form, reload and retention",
+      "PASS dashboard period selection with arrow keys",
+      "PASS request privacy, toolbar clearance and contained actions at phone and tablet sizes",
+      "PASS channel menu, expansion, single responsive list, global and project request drilldown",
+      "PASS mobile thread and trace deep links",
+      "PASS failed mobile request, execution channel and upstream status",
+      "PASS channel status counts, advanced controls and failed-only request filters",
+      "PASS mobile confirmation, disable, re-enable and recovered inference",
+      "PASS on-demand dashboard sections and failed-only project link",
+      "PASS scoped requests and usage, explicit currency, server timezone and cost coverage 0",
+      "PASS earliest activity range, usage and request counts, reset",
+      "PASS usage metric values, notes, corner, Space and Enter",
+      "PASS on-demand trend, channel and model shares and mobile metric details",
+      "PASS request volume, usage records and terminal success rate",
+      "PASS mobile pagination and analytics count distinct from all gateway requests",
+      "PASS transparency fallback and motion preferences",
+      "PASS phone draft, model settings and rotation without an upstream call",
+      "PASS team directory search, status, membership and access actions",
+      "PASS prompt selection, guard rules, role boundaries and storage filters",
+      "PASS single proxy list, cancel and confirm preset removal",
+      "PASS owner member usage drilldown and cost ranking",
+      "PASS single model list, group folding, selection, reference prices and responsive details",
+      "PASS model routing preview and draft across four widths",
+      "PASS localized and original market search",
+      "PASS 188 browser checks"
+    ],
+    "browserErrors": 0
+  },
+  "synthetic": {
+    "migration": {
+      "count": 18,
+      "timings": {
+        "populateMs": 424,
+        "inspectMs": 51,
+        "copyAndPauseMs": 97,
+        "resumeAndVerifyMs": 455,
+        "footprintMs": 10,
+        "volumeMs": 1,
+        "analyticsMs": 1,
+        "replayMs": 99,
+        "rollbackCopyMs": 40
+      },
+      "check": {
+        "rows": 18,
+        "tokens": 378
+      },
+      "replay": {
+        "requests": 18,
+        "responses": 18,
+        "batches": 3
+      },
+      "software": {
+        "reference": "5936ddecf567dd645a66d98c5bea01ca61b37df1002637e6df559787cac07c20",
+        "candidate": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e"
+      },
+      "rollback": {
+        "original": {
+          "rows": 18,
+          "tokens": 378
+        },
+        "matchedRequests": 10,
+        "afterIndependentWrite": {
+          "rows": 19,
+          "tokens": 399
+        },
+        "migratedCopyUnchanged": true
+      },
+      "total": {
+        "rows": 19,
+        "tokens": 399
+      },
+      "matchingSourceDigest": true,
+      "chunkedRecords": 36,
+      "responseRecords": 36,
+      "ownerIndexes": [
+        {
+          "key": "request_id",
+          "bodies": 8,
+          "references": 335,
+          "nullablePlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_request_position (request_id=?)"
+          ],
+          "ownerPlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_request_position (request_id=?)"
+          ],
+          "nullableMs": 0.2,
+          "ownerMs": 0.161
+        },
+        {
+          "key": "execution_id",
+          "bodies": 8,
+          "references": 335,
+          "nullablePlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_execution_position (execution_id=?)"
+          ],
+          "ownerPlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_execution_position (execution_id=?)"
+          ],
+          "nullableMs": 0.192,
+          "ownerMs": 0.144
+        }
+      ],
+      "mainBytes": {
+        "before": 6561792,
+        "after": 2621440
+      },
+      "breakdownAvailable": true,
+      "directUpgrade": {
+        "runs": [
+          {
+            "stage": "firstStart",
+            "requests": 18,
+            "responses": 18,
+            "batches": 3
+          },
+          {
+            "stage": "restart",
+            "requests": 18,
+            "responses": 18,
+            "batches": 3
+          }
+        ],
+        "sameTimestamps": true,
+        "sameProjectAndRowIds": true,
+        "chunks": {
+          "count": 764,
+          "bytes": 4743576
+        },
+        "refs": 1479
+      }
+    },
+    "serial": {
+      "versions": {
+        "reference": "5936ddecf567dd645a66d98c5bea01ca61b37df1002637e6df559787cac07c20",
+        "candidate": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e"
+      },
+      "concurrency": 1,
+      "sampleDelayMs": 0,
+      "warmupPerTrial": 48,
+      "roundsPerTrial": 5,
+      "requestsPerRound": 240,
+      "measuredCallsPerVariant": 6000,
+      "absolute": {
+        "reference": {
+          "throughput": {
+            "min": 187.90412554961972,
+            "median": 251.87762648937044,
+            "max": 257.8906118930788
+          },
+          "p50": {
+            "min": 2.590737000000445,
+            "median": 2.7288250000001426,
+            "max": 2.8045499999998356
+          },
+          "p95": {
+            "min": 4.684807999999975,
+            "median": 8.26980100000037,
+            "max": 12.50474199999735
+          },
+          "p99": {
+            "min": 20.72202499999912,
+            "median": 29.75959899999998,
+            "max": 90.5810220000003
+          }
+        },
+        "candidate": {
+          "throughput": {
+            "min": 150.44575120286646,
+            "median": 212.0016597009264,
+            "max": 250.09123458493502
+          },
+          "p50": {
+            "min": 2.659270000000106,
+            "median": 2.7377520000000004,
+            "max": 2.7609539999994013
+          },
+          "p95": {
+            "min": 5.131178999999975,
+            "median": 7.727136000001337,
+            "max": 12.697481999999582
+          },
+          "p99": {
+            "min": 34.07807800000046,
+            "median": 37.525330999999824,
+            "max": 121.54794200000106
+          }
+        }
+      },
+      "comparison": {
+        "throughputDeltaPercent": {
+          "min": -19.93483338228338,
+          "median": -9.022378720111202,
+          "max": -2.032403202107025
+        },
+        "p95DeltaMs": {
+          "min": -0.9248209999987012,
+          "median": 0.19274000000223168,
+          "max": 3.042328000001362
+        }
+      },
+      "trials": [
+        {
+          "reference": {
+            "throughput": 251.87762648937044,
+            "p50": 2.8045499999998356,
+            "p95": 8.26980100000037,
+            "p99": 34.76172799999949
+          },
+          "candidate": {
+            "throughput": 212.0016597009264,
+            "p50": 2.742656000000352,
+            "p95": 7.488455000000613,
+            "p99": 35.85393699999986
+          },
+          "throughputDeltaPercent": -15.831484258538087,
+          "p95DeltaMs": -0.7813459999997576,
+          "within": false
+        },
+        {
+          "reference": {
+            "throughput": 187.90412554961972,
+            "p50": 2.7288250000001426,
+            "p95": 9.419830999999249,
+            "p99": 90.5810220000003
+          },
+          "candidate": {
+            "throughput": 150.44575120286646,
+            "p50": 2.7150650000003225,
+            "p95": 9.671331999999893,
+            "p99": 121.54794200000106
+          },
+          "throughputDeltaPercent": -19.93483338228338,
+          "p95DeltaMs": 0.2515010000006441,
+          "within": false
+        },
+        {
+          "reference": {
+            "throughput": 255.27954421590326,
+            "p50": 2.800316999999268,
+            "p95": 4.684807999999975,
+            "p99": 20.72202499999912
+          },
+          "candidate": {
+            "throughput": 250.09123458493502,
+            "p50": 2.7377520000000004,
+            "p95": 7.727136000001337,
+            "p99": 34.07807800000046
+          },
+          "throughputDeltaPercent": -2.032403202107025,
+          "p95DeltaMs": 3.042328000001362,
+          "within": true
+        },
+        {
+          "reference": {
+            "throughput": 207.77254999052363,
+            "p50": 2.723817999998573,
+            "p95": 12.50474199999735,
+            "p99": 29.75959899999998
+          },
+          "candidate": {
+            "throughput": 197.3816503304963,
+            "p50": 2.7609539999994013,
+            "p95": 12.697481999999582,
+            "p99": 43.87656599999991
+          },
+          "throughputDeltaPercent": -5.001093580697368,
+          "p95DeltaMs": 0.19274000000223168,
+          "within": false
+        },
+        {
+          "reference": {
+            "throughput": 257.8906118930788,
+            "p50": 2.590737000000445,
+            "p95": 6.055999999998676,
+            "p99": 22.66772999999921
+          },
+          "candidate": {
+            "throughput": 234.6227442044731,
+            "p50": 2.659270000000106,
+            "p95": 5.131178999999975,
+            "p99": 37.525330999999824
+          },
+          "throughputDeltaPercent": -9.022378720111202,
+          "p95DeltaMs": -0.9248209999987012,
+          "within": false
+        }
+      ],
+      "trialsMeetingBoth": 1,
+      "mediansWithinReferenceBand": false
+    },
+    "large": {
+      "count": 33000,
+      "timings": {
+        "populateMs": 915841,
+        "inspectMs": 27276,
+        "copyAndPauseMs": 45282,
+        "resumeAndVerifyMs": 827696,
+        "footprintMs": 2,
+        "volumeMs": 81,
+        "analyticsMs": 28,
+        "replayMs": 241521,
+        "rollbackCopyMs": 52138
+      },
+      "check": {
+        "rows": 33000,
+        "tokens": 693000
+      },
+      "replay": {
+        "requests": 33000,
+        "responses": 33000,
+        "batches": 1650
+      },
+      "software": {
+        "reference": "5936ddecf567dd645a66d98c5bea01ca61b37df1002637e6df559787cac07c20",
+        "candidate": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e"
+      },
+      "rollback": {
+        "original": {
+          "rows": 33000,
+          "tokens": 693000
+        },
+        "matchedRequests": 10,
+        "afterIndependentWrite": {
+          "rows": 33001,
+          "tokens": 693021
+        },
+        "migratedCopyUnchanged": true
+      },
+      "total": {
+        "rows": 33001,
+        "tokens": 693021
+      },
+      "matchingSourceDigest": true,
+      "chunkedRecords": 66000,
+      "responseRecords": 66000,
+      "ownerIndexes": [
+        {
+          "key": "request_id",
+          "bodies": 8,
+          "references": 335,
+          "nullablePlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_request_position (request_id=?)"
+          ],
+          "ownerPlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_request_position (request_id=?)"
+          ],
+          "nullableMs": 1.08,
+          "ownerMs": 0.463
+        },
+        {
+          "key": "execution_id",
+          "bodies": 8,
+          "references": 335,
+          "nullablePlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_execution_position (execution_id=?)"
+          ],
+          "ownerPlan": [
+            "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_execution_position (execution_id=?)"
+          ],
+          "nullableMs": 0.43,
+          "ownerMs": 1.204
+        }
+      ],
+      "mainBytes": {
+        "before": 11001233408,
+        "after": 3975917568
+      },
+      "breakdownAvailable": false
+    },
+    "storage": [
+      {
+        "run": 52725935356,
+        "data": {
+          "order": [
+            "beta23-1",
+            "current-1",
+            "current-2",
+            "beta23-2"
+          ],
+          "comparisons": {
+            "requests/speed": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1085702.0,
+                "current": 1072830.0,
+                "changePercent": -1.19
+              },
+              "file": {
+                "beta23": 1695744.0,
+                "current": 1613824.0,
+                "changePercent": -4.83
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1299.5,
+                "current": 969.0,
+                "changePercent": -25.43
+              },
+              "write95us": {
+                "beta23": 2013.5,
+                "current": 1361.0,
+                "changePercent": -32.41
+              },
+              "write99us": {
+                "beta23": 2701.0,
+                "current": 2602.0,
+                "changePercent": -3.67
+              },
+              "read95us": {
+                "beta23": 514.0,
+                "current": 473.5,
+                "changePercent": -7.88
+              }
+            },
+            "requests/balanced": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1082090.0,
+                "current": 1072830.0,
+                "changePercent": -0.86
+              },
+              "file": {
+                "beta23": 1691648.0,
+                "current": 1613824.0,
+                "changePercent": -4.6
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1311.0,
+                "current": 964.0,
+                "changePercent": -26.47
+              },
+              "write95us": {
+                "beta23": 1870.0,
+                "current": 1355.5,
+                "changePercent": -27.51
+              },
+              "write99us": {
+                "beta23": 2694.0,
+                "current": 2489.0,
+                "changePercent": -7.61
+              },
+              "read95us": {
+                "beta23": 499.5,
+                "current": 458.0,
+                "changePercent": -8.31
+              }
+            },
+            "requests/space": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1081007.0,
+                "current": 1072528.0,
+                "changePercent": -0.78
+              },
+              "file": {
+                "beta23": 1691648.0,
+                "current": 1613824.0,
+                "changePercent": -4.6
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1563.5,
+                "current": 1221.5,
+                "changePercent": -21.87
+              },
+              "write95us": {
+                "beta23": 2209.5,
+                "current": 1701.0,
+                "changePercent": -23.01
+              },
+              "write99us": {
+                "beta23": 2978.5,
+                "current": 2519.0,
+                "changePercent": -15.43
+              },
+              "read95us": {
+                "beta23": 503.5,
+                "current": 455.0,
+                "changePercent": -9.63
+              }
+            },
+            "responses/speed": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1157166.0,
+                "current": 807927.0,
+                "changePercent": -30.18
+              },
+              "write50us": {
+                "beta23": 113.0,
+                "current": 99.0,
+                "changePercent": -12.39
+              },
+              "write95us": {
+                "beta23": 529.0,
+                "current": 468.5,
+                "changePercent": -11.44
+              },
+              "write99us": {
+                "beta23": 651.5,
+                "current": 492.0,
+                "changePercent": -24.48
+              }
+            },
+            "responses/balanced": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1022457.0,
+                "current": 678503.0,
+                "changePercent": -33.64
+              },
+              "write50us": {
+                "beta23": 112.0,
+                "current": 98.0,
+                "changePercent": -12.5
+              },
+              "write95us": {
+                "beta23": 531.0,
+                "current": 470.0,
+                "changePercent": -11.49
+              },
+              "write99us": {
+                "beta23": 580.5,
+                "current": 487.0,
+                "changePercent": -16.11
+              }
+            },
+            "responses/space": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 905283.0,
+                "current": 664777.0,
+                "changePercent": -26.57
+              },
+              "write50us": {
+                "beta23": 112.0,
+                "current": 100.0,
+                "changePercent": -10.71
+              },
+              "write95us": {
+                "beta23": 529.5,
+                "current": 468.5,
+                "changePercent": -11.52
+              },
+              "write99us": {
+                "beta23": 742.0,
+                "current": 485.5,
+                "changePercent": -34.57
+              }
+            },
+            "streams/speed": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1843200.0,
+                "current": 372736.0,
+                "changePercent": -79.78
+              },
+              "write50us": {
+                "beta23": 1077.0,
+                "current": 898.5,
+                "changePercent": -16.57
+              },
+              "write95us": {
+                "beta23": 1975.5,
+                "current": 1418.5,
+                "changePercent": -28.2
+              },
+              "write99us": {
+                "beta23": 2772.5,
+                "current": 1845.0,
+                "changePercent": -33.45
+              },
+              "read95us": {
+                "beta23": 745.5,
+                "current": 483.5,
+                "changePercent": -35.14
+              }
+            },
+            "streams/balanced": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1843200.0,
+                "current": 184320.0,
+                "changePercent": -90.0
+              },
+              "write50us": {
+                "beta23": 1071.0,
+                "current": 942.0,
+                "changePercent": -12.04
+              },
+              "write95us": {
+                "beta23": 1944.0,
+                "current": 1382.0,
+                "changePercent": -28.91
+              },
+              "write99us": {
+                "beta23": 2612.0,
+                "current": 1619.0,
+                "changePercent": -38.02
+              },
+              "read95us": {
+                "beta23": 743.5,
+                "current": 476.0,
+                "changePercent": -35.98
+              }
+            },
+            "streams/space": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1757184.0,
+                "current": 167936.0,
+                "changePercent": -90.44
+              },
+              "write50us": {
+                "beta23": 1133.5,
+                "current": 915.5,
+                "changePercent": -19.23
+              },
+              "write95us": {
+                "beta23": 1918.0,
+                "current": 1490.5,
+                "changePercent": -22.29
+              },
+              "write99us": {
+                "beta23": 2527.0,
+                "current": 1735.0,
+                "changePercent": -31.34
+              },
+              "read95us": {
+                "beta23": 777.5,
+                "current": 480.5,
+                "changePercent": -38.2
+              }
+            },
+            "dialogs/speed": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 532480.0,
+                "current": 233472.0,
+                "changePercent": -56.15
+              },
+              "write50us": {
+                "beta23": 1829.5,
+                "current": 1242.5,
+                "changePercent": -32.09
+              },
+              "write95us": {
+                "beta23": 2807.0,
+                "current": 2330.0,
+                "changePercent": -16.99
+              },
+              "write99us": {
+                "beta23": 3614.5,
+                "current": 3092.0,
+                "changePercent": -14.46
+              },
+              "read95us": {
+                "beta23": 930.5,
+                "current": 877.0,
+                "changePercent": -5.75
+              }
+            },
+            "dialogs/balanced": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 528384.0,
+                "current": 196608.0,
+                "changePercent": -62.79
+              },
+              "write50us": {
+                "beta23": 1843.5,
+                "current": 1270.0,
+                "changePercent": -31.11
+              },
+              "write95us": {
+                "beta23": 2998.0,
+                "current": 2297.5,
+                "changePercent": -23.37
+              },
+              "write99us": {
+                "beta23": 3363.0,
+                "current": 2925.0,
+                "changePercent": -13.02
+              },
+              "read95us": {
+                "beta23": 871.5,
+                "current": 899.5,
+                "changePercent": 3.21
+              }
+            },
+            "dialogs/space": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 528384.0,
+                "current": 196608.0,
+                "changePercent": -62.79
+              },
+              "write50us": {
+                "beta23": 2153.5,
+                "current": 1246.0,
+                "changePercent": -42.14
+              },
+              "write95us": {
+                "beta23": 3891.0,
+                "current": 3719.0,
+                "changePercent": -4.42
+              },
+              "write99us": {
+                "beta23": 4524.5,
+                "current": 4497.0,
+                "changePercent": -0.61
+              },
+              "read95us": {
+                "beta23": 936.0,
+                "current": 892.0,
+                "changePercent": -4.7
+              }
+            }
+          }
+        }
+      },
+      {
+        "run": 52726624618,
+        "data": {
+          "order": [
+            "beta23-1",
+            "current-1",
+            "current-2",
+            "beta23-2"
+          ],
+          "comparisons": {
+            "requests/speed": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1085702.0,
+                "current": 1072830.0,
+                "changePercent": -1.19
+              },
+              "file": {
+                "beta23": 1695744.0,
+                "current": 1613824.0,
+                "changePercent": -4.83
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1290.0,
+                "current": 977.0,
+                "changePercent": -24.26
+              },
+              "write95us": {
+                "beta23": 1934.0,
+                "current": 1440.0,
+                "changePercent": -25.54
+              },
+              "write99us": {
+                "beta23": 2703.0,
+                "current": 2469.5,
+                "changePercent": -8.64
+              },
+              "read95us": {
+                "beta23": 500.0,
+                "current": 456.5,
+                "changePercent": -8.7
+              }
+            },
+            "requests/balanced": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1082090.0,
+                "current": 1072830.0,
+                "changePercent": -0.86
+              },
+              "file": {
+                "beta23": 1691648.0,
+                "current": 1613824.0,
+                "changePercent": -4.6
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1297.5,
+                "current": 973.0,
+                "changePercent": -25.01
+              },
+              "write95us": {
+                "beta23": 2019.5,
+                "current": 1612.5,
+                "changePercent": -20.15
+              },
+              "write99us": {
+                "beta23": 2819.5,
+                "current": 2540.5,
+                "changePercent": -9.9
+              },
+              "read95us": {
+                "beta23": 519.5,
+                "current": 451.0,
+                "changePercent": -13.19
+              }
+            },
+            "requests/space": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1081007.0,
+                "current": 1072528.0,
+                "changePercent": -0.78
+              },
+              "file": {
+                "beta23": 1691648.0,
+                "current": 1613824.0,
+                "changePercent": -4.6
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1576.0,
+                "current": 1231.0,
+                "changePercent": -21.89
+              },
+              "write95us": {
+                "beta23": 2295.0,
+                "current": 1557.0,
+                "changePercent": -32.16
+              },
+              "write99us": {
+                "beta23": 3143.5,
+                "current": 2418.0,
+                "changePercent": -23.08
+              },
+              "read95us": {
+                "beta23": 523.5,
+                "current": 444.5,
+                "changePercent": -15.09
+              }
+            },
+            "responses/speed": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1157166.0,
+                "current": 807927.0,
+                "changePercent": -30.18
+              },
+              "write50us": {
+                "beta23": 114.5,
+                "current": 100.0,
+                "changePercent": -12.66
+              },
+              "write95us": {
+                "beta23": 531.0,
+                "current": 472.0,
+                "changePercent": -11.11
+              },
+              "write99us": {
+                "beta23": 698.0,
+                "current": 486.5,
+                "changePercent": -30.3
+              }
+            },
+            "responses/balanced": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1022457.0,
+                "current": 678503.0,
+                "changePercent": -33.64
+              },
+              "write50us": {
+                "beta23": 113.0,
+                "current": 99.0,
+                "changePercent": -12.39
+              },
+              "write95us": {
+                "beta23": 528.0,
+                "current": 473.0,
+                "changePercent": -10.42
+              },
+              "write99us": {
+                "beta23": 602.5,
+                "current": 488.0,
+                "changePercent": -19.0
+              }
+            },
+            "responses/space": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 905283.0,
+                "current": 664777.0,
+                "changePercent": -26.57
+              },
+              "write50us": {
+                "beta23": 112.0,
+                "current": 101.0,
+                "changePercent": -9.82
+              },
+              "write95us": {
+                "beta23": 530.5,
+                "current": 472.5,
+                "changePercent": -10.93
+              },
+              "write99us": {
+                "beta23": 585.0,
+                "current": 494.0,
+                "changePercent": -15.56
+              }
+            },
+            "streams/speed": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1843200.0,
+                "current": 372736.0,
+                "changePercent": -79.78
+              },
+              "write50us": {
+                "beta23": 1093.5,
+                "current": 930.0,
+                "changePercent": -14.95
+              },
+              "write95us": {
+                "beta23": 2203.0,
+                "current": 1498.0,
+                "changePercent": -32.0
+              },
+              "write99us": {
+                "beta23": 2811.5,
+                "current": 1715.5,
+                "changePercent": -38.98
+              },
+              "read95us": {
+                "beta23": 911.5,
+                "current": 494.5,
+                "changePercent": -45.75
+              }
+            },
+            "streams/balanced": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1843200.0,
+                "current": 184320.0,
+                "changePercent": -90.0
+              },
+              "write50us": {
+                "beta23": 1053.0,
+                "current": 937.5,
+                "changePercent": -10.97
+              },
+              "write95us": {
+                "beta23": 1965.5,
+                "current": 1361.0,
+                "changePercent": -30.76
+              },
+              "write99us": {
+                "beta23": 2228.0,
+                "current": 1695.5,
+                "changePercent": -23.9
+              },
+              "read95us": {
+                "beta23": 958.5,
+                "current": 457.0,
+                "changePercent": -52.32
+              }
+            },
+            "streams/space": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1757184.0,
+                "current": 167936.0,
+                "changePercent": -90.44
+              },
+              "write50us": {
+                "beta23": 1151.0,
+                "current": 948.5,
+                "changePercent": -17.59
+              },
+              "write95us": {
+                "beta23": 2024.0,
+                "current": 1448.5,
+                "changePercent": -28.43
+              },
+              "write99us": {
+                "beta23": 2681.0,
+                "current": 1848.5,
+                "changePercent": -31.05
+              },
+              "read95us": {
+                "beta23": 968.5,
+                "current": 447.5,
+                "changePercent": -53.79
+              }
+            },
+            "dialogs/speed": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 532480.0,
+                "current": 233472.0,
+                "changePercent": -56.15
+              },
+              "write50us": {
+                "beta23": 1964.5,
+                "current": 1220.5,
+                "changePercent": -37.87
+              },
+              "write95us": {
+                "beta23": 3281.5,
+                "current": 2131.0,
+                "changePercent": -35.06
+              },
+              "write99us": {
+                "beta23": 3720.0,
+                "current": 2392.5,
+                "changePercent": -35.69
+              },
+              "read95us": {
+                "beta23": 882.5,
+                "current": 820.5,
+                "changePercent": -7.03
+              }
+            },
+            "dialogs/balanced": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 528384.0,
+                "current": 196608.0,
+                "changePercent": -62.79
+              },
+              "write50us": {
+                "beta23": 1857.0,
+                "current": 1239.5,
+                "changePercent": -33.25
+              },
+              "write95us": {
+                "beta23": 3218.5,
+                "current": 2235.5,
+                "changePercent": -30.54
+              },
+              "write99us": {
+                "beta23": 3689.0,
+                "current": 2457.0,
+                "changePercent": -33.4
+              },
+              "read95us": {
+                "beta23": 981.0,
+                "current": 840.0,
+                "changePercent": -14.37
+              }
+            },
+            "dialogs/space": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 528384.0,
+                "current": 196608.0,
+                "changePercent": -62.79
+              },
+              "write50us": {
+                "beta23": 2255.5,
+                "current": 1230.5,
+                "changePercent": -45.44
+              },
+              "write95us": {
+                "beta23": 4150.5,
+                "current": 3556.0,
+                "changePercent": -14.32
+              },
+              "write99us": {
+                "beta23": 5567.5,
+                "current": 4636.0,
+                "changePercent": -16.73
+              },
+              "read95us": {
+                "beta23": 896.0,
+                "current": 867.5,
+                "changePercent": -3.18
+              }
+            }
+          }
+        }
+      },
+      {
+        "run": 52727415538,
+        "data": {
+          "order": [
+            "beta23-1",
+            "current-1",
+            "current-2",
+            "beta23-2"
+          ],
+          "comparisons": {
+            "requests/speed": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1085702.0,
+                "current": 1072830.0,
+                "changePercent": -1.19
+              },
+              "file": {
+                "beta23": 1695744.0,
+                "current": 1613824.0,
+                "changePercent": -4.83
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1324.0,
+                "current": 992.5,
+                "changePercent": -25.04
+              },
+              "write95us": {
+                "beta23": 2278.0,
+                "current": 1478.5,
+                "changePercent": -35.1
+              },
+              "write99us": {
+                "beta23": 2779.0,
+                "current": 2585.5,
+                "changePercent": -6.96
+              },
+              "read95us": {
+                "beta23": 524.5,
+                "current": 469.0,
+                "changePercent": -10.58
+              }
+            },
+            "requests/balanced": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1082090.0,
+                "current": 1072830.0,
+                "changePercent": -0.86
+              },
+              "file": {
+                "beta23": 1691648.0,
+                "current": 1613824.0,
+                "changePercent": -4.6
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1324.0,
+                "current": 990.0,
+                "changePercent": -25.23
+              },
+              "write95us": {
+                "beta23": 2103.5,
+                "current": 1444.0,
+                "changePercent": -31.35
+              },
+              "write99us": {
+                "beta23": 2864.5,
+                "current": 2623.0,
+                "changePercent": -8.43
+              },
+              "read95us": {
+                "beta23": 553.0,
+                "current": 469.0,
+                "changePercent": -15.19
+              }
+            },
+            "requests/space": {
+              "n": {
+                "beta23": 48.0,
+                "current": 48.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 6409940.0,
+                "current": 6409940.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1081007.0,
+                "current": 1072528.0,
+                "changePercent": -0.78
+              },
+              "file": {
+                "beta23": 1691648.0,
+                "current": 1613824.0,
+                "changePercent": -4.6
+              },
+              "refs": {
+                "beta23": 281.0,
+                "current": 160.0,
+                "changePercent": -43.06
+              },
+              "write50us": {
+                "beta23": 1658.0,
+                "current": 1369.5,
+                "changePercent": -17.4
+              },
+              "write95us": {
+                "beta23": 2433.0,
+                "current": 1795.5,
+                "changePercent": -26.2
+              },
+              "write99us": {
+                "beta23": 3234.0,
+                "current": 2718.5,
+                "changePercent": -15.94
+              },
+              "read95us": {
+                "beta23": 535.5,
+                "current": 463.0,
+                "changePercent": -13.54
+              }
+            },
+            "responses/speed": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1157166.0,
+                "current": 807927.0,
+                "changePercent": -30.18
+              },
+              "write50us": {
+                "beta23": 118.5,
+                "current": 99.5,
+                "changePercent": -16.03
+              },
+              "write95us": {
+                "beta23": 542.0,
+                "current": 474.5,
+                "changePercent": -12.45
+              },
+              "write99us": {
+                "beta23": 557.5,
+                "current": 504.5,
+                "changePercent": -9.51
+              }
+            },
+            "responses/balanced": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1022457.0,
+                "current": 678503.0,
+                "changePercent": -33.64
+              },
+              "write50us": {
+                "beta23": 116.0,
+                "current": 99.0,
+                "changePercent": -14.66
+              },
+              "write95us": {
+                "beta23": 539.0,
+                "current": 474.5,
+                "changePercent": -11.97
+              },
+              "write99us": {
+                "beta23": 563.0,
+                "current": 483.0,
+                "changePercent": -14.21
+              }
+            },
+            "responses/space": {
+              "n": {
+                "beta23": 80.0,
+                "current": 80.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 3430830.0,
+                "current": 3430830.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 905283.0,
+                "current": 664777.0,
+                "changePercent": -26.57
+              },
+              "write50us": {
+                "beta23": 117.0,
+                "current": 101.0,
+                "changePercent": -13.68
+              },
+              "write95us": {
+                "beta23": 555.0,
+                "current": 474.5,
+                "changePercent": -14.5
+              },
+              "write99us": {
+                "beta23": 896.0,
+                "current": 546.5,
+                "changePercent": -39.01
+              }
+            },
+            "streams/speed": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1843200.0,
+                "current": 372736.0,
+                "changePercent": -79.78
+              },
+              "write50us": {
+                "beta23": 1088.0,
+                "current": 945.0,
+                "changePercent": -13.14
+              },
+              "write95us": {
+                "beta23": 2096.5,
+                "current": 1432.0,
+                "changePercent": -31.7
+              },
+              "write99us": {
+                "beta23": 2562.5,
+                "current": 1794.0,
+                "changePercent": -29.99
+              },
+              "read95us": {
+                "beta23": 974.0,
+                "current": 477.5,
+                "changePercent": -50.98
+              }
+            },
+            "streams/balanced": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1843200.0,
+                "current": 184320.0,
+                "changePercent": -90.0
+              },
+              "write50us": {
+                "beta23": 1072.0,
+                "current": 954.5,
+                "changePercent": -10.96
+              },
+              "write95us": {
+                "beta23": 2424.5,
+                "current": 1387.0,
+                "changePercent": -42.79
+              },
+              "write99us": {
+                "beta23": 2745.0,
+                "current": 1716.0,
+                "changePercent": -37.49
+              },
+              "read95us": {
+                "beta23": 867.0,
+                "current": 475.0,
+                "changePercent": -45.21
+              }
+            },
+            "streams/space": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 1805856.0,
+                "current": 1805856.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 1757184.0,
+                "current": 167936.0,
+                "changePercent": -90.44
+              },
+              "write50us": {
+                "beta23": 1111.0,
+                "current": 959.5,
+                "changePercent": -13.64
+              },
+              "write95us": {
+                "beta23": 1982.0,
+                "current": 1408.0,
+                "changePercent": -28.96
+              },
+              "write99us": {
+                "beta23": 2512.5,
+                "current": 1750.0,
+                "changePercent": -30.35
+              },
+              "read95us": {
+                "beta23": 963.5,
+                "current": 474.0,
+                "changePercent": -50.8
+              }
+            },
+            "dialogs/speed": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 532480.0,
+                "current": 233472.0,
+                "changePercent": -56.15
+              },
+              "write50us": {
+                "beta23": 1901.5,
+                "current": 1249.5,
+                "changePercent": -34.29
+              },
+              "write95us": {
+                "beta23": 3348.0,
+                "current": 2362.0,
+                "changePercent": -29.45
+              },
+              "write99us": {
+                "beta23": 3803.5,
+                "current": 3130.5,
+                "changePercent": -17.69
+              },
+              "read95us": {
+                "beta23": 1085.0,
+                "current": 863.0,
+                "changePercent": -20.46
+              }
+            },
+            "dialogs/balanced": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 528384.0,
+                "current": 196608.0,
+                "changePercent": -62.79
+              },
+              "write50us": {
+                "beta23": 1892.5,
+                "current": 1261.5,
+                "changePercent": -33.34
+              },
+              "write95us": {
+                "beta23": 3350.5,
+                "current": 2345.0,
+                "changePercent": -30.01
+              },
+              "write99us": {
+                "beta23": 3741.5,
+                "current": 2610.5,
+                "changePercent": -30.23
+              },
+              "read95us": {
+                "beta23": 989.0,
+                "current": 901.5,
+                "changePercent": -8.85
+              }
+            },
+            "dialogs/space": {
+              "n": {
+                "beta23": 36.0,
+                "current": 36.0,
+                "changePercent": 0.0
+              },
+              "logical": {
+                "beta23": 5799040.0,
+                "current": 5799040.0,
+                "changePercent": 0.0
+              },
+              "stored": {
+                "beta23": 528384.0,
+                "current": 196608.0,
+                "changePercent": -62.79
+              },
+              "write50us": {
+                "beta23": 2263.5,
+                "current": 1267.0,
+                "changePercent": -44.02
+              },
+              "write95us": {
+                "beta23": 4344.0,
+                "current": 4237.5,
+                "changePercent": -2.45
+              },
+              "write99us": {
+                "beta23": 5105.0,
+                "current": 4733.0,
+                "changePercent": -7.29
+              },
+              "read95us": {
+                "beta23": 951.5,
+                "current": 864.5,
+                "changePercent": -9.14
+              }
+            }
+          }
+        }
+      }
+    ],
+    "volumeFixture": {
+      "fixture": "synthetic SQLite subset, not a production or full gateway database",
+      "seed": 609241,
+      "targetBytes": 10737418240,
+      "generated": {
+        "rows": 41728,
+        "chunks": 166914,
+        "uniqueRawBytes": 10633046126,
+        "orderedDigests": "de8acecadec62fe3b0e0b2be64b986cdd2ad13d5c2c37e31770f15757d45f312"
+      },
+      "sourceSHA256": "d644c419b8f7b38c410427386abe9e2f4c821701fd5e092d2e5243e6f0948888",
+      "sourceUnchanged": true,
+      "sourceBytes": 10744807424,
+      "outputBytes": 5369249792,
+      "firstPause": {
+        "status": "paused",
+        "cursor": 256,
+        "changes": 193
+      },
+      "secondPause": {
+        "status": "paused",
+        "stage": "requests",
+        "cursor": 256,
+        "changes": 125186
+      },
+      "repliesChecked": 41728,
+      "reconciliation": {
+        "status": "verified",
+        "mode": "space",
+        "verifiedManifests": 41728,
+        "verifiedFrames": 0,
+        "verifiedResponses": 39274,
+        "responseBytesSaved": 395384835,
+        "before": {
+          "counts": {
+            "projects": 2,
+            "requests": 41728,
+            "request_body_chunks": 166914,
+            "request_body_chunk_refs": 208640,
+            "plugins": 0,
+            "usage_logs": 41728
+          },
+          "tokens": [
+            792832,
+            83456,
+            876288
+          ],
+          "stored": 9967317617,
+          "pages": 10744807424,
+          "reusable": 0
+        },
+        "after": {
+          "counts": {
+            "projects": 2,
+            "requests": 41728,
+            "request_body_chunks": 166914,
+            "request_body_chunk_refs": 208640,
+            "plugins": 0,
+            "usage_logs": 41728
+          },
+          "tokens": [
+            792832,
+            83456,
+            876288
+          ],
+          "stored": 5158140558,
+          "pages": 5369249792,
+          "reusable": 3534848
+        },
+        "changes": 125186
+      },
+      "seconds": {
+        "generate": 138.109,
+        "digestBefore": 6.962,
+        "inspect": 5.381,
+        "snapshotAndPause": 58.588,
+        "resumeToResponses": 141.12,
+        "resumeAndVerify": 74.524,
+        "verifyRepliesAndSequence": 1.29,
+        "digestAfter": 41.305
+      },
+      "sqlite": "3.45.1"
+    },
+    "plans": {
+      "actual1": [
+        [
+          "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_request_position (request_id=?)",
+          "SEARCH t1 USING INTEGER PRIMARY KEY (rowid=?)"
+        ]
+      ],
+      "actual4": [
+        [
+          "SEARCH request_body_chunk_refs USING INDEX request_body_chunk_refs_by_request_position (request_id=?)"
+        ],
+        [
+          "SEARCH request_body_chunks USING INTEGER PRIMARY KEY (rowid=?)"
+        ]
+      ],
+      "baseline1": [
+        "SEARCH request_body_chunks USING INTEGER PRIMARY KEY (rowid=?)"
+      ],
+      "baseline128": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline16": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline32": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline33": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline40": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline512": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline64": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ],
+      "baseline9": [
+        "SEARCH request_body_chunks USING INDEX request_body_chunks_by_project_hash (project_id=?)"
+      ]
+    },
+    "priorReadback": {
+      "url": "https://github.com/tinelese/wivre-recovery/actions/runs/52691234876",
+      "replay": {
+        "requests": 33000,
+        "responses": 33000,
+        "batches": 1650
+      },
+      "timings": {
+        "populateMs": 847537,
+        "inspectMs": 20088,
+        "copyAndPauseMs": 67894,
+        "resumeAndVerifyMs": 773926,
+        "footprintMs": 2,
+        "volumeMs": 56,
+        "analyticsMs": 16,
+        "replayMs": 6663622,
+        "rollbackCopyMs": 82084
+      },
+      "software": {
+        "reference": "5936ddecf567dd645a66d98c5bea01ca61b37df1002637e6df559787cac07c20",
+        "candidate": "7f1d6ab55b53eddc29572be0ed7da25f449970c27103a6ccfa34c6c8e0a96ae1"
+      }
+    },
+    "serialRepeats": [
+      {
+        "run": 52732538802,
+        "data": {
+          "versions": {
+            "reference": "5936ddecf567dd645a66d98c5bea01ca61b37df1002637e6df559787cac07c20",
+            "candidate": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e"
+          },
+          "concurrency": 1,
+          "sampleDelayMs": 0,
+          "warmupPerTrial": 48,
+          "roundsPerTrial": 5,
+          "requestsPerRound": 240,
+          "measuredCallsPerVariant": 6000,
+          "absolute": {
+            "reference": {
+              "throughput": {
+                "min": 469.2203631713604,
+                "median": 474.1846440981369,
+                "max": 481.80221104213973
+              },
+              "p50": {
+                "min": 2.0148229999995237,
+                "median": 2.034211000000141,
+                "max": 2.0396099999998114
+              },
+              "p95": {
+                "min": 2.5705100000004677,
+                "median": 2.6364119999998366,
+                "max": 2.6930279999996856
+              },
+              "p99": {
+                "min": 3.2869080000000395,
+                "median": 3.7729840000001786,
+                "max": 4.08969900000011
+              }
+            },
+            "candidate": {
+              "throughput": {
+                "min": 466.7533885386815,
+                "median": 470.3116422507704,
+                "max": 474.0100010303598
+              },
+              "p50": {
+                "min": 2.036158000000796,
+                "median": 2.048631999999998,
+                "max": 2.0783489999994345
+              },
+              "p95": {
+                "min": 2.477679999999964,
+                "median": 2.6044810000003054,
+                "max": 2.668960999999399
+              },
+              "p99": {
+                "min": 3.4231780000009167,
+                "median": 3.661753000000317,
+                "max": 4.183350000000246
+              }
+            }
+          },
+          "comparison": {
+            "throughputDeltaPercent": {
+              "min": -2.821184370258667,
+              "median": -0.5257603519176257,
+              "max": 0.0205742065905401
+            },
+            "p95DeltaMs": {
+              "min": -0.12302999999883468,
+              "median": -0.0885469999993802,
+              "max": 0.04728799999975308
+            }
+          },
+          "trials": [
+            {
+              "reference": {
+                "throughput": 473.91249729410805,
+                "p50": 2.0391890000000785,
+                "p95": 2.644684999999299,
+                "p99": 4.026256999999532
+              },
+              "candidate": {
+                "throughput": 474.0100010303598,
+                "p50": 2.036158000000796,
+                "p95": 2.5216550000004645,
+                "p99": 3.4231780000009167
+              },
+              "throughputDeltaPercent": 0.0205742065905401,
+              "p95DeltaMs": -0.12302999999883468,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 469.2203631713604,
+                "p50": 2.034211000000141,
+                "p95": 2.6930279999996856,
+                "p99": 4.08969900000011
+              },
+              "candidate": {
+                "throughput": 466.7533885386815,
+                "p50": 2.0783489999994345,
+                "p95": 2.6044810000003054,
+                "p99": 3.5600819999999658
+              },
+              "throughputDeltaPercent": -0.5257603519176257,
+              "p95DeltaMs": -0.0885469999993802,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 481.80221104213973,
+                "p50": 2.0148229999995237,
+                "p95": 2.6364119999998366,
+                "p99": 3.6140470000000278
+              },
+              "candidate": {
+                "throughput": 468.2096823686582,
+                "p50": 2.048631999999998,
+                "p95": 2.6573429999998552,
+                "p99": 4.183350000000246
+              },
+              "throughputDeltaPercent": -2.821184370258667,
+              "p95DeltaMs": 0.020931000000018685,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 474.1846440981369,
+                "p50": 2.0396099999998114,
+                "p95": 2.5705100000004677,
+                "p99": 3.7729840000001786
+              },
+              "candidate": {
+                "throughput": 473.33276810826743,
+                "p50": 2.0459570000002714,
+                "p95": 2.477679999999964,
+                "p99": 3.661753000000317
+              },
+              "throughputDeltaPercent": -0.1796506910276885,
+              "p95DeltaMs": -0.09283000000050379,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 479.1187157419265,
+                "p50": 2.0203490000003512,
+                "p95": 2.621672999999646,
+                "p99": 3.2869080000000395
+              },
+              "candidate": {
+                "throughput": 470.3116422507704,
+                "p50": 2.0535939999999755,
+                "p95": 2.668960999999399,
+                "p99": 3.867534999999407
+              },
+              "throughputDeltaPercent": -1.8381818955909845,
+              "p95DeltaMs": 0.04728799999975308,
+              "within": true
+            }
+          ],
+          "trialsMeetingBoth": 5,
+          "mediansWithinReferenceBand": true
+        }
+      },
+      {
+        "run": 52733133527,
+        "data": {
+          "versions": {
+            "reference": "5936ddecf567dd645a66d98c5bea01ca61b37df1002637e6df559787cac07c20",
+            "candidate": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e"
+          },
+          "concurrency": 1,
+          "sampleDelayMs": 0,
+          "warmupPerTrial": 48,
+          "roundsPerTrial": 5,
+          "requestsPerRound": 240,
+          "measuredCallsPerVariant": 6000,
+          "absolute": {
+            "reference": {
+              "throughput": {
+                "min": 331.557923084201,
+                "median": 341.10435183149235,
+                "max": 351.6617972375081
+              },
+              "p50": {
+                "min": 2.7094770000003336,
+                "median": 2.8189110000002984,
+                "max": 2.8749659999994037
+              },
+              "p95": {
+                "min": 3.734661999999844,
+                "median": 3.7653930000005857,
+                "max": 3.810175000000527
+              },
+              "p99": {
+                "min": 4.7725289999998495,
+                "median": 5.053530999999566,
+                "max": 6.150986999999986
+              }
+            },
+            "candidate": {
+              "throughput": {
+                "min": 330.19288576506796,
+                "median": 338.27697411077565,
+                "max": 341.84131061479945
+              },
+              "p50": {
+                "min": 2.782956999999442,
+                "median": 2.8333830000010494,
+                "max": 2.866892000000007
+              },
+              "p95": {
+                "min": 3.711315999999897,
+                "median": 3.769194000000425,
+                "max": 3.830996000000596
+              },
+              "p99": {
+                "min": 4.760118999999577,
+                "median": 5.107417999999598,
+                "max": 5.89560899999924
+              }
+            }
+          },
+          "comparison": {
+            "throughputDeltaPercent": {
+              "min": -2.972577116690822,
+              "median": -0.7400500866981186,
+              "max": -0.4116878939722235
+            },
+            "p95DeltaMs": {
+              "min": -0.03511799999978393,
+              "median": 0.019609000000855303,
+              "max": 0.0611879999996745
+            }
+          },
+          "trials": [
+            {
+              "reference": {
+                "throughput": 331.557923084201,
+                "p50": 2.8211729999984527,
+                "p95": 3.810175000000527,
+                "p99": 6.150986999999986
+              },
+              "candidate": {
+                "throughput": 330.19288576506796,
+                "p50": 2.866892000000007,
+                "p95": 3.830996000000596,
+                "p99": 5.89560899999924
+              },
+              "throughputDeltaPercent": -0.4117040263840632,
+              "p95DeltaMs": 0.020821000000069034,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 351.6617972375081,
+                "p50": 2.7094770000003336,
+                "p95": 3.789170000000013,
+                "p99": 4.7725289999998495
+              },
+              "candidate": {
+                "throughput": 341.20837912468227,
+                "p50": 2.782956999999442,
+                "p95": 3.754052000000229,
+                "p99": 4.906929999999193
+              },
+              "throughputDeltaPercent": -2.972577116690822,
+              "p95DeltaMs": -0.03511799999978393,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 340.7990578337406,
+                "p50": 2.8189110000002984,
+                "p95": 3.7653930000005857,
+                "p99": 5.51795200000015
+              },
+              "candidate": {
+                "throughput": 338.27697411077565,
+                "p50": 2.8333830000010494,
+                "p95": 3.8265810000002602,
+                "p99": 5.107417999999598
+              },
+              "throughputDeltaPercent": -0.7400500866981186,
+              "p95DeltaMs": 0.0611879999996745,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 343.25444762117706,
+                "p50": 2.79268299999967,
+                "p95": 3.74958499999957,
+                "p99": 5.053530999999566
+              },
+              "candidate": {
+                "throughput": 341.84131061479945,
+                "p50": 2.7970279999999548,
+                "p95": 3.769194000000425,
+                "p99": 4.760118999999577
+              },
+              "throughputDeltaPercent": -0.4116878939722235,
+              "p95DeltaMs": 0.019609000000855303,
+              "within": true
+            },
+            {
+              "reference": {
+                "throughput": 341.10435183149235,
+                "p50": 2.8749659999994037,
+                "p95": 3.734661999999844,
+                "p99": 4.864300999999614
+              },
+              "candidate": {
+                "throughput": 336.7563323618644,
+                "p50": 2.845721000001504,
+                "p95": 3.711315999999897,
+                "p99": 5.11609000000044
+              },
+              "throughputDeltaPercent": -1.2746889467349587,
+              "p95DeltaMs": -0.023345999999946798,
+              "within": true
+            }
+          ],
+          "trialsMeetingBoth": 5,
+          "mediansWithinReferenceBand": true
+        }
+      }
+    ],
+    "serialSummary": {
+      "groups": 15,
+      "within": 11,
+      "requestsPerBuild": 18000,
+      "throughputDeltaPercent": -1.8381818955909845,
+      "p95DeltaMs": 0.019609000000855303
+    }
+  },
+  "extra": {
+    "setup": "https://github.com/tinelese/wivre-recovery/actions/runs/52727422248",
+    "backend": "https://github.com/tinelese/wivre-recovery/actions/runs/52728051992",
+    "web": "https://github.com/tinelese/wivre-recovery/actions/runs/52728074614",
+    "integration": "https://github.com/tinelese/wivre-recovery/actions/runs/52725941429",
+    "ownership": "https://github.com/tinelese/wivre-recovery/actions/runs/52728067344",
+    "storage": "https://github.com/tinelese/wivre-recovery/actions/runs/52727415538",
+    "codegen": "https://github.com/tinelese/wivre-recovery/actions/runs/52728088561",
+    "windowsChrome": "https://github.com/tinelese/wivre-recovery/actions/runs/52718897565",
+    "macChrome": "https://github.com/tinelese/wivre-recovery/actions/runs/52722102382",
+    "linuxChrome": "https://github.com/tinelese/wivre-recovery/actions/runs/52718910820",
+    "bodyCopy": "https://github.com/tinelese/wivre-recovery/actions/runs/52718864691",
+    "interface": "https://github.com/tinelese/wivre-recovery/actions/runs/52728081914",
+    "container": "https://github.com/tinelese/wivre-recovery/actions/runs/52725953301",
+    "focus": "https://github.com/tinelese/wivre-recovery/actions/runs/52723518418",
+    "serial2": "https://github.com/tinelese/wivre-recovery/actions/runs/52732538802",
+    "serial3": "https://github.com/tinelese/wivre-recovery/actions/runs/52733133527",
+    "engines": "https://github.com/tinelese/wivre-recovery/actions/runs/52735531804"
+  },
+  "provider": [
+    "PASS signed index, install, enable, provider",
+    "PASS provider-only balance, explicit requests, zero, invalid response, no redirects or credential disclosure",
+    "PASS direct account readings in settings and toolbar at three widths, with zero and unavailable states",
+    "PASS model discovery, live upgrade during first delta, SSE order, DONE, token totals",
+    "PASS quota queries rejected for replaced and disabled plugin versions",
+    "PASS upgrade, rollback, disable, uninstall, offline snapshot",
+    "PASS recorded costs from automatic rates without saved channel prices",
+    "PASS SQLite accounting 2 records, 42 tokens",
+    "PASS Wivre reply and event frames before copy",
+    "PASS GraphQL response fields without sibling metadata",
+    "PASS routing, trace, thread and usage linkage across migration",
+    "PASS WAL copy, resume, restart, history and post-copy billing 86573 -> 888 chunk bytes, 2 responses, 18536 inline bytes saved"
+  ],
+  "sidebar": {
+    "check": "https://github.com/tinelese/wivre-recovery/actions/runs/52731290526",
+    "verifier": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+    "samples": 197,
+    "results": [
+      {
+        "width": 976,
+        "state": "collapsed",
+        "samples": 33,
+        "elapsedMs": 523,
+        "label": "Wivre Desktop",
+        "xPixels": [
+          54
+        ],
+        "brandOpacity": [
+          0
+        ],
+        "opacityByMillisecond": [
+          [
+            0,
+            1
+          ],
+          [
+            10,
+            1
+          ],
+          [
+            23,
+            0.57676
+          ],
+          [
+            40,
+            0.18438
+          ],
+          [
+            57,
+            0.03327
+          ],
+          [
+            73,
+            0
+          ],
+          [
+            90,
+            0
+          ],
+          [
+            107,
+            0
+          ],
+          [
+            123,
+            0
+          ],
+          [
+            140,
+            0
+          ],
+          [
+            157,
+            0
+          ],
+          [
+            173,
+            0
+          ],
+          [
+            190,
+            0
+          ],
+          [
+            206,
+            0
+          ],
+          [
+            223,
+            0
+          ],
+          [
+            240,
+            0
+          ],
+          [
+            256,
+            0
+          ],
+          [
+            273,
+            0
+          ],
+          [
+            290,
+            0
+          ],
+          [
+            307,
+            0
+          ],
+          [
+            323,
+            0
+          ],
+          [
+            340,
+            0
+          ],
+          [
+            357,
+            0
+          ],
+          [
+            373,
+            0
+          ],
+          [
+            390,
+            0
+          ],
+          [
+            407,
+            0
+          ],
+          [
+            423,
+            0
+          ],
+          [
+            440,
+            0
+          ],
+          [
+            457,
+            0
+          ],
+          [
+            473,
+            0
+          ],
+          [
+            490,
+            0
+          ],
+          [
+            507,
+            0
+          ],
+          [
+            523,
+            0
+          ]
+        ]
+      },
+      {
+        "width": 976,
+        "state": "expanded",
+        "samples": 33,
+        "elapsedMs": 521,
+        "label": "Wivre Desktop",
+        "xPixels": [
+          54
+        ],
+        "brandOpacity": [
+          0
+        ],
+        "opacityByMillisecond": [
+          [
+            0,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            24,
+            0
+          ],
+          [
+            38,
+            0
+          ],
+          [
+            54,
+            0
+          ],
+          [
+            71,
+            0
+          ],
+          [
+            88,
+            0
+          ],
+          [
+            104,
+            0
+          ],
+          [
+            121,
+            0
+          ],
+          [
+            138,
+            0
+          ],
+          [
+            154,
+            0
+          ],
+          [
+            171,
+            0.09806
+          ],
+          [
+            188,
+            0.40065
+          ],
+          [
+            204,
+            0.67049
+          ],
+          [
+            221,
+            0.83592
+          ],
+          [
+            237,
+            0.93208
+          ],
+          [
+            254,
+            0.9818
+          ],
+          [
+            271,
+            0.99954
+          ],
+          [
+            288,
+            1
+          ],
+          [
+            304,
+            1
+          ],
+          [
+            321,
+            1
+          ],
+          [
+            338,
+            1
+          ],
+          [
+            354,
+            1
+          ],
+          [
+            371,
+            1
+          ],
+          [
+            388,
+            1
+          ],
+          [
+            404,
+            1
+          ],
+          [
+            421,
+            1
+          ],
+          [
+            438,
+            1
+          ],
+          [
+            454,
+            1
+          ],
+          [
+            471,
+            1
+          ],
+          [
+            488,
+            1
+          ],
+          [
+            504,
+            1
+          ],
+          [
+            521,
+            1
+          ]
+        ]
+      },
+      {
+        "width": 1024,
+        "state": "collapsed",
+        "samples": 33,
+        "elapsedMs": 525,
+        "label": "Wivre Desktop",
+        "xPixels": [
+          54
+        ],
+        "brandOpacity": [
+          1
+        ],
+        "opacityByMillisecond": [
+          [
+            0,
+            1
+          ],
+          [
+            11,
+            1
+          ],
+          [
+            29,
+            0.58013
+          ],
+          [
+            53,
+            0.18438
+          ],
+          [
+            71,
+            0.03327
+          ],
+          [
+            88,
+            0
+          ],
+          [
+            103,
+            0
+          ],
+          [
+            118,
+            0
+          ],
+          [
+            134,
+            0
+          ],
+          [
+            145,
+            0
+          ],
+          [
+            162,
+            0
+          ],
+          [
+            175,
+            0
+          ],
+          [
+            192,
+            0
+          ],
+          [
+            208,
+            0
+          ],
+          [
+            225,
+            0
+          ],
+          [
+            242,
+            0
+          ],
+          [
+            258,
+            0
+          ],
+          [
+            275,
+            0
+          ],
+          [
+            292,
+            0
+          ],
+          [
+            308,
+            0
+          ],
+          [
+            325,
+            0
+          ],
+          [
+            342,
+            0
+          ],
+          [
+            358,
+            0
+          ],
+          [
+            375,
+            0
+          ],
+          [
+            392,
+            0
+          ],
+          [
+            409,
+            0
+          ],
+          [
+            425,
+            0
+          ],
+          [
+            442,
+            0
+          ],
+          [
+            459,
+            0
+          ],
+          [
+            475,
+            0
+          ],
+          [
+            492,
+            0
+          ],
+          [
+            509,
+            0
+          ],
+          [
+            525,
+            0
+          ]
+        ]
+      },
+      {
+        "width": 1024,
+        "state": "expanded",
+        "samples": 33,
+        "elapsedMs": 521,
+        "label": "Wivre Desktop",
+        "xPixels": [
+          54
+        ],
+        "brandOpacity": [
+          1
+        ],
+        "opacityByMillisecond": [
+          [
+            0,
+            0
+          ],
+          [
+            7,
+            0
+          ],
+          [
+            22,
+            0
+          ],
+          [
+            38,
+            0
+          ],
+          [
+            55,
+            0
+          ],
+          [
+            71,
+            0
+          ],
+          [
+            88,
+            0
+          ],
+          [
+            104,
+            0
+          ],
+          [
+            121,
+            0
+          ],
+          [
+            138,
+            0
+          ],
+          [
+            154,
+            0
+          ],
+          [
+            171,
+            0
+          ],
+          [
+            188,
+            0.09717
+          ],
+          [
+            205,
+            0.40131
+          ],
+          [
+            221,
+            0.66965
+          ],
+          [
+            238,
+            0.83617
+          ],
+          [
+            254,
+            0.93181
+          ],
+          [
+            271,
+            0.98187
+          ],
+          [
+            288,
+            0.99955
+          ],
+          [
+            304,
+            1
+          ],
+          [
+            321,
+            1
+          ],
+          [
+            338,
+            1
+          ],
+          [
+            354,
+            1
+          ],
+          [
+            371,
+            1
+          ],
+          [
+            388,
+            1
+          ],
+          [
+            404,
+            1
+          ],
+          [
+            421,
+            1
+          ],
+          [
+            438,
+            1
+          ],
+          [
+            454,
+            1
+          ],
+          [
+            471,
+            1
+          ],
+          [
+            488,
+            1
+          ],
+          [
+            504,
+            1
+          ],
+          [
+            521,
+            1
+          ]
+        ]
+      },
+      {
+        "width": 1440,
+        "state": "collapsed",
+        "samples": 34,
+        "elapsedMs": 535,
+        "label": "Wivre Desktop",
+        "xPixels": [
+          54
+        ],
+        "brandOpacity": [
+          1
+        ],
+        "opacityByMillisecond": [
+          [
+            0,
+            1
+          ],
+          [
+            14,
+            1
+          ],
+          [
+            20,
+            1
+          ],
+          [
+            35,
+            0.57462
+          ],
+          [
+            52,
+            0.18491
+          ],
+          [
+            70,
+            0.03344
+          ],
+          [
+            88,
+            0
+          ],
+          [
+            104,
+            0
+          ],
+          [
+            121,
+            0
+          ],
+          [
+            136,
+            0
+          ],
+          [
+            155,
+            0
+          ],
+          [
+            171,
+            0
+          ],
+          [
+            185,
+            0
+          ],
+          [
+            203,
+            0
+          ],
+          [
+            218,
+            0
+          ],
+          [
+            235,
+            0
+          ],
+          [
+            251,
+            0
+          ],
+          [
+            268,
+            0
+          ],
+          [
+            285,
+            0
+          ],
+          [
+            301,
+            0
+          ],
+          [
+            318,
+            0
+          ],
+          [
+            335,
+            0
+          ],
+          [
+            351,
+            0
+          ],
+          [
+            368,
+            0
+          ],
+          [
+            385,
+            0
+          ],
+          [
+            401,
+            0
+          ],
+          [
+            418,
+            0
+          ],
+          [
+            435,
+            0
+          ],
+          [
+            451,
+            0
+          ],
+          [
+            468,
+            0
+          ],
+          [
+            485,
+            0
+          ],
+          [
+            501,
+            0
+          ],
+          [
+            518,
+            0
+          ],
+          [
+            535,
+            0
+          ]
+        ]
+      },
+      {
+        "width": 1440,
+        "state": "expanded",
+        "samples": 31,
+        "elapsedMs": 524,
+        "label": "Wivre Desktop",
+        "xPixels": [
+          54
+        ],
+        "brandOpacity": [
+          1
+        ],
+        "opacityByMillisecond": [
+          [
+            0,
+            0
+          ],
+          [
+            6,
+            0
+          ],
+          [
+            23,
+            0
+          ],
+          [
+            38,
+            0
+          ],
+          [
+            53,
+            0
+          ],
+          [
+            70,
+            0
+          ],
+          [
+            95,
+            0
+          ],
+          [
+            115,
+            0
+          ],
+          [
+            135,
+            0
+          ],
+          [
+            138,
+            0
+          ],
+          [
+            156,
+            0
+          ],
+          [
+            177,
+            0
+          ],
+          [
+            197,
+            0.09668
+          ],
+          [
+            214,
+            0.40062
+          ],
+          [
+            246,
+            0.8359
+          ],
+          [
+            267,
+            0.93208
+          ],
+          [
+            288,
+            0.99954
+          ],
+          [
+            306,
+            1
+          ],
+          [
+            324,
+            1
+          ],
+          [
+            341,
+            1
+          ],
+          [
+            355,
+            1
+          ],
+          [
+            382,
+            1
+          ],
+          [
+            397,
+            1
+          ],
+          [
+            411,
+            1
+          ],
+          [
+            426,
+            1
+          ],
+          [
+            441,
+            1
+          ],
+          [
+            460,
+            1
+          ],
+          [
+            476,
+            1
+          ],
+          [
+            492,
+            1
+          ],
+          [
+            508,
+            1
+          ],
+          [
+            524,
+            1
+          ]
+        ]
+      }
+    ],
+    "initialCheck": "https://github.com/tinelese/wivre-recovery/actions/runs/52731290526"
+  },
+  "localized": {
+    "measurements": [
+      {
+        "width": 1320,
+        "kind": "provider",
+        "insets": [
+          42,
+          241,
+          586,
+          249,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 1320,
+        "kind": "model",
+        "insets": [
+          322,
+          241,
+          42,
+          249,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 820,
+        "kind": "provider",
+        "insets": [
+          42,
+          241,
+          495,
+          249,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 820,
+        "kind": "model",
+        "insets": [
+          292,
+          241,
+          42,
+          249,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 390,
+        "kind": "provider",
+        "insets": [
+          34,
+          233,
+          34,
+          257,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 390,
+        "kind": "model",
+        "insets": [
+          11,
+          301,
+          11,
+          189,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 320,
+        "kind": "provider",
+        "insets": [
+          11,
+          233,
+          11,
+          257,
+          5,
+          5
+        ]
+      },
+      {
+        "width": 320,
+        "kind": "model",
+        "insets": [
+          11,
+          301,
+          11,
+          189,
+          5,
+          5
+        ]
+      }
+    ],
+    "directory": [
+      {
+        "action": "brand",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 24
+      },
+      {
+        "action": "general",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "codex",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 24
+      },
+      {
+        "action": "claude-code",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "storage-task-cleanup",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "storage-task-location",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "storage-task-record",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 21
+      },
+      {
+        "action": "backup-task-restore",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "backup-task-autoBackup",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 21
+      },
+      {
+        "action": "backup-task-backup",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 21
+      },
+      {
+        "action": "area-toolbar",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 23
+      },
+      {
+        "action": "area-mobile",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "area-sidebar",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 21
+      },
+      {
+        "action": "long-messages-true",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 22
+      },
+      {
+        "action": "long-messages-false",
+        "before": [
+          152,
+          56,
+          534
+        ],
+        "frames": 21
+      }
+    ],
+    "channelEditor": {
+      "sizes": [
+        {
+          "width": 1320,
+          "height": 900,
+          "page": "connection",
+          "overflow": 0
+        },
+        {
+          "width": 1320,
+          "height": 900,
+          "page": "models",
+          "overflow": 0
+        },
+        {
+          "width": 1320,
+          "height": 900,
+          "page": "routing",
+          "overflow": 0
+        },
+        {
+          "width": 1320,
+          "height": 900,
+          "page": "runtime",
+          "overflow": 0
+        },
+        {
+          "width": 1320,
+          "height": 900,
+          "page": "reliability",
+          "overflow": 0
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "page": "connection",
+          "overflow": 0
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "page": "models",
+          "overflow": 0
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "page": "routing",
+          "overflow": 0
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "page": "runtime",
+          "overflow": 0
+        },
+        {
+          "width": 390,
+          "height": 844,
+          "page": "reliability",
+          "overflow": 0
+        },
+        {
+          "width": 320,
+          "height": 640,
+          "page": "connection",
+          "overflow": 0
+        },
+        {
+          "width": 320,
+          "height": 640,
+          "page": "models",
+          "overflow": 0
+        },
+        {
+          "width": 320,
+          "height": 640,
+          "page": "routing",
+          "overflow": 0
+        },
+        {
+          "width": 320,
+          "height": 640,
+          "page": "runtime",
+          "overflow": 0
+        },
+        {
+          "width": 320,
+          "height": 640,
+          "page": "reliability",
+          "overflow": 0
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "page": "connection",
+          "overflow": 0
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "page": "models",
+          "overflow": 0
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "page": "routing",
+          "overflow": 0
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "page": "runtime",
+          "overflow": 0
+        },
+        {
+          "width": 844,
+          "height": 390,
+          "page": "reliability",
+          "overflow": 0
+        }
+      ],
+      "omittedCredentials": true,
+      "validationFocus": true,
+      "keyManager": true,
+      "modelManager": true,
+      "saved": true
+    },
+    "accountChoices": 4,
+    "usageTitles": 6,
+    "rapidFocusWidths": [
+      1320,
+      390
+    ],
+    "totalTokens": 60,
+    "measurementsOrder": [
+      "left",
+      "top",
+      "right",
+      "bottom",
+      "firstItemLeft",
+      "firstItemRight"
+    ]
+  },
+  "desktopDrag": {
+    "test": "https://github.com/tinelese/wivre-recovery/actions/runs/52731176400",
+    "profile": "Windows Server 2025, installed desktop, local Personal workspace after device confirmation",
+    "measurements": [
+      {
+        "clientWidth": 976,
+        "y": 29,
+        "horizontalFraction": 0.5,
+        "pointerMove": 48,
+        "windowMove": 48
+      },
+      {
+        "clientWidth": 976,
+        "y": 29,
+        "horizontalFraction": 0.33,
+        "pointerMove": 48,
+        "windowMove": 48
+      },
+      {
+        "clientWidth": 1320,
+        "y": 29,
+        "horizontalFraction": 0.5,
+        "pointerMove": 48,
+        "windowMove": 48
+      },
+      {
+        "clientWidth": 1320,
+        "y": 29,
+        "horizontalFraction": 0.33,
+        "pointerMove": 48,
+        "windowMove": 48
+      }
+    ],
+    "minimizeAndRestore": [
+      976,
+      1320
+    ],
+    "onboardingCheck": "https://github.com/tinelese/wivre-recovery/actions/runs/52731176400"
+  },
+  "snapshotDate": "2026-12-30",
+  "artifactsUntilUTC": "2027-01-29",
+  "platformEvidence": {
+    "windows-2025": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731176400",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "history-10g": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731182932",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "macos-15": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731190815",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "macos-26": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731198697",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "35tablet": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731206986",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "35phone": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731214226",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "reading": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731221846",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "24phone": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731228840",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "ubuntu-24.04": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731236402",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "macos-26-intel": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731243624",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "35upgrade": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731250987",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "24upgrade": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731259490",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "37.2upgrade": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731266876",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "migration": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731275155",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "serial": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731282891",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    },
+    "workspace": {
+      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731290526",
+      "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
+    }
+  },
+  "installer": {
+    "url": "https://github.com/tinelese/wivre-recovery/actions/runs/52727422248",
+    "sample": "Windows Server 2025, NSIS installer control fixture, opaque fallback",
+    "motion": {
+      "frames": 120,
+      "elapsedMs": 5975,
+      "timestampsMs": [
+        64,
+        94,
+        142,
+        175,
+        253,
+        300,
+        331,
+        380,
+        428,
+        475,
+        522,
+        570,
+        663,
+        695,
+        728,
+        775,
+        823,
+        901,
+        918,
+        965,
+        1043,
+        1090,
+        1108,
+        1171,
+        1218,
+        1265,
+        1328,
+        1376,
+        1423,
+        1470,
+        1518,
+        1566,
+        1612,
+        1691,
+        1738,
+        1786,
+        1833,
+        1882,
+        1930,
+        1977,
+        2040,
+        2072,
+        2119,
+        2196,
+        2229,
+        2261,
+        2308,
+        2372,
+        2449,
+        2466,
+        2514,
+        2561,
+        2609,
+        2672,
+        2719,
+        2782,
+        2859,
+        2876,
+        2923,
+        2971,
+        3018,
+        3081,
+        3113,
+        3191,
+        3238,
+        3302,
+        3333,
+        3382,
+        3429,
+        3477,
+        3524,
+        3571,
+        3619,
+        3682,
+        3729,
+        3777,
+        3808,
+        3872,
+        3919,
+        3983,
+        4029,
+        4077,
+        4140,
+        4172,
+        4220,
+        4283,
+        4314,
+        4378,
+        4426,
+        4473,
+        4550,
+        4568,
+        4645,
+        4692,
+        4740,
+        4787,
+        4835,
+        4898,
+        4931,
+        4978,
+        5026,
+        5058,
+        5120,
+        5168,
+        5216,
+        5278,
+        5326,
+        5388,
+        5435,
+        5483,
+        5530,
+        5579,
+        5626,
+        5674,
+        5722,
+        5769,
+        5832,
+        5880,
+        5927,
+        5975
+      ],
+      "setupCpuMs": 516,
+      "paintCounts": {
+        "WivreRibbons": 135,
+        "WivreFaces": 0,
+        "WivreTracks": 322
+      },
+      "trackPixels": 544,
+      "expectedPixels": 343,
+      "heldPixels": [
+        343
+      ],
+      "heldFrames": 42,
+      "lavaRange": 50.87,
+      "reflectionRange": 50.53,
+      "shadowRange": 10.64,
+      "headerRange": 60.61,
+      "unfilledRange": 0,
+      "reflectionCorrelation": 0.925,
+      "shadowCorrelation": -0.905
+    },
+    "recording": "b066118a06998b0f3e3d9314a8fb8254bef6c6524264c08369966a5e79aa667d",
+    "offscreenChecks": [
+      "PASS premultiplied glass buffer 0 (608 x 364, stride 608), alpha 159..219",
+      "PASS premultiplied glass buffer 1 (376 x 80, stride 608), alpha 162..255",
+      "PASS premultiplied glass buffer 2 (544 x 40, stride 608), alpha 168..255",
+      "PASS the picker animates while the underlying installer is idle",
+      "PASS moving lava with stable native progress, reflections, contact shadow and a stationary empty track",
+      "PASS stationary glass with motion disabled"
+    ]
+  },
+  "checksumsVerified": 21,
+  "revisions": {
+    "candidate": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:10:30Z",
+      "databaseId": 52728060357,
+      "displayTitle": "Hosted candidate at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:29:44Z"
+    },
+    "setup": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:06:34Z",
+      "databaseId": 52727422248,
+      "displayTitle": "Desktop tests on windows-2025",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:10:16Z"
+    },
+    "backend": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:10:27Z",
+      "databaseId": 52728051992,
+      "displayTitle": "Hosted backend at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:18:25Z"
+    },
+    "web": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:10:35Z",
+      "databaseId": 52728074614,
+      "displayTitle": "Hosted web at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:12:40Z"
+    },
+    "integration": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:57:29Z",
+      "databaseId": 52725941429,
+      "displayTitle": "Hosted integration at main",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:08:15Z"
+    },
+    "ownership": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:10:33Z",
+      "databaseId": 52728067344,
+      "displayTitle": "Hosted snapshot at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:10:58Z"
+    },
+    "storage": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:06:31Z",
+      "databaseId": 52727415538,
+      "displayTitle": "Hosted storage-lab at main",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:09:21Z"
+    },
+    "codegen": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:10:40Z",
+      "databaseId": 52728088561,
+      "displayTitle": "Wivre schema and plugin tools",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:13:24Z"
+    },
+    "windowsChrome": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:13:24Z",
+      "databaseId": 52718897565,
+      "displayTitle": "Desktop tests on windows-2025",
+      "headSha": "5f74f636886d17b7a5f7d0e12656224a60817404",
+      "status": "completed",
+      "updatedAt": "2026-12-30T09:16:18Z"
+    },
+    "macChrome": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:33:21Z",
+      "databaseId": 52722102382,
+      "displayTitle": "Desktop tests on macos-26",
+      "headSha": "7b9a4bbdc3f00ee4676bc27c6864642a5ee005c2",
+      "status": "completed",
+      "updatedAt": "2026-12-30T09:36:06Z"
+    },
+    "linuxChrome": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:13:29Z",
+      "databaseId": 52718910820,
+      "displayTitle": "Desktop tests on ubuntu-24.04",
+      "headSha": "5f74f636886d17b7a5f7d0e12656224a60817404",
+      "status": "completed",
+      "updatedAt": "2026-12-30T09:15:58Z"
+    },
+    "bodyCopy": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:13:12Z",
+      "databaseId": 52718864691,
+      "displayTitle": "Hosted storage-copy at main",
+      "headSha": "5f74f636886d17b7a5f7d0e12656224a60817404",
+      "status": "completed",
+      "updatedAt": "2026-12-30T09:21:37Z"
+    },
+    "interface": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:10:38Z",
+      "databaseId": 52728081914,
+      "displayTitle": "Hosted interface at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:17:18Z"
+    },
+    "container": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:57:34Z",
+      "databaseId": 52725953301,
+      "displayTitle": "Hosted container at main",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:01:13Z"
+    },
+    "focus": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:42:12Z",
+      "databaseId": 52723518418,
+      "displayTitle": "Hosted workspace at main",
+      "headSha": "82de8e3a9f2087ab0b76f19be56330de94f1d73a",
+      "status": "completed",
+      "updatedAt": "2026-12-30T09:47:37Z"
+    },
+    "serial2": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:38:21Z",
+      "databaseId": 52732538802,
+      "displayTitle": "Hosted serial at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:41:46Z"
+    },
+    "serial3": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:42:08Z",
+      "databaseId": 52733133527,
+      "displayTitle": "Hosted serial at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:45:42Z"
+    },
+    "engines": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:57:20Z",
+      "databaseId": 52735531804,
+      "displayTitle": "Hosted storage-engines at main",
+      "headSha": "7196dfc96fb10bdf1d5c615ad39e226fd8aa82e9",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:59:08Z"
+    },
+    "matrix-0": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T09:57:26Z",
+      "databaseId": 52725935356,
+      "displayTitle": "Hosted storage-lab at main",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:00:05Z"
+    },
+    "matrix-1": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:01:42Z",
+      "databaseId": 52726624618,
+      "displayTitle": "Hosted storage-lab at main",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:04:20Z"
+    },
+    "matrix-2": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:06:31Z",
+      "databaseId": 52727415538,
+      "displayTitle": "Hosted storage-lab at main",
+      "headSha": "a26e543a16d1c45f1cc8e93115d3c5d817b39fbb",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:09:21Z"
+    },
+    "windows-2025": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:29:57Z",
+      "databaseId": 52731176400,
+      "displayTitle": "Desktop packages on windows-2025",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:32:18Z"
+    },
+    "history-10g": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:00Z",
+      "databaseId": 52731182932,
+      "displayTitle": "Hosted history-10g at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T11:09:13Z"
+    },
+    "macos-15": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:02Z",
+      "databaseId": 52731190815,
+      "displayTitle": "Desktop packages on macos-15",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:31:26Z"
+    },
+    "macos-26": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:05Z",
+      "databaseId": 52731198697,
+      "displayTitle": "Desktop packages on macos-26",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:31:09Z"
+    },
+    "35tablet": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:08Z",
+      "databaseId": 52731206986,
+      "displayTitle": "Android 35 tablet emulator at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:41:46Z"
+    },
+    "35phone": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:10Z",
+      "databaseId": 52731214226,
+      "displayTitle": "Android 35 phone emulator at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:43:46Z"
+    },
+    "reading": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:13Z",
+      "databaseId": 52731221846,
+      "displayTitle": "Hosted readability at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:39:08Z"
+    },
+    "24phone": {
+      "attempt": 2,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:15Z",
+      "databaseId": 52731228840,
+      "displayTitle": "Android 24 phone emulator at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:42:18Z"
+    },
+    "ubuntu-24.04": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:18Z",
+      "databaseId": 52731236402,
+      "displayTitle": "Desktop packages on ubuntu-24.04",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:32:13Z"
+    },
+    "macos-26-intel": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:20Z",
+      "databaseId": 52731243624,
+      "displayTitle": "Desktop packages on macos-26-intel",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:32:22Z"
+    },
+    "35upgrade": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:23Z",
+      "databaseId": 52731250987,
+      "displayTitle": "Android 35 phone release upgrade at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:35:10Z"
+    },
+    "24upgrade": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:26Z",
+      "databaseId": 52731259490,
+      "displayTitle": "Android 24 phone release upgrade at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:33:37Z"
+    },
+    "37.2upgrade": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:28Z",
+      "databaseId": 52731266876,
+      "displayTitle": "Android 37.2 phone release upgrade at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:35:47Z"
+    },
+    "migration": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:31Z",
+      "databaseId": 52731275155,
+      "displayTitle": "Hosted migration at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:33:08Z"
+    },
+    "serial": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:33Z",
+      "databaseId": 52731282891,
+      "displayTitle": "Hosted serial at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:34:36Z"
+    },
+    "workspace": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:36Z",
+      "databaseId": 52731290526,
+      "displayTitle": "Hosted workspace at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:34:34Z"
+    },
+    "other-windows-from24": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:28Z",
+      "databaseId": 52731268104,
+      "displayTitle": "Desktop packages on windows-2025",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:32:43Z"
+    },
+    "other-phone-from24": {
+      "attempt": 1,
+      "conclusion": "success",
+      "createdAt": "2026-12-30T10:30:31Z",
+      "databaseId": 52731276340,
+      "displayTitle": "Android 35 phone release upgrade at main",
+      "headSha": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+      "status": "completed",
+      "updatedAt": "2026-12-30T10:36:49Z"
+    }
+  },
+  "goPackages": {
+    "main-unit": 50,
+    "pack-unit": 1,
+    "llm-unit": 51,
+    "desktop-unit": 2
+  },
+  "upgradesFrom24": {
+    "windows-from24": {
+      "test": "https://github.com/tinelese/wivre-recovery/actions/runs/52731268104",
+      "previous": {
+        "run": "52688859477",
+        "source": "fd99186feb9ef7323bac4cbe38829b7fcea5bb04",
+        "version": "1.0.0-beta24",
+        "artifacts": {
+          "windows": {
+            "id": 18216611153,
+            "name": "Wivre-beta24-windows-fd99186feb9ef7323bac4cbe38829b7fcea5bb04",
+            "digest": "sha256:928b6772e24eaa9f64ea2e4c7c169be1cffdac282e4054e3b1e8b3e86a216286"
+          }
+        },
+        "sha256": {
+          "wivre-desktop-setup-1.0.0-beta24-amd64.exe": "f6eab32266c7b462175550cb00e7d00a126608c09e60046437ae0d66bab2e5b2",
+          "wivre-desktop-1.0.0-beta24-windows-amd64-portable.zip": "e4a322ddba4ad273c2717439acc1e23453036b84bdaecc0adaafc0463e905cc4"
+        }
+      },
+      "result": {
+        "os": "Windows",
+        "release": "2025Server",
+        "arch": "AMD64",
+        "checks": [
+          "Candidate setup follows the OS language and message font and returns the chosen path",
+          "Interactive setup displays Wivre artwork before installation",
+          "Windows UI Automation names, focus order and live system contrast in the installer and chooser",
+          "Created a local gateway, set a synthetic project description and made a consistent SQLite backup",
+          "Rendered both actions in the updated chooser without starting the gateway",
+          "Changed the installed build and retained identity, owner file and project",
+          "Opened the pre-update backup in another home with independent SQLite and log paths",
+          "Restarted the restored copy, verified separate writes and preserved original and backup file digests",
+          "Localized uninstall preview cancelled with application and uninstaller intact"
+        ],
+        "previousExecutableSHA256": "7970447198789e7b26df86006fc59fa69f0550c1b69211a4782fe6597baa8031",
+        "executableSHA256": "3d45ab89824b0ead3a75e56ad9b52212fe7430a3aad338a3a6df57bda19e3ab3",
+        "restored": true,
+        "differentBuild": true
+      }
+    },
+    "phone-from24": {
+      "test": "https://github.com/tinelese/wivre-recovery/actions/runs/52731276340",
+      "previous": {
+        "run": "52688859477",
+        "source": "fd99186feb9ef7323bac4cbe38829b7fcea5bb04",
+        "version": "1.0.0-beta24",
+        "artifacts": {
+          "android-x86_64": {
+            "id": 18214954728,
+            "name": "Wivre-beta24-android-x86_64-fd99186feb9ef7323bac4cbe38829b7fcea5bb04",
+            "digest": "sha256:7fcf7a633322c74e5f3bf1cc1440433b33f0acc973e375d79f11d4628401b79b"
+          }
+        },
+        "sha256": {
+          "wivre-1.0.0-beta24-x86_64-release-unsigned.apk": "c9a38393249f955000cf32e7954e4a74b81a7f18e1ea41bba3079d1cb344ffc3",
+          "android-evidence.json": "dd1c9ced44d32d1a08081a7036980fb4887b20dc80c6cf8df698c2973aebc8cc"
+        }
+      },
+      "result": {
+        "previous": {
+          "run": "52688859477",
+          "version": "1.0.0-beta24",
+          "versionCode": 1024,
+          "unsignedSha256": "c9a38393249f955000cf32e7954e4a74b81a7f18e1ea41bba3079d1cb344ffc3"
+        },
+        "candidate": {
+          "run": "52728060357",
+          "version": "1.0.0-beta25",
+          "versionCode": 1025,
+          "unsignedSha256": "ecf9763538ce49cde3304e323fd3275a1865cdf8f64f8a41d90f01f0bf9f151e"
+        },
+        "package": "io.github.tinelese.wivre",
+        "abi": "x86_64",
+        "sdk": "35",
+        "inPlace": true,
+        "disposableSigner": true,
+        "distributionSignature": false,
+        "checks": 7
+      }
+    }
+  },
+  "providerExample": {
+    "manifest": "plugins/examples/quota-preset/manifest.json",
+    "packerSHA256": "da3935929d1a61ac29d08829e6e8ca39fde62c24e91d64842c632b144ba28a8e"
+  },
+  "sqlEngines": {
+    "mysql": {
+      "foreignProfileRefused": true,
+      "identicalRequestsReused": true,
+      "projectIsolation": true,
+      "references": 96,
+      "reopened": 2,
+      "replyBytes": 352168,
+      "requestBytes": 2512219,
+      "responseFrameBytes": 262262,
+      "shortEscapesPreserved": true,
+      "streamFrameBytes": 262322,
+      "uniqueBlocks": 20,
+      "version": "8.4.13"
+    },
+    "postgres": {
+      "foreignProfileRefused": true,
+      "identicalRequestsReused": true,
+      "projectIsolation": true,
+      "references": 96,
+      "reopened": 2,
+      "replyBytes": 352168,
+      "requestBytes": 2512219,
+      "responseFrameBytes": 262262,
+      "shortEscapesPreserved": true,
+      "streamFrameBytes": 262322,
+      "uniqueBlocks": 20,
+      "version": "PostgreSQL 17.12 on x86_64-pc-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit"
+    }
+  }
+}

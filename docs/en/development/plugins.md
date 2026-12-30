@@ -161,6 +161,27 @@ A `network` entry is either an exact `https` URL or `{ "regex": "^https://api\\.
 
 `ui.pages[]` requires `key`, `entry`, and `title`. `key` matches `^[a-z0-9][a-z0-9-]{0,31}$` and is unique in the plugin. `entry` is an existing `.html` file under `ui/`. `title` is a string, or a language map that includes a non-empty `en`. The sidebar prefers the current language, then `en`, then `key`.
 
+### Query a provider balance
+
+A preset can specify `providers[].quota` for an account endpoint the provider offers. Start with the [runnable manifest](../../../plugins/examples/quota-preset/manifest.json). Replace its example domain, path and response mappings with the provider’s documented values. This descriptor works with the generic `openai` and `anthropic` protocols, including OpenAI Responses. Built-in collectors use their own settings.
+
+```json
+{
+  "path": "/v1/account/balance",
+  "auth": "bearer",
+  "unit": "credits",
+  "remaining": "data.remaining",
+  "used": "data.used",
+  "limit": "data.limit",
+  "resetAt": "data.reset_at"
+}
+```
+
+1. Enable the plugin and a channel with the same protocol, HTTPS base URL and a matching active credential. A trailing slash is optional. In the provider quota settings or the optional toolbar menu, check the plugin, channel, account number and destination. A signed-in operator with permission to read settings, channels and plugins can request a reading. Refresh the list after changing the channel or replacing the plugin.
+2. Each click asks the gateway to make a GET request. The absolute path replaces the path on the same HTTPS host and port. Query strings, fragments and redirects are disallowed. The timeout is eight seconds and the response limit is 64 KiB. The gateway keeps the credential and raw response out of the browser and the extension. Choose `bearer` (default), `x-api-key` or `oauth`. The last option uses an existing unexpired OAuth access token on a compatible channel. It does not initiate sign-in.
+3. For the example above, `{"data":{"remaining":71.25,"used":28.75,"limit":100,"reset_at":"2030-01-01T00:00:00Z"}}` reports 71.25 credits remaining. Map only fields the provider returns. Use distinct dot-separated paths to numbers or decimal strings. If `remaining` is omitted, supply both `limit` and `used`. The gateway subtracts usage from the limit with a minimum of zero. An optional `resetAt` can contain an RFC 3339 timestamp, Unix seconds or null. Supported units are `USD`, `CNY`, `EUR`, `tokens`, `requests` and `credits`.
+4. Failed requests and malformed responses appear as errors. A successful zero reading displays zero. Extension readings are for display only and leave routing unchanged.
+
 ## plugin.js
 
 The host calls named exports only. `export default` is not scanned, and there is no register function. An enabled hook must be a function export. An exported function that the manifest does not declare is not called.
