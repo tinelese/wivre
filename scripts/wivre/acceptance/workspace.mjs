@@ -467,9 +467,16 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
         await page.locator('.wivre-about summary').click();
       }
       if (key === 'quota') {
-        const toggle = page.locator('#provider-quota-collection-enabled');
-        const initial = await toggle.getAttribute('aria-checked');
-        await toggle.click();
+        // This instance has no provider account. Exercise draft protection
+        // with the routing policy, which is still configurable before login.
+        await expect(page.getByTestId('provider-quota-empty')).toBeVisible();
+        await expect(page.locator('#provider-quota-collection-enabled')).toHaveCount(0);
+        const mode = page.locator('#quota-routing-default-mode');
+        const initial = await mode.innerText();
+        await mode.click();
+        const other = page.getByRole('option').filter({ hasNotText: initial }).first();
+        const changed = await other.innerText();
+        await other.click();
         await page.getByTestId('settings-directory').click();
         await page.locator('[data-value=retry]').click();
         const prompt = page.getByRole('alertdialog');
@@ -477,9 +484,9 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
         await prompt.getByRole('button').first().click();
         await expect(prompt).toBeHidden();
         if (await page.getByTestId('settings-find').isVisible()) await page.getByTestId('settings-directory').click();
-        await expect(toggle).toHaveAttribute('aria-checked',String(initial!=='true'));
+        await expect(mode).toHaveText(changed);
         await page.locator('.wivre-settings-save:visible button[type=button]').click();
-        await expect(toggle).toHaveAttribute('aria-checked',initial);
+        await expect(mode).toHaveText(initial);
       }
       if (key === 'brand') {
         const name = page.locator('#brand-name');
