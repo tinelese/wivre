@@ -54,10 +54,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends nsis python3-pil gcc-mingw-w64-i686-posix
           cp scripts/wivre/windows/preview.nsi "$RUNNER_TEMP/installer.nsi"
           scripts/wivre/windows/makensis -V2 "$RUNNER_TEMP/installer.nsi"
+          i686-w64-mingw32-gcc -std=c11 -O3 -msse2 -mfpmath=sse -fno-math-errno -Wall -Werror \
+            scripts/wivre/acceptance/installer-alpha.c -o "$RUNNER_TEMP/TestMaterial.exe" \
+            -lcomctl32 -lgdi32 -ldwmapi -lshlwapi -lshell32 -ladvapi32 -luxtheme
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: setup-fixture
-          path: ${{ runner.temp }}/TestSetup.exe
+          path: |
+            ${{ runner.temp }}/TestSetup.exe
+            ${{ runner.temp }}/TestMaterial.exe
           retention-days: 1
   preview:
     needs: setup
@@ -75,6 +80,8 @@ jobs:
         env:
           WIVRE_VERIFY_CONTROLS: '1'
         run: |
+          & "$env:RUNNER_TEMP/TestMaterial.exe"
+          if ($LASTEXITCODE -ne 0) {throw 'Incorrect renderer alpha'}
           $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
           try {
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup.png" -View setup
@@ -104,6 +111,14 @@ jobs:
             $env:WIVRE_VERIFY_CONTROLS='0'
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-browse.png" -View setup
             $cancel = [WivreWindow]::GetLastActivePopup($main)
+            $held = [WivreWindow]::GetProp($main,'WivreRibbons').ToInt32()
+            $shown = [WivreWindow]::GetProp($cancel,'WivreRibbons').ToInt32()
+            Start-Sleep -Milliseconds 480
+            if (!$held -or [WivreWindow]::GetProp($main,'WivreRibbons').ToInt32() -ne $held) {
+              throw 'The obscured setup is still animating'
+            }
+            if ([WivreWindow]::GetProp($cancel,'WivreRibbons').ToInt32() -le $shown) {throw 'Inactive picker motion'}
+            Write-Output 'PASS the picker animates while the underlying installer is idle'
             $before = [WivreWindow]::Address($cancel,5101)
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             Start-Sleep -Milliseconds 250
@@ -115,6 +130,7 @@ jobs:
             Start-Sleep -Milliseconds 300
             [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($cancel,2),245,[IntPtr]::Zero,[IntPtr]::Zero)
             Start-Sleep -Milliseconds 350
+            if ([WivreWindow]::GetProp($main,'WivreRibbons').ToInt32() -le $held) {throw 'The setup did not resume'}
             if ([WivreWindow]::Address($page,1019) -ne $original) {throw "Cancelling changed the destination"}
             [void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
             Start-Sleep -Milliseconds 600
