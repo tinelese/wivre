@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { CollectedProviderQuotas } from '@/components/quota-badges';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
@@ -80,7 +81,7 @@ export function QuotaSettings() {
       <Card>
         <CardHeader>
           <CardTitle>{t('system.quota.collection.title')}</CardTitle>
-          <CardDescription>{t('system.quota.collection.description')}</CardDescription>
+          {collectionFormData.providers.length > 0 && <CardDescription>{t('system.quota.collection.description')}</CardDescription>}
         </CardHeader>
         <CardContent>
           {failedCollection || !collectionSettings ? <Button variant='outline' onClick={()=>void reloadCollection()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button> :
@@ -126,6 +127,8 @@ export function QuotaSettings() {
             {!collectionChanged && collectionFormData.enabled && collectionFormData.providers.some(item => item.enabled) &&
               <RefreshProviderQuotas disabled={updateProviderQuotaCollectionSettings.isPending} />}
           </form>}
+          {collectionSettings.enabled && collectionSettings.providers.some(provider => provider.enabled) &&
+            <CollectedProviderQuotas providers={collectionSettings.providers.filter(provider => provider.enabled).map(provider => provider.provider)} />}
           <PluginQuotaSources hasBuiltIn={collectionFormData.providers.length > 0} />
           </>}
         </CardContent>
@@ -152,7 +155,7 @@ export function QuotaSettings() {
                 </SelectContent>
               </Select>
 
-              <div className='bg-muted/50 mt-3 rounded-md border p-3'>
+              <div className='mt-2'>
                 <div className='text-muted-foreground text-xs leading-relaxed'>
                   {t(`system.quota.routing.modes.${routingMode}.description`)}
                 </div>
