@@ -50,7 +50,56 @@ static BOOL initGlass(HWND root) {
     return sheet!=NULL;
 }
 
+// Keep the same controls, tab order and dialog ownership in contrast
+// themes. Use the system palette for every page, including live changes.
+static void readAppearance(HWND root) {
+    BOOL animate=FALSE;
+    contrastMode=high_contrast();
+    followPointer=!contrastMode && SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&animate,0) && animate;
+    if (followPointer) SetPropW(root,L"WivreMotion",(HANDLE)1);
+    else RemovePropW(root,L"WivreMotion");
+    if (contrastMode) SetPropW(root,L"WivreContrast",(HANDLE)1);
+    else RemovePropW(root,L"WivreContrast");
+}
+
+static void logColors(HWND list) {
+    COLORREF bg=contrastMode ? GetSysColor(COLOR_WINDOW) : PANEL;
+    SetWindowTheme(list,contrastMode ? NULL : L"DarkMode_Explorer",NULL);
+    ListView_SetBkColor(list,bg);
+    ListView_SetTextBkColor(list,bg);
+    ListView_SetTextColor(list,contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : INK);
+}
+
+static BOOL CALLBACK refreshChild(HWND h,LPARAM data) {
+    RemovePropW(h,L"WivreHover");
+    RemovePropW(h,L"WivreLight");
+    WCHAR cls[32];
+    if (!GetClassNameW(h,cls,ARRAYSIZE(cls))) return TRUE;
+    if (!lstrcmpiW(cls,WC_LISTVIEWW)) logColors(h);
+    if (!lstrcmpiW(cls,L"LISTBOX")) SetWindowTheme(h,contrastMode ? NULL : L"DarkMode_Explorer",NULL);
+    return TRUE;
+}
+
+static void updateAppearance(HWND root,HWND window) {
+    readAppearance(root);
+    EnumChildWindows(window,refreshChild,0);
+    RedrawWindow(window,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_FRAME|RDW_ALLCHILDREN);
+}
+
+static HBRUSH fieldMaterial(HDC dc) {
+    COLORREF bg=contrastMode ? GetSysColor(COLOR_WINDOW) : PANEL;
+    SetBkColor(dc,bg);
+    SetTextColor(dc,contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : INK);
+    SetDCBrushColor(dc,bg);
+    return (HBRUSH)GetStockObject(DC_BRUSH);
+}
+
 static HBRUSH material(HWND h,HDC dc) {
+    if (contrastMode) {
+        SetTextColor(dc,GetSysColor(COLOR_WINDOWTEXT));
+        SetBkColor(dc,GetSysColor(COLOR_WINDOW));
+        return GetSysColorBrush(COLOR_WINDOW);
+    }
     POINT pt={0};
     MapWindowPoints(h,GetAncestor(h,GA_ROOT),&pt,1);
     SetBrushOrgEx(dc,-pt.x,-pt.y,NULL);
@@ -194,18 +243,18 @@ static void showLog(HWND page, BOOL visible);
 static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
     if (msg==WM_NCDESTROY) {
         RemoveWindowSubclass(h,glassPage,key);
-    } else if (!high_contrast()) {
+    } else {
         switch (msg) {
+        case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE:
+            if (GetAncestor(h,GA_ROOT)==h) updateAppearance(h,h);
+            break;
         case WM_ERASEBKGND:
             backdrop(h,(HDC)w);
             return TRUE;
+        case WM_CTLCOLOREDIT:
+            return (LRESULT)fieldMaterial((HDC)w);
         case WM_CTLCOLORDLG: case WM_CTLCOLORSTATIC: case WM_CTLCOLORBTN:
-            if (GetDlgCtrlID((HWND)l)==4903) {
-                SetTextColor((HDC)w,INK);
-                SetBkColor((HDC)w,PANEL);
-                SetDCBrushColor((HDC)w,PANEL);
-                return (LRESULT)GetStockObject(DC_BRUSH);
-            }
+            if (GetDlgCtrlID((HWND)l)==4903) return (LRESULT)fieldMaterial((HDC)w);
             return (LRESULT)material((HWND)l,(HDC)w);
         case WM_COMMAND:
             if (ref==2 && LOWORD(w)==1027 && HIWORD(w)==BN_CLICKED) {

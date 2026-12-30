@@ -1,5 +1,5 @@
 # Only capture the client area of the Wivre process under test.
-param([int]$ApplicationId, [string]$OutputFile, [ValidateSet('launcher','workspace','setup')] [string]$View)
+param([int]$ApplicationId, [string]$OutputFile, [ValidateSet('launcher','workspace','setup')] [string]$View, [switch]$Contrast)
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 Add-Type -AssemblyName System.Windows.Forms
@@ -29,6 +29,22 @@ public static class WivreWindow {
         var text = new System.Text.StringBuilder(512);
         SendMessage(GetDlgItem(parent,id),13,(IntPtr)text.Capacity,text);
         return text.ToString();
+    }
+    [DllImport("user32.dll")] static extern int GetSysColor(int id);
+    private static int Rgb(int id) {
+        int bgr = GetSysColor(id);
+        return (bgr & 255) << 16 | (bgr & 65280) | (bgr >> 16 & 255);
+    }
+    public static int[] ContrastSamples(Bitmap bitmap) {
+        int paper = Rgb(5), ink = Rgb(8), background = 0, text = 0, glass = 0;
+        for (int y = 0; y < bitmap.Height; ++y)
+            for (int x = 0; x < bitmap.Width; ++x) {
+                int c = bitmap.GetPixel(x,y).ToArgb() & 0xffffff;
+                if (c == paper) ++background;
+                else if (c == ink) ++text;
+                else if (c == 0x35272b || c == 0xff7f68) ++glass;
+            }
+        return new []{ background, text, glass };
     }
     public static bool SetupControls(Bitmap bitmap) {
         int coral = 0, field = 0, paper = 0;
@@ -103,11 +119,16 @@ while ([DateTime]::UtcNow -lt $limit) {
         $values = [WivreWindow]::Inspect($bitmap)
         $detail = "$View $($rect.Width)x$($rect.Height) red samples $($values[0])/$($values[1]) black rows $($values[2])"
         $painted = if ($View -eq 'setup') {$values[1] -ge 8} elseif ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
-        if ($View -eq 'setup' -and $env:WIVRE_VERIFY_CONTROLS -eq '1') {
+        if ($Contrast) {
+            if ($View -ne 'setup') { throw 'Expected an installer contrast check' }
+            $samples = [WivreWindow]::ContrastSamples($bitmap)
+            $detail = "system-palette background, text, old fixed colors = $samples"
+            $painted = $samples[0] -gt $rect.Width * $rect.Height * .52 -and $samples[1] -gt 150 -and $samples[2] -lt 100
+        } elseif ($View -eq 'setup' -and $env:WIVRE_VERIFY_CONTROLS -eq '1') {
             $painted = $painted -and [WivreWindow]::SetupControls($bitmap)
         }
         $bitmap.Save($OutputFile, [System.Drawing.Imaging.ImageFormat]::Png)
-        if ($painted -and $values[2] -lt 4) {
+        if ($painted -and ($Contrast -or $values[2] -lt 4)) {
             if ($View -eq "workspace") {
                 # Use the center of the free title area, well below the 7 DIP fallback.
                 $x = $pt.X + [int]($rect.Width * 0.33)

@@ -28,7 +28,7 @@ static int scale(HWND h, int n) {
     return MulDiv(n, dpi, 96);
 }
 
-static BOOL followPointer;
+static BOOL followPointer, contrastMode;
 #include "glass.h"
 #include "widgets.h"
 
@@ -65,8 +65,9 @@ static void paint(HWND h, HDC dc, BOOL main, BOOL hot) {
 
 static LRESULT CALLBACK button(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR key, DWORD_PTR main) {
     if (msg == WM_NCDESTROY) {
+        RemovePropW(h,L"WivreHover");
         RemoveWindowSubclass(h, button, key);
-    } else if (!high_contrast()) {
+    } else if (!contrastMode) {
         switch (msg) {
         case WM_MOUSEMOVE: {
             TRACKMOUSEEVENT tracking = {sizeof(tracking), TME_LEAVE, h, 0};
@@ -166,17 +167,17 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
         PAINTSTRUCT ps;
         HDC dc = BeginPaint(h, &ps);
         RECT lens=badgeRect();
-        if (GetPropW(h,L"WivreLight") && RectVisible(dc,&lens) && lightBadge(h,dc,lens))
+        if (followPointer && GetPropW(h,L"WivreLight") && RectVisible(dc,&lens) && lightBadge(h,dc,lens))
             ExcludeClipRect(dc,lens.left,lens.top,lens.right,lens.bottom);
         backdrop(h,dc);
         SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, INK);
+        SetTextColor(dc, contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : INK);
         SelectObject(dc, fonts[3]);
         TextOutW(dc, px(34), px(42), L"Wivre Desktop", 13);
         WCHAR sub[256];
         int len = GetWindowTextW(h, sub, ARRAYSIZE(sub));
         SelectObject(dc, fonts[1]);
-        SetTextColor(dc, CORAL);
+        SetTextColor(dc, contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : CORAL);
         TextOutW(dc, px(36), px(95), sub, len);
         EndPaint(h, &ps);
         return 0;
@@ -191,9 +192,7 @@ static LRESULT CALLBACK banner(HWND h, UINT msg, WPARAM w, LPARAM l, UINT_PTR ke
 }
 ENTRY(Frame) {
     chinese = (ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
-    if (high_contrast()) return;
-    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&followPointer,0);
-    if (followPointer) SetPropW(root,L"WivreMotion",(HANDLE)1);
+    readAppearance(root);
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCWSTR)Frame, &plugin)) return;
     RECT work;
@@ -243,6 +242,9 @@ ENTRY(Location) {
     HWND caption = CreateWindowW(L"STATIC",title,WS_CHILD|WS_VISIBLE|SS_LEFT,
         0,0,0,0,page,(HMENU)4901,NULL,NULL);
     place(caption,0,4,548,29,2);
+    // Native accessibility proxies associate a text box with its preceding
+    // static label. Move only the label so Tab still goes from path to Browse.
+    SetWindowPos(caption,GetWindow(path,GW_HWNDPREV),0,0,0,0,SWP_NOACTIVATE|SWP_NOMOVE|SWP_NOSIZE);
     SetWindowSubclass(page,glassPage,1,1);
     place(GetDlgItem(page,1006),0,36,548,24,0);
     SetWindowLongW(path,GWL_EXSTYLE,GetWindowLongW(path,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
@@ -291,14 +293,11 @@ ENTRY(Progress) {
     // copying and the keyboard while matching the directory field treatment.
     HWND detail=GetDlgItem(page,1016);
     if (detail) {
-        SetWindowTheme(detail,L"DarkMode_Explorer",NULL);
+        logColors(detail);
         SetWindowLongW(detail,GWL_EXSTYLE,GetWindowLongW(detail,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
         SetWindowLongW(detail,GWL_STYLE,GetWindowLongW(detail,GWL_STYLE) & ~WS_BORDER);
         place(detail,0,87,548,76,0);
         SetWindowPos(detail,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
-        ListView_SetBkColor(detail,PANEL);
-        ListView_SetTextBkColor(detail,PANEL);
-        ListView_SetTextColor(detail,INK);
         ListView_SetExtendedListViewStyleEx(detail,LVS_EX_DOUBLEBUFFER,LVS_EX_DOUBLEBUFFER);
         HRGN clip=CreateRoundRectRgn(0,0,px(548)+1,px(76)+1,px(16),px(16));
         if (clip && !SetWindowRgn(detail,clip,TRUE)) DeleteObject(clip);
@@ -373,6 +372,9 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         SetFocus(GetDlgItem(dlg,l ? IDCANCEL:IDOK));
         return FALSE;
     }
+    case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE:
+        updateAppearance(GetParent(dlg),dlg);
+        break;
     case WM_ERASEBKGND: backdrop(dlg,(HDC)w); return TRUE;
     case WM_CTLCOLORSTATIC: return (INT_PTR)material((HWND)l,(HDC)w);
     case WM_CLOSE: EndDialog(dlg,IDCANCEL); return TRUE;

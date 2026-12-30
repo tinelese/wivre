@@ -18,7 +18,14 @@ static LRESULT CALLBACK insetEdit(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         ExcludeClipRect(dc,px(4),px(8),r.right-px(4),r.bottom-px(5));
         // Exclude the live caret and IME. Blend the inset and its outer
         // corners against the same glass as the chooser and command buttons.
-        glassRect(h,dc,r,PANEL,GetFocus()==h ? CORAL : RGB(100,77,87),FALSE,TRUE);
+        if (contrastMode) {
+            FillRect(dc,&r,GetSysColorBrush(COLOR_WINDOW));
+            FrameRect(dc,&r,GetSysColorBrush(COLOR_WINDOWTEXT));
+            if (GetFocus()==h) {
+                InflateRect(&r,-2,-2);
+                FrameRect(dc,&r,GetSysColorBrush(COLOR_HIGHLIGHT));
+            }
+        } else glassRect(h,dc,r,PANEL,GetFocus()==h ? CORAL : RGB(100,77,87),FALSE,TRUE);
         ReleaseDC(h,dc);
         return 0;
     }
@@ -60,10 +67,19 @@ static LRESULT CALLBACK progressBar(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR k
         int now=(int)SendMessage(h,PBM_GETPOS,0,0), low=(int)SendMessage(h,PBM_GETRANGE,TRUE,0);
         int high=(int)SendMessage(h,PBM_GETRANGE,FALSE,0);
         backdrop(h,dc);
-        pill(h,dc,r,PANEL,RGB(104,75,81),FALSE);
-        if (now>low && high>low) {
-            r.right=max(px(12),MulDiv(now-low,r.right,high-low));
-            pill(h,dc,r,RGB(250,87,65),CORAL,TRUE);
+        if (contrastMode) {
+            FrameRect(dc,&r,GetSysColorBrush(COLOR_WINDOWTEXT));
+            InflateRect(&r,-2,-2);
+            if (now>low && high>low) {
+                r.right=r.left+MulDiv(now-low,r.right-r.left,high-low);
+                FillRect(dc,&r,GetSysColorBrush(COLOR_HIGHLIGHT));
+            }
+        } else {
+            pill(h,dc,r,PANEL,RGB(104,75,81),FALSE);
+            if (now>low && high>low) {
+                r.right=max(px(12),MulDiv(now-low,r.right,high-low));
+                pill(h,dc,r,RGB(250,87,65),CORAL,TRUE);
+            }
         }
         EndPaint(h,&ps);
         return 0;

@@ -169,6 +169,7 @@ jobs:
             if (!$app.HasExited) { $app.Kill() }
           }
           & ./scripts/wivre/acceptance/installer-type.ps1
+          & ./scripts/wivre/acceptance/installer-contrast.ps1
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
