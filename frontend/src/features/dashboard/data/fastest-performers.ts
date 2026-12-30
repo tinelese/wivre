@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
+import { useReportViewer } from './report-viewer';
 
 // Throughput rankings are expensive 30-day aggregates. The performance
 // section already refreshes its charts every five minutes, so polling these
@@ -67,29 +68,31 @@ const FASTEST_MODELS_QUERY = `
 
 // Query hooks
 export function useFastestChannels(timeWindow: string = 'day', limit: number = 5) {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['fastestChannels', timeWindow, limit],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ fastestChannels: FastestChannel[] }>(FASTEST_CHANNELS_QUERY, { input: { timeWindow, limit } });
+    queryKey: ['fastestChannels', timeWindow, limit, viewer],
+    enabled: !!viewer,
+    queryFn: async ({ signal }) => {
+      const data = await graphqlRequest<{ fastestChannels: FastestChannel[] }>(FASTEST_CHANNELS_QUERY, { input: { timeWindow, limit } }, undefined, { signal });
       return data.fastestChannels.map((item) => fastestChannelSchema.parse(item));
     },
     refetchInterval: REFETCH_INTERVAL_MS,
     staleTime: REFETCH_INTERVAL_MS,
     refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData, // Keep previous data while fetching to prevent flash
   });
 }
 
 export function useFastestModels(timeWindow: string = 'day', limit: number = 5) {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['fastestModels', timeWindow, limit],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ fastestModels: FastestModel[] }>(FASTEST_MODELS_QUERY, { input: { timeWindow, limit } });
+    queryKey: ['fastestModels', timeWindow, limit, viewer],
+    enabled: !!viewer,
+    queryFn: async ({ signal }) => {
+      const data = await graphqlRequest<{ fastestModels: FastestModel[] }>(FASTEST_MODELS_QUERY, { input: { timeWindow, limit } }, undefined, { signal });
       return data.fastestModels.map((item) => fastestModelSchema.parse(item));
     },
     refetchInterval: REFETCH_INTERVAL_MS,
     staleTime: REFETCH_INTERVAL_MS,
     refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData, // Keep previous data while fetching to prevent flash
   });
 }

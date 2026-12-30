@@ -1,140 +1,200 @@
-import { type Ref, useCallback, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ChartNoAxesCombined, ChartPie, Logs, TableProperties } from 'lucide-react';
+import { Logs } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { FilterOption, SegmentedFilter } from '@/components/ui/segmented-filter';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermissions } from '@/hooks/usePermissions';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
+import { useSelectedProjectId } from '@/stores/projectStore';
+import { useWorkspaceModeStore } from '@/stores/workspaceModeStore';
 import { useAnalyticsFilterStore } from '@/stores/analyticsStore';
+import { useReportIdentity } from '@/features/dashboard/data/report-viewer';
+import { ReportWindowProvider } from '@/features/dashboard/components/report-window';
 import { useGeneralSettings } from '@/features/system/data/system';
-import { useAnalyticsMetadata, useAnalyticsOverview, useAnalyticsDailyStats, useAnalyticsDimensionStats } from './data/analytics';
+import {
+  useAnalyticsMetadata, useAnalyticsOverview, useAnalyticsDailyStats, useAnalyticsDimensionStats,
+  type Dimension, type Measure,
+} from './data/analytics';
 import { AnalyticsFilterBar } from './components/analytics-filter-bar';
 import { OverviewCards } from './components/overview-cards';
 import { CombinedTrendChart } from './components/combined-trend-chart';
-import { DimensionDistribution } from './components/dimension-pie-charts';
 import { DimensionDetailTable } from './components/dimension-detail-table';
+import { AdditionalReports } from './components/additional-reports';
 import './analytics.css';
 
-const sections = [
-  ['trend', ChartNoAxesCombined],
-  ['distribution', ChartPie],
-  ['details', TableProperties],
-] as const;
+const Performance = lazy(() => import('./components/performance'));
+const Members = lazy(() => import('./components/members'));
+
+type UsageView = 'trend' | Dimension;
+type View = UsageView | 'members' | 'performance';
 
 function RetryPanel({ retry }: { retry: () => void }) {
   const { t } = useTranslation();
   return (
     <div className='flex flex-wrap items-center gap-3 rounded-xl border p-4' role='alert'>
-      {t('analytics.overview.unavailable')}
+      {t('common.loadError')}
       <Button variant='outline' onClick={retry}>{t('analytics.retry')}</Button>
     </div>
   );
 }
 
-function Trend({ currencyCode, metric, select, ref }: {
-  currencyCode: string;
-  metric: string;
-  select: (metric: string) => void;
-  ref?: Ref<HTMLElement>;
+function Breakdown({ dimension, currencyCode, metric, ascending, sort }: {
+  dimension: Dimension;
+  currencyCode?: string;
+  metric: Measure;
+  ascending: boolean;
+  sort: (metric: Measure) => void;
+}) {
+  const filter = useAnalyticsFilterStore((state) => state.filter);
+  const { data, isLoading, isError, refetch } = useAnalyticsDimensionStats(filter, dimension);
+  if (isError) return <RetryPanel retry={() => void refetch()} />;
+  if (isLoading) return <Skeleton className='h-64' />;
+  return <DimensionDetailTable key={JSON.stringify(filter)} data={data ?? []} currencyCode={currencyCode} metric={metric} ascending={ascending} sort={sort} />;
+}
+
+function Trend({ currencyCode, metric, compare, focus }: {
+  currencyCode?: string;
+  metric: Measure | 'all';
+  compare: () => void;
+  focus: (target: HTMLElement | null) => void;
 }) {
   const filter = useAnalyticsFilterStore((state) => state.filter);
   const { data, isLoading, isError, refetch } = useAnalyticsDailyStats(filter);
   if (isError) return <RetryPanel retry={() => void refetch()} />;
-  return <CombinedTrendChart ref={ref} metric={metric} setMetric={select} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
+  return <CombinedTrendChart ref={focus} metric={metric} compare={compare} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
 }
 
-function Breakdown({ details, dimension, select, currencyCode, metric, changeMetric, focus, inspect, ref }: {
-  ref?: Ref<HTMLElement>;
-  metric: string;
-  changeMetric: (metric: string) => void;
-  focus: string | null;
-  inspect: (id: string | null) => void;
-  details: boolean;
-  dimension: string;
-  select: (value: string) => void;
-  currencyCode: string;
+function UsageSummary({ metric, inspect, currencyCode, preset, setPreset }: {
+  currencyCode?: string;
+  metric?: Measure | 'all';
+  inspect: (next: Measure) => void;
+  preset: string;
+  setPreset: (preset: string) => void;
 }) {
-  const { t } = useTranslation();
   const filter = useAnalyticsFilterStore((state) => state.filter);
-  const { userPermissions } = usePermissions();
-  const dimensions = ['channel', 'model', 'apiKey', ...(userPermissions.canRead ? ['user'] : [])];
-  const active = dimensions.includes(dimension) ? dimension : 'channel';
-  const { data, isLoading, isError, refetch } = useAnalyticsDimensionStats(filter, active);
+  const { data: metadata } = useAnalyticsMetadata();
+  const overview = useAnalyticsOverview(filter);
   return (
-    <section ref={ref} tabIndex={-1} className='space-y-3' data-testid={details ? 'analysis-table' : 'analysis-shares'}>
-      <SegmentedFilter aria-label={t('analytics.table.dimension')} className='wivre-measures' value={active} onValueChange={select}>
-        {dimensions.map((id) => <FilterOption key={id} value={id}>{t('analytics.table.' + id)}</FilterOption>)}
-      </SegmentedFilter>
-      {isError ? <RetryPanel retry={() => void refetch()} /> : details
-        ? <DimensionDetailTable focus={focus} clear={() => inspect(null)} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />
-        : <DimensionDistribution metric={metric === 'cost' || metric === 'requestCount' ? metric : 'totalTokens'} select={changeMetric} inspect={inspect} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />}
-    </section>
+    <>
+      <AnalyticsFilterBar selected={preset} setSelected={setPreset} earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
+      {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
+        <OverviewCards currencyCode={currencyCode} inspect={inspect} metric={metric} overview={overview.data} isLoading={overview.isLoading} />}
+    </>
   );
 }
 
-export default function AnalyticsPage() {
-  const { t } = useTranslation();
-  const [section, setSection] = useState('trend');
-  const [metric, setMetric] = useState('totalTokens');
-  const [jump, setJump] = useState<{ to: 'trend' | 'details' }>();
-  const handled = useRef<typeof jump>(undefined);
+// The filter store survives route changes. On an account or permission change
+// reset it before mounting any reports, including a project-specific key filter.
+let savedFilterScope: string | undefined;
 
-  // Inactive panels mount after the tab changes. Focus the actual section
-  // once when it attaches, or on a new activation of the same metric. Never
-  // defer a focus change to the next frame or replay it on a data refresh.
-  const focusPanel = useCallback((destination: HTMLElement | null) => {
-    if (!jump || !destination || handled.current === jump) return;
+export default function AnalyticsPage() {
+  const projectId = useSelectedProjectId();
+  const { viewer: scope, error, refetch } = useReportIdentity(projectId);
+  const [boundScope, setBoundScope] = useState(savedFilterScope);
+  useLayoutEffect(() => {
+    if (!scope || scope === savedFilterScope) return;
+    useAnalyticsFilterStore.getState().resetFilter();
+    savedFilterScope = scope;
+    setBoundScope(scope);
+  }, [scope]);
+
+  if (error && !scope) return <RetryPanel retry={() => void refetch()} />;
+  if (!scope || boundScope !== scope) return <Skeleton className='m-5 h-72' />;
+  return <ReportWindowProvider key={scope}><AnalyticsWorkspace /></ReportWindowProvider>;
+}
+
+function AnalyticsWorkspace() {
+  const { t } = useTranslation();
+  const projectId = useSelectedProjectId();
+  const team = useWorkspaceModeStore((state) => state.mode === 'team');
+  const { checkRouteAccess, isProjectOwner } = useRoutePermissions();
+  const { hasSystemScope } = usePermissions();
+  const { data: settings } = useGeneralSettings();
+  const currencyCode = hasSystemScope('read_settings') ? settings?.currencyCode : undefined;
+  const showMembers = !!projectId && team && isProjectOwner && checkRouteAccess('/project/usage-stats').hasAccess;
+  const views: View[] = ['trend', 'channel', 'model', 'apiKey'];
+  if (hasSystemScope('read_users')) views.push('user');
+  if (showMembers) views.push('members');
+  views.push('performance');
+
+  const [requested, setView] = useState<View>('trend');
+  const [preset, setPreset] = useState('');
+  const view = views.includes(requested) ? requested : 'trend';
+  const [measure, setMeasure] = useState<Measure>('totalTokens');
+  const [compare, setCompare] = useState(false);
+  const [ascending, setAscending] = useState(false);
+  const metric = compare ? 'all' : measure;
+  const [jump, setJump] = useState(0);
+  const handled = useRef(0);
+
+  // Attach focus during commit, never in a deferred frame that could steal
+  // the user's next keystroke. A query refresh must not refocus the chart.
+  const focus = useCallback((target: HTMLElement | null) => {
+    if (!target || jump === handled.current) return;
     handled.current = jump;
-    destination.focus({ preventScroll: true });
-    destination.scrollIntoView({
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({
       block: 'nearest',
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }, [jump]);
 
-  function inspect(next: string) {
-    setMetric(next);
-    setSection('trend');
-    setJump({ to: 'trend' });
+  function sort(next: Measure) {
+    setAscending(next === measure && !ascending);
+    setMeasure(next);
+    setCompare(false);
   }
-  const [dimension, setDimension] = useState('channel');
-  const [focus, setFocus] = useState<string | null>(null);
-  const filter = useAnalyticsFilterStore((state) => state.filter);
-  const { data: generalSettings } = useGeneralSettings();
-  const currencyCode = generalSettings?.currencyCode || 'USD';
-  const { data: metadata } = useAnalyticsMetadata();
-  const overview = useAnalyticsOverview(filter);
+
+  function inspect(next: Measure) {
+    setAscending(false);
+    setMeasure(next);
+    setCompare(false);
+    setView('trend');
+    setJump(value => value + 1);
+  }
 
   return (
-    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-4 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
+    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-3 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('analytics.title')}</h1>
-        <Button variant='outline' asChild>
-          <Link to='/project/requests'><Logs aria-hidden />{t('analytics.requests')}</Link>
-        </Button>
+        <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('wivre.gatewayUsage')}</h1>
+        {projectId && checkRouteAccess('/project/requests').hasAccess && (
+          <Button variant='outline' asChild>
+            <Link to='/project/requests'><Logs aria-hidden />{t('analytics.requests')}</Link>
+          </Button>
+        )}
       </div>
-      <AnalyticsFilterBar earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
-      {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
-        <OverviewCards inspect={inspect} metric={section === 'trend' ? metric : ''} overview={overview.data} isLoading={overview.isLoading} />}
-      <Tabs value={section} onValueChange={value => { setJump(undefined); setFocus(null); setSection(value); }} className='wivre-analysis gap-4'>
-        <TabsList aria-label={t('analytics.title')}>
-          {sections.map(([id, Icon]) => (
-            <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>
-              <Icon aria-hidden />{t('analytics.view.' + id)}
-            </TabsTrigger>
+      <Tabs value={view} activationMode='manual' onValueChange={next => {
+        handled.current = jump;
+        setView(next as View);
+      }} className='wivre-analysis gap-4'>
+        <TabsList aria-label={t('wivre.gatewayUsage')} className='usage-views'>
+          {views.map(id => (
+            <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>{t('analytics.view.' + id)}</TabsTrigger>
           ))}
         </TabsList>
-        {/* Inactive tab content unmounts, including its minute-by-minute query. */}
-        <TabsContent value='trend'><Trend ref={jump?.to === 'trend' ? focusPanel : undefined} metric={metric} select={setMetric} currencyCode={currencyCode} /></TabsContent>
-        {(['distribution', 'details'] as const).map((id) => (
+        {view !== 'performance' && view !== 'members' && (
+          <UsageSummary currencyCode={currencyCode} metric={view === 'trend' ? metric : undefined}
+            inspect={inspect} preset={preset} setPreset={setPreset} />
+        )}
+        {views.map(id => (
           <TabsContent key={id} value={id}>
-            <Breakdown ref={id === 'details' && jump?.to === 'details' ? focusPanel : undefined} details={id === 'details'} dimension={dimension} select={value => { setFocus(null); setDimension(value); }} currencyCode={currencyCode}
-              metric={metric} changeMetric={setMetric} focus={focus} inspect={id => {
-                setFocus(id);
-                setSection('details');
-                setJump({ to: 'details' });
-              }} />
+            {view === id && (
+              <Suspense fallback={<Skeleton className='h-64' />}>
+                {id === 'performance' ? <Performance /> : id === 'members' ? (
+                  showMembers && <Members currencyCode={currencyCode} />
+                ) : (
+                  <div className='min-w-0 space-y-4'>
+                    {id !== 'user' && id !== 'trend' && <AdditionalReports view={id} currencyCode={currencyCode} />}
+                    {id === 'trend'
+                      ? <Trend focus={focus} metric={metric} compare={() => setCompare(value => !value)} currencyCode={currencyCode} />
+                      : <Breakdown dimension={id} metric={measure} sort={sort} ascending={ascending} currencyCode={currencyCode} />}
+                    {id === 'trend' && <AdditionalReports view={id} currencyCode={currencyCode} />}
+                  </div>
+                )}
+              </Suspense>
+            )}
           </TabsContent>
         ))}
       </Tabs>

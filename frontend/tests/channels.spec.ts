@@ -11,7 +11,7 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(2000)
     
     // Wait for the channels table to be visible (indicates page is loaded)
-    const channelsTable = page.locator('[data-testid="channels-table"]')
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
     await channelsTable.waitFor({ state: 'visible', timeout: 15000 })
   })
 
@@ -28,12 +28,13 @@ test.describe('Admin Channels Management', () => {
 
     const createDialog = page.getByRole('dialog')
     await expect(createDialog).toBeVisible()
-    await expect(createDialog).toContainText(/创建|Create/i)
+    await expect(createDialog).toContainText(/添加渠道|Add Channel/i)
 
     // Fill in channel details
     await createDialog.getByTestId('channel-name-input').fill(name)
 
     // Select provider (OpenAI) - use data-testid for reliable selection
+    await createDialog.getByTestId('choose-provider').click()
     const openaiProviderRadio = createDialog.getByTestId('provider-openai')
     await openaiProviderRadio.click()
 
@@ -47,24 +48,15 @@ test.describe('Admin Channels Management', () => {
     await expect(createDialog.getByTestId('channel-name-input')).toBeFocused()
 
     // Add at least one supported model (required to enable Create button)
-    // Wait for Quick Add Models section to appear and click on gpt-4o badge
-    const modelBadge = createDialog.getByTestId('quick-model-gpt-4o')
+    // Wait for Quick Add Models section to appear and click on gpt-6.3-astra badge
+    const modelBadge = createDialog.getByTestId('quick-model-gpt-6.3-astra')
     await expect(modelBadge).toBeVisible({ timeout: 5000 })
     await modelBadge.click()
-    // Wait for selection state to update
-    await page.waitForTimeout(300)
-
-    // Click "Add Selected" button to add the selected models
-    const addSelectedButton = createDialog.getByTestId('add-selected-models-button')
-    await expect(addSelectedButton).toBeEnabled({ timeout: 5000 })
-    await addSelectedButton.click()
-    await page.waitForTimeout(500)
-
-    // Select Default Test Model (required field)
+    await expect(createDialog.getByTestId('channel-selected-models')).toContainText('gpt-6.3-astra')
     const defaultTestModelSelect = createDialog.getByTestId('default-test-model-select')
     if ((await defaultTestModelSelect.count()) > 0) {
       await defaultTestModelSelect.click()
-      // Select the first available option (gpt-4o)
+      // Select the first available option (gpt-6.3-astra)
       const firstOption = page.getByRole('option').first()
       await firstOption.click()
       await page.waitForTimeout(300)
@@ -81,39 +73,21 @@ test.describe('Admin Channels Management', () => {
 
     // Verify channel appears in the table
     await page.waitForTimeout(1000)
-    const channelsTable = page.locator('[data-testid="channels-table"]')
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
 
     // New channels are created with 'disabled' status by default.
     // If an active status filter excludes disabled channels (e.g. "Enabled" is pre-selected),
     // clear the filter so the new channel is visible.
-    const statusBtn = page
-      .locator('button')
-      .filter({ hasText: /Status|状态/i })
-      .and(page.locator('[aria-haspopup="dialog"]'))
-      .first()
-    const statusBtnText = await statusBtn.textContent()
-    if (statusBtnText && /Enabled|启用/i.test(statusBtnText) && !/Disabled|禁用/i.test(statusBtnText)) {
-      await statusBtn.click()
-      await page.waitForTimeout(500)
-      const disabledOpt = page
-        .getByRole('option', { name: /Disabled|禁用/i })
-        .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-      if ((await disabledOpt.count()) > 0) {
-        await disabledOpt.first().click()
-        await page.waitForTimeout(500)
-      }
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(500)
-    }
+    await page.getByTestId('channel-status-filters').locator('[data-filter=all]').click()
 
-    const channelRow = channelsTable.locator('tbody tr').filter({ hasText: name })
+    const channelRow = channelsTable.locator('article').filter({ hasText: name })
     await expect(channelRow).toBeVisible()
     const statusSwitch = channelRow.locator('[data-testid="channel-status-switch"]')
     await expect(statusSwitch).toBeVisible()
     await expect(statusSwitch).not.toBeChecked()
 
     // Step 2: Edit the channel (click the dedicated edit button in the actions cell)
-    const editButton = channelRow.locator('td:last-child button').first()
+    const editButton = channelRow.getByRole('button', { name: /^(Edit|编辑) · / })
     await editButton.click()
 
     const editDialog = page.getByRole('dialog', { name: /编辑|Edit Channel/i })
@@ -128,7 +102,7 @@ test.describe('Admin Channels Management', () => {
 
     await Promise.all([
       waitForGraphQLOperation(page, 'UpdateChannel'),
-      editDialog.getByRole('button', { name: /Edit|编辑|保存|Save|更新|Update/i }).click(),
+      editDialog.getByTestId('channel-submit-button').click(),
     ])
 
     // Wait for dialog to close
@@ -138,7 +112,7 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(1000)
 
     // Re-locate the channel row with updated name
-    const updatedChannelRow = channelsTable.locator('tbody tr').filter({ hasText: updatedName })
+    const updatedChannelRow = channelsTable.locator('article').filter({ hasText: updatedName })
     await expect(updatedChannelRow).toBeVisible()
     await expect(updatedChannelRow).toContainText(updatedName)
 
@@ -169,6 +143,7 @@ test.describe('Admin Channels Management', () => {
     // Archived channels are excluded from the default view, so we need to apply the status filter
     // Click on Status filter button (in the toolbar, not the table header)
     // The filter uses a Popover, not a DropdownMenu
+    await page.getByTestId('channel-filters').click()
     const statusFilterButton = page
       .locator('button')
       .filter({ hasText: /Status|状态/i })
@@ -191,7 +166,7 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(1000)
 
     // Now verify the archived channel appears - switch should be disabled for archived channels
-    const archivedChannelRow = channelsTable.locator('tbody tr').filter({ hasText: updatedName })
+    const archivedChannelRow = channelsTable.locator('article').filter({ hasText: updatedName })
     await expect(archivedChannelRow).toBeVisible()
     const archivedSwitch = archivedChannelRow.locator('[data-testid="channel-status-switch"]')
     await expect(archivedSwitch).toBeDisabled()
@@ -200,7 +175,7 @@ test.describe('Admin Channels Management', () => {
     // The test verifies archive was successful (switch disabled) above.
   })
 
-  test('preserves a third-party Codex base URL when creating a channel', async ({ page }) => {
+  test('preserves a third-party Responses base URL when creating a channel', async ({ page }) => {
     const uniqueSuffix = Date.now().toString().slice(-6)
     const name = `pw-test-CodexChannel-${uniqueSuffix}`
     const baseURL = `https://codex-${uniqueSuffix}.example.com/v1`
@@ -208,21 +183,20 @@ test.describe('Admin Channels Management', () => {
     await page.getByTestId('add-channel-button').click()
 
     const createDialog = page.getByRole('dialog')
-    await createDialog.getByTestId('provider-codex').click()
-    await createDialog.getByRole('tab', { name: THIRD_PARTY_TAB }).click()
+    await createDialog.getByTestId('api-format-select').click()
+    await page.getByRole('option', { name: 'OpenAI (Responses)', exact: true }).click()
     await createDialog.getByTestId('channel-name-input').fill(name)
     await createDialog.getByTestId('channel-base-url-input').fill(baseURL)
     await createDialog.getByTestId('channel-api-key-input').fill(`sk-test-key-${uniqueSuffix}`)
 
-    const modelBadge = createDialog.getByTestId(`quick-model-${CODEX_MODEL}`)
+    const modelBadge = createDialog.getByTestId('quick-model-gpt-6.3-astra')
     await expect(modelBadge).toBeVisible({ timeout: 5000 })
     await modelBadge.click()
-    await createDialog.getByTestId('add-selected-models-button').click()
 
     const defaultTestModelSelect = createDialog.getByTestId('default-test-model-select')
     await expect(defaultTestModelSelect).toBeVisible({ timeout: 5000 })
     await defaultTestModelSelect.click()
-    await page.getByRole('option', { name: CODEX_MODEL, exact: true }).click()
+    await page.getByRole('option', { name: 'gpt-6.3-astra', exact: true }).click()
 
     const createRequest = page.waitForRequest((request) => {
       if (!request.url().includes('/admin/graphql') || request.method() !== 'POST') return false
@@ -250,14 +224,13 @@ test.describe('Admin Channels Management', () => {
     const createDialog = page.getByRole('dialog')
     await expect(createDialog).toBeVisible()
     await createDialog.getByTestId('channel-name-input').fill(name)
-    await createDialog.getByTestId('provider-openai').click()
+    await expect(createDialog.getByTestId('choose-provider')).toContainText('OpenAI')
     await createDialog.getByTestId('channel-base-url-input').fill(baseURL)
     await createDialog.getByTestId('channel-api-key-input').fill('sk-test-key-' + uniqueSuffix)
 
-    const modelBadge = createDialog.getByTestId('quick-model-gpt-4o')
+    const modelBadge = createDialog.getByTestId('quick-model-gpt-6.3-astra')
     await expect(modelBadge).toBeVisible({ timeout: 5000 })
     await modelBadge.click()
-    await createDialog.getByTestId('add-selected-models-button').click()
     await page.waitForTimeout(500)
 
     const defaultTestModelSelect = createDialog.getByTestId('default-test-model-select')
@@ -269,6 +242,7 @@ test.describe('Admin Channels Management', () => {
 
     // New channels inherit the global timeouts by default; the override inputs
     // only appear after switching to Custom.
+    await createDialog.getByTestId('channel-advanced-toggle').click()
     const timeoutMode = createDialog.getByTestId('response-timeout-mode')
     await expect(timeoutMode).toContainText(/Inherit|继承/i)
     await expect(createDialog.getByTestId('response-timeout-stream-first-event')).toHaveCount(0)
@@ -294,34 +268,17 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(1000)
 
     // Make sure the new (disabled by default) channel is visible in the table.
-    const statusBtn = page
-      .locator('button')
-      .filter({ hasText: /Status|状态/i })
-      .and(page.locator('[aria-haspopup="dialog"]'))
-      .first()
-    const statusBtnText = await statusBtn.textContent()
-    if (statusBtnText && /Enabled|启用/i.test(statusBtnText) && !/Disabled|禁用/i.test(statusBtnText)) {
-      await statusBtn.click()
-      await page.waitForTimeout(500)
-      const disabledOpt = page
-        .getByRole('option', { name: /Disabled|禁用/i })
-        .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-      if ((await disabledOpt.count()) > 0) {
-        await disabledOpt.first().click()
-        await page.waitForTimeout(500)
-      }
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(500)
-    }
+    await page.getByTestId('channel-status-filters').locator('[data-filter=all]').click()
 
     // Step 2: Reopen the channel and verify the override was persisted and echoed.
-    const channelsTable = page.locator('[data-testid="channels-table"]')
-    const channelRow = channelsTable.locator('tbody tr').filter({ hasText: name })
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
+    const channelRow = channelsTable.locator('article').filter({ hasText: name })
     await expect(channelRow).toBeVisible()
-    await channelRow.locator('td:last-child button').first().click()
+    await channelRow.getByRole('button', { name: /^(Edit|编辑) · / }).click()
 
     const editDialog = page.getByRole('dialog', { name: /编辑|Edit Channel/i })
     await expect(editDialog).toBeVisible()
+    await editDialog.getByTestId('channel-advanced-toggle').click()
     await expect(editDialog.getByTestId('response-timeout-mode')).toContainText(/Custom|自定义/i)
     await expect(editDialog.getByTestId('response-timeout-stream-first-event')).toHaveValue('11')
     await expect(editDialog.getByTestId('response-timeout-non-stream')).toHaveValue('0')
@@ -336,17 +293,18 @@ test.describe('Admin Channels Management', () => {
 
     await Promise.all([
       waitForGraphQLOperation(page, 'UpdateChannel'),
-      editDialog.getByRole('button', { name: /Edit|编辑|保存|Save|更新|Update/i }).click(),
+      editDialog.getByTestId('channel-submit-button').click(),
     ])
     await expect(editDialog).not.toBeVisible({ timeout: 10000 })
     await page.waitForTimeout(1000)
 
-    const updatedRow = channelsTable.locator('tbody tr').filter({ hasText: name })
+    const updatedRow = channelsTable.locator('article').filter({ hasText: name })
     await expect(updatedRow).toBeVisible()
-    await updatedRow.locator('td:last-child button').first().click()
+    await updatedRow.getByRole('button', { name: /^(Edit|编辑) · / }).click()
 
     const reopenedDialog = page.getByRole('dialog', { name: /编辑|Edit Channel/i })
     await expect(reopenedDialog).toBeVisible()
+    await reopenedDialog.getByTestId('channel-advanced-toggle').click()
     await expect(reopenedDialog.getByTestId('response-timeout-mode')).toContainText(/Inherit|继承/i)
     await expect(reopenedDialog.getByTestId('response-timeout-stream-first-event')).toHaveCount(0)
   })
@@ -387,6 +345,7 @@ test.describe('Admin Channels Management', () => {
     await createDialog.getByTestId('channel-name-input').fill(searchTerm)
 
     // Select provider - use data-testid for reliable selection
+    await createDialog.getByTestId('choose-provider').click()
     const openaiProviderRadio = createDialog.getByTestId('provider-openai')
     await openaiProviderRadio.click()
 
@@ -395,14 +354,12 @@ test.describe('Admin Channels Management', () => {
 
     // Add at least one supported model (required to enable Create button)
     // Wait for model badge to appear and click it
-    const modelBadge = createDialog.getByTestId('quick-model-gpt-4o')
+    const modelBadge = createDialog.getByTestId('quick-model-gpt-6.3-astra')
     await expect(modelBadge).toBeVisible({ timeout: 5000 })
     await modelBadge.click()
     await page.waitForTimeout(300)
     
-    const addSelectedButton = createDialog.getByTestId('add-selected-models-button')
-    await expect(addSelectedButton).toBeEnabled({ timeout: 5000 })
-    await addSelectedButton.click()
+    await expect(createDialog.getByTestId('channel-selected-models')).toContainText('gpt-6.3-astra')
     await page.waitForTimeout(500)
 
     // Select Default Test Model (required field)
@@ -426,25 +383,7 @@ test.describe('Admin Channels Management', () => {
 
     // Newly created channels are disabled by default.
     // If an active status filter excludes disabled channels, include them.
-    const statusBtn = page
-      .locator('button')
-      .filter({ hasText: /Status|状态/i })
-      .and(page.locator('[aria-haspopup="dialog"]'))
-      .first()
-    const statusBtnText = await statusBtn.textContent()
-    if (statusBtnText && /Enabled|启用/i.test(statusBtnText) && !/Disabled|禁用/i.test(statusBtnText)) {
-      await statusBtn.click()
-      await page.waitForTimeout(500)
-      const disabledOpt = page
-        .getByRole('option', { name: /Disabled|禁用/i })
-        .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-      if ((await disabledOpt.count()) > 0) {
-        await disabledOpt.first().click()
-        await page.waitForTimeout(500)
-      }
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(500)
-    }
+    await page.getByTestId('channel-status-filters').locator('[data-filter=all]').click()
 
     // Use the search filter
     const searchInput = page
@@ -456,7 +395,7 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(1000)
 
     // Verify the searched channel appears
-    const searchedRow = page.locator('tbody tr').filter({ hasText: searchTerm })
+    const searchedRow = page.getByTestId('channel-cards').locator('article').filter({ hasText: searchTerm })
     await expect(searchedRow).toBeVisible()
   })
 
@@ -493,7 +432,7 @@ test.describe('Admin Channels Management', () => {
       await page.waitForTimeout(1000)
 
       // Verify filtered results
-      const rows = page.locator('tbody tr')
+      const rows = page.getByTestId('channel-cards').locator('article')
       const rowCount = await rows.count()
 
       if (rowCount > 0) {
@@ -508,53 +447,12 @@ test.describe('Admin Channels Management', () => {
     // Wait for table to load
     await page.waitForTimeout(1000)
 
-    // Look for status filter button/dropdown
-    // The button text may include the selected filter value (e.g. "Status Enabled"),
-    // so we match on the base text "Status" or "状态"
-    const statusFilterButton = page
-      .locator('button')
-      .filter({ hasText: /Status|状态/i })
-      .and(page.locator('[aria-haspopup="dialog"]'))
-      .first()
-
-    const statusFilterCount = await statusFilterButton.count()
-    if (statusFilterCount === 0) {
-      test.skip()
-      return
-    }
-
-    await statusFilterButton.click()
-
-    // Wait for filter menu
-    await page.waitForTimeout(500)
-
-    // "Enabled" may already be pre-selected as the default filter, so clicking it
-    // would deselect it instead of applying it. Use "Disabled" to test filtering,
-    // which is not pre-selected.
-    const disabledFilter = page
-      .getByRole('option', { name: /Disabled|禁用/i })
-      .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-
-    const disabledFilterCount = await disabledFilter.count()
-    if (disabledFilterCount > 0) {
-      await disabledFilter.first().click()
-
-      // Wait for filter to apply
-      await page.waitForTimeout(1000)
-
-      // Verify filtered results - disabled channels have unchecked switches
-      const rows = page.locator('tbody tr')
-      const rowCount = await rows.count()
-
-      // Skip assertion if no disabled channels exist after filtering
-      if (rowCount === 0) {
-        return
-      }
-
-      const firstRow = rows.first()
-      const statusSwitch = firstRow.locator('[data-testid="channel-status-switch"]')
-      await expect(statusSwitch).toBeVisible({ timeout: 5000 })
-      await expect(statusSwitch).not.toBeChecked({ timeout: 5000 })
+    const inactive = page.getByTestId('channel-status-filters').locator('[data-filter=disabled]')
+    await inactive.click()
+    await expect(inactive).toHaveAttribute('aria-pressed', 'true')
+    const rows = page.getByTestId('channel-cards').locator('article')
+    if (await rows.count()) {
+      await expect(rows.first().getByTestId('channel-status-switch')).not.toBeChecked()
     }
   })
 
@@ -620,12 +518,12 @@ test.describe('Admin Channels Management', () => {
     // Only test pagination if there are multiple pages
     const isEnabled = await nextButton.isEnabled().catch(() => false)
     if (isEnabled) {
-      const firstPageContent = await page.locator('tbody tr').first().textContent()
+      const firstPageContent = await page.getByTestId('channel-cards').locator('article').first().textContent()
 
       await nextButton.click()
       await page.waitForTimeout(1000)
 
-      const secondPageContent = await page.locator('tbody tr').first().textContent()
+      const secondPageContent = await page.getByTestId('channel-cards').locator('article').first().textContent()
 
       // Content should be different on the second page
       expect(firstPageContent).not.toBe(secondPageContent)
@@ -645,9 +543,9 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(2000)
 
     // Find the first channel row
-    const channelsTable = page.locator('[data-testid="channels-table"]')
-    const firstRow = channelsTable.locator('tbody tr').first()
-    const rowCount = await channelsTable.locator('tbody tr').count()
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
+    const firstRow = channelsTable.locator('article').first()
+    const rowCount = await channelsTable.locator('article').count()
 
     if (rowCount === 0) {
       test.skip()
@@ -692,9 +590,9 @@ test.describe('Admin Channels Management', () => {
     await page.waitForTimeout(2000)
 
     // Find the first channel row
-    const channelsTable = page.locator('[data-testid="channels-table"]')
-    const firstRow = channelsTable.locator('tbody tr').first()
-    const rowCount = await channelsTable.locator('tbody tr').count()
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
+    const firstRow = channelsTable.locator('article').first()
+    const rowCount = await channelsTable.locator('article').count()
 
     if (rowCount === 0) {
       test.skip()
@@ -768,9 +666,9 @@ test.describe('Admin Channels Management', () => {
     const aliasName = `pw-alias-${uniqueSuffix}`
 
     // Find the first channel row
-    const channelsTable = page.locator('[data-testid="channels-table"]')
-    const firstRow = channelsTable.locator('tbody tr').first()
-    const rowCount = await channelsTable.locator('tbody tr').count()
+    const channelsTable = page.locator('[data-testid="channel-cards"]')
+    const firstRow = channelsTable.locator('article').first()
+    const rowCount = await channelsTable.locator('article').count()
 
     if (rowCount === 0) {
       test.skip()
@@ -889,8 +787,10 @@ test.describe('Admin Channels Management', () => {
 
     const createDialog = page.getByRole('dialog')
     await createDialog.getByTestId('channel-name-input').fill(`Channel-${tagName}`)
+    await createDialog.getByTestId('channel-metadata-toggle').click()
 
     // Select provider - use data-testid for reliable selection
+    await createDialog.getByTestId('choose-provider').click()
     const openaiProviderRadio = createDialog.getByTestId('provider-openai')
     await openaiProviderRadio.click()
 
@@ -898,14 +798,12 @@ test.describe('Admin Channels Management', () => {
     await createDialog.getByTestId('channel-api-key-input').fill('sk-test-' + uniqueSuffix)
 
     // Add model - wait for badge to be visible then click
-    const modelBadge = createDialog.getByTestId('quick-model-gpt-4o')
+    const modelBadge = createDialog.getByTestId('quick-model-gpt-6.3-astra')
     await expect(modelBadge).toBeVisible({ timeout: 5000 })
     await modelBadge.click()
     await page.waitForTimeout(300)
     
-    const addSelectedButton = createDialog.getByTestId('add-selected-models-button')
-    await expect(addSelectedButton).toBeEnabled({ timeout: 5000 })
-    await addSelectedButton.click()
+    await expect(createDialog.getByTestId('channel-selected-models')).toContainText('gpt-6.3-astra')
     await page.waitForTimeout(500)
 
     // Select Default Test Model
@@ -926,25 +824,7 @@ test.describe('Admin Channels Management', () => {
 
     // Newly created channels are disabled by default.
     // If an active status filter excludes disabled channels, include them.
-    const statusBtn = page
-      .locator('button')
-      .filter({ hasText: /Status|状态/i })
-      .and(page.locator('[aria-haspopup="dialog"]'))
-      .first()
-    const statusBtnText = await statusBtn.textContent()
-    if (statusBtnText && /Enabled|启用/i.test(statusBtnText) && !/Disabled|禁用/i.test(statusBtnText)) {
-      await statusBtn.click()
-      await page.waitForTimeout(500)
-      const disabledOpt = page
-        .getByRole('option', { name: /Disabled|禁用/i })
-        .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-      if ((await disabledOpt.count()) > 0) {
-        await disabledOpt.first().click()
-        await page.waitForTimeout(500)
-      }
-      await page.keyboard.press('Escape')
-      await page.waitForTimeout(500)
-    }
+    await page.getByTestId('channel-status-filters').locator('[data-filter=all]').click()
 
     // Look for tags filter button
     const tagsFilterButton = page
@@ -973,8 +853,8 @@ test.describe('Admin Channels Management', () => {
       await page.waitForTimeout(1000)
 
       // Verify filtered results
-      const channelsTable = page.locator('[data-testid="channels-table"]')
-      const filteredRow = channelsTable.locator('tbody tr').filter({ hasText: `Channel-${tagName}` })
+      const channelsTable = page.locator('[data-testid="channel-cards"]')
+      const filteredRow = channelsTable.locator('article').filter({ hasText: `Channel-${tagName}` })
       await expect(filteredRow).toBeVisible()
     }
   })
@@ -1146,27 +1026,26 @@ test.describe('Admin Channels Management', () => {
   })
 
   test.describe('Codex Responses endpoints', () => {
-    test('Codex WebSocket checkbox persists dual endpoints', async ({ page }) => {
+    test('Codex transport persists dual endpoints when duplicating an imported relay', async ({ page }) => {
       const suffix = uniqueSuffix()
       const name = `pw-codex-dual-${suffix}`
       const baseURL = `https://proxy-${suffix}.example.com:8443/openai`
 
-      const dialog = await startCodexChannel(page, name)
-      await useCodexThirdParty(dialog, baseURL)
-      const checkbox = dialog.getByTestId('codex-responses-websocket-checkbox')
-      await expect(checkbox).toBeChecked()
-      await expect(dialog.getByTestId('api-format-select')).toHaveCount(0)
+      const dialog = await duplicateCodexRelay(page, name, baseURL)
+      const transport = dialog.getByTestId('codex-transport')
+      await expect(transport).toHaveValue('available')
+      await expect(dialog.getByTestId('api-format-select')).toBeVisible()
       await expect(dialog.getByTestId('codex-responses-websocket-url')).toContainText(
         `wss://proxy-${suffix}.example.com:8443/openai/v1/responses`
       )
-      await addCodexModel(page, dialog)
+      await expect(dialog.getByTestId('channel-selected-models')).toContainText(CODEX_MODEL)
 
-      const created = await captureGraphQL(page, 'CreateChannel', () => dialog.getByTestId('channel-submit-button').click())
+      const created = await captureGraphQL(page, 'DuplicateChannel', () => dialog.getByTestId('channel-submit-button').click())
       expect(created.variables.input.baseURL).toBe(baseURL)
       expect(created.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }, { apiFormat: RESPONSES_WS }])
       await expect(dialog).not.toBeVisible({ timeout: 10000 })
 
-      const saved = await fetchChannel(page, created.data.createChannel.id)
+      const saved = await fetchChannel(page, created.data.duplicateChannel.id)
       expect(familyFormats(saved.endpoints)).toEqual([RESPONSES, RESPONSES_WS])
       expect(familyFormats(saved.defaultEndpoints)).toEqual([RESPONSES, RESPONSES_WS])
       expect((saved.endpoints ?? []).every((endpoint) => !endpoint.transport)).toBe(true)
@@ -1178,49 +1057,49 @@ test.describe('Admin Channels Management', () => {
       const row = await showChannel(page, name)
       await expect(row.getByTestId('endpoint-protocol-openai/responses')).toHaveClass(/violet/)
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-responses-websocket-checkbox')).toBeChecked()
+      await expect(editDialog.getByTestId('codex-transport')).toHaveValue('available')
       await expect(editDialog.getByTestId('channel-base-url-input')).toHaveValue(baseURL)
       await editDialog.getByRole('button', { name: /^(Cancel|取消)$/ }).click()
       await expect(editDialog).not.toBeVisible()
 
       await openRowAction(page, row, /^(Duplicate|复制)$/)
       const duplicateDialog = page.getByRole('dialog')
-      await expect(duplicateDialog.getByTestId('codex-responses-websocket-checkbox')).toBeChecked()
+      await expect(duplicateDialog.getByTestId('codex-transport')).toHaveValue('available')
+      await expect(duplicateDialog.getByTestId('channel-api-key-input')).toHaveValue('')
       await duplicateDialog.getByTestId('channel-api-key-input').fill(`sk-synthetic-${suffix}`)
       const duplicated = await captureGraphQL(page, 'DuplicateChannel', () =>
         duplicateDialog.getByTestId('channel-submit-button').click()
       )
+      expect(duplicated.variables.sourceID).toBe(saved.id)
       expect(duplicated.variables.input.baseURL).toBe(baseURL)
       expect(duplicated.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }, { apiFormat: RESPONSES_WS }])
     })
 
-    test('Codex unchecked persists HTTP only', async ({ page }) => {
+    test('Codex HTTP transport persists HTTP only', async ({ page }) => {
       const suffix = uniqueSuffix()
       const name = `pw-codex-http-${suffix}`
       const baseURL = 'http://127.0.0.1:18080/v1'
 
-      const dialog = await startCodexChannel(page, name)
-      await useCodexThirdParty(dialog, baseURL)
-      const checkbox = dialog.getByTestId('codex-responses-websocket-checkbox')
-      await checkbox.focus()
-      await page.keyboard.press('Space')
-      await expect(checkbox).not.toBeChecked()
+      const dialog = await duplicateCodexRelay(page, name, baseURL)
+      const transport = dialog.getByTestId('codex-transport')
+      await transport.selectOption('http')
+      await expect(transport).toHaveValue('http')
       await expect(dialog.getByTestId('codex-responses-websocket-url')).toHaveCount(0)
-      await addCodexModel(page, dialog)
+      await expect(dialog.getByTestId('channel-selected-models')).toContainText(CODEX_MODEL)
 
-      const created = await captureGraphQL(page, 'CreateChannel', () => dialog.getByTestId('channel-submit-button').click())
+      const created = await captureGraphQL(page, 'DuplicateChannel', () => dialog.getByTestId('channel-submit-button').click())
       expect(created.variables.input.baseURL).toBe(baseURL)
       expect(created.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }])
       await expect(dialog).not.toBeVisible({ timeout: 10000 })
 
-      const saved = await fetchChannel(page, created.data.createChannel.id)
+      const saved = await fetchChannel(page, created.data.duplicateChannel.id)
       expect(familyFormats(saved.endpoints)).toEqual([RESPONSES])
       // An explicit HTTP-only save suppresses the WebSocket default.
       expect(familyFormats(saved.defaultEndpoints)).toEqual([RESPONSES])
 
       const row = await showChannel(page, name)
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-responses-websocket-checkbox')).not.toBeChecked()
+      await expect(editDialog.getByTestId('codex-transport')).toHaveValue('http')
       const updated = await captureGraphQL(page, 'UpdateChannel', () => editDialog.getByTestId('channel-submit-button').click())
       expect(updated.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }])
       expect(familyFormats((await fetchChannel(page, saved.id)).endpoints)).toEqual([RESPONSES])
@@ -1236,20 +1115,20 @@ test.describe('Admin Channels Management', () => {
       await expect(baseURLInput).toBeDisabled()
       await expect(baseURLInput).toHaveValue(CODEX_BASE_URL)
 
-      await dialog.getByRole('tab', { name: THIRD_PARTY_TAB }).click()
+      await dialog.getByTestId('access-openai').click()
       await expect(baseURLInput).toBeEnabled()
       await baseURLInput.fill(typedURL)
-      await dialog.getByRole('tab', { name: OFFICIAL_TAB }).click()
+      await dialog.getByTestId('access-codex').click()
       await expect(baseURLInput).toBeDisabled()
       await expect(baseURLInput).toHaveValue(CODEX_BASE_URL)
-      await dialog.getByRole('tab', { name: AUTH_JSON_TAB }).click()
+      await dialog.getByTestId('access-auth-json').click()
       await expect(baseURLInput).toBeDisabled()
       await expect(baseURLInput).toHaveValue(CODEX_BASE_URL)
-      await dialog.getByRole('tab', { name: THIRD_PARTY_TAB }).click()
+      await dialog.getByTestId('access-openai').click()
       await expect(baseURLInput).toHaveValue(typedURL)
 
       // The stale third-party URL must never be submitted for auth.json credentials.
-      await dialog.getByRole('tab', { name: AUTH_JSON_TAB }).click()
+      await dialog.getByTestId('access-auth-json').click()
       await dialog
         .getByTestId('codex-auth-json-input')
         .fill(JSON.stringify({ tokens: { access_token: `synthetic-access-${suffix}`, refresh_token: `synthetic-refresh-${suffix}` } }))
@@ -1267,11 +1146,11 @@ test.describe('Admin Channels Management', () => {
       // Stored OAuth tokens reopen on the locked Official tab.
       const row = await showChannel(page, name)
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByRole('tab', { name: OFFICIAL_TAB })).toHaveAttribute('aria-selected', 'true')
+      await expect(editDialog.getByTestId('access-codex')).toHaveAttribute('aria-pressed', 'true')
       const editBaseURL = editDialog.getByTestId('channel-base-url-input')
       await expect(editBaseURL).toBeDisabled()
       await expect(editBaseURL).toHaveValue(CODEX_BASE_URL)
-      await editDialog.getByTestId('codex-responses-websocket-checkbox').click()
+      await editDialog.getByTestId('codex-transport').selectOption('http')
       const updated = await captureGraphQL(page, 'UpdateChannel', () => editDialog.getByTestId('channel-submit-button').click())
       expect(updated.variables.input.baseURL).toBe(CODEX_BASE_URL)
       expect(updated.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }])
@@ -1286,15 +1165,14 @@ test.describe('Admin Channels Management', () => {
       const suffix = uniqueSuffix()
       const name = `pw-codex-ws-${suffix}`
 
-      const dialog = await startCodexChannel(page, name)
-      await useCodexThirdParty(dialog, `wss://proxy-${suffix}.example.com/v1`)
-      await addCodexModel(page, dialog)
+      const dialog = await duplicateCodexRelay(page, name, `wss://proxy-${suffix}.example.com/v1`)
+      await expect(dialog.getByTestId('channel-selected-models')).toContainText(CODEX_MODEL)
       const derived = dialog.getByTestId('codex-responses-websocket-url')
       await expect(derived).toHaveCount(0)
 
       const createRequests: string[] = []
       page.on('request', (request) => {
-        if (isGraphQLOperation(request, 'CreateChannel')) createRequests.push(request.url())
+        if (isGraphQLOperation(request, 'DuplicateChannel')) createRequests.push(request.url())
       })
       await dialog.getByTestId('channel-submit-button').click()
       await expect(dialog.getByText(/http:\/\/ or https:\/\/|http:\/\/ 或 https:\/\//)).toBeVisible()
@@ -1313,7 +1191,8 @@ test.describe('Admin Channels Management', () => {
         await expect(derived).not.toContainText('responses/responses')
       }
 
-      const created = await captureGraphQL(page, 'CreateChannel', () => dialog.getByTestId('channel-submit-button').click())
+      await dialog.getByTestId('channel-api-key-input').fill(`sk-final-${suffix}`)
+      const created = await captureGraphQL(page, 'DuplicateChannel', () => dialog.getByTestId('channel-submit-button').click())
       expect(created.variables.input.baseURL).toBe('http://127.0.0.1:18080/v1')
       expect(created.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }, { apiFormat: RESPONSES_WS }])
       expect(JSON.stringify(created.variables.input)).not.toMatch(/wss?:\/\//)
@@ -1344,7 +1223,7 @@ test.describe('Admin Channels Management', () => {
       await expect(page.getByText('OpenAI (Responses WebSocket)', { exact: true })).toBeVisible()
 
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-responses-websocket-checkbox')).toBeChecked()
+      await expect(editDialog.getByTestId('codex-transport')).toHaveValue('available')
       await expect(editDialog.getByTestId('codex-responses-websocket-upgrade-note')).toBeVisible()
       await expect(editDialog.getByTestId('channel-base-url-input')).toHaveValue(httpBaseURL)
       await expect(editDialog.getByTestId('codex-responses-websocket-url')).toContainText(
@@ -1441,17 +1320,16 @@ test.describe('Admin Channels Management', () => {
 
       await page.getByTestId('add-channel-button').click()
       const dialog = page.getByRole('dialog')
-      await dialog.getByTestId('provider-openai').click()
+      await expect(dialog.getByTestId('choose-provider')).toContainText('OpenAI')
       await dialog.getByTestId('api-format-select').click()
       await page.getByRole('option', { name: 'OpenAI (Responses WebSocket)' }).click()
       await expect(dialog.getByTestId('channel-base-url-input')).toHaveValue('wss://api.openai.com/v1#')
-      await expect(dialog.getByTestId('codex-responses-websocket-checkbox')).toHaveCount(0)
+      await expect(dialog.getByTestId('codex-transport')).toHaveCount(0)
       await dialog.getByTestId('channel-name-input').fill(name)
       await dialog.getByTestId('channel-api-key-input').fill(`sk-synthetic-${suffix}`)
-      await dialog.getByTestId('quick-model-gpt-4o').click()
-      await dialog.getByTestId('add-selected-models-button').click()
+      await dialog.getByTestId('quick-model-gpt-6.3-astra').click()
       await dialog.getByTestId('default-test-model-select').click()
-      await page.getByRole('option', { name: 'gpt-4o', exact: true }).click()
+      await page.getByRole('option', { name: 'gpt-6.3-astra', exact: true }).click()
 
       const created = await captureGraphQL(page, 'CreateChannel', () => dialog.getByTestId('channel-submit-button').click())
       expect(created.variables.input.type).toBe('openai_responses')
@@ -1512,15 +1390,17 @@ test.describe('Admin Channels Management', () => {
         const row = await showChannel(page, name)
 
         const editDialog = await openEditDialog(page, row)
-        const checkbox = editDialog.getByTestId('codex-responses-websocket-checkbox')
-        await expect(checkbox).toBeChecked()
+        const transport = editDialog.getByTestId('codex-transport')
+        await expect(transport).toHaveValue('available')
         const derivedURL = editDialog.getByTestId('codex-responses-websocket-url')
         await expect(derivedURL).toContainText(`wss://visual-${suffix}.example.com/v1/responses`)
-        await expect(derivedURL).toContainText(language === 'zh' ? 'WebSocket 端点' : 'WebSocket endpoint')
+        const disclosure = editDialog.locator('details').filter({ has: derivedURL }).locator('summary')
+        await expect(disclosure).toHaveText(language === 'zh' ? 'WebSocket 地址' : 'WebSocket address')
+        await disclosure.click()
         for (const width of [1280, 375]) {
           await page.setViewportSize({ width, height: width === 375 ? 812 : 900 })
-          await checkbox.scrollIntoViewIfNeeded()
-          await expect(checkbox).toBeVisible()
+          await transport.scrollIntoViewIfNeeded()
+          await expect(transport).toBeVisible()
           await page.screenshot({ path: testInfo.outputPath(`codex-form-${language}-${width}.png`) })
         }
         await page.setViewportSize({ width: 1280, height: 900 })
@@ -1551,9 +1431,6 @@ const RESPONSES = 'openai/responses'
 const RESPONSES_WS = 'openai/responses-ws'
 const CODEX_BASE_URL = 'https://chatgpt.com/backend-api/codex#'
 const CODEX_MODEL = 'gpt-6.1-sol'
-const OFFICIAL_TAB = /^(Official|官方)$/
-const AUTH_JSON_TAB = /^auth\.json$/
-const THIRD_PARTY_TAB = /^(Third[- ]party|第三方)$/i
 
 type EndpointShape = { apiFormat: string; path?: string | null; baseURL?: string | null; transport?: string | null }
 type ChannelProjection = {
@@ -1663,37 +1540,22 @@ async function captureGraphQL(page: Page, operationName: string, action: () => P
 }
 
 async function includeDisabledChannels(page: Page) {
-  const statusBtn = page
-    .locator('button')
-    .filter({ hasText: /Status|状态/i })
-    .and(page.locator('[aria-haspopup="dialog"]'))
-    .first()
-  const statusBtnText = await statusBtn.textContent()
-  if (statusBtnText && /Enabled|启用/i.test(statusBtnText) && !/Disabled|禁用/i.test(statusBtnText)) {
-    await statusBtn.click()
-    const disabledOpt = page
-      .getByRole('option', { name: /Disabled|禁用/i })
-      .or(page.locator('[role="option"]').filter({ hasText: /Disabled|禁用/i }))
-    if ((await disabledOpt.count()) > 0) {
-      await disabledOpt.first().click()
-    }
-    await page.keyboard.press('Escape')
-  }
+  await page.getByTestId('channel-status-filters').locator('[data-filter=all]').click()
 }
 
 async function showChannel(page: Page, name: string) {
   await gotoAndEnsureAuth(page, '/channels')
-  const table = page.locator('[data-testid="channels-table"]')
+  const table = page.locator('[data-testid="channel-cards"]')
   await table.waitFor({ state: 'visible', timeout: 15000 })
   await includeDisabledChannels(page)
   await page.getByPlaceholder(/^(Search by name|按名称筛选)$/).fill(name)
-  const row = table.locator('tbody tr').filter({ hasText: name })
+  const row = table.locator('article').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 15000 })
   return row
 }
 
 async function openEditDialog(page: Page, row: Locator) {
-  await row.locator('td:last-child button').first().click()
+  await row.getByRole('button', { name: /^(Edit|编辑) · / }).click()
   const dialog = page.getByRole('dialog', { name: /编辑|Edit Channel/i })
   await expect(dialog).toBeVisible()
   return dialog
@@ -1715,20 +1577,32 @@ async function startCodexChannel(page: Page, name: string) {
   await page.getByTestId('add-channel-button').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await dialog.getByTestId('provider-codex').click()
+  await dialog.getByTestId('access-codex').click()
   await dialog.getByTestId('channel-name-input').fill(name)
   return dialog
 }
 
-async function useCodexThirdParty(dialog: Locator, baseURL: string) {
-  await dialog.getByRole('tab', { name: THIRD_PARTY_TAB }).click()
+// The branded create form creates a regular API channel or an official
+// account. Only imported relays retain the third-party Codex client.
+async function duplicateCodexRelay(page: Page, name: string, baseURL: string) {
+  const source = await seedChannel(page, {
+    type: 'codex', name: 'pw-relay-source-' + uniqueSuffix(), baseURL: 'https://relay.example/v1',
+    credentials: { apiKeys: ['sk-synthetic-source'] }, supportedModels: [CODEX_MODEL], defaultTestModel: CODEX_MODEL,
+    endpoints: [{ apiFormat: RESPONSES }, { apiFormat: RESPONSES_WS }],
+  })
+  const row = await showChannel(page, source.name)
+  await openRowAction(page, row, /^(Duplicate|复制)$/)
+  const dialog = page.getByTestId('channel-editor')
+  await expect(dialog).toHaveAttribute('data-mode', 'duplicate')
+  await expect(dialog.getByTestId('channel-api-key-input')).toHaveValue('')
+  await dialog.getByTestId('channel-name-input').fill(name)
   await dialog.getByTestId('channel-base-url-input').fill(baseURL)
   await dialog.getByTestId('channel-api-key-input').fill(`sk-synthetic-${uniqueSuffix()}`)
+  return dialog
 }
 
 async function addCodexModel(page: Page, dialog: Locator) {
   await dialog.getByTestId(`quick-model-${CODEX_MODEL}`).click()
-  await dialog.getByTestId('add-selected-models-button').click()
   await dialog.getByTestId('default-test-model-select').click()
   await page.getByRole('option', { name: CODEX_MODEL, exact: true }).click()
 }
@@ -1767,8 +1641,8 @@ for (const storage of ['legacy', 'structured'] as const) {
     const fresh = { accessToken: 'fixture-rotated' }
     await adminGraphQL(page, 'mutation ($id: ID!, $input: UpdateChannelInput!) { updateChannel(id: $id, input: $input) { id } }',
       { id: saved.id, input: { credentials: { oauth: fresh } } })
-    await dialog.getByTestId('catalog-model-row').getByRole('checkbox').click()
-    await dialog.getByRole('button', { name: 'Add Selected (1)', exact: true }).click()
+    await dialog.getByTestId('catalog-model-row').getByTestId('catalog-add-model').click()
+    await expect(dialog.getByTestId('catalog-add-model')).toBeDisabled()
     await dialog.getByTestId('channel-submit-button').click()
     await expect(dialog).toBeHidden()
     const result = await adminGraphQL<{ node: { supportedModels: string[]; credentials: { oauth: { accessToken: string } } } }>(

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
+import { useReportIdentity, useReportViewer } from './report-viewer';
 import { useSelectedProjectId } from '@/stores/projectStore';
 
 // Dashboard queries poll on these intervals. Keep staleTime in step with the
@@ -378,14 +379,15 @@ const USAGE_STATS_BY_USER_QUERY = `
 export function useUsageStatsByUser(timeWindow?: string) {
   const selectedProjectId = useSelectedProjectId();
 
+  const { viewer, projectOwner } = useReportIdentity(selectedProjectId);
   return useQuery({
-    queryKey: ['usageStatsByUser', timeWindow, selectedProjectId],
-    queryFn: async () => {
+    queryKey: ['usageStatsByUser', timeWindow, selectedProjectId, viewer],
+    enabled: !!viewer && projectOwner,
+    queryFn: async ({ signal }) => {
       const headers = selectedProjectId ? { 'X-Project-ID': selectedProjectId } : undefined;
-      const data = await graphqlRequest<{ usageStatsByUser: UsageStatsByUser[] }>(USAGE_STATS_BY_USER_QUERY, { timeWindow }, headers);
+      const data = await graphqlRequest<{ usageStatsByUser: UsageStatsByUser[] }>(USAGE_STATS_BY_USER_QUERY, { timeWindow }, headers, { signal });
       return data.usageStatsByUser.map((item) => usageStatsByUserSchema.parse(item));
     },
-    enabled: !!selectedProjectId,
     refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
     staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
     refetchOnWindowFocus: false,
@@ -442,188 +444,108 @@ const TOKEN_STATS_AGGR_QUERY = `
 
 // Query hooks
 export function useDashboardStats() {
-  return useQuery({
-    queryKey: ['dashboardStats'],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ dashboardOverview: DashboardStats }>(DASHBOARD_STATS_QUERY);
+  const { viewer, error, refetch } = useReportIdentity();
+  const stats = useQuery({
+    queryKey: ['dashboardStats', viewer],
+    enabled: !!viewer,
+    queryFn: async ({ signal }) => {
+      const data = await graphqlRequest<{ dashboardOverview: DashboardStats }>(DASHBOARD_STATS_QUERY, undefined, undefined, { signal });
       return dashboardStatsSchema.parse(data.dashboardOverview);
     },
     refetchInterval: DASHBOARD_STATS_REFETCH_MS,
     staleTime: DASHBOARD_STATS_REFETCH_MS,
     refetchOnWindowFocus: false,
   });
+  return !viewer && error ? { ...stats, error, refetch } : stats;
+}
+
+// All calendar comparisons share the same cache and cancellation policy.
+// A period change starts an empty result for the new interval until it loads.
+function useReportRows<T>(
+  field: string,
+  query: string,
+  schema: z.ZodType<T>,
+  variables?: Record<string, unknown>,
+  refresh = DASHBOARD_SLOW_REFETCH_MS,
+) {
+  const viewer = useReportViewer();
+  return useQuery({
+    queryKey: [field, variables, viewer],
+    enabled: !!viewer,
+    queryFn: async ({ signal }) => {
+      const data = await graphqlRequest<Record<string, unknown[]>>(query, variables, undefined, { signal });
+      return data[field].map(item => schema.parse(item));
+    },
+    refetchInterval: refresh,
+    staleTime: refresh,
+    refetchOnWindowFocus: false,
+  });
 }
 
 export function useRequestsByChannel(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['requestStatsByChannel', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ requestStatsByChannel: RequestsByChannel[] }>(REQUESTS_BY_CHANNEL_QUERY, { timeWindow });
-      return data.requestStatsByChannel.map((item) => requestsByChannelSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('requestStatsByChannel', REQUESTS_BY_CHANNEL_QUERY, requestsByChannelSchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useRequestsByModel(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['requestStatsByModel', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ requestStatsByModel: RequestsByModel[] }>(REQUESTS_BY_MODEL_QUERY, { timeWindow });
-      return data.requestStatsByModel.map((item) => requestsByModelSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('requestStatsByModel', REQUESTS_BY_MODEL_QUERY, requestsByModelSchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useRequestsByAPIKey(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['requestStatsByAPIKey', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ requestStatsByAPIKey: RequestsByAPIKey[] }>(REQUESTS_BY_API_KEY_QUERY, { timeWindow });
-      return data.requestStatsByAPIKey.map((item) => requestsByAPIKeySchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
-}
-
-export function useTokensByAPIKey(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['tokenStatsByAPIKey', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ tokenStatsByAPIKey: TokensByAPIKey[] }>(TOKENS_BY_API_KEY_QUERY, { timeWindow });
-      return data.tokenStatsByAPIKey.map((item) => tokensByAPIKeySchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('requestStatsByAPIKey', REQUESTS_BY_API_KEY_QUERY, requestsByAPIKeySchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useTokensByChannel(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['tokenStatsByChannel', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ tokenStatsByChannel: TokensByChannel[] }>(TOKENS_BY_CHANNEL_QUERY, { timeWindow });
-      return data.tokenStatsByChannel.map((item) => tokensByChannelSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('tokenStatsByChannel', TOKENS_BY_CHANNEL_QUERY, tokensByChannelSchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useTokensByModel(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['tokenStatsByModel', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ tokenStatsByModel: TokensByModel[] }>(TOKENS_BY_MODEL_QUERY, { timeWindow });
-      return data.tokenStatsByModel.map((item) => tokensByModelSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('tokenStatsByModel', TOKENS_BY_MODEL_QUERY, tokensByModelSchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
+}
+
+export function useTokensByAPIKey(timeWindow?: string) {
+  return useReportRows('tokenStatsByAPIKey', TOKENS_BY_API_KEY_QUERY, tokensByAPIKeySchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useCostByChannel(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['costStatsByChannel', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ costStatsByChannel: CostByChannel[] }>(COST_BY_CHANNEL_QUERY, { timeWindow });
-      return data.costStatsByChannel.map((item) => costByChannelSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('costStatsByChannel', COST_BY_CHANNEL_QUERY, costByChannelSchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useCostByModel(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['costStatsByModel', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ costStatsByModel: CostByModel[] }>(COST_BY_MODEL_QUERY, { timeWindow });
-      return data.costStatsByModel.map((item) => costByModelSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('costStatsByModel', COST_BY_MODEL_QUERY, costByModelSchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useCostByAPIKey(timeWindow?: string) {
-  return useQuery({
-    queryKey: ['costStatsByAPIKey', timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ costStatsByAPIKey: CostByAPIKey[] }>(COST_BY_API_KEY_QUERY, { timeWindow });
-      return data.costStatsByAPIKey.map((item) => costByAPIKeySchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_AGGREGATE_REFETCH_MS,
-    staleTime: DASHBOARD_AGGREGATE_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+  return useReportRows('costStatsByAPIKey', COST_BY_API_KEY_QUERY, costByAPIKeySchema,
+    { timeWindow }, DASHBOARD_AGGREGATE_REFETCH_MS);
 }
 
 export function useDailyRequestStats() {
-  return useQuery({
-    queryKey: ['dailyRequestStats'],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ dailyRequestStats: DailyRequestStats[] }>(DAILY_REQUEST_STATS_QUERY);
-      return data.dailyRequestStats.map((item) => dailyRequestStatsSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
-    staleTime: DASHBOARD_SLOW_REFETCH_MS,
-    refetchOnWindowFocus: false,
-  });
+  return useReportRows('dailyRequestStats', DAILY_REQUEST_STATS_QUERY, dailyRequestStatsSchema);
 }
 
 export function useHourlyRequestStats(date?: string) {
-  return useQuery({
-    queryKey: ['hourlyRequestStats', date],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ hourlyRequestStats: HourlyRequestStats[] }>(HOURLY_REQUEST_STATS_QUERY, { date });
-      return data.hourlyRequestStats.map((item) => hourlyRequestStatsSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
-    staleTime: DASHBOARD_SLOW_REFETCH_MS,
-    refetchOnWindowFocus: false,
-  });
+  return useReportRows('hourlyRequestStats', HOURLY_REQUEST_STATS_QUERY, hourlyRequestStatsSchema, { date });
 }
 
 export function useTopProjects() {
-  return useQuery({
-    queryKey: ['topRequestsProjects'],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ topRequestsProjects: TopProjects[] }>(TOP_PROJECTS_QUERY);
-      return data.topRequestsProjects.map((item) => topProjectsSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
-    staleTime: DASHBOARD_SLOW_REFETCH_MS,
-    refetchOnWindowFocus: false,
-  });
+  return useReportRows('topRequestsProjects', TOP_PROJECTS_QUERY, topProjectsSchema);
 }
 
 export function useTokenStats() {
+  const viewer = useReportViewer();
   return useQuery({
-    queryKey: ['tokenStats'],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ tokenStats: TokenStats }>(TOKEN_STATS_AGGR_QUERY);
+    queryKey: ['tokenStats', viewer],
+    enabled: !!viewer,
+    queryFn: async ({ signal }) => {
+      const data = await graphqlRequest<{ tokenStats: TokenStats }>(TOKEN_STATS_AGGR_QUERY, undefined, undefined, { signal });
       return tokenStatsSchema.parse(data.tokenStats);
     },
     refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
@@ -632,45 +554,14 @@ export function useTokenStats() {
   });
 }
 
-export function useChannelSuccessRates(limit?: number, timeWindow?: string) {
-  return useQuery({
-    queryKey: ['channelSuccessRates', limit, timeWindow],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ channelSuccessRates: ChannelSuccessRate[] }>(CHANNEL_SUCCESS_RATES_QUERY, {
-        ...(timeWindow != null && { timeWindow }),
-        ...(limit != null && { limit }),
-      });
-      return data.channelSuccessRates.map((item) => channelSuccessRateSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
-    staleTime: DASHBOARD_SLOW_REFETCH_MS,
-    refetchOnWindowFocus: false,
-    placeholderData: (previousData) => previousData,
-  });
+export function useChannelSuccessRates(limit?: number, timeWindow = 'day') {
+  return useReportRows('channelSuccessRates', CHANNEL_SUCCESS_RATES_QUERY, channelSuccessRateSchema, { timeWindow, limit });
 }
 
 export function useModelPerformanceStats() {
-  return useQuery({
-    queryKey: ['modelPerformanceStats'],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ modelPerformanceStats: ModelPerformanceStat[] }>(MODEL_PERFORMANCE_STATS_QUERY);
-      return data.modelPerformanceStats.map((item) => modelPerformanceStatSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
-    staleTime: DASHBOARD_SLOW_REFETCH_MS,
-    refetchOnWindowFocus: false,
-  });
+  return useReportRows('modelPerformanceStats', MODEL_PERFORMANCE_STATS_QUERY, modelPerformanceStatSchema);
 }
 
 export function useChannelPerformanceStats() {
-  return useQuery({
-    queryKey: ['channelPerformanceStats'],
-    queryFn: async () => {
-      const data = await graphqlRequest<{ channelPerformanceStats: ChannelPerformanceStat[] }>(CHANNEL_PERFORMANCE_STATS_QUERY);
-      return data.channelPerformanceStats.map((item) => channelPerformanceStatSchema.parse(item));
-    },
-    refetchInterval: DASHBOARD_SLOW_REFETCH_MS,
-    staleTime: DASHBOARD_SLOW_REFETCH_MS,
-    refetchOnWindowFocus: false,
-  });
+  return useReportRows('channelPerformanceStats', CHANNEL_PERFORMANCE_STATS_QUERY, channelPerformanceStatSchema);
 }

@@ -2705,9 +2705,8 @@ export function useSyncChannelModels() {
 }
 
 export function useFetchModels() {
-  const { t } = useTranslation();
-  const { handleError } = useErrorHandler();
-
+  // Only the active editor knows whether the result still belongs to its
+  // current address and credentials. It owns both success and error messages.
   return useMutation({
     mutationFn: async (input: {
       channelType: string;
@@ -2718,34 +2717,17 @@ export function useFetchModels() {
       region?: string;
       channelID?: string;
     }) => {
-      try {
-        const data = await graphqlRequest<{
-          fetchModels: {
-            models: Array<{ id: string; pricing?: ModelPrice | null }>;
-            error?: string | null;
-            fallback: boolean;
-            fallbackReason: ModelCatalogFallbackReason | null;
-            codexCatalogVersion: CodexCatalogVersion | null;
-            codexCatalogSkippedReason: CodexCatalogSkippedReason | null;
-          };
-        }>(FETCH_MODELS_QUERY, { input });
-        return data.fetchModels;
-      } catch (error) {
-        handleError(error, { context: 'Fetch Models' });
-        throw error;
-      }
-    },
-    onSuccess: (data, input) => {
-      if (data.error) {
-        toast.error(t('common.errors.internalServerError'));
-      } else if (!(data.fallback && (input.channelType === 'codex' || input.channelType === 'claudecode'))) {
-        const count = data.models.length;
-        if (count > 100) {
-          toast.success(t('channels.messages.fetchModelsSuccessLarge', { count }));
-        } else {
-          toast.success(t('channels.messages.fetchModelsSuccess', { count }));
-        }
-      }
+      const data = await graphqlRequest<{
+        fetchModels: {
+          models: Array<{ id: string; pricing?: ModelPrice | null }>;
+          error?: string | null;
+          fallback: boolean;
+          fallbackReason: ModelCatalogFallbackReason | null;
+          codexCatalogVersion: CodexCatalogVersion | null;
+          codexCatalogSkippedReason: CodexCatalogSkippedReason | null;
+        };
+      }>(FETCH_MODELS_QUERY, { input });
+      return data.fetchModels;
     },
   });
 }

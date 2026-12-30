@@ -1,77 +1,154 @@
-import { Button } from '@/components/ui/button';
+import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Skeleton } from '@/components/ui/skeleton';
 import { displayCost } from '@/utils/recorded-cost';
-import type { AnalyticsDimensionStat } from '../data/analytics';
+import { Button } from '@/components/ui/button';
+import type { AnalyticsDimensionStat, Measure } from '../data/analytics';
+import { rankUsage } from '../utils/ranking';
+import { amountFormatter } from '../utils/format-currency';
+import { DimensionDistribution, rankColor } from './dimension-pie-charts';
 
-export function DimensionDetailTable({ data, isLoading, currencyCode, focus, clear }: {
-  focus: string | null;
-  clear: () => void;
+const measures = ['totalTokens', 'requestCount', 'cost'] as const;
+const pageSize = 30;
+
+export function DimensionDetailTable({ data, currencyCode, metric, ascending, sort }: {
   data: AnalyticsDimensionStat[];
-  isLoading: boolean;
-  currencyCode: string;
+  currencyCode?: string;
+  metric: Measure;
+  ascending: boolean;
+  sort: (metric: Measure) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
-  const number = (value: number) => Math.round(value).toLocaleString(locale);
-  const currency = (val: number) => t('currencies.format', {
-    val, currency: currencyCode, locale, minimumFractionDigits: 4, maximumFractionDigits: 4,
-  });
-  const columns: [string, (row: AnalyticsDimensionStat) => string][] = [
-    ['totalTokens', (row) => number(row.totalTokens)],
-    ['cost', (row) => displayCost(row.cost, row.pricedRecords, row.requestCount, currency, t)],
-    ['requests', (row) => number(row.requestCount)],
-    ['cacheHitRate', (row) => row.inputTokens ? ((row.cachedInputTokens / row.inputTokens) * 100).toFixed(1) + '%' : '—'],
-    ['inputTokens', (row) => number(row.inputTokens)],
-    ['outputTokens', (row) => number(row.outputTokens)],
-    ['cachedTokens', (row) => number(row.cachedInputTokens)],
-    ['uncachedTokens', (row) => number(row.inputTokens - row.cachedInputTokens)],
-    ['tokensPerSecond', (row) => row.tokensPerSecond == null ? '—' : row.tokensPerSecond.toFixed(2)],
-    ['ttft', (row) => row.ttftMs == null ? '—' : number(row.ttftMs)],
+  const [expanded, setExpanded] = useState(false);
+  const [limit, setLimit] = useState(pageSize);
+  const [focus, setFocus] = useState<string | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  const restore = useRef<string | null>(null);
+  const ranking = useMemo(() => rankUsage(data, metric, ascending), [data, metric, ascending]);
+  const pricedItems = ranking.rows.filter(item => item.value != null).length;
+  const number = (n: number) => n.toLocaleString(i18n.language);
+  const currency = amountFormatter(t, i18n.language, currencyCode);
+  const visible = focus == null ? ranking.rows.slice(0, limit) : ranking.rows.filter(item => item.row.id === focus);
+  const extra = focus != null || expanded;
+  const fields: [string, (row: AnalyticsDimensionStat) => string][] = [
+    ['cacheHitRate', row => row.inputTokens ? (row.cachedInputTokens / row.inputTokens * 100).toFixed(1) + '%' : '—'],
+    ['tokensPerSecond', row => row.tokensPerSecond == null ? '—' : row.tokensPerSecond.toFixed(2)],
+    ['ttft', row => row.ttftMs == null ? '—' : number(Math.round(row.ttftMs))],
   ];
-  if (isLoading) return <Skeleton className='h-64 w-full' />;
-  const visible = focus == null ? data : data.filter(item => item.id === focus);
-  if (!data.length && focus == null) return <p className='py-12 text-center text-sm text-muted-foreground'>{t('analytics.table.noData')}</p>;
+  const tokenFields: [string, (row: AnalyticsDimensionStat) => string][] = [
+    ['inputTokens', row => number(row.inputTokens)],
+    ['outputTokens', row => number(row.outputTokens)],
+    ['cachedTokens', row => number(row.cachedInputTokens)],
+    ['uncachedTokens', row => number(row.inputTokens - row.cachedInputTokens)],
+  ];
 
+  useLayoutEffect(() => {
+    if (focus != null) {
+      panel.current?.focus({ preventScroll: true });
+      panel.current?.scrollIntoView({ block: 'nearest' });
+    } else if (restore.current != null) {
+      const target = Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[data-dimension-id]') ?? [])
+        .find(button => button.dataset.dimensionId === restore.current);
+      (target ?? panel.current)?.focus();
+      restore.current = null;
+    }
+  }, [focus]);
+
+  function clearFocus() {
+    const position = ranking.rows.findIndex(item => item.row.id === focus);
+    if (position >= limit) setLimit(Math.ceil((position + 1) / pageSize) * pageSize);
+    restore.current = focus;
+    setFocus(null);
+  }
+
+  function changeSort(next: Measure) {
+    sort(next);
+    setLimit(pageSize);
+  }
+
+  if (!data.length && focus == null) return <p className='py-12 text-center text-muted-foreground'>{t('analytics.table.noData')}</p>;
   return (
-    <>
-      {focus != null && <div className='flex flex-wrap items-center gap-3'>
-        <Button type='button' variant='outline' onClick={clear} data-testid='show-all-dimensions'>{t('analytics.showAll')}</Button>
-        {!visible.length && <span role='status'>{t('common.noResults')}</span>}
-      </div>}
-      <div className='wivre-detail-table wivre-glass-card rounded-2xl border' tabIndex={0} role='region' aria-label={t('analytics.table.title')}>
-        <table className='w-full text-sm tabular-nums'>
-          <thead>
-            <tr>
-              <th scope='col'>{t('analytics.table.name')}</th>
-              {columns.map(([field]) => <th key={field} scope='col'>{t('analytics.table.' + field)}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((item) => (
-              <tr key={item.id}>
-                <th scope='row'>{item.name}</th>
-                {columns.map(([field, render]) => <td key={field}>{render(item)}</td>)}
-              </tr>
+    <section ref={panel} className='usage-ranks wivre-glass-card' data-testid='analysis-table' tabIndex={-1}
+      aria-label={t('analytics.table.title')} onKeyDown={event => {
+        if (event.key === 'Escape' && focus != null) clearFocus();
+      }}>
+      <div className='usage-rank-intro'>
+        <DimensionDistribution ranking={ranking} metric={metric} ascending={ascending} currency={currency} />
+        {focus == null ? (
+          <Button type='button' variant='outline' aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {t(expanded ? 'analytics.less' : 'analytics.more')}
+          </Button>
+        ) : (
+          <Button type='button' variant='outline' onClick={clearFocus} data-testid='show-all-dimensions'>{t('analytics.showAll')}</Button>
+        )}
+      </div>
+      <table data-testid='analysis-ranking' data-metric={metric}>
+        <thead>
+          <tr>
+            <th scope='col' className='usage-rank-name'>{t('analytics.table.name')}</th>
+            {measures.map(id => (
+              <th scope='col' key={id} aria-sort={id !== metric ? 'none' : ascending ? 'ascending' : 'descending'}>
+                <button type='button' onClick={() => changeSort(id)} data-testid={'analysis-sort-' + id}>
+                  {id === 'totalTokens' ? 'Token' : t('analytics.chart.' + id)}
+                  {id === metric && (ascending ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />)}
+                </button>
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
-      <div className='wivre-detail-cards'>
-        {visible.map((item) => (
-          <article className='wivre-glass-card rounded-2xl border p-4' key={item.id}>
-            <h2 className='wrap-anywhere font-semibold'>{item.name}</h2>
-            <dl>
-              {columns.map(([field, render]) => (
-                <div key={field}>
-                  <dt>{t('analytics.table.' + field)}</dt>
-                  <dd>{render(item)}</dd>
-                </div>
-              ))}
-            </dl>
-          </article>
-        ))}
-      </div>
-    </>
+            {fields.map(([key]) => <th scope='col' className='usage-secondary' key={key}>{t('analytics.table.' + key)}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {visible.map(({ row, share }, index) => {
+            const rank = focus == null ? index : ranking.rows.findIndex(item => item.row.id === row.id);
+            const color = rankColor(ascending && share != null ? pricedItems - 1 - rank : rank);
+            return (
+              <Fragment key={row.id}>
+                <tr className='usage-rank-line'>
+                  <th className='usage-rank-name' scope='row'>
+                    <button type='button' data-testid='inspect-dimension' data-dimension-id={row.id}
+                      aria-label={focus == null ? t('analytics.inspectDimension', { name: row.name }) : t('analytics.showAll')}
+                      onClick={() => focus == null ? setFocus(row.id) : clearFocus()}>
+                      <span>{row.name}</span>
+                      <small>{share == null ? '—' : share.toFixed(1) + '%'}</small>
+                      <ChevronRight aria-hidden className={focus != null ? 'rotate-90' : ''} />
+                    </button>
+                    {share != null && <div aria-hidden className='usage-rank-track'>
+                      <div style={{ width: Math.max(0, Math.min(100, share)) + '%', background: color }} />
+                    </div>}
+                  </th>
+                  {measures.map(id => (
+                    <td key={id} data-current={id === metric}>
+                      {id === 'cost' ? displayCost(row.cost, row.pricedRecords, row.requestCount, currency, t) : number(row[id])}
+                    </td>
+                  ))}
+                  {fields.map(([field, render]) => (
+                    <td key={field} className='usage-secondary'><span>{t('analytics.table.' + field)}</span>{render(row)}</td>
+                  ))}
+                </tr>
+                {extra && (
+                  <tr className='usage-rank-extra' data-testid='analysis-detail'>
+                    <td colSpan={7}>
+                      <dl>
+                        {tokenFields.map(([field, render]) => (
+                          <div key={field}><dt>{t('analytics.table.' + field)}</dt><dd>{render(row)}</dd></div>
+                        ))}
+                      </dl>
+                      <p>{t('usageCost.coverage', { priced: number(row.pricedRecords), total: number(row.requestCount) })}</p>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
+            );
+          })}
+        </tbody>
+      </table>
+      {!visible.length && <p className='p-4' role='status'>{t('common.noResults')}</p>}
+      {focus == null && limit < ranking.rows.length && (
+        <Button variant='ghost' type='button' className='min-h-12 w-full' onClick={() => setLimit(limit + pageSize)}>
+          {t('analytics.showMore', { count: Math.min(pageSize, ranking.rows.length - limit) })}
+        </Button>
+      )}
+      <p className='usage-rank-note'>{t('analytics.performanceBasis')}</p>
+    </section>
   );
 }

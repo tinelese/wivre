@@ -1,38 +1,26 @@
-import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, ArrowUpRight, BarChart4, DollarSign, ListChecks } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { terminalSuccessRate } from '@/features/dashboard/data/terminal-success-rate';
-import { useGeneralSettings } from '@/features/system/data/system';
 import { displayCost } from '@/utils/recorded-cost';
-import type { AnalyticsOverview } from '../data/analytics';
+import { amountFormatter } from '../utils/format-currency';
+import type { AnalyticsOverview, Measure } from '../data/analytics';
 
 interface OverviewCardsProps {
-  inspect: (metric: string) => void;
-  metric: string;
+  inspect: (metric: Measure) => void;
+  metric?: Measure | 'all';
+  currencyCode?: string;
   overview: AnalyticsOverview | undefined;
   isLoading: boolean;
 }
 
 const grid = 'wivre-analysis-numbers wivre-glass-card';
 
-export function OverviewCards({ overview, isLoading, metric, inspect }: OverviewCardsProps) {
+export function OverviewCards({ overview, isLoading, metric, inspect, currencyCode }: OverviewCardsProps) {
   const { t, i18n } = useTranslation();
-  const { data: generalSettings } = useGeneralSettings();
-  const currencyCode = generalSettings?.currencyCode || 'USD';
   const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
   const number = (value: number) => Math.round(value).toLocaleString(locale);
-  const formatCurrency = useCallback(
-    (val: number) =>
-      t('currencies.format', {
-        val,
-        currency: currencyCode,
-        locale,
-        minimumFractionDigits: 4,
-        maximumFractionDigits: 4,
-      }),
-    [currencyCode, locale, t]
-  );
+  const formatCurrency = amountFormatter(t, locale, currencyCode);
 
   if (isLoading) {
     return (
@@ -91,7 +79,7 @@ export function OverviewCards({ overview, isLoading, metric, inspect }: Overview
       measure: 'cost',
       description: rows ? t('usageCost.coverage', { priced: number(priced), total: number(rows) }) : t('analytics.overview.empty'),
     },
-  ];
+  ] as const;
 
   return (
     <section aria-label={t('analytics.title')} className='space-y-2'>
@@ -107,19 +95,20 @@ export function OverviewCards({ overview, isLoading, metric, inspect }: Overview
               {card.description && <span className='measure-note'>{card.description}</span>}
             </>
           );
-          if (!card.measure) return <div className='usage-measure' key={card.id}>{content}</div>;
+          const measure = card.measure;
+          if (!measure) return <div className='usage-measure' key={card.id}>{content}</div>;
           return (
             <button key={card.id} className='usage-measure' type='button'
               data-testid={'inspect-' + card.measure} aria-pressed={metric === card.measure}
               title={t('analytics.inspect', { metric: card.title })}
-              onClick={() => inspect(card.measure)}>
+              onClick={() => inspect(measure)}>
               {content}
             </button>
           );
         })}
       </div>
       <p className='px-1 text-xs leading-relaxed text-muted-foreground' data-testid='analytics-units'>
-        {t('analytics.overview.units', { timezone: overview.timezone, local: Intl.DateTimeFormat().resolvedOptions().timeZone, currency: currencyCode })}
+        {t('analytics.overview.units', { timezone: overview.timezone, local: Intl.DateTimeFormat().resolvedOptions().timeZone, currency: currencyCode || t('analytics.currencyUnknown') })}
       </p>
     </section>
   );

@@ -1,4 +1,7 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useChannels } from '../context/channels-context';
 import { useChannelDetails } from '../data/channels';
 import { ChannelsActionDialog } from './channels-action-dialog';
@@ -34,9 +37,22 @@ import { ChannelsTransformOptionsDialog } from './channels-transform-options-dia
 
 export function ChannelsDialogs() {
   const { open, setOpen, currentRow: partialCurrentRow, setCurrentRow, selectedChannels } = useChannels();
+  const { t } = useTranslation();
+  const editing = open === 'edit' || open === 'duplicate' || open === 'viewModels';
+  const [snapshot, setSnapshot] = useState<typeof partialCurrentRow>(null);
   const detailsQuery = useChannelDetails(partialCurrentRow?.id, {
     enabled: Boolean(partialCurrentRow && open),
   });
+
+  // Keep the snapshot stable while editing. An immediate key operation or a
+  // background refetch must not unmount the form and discard local changes.
+  useEffect(() => {
+    if (!editing || !partialCurrentRow) {
+      setSnapshot(null);
+    } else if (!detailsQuery.isFetching && !detailsQuery.isError && detailsQuery.data?.id === partialCurrentRow.id) {
+      setSnapshot((previous) => previous?.id === partialCurrentRow.id ? previous : detailsQuery.data ?? null);
+    }
+  }, [editing, partialCurrentRow, detailsQuery.isFetching, detailsQuery.isError, detailsQuery.data]);
 
   useEffect(() => {
     if (detailsQuery.data && partialCurrentRow?.id === detailsQuery.data.id && partialCurrentRow !== detailsQuery.data) {
@@ -54,13 +70,23 @@ export function ChannelsDialogs() {
   // List rows intentionally contain only fields required by visible columns.
   // Delay row-scoped dialogs until the full snapshot has been loaded so hiding
   // a column never removes data from edit/configuration dialogs.
-  const currentRow =
-    partialCurrentRow && (!open || detailsQuery.isError || detailsQuery.data === partialCurrentRow)
-      ? (detailsQuery.data ?? partialCurrentRow)
-      : null;
+  const currentRow = editing
+    ? (snapshot?.id === partialCurrentRow?.id ? snapshot : null)
+    : (partialCurrentRow && (!open || detailsQuery.data === partialCurrentRow) ? partialCurrentRow : null);
+  const detailsUnavailable = !!partialCurrentRow && !!open && open !== 'add' && !currentRow && detailsQuery.isError;
   return (
     <>
       <ChannelsSystemSettingsDialog />
+
+      <Dialog open={detailsUnavailable} onOpenChange={(next) => { if (!next) setOpen(null); }}>
+        <DialogContent data-testid='channel-detail-error'>
+          <DialogTitle>{t('channels.editor.detailsUnavailable')}</DialogTitle>
+          <DialogDescription>{t('channels.editor.detailsRetry')}</DialogDescription>
+          <Button disabled={detailsQuery.isFetching} onClick={() => void detailsQuery.refetch()}>
+            {t('channels.editor.reload')}
+          </Button>
+        </DialogContent>
+      </Dialog>
 
       <ChannelsTemplateManagerDialog open={open === 'templates'} onOpenChange={(isOpen) => setOpen(isOpen ? 'templates' : null)} />
 
@@ -98,47 +124,18 @@ export function ChannelsDialogs() {
 
       {currentRow && (
         <>
-          <ChannelsActionDialog
-            key={`channel-edit-${currentRow.id}`}
-            onOpenModelMapping={() => setOpen('modelMapping')}
-            open={open === 'edit'}
-            onOpenChange={(isOpen) => {
-              if (isOpen) {
-                setOpen('edit');
-              } else {
-                setOpen(null);
-              }
-            }}
-            currentRow={currentRow}
-          />
-
-          <ChannelsActionDialog
-            key={`channel-duplicate-${currentRow.id}`}
-            open={open === 'duplicate'}
-            onOpenChange={(isOpen) => {
-              if (isOpen) {
-                setOpen('duplicate');
-              } else {
-                setOpen(null);
-              }
-            }}
-            duplicateFromRow={currentRow}
-          />
-
-          <ChannelsActionDialog
-            key={`channel-view-models-${currentRow.id}`}
-            onOpenModelMapping={() => setOpen('modelMapping')}
-            open={open === 'viewModels'}
-            onOpenChange={(isOpen) => {
-              if (isOpen) {
-                setOpen('viewModels');
-              } else {
-                setOpen(null);
-              }
-            }}
-            currentRow={currentRow}
-            showModelsPanel={true}
-          />
+          {editing && (
+            <ChannelsActionDialog
+              key={open + '-' + currentRow.id}
+              open
+              onOpenChange={(next) => { if (!next) setOpen(null); }}
+              currentRow={open === 'duplicate' ? undefined : currentRow}
+              duplicateFromRow={open === 'duplicate' ? currentRow : undefined}
+              showModelsPanel={open === 'viewModels'}
+              onOpenModelMapping={() => setOpen('modelMapping')}
+              onOpenEndpoints={() => setOpen('endpoints')}
+            />
+          )}
 
           <ChannelsDeleteDialog
             key={`channel-delete-${currentRow.id}`}

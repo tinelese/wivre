@@ -3,15 +3,11 @@ import { IconX, IconFilter } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useAnalyticsFilterStore } from '@/stores/analyticsStore';
-import { formatUserName } from '@/lib/utils';
-import { useDebounce } from '@/hooks/use-debounce';
+import { useSelectedProjectId } from '@/stores/projectStore';
 import { Button } from '@/components/ui/button';
 import { DateRangePicker } from '@/components/date-range-picker';
 import type { DateTimeRangeValue } from '@/utils/date-range';
-import { useApiKeyOptions, useApiKeyOptionsByIDs } from '@/features/apikeys/data/apikeys';
-import { useAllChannelSummarys } from '@/features/channels/data/channels';
-import { useProjects } from '@/features/projects/data/projects';
-import { useUsers } from '@/features/users/data/users';
+import { useChannelOptions, useDirectoryOptions } from '../data/filter-options';
 import { usePermissions } from '@/hooks/usePermissions';
 import { dateTimeRangeToTimestamps, startOfLocalDay, timestampsToDateTimeRange } from '../utils/date-range';
 import { AnalyticsFacetedFilter } from './analytics-faceted-filter';
@@ -32,16 +28,27 @@ function formatDateTimeLabel(range: DateTimeRangeValue | undefined, placeholder:
   return `${from} ~ ${to}`;
 }
 
-interface AnalyticsFilterBarProps {
-  earliestTime?: string | null;
+// Commit both inclusive bounds together. Updating one bound at a time can
+// briefly issue an invalid request against the previous interval.
+function setBounds(startTime: string | null, endTime: string | null) {
+  useAnalyticsFilterStore.setState(({ filter }) => ({ filter: { ...filter, startTime, endTime } }));
 }
 
-export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
+interface AnalyticsFilterBarProps {
+  earliestTime?: string | null;
+  selected: string;
+  setSelected: (preset: string) => void;
+}
+
+export function AnalyticsFilterBar({ earliestTime, selected, setSelected }: AnalyticsFilterBarProps) {
   const { t } = useTranslation();
   const filter = useAnalyticsFilterStore((state) => state.filter);
-  const { setStartTime, setEndTime, resetFilter } = useAnalyticsFilterStore();
+  const resetFilter = useAnalyticsFilterStore(state => state.resetFilter);
+  const { hasSystemScope, apiKeyPermissions } = usePermissions();
+  const project = useSelectedProjectId();
+  const canFilter = hasSystemScope('read_projects') || hasSystemScope('read_users') ||
+    hasSystemScope('read_channels') || (!!project && apiKeyPermissions.canRead);
   const [expanded, setExpanded] = useState(false);
-  const [selected, setSelected] = useState('');
   const panelId = useId();
   const bounds = useMemo(
     () => timestampsToDateTimeRange(filter.startTime, filter.endTime),
@@ -50,10 +57,9 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
 
   const applyRange = useCallback(
     (start: Date | null, end: Date | null) => {
-      setStartTime(start ? start.toISOString() : null);
-      setEndTime(end ? end.toISOString() : null);
+      setBounds(start?.toISOString() ?? null, end?.toISOString() ?? null);
     },
-    [setStartTime, setEndTime]
+    []
   );
 
   const handleRangeChange = useCallback(
@@ -67,10 +73,9 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
         return;
       }
 
-      setStartTime(startTime);
-      setEndTime(endTime);
+      setBounds(startTime, endTime);
     },
-    [bounds, setStartTime, setEndTime, t]
+    [bounds, t]
   );
 
   const setQuickRange = useCallback(
@@ -118,7 +123,7 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
   return (
     <div className='space-y-2'>
       <div className='wivre-time-row'>
-        <div className='wivre-status-choices' role='group' aria-label={t('analytics.filter.dateRange')}>
+        <div className='usage-ranges' role='group' aria-label={t('analytics.filter.dateRange')}>
           {ranges.map(([id, apply]) => (
             <button key={id} type='button' aria-pressed={selected === id && hasFilters} disabled={id === 'allTime' && !earliestTime}
               onClick={() => { setSelected(id); apply(); }}>
@@ -133,10 +138,10 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
             onChange={(range) => { setSelected(''); handleRangeChange(range); }}
             formatLabel={(range) => formatDateTimeLabel(range, t('analytics.filter.dateRangePlaceholder'))}
           />
-          <Button variant='outline' aria-expanded={expanded} aria-controls={panelId}
+          {canFilter && <Button variant='outline' aria-expanded={expanded} aria-controls={panelId}
             data-testid='analysis-filters' onClick={() => setExpanded((value) => !value)}>
             <IconFilter aria-hidden />{t('analytics.filter.more')}{count > 0 && <span>({count})</span>}
-          </Button>
+          </Button>}
           {hasFilters && (
             <Button variant='ghost' onClick={() => { setSelected(''); resetFilter(); }}>
               <IconX aria-hidden />{t('analytics.filter.reset')}
@@ -144,147 +149,62 @@ export function AnalyticsFilterBar({ earliestTime }: AnalyticsFilterBarProps) {
           )}
         </div>
       </div>
+      <p className='text-xs leading-relaxed text-muted-foreground'>
+        {t(filter.endTime ? 'analytics.filter.until' : filter.startTime ? 'analytics.filter.since' : 'analytics.filter.defaultPeriod')}
+      </p>
       <div id={panelId} hidden={!expanded}>
-        {expanded && <DimensionFilters />}
+        {expanded && canFilter && <DimensionFilters />}
       </div>
     </div>
   );
 }
 
-// Opening the time picker alone must not fetch account, project, channel or key lists.
-function DimensionFilters() {
+function DirectoryFilter({ kind, selected = [], change, projectId }: {
+  kind: 'apiKey' | 'project' | 'user';
+  selected?: string[];
+  change: (next: string[]) => void;
+  projectId?: string;
+}) {
   const { t } = useTranslation();
-  const filter = useAnalyticsFilterStore((state) => state.filter);
-  const [apiKeySearch, setApiKeySearch] = useState('');
-  const debouncedApiKeySearch = useDebounce(apiKeySearch, 300);
-  const { setProjectIDs, setChannelIDs, setModelIDs, setAPIKeyIDs, setUserIDs } =
-    useAnalyticsFilterStore();
-  const { userPermissions, channelPermissions, projectPermissions, apiKeyPermissions } = usePermissions();
-  const canViewUsers = userPermissions.canRead;
-
-  // Fetch real data for dropdowns
-  const { data: channels, isLoading: isLoadingChannels } = useAllChannelSummarys(undefined, { enabled: channelPermissions.canRead });
-  const {
-    data: apiKeysData,
-    isFetching: isFetchingApiKeys,
-    fetchNextPage: fetchNextApiKeyPage,
-    hasNextPage: hasNextApiKeyPage,
-    isFetchingNextPage: isFetchingNextApiKeyPage,
-  } = useApiKeyOptions({ search: debouncedApiKeySearch, includeArchived: true, enabled: apiKeyPermissions.canRead });
-  const { data: selectedApiKeysData } = useApiKeyOptionsByIDs(filter.apiKeyIDs, {
-    enabled: apiKeyPermissions.canRead && !!filter.apiKeyIDs?.length,
-  });
-  const { data: usersData, isLoading: isLoadingUsers } = useUsers({ first: 100 }, { disableAutoFetch: !canViewUsers });
-  const { data: projectsData, isLoading: isLoadingProjects } = useProjects({ first: 100 }, { enabled: projectPermissions.canRead });
-
-  const channelOptions = useMemo(
-    () =>
-      (channels?.edges || []).map((edge) => ({
-        label: edge.node.name,
-        value: String(edge.node.id),
-      })),
-    [channels]
-  );
-
-  const modelOptions = useMemo(() => {
-    const modelSet = new Set<string>();
-    (channels?.edges || []).forEach((edge) => {
-      (edge.node.allModelEntries || []).forEach((entry) => {
-        if (entry.actualModel) modelSet.add(entry.actualModel);
-      });
-    });
-    return Array.from(modelSet)
-      .sort()
-      .map((m) => ({ label: m, value: m }));
-  }, [channels]);
-
-  const apiKeyOptions = useMemo(() => {
-    const options = new Map<string, { label: string; value: string }>();
-    for (const edge of selectedApiKeysData?.edges ?? []) {
-      options.set(edge.node.id, { label: edge.node.name, value: edge.node.id });
-    }
-    for (const page of apiKeysData?.pages ?? []) {
-      for (const edge of page.edges) {
-        options.set(edge.node.id, { label: edge.node.name, value: edge.node.id });
-      }
-    }
-    return Array.from(options.values());
-  }, [apiKeysData, selectedApiKeysData]);
-
-  const userOptions = useMemo(
-    () =>
-      (usersData?.edges || []).map((edge) => ({
-        label: formatUserName(edge.node.firstName, edge.node.lastName) || edge.node.email,
-        value: String(edge.node.id),
-      })),
-    [usersData]
-  );
-
-  const projectOptions = useMemo(
-    () =>
-      (projectsData?.edges || []).map((edge) => ({
-        label: edge.node.name,
-        value: String(edge.node.id),
-      })),
-    [projectsData]
-  );
-
+  const options = useDirectoryOptions(kind, selected, projectId);
   return (
-    <div className='wivre-glass-card flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border p-3'>
-        {projectPermissions.canRead && (
-          <AnalyticsFacetedFilter
-            title={t('analytics.filter.project')}
-            options={projectOptions}
-            selectedValues={filter.projectIDs || []}
-            onSelectedValuesChange={setProjectIDs}
-            isLoading={isLoadingProjects}
-          />
-        )}
+    <AnalyticsFacetedFilter kind={kind} title={t(kind === 'apiKey' ? 'analytics.filter.projectKey' : 'analytics.filter.' + kind)}
+      selectedValues={selected} onSelectedValuesChange={change} {...options} />
+  );
+}
 
-        {channelPermissions.canRead && (
-          <AnalyticsFacetedFilter
-            title={t('analytics.filter.channel')}
-            options={channelOptions}
-            selectedValues={filter.channelIDs || []}
-            onSelectedValuesChange={setChannelIDs}
-            isLoading={isLoadingChannels}
-          />
-        )}
+function ChannelFilters() {
+  const { t } = useTranslation();
+  const { filter, setChannelIDs, setModelIDs } = useAnalyticsFilterStore();
+  const [active, setActive] = useState<'channel' | 'model'>();
+  const query = useChannelOptions(!!active || !!filter.channelIDs?.length || !!filter.modelIDs?.length);
+  return (
+    <>
+      {(['channel', 'model'] as const).map(kind => (
+        <AnalyticsFacetedFilter key={kind} kind={kind} title={t('analytics.filter.' + kind)}
+          options={query.data?.[kind] ?? []} isLoading={query.isLoading} error={query.isError}
+          retry={() => void query.refetch()}
+          selectedValues={(kind === 'channel' ? filter.channelIDs : filter.modelIDs) ?? []}
+          onSelectedValuesChange={kind === 'channel' ? setChannelIDs : setModelIDs}
+          onOpenChange={open => setActive(previous => open ? kind : previous === kind ? undefined : previous)} />
+      ))}
+    </>
+  );
+}
 
-        {channelPermissions.canRead && (
-          <AnalyticsFacetedFilter
-            title={t('analytics.filter.model')}
-            options={modelOptions}
-            selectedValues={filter.modelIDs || []}
-            onSelectedValuesChange={setModelIDs}
-            isLoading={isLoadingChannels}
-          />
-        )}
-
-        {apiKeyPermissions.canRead && (
-          <AnalyticsFacetedFilter
-            title={t('analytics.filter.apiKey')}
-            options={apiKeyOptions}
-            selectedValues={filter.apiKeyIDs || []}
-            onSelectedValuesChange={setAPIKeyIDs}
-            isLoading={isFetchingApiKeys && !apiKeysData}
-            searchValue={apiKeySearch}
-            onSearchValueChange={setApiKeySearch}
-            hasMore={!!hasNextApiKeyPage}
-            isLoadingMore={isFetchingNextApiKeyPage}
-            onLoadMore={fetchNextApiKeyPage}
-          />
-        )}
-
-        {canViewUsers && (
-          <AnalyticsFacetedFilter
-            title={t('analytics.filter.user')}
-            options={userOptions}
-            selectedValues={filter.userIDs || []}
-            onSelectedValuesChange={setUserIDs}
-            isLoading={isLoadingUsers}
-          />
-        )}
+// Mount authorized option sources only. Empty pickers do no work until opened.
+function DimensionFilters() {
+  const { filter, setProjectIDs, setAPIKeyIDs, setUserIDs } = useAnalyticsFilterStore();
+  const { hasSystemScope, apiKeyPermissions } = usePermissions();
+  const project = useSelectedProjectId();
+  return (
+    <div className='flex min-w-0 flex-wrap items-center gap-2'>
+      {hasSystemScope('read_projects') && <DirectoryFilter kind='project' selected={filter.projectIDs} change={setProjectIDs} />}
+      {hasSystemScope('read_channels') && <ChannelFilters />}
+      {project && apiKeyPermissions.canRead && (
+        <DirectoryFilter kind='apiKey' projectId={project} selected={filter.apiKeyIDs} change={setAPIKeyIDs} />
+      )}
+      {hasSystemScope('read_users') && <DirectoryFilter kind='user' selected={filter.userIDs} change={setUserIDs} />}
     </div>
   );
 }
