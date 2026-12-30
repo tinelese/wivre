@@ -103,16 +103,15 @@ export function OverviewCards({ overview, isLoading, metric, inspect }: Overview
                 <card.icon aria-hidden />{card.title}
                 {card.measure && <ArrowUpRight aria-hidden />}
               </span>
-              <strong id={card.id} data-testid={card.id}>{card.value}</strong>
-              {card.description && <span className='measure-note' id={'note-' + card.id}>{card.description}</span>}
+              <strong data-testid={card.id}>{card.value}</strong>
+              {card.description && <span className='measure-note'>{card.description}</span>}
             </>
           );
           if (!card.measure) return <div className='usage-measure' key={card.id}>{content}</div>;
           return (
             <button key={card.id} className='usage-measure' type='button'
               data-testid={'inspect-' + card.measure} aria-pressed={metric === card.measure}
-              aria-label={t('analytics.inspect', { metric: card.title })}
-              aria-describedby={card.description ? card.id + ' note-' + card.id : card.id}
+              title={t('analytics.inspect', { metric: card.title })}
               onClick={() => inspect(card.measure)}>
               {content}
             </button>

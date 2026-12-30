@@ -242,14 +242,19 @@ func (m *modelLibraryPriceMemo) set(modelID string, price *objects.ModelPrice, f
 // auto-configuration eligibility rules. It returns false when no priceable
 // model library entry exists.
 func (svc *ChannelService) resolveModelLibraryPrice(ctx context.Context, modelID string) (*objects.ModelPrice, bool) {
+	price, found, _ := svc.resolveLibraryRate(ctx, modelID)
+	return price, found
+}
+
+func (svc *ChannelService) resolveLibraryRate(ctx context.Context, modelID string) (*objects.ModelPrice, bool, error) {
 	if modelID == "" {
-		return nil, false
+		return nil, false, nil
 	}
 
 	memo := modelLibraryPriceMemoFromContext(ctx)
 	if memo != nil {
 		if price, found, cached := memo.get(modelID); cached {
-			return price, found
+			return price, found, nil
 		}
 	}
 
@@ -259,14 +264,14 @@ func (svc *ChannelService) resolveModelLibraryPrice(ctx context.Context, modelID
 		// error). Do not cache the result: a later calculation with a healthy
 		// context (the usage-log write runs with cancellation removed) must be
 		// able to resolve the price instead of reusing this failed attempt.
-		return nil, false
+		return nil, false, err
 	}
 
 	if memo != nil {
 		memo.set(modelID, price, found)
 	}
 
-	return price, found
+	return price, found, nil
 }
 
 // lookupModelLibraryPrice resolves candidates against the shared Model indexed cache.

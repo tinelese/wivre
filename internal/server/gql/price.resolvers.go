@@ -7,6 +7,7 @@ package gql
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/samber/lo"
 	"github.com/tinelese/wivre/internal/ent"
@@ -21,4 +22,12 @@ func (r *mutationResolver) SaveChannelModelPrices(ctx context.Context, channelID
 	})
 
 	return r.channelService.SaveChannelModelPrices(ctx, channelID.ID, inputs)
+}
+
+// AutomaticChannelPrices is the resolver for the automaticChannelPrices field.
+func (r *queryResolver) AutomaticChannelPrices(ctx context.Context, channelID objects.GUID) ([]*biz.ChannelPriceLink, error) {
+	if channelID.Type != "Channel" || channelID.ID < 1 {
+		return nil, fmt.Errorf("expected a channel ID")
+	}
+	return r.channelService.AutomaticChannelPrices(ctx, channelID.ID)
 }
