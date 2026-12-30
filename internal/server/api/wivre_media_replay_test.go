@@ -113,7 +113,8 @@ func mediaProvider(t *testing.T, reject string, loopLength ...int) (*httptest.Se
 				t.Error("unexpected extra upstream request")
 				return
 			}
-			if reject != "" && (number == 2 || reject == "repeat" && number == 3) {
+			stale := reject == "after-chain" && number > 12 && gjson.GetBytes(body, "previous_response_id").Exists()
+			if stale || (reject != "" && reject != "after-chain" && (number == 2 || reject == "repeat" && number == 3)) {
 				if reject == "late" {
 					if err := conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.created","response":{"id":"resp_02","status":"in_progress","output":[]}}`)); err != nil {
 						t.Error(err)

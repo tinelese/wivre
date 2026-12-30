@@ -32,7 +32,7 @@ func TestWivreIngressBoundary(t *testing.T) {
 	if report == "" {
 		return
 	}
-	upstream, requests := mediaProvider(t, "")
+	upstream, requests := mediaProvider(t, "after-chain")
 	client, handlers, project := newResponsesIntegrationFixture(t, upstream.URL, func(c *ent.ChannelCreate) {
 		c.SetEndpoints([]objects.ChannelEndpoint{{APIFormat: "openai/responses-ws"}})
 		c.SetSettings(&objects.ChannelSettings{
@@ -93,25 +93,34 @@ func TestWivreIngressBoundary(t *testing.T) {
 	// text turn should send only the new item to the same upstream socket.
 	const count = 12
 	hashes := [][32]byte{sha256.Sum256(control)}
-	expectedImage := sha256.Sum256([]byte(image))
+	var imageDigests []string
+	// Keep the fields visible to both execution storage and WS transport.
+	// The actual frame has a transport type and may omit stream=true.
+	inputDigest := func(body []byte) string {
+		return mediaDigest(t, []byte(gjson.GetBytes(body, "input").Raw))
+	}
+	executed := []string{inputDigest(first.data)}
 	var imageInput, maxInput, textInput, textWire int
 	for step := 2; step <= count; step++ {
 		id := fmt.Sprintf("resp_%02d", step-1)
-		part := item
-		if step == count {
-			part = `{"type":"input_text","text":"after-images"}`
+		part := `{"type":"input_text","text":"after-images"}`
+		if step < count {
+			image = mediaImagePair(t, 1446+step)[0]
+			part = `{"type":"input_image","image_url":"` + image + `"}`
+			imageDigests = append(imageDigests, fmt.Sprintf("%x", sha256.Sum256([]byte(image))))
 		}
 		body := []byte(fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","previous_response_id":%q,"input":[{"type":"message","role":"user","content":[%s]}]}`, id, part))
 		hashes = append(hashes, sha256.Sum256(body))
 		mediaTurn(t, conn, body, step)
 		got := <-requests
+		executed = append(executed, inputDigest(got.data))
 		require.Equal(t, first.conn, got.conn)
 		require.Equal(t, id, gjson.GetBytes(got.data, "previous_response_id").String())
 		require.EqualValues(t, 1, gjson.GetBytes(got.data, "input.#").Int())
 		if step != count {
 			imageInput += len(body)
 			maxInput = max(maxInput, len(body))
-			require.Equal(t, expectedImage, sha256.Sum256([]byte(gjson.GetBytes(got.data, "input.0.content.0.image_url").String())))
+			require.Equal(t, sha256.Sum256([]byte(image)), sha256.Sum256([]byte(gjson.GetBytes(got.data, "input.0.content.0.image_url").String())))
 		} else {
 			textInput, textWire = len(body), int(got.wire)
 			require.Equal(t, "after-images", gjson.GetBytes(got.data, "input.0.content.0.text").String())
@@ -137,21 +146,79 @@ func TestWivreIngressBoundary(t *testing.T) {
 		require.Equal(t, hashes[i], sha256.Sum256(raw))
 		rewritten, err := service.LoadRequestExecutionRequestBody(ctx, child[i])
 		require.NoError(t, err)
-		switch {
-		case i == 0:
-			require.True(t, bytes.Contains(rewritten, []byte("ok")))
-		case i < count-1:
-			require.True(t, bytes.Contains(rewritten, []byte(image)))
-		default:
-			require.True(t, bytes.Contains(rewritten, []byte("after-images")))
+		require.Equal(t, executed[i], inputDigest(rewritten), "execution input %d", i+1)
+		require.Equal(t, "synthetic-model", gjson.GetBytes(rewritten, "model").String())
+		if i != 0 {
+			require.Equal(t, fmt.Sprintf("resp_%02d", i), gjson.GetBytes(rewritten, "previous_response_id").String())
 		}
 	}
-	inventory := mediaHistoryInventory(t, client.Driver().(*entsql.Driver).DB())
+	db := client.Driver().(*entsql.Driver).DB()
+	inventory := mediaHistoryInventory(t, db)
+	if dest := os.Getenv("WIVRE_RESTORE_DB"); dest != "" {
+		_, err = db.ExecContext(ctx, "VACUUM INTO ?", dest)
+		require.NoError(t, err)
+	}
+
+	// Retire the original lane. Each new connection tests an independent branch
+	// from exactly the same database. At most one full correction is allowed.
+	require.NoError(t, conn.Close())
+	reconnect := map[string]any{}
+	for _, prior := range []int{8, 9, count} {
+		fresh := responsesIntegrationDial(t, gateway)
+		id := fmt.Sprintf("resp_%02d", prior)
+		next := fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","previous_response_id":%q,"input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"after-reconnect"}]}]}`, id)
+		terminal := responsesIntegrationTurn(t, fresh, next)
+		kind := gjson.GetBytes(terminal, "type").String()
+		code := gjson.GetBytes(terminal, "error.code").String()
+		calls, full := len(requests), 0
+		for len(requests) > 0 {
+			sent := <-requests
+			if previous := gjson.GetBytes(sent.data, "previous_response_id"); previous.Exists() {
+				require.Equal(t, id, previous.String())
+				continue
+			}
+			full++
+			require.Equal(t, 8, prior, "over-budget replay must not send truncated history")
+			seen := 0
+			for _, v := range gjson.GetBytes(sent.data, "input").Array() {
+				if link := v.Get("content.0.image_url"); link.Exists() {
+					require.Less(t, seen, 7)
+					require.Equal(t, imageDigests[seen], fmt.Sprintf("%x", sha256.Sum256([]byte(link.String()))))
+					seen++
+				}
+			}
+			require.Equal(t, 7, seen)
+			require.Contains(t, string(sent.data[len(sent.data)-min(len(sent.data), 8192):]), "after-reconnect")
+		}
+		if prior == 8 {
+			require.Equal(t, "response.completed", kind, "reconnect error %s", code)
+			require.Equal(t, 1, full)
+		} else {
+			require.Equal(t, "error", kind)
+			require.LessOrEqual(t, calls, 1)
+			require.Zero(t, full)
+		}
+		reconnect[id] = map[string]any{"type": kind, "code": code, "upstreamCalls": calls, "fullCorrections": full}
+		require.NoError(t, fresh.Close())
+	}
+	require.Eventually(t, func() bool {
+		n, err := client.UsageLog.Query().Count(ctx)
+		return err == nil && n == count+1
+	}, 5*time.Second, 50*time.Millisecond)
+	usage := client.UsageLog.Query().AllX(ctx)
+	accounted := map[int]bool{}
+	for _, row := range usage {
+		require.False(t, accounted[row.RequestID])
+		accounted[row.RequestID] = true
+		require.EqualValues(t, 60, row.TotalTokens)
+	}
+	require.Len(t, accounted, count+1)
 	result, err := json.MarshalIndent(map[string]any{
 		"httpBytes": len(body), "zstdBytes": len(zipped), "frameBytes": len(frame),
 		"httpStatus": plain, "zstdStatus": compressed, "wsStatus": status,
 		"frameLimit": responsesWebSocketMaxMessageSize, "decodedLimit": 64 << 20,
 		"oversizedUpstreamCalls": 0, "sameSocketControl": true,
+		"reconnect": reconnect, "usageEntries": len(accounted), "imageDigests": imageDigests,
 		"separateConversation": map[string]any{
 			"requestsVerified": count, "executionsVerified": count, "inputsWithImages": count - 2,
 			"cumulativeImageFrames": imageInput, "largestFrame": maxInput, "followupFrame": textInput,
