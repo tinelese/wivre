@@ -35,6 +35,8 @@ check() {
     if ((rc)); then
         failed=1
         case "$label" in
+            media-*)
+                grep -E 'msg="Wivre image replay"|Replay difference case=' "$OUT/logs/$label.log" | tail -40 | cut -c1-220 || : ;;
             mobile-library|android-build|android-tests|apk-layout|web-build)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
             codex-editor)

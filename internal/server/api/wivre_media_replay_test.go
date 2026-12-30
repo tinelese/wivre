@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"log/slog"
 	"math/rand"
 	"net"
 	"net/http"
@@ -186,6 +187,11 @@ func TestWivreMediaReplay(t *testing.T) {
 	var samples []mediaSample
 	for _, scenario := range []string{"native", "codex", "text", "disabled", "explicit"} {
 		t.Run(scenario, func(t *testing.T) {
+			if report != "" && !baseline {
+				previous := slog.Default()
+				slog.SetDefault(slog.New(slog.NewTextHandler(os.Stdout, &slog.HandlerOptions{Level: slog.LevelDebug})))
+				t.Cleanup(func() { slog.SetDefault(previous) })
+			}
 			server, requests := mediaProvider(t)
 			client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
 				if scenario == "codex" {
@@ -248,6 +254,12 @@ func TestWivreMediaReplay(t *testing.T) {
 				previous := gjson.GetBytes(received.data, "previous_response_id").String()
 				delta := previous != ""
 				expectDelta := step > 1 && (scenario == "explicit" || (!baseline && canShorten && pixel == 0))
+				if expectDelta != delta {
+					check := gjson.GetBytes(received.data, "input.1")
+					t.Logf("Replay difference case=%s step=%d conn=%d previous=%d items=%d message=%t hasID=%t text=%t",
+						scenario, step, received.conn, lastConn, gjson.GetBytes(received.data, "input.#").Int(),
+						check.Get("type").String() == "message", check.Get("id").Exists(), check.Get("content.0.text").Exists())
+				}
 				require.Equal(t, expectDelta, delta, "step %d, input count %d, bytes %d", step, gjson.GetBytes(received.data, "input.#").Int(), len(received.data))
 				if delta {
 					require.Equal(t, lastConn, received.conn)
