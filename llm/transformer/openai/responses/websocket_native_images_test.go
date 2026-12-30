@@ -39,7 +39,7 @@ func TestNativeFullImageReplayRequiresLastAcceptedTurn(t *testing.T) {
 	for _, scenario := range []string{
 		"match", "changed-pixel", "rewritten-output", "wrong-connection", "new-account", "unacknowledged", "released", "opt-out",
 		"stateless", "explicit", "incomplete", "sparse", "steer", "interrupt", "instructions", "numeric-setting", "no-suffix",
-		"prompt", "context_management", "conversation", "assistant", "different-lane", "empty-output", "opaque", "foreign-image",
+		"prompt", "context_management", "conversation", "assistant", "different-lane", "empty-output", "opaque", "foreign-image", "server-id", "changed-id",
 	} {
 		t.Run(scenario, func(t *testing.T) {
 			ctx, pc, origin := nativeImageOwner(t)
@@ -49,6 +49,8 @@ func TestNativeFullImageReplayRequiresLastAcceptedTurn(t *testing.T) {
 			require.NotNil(t, first.media)
 			end := terminal
 			switch scenario {
+			case "server-id", "changed-id":
+				end = strings.Replace(end, `"type":"message"`, `"type":"message","status":"completed","id":"temporary"`, 1)
 			case "steer", "interrupt":
 				first.media.observe("response." + scenario + ".accepted")
 			case "sparse":
@@ -72,6 +74,8 @@ func TestNativeFullImageReplayRequiresLastAcceptedTurn(t *testing.T) {
 			next := &webSocketLease{pooled: pc, native: true, reused: true, generation: pc.generation}
 			input := media + "," + output + "," + followup
 			switch scenario {
+			case "changed-id":
+				input = strings.Replace(input, `"role":"assistant"`, `"role":"assistant","id":"other"`, 1)
 			case "changed-pixel":
 				input = strings.Replace(input, "aaaa", "aaab", 1)
 			case "foreign-image":
@@ -108,7 +112,7 @@ func TestNativeFullImageReplayRequiresLastAcceptedTurn(t *testing.T) {
 			count := len(payload["input"].([]any))
 			next.prepareNativeImages(ctx, payload, scenario != "opt-out")
 			switch scenario {
-			case "match":
+			case "match", "server-id":
 				require.Equal(t, "turn", payload["previous_response_id"])
 				require.Len(t, payload["input"], 1)
 			case "explicit":

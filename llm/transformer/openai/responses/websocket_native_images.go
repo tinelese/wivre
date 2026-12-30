@@ -213,8 +213,17 @@ func (t *nativeImageTurn) complete(id string, raw []byte) webSocketInput {
 			if item["role"] != "assistant" || len(parts) == 0 {
 				return webSocketInput{}
 			}
+			// Wivre converts assistant content to a new message. The
+			// provider's ephemeral output ID is absent on that wire item.
+			// An explicitly supplied different ID still fails the hash.
+			delete(item, "id")
 			for _, part := range parts {
 				text, _ := part.(map[string]any)
+				for _, field := range []string{"annotations", "logprobs"} {
+					if list, ok := text[field].([]any); ok && len(list) == 0 {
+						delete(text, field)
+					}
+				}
 				value, _ := text["text"].(string)
 				if text["type"] != "output_text" || value == "" {
 					return webSocketInput{}
