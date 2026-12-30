@@ -517,7 +517,14 @@ func TestWivreMediaLoop(t *testing.T) {
 		out, err := service.LoadRequestExecutionRequestBody(ctx, child)
 		times = append(times, time.Since(start).Microseconds())
 		require.NoError(t, err)
-		require.Equal(t, samples[index].InputSHA, fmt.Sprintf("%x", sha256.Sum256(in)), "stored input at %d", index+1)
+		if samples[index].InputSHA != fmt.Sprintf("%x", sha256.Sum256(in)) {
+			var shape map[string]json.RawMessage
+			require.NoError(t, json.Unmarshal(in, &shape))
+			t.Fatalf("stored input at %d has %d bytes (client %d), type=%v stream=%v metadata=%v tools=%v items=%d fields=%d next=%v",
+				index+1, len(in), samples[index].InboundJSON, shape["type"] != nil, shape["stream"] != nil,
+				shape["client_metadata"] != nil, shape["tools"] != nil, len(gjson.GetBytes(in, "input").Array()), len(shape),
+				bytes.Contains(in, []byte(fmt.Sprintf("next-%03d", index+1))))
+		}
 		require.True(t, bytes.Contains(out, []byte(fmt.Sprintf("next-%03d", index+1))), "missing stored execution at %d", index+1)
 		inputBytes += int64(len(in))
 		executionBytes += int64(len(out))
