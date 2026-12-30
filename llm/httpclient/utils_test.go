@@ -496,3 +496,21 @@ func TestMergeHTTPHeaders_NilDestAndCanonicalKeys(t *testing.T) {
 	assert.Equal(t, "val1", merged.Get("X-Custom-Header"))
 	assert.Empty(t, merged.Get("Authorization"))
 }
+
+func TestRequestFromBufferHonorsBodyLimitAndHeaders(t *testing.T) {
+	prior := maxRequestBodySize
+	maxRequestBodySize = 8
+	t.Cleanup(func() { maxRequestBodySize = prior })
+	raw := httptest.NewRequest(http.MethodPost, "/upload?m=v", nil)
+	body := []byte("12345678")
+	request, err := RequestFromBuffer(raw, body)
+	require.NoError(t, err)
+	require.Same(t, &body[0], &request.Body[0])
+	require.Equal(t, "v", request.Query.Get("m"))
+	require.Same(t, raw, request.RawRequest)
+	_, err = RequestFromBuffer(raw, append(body, '9'))
+	require.ErrorIs(t, err, ErrRequestBodyTooLarge)
+	raw.Header.Set("Content-Encoding", "gzip")
+	_, err = RequestFromBuffer(raw, body)
+	require.ErrorContains(t, err, "gzip")
+}

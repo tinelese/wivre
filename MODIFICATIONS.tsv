@@ -1558,6 +1558,7 @@ edited	internal/server/api/responses_websocket_auth_test.go	internal/server/api/
 edited	internal/server/api/responses_websocket_budget.go	internal/server/api/responses_websocket_budget.go
 edited	internal/server/api/responses_websocket_close_test.go	internal/server/api/responses_websocket_close_test.go
 edited	internal/server/api/responses_websocket_control_fields.go	internal/server/api/responses_websocket_control_fields.go
+edited	internal/server/api/responses_websocket_control_fields_test.go	internal/server/api/responses_websocket_control_fields_test.go
 edited	internal/server/api/responses_websocket_delivery_conversion_test.go	internal/server/api/responses_websocket_delivery_conversion_test.go
 edited	internal/server/api/responses_websocket_delivery_lanes_test.go	internal/server/api/responses_websocket_delivery_lanes_test.go
 edited	internal/server/api/responses_websocket_delivery_test.go	internal/server/api/responses_websocket_delivery_test.go
@@ -2645,6 +2646,8 @@ edited	llm/httpclient/context_stream_test.go	llm/httpclient/context_stream_test.
 edited	llm/httpclient/model.go	llm/httpclient/model.go
 edited	llm/httpclient/response_headers.go	llm/httpclient/response_headers.go
 edited	llm/httpclient/stream_idle.go	llm/httpclient/stream_idle.go
+edited	llm/httpclient/utils.go	llm/httpclient/utils.go
+edited	llm/httpclient/utils_test.go	llm/httpclient/utils_test.go
 edited	llm/internal/pkg/xtest/cmp.go	llm/internal/pkg/xtest/cmp.go
 edited	llm/internal/pkg/xtest/stream.go	llm/internal/pkg/xtest/stream.go
 edited	llm/model.go	llm/model.go

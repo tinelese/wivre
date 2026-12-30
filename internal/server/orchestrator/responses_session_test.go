@@ -505,3 +505,35 @@ func TestResponsesSessionStoreRestoresNamespaceHistoryOnMemoryMiss(t *testing.T)
 		}
 	}
 }
+
+func TestResponsesSessionEscapedFieldsAndUnchangedItems(t *testing.T) {
+	plain := json.RawMessage(`{"role":"user","content":"data:image/png;base64,AAAA"}`)
+	items := []json.RawMessage{plain, json.RawMessage(`{"type":"message","i\u0064":"item_local","\u0073tatus":"completed","content":"ok"}`)}
+	normalized, changed := normalizeResponseSessionItems(items)
+	require.True(t, changed)
+	require.Same(t, &plain[0], &normalized[0][0])
+	require.JSONEq(t, `{"type":"message","content":"ok"}`, string(normalized[1]))
+	require.Contains(t, string(items[1]), "item_local")
+	value := json.RawMessage(`[{"type":"message","i\u0064":"item_local"}]`)
+	body, changed := normalizeResponseSessionInput(value)
+	require.True(t, changed)
+	require.JSONEq(t, `[{"type":"message"}]`, string(body))
+}
+
+func TestResponsesSessionLoadedSnapshotIsIndependent(t *testing.T) {
+	ctx := shared.WithSessionScope(context.Background(), "account:fixture")
+	loads := 0
+	store := newResponsesSessionStore(func(context.Context, string) ([]byte, []byte, bool, error) {
+		loads++
+		return []byte(`{"input":[{"role":"user","content":"original"}]}`),
+			[]byte(`{"id":"resp_restore","status":"completed","output":[{"type":"message","content":"ready"}]}`), true, nil
+	})
+	first, err := store.lookupOrLoad(ctx, "resp_restore")
+	require.NoError(t, err)
+	first.input[0][0], first.output[0][0] = 'x', 'y'
+	next, err := store.lookupOrLoad(ctx, "resp_restore")
+	require.NoError(t, err)
+	require.Equal(t, 1, loads)
+	require.Equal(t, byte('{'), next.input[0][0])
+	require.Equal(t, byte('{'), next.output[0][0])
+}
