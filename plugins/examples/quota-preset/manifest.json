@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "example.usage-budget",
+  "name": "Quota template",
+  "description": "A local weekly budget for a sample HTTPS gateway. No provider credentials or network grants required.",
+  "version": "1.0.0",
+  "axonhubVersion": "^1.0.0",
+  "pluginApiVersion": 1,
+  "providers": [
+    {
+      "id": "chat",
+      "name": "Example gateway",
+      "protocol": "openai",
+      "baseURL": "https://gateway.example.org/v1",
+      "models": [
+        "example-model"
+      ],
+      "quota": {
+        "period": "week",
+        "metric": "tokens",
+        "limit": 1000000
+      }
+    }
+  ]
+}

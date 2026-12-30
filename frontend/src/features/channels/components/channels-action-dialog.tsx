@@ -2123,6 +2123,7 @@ export function ChannelsActionDialog({
           // field when the patch omits it and carries the null clear through.
           providerQuota: settingsForSubmit?.providerQuota,
           ...quotaRoutingModeSettingsPatch(quotaRoutingMode),
+          ...(isDuplicate && initialRow?.settings?.usageBudget ? { usageBudget: initialRow.settings.usageBudget } : {}),
           quotaReserve: quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
@@ -2206,6 +2207,7 @@ export function ChannelsActionDialog({
 
           responseTimeout,
           ...quotaRoutingModeSettingsPatch(quotaRoutingMode),
+          ...(isDuplicate && initialRow?.settings?.usageBudget ? { usageBudget: initialRow.settings.usageBudget } : {}),
           quotaReserve: quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
