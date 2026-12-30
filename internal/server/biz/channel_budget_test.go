@@ -66,6 +66,11 @@ func TestChannelBudgetUsageAndCollection(t *testing.T) {
 		require.Equal(t, test.exhausted, state.Exhausted)
 		require.True(t, state.ResetAt.After(now))
 	}
+	createPeriodQuotaUsageLog(t, ctx, client, ch.ID, time.Now(), lo.ToPtr(0.75))
+	updated, err := svc.CurrentBudgetUsage(ctx, ch.ID, &objects.ChannelBudget{Period: "month", Metric: "tokens", Limit: 300})
+	require.NoError(t, err)
+	require.Equal(t, float64(300), updated.Used)
+	require.True(t, updated.Exhausted)
 	original := &objects.ChannelSettings{UsageBudget: &objects.ChannelBudget{Period: "day", Metric: "tokens", Limit: 100}}
 	require.NotNil(t, (&UpdateChannelSettingsInput{}).Apply(original).UsageBudget)
 	require.Nil(t, (&UpdateChannelSettingsInput{UsageBudgetSet: true}).Apply(original).UsageBudget)

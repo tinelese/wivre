@@ -1932,6 +1932,7 @@ edited	internal/server/gql/axonhub.resolvers.go	internal/server/gql/axonhub.reso
 edited	internal/server/gql/axonhub_resolvers_test.go	internal/server/gql/axonhub_resolvers_test.go
 edited	internal/server/gql/backup.resolvers.go	internal/server/gql/backup.resolvers.go
 edited	internal/server/gql/backup_upload_test.go	internal/server/gql/backup_upload_test.go
+added	-	internal/server/gql/budget_metadata.go
 edited	internal/server/gql/catalog_helpers.go	internal/server/gql/catalog_helpers.go
 edited	internal/server/gql/channel_apikey_quota_test.go	internal/server/gql/channel_apikey_quota_test.go
 edited	internal/server/gql/channel_endpoint_defaults_test.go	internal/server/gql/channel_endpoint_defaults_test.go
