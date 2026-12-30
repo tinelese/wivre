@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"testing"
 
@@ -200,4 +201,63 @@ func TestWivreHistoryLargeInputViews(t *testing.T) {
 		require.NoError(t, got)
 		require.Equal(t, want, items)
 	}
+}
+
+// Evaluate page boundaries against the actual 824 v1 indexes from the old
+// build. Count encrypted record bytes once per unique page. Existing data
+// blocks, alias records and SQL page overhead are excluded from this sweep.
+func TestWivreHistoryIndexSweep(t *testing.T) {
+	path, report := os.Getenv("WIVRE_RESTORE_DB"), os.Getenv("WIVRE_INDEX_REPORT")
+	if path == "" || report == "" {
+		return
+	}
+	ctx, adapter, _ := openWivreArchiveFixture(t, path)
+	rows, err := ent.FromContext(ctx).System.Query().Where(system.KeyContains(":snapshot:")).All(ctx)
+	require.NoError(t, err)
+	require.Len(t, rows, 824)
+	type estimate struct {
+		Items      int
+		Records    int
+		Pages      int
+		References int
+		Bytes      int
+	}
+	var results []estimate
+	for _, width := range []int{0, 8, 16, 24, 32, 48, 64, 96} {
+		seen := make(map[string]bool)
+		metrics := estimate{Items: width, Records: len(rows)}
+		for _, row := range rows {
+			if width == 0 {
+				metrics.Bytes += len(row.Value)
+				continue
+			}
+			key := row.Key[strings.LastIndex(row.Key, "snapshot:"):]
+			logical, err := adapter.openHistoryRecord(ctx, key, row.Value, historyManifestLimit)
+			require.NoError(t, err)
+			snapshot, err := adapter.readHistoryIndex(ctx, key, logical)
+			require.NoError(t, err)
+			require.Equal(t, 1, snapshot.Version)
+			index, pages, err := indexHistorySnapshot(snapshot, logical, len(snapshot.Input)+len(snapshot.Output), width)
+			require.NoError(t, err)
+			if len(pages) > 0 {
+				metrics.References += len(snapshot.Input) / width
+			}
+			sealed, err := adapter.sealHistoryRecord(ctx, key, index)
+			require.NoError(t, err)
+			metrics.Bytes += len(sealed)
+			for pageKey, page := range pages {
+				if !seen[pageKey] {
+					data, err := adapter.sealHistoryRecord(ctx, pageKey, page)
+					require.NoError(t, err)
+					metrics.Bytes += len(data)
+					seen[pageKey] = true
+				}
+			}
+		}
+		metrics.Pages = len(seen)
+		results = append(results, metrics)
+	}
+	raw, err := json.MarshalIndent(results, "", "  ")
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(report, raw, 0o600))
 }

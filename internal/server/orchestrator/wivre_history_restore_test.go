@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -30,17 +31,7 @@ func TestWivreArchiveColdRead(t *testing.T) {
 	if path == "" || report == "" {
 		return
 	}
-	client, err := ent.Open("sqlite3", "file:"+filepath.ToSlash(path)+"?mode=ro&_pragma=query_only(1)")
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, client.Close()) })
-	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
-	project, err := client.Project.Query().OnlyID(ctx)
-	require.NoError(t, err)
-	channel, err := client.Channel.Query().OnlyID(ctx)
-	require.NoError(t, err)
-	ctx = contexts.WithAPIKey(contexts.WithProjectID(ctx, project), &ent.APIKey{ID: 101, ProjectID: project})
-	service := biz.NewSystemService(biz.SystemServiceParams{Ent: client})
-	adapter := newRemoteCompactionAdapter(nil, nil, service)
+	ctx, adapter, channel := openWivreArchiveFixture(t, path)
 
 	var reads, allocations []int64
 	h := sha256.New()
@@ -80,4 +71,20 @@ func TestWivreArchiveColdRead(t *testing.T) {
 	}, "", "  ")
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(report, result, 0o600))
+}
+
+func openWivreArchiveFixture(t *testing.T, path string) (context.Context, *remoteCompactionAdapter, int) {
+	t.Helper()
+	client, err := ent.Open("sqlite3", "file:"+filepath.ToSlash(path)+"?mode=ro&_pragma=query_only(1)")
+	require.NoError(t, err)
+	t.Cleanup(func() { require.NoError(t, client.Close()) })
+	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+	project, err := client.Project.Query().OnlyID(ctx)
+	require.NoError(t, err)
+	channel, err := client.Channel.Query().OnlyID(ctx)
+	require.NoError(t, err)
+	ctx = contexts.WithAPIKey(contexts.WithProjectID(ctx, project), &ent.APIKey{ID: 101, ProjectID: project})
+	service := biz.NewSystemService(biz.SystemServiceParams{Ent: client})
+	adapter := newRemoteCompactionAdapter(nil, nil, service)
+	return ctx, adapter, channel
 }
