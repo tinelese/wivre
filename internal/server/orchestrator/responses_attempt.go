@@ -303,7 +303,17 @@ func prepareResponsesAttempt(ctx context.Context, p *PersistentOutboundTransform
 	if attempt := shared.GetResponsesAttempt(ctx); attempt != nil {
 		attempt.SetOrigin(origin)
 	}
-	if !p.state.ResponsesContinuation.complete || p.state.ResponsesContinuation.previous == "" {
+	if !p.state.ResponsesContinuation.complete {
+		return request, nil
+	}
+	if p.state.ResponsesContinuation.previous == "" {
+		// A window rollover removed the reference from the source body.
+		// Avoid reintroducing it from the original typed request.
+		if request.PreviousResponseID != nil && *request.PreviousResponseID != "" {
+			root := *request
+			root.PreviousResponseID = nil
+			return &root, nil
+		}
 		return request, nil
 	}
 	parsed, err := responses.NewInboundTransformer().TransformRequest(ctx, &httpclient.Request{Body: body})
@@ -348,6 +358,7 @@ func prepareResponsesAttempt(ctx context.Context, p *PersistentOutboundTransform
 	if p.state.ResponsesContinuation.relayToolReplay {
 		cloned.Tools = parsed.Tools
 	}
+	cloned.PreviousResponseID = parsed.PreviousResponseID
 	cloned.ProviderExtensions = parsed.ProviderExtensions
 	return &cloned, nil
 }

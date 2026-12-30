@@ -76,6 +76,10 @@ func (p *PersistentOutboundTransformer) RestoreResponsesContinuation(ctx context
 		return nil, err
 	}
 	restored := *request
+	// The verified full input supersedes the connection-local ID. The
+	// Responses serializer also reads this typed field, independently
+	// of RawRequest, on channels that transform the request body.
+	restored.PreviousResponseID = parsed.PreviousResponseID
 	restored.Messages, restored.ProviderExtensions, restored.RawRequest = parsed.Messages, parsed.ProviderExtensions, raw
 	// The pipeline's one-shot recovery keeps this channel/model without invoking
 	// model failover or publishing an intermediate foreground failure.
