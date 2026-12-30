@@ -80,6 +80,11 @@ async function checkDirectory(page, visit, capture) {
     assert.ok(style[0] >= 44 && style[2] === '0px' && style[3] === '2px');
     selection ??= style;
     assert.deepEqual(style, selection, 'inconsistent setting switcher at ' + key);
+    if (key === 'backup') {
+      const panel = page.locator('#backup-backup');
+      await expect(panel).toBeVisible();
+      await expect(panel).toHaveCSS('border-top-width', '0px');
+    }
     if (key !== 'clients') await capture('settings-' + key);
   }
   let disclosure;
