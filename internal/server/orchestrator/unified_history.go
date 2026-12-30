@@ -186,8 +186,6 @@ func (a *remoteCompactionAdapter) openHistoryRecord(ctx context.Context, key, se
 	return reader.read(key, sealed)
 }
 
-var errHistoryBlockBudget = errors.New("oversized history block list")
-
 // Bound encrypted rows held alongside the decoded result. The caller checks
 // the expanded size again when the same verified block appears repeatedly.
 func (a *remoteCompactionAdapter) loadHistoryBlocks(ctx context.Context, keys []string, budget int) (map[string][]byte, error) {
@@ -219,10 +217,7 @@ func (a *remoteCompactionAdapter) loadHistoryBlocks(ctx context.Context, keys []
 				return nil, err
 			}
 			budget -= len(part)
-			if budget < 0 {
-				return nil, errHistoryBlockBudget
-			}
-			if key != "block:"+historyDigest(part) {
+			if budget < 0 || key != "block:"+historyDigest(part) {
 				return nil, errors.New("invalid or oversized history block")
 			}
 			decoded[key] = part

@@ -19,6 +19,9 @@ import (
 // IDs, headers and output. Share verified blocks, never the two manifests.
 // A false result without an error selects the ordinary materializing path.
 func (a *remoteCompactionAdapter) appendHistoryPair(ctx context.Context, id string, wire, original, response []byte) (bool, error) {
+	if err := ctx.Err(); err != nil {
+		return false, err
+	}
 	if len(wire) > historyBlockBytes || len(original) > historyBlockBytes || len(response) > historyBlockBytes {
 		return false, nil
 	}
@@ -32,17 +35,25 @@ func (a *remoteCompactionAdapter) appendHistoryPair(ctx context.Context, id stri
 	if attempt == nil {
 		return false, nil
 	}
+	policy, err := a.systemService.StoragePolicy(ctx)
+	if err != nil || policy.DiscardBase64Media {
+		return false, err
+	}
+	// No writes during preflight. If the combined read cannot be verified,
+	// let the ordinary resolver check each view independently. A corrupt
+	// original must still report an error, but must not cost us a valid
+	// provider window. Never start a second read on cancellation.
 	origin := attempt.Origin()
 	window, found, err := a.loadHistoryOrigin(ctx, previous)
 	if err != nil || !found || window.Origin != historyProviderOrigin(origin) {
-		return false, err
+		return false, ctx.Err()
 	}
 	var prior [2]unifiedHistorySnapshot
 	var keys []string
 	for i, alias := range []string{window.Alias, historyResponseAlias(previous)} {
 		prior[i], found, err = a.loadHistoryManifest(ctx, alias)
 		if err != nil || !found {
-			return false, err
+			return false, ctx.Err()
 		}
 		if gjson.GetBytes(prior[i].Response, "id").String() != previous ||
 			gjson.GetBytes(prior[i].Response, "status").String() != "completed" ||
@@ -54,31 +65,20 @@ func (a *remoteCompactionAdapter) appendHistoryPair(ctx context.Context, id stri
 
 	// One synchronous operation, one owner, no data retained across turns.
 	// Do not broaden the reader budget for disjoint windows.
-	slices.Sort(keys)
-	keys = slices.Compact(keys)
-	if len(keys) > 65536 {
-		return false, nil
-	}
 	verified, err := a.loadHistoryBlocks(ctx, keys, nativeCompactionMaxSourceBytes)
-	if errors.Is(err, errHistoryBlockBudget) {
-		return false, nil
-	}
 	if err != nil {
-		return false, err
+		return false, ctx.Err()
 	}
 	items := historyAppendItems{verified, make(map[string]int)}
 	var pair [2]unifiedHistorySnapshot
 	var blocks [2]map[string][]byte
 	for i, delta := range [][]byte{wire, original} {
 		pair[i], blocks[i], err = items.extend(prior[i], delta, response)
-		if errors.Is(err, errMaterializeHistory) {
-			return false, nil
-		}
 		if err != nil {
-			return false, err
+			return false, ctx.Err()
 		}
 	}
-	policy, err := a.systemService.StoragePolicy(ctx)
+	policy, err = a.systemService.StoragePolicy(ctx)
 	if err != nil || policy.DiscardBase64Media {
 		return false, err
 	}
@@ -88,7 +88,29 @@ func (a *remoteCompactionAdapter) appendHistoryPair(ctx context.Context, id stri
 	if err := a.saveHistoryWindow(ctx, id, origin); err != nil {
 		return false, err
 	}
-	return true, a.publishHistorySnapshot(ctx, historyResponseAlias(id), pair[1], blocks[1])
+	return true, a.finishHistoryAppend(ctx, id, original, response, pair[1], blocks[1])
+}
+
+// The provider window is already committed. Recheck the storage setting
+// before publishing the independent original, just as saveHistorySnapshot
+// does. If it changed, materialize and filter only this second view.
+func (a *remoteCompactionAdapter) finishHistoryAppend(ctx context.Context, id string, delta, response []byte, snapshot unifiedHistorySnapshot, blocks map[string][]byte) error {
+	policy, err := a.systemService.StoragePolicy(ctx)
+	if err != nil {
+		return err
+	}
+	if !policy.DiscardBase64Media {
+		return a.publishHistorySnapshot(ctx, historyResponseAlias(id), snapshot, blocks)
+	}
+	state, err := historyState(ctx)
+	if err != nil {
+		return err
+	}
+	source, err := a.resolveCompactionSourceContinuation(ctx, &remoteCompactionSource{body: delta}, state)
+	if err != nil {
+		return err
+	}
+	return a.saveHistorySnapshot(ctx, historyResponseAlias(id), source.body, response)
 }
 
 var errMaterializeHistory = errors.New("history requires full re-encoding")
