@@ -76,7 +76,19 @@ func TestWivreSQLiteReadPlan(t *testing.T) {
 		got, err := LoadChunkedRequestBody(ctx, reader, project, owner.ID, 0, owner.RequestBody)
 		require.NoError(t, err)
 		require.Equal(t, content, []byte(got))
-		report[fmt.Sprintf("actual%d", copies)] = slices.Clone(recorder.plans)
+		plans := slices.Clone(recorder.plans)
+		report[fmt.Sprintf("actual%d", copies)] = plans
+		require.NotEmpty(t, plans)
+		joined := strings.Join(slices.Concat(plans...), "\n")
+		require.Contains(t, joined, "request_body_chunk_refs_by_request_position", joined)
+		require.Contains(t, joined, "INTEGER PRIMARY KEY", joined)
+		require.NotContains(t, joined, "by_project_hash (project_id=?)", joined)
+		if copies == 4 {
+			require.Len(t, plans, 2, "exercise the long-history eager loader")
+		}
+		foreign, err := LoadChunkedRequestBody(ctx, reader, project+1, owner.ID, 0, owner.RequestBody)
+		require.Error(t, err)
+		require.Nil(t, foreign)
 	}
 	encoded, err := json.Marshal(report)
 	require.NoError(t, err)
