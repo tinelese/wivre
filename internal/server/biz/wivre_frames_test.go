@@ -12,6 +12,7 @@ import (
 
 	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/llm/httpclient"
 )
 
 func TestWivreBinaryFrames(t *testing.T) {
@@ -26,7 +27,7 @@ func TestWivreBinaryFrames(t *testing.T) {
 			require.Equal(t, raw, []byte(recovered))
 		}
 	}
-	for _, raw := range []string{bodyMarker, `{"_wivre": "b2"}`, `{"tool":"\u0000"}`, `{"tool":"\ud888"}`} {
+	for _, raw := range []string{bodyMarker, `{"_ext":1}`, `{"_wivre": "b2"}`, `{"tool":"\u0000"}`, `{"tool":"\ud888"}`} {
 		marker, frame := packResponse([]byte(raw), StorageOptimizationSpeed)
 		require.True(t, HasResponseFrame(marker))
 		recovered, err := DecodeDatabaseResponse(marker, frame)
@@ -120,4 +121,56 @@ func TestWivreMediaBoundaries(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, s, string(raw))
 	}
+}
+
+func TestWivreShortEventsPreserveEscapes(t *testing.T) {
+	for _, mode := range []string{StorageOptimizationSpeed, StorageOptimizationBalanced, StorageOptimizationSpace} {
+		for _, payload := range []string{`{"delta":"\u0000"}`, `{"delta":"\ud812"}`, `{"delta":"\uD83D\uDE00"}`} {
+			events := []objects.JSONRawMessage{[]byte(`{"event":"start"}`), []byte(payload)}
+			marker, frame := packStream(events, mode)
+			require.True(t, HasStreamFrame(marker))
+			got, err := DecodeDatabaseStream(marker, frame)
+			require.NoError(t, err)
+			require.Equal(t, events, got)
+		}
+		plain := []objects.JSONRawMessage{[]byte(`{"delta":"\\u0000"}`)}
+		got, frame := packStream(plain, mode)
+		require.Nil(t, frame)
+		require.Equal(t, plain, got)
+	}
+}
+
+func TestWivreStreamBatchMatchesIndividualEvents(t *testing.T) {
+	var batch wivreEventBatch
+	events := []*httpclient.StreamEvent{
+		{Type: "message.delta", Data: []byte(" \n{ \"token\": 1.0000e+10, \"other\": true } \t")},
+		{Type: "message.delta", Data: []byte(`{"token":"内容🚋"}`)},
+		{Type: "message.delta", Data: []byte(`{"token":`)},
+		{Type: "message.delta", Data: []byte(`{"token":"\u0000\ud807"}`)},
+		{Type: "a<>&\"\n", Data: []byte(`["plain",1]`)},
+		{Type: "", Data: []byte(`{"label":"a&b<script>"}`)},
+		{Type: "message", Data: []byte("\"\u2028\u2029\"")},
+		{Type: "message", Data: nil},
+		{Type: "message", Data: []byte{}},
+		{Type: "audio/wav", Data: []byte{12, 34}},
+		{Type: "application/octet-stream", Size: 345},
+		{LastEventID: `a"`, Type: "message", Data: []byte(`{"x":2}`)},
+		{Type: "message", Data: []byte(`"` + strings.Repeat("w", 65540) + `"`)},
+		{Type: "message", Data: []byte(`{"last":true}`)},
+	}
+	var actual, expected []objects.JSONRawMessage
+	for i := range 1600 {
+		event := events[i%len(events)]
+		input := bytes.Clone(event.Data)
+		want, err := marshalStreamEventForStorage(event)
+		got, batchErr := batch.marshal(event, len(events))
+		require.Equal(t, err == nil, batchErr == nil)
+		require.Equal(t, input, event.Data)
+		if err == nil {
+			actual = append(actual, got)
+			expected = append(expected, want)
+		}
+	}
+	// Check after the arena has grown and the scratch buffer has been reused.
+	require.Equal(t, expected, actual)
 }
