@@ -4,6 +4,8 @@ package responses
 import (
 	"bytes"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"math"
@@ -372,31 +374,39 @@ type Input struct {
 }
 
 func (i *Input) UnmarshalJSON(data []byte) error {
-	var text string
-	if err := json.Unmarshal(data, &text); err == nil {
-		i.Text = &text
-		i.Items = nil
-
-		return nil
+	// Select the union by its token. Probing an array as a string first
+	// forces a second validation of every embedded image.
+	if value := bytes.TrimSpace(data); len(value) > 0 && value[0] == '[' {
+		var items []Item
+		if err := json.Unmarshal(value, &items); err == nil {
+			i.Text, i.Items = nil, items
+			return nil
+		}
+	} else {
+		var text string
+		if err := json.Unmarshal(data, &text); err == nil {
+			i.Text, i.Items = &text, nil
+			return nil
+		}
 	}
-
-	var items []Item
-	if err := json.Unmarshal(data, &items); err == nil {
-		i.Text = nil
-		i.Items = items
-
-		return nil
-	}
-
 	return fmt.Errorf("invalid input: %w", transformer.ErrInvalidRequest)
 }
 
-func (i Input) MarshalJSON() ([]byte, error) {
+func (i Input) wireValue() any {
 	if i.Text != nil {
-		return json.Marshal(i.Text)
+		return i.Text
 	}
+	return i.Items
+}
 
-	return json.Marshal(i.Items)
+func (i Input) MarshalJSON() ([]byte, error) {
+	return json.Marshal(i.wireValue())
+}
+
+// MarshalJSONTo lets nested items write into the request encoder. All
+// descendants share the caller's options and no per-level media buffers.
+func (i Input) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonv2.MarshalEncode(enc, i.wireValue())
 }
 
 type Annotation struct {
@@ -738,10 +748,11 @@ func (item *Item) UnmarshalJSON(data []byte) error {
 	return nil
 }
 
-// MarshalJSON omits summary for non-reasoning items and forces an empty array for reasoning items.
-func (item Item) MarshalJSON() ([]byte, error) {
+// wireValue keeps empty required fields (including reasoning summaries)
+// identical for standalone JSON values and nested streaming writes.
+func (item Item) wireValue() any {
 	if len(item.RawVideoCall) > 0 && (item.Type == "video_read_call" || item.Type == "video_metadata_call") {
-		return item.RawVideoCall, nil
+		return item.RawVideoCall
 	}
 	type itemAlias Item
 
@@ -752,10 +763,10 @@ func (item Item) MarshalJSON() ([]byte, error) {
 			Arguments string `json:"arguments"`
 		}
 
-		return json.Marshal(functionCallItem{
+		return functionCallItem{
 			itemAlias: itemAlias(item),
 			Arguments: item.Arguments,
-		})
+		}
 	}
 
 	if item.Type == "custom_tool_call" {
@@ -770,10 +781,10 @@ func (item Item) MarshalJSON() ([]byte, error) {
 			inputStr = *item.Input
 		}
 
-		return json.Marshal(customToolCallItem{
+		return customToolCallItem{
 			itemAlias: itemAlias(item),
 			InputStr:  inputStr,
-		})
+		}
 	}
 
 	if item.Type == "compaction" {
@@ -788,15 +799,15 @@ func (item Item) MarshalJSON() ([]byte, error) {
 			encContent = *item.EncryptedContent
 		}
 
-		return json.Marshal(compactionItem{
+		return compactionItem{
 			itemAlias:        itemAlias(item),
 			EncryptedContent: encContent,
-		})
+		}
 	}
 
 	if item.Type != "reasoning" {
 		item.Summary = nil
-		return json.Marshal(itemAlias(item))
+		return itemAlias(item)
 	}
 
 	// Ensure reasoning items always include summary, even if empty.
@@ -811,10 +822,22 @@ func (item Item) MarshalJSON() ([]byte, error) {
 		summary = []ReasoningSummary{}
 	}
 
-	return json.Marshal(reasoningItem{
+	return reasoningItem{
 		itemAlias: itemAlias(item),
 		Summary:   summary,
-	})
+	}
+}
+
+func (item Item) MarshalJSON() ([]byte, error) {
+	value := item.wireValue()
+	if raw, ok := value.(json.RawMessage); ok {
+		return raw, nil
+	}
+	return json.Marshal(value)
+}
+
+func (item Item) MarshalJSONTo(enc *jsontext.Encoder) error {
+	return jsonv2.MarshalEncode(enc, item.wireValue())
 }
 
 // isOutputMessageContent checks if Content.Items contains output message content items.

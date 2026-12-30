@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,6 +29,11 @@ func (a *remoteCompactionAdapter) rememberNativeHistoryOrigins(ctx context.Conte
 	if origin.ChannelID <= 0 || origin.Auth == "" || origin.Endpoint == "" || origin.Model == "" {
 		return nil
 	}
+	// Only compaction and compaction_summary can establish a native
+	// origin. Ordinary messages often contain very large image parts.
+	if !mayHaveHistoryCheckpoint(body) && !mayHaveHistoryCheckpoint(response) {
+		return nil
+	}
 	encoded, err := json.Marshal(reader)
 	if err != nil {
 		return err
@@ -53,6 +59,10 @@ func (a *remoteCompactionAdapter) rememberNativeHistoryOrigins(ctx context.Conte
 		return nil
 	}
 	return a.systemService.SaveUnifiedHistory(ctx, entries)
+}
+
+func mayHaveHistoryCheckpoint(body []byte) bool {
+	return bytes.Contains(body, []byte(`"compaction`)) || bytes.Contains(body, []byte(`\u`))
 }
 
 func (a *remoteCompactionAdapter) loadNativeHistoryReader(ctx context.Context, ref *remoteCompactionReference, candidate *ChannelModelsCandidate) (*nativeHistoryReader, error) {

@@ -72,17 +72,20 @@ func (t *InboundTransformer) TransformRequest(ctx context.Context, httpReq *http
 		cloned.Body = body
 		httpReq = &cloned
 	}
-	for _, input := range gjson.GetBytes(httpReq.Body, "input").Array() {
-		for _, content := range input.Get("content").Array() {
-			if content.Get("type").String() != "input_video" && content.Get("type").String() != "video_url" {
-				continue
-			}
-			url := content.Get("video_url")
-			if url.IsObject() {
-				url = url.Get("url")
-			}
-			if url.Type != gjson.String || url.String() == "" {
-				return nil, fmt.Errorf("%w: input_video requires a nonempty video_url", transformer.ErrInvalidRequest)
+	if bytes.Contains(httpReq.Body, []byte(`"input_video"`)) || bytes.Contains(httpReq.Body, []byte(`"video_url"`)) ||
+		bytes.Contains(httpReq.Body, []byte(`\u`)) {
+		for _, input := range gjson.GetBytes(httpReq.Body, "input").Array() {
+			for _, content := range input.Get("content").Array() {
+				if content.Get("type").String() != "input_video" && content.Get("type").String() != "video_url" {
+					continue
+				}
+				url := content.Get("video_url")
+				if url.IsObject() {
+					url = url.Get("url")
+				}
+				if url.Type != gjson.String || url.String() == "" {
+					return nil, fmt.Errorf("%w: input_video requires a nonempty video_url", transformer.ErrInvalidRequest)
+				}
 			}
 		}
 	}

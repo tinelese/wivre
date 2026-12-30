@@ -602,3 +602,34 @@ func TestInputImageObjectURL(t *testing.T) {
 		require.Error(t, json.Unmarshal([]byte(raw), &item))
 	}
 }
+
+func TestResponseStreamEncodingKeepsWireValues(t *testing.T) {
+	items := []Item{
+		{Type: "message", Role: "user", Content: &Input{Items: []Item{
+			{Type: "input_text", Text: lo.ToPtr("a < b & c\n")},
+			{Type: "input_image", ImageURL: lo.ToPtr("data:image/png;base64,AA==")},
+		}}},
+		{Type: "function_call", CallID: "call_1"},
+		{Type: "custom_tool_call", CallID: "call_2"},
+		{Type: "reasoning"},
+		{Type: "compaction"},
+		{Type: "video_read_call", RawVideoCall: json.RawMessage(`{"type":"video_read_call","custom":{"n":9007199254740993}}`)},
+	}
+	for _, item := range items {
+		want, err := item.MarshalJSON()
+		require.NoError(t, err)
+		got, err := json.Marshal(Input{Items: []Item{item}})
+		require.NoError(t, err)
+		require.Equal(t, "["+string(want)+"]", string(got))
+	}
+	input := Input{Items: items, Text: lo.ToPtr("text")}
+	got, err := json.Marshal(input)
+	require.NoError(t, err)
+	require.Equal(t, `"text"`, string(got))
+	for _, sample := range []string{`  []`, `"text"`, `null`} {
+		require.NoError(t, json.Unmarshal([]byte(sample), &input))
+	}
+	for _, sample := range []string{`{}`, `123`, `[1]`} {
+		require.Error(t, json.Unmarshal([]byte(sample), &input))
+	}
+}

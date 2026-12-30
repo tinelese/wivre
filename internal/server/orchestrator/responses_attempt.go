@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -62,6 +63,16 @@ func prepareResponsesAttemptBodyWithRequest(ctx context.Context, p *PersistentOu
 	c.snapshotBody = nil
 	c.relayToolReplay = false
 	body := c.original
+	native := shared.IsResponsesWebSocket(ctx) && target.origin.Format == string(llm.APIFormatOpenAIResponseWebSocket) &&
+		!usesAzureHistoryCompatibility(p)
+	// A native lane retains an origin and response ID, not a second
+	// transcript. Without an explicit predecessor or local edits there
+	// are no raw fields to materialize. Preserve JSON validation.
+	if native && c.previous == "" && !mayNormalizeResponseItem(body) &&
+		bytes.HasPrefix(bytes.TrimSpace(body), []byte("{")) && json.Valid(body) {
+		c.complete, c.effective, c.input, c.retain = true, body, nil, false
+		return body, nil
+	}
 	var payload map[string]json.RawMessage
 	if err := json.Unmarshal(body, &payload); err != nil {
 		return nil, fmt.Errorf("parse Responses continuation: %w", err)
@@ -174,8 +185,6 @@ func prepareResponsesAttemptBodyWithRequest(ctx context.Context, p *PersistentOu
 		}
 	}
 	c.effective = body
-	native := shared.IsResponsesWebSocket(ctx) && target.origin.Format == string(llm.APIFormatOpenAIResponseWebSocket) &&
-		!usesAzureHistoryCompatibility(p)
 	if c.complete && !native {
 		encoded, err := json.Marshal(payload)
 		if err != nil {
@@ -376,7 +385,8 @@ func verifyResponsesAttempt(p *PersistentOutboundTransformer) pipeline.Middlewar
 		if c.firstOrigin == nil {
 			c.firstOrigin = &origin
 		}
-		if c.complete && !gjson.GetBytes(request.Body, "previous_response_id").Exists() && responses.IsResponsesFormat(llm.APIFormat(request.APIFormat)) {
+		if c.complete && (c.retain || shared.GetResponsesLane(ctx) == nil) &&
+			!gjson.GetBytes(request.Body, "previous_response_id").Exists() && responses.IsResponsesFormat(llm.APIFormat(request.APIFormat)) {
 			c.snapshotBody = responsesLogicalSessionBody(p.state, request.Body)
 		}
 		if attempt := shared.GetResponsesAttempt(ctx); attempt != nil {

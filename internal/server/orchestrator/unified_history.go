@@ -416,7 +416,8 @@ func (a *remoteCompactionAdapter) archiveHistoryResponse(ctx context.Context, bo
 	if original, ok := ctx.Value(unifiedHistoryOriginKey{}).([]byte); ok && len(original) > 0 {
 		archivalBody = original
 	}
-	if gjson.GetBytes(archivalBody, `input.#(type=="compaction_trigger")`).Exists() && !hasCheckpoint {
+	if !hasCheckpoint && mayHaveHistoryCheckpoint(archivalBody) &&
+		gjson.GetBytes(archivalBody, `input.#(type=="compaction_trigger")`).Exists() {
 		return nil
 	}
 	// Persist the accepted provider window independently of the raw archive.
