@@ -58,7 +58,7 @@ func (t *CompactInboundTransformer) TransformRequest(ctx context.Context, httpRe
 	if err := validatePreviousResponseID(httpReq.Body); err != nil {
 		return nil, err
 	}
-	rawInputItems := parseRawRequestFragments(httpReq.Body).InputItems
+	rawInputItems := parseRawRequestFragments(httpReq.Body, true).InputItems
 
 	// Convert compact input to unified messages with flat function names.
 	inputMessages, err := convertCompactInputToMessages(&req.Input)

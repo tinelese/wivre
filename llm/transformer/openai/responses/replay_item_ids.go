@@ -13,7 +13,14 @@ import (
 )
 
 func PrepareReplayItemIDs(request *httpclient.Request) *httpclient.Request {
-	if request == nil || (!bytes.Contains(request.Body, []byte("item_")) && !bytes.Contains(request.Body, []byte("call_"))) {
+	if request == nil {
+		return request
+	}
+
+	// Most tool outputs carry a call_id but no item id. An escaped key or
+	// value still requires the full parser.
+	if !bytes.Contains(request.Body, []byte(`\u`)) && (!bytes.Contains(request.Body, []byte(`"id"`)) ||
+		!bytes.Contains(request.Body, []byte("item_")) && !bytes.Contains(request.Body, []byte("call_"))) {
 		return request
 	}
 

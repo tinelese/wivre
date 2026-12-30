@@ -148,19 +148,27 @@ func imageHistoryIdentity(value any) any {
 	if strings.TrimSpace(thread) == "" {
 		return value
 	}
-	copy := maps.Clone(meta)
-	if turn, _ := meta["turn_id"].(string); turn != "" {
-		delete(copy, "turn_id")
+	outer, hasOuter := meta["turn_id"]
+	outerID, _ := outer.(string)
+	if hasOuter && strings.TrimSpace(outerID) == "" {
+		return value
 	}
+	copy := maps.Clone(meta)
+	delete(copy, "turn_id")
 	const field = "x-codex-turn-metadata"
-	if raw, _ := meta[field].(string); raw != "" && len(raw) <= 8192 {
+	if nested, present := meta[field]; present {
+		raw, _ := nested.(string)
+		if raw == "" || len(raw) > 8192 {
+			return value
+		}
 		var fields map[string]json.RawMessage
 		var id, turn string
 		// Strictly decode the nested JSON. A duplicate or ill-formed
 		// field leaves the exact original metadata in the fingerprint.
 		if jsonv2.Unmarshal([]byte(raw), &fields) != nil ||
 			json.Unmarshal(fields["thread_id"], &id) != nil || id != thread ||
-			json.Unmarshal(fields["turn_id"], &turn) != nil || turn == "" {
+			json.Unmarshal(fields["turn_id"], &turn) != nil || strings.TrimSpace(turn) == "" ||
+			(hasOuter && turn != outerID) {
 			return value
 		}
 		delete(fields, "turn_id")

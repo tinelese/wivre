@@ -209,6 +209,7 @@ func TestNativeImageHistoryRespectsClientIdentity(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{
+		`{"thread_id":"one","turn_id":"mismatch","request_kind":"turn"}`,
 		`{"thread_id":"one","turn_id":"new","request_kind":"memory"}`,
 		`{"thread_id":"two","turn_id":"new","request_kind":"turn"}`,
 		`{"thread_id":"one","turn_id":"new","turn_id":"x","request_kind":"turn"}`,

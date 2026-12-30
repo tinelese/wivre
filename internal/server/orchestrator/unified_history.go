@@ -18,6 +18,7 @@ import (
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/server/biz"
 	"github.com/tinelese/wivre/llm/requestmedia"
+	"github.com/tinelese/wivre/llm/transformer/openai/responses"
 	"github.com/tinelese/wivre/llm/transformer/shared"
 )
 
@@ -168,7 +169,11 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 			return errors.New("invalid history request body")
 		}
 	}
-	envelope, input, err := decodeResponsesInput(body)
+	envelope, err := responses.ReadRequestFields(body)
+	if err != nil {
+		return fmt.Errorf("decode Responses request: %w", err)
+	}
+	input, err := decodeResponseItems(envelope["input"])
 	if err != nil {
 		return err
 	}

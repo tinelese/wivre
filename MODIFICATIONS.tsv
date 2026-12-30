@@ -2543,6 +2543,7 @@ edited	internal/server/orchestrator/vertex_credential_consumers_test.go	internal
 edited	internal/server/orchestrator/web_search_policy.go	internal/server/orchestrator/web_search_policy.go
 edited	internal/server/orchestrator/web_search_policy_test.go	internal/server/orchestrator/web_search_policy_test.go
 edited	internal/server/orchestrator/websocket_socks_retry_test.go	internal/server/orchestrator/websocket_socks_retry_test.go
+added	-	internal/server/orchestrator/wivre_compaction_fields_test.go
 added	-	internal/server/orchestrator/wivre_responses_relay.go
 added	-	internal/server/orchestrator/wivre_responses_relay_test.go
 edited	internal/server/orchestrator/xai_reasoning_content.go	internal/server/orchestrator/xai_reasoning_content.go
@@ -3178,6 +3179,8 @@ edited	llm/transformer/openai/responses/replay_item_ids.go	llm/transformer/opena
 edited	llm/transformer/openai/responses/replay_item_ids_test.go	llm/transformer/openai/responses/replay_item_ids_test.go
 edited	llm/transformer/openai/responses/request_country_test.go	llm/transformer/openai/responses/request_country_test.go
 edited	llm/transformer/openai/responses/request_extensions.go	llm/transformer/openai/responses/request_extensions.go
+added	-	llm/transformer/openai/responses/request_fields.go
+added	-	llm/transformer/openai/responses/request_fields_test.go
 edited	llm/transformer/openai/responses/search.go	llm/transformer/openai/responses/search.go
 edited	llm/transformer/openai/responses/search_test.go	llm/transformer/openai/responses/search_test.go
 edited	llm/transformer/openai/responses/stream_event_test.go	llm/transformer/openai/responses/stream_event_test.go
