@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"hash"
 	"io"
 	"os"
 	"path/filepath"
@@ -35,6 +36,10 @@ func TestWivreArchiveColdRead(t *testing.T) {
 
 	var reads, allocations []int64
 	h := sha256.New()
+	var semantic *transcriptDigest
+	if os.Getenv("WIVRE_LOOP_CLIENT") != "" {
+		semantic = &transcriptDigest{h: sha256.New(), byField: map[string]int{}}
+	}
 	var rawBytes int64
 	rounds := 412
 	if os.Getenv("WIVRE_LOOP_SCALE") == "probe" {
@@ -65,14 +70,23 @@ func TestWivreArchiveColdRead(t *testing.T) {
 			fmt.Fprintf(h, "/%d/", len(output.Raw))
 			_, _ = io.WriteString(h, output.Raw)
 			rawBytes += int64(len(input.Raw) + len(output.Raw))
+			if semantic != nil {
+				semantic.measure(t, id, input, output, rounds == 9)
+			}
 			reads = append(reads, elapsed.Microseconds())
 			allocations = append(allocations, int64(after.TotalAlloc-before.TotalAlloc))
 		}
 	}
-	result, err := json.MarshalIndent(map[string]any{
+	summary := map[string]any{
 		"snapshots": len(reads), "logicalBytes": rawBytes, "inputOutputSHA256": fmt.Sprintf("%x", h.Sum(nil)),
 		"readUS": reads, "allocBytes": allocations,
-	}, "", "  ")
+	}
+	if semantic != nil {
+		summary["contentSHA256"] = fmt.Sprintf("%x", semantic.h.Sum(nil))
+		summary["assistantFields"] = semantic.byField
+		summary["probeItems"] = semantic.items
+	}
+	result, err := json.MarshalIndent(summary, "", "  ")
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(report, result, 0o600))
 }
@@ -136,4 +150,51 @@ func TestWivreArchiveBoundary(t *testing.T) {
 	output, err := json.MarshalIndent(map[string]any{"bothVerified": foundIDs, "bothAbsent": missingIDs}, "", "  ")
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(filepath.Join(filepath.Dir(report), "limits-cold.json"), output, 0o600))
+}
+
+// The client may replay an assistant output as a new input item. Only the
+// synthetic message ID and completed status are transport defaults here.
+// If present, both must match their exact expected values. Keep raw hashes
+// as separate evidence. Never discard a tool ID, argument or content field.
+type transcriptDigest struct {
+	h       hash.Hash
+	byField map[string]int
+	items   [][]string
+}
+
+func (d *transcriptDigest) measure(t *testing.T, id string, input, output gjson.Result, probe bool) {
+	t.Helper()
+	fmt.Fprint(d.h, id, "/")
+	var shape []string
+	message := 0
+	for _, item := range input.Array() {
+		var fields map[string]any
+		require.NoError(t, json.Unmarshal([]byte(item.Raw), &fields))
+		if fields["type"] == "message" && fields["role"] == "assistant" {
+			message++
+			_, hasID := fields["id"]
+			_, hasStatus := fields["status"]
+			d.byField[fmt.Sprintf("id=%t/status=%t", hasID, hasStatus)]++
+			if hasID {
+				require.Equal(t, fmt.Sprintf("msg_%02d", message), fields["id"])
+				delete(fields, "id")
+			}
+			if hasStatus {
+				require.Equal(t, "completed", fields["status"])
+				delete(fields, "status")
+			}
+		}
+		encoded, err := json.Marshal(fields)
+		require.NoError(t, err)
+		fmt.Fprintf(d.h, "%d/", len(encoded))
+		_, _ = d.h.Write(encoded)
+		if probe {
+			shape = append(shape, fmt.Sprintf("%v/%d/%x", fields["type"], len(item.Raw), sha256.Sum256(encoded)))
+		}
+	}
+	fmt.Fprintf(d.h, "/%d/", len(output.Raw))
+	_, _ = io.WriteString(d.h, output.Raw)
+	if probe {
+		d.items = append(d.items, shape)
+	}
 }

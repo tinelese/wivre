@@ -26,7 +26,7 @@ n = 9 if scale == "probe" else 412
 ticks = int((root / "ticks.txt").read_text())
 assert ticks > 0
 order = ["complete-1", "continued-1", "continued-2", "complete-2"]
-signatures, restored, reports = {}, None, {}
+signatures, restored, reports, raw = {}, None, {}, {}
 for label in order[:2 if n == 9 else 4]:
     mode = label.split("-")[0]
     tag = f"{scale}-{label}"
@@ -56,7 +56,9 @@ for label in order[:2 if n == 9 else 4]:
             group = mode if key == "InputSHA" and turn > 2 else "shared"
             previous = signatures.setdefault((group, turn, key), digest)
             assert digest == previous, (label, turn, key)
-    identity = cold["logicalBytes"], cold["inputOutputSHA256"]
+    identity = cold["contentSHA256"]
+    digest = cold["logicalBytes"], cold["inputOutputSHA256"], cold["assistantFields"]
+    assert raw.setdefault(mode, digest) == digest, ("different raw restores in same client mode", label)
     if restored is None:
         restored = identity
     assert restored == identity, ("mismatch after reopening", label, restored, identity)
@@ -67,5 +69,5 @@ for label in order[:2 if n == 9 else 4]:
     reports[label] = summary
 
 (root / f"clients-{scale}.json").write_text(json.dumps({
-    "turns": n, "logicalBytes": restored[0], "inputOutputSHA256": restored[1], "trials": reports,
+    "turns": n, "contentSHA256": restored, "raw": raw, "trials": reports,
 }, indent=2) + "\n")

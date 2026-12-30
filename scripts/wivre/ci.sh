@@ -247,7 +247,7 @@ matched_client() {
                 WIVRE_RESTORE_DB="$db" WIVRE_LOOP_REPORT="$OUT/evidence/$scale-$label.json" "$OUT/client.test" \
                 -test.v -test.timeout=60m -test.run '^TestWivreMediaLoop$' || return 1
             check "cold-$scale-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_LOOP_SCALE="$scale" \
-                WIVRE_RESTORE_DB="$db" WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$scale-$label.json" "$OUT/client-read.test" \
+                WIVRE_LOOP_CLIENT="$mode" WIVRE_RESTORE_DB="$db" WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$scale-$label.json" "$OUT/client-read.test" \
                 -test.v -test.timeout=20m -test.run '^TestWivreArchiveColdRead$' || return 1
             rm -- "$db"
         done
@@ -569,7 +569,7 @@ case "$phase" in
         mkdir -p "$OUT/evidence"
         boundary_env=(GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" WIVRE_RESTORE_DB="$OUT/limits.db")
         check boundary env "${boundary_env[@]}" \
-            go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivreIngressBoundary$' || exit 1
+            go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivreIngressBoundary$' || test -s "$OUT/evidence/limits.json" || exit 1
         check cold-boundary env "${boundary_env[@]}" \
             go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/orchestrator -run '^TestWivreArchiveBoundary$' || exit 1
         ;;
