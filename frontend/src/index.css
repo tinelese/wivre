@@ -2018,6 +2018,17 @@ header.wivre-native-titlebar {
   :root [data-slot='button']:is(.wivre-outline,.wivre-primary) {border:1px solid ButtonText}
   /* The system removes the filled backgrounds and shadow rings. Preserve
      selection, keyboard focus and switch position as distinct cues. */
+  :root.wivre :is(.wivre-task,.settings-tree a,.header-pins a,.mobile-pin,.wivre-context a,.setting-subpages a),
+  :root.wivre :is(.wivre-backup-actions,.setting-subpages,.nav-editor) [aria-pressed],
+  :root.wivre .wivre-directory [cmdk-item] {
+    transition:none;
+  }
+  :root.wivre .wivre-backup-actions button[aria-pressed=false] {
+    forced-color-adjust:none;
+    background:ButtonFace;
+    border-color:ButtonText;
+    color:ButtonText;
+  }
   :root.wivre :is(.wivre-task,.settings-tree a,.header-pins a,.mobile-pin,.wivre-context a,.setting-subpages a)[aria-current=page],
   :root.wivre :is(.wivre-backup-actions,.setting-subpages,.nav-editor) [aria-pressed=true],
   :root.wivre .wivre-directory [cmdk-item][data-selected=true] {
