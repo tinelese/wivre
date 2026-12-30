@@ -126,9 +126,27 @@ async function checkDirectory(page, visit, capture) {
   return samples;
 }
 
+// Compare visible controls, including the actual submit target. Names and
+// key-management actions vary by operation, but the task order must not.
+async function editorLayout(page, mode) {
+  const dialog = page.getByTestId('channel-editor');
+  await expect(dialog).toHaveAttribute('data-mode', mode);
+  await expect(dialog.getByTestId('channel-api-key-input')).toHaveValue('');
+  await expect(dialog.getByTestId('channel-saved-key')).toHaveCount(0);
+  await expect(dialog.getByTestId('channel-advanced-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(dialog.getByTestId('channel-submit-button')).toBeInViewport({ratio:.97});
+  await expect(dialog.locator('[data-editor-section]:visible')).toHaveCount(4);
+  const [connection, models] = await Promise.all(
+    ['connection', 'models'].map(section => dialog.locator('#channel-panel-' + section).boundingBox())
+  );
+  assert.ok(connection && models && Math.abs(connection.y - models.y) <= 2 &&
+    connection.x + connection.width <= models.x + 1, mode + ' should put models beside connection');
+  return dialog.locator('[data-editor-section]:visible').evaluateAll(items => items.map(node => node.dataset.editorSection));
+}
+
 // Edit an existing, enabled channel. The same account is used by an authenticated
 // loopback inference immediately after saving. Only non-sensitive facts are recorded.
-async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
+async function editChannel({ page, capture, visit, gql, channelID, mockKey, layout }) {
   await page.setViewportSize({width:1320, height:900});
   await visit('/channels');
   await page.getByRole('button', { name: '编辑 · 工作室', exact: true }).first().click();
@@ -137,6 +155,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
   const name = control('name-input');
   await expect(editor).toBeVisible();
   await expect(name).toHaveValue('工作室');
+  assert.deepEqual(await editorLayout(page, 'edit'), layout);
   const credential = control('api-key-input');
   await expect(credential).toBeEditable();
   await expect(credential).toHaveValue('');
@@ -282,6 +301,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
   await size(390);
   await visit('/channels');
   await page.getByTestId('add-channel-button').click();
+  let layout;
   for (const [brand, variant, label] of [
     ['openai', 'codex', 'Codex OAuth'],
     ['anthropic', 'claudecode', 'Claude Code OAuth'],
@@ -297,6 +317,12 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await expect(options.filter({ hasText: /(?:Codex|Claude(?: Code)?)\s*(?:兼容|compatible)/i })).toHaveCount(0);
     if (brand === 'openai') await capture('channel-formats');
     await page.keyboard.press('Escape');
+    if (brand === 'openai') {
+      await size(1320);
+      layout = await editorLayout(page, 'create');
+      await capture('editor-create');
+      await size(390);
+    }
     const login = page.getByTestId('access-' + variant);
     await expect(login).toHaveText(label);
     await login.click();
@@ -316,7 +342,15 @@ export async function localizedControls({ page, output, base, visit, gql, select
   if (createChannel.status !== 'enabled') {
     await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: createChannel.id });
   }
-  const channelEditor = await editChannel({page, capture, visit, gql, channelID: createChannel.id, mockKey});
+  await size(1320);
+  await visit('/channels');
+  await page.getByTestId('row-actions').first().click();
+  await page.getByRole('menuitem', { name: '复制', exact: true }).click();
+  await expect(page.getByTestId('channel-name-input')).toHaveValue('工作室 (1)');
+  assert.deepEqual(await editorLayout(page, 'duplicate'), layout);
+  await capture('editor-duplicate');
+  const channelEditor = await editChannel({page, capture, visit, gql, channelID: createChannel.id, mockKey, layout});
+  channelEditor.sharedLayout = layout;
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
   const { createAPIKey } = await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}', {
     input: { name: '本机演示', projectID },

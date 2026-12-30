@@ -130,6 +130,8 @@ for id, title, copy, items in [
         "渠道与供应商配额",
         "在隔离网关中编辑已有渠道。这里的余额由测试环境内的 HTTPS 模拟供应商返回。",
         [
+            ("zh-editor-create", "添加 · 连接和模型在同一屏"),
+            ("zh-editor-duplicate", "复制 · 确认新名称和凭据处理方式"),
             ("zh-editor-connection", "连接与模型并排 · 编辑地址和凭据"),
             ("zh-editor-models", "模型 · 添加、移除和撤销"),
             ("zh-editor-routing", "路由 · 映射与匹配"),
