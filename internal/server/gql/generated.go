@@ -1271,6 +1271,7 @@ type ComplexityRoot struct {
 		LoadAPIKeyProfileTemplate             func(childComplexity int, input LoadAPIKeyProfileTemplateInput) int
 		PluginTableOperation                  func(childComplexity int, table string, operation PluginTableCommand, args []objects.JSONRawMessage) int
 		PreviewPromptProtectionRule           func(childComplexity int, input PromptProtectionRulePreviewInput) int
+		QueryPluginQuota                      func(childComplexity int, sourceID string) int
 		RemoveUserFromProject                 func(childComplexity int, input RemoveUserFromProjectInput) int
 		ResetChannelQuotaNow                  func(childComplexity int, channelID objects.GUID, creditID *string) int
 		ResetClaudeCodeSafeguardsSettings     func(childComplexity int) int
@@ -1517,6 +1518,24 @@ type ComplexityRoot struct {
 		Models   func(childComplexity int) int
 		Name     func(childComplexity int) int
 		Protocol func(childComplexity int) int
+	}
+
+	PluginQuotaReading struct {
+		CheckedAt func(childComplexity int) int
+		Limit     func(childComplexity int) int
+		Remaining func(childComplexity int) int
+		ResetAt   func(childComplexity int) int
+		Unit      func(childComplexity int) int
+		Used      func(childComplexity int) int
+	}
+
+	PluginQuotaSource struct {
+		Account  func(childComplexity int) int
+		Channel  func(childComplexity int) int
+		Endpoint func(childComplexity int) int
+		Plugin   func(childComplexity int) int
+		Provider func(childComplexity int) int
+		SourceID func(childComplexity int) int
 	}
 
 	PluginRuntimeStatus struct {
@@ -1850,6 +1869,7 @@ type ComplexityRoot struct {
 		PluginKVList                    func(childComplexity int, namespace *string, prefix *string, first *int, after *string) int
 		PluginKv                        func(childComplexity int, namespace *string, key string) int
 		PluginMarket                    func(childComplexity int) int
+		PluginQuotaSources              func(childComplexity int) int
 		PluginRuntimeStatuses           func(childComplexity int) int
 		PluginTasks                     func(childComplexity int, id objects.GUID) int
 		PluginUIEntries                 func(childComplexity int) int
@@ -2792,6 +2812,7 @@ type MutationResolver interface {
 	UpdateProviderQuotaCollectionSettings(ctx context.Context, input UpdateProviderQuotaCollectionSettingsInput) (bool, error)
 	UpdateSecuritySettings(ctx context.Context, input UpdateSecuritySettingsInput) (bool, error)
 	CheckProviderQuotas(ctx context.Context) (bool, error)
+	QueryPluginQuota(ctx context.Context, sourceID string) (*PluginQuotaReading, error)
 	ResetChannelQuotaNow(ctx context.Context, channelID objects.GUID, creditID *string) (bool, error)
 	TriggerGcCleanup(ctx context.Context, input gc.TriggerGcCleanupInput) (bool, error)
 	SaveProxyPreset(ctx context.Context, input biz.ProxyPreset) (bool, error)
@@ -2946,6 +2967,7 @@ type QueryResolver interface {
 	VideoStorageSettings(ctx context.Context) (*biz.VideoStorageSettings, error)
 	QuotaRoutingSettings(ctx context.Context) (*biz.QuotaRoutingSettings, error)
 	ProviderQuotaCollectionSettings(ctx context.Context) (*biz.ProviderQuotaCollectionSettings, error)
+	PluginQuotaSources(ctx context.Context) ([]*PluginQuotaSource, error)
 	SecuritySettings(ctx context.Context) (*biz.SecuritySettings, error)
 	ProxyPresets(ctx context.Context) ([]*biz.ProxyPreset, error)
 	UserAgentPassThroughSettings(ctx context.Context) (*UserAgentPassThroughSettings, error)
@@ -8098,6 +8120,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Mutation.PreviewPromptProtectionRule(childComplexity, args["input"].(PromptProtectionRulePreviewInput)), true
+	case "Mutation.queryPluginQuota":
+		if e.complexity.Mutation.QueryPluginQuota == nil {
+			break
+		}
+
+		args, err := ec.field_Mutation_queryPluginQuota_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Mutation.QueryPluginQuota(childComplexity, args["sourceID"].(string)), true
 	case "Mutation.removeUserFromProject":
 		if e.complexity.Mutation.RemoveUserFromProject == nil {
 			break
@@ -9535,6 +9568,80 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PluginProvider.Protocol(childComplexity), true
+
+	case "PluginQuotaReading.checkedAt":
+		if e.complexity.PluginQuotaReading.CheckedAt == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaReading.CheckedAt(childComplexity), true
+	case "PluginQuotaReading.limit":
+		if e.complexity.PluginQuotaReading.Limit == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaReading.Limit(childComplexity), true
+	case "PluginQuotaReading.remaining":
+		if e.complexity.PluginQuotaReading.Remaining == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaReading.Remaining(childComplexity), true
+	case "PluginQuotaReading.resetAt":
+		if e.complexity.PluginQuotaReading.ResetAt == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaReading.ResetAt(childComplexity), true
+	case "PluginQuotaReading.unit":
+		if e.complexity.PluginQuotaReading.Unit == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaReading.Unit(childComplexity), true
+	case "PluginQuotaReading.used":
+		if e.complexity.PluginQuotaReading.Used == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaReading.Used(childComplexity), true
+
+	case "PluginQuotaSource.account":
+		if e.complexity.PluginQuotaSource.Account == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaSource.Account(childComplexity), true
+	case "PluginQuotaSource.channel":
+		if e.complexity.PluginQuotaSource.Channel == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaSource.Channel(childComplexity), true
+	case "PluginQuotaSource.endpoint":
+		if e.complexity.PluginQuotaSource.Endpoint == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaSource.Endpoint(childComplexity), true
+	case "PluginQuotaSource.plugin":
+		if e.complexity.PluginQuotaSource.Plugin == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaSource.Plugin(childComplexity), true
+	case "PluginQuotaSource.provider":
+		if e.complexity.PluginQuotaSource.Provider == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaSource.Provider(childComplexity), true
+	case "PluginQuotaSource.sourceID":
+		if e.complexity.PluginQuotaSource.SourceID == nil {
+			break
+		}
+
+		return e.complexity.PluginQuotaSource.SourceID(childComplexity), true
 
 	case "PluginRuntimeStatus.id":
 		if e.complexity.PluginRuntimeStatus.ID == nil {
@@ -11075,6 +11182,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.PluginMarket(childComplexity), true
+	case "Query.pluginQuotaSources":
+		if e.complexity.Query.PluginQuotaSources == nil {
+			break
+		}
+
+		return e.complexity.Query.PluginQuotaSources(childComplexity), true
 	case "Query.pluginRuntimeStatuses":
 		if e.complexity.Query.PluginRuntimeStatuses == nil {
 			break
@@ -15963,6 +16076,17 @@ func (ec *executionContext) field_Mutation_previewPromptProtectionRule_args(ctx 
 		return nil, err
 	}
 	args["input"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_Mutation_queryPluginQuota_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "sourceID", ec.unmarshalNString2string)
+	if err != nil {
+		return nil, err
+	}
+	args["sourceID"] = arg0
 	return args, nil
 }
 
@@ -45456,6 +45580,61 @@ func (ec *executionContext) fieldContext_Mutation_checkProviderQuotas(_ context.
 	return fc, nil
 }
 
+func (ec *executionContext) _Mutation_queryPluginQuota(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Mutation_queryPluginQuota,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Mutation().QueryPluginQuota(ctx, fc.Args["sourceID"].(string))
+		},
+		nil,
+		ec.marshalNPluginQuotaReading2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaReading,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Mutation_queryPluginQuota(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Mutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "remaining":
+				return ec.fieldContext_PluginQuotaReading_remaining(ctx, field)
+			case "limit":
+				return ec.fieldContext_PluginQuotaReading_limit(ctx, field)
+			case "used":
+				return ec.fieldContext_PluginQuotaReading_used(ctx, field)
+			case "unit":
+				return ec.fieldContext_PluginQuotaReading_unit(ctx, field)
+			case "resetAt":
+				return ec.fieldContext_PluginQuotaReading_resetAt(ctx, field)
+			case "checkedAt":
+				return ec.fieldContext_PluginQuotaReading_checkedAt(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type PluginQuotaReading", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Mutation_queryPluginQuota_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Mutation_resetChannelQuotaNow(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -51481,6 +51660,354 @@ func (ec *executionContext) fieldContext_PluginProvider_models(_ context.Context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaReading_remaining(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaReading) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaReading_remaining,
+		func(ctx context.Context) (any, error) {
+			return obj.Remaining, nil
+		},
+		nil,
+		ec.marshalNFloat2float64,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaReading_remaining(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaReading",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaReading_limit(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaReading) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaReading_limit,
+		func(ctx context.Context) (any, error) {
+			return obj.Limit, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaReading_limit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaReading",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaReading_used(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaReading) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaReading_used,
+		func(ctx context.Context) (any, error) {
+			return obj.Used, nil
+		},
+		nil,
+		ec.marshalOFloat2ᚖfloat64,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaReading_used(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaReading",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Float does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaReading_unit(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaReading) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaReading_unit,
+		func(ctx context.Context) (any, error) {
+			return obj.Unit, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaReading_unit(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaReading",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaReading_resetAt(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaReading) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaReading_resetAt,
+		func(ctx context.Context) (any, error) {
+			return obj.ResetAt, nil
+		},
+		nil,
+		ec.marshalOTime2ᚖtimeᚐTime,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaReading_resetAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaReading",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaReading_checkedAt(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaReading) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaReading_checkedAt,
+		func(ctx context.Context) (any, error) {
+			return obj.CheckedAt, nil
+		},
+		nil,
+		ec.marshalNTime2timeᚐTime,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaReading_checkedAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaReading",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Time does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaSource_sourceID(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaSource_sourceID,
+		func(ctx context.Context) (any, error) {
+			return obj.SourceID, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaSource_sourceID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaSource",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaSource_plugin(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaSource_plugin,
+		func(ctx context.Context) (any, error) {
+			return obj.Plugin, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaSource_plugin(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaSource",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaSource_provider(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaSource_provider,
+		func(ctx context.Context) (any, error) {
+			return obj.Provider, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaSource_provider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaSource",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaSource_channel(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaSource_channel,
+		func(ctx context.Context) (any, error) {
+			return obj.Channel, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaSource_channel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaSource",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaSource_endpoint(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaSource_endpoint,
+		func(ctx context.Context) (any, error) {
+			return obj.Endpoint, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaSource_endpoint(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaSource",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _PluginQuotaSource_account(ctx context.Context, field graphql.CollectedField, obj *PluginQuotaSource) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_PluginQuotaSource_account,
+		func(ctx context.Context) (any, error) {
+			return obj.Account, nil
+		},
+		nil,
+		ec.marshalNInt2int,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_PluginQuotaSource_account(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "PluginQuotaSource",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -60135,6 +60662,49 @@ func (ec *executionContext) fieldContext_Query_providerQuotaCollectionSettings(_
 				return ec.fieldContext_ProviderQuotaCollectionSettings_providers(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ProviderQuotaCollectionSettings", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_pluginQuotaSources(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_pluginQuotaSources,
+		func(ctx context.Context) (any, error) {
+			return ec.resolvers.Query().PluginQuotaSources(ctx)
+		},
+		nil,
+		ec.marshalNPluginQuotaSource2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaSourceᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_pluginQuotaSources(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "sourceID":
+				return ec.fieldContext_PluginQuotaSource_sourceID(ctx, field)
+			case "plugin":
+				return ec.fieldContext_PluginQuotaSource_plugin(ctx, field)
+			case "provider":
+				return ec.fieldContext_PluginQuotaSource_provider(ctx, field)
+			case "channel":
+				return ec.fieldContext_PluginQuotaSource_channel(ctx, field)
+			case "endpoint":
+				return ec.fieldContext_PluginQuotaSource_endpoint(ctx, field)
+			case "account":
+				return ec.fieldContext_PluginQuotaSource_account(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type PluginQuotaSource", field.Name)
 		},
 	}
 	return fc, nil
@@ -116196,6 +116766,13 @@ func (ec *executionContext) _Mutation(ctx context.Context, sel ast.SelectionSet)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "queryPluginQuota":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._Mutation_queryPluginQuota(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "resetChannelQuotaNow":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._Mutation_resetChannelQuotaNow(ctx, field)
@@ -117877,6 +118454,125 @@ func (ec *executionContext) _PluginProvider(ctx context.Context, sel ast.Selecti
 			}
 		case "models":
 			out.Values[i] = ec._PluginProvider_models(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var pluginQuotaReadingImplementors = []string{"PluginQuotaReading"}
+
+func (ec *executionContext) _PluginQuotaReading(ctx context.Context, sel ast.SelectionSet, obj *PluginQuotaReading) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, pluginQuotaReadingImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PluginQuotaReading")
+		case "remaining":
+			out.Values[i] = ec._PluginQuotaReading_remaining(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "limit":
+			out.Values[i] = ec._PluginQuotaReading_limit(ctx, field, obj)
+		case "used":
+			out.Values[i] = ec._PluginQuotaReading_used(ctx, field, obj)
+		case "unit":
+			out.Values[i] = ec._PluginQuotaReading_unit(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "resetAt":
+			out.Values[i] = ec._PluginQuotaReading_resetAt(ctx, field, obj)
+		case "checkedAt":
+			out.Values[i] = ec._PluginQuotaReading_checkedAt(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
+var pluginQuotaSourceImplementors = []string{"PluginQuotaSource"}
+
+func (ec *executionContext) _PluginQuotaSource(ctx context.Context, sel ast.SelectionSet, obj *PluginQuotaSource) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, pluginQuotaSourceImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("PluginQuotaSource")
+		case "sourceID":
+			out.Values[i] = ec._PluginQuotaSource_sourceID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "plugin":
+			out.Values[i] = ec._PluginQuotaSource_plugin(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "provider":
+			out.Values[i] = ec._PluginQuotaSource_provider(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "channel":
+			out.Values[i] = ec._PluginQuotaSource_channel(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "endpoint":
+			out.Values[i] = ec._PluginQuotaSource_endpoint(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "account":
+			out.Values[i] = ec._PluginQuotaSource_account(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -122028,6 +122724,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 					}
 				}()
 				res = ec._Query_providerQuotaCollectionSettings(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "pluginQuotaSources":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_pluginQuotaSources(ctx, field)
 				if res == graphql.Null {
 					atomic.AddUint32(&fs.Invalids, 1)
 				}
@@ -135364,6 +136082,74 @@ func (ec *executionContext) marshalNPluginProvider2ᚖgithubᚗcomᚋtineleseᚋ
 		return graphql.Null
 	}
 	return ec._PluginProvider(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPluginQuotaReading2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaReading(ctx context.Context, sel ast.SelectionSet, v PluginQuotaReading) graphql.Marshaler {
+	return ec._PluginQuotaReading(ctx, sel, &v)
+}
+
+func (ec *executionContext) marshalNPluginQuotaReading2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaReading(ctx context.Context, sel ast.SelectionSet, v *PluginQuotaReading) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._PluginQuotaReading(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNPluginQuotaSource2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaSourceᚄ(ctx context.Context, sel ast.SelectionSet, v []*PluginQuotaSource) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNPluginQuotaSource2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaSource(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNPluginQuotaSource2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚐPluginQuotaSource(ctx context.Context, sel ast.SelectionSet, v *PluginQuotaSource) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._PluginQuotaSource(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNPluginRuntimeStatus2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋpluginᚐRuntimeStatusViewᚄ(ctx context.Context, sel ast.SelectionSet, v []*plugin.RuntimeStatusView) graphql.Marshaler {

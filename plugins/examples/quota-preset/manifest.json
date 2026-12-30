@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "example.usage-budget",
-  "name": "Quota template",
-  "description": "A local weekly budget for a sample HTTPS gateway. No provider credentials or network grants required.",
+  "id": "example.query-balance",
+  "name": "Provider balance",
+  "description": "Read the connected provider’s reported balance when an operator requests it.",
   "version": "1.0.0",
   "axonhubVersion": "^1.0.0",
   "pluginApiVersion": 1,
@@ -16,9 +16,13 @@
         "example-model"
       ],
       "quota": {
-        "period": "week",
-        "metric": "tokens",
-        "limit": 1000000
+        "path": "/v1/account/balance",
+        "auth": "bearer",
+        "unit": "credits",
+        "remaining": "data.remaining",
+        "limit": "data.limit",
+        "used": "data.used",
+        "resetAt": "data.reset_at"
       }
     }
   ]

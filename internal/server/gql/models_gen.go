@@ -453,6 +453,26 @@ type PluginProvider struct {
 	Models   []string `json:"models"`
 }
 
+// A provider response. No credential, raw payload or local usage estimate is returned.
+type PluginQuotaReading struct {
+	Remaining float64    `json:"remaining"`
+	Limit     *float64   `json:"limit,omitempty"`
+	Used      *float64   `json:"used,omitempty"`
+	Unit      string     `json:"unit"`
+	ResetAt   *time.Time `json:"resetAt,omitempty"`
+	CheckedAt time.Time  `json:"checkedAt"`
+}
+
+// Read-only query offered by a currently enabled provider extension and a matching channel.
+type PluginQuotaSource struct {
+	SourceID string `json:"sourceID"`
+	Plugin   string `json:"plugin"`
+	Provider string `json:"provider"`
+	Channel  string `json:"channel"`
+	Endpoint string `json:"endpoint"`
+	Account  int    `json:"account"`
+}
+
 type PluginTaskExecution struct {
 	ID          int        `json:"id"`
 	ScheduledAt *time.Time `json:"scheduledAt,omitempty"`

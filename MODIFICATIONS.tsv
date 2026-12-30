@@ -1304,6 +1304,8 @@ edited	internal/objects/plugin.go	internal/objects/plugin.go
 edited	internal/objects/plugin_hooks.go	internal/objects/plugin_hooks.go
 edited	internal/objects/plugin_hooks_test.go	internal/objects/plugin_hooks_test.go
 added	-	internal/objects/plugin_provider.go
+added	-	internal/objects/plugin_quota.go
+added	-	internal/objects/plugin_quota_test.go
 edited	internal/pkg/chunkbuffer/chunkbuffer.go	internal/pkg/chunkbuffer/chunkbuffer.go
 edited	internal/pkg/chunkbuffer/chunkbuffer_test.go	internal/pkg/chunkbuffer/chunkbuffer_test.go
 edited	internal/pkg/watcher/config.go	internal/pkg/watcher/config.go
@@ -1692,6 +1694,8 @@ edited	internal/server/biz/payload_read_benchmark_test.go	internal/server/biz/pa
 edited	internal/server/biz/permission_validator.go	internal/server/biz/permission_validator.go
 edited	internal/server/biz/permission_validator_test.go	internal/server/biz/permission_validator_test.go
 edited	internal/server/biz/plugin_management_test.go	internal/server/biz/plugin_management_test.go
+added	-	internal/server/biz/plugin_quota.go
+added	-	internal/server/biz/plugin_quota_test.go
 edited	internal/server/biz/project.go	internal/server/biz/project.go
 edited	internal/server/biz/project_test.go	internal/server/biz/project_test.go
 edited	internal/server/biz/prompt.go	internal/server/biz/prompt.go
@@ -1996,6 +2000,7 @@ edited	internal/server/gql/plugin_call.go	internal/server/gql/plugin_call.go
 edited	internal/server/gql/plugin_catalog_example_test.go	internal/server/gql/plugin_catalog_example_test.go
 edited	internal/server/gql/plugin_endpoint_test.go	internal/server/gql/plugin_endpoint_test.go
 edited	internal/server/gql/plugin_fetch.go	internal/server/gql/plugin_fetch.go
+added	-	internal/server/gql/plugin_quota.go
 edited	internal/server/gql/plugin_quota_test.go	internal/server/gql/plugin_quota_test.go
 edited	internal/server/gql/plugin_resolver_test.go	internal/server/gql/plugin_resolver_test.go
 edited	internal/server/gql/plugin_settings_security_test.go	internal/server/gql/plugin_settings_security_test.go
@@ -2485,6 +2490,7 @@ edited	internal/server/plugin/ui_catalog.go	internal/server/plugin/ui_catalog.go
 edited	internal/server/plugin/upgrade_test.go	internal/server/plugin/upgrade_test.go
 edited	internal/server/plugin/view.go	internal/server/plugin/view.go
 edited	internal/server/plugin/view_test.go	internal/server/plugin/view_test.go
+added	-	internal/server/plugin/wivre_quota_manifest_test.go
 edited	internal/server/pprof.go	internal/server/pprof.go
 edited	internal/server/realtime/dial.go	internal/server/realtime/dial.go
 edited	internal/server/realtime/session.go	internal/server/realtime/session.go

@@ -1,6 +1,6 @@
 # Wivre 插件开发与发布
 
-Wivre 1.0.0-beta9 使用独立签名目录。默认目录随网关一起分发，离线可用，有效期见 [registry.json](../internal/server/plugin/catalog/registry.json)。客户端只向当前网关请求目录。所有示例都需要所有者明确安装和启用。
+Wivre 使用独立签名目录。默认目录随网关一起分发，离线可用，有效期见 [registry.json](../internal/server/plugin/catalog/registry.json)。客户端只向当前网关请求目录。所有示例都需要所有者明确安装和启用。
 
 |插件|可验证的功能|权限与限制|
 |---|---|---|
@@ -25,6 +25,20 @@ sha256sum ./example.provider-1.0.0.axplugin
 模板地址 `example.invalid` 不能用于推理。将 `manifest.json` 中的地址、协议和模型换成供应商给出的实际值。`providers` 可含 1 至 32 个预设，每个预设需要唯一 ID、名称、协议、纯 HTTPS 地址和 1 至 128 个不重复的模型 ID。支持 `openai` 与 `anthropic`。插件不能用这个字段携带密钥或注入自定义传输。现有 `axonhubVersion`、`.axplugin` 和 `window.axonhub` 名称作为兼容接口保留。
 
 `validate` 与 `test` 共用服务端包解析器，涵盖清单、资源、模块和声明导出检查。`dev DIRECTORY` 每秒检查一次变化。它们会加载已声明的服务端 JS，请只在可信且隔离的环境中使用。运行时验证需要另外执行 [网关集成演练](../scripts/wivre/provider-e2e.mjs)。`pack` 按稳定顺序打包 `manifest.json`、可选的 `plugin.js`、`lib/*.js` 和 `ui/` 资源。`verify FILE EXPECTED-SHA256` 在加载模块前先校验完整包的摘要。摘要应来自可信的已签名索引。
+
+## 为供应商增加配额查询
+
+参考[供应商余额示例](examples/quota-preset/manifest.json)。在 `providers[]` 的每个预设中可选声明 `quota`。安装、启用后，只有已启用、协议和 HTTPS 基址完全匹配、具备相应有效凭据的渠道才会出现。打开「设置 → 供应商配额」会列出插件、渠道、账号序号及请求地址。点击查询才会向对应账号发起一次 GET。已有内置查询继续按采集设置工作。
+
+|字段|约定|
+|---|---|
+|`path`|供应商同一 HTTPS 主机和端口下的绝对路径，例如 `/v1/account/balance`。只接受字母、数字、连字符、下划线和路径分隔符。禁止查询串、跨域和重定向|
+|`auth`|默认 `bearer` 使用渠道 API 密钥。`x-api-key` 使用相应请求头。`oauth` 仅使用匹配渠道有效的 OAuth 访问令牌|
+|`unit`|`USD`、`CNY`、`EUR`、`tokens`、`requests` 或 `credits`|
+|`remaining`、`limit`、`used`|供应商响应中的数字或十进制字符串路径，例如 `data.remaining`。可省略 `remaining` 并同时映射 `limit` 和 `used`，由网关计算差额|
+|`resetAt`|可选的重置时间路径，返回 RFC 3339 字符串或 Unix 秒|
+
+网关负责认证和解析。扩展不会收到密钥、访问令牌或原始响应。查询超时为 8 秒，响应上限为 64 KiB。返回的读数只用于展示，不修改渠道路由。更换版本、停用插件或更改渠道后，旧查询入口需要重新获取。供应商没有开放配额接口时无法查询，不能用本地统计推算余额。
 
 ## 独立发布
 
@@ -70,11 +84,3 @@ python3 -B scripts/wivre/acceptance/pack-beta9.py /path/to/wivre-plugin /tmp/wiv
 [供应商演练](https://github.com/tinelese/wivre-recovery/actions/runs/51937010321)从空实例开始，用隔离的本地 HTTPS 地址和临时签名目录安装声明式预设。系统用预设创建渠道和项目密钥，经 `/v1/models` 发现模型。客户端收到第一个文本增量时，模拟上游暂停发送。网关在同一进程内完成确认升级，既有渠道仍只提供原来选定的模型。上游恢复后，客户端收到完整文本、用量和结束标记。
 
 回退、停用、卸载及关闭模拟目录后，既有渠道仍可发出下一条请求。随后暂停并恢复 SQLite 副本转换，在副本上重新启动并发出第三条请求。演练逐条核对渠道、模型、请求、执行、追踪、会话与用量，合计 63 个合成令牌。该结果只覆盖声明式供应商预设，未替第三方可执行插件验证持久化数据迁移和外部动作回退。
-
-## 渠道配额模板
-
-参考[周配额模板](examples/quota-preset/manifest.json)。渠道预设可以在 `providers[].quota` 声明一条配额。安装并启用插件后，在设置的供应商配额页选择「添加配额」，选中目标渠道，点模板预填，确认数值后保存。模板无需权限，不能自行修改渠道、读取凭证或请求供应商接口。更新或卸载插件不改变用户已保存的配额。
-
-- `period` 可选 `day`、`week`、`month`。按网关时区从零点起算，每周从周一开始。
-- `metric` 可选 `records`（已有用量记录）、`tokens`（总 Token）或 `cost`（已知费用）。`limit` 必须大于零，记录数和 Token 为整数。费用还需要 `currency`，例如 `USD`，必须与网关一致。
-- 经授权读取渠道的插件可以查询 `Channel.settings.usageBudget`、`Channel.budgetUsage { used resetAt exhausted incomplete }` 和独立的 `providerQuotaStatus`。本地配额根据网关保留的用量记录统计，数据可能有约三秒延迟。缺失价格或币种不匹配会标记不完整。清理用量记录将影响累计值，请保留整个计费周期。忽略配额时仅展示，在配额路由模式下，已耗尽的渠道退出候选列表。

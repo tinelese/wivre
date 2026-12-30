@@ -10,11 +10,12 @@ import (
 
 // PluginProviderSpec is an opt-in HTTPS channel preset. It cannot execute code or supply credentials.
 type PluginProviderSpec struct {
-	ID       string   `json:"id"`
-	Name     string   `json:"name"`
-	Protocol string   `json:"protocol"`
-	BaseURL  string   `json:"baseURL"`
-	Models   []string `json:"models"`
+	ID       string           `json:"id"`
+	Name     string           `json:"name"`
+	Protocol string           `json:"protocol"`
+	BaseURL  string           `json:"baseURL"`
+	Models   []string         `json:"models"`
+	Quota    *PluginQuotaSpec `json:"quota,omitempty"`
 }
 
 var providerID = regexp.MustCompile(`^[a-z][a-z0-9_-]{0,47}$`)
@@ -35,6 +36,11 @@ func validateProviders(items []PluginProviderSpec) error {
 		u, err := url.Parse(p.BaseURL)
 		if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || len(p.BaseURL) > 1024 {
 			return errors.New("provider requires a plain HTTPS base URL")
+		}
+		if p.Quota != nil {
+			if _, err := p.QuotaEndpoint(); err != nil {
+				return fmt.Errorf("quota for provider %q: %w", p.ID, err)
+			}
 		}
 		if len(p.Models) == 0 || len(p.Models) > 128 {
 			return errors.New("provider requires 1 to 128 model IDs")
