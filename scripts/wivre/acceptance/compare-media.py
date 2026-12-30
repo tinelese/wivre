@@ -55,7 +55,7 @@ for key in runs:
     signatures = [(s["Name"], s["RequestDigest"], s["LogicalBytes"]) for s in rows]
     if index is None:
         index = signatures
-    assert len(index) == 5 and signatures == index
+    assert len(index) == 7 and signatures == index
     summaries = {}
     for row in rows:
         assert row["DatabaseBytes"] > 0
