@@ -71,6 +71,99 @@ async function checkDirectory(page, visit) {
   return samples;
 }
 
+// Edit an existing, enabled channel. The same account is used by an authenticated
+// loopback inference immediately after saving. Only non-sensitive facts are recorded.
+async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
+  await page.setViewportSize({width:1320, height:900});
+  await visit('/channels');
+  await page.getByRole('button', { name: '编辑 · 工作室', exact: true }).first().click();
+  const editor = page.getByTestId('channel-editor');
+  const control = key => editor.getByTestId('channel-' + key);
+  const name = control('name-input');
+  await expect(editor).toBeVisible();
+  await expect(name).toHaveValue('工作室');
+  const credential = control('api-key-input');
+  await expect(credential).not.toBeEditable();
+  assert.ok(!(await credential.inputValue()).includes(mockKey), 'saved credentials must be masked');
+  await control('toggle-key').click();
+  await expect(credential).toBeEditable();
+  assert.ok((await credential.inputValue()).includes(mockKey), 'show key should reveal the saved fixture value');
+  await control('toggle-key').click();
+  await expect(credential).not.toBeEditable();
+  await control('manage-keys').click();
+  await expect(editor.locator('#channel-key-panel')).toBeVisible();
+  await page.getByTestId('close-channel-keys').click();
+  await expect(control('manage-keys')).toBeFocused();
+  await control('metadata-toggle').click();
+  await expect(editor.locator('#channel-metadata')).toBeVisible();
+  await control('metadata-toggle').click();
+  await name.fill('设计工作室');
+  const pages = ['connection', 'models', 'routing', 'runtime', 'reliability'];
+  const sizes = [];
+  const jump = async key => {
+    await control('jump-' + key).click();
+    await expect(control('jump-' + key)).toHaveAttribute('aria-pressed','true');
+    const group = editor.locator('#channel-panel-' + key);
+    await expect(group).toBeVisible();
+    await expect(group.locator('[data-editor-section]:visible')).toHaveCount(2);
+    await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(2);
+    await expect(group.locator('h3').first()).toBeInViewport();
+  };
+  for (const [width,height] of [[1320,900],[390,844],[320,640],[844,390]]) {
+    await page.setViewportSize({width,height});
+    for (const key of pages) {
+      await jump(key);
+      await expect(control('submit-button')).toBeInViewport({ratio: .96});
+      const name = 'editor-' + key + (width === 1320 ? '' : '-' + width);
+      if (width === 1320 || width === 390 || (width === 320 && ['connection','models'].includes(key))) await capture(name);
+      const over = await editor.evaluate(el => {
+        const fields = el.querySelector('.wivre-editor-fields');
+        return Math.round(Math.max(el.scrollWidth-el.clientWidth, fields.scrollWidth-fields.clientWidth));
+      });
+      assert.ok(over <= 1, name + ' has horizontal overflow ' + over);
+      sizes.push({width,height,page:key,overflow:over});
+      if (key === 'models' && [1320,320].includes(width)) {
+        await control('manage-models').click();
+        await expect(editor.locator('#channel-model-panel')).toBeVisible();
+        await capture('editor-model-list-' + width);
+        await page.getByTestId('close-channel-models').click();
+        await expect(control('manage-models')).toBeFocused();
+      }
+    }
+  }
+  await page.setViewportSize({width:1320,height:900});
+  await jump('models');
+  await control('model-input').fill('review-demo');
+  await control('add-model').click();
+  await expect(control('selected-models')).toContainText('review-demo');
+  await jump('reliability');
+  const retries = editor.locator('#channel-retry-count');
+  await retries.fill('-1');
+  await jump('connection');
+  await expect(name).toHaveValue('设计工作室');
+  await control('submit-button').click();
+  await expect(control('jump-reliability')).toHaveAttribute('aria-pressed','true');
+  await expect(retries).toBeFocused();
+  await expect(retries).toHaveAttribute('aria-invalid','true');
+  await capture('editor-validation');
+  await retries.fill('2');
+  await jump('connection');
+  const saved = page.waitForResponse(res => res.request().postData()?.includes('mutation UpdateChannel('),{timeout:14000});
+  await control('submit-button').click();
+  const update = await saved;
+  const input = update.request().postDataJSON().variables.input;
+  assert.ok(!Object.hasOwn(input, 'credentials'), 'editing an unrelated field must omit credentials');
+  const answer = await update.json();
+  assert.ok(!answer.errors && answer.data?.updateChannel?.id === channelID, 'expected a successful channel update');
+  await expect(editor).not.toBeVisible();
+  const {node} = await gql('query($id:ID!){node(id:$id){... on Channel{name supportedModels settings{maxSingleChannelRetries}}}}', {id:channelID});
+  assert.equal(node.name, '设计工作室');
+  assert.ok(node.supportedModels.includes('review-demo'));
+  assert.equal(node.settings.maxSingleChannelRetries, 2);
+  console.log('PASS editing five channel pages at four sizes, masked keys, validation focus, draft changes, retry and model persistence');
+  return {sizes, omittedCredentials: true, validationFocus: true, keyManager: true, modelManager: true, saved: true};
+}
+
 export async function localizedControls({ page, output, base, visit, gql, selectChinese, localProvider, mockKey }) {
   const dest = resolve(output, '../evidence');
   const measurements = [];
@@ -120,6 +213,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
   if (createChannel.status !== 'enabled') {
     await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: createChannel.id });
   }
+  const channelEditor = await editChannel({page, capture, visit, gql, channelID: createChannel.id, mockKey});
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
   const { createAPIKey } = await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}', {
     input: { name: '本机演示', projectID },
@@ -195,7 +289,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
   }
   const directory = await checkDirectory(page, visit);
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
-    measurements, directory, accountChoices: 4, usageTitles: 6, totalTokens: 60,
+    measurements, directory, channelEditor, accountChoices: 4, usageTitles: 6, totalTokens: 60,
   }, null, 2));
   console.log('PASS localized account options, both price pickers, provider query eligibility and six title clicks');
 }
