@@ -260,6 +260,23 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.locator('[data-value=storage]')).toHaveAttribute('aria-current', 'page');
     await expect(page.getByTestId('storage-summary')).toBeVisible();
     await shot('storage');
+    const previousSize = page.viewportSize();
+    await page.setViewportSize({width:1280,height:590});
+    const tree = page.locator('.settings-tree');
+    await expect(tree).toBeVisible();
+    await tree.evaluate(el => { el.scrollTop = 160; });
+    const treePosition = () => tree.evaluate(el => [el.scrollTop, el.clientHeight, el.getBoundingClientRect().y]);
+    const beforeTask = await treePosition();
+    assert.ok(beforeTask[0] > 0, 'settings menu must be independently scrollable');
+    for (const key of ['cleanup', 'location', 'record']) {
+      const task = page.getByTestId('storage-task-' + key);
+      await task.click();
+      await expect(task).toHaveAttribute('aria-pressed', 'true');
+      await page.waitForTimeout(220);
+      assert.deepEqual(await treePosition(), beforeTask, 'first-level settings shifted on ' + key);
+    }
+    console.log('PASS record, cleanup and location preserve first-level menu scroll and geometry');
+    await page.setViewportSize(previousSize);
     await page.emulateMedia({ forcedColors:'active' });
     try {
       const recordButton = page.getByTestId('storage-task-record');

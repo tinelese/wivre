@@ -19,7 +19,7 @@ export function SettingsEditor({ active }: { active: SystemTabDef }) {
         {screen.secondary && <nav className='setting-subpages' aria-label={screen.title}>
           {[screen.key,screen.secondary].map(key => {
             const {url,params,search} = settingRoute(key);
-            return <Link key={key} to={url as never} params={params as never} search={search as never}
+            return <Link key={key} resetScroll={false} to={url as never} params={params as never} search={search as never}
               aria-current={key === active.key ? 'page' : undefined}
               activeProps={{'aria-current':key === active.key ? 'page' : undefined}}>
               {t('wivre.part.' + key)}

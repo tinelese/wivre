@@ -95,25 +95,30 @@ export function OverviewCards({ overview, isLoading, metric, inspect }: Overview
 
   return (
     <section aria-label={t('analytics.title')} className='space-y-2'>
-      <dl className={grid}>
-        {cards.map((card) => (
-          <div key={card.id} data-current={!!card.measure && card.measure === metric}>
-            <dt>
-              {card.measure ? (
-                <button type='button' data-testid={'inspect-' + card.measure}
-                  aria-label={t('analytics.inspect', { metric: card.title })}
-                  onClick={() => inspect(card.measure)}>
-                  <card.icon aria-hidden />{card.title}<ArrowUpRight aria-hidden />
-                </button>
-              ) : <><card.icon aria-hidden />{card.title}</>}
-            </dt>
-            <dd>
-              <strong data-testid={card.id}>{card.value}</strong>
-              {card.description && <span>{card.description}</span>}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className={grid}>
+        {cards.map((card) => {
+          const content = (
+            <>
+              <span className='measure-title'>
+                <card.icon aria-hidden />{card.title}
+                {card.measure && <ArrowUpRight aria-hidden />}
+              </span>
+              <strong id={card.id} data-testid={card.id}>{card.value}</strong>
+              {card.description && <span className='measure-note' id={'note-' + card.id}>{card.description}</span>}
+            </>
+          );
+          if (!card.measure) return <div className='usage-measure' key={card.id}>{content}</div>;
+          return (
+            <button key={card.id} className='usage-measure' type='button'
+              data-testid={'inspect-' + card.measure} aria-pressed={metric === card.measure}
+              aria-label={t('analytics.inspect', { metric: card.title })}
+              aria-describedby={card.description ? card.id + ' note-' + card.id : card.id}
+              onClick={() => inspect(card.measure)}>
+              {content}
+            </button>
+          );
+        })}
+      </div>
       <p className='px-1 text-xs leading-relaxed text-muted-foreground' data-testid='analytics-units'>
         {t('analytics.overview.units', { timezone: overview.timezone, local: Intl.DateTimeFormat().resolvedOptions().timeZone, currency: currencyCode })}
       </p>

@@ -1,4 +1,4 @@
-.wivre-system { width:100%; min-width:0; max-width:95rem; margin-inline:auto; container:system / inline-size; padding:0 clamp(1rem,2.6vw,3rem) 3rem; }
+.wivre-system { width:100%; min-width:0; max-width:95rem; margin-inline:auto; container:system / inline-size; padding:0 clamp(1rem,2.6vw,3rem); flex:1 1 0; min-height:0; }
 .wivre-settings-pane { min-width:0; container:settings-pane / inline-size; overflow-wrap:anywhere; }
 .wivre-edit-body [data-slot=card] { border:0; background:none; border-block-start:1px solid var(--border); border-radius:0; box-shadow:none; min-width:0; gap:1rem; padding-block:1.4rem; margin:0; backdrop-filter:none; }
 .wivre-edit-body [data-slot=card] > :is([data-slot=card-header],[data-slot=card-content],[data-slot=card-footer]) { padding-inline:0; min-width:0; }
@@ -66,7 +66,16 @@
 .wivre-providers {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:0 1.35rem}
 .wivre-providers > div {min-height:3rem;border-bottom:1px solid var(--border)}
 .wivre-providers label {flex:1;min-height:3rem}
-.wivre-storage .wivre-backup-actions {scroll-margin-top:.75rem}
+.wivre-storage .wivre-backup-actions {
+  display:flex;flex-wrap:wrap;gap:.35rem;border-bottom:1px solid var(--border);
+}
+.wivre-storage .wivre-backup-actions button {
+  min-height:2.75rem;border:0;border-bottom:2px solid transparent;border-radius:0;
+  padding:.4rem .85rem;gap:.4rem;color:var(--muted-foreground);
+}
+.wivre-storage .wivre-backup-actions button[aria-pressed=true] {
+  border-bottom-color:var(--primary);color:var(--foreground);background:transparent;font-weight:650;
+}
 .wivre-access-list { display:grid; gap:.75rem; padding-bottom:1.5rem; }
 .wivre-access-heading { display:flex; gap:.6rem; align-items:center; }
 .wivre-access-heading output { background:var(--accent); color:var(--accent-foreground); border-radius:2rem; padding:.15rem .65rem; font-variant-numeric:tabular-nums; }
@@ -126,7 +135,7 @@
 .wivre-settings {display:grid; grid-template-columns:clamp(13.5rem,23%,17rem) minmax(0,1fr); align-items:start; gap:clamp(1.25rem,3cqi,3rem); max-width:80rem; margin:auto}
 .settings-directory {min-width:0; position:sticky; top:0; z-index:4; align-self:start}
 .settings-mobile {display:none}
-.settings-tree {max-height:calc(100dvh - 4.4rem); padding:0 .75rem 1.4rem 0; overflow:auto; scrollbar-width:thin; overscroll-behavior:contain}
+.settings-tree {max-height:100%; overflow-anchor:none; padding:0 .75rem 1.4rem 0; overflow:auto; scrollbar-width:thin; overscroll-behavior:contain}
 .settings-search {position:sticky;top:0;z-index:1;padding:.95rem 0 .6rem;display:flex;align-items:center;background:var(--background)}
 .settings-search input {padding-inline:2.35rem;min-height:2.7rem;border-radius:.85rem;background:var(--card)}
 .settings-search > svg {position:absolute;inset-inline-start:.75rem;pointer-events:none}
@@ -154,8 +163,16 @@
 @media(pointer:coarse) {
   .settings-tree a, .setting-subpages :is(a,button) {min-height:3rem}
 }
+/* The two scroll regions have independent geometry. Changing a short editor
+   into a long one cannot move the navigation or its scrollbar. */
+@container system (width > 49rem) {
+  .wivre-settings {height:100%;min-height:0;grid-template-rows:minmax(0,1fr);align-items:stretch}
+  .settings-directory {position:static;min-height:0;align-self:stretch}
+  .settings-tree,.wivre-settings-pane {height:100%;scrollbar-gutter:stable;overscroll-behavior:contain}
+  .wivre-settings-pane {overflow-y:auto;min-height:0;overflow-anchor:none;padding:0 .8rem 2.5rem .25rem}
+}
 @container system (max-width:49rem) {
-  .wivre-settings {display:block}
+  .wivre-settings {display:block;padding-bottom:3rem}
   .settings-directory {position:static}
   .settings-mobile {display:flex}
   .settings-mobile button {min-height:3rem;padding-inline:0;color:var(--primary);font-weight:600}
@@ -206,7 +223,7 @@
 }
 @container settings-pane (max-width:31rem) {
   .wivre-storage .wivre-backup-actions {gap:.3rem;margin-bottom:.55rem}
-  .wivre-storage .wivre-backup-actions button {flex-direction:row;min-height:3rem;padding:.45rem .15rem;gap:.3rem;font-size:.88rem}
+  .wivre-storage .wivre-backup-actions button {flex:1 0 auto;flex-direction:row;min-height:3rem;padding:.45rem .15rem;gap:.3rem;font-size:.88rem}
   .wivre-storage .wivre-backup-actions button svg {width:1rem;height:1rem}
 }
 @container settings-pane (max-width:20rem) {
