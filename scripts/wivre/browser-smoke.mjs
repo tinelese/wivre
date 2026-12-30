@@ -855,6 +855,46 @@ try {
     if (channel.status !== 'enabled')
       await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: channel.id });
     console.log('PASS provider preset, credential lock, channel submission');
+    if (extras) {
+      const original = (await gql('query($id:ID!){node(id:$id){...on Channel{supportedModels}}}',{id:channel.id})).node.supportedModels;
+      const changeModels = supportedModels => gql('mutation($id:ID!,$input:UpdateChannelInput!){updateChannel(id:$id,input:$input){id}}',
+        {id:channel.id, input:{supportedModels}});
+      await changeModels([...new Set([...original,'deepseek-v4-flash','unpriced-fixture'])]);
+      const quotes = (await gql('query($id:ID!){automaticChannelPrices(channelId:$id){modelID source price{items{itemCode}}}}',{id:channel.id})).automaticChannelPrices;
+      assert.equal(quotes.find(row=>row.modelID==='unpriced-fixture').price,null);
+      assert.equal(quotes.find(row=>row.modelID==='deepseek-v4-flash').source,'catalog');
+      const prev = page.viewportSize();
+      await page.setViewportSize({width:1320,height:900});
+      await visit('/channels');
+      await page.getByTestId('row-actions').first().click();
+      await page.getByRole('menuitem',{name:'Model Price',exact:true}).click();
+      const dialog = page.getByTestId('channel-price-dialog');
+      await expect(dialog.getByTestId('price-links').locator('li[data-source=catalog]')).toContainText(['deepseek-v4-flash']);
+      await expect(dialog.getByTestId('price-links').locator('li[data-source=unmatched]')).toContainText(['unpriced-fixture']);
+      await shot('price-automatic');
+      await dialog.getByTestId('price-custom').click();
+      for (const width of [1320,820,390]) {
+        await page.setViewportSize({width,height:860});
+        const input = dialog.getByTestId('price-provider').locator('input');
+        await input.click();
+        const popup = dialog.locator('[data-slot=popover-content]:visible').last();
+        await expect(popup).toBeVisible();
+        await expect.poll(()=>popup.evaluate(el=>{
+          const box=el.getBoundingClientRect(), modal=el.closest('[role=dialog]').getBoundingClientRect();
+          return box.left>=Math.max(0,modal.left)+4 && box.top>=Math.max(0,modal.top)+3 &&
+            box.right<=Math.min(innerWidth,modal.right)-4 && box.bottom<=Math.min(innerHeight,modal.bottom)-3;
+        }),{message:'price provider list clipped at '+width}).toBe(true);
+        await shot('price-picker-'+width);
+        await page.keyboard.press('Escape');
+        await expect(popup).toHaveCount(0);
+        await expect(dialog).toBeVisible();
+      }
+      await page.keyboard.press('Escape');
+      await expect(dialog).toHaveCount(0);
+      await page.setViewportSize(prev);
+      await changeModels(original);
+      console.log('PASS automatic USD references, unpriced models and price dropdown containment');
+    }
     projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
     const key = (
       await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}', {

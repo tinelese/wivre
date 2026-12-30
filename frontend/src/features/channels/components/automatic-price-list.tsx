@@ -1,0 +1,59 @@
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { type PriceLink, useAutomaticPrices } from '../data/automatic-prices';
+
+export function AutomaticPriceList({ channel, overrides, currency, onCustomize }: {
+  channel: string;
+  overrides: Set<string>;
+  currency?: string;
+  onCustomize: (link: PriceLink) => void;
+}) {
+  const { t } = useTranslation();
+  const references = useAutomaticPrices(channel);
+  if (references.isPending) return <p role='status'>{t('common.loading')}</p>;
+  if (references.isError) return <div role='alert'>
+    {t('price.auto.failed')} <Button type='button' variant='outline' onClick={() => void references.refetch()}>{t('common.buttons.retry')}</Button>
+  </div>;
+
+  const links = references.data;
+  const linked = links.filter(row => row.price && !overrides.has(row.modelID)).length;
+  const pending = links.filter(row => !row.price && !overrides.has(row.modelID)).length;
+  return (
+    <section className='min-h-0 flex-1 overflow-y-auto pr-1' data-testid='price-links' aria-label={t('price.auto.title')}>
+      <p className='text-sm font-medium'>{t('price.auto.summary', { linked, pending })}</p>
+      <p className='mt-1 mb-3 text-sm text-muted-foreground'>{t('price.auto.help')}</p>
+      <ul className='divide-y'>
+        {links.map(link => {
+          const custom = overrides.has(link.modelID);
+          const source = custom ? 'override' : link.source;
+          const rate = (code: string) => link.price?.items.find(item => item.itemCode === code)?.pricing.usagePerUnit?.toString() ?? '—';
+          return (
+            <li key={link.modelID} data-source={source} className='flex flex-wrap items-center gap-2 py-3'>
+              <div className='min-w-0 flex-1 basis-48'>
+                <strong className='block text-sm font-semibold [overflow-wrap:anywhere]'>{link.modelID}</strong>
+                <div className='text-sm text-muted-foreground [overflow-wrap:anywhere]'>
+                  {t('price.auto.' + source)}
+                  {!custom && link.provider && ' · ' + link.provider}
+                  {!custom && link.referenceModel && link.modelID !== link.referenceModel && ' / ' + link.referenceModel}
+                </div>
+              </div>
+              {!custom && link.price && (
+                <div className='min-w-0 flex-1 basis-52 text-sm tabular-nums'>
+                  {t('price.auto.unit', { input: rate('prompt_tokens'), output: rate('completion_tokens'),
+                    currency: link.source === 'catalog' ? 'USD' : currency ?? '' })}
+                  {link.contextThresholds.length > 0 && <p className='text-xs text-muted-foreground'>
+                    {t('price.auto.context', { sizes: link.contextThresholds.join(' / ') })}
+                  </p>}
+                </div>
+              )}
+              {!custom && <Button type='button' variant='outline' size='sm' className='min-h-10'
+                aria-label={t('price.auto.customize') + ' · ' + link.modelID} onClick={() => onCustomize(link)}>
+                {t('price.auto.customize')}
+              </Button>}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

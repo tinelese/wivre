@@ -51,8 +51,9 @@ async function loadProvidersCatalog(filtered: boolean): Promise<ProvidersCatalog
   }
 }
 
-export function useProvidersCatalog(filtered: boolean) {
+export function useProvidersCatalog(filtered: boolean, enabled = true) {
   return useQuery({
+    enabled,
     queryKey: ['providers-catalog', filtered],
     queryFn: () => loadProvidersCatalog(filtered),
     staleTime: 5 * 60 * 1000,
@@ -65,8 +66,8 @@ export function useProvidersCatalog(filtered: boolean) {
   });
 }
 
-export function useProvidersData() {
-  const query = useProvidersCatalog(false);
+export function useProvidersData(enabled = true) {
+  const query = useProvidersCatalog(false, enabled);
   return {
     ...query,
     data: query.data?.data ?? fallbackProvidersData,
