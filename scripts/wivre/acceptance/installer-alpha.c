@@ -35,6 +35,8 @@ static int inspect(HWND h,int pass) {
         pass,r.right,r.bottom,stride,low,high);
     result=0;
 done:
+    if (result) fprintf(stderr,"Glass pass %d failed, bounds %ldx%ld, stride %d, alpha %d..%d\n",
+        pass,r.right,r.bottom,stride,low,high);
     if (buffer) EndBufferedPaint(buffer,FALSE);
     DeleteDC(target);
     return result;
@@ -42,11 +44,14 @@ done:
 
 int main(void) {
     dpi=96;
-    if (FAILED(BufferedPaintInit())) return 1;
-    HWND root=CreateWindowW(L"STATIC",L"",WS_POPUP,0,0,WIDTH,HEIGHT,NULL,NULL,NULL,NULL);
-    HWND ribbon=CreateWindowW(L"STATIC",L"",WS_CHILD,FLOW_START,0,WIDTH-FLOW_START,80,root,NULL,NULL,NULL);
-    HWND bar=CreateWindowW(L"STATIC",L"",WS_CHILD,PAD,BODY+40,CONTENT,BAND_HEIGHT,root,NULL,NULL,NULL);
-    if (!root || !ribbon || !bar || !SetPropW(root,L"WivreAcrylic",(HANDLE)1)) return 1;
+    if (FAILED(BufferedPaintInit())) return 11;
+    HINSTANCE instance=GetModuleHandleW(NULL);
+    HWND root=CreateWindowW(L"STATIC",L"",WS_POPUP,0,0,WIDTH,HEIGHT,NULL,NULL,instance,NULL);
+    HWND ribbon=CreateWindowW(L"STATIC",L"",WS_CHILD,FLOW_START,0,WIDTH-FLOW_START,80,root,NULL,instance,NULL);
+    HWND bar=CreateWindowW(L"STATIC",L"",WS_CHILD,PAD,BODY+40,CONTENT,BAND_HEIGHT,root,NULL,instance,NULL);
+    if (!root) return 12;
+    if (!ribbon || !bar) return 13;
+    if (!SetPropW(root,L"WivreAcrylic",(HANDLE)1)) return 14;
     int error=inspect(root,GLASS_FACE) || inspect(ribbon,GLASS_CURRENT) || inspect(bar,GLASS_PROGRESS);
     DestroyWindow(root);
     BufferedPaintUnInit();
