@@ -68,3 +68,18 @@ for key in runs:
         summaries[row["Name"]] = row
     owners[key] = summaries
 (root / "owners.json").write_text(json.dumps(owners, indent=2) + "\n")
+
+# Count the entire three-screenshot sequence including initial uploads,
+# the upgrade headers and control frames received by the local provider.
+loop = {}
+index = None
+for key in runs:
+    rows = json.loads((root / f"loop-{key}.json").read_text())
+    signatures = [(s["Turn"], s["InputSHA"], s["InboundJSON"]) for s in rows]
+    if index is None:
+        index = signatures
+    assert len(index) == 412 and signatures == index, "different tool loops"
+    assert all(s["OutTCP"] > 0 and s["CompleteUS"] >= s["FirstUS"] > 0 for s in rows)
+    loop[key] = summary(rows)
+    assert loop[key]["deltas"] == (410 if key.startswith("current") else 0)
+(root / "loop.json").write_text(json.dumps(loop, indent=2) + "\n")
