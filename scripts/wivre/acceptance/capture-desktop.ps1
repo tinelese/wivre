@@ -135,8 +135,12 @@ function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
         foreach ($target in 976,1320) {
             $outer = $target + $border
             $left = $work.Right - $outer - 12
+            # DefWindowProc limits the default tracking width to the desktop.
+            # Suppress WM_WINDOWPOSCHANGING only for off-screen fixture sizing.
+            # Pointer input, hit tests and the subsequent drag are unmodified.
+            $place = if ($outer -gt $work.Width) { 0x0440 } else { 0x0040 }
             foreach ($ratio in 0.50,0.33) {
-                if (![WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$left,$original.Y,$outer,$original.Height,0x0040)) {
+                if (![WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$left,$original.Y,$outer,$original.Height,$place)) {
                     throw "Could not resize the workspace to $target"
                 }
                 Start-Sleep -Milliseconds 600
