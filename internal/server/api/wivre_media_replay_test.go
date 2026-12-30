@@ -410,6 +410,11 @@ func TestWivreMediaLoop(t *testing.T) {
 		})
 	})
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+	// This lean protocol fixture does not run the application setup wizard.
+	// Give both builds the primary database storage created by a real setup.
+	storage := client.DataStorage.Create().SetName("primary").SetDescription("loop").
+		SetPrimary(true).SetType("database").SetSettings(&objects.DataStorageSettings{}).SaveX(ctx)
+	require.NoError(t, handlers.SystemService.SetDefaultDataStorageID(ctx, storage.ID))
 	conn := responsesIntegrationDial(t, responsesIntegrationGateway(t, client, handlers, project))
 	db := client.Driver().(*entsql.Driver).DB()
 	startBytes := mediaLoopPages(t, db)
