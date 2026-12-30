@@ -1317,7 +1317,7 @@ func suffixStartsWithResponseOutput(suffix []any) bool {
 func buildWebSocketCreatePayload(body []byte) (map[string]any, error) {
 	payload := map[string]any{}
 	if len(body) > 0 {
-		decoded, err := decodeJSONValue(bytes.NewReader(body))
+		decoded, err := decodeJSONValue(bytes.NewBuffer(body))
 		if err != nil {
 			return nil, fmt.Errorf("failed to decode responses request body: %w", err)
 		}

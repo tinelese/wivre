@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"bytes"
 	"context"
 	"crypto/cipher"
 	"crypto/sha256"
@@ -139,14 +140,8 @@ func (m *responsesAgentTransport) OnOutboundRawRequest(ctx context.Context, requ
 			}
 		}
 	}
-	paths := []string{"tools"}
-	for i, item := range gjson.GetBytes(request.Body, "input").Array() {
-		if item.Get("type").String() == "additional_tools" {
-			paths = append(paths, fmt.Sprintf("input.%d.tools", i))
-		}
-	}
 	body := request.Body
-	for _, path := range paths {
+	for _, path := range responsesAgentToolPaths(body) {
 		for i, namespace := range gjson.GetBytes(body, path).Array() {
 			if namespace.Get("type").String() != "namespace" {
 				continue
@@ -194,6 +189,20 @@ func (m *responsesAgentTransport) OnOutboundRawRequest(ctx context.Context, requ
 		updated.JSONBody = body
 	}
 	return &updated, nil
+}
+
+// Inspect ordinary tools on every request, but avoid materializing all
+// historical images when the input cannot contain additional declarations.
+func responsesAgentToolPaths(body []byte) []string {
+	paths := []string{"tools"}
+	if bytes.Contains(body, []byte(`"additional_tools"`)) || bytes.Contains(body, []byte(`\u`)) {
+		for i, item := range gjson.GetBytes(body, "input").Array() {
+			if item.Get("type").String() == "additional_tools" {
+				paths = append(paths, fmt.Sprintf("input.%d.tools", i))
+			}
+		}
+	}
+	return paths
 }
 
 func (m *responsesAgentTransport) confirm(ctx context.Context) error {

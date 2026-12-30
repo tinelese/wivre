@@ -24,3 +24,11 @@ func TestWivreCompactionEnvelopeKeepsEscapedCheckpoint(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestWivreToolDeclarationPaths(t *testing.T) {
+	for _, name := range []string{"additional_tools", `\u0061dditional_tools`} {
+		body := []byte(`{"tools":[],"input":[{"type":"message"},{"type":"` + name + `","tools":[]}]}`)
+		require.Equal(t, []string{"tools", "input.1.tools"}, responsesAgentToolPaths(body))
+	}
+	require.Equal(t, []string{"tools"}, responsesAgentToolPaths([]byte(`{"input":[{"content":"additional_tools"}]}`)))
+}

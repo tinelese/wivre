@@ -624,8 +624,10 @@ func (s *responsesWebSocketSession) prepareRequest(
 	rawRequest *http.Request,
 	message []byte,
 ) (*httpclient.Request, *responsesWebSocketWarmup, *httpclient.Error) {
-	var payload map[string]json.RawMessage
-	if err := json.Unmarshal(message, &payload); err != nil || payload == nil {
+	// This call only edits the outer map. Retained warm-ups clone their
+	// values, and the rewritten transport body has its own allocation.
+	payload, err := responses.ReadRequestFields(message)
+	if err != nil || payload == nil {
 		return nil, nil, invalidResponsesWebSocketRequest("invalid response.create JSON payload", "")
 	}
 
