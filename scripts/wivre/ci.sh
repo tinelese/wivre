@@ -428,6 +428,10 @@ case "$phase" in
     android) android ;;
     backend) offline_go ;;
     storage-lab) storage_lab || exit 1 ;;
+    storage-engines)
+        mkdir -p "$OUT/evidence"
+        check storage-engines bash scripts/wivre/acceptance/storage-engines.sh "$OUT/evidence" || exit 1
+        ;;
     linux) pack_web || exit 1; server || exit 1; desktop || exit 1; native_tests ;;
     desktop) pack_web || exit 1; desktop ;;
     review)
