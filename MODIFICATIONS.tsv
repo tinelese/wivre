@@ -1598,6 +1598,7 @@ edited	internal/server/api/system.go	internal/server/api/system.go
 edited	internal/server/api/system_storage.go	internal/server/api/system_storage.go
 edited	internal/server/api/typesafe.go	internal/server/api/typesafe.go
 edited	internal/server/api/upstream_error_policy.go	internal/server/api/upstream_error_policy.go
+added	-	internal/server/api/wivre_media_replay_test.go
 added	-	internal/server/api/wivre_responses_relay_test.go
 added	-	internal/server/api/wivre_test.go
 edited	internal/server/api/xai.go	internal/server/api/xai.go
@@ -3311,6 +3312,7 @@ added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/compare-media.py
 added	-	scripts/wivre/acceptance/compare-storage.py
 added	-	scripts/wivre/acceptance/container.sh
 added	-	scripts/wivre/acceptance/desktop_restore.py

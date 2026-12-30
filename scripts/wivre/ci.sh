@@ -225,6 +225,26 @@ storage_lab() {
     done
     check storage-compare python3 -B scripts/wivre/acceptance/compare-storage.py "$OUT/evidence"
 }
+# A single job owns both binaries. The same inputs, test harness, CPU and
+# memory limits are used in both orders. No client data or hosted provider.
+matched_replay() {
+    local ref="$RUNNER_TEMP/source-baseline" label tree version
+    check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" beta25 || return 1
+    mkdir -p "$OUT/evidence"
+    cp internal/server/api/wivre_media_replay_test.go "$ref/internal/server/api/"
+    for version in current beta25; do
+        tree="$ref"
+        if [[ $version == current ]]; then tree="$PWD"; fi
+        check "prepare-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version.test" ./internal/server/api || return 1
+    done
+    for label in beta25-1 current-1 current-2 beta25-2; do
+        version="${label%-*}"
+        check "media-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
+            WIVRE_MEDIA_REPORT="$OUT/evidence/media-$label.json" "$OUT/$version.test" \
+            -test.v -test.timeout=8m -test.run '^TestWivreMediaReplay$' || return 1
+    done
+    check media-comparison python3 -B scripts/wivre/acceptance/compare-media.py "$OUT/evidence" || return 1
+}
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
     if check storage-matrix env WIVRE_STORAGE_MATRIX=1 go test -mod=readonly -count=1 -v -timeout 10m \
@@ -428,6 +448,7 @@ case "$phase" in
     android) android ;;
     backend) offline_go ;;
     storage-lab) storage_lab || exit 1 ;;
+    replay) matched_replay || exit 1 ;;
     storage-engines)
         mkdir -p "$OUT/evidence"
         check storage-engines bash scripts/wivre/acceptance/storage-engines.sh "$OUT/evidence" || exit 1
