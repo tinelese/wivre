@@ -74,7 +74,8 @@ export function StorageSettings() {
     </section>
     <div className='wivre-backup-actions' role='group' aria-label={t('wivre.setting.storage')}>
       {tabs.map(({key,Icon}) => key === 'location' && !canLocate ? null :
-        <button type='button' key={key} data-testid={'storage-task-' + key} aria-pressed={task===key}
+        <button type='button' key={key} data-testid={'storage-task-' + key} id={'storage-task-' + key}
+          aria-pressed={task===key} aria-controls='storage-task-content'
           onClick={event => {
             setTask(key);
             if (key === 'location') setVisitedLocation(true);
@@ -86,11 +87,13 @@ export function StorageSettings() {
           <Icon size={17} aria-hidden/>{t('wivre.storage.' + key)}
         </button>)}
     </div>
-    <div hidden={task==='location'}><StoragePolicySettings cleanup={task==='cleanup'}/></div>
-    {canLocate && visitedLocation && <fieldset className='min-w-0' disabled={!canWrite} hidden={task!=='location'}>
-      <StorageLocation/>
-      <div id='storage-video'><VideoStorageSettings/></div>
-    </fieldset>}
+    <section id='storage-task-content' aria-labelledby={'storage-task-' + task}>
+      <div hidden={task==='location'}><StoragePolicySettings cleanup={task==='cleanup'}/></div>
+      {canLocate && visitedLocation && <fieldset className='min-w-0' disabled={!canWrite} hidden={task!=='location'}>
+        <StorageLocation/>
+        <div id='storage-video'><VideoStorageSettings/></div>
+      </fieldset>}
+    </section>
   </div></SharedDraftGuard>;
 }
 

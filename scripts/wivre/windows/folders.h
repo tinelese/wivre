@@ -1,6 +1,6 @@
 // Use a modal owned panel so Tab, Esc and screen readers keep their normal
 // dialog behavior. Browsing never creates a folder or changes NSIS on cancel.
-enum { ADDRESS=5101, UP, OPEN, HOME, PROGRAMS, DRIVES, LIST, NOTE };
+enum { ADDRESS=5101, UP, OPEN, HOME, PROGRAMS, DRIVES, LIST, NOTE, LIST_TITLE };
 typedef struct {
     HWND path;
     WCHAR current[MAX_PATH];
@@ -39,6 +39,7 @@ static void showFolders(HWND dlg,FolderState *s,const WCHAR *path) {
         return;
     }
     s->drives=FALSE;
+    SetDlgItemTextW(dlg,LIST_TITLE,tr(L"Folders",L"文件夹"));
     StringCchCopyW(s->current,ARRAYSIZE(s->current),full);
     SetDlgItemTextW(dlg,ADDRESS,full);
     SendMessage(list,WM_SETREDRAW,FALSE,0);
@@ -65,6 +66,7 @@ static void drives(HWND dlg,FolderState *s) {
         if ((mask & (1u<<i)) && GetDriveTypeW(name)==DRIVE_FIXED) SendMessageW(list,LB_ADDSTRING,0,(LPARAM)name);
     }
     s->drives=TRUE;
+    SetDlgItemTextW(dlg,LIST_TITLE,tr(L"Drives",L"磁盘"));
     SetDlgItemTextW(dlg,ADDRESS,L"");
     note(dlg,tr(L"Choose a drive to browse.",L"选择要浏览的磁盘。"));
 }
@@ -136,13 +138,15 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         folderButton(dlg,tr(L"Home",L"用户目录"),HOME,35,202,137,35);
         folderButton(dlg,tr(L"Programs",L"应用目录"),PROGRAMS,35,241,137,35);
         folderButton(dlg,tr(L"Drives",L"本机磁盘"),DRIVES,35,280,137,35);
+        // Windows UI Automation obtains a list box name from a preceding
+        // label. WM_SETTEXT on the list itself is ignored by that provider.
+        child(dlg,L"STATIC",tr(L"Folders",L"文件夹"),SS_LEFT,LIST_TITLE,184,157,399,21,0);
         HWND list=child(dlg,L"LISTBOX",L"",WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_SORT|LBS_OWNERDRAWFIXED|
-            LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,163,399,132,0);
+            LBS_HASSTRINGS|LBS_NOINTEGRALHEIGHT,LIST,184,179,399,118,0);
         SetWindowSubclass(list,folderKeys,1,0);
         SetWindowSubclass(edit,folderKeys,1,0);
         SetWindowTheme(list,contrastMode ? NULL : L"DarkMode_Explorer",NULL);
-        SetWindowTextW(list,tr(L"Folders",L"文件夹"));
-        SendMessage(list,LB_SETITEMHEIGHT,0,px(32));
+        SendMessage(list,LB_SETITEMHEIGHT,0,px(29));
         child(dlg,L"STATIC",L"",SS_LEFT|SS_NOPREFIX,NOTE,184,300,394,36,0);
         folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,360,116,46);
         folderButton(dlg,tr(L"Use folder",L"选择此目录"),IDOK,422,360,162,46);
@@ -169,7 +173,7 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     case WM_CTLCOLORLISTBOX: return (INT_PTR)material((HWND)l,(HDC)w);
     case WM_CTLCOLOREDIT: return (INT_PTR)fieldMaterial((HDC)w);
     case WM_MEASUREITEM:
-        ((MEASUREITEMSTRUCT*)l)->itemHeight=px(32);
+        ((MEASUREITEMSTRUCT*)l)->itemHeight=px(29);
         return TRUE;
     case WM_DRAWITEM:
         folderItem((DRAWITEMSTRUCT*)l);

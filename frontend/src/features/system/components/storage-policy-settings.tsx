@@ -316,10 +316,11 @@ export function StoragePolicySettings({ cleanup }: { cleanup: boolean }) {
               <div key={key} className='flex items-start justify-between gap-4 rounded-lg border p-4'>
                 <div className='space-y-1'>
                   <Label htmlFor={id}>{t(`system.storage.policy.${key}.label`)}</Label>
-                  <p className='text-muted-foreground text-sm'>{t(`system.storage.policy.${key}.description`)}</p>
+                  <p id={id + '-help'} className='text-muted-foreground text-sm'>{t(`system.storage.policy.${key}.description`)}</p>
                 </div>
                 <Switch
                   id={id}
+                  aria-describedby={id + '-help'}
                   className='mt-0.5 shrink-0'
                   checked={storagePolicyState[key]}
                   onCheckedChange={(checked) => setDraft({ ...draft, [key]: checked })}
