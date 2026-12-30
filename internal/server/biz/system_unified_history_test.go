@@ -16,6 +16,7 @@ import (
 	"github.com/tinelese/wivre/internal/contexts"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/enttest"
+	"github.com/tinelese/wivre/internal/ent/schema/schematype"
 	"github.com/tinelese/wivre/internal/ent/system"
 )
 
@@ -147,8 +148,9 @@ func TestUnifiedSnapshotRechecksMissingKeysAndVerifiesBeforeCommit(t *testing.T)
 		calls = append(calls, key)
 		if key == alias {
 			// Simulate collection between the key projection and the writer.
-			_, err := client.System.Delete().Where(system.KeyHasSuffix(block)).Exec(ctx)
+			removed, err := client.System.Delete().Where(system.KeyHasSuffix(block)).Exec(schematype.SkipSoftDelete(ctx))
 			require.NoError(t, err)
+			require.Equal(t, 1, removed)
 		}
 		return "new", nil
 	}
@@ -173,4 +175,14 @@ func TestUnifiedSnapshotRechecksMissingKeysAndVerifiesBeforeCommit(t *testing.T)
 	require.Empty(t, stored)
 	require.Error(t, service.PublishUnifiedSnapshot(ctx, []string{"block:bad"}, seal, verify))
 	require.Error(t, service.PublishUnifiedSnapshot(t.Context(), keys, seal, verify))
+
+	// A removed key that is still reserved must not be resurrected, nor
+	// may the caller observe a successful commit missing this block.
+	removed, err := client.System.Delete().Where(system.KeyHasSuffix(block)).Exec(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, removed)
+	require.ErrorContains(t, service.PublishUnifiedSnapshot(ctx, []string{extra, block}, seal, verify), "record was removed")
+	stored, err = service.LoadUnifiedHistory(ctx, []string{extra, block})
+	require.NoError(t, err)
+	require.Empty(t, stored)
 }
