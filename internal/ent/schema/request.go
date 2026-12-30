@@ -3,6 +3,7 @@ package schema
 import (
 	"entgo.io/contrib/entgql"
 	"entgo.io/ent"
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/entsql"
 	"entgo.io/ent/schema"
 	"entgo.io/ent/schema/edge"
@@ -104,6 +105,14 @@ func (Request) Fields() []ent.Field {
 			Optional().
 			Comment("Response headers sent to the client, with sensitive values masked"),
 		// e.g: the provider response with Claude format, but the user expects the response with OpenAI format, the response_body is the OpenAI response format.
+		field.Bytes("response_frame").Optional().Sensitive().
+			SchemaType(map[string]string{dialect.MySQL: "longblob"}).
+			Annotations(entgql.Skip(entgql.SkipAll)).
+			Comment("Wivre response frame, read with the corresponding response_body marker"),
+		field.Bytes("response_chunks_frame").Optional().Sensitive().
+			SchemaType(map[string]string{dialect.MySQL: "longblob"}).
+			Annotations(entgql.Skip(entgql.SkipAll)).
+			Comment("Wivre stream frame, read independently of the final response"),
 		field.JSON("response_body", objects.JSONRawMessage{}).Optional().Annotations(
 			entgql.Directives(forceResolver()),
 		),
