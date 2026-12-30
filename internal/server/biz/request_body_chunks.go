@@ -472,7 +472,22 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 			// Avoid transferring the same large repeated block for every
 			// reference on long histories.
 			rows, err := query.WithChunk(func(q *ent.RequestBodyChunkQuery) {
-				q.Where(requestbodychunk.ProjectIDEQ(projectID))
+				if client.Driver().Dialect() != dialect.SQLite {
+					q.Where(requestbodychunk.ProjectIDEQ(projectID))
+					return
+				}
+				// The eager loader adds id IN (...). With many IDs, SQLite
+				// otherwise seeks the project/hash index by project alone,
+				// scanning every block in that project for every body.
+				// Unary + excludes only this term from index selection. The
+				// column and bound value are both integers, and SQL still
+				// enforces project isolation before returning any block.
+				// https://sqlite.org/optoverview.html#uplus
+				q.Where(func(s *sql.Selector) {
+					s.Where(sql.P(func(b *sql.Builder) {
+						b.WriteString("+").Ident(s.C(requestbodychunk.FieldProjectID)).WriteString(" = ").Arg(projectID)
+					}))
+				})
 			}).All(hostCtx)
 			if err != nil {
 				return nil, fmt.Errorf("load Wivre history: %w", err)
