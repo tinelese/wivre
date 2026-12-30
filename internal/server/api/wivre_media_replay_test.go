@@ -532,13 +532,15 @@ func TestWivreMediaLoop(t *testing.T) {
 	clientMode := os.Getenv("WIVRE_LOOP_CLIENT")
 	var conn *websocket.Conn
 	var clientBytes atomic.Int64
-	if clientMode == "" {
-		conn = responsesIntegrationDial(t, gateway)
-	} else {
+	if clientMode != "" {
 		require.NotEmpty(t, volume)
 		require.Contains(t, []string{"complete", "continued"}, clientMode)
 		require.False(t, baseline)
+	}
+	if volume != "" {
 		conn = mediaDial(t, gateway, &clientBytes)
+	} else {
+		conn = responsesIntegrationDial(t, gateway)
 	}
 	db := client.Driver().(*entsql.Driver).DB()
 	startBytes := mediaLoopPages(t, db)
@@ -551,7 +553,7 @@ func TestWivreMediaLoop(t *testing.T) {
 	intent := sha256.New()
 	var lastID string
 	var cpuTicks int64
-	if clientMode != "" {
+	if volume != "" {
 		cpuTicks = mediaCPUTicks(t)
 	}
 	for step := 1; step <= rounds; step++ {
@@ -649,9 +651,11 @@ func TestWivreMediaLoop(t *testing.T) {
 			OutJSON: len(got.data), OutTCP: got.wire, Delta: previous != "", FirstUS: first.Microseconds(),
 			CompleteUS: total.Microseconds(), AllocBytes: after.TotalAlloc - before.TotalAlloc,
 		})
-		if clientMode != "" {
-			sample := &samples[len(samples)-1]
+		sample := &samples[len(samples)-1]
+		if volume != "" {
 			sample.ClientTCP = clientBytes.Swap(0)
+		}
+		if clientMode != "" {
 			sample.LogicalSHA = fmt.Sprintf("%x", intent.Sum(nil))
 			// Compare all upstream fields and the complete returned output,
 			// including tool IDs, arguments and content outside timed spans.
@@ -676,7 +680,7 @@ func TestWivreMediaLoop(t *testing.T) {
 	}, 5*time.Second, 20*time.Millisecond)
 	require.Empty(t, requests)
 
-	if clientMode != "" {
+	if volume != "" {
 		cpuTicks = mediaCPUTicks(t) - cpuTicks
 		require.Positive(t, cpuTicks)
 	}
@@ -739,7 +743,7 @@ func TestWivreMediaLoop(t *testing.T) {
 			"verifiedInputBytes": inputBytes, "executionBytes": executionBytes, "pairs": rounds, "readUS": times,
 			"blocks": client.RequestBodyChunk.Query().CountX(ctx), "references": client.RequestBodyChunkRef.Query().CountX(ctx),
 		}
-		if clientMode != "" {
+		if volume != "" {
 			stats["cpuTicks"] = cpuTicks
 		}
 		if tableBytes := mediaLoopTables(db); len(tableBytes) != 0 {

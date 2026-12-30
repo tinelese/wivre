@@ -265,6 +265,8 @@ matched_replay() {
     local ref="$RUNNER_TEMP/source-baseline" label tree version scale="" time_limit=15m cold_limit=10m
     if [[ ${1:-} == volume ]]; then
         scale=screen
+        mkdir -p "$OUT/evidence"
+        getconf CLK_TCK >"$OUT/evidence/ticks.txt" || return 1
         time_limit=65m
         cold_limit=25m
     fi

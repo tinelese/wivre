@@ -89,6 +89,9 @@ for key in order:
     assert len(index) == 412 and signatures == index, "different tool loops"
     assert all(s["OutTCP"] > 0 and s["CompleteUS"] >= s["FirstUS"] > 0 for s in rows)
     loop[key] = summary(rows)
+    if volume:
+        assert all(s["ClientTCP"] >= s["InboundJSON"] for s in rows)
+        loop[key]["ClientTCP"] = sum(s["ClientTCP"] for s in rows)
     assert loop[key]["deltas"] == (410 if key.startswith("current") else 0)
 (root / "loop.json").write_text(json.dumps(loop, indent=2) + "\n")
 
@@ -106,6 +109,9 @@ for key, stats in loop.items():
     if volume:
         # Match the public case in aggregate counts and image share only.
         assert stored["scale"] == "screen"
+        ticks = int((root / "ticks.txt").read_text())
+        assert stored["cpuTicks"] > 0 and ticks > 0
+        stored["cpuSeconds"] = stored["cpuTicks"] / ticks
         assert 6_800_000_000 <= stats["InboundJSON"] <= 6_900_000_000
         assert 0.97 <= stored["imageBytes"] / stats["InboundJSON"] <= 0.98
         assert max(turn[2] for turn in index) < 64 << 20
