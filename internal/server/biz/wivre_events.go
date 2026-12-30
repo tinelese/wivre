@@ -43,8 +43,11 @@ func (b *wivreEventBatch) marshal(chunk *httpclient.StreamEvent, count int) (obj
 	if err := json.Compact(&b.scratch, data); err != nil {
 		return nil, err
 	}
-	if b.arena == nil {
-		b.arena = make([]byte, 0, min(count, 1024)*144)
+	// Completed event slices retain their backing arrays. Start a fresh page
+	// instead of growing and copying the entire prefix of a long stream.
+	needed := len(b.header) + b.scratch.Len() + 1
+	if cap(b.arena)-len(b.arena) < needed {
+		b.arena = make([]byte, 0, max(needed, min(count, 256)*128))
 	}
 	start := len(b.arena)
 	b.arena = append(b.arena, b.header...)

@@ -487,7 +487,10 @@ func streamArrayField[T any](
 }
 
 func backupUsageRequest(req *ent.Request, includeAPIKeyValues bool) *BackupUsageRequest {
-	data := &BackupUsageRequest{Request: *req}
+	data := &BackupUsageRequest{
+		Request:               *req,
+		LiteralResponseMarker: len(req.ResponseFrame) > 0 && biz.IsExternalResponseBodyMarker(req.ResponseBody),
+	}
 	if req.Edges.Project != nil {
 		data.ProjectName = req.Edges.Project.Name
 	}

@@ -293,7 +293,8 @@ var (
 	ExternalResponseChunksMarker = []objects.JSONRawMessage{objects.JSONRawMessage(`{"_ext":1}`)}
 )
 
-func isExternalResponseBodyMarker(body objects.JSONRawMessage) bool {
+// IsExternalResponseBodyMarker recognizes a database pointer without reading the external object.
+func IsExternalResponseBodyMarker(body objects.JSONRawMessage) bool {
 	// Ordinary responses and compressed envelopes cannot be the tiny marker.
 	// Avoid compacting (and copying) their entire JSON just to check its tag.
 	prefix := bytes.TrimSpace(body)
@@ -309,11 +310,11 @@ func isExternalResponseBodyMarker(body objects.JSONRawMessage) bool {
 }
 
 func isExternalResponseChunksMarker(chunks []objects.JSONRawMessage) bool {
-	return len(chunks) == 1 && isExternalResponseBodyMarker(chunks[0])
+	return len(chunks) == 1 && IsExternalResponseBodyMarker(chunks[0])
 }
 
 func sanitizeLoadedResponseBody(body objects.JSONRawMessage) objects.JSONRawMessage {
-	if len(body) == 0 || isExternalResponseBodyMarker(body) {
+	if len(body) == 0 || IsExternalResponseBodyMarker(body) {
 		return xjson.EmptyJSONRawMessage
 	}
 
@@ -1832,7 +1833,7 @@ func (s *RequestService) LoadResponseBody(ctx context.Context, req *ent.Request)
 	}
 
 	if !s.shouldUseExternalStorage(ctx, dataStorage) {
-		if req.ResponseBody == nil || isExternalResponseBodyMarker(req.ResponseBody) {
+		if req.ResponseBody == nil || IsExternalResponseBodyMarker(req.ResponseBody) {
 			return xjson.EmptyJSONRawMessage, nil
 		}
 
@@ -2143,7 +2144,7 @@ func (s *RequestService) LoadRequestExecutionResponseBody(ctx context.Context, e
 	}
 
 	if !s.shouldUseExternalStorage(ctx, dataStorage) {
-		if exec.ResponseBody == nil || isExternalResponseBodyMarker(exec.ResponseBody) {
+		if exec.ResponseBody == nil || IsExternalResponseBodyMarker(exec.ResponseBody) {
 			return xjson.EmptyJSONRawMessage, nil
 		}
 

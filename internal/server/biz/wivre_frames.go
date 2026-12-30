@@ -121,7 +121,7 @@ func packResponse(body objects.JSONRawMessage, mode string) (objects.JSONRawMess
 	}
 	// A provider's literal marker is data. Preserve it without recursively
 	// interpreting a second marker after decoding.
-	required := HasResponseFrame(body) || isExternalResponseBodyMarker(body) || isCompressedStoredPayload(body) ||
+	required := HasResponseFrame(body) || IsExternalResponseBodyMarker(body) || isCompressedStoredPayload(body) ||
 		hasJSONNulEscape(body) || containsJSONSurrogateEscape(body)
 	if !required && len(body) < responseFrameThreshold(mode) {
 		return body, nil

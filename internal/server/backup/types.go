@@ -63,6 +63,8 @@ type BackupUsageRequest struct {
 
 	// JSON decoders exclude whitespace surrounding a value from RawMessage.
 	BodyPadding *[2]string `json:"request_body_padding,omitempty"`
+	// A provider may return a JSON value identical to the external storage pointer.
+	LiteralResponseMarker bool `json:"literal_response_marker,omitempty"`
 
 	ProjectName string `json:"project_name,omitempty"`
 	ChannelName string `json:"channel_name,omitempty"`
@@ -83,6 +85,7 @@ func (r BackupUsageRequest) MarshalJSON() ([]byte, error) {
 		ResponseHeaders            objects.JSONRawMessage   `json:"response_headers,omitempty"`
 		RequestBody                objects.JSONRawMessage   `json:"request_body,omitempty"`
 		BodyPadding                *[2]string               `json:"request_body_padding,omitempty"`
+		LiteralResponseMarker      bool                     `json:"literal_response_marker,omitempty"`
 		ResponseBody               objects.JSONRawMessage   `json:"response_body,omitempty"`
 		ResponseChunks             []objects.JSONRawMessage `json:"response_chunks,omitempty"`
 		ChannelID                  int                      `json:"channel_id,omitempty"`
@@ -115,6 +118,7 @@ func (r BackupUsageRequest) MarshalJSON() ([]byte, error) {
 		ResponseHeaders:            r.ResponseHeaders,
 		RequestBody:                r.RequestBody,
 		BodyPadding:                r.BodyPadding,
+		LiteralResponseMarker:      r.LiteralResponseMarker,
 		ResponseBody:               r.ResponseBody,
 		ResponseChunks:             r.ResponseChunks,
 		ChannelID:                  r.ChannelID,

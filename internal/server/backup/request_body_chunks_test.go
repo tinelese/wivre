@@ -122,3 +122,31 @@ func TestBackupChunkedRequestBodiesRejectsMissingChunk(t *testing.T) {
 	_, err = service.Backup(ctx, BackupOptions{IncludeUsageStats: true})
 	require.NoError(t, err, "statistics-only backups must not hydrate request bodies")
 }
+
+func TestWivrePortableLiteralAndExternalResponseMarkers(t *testing.T) {
+	for _, literal := range []bool{true, false} {
+		t.Run(fmt.Sprintf("literal=%t", literal), func(t *testing.T) {
+			client, service, ctx, req, _ := chunkedBackupRequest(t)
+			update := client.Request.UpdateOneID(req.ID)
+			if literal {
+				biz.StoreDatabaseResponse(update, biz.ExternalResponseBodyMarker, biz.StorageOptimizationBalanced)
+			} else {
+				update.SetResponseBody(biz.ExternalResponseBodyMarker)
+			}
+			require.NoError(t, update.Exec(ctx))
+			data, err := service.Backup(ctx, BackupOptions{IncludeAPIKeys: true, IncludeRequestLogs: true, IncludeUsageStats: true})
+			require.NoError(t, err)
+			require.Equal(t, literal, bytes.Contains(data, []byte(`"literal_response_marker":true`)))
+			_, err = client.UsageLog.Delete().Exec(ctx)
+			require.NoError(t, err)
+			require.NoError(t, client.Request.DeleteOneID(req.ID).Exec(ctx))
+			require.NoError(t, service.Restore(ctx, bytes.NewReader(data), RestoreOptions{IncludeRequestLogs: true, IncludeUsageStats: true}))
+			restored := client.Request.Query().OnlyX(ctx)
+			require.Equal(t, literal, biz.HasResponseFrame(restored.ResponseBody))
+			require.Equal(t, !literal, biz.IsExternalResponseBodyMarker(restored.ResponseBody))
+			got, err := biz.DecodeDatabaseResponse(restored.ResponseBody, restored.ResponseFrame)
+			require.NoError(t, err)
+			require.Equal(t, []byte(biz.ExternalResponseBodyMarker), got)
+		})
+	}
+}
