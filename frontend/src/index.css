@@ -2016,6 +2016,34 @@ header.wivre-native-titlebar {
 :root .border.wivre-outline:enabled:hover {background-color:var(--accent)}
 @media (forced-colors: active) {
   :root [data-slot='button']:is(.wivre-outline,.wivre-primary) {border:1px solid ButtonText}
+  /* The system removes the filled backgrounds and shadow rings. Preserve
+     selection, keyboard focus and switch position as distinct cues. */
+  :root.wivre :is(.wivre-task,.settings-tree a,.header-pins a,.mobile-pin,.wivre-context a,.setting-subpages a)[aria-current=page],
+  :root.wivre :is(.wivre-backup-actions,.setting-subpages,.nav-editor) [aria-pressed=true],
+  :root.wivre .wivre-directory [cmdk-item][data-selected=true] {
+    forced-color-adjust:none;
+    background:Highlight;
+    color:HighlightText;
+    border-color:HighlightText;
+  }
+  :root.wivre :is([aria-current=page],[aria-pressed=true],[cmdk-item][data-selected=true]) :is(svg,span) {
+    color:inherit;
+    filter:none;
+  }
+  :root.wivre [data-slot=switch] {
+    forced-color-adjust:none;
+    background:ButtonFace;
+    border-color:ButtonText;
+  }
+  :root.wivre [data-slot=switch] [data-slot=switch-thumb] { background:ButtonText; }
+  :root.wivre [data-slot=switch][aria-checked=true] { background:Highlight; }
+  :root.wivre [data-slot=switch][aria-checked=true] [data-slot=switch-thumb] { background:HighlightText; }
+  :root.wivre [data-slot=switch]:disabled { border-color:GrayText; opacity:1; }
+  :root.wivre [data-slot=switch]:disabled [data-slot=switch-thumb] { background:GrayText; }
+  :root.wivre :is(button,a,input,select,textarea,[tabindex]):focus-visible {
+    outline:2px dashed CanvasText !important;
+    outline-offset:2px;
+  }
 }
 
 /* Wivre uses the platform's CJK glyphs in both display modes. */
