@@ -430,7 +430,7 @@ func (s *shell) applyOpen(path, errMsg string) {
 		s.workspace.Show()
 		s.workspace.Focus()
 	} else {
-		s.workspace = managementWindow(s.origin+"/", s.origin+path, "local")
+		s.workspace = managementWindow(s.origin+"/", s.origin+path, "local", s)
 	}
 	if s.loadErr == panelOpenError || s.loadErr == panelBrowserError {
 		s.loadErr = ""

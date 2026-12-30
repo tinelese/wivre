@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { startupLanguage } from './device-language';
+import { bindDesktopLanguage, startupLanguage } from './device-language';
 import { initReactI18next } from 'react-i18next';
 
 function mergeTranslations(...translations: Array<Record<string, unknown>>) {
@@ -54,6 +54,9 @@ if (typeof document !== 'undefined') {
   const setDocumentLanguage = (code: string) => {
     document.documentElement.lang = code.startsWith('zh') ? 'zh-CN' : 'en';
   };
+  bindDesktopLanguage((code) => {
+    if (i18n.language !== code) void i18n.changeLanguage(code);
+  });
   setDocumentLanguage(i18n.language);
   i18n.on('languageChanged', setDocumentLanguage);
 }
