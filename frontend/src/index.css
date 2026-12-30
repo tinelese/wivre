@@ -2030,14 +2030,19 @@ header.wivre-native-titlebar {
     color:inherit;
     filter:none;
   }
-  :root.wivre [data-slot=switch] {
+  /* A color tween briefly makes the track and thumb identical. Invert
+     the system button colors atomically and retain the positional cue. */
+  :root.wivre [data-slot=switch], :root.wivre [data-slot=switch-thumb] {
     forced-color-adjust:none;
+    transition:none;
+  }
+  :root.wivre [data-slot=switch] {
     background:ButtonFace;
     border-color:ButtonText;
   }
   :root.wivre [data-slot=switch] [data-slot=switch-thumb] { background:ButtonText; }
-  :root.wivre [data-slot=switch][aria-checked=true] { background:Highlight; }
-  :root.wivre [data-slot=switch][aria-checked=true] [data-slot=switch-thumb] { background:HighlightText; }
+  :root.wivre [data-slot=switch][aria-checked=true] { background:ButtonText; }
+  :root.wivre [data-slot=switch][aria-checked=true] [data-slot=switch-thumb] { background:ButtonFace; }
   :root.wivre [data-slot=switch]:disabled { border-color:GrayText; opacity:1; }
   :root.wivre [data-slot=switch]:disabled [data-slot=switch-thumb] { background:GrayText; }
   :root.wivre :is(button,a,input,select,textarea,[tabindex]):focus-visible {

@@ -12,6 +12,7 @@ on:
           - candidate
           - mobile
           - interface
+          - workspace
           - backend
           - web
           - review
@@ -194,7 +195,7 @@ jobs:
           esac
           df -h .
       - name: Install Linux desktop and verification dependencies
-        if: matrix.part != 'mobile' && contains(fromJSON('["candidate","backend","review","integration","interface","readability","linux","portable","web","storage-copy"]'), inputs.phase)
+        if: matrix.part != 'mobile' && contains(fromJSON('["candidate","backend","review","integration","interface","workspace","readability","linux","portable","web","storage-copy"]'), inputs.phase)
         run: |
           set -euo pipefail
           packages=(libzstd1 sqlite3)
@@ -207,7 +208,7 @@ jobs:
               ;;
           esac
           case "$PHASE-$WIVRE_PART" in
-            candidate-linux|linux-*|review-*|integration-*|interface-*|readability-*)
+            candidate-linux|linux-*|review-*|integration-*|interface-*|workspace-*|readability-*)
               packages+=(python3-pil xvfb xauth x11-utils xdotool dbus-x11 libxtst6 bubblewrap fonts-noto-cjk)
               echo "CHROMIUM=$(command -v google-chrome || command -v chromium)" >> "$GITHUB_ENV"
               ;;

@@ -275,17 +275,25 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await expect(chunks).toBeEnabled();
       await expect(chunks).toHaveAccessibleDescription(/.+/);
       const switchState = async () => {
-        const thumb = chunks.locator('[data-slot=switch-thumb]');
-        const tone = await background(chunks);
-        assert.notEqual(tone, await background(thumb), 'Switch thumb blends into its track');
-        return {checked:await chunks.getAttribute('aria-checked'), left:(await thumb.boundingBox()).x};
+        const state = await chunks.evaluate(el => {
+          const thumb = el.querySelector('[data-slot=switch-thumb]');
+          return {checked:el.getAttribute('aria-checked'),
+            left:thumb.getBoundingClientRect().x-el.getBoundingClientRect().x,
+            track:getComputedStyle(el).backgroundColor, knob:getComputedStyle(thumb).backgroundColor};
+        });
+        assert.notEqual(state.track,state.knob,'Switch thumb blends into its track ' + JSON.stringify(state));
+        return state;
       };
       const originalSwitch = await switchState();
       await chunks.press('Space');
       await expect(chunks).not.toHaveAttribute('aria-checked',originalSwitch.checked);
-      await expect.poll(async () => Math.abs((await switchState()).left - originalSwitch.left)).toBeGreaterThan(4);
+      const changedSwitch = await switchState();
+      assert.ok(Math.abs(changedSwitch.left-originalSwitch.left)>4,'Thumb did not move');
+      assert.equal(changedSwitch.track,originalSwitch.knob,'Track did not invert');
+      assert.equal(changedSwitch.knob,originalSwitch.track,'Thumb did not invert');
       await chunks.press('Space');
       await expect(chunks).toHaveAttribute('aria-checked',originalSwitch.checked);
+      assert.deepEqual(await switchState(),originalSwitch);
       await expect(page.getByTestId('storage-policy-save')).toBeHidden();
       await recordButton.focus();
       await page.keyboard.press('Tab');
@@ -303,6 +311,9 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await recordButton.press('Enter');
       await taskSelected(recordButton, '记录');
       console.log('PASS system colors, switch states, keyboard focus, storage tasks and descriptions');
+    } catch (error) {
+      await shot('storage-contrast-failed');
+      throw error;
     } finally {
       await page.emulateMedia({forcedColors:'none'});
     }
