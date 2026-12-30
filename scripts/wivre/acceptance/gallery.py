@@ -57,7 +57,7 @@ def shot(file, subtitle):
     name = file + ".png"
     source = (
         "evidence"
-        if name.startswith(("workspace-", "touch-"))
+        if name.startswith(("workspace-", "touch-", "zh-editor-", "zh-provider-", "zh-quota.", "zh-pricing.", "zh-oauth-"))
         else "native"
         if name.startswith("native-")
         else "remote"
@@ -124,6 +124,23 @@ for id, title, copy, items in [
         ],
     ),
     (
+        "account",
+        "渠道与供应商配额",
+        "在隔离网关中编辑已有渠道。这里的余额由测试环境内的 HTTPS 模拟供应商返回。",
+        [
+            ("zh-editor-connection", "连接 · 编辑地址与凭据"),
+            ("zh-editor-models", "模型 · 选择可用模型"),
+            ("zh-editor-routing", "路由 · 映射与匹配"),
+            ("zh-editor-runtime", "传输 · 请求和响应"),
+            ("zh-editor-reliability", "重试 · 错误处理"),
+            ("zh-editor-validation", "保存时定位需要修改的字段"),
+            ("zh-pricing", "模型定价 · 自动匹配"),
+            ("zh-quota", "供应商配额 · 已连接的渠道"),
+            ("zh-provider-reading", "插件读取的供应商余额"),
+            ("zh-provider-toolbar", "从顶部工具栏查询余额"),
+        ],
+    ),
+    (
         "tablet",
         "平板和分屏",
         "在 Chromium 中模拟触控和像素比，保留每个界面的 CSS 像素尺寸。视口会随分屏宽度切换导航。",
@@ -146,6 +163,9 @@ for id, title, copy, items in [
             ("zh-390-project-users", "项目成员和权限"),
             ("zh-390-home", "浅色概览"),
             ("zh-390-channels", "渠道 · 模型、协议和健康状态"),
+            ("zh-editor-connection-390", "编辑渠道 · 手机"),
+            ("zh-editor-model-list-320", "模型选择 · 320 像素宽"),
+            ("zh-provider-reading-390", "查询供应商余额 · 手机"),
             ("zh-390-models", "模型路由 · 手机"),
             ("zh-390-model-details", "模型详情 · 手机"),
             ("model-list-390", "英文模型路由 · 手机"),

@@ -3,6 +3,7 @@ package api
 import (
 	"fmt"
 	"net/http"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -98,11 +99,22 @@ func TestWivreResponsesRelay(t *testing.T) {
 			policy.Enabled, policy.MaxChannelRetries, policy.MaxSingleChannelRetries, policy.RetryDelayMs = true, 0, tc.retries, 0
 			require.NoError(t, handlers.SystemService.SetRetryPolicy(ctx, policy))
 			gateway := responsesIntegrationGateway(t, client, handlers, project)
+			// Mirror a large interrupted conversation using only synthetic data.
+			// The complete agent message and the tool result must survive retry.
+			size := 5
+			input := wivreRelayInput
+			if tc.mode == "ws" {
+				const pair = `{"type":"message","role":"user","content":"next"},{"type":"message","role":"assistant","content":"done"},`
+				const agent = `{"type":"agent_message","id":"amsg_worker","author":"/root/worker","recipient":"/root","content":[{"type":"input_text","text":"synthetic result"}]},`
+				const call = `{"type":"function_call",`
+				input = strings.Replace(input, call, strings.Repeat(pair, 154)+agent+call, 1)
+				size = 314
+			}
 			var reply []byte
 			if tc.mode == "ws" {
-				reply = responsesIntegrationTurn(t, responsesIntegrationDial(t, gateway), `{"type":"response.create",`+wivreRelayInput+`}`)
+				reply = responsesIntegrationTurn(t, responsesIntegrationDial(t, gateway), `{"type":"response.create",`+input+`}`)
 			} else {
-				_, reply = responsesIntegrationPost(t, gateway, "/v1/responses", `{"stream":true,`+wivreRelayInput+`}`)
+				_, reply = responsesIntegrationPost(t, gateway, "/v1/responses", `{"stream":true,`+input+`}`)
 			}
 			mu.Lock()
 			defer mu.Unlock()
@@ -122,10 +134,15 @@ func TestWivreResponsesRelay(t *testing.T) {
 				require.False(t, gjson.GetBytes(frames[1], hint).Exists())
 				require.False(t, gjson.GetBytes(frames[1], "previous_response_id").Exists())
 				require.Equal(t, "synthetic-model", gjson.GetBytes(frames[1], "model").String())
-				require.Len(t, gjson.GetBytes(frames[1], "input").Array(), 5)
-				for i := 1; i < 5; i++ {
-					path := fmt.Sprintf("input.%d", i)
-					require.JSONEq(t, gjson.GetBytes(frames[0], path).Raw, gjson.GetBytes(frames[1], path).Raw)
+				before := gjson.GetBytes(frames[0], "input").Array()
+				after := gjson.GetBytes(frames[1], "input").Array()
+				require.Len(t, before, size)
+				require.Len(t, after, size)
+				if tc.mode == "ws" {
+					require.Equal(t, "amsg_worker", after[309].Get("id").String())
+				}
+				for i := 1; i < size; i++ {
+					require.JSONEq(t, before[i].Raw, after[i].Raw, "input item %d", i)
 				}
 			}
 		})
