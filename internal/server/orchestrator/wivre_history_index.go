@@ -114,14 +114,12 @@ func (a *remoteCompactionAdapter) expandHistoryPages(ctx context.Context, snapsh
 		return errors.New("invalid history index dimensions")
 	}
 	keys := slices.Clone(snapshot.Pages)
-	slices.Sort(keys)
-	keys = slices.Compact(keys)
 	for _, key := range keys {
 		if !strings.HasPrefix(key, "block:") {
 			return errors.New("invalid history index reference")
 		}
 	}
-	entries, err := a.systemService.LoadUnifiedHistory(ctx, keys)
+	pages, err := a.loadHistoryBlocks(ctx, keys, historyManifestLimit+len(keys))
 	if err != nil {
 		return err
 	}
@@ -129,14 +127,8 @@ func (a *remoteCompactionAdapter) expandHistoryPages(ctx context.Context, snapsh
 	// Count repeated pages on every occurrence, not just once per hash.
 	remaining := historyManifestLimit - len(snapshot.Envelope) - len(snapshot.Response)
 	for _, key := range snapshot.Pages {
-		if entries[key] == "" {
-			return errors.New("history index page is missing or expired")
-		}
-		data, err := a.openHistoryRecord(ctx, key, entries[key], historyBlockBytes)
-		if err != nil {
-			return err
-		}
-		if len(data) < 2 || len(data)-1 > remaining || key != "block:"+historyDigest(data) {
+		data := pages[key]
+		if len(data) < 2 || len(data)-1 > remaining {
 			return errors.New("invalid or oversized history index page")
 		}
 		remaining -= len(data) - 1
