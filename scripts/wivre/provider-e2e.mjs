@@ -334,6 +334,76 @@ try {
   assert.equal(balanceCalls, 4);
   assert.equal(redirectCalls, 0);
   console.log('PASS provider-only balance, explicit requests, zero, invalid response, no redirects or credential disclosure');
+
+  // This browser talks to the same Wivre binary, signed plugin and TLS mock
+  // as the API checks. Only screenshots with synthetic account data are kept.
+  const uiPath = process.argv.find(value => value.startsWith('--verify-ui='))?.slice('--verify-ui='.length);
+  if (uiPath) {
+    const {chromium, expect} = await import('../../frontend/node_modules/@playwright/test/index.mjs');
+    const browser = await chromium.launch({executablePath:process.env.CHROMIUM || '/usr/bin/chromium'});
+    try {
+      const page = await browser.newPage({viewport:{width:1320,height:900},colorScheme:'dark',reducedMotion:'reduce',locale:'en-US'});
+      page.setDefaultTimeout(15000);
+      await page.goto(base + '/sign-in');
+      await page.getByTestId('sign-in-email').fill(credentials.email);
+      await page.getByTestId('sign-in-password').fill(credentials.password);
+      await page.getByTestId('sign-in-submit').click();
+      const team = page.getByTestId('mode-team');
+      await team.click();
+      await expect(team).toBeHidden();
+      await page.goto(base + '/settings/appearance');
+      await page.locator('[data-testid=mobile-language-switch] button[title=English]').click();
+      const changed = page.waitForResponse(r => r.request().postData()?.includes('preferLanguage') && r.request().postData()?.includes('mutation'));
+      await page.getByRole('menuitem', {name:'中文'}).click();
+      assert.ok(!(await (await changed).json()).errors);
+      await expect(page.locator('[data-testid=mobile-language-switch] button[title=中文]')).toBeVisible();
+      await page.evaluate(() => localStorage.setItem('wivre:/check:experience', JSON.stringify({showQuota:true})));
+      await page.goto(base + '/system/requests?tab=quota');
+      const source = page.getByTestId('plugin-quota-source');
+      await expect(source).toHaveCount(1);
+      await expect(source).toContainText(p.name);
+      await expect(source).toContainText(choice.endpoint);
+      assert.equal(balanceCalls, 4, 'opening settings should not contact the provider');
+      const saveShot = async name => {
+        await page.waitForTimeout(220);
+        const info = await page.evaluate(() => ({text:document.body.innerText,overflow:document.documentElement.scrollWidth-innerWidth}));
+        assert.ok(!info.text.includes(synthetic) && !info.text.includes('unexposed-provider-data'));
+        assert.ok(info.overflow <= 1);
+        await page.screenshot({path:join(uiPath,'zh-provider-' + name + '.png'),animations:'disabled'});
+      };
+      balanceMode = 'initial';
+      await source.getByTestId('query-plugin-quota').click();
+      await expect(source.getByTestId('queried-remaining')).toContainText('71.25');
+      await expect(source).toContainText('28.75');
+      await expect(source).toContainText('2030');
+      await saveShot('reading');
+      await page.setViewportSize({width:390,height:844});
+      await saveShot('reading-390');
+      await page.setViewportSize({width:320,height:640});
+      await expect(source.getByTestId('query-plugin-quota')).toBeInViewport();
+      balanceMode = 'empty';
+      await source.getByTestId('query-plugin-quota').click();
+      await expect(source.getByTestId('queried-remaining')).toHaveText('剩余 0 积分');
+      await saveShot('zero-320');
+      balanceMode = 'malformed';
+      await source.getByTestId('query-plugin-quota').click();
+      await expect(source.getByTestId('queried-remaining')).toHaveCount(0);
+      await expect(source.getByRole('status')).toContainText('未取得配额数据');
+      await page.setViewportSize({width:1320,height:900});
+      await page.goto(base + '/channels');
+      await page.getByTestId('provider-quota-menu').click();
+      await expect(source).toHaveCount(1);
+      assert.equal(balanceCalls, 7, 'opening quota menu should not change balances');
+      balanceMode = 'initial';
+      await source.getByTestId('query-plugin-quota').click();
+      await expect(source.getByTestId('queried-remaining')).toContainText('71.25');
+      await saveShot('toolbar');
+      assert.equal(balanceCalls, 8);
+      console.log('PASS direct account readings in settings and toolbar at three widths, with zero and unavailable states');
+    } finally {
+      await browser.close();
+    }
+  }
   const { createAPIKey: key } = await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}', {
     input: { name: 'Wivre smoke', projectID },
   });
@@ -416,7 +486,7 @@ try {
   await gql('mutation($id:ID!){disablePlugin(id:$id){enabled}}', { id });
   assert.deepEqual(await sources(), []);
   await expectRejected(restoredSource.sourceID);
-  assert.equal(balanceCalls, 4);
+  assert.equal(balanceCalls, uiPath ? 8 : 4);
   console.log('PASS quota queries rejected for replaced and disabled plugin versions');
   await gql('mutation($id:ID!){deletePlugin(id:$id)}', { id });
   assert.equal(
@@ -573,7 +643,7 @@ try {
 } catch (error) {
   const at = error.stack?.match(/provider-e2e\.mjs:(\d+):(\d+)/);
   console.error('ERROR: synthetic provider check failed at line ' + (at?.[1] || 'unknown'));
-  console.error(error.message.replaceAll(synthetic, '[redacted]'));
+  console.error(error.message.replaceAll(synthetic, '[redacted]').replaceAll(credentials.password, '[redacted]').slice(0, 350));
   console.error(
     log
       .split('\n')
