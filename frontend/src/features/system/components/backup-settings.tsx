@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Download, Upload, Loader2, AlertCircle, CheckCircle2, Clock, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SettingTasks } from './setting-tasks';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
@@ -156,14 +157,15 @@ export function BackupSettings() {
 
   return (
     <div className="wivre-backup">
-      <div className="wivre-backup-actions" role="group" aria-label={t('system.tabs.backup')}>
-        {tasks.map(({ key, Icon }) => (
-          <button key={key} type="button" aria-pressed={task === key} aria-controls={'backup-' + key}
-            data-testid={'backup-task-' + key} onClick={() => setTask(key)}>
-            <Icon aria-hidden size={19} />{t('system.' + key + '.title')}
-          </button>
-        ))}
-      </div>
+      <SettingTasks
+        label={t('system.tabs.backup')}
+        prefix='backup-task-'
+        tasks={tasks}
+        current={task}
+        controls={key => 'backup-' + key}
+        title={key => t('system.' + key + '.title')}
+        onSelect={setTask}
+      />
       <Card id="backup-backup" hidden={task !== 'backup'}>
         <CardHeader>
           <CardDescription>{t('system.backup.description')}</CardDescription>

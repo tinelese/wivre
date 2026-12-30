@@ -143,13 +143,13 @@ function ClaudeCodeSettingsForm() {
                   {t('system.claudeCode.useDefault')}
                 </Button>
               </div>
-              <details className='text-sm'>
-                <summary className='cursor-pointer'>{t('system.claudeCode.viewDefault')}</summary>
-                <p className='text-muted-foreground mt-2 whitespace-pre-wrap'>{saved.defaultPolicy}</p>
-              </details>
             </div>
-            <details>
-              <summary className='cursor-pointer font-medium'>{t('system.claudeCode.advanced')}</summary>
+            <details className='wivre-disclosure'>
+              <summary>{t('system.claudeCode.viewDefault')}</summary>
+              <p className='text-muted-foreground mt-2 text-sm whitespace-pre-wrap'>{saved.defaultPolicy}</p>
+            </details>
+            <details className='wivre-disclosure'>
+              <summary>{t('system.claudeCode.advanced')}</summary>
               <div className='mt-4 space-y-4'>
                 <div className='flex items-center justify-between gap-4'>
                   <div>

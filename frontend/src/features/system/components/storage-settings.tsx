@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { Archive, Eraser, FolderOpen, Loader2, RefreshCw, Save } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SettingTasks } from './setting-tasks';
 import { Link } from '@tanstack/react-router';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
@@ -72,17 +73,18 @@ export function StorageSettings() {
         {sqlite && !info.breakdownAvailable ? ' ' + t('system.storage.footprint.inspect') : info.message && ' ' + info.message}
       </small>}
     </section>
-    <div className='wivre-backup-actions' role='group' aria-label={t('wivre.setting.storage')}>
-      {tabs.map(({key,Icon}) => key === 'location' && !canLocate ? null :
-        <button type='button' key={key} data-testid={'storage-task-' + key} id={'storage-task-' + key}
-          aria-pressed={task===key} aria-controls='storage-task-content'
-          onClick={() => {
-            setTask(key);
-            if (key === 'location') setVisitedLocation(true);
-          }}>
-          <Icon size={17} aria-hidden/>{t('wivre.storage.' + key)}
-        </button>)}
-    </div>
+    <SettingTasks
+      label={t('wivre.setting.storage')}
+      prefix='storage-task-'
+      tasks={tabs.filter(({ key }) => key !== 'location' || canLocate)}
+      current={task}
+      controls={() => 'storage-task-content'}
+      title={key => t('wivre.storage.' + key)}
+      onSelect={key => {
+        setTask(key);
+        if (key === 'location') setVisitedLocation(true);
+      }}
+    />
     <section id='storage-task-content' aria-labelledby={'storage-task-' + task}>
       <div hidden={task==='location'}><StoragePolicySettings cleanup={task==='cleanup'}/></div>
       {canLocate && visitedLocation && <fieldset className='min-w-0' disabled={!canWrite} hidden={task!=='location'}>
