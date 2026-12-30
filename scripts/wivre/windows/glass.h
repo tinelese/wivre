@@ -53,12 +53,10 @@ static void readAppearance(HWND root) {
 enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
        ROUND_FRAME=2, NO_MATERIAL=1, DESKTOP_ACRYLIC=3 };
 static BOOL transparencyEnabled(void) {
-    BOOL composed=FALSE;
     DWORD enabled=1, size=sizeof(enabled);
     // Server can accept the attribute, yet draw an opaque grey rectangle
     // behind the entire clipped window. Use the solid rounded surface there.
-    if (contrastMode || IsWindowsServer() || GetSystemMetrics(SM_REMOTESESSION) ||
-        FAILED(DwmIsCompositionEnabled(&composed)) || !composed) return FALSE;
+    if (contrastMode || IsWindowsServer() || GetSystemMetrics(SM_REMOTESESSION)) return FALSE;
     if (RegGetValueW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
         L"EnableTransparency",RRF_RT_REG_DWORD,NULL,&enabled,&size)==ERROR_SUCCESS && !enabled) return FALSE;
     return TRUE;
@@ -74,16 +72,20 @@ static void configureFrame(HWND h) {
     BOOL dark=TRUE;
     DWORD kind=DESKTOP_ACRYLIC,corner=ROUND_FRAME;
     MARGINS extend=margins(h);
-    // System backdrop and region clipping cannot be combined reliably.
-    // Use the DWM compositor for both, or clip a solid fallback.
-    BOOL glass=transparencyEnabled() &&
+    // Clear any previous solid-mode clipping before requesting DWM corners.
+    // DwmIsCompositionEnabled can report false based on the NSIS manifest.
+    // The compositor calls below test the actual capabilities instead.
+    BOOL request=transparencyEnabled();
+    if (request && GetPropW(h,L"WivreRegion")) {
+        if (SetWindowRgn(h,NULL,FALSE)) RemovePropW(h,L"WivreRegion");
+        else request=FALSE;
+    }
+    BOOL glass=request &&
         SUCCEEDED(DwmSetWindowAttribute(h,CORNER_ATTRIBUTE,&corner,sizeof(corner))) &&
         SUCCEEDED(DwmSetWindowAttribute(h,DARK_ATTRIBUTE,&dark,sizeof(dark))) &&
         SUCCEEDED(DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind))) &&
         SUCCEEDED(DwmExtendFrameIntoClientArea(h,&extend));
-    if (glass) {
-        if (RemovePropW(h,L"WivreRegion")) SetWindowRgn(h,NULL,TRUE);
-    } else {
+    if (!glass) {
         MARGINS none={0};
         kind=NO_MATERIAL;
         DwmExtendFrameIntoClientArea(h,&none);
@@ -123,7 +125,10 @@ static HBRUSH material(HWND h,HDC dc) {
     if (contrastMode) return fieldMaterial(dc);
     SetTextColor(dc,INK);
     SetBkMode(dc,TRANSPARENT);
-    return brush(dc,GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic") ? RGB(0,0,0) : BASE);
+    // In an extended DWM frame a cleared GDI pixel is transparent.
+    // The normal paint path applies the translucent tint in a 32-bit buffer.
+    if (GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic")) return (HBRUSH)GetStockObject(BLACK_BRUSH);
+    return brush(dc,BASE);
 }
 static void paintSurface(HWND h,HDC dc,HPAINTBUFFER buffer) {
     RECT r;
