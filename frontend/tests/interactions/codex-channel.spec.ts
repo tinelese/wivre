@@ -113,8 +113,10 @@ for (const width of [1280, 768, 390]) {
     await page.getByTestId('access-codex').click();
     await expect(input).toHaveCount(0);
     const transport = page.getByTestId('codex-transport');
-    await transport.selectOption('prefer');
-    await expect(transport).toHaveValue('prefer');
+    await transport.click();
+    await page.getByRole('option', { name: 'WebSocket first, HTTP fallback', exact: true }).click();
+    await expect(transport).toHaveText('WebSocket first, HTTP fallback');
+    await expect(page.getByTestId('channel-editor').locator('[data-slot=dialog-title]')).toBeInViewport({ ratio: 0.98 });
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-websocket-preference.png') });
     await page.getByTestId('channel-advanced-toggle').click();
     const toggle = page.getByTestId('codex-search-only-toggle');

@@ -3211,6 +3211,7 @@ export function ChannelsActionDialog({
               aria-expanded={providerPicker}
               aria-controls='wivre-providers'
               data-testid='choose-provider'
+              title={providerName}
               disabled={providerLocked}
               onClick={() => {
                 if (providerPicker) closeProviderPicker();
