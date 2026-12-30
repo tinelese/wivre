@@ -6,6 +6,8 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"encoding/json/jsontext"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -1314,10 +1316,44 @@ func suffixStartsWithResponseOutput(suffix []any) bool {
 	return item["role"] == "assistant"
 }
 
+// Below the smallest measured image workload keep the ordinary decoder.
+// The marker selects a decoding implementation, never image reuse.
+const directCreateMinBytes = 512 << 10
+
+// Use the same token representation as Decoder.UseNumber. Parsing the
+// caller's bytes directly avoids the streaming decoder's staging buffer.
+var createNumbers = jsonv2.WithUnmarshalers(jsonv2.UnmarshalFromFunc(func(d *jsontext.Decoder, value *any) error {
+	if d.PeekKind() != '0' {
+		return errors.ErrUnsupported
+	}
+	token, err := d.ReadToken()
+	if err != nil {
+		return err
+	}
+	*value = json.Number(token.String())
+	return nil
+}))
+
+func decodeLargeCreate(body []byte) (any, error) {
+	var decoded any
+	err := jsonv2.Unmarshal(body, &decoded, json.DefaultOptionsV1(), createNumbers)
+	return decoded, err
+}
+
+func decodeCreateBody(body []byte) (any, error) {
+	if len(body) >= directCreateMinBytes && bytes.Contains(body, []byte("data:image/")) {
+		if value, err := decodeLargeCreate(body); err == nil {
+			return value, nil
+		}
+		// Let the original decoder classify malformed or trailing input.
+	}
+	return decodeJSONValue(bytes.NewBuffer(body))
+}
+
 func buildWebSocketCreatePayload(body []byte) (map[string]any, error) {
 	payload := map[string]any{}
 	if len(body) > 0 {
-		decoded, err := decodeJSONValue(bytes.NewBuffer(body))
+		decoded, err := decodeCreateBody(body)
 		if err != nil {
 			return nil, fmt.Errorf("failed to decode responses request body: %w", err)
 		}

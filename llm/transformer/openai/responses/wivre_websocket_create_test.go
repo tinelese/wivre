@@ -5,8 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
-	"encoding/json/jsontext"
-	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"math/rand"
@@ -19,24 +17,67 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Use the same token representation as Decoder.UseNumber. Parsing the
-// caller's bytes directly avoids the streaming decoder's staging buffer.
-var createNumbers = jsonv2.WithUnmarshalers(jsonv2.UnmarshalFromFunc(func(d *jsontext.Decoder, value *any) error {
-	if d.PeekKind() != '0' {
-		return errors.ErrUnsupported
+func TestWivreLargeCreateEntry(t *testing.T) {
+	for _, length := range []int{directCreateMinBytes - 1, directCreateMinBytes, directCreateMinBytes + 1} {
+		for _, shape := range []struct{ head, tail string }{
+			{`{"input":[{"type":"input_image","image_url":"data:image/png;base64,`, `","z":9007199254740993,"extra":[-0,1.2300,1e-400,2e+800,"a\nb"]}],"stream":true,"type":"other","background":false,"a":1,"a":2}`},
+			{`{"input":"data:image/png;base64,`, `","client_metadata":{"k":"\u0000"},"x":null}`},
+			{`{"input":"data:image/png;base64,`, `","z":-0.01e-4} true`},
+			{`{"input":"data:image/png;base64,`, `","z":1e+}`},
+			{`{"input":"data:image/png;base64,`, `","z":`},
+			{`["data:image/png;base64,`, `",false]`},
+			{`"data:image/png;base64,`, `"`},
+		} {
+			body := []byte(shape.head + strings.Repeat("W", length-len(shape.head)-len(shape.tail)) + shape.tail)
+			initial := sha256.Sum256(body)
+			expected, wantErr := decodeJSONValue(bytes.NewBuffer(body))
+			want, object := expected.(map[string]any)
+			actual, err := buildWebSocketCreatePayload(body)
+			require.Equal(t, initial, sha256.Sum256(body))
+			if wantErr != nil {
+				require.Nil(t, actual)
+				wrapped := fmt.Errorf("failed to decode responses request body: %w", wantErr)
+				require.EqualError(t, err, wrapped.Error())
+				require.IsType(t, wantErr, errors.Unwrap(err))
+				continue
+			}
+			if !object {
+				require.Nil(t, actual)
+				require.EqualError(t, err, "expected a Responses request object")
+				continue
+			}
+			require.NoError(t, err)
+			clear(body)
+			want["type"] = "response.create"
+			delete(want, "stream")
+			delete(want, "background")
+			require.Equal(t, want, actual)
+			wire, err := json.Marshal(actual)
+			require.NoError(t, err)
+			control, err := json.Marshal(want)
+			require.NoError(t, err)
+			require.Equal(t, sha256.Sum256(control), sha256.Sum256(wire))
+		}
 	}
-	token, err := d.ReadToken()
-	if err != nil {
-		return err
-	}
-	*value = json.Number(token.String())
-	return nil
-}))
+}
 
-func decodeLargeCreate(body []byte) (any, error) {
-	var decoded any
-	err := jsonv2.Unmarshal(body, &decoded, json.DefaultOptionsV1(), createNumbers)
-	return decoded, err
+func TestWivreLargeCreatePrefix(t *testing.T) {
+	image := "data:image/png;base64," + strings.Repeat("A", directCreateMinBytes)
+	create := func(n, more string) map[string]any {
+		frame := fmt.Sprintf(`{"model":"m","input":[{"role":"user","content":[{"type":"input_image","image_url":%q}],"n":%s}%s]}`, image, n, more)
+		payload, err := buildWebSocketCreatePayload([]byte(frame))
+		require.NoError(t, err)
+		return payload
+	}
+	first := create("9007199254740992", "")
+	previous, _, err := fingerprintWebSocketInput(first["model"], first["input"].([]any), webSocketInput{})
+	require.NoError(t, err)
+	for _, n := range []string{"9007199254740993", "9007199254740992", "9007199254740992.0"} {
+		next := create(n, `,{"role":"user","content":"more"}`)
+		_, matched, err := fingerprintWebSocketInput(next["model"], next["input"].([]any), previous)
+		require.NoError(t, err)
+		require.Equal(t, n == "9007199254740992", matched)
+	}
 }
 
 func TestWivreLargeCreateNumbers(t *testing.T) {
@@ -104,11 +145,11 @@ func TestWivreLargeCreateProfile(t *testing.T) {
 		body := raw.Bytes()
 		want, err := decodeJSONValue(bytes.NewBuffer(body))
 		require.NoError(t, err)
-		got, err := decodeLargeCreate(body)
+		got, err := decodeCreateBody(body)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
 		for range 5 {
-			for _, mode := range []string{"stream", "slice", "slice", "stream"} {
+			for _, mode := range []string{"stream", "selected", "selected", "stream"} {
 				runtime.GC()
 				var before, after runtime.MemStats
 				runtime.ReadMemStats(&before)
@@ -117,7 +158,7 @@ func TestWivreLargeCreateProfile(t *testing.T) {
 				if mode == "stream" {
 					result, err = decodeJSONValue(bytes.NewBuffer(body))
 				} else {
-					result, err = decodeLargeCreate(body)
+					result, err = decodeCreateBody(body)
 				}
 				elapsed := time.Since(start)
 				runtime.ReadMemStats(&after)
