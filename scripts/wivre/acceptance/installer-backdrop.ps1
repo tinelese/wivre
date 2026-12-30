@@ -52,8 +52,12 @@ public sealed class WivreBackdrop : Form {
         int left=44+span/6,right=44+span*5/6;
         e.Graphics.Clear(Dark);
         if (right<=left) return;
-        using (var transition=new LinearGradientBrush(new Point(left,0),new Point(right,0),Dark,Light))
+        // Reflect the edge pixel rather than tiling the far (bright) stop
+        // onto the first (dark) column at fractional device coordinates.
+        using (var transition=new LinearGradientBrush(new Point(left,0),new Point(right,0),Dark,Light)) {
+            transition.WrapMode=WrapMode.TileFlipX;
             e.Graphics.FillRectangle(transition,left,0,right-left,ClientSize.Height);
+        }
         using (var bright=new SolidBrush(Light))
             e.Graphics.FillRectangle(bright,right,0,Math.Max(0,ClientSize.Width-right),ClientSize.Height);
     }
