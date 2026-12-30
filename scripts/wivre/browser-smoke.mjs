@@ -842,13 +842,21 @@ try {
       for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [844, 390]]) {
         await page.setViewportSize({ width, height });
         await expect(page.getByTestId('channel-submit-button')).toBeInViewport({ ratio: 0.96 });
-        for (const key of ['runtime', 'connection']) {
-          const jump = page.getByTestId('channel-jump-' + key);
-          await jump.click();
-          await expect(jump).toHaveAttribute('aria-pressed', 'true');
-          await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(2);
-          await expect(editor.locator('#channel-panel-' + key + ' h3').first()).toBeInViewport();
+        const advanced = page.getByTestId('channel-advanced-toggle');
+        await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+        await expect(editor.locator('#channel-panel-connection')).toBeVisible();
+        await expect(editor.locator('#channel-panel-models')).toBeVisible();
+        await expect(editor.locator('#channel-panel-runtime')).toBeHidden();
+        await page.getByTestId('channel-focus-models').click();
+        await expect(editor.locator('#channel-panel-models h3').first()).toBeFocused();
+        await advanced.click();
+        await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+        for (const key of ['routing', 'runtime', 'reliability']) {
+          const panel = editor.locator('#channel-panel-' + key);
+          await expect(panel.locator('[data-editor-section]:visible')).toHaveCount(2);
         }
+        await advanced.click();
+        await expect(advanced).toHaveAttribute('aria-expanded', 'false');
         const name = page.getByTestId('channel-name-input');
         await expect(name).toHaveValue('DeepSeek');
         await name.scrollIntoViewIfNeeded();
@@ -1045,16 +1053,22 @@ try {
       await page.reload();
       await expect(mode).toHaveAttribute('data-mode','space');
       console.log('PASS storage settings form, reload and retention');
-      await visit('/');
-      const periods = page
-        .locator('[role=radiogroup]')
-        .filter({ has: page.locator('input[type=radio][value=thisDay]') });
-      await expect(periods.getByRole('radio', { checked: true })).toHaveAttribute('value', 'thisDay');
-      await periods.getByRole('radio', { checked: true }).press('ArrowLeft');
-      await expect(periods.getByRole('radio', { checked: true })).toHaveAttribute('value', 'thisWeek');
-      await periods.getByRole('radio', { checked: true }).press('ArrowRight');
-      await expect(periods.getByRole('radio', { checked: true })).toHaveAttribute('value', 'thisDay');
-      console.log('PASS dashboard period selection with arrow keys');
+      await visit('/analytics');
+      await page.getByTestId('analysis-model').click();
+      await page.getByTestId('analysis-periods').click();
+      const recordWindow = page.getByTestId('analysis-period-records').locator('select');
+      const tokenWindow = page.getByTestId('analysis-period-tokens').locator('select');
+      await expect(recordWindow).toHaveValue('allTime');
+      await recordWindow.press('Home');
+      await expect(recordWindow).toHaveValue('day');
+      await recordWindow.press('ArrowDown');
+      await expect(recordWindow).toHaveValue('week');
+      await expect(tokenWindow).toHaveValue('allTime');
+      await page.getByTestId('analysis-periods').click();
+      await expect(recordWindow).toHaveCount(0);
+      await page.getByTestId('analysis-periods').click();
+      await expect(recordWindow).toHaveValue('week');
+      console.log('PASS dashboard period selection with arrow keys, independent windows and remount');
       const probe = async (content) =>
         fetch(base + '/v1/chat/completions', {
           method: 'POST',
@@ -1272,11 +1286,11 @@ try {
       await expect(page.getByTestId('dashboard-today')).toHaveText(String(info.requestVolume.requestsToday), { timeout: 16000 });
       await expect(page.getByTestId('dashboard-total')).toHaveText('3');
       await expect(page.getByTestId('dashboard-success')).toHaveText('66.7%');
-      await expect(page.getByTestId('home-report-overview')).toHaveAttribute('aria-selected', 'true');
-      await page.getByTestId('home-report-performance').click();
+      await expect(page.getByTestId('dashboard-failed')).toHaveText('1');
+      await expect(page.getByTestId('home-failed-link')).toHaveAttribute('href', /project\/requests.*failed/);
+      await expect(page.getByTestId('home-usage')).toHaveAttribute('href', /\/analytics$/);
+      await expect(page.locator('[data-testid^=home-report-]')).toHaveCount(0);
       await expect(page.getByTestId('home-tokens')).toHaveCount(0);
-      await page.getByTestId('home-report-overview').click();
-      await expect(page.getByTestId('home-tokens')).toBeVisible();
       await page.getByTestId('recent-failures').click();
       const failedPreview = page.getByTestId('recent-preview');
       await expect(failedPreview).toHaveCount(1);
@@ -1290,9 +1304,16 @@ try {
       await expect(page.getByTestId('request-cards').getByRole('button', { name: /Failed/ })).toHaveCount(1);
       console.log('PASS on-demand dashboard sections and failed-only project link');
       const dimensions = [];
+      const performanceQueries = new Set();
+      const optionQueries = new Set();
       const observeBreakdown = (request) => {
-        if (!request.url().endsWith('/admin/graphql') || !request.postData()?.includes('GetAnalyticsDimensionStats')) return;
-        dimensions.push(request.postDataJSON().variables.dimension);
+        if (!request.url().endsWith('/admin/graphql')) return;
+        const body = request.postData() || '';
+        const query = body.match(/query\s+(GetFastest(?:Models|Channels)|(?:Model|Channel)PerformanceStats)\b/);
+        if (query) performanceQueries.add(query[1]);
+        const option = body.match(/query\s+(Analytics(?:Projects|Users|KeyOptions|ChannelOptions))\b/);
+        if (option) optionQueries.add(option[1]);
+        if (body.includes('GetAnalyticsDimensionStats')) dimensions.push(request.postDataJSON().variables.dimension);
       };
       page.on('request', observeBreakdown);
       await visit('/analytics');
@@ -1336,36 +1357,65 @@ try {
       console.log('PASS earliest activity range, usage and request counts, reset');
       await expect(page.getByTestId('analysis-series')).toBeVisible();
       assert.deepEqual(dimensions, [], 'Trend view must not poll inactive dimension reports');
-      await page.getByTestId('analysis-distribution').click();
-      await expect(page.getByTestId('analysis-ranking')).toContainText('120', { timeout: 16000 });
-      assert.deepEqual(dimensions, ['channel']);
-      await page.getByTestId('analysis-shares').getByRole('radio', { name: 'By Model' }).check();
-      await expect.poll(() => dimensions.at(-1)).toBe('model');
-      await expect(page.getByTestId('analysis-ranking')).toContainText('120', { timeout: 16000 });
+      await expect(page.getByTestId('analysis-trend')).toHaveAttribute('aria-selected', 'true');
+      await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric','totalTokens');
+      assert.equal(optionQueries.size, 0, 'inactive filter lists were prefetched');
+      await page.getByTestId('analysis-compare').click();
+      await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric','all');
+      await page.getByTestId('analysis-compare').click();
+      await page.getByTestId('analysis-periods').click();
+      await expect(page.getByTestId('home-tokens').locator('section')).toHaveCount(4);
+      await page.getByTestId('analysis-model').click();
+      const ranking = page.getByTestId('analysis-ranking');
+      await expect(ranking).toContainText('120', { timeout: 16000 });
+      assert.deepEqual(dimensions, ['model'], 'viewing model spend must not load the channel report first');
+      await page.getByTestId('analysis-sort-cost').click();
+      await expect(ranking).toHaveAttribute('data-metric', 'cost');
       await page.getByTestId('inspect-dimension').first().click();
       await expect(page.getByTestId('analysis-table')).toBeFocused();
       await expect(page.getByTestId('show-all-dimensions')).toBeVisible();
-      await expect(page.getByTestId('analysis-table').locator('article')).toHaveCount(1);
+      await expect(page.getByTestId('analysis-detail')).toHaveCount(1);
       await page.getByTestId('show-all-dimensions').click();
       await expect(page.getByTestId('show-all-dimensions')).toHaveCount(0);
-      const details = page.getByTestId('analysis-table');
-      await expect(details.getByRole('radio', { name: 'By Model' })).toBeChecked();
-      await expect(details.locator('article').first()).toBeVisible();
-      await expect(details.locator('article').first()).toContainText('120');
+      await expect(page.getByTestId('inspect-dimension').first()).toBeFocused();
+      await expect(ranking).toContainText('120');
+      assert.deepEqual(dimensions, ['model'], 'sorting and opening a row may not refetch the same data');
+      for (const id of ['channel', 'apiKey', 'user']) {
+        await page.getByTestId('analysis-' + id).click();
+        await expect.poll(() => dimensions.at(-1)).toBe(id);
+        await expect(ranking).toContainText('120', { timeout: 16000 });
+        if (id === 'user') continue;
+        await page.getByTestId('analysis-periods').click();
+        for (const metric of ['records','tokens']) {
+          await expect(page.getByTestId('analysis-period-' + metric).locator('select')).toBeVisible();
+        }
+        if (id === 'channel') {
+          await page.getByTestId('analysis-success').click();
+          await expect(page.locator('a[href$="/dashboard/channel-success-rates"]')).toBeVisible();
+        }
+      }
+      assert.equal(performanceQueries.size, 0, 'mounted performance report before it was selected');
+      await page.getByTestId('analysis-performance').click();
+      await expect(page.getByTestId('analysis-performance-panel')).toBeVisible();
+      await expect.poll(() => performanceQueries.size).toBe(4);
+      await expect(page.getByTestId('analysis-table')).toHaveCount(0);
+      await page.getByTestId('analysis-model').click();
+      await expect(page.getByTestId('analysis-performance-panel')).toHaveCount(0);
+      await expect(ranking).toHaveAttribute('data-metric', 'cost');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       // Touch the values, description and empty corner instead of the arrow.
       await page.getByTestId('analytics-priced-cost').click();
       const series = page.getByTestId('analysis-series');
       await expect(series).toBeFocused();
-      await expect(series.locator('input[value=cost]')).toBeChecked();
+      await expect(series).toHaveAttribute('data-metric', 'cost');
       await page.getByTestId('inspect-totalTokens').locator('.measure-note').click();
-      await expect(series.locator('input[value=totalTokens]')).toBeChecked();
+      await expect(series).toHaveAttribute('data-metric', 'totalTokens');
       await page.getByTestId('inspect-requestCount').click({position:{x:9,y:10}});
-      await expect(series.locator('input[value=requestCount]')).toBeChecked();
+      await expect(series).toHaveAttribute('data-metric', 'requestCount');
       await page.getByTestId('inspect-cost').press('Space');
       await expect(page.getByTestId('inspect-cost')).toHaveAttribute('aria-pressed','true');
       await page.getByTestId('inspect-totalTokens').press('Enter');
-      await expect(series.locator('input[value=totalTokens]')).toBeChecked();
+      await expect(series).toHaveAttribute('data-metric', 'totalTokens');
       console.log('PASS usage metric values, notes, corner, Space and Enter');
       page.off('request', observeBreakdown);
       console.log('PASS on-demand trend, channel and model shares and mobile metric details');
