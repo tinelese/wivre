@@ -39,6 +39,7 @@ const (
 	requestBodyChunkMin       = 4 * 1024
 	requestBodyChunkMax       = 64 * 1024
 	requestBodyChunkMask      = 1<<14 - 1
+	requestMediaChunkMin      = 16 * 1024
 	requestBodyChunkBatchSize = 100
 )
 
@@ -108,45 +109,39 @@ func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
 	plan := &ChunkedRequestBody{chunks: make([][]byte, 0, 4+len(body)/(16<<10))}
 	metadata := requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body)}
-	add := func(from, end int, generic bool) {
-		for from < end {
-			stop := min(from+requestBodyChunkMax, end)
-			if generic || end-from > requestBodyChunkMax {
-				// Fingerprint only the region where a cut is legal. The mask
-				// depends on the last 14 bytes, not the entire skipped prefix.
-				var fingerprint uint64
-				for i := from + requestBodyChunkMin - 14; i < stop; i++ {
-					fingerprint = fingerprint<<1 + requestBodyGear[body[i]]
-					if i+1-from >= requestBodyChunkMin && fingerprint&requestBodyChunkMask == 0 {
-						stop = i + 1
-						break
-					}
-				}
-			}
-			plan.chunks = append(plan.chunks, body[from:stop:stop])
-			from = stop
-		}
-	}
 	if history, ok := scanRequestHistory(body, valid); ok {
-		add(0, history.start, false)
+		// Isolate large inline media from its envelope. A model rewrite,
+		// timestamp, tool result or a different upstream dialect can change
+		// the wrapper while leaving every encoded byte untouched.
+		media := history.media
+		add := func(from, end int) {
+			for len(media) > 0 && media[0].end <= end {
+				span := media[0]
+				plan.addBlocks(body[from:span.start], requestBodyChunkMin, false)
+				plan.addBlocks(body[span.start:span.end], requestMediaChunkMin, false)
+				from, media = span.end, media[1:]
+			}
+			plan.addBlocks(body[from:end], requestBodyChunkMin, false)
+		}
+		add(0, history.start)
 		from := history.start
 		// Group small turns in stable blocks. Closing every 1 KiB in the
 		// provisional tail avoids rewriting the last 16 KiB on every append.
 		tail := 0
 		for i, boundary := range history.ends {
 			if boundary-from >= 16<<10 {
-				add(from, boundary, false)
+				add(from, boundary)
 				from, tail = boundary, i+1
 			}
 		}
 		for _, boundary := range history.ends[tail:] {
 			if boundary-from >= 1024 {
-				add(from, boundary, false)
+				add(from, boundary)
 				from = boundary
 			}
 		}
-		add(from, history.end, false)
-		add(history.end, len(body), false)
+		add(from, history.end)
+		add(history.end, len(body))
 		if len(plan.chunks[0]) <= requestInlineEdge {
 			plan.inlineFirst, metadata.Prefix = true, plan.chunks[0]
 		}
@@ -154,7 +149,7 @@ func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
 			plan.inlineLast, metadata.Suffix = true, last
 		}
 	} else {
-		add(0, len(body), true)
+		plan.addBlocks(body, requestBodyChunkMin, true)
 	}
 	metadata.Chunks = len(plan.blocks())
 	plan.Manifest, _ = json.Marshal(metadata)
@@ -162,9 +157,34 @@ func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
 	return plan
 }
 
+// Use the same Gear mask and 64 KiB ceiling for both text and media.
+// A higher minimum for large media reduces references and index writes,
+// while local edits still resynchronize at content-defined boundaries.
+func (plan *ChunkedRequestBody) addBlocks(span []byte, minimum int, generic bool) {
+	for len(span) > 0 {
+		stop := min(requestBodyChunkMax, len(span))
+		if generic || len(span) > requestBodyChunkMax {
+			// Only the previous 14 bytes affect the low 14 fingerprint bits.
+			var fingerprint uint64
+			for i := minimum - 14; i < stop; i++ {
+				fingerprint = fingerprint<<1 + requestBodyGear[span[i]]
+				if i+1 >= minimum && fingerprint&requestBodyChunkMask == 0 {
+					stop = i + 1
+					break
+				}
+			}
+		}
+		plan.chunks = append(plan.chunks, span[:stop:stop])
+		span = span[stop:]
+	}
+}
+
+type mediaRange struct{ start, end int }
+
 type historyOffsets struct {
 	start, end int
 	ends       []int
+	media      []mediaRange
 }
 
 // The scanner only needs offsets and never builds a tree or copies an array.
@@ -196,6 +216,11 @@ func scanRequestHistory(body []byte, valid bool) (historyOffsets, bool) {
 				}
 				if (i-back)%2 == 1 {
 					break
+				}
+			}
+			if active && i-start > 2*requestBodyChunkMax {
+				if offset, ok := inlineMediaStart(body[start+1 : i]); ok {
+					history.media = append(history.media, mediaRange{start + 1 + offset, i})
 				}
 			}
 			if depth != 1 || i-start > 64 {
@@ -246,6 +271,20 @@ func scanRequestHistory(body []byte, valid bool) (historyOffsets, bool) {
 		}
 	}
 	return history, matched && history.end >= history.start
+}
+
+// Only an optimization for known, unescaped data URIs. The block codec
+// validates the actual alphabet and keeps non-media bytes losslessly.
+func inlineMediaStart(value []byte) (int, bool) {
+	if !bytes.HasPrefix(value, []byte("data:")) {
+		return 0, false
+	}
+	const marker = ";base64,"
+	i := bytes.Index(value[:min(128, len(value))], []byte(marker))
+	if i <= len("data:") || bytes.IndexByte(value, '\\') >= 0 {
+		return 0, false
+	}
+	return i + len(marker), true
 }
 
 // Fixed SplitMix64 values make the Gear fingerprint deterministic across builds.

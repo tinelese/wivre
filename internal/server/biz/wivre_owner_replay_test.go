@@ -45,7 +45,7 @@ func TestWivreOwnerReplay(t *testing.T) {
 		return
 	}
 	var runs []ownerRun
-	for _, name := range []string{"small", "text", "image", "changed", "unique"} {
+	for _, name := range []string{"small", "text", "image", "changed", "unique", "rewrap", "patch"} {
 		t.Run(name, func(t *testing.T) {
 			runs = append(runs, replayOwnerPair(t, name))
 		})
@@ -102,9 +102,13 @@ func replayOwnerPair(t *testing.T, name string) ownerRun {
 				parts = append(parts, fmt.Sprintf(`{"type":"message","role":"user","content":"%x %s"}`, rng.Uint64(), strings.Repeat("note with 中文 ", 110+i)))
 			}
 		default:
-			if turn == 0 || name == "unique" {
-				_, err := rng.Read(entropy)
-				require.NoError(t, err)
+			if turn == 0 || name == "unique" || name == "patch" {
+				if name == "patch" && turn != 0 {
+					entropy[rng.Intn(len(entropy))] ^= 1
+				} else {
+					_, err := rng.Read(entropy)
+					require.NoError(t, err)
+				}
 				url := base64.StdEncoding.EncodeToString(entropy)
 				parts = []string{`{"type":"message","role":"user","content":[{"type":"input_image","image_url":"data:image/png;base64,` + url + `"}]}`}
 			}
@@ -112,6 +116,9 @@ func replayOwnerPair(t *testing.T, name string) ownerRun {
 		}
 		in := []byte(`{"model":"test","input":[` + strings.Join(parts, ",") + `]}`)
 		out := bytes.Clone(in)
+		if name == "rewrap" {
+			out = bytes.Replace(out, []byte(`"image_url":"data:`), []byte(fmt.Sprintf(`"note":"%s","image_url":"data:`, strings.Repeat("a", 7+turn*11))), 1)
+		}
 		if name == "changed" {
 			out[bytes.Index(out, []byte("continue"))] = 'C'
 		}

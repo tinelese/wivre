@@ -9,6 +9,7 @@ package biz
 import (
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"math/rand"
@@ -252,4 +253,42 @@ func TestWivreManifestPreservesExistingBlockBoundaries(t *testing.T) {
 	loaded, err := LoadChunkedRequestBody(ctx, client, projectID, owner.ID, 0, owner.RequestBody)
 	require.NoError(t, err)
 	require.Equal(t, body, []byte(loaded))
+}
+
+func TestMediaSharesBlocksAcrossWrappersAndResynchronizes(t *testing.T) {
+	encoded := base64.StdEncoding.EncodeToString(requestBodyChunkTestNoise((1 << 20) + 1))
+	original := fmt.Sprintf(`{"input":[{"type":"message","content":[{"type":"input_image","image_url":"data:image/png;base64,%s"}]}]}`, encoded)
+	transformed := func(data string) string {
+		return fmt.Sprintf(`{"messages":[{"role":"user","content":[{"type":"text","text":"read"},{"type":"image_url","image_url":{"url":"data:image/png;base64,%s","detail":"auto"}}]}]}`, data)
+	}
+	index := make(map[string]bool)
+	plan := PrepareChunkedRequestBody([]byte(original))
+	require.Equal(t, original, string(bytes.Join(plan.chunks, nil)))
+	require.Less(t, len(plan.chunks), len(legacyRequestBodyCDC([]byte(original))))
+	for _, chunk := range plan.chunks {
+		index[requestBodyHash(chunk)] = true
+	}
+	for _, tc := range []struct {
+		data string
+		want int
+	}{
+		{encoded, len(encoded)},
+		{encoded[:300000] + "abcd" + encoded[300000:], len(encoded) * 7 / 10},
+	} {
+		body := transformed(tc.data)
+		changed := PrepareChunkedRequestBody([]byte(body))
+		require.Equal(t, body, string(bytes.Join(changed.chunks, nil)))
+		shared := 0
+		for _, block := range changed.chunks {
+			require.LessOrEqual(t, len(block), requestBodyChunkMax)
+			if index[requestBodyHash(block)] {
+				shared += len(block)
+			}
+		}
+		require.GreaterOrEqual(t, shared, tc.want)
+	}
+	multiple := `{"input":[{"content":["data:image/png;base64,` + encoded + `","data:image/png;base64,` + encoded + `"]}]}`
+	double := PrepareChunkedRequestBody([]byte(multiple))
+	require.Equal(t, multiple, string(bytes.Join(double.chunks, nil)))
+	require.Less(t, len(double.index.unique), len(plan.index.unique)+4)
 }
