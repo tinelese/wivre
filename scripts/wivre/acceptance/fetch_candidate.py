@@ -139,7 +139,7 @@ def fetch_run(run, folder, desktop):
     rehearsal = (
         not desktop
         and sys.platform == "linux"
-        and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "serial")
+        and os.environ.get("PHASE") in ("migration", "history-10g", "readability", "workspace", "serial")
     )
     android = os.environ.get("WIVRE_ANDROID_ARTIFACT", "")
     require(android in {"", "candidate", "baseline", "release"}, "Unknown Android artifact mode")
@@ -188,7 +188,7 @@ def fetch_run(run, folder, desktop):
     if rehearsal:
         with zipfile.ZipFile(dest / targets[0]) as review:
             script = "scripts/wivre/storage-copy.py"
-            if os.environ["PHASE"] != "readability":
+            if os.environ["PHASE"] not in ("readability", "workspace"):
                 require(review.read(script) == Path(script).read_bytes(), "The SQLite tool differs from the candidate")
             inventory = json.loads(review.read("inventory/go-binaries.json"))
             build = json.loads(review.read("evidence/build.json"))

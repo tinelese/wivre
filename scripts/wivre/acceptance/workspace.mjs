@@ -6,7 +6,7 @@ import { expect } from '../../../frontend/node_modules/@playwright/test/index.mj
 // The separate Go lifecycle test verifies the single-use exchange. Here the
 // browser receives the same session keys in a fresh, isolated profile. This
 // fixture is an English account on a Chinese OS, including the upgrade case.
-export async function exerciseWorkspace(browser, base, token, output, routeFixture) {
+export async function exerciseWorkspace(browser, base, token, output, routeFixture, desktopLabel = false) {
   const dest = resolve(output, '../evidence');
   mkdirSync(dest, { recursive: true, mode: 0o700 });
   const report = [];
@@ -179,6 +179,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('team-actions').locator('button[aria-pressed=true]')).toHaveCount(1);
     await record('team-zh', true);
     await checkWindowsTitleBar();
+    if (desktopLabel) {
+      const { reviewSidebar } = await import('./sidebar.mjs');
+      await reviewSidebar(page, dest);
+    }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     const projectLabel = page.locator('.wivre-scope-project > :last-child');
     await expect(projectLabel).toBeVisible();
