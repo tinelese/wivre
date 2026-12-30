@@ -39,7 +39,7 @@ const (
 	requestBodyChunkMin       = 4 * 1024
 	requestBodyChunkMax       = 64 * 1024
 	requestBodyChunkMask      = 1<<14 - 1
-	requestMediaChunkMin      = 16 * 1024
+	requestMediaChunkTarget   = 24 * 1024
 	requestBodyChunkBatchSize = 100
 )
 
@@ -107,10 +107,10 @@ func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 }
 
 func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
-	return splitRequestHistory(body, valid, requestMediaChunkMin)
+	return splitRequestHistory(body, valid, requestMediaChunkTarget)
 }
 
-func splitRequestHistory(body []byte, valid bool, mediaMinimum int) *ChunkedRequestBody {
+func splitRequestHistory(body []byte, valid bool, mediaTarget int) *ChunkedRequestBody {
 	plan := &ChunkedRequestBody{chunks: make([][]byte, 0, 4+len(body)/(16<<10))}
 	metadata := requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body)}
 	if history, ok := scanRequestHistory(body, valid); ok {
@@ -118,17 +118,17 @@ func splitRequestHistory(body []byte, valid bool, mediaMinimum int) *ChunkedRequ
 		// timestamp, tool result or a different upstream dialect can change
 		// the wrapper while leaving every encoded byte untouched.
 		media := history.media
-		if mediaMinimum == 0 {
+		if mediaTarget == 0 {
 			media = nil
 		}
 		add := func(from, end int) {
 			for len(media) > 0 && media[0].end <= end {
 				span := media[0]
-				plan.addBlocks(body[from:span.start], requestBodyChunkMin, false)
-				plan.addBlocks(body[span.start:span.end], mediaMinimum, false)
+				plan.addBlocks(body[from:span.start], 0, false)
+				plan.addBlocks(body[span.start:span.end], mediaTarget, false)
 				from, media = span.end, media[1:]
 			}
-			plan.addBlocks(body[from:end], requestBodyChunkMin, false)
+			plan.addBlocks(body[from:end], 0, false)
 		}
 		add(0, history.start)
 		from := history.start
@@ -156,7 +156,7 @@ func splitRequestHistory(body []byte, valid bool, mediaMinimum int) *ChunkedRequ
 			plan.inlineLast, metadata.Suffix = true, last
 		}
 	} else {
-		plan.addBlocks(body, requestBodyChunkMin, true)
+		plan.addBlocks(body, 0, true)
 	}
 	metadata.Chunks = len(plan.blocks())
 	plan.Manifest, _ = json.Marshal(metadata)
@@ -164,20 +164,39 @@ func splitRequestHistory(body []byte, valid bool, mediaMinimum int) *ChunkedRequ
 	return plan
 }
 
-// Use the same Gear mask and 64 KiB ceiling for both text and media.
-// A higher minimum for large media reduces references and index writes,
-// while local edits still resynchronize at content-defined boundaries.
-func (plan *ChunkedRequestBody) addBlocks(span []byte, minimum int, generic bool) {
+// Media uses a stricter Gear mask before the target and a looser one
+// afterwards. Avoid floods of tiny references and the oversized rewrites
+// produced by a large hard minimum. Text retains the existing cut points.
+func (plan *ChunkedRequestBody) addBlocks(span []byte, mediaTarget int, generic bool) {
+	minimum := requestBodyChunkMin
+	if mediaTarget > 0 {
+		minimum = max(minimum, mediaTarget/2)
+	}
 	for len(span) > 0 {
 		stop := min(requestBodyChunkMax, len(span))
 		if generic || len(span) > requestBodyChunkMax {
-			// Only the previous 14 bytes affect the low 14 fingerprint bits.
+			// At most 16 prior bytes affect the low 16 fingerprint bits.
 			var fingerprint uint64
-			for i := minimum - 14; i < stop; i++ {
-				fingerprint = fingerprint<<1 + requestBodyGear[span[i]]
-				if i+1 >= minimum && fingerprint&requestBodyChunkMask == 0 {
-					stop = i + 1
-					break
+			if mediaTarget > 0 {
+				const strictMask, looseMask = 1<<16 - 1, 1<<12 - 1
+				for i := minimum - 16; i < stop; i++ {
+					fingerprint = fingerprint<<1 + requestBodyGear[span[i]]
+					mask := uint64(strictMask)
+					if i+1 >= mediaTarget {
+						mask = looseMask
+					}
+					if i+1 >= minimum && fingerprint&mask == 0 {
+						stop = i + 1
+						break
+					}
+				}
+			} else {
+				for i := minimum - 14; i < stop; i++ {
+					fingerprint = fingerprint<<1 + requestBodyGear[span[i]]
+					if i+1 >= minimum && fingerprint&requestBodyChunkMask == 0 {
+						stop = i + 1
+						break
+					}
 				}
 			}
 		}
