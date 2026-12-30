@@ -358,7 +358,10 @@ func verifyResponsesAttempt(p *PersistentOutboundTransformer) pipeline.Middlewar
 		if c == nil {
 			return request, nil
 		}
-		origin := shared.ResponsesOrigin{ChannelID: p.GetCurrentChannel().ID, Endpoint: request.URL, Format: request.APIFormat, Model: p.GetCurrentModelID(), Auth: responses.ContinuationAuthIdentity(request)}
+		channel := p.GetCurrentChannel()
+		request.AllowNativeImageReplay = shared.IsResponsesWebSocket(ctx) && c.complete && c.previous == "" &&
+			!p.state.PassThroughApplied && channel.Settings != nil && channel.Settings.PreferResponsesWebSocket
+		origin := shared.ResponsesOrigin{ChannelID: channel.ID, Endpoint: request.URL, Format: request.APIFormat, Model: p.GetCurrentModelID(), Auth: responses.ContinuationAuthIdentity(request)}
 		if model := gjson.GetBytes(request.Body, "model").String(); model != "" {
 			origin.Model = model
 		}

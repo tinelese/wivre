@@ -638,6 +638,7 @@ type webSocketLease struct {
 	once         sync.Once
 	generation   uint64
 	native       bool
+	media        *nativeImageTurn
 	stateless    bool
 	reconnect    bool
 }
@@ -721,6 +722,9 @@ func (e *WebSocketExecutor) acquirePreparedLease(ctx context.Context, request *h
 			lease.release(true)
 			return nil, err
 		}
+	}
+	if lease.native && lease.pooled != nil {
+		lease.prepareNativeImages(ctx, payload, request.AllowNativeImageReplay)
 	}
 	if attempt := shared.GetResponsesAttempt(ctx); attempt != nil {
 		origin := attempt.Origin()
@@ -1452,6 +1456,9 @@ func (s *webSocketStream) Next() bool {
 	}
 
 	typ := streamEventType(msg)
+	if s.lease.media != nil {
+		s.lease.media.observe(typ)
+	}
 	if typ == "response.interrupt.accepted" || typ == "response.interrupt.failed" {
 		s.observeInterruptAcknowledgement(msg)
 	}
@@ -1500,7 +1507,13 @@ func (s *webSocketStream) Next() bool {
 			if s.lease.nextInput.count != 0 && (s.lease.owner == nil || len(msg) <= s.lease.owner.maxRetainedTurn) {
 				output = responseOutputFromWebSocketEvent(msg)
 			}
-			s.lease.rememberTurn(responseID, output)
+			if s.lease.media != nil {
+				s.mu.Lock()
+				s.lease.rememberNativeImages(responseID, msg)
+				s.mu.Unlock()
+			} else {
+				s.lease.rememberTurn(responseID, output)
+			}
 		}
 	}
 	if isTerminalWebSocketEvent(typ) && !continueAfterSteer {
@@ -1540,6 +1553,12 @@ func (s *webSocketStream) writeSteer(lease *webSocketLease, message []byte) (boo
 		// A queued interrupt can lose the race to completion while a steered
 		// successor is still active. Keep its worker and upstream socket intact.
 		return true, nil
+	}
+	// A control event can change the active input or successor. Only an
+	// explicit continuation may use the resulting provider ID.
+	if lease.media != nil {
+		lease.media.disabled.Store(true)
+		lease.pooled.takeNativeImages()
 	}
 	err := lease.writeJSON(json.RawMessage(message))
 	if err == nil && control.Type == "response.interrupt" && control.ResponseID != "" {
