@@ -122,13 +122,13 @@ pack_web() {
     local folder
     folder="$cache/$(web_cache_key)"
     mkdir -p "$cache" || return 1
-    if [[ $phase == integration || $phase == review || $phase == clients || $phase == web || $phase == candidate ]]; then
+    if [[ $phase == workspace || $phase == integration || $phase == review || $phase == clients || $phase == web || $phase == candidate ]]; then
         web_deps || return 1
     fi
     if [[ $phase != web && $phase != clients && $phase != candidate && -s "$folder/packed.sha256" ]]; then
         check web-restore restore_web "$folder" || return 1
     else
-        if [[ $phase != integration && $phase != review && $phase != clients && $phase != web && $phase != candidate ]]; then
+        if [[ $phase != workspace && $phase != integration && $phase != review && $phase != clients && $phase != web && $phase != candidate ]]; then
             web_deps || return 1
         fi
         check web-build make build-frontend || return 1
@@ -375,6 +375,11 @@ case "$phase" in
         pack_web || exit 1
         check mobile-library bash scripts/wivre/android-gateway.sh || exit 1
         android || exit 1
+        ;;
+    workspace)
+        pack_web || exit 1
+        server || exit 1
+        check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
         ;;
     interface)
         pack_web || exit 1
