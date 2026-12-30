@@ -172,7 +172,9 @@ function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
                 if ($moved -lt 24 -or $moved -gt 56 -or [Math]::Abs($after.Y - $origin.Y) -gt 3) {
                     throw "Window did not follow horizontal drag at width $target, x=$ratio, y=29 (delta $moved)"
                 }
-                if (![WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$left,$original.Y,0,0,0x0001)) {
+                # Finishing a drag can clamp off-screen windows to the system
+                # tracking width. Reapply the fixture size before the next click.
+                if (![WivreWindow]::SetWindowPos($Window,[IntPtr]::Zero,$left,$original.Y,$outer,$original.Height,$place)) {
                     throw 'Could not restore the workspace after drag'
                 }
                 Write-Output "PASS workspace width $target, x=$ratio, y=29 moved $moved px"
@@ -181,6 +183,9 @@ function Confirm-WivreWorkspaceWindow([IntPtr]$Window) {
             $restored = [System.Drawing.Point]::Empty
             if (![WivreWindow]::ClientToScreen($Window,[ref]$restored) -or $restored -ne $origin) {
                 throw 'Workspace position did not restore'
+            }
+            if (![WivreWindow]::GetClientRect($Window,[ref]$bounds) -or $bounds.Width -ne $target) {
+                throw "Client width before minimize at $target is $($bounds.Width)"
             }
             # TitleBarHidden has three 46 DIP Windows caption buttons.
             $x = $origin.X + $target - [int](115 * [WivreWindow]::GetDpiForWindow($Window) / 96)
