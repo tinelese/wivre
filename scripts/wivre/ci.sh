@@ -266,7 +266,8 @@ native_tests() {
 }
 integration() {
     catalog_checks || failed=1
-    check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields || :
+    mkdir -p "$OUT/evidence"
+    check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields --verify-ui="$OUT/evidence" || :
     check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :
     # The extended run covers the full interactive suite as well as both locales.
     # Keep API initialization in the audit and workspace runs, and UI setup here.
