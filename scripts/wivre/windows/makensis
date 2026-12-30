@@ -51,7 +51,9 @@ source = source.replace("!insertmacro MUI_UNPAGE_INSTFILES",
 source = source.replace("!insertmacro MUI_PAGE_INSTFILES",
                         "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreProgress\n!insertmacro MUI_PAGE_INSTFILES", 1)
 source = source.replace("!insertmacro MUI_PAGE_FINISH",
-                        "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreFinish\n!insertmacro MUI_PAGE_FINISH", 1)
+                        "!define MUI_PAGE_CUSTOMFUNCTION_SHOW WivreFinish\n"
+                        "!ifdef MUI_FINISHPAGE_RUN\n!define WIVRE_LAUNCH_OPTION\n!endif\n"
+                        "!insertmacro MUI_PAGE_FINISH", 1)
 if "Function .onInit" in source or "Function un.onInit" in source:
     raise SystemExit("Review the changed startup hooks before injecting language selection")
 # Keep all original control flow and silent-install behavior, changing only
@@ -118,6 +120,9 @@ FunctionEnd
 
 Function WivreFinish
   System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreFinish", p $mui.FinishPage)'
+  !ifdef WIVRE_LAUNCH_OPTION
+    System::Call 'user32::SetPropW(p $HWNDPARENT, w "WivreLaunchCheck", p $mui.FinishPage.Run)'
+  !endif
   WivreUI::Finish /NOUNLOAD
   System::Call 'user32::RemovePropW(p $HWNDPARENT, w "WivreFinish")'
 FunctionEnd
