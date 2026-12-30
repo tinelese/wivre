@@ -249,6 +249,8 @@ GO
         check "prepare-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version.test" ./internal/server/api || return 1
         check "owners-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version-owners.test" ./internal/server/biz || return 1
     done
+    check implicit-recovery env GOMAXPROCS=2 GOMEMLIMIT=512MiB "$OUT/current.test" \
+        -test.v -test.timeout=2m -test.run '^TestWivreImplicitImagePrefixRecovery$' || return 1
     for label in beta25-1 current-1 current-2 beta25-2; do
         version="${label%-*}"
         check "affinity-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
