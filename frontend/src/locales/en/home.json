@@ -35,5 +35,9 @@
   "home.onlyFailures": "Failed only",
   "home.noFailures": "No failed requests for this project.",
   "home.activity": "Activity",
-  "home.failedList": "All failures"
+  "home.failedList": "All failures",
+  "home.recentTokens": "{{value}} tokens",
+  "home.recentTokens_one": "{{value}} token",
+  "home.recentTokens_other": "{{value}} tokens",
+  "home.recentCache": "Cache {{value}}%"
 }

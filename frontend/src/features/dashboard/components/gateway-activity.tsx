@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useRequests } from '@/features/requests/data/requests';
+import type { Request } from '@/features/requests/data/schema';
+import { formatDuration } from '@/utils/format-duration';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
@@ -109,6 +111,29 @@ export function RecentRequests() {
   return projectId ? <ProjectRequests key={projectId} projectId={projectId} /> : null;
 }
 
+// The recent list already includes the first usage record. Avoid a
+// separate report or a body request on the first paint of the dashboard.
+function RecentMetrics({ request }: { request: Request }) {
+  const { t, i18n } = useTranslation();
+  const usage = request.usageLogs?.edges?.[0]?.node;
+  const total = usage?.totalTokens;
+  const prompt = usage?.promptTokens;
+  const cached = usage?.promptCachedTokens;
+  const first = request.stream ? request.metricsFirstTokenLatencyMs : null;
+  const elapsed = request.metricsLatencyMs;
+  if (first == null && elapsed == null && total == null) return null;
+  const hit = prompt && prompt > 0 && cached != null && cached >= 0 && cached <= prompt
+    ? (cached / prompt * 100).toFixed(1) : null;
+  return (
+    <span className='wivre-recent-metrics' data-testid='recent-metrics'>
+      {first != null && <span>{t('requests.duration.firstToken', { duration: formatDuration(first) })}</span>}
+      {elapsed != null && <span>{t('requests.duration.total', { duration: formatDuration(elapsed) })}</span>}
+      {total != null && <span>{t('home.recentTokens', { count: total, value: total.toLocaleString(i18n.language) })}</span>}
+      {hit != null && <span>{t('home.recentCache', { value: hit })}</span>}
+    </span>
+  );
+}
+
 function ProjectRequests({ projectId }: { projectId: string }) {
   const { t, i18n } = useTranslation();
   const [preview, setPreview] = useState<{ id:string; index:number } | null>(null);
@@ -144,18 +169,13 @@ function ProjectRequests({ projectId }: { projectId: string }) {
             <li key={node.id} className='flex min-w-0 items-center gap-1'>
               <button type='button' data-testid='recent-preview' aria-haspopup='dialog'
                 onClick={event => { trigger.current = event.currentTarget; setPreview({ id:node.id, index }); }}
-                className='grid min-h-16 min-w-0 flex-1 cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-lg px-1 text-left hover:bg-accent'>
+                className='wivre-recent-row min-h-16 min-w-0 flex-1 cursor-pointer rounded-lg hover:bg-accent'>
                 <span className='min-w-0'>
                   <strong className='block truncate text-sm font-medium'>{node.modelID}</strong>
                   <time className='text-xs text-muted-foreground' dateTime={new Date(node.createdAt).toISOString()}>{new Date(node.createdAt).toLocaleString(i18n.language)}</time>
                 </span>
-                <span className='flex flex-col items-end gap-1'>
-                  <span className='wivre-request-state' data-status={node.status}>{t('requests.status.' + node.status)}</span>
-                  <span className='text-xs tabular-nums text-muted-foreground'>
-                    {node.metricsFirstTokenLatencyMs != null && <span className='mr-2 hidden sm:inline'>{t('dashboard.stats.ttft')} {node.metricsFirstTokenLatencyMs} ms</span>}
-                    {node.metricsLatencyMs == null ? '—' : node.metricsLatencyMs + ' ms'}
-                  </span>
-                </span>
+                <RecentMetrics request={node} />
+                <span className='wivre-request-state' data-status={node.status}>{t('requests.status.' + node.status)}</span>
               </button>
               <Link to='/project/requests/$requestId' params={{requestId:node.id}} aria-label={t('requests.drawer.viewDetail') + ' ' + node.modelID}
                 title={t('requests.drawer.viewDetail')} className='grid size-12 shrink-0 place-items-center rounded-xl hover:bg-accent'>
