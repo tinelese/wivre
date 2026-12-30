@@ -37,6 +37,8 @@ check() {
         case "$label" in
             mobile-library|android-build|android-tests|apk-layout|web-build)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
+            codex-editor)
+                grep -E '(Timeout|waiting for|[Ee]rror|\.spec\.ts:[0-9]+:|Locator:|Expected:|Received:)' "$OUT/logs/$label.log" | head -50 | cut -c1-206 || : ;;
             browser|accessibility|workspace)
                 report="$OUT/$label/checks.json"
                 [[ $label != browser ]] || report="$OUT/screen/checks.json"
@@ -408,6 +410,8 @@ case "$phase" in
         ;;
     interface)
         pack_web || exit 1
+        check codex-editor pnpm --dir frontend exec playwright test --config=playwright.interactions.config.ts \
+            codex-channel.spec.ts --reporter=list --output="$OUT/codex-panel" || :
         check mobile-lifecycle go test -mod=readonly -count=1 -timeout 3m ./internal/mobile || :
         server || exit 1
         check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit || :

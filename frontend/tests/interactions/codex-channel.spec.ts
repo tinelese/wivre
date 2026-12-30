@@ -13,6 +13,7 @@ for (const width of [1280, 768, 390]) {
     await page.route('**/admin/graphql', async (route) => {
       const body = route.request().postDataJSON();
       if (body.operationName === 'UpdateChannel') {
+        expect(body.variables.input).not.toHaveProperty('credentials');
         saved = { ...saved, ...body.variables.input };
         await route.fulfill({ json: { data: { updateChannel: saved } } });
       } else {
@@ -23,6 +24,7 @@ for (const width of [1280, 768, 390]) {
       }
     });
     await page.goto('/tests/interactions/codex-channel.html');
+    await page.getByTestId('channel-jump-routing').click();
     const memory = page.getByTestId('codex-memory-policy');
     const memoryRow = page.getByTestId('codex-memory-policy-setting');
     const search = page.getByTestId('codex-search-only-toggle');
@@ -39,6 +41,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
+    await page.getByTestId('channel-jump-routing').click();
     await memory.scrollIntoViewIfNeeded();
     await expect(memory).toContainText('Memory only');
     await memory.click();
@@ -46,6 +49,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
+    await page.getByTestId('channel-jump-routing').click();
     await memory.scrollIntoViewIfNeeded();
     await expect(memory).toContainText('Exclude memory');
     await page.getByTestId('zh-locale').evaluate((element) => (element as HTMLButtonElement).click());
@@ -84,6 +88,7 @@ for (const width of [1280, 768, 390]) {
       const body = route.request().postDataJSON();
       if (body.operationName === 'UpdateChannel') {
         settings.push({ enabled: body.variables.input.settings.codexSearchOnly, model: body.variables.input.settings.codexSearchModel, image: body.variables.input.settings.codexImageOnly, imageModel: body.variables.input.settings.codexImageModel, speed: body.variables.input.policies.codexSpeed, imagePolicy: body.variables.input.policies.imageGeneration, policy: body.variables.input.policies.webSearch });
+        expect(body.variables.input).not.toHaveProperty('credentials');
         saved = { ...saved, ...body.variables.input };
         await route.fulfill({ json: { data: { updateChannel: saved } } });
       } else if (body.operationName === 'FetchModels') {
@@ -97,26 +102,21 @@ for (const width of [1280, 768, 390]) {
     });
     await page.goto('/tests/interactions/codex-channel.html');
     const section = page.getByTestId('codex-authorization-section');
-    const tabs = section.getByRole('tablist');
-    await expect(tabs).toBeVisible();
-    const outer = await section.boundingBox();
-    const inner = await tabs.boundingBox();
-    expect(outer).not.toBeNull();
-    expect(inner).not.toBeNull();
-    expect(Math.abs(inner!.x - outer!.x)).toBeLessThan(2);
-    expect(Math.abs(inner!.width - outer!.width)).toBeLessThan(2);
-    await section.getByRole('tab', { name: 'auth.json', exact: true }).click();
+    await expect(page.getByTestId('channel-account-status')).toBeVisible();
+    await expect(page.getByTestId('access-openai')).toHaveCount(0);
+    await expect(page.getByTestId('access-codex')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('access-auth-json').click();
     const input = page.getByTestId('codex-auth-json-input');
     await expect(input).toBeVisible();
+    await expect(input).toHaveValue('');
     expect(await section.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
-    await section.getByRole('tab').first().click();
-    const transport = page.getByTestId('codex-responses-websocket-checkbox');
-    await transport.scrollIntoViewIfNeeded();
-    await transport.check();
-    const preference = page.getByTestId('codex-prefer-responses-websocket');
-    await preference.click();
-    await expect(preference).toHaveAttribute('aria-checked', 'true');
+    await page.getByTestId('access-codex').click();
+    await expect(input).toHaveCount(0);
+    const transport = page.getByTestId('codex-transport');
+    await transport.selectOption('prefer');
+    await expect(transport).toHaveValue('prefer');
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-websocket-preference.png') });
+    await page.getByTestId('channel-jump-routing').click();
     const toggle = page.getByTestId('codex-search-only-toggle');
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await toggle.click();
@@ -129,10 +129,12 @@ for (const width of [1280, 768, 390]) {
     await expect(modelSelect).toContainText('gpt-6.3-astra');
     const imageToggle = page.getByTestId('codex-image-only-toggle');
     await imageToggle.click();
+    await page.getByTestId('channel-jump-models').click();
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('channel-side-panel')).toBeVisible();
     expect((await page.getByTestId('channel-side-panel').boundingBox())!.width).toBeGreaterThan(280);
     await page.getByTestId('close-fetched-models').click();
+    await page.getByTestId('channel-jump-routing').click();
     const imageModel = page.getByTestId('codex-image-model-select');
     await imageModel.scrollIntoViewIfNeeded();
     await imageModel.click();
@@ -193,6 +195,7 @@ for (const width of [1280, 768, 390]) {
     expect(saved.supportedModels).toContain('gpt-image-2.6-sunburst');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
+    await page.getByTestId('channel-jump-routing').click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(modelSelect).toContainText('gpt-6.3-astra');
     await modelSelect.click();
@@ -209,6 +212,7 @@ for (const width of [1280, 768, 390]) {
     expect(saved.supportedModels).toContain('gpt-image-2.6-sunburst');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
+    await page.getByTestId('channel-jump-routing').click();
     await searchPolicy.scrollIntoViewIfNeeded();
     await expect(searchPolicy).toContainText('Other channels');
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -228,10 +232,12 @@ for (const width of [1280, 768, 390]) {
     await speed.click();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-speed-zh-light.png') });
     await page.keyboard.press('Escape');
+    await page.getByTestId('channel-jump-models').click();
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('channel-side-panel')).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-fetched-models-zh-light.png') });
     await page.getByTestId('close-fetched-models').click();
+    await page.getByTestId('channel-jump-routing').click();
     await imagePolicy.click();
     await page.getByTestId('image-generation-policy-other_channels').click();
     await expect(imageToggle).toHaveAttribute('aria-checked', 'false');
@@ -252,6 +258,7 @@ for (const width of [1280, 768, 390]) {
     await page.route('**/admin/graphql', async (route) => {
       const body = route.request().postDataJSON();
       if (body.operationName === 'UpdateChannel') {
+        expect(body.variables.input).not.toHaveProperty('credentials');
         saved = { ...saved, ...body.variables.input };
         await route.fulfill({ json: { data: { updateChannel: saved } } });
       } else {
@@ -259,6 +266,7 @@ for (const width of [1280, 768, 390]) {
       }
     });
     await page.goto('/tests/interactions/codex-channel.html');
+    await page.getByTestId('channel-jump-routing').click();
     const section = page.getByTestId('channel-quota-reserve');
     const enabled = page.getByTestId('quota-reserve-enabled');
     await enabled.click();
@@ -278,6 +286,7 @@ for (const width of [1280, 768, 390]) {
     expect((saved.settings as Record<string, unknown>).quotaReserve).toEqual({ fiveHourPercent: 90, sevenDayPercent: 85, allowSearch: true, allowImage: false, allowMemory: true });
     expect((saved.policies as Record<string, unknown>).codexMemory).toBe('normal');
     await page.getByTestId('reopen-codex').click();
+    await page.getByTestId('channel-jump-routing').click();
     await enabled.scrollIntoViewIfNeeded();
     await expect(enabled).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('quota-reserve-sevenDayPercent')).toHaveValue('85');
@@ -293,6 +302,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect((saved.settings as Record<string, unknown>).quotaReserve).toMatchObject({ sevenDayPercent: null });
     await page.getByTestId('reopen-codex').click();
+    await page.getByTestId('channel-jump-routing').click();
     await enabled.click();
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
