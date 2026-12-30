@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { useAnalyticsFilterStore } from '@/stores/analyticsStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { Button } from '@/components/ui/button';
+import { PopoverClose } from '@/components/ui/popover';
 import { DateRangePicker } from '@/components/date-range-picker';
 import type { DateTimeRangeValue } from '@/utils/date-range';
 import { useChannelOptions, useDirectoryOptions } from '../data/filter-options';
@@ -115,6 +116,8 @@ export function AnalyticsFilterBar({ earliestTime, selected, setSelected }: Anal
     ['today', () => setQuickRange(1)],
     ['last7Days', () => setQuickRange(7)],
     ['last30Days', () => setQuickRange(30)],
+  ] as const;
+  const calendarRanges = [
     ['thisMonth', setQuickMonth],
     ['thisYear', setQuickYear],
     ['allTime', setAllTime],
@@ -125,16 +128,29 @@ export function AnalyticsFilterBar({ earliestTime, selected, setSelected }: Anal
       <div className='wivre-time-row'>
         <div className='usage-ranges' role='group' aria-label={t('analytics.filter.dateRange')}>
           {ranges.map(([id, apply]) => (
-            <button key={id} type='button' aria-pressed={selected === id && hasFilters} disabled={id === 'allTime' && !earliestTime}
+            <button key={id} type='button' aria-pressed={selected === id && hasFilters}
               onClick={() => { setSelected(id); apply(); }}>
               {t('analytics.filter.' + id)}
             </button>
           ))}
         </div>
-        <div className='flex min-w-0 flex-wrap items-center gap-2'>
+        <div className='usage-time-actions flex min-w-0 flex-wrap items-center gap-2'>
           <DateRangePicker
             className='max-w-full min-w-0'
             value={bounds.range}
+            headerExtra={
+              <div className='flex min-w-0 flex-wrap gap-1' role='group' aria-label={t('analytics.filter.dateRange')} data-testid='analysis-calendar-ranges'>
+                {calendarRanges.map(([id, apply]) => (
+                  <PopoverClose asChild key={id}>
+                    <Button type='button' variant='ghost' size='sm' className='min-h-11'
+                      aria-pressed={selected === id && hasFilters} disabled={id === 'allTime' && !earliestTime}
+                      onClick={() => { setSelected(id); apply(); }}>
+                      {t('analytics.filter.' + id)}
+                    </Button>
+                  </PopoverClose>
+                ))}
+              </div>
+            }
             onChange={(range) => { setSelected(''); handleRangeChange(range); }}
             formatLabel={(range) => formatDateTimeLabel(range, t('analytics.filter.dateRangePlaceholder'))}
           />

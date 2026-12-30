@@ -1375,7 +1375,9 @@ try {
         return response.url().endsWith('/admin/graphql') && content.includes('GetAnalyticsOverview') &&
           content.includes('startTime') && content.includes('endTime');
       });
+      await page.getByTestId('date-range-trigger').click();
       await page.getByRole('button', { name: 'Since First Use', exact: true }).click();
+      await expect(page.getByTestId('analysis-calendar-ranges')).not.toBeVisible();
       const filtered = (await (await since).json()).data.analyticsOverview;
       assert.equal(filtered.requestVolume.total, 3);
       assert.equal(filtered.totalRequests, 2);

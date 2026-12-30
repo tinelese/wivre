@@ -10,7 +10,7 @@
   "analytics.title": "Gateway usage",
   "analytics.description": "Multi-dimensional data analysis with custom filtering",
   "analytics.filter.dateRange": "Date Range",
-  "analytics.filter.dateRangePlaceholder": "Pick time range",
+  "analytics.filter.dateRangePlaceholder": "More dates",
   "analytics.filter.project": "Project",
   "analytics.filter.channel": "Channel",
   "analytics.filter.model": "Model",

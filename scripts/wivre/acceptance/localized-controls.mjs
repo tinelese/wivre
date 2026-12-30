@@ -406,6 +406,15 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await next.evaluate(el =>
       el.closest('section').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await capture('usage-' + width);
+    await expect(page.locator('.usage-ranges button')).toHaveCount(3);
+    await page.getByTestId('date-range-trigger').click();
+    const dateMenu = page.getByTestId('analysis-calendar-ranges');
+    await expect(dateMenu.getByRole('button')).toHaveCount(3);
+    await expect(dateMenu.getByRole('button').last()).toBeInViewport({ratio: .97});
+    assert.ok(await dateMenu.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
+    await capture('usage-dates-' + width);
+    await page.keyboard.press('Escape');
+    await expect(dateMenu).not.toBeVisible();
     await chart('trend-' + width, page.locator('.wivre-trend'));
     await page.getByTestId('analysis-model').click();
     await expect(page.getByTestId('analysis-ranking')).toContainText('60');
