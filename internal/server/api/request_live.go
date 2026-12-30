@@ -147,7 +147,7 @@ func (h *RequestPreviewHandlers) PreviewRequest(c *gin.Context) {
 
 func (h *RequestPreviewHandlers) writeStaticPreview(c *gin.Context, req *ent.Request) {
 	chunks := req.ResponseChunks
-	if len(chunks) == 0 {
+	if len(chunks) == 0 || biz.HasStreamFrame(chunks) {
 		loadedChunks, err := h.RequestService.LoadResponseChunks(c.Request.Context(), req)
 		if err != nil {
 			JSONError(c, http.StatusInternalServerError, errors.New("Failed to load request preview"))

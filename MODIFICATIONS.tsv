@@ -1885,6 +1885,8 @@ edited	internal/server/biz/video.go	internal/server/biz/video.go
 edited	internal/server/biz/video_test.go	internal/server/biz/video_test.go
 edited	internal/server/biz/webhook_notifier.go	internal/server/biz/webhook_notifier.go
 edited	internal/server/biz/webhook_notifier_test.go	internal/server/biz/webhook_notifier_test.go
+added	-	internal/server/biz/wivre_frames.go
+added	-	internal/server/biz/wivre_frames_test.go
 added	-	internal/server/biz/wivre_storage_test.go
 edited	internal/server/codex_cli_compatibility_test.go	internal/server/codex_cli_compatibility_test.go
 edited	internal/server/codex_images_routes_test.go	internal/server/codex_images_routes_test.go
@@ -3167,6 +3169,7 @@ added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/compare-storage.py
 added	-	scripts/wivre/acceptance/container.sh
 added	-	scripts/wivre/acceptance/desktop_restore.py
 added	-	scripts/wivre/acceptance/fetch_candidate.py

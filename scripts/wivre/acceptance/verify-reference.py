@@ -1,24 +1,19 @@
 #!/usr/bin/env python3
-"""Verify the minimal API comparison tree without using repository history."""
+"""Only use the frozen, unmodified Wivre Beta23 checkout as the comparison target."""
+
 from pathlib import Path
-from hashlib import sha256
+from subprocess import check_output
 import sys
 
-baseline = "6a11623f8f9b77339b3a3f7154dc701bec9448fe"
-expected = "46070a5e652adce17169ffa27d0a6098c446d6494c6255fa6fa14b9ffe95360b"
-directory = Path(sys.argv[1]).resolve()
-digest = sha256()
-count = 0
-for file in sorted(directory.rglob("*"), key=lambda file: file.as_posix()):
-    if file.is_symlink():
-        raise SystemExit(f"Unexpected symlink at {file}")
-    if file.is_dir():
-        continue
-    if not file.is_file():
-        raise SystemExit(f"Unexpected file type at {file}")
-    name = file.relative_to(directory).as_posix()
-    digest.update(f"{sha256(file.read_bytes()).hexdigest()}  {name}\n".encode())
-    count += 1
-if digest.hexdigest() != expected:
-    raise SystemExit(f"Reference inputs differ from {baseline}. Check the clean file selection.")
-print(count, "files match", baseline)
+baseline = "b442edccdbf44ec32d3638875872ca6e2af83c4b"
+tree = Path(sys.argv[1]).resolve()
+
+
+def git(*args):
+    return check_output(["git", "-C", str(tree), *args], text=True).strip()
+
+
+if (git("rev-parse", "HEAD") != baseline or git("status", "--porcelain")
+        or (tree / "internal/build/VERSION").read_text().strip() != "v1.0.0-beta23"):
+    raise SystemExit("Expected a clean Wivre Beta23 checkout")
+print("Wivre Beta23", baseline)

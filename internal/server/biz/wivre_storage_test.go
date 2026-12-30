@@ -144,10 +144,10 @@ func TestWivreResponseMatrix(t *testing.T) {
 			for _, raw := range inputs {
 				logical += len(raw)
 				start := time.Now()
-				data := compressStoredResponseForDatabase(t.Context(), raw, mode)
+				marker, frame := packResponse(raw, mode)
 				durations = append(durations, time.Since(start).Microseconds())
-				stored += len(data)
-				recovered, err := DecodeStoredPayload(data)
+				stored += len(marker) + len(frame)
+				recovered, err := DecodeDatabaseResponse(marker, frame)
 				require.NoError(t, err)
 				require.Equal(t, raw, recovered)
 			}

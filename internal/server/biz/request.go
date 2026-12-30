@@ -60,7 +60,7 @@ const recordedMetricRequestsTTL = time.Hour
 // of large payloads. Writers avoid UpdateOne entirely because it reads the updated
 // row back even when only ID is selected.
 var requestMetadataColumns = columnsExcept(request.Columns,
-	request.FieldRequestBody, request.FieldResponseBody, request.FieldResponseChunks)
+	request.FieldRequestBody, request.FieldResponseBody, request.FieldResponseFrame, request.FieldResponseChunks, request.FieldResponseChunksFrame)
 
 func columnsExcept(columns []string, excluded ...string) []string {
 	return slices.DeleteFunc(slices.Clone(columns), func(column string) bool {
@@ -971,17 +971,17 @@ func (s *RequestService) UpdateRequestFinalized(
 				// Continue anyway
 			} else {
 				savedExternalKey = key
-				upd = upd.SetResponseBody(ExternalResponseBodyMarker)
+				upd = upd.SetResponseBody(ExternalResponseBodyMarker).ClearResponseFrame()
 			}
 		} else {
 			// Store in database
-			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
+			upd = StoreDatabaseResponse(upd, responseBodyBytes, mode)
 		}
 	}
 
 	chunkData, chunkKey, chunkErr := s.prepareResponseChunks(ctx, dataStorage, GenerateResponseChunksKey(req.ProjectID, req.ID), chunks)
 	if chunkData != nil {
-		upd = upd.SetResponseChunks(chunkData)
+		upd = StoreDatabaseStream(upd, chunkData, mode)
 	}
 
 	// Uploads may exhaust the incoming persistence deadline. Give the terminal
@@ -1165,10 +1165,10 @@ func (s *RequestService) UpdateRequestCompletedWithAudio(
 				log.Error(ctx, "Failed to save response body to external storage", log.Cause(err))
 			} else {
 				savedExternalKey = key
-				upd = upd.SetResponseBody(ExternalResponseBodyMarker)
+				upd = upd.SetResponseBody(ExternalResponseBodyMarker).ClearResponseFrame()
 			}
 		} else {
-			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
+			upd = StoreDatabaseResponse(upd, responseBodyBytes, mode)
 		}
 	}
 
@@ -1260,11 +1260,11 @@ func (s *RequestService) UpdateRequestStatusExternalIDAndResponseBody(
 				// Continue anyway
 			} else {
 				savedExternalKey = key
-				upd = upd.SetResponseBody(ExternalResponseBodyMarker)
+				upd = upd.SetResponseBody(ExternalResponseBodyMarker).ClearResponseFrame()
 			}
 		} else {
 			// Store in database
-			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
+			upd = StoreDatabaseResponse(upd, responseBodyBytes, mode)
 		}
 	}
 
@@ -1361,17 +1361,17 @@ func (s *RequestService) UpdateRequestExecutionFinalized(
 				log.Error(ctx, "Failed to save execution response body to external storage", log.Cause(err))
 			} else {
 				savedExternalKey = key
-				upd = upd.SetResponseBody(ExternalResponseBodyMarker)
+				upd = upd.SetResponseBody(ExternalResponseBodyMarker).ClearResponseFrame()
 			}
 		} else {
 			// Store in database
-			upd = upd.SetResponseBody(compressStoredResponseForDatabase(ctx, responseBodyBytes, mode))
+			upd = StoreDatabaseResponse(upd, responseBodyBytes, mode)
 		}
 	}
 
 	chunkData, chunkKey, chunkErr := s.prepareResponseChunks(ctx, dataStorage, GenerateExecutionResponseChunksKey(execution.ProjectID, execution.RequestID, execution.ID), chunks)
 	if chunkData != nil {
-		upd = upd.SetResponseChunks(chunkData)
+		upd = StoreDatabaseStream(upd, chunkData, mode)
 	}
 
 	// Uploads may exhaust the incoming persistence deadline. Give the terminal
@@ -1485,7 +1485,7 @@ func (s *RequestService) UpdateRequestExecutionStatusWithMetrics(
 	chunkData, chunkKey, chunkErr := s.prepareResponseChunks(ctx, dataStorage,
 		GenerateExecutionResponseChunksKey(execution.ProjectID, execution.RequestID, execution.ID), chunks)
 	if chunkData != nil {
-		upd = upd.SetResponseChunks(chunkData)
+		upd = StoreDatabaseStream(upd, chunkData, StorageOptimizationBalanced)
 	}
 
 	// Uploads may exhaust the incoming persistence deadline. Give the terminal
@@ -1679,7 +1679,7 @@ func (s *RequestService) UpdateRequestFailureWithMetrics(ctx context.Context, re
 	}
 	chunkData, chunkKey, chunkErr := s.prepareResponseChunks(ctx, dataStorage, GenerateResponseChunksKey(req.ProjectID, req.ID), chunks)
 	if chunkData != nil {
-		upd = upd.SetResponseChunks(chunkData)
+		upd = StoreDatabaseStream(upd, chunkData, StorageOptimizationBalanced)
 	}
 	// Uploads may exhaust the incoming persistence deadline. Give the terminal
 	// database write its own bounded budget after payload preparation finishes.
@@ -1836,7 +1836,7 @@ func (s *RequestService) LoadResponseBody(ctx context.Context, req *ent.Request)
 			return xjson.EmptyJSONRawMessage, nil
 		}
 
-		data, err := DecodeStoredPayload(req.ResponseBody)
+		data, err := DecodeDatabaseResponse(req.ResponseBody, req.ResponseFrame)
 		if err != nil {
 			return nil, fmt.Errorf("decode response body: %w", err)
 		}
@@ -1907,7 +1907,7 @@ func (s *RequestService) loadCompletedResponsesSession(
 	query = query.Where(request.ProjectIDEQ(projectID))
 
 	req, err := query.Select(request.FieldID, request.FieldProjectID, request.FieldDataStorageID,
-		request.FieldStatus, request.FieldRequestBodyChunked, request.FieldRequestBody, request.FieldResponseBody, request.FieldRequestHeaders).
+		request.FieldStatus, request.FieldRequestBodyChunked, request.FieldRequestBody, request.FieldResponseBody, request.FieldResponseFrame, request.FieldRequestHeaders).
 		Order(ent.Desc(request.FieldCreatedAt)).First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
@@ -1934,7 +1934,7 @@ func (s *RequestService) loadCompletedResponsesSession(
 		requestexecution.FormatIn(executionFormats...),
 	).Select(requestexecution.FieldID, requestexecution.FieldRequestID, requestexecution.FieldProjectID,
 		requestexecution.FieldDataStorageID, requestexecution.FieldStatus,
-		requestexecution.FieldRequestBodyChunked, requestexecution.FieldRequestBody, requestexecution.FieldResponseBody).
+		requestexecution.FieldRequestBodyChunked, requestexecution.FieldRequestBody, requestexecution.FieldResponseBody, requestexecution.FieldResponseFrame).
 		Order(ent.Desc(requestexecution.FieldID)).First(ctx)
 	if executionErr != nil && !ent.IsNotFound(executionErr) {
 		return nil, nil, false, fmt.Errorf("failed to find Responses execution snapshot: %w", executionErr)
@@ -2011,6 +2011,9 @@ func (s *RequestService) LoadResponseChunks(ctx context.Context, req *ent.Reques
 	// that still buffered partial upstream output for debugging.
 	if !req.Stream || !isFinishedStreamStatus(req.Status) {
 		return []objects.JSONRawMessage{}, nil
+	}
+	if HasStreamFrame(req.ResponseChunks) {
+		return DecodeDatabaseStream(req.ResponseChunks, req.ResponseChunksFrame)
 	}
 
 	dataStorage, err := s.getDataStorage(ctx, req.DataStorageID)
@@ -2144,7 +2147,7 @@ func (s *RequestService) LoadRequestExecutionResponseBody(ctx context.Context, e
 			return xjson.EmptyJSONRawMessage, nil
 		}
 
-		data, err := DecodeStoredPayload(exec.ResponseBody)
+		data, err := DecodeDatabaseResponse(exec.ResponseBody, exec.ResponseFrame)
 		if err != nil {
 			return nil, fmt.Errorf("decode execution response body: %w", err)
 		}
@@ -2181,6 +2184,9 @@ func (s *RequestService) LoadRequestExecutionResponseChunks(ctx context.Context,
 	// that still buffered partial upstream output for debugging.
 	if !exec.Stream || !isFinishedExecutionStatus(exec.Status) {
 		return []objects.JSONRawMessage{}, nil
+	}
+	if HasStreamFrame(exec.ResponseChunks) {
+		return DecodeDatabaseStream(exec.ResponseChunks, exec.ResponseChunksFrame)
 	}
 
 	dataStorage, err := s.getDataStorage(ctx, exec.DataStorageID)

@@ -1108,7 +1108,7 @@ func (svc *BackupService) restoreUsageRequests(
 		if bodyPlan != nil {
 			requestBody = bodyPlan.Manifest
 		}
-		created, err := db.Request.Create().
+		create := db.Request.Create().
 			SetCreatedAt(reqData.CreatedAt).
 			SetUpdatedAt(reqData.UpdatedAt).
 			SetProjectID(projectID).
@@ -1126,16 +1126,20 @@ func (svc *BackupService) restoreUsageRequests(
 			SetNillableReasoningEffort(nilIfEmpty(reqData.ReasoningEffort)).
 			SetRequestHeaders(reqData.RequestHeaders).
 			SetResponseHeaders(reqData.ResponseHeaders).
-			SetResponseBody(reqData.ResponseBody).
-			SetResponseChunks(reqData.ResponseChunks).
 			SetNillableExternalID(nilIfEmpty(reqData.ExternalID)).
 			SetNillableMetricsLatencyMs(reqData.MetricsLatencyMs).
 			SetNillableMetricsFirstTokenLatencyMs(reqData.MetricsFirstTokenLatencyMs).
 			SetNillableMetricsReasoningDurationMs(reqData.MetricsReasoningDurationMs).
 			SetNillableContentStorageID(reqData.ContentStorageID).
 			SetNillableContentStorageKey(reqData.ContentStorageKey).
-			SetNillableContentSavedAt(reqData.ContentSavedAt).
-			Save(ctx)
+			SetNillableContentSavedAt(reqData.ContentSavedAt)
+		if reqData.Format == "openai/realtime" {
+			create.SetResponseBody(reqData.ResponseBody)
+		} else {
+			biz.StoreDatabaseResponse(create, reqData.ResponseBody, policy.OptimizationMode)
+		}
+		biz.StoreDatabaseStream(create, reqData.ResponseChunks, policy.OptimizationMode)
+		created, err := create.Save(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("failed to restore usage request %d: %w", oldID, err)
 		}
