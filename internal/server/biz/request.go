@@ -458,7 +458,7 @@ func (s *RequestService) CreateRequest(
 	var chunked *ChunkedRequestBody
 	if projectID > 0 && storeRequestBody && !useExternalStorage {
 		// Archive the policy-filtered bytes so replay and cache prefixes match the live request.
-		chunked = s.SystemService.PrepareChunkedRequestBody(requestBodyBytes, policy)
+		chunked = s.SystemService.planRequestWrite(ctx, requestBodyBytes, policy, nil)
 	}
 	var req *ent.Request
 	var traceID int
@@ -576,6 +576,9 @@ func (s *RequestService) CreateRequest(
 	// Let the downstream response-header middleware associate the eventual
 	// HTTP response with this persisted request row.
 	contexts.NotifyRequestRecord(ctx, req.ID)
+	if chunked != nil {
+		retainRequestIndex(ctx, req, chunked, len(requestBodyBytes), policy)
+	}
 
 	return req, nil
 }
@@ -637,7 +640,7 @@ func (s *RequestService) CreateRequestExecution(
 	var chunked *ChunkedRequestBody
 	if request.ProjectID > 0 && storeRequestBody && !useExternalStorage {
 		// Match CreateRequest: the archive preserves the policy-filtered bytes.
-		chunked = s.SystemService.PrepareChunkedRequestBody(requestBodyBytes, policy)
+		chunked = s.SystemService.planRequestWrite(ctx, requestBodyBytes, policy, request)
 	}
 
 	var requestBodyForDB objects.JSONRawMessage
@@ -662,6 +665,9 @@ func (s *RequestService) CreateRequestExecution(
 		}
 	}
 
+	// Inspect protocol hints before entering the SQLite writer transaction.
+	tier := requestedSpeedTier(format, channelRequest.Body)
+	reasoningEffort := extractOutboundReasoningEffort(channelRequest, format)
 	var execution *ent.RequestExecution
 	create := func(ctx context.Context) error {
 		client := s.entFromContext(ctx)
@@ -680,10 +686,10 @@ func (s *RequestService) CreateRequestExecution(
 			mut.SetRequestBodyChunked(true)
 		}
 
-		if tier := requestedSpeedTier(format, channelRequest.Body); tier != "" {
+		if tier != "" {
 			mut.SetRequestedServiceTier(tier)
 		}
-		if reasoningEffort := extractOutboundReasoningEffort(channelRequest, format); reasoningEffort != nil {
+		if reasoningEffort != nil {
 			mut = mut.SetReasoningEffort(*reasoningEffort)
 		}
 
@@ -780,17 +786,21 @@ func extractOutboundReasoningEffort(channelRequest httpclient.Request, format ll
 		// request-level setting unchanged for prompt caching. Only inspect
 		// actual top-level input items; nested tool output is not configuration.
 		var updatedEffort *string
-		input := gjson.GetBytes(channelRequest.Body, "input")
-		if input.IsArray() {
-			input.ForEach(func(_, item gjson.Result) bool {
-				if item.Get("type").String() == "configuration_update" {
-					effort := item.Get("reasoning.effort")
-					if effort.Type == gjson.String && strings.TrimSpace(effort.String()) != "" {
-						updatedEffort = lo.ToPtr(effort.String())
+		// gjson copies the complete input value, including inline media.
+		// Escaped type names must still be inspected for ordered updates.
+		if bytes.Contains(channelRequest.Body, []byte("configuration_update")) || bytes.Contains(channelRequest.Body, []byte(`\u`)) {
+			input := gjson.GetBytes(channelRequest.Body, "input")
+			if input.IsArray() {
+				input.ForEach(func(_, item gjson.Result) bool {
+					if item.Get("type").String() == "configuration_update" {
+						effort := item.Get("reasoning.effort")
+						if effort.Type == gjson.String && strings.TrimSpace(effort.String()) != "" {
+							updatedEffort = lo.ToPtr(effort.String())
+						}
 					}
-				}
-				return true
-			})
+					return true
+				})
+			}
 		}
 		if updatedEffort != nil {
 			return updatedEffort
