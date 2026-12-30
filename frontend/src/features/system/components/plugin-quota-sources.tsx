@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Loader2, RefreshCw } from 'lucide-react';
+import { Gauge, Loader2, RefreshCw } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { graphqlRequest } from '@/gql/graphql';
@@ -87,8 +90,7 @@ function ProviderAccount({ source, canQuery }: { source: Source; canQuery: boole
   );
 }
 
-export function PluginQuotaSources({ hasBuiltIn }: { hasBuiltIn: boolean }) {
-  const { t } = useTranslation();
+function usePluginQuotaSources() {
   const { hasSystemScope } = usePermissions();
   const visible = hasSystemScope('read_plugins') && hasSystemScope('read_channels') && hasSystemScope('read_settings');
   const sources = useQuery({
@@ -99,15 +101,44 @@ export function PluginQuotaSources({ hasBuiltIn }: { hasBuiltIn: boolean }) {
     gcTime: 0,
     retry: false,
   });
+  return { visible, sources, canQuery: hasSystemScope('write_channels') };
+}
+
+export function PluginQuotaMenu() {
+  const { t } = useTranslation();
+  const { visible, sources } = usePluginQuotaSources();
+  if (!visible || !sources.data?.length) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <button type='button' data-testid='provider-quota-menu' aria-label={t('system.providerQuota.title')} className='hover:bg-muted rounded-md p-2'>
+          <Gauge aria-hidden className='text-muted-foreground size-5' />
+        </button>
+      </PopoverTrigger>
+      <PopoverContent align='end' className='max-h-[70dvh] w-96 max-w-[calc(100vw-2rem)] overflow-auto'>
+        <PluginQuotaSources hasBuiltIn={false} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+export function PluginQuotaSources({ hasBuiltIn }: { hasBuiltIn: boolean }) {
+  const { t } = useTranslation();
+  const { visible, sources, canQuery } = usePluginQuotaSources();
+  const { checkRouteAccess } = useRoutePermissions();
   if (visible && sources.isLoading) return <Loader2 className='size-4 animate-spin' />;
   if (visible && sources.isError) {
     return <Button type='button' variant='outline' onClick={() => void sources.refetch()}>{t('common.errors.loadFailed')} · {t('common.buttons.retry')}</Button>;
   }
   if (!visible || !sources.data?.length) {
     return hasBuiltIn ? null : (
-      <p className='text-muted-foreground text-sm leading-relaxed' data-testid='provider-quota-empty'>
-        {t('system.quota.collection.empty')}
-      </p>
+      <div className='space-y-3' data-testid='provider-quota-empty'>
+        <p className='text-muted-foreground text-sm leading-relaxed'>{t('system.quota.collection.empty')}</p>
+        <div className='flex flex-wrap gap-2'>
+          {checkRouteAccess('/channels').hasAccess && <Button asChild variant='outline' size='sm'><Link to='/channels'>{t('system.quota.collection.openChannels')}</Link></Button>}
+          {checkRouteAccess('/plugins').hasAccess && <Button asChild variant='outline' size='sm'><Link to='/plugins'>{t('system.quota.collection.openPlugins')}</Link></Button>}
+        </div>
+      </div>
     );
   }
   return (
@@ -115,7 +146,7 @@ export function PluginQuotaSources({ hasBuiltIn }: { hasBuiltIn: boolean }) {
       <h3 className='text-sm font-medium'>{t('system.quota.external.title')}</h3>
       <p className='text-muted-foreground mt-1 text-xs leading-relaxed'>{t('system.quota.external.description')}</p>
       <ul className='divide-y'>
-        {sources.data.map(source => <ProviderAccount key={source.sourceID} source={source} canQuery={hasSystemScope('write_channels')} />)}
+        {sources.data.map(source => <ProviderAccount key={source.sourceID} source={source} canQuery={canQuery} />)}
       </ul>
     </section>
   );

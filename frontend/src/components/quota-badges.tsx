@@ -15,6 +15,7 @@ import { format } from 'date-fns';
 import { useQueryClient } from '@tanstack/react-query';
 import { Loader2, RefreshCw, Zap, Battery, BatteryLow, BatteryMedium, BatteryFull, BatteryWarning, ArrowUpDown } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { PluginQuotaMenu, PluginQuotaSources } from '@/features/system/components/plugin-quota-sources';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -3749,6 +3750,23 @@ function buildQuotaDisplayItems(
   return items;
 }
 
+// Settings also expose the provider's latest measurements when the toolbar
+// quota control is hidden. Reuse the same reset times and per-account rows.
+export function CollectedProviderQuotas({ providers }: { providers: string[] }) {
+  const { t } = useTranslation();
+  const { channels, isError } = useProviderQuotaStatuses();
+  const { data } = useQuotaRoutingSettings();
+  const visible = channels.filter(row => providers.includes(row.collectionProvider || row.providerType || row.type));
+  const modes = buildEffectiveModeByChannel(channels, visible, data?.defaultMode);
+  if (isError) return <p role='status' className='text-destructive text-sm'>{t('system.providerQuota.error')}</p>;
+  if (!visible.length) return null;
+  return (
+    <div className='grid min-w-0 gap-2' data-testid='provider-quota-readings'>
+      {visible.map(account => <QuotaRow key={account.id} channel={account} effectiveMode={modes.get(account.id) ?? null} fullWidth />)}
+    </div>
+  );
+}
+
 export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean; onRefresh: () => void }) {
   const { t } = useTranslation();
   const { channels, isLoading, isError, error } = useProviderQuotaStatuses();
@@ -3837,7 +3855,7 @@ export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean
     [channels, dedupedChannels, routingSettings?.defaultMode]
   );
 
-  if (!isLoading && !isError && channels.length === 0) return null;
+  if (!isLoading && !isError && channels.length === 0) return <PluginQuotaMenu />;
   const renderContent = () => {
     if (isLoading) {
       return (
@@ -3883,6 +3901,7 @@ export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean
             />
           )
         )}
+        {activeCategory === 'all' && <div className='col-span-full'><PluginQuotaSources hasBuiltIn /></div>}
       </div>
     );
   };
@@ -3890,7 +3909,7 @@ export function QuotaBadges({ isRefreshing, onRefresh }: { isRefreshing: boolean
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type='button' className='hover:bg-muted relative rounded-md p-2 transition-colors'>
+        <button type='button' data-testid='provider-quota-menu' aria-label={t('system.providerQuota.title')} className='hover:bg-muted relative rounded-md p-2 transition-colors'>
           <QuotaBadgeTrigger channels={sortedChannels} isLoading={isLoading} isError={isError} />
         </button>
       </PopoverTrigger>

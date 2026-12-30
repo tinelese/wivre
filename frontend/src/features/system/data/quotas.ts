@@ -846,6 +846,7 @@ function parseClaudeQuotaData(quotaData: unknown, limits: ProviderQuotaLimit[]):
 
 export type ProviderQuotaChannel = {
   providerType?: string;
+  collectionProvider?: string;
   id: string;
   name: string;
   // Display-sort rank set via the channels page "Order channels" dialog; the
@@ -1399,7 +1400,7 @@ export function useProviderQuotaStatuses() {
         const digests = query.data?.disabledKeyDigests ?? {};
         const unresolved = query.data?.disabledKeyUnresolved;
         const derived = applyDisabledKeyOwnershipSync(channel.quotaStatus.apiKeyQuotas, node.disabledAPIKeys, digests, unresolved);
-        return { ...channel, quotaStatus: { ...channel.quotaStatus, apiKeyQuotas: derived } } as ProviderQuotaChannel;
+        return { ...channel, collectionProvider: node.providerQuotaStatus.providerType, quotaStatus: { ...channel.quotaStatus, apiKeyQuotas: derived } } as ProviderQuotaChannel;
       }),
     [nodes, query.data]
   );

@@ -567,7 +567,7 @@
   "system.usageCostInjection.description": "Control whether Wivre writes calculated request cost onto client-facing usage.cost.",
   "system.usageCostInjection.label": "Inject usage.cost",
   "system.usageCostInjection.helpText": "Add usage.cost to supported responses using channel model prices. Turn off to keep the original usage.",
-  "system.quota.collection.title": "Provider quotas",
+  "system.quota.collection.title": "Accounts and balances",
   "system.quota.collection.description": "Wivre reads balances, usage and reset times from connected providers that offer a quota API.",
   "system.quota.collection.enabled.label": "Check remaining quotas automatically",
   "system.quota.collection.enabled.description": "Applies to the connected providers below. When off, their saved balances are hidden.",
@@ -719,9 +719,9 @@
   "system.lookup.storage": "Storage size, compression, retention and cleanup",
   "system.lookup.diagnostics": "Cache snapshots and diagnostic export",
   "system.lookup.backup": "Backup, export and restore",
-  "system.quota.collection.empty": "No connected account offers a quota query. Connect a supported OAuth account or a provider with a balance API. A provider extension can add a query.",
+  "system.quota.collection.empty": "No quota source is connected. Sign in with a supported OAuth account or connect a provider with a balance API. Extensions can add more providers.",
   "system.quota.collection.query": "Query enabled providers",
-  "system.quota.collection.queried": "Check the quota panel for the latest provider status.",
+  "system.quota.collection.queried": "Query finished. Only provider-reported readings are shown.",
   "system.quota.external.title": "Provider extensions",
   "system.quota.external.description": "A query contacts the displayed endpoint once. Only the gateway handles account credentials.",
   "system.quota.external.account": "Account {{number}}",
@@ -734,5 +734,7 @@
   "system.quota.external.checked": "Checked {{time}}",
   "system.quota.units.credits": "credits",
   "system.quota.units.requests": "requests",
-  "system.quota.units.tokens": "tokens"
+  "system.quota.units.tokens": "tokens",
+  "system.quota.collection.openChannels": "Manage channels",
+  "system.quota.collection.openPlugins": "View extensions"
 }
