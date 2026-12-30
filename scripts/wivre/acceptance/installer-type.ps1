@@ -2,27 +2,7 @@
 # current test user's text size. Restore the original value on every exit.
 $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) { throw 'Expected an isolated hosted runner' }
-# Invert the runner's original client-animation setting only for the second
-# sample. The same fixture exercises both immediate and animated hover.
-Add-Type -TypeDefinition @'
-using System;
-using System.Runtime.InteropServices;
-public static class WivreMotionPreference {
-    [DllImport("user32.dll", EntryPoint="SystemParametersInfoW")]
-    private static extern bool Read(uint action,uint p,out int value,uint flags);
-    [DllImport("user32.dll", EntryPoint="SystemParametersInfoW")]
-    private static extern bool Write(uint action,uint p,IntPtr value,uint flags);
-    public static bool Get() {
-        int current;
-        if (!Read(0x1042,0,out current,0)) throw new InvalidOperationException("Cannot read animation preference");
-        return current != 0;
-    }
-    public static void Apply(bool value) {
-        if (!Write(0x1043,0,new IntPtr(value ? 1 : 0),0) || Get() != value)
-            throw new InvalidOperationException("Cannot change client animation on disposable host");
-    }
-}
-'@
+& "$PSScriptRoot/installer-preferences.ps1"
 $motion = [WivreMotionPreference]::Get()
 $key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Microsoft\Accessibility')
 $old = $key.GetValue('TextScaleFactor')
@@ -30,7 +10,7 @@ $appearance = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Mic
 $oldTransparency = $appearance.GetValue('EnableTransparency')
 $sample = $null
 try {
-    [WivreMotionPreference]::Apply(!$motion)
+    [WivreMotionPreference]::Apply($false)
     $appearance.SetValue('EnableTransparency',0,[Microsoft.Win32.RegistryValueKind]::DWord)
     $key.SetValue('TextScaleFactor',150,[Microsoft.Win32.RegistryValueKind]::DWord)
     $env:WIVRE_VERIFY_CONTROLS = '1'
@@ -54,7 +34,7 @@ try {
     if ([WivreWindow]::GetProp($window,'WivreAcrylic').ToInt32() -or
         ![WivreWindow]::GetProp($window,'WivreRegion').ToInt32()) {throw 'Expected an opaque, rounded fallback'}
     Write-Output 'PASS transparency disabled, rounded solid fallback'
-    if (([WivreWindow]::GetProp($window,'WivreMotion').ToInt32() -ne 0) -eq $motion) {throw 'Ignored client animation change'}
+    if ([WivreWindow]::GetProp($window,'WivreMotion').ToInt32()) {throw 'Ignored client animation change'}
     & "$PSScriptRoot/installer-motion.ps1" -Window $window -ApplicationId $sample.Id -Prefix 'setup-large'
     $page = [WivreWindow]::FindWindowEx($window,[IntPtr]::Zero,'#32770',$null)
     [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($page,1001),245,[IntPtr]::Zero,[IntPtr]::Zero)

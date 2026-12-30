@@ -13,7 +13,7 @@
 
 #define BASE RGB(31,33,36)
 #define INK RGB(244,245,246)
-#define MUTED RGB(185,190,198)
+#define MUTED RGB(198,203,211)
 #define PANEL RGB(43,46,51)
 #define BUTTON_FACE RGB(56,60,66)
 #define EDGE RGB(73,77,83)
@@ -91,6 +91,7 @@ static HWND layout(HWND root) {
     HWND page=(HWND)GetPropW(root,L"WivreFinish");
     if (!page) page=FindWindowExW(root,NULL,L"#32770",NULL);
     if (!page) return NULL;
+    RemovePropW(root,L"WivreProgress");
     place(page,PAD,BODY,CONTENT,LINE-BODY,MESSAGE);
     SetWindowLongW(page,GWL_STYLE,GetWindowLongW(page,GWL_STYLE)|WS_CLIPCHILDREN);
     SetWindowSubclass(page,glassPage,1,0);
@@ -138,6 +139,7 @@ ENTRY(Location) {
 static void showLog(HWND page,BOOL visible) {
     HWND log=GetDlgItem(page,1016),toggle=GetDlgItem(page,1027);
     if (!log || !toggle) return;
+    ShowWindow(GetDlgItem(page,1006),visible ? SW_HIDE : SW_SHOWNA);
     ShowWindow(log,visible ? SW_SHOWNA : SW_HIDE);
     SetWindowTextW(toggle,visible ? tr(L"Hide &details",L"收起详情") : tr(L"Show &details",L"显示详情"));
     ShowWindow(toggle,SW_SHOWNA);
@@ -146,13 +148,35 @@ static void showLog(HWND page,BOOL visible) {
         GetClientRect(log,&client);
         ListView_SetColumnWidth(log,0,client.right);
     }
-    nativeRows(GetAncestor(page,GA_ROOT),px(BODY)+px(107),visible ? px(73) : 0);
+    nativeRows(GetAncestor(page,GA_ROOT),px(BODY)+px(80),visible ? px(100) : 0);
     RedrawWindow(page,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 
+// Keep the real details button on its original NSIS page. Extend only
+// its lower left corner into the footer, leaving the host commands clear.
+static void placeDetails(HWND page,HWND toggle) {
+    int y=px(ACTION_Y)-px(BODY);
+    HRGN body=CreateRectRgn(0,0,px(CONTENT),px(LINE)-px(BODY));
+    HRGN action=CreateRectRgn(0,y,px(144),y+px(ACTION_HEIGHT));
+    BOOL footer=body && action && CombineRgn(body,body,action,RGN_OR)!=ERROR &&
+        SetWindowRgn(page,body,FALSE);
+    if (action) DeleteObject(action);
+    if (footer) {
+        SetWindowPos(page,NULL,0,0,px(CONTENT),y+px(ACTION_HEIGHT),SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+        SetWindowPos(toggle,NULL,0,y,px(144),px(ACTION_HEIGHT),SWP_NOZORDER|SWP_NOACTIVATE);
+        SendMessage(toggle,WM_SETFONT,(WPARAM)fonts[MESSAGE],TRUE);
+    } else {
+        if (body) DeleteObject(body);
+        place(toggle,410,0,134,34,MESSAGE);
+    }
+    style(toggle,NEUTRAL);
+}
 ENTRY(Progress) {
     HWND page=layout(root);
     if (!page) return;
+    flag(root,L"WivreProgress",TRUE);
+    progressCommand(GetDlgItem(root,IDOK),IsWindowEnabled(GetDlgItem(root,IDOK)));
+    progressCommand(GetDlgItem(root,IDCANCEL),IsWindowEnabled(GetDlgItem(root,IDCANCEL)));
     label(page,GetPropW(root,L"WivreUninstall") ? tr(L"Uninstalling Wivre",L"正在卸载 Wivre") :
         tr(L"Installing Wivre",L"正在安装 Wivre"),4901,0,0,390,40,TITLE_TEXT);
     place(GetDlgItem(page,1006),0,80,CONTENT,24,MESSAGE);
@@ -164,13 +188,12 @@ ENTRY(Progress) {
         logColors(detail);
         SetWindowLongW(detail,GWL_EXSTYLE,GetWindowLongW(detail,GWL_EXSTYLE) & ~WS_EX_CLIENTEDGE);
         SetWindowLongW(detail,GWL_STYLE,GetWindowLongW(detail,GWL_STYLE) & ~WS_BORDER);
-        place(detail,0,107,CONTENT,73,MESSAGE);
+        place(detail,0,80,CONTENT,100,MESSAGE);
         SetWindowPos(detail,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
         ListView_SetExtendedListViewStyleEx(detail,LVS_EX_DOUBLEBUFFER,LVS_EX_DOUBLEBUFFER);
     }
-    place(toggle,410,0,134,34,MESSAGE);
-    style(toggle,NEUTRAL);
     if (detail && toggle) {
+        placeDetails(page,toggle);
         SetWindowSubclass(page,glassPage,1,2);
         showLog(page,(GetWindowLongW(detail,GWL_STYLE)&WS_VISIBLE)!=0);
     } else nativeRows(root,0,0);

@@ -99,7 +99,7 @@ static LRESULT CALLBACK labelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
         HPAINTBUFFER buffer=BeginBufferedPaint(dc,&r,BPBF_TOPDOWNDIB,NULL,&surface);
         if (!buffer) surface=dc;
         int saved=SaveDC(surface);
-        backdrop(h,surface);
+        paintSurface(h,surface,buffer);
         COLORREF color=(role==MUTED_TEXT || role==STATUS_TEXT) ? MUTED : INK;
         UINT flags=DT_LEFT|DT_WORDBREAK|DT_NOPREFIX;
         if (role==BRAND_TEXT) {
@@ -181,7 +181,7 @@ static void inset(HWND h) {
 static void option(HWND h,HDC dc,RECT r,int hot,HPAINTBUFFER buffer) {
     BOOL checked=SendMessage(h,BM_GETCHECK,0,0)==BST_CHECKED;
     RECT box={0,px(6),px(18),px(24)};
-    backdrop(h,dc);
+    paintSurface(h,dc,buffer);
     FillRect(dc,&box,brush(dc,checked ? ACCENT : PANEL));
     if (!checked || GetFocus()==h) FrameRect(dc,&box,brush(dc,GetFocus()==h ? INK : MUTED));
     if (checked) {
@@ -236,7 +236,17 @@ static void paintButton(HWND h,HDC dc,int role) {
     if (buffer) EndBufferedPaint(buffer,TRUE);
 }
 
+// NSIS may re-enable either command after an error. Restore that command
+// immediately without overriding its enabled state, text or default action.
+static void progressCommand(HWND h,BOOL enabled) {
+    if (!h || (GetDlgCtrlID(h)!=IDOK && GetDlgCtrlID(h)!=IDCANCEL) || !GetPropW(GetParent(h),L"WivreProgress")) return;
+    int width=GetDlgCtrlID(h)==IDOK ? 144 : 104;
+    SetWindowPos(h,NULL,0,0,enabled ? px(width) : 0,enabled ? px(ACTION_HEIGHT) : 0,
+        SWP_NOMOVE|SWP_NOZORDER|SWP_NOACTIVATE);
+}
+
 static LRESULT CALLBACK button(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR role) {
+    if (msg==WM_ENABLE) progressCommand(h,(BOOL)w);
     if (msg==WM_NCDESTROY) {
         RemovePropW(h,L"WivreHover");
         RemoveWindowSubclass(h,button,key);

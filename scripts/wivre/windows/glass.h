@@ -55,7 +55,9 @@ enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
 static BOOL transparencyEnabled(void) {
     BOOL composed=FALSE;
     DWORD enabled=1, size=sizeof(enabled);
-    if (contrastMode || GetSystemMetrics(SM_REMOTESESSION) ||
+    // Server can accept the attribute, yet draw an opaque grey rectangle
+    // behind the entire clipped window. Use the solid rounded surface there.
+    if (contrastMode || IsWindowsServer() || GetSystemMetrics(SM_REMOTESESSION) ||
         FAILED(DwmIsCompositionEnabled(&composed)) || !composed) return FALSE;
     if (RegGetValueW(HKEY_CURRENT_USER,L"Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
         L"EnableTransparency",RRF_RT_REG_DWORD,NULL,&enabled,&size)==ERROR_SUCCESS && !enabled) return FALSE;
@@ -70,30 +72,29 @@ static MARGINS margins(HWND h) {
 }
 static void configureFrame(HWND h) {
     BOOL dark=TRUE;
-    DWORD kind=DESKTOP_ACRYLIC, corner=ROUND_FRAME;
+    DWORD kind=DESKTOP_ACRYLIC,corner=ROUND_FRAME;
     MARGINS extend=margins(h);
+    // System backdrop and region clipping cannot be combined reliably.
+    // Use the DWM compositor for both, or clip a solid fallback.
     BOOL glass=transparencyEnabled() &&
+        SUCCEEDED(DwmSetWindowAttribute(h,CORNER_ATTRIBUTE,&corner,sizeof(corner))) &&
         SUCCEEDED(DwmSetWindowAttribute(h,DARK_ATTRIBUTE,&dark,sizeof(dark))) &&
         SUCCEEDED(DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind))) &&
         SUCCEEDED(DwmExtendFrameIntoClientArea(h,&extend));
-    if (!glass) {
-        kind=NO_MATERIAL;
+    if (glass) {
+        if (RemovePropW(h,L"WivreRegion")) SetWindowRgn(h,NULL,TRUE);
+    } else {
         MARGINS none={0};
+        kind=NO_MATERIAL;
         DwmExtendFrameIntoClientArea(h,&none);
         DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind));
+        if (!GetPropW(h,L"WivreRegion")) {
+            HRGN shape=CreateRoundRectRgn(0,0,px(WIDTH)+1,px(HEIGHT)+1,px(26),px(26));
+            if (shape && !SetWindowRgn(h,shape,TRUE)) DeleteObject(shape);
+            else if (shape) flag(h,L"WivreRegion",TRUE);
+        }
     }
     flag(h,L"WivreAcrylic",glass);
-    // DWM ignores its rounding preference on VMs and in remote sessions.
-    // Use an actual window region on Server and for the solid fallback.
-    BOOL native=glass && !IsWindowsServer() &&
-        SUCCEEDED(DwmSetWindowAttribute(h,CORNER_ATTRIBUTE,&corner,sizeof(corner)));
-    if (native) {
-        if (RemovePropW(h,L"WivreRegion")) SetWindowRgn(h,NULL,TRUE);
-    } else if (!GetPropW(h,L"WivreRegion")) {
-        HRGN shape=CreateRoundRectRgn(0,0,px(WIDTH)+1,px(HEIGHT)+1,px(26),px(26));
-        if (shape && !SetWindowRgn(h,shape,TRUE)) DeleteObject(shape);
-        else if (shape) flag(h,L"WivreRegion",TRUE);
-    }
 }
 static void nativeRows(HWND window,int top,int height) {
     if (height) SetPropW(window,L"WivreNativeRows",(HANDLE)(UINT_PTR)MAKELONG(top,top+height));
@@ -124,28 +125,40 @@ static HBRUSH material(HWND h,HDC dc) {
     SetBkMode(dc,TRANSPARENT);
     return brush(dc,GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic") ? RGB(0,0,0) : BASE);
 }
-static void backdrop(HWND h,HDC dc) {
+static void paintSurface(HWND h,HDC dc,HPAINTBUFFER buffer) {
     RECT r;
     GetClientRect(h,&r);
-    FillRect(dc,&r,material(h,dc));
     HWND root=GetAncestor(h,GA_ROOT);
-    if (GetPropW(root,L"WivreAcrylic") && GetPropW(root,L"WivreNativeRows")) {
+    BOOL glass=GetPropW(root,L"WivreAcrylic")!=NULL;
+    if (glass && buffer) {
+        // A premultiplied graphite tint keeps muted text legible even over
+        // a bright desktop. Leave the blur and its imagery entirely to DWM.
+        FillRect(dc,&r,brush(dc,RGB(7,9,12)));
+        BufferedPaintSetAlpha(buffer,NULL,112);
+    } else FillRect(dc,&r,material(h,dc));
+    if (glass && GetPropW(root,L"WivreNativeRows")) {
         MARGINS m=margins(root);
         RECT band={m.cxLeftWidth,m.cyTopHeight,px(WIDTH)-m.cxRightWidth,px(HEIGHT)-m.cyBottomHeight};
         MapWindowPoints(root,h,(POINT*)&band,2);
-        FillRect(dc,&band,brush(dc,BASE));
+        if (IntersectRect(&band,&r,&band)) {
+            FillRect(dc,&band,brush(dc,BASE));
+            if (buffer) BufferedPaintSetAlpha(buffer,&band,255);
+        }
     }
     if (h==root && !GetPropW(h,L"WivrePicker")) {
         RECT rule={px(PAD),px(LINE),px(PAD)+px(CONTENT),px(LINE)+1};
-        HDC surface=NULL;
-        HPAINTBUFFER buffer=BeginBufferedPaint(dc,&rule,BPBF_TOPDOWNDIB,NULL,&surface);
-        if (!buffer) surface=dc;
-        FillRect(surface,&rule,brush(surface,contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : EDGE));
-        if (buffer) {
-            BufferedPaintSetAlpha(buffer,NULL,255);
-            EndBufferedPaint(buffer,TRUE);
-        }
+        FillRect(dc,&rule,brush(dc,contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : EDGE));
+        if (buffer) BufferedPaintSetAlpha(buffer,&rule,255);
     }
+}
+static void backdrop(HWND h,HDC dc) {
+    RECT r;
+    GetClientRect(h,&r);
+    HDC surface=NULL;
+    HPAINTBUFFER buffer=GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic") ?
+        BeginBufferedPaint(dc,&r,BPBF_TOPDOWNDIB,NULL,&surface) : NULL;
+    paintSurface(h,buffer ? surface : dc,buffer);
+    if (buffer) EndBufferedPaint(buffer,TRUE);
 }
 
 static void logColors(HWND list) {
