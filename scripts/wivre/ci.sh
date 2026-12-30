@@ -49,6 +49,10 @@ check() {
         esac
         if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
             # Summarize all failed test names, even for verbose benchmark fixtures.
+            if [[ "$label" == boundary ]]; then
+                # Extract known failure classes only, never response bodies.
+                grep -oE 'could not restore native continuation from completed wire history|restored lost native continuation from completed wire history|could not retain unified conversation history|predecessor (model|chain)[a-z ]+|authenticated predecessor lookup is unavailable|a completed predecessor is missing|resolved source exceeds the source size limit|failed to restore persisted Responses session|history [a-z]+ (is|exceeds) [a-z0-9. ]+|invalid archived history item|context deadline exceeded' "$OUT/logs/$label.log" | head -32 || :
+            fi
             if [[ "$label" == main-unit || "$label" == storage-* ]]; then
                 grep -E '^(--- FAIL: Test[A-Za-z0-9_]+ \(|FAIL[[:space:]]+github.com/)' "$OUT/logs/$label.log" | cut -c1-170 || :
                 grep -E '^[[:space:]]*(Error Trace:|Error:|Messages:|Test:)' "$OUT/logs/$label.log" | head -50 | cut -c1-172 || :
