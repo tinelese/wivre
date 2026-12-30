@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/rand"
 	"strings"
 	"testing"
 
@@ -181,12 +182,12 @@ func TestWivreHistoryAppendNormalFormAndBudget(t *testing.T) {
 		`{"text": "<ok>"}`, `{"text":"\u00a0"}`, `{"type":"compaction"}`,
 		`{"image_url":"[AxonHub: Base64 media discarded]"}`, `{"broken"`,
 	} {
-		items := historyAppendItems{map[string][]byte{id: []byte(raw)}, map[string]int{}}
+		items := historyAppendItems{blocks: map[string][]byte{id: []byte(raw)}, sizes: map[string]int{}}
 		_, _, err := items.measure(header, "input", [][]string{{id}})
 		require.ErrorIs(t, err, errMaterializeHistory)
 	}
 	item := []byte(`"` + strings.Repeat("a", historyBlockBytes-2) + `"`)
-	items := historyAppendItems{map[string][]byte{id: item}, map[string]int{}}
+	items := historyAppendItems{blocks: map[string][]byte{id: item}, sizes: map[string]int{}}
 	refs := make([][]string, nativeCompactionMaxSourceBytes/historyBlockBytes)
 	for i := range refs {
 		refs[i] = []string{id}
@@ -213,4 +214,42 @@ func TestWivreHistoryAppendNormalFormAndBudget(t *testing.T) {
 			require.ErrorIs(t, err, errMaterializeHistory)
 		}
 	}
+}
+
+func TestWivreHistoryAppendReaderOwnsDecodedBlocks(t *testing.T) {
+	ctx, _, _, a := unifiedHistoryFixture(t)
+	reader, err := a.historyReader(ctx, historyBlockBytes)
+	require.NoError(t, err)
+	defer reader.decoder.Close()
+
+	random := rand.New(rand.NewSource(26008))
+	keep := make([]byte, historyBlockBytes)
+	_, _ = random.Read(keep)
+	first := "block:" + historyDigest(keep)
+	stored, err := a.sealHistoryRecord(ctx, first, keep)
+	require.NoError(t, err)
+	retained, err := reader.read(first, stored)
+	require.NoError(t, err)
+	require.Equal(t, keep, retained)
+	// A full, incompressible block is followed by short and mixed blocks,
+	// a malformed envelope and a failed identity check in the same reader.
+	slot := &reader.scratch.payload[0]
+	for i := range 24 {
+		other := make([]byte, historyBlockBytes/2-i)
+		_, _ = random.Read(other)
+		key := "block:" + historyDigest(other)
+		entry, err := a.sealHistoryRecord(ctx, key, other)
+		require.NoError(t, err)
+		_, err = reader.read(key, nativeCompactionBinaryPrefix+"!")
+		require.Error(t, err)
+		_, err = reader.read(key, stored)
+		require.Error(t, err)
+		next, err := reader.read(key, entry)
+		require.NoError(t, err)
+		require.Equal(t, other, next)
+		require.Same(t, slot, &reader.scratch.payload[0])
+		require.Equal(t, keep, retained)
+	}
+	clear(reader.scratch.payload)
+	require.Equal(t, keep, retained)
 }

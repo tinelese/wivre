@@ -142,6 +142,7 @@ type historyRecordReader struct {
 	aead    cipher.AEAD
 	decoder *zstd.Decoder
 	limit   int
+	scratch nativeSourceBuffer
 }
 
 func (a *remoteCompactionAdapter) historyReader(ctx context.Context, limit int) (*historyRecordReader, error) {
@@ -166,7 +167,7 @@ func (a *remoteCompactionAdapter) historyReader(ctx context.Context, limit int) 
 }
 
 func (r *historyRecordReader) read(key, sealed string) ([]byte, error) {
-	compressed, err := openNativeCompactionSource(r.aead, []byte(r.owner+key), sealed)
+	compressed, err := r.scratch.open(r.aead, []byte(r.owner+key), sealed)
 	if err != nil {
 		return nil, err
 	}

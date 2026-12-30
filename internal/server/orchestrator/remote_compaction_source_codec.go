@@ -32,6 +32,16 @@ func sealNativeCompactionSource(aead cipher.AEAD, aad, compressed []byte) (strin
 }
 
 func openNativeCompactionSource(aead cipher.AEAD, aad []byte, sealed string) ([]byte, error) {
+	var scratch nativeSourceBuffer
+	return scratch.open(aead, aad, sealed)
+}
+
+// One local reader owns this storage. Compressed bytes returned by open
+// expire on the next call, including after a failed read. The decompressor
+// must write into an independent destination. Never share between owners.
+type nativeSourceBuffer struct{ payload []byte }
+
+func (b *nativeSourceBuffer) open(aead cipher.AEAD, aad []byte, sealed string) ([]byte, error) {
 	if !strings.HasPrefix(sealed, nativeCompactionBinaryPrefix) {
 		// Existing databases retain the original text envelope and inner
 		// base64. Read it without rewriting or dropping retained history.
@@ -49,14 +59,17 @@ func openNativeCompactionSource(aead cipher.AEAD, aad []byte, sealed string) ([]
 	if len(encoded) > base64.RawURLEncoding.EncodedLen(limit) {
 		return nil, invalidLocalCompactionReference()
 	}
-	payload, err := base64.RawURLEncoding.DecodeString(encoded)
+	payload, err := base64.RawURLEncoding.AppendDecode(b.payload[:0], []byte(encoded))
+	b.payload = payload
 	if err != nil || len(payload) <= aead.NonceSize()+aead.Overhead() {
 		return nil, invalidLocalCompactionReference()
 	}
-	nonce := payload[:aead.NonceSize()]
-	compressed, err := aead.Open(nil, nonce, payload[aead.NonceSize():], nativeCompactionBinaryAAD(aad))
+	nonce, ciphertext := payload[:aead.NonceSize()], payload[aead.NonceSize():]
+	// AEAD.Open permits exact overlap with the ciphertext, excluding
+	// the nonce and associated data. Never expose output on failure.
+	compressed, err := aead.Open(ciphertext[:0], nonce, ciphertext, nativeCompactionBinaryAAD(aad))
 	if err != nil || len(compressed) == 0 || len(compressed) > nativeCompactionMaxCheckpointBytes {
 		return nil, invalidLocalCompactionReference()
 	}
-	return compressed, nil
+	return compressed[:len(compressed):len(compressed)], nil
 }
