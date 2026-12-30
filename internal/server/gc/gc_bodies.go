@@ -265,9 +265,9 @@ func (w *Worker) clearRequestPayloadColumns(ctx context.Context, kind bodyPayloa
 				setImmutableJSONObject(u, request.FieldRequestBody)
 			})
 		case bodyPayloadResponse:
-			upd = upd.SetResponseBody(emptyJSONObject).ClearResponseHeaders()
+			upd = upd.SetResponseBody(emptyJSONObject).ClearResponseHeaders().ClearResponseFrame()
 		case bodyPayloadChunks:
-			upd = upd.SetResponseChunks(emptyJSONArray)
+			upd = upd.SetResponseChunks(emptyJSONArray).ClearResponseChunksFrame()
 		}
 
 		if _, err := upd.Save(txCtx); err != nil {
@@ -300,9 +300,9 @@ func (w *Worker) clearExecutionPayloadColumns(ctx context.Context, kind bodyPayl
 				setImmutableJSONObject(u, requestexecution.FieldRequestBody)
 			})
 		case bodyPayloadResponse:
-			upd = upd.SetResponseBody(emptyJSONObject).ClearResponseHeaders()
+			upd = upd.SetResponseBody(emptyJSONObject).ClearResponseHeaders().ClearResponseFrame()
 		case bodyPayloadChunks:
-			upd = upd.SetResponseChunks(emptyJSONArray)
+			upd = upd.SetResponseChunks(emptyJSONArray).ClearResponseChunksFrame()
 		}
 
 		if _, err := upd.Save(txCtx); err != nil {

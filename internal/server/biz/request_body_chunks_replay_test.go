@@ -152,7 +152,7 @@ func (m *payloadReplayMetrics) observe(t *testing.T, lane int, body []byte, chun
 	require.NotNil(t, plan, "persisted chunked body must have a reproducible plan")
 	m.chunked++
 	m.manifests += int64(manifestBytes)
-	m.references += int64(len(plan.chunks))
+	m.references += int64(len(plan.blocks()))
 	for _, chunk := range plan.chunks {
 		hash := requestBodyHash(chunk)
 		if _, exists := m.seen[hash]; !exists {

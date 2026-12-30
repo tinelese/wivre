@@ -70,7 +70,7 @@ func TestPrepareChunkedRequestBodyInputTailPreservesRawBytes(t *testing.T) {
 			require.NoError(t, json.Unmarshal(plan.Manifest, &manifest))
 			require.Equal(t, len(body), manifest.Size)
 			require.Equal(t, requestBodyHash(body), manifest.SHA256)
-			require.Equal(t, len(plan.chunks), manifest.Chunks)
+			require.Equal(t, len(plan.blocks()), manifest.Chunks)
 			require.Equal(t, plan.Manifest, PrepareChunkedRequestBody(body).Manifest)
 		})
 	}
@@ -229,11 +229,11 @@ func TestPrepareChunkedRequestBodyInputTailKeepsMaximumAndRoundTrips(t *testing.
 	}
 }
 
-func TestChunkedRequestBodyLoadsLegacyCDCBoundaries(t *testing.T) {
+func TestWivreManifestPreservesExistingBlockBoundaries(t *testing.T) {
 	client, ctx, projectID := newChunkTestClient(t)
 	body := chunkTestBody()
 	chunks := legacyRequestBodyCDC(body)
-	manifest, err := json.Marshal(requestBodyManifest{Version: 1, Size: len(body), SHA256: requestBodyHash(body), Chunks: len(chunks)})
+	manifest, err := json.Marshal(requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body), Chunks: len(chunks)})
 	require.NoError(t, err)
 	plan := &ChunkedRequestBody{Manifest: manifest, chunks: chunks}
 	require.NotEqual(t, chunks, PrepareChunkedRequestBody(body).chunks, "the fixture must use the original chunk boundaries")

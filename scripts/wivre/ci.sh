@@ -162,10 +162,10 @@ source_snapshot() {
     check source-check python3 -B scripts/wivre/acceptance/verify-archive.py "$PWD" "$archive"
 }
 migration() {
-    local ref="$tools/reference-6a11623f"
+    local ref="$RUNNER_TEMP/source-baseline"
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
     check baseline-build go -C "$ref" build -buildvcs=false -mod=readonly -tags=nomsgpack -ldflags='-s -w' \
-        -o "$OUT/reference" ./cmd/axonhub || return 1
+        -o "$OUT/reference" ./cmd/wivre || return 1
     if [[ "$phase" == serial ]]; then
         local n
         mkdir -p "$OUT/evidence"
@@ -195,6 +195,24 @@ migration() {
         check observations python3 -B scripts/wivre/acceptance/verify-metrics.py \
             "$OUT/reference" "$OUT/wivre" "$OUT" "$OUT/readback.json" "$OUT/evidence" || return 1
     fi
+}
+storage_lab() {
+    local ref="$RUNNER_TEMP/source-baseline" label tree
+    check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
+    mkdir -p "$OUT/evidence"
+    # Compile once per tree. ABBA balances out warmup and runner drift.
+    for label in beta23 current; do
+        tree="$ref"
+        if [[ $label == current ]]; then tree="$PWD"; fi
+        check "prepare-$label" go -C "$tree" test -mod=readonly -c -o "$OUT/$label.test" ./internal/server/biz || return 1
+    done
+    for label in beta23-1 current-1 current-2 beta23-2; do
+        check "storage-$label" env GOMAXPROCS=2 WIVRE_STORAGE_MATRIX=1 "$OUT/${label%-*}.test" \
+            -test.v -test.timeout=10m -test.run '^TestWivre(StorageMatrix|ResponseMatrix)$' || return 1
+        check "report-$label" python3 -B scripts/wivre/acceptance/storage-report.py \
+            "$OUT/logs/storage-$label.log" "$OUT/evidence/$label.json" || return 1
+    done
+    check storage-compare python3 -B scripts/wivre/acceptance/compare-storage.py "$OUT/evidence"
 }
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
@@ -395,6 +413,7 @@ case "$phase" in
     web) web ;;
     android) android ;;
     backend) offline_go ;;
+    storage-lab) storage_lab || exit 1 ;;
     linux) pack_web || exit 1; server || exit 1; desktop || exit 1; native_tests ;;
     desktop) pack_web || exit 1; desktop ;;
     review)

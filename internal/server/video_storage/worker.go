@@ -165,7 +165,7 @@ func (w *Worker) scanAndSave(ctx context.Context) error {
 func (w *Worker) processOne(ctx context.Context, ds *ent.DataStorage, req *ent.Request) error {
 	var videoURL string
 
-	responseBody, err := biz.DecodeStoredPayload(req.ResponseBody)
+	responseBody, err := biz.DecodeDatabaseResponse(req.ResponseBody, req.ResponseFrame)
 	if err != nil {
 		return fmt.Errorf("decode stored video response body: %w", err)
 	}

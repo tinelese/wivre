@@ -311,6 +311,20 @@ func (svc *BackupService) streamUsageRequests(ctx context.Context, o *objWriter,
 			return rows, nextID, nil
 		},
 		func(req *ent.Request) ([]byte, bool, error) {
+			if biz.HasResponseFrame(req.ResponseBody) {
+				body, err := biz.DecodeDatabaseResponse(req.ResponseBody, req.ResponseFrame)
+				if err != nil {
+					return nil, false, fmt.Errorf("hydrate response body %d: %w", req.ID, err)
+				}
+				req.ResponseBody = body
+			}
+			if biz.HasStreamFrame(req.ResponseChunks) {
+				events, err := biz.DecodeDatabaseStream(req.ResponseChunks, req.ResponseChunksFrame)
+				if err != nil {
+					return nil, false, fmt.Errorf("hydrate stream %d: %w", req.ID, err)
+				}
+				req.ResponseChunks = events
+			}
 			if req.RequestBodyChunked {
 				body, err := biz.LoadChunkedRequestBody(ctx, svc.db, req.ProjectID, req.ID, 0, req.RequestBody)
 				if err != nil {

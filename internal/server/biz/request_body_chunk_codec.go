@@ -1,4 +1,4 @@
-// 职责: 在 Raw 和 Zstd 存储格式之间选择并无损还原请求正文分块。
+// 职责: 按内容选择原文、二进制媒体和 Zstd 存储格式并无损还原请求正文分块。
 // 关联文件:
 //   internal/server/biz/request_body_chunks.go
 //   internal/ent/schema/request_body_chunk.go
@@ -7,6 +7,8 @@
 package biz
 
 import (
+	"bytes"
+	"encoding/base64"
 	"fmt"
 	"runtime"
 	"sync"
@@ -19,6 +21,7 @@ import (
 const (
 	requestBodyChunkEncodingRaw  int16 = 0
 	requestBodyChunkEncodingZstd int16 = 1
+	requestBodyChunkEncodingMedia int16 = 2
 )
 
 // Bound the retained workspaces independently of the number of requests.
@@ -59,13 +62,80 @@ var requestBodyChunkDecoder = sync.OnceValue(func() *zstd.Decoder {
 	))
 })
 
+// Embedded base64 media is often already compressed. Store complete groups
+// of four characters as three bytes, preserving partial words, quotes, padding
+// and JSON wrapper bytes verbatim. Only try this on high-entropy samples.
+func packMedia(raw []byte) []byte {
+	if len(raw) < 1024 {
+		return nil
+	}
+	var seen [256]bool
+	count := 0
+	for _, c := range raw[len(raw)/2-128 : len(raw)/2+128] {
+		if !base64Symbol(c) {
+			return nil
+		}
+		if !seen[c] {
+			seen[c] = true
+			count++
+		}
+	}
+	if count < 56 {
+		return nil
+	}
+	start, end := 0, len(raw)
+	for i := range 252 {
+		if !base64Symbol(raw[i]) {
+			start = i + 1
+		}
+		if !base64Symbol(raw[len(raw)-1-i]) {
+			end = len(raw) - 1 - i
+		}
+	}
+	end -= (end - start) % 4
+	if end-start < len(raw)*3/4 {
+		return nil
+	}
+	packed := make([]byte, 2, 2+len(raw)-(end-start)/4)
+	packed[0], packed[1] = byte(start), byte(len(raw)-end)
+	packed = append(packed, raw[:start]...)
+	data, err := base64.RawStdEncoding.AppendDecode(packed, raw[start:end])
+	// Decode normally tolerates line breaks. They must never be stripped.
+	if err != nil || len(data)-len(packed) != (end-start)/4*3 || bytes.ContainsAny(raw[start:end], "\r\n") {
+		return nil
+	}
+	return append(data, raw[end:]...)
+}
+
+func base64Symbol(c byte) bool {
+	return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || c == '+' || c == '/'
+}
+
+func unpackMedia(data []byte) ([]byte, error) {
+	if len(data) < 5 {
+		return nil, fmt.Errorf("short Wivre media block")
+	}
+	start, end := 2+int(data[0]), len(data)-int(data[1])
+	size := len(data) - 2 + (end-start)/3
+	if start >= end || (end-start)%3 != 0 || size > requestBodyChunkMax || size < 1024 {
+		return nil, fmt.Errorf("invalid Wivre media bounds")
+	}
+	raw := make([]byte, 0, size)
+	raw = append(raw, data[2:start]...)
+	raw = base64.RawStdEncoding.AppendEncode(raw, data[start:end])
+	return append(raw, data[end:]...), nil
+}
+
 // encodeRequestBodyChunk receives a chunk already bounded by the CDC splitter.
 func encodeRequestBodyChunk(raw []byte, level int) (data []byte, encoding int16) {
 	// A nonempty checksummed frame needs at least 6 header, 4 block, and 4 checksum bytes.
 	if len(raw) <= 14 {
 		return raw, requestBodyChunkEncodingRaw
 	}
-	data = requestBodyChunkEncoderFast().EncodeAll(raw, nil)
+	if packed := packMedia(raw); packed != nil {
+		return packed, requestBodyChunkEncodingMedia
+	}
+	data = requestBodyChunkEncoderFast().EncodeAll(raw, make([]byte, 0, min(len(raw), 16384)))
 	// Dense frames can be larger on structured records. Limit the second
 	// pass to nontrivial compressible chunks and keep it only on a real win.
 	// Very small results offer little absolute gain. Near-random strings
@@ -89,6 +159,8 @@ func decodeRequestBodyChunk(data []byte, encoding int16) ([]byte, error) {
 	switch encoding {
 	case requestBodyChunkEncodingRaw:
 		return data, nil
+	case requestBodyChunkEncodingMedia:
+		return unpackMedia(data)
 	case requestBodyChunkEncodingZstd:
 		var header zstd.Header
 		if err := header.Decode(data); err != nil {

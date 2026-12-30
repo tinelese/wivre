@@ -17,7 +17,7 @@ func TestRequestBodyChunkBase64(t *testing.T) {
 	for _, size := range []int{1024, 4096, 16384, 32768, 65536} {
 		raw := []byte(base64.StdEncoding.EncodeToString(requestBodyChunkTestNoise(size * 3 / 4)))
 		data, encoding := encodeRequestBodyChunk(raw, 1)
-		if encoding != requestBodyChunkEncodingZstd || len(data) >= len(raw) {
+		if encoding != requestBodyChunkEncodingMedia || len(data) != size*3/4+2 {
 			t.Fatalf("base64 chunk did not shrink: %d -> %d", size, len(data))
 		}
 		decoded, err := decodeRequestBodyChunk(data, encoding)
@@ -101,7 +101,10 @@ func TestDecodeRequestBodyChunkRejectsInvalidData(t *testing.T) {
 		{"empty zstd", requestBodyChunkEncodingZstd, nil},
 		{"oversized raw", requestBodyChunkEncodingRaw, make([]byte, requestBodyChunkMax+1)},
 		{"oversized stored zstd", requestBodyChunkEncodingZstd, largeData},
-		{"unknown positive encoding", 2, frame},
+		{"unknown positive encoding", 3, frame},
+		{"media missing length", requestBodyChunkEncodingMedia, []byte{1}},
+		{"media invalid edges", requestBodyChunkEncodingMedia, []byte{16, 100, 6, 5, 2}},
+		{"media oversized", requestBodyChunkEncodingMedia, make([]byte, 65534)},
 		{"unknown negative encoding", -1, frame},
 		{"invalid magic", requestBodyChunkEncodingZstd, []byte("not a zstd frame")},
 		{"truncated header", requestBodyChunkEncodingZstd, frame[:5]},

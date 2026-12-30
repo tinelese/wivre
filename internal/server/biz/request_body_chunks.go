@@ -42,17 +42,25 @@ const (
 	requestBodyChunkBatchSize = 100
 )
 
+// Wivre v2 keeps short, highly variable envelopes out of the project block
+// index. Byte slices are JSON base64 so splitting inside UTF-8 is reversible.
 type requestBodyManifest struct {
-	Version int    `json:"version"`
-	Size    int    `json:"size"`
-	SHA256  string `json:"sha256"`
-	Chunks  int    `json:"chunks"`
+	Version int    `json:"v"`
+	Size    int    `json:"n"`
+	SHA256  string `json:"h"`
+	Chunks  int    `json:"c"`
+	Prefix  []byte `json:"p,omitempty"`
+	Suffix  []byte `json:"s,omitempty"`
 }
+
+const requestInlineEdge = 96
 
 // ChunkedRequestBody is a prepared, immutable body and its compact manifest.
 type ChunkedRequestBody struct {
 	Manifest         objects.JSONRawMessage
 	chunks           [][]byte
+	inlineFirst      bool
+	inlineLast       bool
 	compress         bool
 	compressionLevel int
 	skipSmall        bool
@@ -69,76 +77,159 @@ func (s *SystemService) PrepareChunkedRequestBody(body []byte, policy *StoragePo
 	return plan
 }
 
-// PrepareChunkedRequestBody leaves small values inline and splits large bodies
-// by their content so insertions do not shift every subsequent chunk boundary.
+func (p *ChunkedRequestBody) blocks() [][]byte {
+	chunks := p.chunks
+	if p.inlineFirst {
+		chunks = chunks[1:]
+	}
+	if p.inlineLast {
+		chunks = chunks[:len(chunks)-1]
+	}
+	return chunks
+}
+
+// PrepareChunkedRequestBody seals the unchanged history of all three wire
+// formats at message boundaries. Only oversized spans require byte-level CDC.
 func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 	if len(body) < requestBodyChunkThreshold {
 		return nil
 	}
-
 	body = bytes.Clone(body)
-	var chunks [][]byte
-	appendCDC := func(from, end int) int {
-		var fingerprint uint64
-		for i := from; i < end; i++ {
-			fingerprint = fingerprint<<1 + requestBodyGear[body[i]]
-			size := i + 1 - from
-			if size >= requestBodyChunkMax || size >= requestBodyChunkMin && fingerprint&requestBodyChunkMask == 0 {
-				chunks = append(chunks, body[from:i+1])
-				from = i + 1
-				fingerprint = 0
+	plan := &ChunkedRequestBody{chunks: make([][]byte, 0, 4+len(body)/(16<<10))}
+	metadata := requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body)}
+	add := func(from, end int, generic bool) {
+		for from < end {
+			stop := min(from+requestBodyChunkMax, end)
+			if generic || end-from > requestBodyChunkMax {
+				// Fingerprint only the region where a cut is legal. The mask
+				// depends on the last 14 bytes, not the entire skipped prefix.
+				var fingerprint uint64
+				for i := from + requestBodyChunkMin - 14; i < stop; i++ {
+					fingerprint = fingerprint<<1 + requestBodyGear[body[i]]
+					if i+1-from >= requestBodyChunkMin && fingerprint&requestBodyChunkMask == 0 {
+						stop = i + 1
+						break
+					}
+				}
+			}
+			plan.chunks = append(plan.chunks, body[from:stop:stop])
+			from = stop
+		}
+	}
+	if history, ok := requestBodyInputArray(body); ok {
+		add(0, history.start, false)
+		from := history.start
+		// Group small turns in stable blocks. Closing every 1 KiB in the
+		// provisional tail avoids rewriting the last 16 KiB on every append.
+		tail := 0
+		for i, boundary := range history.ends {
+			if boundary-from >= 16<<10 {
+				add(from, boundary, false)
+				from, tail = boundary, i+1
 			}
 		}
-		return from
-	}
-	appendRemainder := func(from, end int) {
-		if from < end {
-			chunks = append(chunks, body[from:end])
-		}
-	}
-	input, ok := requestBodyInputArray(body)
-	if !ok {
-		appendRemainder(appendCDC(0, len(body)), len(body))
-	} else {
-		// Keep changing envelope fields and the closing bracket outside the growing history.
-		start, end := input.Index+1, input.Index+len(input.Raw)-1
-		appendRemainder(appendCDC(0, start), start)
-		from := appendCDC(start, end)
-		// Only the unfinished tail uses item boundaries; sealed history keeps coarse blocks.
-		input.ForEach(func(_, item gjson.Result) bool {
-			boundary := item.Index + len(item.Raw)
-			if boundary > from && boundary-from >= 1024 {
-				chunks = append(chunks, body[from:boundary])
+		for _, boundary := range history.ends[tail:] {
+			if boundary-from >= 1024 {
+				add(from, boundary, false)
 				from = boundary
 			}
-			return true
-		})
-		appendRemainder(from, end)
-		appendRemainder(appendCDC(end, len(body)), len(body))
+		}
+		add(from, history.end, false)
+		add(history.end, len(body), false)
+		if len(plan.chunks[0]) <= requestInlineEdge {
+			plan.inlineFirst, metadata.Prefix = true, plan.chunks[0]
+		}
+		if last := plan.chunks[len(plan.chunks)-1]; len(last) <= requestInlineEdge {
+			plan.inlineLast, metadata.Suffix = true, last
+		}
+	} else {
+		add(0, len(body), true)
 	}
-	manifest, _ := json.Marshal(requestBodyManifest{Version: 1, Size: len(body), SHA256: requestBodyHash(body), Chunks: len(chunks)})
-	return &ChunkedRequestBody{Manifest: manifest, chunks: chunks}
+	metadata.Chunks = len(plan.blocks())
+	plan.Manifest, _ = json.Marshal(metadata)
+	return plan
 }
 
-// requestBodyInputArray supplies offsets only; bodies are never decoded and re-encoded.
-func requestBodyInputArray(body []byte) (gjson.Result, bool) {
-	if !gjson.ValidBytes(body) {
-		return gjson.Result{}, false
+type historyOffsets struct {
+	start, end int
+	ends       []int
+}
+
+// The scanner only needs offsets and never builds a tree or copies an array.
+// Use generic CDC for ambiguous, malformed or non-conversation payloads.
+func requestBodyInputArray(body []byte) (historyOffsets, bool) {
+	var history historyOffsets
+	if value := bytes.TrimSpace(body); len(value) == 0 || value[0] != '{' || !gjson.ValidBytes(value) {
+		return history, false
 	}
-	root := gjson.ParseBytes(body)
-	if !root.IsObject() {
-		return gjson.Result{}, false
-	}
-	var input gjson.Result
-	count := 0
-	root.ForEach(func(key, value gjson.Result) bool {
-		if key.Str == "input" {
-			input = value
-			count++
+	depth, active, matched := 0, false, false
+	nextBoundary := 0
+	for i := 0; i < len(body); i++ {
+		switch body[i] {
+		case '"':
+			start := i
+			for {
+				quote := bytes.IndexByte(body[i+1:], '"')
+				if quote < 0 {
+					return historyOffsets{}, false
+				}
+				i += quote + 1
+				back := i - 1
+				for back > start && body[back] == '\\' {
+					back--
+				}
+				if (i-back)%2 == 1 {
+					break
+				}
+			}
+			if depth != 1 || i-start > 64 {
+				continue
+			}
+			key := gjson.ParseBytes(body[start : i+1]).Str
+			if key != "input" && key != "messages" && key != "contents" {
+				continue
+			}
+			after := bytes.TrimLeft(body[i+1:], " \t\r\n")
+			if len(after) == 0 || after[0] != ':' {
+				continue
+			}
+			if matched {
+				return historyOffsets{}, false
+			}
+			matched = true
+			after = bytes.TrimLeft(after[1:], " \t\r\n")
+			if len(after) == 0 || after[0] != '[' {
+				return historyOffsets{}, false
+			}
+			history.start = len(body) - len(after) + 1
+			nextBoundary = history.start + 1024
+		case '[', '{':
+			depth++
+			if i+1 == history.start {
+				active = true
+			}
+		case ',', ']', '}':
+			if active && depth == 2 && (body[i] == ',' || body[i] == ']') {
+				if i >= nextBoundary {
+					end := i
+					for end > history.start && (body[end-1] == ' ' || body[end-1] == '\n' || body[end-1] == '\r' || body[end-1] == '\t') {
+						end--
+					}
+					if end >= nextBoundary {
+						history.ends = append(history.ends, end)
+						nextBoundary = end + 1024
+					}
+				}
+				if body[i] == ']' {
+					history.end, active = i, false
+				}
+			}
+			if body[i] != ',' {
+				depth--
+			}
 		}
-		return count < 2
-	})
-	return input, count == 1 && input.IsArray()
+	}
+	return history, matched && history.end >= history.start
 }
 
 // Fixed SplitMix64 values make the Gear fingerprint deterministic across builds.
@@ -191,7 +282,7 @@ func findReusableChunks(ctx context.Context, client *ent.Client, projectID int, 
 	for _, row := range rows {
 		ids[row.Hash] = row.ID
 	}
-	return pg && len(rows) == len(keys), nil
+	return (pg || client.Driver().Dialect() == dialect.SQLite) && len(rows) == len(keys), nil
 }
 
 func validRequestBodyOwner(projectID, requestID, executionID int) bool {
@@ -209,9 +300,10 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 	}
 
 	_, err := authz.RunAsHost(ctx, client, "save request body chunks", func(hostCtx context.Context) (struct{}, error) {
-		byHash := make(map[string][]byte, len(p.chunks))
-		hashes := make([]string, len(p.chunks))
-		for i, chunk := range p.chunks {
+		blocks := p.blocks()
+		byHash := make(map[string][]byte, len(blocks))
+		hashes := make([]string, len(blocks))
+		for i, chunk := range blocks {
 			hashes[i] = requestBodyHash(chunk)
 			byHash[hashes[i]] = chunk
 		}
@@ -224,13 +316,25 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 		chunkIDs := make(map[string]int, len(byHash))
 		for batch := 0; batch < len(uniqueHashes); batch += requestBodyChunkBatchSize {
 			keys := uniqueHashes[batch:min(batch+requestBodyChunkBatchSize, len(uniqueHashes))]
-			if p.compress {
+			sqlite := client.Driver().Dialect() == dialect.SQLite
+			if p.compress || sqlite {
 				locked, err := findReusableChunks(hostCtx, client, projectID, keys, chunkIDs)
 				if err != nil {
 					return struct{}{}, fmt.Errorf("find reusable request body chunks: %w", err)
 				}
 				if locked {
 					continue
+				}
+				if sqlite {
+					// The owner INSERT in this transaction already holds
+					// SQLite's writer lock, including against concurrent GC.
+					missing := make([]string, 0, len(keys))
+					for _, hash := range keys {
+						if chunkIDs[hash] == 0 {
+							missing = append(missing, hash)
+						}
+					}
+					keys = missing
 				}
 			}
 			creates := make([]*ent.RequestBodyChunkCreate, len(keys))
@@ -251,8 +355,9 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 			if err != nil {
 				return struct{}{}, fmt.Errorf("save request body chunks: %w", err)
 			}
-			if client.Driver().Dialect() == dialect.Postgres {
-				// Ent bulk upsert already returns IDs in builder order on PostgreSQL.
+			if sqlite || client.Driver().Dialect() == dialect.Postgres {
+				// These drivers return IDs from the insert in builder order.
+				// All SQLite entries at this point are new, never upserts.
 				for i, create := range creates {
 					id, ok := create.Mutation().ID()
 					if !ok || id <= 0 {
@@ -310,7 +415,9 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 	if err := json.Unmarshal(manifest, &metadata); err != nil {
 		return nil, fmt.Errorf("decode request body manifest: %w", err)
 	}
-	if metadata.Version != 1 || metadata.Size < requestBodyChunkThreshold || metadata.Chunks < 1 || len(metadata.SHA256) != sha256.Size*2 {
+	if metadata.Version != 2 || metadata.Size < requestBodyChunkThreshold || metadata.Chunks < 1 ||
+		len(metadata.Prefix) > requestInlineEdge || len(metadata.Suffix) > requestInlineEdge ||
+		len(metadata.SHA256) != sha256.Size*2 {
 		return nil, errors.New("invalid request body manifest")
 	}
 
@@ -321,46 +428,82 @@ func LoadChunkedRequestBody(ctx context.Context, client *ent.Client, projectID, 
 		} else {
 			query.Where(requestbodychunkref.ExecutionIDEQ(executionID), requestbodychunkref.RequestIDIsNil())
 		}
-		refs, err := query.Order(ent.Asc(requestbodychunkref.FieldPosition)).
-			WithChunk(func(query *ent.RequestBodyChunkQuery) { query.Where(requestbodychunk.ProjectIDEQ(projectID)) }).All(hostCtx)
-		if err != nil {
-			return nil, fmt.Errorf("load request body chunk references: %w", err)
+		type block struct {
+			Position int
+			ChunkID  int `sql:"chunk_id"`
+			Hash     string
+			Data     []byte
+			Encoding int16
+		}
+		var refs []block
+		query.Order(ent.Asc(requestbodychunkref.FieldPosition))
+		if metadata.Chunks <= 32 {
+			// One indexed read instead of two edge queries for most requests.
+			err := query.Limit(33).Select(requestbodychunkref.FieldPosition, requestbodychunkref.FieldChunkID).
+				Modify(func(q *sql.Selector) {
+					blocks := sql.Table(requestbodychunk.Table)
+					q.Join(blocks).On(q.C(requestbodychunkref.FieldChunkID), blocks.C(requestbodychunk.FieldID))
+					q.Where(sql.EQ(blocks.C(requestbodychunk.FieldProjectID), projectID))
+					q.AppendSelect(blocks.Columns(requestbodychunk.FieldHash, requestbodychunk.FieldData, requestbodychunk.FieldEncoding)...)
+				}).Scan(hostCtx, &refs)
+			if err != nil {
+				return nil, fmt.Errorf("read Wivre blocks: %w", err)
+			}
+		} else {
+			// Avoid transferring the same large repeated block for every
+			// reference on long histories.
+			rows, err := query.WithChunk(func(q *ent.RequestBodyChunkQuery) {
+				q.Where(requestbodychunk.ProjectIDEQ(projectID))
+			}).All(hostCtx)
+			if err != nil {
+				return nil, fmt.Errorf("load Wivre history: %w", err)
+			}
+			refs = make([]block, len(rows))
+			for i, row := range rows {
+				b := row.Edges.Chunk
+				if b == nil {
+					return nil, fmt.Errorf("missing Wivre block at position %d", i)
+				}
+				refs[i] = block{Position: row.Position, ChunkID: b.ID, Hash: b.Hash, Data: b.Data, Encoding: b.Encoding}
+			}
 		}
 		if len(refs) != metadata.Chunks {
 			return nil, errors.New("request body chunk count mismatch")
 		}
-		// Never allocate from a manifest length. Count verified bytes first,
-		// decoding and hashing each distinct chunk at most once per load.
+		// Never reserve memory from an untrusted manifest. Bound the initial
+		// capacity using real reference count and grow only after verification.
+		size := len(metadata.Prefix) + len(metadata.Suffix)
+		if metadata.Size-size > len(refs)*requestBodyChunkMax {
+			return nil, errors.New("request body exceeds block capacity")
+		}
+		body := make([]byte, 0, min(metadata.Size, 1<<20))
+		body = append(body, metadata.Prefix...)
 		decoded := make(map[int][]byte)
-		size := 0
 		for i, ref := range refs {
-			chunk := ref.Edges.Chunk
-			if ref.Position != i || chunk == nil {
+			if ref.Position != i {
 				return nil, fmt.Errorf("request body chunk is missing or corrupt at position %d", i)
 			}
-			raw, ok := decoded[chunk.ID]
+			raw, ok := decoded[ref.ChunkID]
 			if !ok {
-				raw, err = decodeRequestBodyChunk(chunk.Data, chunk.Encoding)
+				data, err := decodeRequestBodyChunk(ref.Data, ref.Encoding)
 				if err != nil {
-					return nil, fmt.Errorf("request body chunk %d at position %d: %w", chunk.ID, i, err)
+					return nil, fmt.Errorf("request body chunk %d at position %d: %w", ref.ChunkID, i, err)
 				}
-				if requestBodyHash(raw) != chunk.Hash {
+				if requestBodyHash(data) != ref.Hash {
 					return nil, fmt.Errorf("request body chunk is missing or corrupt at position %d", i)
 				}
-				decoded[chunk.ID] = raw
+				raw, decoded[ref.ChunkID] = data, data
 			}
 			if len(raw) > metadata.Size-size {
 				return nil, errors.New("request body exceeds manifest size")
 			}
+			body = append(body, raw...)
 			size += len(raw)
 		}
 		if size != metadata.Size {
 			return nil, errors.New("request body size mismatch")
 		}
-		body := make([]byte, 0, size)
-		for _, ref := range refs {
-			body = append(body, decoded[ref.ChunkID]...)
-		}
+		body = append(body, metadata.Suffix...)
 		if requestBodyHash(body) != metadata.SHA256 {
 			return nil, errors.New("request body checksum mismatch")
 		}

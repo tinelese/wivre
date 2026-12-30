@@ -25,6 +25,7 @@ on:
           - readability
           - serial
           - storage-copy
+          - storage-lab
           - container
           - tools
           - snapshot
@@ -120,7 +121,7 @@ jobs:
             cmd/wivre-desktop/go.sum
             cmd/pack-plugin/go.sum
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: inputs.phase != 'backend' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
+        if: inputs.phase != 'backend' && inputs.phase != 'storage-lab' && inputs.phase != 'snapshot' && inputs.phase != 'tools' && inputs.phase != 'storage-copy' && inputs.phase != 'container'
         with:
           node-version: 26.15.1
           package-manager-cache: false
@@ -158,12 +159,11 @@ jobs:
           set -euo pipefail
           test -n "$CANDIDATE_RUN" || { echo "::error::Specify a successful candidate_run for this phase"; exit 1; }
           python3 -B scripts/wivre/acceptance/fetch_candidate.py
-      - name: Load the fixed compatibility baseline
-        if: inputs.phase == 'migration' || inputs.phase == 'history' || inputs.phase == 'history-10g' || inputs.phase == 'serial'
+      - name: Load the frozen Wivre Beta23 tree for storage and gateway comparisons
+        if: contains(fromJSON('["migration","history","history-10g","serial","storage-lab"]'), inputs.phase)
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: StarTrai1/axonhub
-          ref: 6a11623f8f9b77339b3a3f7154dc701bec9448fe
+          ref: b442edccdbf44ec32d3638875872ca6e2af83c4b
           persist-credentials: false
           path: .baseline-checkout
       - name: Load the original tree for the change register
@@ -181,16 +181,11 @@ jobs:
           set -euo pipefail
           tools="$RUNNER_TEMP/wivre-tools"
           mkdir -p "$tools/js"
-          if [[ "$PHASE" == migration || "$PHASE" == history || "$PHASE" == history-10g || "$PHASE" == serial ]]; then
-            mkdir "$tools/reference-6a11623f"
-            git -C .baseline-checkout archive HEAD cmd/axonhub internal llm conf go.mod go.sum NOTICE LICENSE |
-              tar -xf - -C "$tools/reference-6a11623f"
-          fi
           if [[ -d .baseline-checkout ]]; then
             mv .baseline-checkout "$RUNNER_TEMP/source-baseline"
           fi
           case "$PHASE-$WIVRE_PART" in
-            backend-*|snapshot-*|tools-*|storage-copy-*|container-*|history-10g-*|candidate-mobile|candidate-portable) ;;
+            backend-*|storage-lab-*|snapshot-*|tools-*|storage-copy-*|container-*|history-10g-*|candidate-mobile|candidate-portable) ;;
             *) npm install --ignore-scripts --no-fund --no-audit --prefix "$tools/js" pnpm@12.31.0 axe-core@4.14.1 typescript@7.1.2 ;;
           esac
           df -h .
