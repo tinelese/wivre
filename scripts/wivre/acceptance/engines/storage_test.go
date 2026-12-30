@@ -104,6 +104,18 @@ func TestWivreStorageEngines(t *testing.T) {
 			require.NoError(t, db.Ping(ctx, engine, dsn))
 			reopened := db.NewEntClient(cfg)
 			defer reopened.Close()
+			// PostgreSQL supports filtered indexes. MySQL retains the full
+			// unique indexes for nullable ownership columns.
+			var positions int
+			query := `SELECT count(*) FROM pg_indexes WHERE schemaname=current_schema() AND tablename='request_body_chunk_refs'
+				AND indexdef LIKE 'CREATE UNIQUE INDEX%WHERE%IS NOT NULL%'`
+			if engine == "mysql" {
+				query = `SELECT count(DISTINCT index_name) FROM information_schema.statistics
+					WHERE table_schema=database() AND table_name='request_body_chunk_refs'
+					AND non_unique=0 AND seq_in_index=1 AND column_name IN ('execution_id','request_id')`
+			}
+			require.NoError(t, conn.QueryRowContext(ctx, query).Scan(&positions))
+			require.Equal(t, 2, positions)
 			var responseBytes, streamBytes int
 			for i, id := range ids {
 				row := reopened.Request.GetX(ctx, id)
@@ -131,7 +143,7 @@ func TestWivreStorageEngines(t *testing.T) {
 				}
 			}
 			summary, err := json.Marshal(map[string]any{
-				"version": version, "reopened": len(ids), "uniqueBlocks": blocks, "references": refs,
+				"version": version, "ownerIndexes": positions, "reopened": len(ids), "uniqueBlocks": blocks, "references": refs,
 				"requestBytes": len(body), "replyBytes": len(reply), "responseFrameBytes": responseBytes,
 				"streamFrameBytes": streamBytes, "foreignProfileRefused": true, "projectIsolation": true,
 				"shortEscapesPreserved": true, "identicalRequestsReused": true,

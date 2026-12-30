@@ -69,6 +69,12 @@ func TestWivreSQLiteReadPlan(t *testing.T) {
 		require.NoError(t, err)
 		report["baseline"+key] = plan
 	}
+	for _, owner := range []string{"request", "execution"} {
+		plan, err := recorder.explain(ctx, "SELECT chunk_id FROM request_body_chunk_refs WHERE "+owner+"_id = ? ORDER BY position", []any{100})
+		require.NoError(t, err)
+		report[owner+"Positions"] = plan
+		require.Contains(t, strings.Join(plan, " "), "request_body_chunk_refs_by_"+owner+"_position")
+	}
 	for _, copies := range []int{1, 4} {
 		content := bytes.Repeat(chunkTestBody(), copies)
 		owner := saveChunkTestRequest(t, db, ctx, project, content)

@@ -208,3 +208,65 @@ func TestSQLiteRequestBodyChunkEncodingMigration(t *testing.T) {
 		})
 	}
 }
+
+func TestWivreSQLiteOwnerIndexMigration(t *testing.T) {
+	for _, state := range []string{"fresh", "both-full", "missing-request", "missing-execution"} {
+		t.Run(state, func(t *testing.T) {
+			ctx := t.Context()
+			db, err := sql.Open("sqlite3", filepath.Join(t.TempDir(), "refs.db"))
+			require.NoError(t, err)
+			t.Cleanup(func() { require.NoError(t, db.Close()) })
+			db.SetMaxOpenConns(1)
+			client := migrate.NewSchema(entsql.OpenDB(dialect.SQLite, db))
+			apply := func(table *schema.Table) {
+				t.Helper()
+				require.NoError(t, migrate.Create(ctx, client, []*schema.Table{table},
+					migrate.WithForeignKeys(false), migrate.WithDropIndex(true), migrate.WithDropColumn(true),
+					filterEquivalentDefaultChanges(dialect.SQLite)))
+			}
+			current := *migrate.RequestBodyChunkRefsTable
+			current.ForeignKeys = nil
+			before := current
+			if state != "fresh" {
+				before.Indexes = nil
+				for _, index := range current.Indexes {
+					legacy := *index
+					legacy.Annotation = nil
+					if (state == "missing-request" && legacy.Columns[0].Name == "request_id") ||
+						(state == "missing-execution" && legacy.Columns[0].Name == "execution_id") {
+						continue
+					}
+					before.Indexes = append(before.Indexes, &legacy)
+				}
+			}
+			apply(&before)
+
+			_, err = db.ExecContext(ctx, `INSERT INTO request_body_chunk_refs(id, request_id, execution_id, position, chunk_id)
+				VALUES (1, 7, NULL, 0, 50), (2, NULL, 7, 0, 50), (700, 8, NULL, 0, 50)`)
+			require.NoError(t, err)
+			_, err = db.ExecContext(ctx, "DELETE FROM request_body_chunk_refs WHERE id=700")
+			require.NoError(t, err)
+			apply(&current)
+
+			// A table rebuild would reset AUTOINCREMENT and reuse a retired ID.
+			r, err := db.ExecContext(ctx, "INSERT INTO request_body_chunk_refs(request_id, position, chunk_id) VALUES (8, 0, 51)")
+			require.NoError(t, err)
+			id, err := r.LastInsertId()
+			require.NoError(t, err)
+			require.EqualValues(t, 701, id)
+			var partial, count, revision, again int
+			require.NoError(t, db.QueryRowContext(ctx, `SELECT count(*) FROM pragma_index_list('request_body_chunk_refs') WHERE partial=1 AND "unique"=1`).Scan(&partial))
+			require.Equal(t, 2, partial)
+			for _, field := range []string{"request_id", "execution_id"} {
+				_, err = db.ExecContext(ctx, "INSERT INTO request_body_chunk_refs("+field+", position, chunk_id) VALUES (7, 0, 99)")
+				require.ErrorContains(t, err, "UNIQUE")
+			}
+			require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM request_body_chunk_refs WHERE chunk_id=50").Scan(&count))
+			require.Equal(t, 2, count)
+			require.NoError(t, db.QueryRowContext(ctx, "PRAGMA schema_version").Scan(&revision))
+			apply(&current)
+			require.NoError(t, db.QueryRowContext(ctx, "PRAGMA schema_version").Scan(&again))
+			require.Equal(t, revision, again, "repeat startup must not rebuild owner indexes")
+		})
+	}
+}
