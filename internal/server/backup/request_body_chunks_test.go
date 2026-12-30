@@ -146,7 +146,7 @@ func TestWivrePortableLiteralAndExternalResponseMarkers(t *testing.T) {
 			require.Equal(t, !literal, biz.IsExternalResponseBodyMarker(restored.ResponseBody))
 			got, err := biz.DecodeDatabaseResponse(restored.ResponseBody, restored.ResponseFrame)
 			require.NoError(t, err)
-			require.Equal(t, []byte(biz.ExternalResponseBodyMarker), got)
+			require.Equal(t, biz.ExternalResponseBodyMarker, got)
 		})
 	}
 }
