@@ -347,6 +347,7 @@ $stage = Split-Path $OutputFile -Leaf
 $detail = "waiting for first visible window"
 $previousWait = ""
 $activatedSetup = $false
+$placeReference = $false
 Write-Output "Inspecting $stage, app=$ApplicationId, view=$View, contrast=$Contrast"
 while ([DateTime]::UtcNow -lt $limit) {
     Start-Sleep -Milliseconds 500
@@ -372,7 +373,7 @@ while ([DateTime]::UtcNow -lt $limit) {
         $height = [Math]::Min($screen.Height - 32, $(if ($View -eq 'launcher') {560} else {840}))
         [void][WivreWindow]::SetWindowPos($handle, [IntPtr]::Zero, 12, 12, $width, $height, $(if ($View -eq "setup") {0x0041} else {0x0040}))
         if ($View -eq 'setup') {
-            [WivreBackdrop]::Present($process.MainWindowHandle,$handle)
+            $placeReference = $true
             # Leave actions neutral after the previous real click. The
             # separate hover and drag probes position their own pointer.
             [void][WivreWindow]::SetCursorPos(3,3)
@@ -383,6 +384,7 @@ while ([DateTime]::UtcNow -lt $limit) {
     }
     if ([WivreWindow]::GetForegroundWindow() -ne $handle) {
         $detail = "waiting for focus on window=$handle, active popup=$([WivreWindow]::GetLastActivePopup($handle)), visible=$([WivreWindow]::IsWindowVisible($handle))"
+        $placeReference = $View -eq 'setup'
         $requested = [WivreWindow]::SetForegroundWindow($handle)
         if (!$requested -and !$activatedSetup -and $View -eq 'setup' -and $handle -eq $process.MainWindowHandle) {
             $activatedSetup = [WivreWindow]::FocusSetupCaption($handle)
@@ -392,6 +394,13 @@ while ([DateTime]::UtcNow -lt $limit) {
     }
     $rect = [System.Drawing.Rectangle]::Empty
     $pt = [System.Drawing.Point]::Empty
+    if ($placeReference) {
+        # Acquiring the foreground reorders a top-level window. Place the
+        # reference immediately behind the active owner *after* that change.
+        [WivreBackdrop]::Present($process.MainWindowHandle,$handle)
+        $placeReference = $false
+        continue
+    }
     $detail = "waiting for client area of window=$handle"
     if (-not [WivreWindow]::GetClientRect($handle,[ref]$rect) -or -not [WivreWindow]::ClientToScreen($handle,[ref]$pt)) {continue}
     $detail = "client area of window=$handle at $pt, $rect"
