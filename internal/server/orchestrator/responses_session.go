@@ -646,7 +646,9 @@ func responseSessionInputItems(value json.RawMessage) []json.RawMessage {
 // Most image and text turns contain neither key. Escaped object keys
 // always take the JSON path, even when only one letter was escaped.
 func mayNormalizeResponseItem(value []byte) bool {
-	return bytes.Contains(value, []byte(`"id"`)) || bytes.Contains(value, []byte(`"status"`)) || bytes.Contains(value, []byte(`\u`))
+	return bytes.Contains(value, []byte(`"status"`)) || bytes.Contains(value, []byte(`\u`)) ||
+		(bytes.Contains(value, []byte(`"id"`)) &&
+			(bytes.Contains(value, []byte(`"item_`)) || bytes.Contains(value, []byte(`"call_id"`))))
 }
 
 func normalizeResponseSessionInput(value json.RawMessage) (json.RawMessage, bool) {

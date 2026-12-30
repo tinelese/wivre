@@ -3139,6 +3139,7 @@ edited	llm/transformer/openai/responses/integration_test.go	llm/transformer/open
 edited	llm/transformer/openai/responses/interrupt_test.go	llm/transformer/openai/responses/interrupt_test.go
 edited	llm/transformer/openai/responses/model.go	llm/transformer/openai/responses/model.go
 edited	llm/transformer/openai/responses/model_not_found_test.go	llm/transformer/openai/responses/model_not_found_test.go
+edited	llm/transformer/openai/responses/model_test.go	llm/transformer/openai/responses/model_test.go
 edited	llm/transformer/openai/responses/namespace.go	llm/transformer/openai/responses/namespace.go
 edited	llm/transformer/openai/responses/namespace_metadata_test.go	llm/transformer/openai/responses/namespace_metadata_test.go
 edited	llm/transformer/openai/responses/namespace_roundtrip_test.go	llm/transformer/openai/responses/namespace_roundtrip_test.go
