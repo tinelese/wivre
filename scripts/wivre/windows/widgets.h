@@ -4,6 +4,7 @@ enum { TICK=0x5756, FULL=1000 };
 typedef struct {
     DWORD start, duration;
     int from, value, target;
+    BOOL startOnShow;
 } Transition;
 
 static int transitionValue(const Transition *t,DWORD now) {
@@ -15,7 +16,16 @@ static int transitionValue(const Transition *t,DWORD now) {
 static LRESULT CALLBACK transitionProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
     Transition *t=(Transition*)ref;
     if (msg==WM_TIMER && w==TICK) {
-        t->value=transitionValue(t,GetTickCount());
+        // NSIS paints child controls while the parent dialog is being built.
+        // Count the heading entrance from the first visible frame, after the
+        // modal window has finished changing its compositor and owner state.
+        DWORD now=GetTickCount();
+        if (t->startOnShow && motion) {
+            if (!IsWindowVisible(h)) return 0;
+            t->startOnShow=FALSE;
+            t->start=now;
+        }
+        t->value=transitionValue(t,now);
         if (t->value==t->target) {
             KillTimer(h,TICK);
             t->duration=0;
@@ -115,7 +125,11 @@ static LRESULT CALLBACK labelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
             } else r.left=px(PAD);
             flags=DT_SINGLELINE|DT_VCENTER|DT_NOPREFIX;
         } else if (role==TITLE_TEXT) {
-            int reveal=animate(h,FULL,220);
+            DWORD_PTR ref=0;
+            BOOL first=!GetWindowSubclass(h,transitionProc,1,&ref);
+            int reveal=animate(h,FULL,300);
+            if (first && GetWindowSubclass(h,transitionProc,1,&ref))
+                ((Transition*)ref)->startOnShow=TRUE;
             color=mix(BASE,INK,reveal);
             r.top+=MulDiv(px(7),FULL-reveal,FULL);
         } else if (role==STATUS_TEXT) {
