@@ -5,6 +5,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"image"
 	"image/png"
+	"io"
 	"math/rand"
 	"net"
 	"net/http"
@@ -71,6 +73,10 @@ type mediaSample struct {
 	FirstUS     int64
 	CompleteUS  int64
 	AllocBytes  uint64
+	ClientTCP   int64  `json:",omitempty"`
+	LogicalSHA  string `json:",omitempty"`
+	UpstreamSHA string `json:",omitempty"`
+	ReturnedSHA string `json:",omitempty"`
 }
 
 type mediaFrame struct {
@@ -181,7 +187,65 @@ func mediaImagePair(t *testing.T, width int) []string {
 	return urls
 }
 
-func mediaTurn(t *testing.T, conn *websocket.Conn, body []byte, index int) (time.Duration, time.Duration) {
+// Count the actual bytes, including handshake headers, masking and control
+// frames. No compression, proxies or provider credentials in this fixture.
+type mediaSender struct {
+	net.Conn
+	count *atomic.Int64
+}
+
+func (s *mediaSender) Write(p []byte) (int, error) {
+	n, err := s.Conn.Write(p)
+	s.count.Add(int64(n))
+	return n, err
+}
+
+func mediaDial(t *testing.T, server *httptest.Server, counter *atomic.Int64) *websocket.Conn {
+	t.Helper()
+	dialer := websocket.Dialer{NetDialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+		conn, err := (&net.Dialer{}).DialContext(ctx, network, address)
+		if err != nil {
+			return nil, err
+		}
+		return &mediaSender{conn, counter}, nil
+	}}
+	conn, resp, err := dialer.DialContext(t.Context(), "ws"+strings.TrimPrefix(server.URL, "http")+"/v1/responses", nil)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusSwitchingProtocols, resp.StatusCode)
+	t.Cleanup(func() { _ = conn.Close() })
+	return conn
+}
+
+// The hosted Linux job exports CLK_TCK with each paired run. Count process
+// user and system time from before the first client frame until the database
+// has finished accounting. Exclude the subsequent offline readback.
+func mediaCPUTicks(t *testing.T) int64 {
+	t.Helper()
+	stat, err := os.ReadFile("/proc/self/stat")
+	require.NoError(t, err)
+	fields := strings.Fields(string(stat[bytes.LastIndexByte(stat, ')')+1:]))
+	require.GreaterOrEqual(t, len(fields), 13)
+	var user, system int64
+	_, err = fmt.Sscan(fields[11], &user)
+	require.NoError(t, err)
+	_, err = fmt.Sscan(fields[12], &system)
+	require.NoError(t, err)
+	return user + system
+}
+
+func mediaDigest(t *testing.T, body []byte) string {
+	t.Helper()
+	var value any
+	decoder := json.NewDecoder(bytes.NewReader(body))
+	decoder.UseNumber()
+	require.NoError(t, decoder.Decode(&value))
+	require.ErrorIs(t, decoder.Decode(new(any)), io.EOF)
+	ordered, err := json.Marshal(value)
+	require.NoError(t, err)
+	return fmt.Sprintf("%x", sha256.Sum256(ordered))
+}
+
+func mediaTurn(t *testing.T, conn *websocket.Conn, body []byte, index int) (time.Duration, time.Duration, []byte) {
 	t.Helper()
 	require.NoError(t, conn.SetReadDeadline(time.Now().Add(time.Minute)))
 	start := time.Now()
@@ -200,7 +264,7 @@ func mediaTurn(t *testing.T, conn *websocket.Conn, body []byte, index int) (time
 			require.Positive(t, first)
 			require.Equal(t, fmt.Sprintf("resp_%02d", index), gjson.GetBytes(event, "response.id").String())
 			require.Equal(t, fmt.Sprintf("ok-%02d", index), gjson.GetBytes(event, "response.output.0.content.0.text").String())
-			return first, elapsed
+			return first, elapsed, event
 		case "response.incomplete", "response.failed", "response.cancelled", "error":
 			t.Fatalf("unexpected terminal event on media turn %d (%s)", index, gjson.GetBytes(event, "error.code"))
 		}
@@ -320,7 +384,7 @@ func TestWivreMediaReplay(t *testing.T) {
 				if report != "" {
 					runtime.ReadMemStats(&before)
 				}
-				first, total := mediaTurn(t, conn, body, step)
+				first, total, _ := mediaTurn(t, conn, body, step)
 				if report != "" {
 					runtime.ReadMemStats(&after)
 				}
@@ -463,7 +527,18 @@ func TestWivreMediaLoop(t *testing.T) {
 	})
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 	setupMediaHistory(t, client, handlers)
-	conn := responsesIntegrationDial(t, responsesIntegrationGateway(t, client, handlers, project))
+	gateway := responsesIntegrationGateway(t, client, handlers, project)
+	clientMode := os.Getenv("WIVRE_LOOP_CLIENT")
+	var conn *websocket.Conn
+	var clientBytes atomic.Int64
+	if clientMode == "" {
+		conn = responsesIntegrationDial(t, gateway)
+	} else {
+		require.NotEmpty(t, volume)
+		require.Contains(t, []string{"complete", "continued"}, clientMode)
+		require.False(t, baseline)
+		conn = mediaDial(t, gateway, &clientBytes)
+	}
 	db := client.Driver().(*entsql.Driver).DB()
 	startBytes := mediaLoopPages(t, db)
 	var samples []mediaSample
@@ -472,7 +547,14 @@ func TestWivreMediaLoop(t *testing.T) {
 	users, screenshots := 0, 0
 	var imageBytes, totalImageBytes int64
 	toolData := rand.New(rand.NewSource(26002))
+	intent := sha256.New()
+	var lastID string
+	var cpuTicks int64
+	if clientMode != "" {
+		cpuTicks = mediaCPUTicks(t)
+	}
 	for step := 1; step <= rounds; step++ {
+		previousItems := len(history)
 		if step > 1 {
 			history = append(history, mediaAnswer(step-1))
 		}
@@ -500,20 +582,38 @@ func TestWivreMediaLoop(t *testing.T) {
 			users++
 			history = append(history, fmt.Sprintf(`{"type":"message","role":"user","content":[{"type":"input_text","text":%q}]}`, next))
 		}
-		totalImageBytes += imageBytes
+		// Both paths send two complete inputs before the first eligible
+		// optimization. The upstream must see exactly the same 410 deltas.
+		input, previousField := history, ""
+		if clientMode == "continued" && step > 2 {
+			input = history[len(history)-1:]
+			previousField = fmt.Sprintf(`"previous_response_id":%q,`, lastID)
+			if capture {
+				totalImageBytes += int64(len(image))
+			}
+		} else {
+			totalImageBytes += imageBytes
+		}
+		if clientMode != "" {
+			for _, item := range history[previousItems:] {
+				_, _ = io.WriteString(intent, item)
+				_, _ = io.WriteString(intent, "\n")
+			}
+		}
 		turn := fmt.Sprintf("turn-%d", step)
 		meta := fmt.Sprintf(`{"session_id":"demo","thread_id":"demo-thread","window_id":"demo-thread:0","turn_id":%q,"request_kind":"turn"}`, turn)
-		body := []byte(fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","client_metadata":{"session_id":"demo","thread_id":"demo-thread","turn_id":%q,"x-codex-turn-metadata":%q},"tools":[{"type":"function","name":"screen","parameters":{"type":"object","properties":{}}}],"input":[%s]}`,
-			turn, meta, strings.Join(history, ",")))
+		body := []byte(fmt.Sprintf(`{"type":"response.create","model":"synthetic-model",%s"client_metadata":{"session_id":"demo","thread_id":"demo-thread","turn_id":%q,"x-codex-turn-metadata":%q},"tools":[{"type":"function","name":"screen","parameters":{"type":"object","properties":{}}}],"input":[%s]}`,
+			previousField, turn, meta, strings.Join(input, ",")))
 		var before, after runtime.MemStats
 		if report != "" {
 			runtime.ReadMemStats(&before)
 		}
-		first, total := mediaTurn(t, conn, body, step)
+		first, total, event := mediaTurn(t, conn, body, step)
 		if report != "" {
 			runtime.ReadMemStats(&after)
 		}
 		got := <-requests
+		lastID = gjson.GetBytes(event, "response.id").String()
 		if step == 1 {
 			socket = got.conn
 		}
@@ -548,6 +648,20 @@ func TestWivreMediaLoop(t *testing.T) {
 			OutJSON: len(got.data), OutTCP: got.wire, Delta: previous != "", FirstUS: first.Microseconds(),
 			CompleteUS: total.Microseconds(), AllocBytes: after.TotalAlloc - before.TotalAlloc,
 		})
+		if clientMode != "" {
+			sample := &samples[len(samples)-1]
+			sample.ClientTCP = clientBytes.Swap(0)
+			sample.LogicalSHA = fmt.Sprintf("%x", intent.Sum(nil))
+			// Compare all upstream fields and the complete returned output,
+			// including tool IDs, arguments and content outside timed spans.
+			sample.UpstreamSHA = mediaDigest(t, got.data)
+			sample.ReturnedSHA = mediaDigest(t, []byte(gjson.GetBytes(event, "response.output").Raw))
+			if needsScreenTool(step, rounds) {
+				require.Equal(t, fmt.Sprintf("call_%d", step), gjson.GetBytes(event, "response.output.1.call_id").String())
+				require.Equal(t, "screen", gjson.GetBytes(event, "response.output.1.name").String())
+				require.Equal(t, "{}", gjson.GetBytes(event, "response.output.1.arguments").String())
+			}
+		}
 	}
 	require.Equal(t, 3, users)
 	require.Equal(t, 3, screenshots)
@@ -561,6 +675,10 @@ func TestWivreMediaLoop(t *testing.T) {
 	}, 5*time.Second, 20*time.Millisecond)
 	require.Empty(t, requests)
 
+	if clientMode != "" {
+		cpuTicks = mediaCPUTicks(t) - cpuTicks
+		require.Positive(t, cpuTicks)
+	}
 	// Include all tables and indexes. Do not vacuum, force a checkpoint or
 	// change the storage policy. Read both persisted owners outside timing.
 	archive := mediaHistoryInventory(t, db)
@@ -619,6 +737,9 @@ func TestWivreMediaLoop(t *testing.T) {
 			"history": archive, "pagesBeforeBytes": startBytes, "pagesAfterBytes": endBytes, "growthBytes": endBytes - startBytes,
 			"verifiedInputBytes": inputBytes, "executionBytes": executionBytes, "pairs": rounds, "readUS": times,
 			"blocks": client.RequestBodyChunk.Query().CountX(ctx), "references": client.RequestBodyChunkRef.Query().CountX(ctx),
+		}
+		if clientMode != "" {
+			stats["cpuTicks"] = cpuTicks
 		}
 		if tableBytes := mediaLoopTables(db); len(tableBytes) != 0 {
 			stats["tables"] = tableBytes

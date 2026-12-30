@@ -3333,6 +3333,7 @@ added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/compare-clients.py
 added	-	scripts/wivre/acceptance/compare-media.py
 added	-	scripts/wivre/acceptance/compare-storage.py
 added	-	scripts/wivre/acceptance/container.sh
