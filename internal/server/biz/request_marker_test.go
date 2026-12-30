@@ -17,7 +17,7 @@ func TestSanitizeLoadedExternalMarkers(t *testing.T) {
 	// back into JSONRawMessage. Marker detection must compare JSON semantics,
 	// rather than the exact byte representation written to the database.
 	spacedMarker := objects.JSONRawMessage(` {"_ext": 1} `)
-	require.True(t, isExternalResponseBodyMarker(spacedMarker))
+	require.True(t, IsExternalResponseBodyMarker(spacedMarker))
 	require.Equal(t, xjson.EmptyJSONRawMessage, sanitizeLoadedResponseBody(spacedMarker))
 	require.Equal(t, xjson.EmptyJSONRawMessage, sanitizeLoadedResponseBody(nil))
 	require.JSONEq(t, `{"ok":true}`, string(sanitizeLoadedResponseBody(objects.JSONRawMessage(`{"ok":true}`))))

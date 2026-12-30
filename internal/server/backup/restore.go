@@ -1133,7 +1133,7 @@ func (svc *BackupService) restoreUsageRequests(
 			SetNillableContentStorageID(reqData.ContentStorageID).
 			SetNillableContentStorageKey(reqData.ContentStorageKey).
 			SetNillableContentSavedAt(reqData.ContentSavedAt)
-		if reqData.Format == "openai/realtime" {
+		if reqData.Format == "openai/realtime" || (!reqData.LiteralResponseMarker && biz.IsExternalResponseBodyMarker(reqData.ResponseBody)) {
 			create.SetResponseBody(reqData.ResponseBody)
 		} else {
 			biz.StoreDatabaseResponse(create, reqData.ResponseBody, policy.OptimizationMode)

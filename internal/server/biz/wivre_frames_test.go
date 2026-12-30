@@ -161,16 +161,23 @@ func TestWivreStreamBatchMatchesIndividualEvents(t *testing.T) {
 	var actual, expected []objects.JSONRawMessage
 	for i := range 1600 {
 		event := events[i%len(events)]
+		if i > len(events) {
+			event = events[i%4]
+		}
 		input := bytes.Clone(event.Data)
 		want, err := marshalStreamEventForStorage(event)
 		got, batchErr := batch.marshal(event, len(events))
 		require.Equal(t, err == nil, batchErr == nil)
 		require.Equal(t, input, event.Data)
 		if err == nil {
+			if batch.arena != nil && i > len(events) {
+				require.LessOrEqual(t, cap(batch.arena), 32<<10)
+				require.Equal(t, len(got), cap(got))
+			}
 			actual = append(actual, got)
 			expected = append(expected, want)
 		}
 	}
-	// Check after the arena has grown and the scratch buffer has been reused.
+	// Check after many page changes and reuse of the scratch buffer.
 	require.Equal(t, expected, actual)
 }

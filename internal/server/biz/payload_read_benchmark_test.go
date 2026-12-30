@@ -28,7 +28,7 @@ func BenchmarkExternalResponseMarkerCheck(b *testing.B) {
 	body := objects.JSONRawMessage(`{"id":"response-fixture","output":"` + strings.Repeat("x", 1024*1024) + `"}`)
 	b.ReportAllocs()
 	for b.Loop() {
-		if isExternalResponseBodyMarker(body) {
+		if IsExternalResponseBodyMarker(body) {
 			b.Fatal("response mistaken for marker")
 		}
 	}
