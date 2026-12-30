@@ -130,6 +130,9 @@ try {
     Start-Sleep -Milliseconds 300
     Confirm-WivreValue $picker 5101 $root
     Invoke-WivreClick $picker 5115
+    Confirm-WivreValue $picker 5101 ''
+    if ([WivreWindow]::IsWindowEnabled($list)) {throw 'Creation mode did not suspend the directory list'}
+    Confirm-WivreValue $picker 5117 $root
     foreach ($bad in '..', 'bad/name', 'NUL.txt', 'ends.') {
         [WivreWindow]::Edit($address,$bad)
         Invoke-WivreClick $picker 5103
@@ -140,9 +143,18 @@ try {
     Start-Sleep -Milliseconds 250
     Confirm-WivreValue $picker 5101 $root
     Invoke-WivreClick $picker 5115
+    Confirm-WivreValue $picker 5101 ''
+    if ([WivreWindow]::IsWindowEnabled($list)) {throw 'Creation mode did not suspend the directory list'}
+    Confirm-WivreValue $picker 5117 $root
     [WivreWindow]::Edit($address,$leaf)
     Invoke-WivreClick $picker 5103
-    if (![IO.Directory]::Exists($child) -or [IO.Directory]::Exists($expected)) {throw 'Unexpected creation side effect'}
+    if (![IO.Directory]::Exists($child) -or [IO.Directory]::Exists($expected)) {
+        $message = [WivreWindow]::Address($picker,5108)
+        $editMatches = [WivreWindow]::Address($picker,5101) -eq $leaf
+        $button = [WivreWindow]::Address($picker,5103)
+        $count = [IO.Directory]::GetFileSystemEntries($root).Length
+        throw "Creation error, requested=$([IO.Directory]::Exists($child)), nested=$([IO.Directory]::Exists($expected)), items=$count, edit matches=$editMatches, action=$button, note=$message"
+    }
     Confirm-WivreValue $picker 5101 $child
     Confirm-WivreValue $picker 5117 $expected
     Invoke-WivreClick $picker 5102

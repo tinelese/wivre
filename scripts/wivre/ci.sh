@@ -53,6 +53,11 @@ check() {
                 grep -E '^(--- FAIL: Test[A-Za-z0-9_]+ \(|FAIL[[:space:]]+github.com/)' "$OUT/logs/$label.log" | cut -c1-170 || :
                 grep -E '^[[:space:]]*(Error Trace:|Error:|Messages:|Test:)' "$OUT/logs/$label.log" | head -50 | cut -c1-172 || :
             fi
+            # Detect temp-directory cleanup failures separately from a
+            # failed assertion without printing runtime data or user paths.
+            if [[ "$label" == main-unit || "$label" == device-reopen-* ]]; then
+                grep -oE 'TempDir RemoveAll cleanup:|directory not empty|panic: runtime error|fatal error: concurrent map|testing.go:[0-9]+:|gateway_test.go:[0-9]+:|data race detected' "$OUT/logs/$label.log" | sort | uniq -c | head -12 || :
+            fi
             # Keep full logs and runtime data out of public workflow artifacts.
             grep -E '^(ERROR: |.*failed to solve:|^.*: failed to resolve|bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
         fi
@@ -288,6 +293,13 @@ GO
 }
 offline_go() {
     check main-unit go test -mod=readonly -count=1 -timeout 30m ./... || :
+    # Isolate each cold start in a fresh process, as on a phone.
+    if check device-reopen-build go test -mod=readonly -c -o "$OUT/device-reopen.test" ./internal/mobile; then
+        local trial
+        for trial in {1..8}; do
+            check "device-reopen-$trial" "$OUT/device-reopen.test" -test.timeout=2m -test.run '^TestDeviceGateway$' || :
+        done
+    fi
     if check storage-matrix env WIVRE_STORAGE_MATRIX=1 go test -mod=readonly -count=1 -v -timeout 10m \
         ./internal/server/biz -run '^TestWivre(StorageMatrix|ResponseMatrix)$'; then
         check storage-report python3 -B scripts/wivre/acceptance/storage-report.py \
