@@ -83,12 +83,10 @@ func TestResponsesProtocolIntegrationIsolation(t *testing.T) {
 		c.Next()
 	})
 	router.GET("/v1/responses", handlers.CreateResponseWebSocket(5*time.Second))
-	server := httptest.NewServer(router)
-	t.Cleanup(server.Close)
-	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/v1/responses"
-	conn, _, err := websocket.DefaultDialer.Dial(wsURL, nil)
-	require.NoError(t, err)
-	t.Cleanup(func() { require.NoError(t, conn.Close()) })
+	// httptest.Server.Close does not wait for a hijacked WebSocket.
+	// Drain the dispatcher before closing the SQLite database and temp dir.
+	server := responsesIntegrationServer(t, router)
+	conn := responsesIntegrationDial(t, server)
 	require.NoError(t, conn.WriteMessage(websocket.TextMessage, []byte(`{"type":"response.create","stream_id":"tenant-a","model":"synthetic-model","input":"synthetic-input"}`)))
 	_, created, err := conn.ReadMessage()
 	require.NoError(t, err)
