@@ -58,7 +58,7 @@ func fingerprintWebSocketInput(model any, input []any, previous webSocketInput) 
 // Only the last server output may be replayed in a different representation.
 // All earlier items have already matched the exact input fingerprint.
 func (turn webSocketTurn) suffix(input []any) ([]any, bool) {
-	decoded, err := decodeJSONValue(bytes.NewReader(turn.output))
+	decoded, err := decodeJSONValue(bytes.NewBuffer(turn.output))
 	output, ok := decoded.([]any)
 	if err != nil || !ok || len(input) <= turn.input.count+len(output) {
 		return nil, false

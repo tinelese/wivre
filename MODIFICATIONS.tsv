@@ -1602,6 +1602,7 @@ edited	internal/server/api/upstream_error_policy.go	internal/server/api/upstream
 added	-	internal/server/api/wivre_media_replay_test.go
 added	-	internal/server/api/wivre_responses_relay_test.go
 added	-	internal/server/api/wivre_test.go
+added	-	internal/server/api/wivre_websocket_ownership_test.go
 edited	internal/server/api/xai.go	internal/server/api/xai.go
 edited	internal/server/api/xai_test.go	internal/server/api/xai_test.go
 edited	internal/server/assets/favicon.ico	internal/server/assets/favicon.ico
@@ -3209,6 +3210,7 @@ added	-	llm/transformer/openai/responses/websocket_native_images_test.go
 edited	llm/transformer/openai/responses/websocket_proxy_test.go	llm/transformer/openai/responses/websocket_proxy_test.go
 edited	llm/transformer/openai/responses/websocket_receiver.go	llm/transformer/openai/responses/websocket_receiver.go
 edited	llm/transformer/openai/responses/websocket_recovery_test.go	llm/transformer/openai/responses/websocket_recovery_test.go
+edited	llm/transformer/openai/responses/websocket_retention.go	llm/transformer/openai/responses/websocket_retention.go
 edited	llm/transformer/openai/responses/websocket_retention_test.go	llm/transformer/openai/responses/websocket_retention_test.go
 edited	llm/transformer/openai/responses/websocket_socks_test.go	llm/transformer/openai/responses/websocket_socks_test.go
 edited	llm/transformer/openai/responses/websocket_stateless_test.go	llm/transformer/openai/responses/websocket_stateless_test.go
