@@ -242,6 +242,11 @@ integration() {
     # The extended run covers the full interactive suite as well as both locales.
     # Keep API initialization in the audit and workspace runs, and UI setup here.
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
+    # Synthetic, pre-consent screenshots only. Never publish login state or full page logs.
+    mkdir -p "$OUT/evidence"
+    for image in "$OUT"/screen/{price-automatic,price-picker-*,channel-oauth-*}.png; do
+        if [[ -s "$image" ]]; then cp "$image" "$OUT/evidence/"; fi
+    done
     check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit --separate-workspace || :
     check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace || :
     mkdir -p "$OUT/evidence"

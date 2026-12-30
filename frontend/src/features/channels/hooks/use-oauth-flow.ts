@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { ProxyType } from '../components/channels-proxy-dialog';
@@ -90,16 +90,25 @@ export function useOAuthFlow(options: OAuthFlowOptions): OAuthFlowState & OAuthF
   const [isStarting, setIsStarting] = useState(false);
   const [isExchanging, setIsExchanging] = useState(false);
 
+  // A late response from a previously selected provider must not affect
+  // the new form. The revision is advanced on reset and on unmount.
+  const revision = useRef(0);
+  useEffect(() => () => { revision.current++; }, []);
   const start = useCallback(async () => {
+    const current = ++revision.current;
+    setSessionId(null);
+    setAuthUrl(null);
+    setCallbackUrl('');
     setIsStarting(true);
     try {
       const result = await startFn();
+      if (current !== revision.current) return;
       setSessionId(result.session_id);
       setAuthUrl(result.auth_url);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
+      if (current === revision.current) toast.error(error instanceof Error ? error.message : String(error));
     } finally {
-      setIsStarting(false);
+      if (current === revision.current) setIsStarting(false);
     }
   }, [startFn]);
 
@@ -114,6 +123,7 @@ export function useOAuthFlow(options: OAuthFlowOptions): OAuthFlowState & OAuthF
       return;
     }
 
+    const current = revision.current;
     setIsExchanging(true);
     try {
       const exchangeInput: OAuthExchangeInput = {
@@ -132,6 +142,7 @@ export function useOAuthFlow(options: OAuthFlowOptions): OAuthFlowState & OAuthF
       }
 
       const result = await exchangeFn(exchangeInput);
+      if (current !== revision.current) return;
 
       if (onSuccess) {
         onSuccess(result.credentials);
@@ -139,13 +150,14 @@ export function useOAuthFlow(options: OAuthFlowOptions): OAuthFlowState & OAuthF
 
       toast.success(t('channels.dialogs.oauth.messages.credentialsImported'));
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : String(error));
+      if (current === revision.current) toast.error(error instanceof Error ? error.message : String(error));
     } finally {
-      setIsExchanging(false);
+      if (current === revision.current) setIsExchanging(false);
     }
   }, [sessionId, callbackUrl, exchangeFn, onSuccess, t, proxyConfig]);
 
   const reset = useCallback(() => {
+    revision.current++;
     setSessionId(null);
     setAuthUrl(null);
     setCallbackUrl('');

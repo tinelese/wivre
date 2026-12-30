@@ -98,7 +98,6 @@ import {
   CHANNEL_CONFIGS,
   OPENAI_CHAT_COMPLETIONS,
   OPENAI_RESPONSES,
-  ANTHROPIC_MESSAGES,
   GEMINI_CONTENTS,
 } from '../data/config_channels';
 import {
@@ -552,7 +551,18 @@ function getNextDuplicateName(name: string, existingNames: Set<string>) {
   }
 }
 
-// Providers that are always OAuth (no third-party API key mode)
+// Protocols and account sign-in methods are independent of the brand picker.
+const brands = ['openai', 'anthropic', 'gemini', 'xai', 'deepseek', 'minimax', 'zai', 'xiaomi'];
+const variants: Record<string, string> = {
+  openai: 'codex', anthropic: 'claudecode', gemini: 'antigravity', xai: 'xai_subscription',
+};
+const oauthNames: Record<string, string> = {
+  codex: 'Codex OAuth', claudecode: 'Claude Code OAuth', antigravity: 'Gemini OAuth', xai_subscription: 'Grok OAuth',
+};
+function brandFor(key: string) {
+  return brands.find(brand => variants[brand] === key) ?? key;
+}
+
 const alwaysOAuthProviderKeys = ['antigravity', 'github_copilot', 'xai_subscription'];
 
 function isOfficialCodexChannel(channel: { credentials?: { apiKey?: string | null } | null }): boolean {
@@ -1117,8 +1127,7 @@ export function ChannelsActionDialog({
     [t]
   );
 
-  // Compatible clients share their parent brand's format picker.
-  const formatProvider = selectedProvider === 'codex' ? 'openai' : selectedProvider === 'claudecode' ? 'anthropic' : selectedProvider;
+  const formatProvider = brandFor(selectedProvider);
   const availableApiFormats = useMemo(() => {
     return getApiFormatsForProvider(formatProvider);
   }, [formatProvider]);
@@ -1817,50 +1826,43 @@ export function ChannelsActionDialog({
 
   const renderOAuthSection = useCallback(
     (oauth: ReturnType<typeof useOAuthFlow>, description: string) => (
-      <div className='mt-3 space-y-2'>
-        <div className='rounded-md border p-3'>
-          <div className='flex flex-wrap items-center gap-2'>
-            <Button type='button' variant='secondary' onClick={oauth.start} disabled={oauth.isStarting}>
-              {oauth.isStarting ? t('channels.dialogs.oauth.buttons.starting') : t('channels.dialogs.oauth.buttons.startOAuth')}
-            </Button>
-            {oauth.authUrl && (
-              <Button type='button' variant='ghost' onClick={() => window.open(oauth.authUrl || '', '_blank', 'noopener,noreferrer')}>
-                {t('channels.dialogs.oauth.buttons.openOAuthLink')}
-              </Button>
-            )}
-          </div>
-
+      <section className='min-w-0 space-y-3 rounded-xl border p-3' data-testid='oauth-login'>
+        <p className='text-sm text-muted-foreground'>{description}</p>
+        <div className='flex flex-wrap items-center gap-2'>
+          <Button type='button' variant='secondary' data-testid='oauth-start' onClick={oauth.start} disabled={oauth.isStarting || oauth.isExchanging}>
+            {oauth.isStarting ? t('channels.dialogs.oauth.buttons.starting') : t('channels.dialogs.oauth.buttons.startOAuth')}
+          </Button>
           {oauth.authUrl && (
-            <div className='mt-3 space-y-2'>
-              <FormLabel className='text-sm font-medium'>{t('channels.dialogs.oauth.labels.authorizationUrl')}</FormLabel>
-              <Textarea
-                value={oauth.authUrl}
-                readOnly
-                className='min-h-[60px] resize-none font-mono text-xs'
-                placeholder={t('channels.dialogs.oauth.placeholders.authorizationUrl')}
-              />
-            </div>
+            <Button asChild variant='outline'>
+              <a data-testid='oauth-authorize' href={oauth.authUrl} target='_blank' rel='noreferrer noopener'>
+                {t('channels.dialogs.oauth.buttons.openOAuthLink')}
+              </a>
+            </Button>
           )}
-
-          <div className='mt-3 space-y-2'>
-            <FormLabel className='text-sm font-medium'>{t('channels.dialogs.oauth.labels.callbackUrl')}</FormLabel>
-            <Textarea
-              value={oauth.callbackUrl}
-              onChange={(e) => oauth.setCallbackUrl(e.target.value)}
-              placeholder={t('channels.dialogs.oauth.placeholders.callbackUrl')}
-              className='min-h-[80px] resize-y font-mono text-xs'
-            />
-            <Button type='button' onClick={oauth.exchange} disabled={oauth.isExchanging || !oauth.sessionId}>
+        </div>
+        {oauth.authUrl && (
+          <>
+            <details>
+              <summary className='cursor-pointer py-2 text-sm'>{t('channels.dialogs.oauth.labels.authorizationUrl')}</summary>
+              <Textarea aria-label={t('channels.dialogs.oauth.labels.authorizationUrl')} value={oauth.authUrl}
+                readOnly className='min-h-[60px] resize-none font-mono text-xs' />
+            </details>
+            <label className='grid min-w-0 gap-2 text-sm'>
+              {t('channels.dialogs.oauth.labels.callbackUrl')}
+              <Textarea value={oauth.callbackUrl} onChange={e => oauth.setCallbackUrl(e.target.value)}
+                autoComplete='off' spellCheck={false} placeholder={t('channels.dialogs.oauth.placeholders.callbackUrl')}
+                className='min-h-[80px] resize-y font-mono text-xs' />
+            </label>
+            <Button type='button' onClick={oauth.exchange}
+              disabled={oauth.isExchanging || oauth.isStarting || !oauth.sessionId || !oauth.callbackUrl.trim()}>
               {oauth.isExchanging
                 ? t('channels.dialogs.oauth.buttons.exchanging')
                 : t('channels.dialogs.oauth.buttons.exchangeAndFillApiKey')}
             </Button>
-          </div>
-
-          <p className='mt-2 text-xs text-amber-600 dark:text-amber-400'>{t('channels.dialogs.proxy.oauthHint')}</p>
-          <p className='text-muted-foreground mt-2 text-xs'>{description}</p>
-        </div>
-      </div>
+            <p className='text-xs text-muted-foreground'>{t('channels.dialogs.proxy.oauthHint')}</p>
+          </>
+        )}
+      </section>
     ),
     [t]
   );
@@ -2741,9 +2743,6 @@ export function ChannelsActionDialog({
   };
 
   const needle = providerSearch.trim().toLowerCase();
-  const brands = ['openai','anthropic','gemini','xai','deepseek','minimax','zai','xiaomi'];
-  const variants: Record<string, string> = {openai:'codex', anthropic:'claudecode', gemini:'antigravity', xai:'xai_subscription'};
-  const brandFor = (key: string) => brands.find(brand => variants[brand] === key) ?? key;
   const names: Record<string,string> = {anthropic:'Claude', xai:'Grok', openai:'OpenAI', gemini:'Gemini'};
   const activeBrand = brandFor(selectedProvider);
   const variant = variants[activeBrand];
@@ -2751,7 +2750,7 @@ export function ChannelsActionDialog({
     if (brandFor(key) !== key) return false;
     if (!brands.includes(key) && !(initialRow && key === activeBrand)) return false;
     if (!needle) return true;
-    return [key,label,names[key],variants[key],key === 'xiaomi' ? 'xiaomi mimo 小米' : ''].some(text => text?.toLowerCase().includes(needle));
+    return [key,label,names[key],variants[key],oauthNames[variants[key]],key === 'gemini' ? 'Google' : '',key === 'xiaomi' ? 'xiaomi mimo 小米' : ''].some(text => text?.toLowerCase().includes(needle));
   }).sort((a,b) => (brands.indexOf(a.key)+1 || 99) - (brands.indexOf(b.key)+1 || 99));
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
@@ -2763,7 +2762,7 @@ export function ChannelsActionDialog({
   const clientAuth = variant === 'codex' || variant === 'claudecode';
   const choices: ReadonlyArray<{key:string;mode:AuthMode;label:string}> = [
     {key:activeBrand, mode:'official', label:t('wivre.accessKey')},
-    {key:variant, mode:'official', label:t('channels.providers.' + variant, {defaultValue:variant || ''})},
+    {key:variant, mode:'official', label:oauthNames[variant]},
     ...(variant === 'codex' ? [{key:variant, mode:'auth-json' as const, label:'auth.json'}] : []),
 
   ] as const;
@@ -2772,14 +2771,17 @@ export function ChannelsActionDialog({
   const formatItems: { value: string; label: string }[] = availableApiFormatOptions.map(format => ({
     value: format, label: getApiFormatOptionLabel(format),
   }));
-  if (clientAuth && !presetName) {
-    formatItems.push({ value: 'compatible-client', label: t('channels.dialogs.compatibleClient', {
-      client: variant === 'codex' ? 'Codex' : 'Claude Code',
-    }) });
+  // Preserve the actual transport for an imported key-backed client. It
+  // must never appear as an API format when creating a standard channel.
+  if (compatible) {
+    formatItems.unshift({
+      value: 'existing-client',
+      label: t('channels.dialogs.existingClient', { client: variant === 'codex' ? 'Codex' : 'Claude Code' }),
+    });
   }
   function chooseCredential(key: string, mode: AuthMode) {
     if (isOAuthChannel) return;
-    const returning = key === activeBrand && clientAuth;
+    const returning = key === activeBrand;
     if (returning && apiKeyMode) return;
     if (isCodexType && authMode === 'third-party') {
       codexThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
@@ -2787,7 +2789,7 @@ export function ChannelsActionDialog({
     if (isClaudeCodeType && authMode === 'third-party') {
       claudeThirdPartyBaseURLRef.current = form.getValues('baseURL') ?? '';
     }
-    if (apiKeyMode && clientAuth && mode !== 'third-party') {
+    if (apiKeyMode && mode !== 'third-party') {
       keyDraft.current = { brand: activeBrand, url: form.getValues('baseURL') ?? '', format: selectedApiFormatOption, client: compatible };
     }
     const saved = keyDraft.current;
@@ -2817,14 +2819,7 @@ export function ChannelsActionDialog({
   }
   function chooseFormat(value: string) {
     if (!value || isOAuthChannel) return;
-    if (value === 'compatible-client') {
-      if (compatible || !clientAuth || presetName) return;
-      const url = form.getValues('baseURL') ?? '';
-      const custom = url && url !== getDefaultBaseURL(activeChannelType) && /^https?:/i.test(url);
-      chooseCredential(variant, 'third-party');
-      if (custom) form.setValue('baseURL', url, { shouldDirty: true });
-      return;
-    }
+    if (value === 'existing-client') return;
     const format = value as ApiFormatOption;
     if (!compatible) return handleApiFormatChange(format);
     const url = form.getValues('baseURL') ?? '';
@@ -2993,6 +2988,38 @@ export function ChannelsActionDialog({
                             onClick={() => chooseCredential(key, mode)}>{label}</button>)}
                         </div>
                       )}
+                      {!apiKeyMode && variant && (
+                        <div className='min-w-0' data-testid={isCodexType ? 'codex-authorization-section' : 'oauth-authorization-section'}>
+                          {isOAuthChannel && <p className='text-sm font-semibold mb-2'>{oauthNames[variant]}</p>}
+                          {isCodexType && authMode === 'official' && renderOAuthSection(codexOAuth, t('channels.dialogs.fields.apiFormat.codex.description'))}
+                          {isClaudeCodeType && authMode === 'official' && renderOAuthSection(claudecodeOAuth, t('channels.dialogs.fields.apiFormat.claudecode.description'))}
+                          {isAntigravityType && renderOAuthSection(antigravityOAuth, t('channels.dialogs.fields.apiFormat.antigravity.description'))}
+                          {isXAISubscriptionType && renderOAuthSection(xaiOAuth, t('channels.dialogs.fields.apiFormat.xaiSubscription.description'))}
+                          {isCodexType && authMode === 'auth-json' && (
+                            <div className='rounded-md border p-3'>
+                              <div className='space-y-2'>
+                                <FormLabel className='text-sm font-medium'>{t('channels.dialogs.codexAuthJson.label')}</FormLabel>
+                                <Textarea
+                                  value={codexAuthJSONText}
+                                  onChange={(e) => setCodexAuthJSONText(e.target.value)}
+                                  placeholder={t('channels.dialogs.codexAuthJson.placeholder')}
+                                  className='min-h-[160px] resize-y font-mono text-xs'
+                                  data-testid='codex-auth-json-input'
+                                />
+                                <Button
+                                  type='button'
+                                  variant='secondary'
+                                  onClick={applyCodexAuthJSON}
+                                  data-testid='codex-auth-json-apply'
+                                >
+                                  {t('channels.dialogs.codexAuthJson.applyButton')}
+                                </Button>
+                                <p className='text-muted-foreground text-xs'>{t('channels.dialogs.codexAuthJson.description')}</p>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                       {selectedProvider !== 'jina' &&
                         apiKeyMode &&
                         selectedProvider !== 'antigravity' &&
@@ -3002,7 +3029,7 @@ export function ChannelsActionDialog({
                             <div className='space-y-1'>
                               <SelectDropdown
                                 key={selectedProvider}
-                                defaultValue={compatible ? 'compatible-client' : selectedApiFormatOption}
+                                defaultValue={compatible ? 'existing-client' : selectedApiFormatOption}
                                 onValueChange={chooseFormat}
                                 disabled={!!isOAuthChannel}
                                 placeholder={t('channels.dialogs.fields.apiFormat.placeholder')}
@@ -3122,92 +3149,6 @@ export function ChannelsActionDialog({
                           }}
                         />
                       )}
-                      {selectedProvider === 'claudecode' && !compatible && (
-                        <FormItem className='space-y-2'>
-                          <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</FormLabel>
-                          <div className='space-y-1'>
-                            <div className='text-sm'>{getApiFormatLabel(ANTHROPIC_MESSAGES)}</div>
-                            <p className='text-muted-foreground mt-1 text-xs'>{t('channels.dialogs.fields.apiFormat.editDisabled')}</p>
-                          </div>
-                        </FormItem>
-                      )}
-
-                      {selectedProvider === 'antigravity' && (
-                        <FormItem className='space-y-2'>
-                          <FormLabel className='font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</FormLabel>
-                          <div className='space-y-1'>
-                            <div className='text-sm'>{getApiFormatLabel(GEMINI_CONTENTS)}</div>
-                            <p className='text-muted-foreground mt-1 text-xs'>{t('channels.dialogs.fields.apiFormat.editDisabled')}</p>
-
-                            <div className='mt-3 space-y-2'>
-                              <div className='rounded-md border p-3'>
-                                <div className='flex flex-wrap items-center gap-2'>
-                                  <Button
-                                    type='button'
-                                    variant='secondary'
-                                    onClick={() => antigravityOAuth.start()}
-                                    disabled={antigravityOAuth.isStarting}
-                                  >
-                                    {antigravityOAuth.isStarting
-                                      ? t('channels.dialogs.antigravity.buttons.starting')
-                                      : t('channels.dialogs.antigravity.buttons.startOAuth')}
-                                  </Button>
-                                  {antigravityOAuth.authUrl && (
-                                    <Button
-                                      type='button'
-                                      variant='ghost'
-                                      onClick={() => window.open(antigravityOAuth.authUrl || '', '_blank', 'noopener,noreferrer')}
-                                    >
-                                      {t('channels.dialogs.antigravity.buttons.openOAuthLink')}
-                                    </Button>
-                                  )}
-                                </div>
-
-                                {antigravityOAuth.authUrl && (
-                                  <div className='mt-3 space-y-2'>
-                                    <FormLabel className='text-sm font-medium'>
-                                      {t('channels.dialogs.antigravity.labels.authorizationUrl')}
-                                    </FormLabel>
-                                    <Textarea
-                                      value={antigravityOAuth.authUrl}
-                                      readOnly
-                                      className='min-h-[60px] resize-none font-mono text-xs'
-                                      placeholder={t('channels.dialogs.antigravity.placeholders.authorizationUrl')}
-                                    />
-                                  </div>
-                                )}
-
-                                <div className='mt-3 space-y-2'>
-                                  <FormLabel className='text-sm font-medium'>
-                                    {t('channels.dialogs.antigravity.labels.callbackUrl')}
-                                  </FormLabel>
-                                  <Textarea
-                                    value={antigravityOAuth.callbackUrl}
-                                    onChange={(e) => antigravityOAuth.setCallbackUrl(e.target.value)}
-                                    placeholder={t('channels.dialogs.antigravity.placeholders.callbackUrl')}
-                                    className='min-h-[80px] resize-y font-mono text-xs'
-                                  />
-                                  <Button
-                                    type='button'
-                                    onClick={() => antigravityOAuth.exchange()}
-                                    disabled={antigravityOAuth.isExchanging || !antigravityOAuth.sessionId}
-                                  >
-                                    {antigravityOAuth.isExchanging
-                                      ? t('channels.dialogs.antigravity.buttons.exchanging')
-                                      : t('channels.dialogs.antigravity.buttons.exchangeAndFillApiKey')}
-                                  </Button>
-                                </div>
-
-                                <p className='mt-2 text-xs text-amber-600 dark:text-amber-400'>{t('channels.dialogs.proxy.oauthHint')}</p>
-                                <p className='text-muted-foreground mt-2 text-xs'>
-                                  {t('channels.dialogs.fields.apiFormat.antigravity.description')}
-                                </p>
-                              </div>
-                            </div>
-                          </div>
-                        </FormItem>
-                      )}
-
                       {isCopilotType && (
                         <div className='space-y-4'>
                           <CopilotDeviceFlow
@@ -3246,59 +3187,8 @@ export function ChannelsActionDialog({
                         )}
                       />
 
-                      {(isCodexType || isClaudeCodeType) && !compatible && (
-                        <div
-                          className={isCodexType ? 'min-w-0' : 'grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'}
-                          data-testid={isCodexType ? 'codex-authorization-section' : undefined}
-                        >
-                          {!isCodexType && <div className='hidden md:col-span-2 md:block' />}
-                          <div className={isCodexType ? 'min-w-0 space-y-4' : 'space-y-4 md:col-span-6'}>
-                            <div className='space-y-3'>
-                              {isCodexType && authMode === 'auth-json' && (
-                                <div className='rounded-md border p-3'>
-                                  <div className='space-y-2'>
-                                    <FormLabel className='text-sm font-medium'>{t('channels.dialogs.codexAuthJson.label')}</FormLabel>
-                                    <Textarea
-                                      value={codexAuthJSONText}
-                                      onChange={(e) => setCodexAuthJSONText(e.target.value)}
-                                      placeholder={t('channels.dialogs.codexAuthJson.placeholder')}
-                                      className='min-h-[160px] resize-y font-mono text-xs'
-                                      data-testid='codex-auth-json-input'
-                                    />
-                                    <Button
-                                      type='button'
-                                      variant='secondary'
-                                      onClick={applyCodexAuthJSON}
-                                      data-testid='codex-auth-json-apply'
-                                    >
-                                      {t('channels.dialogs.codexAuthJson.applyButton')}
-                                    </Button>
-                                    <p className='text-muted-foreground text-xs'>{t('channels.dialogs.codexAuthJson.description')}</p>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-
-                            {isCodexType && (
-                              <div className='space-y-2'>
-                                {authMode === 'official' &&
-                                  renderOAuthSection(codexOAuth, t('channels.dialogs.fields.apiFormat.codex.description'))}
-                              </div>
-                            )}
-
-                            {isClaudeCodeType && (
-                              <div className='space-y-2'>
-                                {authMode === 'official' &&
-                                  renderOAuthSection(claudecodeOAuth, t('channels.dialogs.fields.apiFormat.claudecode.description'))}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
                       {isXAISubscriptionType && (
                         <div className='space-y-4'>
-                          {renderOAuthSection(xaiOAuth, t('channels.dialogs.fields.apiFormat.xaiSubscription.description'))}
                           <div className='rounded-md border p-3'>
                             <div className='space-y-2'>
                               <FormLabel htmlFor='xai-sso-token' className='text-sm font-medium'>
