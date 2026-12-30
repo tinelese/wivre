@@ -1,25 +1,22 @@
-# Check the externally exposed UI Automation properties of each input.
+# Compile the Windows SDK UI Automation client once on the disposable VM.
+# Never ship the probe in Wivre or require the SDK on an end user's machine.
 param([IntPtr]$Window, [IntPtr]$Page, [switch]$Folder)
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
-function Test-WivreControl([IntPtr]$parent, [int]$id, [string]$role) {
-    $hwnd = [WivreWindow]::GetDlgItem($parent,$id)
-    if ($hwnd -eq [IntPtr]::Zero) { throw "Missing control $id" }
-    $element = [System.Windows.Automation.AutomationElement]::FromHandle($hwnd)
-    $info = $element.Current
-    $kind = $info.ControlType.ProgrammaticName
-    if ($kind -ne "ControlType.$role" -or !$info.IsKeyboardFocusable -or $info.IsOffscreen -or [string]::IsNullOrWhiteSpace($info.Name)) {
-        throw "Control $id UI Automation role=$kind, focusable=$($info.IsKeyboardFocusable), offscreen=$($info.IsOffscreen), label='$($info.Name)'"
+if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) {throw 'Hosted Windows only'}
+$probe = Join-Path $env:RUNNER_TEMP 'WivreControls.exe'
+if (!(Test-Path $probe)) {
+    $where = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+    $location = & $where -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+    if (!$location) {throw 'Expected the Windows SDK and compiler'}
+    $vc = Join-Path $location 'VC\Auxiliary\Build\vcvars64.bat'
+    $src = Join-Path $PSScriptRoot 'installer-controls.cpp'
+    Push-Location $env:RUNNER_TEMP
+    try {
+        cmd /d /c "call ""$vc"" && cl /nologo /utf-8 /EHsc /W4 /WX /Fe:WivreControls.exe ""$src"" ole32.lib oleaut32.lib user32.lib uuid.lib Uiautomationcore.lib"
+        if ($LASTEXITCODE -ne 0) {throw 'Windows SDK probe build failed'}
+    } finally {
+        Pop-Location
     }
-    Write-Output "PASS UI Automation $id $role '$($info.Name)'"
 }
-if ($Folder) {
-    Test-WivreControl $Window 5101 Edit
-    foreach ($id in 5102,5103,5104,5105,5106) { Test-WivreControl $Window $id Button }
-    Test-WivreControl $Window 5107 List
-} else {
-    Test-WivreControl $Page 1019 Edit
-    Test-WivreControl $Page 1001 Button
-}
-Test-WivreControl $Window 1 Button
-Test-WivreControl $Window 2 Button
+& $probe $Window.ToInt64() $Page.ToInt64() ([int]$Folder.IsPresent)
+if ($LASTEXITCODE -ne 0) {throw 'Windows UI Automation checks failed'}

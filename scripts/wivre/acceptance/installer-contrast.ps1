@@ -6,6 +6,18 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 public static class WivreContrastPreference {
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr hwnd, IntPtr processId);
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread,ref GUI info);
+    [StructLayout(LayoutKind.Sequential)]
+    private struct GUI {
+        public int size,flags;
+        public IntPtr active,focus,capture,menu,move,caret;
+        public int left,top,right,bottom;
+    }
+    public static IntPtr Focus(IntPtr target) {
+        GUI info=new GUI { size=Marshal.SizeOf(typeof(GUI)) };
+        return GetGUIThreadInfo(GetWindowThreadProcessId(target,IntPtr.Zero),ref info) ? info.focus : IntPtr.Zero;
+    }
     [StructLayout(LayoutKind.Sequential)]
     private struct HC { public uint Size, Flags; public IntPtr Scheme; }
     [DllImport("user32.dll", EntryPoint="SystemParametersInfoW", SetLastError=true)]
@@ -34,10 +46,10 @@ public static class WivreContrastPreference {
 function Confirm-WivreFocus([IntPtr]$target) {
     for ($i=0; $i -lt 25; $i++) {
         Start-Sleep -Milliseconds 100
-        $focus = [System.Windows.Automation.AutomationElement]::FocusedElement
-        if ($null -ne $focus -and $focus.Current.NativeWindowHandle -eq $target.ToInt32()) {return}
+        $focus = [WivreContrastPreference]::Focus($target)
+        if ($target -ne [IntPtr]::Zero -and $focus -eq $target) {return}
     }
-    throw "Unexpected keyboard focus on '$($focus.Current.Name)'"
+    throw "Unexpected keyboard focus on $focus instead of $target"
 }
 $initial = [WivreContrastPreference]::Get()
 $app = $null
