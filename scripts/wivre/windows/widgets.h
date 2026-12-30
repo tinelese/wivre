@@ -6,21 +6,21 @@ typedef struct {
     int from, value, target;
 } Transition;
 
-static void advance(HWND h,Transition *t) {
-    DWORD elapsed=GetTickCount()-t->start;
-    if (!motion || elapsed>=t->duration) {
-        t->value=t->target;
-        KillTimer(h,TICK);
-    } else {
-        int left=(int)(t->duration-elapsed);
-        t->value=t->target+MulDiv(t->from-t->target,left*left,t->duration*t->duration);
-    }
-    InvalidateRect(h,NULL,FALSE);
+static int transitionValue(const Transition *t,DWORD now) {
+    DWORD elapsed=now-t->start;
+    if (!motion || elapsed>=t->duration) return t->target;
+    int left=(int)(t->duration-elapsed);
+    return t->target+MulDiv(t->from-t->target,left*left,t->duration*t->duration);
 }
 static LRESULT CALLBACK transitionProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key,DWORD_PTR ref) {
     Transition *t=(Transition*)ref;
     if (msg==WM_TIMER && w==TICK) {
-        advance(h,t);
+        t->value=transitionValue(t,GetTickCount());
+        if (t->value==t->target) {
+            KillTimer(h,TICK);
+            t->duration=0;
+        }
+        InvalidateRect(h,NULL,FALSE);
         return 0;
     }
     if (msg==WM_NCDESTROY) {
@@ -45,13 +45,19 @@ static int animate(HWND h,int target,DWORD duration) {
     Transition *t=(Transition*)ref;
     if (!motion) {
         KillTimer(h,TICK);
+        t->duration=0;
         t->value=t->target=target;
     } else if (t->target!=target) {
-        t->start=GetTickCount();
-        t->duration=duration;
+        // NSIS can send successive file updates faster than WM_TIMER.
+        // Retarget from the current position without postponing the next tick.
+        DWORD now=GetTickCount();
+        BOOL ticking=t->duration!=0;
+        t->value=transitionValue(t,now);
         t->from=t->value;
+        t->start=now;
         t->target=target;
-        if (!SetTimer(h,TICK,16,NULL)) t->value=target;
+        if (ticking || SetTimer(h,TICK,16,NULL)) t->duration=duration;
+        else t->value=target;
     }
     return t->value;
 }

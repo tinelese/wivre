@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 if ($env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or !$env:RUNNER_TEMP) {throw 'Hosted preview only'}
 if ((Get-Process -Id $ApplicationId).MainWindowHandle -ne $Window) {throw 'Unexpected setup window'}
 $animated = [WivreWindow]::GetProp($Window,'WivreMotion').ToInt32() -eq 1
-$count = 18
+$count = 20
 function Get-WivreFrames([IntPtr]$Owner,[System.Drawing.Rectangle]$Box,[string]$Name,[scriptblock]$Trigger) {
     if (![WivreWindow]::Bounds($Owner).Contains($Box)) {throw 'Control outside the setup fixture'}
     $sheet = [System.Drawing.Bitmap]::new($Box.Width,($Box.Height*$count))
@@ -15,7 +15,9 @@ function Get-WivreFrames([IntPtr]$Owner,[System.Drawing.Rectangle]$Box,[string]$
             if ([WivreWindow]::GetForegroundWindow() -ne $Owner) {throw 'Setup lost focus during transition'}
             $graphics.CopyFromScreen($Box.Location,[System.Drawing.Point]::new(0,($j*$Box.Height)),$Box.Size)
             if ($j -eq 0 -and $Trigger) { & $Trigger }
-            Start-Sleep -Milliseconds 16
+            # Sample closely while moving, then leave enough time to settle.
+            if ($j -lt 12) { [System.Threading.Thread]::Sleep(8) }
+            else { [System.Threading.Thread]::Sleep(35) }
         }
         $sheet.Save("$env:RUNNER_TEMP/$Name.png",[System.Drawing.Imaging.ImageFormat]::Png)
         return $sheet
