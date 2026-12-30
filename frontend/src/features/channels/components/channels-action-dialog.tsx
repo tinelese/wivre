@@ -4350,8 +4350,8 @@ export function ChannelsActionDialog({
                             )}
                           />
                         </div>
-                        {apiKeyMode && (
-                          <FormItem className='wivre-editor-strategy'>
+                        {apiKeyMode && apiKeysCount > 1 && (
+                          <FormItem className='wivre-editor-strategy' data-testid='channel-key-strategy'>
                             <ApiKeyStrategyFields
                               value={apiKeyStrategy}
                               switchAfter={apiKeyRoundRobinSwitchAfter}
@@ -5710,7 +5710,7 @@ export function ChannelsActionDialog({
               <Button type='button' onClick={closeProviderPicker}>{t('channels.editor.continue', { name: providerName })}</Button>
             ) : (
               <>
-                {supportedModels.length > 0 && (
+                {supportedModels.length > 0 && section !== 'models' && (
                   <button
                     type='button'
                     className='wivre-editor-model-count'

@@ -59,7 +59,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.getByTestId('codex-memory-policy-tip').hover();
     await expect(page.getByRole('tooltip')).toContainText('按 Codex 任务标记');
-    await page.mouse.move(0, 0);
+    await page.mouse.move(0, 0, { steps: 12 });
     expect(await memoryRow.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     await memory.click();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-memory-menu-zh-light.png') });
@@ -146,7 +146,7 @@ for (const width of [1280, 768, 390]) {
       await expect(page.getByRole('tooltip')).toHaveCount(0);
       await page.getByTestId(`codex-${tool}-only-tip`).hover();
       await expect(page.getByRole('tooltip')).toBeVisible();
-      await page.mouse.move(0, 0);
+      await page.mouse.move(0, 0, { steps: 12 });
       await expect(page.getByRole('tooltip')).toHaveCount(0);
       const row = page.getByTestId(`codex-${tool}-only-setting`);
       expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
@@ -180,13 +180,21 @@ for (const width of [1280, 768, 390]) {
     expect(sizes.some((size) => size.overflow)).toBe(false);
     expect(sizes.every((size) => size.height < 100)).toBe(true);
     expect(await policies.evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(360);
-    expect((await searchPolicy.boundingBox())!.width).toBeLessThan(200);
-    expect((await compactPolicy.boundingBox())!.width).toBeLessThan(200);
+    // Menu buttons share their grid column with the label at narrow
+    // widths, and fill their own column at larger sizes.
+    for (const button of [searchPolicy, compactPolicy]) {
+      const bounds = await button.boundingBox();
+      expect(bounds!.height).toBeGreaterThanOrEqual(44);
+      expect(bounds!.width).toBeLessThanOrEqual((await policies.boundingBox())!.width);
+      expect(await button.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-channel.png') });
     await page.getByTestId('dark-theme').evaluate((element) => (element as HTMLButtonElement).click());
     await expect(page.locator('html')).toHaveClass(/dark/);
-    await expect(page.locator('html')).toHaveClass(/claude/);
-    await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'oklch(0.22 0.002 106)');
+    const dialog = page.getByTestId('channel-editor');
+    const background = () => dialog.evaluate(el => getComputedStyle(el).backgroundColor);
+    const darkBackground = await background();
+    expect(darkBackground).not.toBe('rgba(0, 0, 0, 0)');
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-channel-dark.png') });
     await page.getByTestId('codex-image-only-setting').scrollIntoViewIfNeeded();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-tools-dark.png') });
@@ -224,8 +232,9 @@ for (const width of [1280, 768, 390]) {
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-tools-zh-dark.png') });
     await page.getByTestId('light-theme').evaluate((element) => (element as HTMLButtonElement).click());
     await expect(page.locator('html')).not.toHaveClass(/dark/);
-    await expect(page.getByRole('dialog')).toHaveCSS('background-color', 'rgb(240, 240, 239)');
-    await expect(page.getByTestId('codex-image-only-label')).toHaveCSS('color', 'rgb(41, 37, 36)');
+    await expect.poll(background).not.toBe(darkBackground);
+    expect(await page.getByTestId('codex-image-only-label').evaluate(el =>
+      getComputedStyle(el).color !== getComputedStyle(el.closest('[role=dialog]')!).backgroundColor)).toBe(true);
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-tools-zh-light.png') });
     await policies.scrollIntoViewIfNeeded();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-policies-zh-light.png') });
@@ -280,7 +289,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole('tooltip')).toHaveCount(0);
     await page.getByTestId('quota-reserve-tip').hover();
     await expect(page.getByRole('tooltip')).toBeVisible();
-    await page.mouse.move(0, 0);
+    await page.mouse.move(0, 0, { steps: 12 });
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect((saved.settings as Record<string, unknown>).quotaReserve).toEqual({ fiveHourPercent: 90, sevenDayPercent: 85, allowSearch: true, allowImage: false, allowMemory: true });

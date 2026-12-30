@@ -113,6 +113,11 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey }) {
     await page.setViewportSize({width,height});
     for (const key of pages) {
       await jump(key);
+      if (key === 'routing') await expect(control('key-strategy')).toHaveCount(0);
+      if (key === 'connection') {
+        const [left, right] = await Promise.all([control('name-input').boundingBox(), editor.getByTestId('api-format-select').boundingBox()]);
+        assert.ok(left && right && Math.abs(left.height - right.height) <= 1 && left.height >= 44, 'inconsistent fields at ' + width);
+      }
       await expect(control('submit-button')).toBeInViewport({ratio: .96});
       const name = 'editor-' + key + (width === 1320 ? '' : '-' + width);
       if (width === 1320 || width === 390 || (width === 320 && ['connection','models'].includes(key))) await capture(name);
