@@ -234,7 +234,9 @@ export async function localizedControls({ page, output, base, visit, gql, select
   const dialog = page.getByTestId('channel-price-dialog');
   const items = dialog.getByTestId('price-links');
   await expect(items.locator('li[data-source=catalog]')).toContainText(model);
-  await expect(items.locator('li[data-source=unmatched]')).toContainText('local-draft');
+  for (const unknown of ['local-draft', 'review-demo']) {
+    await expect(items.locator('li[data-source=unmatched]').filter({hasText: unknown})).toHaveCount(1);
+  }
   await capture('pricing');
   await dialog.getByTestId('price-custom').click();
   for (const width of [1320, 820, 390, 320]) {
