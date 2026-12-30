@@ -194,7 +194,10 @@ try {
             throw 'The path gap and the surrounding face do not transmit the two plates consistently'
         }
         if ($acrylic -and !$report.blurred) {throw 'Acrylic did not attenuate high spatial frequencies'}
-        if ($alpha -and ($difference -lt 16 -or $difference -gt 30 -or $ratio -lt .7)) {
+        # Compare the observed red-minus-blue shift against the
+        # expected contribution from both known desktop colours.
+        $expected=[Math]::Abs(($gold.R-$gold.B)-($blue.R-$blue.B))*(255-$alpha)/255
+        if ($alpha -and ($difference -lt 36 -or [Math]::Abs($difference-$expected) -gt 3 -or $ratio -lt .7)) {
             throw 'Compatibility opacity did not transmit the expected real background'
         }
     }

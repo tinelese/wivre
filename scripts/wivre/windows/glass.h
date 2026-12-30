@@ -7,7 +7,7 @@ static HFONT fonts[4];
 static HICON mark;
 static HWND masthead;
 
-enum { CAPTION_MIN=4910, CAPTION_CLOSE=4911, FRAME_SHOULDER=29 };
+enum { CAPTION_MIN=4910, CAPTION_CLOSE=4911, FRAME_SHOULDER=36 };
 
 enum {
     WIDTH = 608, HEIGHT = 364, PAD = 32, CONTENT = WIDTH - 2 * PAD,
@@ -54,7 +54,7 @@ static void readAppearance(HWND root) {
 // DWMWA_SYSTEMBACKDROP_TYPE was added after the MinGW headers used here.
 // Keep the OS blur path distinct from a layered window's constant opacity.
 enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
-       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=235, PICKER_RECHECK=WM_APP+72 };
+       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=218, PICKER_RECHECK=WM_APP+72 };
 static BOOL transparencyEnabled(void) {
     DWORD enabled=1, size=sizeof(enabled);
     SYSTEM_POWER_STATUS power;
@@ -65,8 +65,13 @@ static BOOL transparencyEnabled(void) {
     return TRUE;
 }
 
-// Use a cubic superellipse on each shoulder. Its curvature reaches zero at
-// the straight sides. Compute pixel-centre intersections only on resize.
+// The shoulder and the inner bevel use the same continuous curve.
+// Exponent phi squared is between a circular arc and a cubic curve,
+// with curvature easing to zero where each edge becomes straight.
+#define FRAME_ORDER 2.618033989f
+static inline float frameDistance(float x,float y) {
+    return powf(powf(x,FRAME_ORDER)+powf(y,FRAME_ORDER),1.0f/FRAME_ORDER);
+}
 static HRGN frameRegion(int width,int height) {
     int radius=min(px(FRAME_SHOULDER),min(width,height)/2);
     HRGN shape=CreateRectRgn(0,radius,width,height-radius);
@@ -74,7 +79,7 @@ static HRGN frameRegion(int width,int height) {
     if (!shape || !slice) goto failed;
     for (int i=0;i<radius;i++) {
         float v=1-(i+.5f)/radius;
-        int inset=(int)(radius*(1-cbrtf(1-v*v*v))+.5f);
+        int inset=(int)(radius*(1-powf(1-powf(v,FRAME_ORDER),1.0f/FRAME_ORDER))+.5f);
         for (int side=0;side<2;side++) {
             int y=side ? height-1-i : i;
             if (!SetRectRgn(slice,inset,y,width-inset,y+1) || CombineRgn(shape,shape,slice,RGN_OR)==ERROR)

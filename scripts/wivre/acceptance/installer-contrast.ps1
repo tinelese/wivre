@@ -93,7 +93,7 @@ try {
         throw 'Live contrast change did not restore the original interaction'
     }
     [WivreWindow]::VerifyPicker($root,$folder)
-    $restoredOpacity=if ([WivreWindow]::GetProp($root,'WivreTransmission').ToInt32()) {235} else {-1}
+    $restoredOpacity=if ([WivreWindow]::GetProp($root,'WivreTransmission').ToInt32()) {218} else {-1}
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
     Confirm-WivreFocus $browse
     [WivreWindow]::VerifyOwner($root,$restoredOpacity)

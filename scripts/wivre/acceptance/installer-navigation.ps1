@@ -115,7 +115,7 @@ try {
     $list=[WivreWindow]::GetDlgItem($picker,5107)
     Set-WivreLocation $picker $root
     [WivreWindow]::VerifyPicker($Window,$picker)
-    if ($originalAlpha -eq 235) {
+    if ($originalAlpha -eq 218) {
         & "$PSScriptRoot/installer-material.ps1" -Window $picker -PickerOwner $Window -RequireTransmission -OutputDirectory $OutputDirectory -Prefix "$Prefix-picker"
     }
     Invoke-WivreClick $picker 5106

@@ -59,7 +59,7 @@ public static class WivreWindow {
     }
     public static void VerifyPicker(IntPtr main,IntPtr popup) {
         if (GetProp(main,"WivreTransmission")!=IntPtr.Zero) {
-            if (Opacity(main)!=0 || Opacity(popup)!=235 || GetProp(main,"WivreMasked")!=popup ||
+            if (Opacity(main)!=0 || Opacity(popup)!=218 || GetProp(main,"WivreMasked")!=popup ||
                 IsWindowEnabled(main)) throw new InvalidOperationException("Picker did not isolate the underlying setup text");
         } else if (Opacity(main)==0 || GetProp(main,"WivreMasked")!=IntPtr.Zero)
             throw new InvalidOperationException("Solid or DWM setup was unexpectedly masked");
@@ -79,7 +79,7 @@ public static class WivreWindow {
         if (transmission!=0) {
             uint key,flags;
             byte opacity;
-            if (contrast || acrylic || transmission!=235 || !GetLayeredWindowAttributes(h,out key,out opacity,out flags) ||
+            if (contrast || acrylic || transmission!=218 || !GetLayeredWindowAttributes(h,out key,out opacity,out flags) ||
                 opacity!=transmission || flags!=2) throw new InvalidOperationException("Wrong compositor opacity");
             style="compositor opacity "+opacity+"/255, no blur";
         }
@@ -98,10 +98,11 @@ public static class WivreWindow {
             if (GetDlgItem(h,5101)==IntPtr.Zero) {
                 // Check the whole shoulder at the current scale. An ordinary
                 // round rect or a four-pixel corner notch fails this test.
-                int radius=(int)Math.Round(29.0*box.Width/608.0);
+                const double order=2.618033989;
+                int radius=(int)Math.Round(36.0*box.Width/608.0,MidpointRounding.AwayFromZero);
                 for (int y=0;y<radius;++y) {
                     double v=1-(y+.5)/radius;
-                    int x=(int)(radius*(1-Math.Pow(1-v*v*v,1.0/3))+.5);
+                    int x=(int)(radius*(1-Math.Pow(1-Math.Pow(v,order),1/order))+.5);
                     foreach (int side in new []{y,box.Height-1-y}) {
                         if (!PtInRegion(region,x+1,side) || !PtInRegion(region,box.Width-2-x,side) ||
                             (x>=2 && (PtInRegion(region,x-2,side) || PtInRegion(region,box.Width+1-x,side))))

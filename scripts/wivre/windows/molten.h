@@ -114,7 +114,7 @@ static inline Pigment smokedGlass(int ix,int iy,float x,float y,float width,floa
         float edge=min(dx,dy);
         if (dx<FRAME_SHOULDER && dy<FRAME_SHOULDER) {
             float a=FRAME_SHOULDER-dx,b=FRAME_SHOULDER-dy;
-            edge=FRAME_SHOULDER-cbrtf(a*a*a+b*b*b);
+            edge=FRAME_SHOULDER-frameDistance(a,b);
         }
         float rim=unit(1.45f-magnitude(edge-.62f)*1.3f);
         float shine=(.48f+top*.52f)*(rim*56+12*halo(edge*.52f));

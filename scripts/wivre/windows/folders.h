@@ -146,6 +146,8 @@ static BOOL showFolders(HWND dlg,FolderState *s,const WCHAR *path,int historyInd
         } while (FindNextFileW(files,&entry));
         FindClose(files);
     }
+    if (*full && SendMessage(list,LB_GETCOUNT,0,0)==0)
+        SetDlgItemTextW(dlg,LIST_TITLE,tr(L"No subfolders",L"没有子文件夹"));
     SendMessage(list,WM_SETREDRAW,TRUE,0);
     InvalidateRect(list,NULL,TRUE);
     previewFolder(dlg,s);
@@ -344,8 +346,12 @@ static void buildBrowser(HWND dlg,FolderState *s) {
     while (*path && !PathIsDirectoryW(path) && !PathIsRootW(path) && PathRemoveFileSpecW(path)) {}
     if (!*path || !PathIsDirectoryW(path)) SHGetFolderPathW(NULL,CSIDL_LOCAL_APPDATA,NULL,0,path);
     if (!showFolders(dlg,s,path,-1)) showFolders(dlg,s,L"",-1);
+    // Open on the actual folder name. Ctrl+L and Alt+D still select the
+    // whole path, without preselecting it when the dialog first appears.
     SetFocus(edit);
-    SendMessage(edit,EM_SETSEL,0,-1);
+    int end=GetWindowTextLengthW(edit);
+    SendMessage(edit,EM_SETSEL,end,end);
+    SendMessage(edit,EM_SCROLLCARET,0,0);
 }
 
 static void folderCommand(HWND dlg,FolderState *s,int command,int event) {
