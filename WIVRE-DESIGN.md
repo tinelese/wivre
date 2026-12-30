@@ -58,6 +58,18 @@ Beta20 个人版列出四个日常入口和三个资源入口，最多固定六�
 
 对照团队版的[桌面搜索](docs/beta23/workspace-tools-team-1440.png)和[手机更多](docs/beta23/workspace-tools-team-390.png)。两种尺寸共用同一份可用功能列表。
 
+### 侧栏收放时的文字
+
+[Beta23 的逐帧检查](https://github.com/tinelese/wivre-recovery/actions/runs/52659924533)把临时项目命名为 Wivre Desktop。三档窗口各收起、展开一次，共 186 个浏览器采样点。项目名的左边缘固定在 54 CSS 像素，文字内容和尺寸保持稳定。收起时透明度只减不增，展开时只增不减。976 像素宽时，顶栏只显示龙标。1024 和 1440 像素宽时，顶栏品牌文字保持可见。
+
+以下是同一窗口左上角的局部截图。完整的[透明度与时间记录](docs/beta23/verification.json)保存在 sidebar 字段中。这组数据来自 Chromium 的页面布局和渲染帧，无法反映每台设备的显卡合成情况。
+
+| 宽度 | 展开 | 收起 |
+| --- | --- | --- |
+| 976 px | ![976 展开](docs/beta23/sidebar-976-expanded.png) | ![976 收起](docs/beta23/sidebar-976-collapsed.png) |
+| 1024 px | ![1024 展开](docs/beta23/sidebar-1024-expanded.png) | ![1024 收起](docs/beta23/sidebar-1024-collapsed.png) |
+| 1440 px | ![1440 展开](docs/beta23/sidebar-1440-expanded.png) | ![1440 收起](docs/beta23/sidebar-1440-collapsed.png) |
+
 ### 换一个手机底栏入口
 
 底栏放满时，点选想加入的功能，然后选要换下的入口。新入口会放到原来的位置。弹窗取消后，搜索词和顺序都会保留。被换下的页面仍可从“更多”打开。
