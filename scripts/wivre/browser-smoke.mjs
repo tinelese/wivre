@@ -876,17 +876,19 @@ try {
       const original = (await gql('query($id:ID!){node(id:$id){...on Channel{supportedModels}}}',{id:channel.id})).node.supportedModels;
       const changeModels = supportedModels => gql('mutation($id:ID!,$input:UpdateChannelInput!){updateChannel(id:$id,input:$input){id}}',
         {id:channel.id, input:{supportedModels}});
-      await changeModels([...new Set([...original,'deepseek-v4-flash','unpriced-fixture'])]);
+      await changeModels([...new Set([...original,'deepseek-flash','gpt-6.3-astra','unpriced-fixture'])]);
       const quotes = (await gql('query($id:ID!){automaticChannelPrices(channelId:$id){modelID source price{items{itemCode}}}}',{id:channel.id})).automaticChannelPrices;
       assert.equal(quotes.find(row=>row.modelID==='unpriced-fixture').price,null);
-      assert.equal(quotes.find(row=>row.modelID==='deepseek-v4-flash').source,'catalog');
+      assert.equal(quotes.find(row=>row.modelID==='gpt-6.3-astra').source,'catalog');
+      assert.ok(['peak','offPeak'].includes(quotes.find(row=>row.modelID==='deepseek-flash').source));
       const prev = page.viewportSize();
       await page.setViewportSize({width:1320,height:900});
       await visit('/channels');
       await page.getByTestId('row-actions').first().click();
       await page.getByRole('menuitem',{name:'Model Price',exact:true}).click();
       const dialog = page.getByTestId('channel-price-dialog');
-      await expect(dialog.getByTestId('price-links').locator('li[data-source=catalog]')).toContainText(['deepseek-v4-flash']);
+      await expect(dialog.getByTestId('price-links').locator('li[data-source=catalog]')).toContainText(['gpt-6.3-astra']);
+      await expect(dialog.getByTestId('price-links').locator('li[data-source=peak],li[data-source=offPeak]')).toContainText(['deepseek-flash']);
       await expect(dialog.getByTestId('price-links').locator('li[data-source=unmatched]')).toContainText(['unpriced-fixture']);
       await shot('price-automatic');
       await dialog.getByTestId('price-custom').click();

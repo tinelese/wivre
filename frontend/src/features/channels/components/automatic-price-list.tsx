@@ -8,7 +8,7 @@ export function AutomaticPriceList({ channel, overrides, currency, onCustomize }
   currency?: string;
   onCustomize: (link: PriceLink) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const references = useAutomaticPrices(channel);
   if (references.isPending) return <p role='status'>{t('common.loading')}</p>;
   if (references.isError) return <div role='alert'>
@@ -26,7 +26,16 @@ export function AutomaticPriceList({ channel, overrides, currency, onCustomize }
         {links.map(link => {
           const custom = overrides.has(link.modelID);
           const source = custom ? 'override' : link.source;
-          const rate = (code: string) => link.price?.items.find(item => item.itemCode === code)?.pricing.usagePerUnit?.toString() ?? '—';
+          const rate = (code: string) => {
+            const unit = link.price?.items.find(item => item.itemCode === code)?.pricing.usagePerUnit;
+            if (unit == null) return null;
+            if (!currency) return '…';
+            return t('currencies.format', {
+              val: Number(unit), currency, locale: i18n.language, minimumFractionDigits: 0, maximumFractionDigits: 12,
+            });
+          };
+          const cached = rate('prompt_cached_tokens');
+          const write = rate('prompt_write_cached_tokens');
           return (
             <li key={link.modelID} data-source={source} className='flex flex-wrap items-center gap-2 py-3'>
               <div className='min-w-0 flex-1 basis-48'>
@@ -39,8 +48,11 @@ export function AutomaticPriceList({ channel, overrides, currency, onCustomize }
               </div>
               {!custom && link.price && (
                 <div className='min-w-0 flex-1 basis-52 text-sm tabular-nums'>
-                  {t('price.auto.unit', { input: rate('prompt_tokens'), output: rate('completion_tokens'),
-                    currency: link.source === 'catalog' ? 'USD' : currency ?? '' })}
+                  {t('price.auto.unit', { input: rate('prompt_tokens') ?? '—', output: rate('completion_tokens') ?? '—' })}
+                  {(cached || write) && <p className='text-xs text-muted-foreground'>
+                    {[cached && t('price.auto.read', { value: cached }), write && t('price.auto.write', { value: write })].filter(Boolean).join(' · ')}
+                  </p>}
+                  {(source === 'peak' || source === 'offPeak') && <p className='text-xs text-muted-foreground'>{t('price.auto.changes')}</p>}
                   {link.contextThresholds.length > 0 && <p className='text-xs text-muted-foreground'>
                     {t('price.auto.context', { sizes: link.contextThresholds.join(' / ') })}
                   </p>}

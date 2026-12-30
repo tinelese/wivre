@@ -183,6 +183,7 @@ var modelLibraryPriceSuffixes = []string{"-high", "-medium", "-low"}
 // catalog lookup, adding avoidable synchronous database reads on the response
 // path (and once per usage-bearing chunk for streams).
 type modelLibraryPriceMemo struct {
+	quotedAt time.Time
 	mu      sync.RWMutex
 	entries map[string]modelLibraryPriceMemoEntry
 }
@@ -202,7 +203,7 @@ func WithModelLibraryPriceMemo(ctx context.Context) context.Context {
 		return ctx
 	}
 
-	return context.WithValue(ctx, modelLibraryPriceMemoKey{}, &modelLibraryPriceMemo{})
+	return context.WithValue(ctx, modelLibraryPriceMemoKey{}, &modelLibraryPriceMemo{quotedAt: time.Now()})
 }
 
 func modelLibraryPriceMemoFromContext(ctx context.Context) *modelLibraryPriceMemo {

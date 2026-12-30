@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/shopspring/decimal"
 
@@ -257,6 +258,7 @@ func (svc *ChannelService) AutomaticChannelPrices(ctx context.Context, id int) (
 			}
 		}
 	}
+	at := time.Now()
 	links := make([]*ChannelPriceLink, 0, len(ids))
 	for _, key := range ids {
 		link := &ChannelPriceLink{ModelID: key, Source: "unmatched", ContextThresholds: []int{}}
@@ -272,11 +274,8 @@ func (svc *ChannelService) AutomaticChannelPrices(ctx context.Context, id int) (
 		}
 		if r := bundledReferences().find(ch.Type, key); r != nil {
 			link.ReferenceModel, link.Provider = r.model, r.provider
-			if settings.CurrencyCode != "USD" {
-				link.Source = "currency"
-				continue
-			}
-			link.Source, link.Price, link.ContextThresholds = "catalog", r.price(0), r.thresholds
+			link.Price, link.Source, _ = r.quote(settings.CurrencyCode, 0, at)
+			link.ContextThresholds = r.thresholds
 		}
 	}
 	return links, nil

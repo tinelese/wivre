@@ -108,11 +108,18 @@ func (s *UsageLogService) computeUsageCost(ctx context.Context, channelID int, m
 	reference := bundledReferences().find(ch.Type, modelID)
 	if reference != nil && s.ChannelService.SystemService != nil && usage.Realtime == nil {
 		settings, err := s.ChannelService.SystemService.GeneralSettings(ctx)
-		if err == nil && settings.CurrencyCode == "USD" {
-			price := reference.price(usage.PromptTokens)
-			items, total := computeUsageCostForFormat(usage, *price, time.Now(), format)
+		if err == nil {
+			at := time.Now()
+			if memo := modelLibraryPriceMemoFromContext(ctx); memo != nil && !memo.quotedAt.IsZero() {
+				at = memo.quotedAt
+			}
+			price, _, referenceID := reference.quote(settings.CurrencyCode, usage.PromptTokens, at)
+			if !referenceCoversUsage(price, usage) {
+				return nil, nil, ""
+			}
+			items, total := computeUsageCostForFormat(usage, *price, at, format)
 			if len(items) != 0 {
-				return items, lo.ToPtr(total.InexactFloat64()), reference.reference
+				return items, lo.ToPtr(total.InexactFloat64()), referenceID
 			}
 		}
 	}
