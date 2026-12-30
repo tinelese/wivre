@@ -205,6 +205,8 @@ storage_lab() {
     local ref="$RUNNER_TEMP/source-baseline" label tree
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" || return 1
     mkdir -p "$OUT/evidence"
+    # Add only the identical synthetic replay test to the frozen tree.
+    cp internal/server/biz/wivre_replay_matrix_test.go "$ref/internal/server/biz/"
     # Compile once per tree. ABBA balances out warmup and runner drift.
     for label in beta23 current; do
         tree="$ref"
@@ -213,7 +215,7 @@ storage_lab() {
     done
     for label in beta23-1 current-1 current-2 beta23-2; do
         check "storage-$label" env GOMAXPROCS=2 WIVRE_STORAGE_MATRIX=1 "$OUT/${label%-*}.test" \
-            -test.v -test.timeout=10m -test.run '^TestWivre(StorageMatrix|ResponseMatrix)$' || return 1
+            -test.v -test.timeout=10m -test.run '^TestWivre(StorageMatrix|ResponseMatrix|ReplayMatrix)$' || return 1
         check "report-$label" python3 -B scripts/wivre/acceptance/storage-report.py \
             "$OUT/logs/storage-$label.log" "$OUT/evidence/$label.json" || return 1
     done

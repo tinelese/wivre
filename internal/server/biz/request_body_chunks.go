@@ -68,7 +68,10 @@ type ChunkedRequestBody struct {
 
 // PrepareChunkedRequestBody applies the already-loaded storage policy to new chunks.
 func (s *SystemService) PrepareChunkedRequestBody(body []byte, policy *StoragePolicy) *ChunkedRequestBody {
-	plan := PrepareChunkedRequestBody(body)
+	if len(body) < requestBodyChunkThreshold || !gjson.ValidBytes(body) {
+		return nil
+	}
+	plan := planRequestHistory(body, true)
 	if plan != nil {
 		plan.compress = s.RequestBodyZstdEnabled(policy)
 		plan.compressionLevel = s.RequestBodyZstdLevel(policy)
@@ -94,6 +97,10 @@ func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 	if len(body) < requestBodyChunkThreshold {
 		return nil
 	}
+	return planRequestHistory(body, gjson.ValidBytes(body))
+}
+
+func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
 	body = bytes.Clone(body)
 	plan := &ChunkedRequestBody{chunks: make([][]byte, 0, 4+len(body)/(16<<10))}
 	metadata := requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body)}
@@ -116,7 +123,7 @@ func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 			from = stop
 		}
 	}
-	if history, ok := requestBodyInputArray(body); ok {
+	if history, ok := scanRequestHistory(body, valid); ok {
 		add(0, history.start, false)
 		from := history.start
 		// Group small turns in stable blocks. Closing every 1 KiB in the
@@ -158,8 +165,12 @@ type historyOffsets struct {
 // The scanner only needs offsets and never builds a tree or copies an array.
 // Use generic CDC for ambiguous, malformed or non-conversation payloads.
 func requestBodyInputArray(body []byte) (historyOffsets, bool) {
+	return scanRequestHistory(body, gjson.ValidBytes(body))
+}
+
+func scanRequestHistory(body []byte, valid bool) (historyOffsets, bool) {
 	var history historyOffsets
-	if value := bytes.TrimSpace(body); len(value) == 0 || value[0] != '{' || !gjson.ValidBytes(value) {
+	if value := bytes.TrimSpace(body); len(value) == 0 || value[0] != '{' || !valid {
 		return history, false
 	}
 	depth, active, matched := 0, false, false
@@ -355,9 +366,9 @@ func (p *ChunkedRequestBody) Save(ctx context.Context, client *ent.Client, proje
 			if err != nil {
 				return struct{}{}, fmt.Errorf("save request body chunks: %w", err)
 			}
-			if sqlite || client.Driver().Dialect() == dialect.Postgres {
-				// These drivers return IDs from the insert in builder order.
-				// All SQLite entries at this point are new, never upserts.
+			if sqlite && len(keys) == 1 || client.Driver().Dialect() == dialect.Postgres {
+				// A single new SQLite block has one returned ID. Resolve
+				// larger batches by hash, independent of RETURNING order.
 				for i, create := range creates {
 					id, ok := create.Mutation().ID()
 					if !ok || id <= 0 {

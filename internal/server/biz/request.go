@@ -455,7 +455,7 @@ func (s *RequestService) CreateRequest(
 
 	useExternalStorage := storeRequestBody && s.shouldUseExternalStorage(ctx, dataStorage)
 	var chunked *ChunkedRequestBody
-	if projectID > 0 && storeRequestBody && !useExternalStorage && json.Valid(requestBodyBytes) {
+	if projectID > 0 && storeRequestBody && !useExternalStorage {
 		// Archive the policy-filtered bytes so replay and cache prefixes match the live request.
 		chunked = s.SystemService.PrepareChunkedRequestBody(requestBodyBytes, policy)
 	}
@@ -634,7 +634,7 @@ func (s *RequestService) CreateRequestExecution(
 	useExternalStorage := storeRequestBody && s.shouldUseExternalStorage(ctx, dataStorage)
 
 	var chunked *ChunkedRequestBody
-	if request.ProjectID > 0 && storeRequestBody && !useExternalStorage && json.Valid(requestBodyBytes) {
+	if request.ProjectID > 0 && storeRequestBody && !useExternalStorage {
 		// Match CreateRequest: the archive preserves the policy-filtered bytes.
 		chunked = s.SystemService.PrepareChunkedRequestBody(requestBodyBytes, policy)
 	}

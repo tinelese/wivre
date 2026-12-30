@@ -18,7 +18,7 @@ for name in summary["order"]:
             rows = profiles.setdefault(key, {"beta23": [], "current": []})
             rows[name.split("-")[0]].extend(series["trials"])
 
-assert len(profiles) == 6
+assert len(profiles) == 12
 for workload, columns in profiles.items():
     rows = columns["beta23"] + columns["current"]
     assert len(columns["beta23"]) == len(columns["current"]) == 12
