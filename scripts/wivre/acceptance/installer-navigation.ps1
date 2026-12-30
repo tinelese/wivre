@@ -103,6 +103,7 @@ if (!$Browser) {
 }
 $page=[WivreWindow]::FindWindowEx($Window,[IntPtr]::Zero,'#32770',$null)
 $original=[WivreWindow]::Address($page,1019)
+$originalAlpha=[WivreWindow]::Opacity($Window)
 $root=Join-Path $env:RUNNER_TEMP ('Wivre navigation '+[Guid]::NewGuid().ToString('N'))
 $leaf='Beta '+[char]0x76ee+[char]0x5f55
 $child=Join-Path $root $leaf
@@ -113,6 +114,10 @@ try {
     $address=[WivreWindow]::GetDlgItem($picker,5101)
     $list=[WivreWindow]::GetDlgItem($picker,5107)
     Set-WivreLocation $picker $root
+    [WivreWindow]::VerifyPicker($Window,$picker)
+    if ($originalAlpha -eq 235) {
+        & "$PSScriptRoot/installer-material.ps1" -Window $picker -PickerOwner $Window -RequireTransmission -OutputDirectory $OutputDirectory -Prefix "$Prefix-picker"
+    }
     Invoke-WivreClick $picker 5106
     Confirm-WivreValue $picker 5101 ''
     if ([WivreWindow]::NumberMessage($list,0x18b,[IntPtr]::Zero,[IntPtr]::Zero).ToInt32() -lt 1 -or
@@ -151,11 +156,13 @@ try {
     $env:WIVRE_VERIFY_CONTROLS='0'
     & "$PSScriptRoot/capture-desktop.ps1" -ApplicationId $ApplicationId -OutputFile "$OutputDirectory/$Prefix-preview-browse.png" -View setup
     Invoke-WivreClick $picker 1
+    [WivreWindow]::VerifyOwner($Window,$originalAlpha)
     Confirm-WivreValue $page 1019 $expected
     $picker=Get-WivrePicker
     Set-WivreLocation $picker $root
     Invoke-WivreClick $picker 5107 1
     Invoke-WivreClick $picker 5116
+    [WivreWindow]::VerifyOwner($Window,$originalAlpha)
     Confirm-WivreValue $page 1019 (Join-Path $root 'Wivre')
     [void][IO.Directory]::CreateDirectory($expected)
     $picker=Get-WivrePicker
@@ -163,10 +170,12 @@ try {
     Invoke-WivreClick $picker 5103
     Confirm-WivreValue $picker 5117 $expected
     Invoke-WivreClick $picker 1
+    [WivreWindow]::VerifyOwner($Window,$originalAlpha)
     Confirm-WivreValue $page 1019 $expected
     $picker=Get-WivrePicker
     Invoke-WivreClick $picker 5104
     Invoke-WivreClick $picker 4911
+    [WivreWindow]::VerifyOwner($Window,$originalAlpha)
     Confirm-WivreValue $page 1019 $expected
     [WivreWindow]::Edit([WivreWindow]::GetDlgItem($page,1019),$original)
     Confirm-WivreValue $page 1019 $original

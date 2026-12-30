@@ -92,8 +92,11 @@ try {
         [WivreWindow]::Address($folder,5117) -ne $selected) {
         throw 'Live contrast change did not restore the original interaction'
     }
+    [WivreWindow]::VerifyPicker($root,$folder)
+    $restoredOpacity=if ([WivreWindow]::GetProp($root,'WivreTransmission').ToInt32()) {235} else {-1}
     [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
     Confirm-WivreFocus $browse
+    [WivreWindow]::VerifyOwner($root,$restoredOpacity)
     if ([WivreWindow]::Address($page,1019) -ne $path) {throw 'Escape changed the parent path'}
     $env:WIVRE_VERIFY_CONTROLS = '1'
     & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-restored.png" -View setup

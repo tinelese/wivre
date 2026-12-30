@@ -91,12 +91,14 @@ try {
             if ($remain -gt 0) {[Threading.Thread]::Sleep($remain)}
             if ([WivreWindow]::GetForegroundWindow() -ne $Window -or
                 [WivreWindow]::Bounds($Window) -ne $frame) {throw 'Fixture moved or lost focus during capture'}
+            [WivreBackdrop]::Require($Window)
             $shot=[System.Drawing.Bitmap]::new($frame.Width,$frame.Height)
             $shots.Add($shot)
             $draw=[System.Drawing.Graphics]::FromImage($shot)
             try {
                 $draw.CopyFromScreen($frame.Location,[System.Drawing.Point]::Empty,$frame.Size)
             } finally { $draw.Dispose() }
+            [WivreBackdrop]::VerifyEnds($shot)
             $stamps+=$clock.ElapsedMilliseconds
         }
         foreach ($key in $counters) {$counts[$key]=[WivreWindow]::GetProp($Window,$key).ToInt32()-$counts[$key]}
