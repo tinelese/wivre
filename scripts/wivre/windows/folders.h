@@ -75,7 +75,7 @@ static void previewFolder(HWND dlg,FolderState *s) {
     BOOL selected=*s->selected!=0;
     BOOL ready=!s->creating && chosenFolder(dlg,s,full) && installPath(full,target);
     SetDlgItemTextW(dlg,DESTINATION,ready ? target : s->creating ? s->current : L"");
-    SetDlgItemTextW(dlg,IDOK,selected ? tr(L"Use selected",L"选择所选目录") :
+    SetDlgItemTextW(dlg,IDOK,selected ? tr(L"Use selected",L"使用所选目录") :
         s->editing ? tr(L"Use address",L"使用此路径") : tr(L"Use this folder",L"选择当前目录"));
     if (s->creating) note(dlg,tr(L"Create a folder in",L"将在下列目录中新建文件夹"));
     else if (ready) note(dlg,tr(L"Install to",L"实际安装路径"));
@@ -296,7 +296,7 @@ static void buildBrowser(HWND dlg,FolderState *s) {
     dialogFrame(dlg,width,height);
     const WCHAR *title=tr(L"Choose a folder",L"选择安装目录");
     SetWindowTextW(dlg,title);
-    ribbon(dlg,width,46,FALSE);
+    ribbon(dlg,width,42,FALSE);
     label(dlg,title,4901,24,9,FLOW_START-24,36,TITLE_TEXT);
     folderButton(dlg,tr(L"Back",L"后退"),GO_BACK,24,64,38,38);
     folderButton(dlg,tr(L"Forward",L"前进"),GO_FORWARD,69,64,38,38);

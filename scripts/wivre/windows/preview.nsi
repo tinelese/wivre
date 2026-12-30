@@ -1,4 +1,4 @@
-; Rendering fixture. Never write to the selected directory.
+; No-op install worker. Browser tests explicitly create a scratch folder.
 Unicode true
 !define WIVRE_FIXTURE
 ManifestDPIAware true
@@ -8,10 +8,15 @@ InstallDir "$LOCALAPPDATA\Programs\Wivre"
 RequestExecutionLevel user
 BrandingText " "
 !define MUI_FINISHPAGE_RUN "$INSTDIR\TestSetup.exe"
+!define MUI_FINISHPAGE_RUN_FUNCTION PreviewUnexpectedLaunch
 !define MUI_FINISHPAGE_SHOWREADME
 !define MUI_FINISHPAGE_SHOWREADME_TEXT "$(MYGO_DESKTOP_SHORTCUT)"
 !define MUI_FINISHPAGE_SHOWREADME_FUNCTION PreviewNoop
 !include "MUI2.nsh"
+; A title-close must finish normally without requesting a launch.
+Function PreviewUnexpectedLaunch
+  SetErrorLevel 91
+FunctionEnd
 Function PreviewNoop
 FunctionEnd
 !insertmacro MUI_PAGE_DIRECTORY

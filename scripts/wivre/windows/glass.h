@@ -279,6 +279,15 @@ static LRESULT CALLBACK glassPage(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
             return (LRESULT)material((HWND)l,(HDC)w);
         case WM_CLOSE:
             if (!canClose(h)) return 0;
+            if (GetPropW(h,L"WivreComplete")) {
+                // MUI disables Cancel once the install has succeeded. Let
+                // Finish commit shortcut choices without launching the app
+                // when the user explicitly closes the installer.
+                HWND launch=(HWND)GetPropW(h,L"WivreLaunchCheck");
+                if (launch && IsChild(h,launch)) SendMessage(launch,BM_SETCHECK,BST_UNCHECKED,0);
+                PostMessageW(GetDlgItem(h,IDOK),BM_CLICK,0,0);
+                return 0;
+            }
             break;
         case WM_SYSCOMMAND:
             if ((w&0xfff0)==SC_CLOSE && !canClose(h)) return 0;

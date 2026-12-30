@@ -226,6 +226,7 @@ ENTRY(Progress) {
 ENTRY(Finish) {
     HWND page=layout(root);
     if (!page) return;
+    flag(root,L"WivreComplete",TRUE);
     place(GetDlgItem(root,IDCANCEL),0,0,0,0,COMMAND);
     int line=0,option=0;
     for (HWND c=GetWindow(page,GW_CHILD); c; c=GetWindow(c,GW_HWNDNEXT)) {

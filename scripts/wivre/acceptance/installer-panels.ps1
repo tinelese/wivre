@@ -1,5 +1,5 @@
 # Capture only the actual installer process and its owned directory chooser.
-# Run on a fresh GitHub Windows runner. No directory is created by browsing.
+# Run on a fresh GitHub Windows runner. Explicit creation uses a test-owned temporary directory.
 param([int]$ApplicationId, [ValidateSet('setup','uninstall')] [string]$View)
 $ErrorActionPreference = 'Stop'
 $evidence = Join-Path $env:RUNNER_TEMP 'native-evidence'

@@ -203,6 +203,13 @@ jobs:
             }
             $final.Dispose()
             if ($ink -lt 100) {throw "Empty setup completion panel"}
+            $launch=[WivreWindow]::GetProp($main,'WivreLaunchCheck')
+            if (!$launch.ToInt64() -or [WivreWindow]::NumberMessage($launch,0xf0,[IntPtr]::Zero,[IntPtr]::Zero).ToInt32() -ne 1) {
+              throw 'Expected the checked launch option on the preview finish page'
+            }
+            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($main,4911),245,[IntPtr]::Zero,[IntPtr]::Zero)
+            if (!$app.WaitForExit(5000) -or $app.ExitCode -ne 0) {throw 'Finish close did not exit normally without a launch'}
+            Write-Output 'PASS finish title close exits successfully without starting an app'
           } finally {
             if (!$app.HasExited) { $app.Kill() }
             if ($null -eq $previousTransparency) { $theme.DeleteValue('EnableTransparency',$false) }
