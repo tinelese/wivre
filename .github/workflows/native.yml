@@ -141,6 +141,7 @@ jobs:
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-progress.png" -View setup
             $progress = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
             & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id -ProgressBar ([WivreWindow]::GetDlgItem($progress,1004))
+            & ./scripts/wivre/acceptance/installer-lava.ps1 -Window $main -ApplicationId $app.Id -ProgressBar ([WivreWindow]::GetDlgItem($progress,1004))
             $show = [WivreWindow]::GetDlgItem($progress,1027)
             $list = [WivreWindow]::GetDlgItem($progress,1016)
             if (!$show.ToInt64() -or !$list.ToInt64()) {throw "No progress detail controls"}
@@ -150,7 +151,11 @@ jobs:
             [void][WivreWindow]::PostMessage($show,245,[IntPtr]::Zero,[IntPtr]::Zero)
             Start-Sleep -Milliseconds 350
             if ([WivreWindow]::IsWindowVisible($list)) {throw "Log did not collapse"}
-            Start-Sleep -Seconds 5
+            [IO.File]::WriteAllText("$env:RUNNER_TEMP/WivrePreviewComplete",'ready')
+            for ($i=0; $i -lt 60 -and [WivreWindow]::IsWindowVisible($progress); $i++) {
+              Start-Sleep -Milliseconds 100
+            }
+            if ([WivreWindow]::IsWindowVisible($progress)) {throw 'The preview did not reach the finish panel'}
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-finish.png" -View setup
             $final = [System.Drawing.Bitmap]::new("$env:RUNNER_TEMP/setup-finish.png")
             $ink = 0
@@ -181,7 +186,50 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: setup-preview
-          path: ${{ runner.temp }}/setup*.png
+          path: |
+            ${{ runner.temp }}/setup*.png
+            ${{ runner.temp }}/setup-lava.json
+          retention-days: 14
+      - name: Save raw frames from the installer preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: setup-frames
+          path: ${{ runner.temp }}/motion-frames/frame-*.png
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
+  recording:
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: setup-frames
+          path: ${{ runner.temp }}/motion
+      - name: Encode only captured installer frames
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/motion"
+          test "$(find . -name 'frame-*.png' | wc -l)" = 120
+          if ! command -v ffmpeg; then
+            sudo apt-get -qq update
+            sudo apt-get install --no-install-recommends -y -qq ffmpeg
+          fi
+          ffmpeg -loglevel error -framerate 20 -i frame-%03d.png -an \
+            -c:v libx264 -pix_fmt yuv420p -crf 13 -preset medium -movflags +faststart setup-flow.mp4
+          ffmpeg -loglevel error -framerate 20 -i frame-%03d.png -an \
+            -pix_fmt rgb24 -plays 0 -f apng setup-flow.png
+          for file in setup-flow.mp4 setup-flow.png; do
+            count="$(ffprobe -loglevel error -select_streams v:0 -count_frames -show_entries stream=nb_read_frames -of csv=p=0 "$file")"
+            test "$count" = 120
+          done
+          ls -lh setup-flow.*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: setup-recording
+          path: ${{ runner.temp }}/motion/setup-flow.*
+          if-no-files-found: error
           retention-days: 14
   native:
     if: >-
