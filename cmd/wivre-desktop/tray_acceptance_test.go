@@ -7,13 +7,18 @@ package main
 import (
 	"context"
 	"fmt"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/ui"
+
+	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
 )
 
 func TestMain(m *testing.M) {
@@ -126,6 +131,7 @@ func TestNativeChromeAndTray(t *testing.T) {
 	}
 	waitFor("English status-item menu", func() bool { return menuMatches("en", "Open admin") })
 	t.Log("PASS WebView changed the native tray to English")
+	t.Run("database inputs", exerciseDatabasePanel)
 	mygo.RunOnMain(func() { local.setLanguage("zh-Hans") })
 	waitFor("language update back to WebView", func() bool {
 		value, err := mygo.EvalAs[string](view.Page(), "window.received")
@@ -140,4 +146,71 @@ func TestNativeChromeAndTray(t *testing.T) {
 	}
 	waitFor("follow-system menu", func() bool { return menuMatches("", want) })
 	t.Log("PASS two-way locale and follow-system preference")
+}
+
+// Drive the same controls as the tray, including deferred input handling
+// and the widget's private text buffer. No test driver is allowed to connect.
+func exerciseDatabasePanel(t *testing.T) {
+	panel := settingsShell(t)
+	panel.openSettings()
+	initial := panel.formConfig()
+	tester := ui.NewTester(func(c *ui.Context) {
+		palette := panelPaletteFor(true)
+		usePanelTheme(c, palette)
+		ui.Column(c).Fill().Padding(12).Background(palette.bg).Children(func() {
+			panel.databaseCard(c, palette)
+		})
+	}, panelWidth, 360)
+	click := func(label string) {
+		t.Helper()
+		if err := tester.Click(label); err != nil {
+			t.Fatal(err)
+		}
+		tester.Advance(400 * time.Millisecond)
+	}
+	selectDriver := func(index int, dsn string) {
+		t.Helper()
+		want := dbKinds[index]
+		click(want.Label)
+		if cfg := panel.formConfig(); cfg.Dialect != want.Dialect || cfg.DSN != dsn || panel.form.showDSN || panel.form.status != "" {
+			t.Fatalf("after clicking %s got dialect=%s, bytes=%d, status=%q", want.Label, cfg.Dialect, len(cfg.DSN), panel.form.status)
+		}
+	}
+	typeIntoField := func(value string) {
+		t.Helper()
+		tester.Key(0, ui.KeyTab)
+		tester.Type(value)
+		if panel.form.dsn != value {
+			t.Fatalf("DSN input did not replace the empty draft, length %d", len(panel.form.dsn))
+		}
+	}
+	selectDriver(1, "")
+	if dir := os.Getenv("WIVRE_TRAY_EVIDENCE"); dir != "" {
+		f, err := os.Create(filepath.Join(dir, "tray-mysql.png"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := png.Encode(f, tester.Image()); err != nil {
+			_ = f.Close()
+			t.Fatal(err)
+		}
+		if err := f.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const mysql = "demo@tcp(localhost:3306)/sample"
+	const postgres = "postgres://demo@localhost/sample"
+	typeIntoField(mysql)
+	selectDriver(2, "")
+	click(locales.TestConnection())
+	if panel.form.status != formDSNEmpty || !tester.HasText(locales.DsnEmpty()) {
+		t.Fatal("expected local empty-field validation in the visible language")
+	}
+	selectDriver(1, mysql)
+	selectDriver(2, "")
+	typeIntoField(postgres)
+	selectDriver(0, initial.DSN)
+	selectDriver(2, postgres)
+	selectDriver(1, mysql)
+	t.Log("PASS real tray control clicks, password typing, localized validation, driver-specific drafts and SQLite restore")
 }

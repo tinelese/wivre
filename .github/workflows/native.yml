@@ -325,6 +325,7 @@ jobs:
           go version
           go env GOOS GOARCH CGO_ENABLED
           go -C cmd/wivre-desktop test -mod=readonly -count=1 -timeout 30m ./...
+          export WIVRE_TRAY_EVIDENCE="$RUNNER_TEMP"
           native=(go -C cmd/wivre-desktop test -tags=wivre_native_test -v -run '^TestNativeChromeAndTray$' -count=1 -timeout 3m .)
           if [[ "$RUNNER_OS" == Linux ]]; then
             env -u XDG_RUNTIME_DIR dbus-run-session -- xvfb-run -a -s '-screen 0 1500x1000x24' "${native[@]}"
@@ -332,6 +333,14 @@ jobs:
             "${native[@]}"
           fi
           git diff --exit-code --quiet
+      - name: Save database control rendering
+        if: inputs.candidate_run == '' && always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tray-controls-${{ inputs.platform }}
+          path: ${{ runner.temp }}/tray-mysql.png
+          if-no-files-found: error
+          retention-days: 14
       - name: Check the candidate workflow and verify its published checksums
         if: inputs.candidate_run != ''
         shell: bash
