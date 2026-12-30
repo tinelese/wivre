@@ -22,6 +22,7 @@ public static class WivreWindow {
     [DllImport("user32.dll")] public static extern IntPtr GetDlgItem(IntPtr parent, int id);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr FindWindowEx(IntPtr parent,IntPtr after,string cls,string name);
     [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, int msg, IntPtr w, IntPtr l);
+    [DllImport("user32.dll",EntryPoint="SendMessageW")] public static extern IntPtr NumberMessage(IntPtr h, int msg, IntPtr value, IntPtr data);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, System.Text.StringBuilder text);
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] public static extern IntPtr GetProp(IntPtr parent,string key);
     [DllImport("kernel32.dll")] public static extern ushort GetUserDefaultUILanguage();

@@ -84,11 +84,16 @@ jobs:
             if (!$app.HasExited) { $app.Kill() }
           }
           $env:WIVRE_FIXTURE_LANGUAGE='zh'
-          $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
+          & ./scripts/wivre/acceptance/installer-preferences.ps1
+          $motion = [WivreMotionPreference]::Get()
           try {
+            [WivreMotionPreference]::Apply($true)
+            $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-zh.png" -View setup
             $main = $app.MainWindowHandle
             if ([WivreWindow]::GetProp($main,"WivreLang").ToInt32() -ne 2052) { throw "Wrong Chinese UI language" }
+            if (![WivreWindow]::GetProp($main,'WivreMotion').ToInt32()) {throw 'Ignored client animation setting'}
+            & ./scripts/wivre/acceptance/installer-material.ps1 -Window $main
             & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id
             $page = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
             if ([WivreWindow]::GetProp($main,"WivreSystemFont").ToInt32() -ne 1) { throw "Path field ignored the Windows message font or size" }
@@ -135,6 +140,7 @@ jobs:
             Start-Sleep -Milliseconds 600
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-progress.png" -View setup
             $progress = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
+            & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id -ProgressBar ([WivreWindow]::GetDlgItem($progress,1004))
             $show = [WivreWindow]::GetDlgItem($progress,1027)
             $list = [WivreWindow]::GetDlgItem($progress,1016)
             if (!$show.ToInt64() -or !$list.ToInt64()) {throw "No progress detail controls"}
@@ -157,6 +163,7 @@ jobs:
             if ($ink -lt 100) {throw "Empty setup completion panel"}
           } finally {
             if (!$app.HasExited) { $app.Kill() }
+            [WivreMotionPreference]::Apply($motion)
           }
           $app = Start-Process "$env:RUNNER_TEMP/TestRemove.exe" -ArgumentList "_?=$env:RUNNER_TEMP\Wivre" -PassThru
           try {
