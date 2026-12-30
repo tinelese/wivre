@@ -119,8 +119,13 @@ test('localizes the Codex WebSocket transport selector, derived URL and legacy u
 test('Codex maps the preferred transport to the WebSocket preference and saves it on create and edit', () => {
   const format = between("{selectedProvider === 'codex' && (", "{isCopilotType && (");
   assert.match(format, /setPreferResponsesWebSocket\(value === 'prefer'\)/);
-  assert.match(format, /!codexResponsesWebSocket \? 'http' : \(preferResponsesWebSocket \?\? initialRow\?\.settings\?\.preferResponsesWebSocket\) \? 'prefer' : 'available'/);
+  assert.match(format, /!codexResponsesWebSocket \? 'http' : codexPreferred \? 'prefer' : 'available'/);
+  assert.match(source, /const codexPreferred = preferResponsesWebSocket \?\? savedPreference/);
+  assert.match(source, /const savedPreference = sameTransportType && initialRow\?\.settings\?\.preferResponsesWebSocket === true/);
+  assert.match(source, /isNativeResponsesWS = activeChannelType === 'openai_responses' && selectedApiFormatOption === OPENAI_RESPONSES_WEBSOCKET/);
+  assert.match(source, /checked=\{nativeWebSocketPreference \?\? savedPreference\}/);
   const submit = between('const onSubmit = async', 'const addModel = () =>');
-  assert.match(submit, /const webSocketPreferencePatch = isCodexType \? \{ preferResponsesWebSocket \} : \{\}/);
+  assert.match(submit, /const preferenceDraft = isCodexType \? preferResponsesWebSocket : nativeWebSocketPreference/);
+  assert.match(submit, /const webSocketPreferencePatch = isCodexType \|\| isNativeResponsesWS\s*\? \{ preferResponsesWebSocket: preferenceDraft \?\? \(sameTransportType \? undefined : false\) \}\s*: \{\}/);
   assert.equal(submit.match(/\.\.\.webSocketPreferencePatch,/g)?.length, 2);
 });

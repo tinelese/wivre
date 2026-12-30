@@ -1358,5 +1358,6 @@
   "channels.keyPolicy.roundRobin": "达到设定的请求次数后，切换到下一把密钥。",
   "channels.keyPolicy.success": "只统计成功的请求，达到设定次数后切换。",
   "channels.keyPolicy.priority": "始终使用列表中第一把可用密钥。",
-  "channels.keyPolicy.fixed": "持续使用当前密钥，直到它被禁用或移除。"
+  "channels.keyPolicy.fixed": "持续使用当前密钥，直到它被禁用或移除。",
+  "channels.editor.wsHistory": "复用已验证的图片历史"
 }

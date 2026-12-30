@@ -322,6 +322,17 @@ export async function localizedControls({ page, output, base, visit, gql, select
       layout = await editorLayout(page, 'create');
       await capture('editor-create');
       await size(390);
+      const images = page.getByTestId('native-image-history');
+      await expect(images).toHaveCount(0);
+      await formats.click();
+      await options.filter({ hasText: /Responses WebSocket/ }).click();
+      await expect(images).not.toBeChecked();
+      await expect(page.locator('#native-image-history-help')).toContainText('previous_response_id');
+      await images.click();
+      await expect(images).toBeChecked();
+      await formats.click();
+      await options.filter({ hasText: /Chat Completions/ }).click();
+      await expect(images).toHaveCount(0);
     }
     const login = page.getByTestId('access-' + variant);
     await expect(login).toHaveText(label);

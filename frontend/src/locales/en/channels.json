@@ -1358,5 +1358,6 @@
   "channels.keyPolicy.roundRobin": "Switch to the next key after the set number of requests.",
   "channels.keyPolicy.success": "Only successful requests count toward the switch.",
   "channels.keyPolicy.priority": "Always use the first available key in the list.",
-  "channels.keyPolicy.fixed": "Keep using the current key until it is disabled or removed."
+  "channels.keyPolicy.fixed": "Keep using the current key until it is disabled or removed.",
+  "channels.editor.wsHistory": "Reuse verified image history"
 }

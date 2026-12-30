@@ -39,6 +39,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import {
   DropdownMenu,
@@ -1088,6 +1089,9 @@ export function ChannelsActionDialog({
   const initialCodexResponses = useMemo(() => getCodexResponsesWebSocketState(initialRow), [initialRow]);
   const [codexResponsesWebSocket, setCodexResponsesWebSocket] = useState(initialCodexResponses.enabled);
   const [preferResponsesWebSocket, setPreferResponsesWebSocket] = useState<boolean>();
+  // A WebSocket API key and Codex OAuth may target different upstreams.
+  // An opt-in on one path must not silently enable the other.
+  const [nativeWebSocketPreference, setNativeWebSocketPreference] = useState<boolean>();
   const [useGeminiVertex, setUseGeminiVertex] = useState(() => {
     if (initialRow) {
       return initialRow.type === 'gemini_vertex';
@@ -1147,6 +1151,7 @@ export function ChannelsActionDialog({
       keyDraft.current = null;
       setCodexResponsesWebSocket(initialCodexResponses.enabled);
       setPreferResponsesWebSocket(undefined);
+      setNativeWebSocketPreference(undefined);
       setXaiSSOToken('');
     }
   }, [open, resetCodexOAuth, resetClaudecodeOAuth, resetAntigravityOAuth, resetXaiOAuth, initialCodexResponses.enabled]);
@@ -1374,6 +1379,7 @@ export function ChannelsActionDialog({
     responsesTransport,
     codexResponsesWebSocket,
     preferResponsesWebSocket,
+    nativeWebSocketPreference,
     useGeminiVertex,
     useAnthropicAws,
     useKimiCoding,
@@ -1439,6 +1445,10 @@ export function ChannelsActionDialog({
 
   const activeChannelType = selectedType || derivedChannelType;
   const isCodexType = activeChannelType === 'codex';
+  const isNativeResponsesWS = activeChannelType === 'openai_responses' && selectedApiFormatOption === OPENAI_RESPONSES_WEBSOCKET;
+  const sameTransportType = initialRow?.type === activeChannelType;
+  const savedPreference = sameTransportType && initialRow?.settings?.preferResponsesWebSocket === true;
+  const codexPreferred = preferResponsesWebSocket ?? savedPreference;
   const isAntigravityType = activeChannelType === 'antigravity';
   const isClineType = activeChannelType === 'cline';
   const isClaudeCodeType = activeChannelType === 'claudecode';
@@ -2253,7 +2263,10 @@ export function ChannelsActionDialog({
       if (isCodexType) {
         dataWithModels.endpoints = buildCodexResponsesEndpoints(initialRow?.endpoints, codexResponsesWebSocket);
       }
-      const webSocketPreferencePatch = isCodexType ? { preferResponsesWebSocket } : {};
+      const preferenceDraft = isCodexType ? preferResponsesWebSocket : nativeWebSocketPreference;
+      const webSocketPreferencePatch = isCodexType || isNativeResponsesWS
+        ? { preferResponsesWebSocket: preferenceDraft ?? (sameTransportType ? undefined : false) }
+        : {};
       const codexModelProtocols =
         isCodexType && initialRow ? translateLegacyCodexModelProtocols(initialRow, initialRow.settings?.modelProtocols) : undefined;
 
@@ -2862,6 +2875,7 @@ export function ChannelsActionDialog({
     const initialShards = initialRow?.settings?.http2ConnectionShards ?? 0;
     setHTTP2ConnectionShards(initialShards >= 1 && initialShards <= 8 ? initialShards : 1);
     setPreferResponsesWebSocket(undefined);
+    setNativeWebSocketPreference(undefined);
     setQuotaRoutingMode(recallQuotaRoutingMode(initialRow?.settings));
     setQuotaReserve(initialRow?.settings?.quotaReserve ?? null);
     setCodexSearchOnly(initialRow?.settings?.codexSearchOnly ?? false);
@@ -3604,12 +3618,26 @@ export function ChannelsActionDialog({
                             {t('channels.endpoints.title')} <ChevronRight aria-hidden />
                           </button>
                         )}
+                        {isNativeResponsesWS && (
+                          <div className='min-w-0 space-y-1.5'>
+                            <label className='flex cursor-pointer items-center justify-between gap-3 text-sm font-medium'>
+                              {t('channels.editor.wsHistory')}
+                              <Switch
+                                data-testid='native-image-history'
+                                checked={nativeWebSocketPreference ?? savedPreference}
+                                aria-describedby='native-image-history-help'
+                                onCheckedChange={setNativeWebSocketPreference}
+                              />
+                            </label>
+                            <p id='native-image-history-help' className='text-xs break-words text-muted-foreground'>{t('channels.editor.wsImages')}</p>
+                          </div>
+                        )}
                         {selectedProvider === 'codex' && (
                           <div className='min-w-0'>
                             <div className='grid gap-2 text-sm font-medium'>
                               <label htmlFor='codex-transport'>{getApiFormatLabel(OPENAI_RESPONSES)}</label>
                               <Select
-                                value={!codexResponsesWebSocket ? 'http' : (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) ? 'prefer' : 'available'}
+                                value={!codexResponsesWebSocket ? 'http' : codexPreferred ? 'prefer' : 'available'}
                                 onValueChange={(value) => {
                                   setCodexResponsesWebSocket(value !== 'http');
                                   setPreferResponsesWebSocket(value === 'prefer');
@@ -3625,7 +3653,7 @@ export function ChannelsActionDialog({
                                 </SelectContent>
                               </Select>
                             </div>
-                            {codexResponsesWebSocket && (preferResponsesWebSocket ?? initialRow?.settings?.preferResponsesWebSocket) && (
+                            {codexResponsesWebSocket && codexPreferred && (
                               <p className='mt-1.5 text-xs text-muted-foreground'>{t('channels.editor.wsImages')}</p>
                             )}
                             {codexResponsesWebSocketURL && (
