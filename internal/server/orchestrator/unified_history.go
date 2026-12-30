@@ -3,6 +3,7 @@ package orchestrator
 import (
 	"bytes"
 	"context"
+	"crypto/cipher"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -25,7 +26,10 @@ import (
 	"github.com/tinelese/wivre/llm/transformer/shared"
 )
 
-const historyBlockBytes = 64 << 10
+const (
+	historyBlockBytes = 64 << 10
+	historyOwnerScope = "axonhub/unified-history/v1:%d:%d:"
+)
 
 // The provider body may be a compiled summary view. Keep its archival source
 // independent so later previous_response_id deltas never promote that view to
@@ -122,7 +126,7 @@ func (a *remoteCompactionAdapter) sealHistoryRecord(ctx context.Context, key str
 	if err != nil {
 		return "", err
 	}
-	aad := fmt.Appendf(nil, "axonhub/unified-history/v1:%d:%d:%s", state.APIKey.ProjectID, state.APIKey.ID, key)
+	aad := fmt.Appendf(nil, historyOwnerScope+"%s", state.APIKey.ProjectID, state.APIKey.ID, key)
 	compressed, err := compressHistoryRecord(body)
 	if err != nil {
 		return "", err
@@ -130,7 +134,17 @@ func (a *remoteCompactionAdapter) sealHistoryRecord(ctx context.Context, key str
 	return sealNativeCompactionSource(aead, aad, compressed)
 }
 
-func (a *remoteCompactionAdapter) openHistoryRecord(ctx context.Context, key, sealed string, limit int) ([]byte, error) {
+// The owner and decoder live only for one read operation. Large histories
+// may contain thousands of small items. Each encrypted record still has
+// its own authenticated key, decompression limit and content digest.
+type historyRecordReader struct {
+	owner   string
+	aead    cipher.AEAD
+	decoder *zstd.Decoder
+	limit   int
+}
+
+func (a *remoteCompactionAdapter) historyReader(ctx context.Context, limit int) (*historyRecordReader, error) {
 	state, err := historyState(ctx)
 	if err != nil {
 		return nil, err
@@ -139,21 +153,77 @@ func (a *remoteCompactionAdapter) openHistoryRecord(ctx context.Context, key, se
 	if err != nil {
 		return nil, err
 	}
-	aad := fmt.Appendf(nil, "axonhub/unified-history/v1:%d:%d:%s", state.APIKey.ProjectID, state.APIKey.ID, key)
-	compressed, err := openNativeCompactionSource(aead, aad, sealed)
-	if err != nil {
-		return nil, err
-	}
 	z, err := zstd.NewReader(nil, zstd.WithDecoderConcurrency(1), zstd.WithDecoderMaxMemory(uint64(max(limit, historyBlockBytes))))
 	if err != nil {
 		return nil, err
 	}
-	defer z.Close()
-	body, err := z.DecodeAll(compressed, nil)
-	if err != nil || len(body) > limit {
+	return &historyRecordReader{
+		owner:   fmt.Sprintf(historyOwnerScope, state.APIKey.ProjectID, state.APIKey.ID),
+		aead:    aead,
+		decoder: z,
+		limit:   limit,
+	}, nil
+}
+
+func (r *historyRecordReader) read(key, sealed string) ([]byte, error) {
+	compressed, err := openNativeCompactionSource(r.aead, []byte(r.owner+key), sealed)
+	if err != nil {
+		return nil, err
+	}
+	body, err := r.decoder.DecodeAll(compressed, nil)
+	if err != nil || len(body) > r.limit {
 		return nil, errors.New("invalid or oversized unified history record")
 	}
 	return body, nil
+}
+
+func (a *remoteCompactionAdapter) openHistoryRecord(ctx context.Context, key, sealed string, limit int) ([]byte, error) {
+	reader, err := a.historyReader(ctx, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.decoder.Close()
+	return reader.read(key, sealed)
+}
+
+// Bound encrypted rows held alongside the decoded result. The caller checks
+// the expanded size again when the same verified block appears repeatedly.
+func (a *remoteCompactionAdapter) loadHistoryBlocks(ctx context.Context, keys []string, budget int) (map[string][]byte, error) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	slices.Sort(keys)
+	keys = slices.Compact(keys)
+	if len(keys) > 65536 {
+		return nil, errors.New("too many history blocks")
+	}
+	reader, err := a.historyReader(ctx, historyBlockBytes)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.decoder.Close()
+	decoded := make(map[string][]byte, len(keys))
+	for batch := range slices.Chunk(keys, 128) {
+		entries, err := a.systemService.LoadUnifiedHistory(ctx, batch)
+		if err != nil {
+			return nil, err
+		}
+		for _, key := range batch {
+			if entries[key] == "" {
+				return nil, errors.New("history block is missing or expired")
+			}
+			part, err := reader.read(key, entries[key])
+			if err != nil {
+				return nil, err
+			}
+			budget -= len(part)
+			if budget < 0 || key != "block:"+historyDigest(part) {
+				return nil, errors.New("invalid or oversized history block")
+			}
+			decoded[key] = part
+		}
+	}
+	return decoded, nil
 }
 
 // Large unchanged image items stay in the request buffer until the
@@ -325,26 +395,10 @@ func (a *remoteCompactionAdapter) loadHistorySnapshot(ctx context.Context, alias
 			keys = append(keys, item...)
 		}
 	}
-	slices.Sort(keys)
-	keys = slices.Compact(keys)
-	entries, err = a.systemService.LoadUnifiedHistory(ctx, keys)
+	total := len(snapshot.Envelope) + len(snapshot.Response)
+	decoded, err := a.loadHistoryBlocks(ctx, keys, nativeCompactionMaxSourceBytes-total)
 	if err != nil {
 		return nil, nil, false, err
-	}
-	total := len(snapshot.Envelope) + len(snapshot.Response)
-	decoded := make(map[string][]byte, len(keys))
-	for _, key := range keys {
-		if entries[key] == "" {
-			return nil, nil, false, errors.New("history block is missing or expired")
-		}
-		part, err := a.openHistoryRecord(ctx, key, entries[key], historyBlockBytes)
-		if err != nil {
-			return nil, nil, false, err
-		}
-		if key != "block:"+historyDigest(part) {
-			return nil, nil, false, errors.New("history block digest mismatch")
-		}
-		decoded[key] = part
 	}
 	unpack := func(refs [][]string) ([]json.RawMessage, error) {
 		items := make([]json.RawMessage, 0, len(refs))

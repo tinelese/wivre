@@ -264,3 +264,32 @@ func TestWivreHistoryIndexSweep(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, os.WriteFile(report, raw, 0o600))
 }
+
+func TestWivreSnapshotReaderBatchesAndBounds(t *testing.T) {
+	ctx, _, _, a := unifiedHistoryFixture(t)
+	var keys []string
+	data, sealed := make(map[string][]byte), make(map[string]string)
+	size := 0
+	for i := range 261 {
+		body := []byte(fmt.Sprintf("entry-%04d/%s", i, strings.Repeat("body", i%81)))
+		key := "block:" + historyDigest(body)
+		value, err := a.sealHistoryRecord(ctx, key, body)
+		require.NoError(t, err)
+		data[key], sealed[key] = body, value
+		keys = append(keys, key)
+		size += len(body)
+	}
+	require.NoError(t, a.systemService.SaveUnifiedHistory(ctx, sealed))
+	decoded, err := a.loadHistoryBlocks(ctx, append(keys, keys...), size)
+	require.NoError(t, err)
+	require.Equal(t, data, decoded)
+	_, err = a.loadHistoryBlocks(ctx, keys, size-1)
+	require.ErrorContains(t, err, "oversized")
+	reader, err := a.historyReader(ctx, historyBlockBytes)
+	require.NoError(t, err)
+	defer reader.decoder.Close()
+	_, err = reader.read(keys[0], sealed[keys[1]])
+	require.Error(t, err)
+	_, err = reader.read(keys[0], sealed[keys[0]])
+	require.NoError(t, err)
+}
