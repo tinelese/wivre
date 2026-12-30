@@ -318,7 +318,22 @@ async function check(route, width) {
     if (route === '/project/api-keys') {
       assert.ok(!await page.locator('body').innerText().then(text => text.includes(testKey)), 'unmasked test key');
     }
+    const modelReview = route === '/models' && prefix === 'zh-' && [1440,390].includes(width);
+    const model = page.locator('article[aria-label="wivre-route-fixture"]');
+    if (modelReview) await expect(model).toBeVisible();
     await shot(width + '-' + (route.split('?')[0].replaceAll('/', '-').slice(1) || 'home'));
+    if (modelReview) {
+      const expand = model.getByRole('button',{name:/展开模型详情/});
+      await expand.press('Enter');
+      const details = model.getByTestId('model-details');
+      await expect(details).toContainText('默认启用推理');
+      await expect(details).toContainText('未提供');
+      await expect(details).toContainText('$0');
+      await expect(model.getByRole('button',{name:/收起模型详情/})).toHaveAttribute('aria-controls',await details.getAttribute('id'));
+      await expect.poll(() => details.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(1);
+      await details.scrollIntoViewIfNeeded();
+      await shot(width + '-model-details');
+    }
   }
 }
 async function checkRefraction() {
@@ -1487,6 +1502,10 @@ try {
       const modelsView = page.getByTestId('models-cards');
       const sample = modelsView.locator('article').filter({hasText:'wivre-route-fixture'});
       await expect(sample).toBeVisible();
+      await expect(sample).toHaveAccessibleName('wivre-route-fixture');
+      for (const control of [sample.getByRole('checkbox'),sample.getByTestId('row-edit-button'),sample.getByTestId('row-actions')]) {
+        await expect(control).toHaveAccessibleName(/wivre-route-fixture/);
+      }
       const groupToggle = page.getByTestId('model-groups-toggle');
       await groupToggle.click();
       await expect(modelsView.locator('article')).toHaveCount(0);

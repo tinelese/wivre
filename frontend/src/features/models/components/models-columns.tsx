@@ -80,7 +80,7 @@ function AssociationCell({ row, countType }: { row: Row<Model>; countType: 'rule
       variant='outline'
       className='h-8 px-3'
       onClick={handleOpenAssociationDialog}
-      aria-label={`${t(countType === 'rules' ? 'models.columns.associationRules' : 'models.columns.associatedChannels')}: ${count}`}
+      aria-label={`${t(countType === 'rules' ? 'models.columns.associationRules' : 'models.columns.associatedChannels')}: ${count} · ${model.modelID}`}
     >
       <IconLink className='mr-1 h-3 w-3' />
       {count}
@@ -97,7 +97,10 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
         className: 'w-8 min-w-8',
       },
       cell: ({ row }: { row: Row<Model> }) => (
-        <Button variant='ghost' size='sm' className='size-9 p-0' aria-label={t('models.columns.modelId') + ' · ' + row.original.modelID} aria-expanded={row.getIsExpanded()} onClick={() => row.toggleExpanded()}>
+        <Button variant='ghost' size='sm' className='size-9 p-0'
+          aria-label={t(row.getIsExpanded() ? 'wivre.list.collapseModel' : 'wivre.list.expandModel') + ' · ' + row.original.modelID}
+          aria-expanded={row.getIsExpanded()} aria-controls={row.getIsExpanded() ? 'model-details-' + row.original.id : undefined}
+          onClick={() => row.toggleExpanded()}>
           {row.getIsExpanded() ? <IconChevronDown className='h-4 w-4' /> : <IconChevronRight className='h-4 w-4' />}
         </Button>
       ),
@@ -120,7 +123,7 @@ export const createColumns = (t: ReturnType<typeof useTranslation>['t'], canWrit
               <Checkbox
                 checked={row.getIsSelected()}
                 onCheckedChange={(value) => row.toggleSelected(!!value)}
-                aria-label={t('common.columns.selectRow')}
+                aria-label={t('common.columns.selectRow') + ' · ' + row.original.modelID}
                 className='translate-y-[2px]'
               />
             ),
