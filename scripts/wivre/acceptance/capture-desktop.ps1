@@ -15,6 +15,30 @@ public static class WivreWindow {
     [DllImport("user32.dll")] public static extern bool ClientToScreen(IntPtr handle, ref Point point);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr handle);
     [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(Point point);
+    [DllImport("user32.dll")] private static extern IntPtr GetAncestor(IntPtr window, uint kind);
+
+    // A system theme change can deny the new setup process foreground
+    // activation. Use one ordinary click on an unobstructed caption, only
+    // on the tagged installer in a disposable visible desktop session.
+    public static bool FocusSetupCaption(IntPtr setup) {
+        if (Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT")!="github-hosted" ||
+            GetProp(setup,"WivreMain")==IntPtr.Zero || !IsWindowEnabled(setup) ||
+            !IsWindowVisible(setup) || GetLastActivePopup(setup)!=setup) return false;
+        Rectangle area;
+        if (!GetClientRect(setup,out area) || area.Width<330 || area.Height<180) return false;
+        Point p=new Point(area.Width/2, area.Height/10);
+        if (!ClientToScreen(setup,ref p) || GetAncestor(WindowFromPoint(p),2)!=setup ||
+            !SetCursorPos(p.X,p.Y)) return false;
+        try {
+            if (GetAncestor(WindowFromPoint(p),2)!=setup) return false;
+            mouse_event(2,0,0,0,UIntPtr.Zero);
+            mouse_event(4,0,0,0,UIntPtr.Zero);
+            return true;
+        } finally {
+            SetCursorPos(3,3);
+        }
+    }
     [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
     [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint x, uint y, uint data, UIntPtr extra);
     [DllImport("user32.dll")] public static extern IntPtr GetLastActivePopup(IntPtr parent);
@@ -322,6 +346,7 @@ $placed = [IntPtr]::Zero
 $stage = Split-Path $OutputFile -Leaf
 $detail = "waiting for first visible window"
 $previousWait = ""
+$activatedSetup = $false
 Write-Output "Inspecting $stage, app=$ApplicationId, view=$View, contrast=$Contrast"
 while ([DateTime]::UtcNow -lt $limit) {
     Start-Sleep -Milliseconds 500
@@ -358,7 +383,11 @@ while ([DateTime]::UtcNow -lt $limit) {
     }
     if ([WivreWindow]::GetForegroundWindow() -ne $handle) {
         $detail = "waiting for focus on window=$handle, active popup=$([WivreWindow]::GetLastActivePopup($handle)), visible=$([WivreWindow]::IsWindowVisible($handle))"
-        [void][WivreWindow]::SetForegroundWindow($handle)
+        $requested = [WivreWindow]::SetForegroundWindow($handle)
+        if (!$requested -and !$activatedSetup -and $View -eq 'setup' -and $handle -eq $process.MainWindowHandle) {
+            $activatedSetup = [WivreWindow]::FocusSetupCaption($handle)
+            if ($activatedSetup) { Write-Output "Activated $stage with one verified caption click" }
+        }
         continue
     }
     $rect = [System.Drawing.Rectangle]::Empty
