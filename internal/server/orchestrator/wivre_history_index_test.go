@@ -78,11 +78,14 @@ func TestWivreHistoryPageRoundTrip(t *testing.T) {
 			{ID: state.APIKey.ID + 1, ProjectID: state.APIKey.ProjectID},
 			{ID: state.APIKey.ID, ProjectID: state.APIKey.ProjectID + 1},
 		} {
-			other := contexts.WithProjectID(contexts.WithAPIKey(ctx, owner), owner.ProjectID)
+			other := contexts.WithProjectID(contexts.WithAPIKey(contexts.CloneRequestContext(ctx), owner), owner.ProjectID)
 			_, _, found, err := a.loadHistorySnapshot(other, alias)
 			require.NoError(t, err)
 			require.False(t, found)
 		}
+		_, _, found, err := a.loadHistorySnapshot(ctx, alias)
+		require.NoError(t, err)
+		require.True(t, found, "foreign lookups must leave the original reader intact")
 		snapshot.Pages[0], snapshot.Pages[1] = snapshot.Pages[1], snapshot.Pages[0]
 		wrong, err := json.Marshal(snapshot)
 		require.NoError(t, err)
