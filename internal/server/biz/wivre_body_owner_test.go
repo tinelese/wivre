@@ -7,6 +7,11 @@ import (
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/stretchr/testify/require"
+
+	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/request"
+	"github.com/tinelese/wivre/internal/ent/requestexecution"
+	"github.com/tinelese/wivre/internal/objects"
 )
 
 func TestWivreBodyOwnerIsExclusive(t *testing.T) {
@@ -35,4 +40,33 @@ func TestWivreBodyOwnerIsExclusive(t *testing.T) {
 			require.Nil(t, got)
 		})
 	}
+}
+
+func TestWivreInlineOwnersWithoutStorageConfig(t *testing.T) {
+	// No storage lookup is required for rows written with no storage ID.
+	service := &RequestService{}
+	input := objects.JSONRawMessage(`{"input":"retained"}`)
+	reply := objects.JSONRawMessage(`{"output":"done"}`)
+	chunks := []objects.JSONRawMessage{objects.JSONRawMessage(`{"type":"response.completed"}`)}
+	parent := &ent.Request{Status: request.StatusCompleted, Stream: true, RequestBody: input, ResponseBody: reply, ResponseChunks: chunks}
+	child := &ent.RequestExecution{Status: requestexecution.StatusCompleted, Stream: true, RequestBody: input, ResponseBody: reply, ResponseChunks: chunks}
+	ctx := t.Context()
+	body, err := service.LoadRequestBody(ctx, parent)
+	require.NoError(t, err)
+	require.Equal(t, input, body)
+	body, err = service.LoadRequestExecutionRequestBody(ctx, child)
+	require.NoError(t, err)
+	require.Equal(t, input, body)
+	body, err = service.LoadResponseBody(ctx, parent)
+	require.NoError(t, err)
+	require.Equal(t, reply, body)
+	body, err = service.LoadRequestExecutionResponseBody(ctx, child)
+	require.NoError(t, err)
+	require.Equal(t, reply, body)
+	events, err := service.LoadResponseChunks(ctx, parent)
+	require.NoError(t, err)
+	require.Equal(t, chunks, events)
+	events, err = service.LoadRequestExecutionResponseChunks(ctx, child)
+	require.NoError(t, err)
+	require.Equal(t, chunks, events)
 }
