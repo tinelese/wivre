@@ -55,6 +55,8 @@ type UpdateChannelSettingsInput struct {
 	RetryableErrorPatterns      []objects.RetryableErrorPattern       `json:"retryableErrorPatterns"`
 	ModelProtocols              []objects.ModelProtocol               `json:"modelProtocols"`
 	ProviderQuota               *objects.ChannelProviderQuotaSettings `json:"providerQuota"`
+	UsageBudget                 *objects.ChannelBudget                `json:"usageBudget"`
+	UsageBudgetSet              bool                                  `json:"-"`
 	QuotaRoutingMode            *objects.QuotaRoutingMode             `json:"quotaRoutingMode"`
 	QuotaReserve                *objects.ChannelQuotaReserve          `json:"quotaReserve"`
 	QuotaReserveSet             bool                                  `json:"-"`
@@ -164,6 +166,9 @@ func (i *UpdateChannelSettingsInput) Apply(base *objects.ChannelSettings) object
 	}
 	if i.ProviderQuota != nil {
 		merged.ProviderQuota = i.ProviderQuota
+	}
+	if i.UsageBudgetSet || i.UsageBudget != nil {
+		merged.UsageBudget = i.UsageBudget
 	}
 	if i.QuotaRoutingMode != nil {
 		merged.QuotaRoutingMode = *i.QuotaRoutingMode

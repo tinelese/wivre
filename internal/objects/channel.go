@@ -325,6 +325,7 @@ type ChannelSettings struct {
 	// operators holding channel write permission.
 	ProviderQuota *ChannelProviderQuotaSettings `json:"providerQuota,omitempty"`
 
+	UsageBudget      *ChannelBudget       `json:"usageBudget,omitempty"`
 	QuotaRoutingMode QuotaRoutingMode     `json:"quotaRoutingMode,omitempty"`
 	QuotaReserve     *ChannelQuotaReserve `json:"quotaReserve,omitempty"`
 }
