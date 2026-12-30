@@ -35,5 +35,9 @@
   "home.onlyFailures": "只看失败",
   "home.noFailures": "这个项目暂无失败请求。",
   "home.activity": "使用趋势",
-  "home.failedList": "查看失败请求"
+  "home.failedList": "查看失败请求",
+  "home.recentTokens": "{{value}} Token",
+  "home.recentTokens_one": "{{value}} Token",
+  "home.recentTokens_other": "{{value}} Token",
+  "home.recentCache": "缓存命中 {{value}}%"
 }

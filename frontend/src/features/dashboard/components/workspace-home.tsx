@@ -198,12 +198,12 @@ function PersonalWorkspace({ stats }: { stats: DashboardStats }) {
       ) : (
         <>
           <GatewaySummary stats={stats} />
+          <RecentRequests />
           <section className="wivre-daily">
             <h2>{t('home.yourTools')}</h2><PersonalActions /><Endpoint />
           </section>
         </>
       )}
-      {!fresh && <RecentRequests />}
     </div>
   );
 }

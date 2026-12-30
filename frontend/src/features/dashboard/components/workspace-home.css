@@ -147,6 +147,16 @@
 .wivre-desk,.wivre-team-board,.wivre-team-feed,.wivre-team-directory,.wivre-daily {display:grid;gap:var(--home-gap);min-width:0;grid-template-columns:minmax(0,1fr)}
 .wivre-daily {align-content:start}
 .wivre-home .wivre-recent,.wivre-home .wivre-project-usage {background:none;border:none;box-shadow:none;padding-inline:0}
+.wivre-recent ul {container:recent-list / inline-size}
+.wivre-recent-row {display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto;gap:.35rem .65rem;padding:.65rem .25rem;text-align:start}
+.wivre-recent-row .wivre-request-state {grid-column:2;grid-row:1;justify-self:end}
+.wivre-recent-metrics {display:flex;flex-wrap:wrap;gap:.25rem .85rem;grid-column:1/-1;min-width:0;font-size:.8rem;line-height:1.5;font-variant-numeric:tabular-nums;color:var(--muted-foreground)}
+.wivre-recent-metrics span {overflow-wrap:anywhere}
+@container recent-list (min-width:35rem) {
+  .wivre-recent-row {grid-template-columns:minmax(0,1fr) minmax(0,1.65fr) 5.75rem}
+  .wivre-recent-row .wivre-request-state {grid-column:3}
+  .wivre-recent-metrics {grid-column:2;grid-row:1;justify-content:flex-end}
+}
 .wivre-recent li {position:relative;padding-inline-start:.7rem}
 .wivre-recent li:before {content:'';position:absolute;inset:25% auto 25% 0;width:3px;border-radius:3px;background:var(--wivre-ok)}
 .wivre-recent li:has([data-status=failed]):before {background:var(--wivre-error)}
