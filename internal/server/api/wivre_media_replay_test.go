@@ -436,6 +436,21 @@ func TestWivreMediaLoop(t *testing.T) {
 	if report != "" {
 		size, rounds = 384, 412
 	}
+	// Test a second scale without changing the normal, shorter matched run.
+	// Each capture is ~8.12 MB of Base64. Tool output also grows as a real
+	// coding loop runs. Generate the same deterministic bytes in both builds.
+	volume := os.Getenv("WIVRE_LOOP_SCALE")
+	if volume != "" {
+		require.NotEmpty(t, report)
+		switch volume {
+		case "screen":
+			size = 1424
+		case "probe":
+			size, rounds = 1424, 9
+		default:
+			t.Fatalf("unknown scale %q", volume)
+		}
+	}
 	images := mediaImagePair(t, size)
 	server, requests := mediaProvider(t, "", rounds)
 	client, handlers, project := newResponsesIntegrationFixture(t, server.URL, func(c *ent.ChannelCreate) {
@@ -455,6 +470,8 @@ func TestWivreMediaLoop(t *testing.T) {
 	var history []string
 	var socket int32
 	users, screenshots := 0, 0
+	var imageBytes, totalImageBytes int64
+	toolData := rand.New(rand.NewSource(26002))
 	for step := 1; step <= rounds; step++ {
 		if step > 1 {
 			history = append(history, mediaAnswer(step-1))
@@ -464,9 +481,16 @@ func TestWivreMediaLoop(t *testing.T) {
 		capture := step == 2 || step == rounds/3+2 || step == 2*rounds/3+2
 		var image string
 		if tool {
+			if volume != "" {
+				var raw [1365]byte
+				_, err := toolData.Read(raw[:])
+				require.NoError(t, err)
+				next += " " + base64.RawURLEncoding.EncodeToString(raw[:])
+			}
 			result := fmt.Sprintf("%q", next)
 			if capture {
 				image = images[screenshots%len(images)]
+				imageBytes += int64(len(image))
 				result = fmt.Sprintf(`[{"type":"input_text","text":%q},{"type":"input_image","detail":"auto","image_url":%q}]`, next, image)
 				screenshots++
 			}
@@ -476,6 +500,7 @@ func TestWivreMediaLoop(t *testing.T) {
 			users++
 			history = append(history, fmt.Sprintf(`{"type":"message","role":"user","content":[{"type":"input_text","text":%q}]}`, next))
 		}
+		totalImageBytes += imageBytes
 		turn := fmt.Sprintf("turn-%d", step)
 		meta := fmt.Sprintf(`{"session_id":"demo","thread_id":"demo-thread","window_id":"demo-thread:0","turn_id":%q,"request_kind":"turn"}`, turn)
 		body := []byte(fmt.Sprintf(`{"type":"response.create","model":"synthetic-model","client_metadata":{"session_id":"demo","thread_id":"demo-thread","turn_id":%q,"x-codex-turn-metadata":%q},"tools":[{"type":"function","name":"screen","parameters":{"type":"object","properties":{}}}],"input":[%s]}`,
@@ -590,7 +615,7 @@ func TestWivreMediaLoop(t *testing.T) {
 			require.NoError(t, err)
 		}
 		stats := map[string]any{
-			"peakRSSKiB": peakKiB,
+			"peakRSSKiB": peakKiB, "imageBytes": totalImageBytes, "scale": volume,
 			"history": archive, "pagesBeforeBytes": startBytes, "pagesAfterBytes": endBytes, "growthBytes": endBytes - startBytes,
 			"verifiedInputBytes": inputBytes, "executionBytes": executionBytes, "pairs": rounds, "readUS": times,
 			"blocks": client.RequestBodyChunk.Query().CountX(ctx), "references": client.RequestBodyChunkRef.Query().CountX(ctx),

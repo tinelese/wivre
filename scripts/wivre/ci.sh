@@ -233,7 +233,12 @@ storage_lab() {
 # A single job owns both binaries. The same inputs, test harness, CPU and
 # memory limits are used in both orders. No client data or hosted provider.
 matched_replay() {
-    local ref="$RUNNER_TEMP/source-baseline" label tree version
+    local ref="$RUNNER_TEMP/source-baseline" label tree version scale="" time_limit=15m cold_limit=10m
+    if [[ ${1:-} == volume ]]; then
+        scale=screen
+        time_limit=65m
+        cold_limit=25m
+    fi
     check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" beta25 || return 1
     mkdir -p "$OUT/evidence"
     cp internal/server/api/wivre_media_replay_test.go "$ref/internal/server/api/"
@@ -254,6 +259,12 @@ GO
         if [[ $version == current ]]; then tree="$PWD"; fi
         check "prepare-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version.test" ./internal/server/api || return 1
         check "restore-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version-restore.test" ./internal/server/orchestrator || return 1
+        if [[ -n $scale ]]; then
+            check "probe-$version" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
+                WIVRE_LOOP_SCALE=probe WIVRE_LOOP_REPORT="$OUT/evidence/probe-$version.json" "$OUT/$version.test" \
+                -test.v -test.timeout=5m -test.run '^TestWivreMediaLoop$' || return 1
+            continue
+        fi
         check "owners-$version" go -C "$tree" test -mod=readonly -c -o "$OUT/$version-owners.test" ./internal/server/biz || return 1
     done
     check media-loop-short env GOMAXPROCS=2 GOMEMLIMIT=512MiB "$OUT/current.test" \
@@ -262,33 +273,42 @@ GO
         -test.v -test.timeout=2m -test.run '^TestWivreImplicitImagePrefixRecovery$' || return 1
     for label in beta25-1 current-1 current-2 beta25-2; do
         version="${label%-*}"
-        check "affinity-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
-            WIVRE_AFFINITY_REPORT="$OUT/evidence/affinity-$label.json" "$OUT/$version-owners.test" \
-            -test.v -test.timeout=2m -test.run '^TestWivreKeyAffinityReplay$' || return 1
-        check "storage-owners-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB \
-            WIVRE_OWNER_REPORT="$OUT/evidence/owners-$label.json" "$OUT/$version-owners.test" \
-            -test.v -test.timeout=8m -test.run '^TestWivreOwnerReplay$' || return 1
-        check "loop-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
+        if [[ -z $scale ]]; then
+            check "affinity-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
+                WIVRE_AFFINITY_REPORT="$OUT/evidence/affinity-$label.json" "$OUT/$version-owners.test" \
+                -test.v -test.timeout=2m -test.run '^TestWivreKeyAffinityReplay$' || return 1
+            check "storage-owners-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB \
+                WIVRE_OWNER_REPORT="$OUT/evidence/owners-$label.json" "$OUT/$version-owners.test" \
+                -test.v -test.timeout=8m -test.run '^TestWivreOwnerReplay$' || return 1
+        fi
+        check "loop-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_LOOP_SCALE="$scale" WIVRE_REPLAY_BASELINE="$version" \
             WIVRE_RESTORE_DB="$OUT/archive-$label.db" WIVRE_LOOP_REPORT="$OUT/evidence/loop-$label.json" "$OUT/$version.test" \
-            -test.v -test.timeout=15m -test.run '^TestWivreMediaLoop$' || return 1
+            -test.v -test.timeout="$time_limit" -test.run '^TestWivreMediaLoop$' || return 1
         # The database stays on the disposable runner. Restore in a
         # separate process and export timings, counts and a digest only.
         check "cold-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
             WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$label.json" "$OUT/$version-restore.test" \
-            -test.v -test.timeout=10m -test.run '^TestWivreArchiveColdRead$' || return 1
+            -test.v -test.timeout="$cold_limit" -test.run '^TestWivreArchiveColdRead$' || return 1
         if [[ $label == beta25-1 ]]; then
             check cold-upgrade env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
                 WIVRE_RESTORE_REPORT="$OUT/evidence/cold-upgrade.json" "$OUT/current-restore.test" \
-                -test.v -test.timeout=10m -test.run '^TestWivreArchiveColdRead$' || return 1
-            check history-pages env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
-                WIVRE_INDEX_REPORT="$OUT/evidence/history-pages.json" "$OUT/current-restore.test" \
-                -test.v -test.timeout=5m -test.run '^TestWivreHistoryIndexSweep$' || return 1
+                -test.v -test.timeout="$cold_limit" -test.run '^TestWivreArchiveColdRead$' || return 1
+            if [[ -z $scale ]]; then
+                check history-pages env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_RESTORE_DB="$OUT/archive-$label.db" \
+                    WIVRE_INDEX_REPORT="$OUT/evidence/history-pages.json" "$OUT/current-restore.test" \
+                    -test.v -test.timeout=5m -test.run '^TestWivreHistoryIndexSweep$' || return 1
+            fi
         fi
         rm -- "$OUT/archive-$label.db"
+        if [[ -n $scale ]]; then continue; fi
         check "media-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_REPLAY_BASELINE="$version" \
             WIVRE_MEDIA_REPORT="$OUT/evidence/media-$label.json" "$OUT/$version.test" \
             -test.v -test.timeout=8m -test.run '^TestWivreMediaReplay$' || return 1
     done
+    if [[ -n $scale ]]; then
+        check volume-results python3 -B scripts/wivre/acceptance/compare-media.py "$OUT/evidence" --volume
+        return $?
+    fi
     check media-comparison python3 -B scripts/wivre/acceptance/compare-media.py "$OUT/evidence" || return 1
     check block-sweep env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BLOCK_REPORT="$OUT/evidence/block-sweep.json" \
         "$OUT/current-owners.test" -test.v -test.timeout=8m -test.run '^TestWivreMediaBlockSweep$' || return 1
@@ -518,6 +538,12 @@ case "$phase" in
     backend) offline_go ;;
     storage-lab) storage_lab || exit 1 ;;
     replay) matched_replay || exit 1 ;;
+    replay-volume) matched_replay volume || exit 1 ;;
+    replay-boundary)
+        mkdir -p "$OUT/evidence"
+        check boundary env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" \
+            go test -mod=readonly -count=1 -v -timeout 5m ./internal/server/api -run '^TestWivreIngressBoundary$' || exit 1
+        ;;
     storage-engines)
         mkdir -p "$OUT/evidence"
         check storage-engines bash scripts/wivre/acceptance/storage-engines.sh "$OUT/evidence" || exit 1

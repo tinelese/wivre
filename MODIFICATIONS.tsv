@@ -1601,6 +1601,7 @@ edited	internal/server/api/system.go	internal/server/api/system.go
 edited	internal/server/api/system_storage.go	internal/server/api/system_storage.go
 edited	internal/server/api/typesafe.go	internal/server/api/typesafe.go
 edited	internal/server/api/upstream_error_policy.go	internal/server/api/upstream_error_policy.go
+added	-	internal/server/api/wivre_ingress_boundary_test.go
 added	-	internal/server/api/wivre_media_replay_test.go
 added	-	internal/server/api/wivre_responses_relay_test.go
 added	-	internal/server/api/wivre_test.go
