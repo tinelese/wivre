@@ -153,7 +153,7 @@ func (m *payloadReplayMetrics) observe(t *testing.T, lane int, body []byte, chun
 	m.chunked++
 	m.manifests += int64(manifestBytes)
 	m.references += int64(len(plan.blocks()))
-	for _, chunk := range plan.chunks {
+	for _, chunk := range plan.blocks() {
 		hash := requestBodyHash(chunk)
 		if _, exists := m.seen[hash]; !exists {
 			m.seen[hash] = struct{}{}

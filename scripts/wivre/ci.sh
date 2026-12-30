@@ -46,6 +46,11 @@ check() {
                 fi ;;
         esac
         if [[ ${RUNNER_ENVIRONMENT:-} == github-hosted ]]; then
+            # Summarize all failed test names, even for verbose benchmark fixtures.
+            if [[ "$label" == main-unit || "$label" == storage-* ]]; then
+                grep -E '^(--- FAIL: Test[A-Za-z0-9_]+ \(|FAIL[[:space:]]+github.com/)' "$OUT/logs/$label.log" | cut -c1-170 || :
+                grep -E '^[[:space:]]*(Error Trace:|Error:|Messages:|Test:)' "$OUT/logs/$label.log" | head -50 | cut -c1-172 || :
+            fi
             # Keep full logs and runtime data out of public workflow artifacts.
             grep -E '^(ERROR: |.*failed to solve:|^.*: failed to resolve|bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
         fi

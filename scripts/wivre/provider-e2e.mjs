@@ -279,7 +279,7 @@ try {
   assert.ok(key.key);
   const prompt = 'synthetic Wivre copy test ' + Array.from({ length: 9300 }, (_, i) => 'word' + (i % 153)).join(' - ');
   await gql(
-    'mutation {updateStoragePolicy(input:{storeRequestBody:true,storeResponseBody:true,requestBodyZstd:false})}',
+    'mutation {updateStoragePolicy(input:{storeRequestBody:true,storeResponseBody:true,storeChunks:true,requestBodyZstd:false})}',
   );
   const discover = async () => {
     const res = await fetch(base + '/v1/models', {
@@ -356,6 +356,8 @@ try {
     false,
   );
   files.clear();
+  // Mix directly packed frames with inline replies compacted by the offline tool.
+  await gql('mutation {updateStoragePolicy(input:{optimizationMode:"balanced",requestBodyZstd:false})}');
   await discover();
   await infer();
   assert.equal(calls, 2);
@@ -403,6 +405,20 @@ try {
     'query {queryRequests(input:{first:10}){edges{node{id status format dataStorageID responseBody}}}}',
   );
   const oldBodies = new Map(old.queryRequests.edges.map(({ node }) => [node.id, node.responseBody]));
+  for (const table of ['requests','request_executions']) {
+    const saved = db.prepare(`select response_frame,response_chunks_frame from ${table} order by id`).all();
+    assert.equal(saved.length,2);
+    assert.ok(!saved[0].response_frame?.length);
+    assert.equal(Buffer.from(saved[1].response_frame).subarray(0,4).toString(), 'WVB2');
+    assert.equal(Buffer.from(saved[1].response_chunks_frame).subarray(0,4).toString(), 'WVS2');
+  }
+  const chunks = (await gql('query {queryRequests(input:{first:10}){edges{node{id responseChunks}}}}')).queryRequests.edges;
+  const streams = new Map(chunks.map(({node}) => [node.id,node.responseChunks]));
+  for (const events of streams.values()) {
+    assert.ok(events.length > 1);
+    assert.ok(JSON.stringify(events).includes('synthetic receipt'));
+  }
+  console.log('PASS Wivre reply and event frames before copy');
   const count = db.prepare('select count(*) n from request_body_chunks').get().n;
   assert.ok(count > 0, 'request body did not use the chunk store');
   const copyTool = fileURLToPath(new URL('./storage-copy.py', import.meta.url));
@@ -427,6 +443,7 @@ try {
   assert.equal(report.status, 'verified');
   assert.ok(report.verifiedManifests >= 2);
   assert.ok(report.verifiedResponses >= 2, 'copy did not transform the stored responses');
+  assert.ok(report.verifiedFrames >= 6);
   assert.deepEqual(report.before.tokens, [34, 8, 42]);
   assert.ok(report.after.stored < report.before.stored);
   assert.equal(db.prepare('select sum(encoding) n from request_body_chunks').get().n, 0);
@@ -442,13 +459,14 @@ try {
   const refreshed = await post('/admin/auth/signin', credentials);
   token = refreshed.token ?? refreshed.data?.token;
   const history = await gql(
-    'query {queryRequests(input:{first:10}){edges{node{id status format dataStorageID requestBody responseBody}}}}',
+    'query {queryRequests(input:{first:10}){edges{node{id status format dataStorageID requestBody responseBody responseChunks}}}}',
   );
   assert.equal(history.queryRequests.edges.length, 2);
   for (const { node } of history.queryRequests.edges) {
     const body = typeof node.requestBody === 'string' ? JSON.parse(node.requestBody) : node.requestBody;
     const response = typeof node.responseBody === 'string' ? JSON.parse(node.responseBody) : node.responseBody;
     const previous = oldBodies.get(node.id);
+    assert.deepEqual(node.responseChunks, streams.get(node.id));
     assert.deepEqual(node.responseBody, previous, 'response shape changed during migration');
     assert.ok(response.choices?.[0].message.content === answer, 'gateway could not reconstruct the original response');
     assert.ok(body.messages[0].content === prompt, 'gateway could not reconstruct the original prompt');
