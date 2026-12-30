@@ -1,9 +1,13 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useLayoutEffect, useId, useRef, useState } from 'react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Input } from '@/components/ui/input';
 import { groups, useSettingsDirectory } from '@/features/settings/directory';
+
+// Cross-section routes mount different editors. Keep the first-level list
+// in place when a route replaces its parent, without persisting a search.
+let lastDirectoryTop = 0;
 
 export function SettingsFinder({ active }: { active: string }) {
   const { t } = useTranslation();
@@ -17,9 +21,22 @@ export function SettingsFinder({ active }: { active: string }) {
   const input = useRef<HTMLInputElement>(null);
   const id = useId();
   const close = () => { setShowList(false); setQuery(''); };
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const tree = list.current;
+    if (!tree) return;
+    const search = input.current;
+    if (tree.clientHeight) tree.scrollTop = lastDirectoryTop;
+    return () => {
+      if (tree.clientHeight && !search?.value) lastDirectoryTop = tree.scrollTop;
+    };
+  }, []);
+  useLayoutEffect(() => {
     close();
-    document.getElementById('content')?.scrollTo(0, 0);
+    const tree = list.current;
+    const pane = tree?.closest('.wivre-settings')?.querySelector<HTMLElement>('.wivre-settings-pane');
+    const separate = pane && getComputedStyle(pane).overflowY === 'auto';
+    if (separate) pane.scrollTo(0, 0);
+    else document.getElementById('content')?.scrollTo(0, 0);
   }, [active, directory]);
 
   return <div className='settings-directory' data-open={browse} onKeyDown={event => {
@@ -56,7 +73,7 @@ export function SettingsFinder({ active }: { active: string }) {
               <h2>{t('wivre.setting.' + group)}</h2>
               {links.map(({key, secondary, icon: Icon, title, target, url, params, search}) => {
                 const current = active === key || active === secondary;
-                return <Link key={key} to={url as never} params={params as never} search={search as never}
+                return <Link key={key} resetScroll={false} to={url as never} params={params as never} search={search as never}
                   activeOptions={{ exact:true, includeSearch:true, includeHash:true }} data-selected={current}
                   activeProps={{'aria-current':current ? 'page' : undefined}}
                   aria-current={current ? 'page' : undefined} data-value={target} onClick={close}>

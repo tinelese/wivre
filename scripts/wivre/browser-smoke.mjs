@@ -1268,12 +1268,20 @@ try {
       await expect(details.locator('article').first()).toBeVisible();
       await expect(details.locator('article').first()).toContainText('120');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-      await page.getByTestId('inspect-cost').click();
+      // Touch the values, description and empty corner instead of the arrow.
+      await page.getByTestId('analytics-priced-cost').click();
       const series = page.getByTestId('analysis-series');
       await expect(series).toBeFocused();
       await expect(series.locator('input[value=cost]')).toBeChecked();
-      await page.getByTestId('inspect-totalTokens').click();
+      await page.getByTestId('inspect-totalTokens').locator('.measure-note').click();
       await expect(series.locator('input[value=totalTokens]')).toBeChecked();
+      await page.getByTestId('inspect-requestCount').click({position:{x:9,y:10}});
+      await expect(series.locator('input[value=requestCount]')).toBeChecked();
+      await page.getByTestId('inspect-cost').press('Space');
+      await expect(page.getByTestId('inspect-cost')).toHaveAttribute('aria-pressed','true');
+      await page.getByTestId('inspect-totalTokens').press('Enter');
+      await expect(series.locator('input[value=totalTokens]')).toBeChecked();
+      console.log('PASS usage metric values, notes, corner, Space and Enter');
       page.off('request', observeBreakdown);
       console.log('PASS on-demand trend, channel and model shares and mobile metric details');
       await visit('/project/requests');

@@ -76,13 +76,9 @@ export function StorageSettings() {
       {tabs.map(({key,Icon}) => key === 'location' && !canLocate ? null :
         <button type='button' key={key} data-testid={'storage-task-' + key} id={'storage-task-' + key}
           aria-pressed={task===key} aria-controls='storage-task-content'
-          onClick={event => {
+          onClick={() => {
             setTask(key);
             if (key === 'location') setVisitedLocation(true);
-            const menu = event.currentTarget.parentElement;
-            if (menu && menu.clientWidth <= 640 && menu.getBoundingClientRect().top > window.innerHeight * .33) {
-              requestAnimationFrame(() => menu.scrollIntoView({block:'start'}));
-            }
           }}>
           <Icon size={17} aria-hidden/>{t('wivre.storage.' + key)}
         </button>)}
