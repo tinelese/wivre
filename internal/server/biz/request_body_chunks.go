@@ -107,6 +107,10 @@ func PrepareChunkedRequestBody(body []byte) *ChunkedRequestBody {
 }
 
 func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
+	return splitRequestHistory(body, valid, requestMediaChunkMin)
+}
+
+func splitRequestHistory(body []byte, valid bool, mediaMinimum int) *ChunkedRequestBody {
 	plan := &ChunkedRequestBody{chunks: make([][]byte, 0, 4+len(body)/(16<<10))}
 	metadata := requestBodyManifest{Version: 2, Size: len(body), SHA256: requestBodyHash(body)}
 	if history, ok := scanRequestHistory(body, valid); ok {
@@ -114,11 +118,14 @@ func planRequestHistory(body []byte, valid bool) *ChunkedRequestBody {
 		// timestamp, tool result or a different upstream dialect can change
 		// the wrapper while leaving every encoded byte untouched.
 		media := history.media
+		if mediaMinimum == 0 {
+			media = nil
+		}
 		add := func(from, end int) {
 			for len(media) > 0 && media[0].end <= end {
 				span := media[0]
 				plan.addBlocks(body[from:span.start], requestBodyChunkMin, false)
-				plan.addBlocks(body[span.start:span.end], requestMediaChunkMin, false)
+				plan.addBlocks(body[span.start:span.end], mediaMinimum, false)
 				from, media = span.end, media[1:]
 			}
 			plan.addBlocks(body[from:end], requestBodyChunkMin, false)
