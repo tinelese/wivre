@@ -899,8 +899,8 @@ try {
         await page.waitForTimeout(400);
         await shot('price-picker-'+width);
         const geometry=await popup.evaluate(el=>{
-          const box=el.getBoundingClientRect(), modal=el.closest('[role=dialog]').getBoundingClientRect();
-          const input=el.closest('[role=dialog]').querySelector('#price-provider-picker').getBoundingClientRect();
+          const box=el.getBoundingClientRect(), modal=el.closest('[data-testid=channel-price-dialog]').getBoundingClientRect();
+          const input=el.closest('[data-testid=channel-price-dialog]').querySelector('[data-testid=price-provider] input').getBoundingClientRect();
           const bounds=rect=>[rect.left,rect.top,rect.right,rect.bottom].map(Math.round);
           return {
             box:bounds(box), dialog:bounds(modal), input:bounds(input),

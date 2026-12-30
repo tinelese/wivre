@@ -1227,7 +1227,7 @@ export function ChannelsModelPriceDialog() {
       <DialogContent
         ref={setDialogContent}
         data-testid='channel-price-dialog'
-        className='flex h-[85vh] max-h-[800px] flex-col overflow-hidden sm:max-w-4xl'
+        className='flex h-[88dvh] max-h-[800px] flex-col gap-3 overflow-hidden p-4 sm:max-w-4xl sm:p-6'
       >
         <DialogHeader>
           <DialogTitle>{t('price.title')}</DialogTitle>
@@ -1260,10 +1260,10 @@ export function ChannelsModelPriceDialog() {
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit, onSubmitError)}
             className={custom ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'hidden'}>
-            <Card className='mb-4 max-h-[15vh] shrink-0 overflow-y-auto md:max-h-none md:overflow-visible'>
-              <CardContent className='pt-0 md:pt-4'>
+            <Card className='mb-2 max-h-[min(32dvh,15rem)] shrink-0 overflow-y-auto py-3'>
+              <CardContent className='px-4'>
                 <div className='text-muted-foreground mb-3 text-xs'>{t('price.apply.usdHint')}</div>
-                <div className='grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_80px_auto_auto] md:items-end'>
+                <div className='grid grid-cols-1 gap-3 md:grid-cols-[minmax(10rem,1fr)_minmax(13rem,1.5fr)_auto] md:items-end'>
                   <div className='min-w-0' data-testid='price-provider'>
                     <label htmlFor='price-provider-picker' className='text-sm'>{t('price.apply.provider')}</label>
                     <AutoCompleteSelect
@@ -1280,7 +1280,7 @@ export function ChannelsModelPriceDialog() {
                       inputClassName='h-8'
                     />
                   </div>
-                  <div className='min-w-0'>
+                  <div className='min-w-0 md:col-span-2'>
                     <label htmlFor='price-model-picker' className='text-sm'>{t('price.apply.model')}</label>
                     <AutoCompleteSelect
                       inputProps={{ id: 'price-model-picker' }}
@@ -1297,8 +1297,8 @@ export function ChannelsModelPriceDialog() {
                     />
                   </div>
                   <div className='min-w-0'>
-                    <FormLabel className='text-sm'>{t('price.apply.multiplier')}</FormLabel>
-                    <Input
+                    <label className='text-sm' htmlFor='price-multiplier'>{t('price.apply.multiplier')}</label>
+                    <Input id='price-multiplier'
                       type='number'
                       value={multiplier}
                       onChange={(e) => setMultiplier(parseFloat(e.target.value) || 0)}
@@ -1321,7 +1321,7 @@ export function ChannelsModelPriceDialog() {
                           exchangeRateEdited.current = true;
                           setExchangeRate(parseFloat(e.target.value) || 0);
                         }}
-                        className='h-8 md:w-20'
+                        className='h-8 min-w-0 flex-1'
                         step='any'
                         min='0'
                       />
@@ -1432,7 +1432,7 @@ export function ChannelsModelPriceDialog() {
               </div>
             </div>
 
-            <DialogFooter pinned align='between' className='mt-6'>
+            <DialogFooter pinned align='between' className='mt-2'>
               <div className='flex flex-wrap items-center gap-2'>
                 <Button type='button' variant='outline' data-testid={custom ? 'price-add-button' : undefined} onClick={addPrice}>
                   <IconPlus className='mr-2 h-4 w-4' />
