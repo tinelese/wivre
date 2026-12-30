@@ -383,14 +383,38 @@ export async function localizedControls({ page, output, base, visit, gql, select
   await expect(page.getByTestId('recent-metrics').first()).toContainText('60 Token');
   await expect(page.getByTestId('recent-metrics').first()).not.toContainText('首字');
   await expect(page.locator('[data-testid^=home-report-]')).toHaveCount(0);
+  const lenses = page.locator('.wivre-lenses button');
+  await expect(lenses.last()).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('team-actions')).toHaveCount(0);
   for (const width of [1320, 390, 320]) {
     await size(width);
     const row = page.getByTestId('recent-preview').first();
-    await row.scrollIntoViewIfNeeded();
-    assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth+1));
+    await expect(row).toBeInViewport({ratio: width === 320 ? .3 : .9});
+    assert.ok(await row.evaluate(el => el.scrollWidth <= el.clientWidth + 1));
     await capture('home-active-' + width);
   }
   await size(1320);
+  await lenses.first().click();
+  await expect(page.getByTestId('team-actions')).toBeVisible();
+  await lenses.last().click();
+  await expect(page.getByTestId('team-actions')).toHaveCount(0);
+  for (const mode of ['personal', 'team']) {
+    await visit('/settings/display');
+    const switcher = page.getByTestId('workspace-mode');
+    await switcher.click();
+    await expect(switcher).toHaveAttribute('data-current-mode', mode);
+    await visit('/');
+    await expect(page.getByTestId(mode + '-overview')).toBeVisible();
+    await expect(page.getByTestId('recent-metrics').first()).toContainText('60 Token');
+    if (mode === 'personal') {
+      for (const width of [1320, 390]) {
+        await size(width);
+        await expect(page.getByTestId('recent-preview').first()).toBeInViewport({ratio: .9});
+        await capture('home-personal-' + width);
+      }
+      await size(1320);
+    }
+  }
   await visit('/analytics');
   await expect(page.getByTestId('analytics-token-count')).toHaveText('60');
   for (const width of [1320, 390]) {

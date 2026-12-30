@@ -16,8 +16,7 @@
 .wivre-home-title h1 {font-weight:680;font-size:clamp(1.55rem,2.1vw,1.95rem);letter-spacing:-.035em;line-height:1.3}
 .wivre-home-title p {margin-top:.25rem;line-height:1.6;font-size:.9rem;color:var(--muted-foreground)}
 .wivre-home-title :is(button,a) {min-height:2.75rem;font-size:.925rem;padding-inline:1.1rem}
-.wivre-personal-grid,.wivre-team-grid {display:grid;gap:var(--home-gap);min-width:0;grid-template-columns:minmax(0,1fr)}
-.wivre-home :is(.wivre-summary,.wivre-home-tasks,.wivre-project-usage,.wivre-recent,.wivre-team-endpoint) {
+.wivre-home :is(.wivre-summary,.wivre-project-usage,.wivre-recent,.wivre-team-endpoint) {
   min-width:0;
   background:var(--card);
   color:var(--card-foreground);
@@ -65,7 +64,6 @@
 .wivre-home-period a {display:flex;overflow-wrap:anywhere;align-items:center;min-height:2.5rem;gap:.36rem;color:var(--accent-foreground);font-size:.875rem;font-weight:560}
 .wivre-home-period a:hover {text-decoration:underline;text-underline-offset:.2rem}
 .wivre-home-period a svg {width:1rem;height:1rem;flex:none}
-.wivre-home-tasks {display:flex;min-width:0;flex-direction:column;gap:1rem}
 .wivre-home-links {display:grid;gap:.45rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
 .wivre-home-links:empty {display:none}
 .wivre-home-action {
@@ -103,31 +101,18 @@
   padding:.35rem .75rem;border-radius:.8rem;border:1px solid var(--border);font-size:.81rem
 }
 .wivre-failed-only:is(:hover,[aria-pressed=true]) {background:var(--accent);color:var(--accent-foreground);border-color:color-mix(in srgb,var(--primary) 45%,var(--border))}
-@container inline-home (min-width:55rem) {
-  .wivre-personal-grid {grid-template-columns:minmax(0,1fr) minmax(17rem,30%);grid-template-rows:auto 1fr}
-  .wivre-personal-grid .wivre-home-tasks {grid-column:2;grid-row:1/3}
-  .wivre-personal-grid .wivre-home-links {grid-template-columns:1fr}
-  .wivre-personal-grid[data-new=true] .wivre-home-tasks {grid-column:1}
-  .wivre-personal-grid[data-new=true] {grid-template-columns:minmax(17rem,30%) minmax(0,1fr)}
-  .wivre-team-grid {grid-template-columns:minmax(18.5rem,34%) minmax(0,1fr)}
-  .wivre-team-grid .wivre-home-tasks {grid-column:1/-1}
-  .wivre-team-grid .wivre-home-links {grid-template-columns:repeat(4,minmax(0,1fr))}
-  .wivre-team-grid .wivre-project-usage {grid-row:2;grid-column:1}
-  .wivre-team-grid .wivre-summary {grid-row:2;grid-column:2}
-  .wivre-team-grid .wivre-recent {grid-column:2;grid-row:3}
-  .wivre-team-grid .wivre-team-endpoint {grid-column:1;grid-row:3;flex-direction:column;align-items:stretch;justify-content:center}
-  .wivre-team-grid .wivre-team-endpoint .wivre-endpoint {flex:none}
-}
 @container inline-home (max-width:54.99rem) {
-  .wivre-personal-grid[data-new=false] .wivre-summary {grid-row:1}
   .wivre-home-links {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wivre-home-tasks {gap:.85rem}
-  .wivre-team-grid .wivre-summary {grid-row:2}
 }
 @container inline-home (max-width:35rem) {
   .wivre-home-title {gap:.72rem;margin-top:0;margin-bottom:1rem}
   .wivre-home-title > div {flex-basis:100%}
   .wivre-home-title > :is(button,a) {width:100%;min-height:48px}
+  .wivre-home[data-active=true] .wivre-home-title {align-items:center;gap:.5rem;margin-bottom:.5rem}
+  .wivre-home[data-active=true] .wivre-home-title > div {flex:1 1 auto}
+  .wivre-home[data-active=true] .wivre-home-title h1 {font-size:1.17rem}
+  .wivre-home[data-active=true] .wivre-home-title p {display:none}
+  .wivre-home[data-active=true] .wivre-home-title > :is(button,a) {width:auto;max-width:100%;padding-inline:.72rem;height:auto;white-space:normal}
   .wivre-home .wivre-summary {grid-template-columns:minmax(0,1fr)}
   .wivre-volume .wivre-flow {height:120%;width:88%}
   .wivre-tallies {padding-block:.8rem;border-top:1px solid var(--border)}

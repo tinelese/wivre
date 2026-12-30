@@ -212,7 +212,9 @@ function TeamWorkspace({ stats }: { stats: DashboardStats }) {
   const { t } = useTranslation();
   const { data: projects } = useMyProjects();
   const { isOwner } = useRoutePermissions();
-  const [showTraffic, setTraffic] = useState(false);
+  // Default to activity on return visits. Background refreshes must not
+  // switch views while someone is choosing a project.
+  const [showTraffic, setTraffic] = useState(stats.totalRequests > 0);
   return (
     <div className="wivre-team-board">
       <div role="group" className="wivre-lenses" aria-label={t('home.team')}>
@@ -238,7 +240,7 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
   const { t } = useTranslation();
   const { isOwner } = useRoutePermissions();
   return (
-    <section className='wivre-home' data-testid={team ? 'team-overview' : 'personal-overview'}>
+    <section className='wivre-home' data-active={stats.totalRequests > 0} data-testid={team ? 'team-overview' : 'personal-overview'}>
       <div className='wivre-home-title'>
         <div>
           <h1>{t(team ? 'home.team' : 'home.personal')}</h1>
