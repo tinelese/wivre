@@ -156,10 +156,12 @@ export function AutoCompleteSelect<T extends string>({
                 e.preventDefault();
               }
             }}
-            className='w-max max-w-[min(400px,90vw)] min-w-[var(--radix-popover-trigger-width)] p-0'
+            align='start'
+            className='w-max max-w-[min(400px,var(--radix-popover-content-available-width))] min-w-[min(var(--radix-popover-trigger-width),var(--radix-popover-content-available-width))] p-0'
             container={portalContainer}
           >
-            <CommandList hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={onLoadMore}>
+            <CommandList className='max-h-[min(300px,calc(var(--radix-popover-content-available-height)-2px))] overscroll-contain'
+              hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={onLoadMore}>
               {isLoading && (
                 <CommandPrimitive.Loading>
                   <div className='p-1'>

@@ -621,6 +621,15 @@ type ComplexityRoot struct {
 		WebSearch                func(childComplexity int) int
 	}
 
+	ChannelPriceLink struct {
+		ContextThresholds func(childComplexity int) int
+		ModelID           func(childComplexity int) int
+		Price             func(childComplexity int) int
+		Provider          func(childComplexity int) int
+		ReferenceModel    func(childComplexity int) int
+		Source            func(childComplexity int) int
+	}
+
 	ChannelProbe struct {
 		AvgTimeToFirstTokenMs func(childComplexity int) int
 		AvgTokensPerSecond    func(childComplexity int) int
@@ -1801,6 +1810,7 @@ type ComplexityRoot struct {
 		AnalyticsMetadata               func(childComplexity int) int
 		AnalyticsOverview               func(childComplexity int, filter *AnalyticsFilter) int
 		AutoBackupSettings              func(childComplexity int) int
+		AutomaticChannelPrices          func(childComplexity int, channelID objects.GUID) int
 		BrandSettings                   func(childComplexity int) int
 		CatalogImportPreview            func(childComplexity int, scope biz.CatalogImportScope) int
 		CatalogSettings                 func(childComplexity int) int
@@ -2952,6 +2962,7 @@ type QueryResolver interface {
 	ModelCatalogOffers(ctx context.Context, providers []string, first *int, after *string, refresh *bool) (*biz.ModelCatalogOffersPage, error)
 	AutoBackupSettings(ctx context.Context) (*biz.AutoBackupSettings, error)
 	ChannelProbeData(ctx context.Context, input biz.GetChannelProbeDataInput) ([]*biz.ChannelProbeData, error)
+	AutomaticChannelPrices(ctx context.Context, channelID objects.GUID) ([]*biz.ChannelPriceLink, error)
 	AnalyticsMetadata(ctx context.Context) (*AnalyticsMetadata, error)
 	AnalyticsOverview(ctx context.Context, filter *AnalyticsFilter) (*AnalyticsOverview, error)
 	AnalyticsDailyStats(ctx context.Context, filter *AnalyticsFilter) ([]*AnalyticsDailyStat, error)
@@ -5128,6 +5139,43 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.ChannelPolicies.WebSearch(childComplexity), true
+
+	case "ChannelPriceLink.contextThresholds":
+		if e.complexity.ChannelPriceLink.ContextThresholds == nil {
+			break
+		}
+
+		return e.complexity.ChannelPriceLink.ContextThresholds(childComplexity), true
+	case "ChannelPriceLink.modelID":
+		if e.complexity.ChannelPriceLink.ModelID == nil {
+			break
+		}
+
+		return e.complexity.ChannelPriceLink.ModelID(childComplexity), true
+	case "ChannelPriceLink.price":
+		if e.complexity.ChannelPriceLink.Price == nil {
+			break
+		}
+
+		return e.complexity.ChannelPriceLink.Price(childComplexity), true
+	case "ChannelPriceLink.provider":
+		if e.complexity.ChannelPriceLink.Provider == nil {
+			break
+		}
+
+		return e.complexity.ChannelPriceLink.Provider(childComplexity), true
+	case "ChannelPriceLink.referenceModel":
+		if e.complexity.ChannelPriceLink.ReferenceModel == nil {
+			break
+		}
+
+		return e.complexity.ChannelPriceLink.ReferenceModel(childComplexity), true
+	case "ChannelPriceLink.source":
+		if e.complexity.ChannelPriceLink.Source == nil {
+			break
+		}
+
+		return e.complexity.ChannelPriceLink.Source(childComplexity), true
 
 	case "ChannelProbe.avgTimeToFirstTokenMs":
 		if e.complexity.ChannelProbe.AvgTimeToFirstTokenMs == nil {
@@ -10672,6 +10720,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.Query.AutoBackupSettings(childComplexity), true
+	case "Query.automaticChannelPrices":
+		if e.complexity.Query.AutomaticChannelPrices == nil {
+			break
+		}
+
+		args, err := ec.field_Query_automaticChannelPrices_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.complexity.Query.AutomaticChannelPrices(childComplexity, args["channelId"].(objects.GUID)), true
 	case "Query.brandSettings":
 		if e.complexity.Query.BrandSettings == nil {
 			break
@@ -17335,6 +17394,17 @@ func (ec *executionContext) field_Query_apiKeys_args(ctx context.Context, rawArg
 		return nil, err
 	}
 	args["where"] = arg5
+	return args, nil
+}
+
+func (ec *executionContext) field_Query_automaticChannelPrices_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "channelId", ec.unmarshalNID2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID)
+	if err != nil {
+		return nil, err
+	}
+	args["channelId"] = arg0
 	return args, nil
 }
 
@@ -29574,6 +29644,186 @@ func (ec *executionContext) fieldContext_ChannelPolicies_scheduledDisable(_ cont
 				return ec.fieldContext_ChannelScheduledDisable_reenableTimezone(ctx, field)
 			}
 			return nil, fmt.Errorf("no field named %q was found under type ChannelScheduledDisable", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelPriceLink_modelID(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelPriceLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelPriceLink_modelID,
+		func(ctx context.Context) (any, error) {
+			return obj.ModelID, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelPriceLink_modelID(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelPriceLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelPriceLink_referenceModel(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelPriceLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelPriceLink_referenceModel,
+		func(ctx context.Context) (any, error) {
+			return obj.ReferenceModel, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelPriceLink_referenceModel(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelPriceLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelPriceLink_provider(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelPriceLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelPriceLink_provider,
+		func(ctx context.Context) (any, error) {
+			return obj.Provider, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelPriceLink_provider(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelPriceLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelPriceLink_source(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelPriceLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelPriceLink_source,
+		func(ctx context.Context) (any, error) {
+			return obj.Source, nil
+		},
+		nil,
+		ec.marshalNString2string,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelPriceLink_source(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelPriceLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type String does not have child fields")
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelPriceLink_price(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelPriceLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelPriceLink_price,
+		func(ctx context.Context) (any, error) {
+			return obj.Price, nil
+		},
+		nil,
+		ec.marshalOModelPrice2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelPrice,
+		true,
+		false,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelPriceLink_price(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelPriceLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "items":
+				return ec.fieldContext_ModelPrice_items(ctx, field)
+			case "schedule":
+				return ec.fieldContext_ModelPrice_schedule(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ModelPrice", field.Name)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ChannelPriceLink_contextThresholds(ctx context.Context, field graphql.CollectedField, obj *biz.ChannelPriceLink) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_ChannelPriceLink_contextThresholds,
+		func(ctx context.Context) (any, error) {
+			return obj.ContextThresholds, nil
+		},
+		nil,
+		ec.marshalNInt2ᚕintᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_ChannelPriceLink_contextThresholds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ChannelPriceLink",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
 		},
 	}
 	return fc, nil
@@ -60586,6 +60836,61 @@ func (ec *executionContext) fieldContext_Query_channelProbeData(ctx context.Cont
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_Query_channelProbeData_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _Query_automaticChannelPrices(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		ec.fieldContext_Query_automaticChannelPrices,
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.resolvers.Query().AutomaticChannelPrices(ctx, fc.Args["channelId"].(objects.GUID))
+		},
+		nil,
+		ec.marshalNChannelPriceLink2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋbizᚐChannelPriceLinkᚄ,
+		true,
+		true,
+	)
+}
+
+func (ec *executionContext) fieldContext_Query_automaticChannelPrices(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "Query",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			switch field.Name {
+			case "modelID":
+				return ec.fieldContext_ChannelPriceLink_modelID(ctx, field)
+			case "referenceModel":
+				return ec.fieldContext_ChannelPriceLink_referenceModel(ctx, field)
+			case "provider":
+				return ec.fieldContext_ChannelPriceLink_provider(ctx, field)
+			case "source":
+				return ec.fieldContext_ChannelPriceLink_source(ctx, field)
+			case "price":
+				return ec.fieldContext_ChannelPriceLink_price(ctx, field)
+			case "contextThresholds":
+				return ec.fieldContext_ChannelPriceLink_contextThresholds(ctx, field)
+			}
+			return nil, fmt.Errorf("no field named %q was found under type ChannelPriceLink", field.Name)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_Query_automaticChannelPrices_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -110710,6 +111015,67 @@ func (ec *executionContext) _ChannelPolicies(ctx context.Context, sel ast.Select
 	return out
 }
 
+var channelPriceLinkImplementors = []string{"ChannelPriceLink"}
+
+func (ec *executionContext) _ChannelPriceLink(ctx context.Context, sel ast.SelectionSet, obj *biz.ChannelPriceLink) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, channelPriceLinkImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := make(map[string]*graphql.FieldSet)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ChannelPriceLink")
+		case "modelID":
+			out.Values[i] = ec._ChannelPriceLink_modelID(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "referenceModel":
+			out.Values[i] = ec._ChannelPriceLink_referenceModel(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "provider":
+			out.Values[i] = ec._ChannelPriceLink_provider(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "source":
+			out.Values[i] = ec._ChannelPriceLink_source(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "price":
+			out.Values[i] = ec._ChannelPriceLink_price(ctx, field, obj)
+		case "contextThresholds":
+			out.Values[i] = ec._ChannelPriceLink_contextThresholds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	atomic.AddInt32(&ec.deferred, int32(len(deferred)))
+
+	for label, dfs := range deferred {
+		ec.processDeferredGroup(graphql.DeferredGroup{
+			Label:    label,
+			Path:     graphql.GetPath(ctx),
+			FieldSet: dfs,
+			Context:  ctx,
+		})
+	}
+
+	return out
+}
+
 var channelProbeImplementors = []string{"ChannelProbe", "Node"}
 
 func (ec *executionContext) _ChannelProbe(ctx context.Context, sel ast.SelectionSet, obj *ent.ChannelProbe) graphql.Marshaler {
@@ -122026,6 +122392,28 @@ func (ec *executionContext) _Query(ctx context.Context, sel ast.SelectionSet) gr
 			}
 
 			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
+		case "automaticChannelPrices":
+			field := field
+
+			innerFunc := func(ctx context.Context, fs *graphql.FieldSet) (res graphql.Marshaler) {
+				defer func() {
+					if r := recover(); r != nil {
+						ec.Error(ctx, ec.Recover(ctx, r))
+					}
+				}()
+				res = ec._Query_automaticChannelPrices(ctx, field)
+				if res == graphql.Null {
+					atomic.AddUint32(&fs.Invalids, 1)
+				}
+				return res
+			}
+
+			rrm := func(ctx context.Context) graphql.Marshaler {
+				return ec.OperationContext.RootResolverMiddleware(ctx,
+					func(ctx context.Context) graphql.Marshaler { return innerFunc(ctx, out) })
+			}
+
+			out.Concurrently(i, func(ctx context.Context) graphql.Marshaler { return rrm(innerCtx) })
 		case "analyticsMetadata":
 			field := field
 
@@ -132129,6 +132517,60 @@ func (ec *executionContext) marshalNChannelPerformanceStat2ᚖgithubᚗcomᚋtin
 	return ec._ChannelPerformanceStat(ctx, sel, v)
 }
 
+func (ec *executionContext) marshalNChannelPriceLink2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋbizᚐChannelPriceLinkᚄ(ctx context.Context, sel ast.SelectionSet, v []*biz.ChannelPriceLink) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	var wg sync.WaitGroup
+	isLen1 := len(v) == 1
+	if !isLen1 {
+		wg.Add(len(v))
+	}
+	for i := range v {
+		i := i
+		fc := &graphql.FieldContext{
+			Index:  &i,
+			Result: &v[i],
+		}
+		ctx := graphql.WithFieldContext(ctx, fc)
+		f := func(i int) {
+			defer func() {
+				if r := recover(); r != nil {
+					ec.Error(ctx, ec.Recover(ctx, r))
+					ret = nil
+				}
+			}()
+			if !isLen1 {
+				defer wg.Done()
+			}
+			ret[i] = ec.marshalNChannelPriceLink2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋbizᚐChannelPriceLink(ctx, sel, v[i])
+		}
+		if isLen1 {
+			f(i)
+		} else {
+			go f(i)
+		}
+
+	}
+	wg.Wait()
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNChannelPriceLink2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋbizᚐChannelPriceLink(ctx context.Context, sel ast.SelectionSet, v *biz.ChannelPriceLink) graphql.Marshaler {
+	if v == nil {
+		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
+			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
+		}
+		return graphql.Null
+	}
+	return ec._ChannelPriceLink(ctx, sel, v)
+}
+
 func (ec *executionContext) marshalNChannelProbe2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋentᚐChannelProbe(ctx context.Context, sel ast.SelectionSet, v *ent.ChannelProbe) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
@@ -133659,6 +134101,36 @@ func (ec *executionContext) marshalNInt2int64(ctx context.Context, sel ast.Selec
 		}
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNInt2ᚕintᚄ(ctx context.Context, v any) ([]int, error) {
+	var vSlice []any
+	vSlice = graphql.CoerceList(v)
+	var err error
+	res := make([]int, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNInt2int(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNInt2ᚕintᚄ(ctx context.Context, sel ast.SelectionSet, v []int) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNInt2int(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) unmarshalNJSONRawMessage2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐJSONRawMessage(ctx context.Context, v any) (objects.JSONRawMessage, error) {

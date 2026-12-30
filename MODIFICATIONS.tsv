@@ -511,6 +511,7 @@ edited	frontend/src/authenticated-layout.tsx	frontend/src/authenticated-layout.t
 edited	frontend/src/components/ai-elements/prompt-input.tsx	frontend/src/components/ai-elements/prompt-input.tsx
 edited	frontend/src/components/ai-elements/reasoning.tsx	frontend/src/components/ai-elements/reasoning.tsx
 edited	frontend/src/components/auth-guard.tsx	frontend/src/components/auth-guard.tsx
+edited	frontend/src/components/auto-complete-select.tsx	frontend/src/components/auto-complete-select.tsx
 omitted	frontend/src/components/axonhub-logo.tsx	-
 edited	frontend/src/components/command-menu.tsx	frontend/src/components/command-menu.tsx
 edited	frontend/src/components/data-table-column-header.tsx	frontend/src/components/data-table-column-header.tsx
@@ -569,7 +570,9 @@ edited	frontend/src/components/ui/calendar.tsx	frontend/src/components/ui/calend
 edited	frontend/src/components/ui/card.tsx	frontend/src/components/ui/card.tsx
 edited	frontend/src/components/ui/dialog.tsx	frontend/src/components/ui/dialog.tsx
 edited	frontend/src/components/ui/form.tsx	frontend/src/components/ui/form.tsx
+edited	frontend/src/components/ui/popover.tsx	frontend/src/components/ui/popover.tsx
 added	-	frontend/src/components/ui/segmented-filter.tsx
+edited	frontend/src/components/ui/select.tsx	frontend/src/components/ui/select.tsx
 edited	frontend/src/components/ui/sheet.tsx	frontend/src/components/ui/sheet.tsx
 edited	frontend/src/components/ui/sidebar.tsx	frontend/src/components/ui/sidebar.tsx
 edited	frontend/src/components/ui/sonner.tsx	frontend/src/components/ui/sonner.tsx
@@ -1576,6 +1579,7 @@ edited	internal/server/biz/channel_override_template.go	internal/server/biz/chan
 edited	internal/server/biz/channel_override_template_test.go	internal/server/biz/channel_override_template_test.go
 edited	internal/server/biz/channel_price.go	internal/server/biz/channel_price.go
 added	-	internal/server/biz/channel_price_links.go
+added	-	internal/server/biz/channel_price_links_test.go
 edited	internal/server/biz/channel_price_test.go	internal/server/biz/channel_price_test.go
 edited	internal/server/biz/channel_probe.go	internal/server/biz/channel_probe.go
 edited	internal/server/biz/channel_probe_internal.go	internal/server/biz/channel_probe_internal.go

@@ -52,11 +52,11 @@ func (s *UsageLogService) computeUsageCost(ctx context.Context, channelID int, m
 		)
 	}
 
+	var format llm.APIFormat
+	if len(formats) > 0 {
+		format = formats[0]
+	}
 	if modelPrice, ok := ch.cachedModelPrices[modelID]; ok {
-		var format llm.APIFormat
-		if len(formats) > 0 {
-			format = formats[0]
-		}
 		items, total := computeUsageCostForFormat(usage, modelPrice.Price, time.Now(), format)
 		if len(items) == 0 {
 			return nil, nil, ""
@@ -80,8 +80,15 @@ func (s *UsageLogService) computeUsageCost(ctx context.Context, channelID int, m
 	// the model library price configured under the Models menu. This keeps cost
 	// working when auto-configuration could not snapshot the price, for example
 	// when the model library price was added after the channel was created.
-	if price, ok := s.ChannelService.resolveModelLibraryPrice(ctx, modelID); ok {
-		items, total := ComputeUsageCost(usage, *price, time.Now())
+	price, ok, err := s.ChannelService.resolveLibraryRate(ctx, modelID)
+	if err != nil {
+		return nil, nil, ""
+	}
+	if ok {
+		items, total := computeUsageCostForFormat(usage, *price, time.Now(), format)
+		if len(items) == 0 {
+			return nil, nil, ""
+		}
 		totalCost := total.InexactFloat64()
 
 		if log.DebugEnabled(ctx) {
@@ -96,12 +103,24 @@ func (s *UsageLogService) computeUsageCost(ctx context.Context, channelID int, m
 		return items, lo.ToPtr(totalCost), modelLibraryPriceReferenceID(modelID)
 	}
 
+	// The offline catalog is a reference in USD. Do not treat a missing
+	// quote, unsupported modality or an unknown exchange rate as a free call.
+	reference := bundledReferences().find(ch.Type, modelID)
+	if reference != nil && s.ChannelService.SystemService != nil && usage.Realtime == nil {
+		settings, err := s.ChannelService.SystemService.GeneralSettings(ctx)
+		if err == nil && settings.CurrencyCode == "USD" {
+			price := reference.price(usage.PromptTokens)
+			items, total := computeUsageCostForFormat(usage, *price, time.Now(), format)
+			if len(items) != 0 {
+				return items, lo.ToPtr(total.InexactFloat64()), reference.reference
+			}
+		}
+	}
 	return nil, nil, ""
 }
 
-// InjectUsageCost writes AxonHub-calculated cost onto usage when a matching
-// channel model price is cached, falling back to the model library price when
-// the channel has no explicit price. usage is left unchanged when it is nil.
+// InjectUsageCost uses the channel override, then the model library, then
+// a matched offline reference. It leaves nil usage unchanged.
 // When no matching price is available, usage.Cost is set to nil.
 func (s *UsageLogService) InjectUsageCost(ctx context.Context, channelID int, modelID string, usage *llm.Usage, formats ...llm.APIFormat) {
 	if usage == nil {
