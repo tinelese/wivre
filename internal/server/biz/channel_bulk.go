@@ -77,6 +77,11 @@ func (svc *ChannelService) BulkCreateChannels(ctx context.Context, input BulkCre
 		return nil, fmt.Errorf("invalid channel type '%s': %w", input.Type, err)
 	}
 
+	if input.Settings != nil {
+		if err := input.Settings.UsageBudget.Validate(); err != nil {
+			return nil, err
+		}
+	}
 	var createdChannels []*ent.Channel
 
 	// Get all existing channel names to check for conflicts
