@@ -1666,6 +1666,11 @@ try {
       await expect(proxyList).toHaveCount(0);
       console.log('PASS single proxy list, cancel and confirm preset removal');
       await visit('/');
+      const teamViews = page.getByTestId('team-overview').locator('.wivre-lenses button');
+      await expect(teamViews.last()).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByTestId('member-usage-link')).toHaveCount(0);
+      await teamViews.first().click();
+      await expect(teamViews.first()).toHaveAttribute('aria-pressed', 'true');
       await page.getByTestId('member-usage-link').click();
       await page.waitForURL(/\/project\/usage-stats/);
       const usage = page.getByTestId('member-usage');
