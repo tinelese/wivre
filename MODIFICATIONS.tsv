@@ -3193,6 +3193,8 @@ edited	llm/transformer/openai/responses/websocket_interrupt_ack_test.go	llm/tran
 edited	llm/transformer/openai/responses/websocket_interrupt_terminal_test.go	llm/transformer/openai/responses/websocket_interrupt_terminal_test.go
 edited	llm/transformer/openai/responses/websocket_lane_test.go	llm/transformer/openai/responses/websocket_lane_test.go
 edited	llm/transformer/openai/responses/websocket_lease_write.go	llm/transformer/openai/responses/websocket_lease_write.go
+added	-	llm/transformer/openai/responses/websocket_native_images.go
+added	-	llm/transformer/openai/responses/websocket_native_images_test.go
 edited	llm/transformer/openai/responses/websocket_proxy_test.go	llm/transformer/openai/responses/websocket_proxy_test.go
 edited	llm/transformer/openai/responses/websocket_receiver.go	llm/transformer/openai/responses/websocket_receiver.go
 edited	llm/transformer/openai/responses/websocket_recovery_test.go	llm/transformer/openai/responses/websocket_recovery_test.go
