@@ -444,8 +444,22 @@ static INT_PTR CALLBACK folderProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     case WM_SHOWWINDOW:
         if (w && s) PostMessageW(dlg,PICKER_RECHECK,0,0);
         break;
+    case PICKER_RECHECK: {
+        // The dialog was just painted. Only reconcile a late owner
+        // disable or theme change; a second full theme pass here would
+        // starve the first title and ribbon frames.
+        HWND owner=GetWindow(dlg,GW_OWNER);
+        BOOL layered=GetPropW(owner,L"WivreTransmission") && !GetPropW(dlg,L"WivreAcrylic") &&
+            !IsWindowEnabled(owner) && transparencyEnabled();
+        if (layered!=(GetPropW(dlg,L"WivreTransmission")!=NULL) ||
+            layered!=((HWND)GetPropW(owner,L"WivreMasked")==dlg)) {
+            pickerTransmission(dlg,layered);
+            RedrawWindow(dlg,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_FRAME|RDW_ALLCHILDREN);
+        }
+        return TRUE;
+    }
     case WM_SETTINGCHANGE: case WM_SYSCOLORCHANGE: case WM_DWMCOMPOSITIONCHANGED:
-    case WM_POWERBROADCAST: case WM_DISPLAYCHANGE: case PICKER_RECHECK:
+    case WM_POWERBROADCAST: case WM_DISPLAYCHANGE:
         updateAppearance(GetWindow(dlg,GW_OWNER),dlg);
         break;
     case WM_DESTROY: {
