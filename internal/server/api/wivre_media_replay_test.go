@@ -207,6 +207,38 @@ func mediaTurn(t *testing.T, conn *websocket.Conn, body []byte, index int) (time
 	}
 }
 
+// Match first-run setup. Omitting the installation key silently disables
+// history archival on both builds and changes the predecessor lookup path.
+// This synthetic value is local to the disposable SQLite fixture.
+func setupMediaHistory(t *testing.T, client *ent.Client, handlers *OpenAIHandlers) {
+	t.Helper()
+	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
+	storage := client.DataStorage.Create().SetName("primary").SetDescription("loop").
+		SetPrimary(true).SetType("database").SetSettings(&objects.DataStorageSettings{}).SaveX(ctx)
+	require.NoError(t, handlers.SystemService.SetDefaultDataStorageID(ctx, storage.ID))
+	require.NoError(t, handlers.SystemService.SetSecretKey(ctx, "wivre-history-replay-fixture"))
+}
+
+func mediaHistoryInventory(t *testing.T, db *sql.DB) map[string]int64 {
+	t.Helper()
+	rows, err := db.Query(`SELECT substr(key, instr(key, ':')+1), length(value)
+		FROM systems WHERE key GLOB 'conversation_history_v1:*'`)
+	require.NoError(t, err)
+	defer rows.Close()
+	counts := make(map[string]int64)
+	for rows.Next() {
+		var name string
+		var size int64
+		require.NoError(t, rows.Scan(&name, &size))
+		parts := strings.Split(name, ":")
+		require.Len(t, parts, 4)
+		counts[parts[2]]++
+		counts["encodedBytes"] += size
+	}
+	require.NoError(t, rows.Err())
+	return counts
+}
+
 func TestWivreMediaReplay(t *testing.T) {
 	report := os.Getenv("WIVRE_MEDIA_REPORT")
 	baseline := report != "" && os.Getenv("WIVRE_REPLAY_BASELINE") == "beta25"
@@ -229,6 +261,7 @@ func TestWivreMediaReplay(t *testing.T) {
 					ModelProtocols:           []objects.ModelProtocol{{Model: "synthetic-model", APIFormats: []string{"openai/responses-ws"}}},
 				})
 			})
+			setupMediaHistory(t, client, handlers)
 			ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
 			gateway := responsesIntegrationGateway(t, client, handlers, project)
 			conn := responsesIntegrationDial(t, gateway)
@@ -242,7 +275,7 @@ func TestWivreMediaReplay(t *testing.T) {
 			}
 			if canShorten {
 				turns++ // final negative control changes just one pixel
-			} else if scenario != "text" {
+			} else if scenario == "disabled" {
 				turns = 3
 			}
 			var lastConn int32
@@ -316,6 +349,9 @@ func TestWivreMediaReplay(t *testing.T) {
 				return err == nil && count == turns
 			}, 5*time.Second, 20*time.Millisecond)
 			require.Empty(t, requests)
+			archive := mediaHistoryInventory(t, client.Driver().(*entsql.Driver).DB())
+			require.Equal(t, int64(turns), archive["response"], "%s history inventory: %v", scenario, archive)
+			require.Equal(t, int64(turns), archive["wire"], "%s wire inventory: %v", scenario, archive)
 		})
 	}
 	if report != "" && !t.Failed() {
@@ -410,11 +446,7 @@ func TestWivreMediaLoop(t *testing.T) {
 		})
 	})
 	ctx := authz.WithTestBypass(ent.NewContext(t.Context(), client))
-	// This lean protocol fixture does not run the application setup wizard.
-	// Give both builds the primary database storage created by a real setup.
-	storage := client.DataStorage.Create().SetName("primary").SetDescription("loop").
-		SetPrimary(true).SetType("database").SetSettings(&objects.DataStorageSettings{}).SaveX(ctx)
-	require.NoError(t, handlers.SystemService.SetDefaultDataStorageID(ctx, storage.ID))
+	setupMediaHistory(t, client, handlers)
 	conn := responsesIntegrationDial(t, responsesIntegrationGateway(t, client, handlers, project))
 	db := client.Driver().(*entsql.Driver).DB()
 	startBytes := mediaLoopPages(t, db)
@@ -505,6 +537,9 @@ func TestWivreMediaLoop(t *testing.T) {
 
 	// Include all tables and indexes. Do not vacuum, force a checkpoint or
 	// change the storage policy. Read both persisted owners outside timing.
+	archive := mediaHistoryInventory(t, db)
+	require.Equal(t, int64(rounds), archive["response"], "loop history inventory: %v", archive)
+	require.Equal(t, int64(rounds), archive["wire"], "loop wire inventory: %v", archive)
 	endBytes := mediaLoopPages(t, db)
 	service := handlers.ResponseCompletionHandlers.ChatCompletionOrchestrator.RequestService
 	parents := client.Request.Query().Order(ent.Asc(request.FieldID)).IDsX(ctx)
@@ -536,7 +571,7 @@ func TestWivreMediaLoop(t *testing.T) {
 	}
 	if report != "" {
 		stats := map[string]any{
-			"pagesBeforeBytes": startBytes, "pagesAfterBytes": endBytes, "growthBytes": endBytes - startBytes,
+			"history": archive, "pagesBeforeBytes": startBytes, "pagesAfterBytes": endBytes, "growthBytes": endBytes - startBytes,
 			"verifiedInputBytes": inputBytes, "executionBytes": executionBytes, "pairs": rounds, "readUS": times,
 			"blocks": client.RequestBodyChunk.Query().CountX(ctx), "references": client.RequestBodyChunkRef.Query().CountX(ctx),
 		}

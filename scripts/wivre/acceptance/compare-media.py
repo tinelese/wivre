@@ -41,6 +41,9 @@ for name, rows in runs.items():
             assert not values[0]["Delta"] and not values[-1]["Delta"]
             by_case[scenario + "-eligible"] = summary(eligible)
             by_case[scenario + "-unchanged"] = summary(values[:-1])
+        if scenario == "explicit":
+            assert len(values) == 25 and not values[0]["Delta"] and all(r["Delta"] for r in values[1:])
+            by_case["explicit-follow"] = summary(values[1:])
         by_case[scenario] = summary(values)
     result[name] = by_case
 
@@ -90,6 +93,8 @@ for key, stats in loop.items():
     stored = json.loads((root / f"loop-{key}-db.json").read_text())
     assert stored["pairs"] == len(stored["readUS"]) == stats["n"]
     assert stored["verifiedInputBytes"] == stats["InboundJSON"]
+    assert stored["history"]["response"] == stored["history"]["wire"] == stats["n"]
+    assert stored["history"]["encodedBytes"] > 0 and stored["history"]["block"] > 0
     assert stored["growthBytes"] > 0 and stored["executionBytes"] > 0
     assert stored["growthBytes"] == stored["pagesAfterBytes"] - stored["pagesBeforeBytes"]
     values = sorted(stored["readUS"])
