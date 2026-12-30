@@ -237,25 +237,40 @@ storage_lab() {
 # Compare client protocols with a single gateway build. Keep every field
 # and every output in the transcript check. Only counts and digests leave CI.
 matched_client() {
-    local scale label mode db
+    local scale label mode db runner suite="$1" ref="$RUNNER_TEMP/source-baseline"
+    local sequence=(complete-1 continued-1 continued-2 complete-2)
     mkdir -p "$OUT/evidence"
+    if [[ $suite == archive ]]; then
+        sequence=(before-1 after-1 after-2 before-2)
+        check baseline-sources python3 -B scripts/wivre/acceptance/verify-reference.py "$ref" beta26 || return 1
+        cp internal/server/api/wivre_media_replay_test.go "$ref/internal/server/api/"
+        cp internal/server/orchestrator/wivre_history_restore_test.go "$ref/internal/server/orchestrator/"
+        check prior-client go -C "$ref" test -mod=readonly -c -o "$OUT/prior.test" ./internal/server/api || return 1
+        check prior-restore go -C "$ref" test -mod=readonly -c -o "$OUT/prior-read.test" ./internal/server/orchestrator || return 1
+        check append-tests go test -mod=readonly -count=1 -v -timeout 4m ./internal/server/orchestrator -run '^TestWivreHistory(Append|Page)' || return 1
+    fi
     getconf CLK_TCK >"$OUT/evidence/ticks.txt" || return 1
     check client-build go test -mod=readonly -c -o "$OUT/client.test" ./internal/server/api || return 1
     check client-restore go test -mod=readonly -c -o "$OUT/client-read.test" ./internal/server/orchestrator || return 1
     for scale in probe screen; do
-        for label in complete-1 continued-1 continued-2 complete-2; do
+        for label in "${sequence[@]}"; do
             if [[ "$scale" == probe && $label == *-2 ]]; then continue; fi
             mode="${label%-*}"
+            runner=client
+            if [[ $suite == archive ]]; then
+                if [[ $mode == before ]]; then runner=prior; fi
+                mode=continued
+            fi
             db="$OUT/archive-$scale-$label.db"
             check "$scale-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_LOOP_SCALE="$scale" WIVRE_LOOP_CLIENT="$mode" \
-                WIVRE_RESTORE_DB="$db" WIVRE_LOOP_REPORT="$OUT/evidence/$scale-$label.json" "$OUT/client.test" \
+                WIVRE_RESTORE_DB="$db" WIVRE_LOOP_REPORT="$OUT/evidence/$scale-$label.json" "$OUT/$runner.test" \
                 -test.v -test.timeout=60m -test.run '^TestWivreMediaLoop$' || return 1
             check "cold-$scale-$label" env GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_LOOP_SCALE="$scale" \
-                WIVRE_LOOP_CLIENT="$mode" WIVRE_RESTORE_DB="$db" WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$scale-$label.json" "$OUT/client-read.test" \
+                WIVRE_LOOP_CLIENT="$mode" WIVRE_RESTORE_DB="$db" WIVRE_RESTORE_REPORT="$OUT/evidence/cold-$scale-$label.json" "$OUT/$runner-read.test" \
                 -test.v -test.timeout=20m -test.run '^TestWivreArchiveColdRead$' || return 1
             rm -- "$db"
         done
-        check "compare-$scale" python3 -B scripts/wivre/acceptance/compare-clients.py "$OUT/evidence" "$scale" || return 1
+        check "compare-$scale" python3 -B scripts/wivre/acceptance/compare-clients.py "$OUT/evidence" "$scale" "$suite" || return 1
     done
 }
 
@@ -570,7 +585,8 @@ case "$phase" in
     storage-lab) storage_lab || exit 1 ;;
     replay) matched_replay || exit 1 ;;
     replay-volume) matched_replay volume || exit 1 ;;
-    replay-client) matched_client || exit 1 ;;
+    replay-client) matched_client client || exit 1 ;;
+    replay-archive) matched_client archive || exit 1 ;;
     replay-boundary)
         mkdir -p "$OUT/evidence"
         boundary_env=(GOMAXPROCS=2 GOMEMLIMIT=512MiB WIVRE_BOUNDARY_REPORT="$OUT/evidence/limits.json" WIVRE_RESTORE_DB="$OUT/limits.db")

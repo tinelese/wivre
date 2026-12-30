@@ -186,6 +186,8 @@ func (a *remoteCompactionAdapter) openHistoryRecord(ctx context.Context, key, se
 	return reader.read(key, sealed)
 }
 
+var errHistoryBlockBudget = errors.New("oversized history block list")
+
 // Bound encrypted rows held alongside the decoded result. The caller checks
 // the expanded size again when the same verified block appears repeatedly.
 func (a *remoteCompactionAdapter) loadHistoryBlocks(ctx context.Context, keys []string, budget int) (map[string][]byte, error) {
@@ -217,7 +219,10 @@ func (a *remoteCompactionAdapter) loadHistoryBlocks(ctx context.Context, keys []
 				return nil, err
 			}
 			budget -= len(part)
-			if budget < 0 || key != "block:"+historyDigest(part) {
+			if budget < 0 {
+				return nil, errHistoryBlockBudget
+			}
+			if key != "block:"+historyDigest(part) {
 				return nil, errors.New("invalid or oversized history block")
 			}
 			decoded[key] = part
@@ -269,21 +274,29 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 			return errors.New("invalid history request body")
 		}
 	}
-	envelope, err := responses.ReadRequestFields(body)
-	if err != nil {
-		return fmt.Errorf("decode Responses request: %w", err)
-	}
-	input, err := historyInputItems(envelope["input"])
+	snapshot, blocks, err := packHistorySnapshot(body, response)
 	if err != nil {
 		return err
 	}
+	return a.publishHistorySnapshot(ctx, alias, snapshot, blocks)
+}
+
+func packHistorySnapshot(body, response []byte) (unifiedHistorySnapshot, map[string][]byte, error) {
+	envelope, err := responses.ReadRequestFields(body)
+	if err != nil {
+		return unifiedHistorySnapshot{}, nil, fmt.Errorf("decode Responses request: %w", err)
+	}
+	input, err := historyInputItems(envelope["input"])
+	if err != nil {
+		return unifiedHistorySnapshot{}, nil, err
+	}
 	if gjson.GetBytes(body, "previous_response_id").String() != "" {
-		return errors.New("cannot archive an unresolved history delta")
+		return unifiedHistorySnapshot{}, nil, errors.New("cannot archive an unresolved history delta")
 	}
 	delete(envelope, "input")
 	header, err := json.Marshal(envelope)
 	if err != nil {
-		return err
+		return unifiedHistorySnapshot{}, nil, err
 	}
 	snapshot := unifiedHistorySnapshot{Version: 1, Envelope: header}
 	blocks := make(map[string][]byte)
@@ -305,19 +318,23 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 	if len(response) > 0 {
 		var value map[string]json.RawMessage
 		if err := json.Unmarshal(response, &value); err != nil {
-			return err
+			return unifiedHistorySnapshot{}, nil, err
 		}
 		var output []json.RawMessage
 		if err := json.Unmarshal(value["output"], &output); err != nil {
-			return err
+			return unifiedHistorySnapshot{}, nil, err
 		}
 		snapshot.Output = pack(output)
 		delete(value, "output")
 		snapshot.Response, err = json.Marshal(value)
 		if err != nil {
-			return err
+			return unifiedHistorySnapshot{}, nil, err
 		}
 	}
+	return snapshot, blocks, nil
+}
+
+func (a *remoteCompactionAdapter) publishHistorySnapshot(ctx context.Context, alias string, snapshot unifiedHistorySnapshot, blocks map[string][]byte) error {
 	manifest, err := json.Marshal(snapshot)
 	if err != nil {
 		return err
@@ -361,40 +378,53 @@ func (a *remoteCompactionAdapter) saveHistorySnapshot(ctx context.Context, alias
 	})
 }
 
-func (a *remoteCompactionAdapter) loadHistorySnapshot(ctx context.Context, alias string) ([]byte, []byte, bool, error) {
+func (a *remoteCompactionAdapter) loadHistoryManifest(ctx context.Context, alias string) (unifiedHistorySnapshot, bool, error) {
 	entries, err := a.systemService.LoadUnifiedHistory(ctx, []string{alias})
 	if err != nil {
-		return nil, nil, false, err
+		return unifiedHistorySnapshot{}, false, err
 	}
 	if entries[alias] == "" {
-		return nil, nil, false, nil
+		return unifiedHistorySnapshot{}, false, nil
 	}
 	rootBytes, err := a.openHistoryRecord(ctx, alias, entries[alias], 128)
 	if err != nil {
-		return nil, nil, false, err
+		return unifiedHistorySnapshot{}, false, err
 	}
 	root := string(rootBytes)
 	entries, err = a.systemService.LoadUnifiedHistory(ctx, []string{root})
 	if err != nil {
-		return nil, nil, false, err
+		return unifiedHistorySnapshot{}, false, err
 	}
 	if entries[root] == "" {
-		return nil, nil, false, errors.New("history snapshot is missing or expired")
+		return unifiedHistorySnapshot{}, false, errors.New("history snapshot is missing or expired")
 	}
 	manifest, err := a.openHistoryRecord(ctx, root, entries[root], historyManifestLimit)
 	if err != nil {
-		return nil, nil, false, err
+		return unifiedHistorySnapshot{}, false, err
 	}
 	snapshot, err := a.readHistoryIndex(ctx, root, manifest)
 	if err != nil {
-		return nil, nil, false, err
+		return unifiedHistorySnapshot{}, false, err
 	}
+	return snapshot, true, nil
+}
+
+func (snapshot *unifiedHistorySnapshot) contentKeys() []string {
 	keys := make([]string, 0)
 	for _, items := range [][][]string{snapshot.Input, snapshot.Output} {
 		for _, item := range items {
 			keys = append(keys, item...)
 		}
 	}
+	return keys
+}
+
+func (a *remoteCompactionAdapter) loadHistorySnapshot(ctx context.Context, alias string) ([]byte, []byte, bool, error) {
+	snapshot, found, err := a.loadHistoryManifest(ctx, alias)
+	if err != nil || !found {
+		return nil, nil, false, err
+	}
+	keys := snapshot.contentKeys()
 	total := len(snapshot.Envelope) + len(snapshot.Response)
 	decoded, err := a.loadHistoryBlocks(ctx, keys, nativeCompactionMaxSourceBytes-total)
 	if err != nil {
@@ -535,6 +565,11 @@ func (a *remoteCompactionAdapter) archiveHistoryResponse(ctx context.Context, bo
 			if err := a.rememberNativeHistoryOrigins(ctx, body, response, reader); err != nil {
 				return err
 			}
+		}
+	}
+	if !hasCheckpoint && channelID > 0 {
+		if saved, err := a.appendHistoryPair(ctx, id, body, archivalBody, response); saved || err != nil {
+			return err
 		}
 	}
 	wireState := *state

@@ -9,6 +9,7 @@ version = sys.argv[2] if len(sys.argv) > 2 else "beta23"
 baseline = {
     "beta23": "b442edccdbf44ec32d3638875872ca6e2af83c4b",
     "beta25": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
+    "beta26": "16acfb3e8a9f76be271c3177e6ad7a89abee5f83",
 }[version]
 tree = Path(sys.argv[1]).resolve()
 

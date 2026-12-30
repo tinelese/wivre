@@ -60,20 +60,28 @@ func (a *remoteCompactionAdapter) saveHistoryWindow(ctx context.Context, id stri
 	return a.systemService.SaveUnifiedHistory(ctx, map[string]string{key: sealed})
 }
 
-func (a *remoteCompactionAdapter) loadHistoryWindow(ctx context.Context, id string) ([]byte, []byte, shared.ResponsesOrigin, bool, error) {
+func (a *remoteCompactionAdapter) loadHistoryOrigin(ctx context.Context, id string) (unifiedHistoryWindow, bool, error) {
 	var window unifiedHistoryWindow
 	key := historyWindowKey(id)
 	entries, err := a.systemService.LoadUnifiedHistory(ctx, []string{key})
 	if err != nil || entries[key] == "" {
-		return nil, nil, window.Origin.origin(), false, err
+		return window, false, err
 	}
 	value, err := a.openHistoryRecord(ctx, key, entries[key], 8192)
 	if err != nil {
-		return nil, nil, window.Origin.origin(), false, err
+		return window, false, err
 	}
 	if json.Unmarshal(value, &window) != nil || window.Version != 1 || window.Origin.ChannelID <= 0 || window.Origin.Auth == "" ||
 		window.Alias != historyWireAlias(id, window.Origin.ChannelID) {
-		return nil, nil, window.Origin.origin(), false, errors.New("invalid accepted history window")
+		return window, false, errors.New("invalid accepted history window")
+	}
+	return window, true, nil
+}
+
+func (a *remoteCompactionAdapter) loadHistoryWindow(ctx context.Context, id string) ([]byte, []byte, shared.ResponsesOrigin, bool, error) {
+	window, found, err := a.loadHistoryOrigin(ctx, id)
+	if err != nil || !found {
+		return nil, nil, window.Origin.origin(), false, err
 	}
 	body, response, found, err := a.loadHistorySnapshot(ctx, window.Alias)
 	if err != nil {
