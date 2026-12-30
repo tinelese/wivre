@@ -82,23 +82,6 @@ h2.wivre-policy-heading { padding-top:1.3rem; border-top:1px solid var(--border)
 .wivre-settings-pane > header {display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;padding:.85rem 0}
 .wivre-settings-pane > header h1 {font-size:1.45rem;margin:0}
 .wivre-settings-pane .wivre-edit-body [data-slot=card] {padding-block:.85rem;gap:.7rem}
-.wivre-disclosure {border-top:1px solid var(--border);min-width:0}
-.wivre-disclosure > summary {
-  cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:.75rem;
-  font-size:.95rem;font-weight:550;line-height:1.45;min-height:3rem;padding:.65rem .25rem;
-  list-style:none;overflow-wrap:anywhere;color:var(--foreground);
-}
-.wivre-disclosure > summary::-webkit-details-marker {display:none}
-.wivre-disclosure > summary::after {
-  content:'';width:.5rem;height:.5rem;flex:none;margin-inline-end:.45rem;
-  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-.12rem) rotate(45deg);
-}
-.wivre-disclosure[open] > summary::after {transform:translateY(.12rem) rotate(225deg)}
-.wivre-disclosure > summary:hover {background:var(--muted)}
-@media (prefers-reduced-motion:no-preference) {
-  .wivre-disclosure > summary::after {transition:transform .16s ease}
-}
-.wivre-disclosure[open] {padding-bottom:.75rem}
 .wivre-retry-grid {gap:1rem}
 .wivre-retry h2.wivre-policy-heading {font-size:1rem;padding-block:.8rem .25rem}
 .wivre-number-row {display:grid;grid-template-columns:minmax(0,1fr) minmax(5.75rem,18%);align-items:center;gap:.75rem;padding:.55rem 0}
@@ -158,7 +141,7 @@ h2.wivre-policy-heading { padding-top:1.3rem; border-top:1px solid var(--border)
 .setting-subpages :is([aria-current=page],[aria-pressed=true]) {
   border-bottom-color:var(--primary);color:var(--foreground);font-weight:650;
 }
-.setting-subpages :is(a,button):focus-visible,.wivre-disclosure > summary:focus-visible {
+.setting-subpages :is(a,button):focus-visible {
   outline:2px solid var(--ring);outline-offset:-2px;
 }
 @container settings-pane (max-width:31rem) {

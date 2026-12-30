@@ -823,18 +823,45 @@ try {
       await page.getByTestId('access-codex').click();
       const transport = page.getByTestId('codex-transport');
       for (const option of ['available','prefer','http']) {
-        await transport.selectOption(option);
-        await expect(transport).toHaveValue(option);
+        await transport.click();
+        const item = page.locator('[data-transport="' + option + '"]');
+        const label = await item.innerText();
+        await item.click();
+        await expect(transport).toHaveText(label.trim());
+        if (option === 'prefer') {
+          const details = editor.locator('details:has([data-testid=codex-responses-websocket-url])');
+          await details.locator('summary').click();
+          await expect(details.locator('code')).toBeVisible();
+          await shot('channel-transport-390');
+          await details.locator('summary').click();
+        }
       }
       await page.getByTestId('access-openai').click();
       await page.setViewportSize(dimensions);
     }
-    await selector.selectOption('wivre.deepseek/chat');
+    await selector.click();
+    await page.locator('[data-preset="wivre.deepseek/chat"]').click();
     await expect(page.locator('input[name=baseURL]')).toHaveValue('https://api.deepseek.com/v1');
     await expect(page.getByTestId('channel-name-input')).toHaveValue('DeepSeek');
     await expect(page.locator('.wivre-provider-options [aria-checked=true]')).toHaveCount(0);
-    await page.getByTestId('channel-api-key-input').fill('synthetic');
+    await page.getByTestId('channel-api-key-input').fill('fixture-one\nfixture-two');
     await expect(selector).toBeDisabled();
+    const policy = page.getByTestId('channel-api-key-strategy-select');
+    const uses = page.getByTestId('channel-api-key-round-robin-input');
+    await expect(policy).toHaveText('Session affinity');
+    await expect(uses).toHaveCount(0);
+    for (const kind of ['random','round_robin','round_robin_success','priority','fixed','sticky']) {
+      await policy.click();
+      const item = page.locator('[data-strategy="' + kind + '"]');
+      const label = await item.innerText();
+      await item.click();
+      await expect(policy).toHaveText(label.trim());
+      if (kind.startsWith('round_robin')) {
+        await expect(uses).toBeEditable();
+        if (kind === 'round_robin') await uses.fill('3');
+        await expect(uses).toHaveValue('3');
+      } else await expect(uses).toHaveCount(0);
+    }
     await page.getByTestId('channel-api-key-input').fill('');
     await shot('channel-form');
     if (extras) {
@@ -851,6 +878,8 @@ try {
         await expect(editor.locator('#channel-panel-models h3').first()).toBeFocused();
         await advanced.click();
         await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+        await expect(editor.locator('[data-slot=dialog-title]')).toBeInViewport({ ratio: 0.98 });
+        await expect(editor.locator('[data-slot=dialog-close]').first()).toBeInViewport({ ratio: 0.96 });
         for (const key of ['routing', 'runtime', 'reliability']) {
           const panel = editor.locator('#channel-panel-' + key);
           await expect(panel.locator('[data-editor-section]:visible')).toHaveCount(2);

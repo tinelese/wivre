@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
-import { FormLabel } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
-import { SelectDropdown } from '@/components/select-dropdown';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export type APIKeyStrategyValue = 'sticky' | 'random' | 'round_robin' | 'round_robin_success' | 'priority' | 'fixed';
 
@@ -16,54 +15,46 @@ interface ApiKeyStrategyFieldsProps {
   onSwitchAfterChange: (value: number) => void;
 }
 
-/**
- * Multi-key selection policy editor (fork feature). Extracted from
- * channels-action-dialog.tsx so the upstream dialog stays close to its
- * own baseline and only carries a single mount point here.
- */
 export function ApiKeyStrategyFields({ value, switchAfter, onChange, onSwitchAfterChange }: ApiKeyStrategyFieldsProps) {
   const { t } = useTranslation();
 
+  const rotating = value === 'round_robin' || value === 'round_robin_success';
+  const strategies: { id: APIKeyStrategyValue; label: string; detail: string }[] = [
+    { id: 'sticky', label: t('channels.dialogs.fields.apiKeyStrategy.options.sticky'), detail: t('channels.keyPolicy.sticky') },
+    { id: 'random', label: t('channels.dialogs.fields.apiKeyStrategy.options.random'), detail: t('channels.keyPolicy.random') },
+    { id: 'round_robin', label: t('channels.dialogs.fields.apiKeyStrategy.options.roundRobin'), detail: t('channels.keyPolicy.roundRobin') },
+    { id: 'round_robin_success', label: t('channels.dialogs.fields.apiKeyStrategy.options.roundRobinSuccess'), detail: t('channels.keyPolicy.success') },
+    { id: 'priority', label: t('channels.dialogs.fields.apiKeyStrategy.options.priority'), detail: t('channels.keyPolicy.priority') },
+    { id: 'fixed', label: t('channels.dialogs.fields.apiKeyStrategy.options.fixed'), detail: t('channels.keyPolicy.fixed') },
+  ];
   return (
-    <div className='grid grid-cols-1 items-start gap-x-6 gap-y-2 md:grid-cols-8'>
-      <FormLabel className='pt-2 font-medium md:col-span-2 md:text-right'>{t('channels.dialogs.fields.apiKeyStrategy.label')}</FormLabel>
-      <div className='space-y-1 md:col-span-6'>
-        <SelectDropdown
-          defaultValue={value}
-          onValueChange={(next) => onChange(next as APIKeyStrategyValue)}
-          data-testid='channel-api-key-strategy-select'
-          isControlled={true}
-          items={[
-            { value: 'sticky', label: t('channels.dialogs.fields.apiKeyStrategy.options.sticky') },
-            { value: 'random', label: t('channels.dialogs.fields.apiKeyStrategy.options.random') },
-            { value: 'round_robin', label: t('channels.dialogs.fields.apiKeyStrategy.options.roundRobin') },
-            {
-              value: 'round_robin_success',
-              label: t('channels.dialogs.fields.apiKeyStrategy.options.roundRobinSuccess'),
-            },
-            { value: 'priority', label: t('channels.dialogs.fields.apiKeyStrategy.options.priority') },
-            { value: 'fixed', label: t('channels.dialogs.fields.apiKeyStrategy.options.fixed') },
-          ]}
-        />
-        <p className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.apiKeyStrategy.tooltip')}</p>
-        <div className='flex items-center gap-2'>
+    <div className='grid gap-2'>
+      <label htmlFor='channel-key-policy'>{t('channels.dialogs.fields.apiKeyStrategy.label')}</label>
+      <Select value={value} onValueChange={(next) => onChange(next as APIKeyStrategyValue)}>
+        <SelectTrigger id='channel-key-policy' aria-describedby='channel-key-policy-note' data-testid='channel-api-key-strategy-select'>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {strategies.map(({ id, label }) => <SelectItem value={id} key={id} data-strategy={id}>{label}</SelectItem>)}
+        </SelectContent>
+      </Select>
+      <p id='channel-key-policy-note' className='text-muted-foreground text-xs'>
+        {strategies.find(({ id }) => id === value)?.detail ?? t('channels.dialogs.fields.apiKeyStrategy.tooltip')}
+      </p>
+      {rotating && (
+        <label className='flex items-center justify-between gap-3'>
+          <span>{t('channels.dialogs.fields.apiKeyRoundRobinSwitchAfter.label')}</span>
           <Input
             type='number'
             min={1}
             max={GRAPHQL_INT_MAX}
             value={switchAfter}
-            aria-label={t('channels.dialogs.fields.apiKeyRoundRobinSwitchAfter.label')}
-            disabled={value !== 'round_robin' && value !== 'round_robin_success'}
-            onChange={(e) => {
-              const n = parseInt(e.target.value, 10);
-              onSwitchAfterChange(Number.isNaN(n) || n < 1 ? 1 : Math.min(n, GRAPHQL_INT_MAX));
-            }}
+            onChange={(event) => onSwitchAfterChange(Math.max(1, Math.min(parseInt(event.target.value, 10) || 1, GRAPHQL_INT_MAX)))}
             className='w-24'
             data-testid='channel-api-key-round-robin-input'
           />
-          <span className='text-muted-foreground text-xs'>{t('channels.dialogs.fields.apiKeyRoundRobinSwitchAfter.label')}</span>
-        </div>
-      </div>
+        </label>
+      )}
     </div>
   );
 }
