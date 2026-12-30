@@ -49,7 +49,8 @@ func (t *OutboundTransformer) normalizeResponsesContract(request *httpclient.Req
 		body = liftRelayToolDeclarations(body)
 		// Subsequent Lite frames can omit additional_tools. Their private
 		// reasoning mode still has no counterpart in the public relay API.
-		if gjson.GetBytes(body, "client_metadata.ws_request_header_x_openai_internal_codex_responses_lite").String() == "true" && gjson.GetBytes(body, "reasoning.context").Exists() {
+		if mayHaveCodexToken(body, `"client_metadata"`) &&
+			gjson.GetBytes(body, "client_metadata.ws_request_header_x_openai_internal_codex_responses_lite").String() == "true" && gjson.GetBytes(body, "reasoning.context").Exists() {
 			body, _ = sjson.DeleteBytes(body, "reasoning.context")
 		}
 	}
@@ -119,6 +120,9 @@ func stripCodexBreakpoints(body []byte) []byte {
 }
 
 func stripOfficialGPT62CacheOptions(body []byte) []byte {
+	if !mayHaveCodexToken(body, `"prompt_cache_`) {
+		return body
+	}
 	model := gjson.GetBytes(body, "model").String()
 	if base, ok := fastModelBase(model); ok {
 		model = base
@@ -140,7 +144,16 @@ func withResponsesContractBody(request *httpclient.Request, body []byte) *httpcl
 	return &clone
 }
 
+// Only use for literal ASCII tokens. A Unicode escape could represent
+// the same key or value, so its presence requires the regular JSON path.
+func mayHaveCodexToken(body []byte, token string) bool {
+	return bytes.Contains(body, []byte(token)) || bytes.Contains(body, []byte(`\u`))
+}
+
 func liftRelayToolDeclarations(body []byte) []byte {
+	if !mayHaveCodexToken(body, `"additional_tools"`) {
+		return body
+	}
 	input := gjson.GetBytes(body, "input")
 	if !input.IsArray() {
 		return body

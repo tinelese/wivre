@@ -69,6 +69,15 @@ func (m *responsesHistoryPortabilityMiddleware) OnOutboundRawRequest(ctx context
 		state.RequestService == nil || state.APIKey == nil || state.APIKey.ID <= 0 || state.APIKey.ProjectID <= 0 {
 		return request, nil
 	}
+	// Only item IDs and encrypted reasoning can be changed by this
+	// middleware. Avoid decoding the entire history (including inline
+	// images) three times if neither can occur. Escaped keys take the
+	// full validation path, as do all candidates for a correction.
+	if !bytes.Contains(request.Body, []byte(`"id"`)) &&
+		!bytes.Contains(request.Body, []byte(`"encrypted_content"`)) &&
+		!bytes.Contains(request.Body, []byte(`\u`)) {
+		return request, nil
+	}
 	// A checkpoint correction does not reject the native reasoning after it.
 	// Nor may unrelated historical failures rewrite a completed wire snapshot
 	// that this exact destination has just accepted. Request-scoped rejection

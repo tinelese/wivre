@@ -25,26 +25,51 @@ type codexTurnIdentity struct {
 	RequestKind string `json:"request_kind"`
 }
 
+// The metadata field is decoded case-insensitively. A prefix check skips
+// base64 payloads without parsing their contents. Ambiguous or highly
+// structured input goes through the original decoder.
+func mayHaveClientMetadata(body []byte) bool {
+	if len(body) < 4096 || bytes.Contains(body, []byte(`\u`)) {
+		return true
+	}
+	const prefix = "client"
+	for range 1024 {
+		i := bytes.IndexByte(body, '"')
+		if i < 0 || len(body)-i <= len(prefix) {
+			return false
+		}
+		body = body[i+1:]
+		if bytes.EqualFold(body[:len(prefix)], []byte(prefix)) {
+			return true
+		}
+	}
+	return true
+}
+
 // ReadCodexRequestMetadata preserves the original turn metadata while reading
 // only identity fields. It does not decode large input or tool-result payloads.
 func ReadCodexRequestMetadata(headers http.Header, body []byte) CodexRequestMetadata {
 	var envelope struct {
 		ClientMetadata map[string]json.RawMessage `json:"client_metadata"`
 	}
-	_ = json.Unmarshal(body, &envelope)
+	if len(body) > 0 && mayHaveClientMetadata(body) {
+		_ = json.Unmarshal(body, &envelope)
+	}
 	clientString := func(key string) string {
 		var value string
-		_ = json.Unmarshal(envelope.ClientMetadata[key], &value)
+		if raw := envelope.ClientMetadata[key]; len(raw) > 0 {
+			_ = json.Unmarshal(raw, &value)
+		}
 		return value
 	}
 
 	rawHeader := headers.Get("X-Codex-Turn-Metadata")
 	rawBody := clientString("x-codex-turn-metadata")
 	var headerTurn, bodyTurn codexTurnIdentity
-	if json.Unmarshal([]byte(rawHeader), &headerTurn) != nil {
+	if rawHeader != "" && json.Unmarshal([]byte(rawHeader), &headerTurn) != nil {
 		headerTurn = codexTurnIdentity{}
 	}
-	if json.Unmarshal([]byte(rawBody), &bodyTurn) != nil {
+	if rawBody == "" || json.Unmarshal([]byte(rawBody), &bodyTurn) != nil {
 		bodyTurn = codexTurnIdentity{}
 		rawBody = ""
 	} else if strings.ContainsAny(rawBody, "\r\n\t") {

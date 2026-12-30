@@ -3231,6 +3231,8 @@ edited	llm/transformer/openrouter/outbound.go	llm/transformer/openrouter/outboun
 edited	llm/transformer/responses_anthropic_names_test.go	llm/transformer/responses_anthropic_names_test.go
 edited	llm/transformer/responses_long_names_test.go	llm/transformer/responses_long_names_test.go
 edited	llm/transformer/shared/chat_tool_names.go	llm/transformer/shared/chat_tool_names.go
+edited	llm/transformer/shared/codex_metadata.go	llm/transformer/shared/codex_metadata.go
+added	-	llm/transformer/shared/codex_metadata_test.go
 edited	llm/transformer/shared/function_allowlist.go	llm/transformer/shared/function_allowlist.go
 edited	llm/transformer/shared/function_allowlist_test.go	llm/transformer/shared/function_allowlist_test.go
 edited	llm/transformer/shared/gpt6.go	llm/transformer/shared/gpt6.go

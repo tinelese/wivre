@@ -112,3 +112,12 @@ func TestCodexExplicitCacheBreakpoints(t *testing.T) {
 		require.True(t, gjson.GetBytes(relay.Body, "input.0.content.0.prompt_cache_breakpoint").Exists())
 	}
 }
+
+func TestCodexWireChecksHandleEscapedTokens(t *testing.T) {
+	request := &httpclient.Request{Body: []byte(`{"model":"gpt-6.2","input":[{"type":"\u0061dditional_tools","tools":[{"type":"function","name":"read"}]},{"type":"\u0066unction_call","name":"read","arguments":""}]}`)}
+	lifted := (&OutboundTransformer{}).normalizeResponsesContract(request)
+	require.Equal(t, "read", gjson.GetBytes(lifted.Body, "tools.0.name").String())
+	result := normalizeEmptyFunctionArguments(lifted)
+	require.Equal(t, "{}", gjson.GetBytes(result.Body, "input.0.arguments").String())
+	require.Empty(t, gjson.GetBytes(request.Body, "input.1.arguments").String())
+}
