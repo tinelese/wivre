@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <commctrl.h>
 #include <dwmapi.h>
+#include <roapi.h>
 #include <DispatcherQueue.h>
 #include <d2d1effects.h>
 #include <windows.graphics.effects.interop.h>
@@ -31,7 +32,7 @@ using winrt::check_bool;
 namespace {
 // Describe a fixed Direct2D Gaussian to the OS effect factory. No Win2D
 // runtime or separately installed framework is needed by the end user.
-struct Gaussian final : winrt::implements<Gaussian,fx::IGraphicsEffect,
+struct Gaussian : winrt::implements<Gaussian,fx::IGraphicsEffect,
         fx::IGraphicsEffectSource,abiFX::IGraphicsEffectD2D1Interop> {
     explicit Gaussian(float radius) : sigma(radius) {}
     winrt::hstring Name() const { return name; }
