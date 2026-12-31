@@ -231,53 +231,10 @@ ARM64 构建通过 13 项 Android 单测。VPS 调试包 62,522,568 字节，未
 
 API 35 原始密度下切换平板时，默认模拟器渲染进程崩溃。改用软件渲染并关闭 Vulkan 后，同一候选 APK 通过了横竖屏、系统桌面图标、中文双倍字号和 HTTPS 检查。
 
-<details><summary>Windows 选择窗</summary>
+**Beta 13 历史截图**
 
-![Windows 选择窗](docs/beta13/windows-launcher.png)
-
-</details>
-
-<details><summary>首次选择</summary>
-
-![首次选择](docs/beta13/windows-workspace.png)
-
-</details>
-
-<details><summary>中文个人版</summary>
-
-![中文个人版](docs/beta13/workspace-personal-zh.png)
-
-</details>
-
-<details><summary>团队版手机视图</summary>
-
-![团队版手机视图](docs/beta13/workspace-team-mobile.png)
-
-</details>
-
-<details><summary>Android 本机网关</summary>
-
-![Android 本机网关](docs/beta13/device-workspace.png)
-
-</details>
-
-<details><summary>Android 平板竖屏</summary>
-
-![Android 平板竖屏](docs/beta13/tablet-workspace.png)
-
-</details>
-
-<details><summary>Android 平板横屏</summary>
-
-![Android 平板横屏](docs/beta13/tablet-workspace-wide.png)
-
-</details>
-
-<details><summary>Android 桌面图标</summary>
-
-![Android 桌面图标](docs/beta13/launcher-grid.png)
-
-</details>
+- [Windows 选择窗](docs/beta13/windows-launcher.png) · [首次选择](docs/beta13/windows-workspace.png) · [中文个人版](docs/beta13/workspace-personal-zh.png) · [团队版手机视图](docs/beta13/workspace-team-mobile.png)
+- [Android 本机网关](docs/beta13/device-workspace.png) · [Android 平板竖屏](docs/beta13/tablet-workspace.png) · [Android 平板横屏](docs/beta13/tablet-workspace-wide.png) · [Android 桌面图标](docs/beta13/launcher-grid.png)
 
 ## Beta12 验收记录
 
