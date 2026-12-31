@@ -171,7 +171,6 @@ static inline Pigment lavaVeil(Pigment c,Current a,float y,float boundary) {
     float liquid=unit(.64f+.69f*swirl+.32f*a.hot);
     float glow=(.32f+.71f*liquid)*fold+.31f*shell+.27f*thread;
     float fire=unit(seam*(.31f+.57f*a.hot+.42f*liquid)+.37f*thread*a.hot+.29f*shell*(1-a.swirl));
-    float heat=mask*unit(.45f*plume+.65f*glow);
     float shadow=mask*shade;
     c.r+=mask*(48*plume+108*glow+43*fire)-55*shadow;
     c.g+=mask*(4*plume+23*glow+77*fire*fire)-13*shadow;
