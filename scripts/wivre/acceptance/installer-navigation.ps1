@@ -148,13 +148,30 @@ try {
     Confirm-WivreValue $picker 5117 $root
     [WivreWindow]::Edit($address,$leaf)
     Invoke-WivreClick $picker 5103
-    if (![IO.Directory]::Exists($child) -or [IO.Directory]::Exists($expected)) {
+    # The native handler creates the directory, exits creation mode and
+    # refreshes the listing, address and destination in separate steps.
+    # Wait for the complete transition without issuing a second click.
+    $ready=$false
+    $wait=[Diagnostics.Stopwatch]::StartNew()
+    do {
+        if ($app.HasExited -or [IO.Directory]::Exists($expected)) {break}
+        if ([IO.Directory]::Exists($child) -and [WivreWindow]::IsWindowEnabled($list) -and
+            [WivreWindow]::Address($picker,5101) -eq $child -and
+            [WivreWindow]::Address($picker,5117) -eq $expected) {
+            $ready=$true
+            break
+        }
+        Start-Sleep -Milliseconds 40
+    } while ($wait.ElapsedMilliseconds -lt 4000)
+    if (!$ready -or ![IO.Directory]::Exists($child) -or [IO.Directory]::Exists($expected) -or
+        [IO.Directory]::GetFileSystemEntries($root).Length -ne 1) {
         $message = [WivreWindow]::Address($picker,5108)
         $editMatches = [WivreWindow]::Address($picker,5101) -eq $leaf
         $button = [WivreWindow]::Address($picker,5103)
         $count = [IO.Directory]::GetFileSystemEntries($root).Length
         throw "Creation error, requested=$([IO.Directory]::Exists($child)), nested=$([IO.Directory]::Exists($expected)), items=$count, edit matches=$editMatches, action=$button, note=$message"
     }
+    Write-Output "PASS new folder, active list, address and destination after $($wait.ElapsedMilliseconds) ms additional wait"
     Confirm-WivreValue $picker 5101 $child
     Confirm-WivreValue $picker 5117 $expected
     Invoke-WivreClick $picker 5102
