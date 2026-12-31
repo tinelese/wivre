@@ -1,226 +1,166 @@
 #!/usr/bin/env python3
-"""Write a per-OS download table into a GitHub Release.
+"""Generate a download table using the exact asset names in a Wivre release.
 
-The release asset list also holds updater archives, deltas, and checksums.
-This table links only to the installers people download by hand. Run it after
-those assets are uploaded; filenames come from the release, not a template.
-
-  python3 scripts/release-download-notes.py --tag v1.2.3
-  python3 scripts/release-download-notes.py --tag v1.2.3 --print --assets-file release.json
+Use --assets-file release.json for an offline preview. A live edit requires
+--apply. The caller supplies --public-image only after an anonymous pull.
 """
 
-from __future__ import annotations
-
 import argparse
-import html
 import json
+from pathlib import Path
 import re
 import subprocess
 import sys
-import urllib.parse
-from pathlib import Path
+from urllib.parse import quote
 
-START = "<!-- axonhub-downloads -->"
-END = "<!-- /axonhub-downloads -->"
-
-# User-facing installers. Updater tar.gz, deltas, manifests, and checksums stay
-# in the asset list and are omitted here.
-DESKTOP = (
-    (re.compile(r"^axonhub-desktop-.+-arm64\.dmg$"), "macOS", "arm64", "DMG", "Apple Silicon", "111111", "apple"),
-    (re.compile(r"^axonhub-desktop-.+-amd64\.dmg$"), "macOS", "amd64", "DMG", "Intel", "4A5568", "apple"),
-    (re.compile(r"^axonhub-desktop-setup-.+-amd64\.exe$"), "Windows", "amd64", "Setup", "x64", "0078D4", "windows"),
-    (re.compile(r"^axonhub-desktop-setup-.+-arm64\.exe$"), "Windows", "arm64", "Setup", "ARM64", "0078D4", "windows"),
-    (re.compile(r"^axonhub-desktop_.+_amd64\.deb$"), "Linux", "amd64", "Deb", "x64", "A81D33", "debian"),
-    (re.compile(r"^axonhub-desktop_.+_arm64\.deb$"), "Linux", "arm64", "Deb", "ARM64", "A81D33", "debian"),
-)
-SERVER = (
-    (re.compile(r"^axonhub_.+_windows_amd64\.zip$"), "Windows", "amd64", "zip", "x64", "2D3748", "windows"),
-    (re.compile(r"^axonhub_.+_windows_arm64\.zip$"), "Windows", "arm64", "zip", "ARM64", "2D3748", "windows"),
-    (re.compile(r"^axonhub_.+_darwin_arm64\.zip$"), "macOS", "arm64", "zip", "Apple Silicon", "111111", "apple"),
-    (re.compile(r"^axonhub_.+_darwin_amd64\.zip$"), "macOS", "amd64", "zip", "Intel", "4A5568", "apple"),
-    (re.compile(r"^axonhub_.+_linux_amd64\.zip$"), "Linux", "amd64", "zip", "x64", "2D3748", "linux"),
-    (re.compile(r"^axonhub_.+_linux_arm64\.zip$"), "Linux", "arm64", "zip", "ARM64", "2D3748", "linux"),
-    (re.compile(r"^axonhub_.+_linux_loong64\.zip$"), "Linux", "loong64", "zip", "LoongArch", "2D3748", "linux"),
-    (re.compile(r"^axonhub_.+_freebsd_amd64\.zip$"), "FreeBSD", "amd64", "zip", "x64", "AB2B28", "freebsd"),
-    (re.compile(r"^axonhub_.+_freebsd_arm64\.zip$"), "FreeBSD", "arm64", "zip", "ARM64", "AB2B28", "freebsd"),
-)
-
-OS_ORDER = ("Windows", "macOS", "Linux", "FreeBSD")
-ARCH_ORDER = {"amd64": 0, "loong64": 2}
-# Apple Silicon is the first macOS button, matching the usual download table.
-MAC_ARCH_ORDER = {"arm64": 0, "amd64": 1}
+START = "<!-- wivre-downloads -->"
+END = "<!-- /wivre-downloads -->"
+LANGUAGES = (("en", "English"), ("zh", "简体中文"), ("ja", "日本語"), ("ko", "한국어"),
+             ("es", "Español"), ("zh-TW", "繁體中文"), ("fr", "Français"), ("ru", "Русский"))
 
 
-def badge(label: str, message: str, color: str, logo: str, url: str) -> str:
-    def shields(part: str) -> str:
-        return part.replace("-", "--").replace(" ", "_")
+def download_section(repo, tag, names, public_image=False, digest=None):
+    version = tag.removeprefix("v")
+    base = f"https://github.com/{repo}"
+    source = base + "/blob/" + tag
+    guide = source + "/docs/en"
+    if not {"SHA256SUMS", "provenance.json"} <= set(names):
+        raise ValueError("Missing SHA-256 list or provenance")
+    names = set(names)
+    linked = set()
 
-    src = (
-        f"https://img.shields.io/badge/{shields(label)}-{shields(message)}-{color}"
-        f"?style=flat&logo={urllib.parse.quote(logo)}&logoColor=white"
-    )
-    alt = html.escape(f"{label} {message}", quote=True)
-    return f'<a href="{html.escape(url, quote=True)}"><img alt="{alt}" src="{html.escape(src, quote=True)}"></a>'
+    def link(title, name):
+        if name not in names:
+            return ""
+        linked.add(name)
+        return f"[{title}]({base}/releases/download/{tag}/{quote(name, safe='')})"
 
+    def items(*links):
+        return " · ".join(s for s in links if s)
 
-def download_url(repo: str, tag: str, name: str) -> str:
-    return (
-        f"https://github.com/{repo}/releases/download/"
-        f"{urllib.parse.quote(tag)}/{urllib.parse.quote(name)}"
-    )
+    def row(platform, links):
+        return f"| **{platform}** | {links} |" if links else ""
 
-
-def classify(names: list[str], rules: tuple) -> dict[str, list[tuple]]:
-    found: dict[str, list[tuple]] = {}
-    for name in names:
-        for pattern, system, arch, label, message, color, logo in rules:
-            if pattern.match(name):
-                found.setdefault(system, []).append((arch, label, message, color, logo, name))
-                break
-    for system, items in found.items():
-        order = MAC_ARCH_ORDER if system == "macOS" else ARCH_ORDER
-        items.sort(key=lambda item: (order.get(item[0], 1), item[5]))
-    return found
-
-
-def table(repo: str, tag: str, rows: dict[str, list[tuple]], extra: list[tuple[str, str]] | None = None) -> str:
+    heading = " · ".join(f"[{label}]({source}/docs/{lang}/index.md)" for lang, label in LANGUAGES)
+    desktop = f"wivre-desktop-{version}"
+    rows = [
+        row("Windows x64", items(link("Installer", f"wivre-desktop-setup-{version}-amd64.exe"),
+                                 link("Portable ZIP", f"{desktop}-windows-amd64-portable.zip"))),
+        row("macOS", link("Universal · Apple silicon and Intel", f"{desktop}-macos-universal.zip")),
+        row("Linux x64", items(
+            *(link(name.split(".")[-1].upper(), name) for name in sorted(names)
+              if name.startswith("wivre-desktop") and name.endswith((".deb", ".rpm"))),
+            link("Tarball", f"{desktop}-linux-amd64.tar.gz"), link("Desktop installer script", "install.sh"))),
+        row("Android · test APK", items(*(link(abi, f"wivre-{version}-{abi}-debug.apk")
+                                         for abi in ("arm64-v8a", "armeabi-v7a", "x86_64", "x86")))),
+    ]
+    for os, label in (("linux", "Linux"), ("darwin", "macOS"), ("windows", "Windows")):
+        ext = "zip" if os == "windows" else "tar.gz"
+        rows.append(row(f"CLI · {label}", items(*(link(cpu, f"wivre-cli-{version}-{os}-{arch}.{ext}")
+                         for cpu, arch in (("x64", "amd64"), ("ARM64", "arm64"))))))
+    rows.append(row("Docker · Linux", items(link("Compose", "compose.yaml"),
+                *(link(f"Offline {cpu}", f"wivre-container-{version}-linux-{arch}.tar.gz")
+                  for cpu, arch in (("x64", "amd64"), ("ARM64", "arm64"))))))
+    extra = items(link("Offline manual", f"wivre-manual-{version}.zip"),
+                  link("Review kit and notices", f"wivre-review-{version}.zip"),
+                  link("Build record", "provenance.json"), link("SHA-256", "SHA256SUMS"))
+    available = [entry for entry in rows if entry]
+    if not available or not extra:
+        raise ValueError("No matching Wivre packages and checksums")
+    if linked != names:
+        raise ValueError("Unlisted assets: " + ", ".join(sorted(names - linked)))
     body = [
-        "<table>",
-        "<thead><tr><th>OS</th><th>Download</th></tr></thead>",
-        "<tbody>",
+        "**One gateway on desktop, mobile and the command line.** Run it locally or deploy it on a server. "
+        f"[What changed]({source}/CHANGELOG.md) · [Verification scope]({source}/WIVRE-STATUS.md)",
+        heading,
+        "## Downloads",
+        "| Platform | Package |\n|---|---|\n" + "\n".join(available),
+        extra,
+        "**Back up first.** Keep your previous program and a consistent copy of its data. "
+        f"See [recovery]({guide}/operations.md) before opening an earlier Wivre database. "
+        "Wivre rejects AxonHub databases.",
+        "Desktop and CLI packages carry no production publisher signature. macOS is not notarized. "
+        "Android uses a test certificate with a separate data profile for each beta. "
+        "Stop any older local gateway first. Verify each download against `SHA256SUMS`.",
+        "## Start a gateway",
+        f"Extract the [CLI]({guide}/cli.md) for your platform. With `wivre` on `PATH` in a new, private directory, run",
+        "```sh\nwivre init\nwivre config validate\nwivre serve\n```",
+        "Open <http://127.0.0.1:8090/> to create the owner. Add a channel. In a second terminal, "
+        "set `WIVRE_API_KEY` to a project key. Run `wivre models`, replace `MODEL_ID` in "
+        "`wivre ask --model MODEL_ID` and inspect `wivre usage --json`. A prompt may incur charges. "
+        f"[Connect a client]({guide}/clients.md) · [Develop an extension]({guide}/extensions.md)",
     ]
-    for system in OS_ORDER:
-        items = rows.get(system)
-        if not items:
-            continue
-        buttons = " ".join(
-            badge(label, message, color, logo, download_url(repo, tag, name))
-            for _arch, label, message, color, logo, name in items
-        )
-        body.append(f"<tr><td>{html.escape(system)}</td><td>{buttons}</td></tr>")
-    for system, button in extra or ():
-        body.append(f"<tr><td>{html.escape(system)}</td><td>{button}</td></tr>")
-    body.append("</tbody>")
-    body.append("</table>")
-    return "\n".join(body)
+    if "compose.yaml" in linked:
+        image = "ghcr.io/" + repo.lower()
+        offline = any(name.startswith("wivre-container-") for name in linked)
+        if public_image:
+            body.append(f"**Docker** · `{image}:{version}` supports Linux on x64 and ARM64. "
+                        f"Save [compose.yaml]({base}/releases/download/{tag}/compose.yaml) in its own directory "
+                        f"and run `docker compose up -d --wait` there. [Deployment guide]({guide}/deploy.md)")
+        if offline:
+            note = "For an offline install, download `compose.yaml` and the archive for the Docker host. "
+            if not public_image:
+                note = "The GHCR package is awaiting public access. " + note
+            body.append(note + "Replace `ARCH` with `amd64` or `arm64`.\n\n"
+                        f"```sh\ndocker load -i wivre-container-{version}-linux-ARCH.tar.gz\n"
+                        "docker compose up -d --pull never --wait\n```")
+        if digest:
+            body.append(f"Multi-platform index · `{image}@{digest}`")
+    if "-beta" in tag:
+        body.append("Choose **Settings → Version & updates → Include beta releases** for previews. "
+                    "On an earlier build, use the download table above if the update feed is unavailable.")
+    return "\n\n".join(body)
 
 
-def download_section(repo: str, tag: str, names: list[str]) -> str:
-    owner, name = repo.split("/", 1)
-    count = (
-        f"https://img.shields.io/github/downloads/{owner}/{name}/"
-        f"{urllib.parse.quote(tag)}/total?label={urllib.parse.quote('downloads@' + tag)}&color=brightgreen"
-    )
-    desktop = classify(names, DESKTOP)
-    server = classify(names, SERVER)
-    docker = badge(
-        "Docker",
-        "amd64 / arm64",
-        "2496ED",
-        "docker",
-        f"https://hub.docker.com/r/{repo}",
-    )
-    brew = badge(
-        "Homebrew",
-        "macOS",
-        "FBB040",
-        "homebrew",
-        "https://github.com/looplj/homebrew-axonhub",
-    )
-    parts = [
-        "## 按系统下载 | Download",
-        "",
-        "安装包按系统列在下面。`.tar.gz`、`.delta` 和校验文件在下方 Assets 里，给应用内更新用。",
-        "",
-    ]
-    if "axonhub-desktop.png" in names:
-        shot = (
-            f'<img alt="AxonHub Desktop" src="{html.escape(download_url(repo, tag, "axonhub-desktop.png"), quote=True)}" width="320">'
-        )
-        parts.extend(["新增桌面版本，支持自动更新", "", f"<p>{shot}</p>", ""])
-    parts.extend(
-        [
-            f'<p align="right"><img alt="downloads@{html.escape(tag, quote=True)}" src="{html.escape(count, quote=True)}"></p>',
-            "",
-        ]
-    )
-    if desktop:
-        parts.extend(["### Desktop", "", table(repo, tag, desktop), ""])
-    parts.extend(
-        [
-            "### Server",
-            "",
-            table(repo, tag, server, [("Docker", docker), ("Homebrew", brew)]),
-            "",
-        ]
-    )
-    return "\n".join(parts).rstrip() + "\n"
+def splice(body, section):
+    block = f"{START}\n{section}\n{END}"
+    if START in body or END in body:
+        if body.count(START) != 1 or body.count(END) != 1 or body.index(START) > body.index(END):
+            raise ValueError("Ambiguous release notes markers")
+        left, tail = body.split(START)
+        return (left + block + tail.split(END)[1]).strip() + "\n"
+    return (block + "\n\n" + body).strip() + "\n"
 
 
-def splice(body: str, section: str) -> str:
-    block = f"{START}\n{section}{END}\n"
-    if START in body and END in body:
-        pre, rest = body.split(START, 1)
-        _, post = rest.split(END, 1)
-        post = post.lstrip("\n")
-        if pre.strip():
-            return pre.rstrip() + "\n\n" + block + "\n" + post
-        return block + "\n" + post
-    body = body.strip()
-    if not body:
-        return block
-    return block + "\n" + body + "\n"
-
-
-def release_view(repo: str, tag: str) -> dict:
-    out = subprocess.check_output(
-        ["gh", "release", "view", tag, "--repo", repo, "--json", "body,assets,tagName"],
-        text=True,
-    )
-    return json.loads(out)
-
-
-def release_edit(repo: str, tag: str, notes: str) -> None:
-    subprocess.run(
-        ["gh", "release", "edit", tag, "--repo", repo, "--notes-file", "-"],
-        input=notes,
-        text=True,
-        check=True,
-    )
-
-
-def main() -> int:
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True)
-    parser.add_argument("--repo", default="looplj/axonhub")
-    parser.add_argument("--assets-file", type=Path, help="Release JSON, for a dry run without gh")
-    parser.add_argument("--print", action="store_true", dest="print_notes", help="Write the notes to stdout")
+    parser.add_argument("--repo", default="tinelese/wivre")
+    parser.add_argument("--assets-file", type=Path)
+    parser.add_argument("--public-image", action="store_true")
+    parser.add_argument("--digest")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--print", action="store_true")
+    mode.add_argument("--apply", action="store_true")
     args = parser.parse_args()
-    if args.repo.count("/") != 1:
-        print(f"--repo must be owner/name, got {args.repo}", file=sys.stderr)
-        return 2
-
+    if not re.fullmatch(r"[\w.-]+/[\w.-]+", args.repo) or not re.fullmatch(r"v\d+\.\d+\.\d+(?:-beta\d+)?", args.tag):
+        parser.error("Expected owner/name and a Wivre release tag")
+    if args.digest and not re.fullmatch("sha256:[a-f0-9]{64}", args.digest):
+        parser.error("Invalid index digest")
+    if args.public_image and not args.digest:
+        parser.error("Supply the digest of the verified public index")
     if args.assets_file:
-        data = json.loads(args.assets_file.read_text())
-        if isinstance(data, list):
-            names = [item["name"] for item in data]
-            body = ""
-        else:
-            names = [item["name"] for item in data.get("assets", [])]
-            body = data.get("body") or ""
+        if args.apply:
+            parser.error("--assets-file is for preview only")
+        data = json.loads(args.assets_file.read_text(encoding="utf-8"))
     else:
-        data = release_view(args.repo, args.tag)
-        names = [item["name"] for item in data["assets"]]
-        body = data.get("body") or ""
-
-    notes = splice(body, download_section(args.repo, args.tag, names))
-    if args.print_notes or args.assets_file:
-        sys.stdout.write(notes)
-        return 0
-    release_edit(args.repo, args.tag, notes)
-    print(f"Updated the download table on {args.repo} {args.tag}")
-    return 0
+        data = json.loads(subprocess.check_output(
+            ["gh", "release", "view", args.tag, "--repo", args.repo, "--json", "body,assets,tagName"]))
+    if isinstance(data, list):
+        data = {"assets": data}
+    if data.get("tagName", data.get("tag_name", args.tag)) != args.tag:
+        parser.error("Release tag mismatch")
+    names = [asset["name"] for asset in data["assets"]]
+    if len(set(names)) != len(names):
+        parser.error("Duplicate asset names")
+    section = download_section(args.repo, args.tag, names, args.public_image, args.digest)
+    notes = splice(data.get("body") or "", section)
+    if args.apply:
+        subprocess.run(["gh", "release", "edit", args.tag, "--repo", args.repo, "--notes-file", "-"],
+                       input=notes.encode(), check=True)
+    else:
+        sys.stdout.buffer.write(notes.encode())
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    main()
