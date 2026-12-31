@@ -52,7 +52,7 @@ try {
         headings.set(location(file),new Set(ids));
         for (const target of targets) {
           const link = new URL(target);
-          assert(!link.pathname.endsWith('.md'),file+' opens a raw Markdown document '+target);
+          if (link.pathname.endsWith('.md')) errors.push(file+' opens a raw Markdown document '+target);
           if (link.hash && link.pathname.endsWith('.html')) {
             const fragment = decodeURIComponent(link.hash.slice(1));
             link.hash = '';
@@ -74,8 +74,10 @@ try {
         languages: document.querySelectorAll('.languages a').length,
         scripts: document.scripts.length,
       }));
-      assert(state.title && state.images && state.overflow === 0 && !state.scripts && !state.wrapped && !state.codeOverflow &&
-        state.languages === 8 && state.css === (width > 900 ? 'grid':'block'), file+': '+JSON.stringify(state));
+      if (!state.title || !state.images || state.overflow !== 0 || state.scripts || state.wrapped || state.codeOverflow ||
+          state.languages !== 8 || state.css !== (width > 900 ? 'grid':'block')) {
+        errors.push(file+' '+theme+' '+JSON.stringify(state));
+      }
       if (primary.has(file)) checked++;
       if (['index.html', 'docs/en/index.html','docs/zh/gateway.html','docs/en/publishing.html','docs/ja/extensions.html','docs/fr/deploy.html','docs/ru/sdk.html','plugins/examples/README.html'].includes(file)) {
         const shot = file.replaceAll('/','-').replace('.html','')+'-'+theme+'.png';
@@ -96,9 +98,9 @@ try {
     await page.waitForURL(location('docs/ru/publishing.html'));
     assert((await page.locator('article').innerText()).includes('example.provider-1.1.0.axplugin'));
   }
-  assert.deepEqual(errors,[]);
   const missing = checkedAnchors.filter(([,target,fragment]) => !headings.get(target)?.has(fragment));
-  assert.deepEqual(missing,[], 'Unresolved local anchors ' + JSON.stringify(missing.slice(0,12)));
+  errors.push(...missing.map(([file,url,id]) => file+' → '+url+'#'+id));
+  assert.deepEqual(errors,[],'Reader errors '+JSON.stringify(errors.slice(0,18)));
   const summary = {commit:process.env.GITHUB_SHA, pages:pages.length,
     primaryViewports:checked, allViewports:pages.length*2, localAnchors:checkedAnchors.length,
     locales, chapters, shots, fonts};
