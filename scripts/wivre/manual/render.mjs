@@ -31,8 +31,8 @@ function render(path, landing = false) {
   const base = relative(dir, '.') || '.';
   const locale = locales.find(l => path.startsWith('docs/' + l + '/')) || 'en';
   const selected = chapters.findIndex(k => file(locale, k) === path);
-  const source = content(landing ? "docs/index.md" : path);
-  const title = escape(titleOf(source));
+  const source = content(landing ? 'docs/index.md' : path);
+  const title = escape(titleOf(landing ? content(file('en', 'index')) : source));
   const language = locale === 'zh' ? 'zh-CN' : locale;
   const href = dest => relative(dir, dest).replace(/\.md$/, '.html');
   const links = chapters.map((k, i) => {
@@ -71,7 +71,9 @@ function render(path, landing = false) {
         token.href = token.href.replace(/\.md(?=#|$)/, '.html');
       }
     },
-  }).replace(/<table>/g, '<div class="table" tabindex="0"><table>').replace(/<\/table>/g, '</table></div>');
+  }).replace(/<table>/g, '<div class="table" tabindex="0"><table>').replace(/<\/table>/g, '</table></div>')
+    // GitHub READMEs also contain hand-authored HTML links outside Markdown tokens.
+    .replace(/(<a\s[^<>]*?href=")(?![a-z][a-z\d+.-]*:|\/\/)([^"#?]+)\.md(?=["#])/gi, '$1$2.html');
   const html = `<!doctype html>
 <html lang="${language}">
 <head>

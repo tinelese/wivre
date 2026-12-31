@@ -27,18 +27,39 @@ page.on('pageerror', e => errors.push(e.message));
 page.on('request', req => { if (!req.url().startsWith('file:')) errors.push(req.url()); });
 const shots = [];
 const location = name => pathToFileURL(join(root, name)).href;
+const pages = readdirSync(root,{recursive:true}).filter(n => n.endsWith('.html')).sort();
+const primary = new Set(['index.html', ...locales.flatMap(l => chapters.map(k => 'docs/'+l+'/'+k+'.html'))]);
+assert([...primary].every(file => pages.includes(file)));
+const checkedAnchors = [];
+const headings = new Map();
 let checked = 0;
 try {
   for (const [theme,width] of [['light',1350],['dark',360]]) {
     await page.emulateMedia({ colorScheme:theme });
     await page.setViewportSize({width,height:860});
-    for (const file of ['index.html',...locales.flatMap(l => chapters.map(k => 'docs/'+l+'/'+k+'.html'))]) {
+    for (const file of pages) {
       await page.goto(location(file));
       await page.evaluate(() => document.fonts.ready.then(() => true));
       if (file === 'index.html') {
         for (const lang of ['zh-CN','ja','ko','zh-TW']) await verifyGlyphs('.languages [lang="'+lang+'"]', lang);
       }
       if (/^docs\/(zh|ja|ko|zh-TW)\/quota\.html$/.test(file)) await verifyGlyphs('article h1', file);
+      if (theme === 'light') {
+        const {ids,targets} = await page.evaluate(() => ({
+          ids: Array.from(document.querySelectorAll('[id]'), n => n.id),
+          targets: Array.from(document.links).filter(a => a.protocol === 'file:').map(a => a.href),
+        }));
+        headings.set(location(file),new Set(ids));
+        for (const target of targets) {
+          const link = new URL(target);
+          assert(!link.pathname.endsWith('.md'),file+' opens a raw Markdown document '+target);
+          if (link.hash && link.pathname.endsWith('.html')) {
+            const fragment = decodeURIComponent(link.hash.slice(1));
+            link.hash = '';
+            checkedAnchors.push([file,link.href,fragment]);
+          }
+        }
+      }
       const state = await page.evaluate(() => ({
         title: document.querySelector('article h1')?.textContent,
         images: Array.from(document.images).every(i => i.naturalWidth > 0),
@@ -55,8 +76,8 @@ try {
       }));
       assert(state.title && state.images && state.overflow === 0 && !state.scripts && !state.wrapped && !state.codeOverflow &&
         state.languages === 8 && state.css === (width > 900 ? 'grid':'block'), file+': '+JSON.stringify(state));
-      checked++;
-      if (['index.html', 'docs/en/index.html','docs/zh/gateway.html','docs/en/publishing.html','docs/ja/extensions.html'].includes(file)) {
+      if (primary.has(file)) checked++;
+      if (['index.html', 'docs/en/index.html','docs/zh/gateway.html','docs/en/publishing.html','docs/ja/extensions.html','docs/fr/deploy.html','docs/ru/sdk.html','plugins/examples/README.html'].includes(file)) {
         const shot = file.replaceAll('/','-').replace('.html','')+'-'+theme+'.png';
         await page.screenshot({path:join(tmp,'evidence',shot)});
         shots.push(shot);
@@ -76,8 +97,11 @@ try {
     assert((await page.locator('article').innerText()).includes('example.provider-1.1.0.axplugin'));
   }
   assert.deepEqual(errors,[]);
-  const summary = {commit:process.env.GITHUB_SHA, pages:readdirSync(root,{recursive:true}).filter(n=>n.endsWith('.html')).length,
-    primaryViewports:checked, locales, chapters, shots, fonts};
+  const missing = checkedAnchors.filter(([,target,fragment]) => !headings.get(target)?.has(fragment));
+  assert.deepEqual(missing,[], 'Unresolved local anchors ' + JSON.stringify(missing.slice(0,12)));
+  const summary = {commit:process.env.GITHUB_SHA, pages:pages.length,
+    primaryViewports:checked, allViewports:pages.length*2, localAnchors:checkedAnchors.length,
+    locales, chapters, shots, fonts};
   writeFileSync(join(tmp,'evidence/guide.json'),JSON.stringify(summary,null,2)+'\n');
   console.log(summary);
 } finally {

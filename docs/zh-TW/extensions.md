@@ -62,7 +62,7 @@ wivre-plugin verify ./example.provider-1.0.0.axplugin SHA256
 
 ## 試用範例
 
-[十個範例專案](../../plugins/examples/README.md)涵蓋餘額查詢、請求掛鉤、頁面、排程工作與事件處理。離線使用時，請將 `examples.zip` 解壓縮到手冊首頁 `index.html` 所在的資料夾。建議先在測試閘道試用 `temperature-cap`。`failover-guard` 達到門檻後會停用渠道。
+[十個範例專案](../../plugins/examples/README.md)涵蓋餘額查詢、請求掛鉤、頁面、排程工作與事件處理。離線使用時，請將 `examples.zip` 解壓縮到手冊首頁 `index.html` 所在的資料夾。建議先在測試閘道試用 `temperature-cap`。`failover-guard` 達到門檻後會停用管道。
 
 ---
 
