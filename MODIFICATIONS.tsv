@@ -1372,6 +1372,7 @@ edited	frontend/tsconfig.app.json	frontend/tsconfig.app.json
 edited	frontend/tsconfig.json	frontend/tsconfig.json
 edited	frontend/vite.config.ts	frontend/vite.config.ts
 edited	go.mod	go.mod
+edited	go.sum	go.sum
 edited	integration_test/anthropic/conversation/conversation_test.go	integration_test/anthropic/conversation/conversation_test.go
 edited	integration_test/anthropic/disable_trace_thread_test.go	integration_test/anthropic/disable_trace_thread_test.go
 edited	integration_test/anthropic/go.mod	integration_test/anthropic/go.mod
