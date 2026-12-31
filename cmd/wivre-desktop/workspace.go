@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/egoist/mygo"
+	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/google/uuid"
 	"github.com/tinelese/wivre/internal/server/api"
@@ -23,7 +24,9 @@ import (
 var desktopMark, _ = ui.DecodeImage(trayColor)
 
 func localized(zh, en string) string {
-	if normalizeDesktopLanguage(mygo.App.Locale()) == "zh" {
+	// Read the same catalog locale as locales.*. mygo.App.Locale dispatches
+	// onto the native event loop and blocks before the first window opens.
+	if normalizeDesktopLanguage(i18n.Locale()) == "zh" {
 		return zh
 	}
 	return en
