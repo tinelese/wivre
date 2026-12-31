@@ -8,26 +8,26 @@ package gql
 import (
 	"context"
 	"fmt"
-	"time"
 
-	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/samber/lo"
-	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/request"
 	"github.com/tinelese/wivre/internal/ent/usagelog"
+	"github.com/tinelese/wivre/internal/pkg/xerrors"
 	"github.com/tinelese/wivre/internal/pkg/xtime"
-	"github.com/tinelese/wivre/internal/scopes"
 )
 
 // AnalyticsMetadata is the resolver for the analyticsMetadata field.
 func (r *queryResolver) AnalyticsMetadata(ctx context.Context) (*AnalyticsMetadata, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := analyticsQueryContext(ctx, nil, "")
+	if err != nil {
+		return nil, err
+	}
 	result := &AnalyticsMetadata{}
 	first, err := r.client.UsageLog.Query().Select(usagelog.FieldCreatedAt).Order(ent.Asc(usagelog.FieldCreatedAt)).First(ctx)
 	if err != nil && !ent.IsNotFound(err) {
-		return nil, err
+		return nil, analyticsReadError(err)
 	}
 	if first != nil {
 		result.EarliestTime = &first.CreatedAt
@@ -38,7 +38,7 @@ func (r *queryResolver) AnalyticsMetadata(ctx context.Context) (*AnalyticsMetada
 	if analyticsFieldRequested(ctx, "earliestActivityTime") {
 		req, err := r.client.Request.Query().Select(request.FieldCreatedAt).Order(ent.Asc(request.FieldCreatedAt)).First(ctx)
 		if err != nil && !ent.IsNotFound(err) {
-			return nil, err
+			return nil, analyticsReadError(err)
 		}
 		if req != nil && (result.EarliestActivityTime == nil || req.CreatedAt.Before(*result.EarliestActivityTime)) {
 			result.EarliestActivityTime = &req.CreatedAt
@@ -49,64 +49,46 @@ func (r *queryResolver) AnalyticsMetadata(ctx context.Context) (*AnalyticsMetada
 
 // AnalyticsOverview is the resolver for the analyticsOverview field.
 func (r *queryResolver) AnalyticsOverview(ctx context.Context, filter *AnalyticsFilter) (*AnalyticsOverview, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
-	apiKeyIDs, hasUserFilter := r.resolveFilterAPIKeyIDs(ctx, filter)
-
-	type overviewResult struct {
-		TotalRequests     int     `json:"total_requests"`
-		TotalInputTokens  int64   `json:"total_input_tokens"`
-		TotalCachedTokens int64   `json:"total_cached_tokens"`
-		TotalOutputTokens int64   `json:"total_output_tokens"`
-		TotalTokens       int64   `json:"total_tokens"`
-		PricedRecords     int     `json:"priced_records"`
-		TotalCost         float64 `json:"total_cost"`
-	}
-
-	var results []overviewResult
-
-	err := r.client.UsageLog.Query().
-		Modify(func(s *sql.Selector) {
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			s.Select(
-				sql.As(sql.Count(s.C(usagelog.FieldID)), "total_requests"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptTokens)), "total_input_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "total_cached_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "total_output_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
-				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "total_cost"),
-			)
-		}).
-		Scan(ctx, &results)
+	ctx, err := analyticsQueryContext(ctx, filter, "")
 	if err != nil {
-		return nil, fmt.Errorf("failed to get analytics overview: %w", err)
+		return nil, err
 	}
-
-	var r0 overviewResult
-	if len(results) > 0 {
-		r0 = results[0]
+	filter = analyticsAsOf(filter, xtime.UTCNow())
+	var totals analyticsRow
+	if analyticsFieldRequested(ctx, "totalRequests", "totalTokens", "totalInputTokens", "totalCachedInputTokens",
+		"totalUncachedInputTokens", "totalOutputTokens", "pricedRecords", "totalCost") {
+		var rows []analyticsRow
+		err = r.client.UsageLog.Query().Modify(func(s *sql.Selector) {
+			buildAnalyticsWhere(s, filter, false)
+			s.Select(analyticsUsageColumns(s)...)
+		}).Scan(ctx, &rows)
+		if err != nil {
+			return nil, analyticsReadError(fmt.Errorf("aggregate usage totals: %w", err))
+		}
+		if len(rows) > 0 {
+			totals = rows[0]
+		}
 	}
 	overview := &AnalyticsOverview{
-		Timezone:                 r.systemService.TimeLocation(ctx).String(),
-		TotalTokens:              safeIntFromInt64(r0.TotalTokens),
-		TotalInputTokens:         safeIntFromInt64(r0.TotalInputTokens),
-		TotalCachedInputTokens:   safeIntFromInt64(r0.TotalCachedTokens),
-		TotalUncachedInputTokens: safeIntFromInt64(r0.TotalInputTokens - r0.TotalCachedTokens),
-		TotalOutputTokens:        safeIntFromInt64(r0.TotalOutputTokens),
-		TotalRequests:            r0.TotalRequests,
-		PricedRecords:            r0.PricedRecords,
-		TotalCost:                r0.TotalCost,
+		TotalTokens:              safeIntFromInt64(totals.TotalTokens),
+		TotalInputTokens:         safeIntFromInt64(totals.InputTokens),
+		TotalCachedInputTokens:   safeIntFromInt64(totals.CachedTokens),
+		TotalUncachedInputTokens: safeIntFromInt64(totals.InputTokens - totals.CachedTokens),
+		TotalOutputTokens:        safeIntFromInt64(totals.OutputTokens),
+		TotalRequests:            totals.RequestCount,
+		PricedRecords:            totals.PricedRecords,
+		TotalCost:                totals.Cost,
+	}
+	if analyticsFieldRequested(ctx, "timezone") {
+		overview.Timezone = r.systemService.TimeLocation(ctx).String()
 	}
 	if analyticsFieldRequested(ctx, "requestVolume") {
 		counts := &DashboardOverview{RequestVolume: &RequestStats{}}
-		// The time and dimension columns are shared by usage_logs and requests.
-		// Use the selected entity's own created_at and resolved API key set.
 		err := r.queryRequestTotals(ctx, counts, nil, func(s *sql.Selector) {
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
+			buildAnalyticsWhere(s, filter, false)
 		})
 		if err != nil {
-			return nil, fmt.Errorf("failed to get analytics request volume: %w", err)
+			return nil, analyticsReadError(err)
 		}
 		overview.RequestVolume = &AnalyticsRequestVolume{Total: counts.TotalRequests, Completed: counts.CompletedRequests, Failed: counts.FailedRequests}
 	}
@@ -115,114 +97,47 @@ func (r *queryResolver) AnalyticsOverview(ctx context.Context, filter *Analytics
 
 // AnalyticsDailyStats is the resolver for the analyticsDailyStats field.
 func (r *queryResolver) AnalyticsDailyStats(ctx context.Context, filter *AnalyticsFilter) ([]*AnalyticsDailyStat, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
-	apiKeyIDs, hasUserFilter := r.resolveFilterAPIKeyIDs(ctx, filter)
-
-	loc := r.systemService.TimeLocation(ctx)
-	nowUTC := xtime.UTCNow()
-	_, offsetSeconds := nowUTC.In(loc).Zone()
-
-	// Determine the range of local calendar days to fill — 同仪表盘 parseTimeWindow 模式
-	var startDay, endDay time.Time
-	if filter != nil && filter.StartTime != nil {
-		startDay = startOfDay(*filter.StartTime, loc)
-	} else {
-		// Default: 30 days ago
-		startDay = startOfDay(nowUTC, loc).AddDate(0, 0, -29)
-	}
-
-	if filter != nil && filter.EndTime != nil {
-		endDay = startOfDay(*filter.EndTime, loc)
-	} else {
-		endDay = startOfDay(nowUTC, loc)
-	}
-
-	type dailyStats struct {
-		Date          string  `json:"date"`
-		InputTokens   int64   `json:"input_tokens"`
-		CachedTokens  int64   `json:"cached_tokens"`
-		OutputTokens  int64   `json:"output_tokens"`
-		TotalTokens   int64   `json:"total_tokens"`
-		RequestCount  int     `json:"request_count"`
-		PricedRecords int     `json:"priced_records"`
-		Cost          float64 `json:"cost"`
-	}
-
-	var results []dailyStats
-
-	err := r.client.UsageLog.Query().
-		Modify(func(s *sql.Selector) {
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			// Build dialect-specific date expression
-			createdAtCol := s.C(usagelog.FieldCreatedAt)
-			var dateExpr string
-
-			switch s.Dialect() {
-			case dialect.SQLite:
-				dateExpr = fmt.Sprintf("strftime('%%Y-%%m-%%d', datetime(substr(%s, 1, 19), '%+d seconds'))", createdAtCol, offsetSeconds)
-			case dialect.MySQL:
-				offsetStr := xtime.FormatUTCOffset(offsetSeconds)
-				dateExpr = fmt.Sprintf("DATE_FORMAT(CONVERT_TZ(%s, '+00:00', '%s'), '%%Y-%%m-%%d')", createdAtCol, offsetStr)
-			case dialect.Postgres:
-				dateExpr = fmt.Sprintf("to_char(%s AT TIME ZONE '%s', 'YYYY-MM-DD')", createdAtCol, loc.String())
-			default:
-				dateExpr = fmt.Sprintf("DATE(%s)", createdAtCol)
-			}
-
-			s.Select(
-				sql.As(dateExpr, "date"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptTokens)), "input_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
-				sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
-				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
-			).
-				GroupBy(dateExpr).
-				OrderBy("date")
-		}).
-		Scan(ctx, &results)
+	ctx, err := analyticsQueryContext(ctx, filter, "")
 	if err != nil {
-		return nil, fmt.Errorf("failed to get analytics daily stats: %w", err)
+		return nil, err
+	}
+	loc := r.systemService.TimeLocation(ctx)
+	window := analyticsDailyFilter(filter, loc, xtime.UTCNow())
+	startDay := analyticsDayLabel(*window.StartTime, loc)
+	endDay := analyticsDayLabel(*window.EndTime, loc)
+
+	var results []analyticsRow
+	err = r.client.UsageLog.Query().Modify(func(s *sql.Selector) {
+		buildAnalyticsWhere(s, &window, false)
+		dateExpr := analyticsDateExpression(s, loc, *window.StartTime, *window.EndTime)
+		s.Select(analyticsUsageColumns(s)...).AppendSelectExprAs(dateExpr, "date").GroupBy("date")
+	}).Scan(ctx, &results)
+	if err != nil {
+		return nil, analyticsReadError(err)
 	}
 
-	// Build lookup map
-	statsMap := lo.SliceToMap(results, func(item dailyStats) (string, dailyStats) {
+	statsMap := lo.SliceToMap(results, func(item analyticsRow) (string, analyticsRow) {
 		return item.Date, item
 	})
 
-	// Fill in missing dates with zero values
-	var response []*AnalyticsDailyStat
+	// Emit a bucket for each calendar date, even when it has no records.
+	response := make([]*AnalyticsDailyStat, 0, len(results))
 
 	for d := startDay; !d.After(endDay); d = d.AddDate(0, 0, 1) {
 		dateStr := d.Format("2006-01-02")
 
-		if stats, exists := statsMap[dateStr]; exists {
-			response = append(response, &AnalyticsDailyStat{
-				Date:                dateStr,
-				InputTokens:         safeIntFromInt64(stats.InputTokens),
-				CachedInputTokens:   safeIntFromInt64(stats.CachedTokens),
-				UncachedInputTokens: safeIntFromInt64(stats.InputTokens - stats.CachedTokens),
-				OutputTokens:        safeIntFromInt64(stats.OutputTokens),
-				TotalTokens:         safeIntFromInt64(stats.TotalTokens),
-				RequestCount:        stats.RequestCount,
-				PricedRecords:       stats.PricedRecords,
-				Cost:                stats.Cost,
-			})
-		} else {
-			response = append(response, &AnalyticsDailyStat{
-				Date:                dateStr,
-				InputTokens:         0,
-				CachedInputTokens:   0,
-				UncachedInputTokens: 0,
-				OutputTokens:        0,
-				TotalTokens:         0,
-				RequestCount:        0,
-				Cost:                0,
-			})
-		}
+		stats := statsMap[dateStr]
+		response = append(response, &AnalyticsDailyStat{
+			Date:                dateStr,
+			InputTokens:         safeIntFromInt64(stats.InputTokens),
+			CachedInputTokens:   safeIntFromInt64(stats.CachedTokens),
+			UncachedInputTokens: safeIntFromInt64(stats.InputTokens - stats.CachedTokens),
+			OutputTokens:        safeIntFromInt64(stats.OutputTokens),
+			TotalTokens:         safeIntFromInt64(stats.TotalTokens),
+			RequestCount:        stats.RequestCount,
+			PricedRecords:       stats.PricedRecords,
+			Cost:                stats.Cost,
+		})
 	}
 
 	return response, nil
@@ -230,34 +145,27 @@ func (r *queryResolver) AnalyticsDailyStats(ctx context.Context, filter *Analyti
 
 // AnalyticsDimensionStats is the resolver for the analyticsDimensionStats field.
 func (r *queryResolver) AnalyticsDimensionStats(ctx context.Context, filter *AnalyticsFilter, dimension string) ([]*AnalyticsDimensionStat, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
-	apiKeyIDs, hasUserFilter := r.resolveFilterAPIKeyIDs(ctx, filter)
-
-	var (
-		results []dimStats
-		err     error
-	)
-
+	ctx, err := analyticsQueryContext(ctx, filter, dimension)
+	if err != nil {
+		return nil, err
+	}
 	switch dimension {
-	case "channel":
-		results, err = r.queryChannelStats(ctx, filter, apiKeyIDs, hasUserFilter)
-	case "model":
-		results, err = r.queryModelStats(ctx, filter, apiKeyIDs, hasUserFilter)
-	case "apiKey":
-		results, err = r.queryAPIKeyStats(ctx, filter, apiKeyIDs, hasUserFilter)
-	case "user":
-		results, err = r.queryUserStats(ctx, filter, apiKeyIDs, hasUserFilter)
+	case "channel", "model", "apiKey", "user":
 	default:
-		return nil, fmt.Errorf("unsupported dimension: %s, must be one of: channel, model, apiKey, user", dimension)
+		return nil, xerrors.ValidationError("unsupported dimension, expected channel, model, apiKey or user")
+	}
+	filter = analyticsAsOf(filter, xtime.UTCNow())
+	results, err := r.queryAnalyticsDimensions(ctx, filter, dimension)
+	if err != nil {
+		return nil, analyticsReadError(err)
+	}
+	if len(results) == 0 || !analyticsFieldRequested(ctx, "tokensPerSecond", "ttftMs") {
+		return dimStatsToDimensionStats(results), nil
 	}
 
+	performanceByID, err := r.queryDimensionPerformanceStats(ctx, filter, dimension)
 	if err != nil {
-		return nil, err
-	}
-
-	performanceByID, err := r.queryDimensionPerformanceStats(ctx, filter, apiKeyIDs, hasUserFilter, dimension)
-	if err != nil {
-		return nil, err
+		return nil, analyticsReadError(err)
 	}
 
 	for i := range results {

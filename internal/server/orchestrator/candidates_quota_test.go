@@ -268,6 +268,8 @@ func TestQuotaRoutingGate_uses_request_modality_and_keeps_unknown_neutral(t *tes
 	require.Equal(t, []int{1, 2}, quotaRoutingIDs(got))
 	got, _ = gate.Filter(context.Background(), candidates, &llm.Request{Image: &llm.ImageRequest{}}, 0)
 	require.Equal(t, []int{2}, quotaRoutingIDs(got))
+	got, _ = gate.Filter(t.Context(), candidates, &llm.Request{RequestType: llm.RequestTypeImage, APIFormat: llm.APIFormatOpenAIImageEdit}, 0)
+	require.Equal(t, []int{2}, quotaRoutingIDs(got))
 }
 
 func TestSelectCandidates_returns_quota_error_only_when_gate_dropped_candidates(t *testing.T) {
@@ -405,6 +407,9 @@ func TestQuotaRoutingGate_filters_exhausted_fallback_models_and_retains_healthy_
 	require.Len(t, got[0].Models, 1)
 	require.Equal(t, "gemini-3.8-flash", got[0].Models[0].ActualModel)
 	require.Equal(t, []string{"gemini/contents"}, got[0].modelAPIFormats)
+	require.Equal(t, "gemini/contents", got[0].APIFormat)
+	require.Len(t, candidate.Models, 2, "a later request can reuse the full candidate after quota recovery")
+	require.Equal(t, []string{"anthropic/messages", "gemini/contents"}, candidate.modelAPIFormats)
 	require.Zero(t, gate.DroppedCount())
 }
 
@@ -613,11 +618,11 @@ func TestSelectCandidates_appends_pressured_candidate_without_load_balancer(t *t
 	require.Equal(t, []int{1, 2}, quotaRoutingIDs(inbound.state.ChannelModelsCandidates))
 }
 
-func TestQuotaFallbackLimit(t *testing.T) {
-	require.Zero(t, quotaFallbackLimit(nil))
-	require.Zero(t, quotaFallbackLimit(&biz.RetryPolicy{Enabled: false, MaxChannelRetries: 3}))
-	require.Zero(t, quotaFallbackLimit(&biz.RetryPolicy{Enabled: true, MaxChannelRetries: 0}))
-	require.Equal(t, 3, quotaFallbackLimit(&biz.RetryPolicy{Enabled: true, MaxChannelRetries: 3}))
+func TestChannelSwitchLimit(t *testing.T) {
+	require.Zero(t, channelSwitchLimit(nil))
+	require.Zero(t, channelSwitchLimit(&biz.RetryPolicy{Enabled: false, MaxChannelRetries: 3}))
+	require.Zero(t, channelSwitchLimit(&biz.RetryPolicy{Enabled: true, MaxChannelRetries: 0}))
+	require.Equal(t, 3, channelSwitchLimit(&biz.RetryPolicy{Enabled: true, MaxChannelRetries: 3}))
 }
 
 func TestQuotaFallbackCandidates_orders_by_priority_and_skips_duplicate_channels(t *testing.T) {
@@ -632,14 +637,18 @@ func TestQuotaFallbackCandidates_orders_by_priority_and_skips_duplicate_channels
 	second.Priority = 1
 
 	// When
-	got := quotaFallbackCandidates([]*ChannelModelsCandidate{highPriority, first, lowPriority, second}, 3)
+	candidates := []*ChannelModelsCandidate{highPriority, first, lowPriority, second}
+	distinct, limit := standbyCandidates(candidates, nil, 3)
+	got := (&LoadBalancedSelector{}).sortCandidates(context.Background(), nil, distinct, &llm.Request{Model: "model"}, limit, limit, false)
 
-	// Then priority order wins and the duplicate channel keeps its best entry.
+	// The duplicate channel keeps the best priority, even when it appeared later.
 	require.Equal(t, []int{1, 2, 3}, quotaRoutingIDs(got))
 	require.Same(t, lowPriority, got[0])
 
-	// And the retry budget caps the appended candidates.
-	require.Equal(t, []int{1}, quotaRoutingIDs(quotaFallbackCandidates([]*ChannelModelsCandidate{first, lowPriority}, 1)))
+	// Existing routes are excluded and consume only one slot per channel.
+	distinct, limit = standbyCandidates(candidates, []*ChannelModelsCandidate{first, first}, 2)
+	require.Equal(t, 1, limit)
+	require.Equal(t, []int{1, 3}, quotaRoutingIDs(distinct))
 }
 
 func quotaRoutingIDs(candidates []*ChannelModelsCandidate) []int {

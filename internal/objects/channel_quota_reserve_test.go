@@ -8,6 +8,10 @@ import (
 )
 
 func TestChannelQuotaReservePersistenceAndValidation(t *testing.T) {
+	require.Error(t, (&ChannelQuotaReserve{}).Validate())
+	require.Error(t, (&ChannelQuotaReserve{AllowMemory: true}).Validate())
+	week := 85
+	require.NoError(t, (&ChannelQuotaReserve{SevenDayPercent: &week}).Validate())
 	for _, percent := range []int{-1, 0, 1, 90, 100, 101} {
 		settings := &ChannelSettings{QuotaReserve: &ChannelQuotaReserve{FiveHourPercent: &percent, AllowMemory: true}}
 		err := settings.QuotaReserve.Validate()

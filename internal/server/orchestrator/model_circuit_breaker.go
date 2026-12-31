@@ -75,7 +75,7 @@ func (m *modelCircuitBreakerTracker) OnOutboundLlmResponse(ctx context.Context, 
 		return response, nil
 	}
 
-	m.releaseProbeLease()
+	defer m.releaseProbeLease()
 
 	channel := m.outbound.GetCurrentChannel()
 	modelID := m.outbound.GetRequestedModel()
@@ -96,17 +96,12 @@ func (m *modelCircuitBreakerTracker) OnOutboundRawError(ctx context.Context, err
 		return
 	}
 
-	// Capture whether this attempt was an active probe BEFORE releasing the lease,
-	// so RecordError can decide whether to apply exponential backoff.
+	// Keep the lease through RecordError so another probe cannot slip in
+	// before the failing attempt installs its next probe time.
 	wasProbe := m.probeActive
-	m.releaseProbeLease()
+	defer m.releaseProbeLease()
 
 	if errors.Is(err, context.Canceled) || httpclient.IsMissingGeminiCachedContent(err) {
-		return
-	}
-
-	// Local skips never reached upstream — must not count as model errors.
-	if errors.Is(err, errSkipCandidateByCircuitBreaker) {
 		return
 	}
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -642,6 +643,7 @@ var errSkipCandidateByCircuitBreaker = errors.New("skip candidate by circuit bre
 
 // PersistentOutboundTransformer wraps an outbound transformer with shared persistence state.
 type PersistentOutboundTransformer struct {
+	automaticChannelSwitches      int
 	wrapped                       transformer.Outbound
 	state                         *PersistenceState
 	outboundLlmRequestMiddlewares []pipeline.OutboundLlmRequestMiddleware
@@ -1056,25 +1058,48 @@ func (p *PersistentOutboundTransformer) HasMoreChannels() bool {
 	return p.state.CurrentCandidateIndex+1 < len(p.state.ChannelModelsCandidates)
 }
 
-// HasAlternativeChannel reports whether the retained routing plan contains a
-// later candidate backed by a different physical channel.
-func (p *PersistentOutboundTransformer) HasAlternativeChannel() bool {
+// A physical channel can appear at multiple association priorities. Its
+// aliases do not grant another switch or reset its same-channel budget.
+func (p *PersistentOutboundTransformer) nextDistinctChannelIndex() int {
 	if p.state == nil || p.state.CurrentCandidateIndex >= len(p.state.ChannelModelsCandidates) {
-		return false
+		return -1
 	}
-
-	current := p.state.ChannelModelsCandidates[p.state.CurrentCandidateIndex]
-	if current == nil || current.Channel == nil {
-		return false
+	plan := p.state.ChannelModelsCandidates
+	current := p.state.CurrentCandidateIndex
+	if plan[current] == nil || plan[current].Channel == nil {
+		return -1
 	}
-
-	for _, candidate := range p.state.ChannelModelsCandidates[p.state.CurrentCandidateIndex+1:] {
-		if candidate != nil && candidate.Channel != nil && candidate.Channel.ID != current.Channel.ID {
-			return true
+	for index := current + 1; index < len(plan); index++ {
+		candidate := plan[index]
+		if candidate == nil || candidate.Channel == nil || p.state.memoryRejectedChannels[candidate.Channel.ID] {
+			continue
+		}
+		if !slices.ContainsFunc(plan[:current+1], func(previous *ChannelModelsCandidate) bool {
+			// Explicit, non-persisted targets may have no database ID.
+			return previous != nil && previous.Channel != nil &&
+				(previous.Channel == candidate.Channel || candidate.Channel.ID != 0 && previous.Channel.ID == candidate.Channel.ID)
+		}) {
+			return index
 		}
 	}
+	return -1
+}
 
-	return false
+// HasAlternativeChannel includes the extra operator-only target.
+func (p *PersistentOutboundTransformer) HasAlternativeChannel() bool {
+	return p.nextDistinctChannelIndex() >= 0
+}
+
+// Only successful automatic switches spend the pipeline's cross-channel
+// budget. A caller without a settings snapshot owns its own pipeline options.
+func (p *PersistentOutboundTransformer) hasAutomaticAlternativeChannel() bool {
+	if p.state == nil || !p.HasMoreChannels() {
+		return false
+	}
+	if p.state.Settings != nil && p.automaticChannelSwitches >= channelSwitchLimit(&p.state.Settings.RetryPolicy) {
+		return false
+	}
+	return p.HasAlternativeChannel()
 }
 
 // resetPassThroughStreamState cancels the current attempt's fan-out goroutine (if any)
@@ -1092,106 +1117,70 @@ func (p *PersistentOutboundTransformer) resetPassThroughStreamState() {
 	p.state.RawStreamErrRef = nil
 }
 
-// NextChannel moves to the next available candidate for retry.
-// It implements the pipeline.Retryable interface.
+// NextChannel consumes the automatic switch budget only after a successful
+// transition. The pipeline enforces the configured limit.
 func (p *PersistentOutboundTransformer) NextChannel(ctx context.Context) error {
+	next := p.nextDistinctChannelIndex()
+	if next < 0 {
+		return errors.New("no more candidates available for retry")
+	}
+	leftChannel, leftModel, attempt := p.channelBeingLeft()
+	p.switchCandidate(ctx, next)
+	p.automaticChannelSwitches++
+	p.publishRequestFailover(ctx, leftChannel, leftModel, attempt, p.state.CurrentCandidate.Channel)
+	return nil
+}
+
+// NextAlternativeChannel uses the same admitted routes and cleanup as an
+// automatic switch, with independent operator control before output begins.
+func (p *PersistentOutboundTransformer) NextAlternativeChannel(ctx context.Context) error {
+	next := p.nextDistinctChannelIndex()
+	if next < 0 {
+		return errors.New("no alternative channel available")
+	}
+	previous := p.state.ChannelModelsCandidates[p.state.CurrentCandidateIndex]
+	p.switchCandidate(ctx, next)
+	candidate := p.state.CurrentCandidate
+	log.Info(ctx, "manually switching request to an alternative channel",
+		log.Int("previous_channel_id", previous.Channel.ID),
+		log.Int("channel_id", candidate.Channel.ID),
+		log.String("channel", candidate.Channel.Name),
+		log.Int("candidate_index", next),
+		log.String("api_format", candidate.APIFormat),
+	)
+	return nil
+}
+
+func (p *PersistentOutboundTransformer) switchCandidate(ctx context.Context, next int) {
 	if lifecycleOwner := streamLifecycleFromContext(ctx); lifecycleOwner != nil {
 		lifecycleOwner.waitForAccounting()
 	}
-
-	// Remember the channel being left before the index moves. The event is
-	// published only after the switch succeeds.
-	leftChannel, leftModel, attempt := p.channelBeingLeft()
-
-	// Cancel any in-flight pass-through stream goroutine from the previous attempt
-	// so it exits promptly and releases its upstream HTTP connection.
 	p.resetPassThroughStreamState()
-
-	p.state.CurrentCandidateIndex++
-	for p.state.CurrentCandidateIndex < len(p.state.ChannelModelsCandidates) && p.state.memoryRejectedChannels[p.state.ChannelModelsCandidates[p.state.CurrentCandidateIndex].Channel.ID] {
-		p.state.CurrentCandidateIndex++
-	}
-
+	p.state.CurrentCandidateIndex = next
 	p.state.CurrentModelIndex = 0
-	if p.state.CurrentCandidateIndex >= len(p.state.ChannelModelsCandidates) {
-		return errors.New("no more candidates available for retry")
-	}
-
-	// Reset request execution for the new candidate
 	p.state.RequestExec = nil
 	p.state.PassThroughApplied = false
 	p.state.responsesRejectedStatusRetryChannel = 0
 	p.state.responsesCompactionSkipChannel = 0
 	p.state.SkipRequestBodyPassThrough = false
-
-	candidate := p.state.ChannelModelsCandidates[p.state.CurrentCandidateIndex]
-	p.state.CurrentCandidate = candidate
 	p.state.StreamCompleted = false
 	p.state.OutboundStreamTerminal = streamTerminalNone
 	p.state.CleanEOFCompletionEvidence = false
+
+	candidate := p.state.ChannelModelsCandidates[next]
+	p.state.CurrentCandidate = candidate
 	p.trackCurrentChannelSelection()
-	p.refreshCandidateAPIFormat(ctx, candidate, p.state.CurrentModelIndex, p.state.LlmRequest)
+	p.refreshCandidateAPIFormat(ctx, candidate, 0, p.state.LlmRequest)
 	p.wrapped = selectOutboundForCandidate(candidate)
 
 	if log.DebugEnabled(ctx) {
-		model := candidate.Models[0].ActualModel
-		log.Debug(ctx, "switching to next channel for retry",
+		log.Debug(ctx, "switched request channel",
 			log.String("channel", candidate.Channel.Name),
-			log.String("model", model),
-			log.Int("index", p.state.CurrentCandidateIndex),
+			log.String("model", p.GetCurrentModelID()),
+			log.Int("index", next),
 			log.String("api_format", candidate.APIFormat),
 		)
 	}
-
-	p.publishRequestFailover(ctx, leftChannel, leftModel, attempt, candidate.Channel)
-
-	return nil
-}
-
-// NextAlternativeChannel skips association/model candidates for the current
-// physical channel and advances according to the already load-balanced plan.
-func (p *PersistentOutboundTransformer) NextAlternativeChannel(ctx context.Context) error {
-	if p.state == nil || p.state.CurrentCandidateIndex >= len(p.state.ChannelModelsCandidates) {
-		return errors.New("no alternative channel available")
-	}
-
-	current := p.state.ChannelModelsCandidates[p.state.CurrentCandidateIndex]
-	if current == nil || current.Channel == nil {
-		return errors.New("current channel is unavailable")
-	}
-
-	nextIndex := -1
-	for index := p.state.CurrentCandidateIndex + 1; index < len(p.state.ChannelModelsCandidates); index++ {
-		candidate := p.state.ChannelModelsCandidates[index]
-		if candidate != nil && candidate.Channel != nil && candidate.Channel.ID != current.Channel.ID {
-			nextIndex = index
-			break
-		}
-	}
-	if nextIndex < 0 {
-		return errors.New("no alternative channel available")
-	}
-
-	p.resetPassThroughStreamState()
-	p.state.CurrentCandidateIndex = nextIndex
-	p.state.CurrentModelIndex = 0
-	p.state.RequestExec = nil
-	p.state.PassThroughApplied = false
-
-	candidate := p.state.ChannelModelsCandidates[nextIndex]
-	p.state.CurrentCandidate = candidate
-	p.trackCurrentChannelSelection()
-	p.wrapped = selectOutboundForCandidate(candidate)
-
-	log.Info(ctx, "manually switching request to an alternative channel",
-		log.Int("previous_channel_id", current.Channel.ID),
-		log.Int("channel_id", candidate.Channel.ID),
-		log.String("channel", candidate.Channel.Name),
-		log.Int("candidate_index", nextIndex),
-		log.String("api_format", candidate.APIFormat),
-	)
-
-	return nil
 }
 
 // CanRetry returns true if the current channel can be retried.
@@ -1208,9 +1197,6 @@ func (p *PersistentOutboundTransformer) CanRetry(err error) bool {
 	}
 	// Local admission failures cannot be repaired by retrying upstream.
 	if isLocalAdmissionError(err) {
-		return false
-	}
-	if isQuotaReserveError(err) {
 		return false
 	}
 	if p.state.memoryTask != shared.CodexMemoryNone && isContentPolicyRefusal(err) {
@@ -1237,7 +1223,7 @@ func (p *PersistentOutboundTransformer) CanRetry(err error) bool {
 	if isModelCapacityExhausted(err) {
 		// Prefer another resource when available; a last-channel temporary
 		// overload uses the configured retry budget and exponential backoff.
-		return !p.HasAlternativeChannel() && canRetryModelCapacity(err)
+		return !p.hasAutomaticAlternativeChannel() && canRetryModelCapacity(err)
 	}
 	if p.state.CurrentCandidate.Channel != nil &&
 		hasResponsesRejectedStatusCompatibilityRetry(p.state, p.state.CurrentCandidate.Channel.ID) {
@@ -1250,14 +1236,10 @@ func (p *PersistentOutboundTransformer) CanRetry(err error) bool {
 	}
 	if status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable {
 		return !isChannelQueueError(err) && !isLocalRPMExhaustedError(err) &&
-			(!p.HasAlternativeChannel() || status == http.StatusTooManyRequests && channelRetriesOn429(p.state.CurrentCandidate.Channel)) && canRetryTransientRateLimit(err)
+			(!p.hasAutomaticAlternativeChannel() || status == http.StatusTooManyRequests && channelRetriesOn429(p.state.CurrentCandidate.Channel)) && canRetryTransientRateLimit(err)
 	}
 	if isRetryableTransportError(err) && p.state.CurrentCandidate.TraceSticky {
-		return !p.HasAlternativeChannel()
-	}
-
-	if errors.Is(err, errSkipCandidateByCircuitBreaker) {
-		return false
+		return !p.hasAutomaticAlternativeChannel()
 	}
 
 	// Empty response detection: allow same-channel retry so the pipeline can

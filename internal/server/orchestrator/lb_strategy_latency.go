@@ -42,7 +42,7 @@ func (s *LatencyAwareStrategy) Score(ctx context.Context, _ *biz.Channel, metric
 		return s.maxScore / 2
 	}
 
-	score, _, hasSignal := s.calculateScore(ctx, metrics)
+	score, hasSignal := s.calculateScore(ctx, metrics, nil)
 	if !hasSignal {
 		return s.maxScore / 2
 	}
@@ -63,7 +63,8 @@ func (s *LatencyAwareStrategy) ScoreWithDebug(ctx context.Context, channel *biz.
 		}
 	}
 
-	score, details, hasSignal := s.calculateScore(ctx, metrics)
+	details := make(map[string]any)
+	score, hasSignal := s.calculateScore(ctx, metrics, details)
 	if !hasSignal {
 		score = s.maxScore / 2
 		details["reason"] = "no_matching_latency_data"
@@ -85,25 +86,21 @@ func (s *LatencyAwareStrategy) ScoreWithDebug(ctx context.Context, channel *biz.
 	}
 }
 
-func (s *LatencyAwareStrategy) calculateScore(ctx context.Context, metrics *biz.AggregatedMetrics) (float64, map[string]any, bool) {
-	if metrics == nil {
-		return 0, map[string]any{}, false
-	}
-
+func (s *LatencyAwareStrategy) calculateScore(ctx context.Context, metrics *biz.AggregatedMetrics, details map[string]any) (float64, bool) {
 	if requestStreamFromContext(ctx) {
-		return s.calculateStreamingScore(metrics)
+		return s.calculateStreamingScore(metrics, details)
 	}
 
-	return s.calculateNonStreamingScore(metrics)
+	return s.calculateNonStreamingScore(metrics, details)
 }
 
-func (s *LatencyAwareStrategy) calculateStreamingScore(metrics *biz.AggregatedMetrics) (float64, map[string]any, bool) {
-	details := map[string]any{
-		"request_type": "streaming",
+func (s *LatencyAwareStrategy) calculateStreamingScore(metrics *biz.AggregatedMetrics, details map[string]any) (float64, bool) {
+	if details != nil {
+		details["request_type"] = "streaming"
 	}
 
 	if metrics.StreamingSampleCount == 0 {
-		return 0, details, false
+		return 0, false
 	}
 
 	firstTokenScore := clampNormalizedInverse(metrics.StreamingFirstTokenLatencyEWMA, defaultStreamingFirstTokenMaxLatencyMs)
@@ -115,32 +112,36 @@ func (s *LatencyAwareStrategy) calculateStreamingScore(metrics *biz.AggregatedMe
 
 	score := s.maxScore * (streamingFirstTokenWeight*firstTokenScore + streamingThroughputWeight*throughputScore)
 
-	details["streaming_samples"] = metrics.StreamingSampleCount
-	details["first_token_latency_ewma_ms"] = metrics.StreamingFirstTokenLatencyEWMA
-	details["tokens_per_second_ewma"] = metrics.StreamingTokensPerSecondEWMA
-	details["first_token_component"] = firstTokenScore
-	details["throughput_component"] = throughputScore
+	if details != nil {
+		details["streaming_samples"] = metrics.StreamingSampleCount
+		details["first_token_latency_ewma_ms"] = metrics.StreamingFirstTokenLatencyEWMA
+		details["tokens_per_second_ewma"] = metrics.StreamingTokensPerSecondEWMA
+		details["first_token_component"] = firstTokenScore
+		details["throughput_component"] = throughputScore
+	}
 
-	return score, details, true
+	return score, true
 }
 
-func (s *LatencyAwareStrategy) calculateNonStreamingScore(metrics *biz.AggregatedMetrics) (float64, map[string]any, bool) {
-	details := map[string]any{
-		"request_type": "non_streaming",
+func (s *LatencyAwareStrategy) calculateNonStreamingScore(metrics *biz.AggregatedMetrics, details map[string]any) (float64, bool) {
+	if details != nil {
+		details["request_type"] = "non_streaming"
 	}
 
 	if metrics.NonStreamingSampleCount == 0 {
-		return 0, details, false
+		return 0, false
 	}
 
 	latencyComponent := clampNormalizedInverse(metrics.NonStreamingLatencyEWMA, defaultNonStreamingMaxLatencyMs)
 	score := s.maxScore * latencyComponent
 
-	details["non_streaming_samples"] = metrics.NonStreamingSampleCount
-	details["latency_ewma_ms"] = metrics.NonStreamingLatencyEWMA
-	details["latency_component"] = latencyComponent
+	if details != nil {
+		details["non_streaming_samples"] = metrics.NonStreamingSampleCount
+		details["latency_ewma_ms"] = metrics.NonStreamingLatencyEWMA
+		details["latency_component"] = latencyComponent
+	}
 
-	return score, details, true
+	return score, true
 }
 
 func clampNormalizedInverse(value float64, max float64) float64 {

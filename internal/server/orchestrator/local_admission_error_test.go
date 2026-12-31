@@ -31,6 +31,8 @@ func localAdmissionCases() map[string]error {
 		"queue timeout": asChannelQueueError(ch, ErrChannelQueueTimeout),
 		"rpm":           newLocalRPMExhaustedError(ch, 1),
 		"plugin":        NewPluginOverloadedError(&llm.ResponseError{StatusCode: http.StatusTooManyRequests}),
+		"open circuit":  errSkipCandidateByCircuitBreaker,
+		"quota reserve": NewQuotaReserveError("m"),
 	}
 }
 

@@ -225,7 +225,13 @@ func (m *responsesCompactionRecoveryMiddleware) OnOutboundRawRequest(
 	// or try an unrelated candidate while preparing a same-channel retry.
 	candidate.Models = candidate.Models[state.CurrentModelIndex : state.CurrentModelIndex+1]
 	candidate.APIFormat = string(llm.APIFormatOpenAIResponse)
+	candidate.modelAPIFormats = nil
 	bridgeState := &PersistenceState{
+		quotaReserveProvider:    state.quotaReserveProvider,
+		memoryTask:              state.memoryTask,
+		OriginalModel:           state.OriginalModel,
+		LoadBalancers:           state.LoadBalancers,
+		RoutingPolicy:           state.RoutingPolicy,
 		PromptProtecter:         state.PromptProtecter,
 		compactionRecovery:      &compactionRecoveryEvidence{},
 		RawProviderRequest:      request,

@@ -207,8 +207,8 @@ func (r *mutationResolver) CreateChannel(ctx context.Context, input ent.CreateCh
 }
 
 // DuplicateChannel is the resolver for the duplicateChannel field.
-func (r *mutationResolver) DuplicateChannel(ctx context.Context, sourceID objects.GUID, input ent.CreateChannelInput) (*ent.Channel, error) {
-	return r.channelService.DuplicateChannel(ctx, sourceID.ID, input)
+func (r *mutationResolver) DuplicateChannel(ctx context.Context, sourceID objects.GUID, input ent.CreateChannelInput, expectedSourceUpdatedAt *time.Time) (*ent.Channel, error) {
+	return r.channelService.DuplicateChannelAtVersion(ctx, sourceID.ID, input, expectedSourceUpdatedAt)
 }
 
 // BulkCreateChannels is the resolver for the bulkCreateChannels field.

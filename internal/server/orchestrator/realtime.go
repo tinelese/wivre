@@ -113,6 +113,51 @@ type realtimeCandidateRoute struct {
 	endpoint objects.ChannelEndpoint
 }
 
+// A sticky selection copies its candidate, and quota admission may remove
+// individual models. Key quotes by the exact admitted route, never by the
+// candidate pointer or by the channel alone.
+type realtimeRouteKey struct {
+	channel *biz.Channel
+	entry   biz.ChannelModelEntry
+	format  string
+}
+
+type realtimeRouteIndex map[realtimeRouteKey]realtimeCandidateRoute
+
+func (index realtimeRouteIndex) register(candidate *ChannelModelsCandidate, routes []realtimeCandidateRoute) bool {
+	if len(routes) == 0 {
+		return false
+	}
+	// Quota backpressure must examine the first *routable* model. Drop any
+	// incompatible protocol, endpoint or quote before invoking the quota gate.
+	candidate.Models = make([]biz.ChannelModelEntry, 0, len(routes))
+	candidate.modelAPIFormats = make([]string, 0, len(routes))
+	for _, route := range routes {
+		key := realtimeRouteKey{candidate.Channel, route.entry, route.format}
+		// Multiple equivalent endpoints retain their original first choice.
+		if _, exists := index[key]; !exists {
+			index[key] = route
+		}
+		candidate.Models = append(candidate.Models, route.entry)
+		candidate.modelAPIFormats = append(candidate.modelAPIFormats, route.format)
+	}
+	candidate.APIFormat = candidate.modelAPIFormats[0]
+	return true
+}
+
+func (index realtimeRouteIndex) lookup(candidate *ChannelModelsCandidate) (realtimeCandidateRoute, bool) {
+	for i, entry := range candidate.Models {
+		format := candidate.APIFormat
+		if i < len(candidate.modelAPIFormats) {
+			format = candidate.modelAPIFormats[i]
+		}
+		if route, ok := index[realtimeRouteKey{candidate.Channel, entry, format}]; ok {
+			return route, true
+		}
+	}
+	return realtimeCandidateRoute{}, false
+}
+
 // Prepare deliberately completes authorization and model mapping before dialing or upgrading.
 func (s *RealtimeService) Prepare(ctx context.Context, model string, native bool) (*RealtimeTarget, error) {
 	return s.prepare(ctx, model, native, false)
@@ -147,57 +192,70 @@ func (s *RealtimeService) prepare(ctx context.Context, model string, native, tra
 		return nil, err
 	}
 	mapped := NewModelMapper().MapModel(ctx, key, model)
-	routes := make(map[*ChannelModelsCandidate][]realtimeCandidateRoute)
+	routes := make(realtimeRouteIndex)
 	eligible := func(candidate *ChannelModelsCandidate) bool {
-		candidateRoutes := s.realtimeCandidateRoutes(ctx, candidate, native, translation)
-		routes[candidate] = candidateRoutes
-		return len(candidateRoutes) > 0
+		return routes.register(candidate, s.realtimeCandidateRoutes(ctx, candidate, native, translation))
 	}
 	candidates, routingPolicy, err := s.selectCandidates(ctx, key, mapped, eligible)
 	if err != nil {
 		return nil, err
 	}
 	probeBlocked := false
+	var admissionErr error
 	for _, candidate := range candidates {
-		for _, route := range routes[candidate] {
-			probe := false
-			circuitBreakerEnabled := routingPolicy.LoadBalancerStrategy == biz.LoadBalancerStrategyCircuitBreaker && s.modelCircuitBreaker != nil
-			if circuitBreakerEnabled {
-				stats := s.modelCircuitBreaker.GetModelCircuitBreakerStats(ctx, candidate.Channel.ID, mapped)
-				if stats.State == biz.StateOpen {
-					if !s.modelCircuitBreaker.TryBeginProbe(ctx, candidate.Channel.ID, mapped) {
-						probeBlocked = true
-						continue
-					}
-					probe = true
-				}
-			}
-			if loadBalancer := s.LoadBalancers[routingPolicy.LoadBalancerStrategy]; loadBalancer != nil {
-				loadBalancer.TrackSelection(candidate)
-			}
-			clientEventsPerSecond := 0
-			if candidate.Channel.Settings != nil && candidate.Channel.Settings.Realtime != nil && candidate.Channel.Settings.Realtime.ClientEventsPerSecond != nil {
-				clientEventsPerSecond = int(*candidate.Channel.Settings.Realtime.ClientEventsPerSecond)
-			}
-			identifier := sha256.Sum256([]byte("axonhub-realtime-v1:" + key.Key + ":" + strconv.Itoa(key.UserID) + ":" + strconv.Itoa(key.ProjectID)))
-			return &RealtimeTarget{
-				HandshakeTimeout:      realtimeHandshakeTimeout(route.endpoint),
-				ClientEventsPerSecond: clientEventsPerSecond,
-				Channel:               candidate.Channel,
-				Model:                 route.entry.ActualModel,
-				ClientModel:           model,
-				RoutingModel:          mapped,
-				URL:                   route.url,
-				Price:                 route.price,
-				APIKey:                key,
-				Native:                native,
-				Translation:           translation,
-				APIFormat:             llm.APIFormat(route.format),
-				SafetyIdentifier:      hex.EncodeToString(identifier[:]),
-				CircuitBreakerEnabled: circuitBreakerEnabled,
-				CircuitBreakerProbe:   probe,
-			}, nil
+		route, ok := routes.lookup(candidate)
+		if !ok {
+			continue
 		}
+		// Selection used cached quota information. Verify the actual target
+		// before taking its probe lease or handing it to the connection handler.
+		if err := checkQuotaReserveForDispatch(ctx, candidate.Channel, &llm.Request{Model: mapped, RequestType: llm.RequestTypeRealtime}, false, s.QuotaStatusProvider); err != nil {
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			admissionErr = err
+			continue
+		}
+		probe := false
+		circuitBreakerEnabled := routingPolicy.LoadBalancerStrategy == biz.LoadBalancerStrategyCircuitBreaker && s.modelCircuitBreaker != nil
+		if circuitBreakerEnabled {
+			stats := s.modelCircuitBreaker.GetModelCircuitBreakerStats(ctx, candidate.Channel.ID, mapped)
+			if stats.State == biz.StateOpen {
+				if !s.modelCircuitBreaker.TryBeginProbe(ctx, candidate.Channel.ID, mapped) {
+					probeBlocked = true
+					continue
+				}
+				probe = true
+			}
+		}
+		if loadBalancer := s.LoadBalancers[routingPolicy.LoadBalancerStrategy]; loadBalancer != nil {
+			loadBalancer.TrackSelection(candidate)
+		}
+		clientEventsPerSecond := 0
+		if candidate.Channel.Settings != nil && candidate.Channel.Settings.Realtime != nil && candidate.Channel.Settings.Realtime.ClientEventsPerSecond != nil {
+			clientEventsPerSecond = int(*candidate.Channel.Settings.Realtime.ClientEventsPerSecond)
+		}
+		identifier := sha256.Sum256([]byte("axonhub-realtime-v1:" + key.Key + ":" + strconv.Itoa(key.UserID) + ":" + strconv.Itoa(key.ProjectID)))
+		return &RealtimeTarget{
+			HandshakeTimeout:      realtimeHandshakeTimeout(route.endpoint),
+			ClientEventsPerSecond: clientEventsPerSecond,
+			Channel:               candidate.Channel,
+			Model:                 route.entry.ActualModel,
+			ClientModel:           model,
+			RoutingModel:          mapped,
+			URL:                   route.url,
+			Price:                 route.price,
+			APIKey:                key,
+			Native:                native,
+			Translation:           translation,
+			APIFormat:             llm.APIFormat(route.format),
+			SafetyIdentifier:      hex.EncodeToString(identifier[:]),
+			CircuitBreakerEnabled: circuitBreakerEnabled,
+			CircuitBreakerProbe:   probe,
+		}, nil
+	}
+	if admissionErr != nil {
+		return nil, admissionErr
 	}
 	if probeBlocked {
 		return nil, ErrRealtimeCircuitBreakerOpen
@@ -235,8 +293,16 @@ func (s *RealtimeService) RecordRealtimeSuccessAt(ctx context.Context, target *R
 	if s.modelCircuitBreaker == nil || !target.CircuitBreakerEnabled {
 		return
 	}
-	s.ReleaseRealtimeProbe(target)
-	s.modelCircuitBreaker.RecordSuccess(ctx, target.Channel.ID, target.RoutingModel)
+	defer s.ReleaseRealtimeProbe(target)
+	// A long-running voice response can finish after a more recent failure
+	// on another connection. Preserve that failure, including races during
+	// this check, just as the HTTP dispatch guard does.
+	generation := s.modelCircuitBreaker.BeginAttempt(target.Channel.ID, target.RoutingModel)
+	stats := s.modelCircuitBreaker.GetModelCircuitBreakerStats(ctx, target.Channel.ID, target.RoutingModel)
+	if !started.IsZero() && stats.LastFailureAt.After(started) {
+		return
+	}
+	s.modelCircuitBreaker.RecordAttemptSuccess(ctx, target.Channel.ID, target.RoutingModel, generation)
 }
 
 func (s *RealtimeService) RecordRealtimeFailure(ctx context.Context, target *RealtimeTarget) {
@@ -256,7 +322,7 @@ func (s *RealtimeService) RecordRealtimeFailureAt(ctx context.Context, target *R
 		return
 	}
 	wasProbe := target.CircuitBreakerProbe
-	s.ReleaseRealtimeProbe(target)
+	defer s.ReleaseRealtimeProbe(target)
 	s.modelCircuitBreaker.RecordError(ctx, target.Channel.ID, target.RoutingModel, wasProbe)
 }
 
@@ -341,6 +407,7 @@ func (s *RealtimeService) realtimeCandidateRoutes(ctx context.Context, candidate
 				price.RequireOpenAIImageCacheRates = true
 			}
 			routes = append(routes, realtimeCandidateRoute{entry: entry, format: format, url: url, price: price, endpoint: endpoint})
+			break
 		}
 	}
 	return routes
@@ -365,8 +432,12 @@ func (s realtimeCandidateEligibilitySelector) Select(ctx context.Context, req *l
 	}
 	filtered := make([]*ChannelModelsCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
-		if s.eligible(candidate) {
-			filtered = append(filtered, candidate)
+		if candidate == nil || candidate.Channel == nil {
+			continue
+		}
+		local := *candidate
+		if s.eligible(&local) {
+			filtered = append(filtered, &local)
 		}
 	}
 	return filtered, nil
@@ -397,24 +468,41 @@ func (s *RealtimeService) selectCandidates(ctx context.Context, key *ent.APIKey,
 	if eligible != nil {
 		selector = realtimeCandidateEligibilitySelector{wrapped: selector, eligible: eligible}
 	}
+	req := &llm.Request{Model: model, RequestType: llm.RequestTypeRealtime, APIFormat: llm.APIFormatOpenAIRealtime, Stream: lo.ToPtr(true)}
+	var quotaSettings biz.QuotaRoutingSettings
+	if s.System != nil {
+		quotaSettings = s.System.QuotaRoutingSettingsOrDefault(ctx)
+	}
+	gate := NewQuotaRoutingGate(s.QuotaStatusProvider, quotaSettings)
+	var candidates []*ChannelModelsCandidate
+	var routingPolicy EffectiveRoutingPolicy
+	var err error
 	if s.System != nil && len(s.LoadBalancers) > 0 {
 		retryPolicy := s.System.RetryPolicyOrDefault(ctx)
-		routingPolicy := EffectiveRoutingPolicy{}
+		var previous PreviousChannelProvider
+		if s.Requests != nil {
+			previous = s.Requests
+		}
 		loadBalanced := WithRoutingPolicyLoadBalancedSelector(
 			selector,
 			s.LoadBalancers,
 			retryPolicy,
-			s.Requests,
+			previous,
 			key,
 			&routingPolicy,
-			NewQuotaRoutingGate(s.QuotaStatusProvider, s.System.QuotaRoutingSettingsOrDefault(ctx)),
+			gate,
 		)
-		candidates, err := loadBalanced.SelectAll(ctx, &llm.Request{Model: model, RequestType: llm.RequestTypeRealtime, APIFormat: llm.APIFormatOpenAIRealtime, Stream: lo.ToPtr(true)})
-		return candidates, routingPolicy, err
+		candidates, err = loadBalanced.SelectAll(ctx, req)
+	} else {
+		candidates, err = WithQuotaRoutingSelector(selector, gate).Select(ctx, req)
 	}
-
-	candidates, err := selector.Select(ctx, &llm.Request{Model: model, RequestType: llm.RequestTypeRealtime, APIFormat: llm.APIFormatOpenAIRealtime, Stream: lo.ToPtr(true)})
-	return candidates, EffectiveRoutingPolicy{}, err
+	if err == nil && len(candidates) == 0 && gate.DroppedCount() > 0 {
+		if gate.reserveDroppedCount > 0 {
+			return nil, routingPolicy, NewQuotaReserveError(model)
+		}
+		return nil, routingPolicy, NewQuotaExhaustedError(model)
+	}
+	return candidates, routingPolicy, err
 }
 
 func (s *RealtimeService) checkQuota(ctx context.Context, key *ent.APIKey, includeRequests ...bool) error {
@@ -1438,8 +1526,12 @@ func NewRealtimeService(params RealtimeServiceParams) *RealtimeService {
 	var loadBalancers map[string]*LoadBalancer
 	var modelCircuitBreaker *biz.ModelCircuitBreaker
 	if params.System != nil {
-		modelCircuitBreaker = biz.NewModelCircuitBreaker()
-		loadBalancers = newRealtimeLoadBalancers(params.Channels, params.ChannelLimiterManager, modelCircuitBreaker)
+		manager := params.ChannelLimiterManager
+		if manager == nil {
+			manager = NewChannelLimiterManager()
+		}
+		modelCircuitBreaker = manager.modelBreaker
+		loadBalancers = newRoutingLoadBalancers(params.Channels, manager)
 	}
 	return &RealtimeService{
 		Transport:           params.Transport,
@@ -1453,34 +1545,6 @@ func NewRealtimeService(params RealtimeServiceParams) *RealtimeService {
 		LoadBalancers:       loadBalancers,
 		QuotaStatusProvider: params.QuotaStatusProvider,
 		modelCircuitBreaker: modelCircuitBreaker,
-	}
-}
-
-func newRealtimeLoadBalancers(channels *biz.ChannelService, limiterManager *ChannelLimiterManager, modelCircuitBreaker *biz.ModelCircuitBreaker) map[string]*LoadBalancer {
-	selectionTracker := NewChannelRequestTracker()
-	rateLimitStrategy := NewRateLimitAwareStrategy(selectionTracker, limiterManager)
-
-	return map[string]*LoadBalancer{
-		biz.LoadBalancerStrategyAdaptive: NewLoadBalancer(channels, channels,
-			NewErrorAwareStrategy(),
-			NewWeightRoundRobinStrategy(),
-			NewLatencyAwareStrategy(),
-			rateLimitStrategy,
-		),
-		biz.LoadBalancerStrategyFailover: NewLoadBalancer(nil, channels,
-			NewWeightStrategy(),
-			NewRandomStrategy(),
-			rateLimitStrategy,
-		),
-		biz.LoadBalancerStrategyCircuitBreaker: NewLoadBalancer(nil, channels,
-			NewWeightStrategy(),
-			NewModelAwareCircuitBreakerStrategy(modelCircuitBreaker),
-			rateLimitStrategy,
-		),
-		biz.LoadBalancerStrategyRoundRobin: NewLoadBalancer(channels, channels,
-			NewRoundRobinStrategy(),
-			rateLimitStrategy,
-		).WithoutWeightTieBreaker().WithRoundRobinHealthFilter(NewRoundRobinHealthStrategy()).WithSharedRoundRobinCursor(limiterManager.RoundRobinCursorStore()),
 	}
 }
 

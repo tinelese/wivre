@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/cipher"
 	"crypto/rand"
@@ -1188,7 +1189,13 @@ func (a *remoteCompactionAdapter) generateCompaction(
 	}
 
 	var attemptErrors []error
-	for _, candidate := range state.ChannelModelsCandidates {
+	// The parent retains an extra channel for a manual switch. A background
+	// summary must never spend it as an automatic retry.
+	maxSwitches := channelSwitchLimit(&state.settings().RetryPolicy)
+	for index, candidate := range state.ChannelModelsCandidates {
+		if index > maxSwitches {
+			break
+		}
 		if candidate == nil || candidate.Channel == nil || candidate.Channel.Type != channel.TypeCodex || len(candidate.Models) == 0 {
 			continue
 		}
@@ -1270,6 +1277,10 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 	bridgeRequest.RawRequest = rawRequest
 
 	attemptState := &PersistenceState{
+		quotaReserveProvider:         parentState.quotaReserveProvider,
+		memoryTask:                   parentState.memoryTask,
+		LoadBalancers:                parentState.LoadBalancers,
+		RoutingPolicy:                parentState.RoutingPolicy,
 		responsesRejectedStatusRules: parentState.responsesRejectedStatusRules,
 		compactionRecovery:           parentState.compactionRecovery,
 		APIKey:                       parentState.APIKey,
@@ -1279,7 +1290,7 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 		ChannelService:               parentState.ChannelService,
 		Settings:                     parentState.Settings,
 		Proxy:                        parentState.Proxy,
-		OriginalModel:                bridgeRequest.Model,
+		OriginalModel:                cmp.Or(parentState.OriginalModel, bridgeRequest.Model),
 		RawRequest:                   rawRequest,
 		LlmRequest:                   bridgeRequest,
 		OriginalRequestStream:        bridgeRequest.Stream,
@@ -1324,6 +1335,16 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 			recoverResponsesAgentMessages(outbound, a.systemService), compatibility, azureHistory, finalizeTransportRequest(outbound),
 		}
 	}
+	// This bridge calls the executor directly. Apply the same circuit guard
+	// on initial and repeated stream openings, including singleton routes.
+	opening := []pipeline.Middleware{compatibility, azureHistory}
+	var breaker *modelCircuitBreakerTracker
+	if lb := attemptState.LoadBalancers[attemptState.RoutingPolicy.LoadBalancerStrategy]; lb != nil && lb.modelBreaker != nil {
+		breaker = &modelCircuitBreakerTracker{outbound: outbound, modelCircuitBreaker: lb.modelBreaker}
+		defer breaker.releaseProbeLease()
+		requestMiddlewares = append(requestMiddlewares, breaker)
+		opening = append(opening, breaker)
+	}
 	for _, middleware := range requestMiddlewares {
 		providerRequest, err = middleware.OnOutboundRawRequest(ctx, providerRequest)
 		if err != nil {
@@ -1339,7 +1360,7 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 		Stream:    true,
 	}
 	attemptState.Perf = perf
-	stream, executionRecord, err := a.startLocalCompactionStream(ctx, outbound, providerRequest, customizedExecutor, compatibility, azureHistory)
+	stream, executionRecord, err := a.startLocalCompactionStream(ctx, outbound, providerRequest, customizedExecutor, opening...)
 	if err != nil {
 		err = rejectedCompactionSourceError(attemptState.RawProviderRequest, err)
 		if rejected, ok := errors.AsType[*compactionSourceRejectedError](err); ok && ctx.Err() == nil {
@@ -1363,6 +1384,9 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 	chunks, err := collectLocalCompactionBridgeStream(stream, perf)
 	if err != nil {
 		err = normalizeLocalCompactionError(ctx, outbound, err)
+		if breaker != nil {
+			breaker.OnOutboundRawError(ctx, err)
+		}
 		a.markBridgeStreamFailed(ctx, executionRecord, err)
 		return "", err
 	}
@@ -1401,6 +1425,9 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 			}
 		}
 		return "", err
+	}
+	if breaker != nil {
+		_, _ = breaker.OnOutboundLlmResponse(ctx, nil)
 	}
 	a.finalizeCompactionGeneration(ctx, attemptState, executionRecord, providerRequest, responseBody, meta)
 	return summary, nil

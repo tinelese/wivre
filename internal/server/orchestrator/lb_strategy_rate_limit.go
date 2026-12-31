@@ -2,6 +2,7 @@ package orchestrator
 
 import (
 	"context"
+	"maps"
 	"time"
 
 	"github.com/tinelese/wivre/internal/log"
@@ -25,6 +26,7 @@ const queueingScoreCeiling = 0.3
 // limit are returned as rateLimitExhaustedScore so the load balancer drops them
 // to last.
 type RateLimitAwareStrategy struct {
+	snapshot       map[int]routingSnapshot
 	requestTracker *ChannelRequestTracker
 	limiterManager *ChannelLimiterManager
 	maxScore       float64
@@ -90,6 +92,12 @@ func (s *RateLimitAwareStrategy) ScoreWithDebug(ctx context.Context, channel *bi
 // Returns the final score and, if exhausted, the dimension that exhausted ("cooldown",
 // "rpm_or_tpm", or "concurrency"); empty string means not exhausted.
 func (s *RateLimitAwareStrategy) score(channel *biz.Channel, details map[string]any) (float64, string) {
+	if snapshot, ok := s.snapshot[channel.ID]; ok {
+		if details != nil {
+			maps.Copy(details, snapshot.rateDetails)
+		}
+		return snapshot.rateScore, snapshot.exhaustedBy
+	}
 	if until, cooling := s.requestTracker.GetCooldownUntil(channel.ID); cooling {
 		if details != nil {
 			details["reason"] = "channel_in_cooldown"
@@ -205,20 +213,9 @@ func (s *RateLimitAwareStrategy) scoreConcurrency(channel *biz.Channel, details 
 		return s.maxScore, false
 	}
 
-	inFlight, waiting, ok := s.limiterManager.Stats(channel.ID)
-	if !ok {
-		if details != nil {
-			details["concurrency_reason"] = "channel_has_no_limiter"
-		}
-
-		return s.maxScore, false
-	}
-
-	// Defensive: a stale entry can briefly outlive a "limit disabled" config
-	// change before the next GetOrCreate call drops it. Treat it as unlimited
-	// rather than dereferencing nil rate-limit pointers.
-	rl := channel.Settings.RateLimit
-	if rl == nil || rl.MaxConcurrent == nil || *rl.MaxConcurrent <= 0 {
+	// Avoid the shared lock when there is no configured concurrency limit.
+	// A stale limiter may still exist until the next GetOrCreate call.
+	if channel.Settings == nil || channel.Settings.RateLimit == nil || channel.Settings.RateLimit.MaxConcurrent == nil || *channel.Settings.RateLimit.MaxConcurrent <= 0 {
 		if details != nil {
 			details["concurrency_reason"] = "channel_limiter_disabled"
 		}
@@ -226,6 +223,15 @@ func (s *RateLimitAwareStrategy) scoreConcurrency(channel *biz.Channel, details 
 		return s.maxScore, false
 	}
 
+	inFlight, waiting, ok := s.limiterManager.Stats(channel.ID)
+	if !ok {
+		if details != nil {
+			details["concurrency_reason"] = "channel_has_no_limiter"
+		}
+		return s.maxScore, false
+	}
+
+	rl := channel.Settings.RateLimit
 	capacity := int(*rl.MaxConcurrent)
 
 	queueSize := 0

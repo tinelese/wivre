@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -51,6 +52,23 @@ func TestChannelQuotaRoutingModeGraphQLRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, objects.QuotaRoutingModeBackpressure, read.Settings.QuotaRoutingMode)
 
+	stale := read.UpdatedAt.Add(-time.Second)
+	channelID := objects.GUID{Type: "Channel", ID: created.ID}
+	_, err = resolver.UpdateChannel(ctx, channelID, ent.UpdateChannelInput{
+		Credentials: &objects.ChannelCredentials{APIKeys: []string{"stale"}},
+	}, &stale)
+	require.ErrorIs(t, err, biz.ErrChannelUpdatedConcurrently)
+	unchanged, err := client.Channel.Get(ctx, created.ID)
+	require.NoError(t, err)
+	require.Equal(t, read.Credentials, unchanged.Credentials)
+	_, err = resolver.DuplicateChannel(ctx, channelID, ent.CreateChannelInput{
+		Type: channel.TypeOpenai, Name: "Stale copy", Credentials: unchanged.Credentials,
+	}, &stale)
+	require.ErrorIs(t, err, biz.ErrChannelUpdatedConcurrently)
+	count, err := client.Channel.Query().Count(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
+
 	duplicated, err := resolver.DuplicateChannel(ctx, objects.GUID{Type: "Channel", ID: created.ID}, ent.CreateChannelInput{
 		Type:             channel.TypeOpenai,
 		Name:             "Quota routing duplicate",
@@ -60,7 +78,7 @@ func TestChannelQuotaRoutingModeGraphQLRoundTrip(t *testing.T) {
 		Settings: &objects.ChannelSettings{
 			QuotaRoutingMode: objects.QuotaRoutingModeBackpressure,
 		},
-	})
+	}, &read.UpdatedAt)
 	require.NoError(t, err)
 	require.Equal(t, objects.QuotaRoutingModeBackpressure, duplicated.Settings.QuotaRoutingMode)
 

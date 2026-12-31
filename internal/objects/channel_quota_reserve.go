@@ -16,6 +16,9 @@ func (r *ChannelQuotaReserve) Validate() error {
 	if r == nil {
 		return nil
 	}
+	if r.FiveHourPercent == nil && r.SevenDayPercent == nil {
+		return fmt.Errorf("quota reserve requires at least one usage threshold")
+	}
 	for _, percent := range []*int{r.FiveHourPercent, r.SevenDayPercent} {
 		if percent != nil && (*percent < 1 || *percent > 100) {
 			return fmt.Errorf("quota reserve thresholds must be between 1 and 100 percent")

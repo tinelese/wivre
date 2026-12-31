@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/tinelese/wivre/internal/authz"
+	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/ent/providerquotastatus"
 	"github.com/tinelese/wivre/internal/server/biz/provider_quota"
@@ -65,17 +66,27 @@ func quotaReserveReadRetryDelay(err error) (time.Duration, bool) {
 // share a result: a later request must observe consumption since the last one.
 // It never lists/redeems reset credits or writes periodic collection state.
 func (svc *ProviderQuotaService) CheckQuotaReserve(ctx context.Context, channelID int) (*QuotaChannelStatus, error) {
+	return svc.CheckQuotaReserveAtVersion(ctx, channelID, time.Time{})
+}
+
+// CheckQuotaReserveAtVersion keeps a pending check for one channel revision
+// from being reused by another account or a different set of thresholds.
+func (svc *ProviderQuotaService) CheckQuotaReserveAtVersion(ctx context.Context, channelID int, updatedAt time.Time) (*QuotaChannelStatus, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	result := svc.reserveChecks.DoChan(strconv.Itoa(channelID), func() (any, error) {
+	key := strconv.Itoa(channelID)
+	if !updatedAt.IsZero() {
+		key += "/" + strconv.FormatInt(updatedAt.UnixNano(), 10)
+	}
+	result := svc.reserveChecks.DoChan(key, func() (any, error) {
 		// One caller disconnecting must not cancel other callers' admission.
 		checkCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		// This internal check only receives channels already admitted by the
 		// routing plan. Inference keys need not have channel-admin read scopes.
 		return authz.RunAsHost(checkCtx, svc.db, "quota-reserve-admission", func(hostCtx context.Context) (*QuotaChannelStatus, error) {
-			return svc.checkQuotaReserve(hostCtx, channelID)
+			return svc.checkQuotaReserve(hostCtx, channelID, updatedAt)
 		})
 	})
 	select {
@@ -95,10 +106,13 @@ func (svc *ProviderQuotaService) CheckQuotaReserve(ctx context.Context, channelI
 	}
 }
 
-func (svc *ProviderQuotaService) checkQuotaReserve(ctx context.Context, channelID int) (*QuotaChannelStatus, error) {
+func (svc *ProviderQuotaService) checkQuotaReserve(ctx context.Context, channelID int, updatedAt time.Time) (*QuotaChannelStatus, error) {
 	ch, err := svc.db.Channel.Get(ctx, channelID)
 	if err != nil || ch.Status != channel.StatusEnabled || (ch.Type != channel.TypeCodex && ch.Type != channel.TypeClaudecode) {
 		return nil, errors.New("quota reserve channel is unavailable")
+	}
+	if !updatedAt.IsZero() && !ch.UpdatedAt.Equal(updatedAt) {
+		return nil, errors.New("quota reserve channel changed")
 	}
 	providerType := svc.getProviderType(ch)
 	enabled, err := svc.SystemService.IsProviderQuotaCollectionEnabled(ctx, providerType)
@@ -110,9 +124,11 @@ func (svc *ProviderQuotaService) checkQuotaReserve(ctx context.Context, channelI
 		return nil, errors.New("quota reserve usage credentials are unavailable")
 	}
 	readUsage := func() (provider_quota.QuotaData, error) {
-		if reader, ok := checker.(*provider_quota.ClaudeCodeQuotaChecker); ok {
-			// Its periodic checker sends a 1-token message to collect headers;
-			// admission must use the read-only account usage endpoint instead.
+		if reader, ok := checker.(interface {
+			CheckUsage(context.Context, *ent.Channel) (provider_quota.QuotaData, error)
+		}); ok {
+			// Claude's periodic checker sends a message. Only use the
+			// read-only account usage endpoint for admission.
 			return reader.CheckUsage(ctx, ch)
 		}
 		return checker.CheckQuota(ctx, ch)
@@ -137,7 +153,8 @@ func (svc *ProviderQuotaService) checkQuotaReserve(ctx context.Context, channelI
 	if err != nil {
 		return nil, quotaReserveCheckFailure(err)
 	}
-	data = provider_quota.NormalizeQuotaData(data)
+	// Never use the dashboard normalizer here. It clears past reset times,
+	// converting an expired measurement into an apparently undated one.
 	return &QuotaChannelStatus{
 		ProviderType: providerType,
 		Status:       providerquotastatus.Status(data.Status),

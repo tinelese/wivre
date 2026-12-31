@@ -488,12 +488,20 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 				}, nil
 			}
 
-			apiKey = ch.Credentials.APIKey
-			if apiKey == "" && len(ch.Credentials.APIKeys) > 0 {
-				apiKey = ch.Credentials.APIKeys[0]
-			}
-			if apiKey == "" && ch.Type == channel.TypeGeminiVertex && len(ch.Credentials.VertexAPIKeys) > 0 {
-				apiKey = ch.Credentials.VertexAPIKeys[0].APIKey
+			if ch.Credentials.IsOAuth() {
+				apiKey = ch.Credentials.APIKey
+			} else {
+				// Never use a disabled key for a saved channel's catalog.
+				enabled := ch.Credentials.GetEnabledAPIKeys(ch.DisabledAPIKeys)
+				for _, key := range enabled {
+					if _, bound := ch.Credentials.VertexAPIKey(key); !bound || ch.Type == channel.TypeGeminiVertex {
+						apiKey = key
+						break
+					}
+				}
+				if apiKey == "" && len(ch.Credentials.GetAllAPIKeys()) > 0 && len(ch.Credentials.VertexServiceAccounts) == 0 {
+					return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr("No enabled API key available")}, nil
+				}
 			}
 			input.ChannelType = ch.Type.String()
 			if matchesChannel {

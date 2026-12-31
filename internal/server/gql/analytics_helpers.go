@@ -3,141 +3,192 @@ package gql
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strings"
-	"time"
 
+	"entgo.io/ent/dialect"
 	"entgo.io/ent/dialect/sql"
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/samber/lo"
 
+	"github.com/tinelese/wivre/internal/authz"
+	"github.com/tinelese/wivre/internal/contexts"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/apikey"
 	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/ent/requestexecution"
 	"github.com/tinelese/wivre/internal/ent/usagelog"
+	"github.com/tinelese/wivre/internal/ent/user"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/internal/pkg/xerrors"
+	"github.com/tinelese/wivre/internal/scopes"
 	"github.com/tinelese/wivre/internal/server/biz"
 )
 
-// Avoid querying requests for clients that only ask for usage logs.
-func analyticsFieldRequested(ctx context.Context, field string) bool {
+// Direct callers expect the full result. For GraphQL, honor field selection,
+// including fragments, aliases, and conditional directives.
+func analyticsFieldRequested(ctx context.Context, fields ...string) bool {
 	if !graphql.HasOperationContext(ctx) || graphql.GetFieldContext(ctx) == nil {
 		return true
 	}
-	return slices.Contains(graphql.CollectAllFields(ctx), field)
+	return lo.Some(graphql.CollectAllFields(ctx), fields)
 }
 
-// startOfDay returns the local midnight of t in loc.
-// It keeps the loc timezone because the fill-missing-dates loop of the daily
-// statistics aggregates per local calendar day.
-func startOfDay(t time.Time, loc *time.Location) time.Time {
-	t = t.In(loc)
-	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, loc)
-}
-
-func (r *queryResolver) buildAnalyticsWhere(s *sql.Selector, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) {
-	if filter == nil {
-		return
+// Gateway analytics is system-wide. A project owner or a project read_users
+// grant cannot authorize a gateway report, even when a project header is set.
+// Delegated users need both their system grant and the plugin's grant.
+func analyticsQueryContext(ctx context.Context, filter *AnalyticsFilter, dimension string) (context.Context, error) {
+	principal, _ := authz.GetPrincipal(ctx)
+	hasScope := func(scope scopes.ScopeSlug) bool {
+		if principal.IsUser() || (principal.Type == authz.PrincipalTypePlugin && principal.UserID != nil) {
+			return scopes.UserHasScope(ctx, scope)
+		}
+		// Service accounts can be granted read_users at project level. The
+		// grant on the key cannot attest to system-wide directory access.
+		if principal.IsAPIKey() && scope == scopes.ScopeReadUsers {
+			return false
+		}
+		return authz.HasScope(ctx, scope)
 	}
+	needsUsers := dimension == "user" || (filter != nil && len(filter.UserIDs) > 0)
+	if !hasScope(scopes.ScopeReadDashboard) || (needsUsers && !hasScope(scopes.ScopeReadUsers)) {
+		return ctx, xerrors.ForbiddenError("permission denied")
+	}
+	if filter != nil {
+		if filter.StartTime != nil && filter.EndTime != nil && filter.StartTime.After(*filter.EndTime) {
+			return ctx, xerrors.ValidationError("analytics start time must not be after end time")
+		}
+		// The ID scalar parses any entity type. A valid ID from a different
+		// picker must never select an unrelated row with the same integer ID.
+		for _, group := range []struct {
+			entity string
+			ids    []*objects.GUID
+		}{
+			{ent.TypeProject, filter.ProjectIDs},
+			{ent.TypeChannel, filter.ChannelIDs},
+			{ent.TypeAPIKey, filter.APIKeyIDs},
+			{ent.TypeUser, filter.UserIDs},
+		} {
+			for _, id := range group.ids {
+				if id == nil || id.Type != group.entity || id.ID <= 0 {
+					return ctx, xerrors.ValidationError("invalid analytics " + group.entity + " ID")
+				}
+			}
+		}
+	}
+	return authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard), nil
+}
 
+// The GraphQL presenter exposes only the coded message, not the database
+// error, while retaining the cause for server-side error handling.
+func analyticsReadError(err error) error {
+	return xerrors.NewCodedError(xerrors.ErrCodeInternalServerError, "failed to load analytics").WithCause(err)
+}
+
+// Both requests and usage_logs have these indexed foreign keys and UTC
+// timestamps. Keep each row's own model and time, including mapped models,
+// requests with no usage, and usage retained after request deletion.
+func buildAnalyticsWhere(s *sql.Selector, filter *AnalyticsFilter, byUser bool) *sql.SelectTable {
+	if filter == nil {
+		filter = &AnalyticsFilter{}
+	}
 	if filter.StartTime != nil {
-		// 数据库 created_at 存 UTC，时间戳是绝对时刻，直接按 UTC 比较
 		s.Where(sql.GTE(s.C(usagelog.FieldCreatedAt), filter.StartTime.UTC()))
 	}
-
 	if filter.EndTime != nil {
 		s.Where(sql.LTE(s.C(usagelog.FieldCreatedAt), filter.EndTime.UTC()))
 	}
-
 	if len(filter.ProjectIDs) > 0 {
-		ids := lo.Map(filter.ProjectIDs, func(g *objects.GUID, _ int) int { return g.ID })
-		s.Where(sql.InInts(s.C(usagelog.FieldProjectID), ids...))
+		s.Where(sql.InInts(s.C(usagelog.FieldProjectID), objects.IntGuids(filter.ProjectIDs)...))
 	}
-
 	if len(filter.ChannelIDs) > 0 {
-		ids := lo.Map(filter.ChannelIDs, func(g *objects.GUID, _ int) int { return g.ID })
-		s.Where(sql.InInts(s.C(usagelog.FieldChannelID), ids...))
+		s.Where(sql.InInts(s.C(usagelog.FieldChannelID), objects.IntGuids(filter.ChannelIDs)...))
 	}
-
 	if len(filter.ModelIDs) > 0 {
-		vals := make([]any, len(filter.ModelIDs))
-		for i, v := range filter.ModelIDs {
-			vals[i] = v
+		models := lo.ToAnySlice(filter.ModelIDs)
+		s.Where(sql.In(s.C(usagelog.FieldModelID), models...))
+		// Retain the indexed predicate above. MySQL installations can use a
+		// case-insensitive collation, but model identifiers are exact strings.
+		if s.Dialect() == dialect.MySQL {
+			s.Where(sql.In(analyticsModelColumn(s), models...))
 		}
-		s.Where(sql.In(s.C(usagelog.FieldModelID), vals...))
+	}
+	if len(filter.APIKeyIDs) > 0 {
+		s.Where(sql.InInts(s.C(usagelog.FieldAPIKeyID), objects.IntGuids(filter.APIKeyIDs)...))
+	}
+	if !byUser && len(filter.UserIDs) == 0 {
+		return nil
 	}
 
-	// API key / user filtering:
-	// - apiKeyIDs > 0: filter by specific API keys
-	// - apiKeyIDs == 0 && hasUserFilter: user filter matched no API keys → return empty
-	// - apiKeyIDs == 0 && !hasUserFilter: no API key filter → show all
-	if len(apiKeyIDs) > 0 {
-		s.Where(sql.InInts(s.C(usagelog.FieldAPIKeyID), apiKeyIDs...))
-	} else if hasUserFilter {
-		s.Where(sql.False())
+	// Match through the key's creator, even for request totals. Both joins
+	// are many-to-one. Intersect explicit keys in SQL so a user with many
+	// keys cannot cause a large IN list or an extra directory round trip.
+	keys := sql.Table(apikey.Table).As("analytics_owner_key")
+	users := sql.Table(user.Table).As("analytics_owner")
+	s.Join(keys).On(s.C(usagelog.FieldAPIKeyID), keys.C(apikey.FieldID)).
+		On(s.C(usagelog.FieldProjectID), keys.C(apikey.FieldProjectID)).
+		Where(sql.EQ(keys.C(apikey.FieldDeletedAt), 0))
+	s.Join(users).On(keys.C(apikey.FieldUserID), users.C(user.FieldID)).
+		Where(sql.EQ(users.C(user.FieldDeletedAt), 0))
+	if len(filter.UserIDs) > 0 {
+		s.Where(sql.InInts(keys.C(apikey.FieldUserID), objects.IntGuids(filter.UserIDs)...))
 	}
+	return users
 }
 
-// resolveFilterAPIKeyIDs resolves the effective API key IDs from filter.
-// When both APIKeyIDs and UserIDs are present, returns the intersection (AND logic).
-// Returns (api key IDs, whether a user filter was applied).
-func (r *queryResolver) resolveFilterAPIKeyIDs(ctx context.Context, filter *AnalyticsFilter) ([]int, bool) {
-	if filter == nil {
-		return nil, false
+// Preserve historical totals when a key is gone. Only join names that the
+// caller can see, respecting the personal-key rule even in a system report.
+func analyticsKeyNames(ctx context.Context, s *sql.Selector) *sql.SelectTable {
+	keys := sql.Table(apikey.Table).As("analytics_key_name")
+	s.LeftJoin(keys).On(s.C(usagelog.FieldAPIKeyID), keys.C(apikey.FieldID)).
+		On(s.C(usagelog.FieldProjectID), keys.C(apikey.FieldProjectID)).
+		OnP(sql.EQ(keys.C(apikey.FieldDeletedAt), 0))
+
+	p, _ := authz.GetPrincipal(ctx)
+	if p.IsSystem() || p.IsTest() || (p.IsUser() && scopes.IsDirectOwner(ctx)) {
+		return keys
 	}
-
-	hasExplicitKeys := len(filter.APIKeyIDs) > 0
-	hasUserFilter := len(filter.UserIDs) > 0
-
-	if !hasExplicitKeys && !hasUserFilter {
-		return nil, false
-	}
-
-	// Resolve user IDs to API key IDs
-	var userKeyIDs []int
-
-	if hasUserFilter {
-		userIDs := lo.Map(filter.UserIDs, func(g *objects.GUID, _ int) int { return g.ID })
-		ids, err := r.client.APIKey.Query().
-			Where(apikey.UserIDIn(userIDs...)).
-			IDs(ctx)
-		if err != nil {
-			return nil, hasUserFilter
+	visible := []*sql.Predicate{sql.NEQ(keys.C(apikey.FieldType), apikey.TypePersonal)}
+	if viewer, ok := contexts.GetUser(ctx); ok && viewer != nil && p.UserID != nil && *p.UserID == viewer.ID {
+		if p.IsUser() || scopes.UserHasScope(ctx, scopes.ScopeReadAPIKeys) {
+			visible = append(visible, sql.EQ(keys.C(apikey.FieldUserID), viewer.ID))
 		}
-		userKeyIDs = ids
-	}
-
-	explicitKeyIDs := lo.Map(filter.APIKeyIDs, func(g *objects.GUID, _ int) int { return g.ID })
-
-	switch {
-	case hasExplicitKeys && hasUserFilter:
-		// AND logic: intersect explicit keys with user's keys
-		userKeySet := make(map[int]bool, len(userKeyIDs))
-		for _, id := range userKeyIDs {
-			userKeySet[id] = true
-		}
-		var intersection []int
-		for _, id := range explicitKeyIDs {
-			if userKeySet[id] {
-				intersection = append(intersection, id)
+		owned := lo.FilterMap(viewer.Edges.ProjectUsers, func(m *ent.UserProject, _ int) (int, bool) {
+			if m == nil || !m.IsOwner {
+				return 0, false
 			}
+			return m.ProjectID, true
+		})
+		if len(owned) > 0 {
+			visible = append(visible, sql.InInts(keys.C(apikey.FieldProjectID), owned...))
 		}
-		return intersection, true
-	case hasExplicitKeys:
-		return explicitKeyIDs, false
-	default:
-		// Only user filter
-		return userKeyIDs, true
+	}
+	s.OnP(sql.Or(visible...))
+	return keys
+}
+
+// All usage reports count a recorded zero as priced, and a missing price as
+// unknown. Keeping the same projections prevents drift between the reports.
+func analyticsUsageColumns(s *sql.Selector) []string {
+	sum := func(field, alias string) string {
+		return sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(field)), alias)
+	}
+	return []string{
+		sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
+		sum(usagelog.FieldPromptTokens, "input_tokens"),
+		sum(usagelog.FieldPromptCachedTokens, "cached_tokens"),
+		sum(usagelog.FieldCompletionTokens, "output_tokens"),
+		sum(usagelog.FieldTotalTokens, "total_tokens"),
+		sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
+		sum(usagelog.FieldTotalCost, "cost"),
 	}
 }
 
-func trimSpace(s string) string {
-	return strings.TrimSpace(s)
-}
-
-// dimStats holds aggregated dimension statistics from raw SQL queries.
-type dimStats struct {
+// analyticsRow holds the common totals and each query's optional grouping fields.
+type analyticsRow struct {
+	Date            string   `json:"date"`
+	FirstName       string   `json:"first_name"`
+	LastName        string   `json:"last_name"`
+	Email           string   `json:"email"`
 	ID              string   `json:"id"`
 	Name            string   `json:"name"`
 	RequestCount    int      `json:"request_count"`
@@ -154,6 +205,7 @@ type dimStats struct {
 // dimensionPerformanceStats contains the nullable performance measurements for one usage dimension item.
 // A nil value means the selected logs did not have a completed execution with the required metric.
 type dimensionPerformanceStats struct {
+	ID              string   `json:"id"`
 	TokensPerSecond *float64 `json:"tokens_per_second"`
 	TtftMs          *float64 `json:"ttft_ms"`
 }
@@ -163,22 +215,15 @@ type dimensionPerformanceStats struct {
 func (r *queryResolver) queryDimensionPerformanceStats(
 	ctx context.Context,
 	filter *AnalyticsFilter,
-	apiKeyIDs []int,
-	hasUserFilter bool,
 	dimension string,
 ) (map[string]dimensionPerformanceStats, error) {
-	type rawPerformanceStats struct {
-		ID              string   `json:"id"`
-		TokensPerSecond *float64 `json:"tokens_per_second"`
-		TtftMs          *float64 `json:"ttft_ms"`
-	}
-
-	var rawResults []rawPerformanceStats
+	var rawResults []dimensionPerformanceStats
 
 	err := r.client.UsageLog.Query().
 		Modify(func(s *sql.Selector) {
 			executionTable := sql.Table(requestexecution.Table).As("analytics_execution")
-			latestExecutionTable := sql.Table(requestexecution.Table).As("latest_analytics_execution")
+			d := sql.Dialect(s.Dialect())
+			latestExecutionTable := d.Table(requestexecution.Table).As("latest_analytics_execution")
 
 			s.Join(executionTable).On(
 				s.C(usagelog.FieldRequestID),
@@ -191,45 +236,21 @@ func (r *queryResolver) queryDimensionPerformanceStats(
 
 			// The correlated subquery keeps the current table's date and dimension filters on usage_logs.
 			// It only selects a single completed attempt for a request/channel pair to avoid retry double counting.
-			latestExecutionID := sql.Select(sql.Max(latestExecutionTable.C(requestexecution.FieldID))).
+			latestExecutionID := d.Select(latestExecutionTable.C(requestexecution.FieldID)).
 				From(latestExecutionTable).
 				Where(sql.And(
+					sql.ColumnsEQ(latestExecutionTable.C(requestexecution.FieldProjectID), s.C(usagelog.FieldProjectID)),
 					sql.ColumnsEQ(latestExecutionTable.C(requestexecution.FieldRequestID), s.C(usagelog.FieldRequestID)),
 					sql.ColumnsEQ(latestExecutionTable.C(requestexecution.FieldChannelID), s.C(usagelog.FieldChannelID)),
 					sql.EQ(latestExecutionTable.C(requestexecution.FieldStatus), requestexecution.StatusCompleted),
 					sql.GT(latestExecutionTable.C(requestexecution.FieldMetricsLatencyMs), 0),
-				))
-			s.Where(
-				sql.EQ(executionTable.C(requestexecution.FieldID), latestExecutionID),
-			)
+				)).
+				OrderBy(sql.Desc(latestExecutionTable.C(requestexecution.FieldCreatedAt)), sql.Desc(latestExecutionTable.C(requestexecution.FieldID))).
+				Limit(1)
+			s.Where(sql.EQ(executionTable.C(requestexecution.FieldID), latestExecutionID))
 
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			var dimensionIDColumn string
-			switch dimension {
-			case "channel":
-				dimensionIDColumn = s.C(usagelog.FieldChannelID)
-			case "model":
-				dimensionIDColumn = s.C(usagelog.FieldModelID)
-			case "apiKey":
-				s.Where(sql.NotNull(s.C(usagelog.FieldAPIKeyID)))
-				dimensionIDColumn = s.C(usagelog.FieldAPIKeyID)
-			case "user":
-				apiKeyTable := sql.Table(apikey.Table)
-				userTable := sql.Table("users")
-				s.Join(apiKeyTable).On(
-					s.C(usagelog.FieldAPIKeyID),
-					apiKeyTable.C(apikey.FieldID),
-				)
-				s.Join(userTable).On(
-					apiKeyTable.C(apikey.FieldUserID),
-					userTable.C("id"),
-				)
-				s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
-				dimensionIDColumn = userTable.C("id")
-			default:
-				return
-			}
+			users := buildAnalyticsWhere(s, filter, dimension == "user")
+			dimensionIDColumn := analyticsDimensionColumn(s, users, dimension)
 
 			// Throughput follows the requests table and biz.PerformanceRecord.Calculate:
 			// only completion_tokens count (reasoning/audio tokens are a breakdown of it), streaming
@@ -272,264 +293,80 @@ func (r *queryResolver) queryDimensionPerformanceStats(
 		return nil, fmt.Errorf("failed to get analytics performance stats by %s: %w", dimension, err)
 	}
 
-	return lo.SliceToMap(rawResults, func(item rawPerformanceStats) (string, dimensionPerformanceStats) {
-		return item.ID, dimensionPerformanceStats{
-			TokensPerSecond: item.TokensPerSecond,
-			TtftMs:          item.TtftMs,
+	return lo.KeyBy(rawResults, func(item dimensionPerformanceStats) string { return item.ID }), nil
+}
+
+func analyticsModelColumn(s *sql.Selector) string {
+	column := s.C(usagelog.FieldModelID)
+	if s.Dialect() == dialect.MySQL {
+		return "CAST(" + column + " AS BINARY)"
+	}
+	return column
+}
+
+// The dimension ID and its attribution rules are shared by usage and speed.
+func analyticsDimensionColumn(s *sql.Selector, users *sql.SelectTable, dimension string) string {
+	switch dimension {
+	case "channel":
+		return s.C(usagelog.FieldChannelID)
+	case "apiKey":
+		s.Where(sql.NotNull(s.C(usagelog.FieldAPIKeyID)))
+		return s.C(usagelog.FieldAPIKeyID)
+	case "user":
+		return users.C(user.FieldID)
+	default: // model, validated by the resolver
+		return analyticsModelColumn(s)
+	}
+}
+
+func (r *queryResolver) queryAnalyticsDimensions(ctx context.Context, filter *AnalyticsFilter, dimension string) ([]analyticsRow, error) {
+	var rows []analyticsRow
+	err := r.client.UsageLog.Query().Modify(func(s *sql.Selector) {
+		users := buildAnalyticsWhere(s, filter, dimension == "user")
+		id := analyticsDimensionColumn(s, users, dimension)
+		s.Select(analyticsUsageColumns(s)...).AppendSelectAs(id, "id").GroupBy(id)
+		add := func(column, alias string) {
+			s.AppendSelectAs(column, alias).GroupBy(column)
 		}
-	}), nil
-}
-
-func (r *queryResolver) queryChannelStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
-	type channelStatsRaw struct {
-		ChannelID     int     `json:"channel_id"`
-		Name          string  `json:"name"`
-		RequestCount  int     `json:"request_count"`
-		InputTokens   int64   `json:"input_tokens"`
-		CachedTokens  int64   `json:"cached_tokens"`
-		OutputTokens  int64   `json:"output_tokens"`
-		TotalTokens   int64   `json:"total_tokens"`
-		PricedRecords int     `json:"priced_records"`
-		Cost          float64 `json:"cost"`
-	}
-
-	var rawResults []channelStatsRaw
-
-	err := r.client.UsageLog.Query().
-		Modify(func(s *sql.Selector) {
-			channelTable := sql.Table(channel.Table)
-			s.Join(channelTable).On(
-				s.C(usagelog.FieldChannelID),
-				channelTable.C(channel.FieldID),
-			)
-			s.Where(sql.EQ(channelTable.C(channel.FieldDeletedAt), 0))
-
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			s.Select(
-				sql.As(s.C(usagelog.FieldChannelID), "channel_id"),
-				sql.As(channelTable.C(channel.FieldName), "name"),
-				sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptTokens)), "input_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
-				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
-			).
-				GroupBy(s.C(usagelog.FieldChannelID), channelTable.C(channel.FieldName)).
-				OrderBy(sql.Desc("total_tokens"))
-		}).
-		Scan(ctx, &rawResults)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get analytics stats by channel: %w", err)
-	}
-
-	results := make([]dimStats, 0, len(rawResults))
-
-	for _, raw := range rawResults {
-		results = append(results, dimStats{
-			ID:            fmt.Sprintf("%d", raw.ChannelID),
-			Name:          raw.Name,
-			RequestCount:  raw.RequestCount,
-			InputTokens:   raw.InputTokens,
-			CachedTokens:  raw.CachedTokens,
-			OutputTokens:  raw.OutputTokens,
-			TotalTokens:   raw.TotalTokens,
-			PricedRecords: raw.PricedRecords,
-			Cost:          raw.Cost,
-		})
-	}
-
-	return results, nil
-}
-
-func (r *queryResolver) queryModelStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
-	var results []dimStats
-
-	err := r.client.UsageLog.Query().
-		Modify(func(s *sql.Selector) {
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			s.Select(
-				sql.As(s.C(usagelog.FieldModelID), "id"),
-				sql.As(s.C(usagelog.FieldModelID), "name"),
-				sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptTokens)), "input_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
-				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
-			).
-				GroupBy(s.C(usagelog.FieldModelID)).
-				OrderBy(sql.Desc("total_tokens"))
-		}).
-		Scan(ctx, &results)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get analytics stats by model: %w", err)
-	}
-
-	return results, nil
-}
-
-func (r *queryResolver) queryAPIKeyStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
-	type apiKeyStatsRaw struct {
-		APIKeyID      int     `json:"api_key_id"`
-		RequestCount  int     `json:"request_count"`
-		InputTokens   int64   `json:"input_tokens"`
-		CachedTokens  int64   `json:"cached_tokens"`
-		OutputTokens  int64   `json:"output_tokens"`
-		TotalTokens   int64   `json:"total_tokens"`
-		PricedRecords int     `json:"priced_records"`
-		Cost          float64 `json:"cost"`
-	}
-
-	var rawResults []apiKeyStatsRaw
-
-	err := r.client.UsageLog.Query().
-		Where(usagelog.APIKeyIDNotNil()).
-		Modify(func(s *sql.Selector) {
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			s.Select(
-				sql.As(s.C(usagelog.FieldAPIKeyID), "api_key_id"),
-				sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptTokens)), "input_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
-				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
-			).
-				GroupBy(s.C(usagelog.FieldAPIKeyID)).
-				OrderBy(sql.Desc("total_tokens"))
-		}).
-		Scan(ctx, &rawResults)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get analytics stats by apiKey: %w", err)
-	}
-
-	var results []dimStats
-
-	if len(rawResults) > 0 {
-		akIDs := lo.Map(rawResults, func(item apiKeyStatsRaw, _ int) int { return item.APIKeyID })
-		apiKeys, qErr := r.client.APIKey.Query().Where(apikey.IDIn(akIDs...)).
-			Select(apikey.FieldID, apikey.FieldName).All(ctx)
-		if qErr != nil {
-			return nil, fmt.Errorf("failed to get API key details: %w", qErr)
+		switch dimension {
+		case "channel":
+			ch := sql.Table(channel.Table)
+			s.Join(ch).On(id, ch.C(channel.FieldID)).Where(sql.EQ(ch.C(channel.FieldDeletedAt), 0))
+			add(ch.C(channel.FieldName), "name")
+		case "apiKey":
+			keys := analyticsKeyNames(ctx, s)
+			s.AppendSelectAs(sql.Max(keys.C(apikey.FieldName)), "name")
+		case "user":
+			add(users.C(user.FieldFirstName), "first_name")
+			add(users.C(user.FieldLastName), "last_name")
+			add(users.C(user.FieldEmail), "email")
 		}
-		apiKeyMap := lo.SliceToMap(apiKeys, func(ak *ent.APIKey) (int, *ent.APIKey) { return ak.ID, ak })
-
-		for _, raw := range rawResults {
-			name := fmt.Sprintf("API Key #%d", raw.APIKeyID)
-			if ak, ok := apiKeyMap[raw.APIKeyID]; ok {
-				name = ak.Name
+		s.OrderBy(sql.Desc("total_tokens"), id)
+	}).Scan(ctx, &rows)
+	if err != nil {
+		return nil, fmt.Errorf("failed to aggregate usage by %s: %w", dimension, err)
+	}
+	for i := range rows {
+		row := &rows[i]
+		switch dimension {
+		case "model":
+			row.Name = row.ID
+		case "apiKey":
+			if row.Name == "" {
+				row.Name = "API Key #" + row.ID
 			}
-			results = append(results, dimStats{
-				ID:            fmt.Sprintf("%d", raw.APIKeyID),
-				Name:          name,
-				RequestCount:  raw.RequestCount,
-				InputTokens:   raw.InputTokens,
-				CachedTokens:  raw.CachedTokens,
-				OutputTokens:  raw.OutputTokens,
-				TotalTokens:   raw.TotalTokens,
-				PricedRecords: raw.PricedRecords,
-				Cost:          raw.Cost,
-			})
+		case "user":
+			row.Name = strings.TrimSpace(row.FirstName + " " + row.LastName)
+			if row.Name == "" {
+				row.Name = row.Email
+			}
 		}
 	}
-
-	return results, nil
+	return rows, nil
 }
 
-func (r *queryResolver) queryUserStats(ctx context.Context, filter *AnalyticsFilter, apiKeyIDs []int, hasUserFilter bool) ([]dimStats, error) {
-	type userStatsRaw struct {
-		UserID        int     `json:"user_id"`
-		FirstName     string  `json:"first_name"`
-		LastName      string  `json:"last_name"`
-		Email         string  `json:"email"`
-		RequestCount  int     `json:"request_count"`
-		InputTokens   int64   `json:"input_tokens"`
-		CachedTokens  int64   `json:"cached_tokens"`
-		OutputTokens  int64   `json:"output_tokens"`
-		TotalTokens   int64   `json:"total_tokens"`
-		PricedRecords int     `json:"priced_records"`
-		Cost          float64 `json:"cost"`
-	}
-
-	var rawResults []userStatsRaw
-
-	err := r.client.UsageLog.Query().
-		Where(usagelog.APIKeyIDNotNil()).
-		Modify(func(s *sql.Selector) {
-			apiKeyTable := sql.Table(apikey.Table)
-			userTable := sql.Table("users")
-
-			s.Join(apiKeyTable).On(
-				s.C(usagelog.FieldAPIKeyID),
-				apiKeyTable.C(apikey.FieldID),
-			)
-			s.Join(userTable).On(
-				apiKeyTable.C(apikey.FieldUserID),
-				userTable.C("id"),
-			)
-			s.Where(sql.EQ(apiKeyTable.C(apikey.FieldDeletedAt), 0))
-
-			r.buildAnalyticsWhere(s, filter, apiKeyIDs, hasUserFilter)
-
-			s.Select(
-				sql.As(userTable.C("id"), "user_id"),
-				sql.As(userTable.C("first_name"), "first_name"),
-				sql.As(userTable.C("last_name"), "last_name"),
-				sql.As(userTable.C("email"), "email"),
-				sql.As(sql.Count(s.C(usagelog.FieldID)), "request_count"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptTokens)), "input_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldPromptCachedTokens)), "cached_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldCompletionTokens)), "output_tokens"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalTokens)), "total_tokens"),
-				sql.As(sql.Count(s.C(usagelog.FieldTotalCost)), "priced_records"),
-				sql.As(fmt.Sprintf("COALESCE(SUM(%s), 0)", s.C(usagelog.FieldTotalCost)), "cost"),
-			).
-				GroupBy(
-					userTable.C("id"),
-					userTable.C("first_name"),
-					userTable.C("last_name"),
-					userTable.C("email"),
-				).
-				OrderBy(sql.Desc("total_tokens"))
-		}).
-		Scan(ctx, &rawResults)
-	if err != nil {
-		return nil, fmt.Errorf("failed to get analytics stats by user: %w", err)
-	}
-
-	results := make([]dimStats, 0, len(rawResults))
-
-	for _, raw := range rawResults {
-		userName := fmt.Sprintf("%s %s", raw.FirstName, raw.LastName)
-		userName = trimSpace(userName)
-		if userName == "" {
-			userName = raw.Email
-		}
-		results = append(results, dimStats{
-			ID:            fmt.Sprintf("%d", raw.UserID),
-			Name:          userName,
-			RequestCount:  raw.RequestCount,
-			InputTokens:   raw.InputTokens,
-			CachedTokens:  raw.CachedTokens,
-			OutputTokens:  raw.OutputTokens,
-			TotalTokens:   raw.TotalTokens,
-			PricedRecords: raw.PricedRecords,
-			Cost:          raw.Cost,
-		})
-	}
-
-	return results, nil
-}
-
-func dimStatsToDimensionStats(items []dimStats) []*AnalyticsDimensionStat {
-	return lo.Map(items, func(item dimStats, _ int) *AnalyticsDimensionStat {
+func dimStatsToDimensionStats(items []analyticsRow) []*AnalyticsDimensionStat {
+	return lo.Map(items, func(item analyticsRow, _ int) *AnalyticsDimensionStat {
 		return &AnalyticsDimensionStat{
 			ID:                item.ID,
 			Name:              item.Name,

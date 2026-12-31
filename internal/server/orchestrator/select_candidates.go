@@ -17,9 +17,9 @@ import (
 // If no valid candidates are found, it returns ErrInvalidModel to fail fast.
 func selectCandidates(inbound *PersistentInboundTransformer, quotaProvider ProviderQuotaStatusProvider) pipeline.Middleware {
 	return pipeline.OnLlmRequest("select-candidates", func(ctx context.Context, llmRequest *llm.Request) (*llm.Request, error) {
-		inbound.state.quotaReserveProvider = quotaProvider
 		// Only select candidates once
 		if len(inbound.state.ChannelModelsCandidates) > 0 {
+			inbound.state.quotaReserveProvider = quotaProvider
 			return llmRequest, nil
 		}
 
@@ -70,11 +70,15 @@ func selectCandidates(inbound *PersistentInboundTransformer, quotaProvider Provi
 		selector = WithCodexMemorySelector(selector)
 
 		if len(inbound.state.LoadBalancers) > 0 {
+			var previous PreviousChannelProvider
+			if inbound.state.RequestService != nil {
+				previous = inbound.state.RequestService
+			}
 			selector = WithRoutingPolicyLoadBalancedSelector(
 				selector,
 				inbound.state.LoadBalancers,
 				&settings.RetryPolicy,
-				inbound.state.RequestService,
+				previous,
 				inbound.state.APIKey,
 				&inbound.state.RoutingPolicy,
 				gate,
@@ -122,6 +126,7 @@ func selectCandidates(inbound *PersistentInboundTransformer, quotaProvider Provi
 		}
 
 		// Store candidates directly (no need to extract channels)
+		inbound.state.quotaReserveProvider = quotaProvider
 		inbound.state.ChannelModelsCandidates = candidates
 
 		return llmRequest, nil
