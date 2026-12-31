@@ -15,7 +15,7 @@ docker compose up -d --wait
 docker compose exec wivre wivre doctor --json
 ```
 
-Open `http://127.0.0.1:8090/` on the host and create the owner before exposing the service. For a remote server, open an SSH tunnel first. A healthy gateway can still report `isInitialized: false` until setup is complete.
+Open `http://127.0.0.1:8090/` on the host and create the owner before exposing the service. For a remote server, open an SSH tunnel first. On a healthy gateway, `doctor` can still report `isInitialized: false` until setup is complete.
 
 ```sh
 ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org

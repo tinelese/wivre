@@ -32,7 +32,7 @@ Remplacez `FILE` par le chemin du fichier téléchargé. Exécutez la commande a
 
 **En local** · Sur ordinateur comme sur Android, chaque appareil utilise sa propre adresse `127.0.0.1:18090`. Ouvrez la console dans le navigateur depuis le menu de la zone de notification. Sur Android, la passerelle fonctionne au premier plan et peut être arrêtée depuis sa notification.
 
-**À distance** · Saisissez l’adresse HTTPS de confiance avec le port et le préfixe éventuels, par exemple `https://gateway.example.org/studio`. Omettez `/v1`. Vérifiez l’identité de l’instance avant de vous connecter. L’adresse de bouclage du téléphone désigne le téléphone lui-même.
+**À distance** · Saisissez l’adresse HTTPS de confiance avec le port et le préfixe éventuels, par exemple `https://gateway.example.org/studio`. Omettez `/v1`. Vérifiez l’identité de l’instance avant de vous connecter. Sur un téléphone, `127.0.0.1` désigne le téléphone lui-même.
 
 ## Rechercher les mises à jour
 

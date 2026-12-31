@@ -65,6 +65,16 @@ wivre version --check --json
 
 `config validate` はデータベースに接続せず設定を確認します。`preview` は既知の認証情報と接続文字列をマスクします。共有前にほかの機密情報がないか確認してください。`WIVRE_*` は従来の `AXONHUB_*` や設定ファイルより優先されます。Unix の `wivre reload` には読み込み済みの設定ファイルと `server.pid_file` が必要です。再読み込みの対象は IP アクセス規則だけです。ほかの変更には再起動が必要です。
 
+## インストールスクリプト
+
+CLI をスクリプトで管理する場合は、展開先でバージョンを指定し、実際に使うユーザーとして環境に合うコマンドを実行します。`WIVRE_HOME` はデータ、`WIVRE_BIN_DIR` は実行ファイルの保存先です。インストーラーはアーカイブを検証し、ゲートウェイを停止したままにします。
+
+| Linux · macOS | Windows · PowerShell |
+|---|---|
+| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+
+オフラインでは CLI の元のアーカイブと同じリリースの `SHA256SUMS` を置いたフォルダを `WIVRE_ARTIFACT_DIR` に指定します。バージョンは明示します。同じ場所の `start`、`stop`、`restart` で管理します。`upgrade` の前に停止して[バックアップ](operations.md)し、全手順で同じディレクトリ変数を使います。
+
 ---
 
 ← [デスクトップ版と Android 版](install.md)　 · 　[Docker と Kubernetes へのデプロイ](deploy.md) →

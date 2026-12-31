@@ -32,7 +32,7 @@ Compare the result with the exact filename in `SHA256SUMS` from the same release
 
 **Local** · Desktop and Android default to `127.0.0.1:18090` on their respective devices. On desktop, use the tray menu to open the local console in your browser. Android runs the gateway as a foreground service with a stop action in its notification.
 
-**Remote** · Enter the trusted HTTPS root, including the port and any prefix, such as `https://gateway.example.org/studio`. Leave off `/v1`. Check the instance identity before signing in. A phone’s loopback address points to the phone itself.
+**Remote** · Enter the trusted HTTPS root, including the port and any prefix, such as `https://gateway.example.org/studio`. Leave off `/v1`. Check the instance identity before signing in. On a phone, `127.0.0.1` points to the phone itself.
 
 ## Check for updates
 

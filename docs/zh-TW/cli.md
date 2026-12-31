@@ -65,6 +65,16 @@ wivre version --check --json
 
 `config validate` 在本機檢查設定，不連線至資料庫。`preview` 會遮蔽已知憑證與連線字串，分享前仍需檢查其他私人資訊。`WIVRE_*` 優先於舊版 `AXONHUB_*` 及設定檔。在 Unix 上，`wivre reload` 需要已載入的設定檔及 `server.pid_file`，僅通知閘道重新載入 IP 存取規則。其他變更須重新啟動。
 
+## 使用安裝指令碼
+
+若要以指令碼管理 CLI，請在解壓縮目錄中，使用實際執行服務的帳號，指定版本並執行對應平台的指令。`WIVRE_HOME` 指定資料目錄，`WIVRE_BIN_DIR` 指定程式目錄。安裝程式驗證封存檔後，閘道仍維持停止狀態。
+
+| Linux · macOS | Windows · PowerShell |
+|---|---|
+| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+
+離線操作時，請將 `WIVRE_ARTIFACT_DIR` 指向存放 CLI 原始壓縮檔與同版 `SHA256SUMS` 的目錄，並指定版本。請使用同目錄下的 `start`、`stop`、`restart`。執行 `upgrade` 前先停止該執行個體並[備份](operations.md)。各步驟使用相同的目錄變數。
+
 ---
 
 ← [桌面版與 Android](install.md)　 · 　[Docker 與 Kubernetes 部署](deploy.md) →

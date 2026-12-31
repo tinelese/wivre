@@ -15,7 +15,7 @@ docker compose up -d --wait
 docker compose exec wivre wivre doctor --json
 ```
 
-Abre `http://127.0.0.1:8090/` en el servidor y crea la cuenta del propietario antes de permitir el acceso externo. Para un servidor remoto, abre primero un túnel SSH. Hasta completar la configuración puede aparecer `isInitialized: false` aunque el servicio funcione.
+Abre `http://127.0.0.1:8090/` en el servidor y crea la cuenta del propietario antes de permitir el acceso externo. Para un servidor remoto, abre primero un túnel SSH. Hasta completar la configuración, `doctor` puede mostrar `isInitialized: false` aunque el servicio funcione.
 
 ```sh
 ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
