@@ -653,6 +653,11 @@ func (svc *ChannelService) ListModels(ctx context.Context, input ListModelsInput
 // createChannel creates a new channel without triggering a reload.
 // This is useful for batch operations where reload should happen once at the end.
 func (svc *ChannelService) createChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error) {
+	if input.OrderingWeight != nil {
+		if err := validateChannelWeight(*input.OrderingWeight); err != nil {
+			return nil, err
+		}
+	}
 	// The xAI Subscription provider owns its URL and ignores custom endpoints.
 	// Reject channel-only Realtime input before that provider normalization so a
 	// direct biz caller cannot have an unsupported protocol silently discarded.
@@ -775,6 +780,7 @@ func (svc *ChannelService) createChannel(ctx context.Context, input ent.CreateCh
 
 	createBuilder := svc.entFromContext(ctx).Channel.Create().
 		SetType(input.Type).
+		SetNillableOrderingWeight(input.OrderingWeight).
 		SetNillableBaseURL(input.BaseURL).
 		SetNillableRemark(input.Remark).
 		SetName(input.Name).
@@ -1096,6 +1102,11 @@ func normalizeAutoDisableRules(rules []objects.APIKeyAutoDisableRule, allowDelet
 // the update is then optimistic-locked against that version and fails with
 // ErrChannelUpdatedConcurrently when the channel was updated concurrently.
 func (svc *ChannelService) UpdateChannel(ctx context.Context, id int, input *ent.UpdateChannelInput) (*ent.Channel, error) {
+	if input.OrderingWeight != nil {
+		if err := validateChannelWeight(*input.OrderingWeight); err != nil {
+			return nil, err
+		}
+	}
 	// Reject Realtime before provider normalization can discard submitted endpoints.
 	if slices.ContainsFunc(input.Endpoints, func(endpoint objects.ChannelEndpoint) bool {
 		return objects.IsRealtimeAPIFormat(endpoint.APIFormat)

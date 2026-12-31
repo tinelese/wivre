@@ -1275,7 +1275,7 @@
   "channels.filters.errors": "Errors",
   "channels.filters.open": "Filters",
   "channels.filters.retry": "Retry",
-  "channels.filters.noActivity": "No activity",
+  "channels.filters.noActivity": "No health data",
   "channels.filters.window": "Request success across the last {{count}} samples",
   "channels.filters.modelCount": "Models · {{count}}",
   "channels.tools.title": "Channel tools",

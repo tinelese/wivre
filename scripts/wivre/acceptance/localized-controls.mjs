@@ -246,6 +246,8 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   await control('model-input').fill('review-demo');
   await control('add-model').click();
   await expect(control('selected-models')).toContainText('review-demo');
+  await jump('routing');
+  await control('routing-weight').fill('65');
   await jump('reliability');
   const retries = editor.locator('#channel-retry-count');
   await retries.fill('-1');
@@ -268,7 +270,8 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   const answer = await update.json();
   assert.ok(!answer.errors && answer.data?.updateChannel?.id === channelID, 'expected a successful channel update');
   await expect(editor).not.toBeVisible();
-  const {node} = await gql('query($id:ID!){node(id:$id){... on Channel{name supportedModels settings{maxSingleChannelRetries}}}}', {id:channelID});
+  const {node} = await gql('query($id:ID!){node(id:$id){... on Channel{name supportedModels orderingWeight settings{maxSingleChannelRetries}}}}', {id:channelID});
+  assert.equal(node.orderingWeight,65);
   assert.equal(node.name, '设计工作室');
   assert.ok(node.supportedModels.includes('review-demo'));
   assert.equal(node.settings.maxSingleChannelRetries, 2);
@@ -285,6 +288,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
     await expect(credential).toHaveValue('');
   };
   await openExisting();
+  await expect(control('routing-weight')).toHaveValue('65');
   await credential.fill('fixture-append-28\nfixture-append-28');
   await control('submit-button').click();
   await expect(editor).not.toBeVisible();

@@ -21,8 +21,23 @@ type ChannelOrderingItem struct {
 	OrderingWeight int
 }
 
+func validateChannelWeight(weight int) error {
+	if weight < 0 || weight > 100 {
+		return fmt.Errorf("channel weight must be between 0 and 100")
+	}
+	return nil
+}
+
 // BulkUpdateChannelOrdering updates the ordering weight for multiple channels in a single transaction.
 func (svc *ChannelService) BulkUpdateChannelOrdering(ctx context.Context, items []*ChannelOrderingItem) ([]*ent.Channel, error) {
+	for _, item := range items {
+		if item == nil {
+			return nil, fmt.Errorf("missing channel weight update")
+		}
+		if err := validateChannelWeight(item.OrderingWeight); err != nil {
+			return nil, err
+		}
+	}
 	client := svc.entFromContext(ctx)
 
 	updatedChannels := make([]*ent.Channel, 0, len(items))
