@@ -10,6 +10,7 @@ omitted	.github/dependabot.yml	-
 added	-	.github/workflows/bounded.yml
 omitted	.github/workflows/build.yml	-
 omitted	.github/workflows/ci-changes.yml	-
+added	-	.github/workflows/cli.yml
 omitted	.github/workflows/community-plugins.yml	-
 omitted	.github/workflows/desktop-release.yml	-
 added	-	.github/workflows/device.yml
@@ -3540,6 +3541,7 @@ added	-	scripts/wivre/candidate_parts.py
 added	-	scripts/wivre/catalog-smoke.mjs
 added	-	scripts/wivre/check-linux-package.sh
 added	-	scripts/wivre/ci.sh
+added	-	scripts/wivre/cli-package.py
 added	-	scripts/wivre/compare-gateway.mjs
 added	-	scripts/wivre/desktop-smoke.py
 added	-	scripts/wivre/inventory.py
