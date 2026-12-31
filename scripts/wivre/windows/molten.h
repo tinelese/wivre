@@ -1,7 +1,7 @@
 // One clock per top-level NSIS window. The confirmation prompt may live on
 // the worker thread, so never share a mutable bitmap between the windows.
 enum { FLOW_TIMER=0x574D, FLOW_PANEL=4906, FLOW_START=232, BAND_HEIGHT=40 };
-typedef struct { float r,g,b,a; } Pigment;
+typedef struct { float r,g,b; } Pigment;
 typedef struct {
     int width,height,x,y;
     Pigment *base;
@@ -69,22 +69,21 @@ static void attachFlow(HWND root,HWND ribbon) {
     syncFlow(root,flow);
 }
 
-// All terms are in device-independent pixels. Write premultiplied BGRA on
-// Windows' desktop acrylic. Opaque mode uses the same pigment and optics.
+// The foreground tint stays opaque in the GDI buffer. Windows composites
+// the complete rounded window at a single opacity after painting.
 static inline float unit(float n) { return n<0 ? 0 : n>1 ? 1 : n; }
 static inline float fade(float n) { n=unit(n); return n*n*(3-2*n); }
 static inline float halo(float d) { return 1.0f/(1+d*d); }
 static inline float magnitude(float v) { return v<0 ? -v : v; }
 static inline float blend(float a,float b,float amount) { return a+(b-a)*amount; }
-static inline BYTE channelValue(float c,float alpha) {
-    return c<=0 ? 0 : (BYTE)((c>255 ? 255 : c)*alpha+0.5f);
+static inline BYTE channelValue(float c) {
+    return c<=0 ? 0 : (BYTE)((c>255 ? 255 : c)+0.5f);
 }
-static inline void pigmentPixel(RGBQUAD *p,Pigment c,BOOL acrylic) {
-    float a=acrylic ? unit(c.a) : 1;
-    p->rgbBlue=channelValue(c.b,a);
-    p->rgbGreen=channelValue(c.g,a);
-    p->rgbRed=channelValue(c.r,a);
-    p->rgbReserved=(BYTE)(a*255+.5f);
+static inline void pigmentPixel(RGBQUAD *p,Pigment c) {
+    p->rgbBlue=channelValue(c.b);
+    p->rgbGreen=channelValue(c.g);
+    p->rgbRed=channelValue(c.r);
+    p->rgbReserved=255;
 }
 static inline float grain(int x,int y) {
     // Static spatial grain, not temporal noise. It also breaks up banding
@@ -107,7 +106,6 @@ static inline Pigment smokedGlass(int ix,int iy,float x,float y,float width,floa
         32+13*top+40*red+18*lower+9*wash-4*seam+light,
         13+5*top+3*red+3*lower+3*wash-2*seam+light,
         18+4*top+4*red+4*lower+3*wash-2*seam+light,
-        .605f-.068f*red-.031f*wash
     };
     // A single inner bevel follows the clipped edge, never the content.
     if (dx<FRAME_SHOULDER || dy<FRAME_SHOULDER) {
@@ -119,7 +117,6 @@ static inline Pigment smokedGlass(int ix,int iy,float x,float y,float width,floa
         float rim=unit(1.45f-magnitude(edge-.62f)*1.3f);
         float shine=(.48f+top*.52f)*(rim*56+12*halo(edge*.52f));
         c.r+=shine; c.g+=shine*.58f; c.b+=shine*.49f;
-        c.a+=rim*.12f;
     }
     return c;
 }
@@ -179,7 +176,6 @@ static inline Pigment lavaVeil(Pigment c,Current a,float y,float boundary) {
     c.r+=mask*(48*plume+108*glow+43*fire)-55*shadow;
     c.g+=mask*(4*plume+23*glow+77*fire*fire)-13*shadow;
     c.b+=mask*(3*plume+3*glow+22*fire)-12*shadow;
-    c.a+=heat*.31f;
     return c;
 }
 
@@ -214,7 +210,6 @@ static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,flo
     glass.r=glass.r*(1-occlusion)+glow;
     glass.g=glass.g*(1-occlusion)+glow*(.20f+v.energy*.11f);
     glass.b=glass.b*(1-occlusion)+glow*.12f;
-    glass.a+=.2f*shine+.18f*occlusion;
     // A light-catching lower lip and dark upper recess make the empty
     // portion easy to distinguish from both its shadow and the active fill.
     float lip=unit(1-magnitude(arc-.85f));
@@ -233,7 +228,6 @@ static inline Pigment moltenGauge(Pigment glass,Emission v,float xx,float yy,flo
         glass.r=blend(glass.r,blend(28+.95f*yy,red,fill),inside);
         glass.g=blend(glass.g,blend(12+.38f*yy,green,fill),inside);
         glass.b=blend(glass.b,blend(16+.38f*yy,blue,fill),inside);
-        glass.a=blend(glass.a,fill ? 1 : .94f,inside);
     }
     return glass;
 }
@@ -274,14 +268,13 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
     if (r.right<=0 || r.bottom<=0 || FAILED(GetBufferedPaintBits(buffer,&bits,&stride)) ||
         !bits || stride<r.right) return FALSE;
     HWND root=GetAncestor(h,GA_ROOT);
-    BOOL acrylic=GetPropW(root,L"WivreAcrylic")!=NULL;
     POINT offset={0};
     MapWindowPoints(h,root,&offset,1);
     float dip=96.0f/dpi;
     RECT box;
     GetClientRect(root,&box);
     float frameW=box.right*dip,frameH=box.bottom*dip;
-    MARGINS m=margins(root);
+    int radius=min(px(FRAME_SHOULDER),min(box.right,box.bottom)/2);
     float seconds=0;
     Flow *flow=flowFor(root);
     const Pigment *base=NULL;
@@ -293,6 +286,7 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
     float length=r.right*dip,head=MulDiv(value,r.right,1000)*dip;
     for (int x=0;x<r.right;++x) {
         int ix=offset.x+x;
+        int clip=frameInset(min(ix,box.right-1-ix),radius);
         float local=(x+.5f)*dip,screen=(ix+.5f)*dip;
         Current current={0};
         Emission emission={0};
@@ -303,6 +297,10 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
         if (part==GLASS_PROGRESS) emission=moltenAt(local,seconds,head);
         for (int y=0;y<r.bottom;++y) {
             int iy=offset.y+y;
+            if (iy<clip || iy>=box.bottom-clip) {
+                bits[y*stride+x]=(RGBQUAD){0};
+                continue;
+            }
             float row=(iy+.5f)*dip;
             Pigment c=base ? base[x*r.bottom+y] : smokedGlass(ix,iy,screen,row,frameW,frameH);
             if (part==GLASS_CURRENT) {
@@ -310,9 +308,7 @@ static BOOL glassPixels(HWND h,HPAINTBUFFER buffer,int part,int value) {
                 c=lavaVeil(c,current,row*80/(r.bottom*dip),80);
             }
             if (part==GLASS_PROGRESS) c=moltenGauge(c,emission,local,(y+.5f)*dip,length,head);
-            BOOL opaque=m.cxLeftWidth>=0 && ix>=m.cxLeftWidth && ix<box.right-m.cxRightWidth &&
-                iy>=m.cyTopHeight && iy<box.bottom-m.cyBottomHeight;
-            pigmentPixel(bits+y*stride+x,c,acrylic && !opaque);
+            pigmentPixel(bits+y*stride+x,c);
         }
     }
 #ifdef WIVRE_PREVIEW

@@ -3,6 +3,7 @@
 import os
 import re
 import sys
+import shutil
 import subprocess
 from pathlib import Path
 from PIL import Image
@@ -142,5 +143,12 @@ Function WivreProgress
   WivreUI::Progress /NOUNLOAD
 FunctionEnd
 """
+# Only the same-run Windows SDK build is packaged by the hosted pipelines.
+# Cross-builds without the helper retain the rounded transparency fallback.
+if path := os.environ.get("WIVRE_GLASS_DLL"):
+    shutil.copyfile(path, script.parent / "WivreGlass.dll")
+    source = source.replace("  WivreUI::Frame /NOUNLOAD", "  WivreUI::Frame /NOUNLOAD\n  WivreGlass::Attach /NOUNLOAD")
+elif os.environ.get("GITHUB_ACTIONS") == "true":
+    raise SystemExit("Missing the Windows Composition layer for this revision")
 script.write_text(source, encoding="utf-8-sig")
 os.execv("/usr/bin/makensis", ["makensis", *sys.argv[1:]])

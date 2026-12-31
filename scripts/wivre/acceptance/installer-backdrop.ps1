@@ -27,6 +27,14 @@ public sealed class WivreBackdrop : Form {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
 
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern IntPtr GetProp(IntPtr parent,string key);
+    public static IntPtr Behind(IntPtr root) {
+        IntPtr glass=GetProp(root,"WivreBlurSurface");
+        if (glass==IntPtr.Zero) return root;
+        if (!IsWindowVisible(glass) || WindowRect(glass)!=WindowRect(root) || GetWindow(root,2)!=glass)
+            throw new InvalidOperationException("Windows Composition layer detached from the installer");
+        return glass;
+    }
     private WivreBackdrop() {
         FormBorderStyle=FormBorderStyle.None;
         ShowInTaskbar=false;
@@ -90,7 +98,7 @@ public sealed class WivreBackdrop : Form {
             board.Bounds=work;
             if (!board.Visible) board.Show();
             // Preserve focus, activation and the entire owned popup chain.
-            if (!SetWindowPos(plane,root,work.X,work.Y,work.Width,work.Height,0x0050))
+            if (!SetWindowPos(plane,Behind(root),work.X,work.Y,work.Width,work.Height,0x0050))
                 throw new InvalidOperationException("Cannot place the reference surface");
             board.Refresh();
         });
@@ -111,10 +119,11 @@ public sealed class WivreBackdrop : Form {
         Rectangle bounds=WindowRect(target);
         if (!IsWindowVisible(plate) || !WindowRect(plate).Contains(bounds))
             throw new InvalidOperationException("Reference surface does not cover the capture");
+        IntPtr last=Behind(owner);
         IntPtr next=GetWindow(target,2);
         for (int i=0;i<256 && next!=IntPtr.Zero;++i) {
             if (next==plate) return;
-            if (next!=owner && IsWindowVisible(next) && !IsIconic(next) && bounds.IntersectsWith(WindowRect(next)))
+            if (next!=owner && next!=last && IsWindowVisible(next) && !IsIconic(next) && bounds.IntersectsWith(WindowRect(next)))
                 throw new InvalidOperationException("An unrelated window entered the installer capture");
             next=GetWindow(next,2);
         }

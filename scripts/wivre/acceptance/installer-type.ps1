@@ -31,8 +31,8 @@ try {
         $big.Dispose()
     }
     $window = $sample.MainWindowHandle
-    if ([WivreWindow]::GetProp($window,'WivreAcrylic').ToInt32() -or
-        ![WivreWindow]::GetProp($window,'WivreRegion').ToInt32()) {throw 'Expected an opaque, rounded fallback'}
+    if ([WivreWindow]::GetProp($window,'WivreBlurSurface').ToInt32() -or
+        ![WivreWindow]::GetProp($window,'WivreRegion').ToInt64()) {throw 'Expected an opaque, rounded fallback'}
     Write-Output 'PASS transparency disabled, rounded solid fallback'
     & "$PSScriptRoot/installer-material.ps1" -Window $window -Prefix setup-large -Solid
     if ([WivreWindow]::GetProp($window,'WivreMotion').ToInt32()) {throw 'Ignored client animation change'}
