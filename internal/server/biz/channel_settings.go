@@ -181,6 +181,15 @@ func (i *UpdateChannelSettingsInput) Apply(base *objects.ChannelSettings) object
 // never crosses an API boundary.
 type channelExpectedVersionKey struct{}
 
+// UpdateChannelAtVersion uses the same atomic predicate as a settings patch.
+// Older clients may omit the version and retain normal update semantics.
+func (svc *ChannelService) UpdateChannelAtVersion(ctx context.Context, id int, input *ent.UpdateChannelInput, expectedUpdatedAt *time.Time) (*ent.Channel, error) {
+	if expectedUpdatedAt != nil {
+		ctx = withChannelExpectedVersion(ctx, *expectedUpdatedAt)
+	}
+	return svc.UpdateChannel(ctx, id, input)
+}
+
 // withChannelExpectedVersion returns a context whose channel updates are
 // optimistic-locked against the given version: UpdateChannel fails with
 // ErrChannelUpdatedConcurrently when the stored version differs, so the
