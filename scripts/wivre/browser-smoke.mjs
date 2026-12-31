@@ -133,10 +133,24 @@ const flows = process.argv.includes('--flows');
 const extras = publicOnly || flows || process.argv.includes('--features') || process.argv.includes('--extended');
 let browser, page, token, projectID, testKey;
 const mockKey = 'sk-qa-' + randomBytes(16).toString('hex');
+const standaloneCalls = [];
 let calls = 0;
 const upstream = serve(async (req, res) => {
   const chunks = [];
   for await (const part of req) chunks.push(part);
+  if (process.argv.includes('--showcase') && req.headers.authorization === 'Bearer ' + mockKey &&
+      ['/v1/alpha/search', '/v1/images/generations', '/v1/images/edits'].includes(req.url)) {
+    standaloneCalls.push(req.url);
+    const reject = Buffer.concat(chunks).includes('fixture-unavailable');
+    const result = req.url.endsWith('/search')
+      ? { output: 'Local search result', results: [] }
+      : { created: Math.floor(Date.now() / 1000), data: [{ b64_json: readFileSync(
+        new URL('../../frontend/public/wivre-mark.png', import.meta.url)
+      ).toString('base64') }] };
+    res.writeHead(reject ? 400 : 200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(reject ? { error: { type: 'invalid_request_error', message: 'Fixture unavailable' } } : result));
+    return;
+  }
   if (req.url != '/v1/chat/completions' || req.headers.authorization !== 'Bearer ' + mockKey) {
     res.writeHead(404);
     res.end();
@@ -693,7 +707,7 @@ try {
   }
   if (process.argv.includes('--showcase')) {
     const { captureShowcase } = await import('./acceptance/showcase.mjs');
-    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese });
+    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, standaloneCalls });
     assert.deepEqual(errors, []);
   } else if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);
