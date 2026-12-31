@@ -129,6 +129,7 @@ required = {
     "desktop-install",
     "desktop-local",
     "desktop-remote",
+    "cli",
     "mock-provider",
     "sample",
     "workspace",
