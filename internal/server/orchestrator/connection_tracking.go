@@ -78,7 +78,8 @@ func (m *channelLimiterMiddleware) OnOutboundRawRequest(ctx context.Context, req
 	// Time every acquire; fast-path (slot immediately free) acquires record ~0.
 	acquireStart := time.Now()
 
-	if err := lim.Acquire(ctx); err != nil {
+	waited, err := lim.acquire(ctx)
+	if err != nil {
 		if queueErr := asChannelQueueError(channel, err); queueErr != nil {
 			switch queueErr.Reason {
 			case channelQueueReasonFull:
@@ -100,6 +101,16 @@ func (m *channelLimiterMiddleware) OnOutboundRawRequest(ctx context.Context, req
 	}
 
 	m.metrics.ObserveQueueWait(ctx, channel, time.Since(acquireStart))
+
+	if waited {
+		// The preceding request may have consumed the reserved balance.
+		// Recheck before RPM accounting or forwarding. The slot has not
+		// been handed to the stream owner yet, so release it here on error.
+		if err := m.outbound.recheckQueuedReserve(ctx, channel); err != nil {
+			lim.Release()
+			return nil, err
+		}
+	}
 
 	slot := &limiterSlot{lim: lim}
 	m.current.Store(slot)

@@ -67,6 +67,13 @@ func NewChannelLimiter(capacity, queueSize int, timeoutMs int64) *ChannelLimiter
 //   - ErrChannelQueueTimeout when the per-channel timeout elapses while waiting
 //   - ctx.Err() when the caller's context is cancelled (overrides the timeout)
 func (l *ChannelLimiter) Acquire(ctx context.Context) error {
+	_, err := l.acquire(ctx)
+	return err
+}
+
+// acquire reports whether a successful grant came from the wait queue.
+// Elapsed time cannot reliably distinguish a queued handoff from a busy CPU.
+func (l *ChannelLimiter) acquire(ctx context.Context) (bool, error) {
 	l.mu.Lock()
 
 	// Fast path: a slot is free.
@@ -74,7 +81,7 @@ func (l *ChannelLimiter) Acquire(ctx context.Context) error {
 		l.inFlight++
 		l.mu.Unlock()
 
-		return nil
+		return false, nil
 	}
 
 	// Capacity exhausted. A bounded queue (queueSize > 0) rejects once full; an
@@ -82,7 +89,7 @@ func (l *ChannelLimiter) Acquire(ctx context.Context) error {
 	if l.queueSize > 0 && l.waiters.Len() >= l.queueSize {
 		l.mu.Unlock()
 
-		return ErrChannelQueueFull
+		return false, ErrChannelQueueFull
 	}
 
 	req := &slotReq{ch: make(chan struct{})}
@@ -100,7 +107,7 @@ func (l *ChannelLimiter) Acquire(ctx context.Context) error {
 	select {
 	case <-req.ch:
 		// Release transferred slot ownership directly; inFlight already accounts for us.
-		return nil
+		return true, nil
 
 	case <-waitCtx.Done():
 		// Resolve the race between cancellation and a concurrent grant.
@@ -119,10 +126,10 @@ func (l *ChannelLimiter) Acquire(ctx context.Context) error {
 
 		// Distinguish per-channel queue timeout from caller-side cancellation.
 		if l.timeout > 0 && errors.Is(waitCtx.Err(), context.DeadlineExceeded) && ctx.Err() == nil {
-			return ErrChannelQueueTimeout
+			return false, ErrChannelQueueTimeout
 		}
 
-		return ctx.Err()
+		return false, ctx.Err()
 	}
 }
 

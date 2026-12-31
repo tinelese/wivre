@@ -2667,6 +2667,7 @@ edited	internal/server/orchestrator/candidates_tools_only_test.go	internal/serve
 edited	internal/server/orchestrator/candidates_web_search.go	internal/server/orchestrator/candidates_web_search.go
 edited	internal/server/orchestrator/candidates_web_search_test.go	internal/server/orchestrator/candidates_web_search_test.go
 edited	internal/server/orchestrator/channel_help_test.go	internal/server/orchestrator/channel_help_test.go
+edited	internal/server/orchestrator/channel_limiter.go	internal/server/orchestrator/channel_limiter.go
 edited	internal/server/orchestrator/channel_limiter_manager.go	internal/server/orchestrator/channel_limiter_manager.go
 edited	internal/server/orchestrator/channel_limiter_manager_test.go	internal/server/orchestrator/channel_limiter_manager_test.go
 edited	internal/server/orchestrator/channel_limiter_metrics.go	internal/server/orchestrator/channel_limiter_metrics.go

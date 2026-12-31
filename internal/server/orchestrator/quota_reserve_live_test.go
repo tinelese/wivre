@@ -202,3 +202,104 @@ func TestQuotaReserveLiveAdmission(t *testing.T) {
 	require.NoError(t, checkQuotaReserveForDispatch(t.Context(), ch, req, false, provider))
 	require.Equal(t, 1, provider.calls, "disabled reserves do not add upstream calls")
 }
+
+func TestQueuedReserveRechecksOnlyAfterHandoff(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		queue bool
+		usage float64
+		code  string
+	}{
+		{name: "immediate grant", usage: .99},
+		{name: "below threshold", queue: true, usage: .79},
+		{name: "threshold reached while waiting", queue: true, usage: .80, code: "quota_reserve_reached"},
+		{name: "no current reading", queue: true, usage: -1, code: "quota_reserve_unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			ch := channelWithLimit(1, "queued", 1, 2)
+			ch.Type = channel.TypeCodex
+			ch.Settings.QuotaReserve = &objects.ChannelQuotaReserve{FiveHourPercent: lo.ToPtr(80)}
+			provider := &liveQuotaProvider{status: quotaStickyOnlyStatus()}
+			provider.status.Limits[0].UsageRatio = .50
+			out := newTestOutbound(ch)
+			out.state.quotaReserveProvider = provider
+			out.state.LlmRequest = &llm.Request{Model: "fixture"}
+			require.NoError(t, checkQuotaReserveForDispatch(ctx, ch, out.state.LlmRequest, false, provider))
+			require.Equal(t, 1, provider.calls)
+			mgr := NewChannelLimiterManager()
+			m := withChannelLimiter(out, mgr, nil).(*channelLimiterMiddleware)
+			lim := mgr.GetOrCreate(ch)
+			if tc.queue {
+				require.NoError(t, lim.Acquire(ctx))
+			}
+			done := make(chan error, 1)
+			go func() {
+				_, err := m.OnOutboundRawRequest(ctx, &httpclient.Request{})
+				done <- err
+			}()
+			if tc.queue {
+				require.Eventually(t, func() bool {
+					_, waiting := lim.Stats()
+					return waiting == 1
+				}, 3*time.Second, time.Millisecond)
+				// Release signals the waiter after the usage has changed.
+				provider.status.Limits[0].UsageRatio = tc.usage
+				lim.Release()
+			}
+			err := <-done
+			if tc.code == "" {
+				require.NoError(t, err)
+				require.NotNil(t, m.current.Load())
+				m.releaseCurrent(ctx)
+			} else {
+				var rejected *llm.ResponseError
+				require.ErrorAs(t, err, &rejected)
+				require.Equal(t, tc.code, rejected.Detail.Code)
+				require.True(t, isLocalAdmissionError(err))
+				require.False(t, out.CanRetry(err))
+				require.Nil(t, m.current.Load())
+			}
+			wantCalls := 1
+			if tc.queue {
+				wantCalls++
+			}
+			require.Equal(t, wantCalls, provider.calls)
+			// A later error hook may run, but must not release a successor's slot.
+			require.NoError(t, lim.Acquire(ctx))
+			m.OnOutboundRawError(ctx, err)
+			inFlight, waiting := lim.Stats()
+			require.Equal(t, 1, inFlight)
+			require.Zero(t, waiting)
+			lim.Release()
+		})
+	}
+}
+
+func TestQueuedRequestSeesReserveEnabledWhileWaiting(t *testing.T) {
+	ctx, client := setupTest(t)
+	svc := newTestChannelServiceForChannels(client)
+	makeChannel := func(version time.Time) *biz.Channel {
+		ch := channelWithLimit(1, "queued", 1, 2)
+		ch.Type, ch.Status, ch.UpdatedAt = channel.TypeClaudecode, channel.StatusEnabled, version
+		return ch
+	}
+	old := makeChannel(time.Now().Add(-time.Minute))
+	updated := makeChannel(time.Now())
+	updated.Settings.QuotaReserve = &objects.ChannelQuotaReserve{SevenDayPercent: lo.ToPtr(90)}
+	svc.SetEnabledChannelsForTest([]*biz.Channel{updated})
+	out := newTestOutbound(old)
+	out.state.ChannelService = svc
+	out.state.LlmRequest = &llm.Request{Model: "fixture"}
+	provider := &liveQuotaProvider{status: quotaStickyOnlyStatus()}
+	out.state.quotaReserveProvider = provider
+	var result *llm.ResponseError
+	require.ErrorAs(t, out.recheckQueuedReserve(ctx, old), &result)
+	require.Equal(t, "quota_reserve_unavailable", result.Detail.Code)
+	require.Zero(t, provider.calls)
+	updated.Settings.QuotaReserve.AllowImage = true
+	out.state.LlmRequest = &llm.Request{RequestType: llm.RequestTypeImage, APIFormat: llm.APIFormatOpenAIImageGeneration}
+	require.NoError(t, out.recheckQueuedReserve(ctx, old))
+	require.Zero(t, provider.calls)
+}
