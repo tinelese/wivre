@@ -221,6 +221,12 @@ def copy_manual(dest, commit):
             path = (item.parent / unquote(parsed.path)).resolve().relative_to(ROOT)
             if path in files:
                 return match[0]
+            # Use the local README for directory links whenever the book includes it.
+            if path / "README.md" in files:
+                url = parsed.path.rstrip("/") + "/README.md"
+                if parsed.fragment:
+                    url += "#" + parsed.fragment
+                return match[0].replace(value, url)
             kind = "tree" if path.is_dir() else "blob"
             url = f"{PROJECT}/{kind}/{commit}/{path.as_posix()}"
             if parsed.fragment:
