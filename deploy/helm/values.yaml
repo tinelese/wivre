@@ -9,26 +9,24 @@ global:
 # Wivre application configuration
 wivre:
   replicaCount: 1
-  
+
   image:
-    repository: tinelese/wivre
+    repository: ghcr.io/tinelese/wivre
+    digest: ""
     pullPolicy: IfNotPresent
     # Overrides the image tag. Defaults to the chart appVersion when empty.
     tag: ""
-  
-  # Environment variables for Wivre
+
+  # Set dsnSecret to a Secret with key dsn when using an external database.
+  dsnSecret: ""
   env:
     WIVRE_DB_DIALECT: postgres
-    # Full database connection string - customize this for your environment
-    WIVRE_DB_DSN: postgres://wivre:wivre_password@wivre-postgresql:5432/wivre?sslmode=disable
-    # Read replica DSN - leave empty to disable read-write separation (env: WIVRE_DB_READ_REPLICA_READ_DSN)
-    # WIVRE_DB_READ_REPLICA_READ_DSN: postgres://wivre:wivre_password@wivre-postgresql:5432/wivre?sslmode=disable
-  
+
   # Service configuration
   service:
     type: ClusterIP
     port: 8090
-    
+
   # Resource limits and requests
   resources:
     limits:
@@ -37,7 +35,7 @@ wivre:
     requests:
       cpu: 500m
       memory: 512Mi
-  
+
   # Health checks
   livenessProbe:
     httpGet:
@@ -47,7 +45,7 @@ wivre:
     periodSeconds: 30
     timeoutSeconds: 10
     failureThreshold: 3
-  
+
   readinessProbe:
     httpGet:
       path: /health
@@ -56,21 +54,27 @@ wivre:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 3
-  
+
   # Security context
   podSecurityContext:
-    fsGroup: 1000
-  
+    fsGroup: 65532
+
   securityContext:
     runAsNonRoot: true
-    runAsUser: 1000
-    runAsGroup: 1000
-  
+    runAsUser: 65532
+    runAsGroup: 65532
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities:
+      drop: ["ALL"]
+    seccompProfile:
+      type: RuntimeDefault
+
   # Node selection
   nodeSelector: {}
   tolerations: []
   affinity: {}
-  
+
   # Persistent volume for data storage (optional)
   persistence:
     enabled: false
@@ -83,24 +87,31 @@ wivre:
 postgresql:
   enabled: true
   replicaCount: 1
-  
+
   image:
     repository: postgres
     tag: "16-alpine"
     pullPolicy: IfNotPresent
-  
-  # Database credentials
+
+  # Create this Secret first. Reuse the current password on upgrade.
   auth:
-    postgresPassword: "wivre_password"  # Should be overridden in production
-    username: "wivre"
-    password: "wivre_password"  # Should be overridden in production
-    database: "wivre"
-  
+    existingSecret: wivre-postgres
+    username: wivre
+    database: wivre
+
+  podSecurityContext:
+    fsGroup: 70
+  securityContext:
+    runAsUser: 70
+    runAsGroup: 70
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+
   # Service configuration
   service:
     type: ClusterIP
     port: 5432
-  
+
   # Resource limits
   resources:
     limits:
@@ -109,7 +120,7 @@ postgresql:
     requests:
       cpu: 250m
       memory: 256Mi
-  
+
   # Persistence
   primary:
     persistence:
@@ -118,7 +129,7 @@ postgresql:
       storageClass: ""
       accessModes:
         - ReadWriteOnce
-  
+
   # Health check
   livenessProbe:
     exec:
@@ -130,7 +141,7 @@ postgresql:
     periodSeconds: 10
     timeoutSeconds: 5
     failureThreshold: 6
-  
+
   readinessProbe:
     exec:
       command:
@@ -144,7 +155,7 @@ postgresql:
 
 # Ingress configuration
 ingress:
-  enabled: true
+  enabled: false
   className: ""
   annotations: {}
   hosts:

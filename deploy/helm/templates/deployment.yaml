@@ -1,3 +1,17 @@
+{{- $db := .Values.wivre.env.WIVRE_DB_DIALECT | default "postgres" -}}
+{{- $sqlite := or (eq $db "sqlite3") (eq $db "sqlite") -}}
+{{- if and $sqlite (or .Values.postgresql.enabled (not .Values.wivre.persistence.enabled) .Values.autoscaling.enabled (ne (int .Values.wivre.replicaCount) 1)) -}}
+{{- fail "SQLite requires persistent storage, one writer and no bundled PostgreSQL or autoscaling" -}}
+{{- end -}}
+{{- if and (not $sqlite) (not .Values.postgresql.enabled) (not .Values.wivre.dsnSecret) (not .Values.wivre.env.WIVRE_DB_DSN) -}}
+{{- fail "Set wivre.dsnSecret for an external database" -}}
+{{- end -}}
+{{- if and .Values.wivre.dsnSecret (or .Values.postgresql.enabled .Values.wivre.env.WIVRE_DB_DSN) -}}
+{{- fail "Select one database connection source" -}}
+{{- end -}}
+{{- if and .Values.wivre.image.digest (not (regexMatch "^sha256:[a-f0-9]{64}$" .Values.wivre.image.digest)) -}}
+{{- fail "Invalid wivre.image.digest" -}}
+{{- end -}}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -8,6 +22,10 @@ metadata:
 spec:
   {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.wivre.replicaCount }}
+  {{- end }}
+  {{- if $sqlite }}
+  strategy:
+    type: Recreate
   {{- end }}
   selector:
     matchLabels:
@@ -27,29 +45,49 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      automountServiceAccountToken: false
       serviceAccountName: {{ include "wivre.serviceAccountName" . }}
       securityContext:
         {{- toYaml .Values.wivre.podSecurityContext | nindent 8 }}
       {{- if .Values.postgresql.enabled }}
       initContainers:
         - name: wait-for-postgres
-          image: busybox:1.36
+          image: busybox:1.37
           command: ['sh', '-c', 'until nc -z {{ include "wivre.postgresql.serviceName" . }} 5432; do echo waiting for postgresql; sleep 2; done;']
       {{- end }}
       containers:
         - name: {{ .Chart.Name }}
           securityContext:
             {{- toYaml .Values.wivre.securityContext | nindent 12 }}
+          {{- if .Values.wivre.image.digest }}
+          image: "{{ .Values.wivre.image.repository }}@{{ .Values.wivre.image.digest }}"
+          {{- else }}
           image: "{{ .Values.wivre.image.repository }}:{{ .Values.wivre.image.tag | default .Chart.AppVersion }}"
+          {{- end }}
           imagePullPolicy: {{ .Values.wivre.image.pullPolicy }}
           env:
+            {{- if .Values.wivre.dsnSecret }}
+            - name: WIVRE_DB_DSN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.wivre.dsnSecret | quote }}
+                  key: dsn
+            {{- else if and .Values.postgresql.enabled (not .Values.wivre.env.WIVRE_DB_DSN) }}
+            - name: WIVRE_DB_DSN
+              value: "postgres://{{ .Values.postgresql.auth.username }}@{{ include "wivre.postgresql.serviceName" . }}:{{ .Values.postgresql.service.port }}/{{ .Values.postgresql.auth.database }}?sslmode=disable"
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.postgresql.auth.existingSecret | quote }}
+                  key: password
+            {{- end }}
             {{- range $key, $value := .Values.wivre.env }}
             - name: {{ $key }}
               value: {{ $value | quote }}
             {{- end }}
           ports:
             - name: http
-              containerPort: {{ .Values.wivre.service.port }}
+              containerPort: 8090
               protocol: TCP
           livenessProbe:
             {{- toYaml .Values.wivre.livenessProbe | nindent 12 }}
@@ -57,11 +95,11 @@ spec:
             {{- toYaml .Values.wivre.readinessProbe | nindent 12 }}
           resources:
             {{- toYaml .Values.wivre.resources | nindent 12 }}
-          {{- if .Values.wivre.persistence.enabled }}
           volumeMounts:
             - name: data
               mountPath: /data
-          {{- end }}
+            - name: tmp
+              mountPath: /tmp
       {{- with .Values.wivre.nodeSelector }}
       nodeSelector:
         {{- toYaml . | nindent 8 }}
@@ -74,9 +112,13 @@ spec:
       tolerations:
         {{- toYaml . | nindent 8 }}
       {{- end }}
-      {{- if .Values.wivre.persistence.enabled }}
       volumes:
+        - name: tmp
+          emptyDir: {}
         - name: data
+          {{- if .Values.wivre.persistence.enabled }}
           persistentVolumeClaim:
             claimName: {{ include "wivre.fullname" . }}-data
-      {{- end }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}

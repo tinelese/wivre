@@ -1,0 +1,29 @@
+[Unit]
+Description=Wivre AI gateway
+Documentation=https://github.com/tinelese/wivre
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=wivre
+Group=wivre
+StateDirectory=wivre
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/wivre
+UMask=0077
+Environment=WIVRE_SERVER_HOST=127.0.0.1
+ExecStart=/opt/wivre/wivre serve --config /etc/wivre/config.yml
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=40s
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target

@@ -47,6 +47,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Lint and render the Helm chart for all three storage profiles
+        run: bash scripts/wivre/acceptance/helm.sh
       - name: Check the release version and optional candidate
         id: check
         env:

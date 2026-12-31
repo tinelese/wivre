@@ -8,9 +8,10 @@ metadata:
   annotations:
     "helm.sh/hook": test
 spec:
+  automountServiceAccountToken: false
   containers:
     - name: wget
-      image: busybox
-      command: ['wget']
-      args: ['{{ include "wivre.fullname" . }}:{{ .Values.wivre.service.port }}']
+      image: busybox:1.37
+      command: ["wget"]
+      args: ["-q", "-O", "/dev/null", "http://{{ include "wivre.fullname" . }}:{{ .Values.wivre.service.port }}/health"]
   restartPolicy: Never

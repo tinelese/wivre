@@ -1,0 +1,10 @@
+# Single writer with a persistent data volume. Keep the existing PVC on upgrade.
+wivre:
+  replicaCount: 1
+  persistence:
+    enabled: true
+  env:
+    WIVRE_DB_DIALECT: sqlite3
+    WIVRE_DB_DSN: "file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
+postgresql:
+  enabled: false
