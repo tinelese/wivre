@@ -1303,7 +1303,7 @@ type ComplexityRoot struct {
 		UpdateAutoBackupSettings              func(childComplexity int, input UpdateAutoBackupSettingsInput) int
 		UpdateBrandSettings                   func(childComplexity int, input UpdateBrandSettingsInput) int
 		UpdateCatalogSettings                 func(childComplexity int, input UpdateCatalogSettingsInput) int
-		UpdateChannel                         func(childComplexity int, id objects.GUID, input ent.UpdateChannelInput) int
+		UpdateChannel                         func(childComplexity int, id objects.GUID, input ent.UpdateChannelInput, expectedUpdatedAt *time.Time) int
 		UpdateChannelOverrideTemplate         func(childComplexity int, id objects.GUID, input ent.UpdateChannelOverrideTemplateInput) int
 		UpdateChannelSettings                 func(childComplexity int, id objects.GUID, input biz.UpdateChannelSettingsInput) int
 		UpdateChannelStatus                   func(childComplexity int, id objects.GUID, status channel.Status) int
@@ -2722,7 +2722,7 @@ type MutationResolver interface {
 	CreateChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error)
 	DuplicateChannel(ctx context.Context, sourceID objects.GUID, input ent.CreateChannelInput) (*ent.Channel, error)
 	BulkCreateChannels(ctx context.Context, input biz.BulkCreateChannelsInput) ([]*ent.Channel, error)
-	UpdateChannel(ctx context.Context, id objects.GUID, input ent.UpdateChannelInput) (*ent.Channel, error)
+	UpdateChannel(ctx context.Context, id objects.GUID, input ent.UpdateChannelInput, expectedUpdatedAt *time.Time) (*ent.Channel, error)
 	UpdateChannelSettings(ctx context.Context, id objects.GUID, input biz.UpdateChannelSettingsInput) (*ent.Channel, error)
 	SaveChannelEndpoints(ctx context.Context, input biz.SaveChannelEndpointsInput) (*ent.Channel, error)
 	DetectChannelEndpoints(ctx context.Context, input biz.DetectChannelEndpointsInput) (*biz.DetectChannelEndpointsPayload, error)
@@ -8472,7 +8472,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.complexity.Mutation.UpdateChannel(childComplexity, args["id"].(objects.GUID), args["input"].(ent.UpdateChannelInput)), true
+		return e.complexity.Mutation.UpdateChannel(childComplexity, args["id"].(objects.GUID), args["input"].(ent.UpdateChannelInput), args["expectedUpdatedAt"].(*time.Time)), true
 	case "Mutation.updateChannelOverrideTemplate":
 		if e.complexity.Mutation.UpdateChannelOverrideTemplate == nil {
 			break
@@ -16550,6 +16550,11 @@ func (ec *executionContext) field_Mutation_updateChannel_args(ctx context.Contex
 		return nil, err
 	}
 	args["input"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "expectedUpdatedAt", ec.unmarshalOTime2ᚖtimeᚐTime)
+	if err != nil {
+		return nil, err
+	}
+	args["expectedUpdatedAt"] = arg2
 	return args, nil
 }
 
@@ -40806,7 +40811,7 @@ func (ec *executionContext) _Mutation_updateChannel(ctx context.Context, field g
 		ec.fieldContext_Mutation_updateChannel,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.resolvers.Mutation().UpdateChannel(ctx, fc.Args["id"].(objects.GUID), fc.Args["input"].(ent.UpdateChannelInput))
+			return ec.resolvers.Mutation().UpdateChannel(ctx, fc.Args["id"].(objects.GUID), fc.Args["input"].(ent.UpdateChannelInput), fc.Args["expectedUpdatedAt"].(*time.Time))
 		},
 		nil,
 		ec.marshalNChannel2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋentᚐChannel,
