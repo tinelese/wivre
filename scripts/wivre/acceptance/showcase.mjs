@@ -28,10 +28,12 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
     ['openai', ['gpt-6.3-astra', 'gpt-6.2-sol']],
     ['deepseek', ['deepseek-chat', 'deepseek-flash']],
   ].entries()) {
-    const { createChannel: ch } = await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}', {
+    const { createChannel: ch } = await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status orderingWeight}}', {
       input: { name: 'Studio ' + (index + 1), type, baseURL: localProvider, credentials: { apiKeys: [mockKey] },
+        policies: {routingTier: ['fallback', 'standard', 'standard', 'preferred'][index]},
         orderingWeight: [40, 60, 80, 100][index], supportedModels: models, defaultTestModel: models[0] },
     });
+    assert.equal(ch.orderingWeight, [40,60,80,100][index]);
     channels.push(ch.id);
     if (ch.status !== 'enabled')
       await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: ch.id });
@@ -44,7 +46,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
     const resp = await fetch(base + '/v1/chat/completions', {
       method: 'POST', signal: AbortSignal.timeout(18000),
       headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'deepseek-chat', messages: [{ role: 'user', content: text }] }),
+      body: JSON.stringify({ model: text === 'Hello' ? 'gpt-6.3-astra' : 'deepseek-chat', messages: [{ role: 'user', content: text }] }),
     });
     assert.equal(resp.status, expected);
     const reply = await resp.json();
@@ -58,11 +60,13 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
     await gql('mutation($id:ID!,$name:String!){updateProject(id:$id,input:{name:$name}){name}}', {id:projectID, name:project});
     for (const [i,id] of channels.entries()) {
       const name = ['Claude', 'Gemini', 'OpenAI', 'DeepSeek'][i] + ' · ' + labels[i];
-      await gql('mutation($id:ID!,$name:String!){updateChannel(id:$id,input:{name:$name}){id}}', {id, name});
+      const saved = await gql('mutation($id:ID!,$name:String!,$tags:[String!]!){updateChannel(id:$id,input:{name:$name,tags:$tags}){id orderingWeight}}',
+        {id, name, tags:[project,labels[i]]});
+      assert.equal(saved.updateChannel.orderingWeight, [40,60,80,100][i]);
     }
     await page.evaluate(() => localStorage.setItem('wivre:/studio:channels-table-column-visibility',
       JSON.stringify({tags:false,proxy:false,createdAt:false,provider:false,tools:true,remark:false,health:true,orderingWeight:true,supportedModels:true,endpointProtocols:true})));
-    for (const [view, path, height] of [['overview', '/', 840], ['channels', '/channels', 790], ['usage', '/analytics', 1020]]) {
+    for (const [view, path, height] of [['overview', '/', 772], ['channels', '/channels', 770], ['usage', '/analytics', 860]]) {
       await page.setViewportSize({ width: 1440, height });
       await visit(path);
       await expect(page.locator('html')).toHaveAttribute('lang', new RegExp('^'+ui));
@@ -74,11 +78,18 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
       } else if (view === 'channels') {
         await expect(page.getByTestId('channel-cards').locator('article')).toHaveCount(4);
         await expect(page.getByTestId('channel-cards')).toContainText('DeepSeek · ' + labels[3]);
+        await page.getByTestId('channel-details-toggle').first().click();
+        await expect(page.getByTestId('channel-details')).toHaveAttribute('aria-busy','false');
+        await expect(page.getByTestId('channel-weight').first()).toHaveText('100');
       } else {
         await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
         await expect(page.getByTestId('usage-record-count')).toHaveText('2');
         await expect(page.getByTestId('analytics-token-count')).toHaveText('120');
         await expect(page.getByTestId('analysis-series')).toHaveAttribute('aria-busy','false');
+        await page.getByTestId('analysis-model').click();
+        await expect(page.getByTestId('analysis-ranking-total')).toHaveText('120');
+        await expect(page.getByTestId('analysis-ranking')).toContainText('gpt-6.3-astra');
+        await expect(page.getByTestId('analysis-ranking')).toContainText('deepseek-chat');
       }
       for (const colorScheme of ['dark','light']) {
         await page.emulateMedia({ colorScheme, reducedMotion:'reduce' });

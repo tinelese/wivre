@@ -1275,7 +1275,7 @@
   "channels.filters.errors": "异常",
   "channels.filters.open": "筛选",
   "channels.filters.retry": "重试",
-  "channels.filters.noActivity": "暂无请求",
+  "channels.filters.noActivity": "暂无健康数据",
   "channels.filters.window": "最近 {{count}} 个采样周期的请求成功率",
   "channels.filters.modelCount": "{{count}} 个模型",
   "channels.tools.title": "渠道工具",

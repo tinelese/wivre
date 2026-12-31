@@ -32,6 +32,7 @@ import { toast } from 'sonner';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import './channel-editor.css';
 import { ChannelSavedKeys } from './channel-key-fields';
+import { parseOrderingWeightInput } from '../utils/ordering-weight';
 import { channelKeys, hasEnabledCredential, isAccountChannel, planChannelKeys } from '../data/channel-key-edits';
 import { ChannelEditorSection, type ChannelEditorSectionName } from './channel-editor-sections';
 import { applyModelChange, credentialTarget, matchesProvider, modelChange, supportsQuotaReserve, type ModelChange } from './channel-editor-state';
@@ -1254,6 +1255,7 @@ function ChannelEditor({
   // Duplicate drafts can inherit credentials without populating the fields.
   // Validate the complete create payload once the saved keys are resolved.
   const formSchema = initialRow ? updateChannelInputSchema : createChannelInputSchema;
+  const [weightText, setWeightText] = useState(() => String(initialRow?.orderingWeight ?? 0));
 
   const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -1320,6 +1322,7 @@ function ChannelEditor({
     retryableStatusCodesText,
     retryableErrorPatternsText,
     maxSingleChannelRetriesText,
+    weightText,
     responseTimeoutMode,
     streamFirstEventTimeoutText,
     nonStreamResponseTimeoutText,
@@ -2059,6 +2062,12 @@ function ChannelEditor({
         return;
       }
     }
+    const newWeight = parseOrderingWeightInput(weightText, 0, 100);
+    const changeWeight = !currentRow || weightText !== String(currentRow.orderingWeight ?? 0);
+    if (changeWeight && newWeight === null) {
+      reportIssue('routing', 'channel-routing-weight', t('channels.dialogs.bulkOrdering.errors.invalidWeight', { min: 0, max: 100 }));
+      return;
+    }
     if (proxyType === ProxyType.URL && !proxyUrl.trim()) {
       reportIssue('runtime', 'channel-proxy-url', t('channels.editor.proxyRequired'));
       return;
@@ -2219,6 +2228,7 @@ function ChannelEditor({
 
       const dataWithModels = {
         ...valuesForSubmit,
+        ...(changeWeight && newWeight !== null ? { orderingWeight: newWeight } : {}),
         supportedModels,
         manualModels,
         credentials: credentials
@@ -4591,6 +4601,21 @@ function ChannelEditor({
                               </FormItem>
                             )}
                           />
+                          <FormItem className='min-w-0'>
+                            <PolicyFieldHeader
+                              label={t('channels.dialogs.bulkOrdering.orderingWeight')}
+                              description={t('channels.inline.weightHint')}
+                              testId='routing-weight-tip'
+                            />
+                            <Input
+                              {...inputProps('channel-routing-weight')}
+                              data-testid='channel-routing-weight'
+                              aria-label={t('channels.dialogs.bulkOrdering.orderingWeight')}
+                              type='number' inputMode='numeric' min={0} max={100} step={1}
+                              value={weightText} onChange={e => setWeightText(e.target.value)}
+                            />
+                            {fieldError('channel-routing-weight')}
+                          </FormItem>
                           <FormField
                             control={form.control}
                             name='policies.stream'

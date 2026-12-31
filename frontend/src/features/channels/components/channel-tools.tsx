@@ -131,7 +131,7 @@ function ToolIcon({ info }: { info: ChannelToolInfo }) {
   return (
     <span aria-hidden className='channel-tool-icon' data-tool={info.tool} data-tool-state={info.state}>
       <Icon size={16} />
-      <span>{Mark ? <Mark size={10} /> : '?'}</span>
+      {Mark && <span><Mark size={10} /></span>}
     </span>
   );
 }

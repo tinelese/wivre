@@ -223,6 +223,7 @@ func TestChannelService_CreateChannel_PersistsAutoSyncModelPatternAndManualModel
 		Type:                    channel.TypeOpenai,
 		BaseURL:                 new("https://api.openai.com/v1"),
 		Name:                    "Create Persist Fields",
+		OrderingWeight:          new(64),
 		Credentials:             objects.ChannelCredentials{APIKey: "key"},
 		SupportedModels:         []string{"gpt-4"},
 		ManualModels:            []string{"manual-1"},
@@ -236,6 +237,15 @@ func TestChannelService_CreateChannel_PersistsAutoSyncModelPatternAndManualModel
 	got, err := client.Channel.Get(ctx, ch.ID)
 	require.NoError(t, err)
 	require.Equal(t, []string{"manual-1"}, got.ManualModels)
+	require.Equal(t, 64, got.OrderingWeight)
+	_, err = svc.BulkUpdateChannelOrdering(ctx, []*ChannelOrderingItem{
+		{ID: ch.ID, OrderingWeight: 45},
+		{ID: ch.ID, OrderingWeight: 101},
+	})
+	require.Error(t, err)
+	_, err = svc.UpdateChannel(ctx, ch.ID, &ent.UpdateChannelInput{OrderingWeight: new(-1)})
+	require.Error(t, err)
+	require.Equal(t, 64, client.Channel.GetX(ctx, ch.ID).OrderingWeight)
 	require.Equal(t, "^gpt-", got.AutoSyncModelPattern)
 	require.Equal(t, true, got.AutoSyncSupportedModels)
 }
