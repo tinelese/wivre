@@ -117,7 +117,7 @@ void clipFrost(comp::Compositor const& compositor,comp::SpriteVisual const& face
 
 class Glass {
     HWND root, panel{};
-    bool initialized{}, busy{}, suspended{}, active{true};
+    bool initialized{}, busy{}, suspended{}, active{true}, checkEffects{true};
     sys::DispatcherQueueController dispatcher{nullptr};
     comp::Compositor compositor{nullptr};
     comp::Desktop::DesktopWindowTarget target{nullptr};
@@ -183,20 +183,25 @@ class Glass {
             hide();
             return;
         }
-        if (!panel) {
+        // Moving the foreground can produce hundreds of position messages.
+        // Query the desktop and policy only on startup or a settings change.
+        if (checkEffects) {
             if (!localDesktop()) {
                 suspend();
                 return;
             }
-            prepare();
+            if (!panel) prepare();
+            if (!winrt::Windows::UI::ViewManagement::UISettings().AdvancedEffectsEnabled()) {
+                suspend();
+                return;
+            }
+            checkEffects=false;
         }
-        if (!winrt::Windows::UI::ViewManagement::UISettings().AdvancedEffectsEnabled()) {
-            suspend();
-            return;
-        }
-        RECT r{};
+        RECT r{},current{};
         check_bool(GetWindowRect(root,&r));
         resize(r.right-r.left,r.bottom-r.top);
+        if (GetPropW(root,L"WivreBlurSurface")==panel && IsWindowVisible(panel) &&
+            GetWindow(root,GW_HWNDNEXT)==panel && GetWindowRect(panel,&current) && EqualRect(&current,&r)) return;
         check_bool(SetWindowPos(panel,root,r.left,r.top,size.cx,size.cy,
             SWP_NOACTIVATE|SWP_NOOWNERZORDER|SWP_SHOWWINDOW));
         check_bool(SetPropW(root,L"WivreBlurSurface",panel));
@@ -216,7 +221,10 @@ public:
     void sync(bool settings) noexcept {
         if (busy) return;
         busy=true;
-        if (settings) suspended=false;
+        if (settings) {
+            suspended=false;
+            checkEffects=true;
+        }
         try { update(); } catch (...) {
             // A missing API, restricted desktop or an unavailable effect
             // leaves the original rounded, lightly transmitting window.

@@ -106,6 +106,9 @@ ENTRY(Frame) {
     style(GetDlgItem(root,IDOK),PRIMARY);
     style(GetDlgItem(root,IDCANCEL),NEUTRAL);
     style(GetDlgItem(root,3),NEUTRAL);
+    // NSIS attaches the Composition helper immediately after Frame. Publish
+    // both the final outline and opacity before its first visibility check.
+    configureFrame(root);
 }
 
 static HWND layout(HWND root) {
