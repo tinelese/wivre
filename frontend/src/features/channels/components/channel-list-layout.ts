@@ -1,6 +1,6 @@
 // Track widths are in rem. Name includes selection. Action includes details.
 const tracks = {
-  name: { min: 13, dense: 11.5, grow: 1.45 },
+  name: { min: 13, dense: 11.5, grow: 1.95 },
   provider: { min: 6.5, dense: 5.25, grow: 0.7 },
   status: { min: 6.5, dense: 6, grow: 0 },
   orderingWeight: { min: 4.5, dense: 4, grow: 0 },
@@ -8,7 +8,7 @@ const tracks = {
   endpointProtocols: { min: 8, dense: 6.5, grow: 0 },
   tools: { min: 10, dense: 8, grow: 0 },
   health: { min: 10.5, dense: 9.25, grow: 0 },
-  remark: { min: 10, dense: 7.5, grow: 1.45 },
+  remark: { min: 10, dense: 7.5, grow: 1.25 },
   tags: { min: 6, dense: 5, grow: 0.8 },
   proxy: { min: 7, dense: 6, grow: 0.8 },
   createdAt: { min: 6, dense: 5.75, grow: 0 },

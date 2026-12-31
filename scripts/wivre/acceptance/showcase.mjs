@@ -101,6 +101,12 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
           await expect(page.getByTestId('channel-cards').locator('[data-tool-summary="unknown"]')).toHaveCount(3);
           await imageRow.getByTestId('channel-details-toggle').click();
           await expect(page.getByTestId('channel-details')).toHaveAttribute('aria-busy','false');
+          await expect(page.getByTestId('channel-details')).toContainText('OpenAI · ' + labels[2]);
+          await page.evaluate(() => document.fonts.ready);
+          const clipped = await page.locator('.channel-name-line > :first-child').evaluateAll((items) =>
+            items.filter((item) => item.scrollHeight > item.clientHeight + 1 || item.scrollWidth > item.clientWidth + 1)
+              .map((item) => item.textContent));
+          assert.deepEqual(clipped, [], 'every example should distinguish accounts with the same provider');
           await expect(page.getByTestId('channel-weight').first()).toHaveText('100');
         } else {
           await expect(page.getByTestId('analytics-request-count')).toHaveText('3');

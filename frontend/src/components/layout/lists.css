@@ -453,7 +453,10 @@
 }
 .channel-main .wivre-channel-identity {gap:.5rem}
 .channel-name-line {flex-wrap:wrap;gap:.14rem .3rem;line-height:1.4}
-.channel-name-line > :first-child {max-width:100%;font-size:.9rem;font-weight:600}
+.channel-name-line > :first-child {
+  min-width:0;max-width:100%;font-size:.89rem;font-weight:600;
+  line-height:1.25;overflow-wrap:anywhere;text-wrap:balance;
+}
 .channel-name-line [data-slot=badge],.channel-line [data-column=status] [data-slot=badge] {
   max-width:100%;white-space:normal;overflow-wrap:anywhere
 }

@@ -27,6 +27,7 @@ export const ChannelExpandedRow = memo(({ channel: listChannel, getApiFormatLabe
   const responsesFormats = config?.apiFormat === 'openai/responses' ? getEffectiveResponsesFormats(channel) : [];
 
   const fields: [string, ReactNode][] = [
+    [t('common.columns.name'), editable.name],
     [t('channels.columns.baseURL'), channel.baseURL],
     [t('channels.columns.type'), t('channels.types.' + channel.type, { defaultValue: channel.type })],
     [t('channels.expandedRow.apiFormat'),
