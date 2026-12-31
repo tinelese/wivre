@@ -44,14 +44,14 @@ header a,.languages a,nav a { text-decoration:none; color: inherit }
 header a:hover,.languages a:hover, nav a:hover { color:var(--brand); text-decoration: underline }
 .shell { display:grid; grid-template-columns: minmax(14rem,17rem) minmax(0,1fr); gap:clamp(2rem,6vw,6rem); align-items:start }
 aside { padding:2rem .9rem 2rem 0; border-right:1px solid var(--line); position: sticky; top: 0; max-height:100vh; overflow:auto; scrollbar-width:thin }
-summary { cursor:pointer; font-weight:630; font-size:.93rem; padding:.5rem .65rem }
-aside summary { list-style:none; pointer-events:none }
-aside summary::-webkit-details-marker { display:none }
+summary, .toc { font-weight:630; font-size:.93rem; padding:.5rem .65rem }
+summary { cursor:pointer }
 nav { font-size:.91rem; line-height:1.45; display:grid; gap:.14rem }
 nav a { display:flex; align-items:baseline; gap:.84rem; padding:.61rem .65rem; border-radius:.5rem; min-height:2.65rem; overflow-wrap:anywhere }
 nav a:nth-child(5), nav a:nth-child(8), nav a:nth-child(12) { margin-top:.86rem }
 nav a[aria-current] { color:var(--brand); background:var(--tint);font-weight:630 }
-nav b { color:var(--muted); font:500 .79rem ui-monospace,monospace }
+nav b { color:var(--muted); font:500 .79rem ui-monospace,monospace; flex:0 0 2ch; white-space:nowrap; overflow-wrap:normal }
+nav span { min-width:0 }
 nav a[aria-current] b { color:inherit }
 main { min-width:0; padding:2.05rem 0 5rem; max-width:53rem }
 .small { display:none }
@@ -76,7 +76,7 @@ li { padding-inline-start:.2em; margin-bottom:.55em }
 li::marker { color:var(--brand);font-weight:640 }
 pre,code { font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-size:.9em; line-height:1.65 }
 code { border-radius:.3rem; background:var(--code); padding:.1em .32em }
-pre { overflow:auto; padding:1rem 1.15rem; margin:1.3rem 0; border-radius:.68rem; background:#202024; color:#f5eeee; border:1px solid var(--line); tab-size:2 }
+pre { overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:1rem 1.15rem; margin:1.3rem 0; border-radius:.68rem; background:#202024; color:#f5eeee; border:1px solid var(--line); tab-size:2 }
 pre code { background:transparent; padding:0; font-size:1em }
 .table { overflow:auto; margin:1.6rem 0; border-block:1px solid var(--line) }
 table { width:100%; border-collapse:collapse; font-size:.94em }
@@ -97,6 +97,13 @@ td:first-child { min-width:6.4rem }
   main { padding-top:.5rem; margin:auto }
   th,td { padding:.65rem .38rem }
   article img { border-radius:.45rem }
+  .directory table, .directory tbody { display:block }
+  .directory thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .directory tr { display:flex; align-items:baseline; flex-wrap:wrap; gap:.2rem .9rem; padding:.65rem .25rem; border-top:1px solid var(--line) }
+  .directory tr:first-child { border-top:0 }
+  .directory td { border:none; padding:0 }
+  .directory td:first-child { flex:1 1 100%; font-weight:650; font-size:1.07rem }
+  .directory td a { display:inline-block; padding:.42rem 0 }
 }
 @media print {
   :root { color-scheme:light; font-size:11pt; --paper:white; --ink:black; --muted:#333; --line:#ccc; --brand:#511; --code:#eee }

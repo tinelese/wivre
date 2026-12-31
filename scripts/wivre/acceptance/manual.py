@@ -167,7 +167,8 @@ def verify_examples(tool, primary):
 def offline_files():
     pages = guides() | {Path(p) for p in TOP}
     files = pages | set(Path("docs/assets").glob("gateway-*.png"))
-    files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "deploy/compose.yaml", "docker-compose.yml",
+    files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
+                                    "deploy/compose.yaml", "docker-compose.yml",
                                     "deploy/nginx.conf", "deploy/wivre-loopback.service", "config.example.yml",
                                     "LICENSE", "NOTICE", "llm/LICENSE", "llm/COPYING", "llm/bedrock/NOTICE",
                                     "frontend/NOTICE", "frontend/THIRD-PARTY-NOTICES.md"))

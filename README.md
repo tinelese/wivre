@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="frontend/public/wivre-icon.png" width="78" alt="">
+  <img src="frontend/public/wivre-mark.png" width="78" alt="">
 </p>
 
 <h1 align="center">Wivre</h1>

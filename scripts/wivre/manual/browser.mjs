@@ -11,6 +11,17 @@ const { locales, chapters } = JSON.parse(readFileSync(join(tmp, 'chapters.json')
 const browser = await chromium.launch({executablePath: process.env.CHROMIUM});
 const context = await browser.newContext({offline: true});
 const page = await context.newPage();
+const cdp = await context.newCDPSession(page);
+await cdp.send('DOM.enable');
+await cdp.send('CSS.enable');
+const fonts = {};
+async function verifyGlyphs(selector, key) {
+  const {root} = await cdp.send('DOM.getDocument');
+  const {nodeId} = await cdp.send('DOM.querySelector', {nodeId:root.nodeId, selector});
+  const used = (await cdp.send('CSS.getPlatformFontsForNode', {nodeId})).fonts;
+  fonts[key] = used.map(font => font.familyName);
+  assert(used.some(font => /CJK/.test(font.familyName) && font.glyphCount > 0), key + ' ' + JSON.stringify(used));
+}
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
 page.on('request', req => { if (!req.url().startsWith('file:')) errors.push(req.url()); });
@@ -23,15 +34,26 @@ try {
     await page.setViewportSize({width,height:860});
     for (const file of ['index.html',...locales.flatMap(l => chapters.map(k => 'docs/'+l+'/'+k+'.html'))]) {
       await page.goto(location(file));
+      await page.evaluate(() => document.fonts.ready.then(() => true));
+      if (file === 'index.html') {
+        for (const lang of ['zh-CN','ja','ko','zh-TW']) await verifyGlyphs('.languages [lang="'+lang+'"]', lang);
+      }
+      if (/^docs\/(zh|ja|ko|zh-TW)\/quota\.html$/.test(file)) await verifyGlyphs('article h1', file);
       const state = await page.evaluate(() => ({
         title: document.querySelector('article h1')?.textContent,
         images: Array.from(document.images).every(i => i.naturalWidth > 0),
         overflow: document.documentElement.scrollWidth - innerWidth,
+        wrapped: Array.from(document.querySelectorAll('nav b')).some(el => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getClientRects().length > 1;
+        }),
+        codeOverflow: Array.from(document.querySelectorAll('pre')).some(el => el.scrollWidth > el.clientWidth + 1),
         css: getComputedStyle(document.querySelector('.shell')).display,
         languages: document.querySelectorAll('.languages a').length,
         scripts: document.scripts.length,
       }));
-      assert(state.title && state.images && state.overflow === 0 && !state.scripts &&
+      assert(state.title && state.images && state.overflow === 0 && !state.scripts && !state.wrapped && !state.codeOverflow &&
         state.languages === 8 && state.css === (width > 900 ? 'grid':'block'), file+': '+JSON.stringify(state));
       checked++;
       if (['index.html', 'docs/en/index.html','docs/zh/gateway.html','docs/en/publishing.html','docs/ja/extensions.html'].includes(file)) {
@@ -55,7 +77,7 @@ try {
   }
   assert.deepEqual(errors,[]);
   const summary = {commit:process.env.GITHUB_SHA, pages:readdirSync(root,{recursive:true}).filter(n=>n.endsWith('.html')).length,
-    primaryViewports:checked, locales, chapters, shots};
+    primaryViewports:checked, locales, chapters, shots, fonts};
   writeFileSync(join(tmp,'evidence/guide.json'),JSON.stringify(summary,null,2)+'\n');
   console.log(summary);
 } finally {
