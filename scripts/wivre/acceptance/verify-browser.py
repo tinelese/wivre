@@ -67,7 +67,7 @@ for prefix in [
     "mobile pagination",
     "localized and original market",
     "scoped requests",
-    "earliest activity range",
+    "rolling days, earliest activity range, usage and request counts, reset",
 ]:
     assert any(s.startswith("PASS " + prefix) for s in results), prefix
 diff = re.search(r"Glass pixel difference \{ edge: (\d+), center: (\d+) \}", flow)
