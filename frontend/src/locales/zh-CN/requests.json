@@ -158,7 +158,7 @@
   "requests.dialogs.requestDetail.noExecutions": "暂无执行记录",
   "requests.dialogs.requestDetail.notFound": "请求不存在",
   "requests.dialogs.switchChannel.title": "将此请求切换到其他渠道？",
-  "requests.dialogs.switchChannel.description": "将取消当前 {{channel}} 上游执行，并按既有路由优先级与负载均衡顺序使用下一个可用渠道。响应开始输出后将拒绝切换。",
+  "requests.dialogs.switchChannel.description": "取消 {{channel}} 的当前请求，按路由顺序切换到下一个可用渠道。仅在开始输出前可手动切换，不占用自动重试次数。",
   "requests.drawer.previous": "上一条",
   "requests.drawer.next": "下一条",
   "requests.drawer.viewDetail": "查看详情",

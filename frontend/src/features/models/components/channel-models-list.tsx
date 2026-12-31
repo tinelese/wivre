@@ -1,5 +1,6 @@
 import { Badge } from '@/components/ui/badge';
 import { useTranslation } from 'react-i18next';
+import type { ModelChannelConnection } from '../data/models';
 
 interface ChannelModel {
   requestModel: string;
@@ -11,6 +12,7 @@ interface Channel {
   type: string;
   status: string;
   orderingWeight?: number;
+  policies?: ModelChannelConnection['channel']['policies'];
 }
 
 interface ChannelModelsListProps {
@@ -58,11 +60,11 @@ export function ChannelModelsList({ channels, emptyMessage }: ChannelModelsListP
   }
 
   return (
-    <div className='space-y-3'>
+    <div className='min-w-0 space-y-3 [overflow-wrap:anywhere]'>
       {channels.map((conn) => (
         <div key={`${conn.channel.id}-${conn.priority}-${conn.models[0]?.requestModel ?? ''}`} className='rounded-lg border p-3'>
           <div className='mb-2 flex items-start justify-between gap-2'>
-            <div className='flex items-center gap-1.5 flex-wrap'>
+            <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
               <span className='text-sm font-medium'>{conn.channel.name}</span>
               <Badge variant='outline' className={`h-5 px-1.5 text-[10px] font-normal ${getTypeColor(conn.channel.type)}`}>
                 {t(`channels.types.${conn.channel.type}`, conn.channel.type)}
@@ -73,13 +75,18 @@ export function ChannelModelsList({ channels, emptyMessage }: ChannelModelsListP
             </div>
           </div>
           {conn.priority !== undefined && (
-            <div className='mb-2 flex flex-wrap gap-2 text-xs'>
+            <div className='mb-2 flex flex-wrap gap-1.5 text-xs tabular-nums'>
+              {conn.channel.policies?.routingTier && (
+                <Badge variant='outline' className='font-medium'>
+                  {t(`channels.dialogs.fields.routingTier.options.${conn.channel.policies.routingTier}.label`)}
+                </Badge>
+              )}
               <Badge variant='secondary' className='font-normal'>
-                {t('models.dialogs.association.effectivePriority')}: {conn.priority}
+                {t('models.dialogs.association.effectivePriority')} {conn.priority}
               </Badge>
               {conn.channel.orderingWeight !== undefined && (
                 <Badge variant='secondary' className='font-normal'>
-                  {t('models.dialogs.association.channelWeight')}: {conn.channel.orderingWeight}
+                  {t('models.dialogs.association.channelWeight')} {conn.channel.orderingWeight}
                 </Badge>
               )}
             </div>

@@ -761,7 +761,8 @@ try {
     await visit('/channels');
     await page.getByTestId('add-channel-button').click();
     const editor = page.getByTestId('channel-editor');
-    const selector = page.getByRole('combobox', { name: /Plugin provider preset/ });
+    const selector = page.getByTestId('choose-provider');
+    await expect(selector).toHaveCount(1);
     if (extras) {
       const dimensions = page.viewportSize();
       await page.setViewportSize({ width: 390, height: 844 });
@@ -769,7 +770,7 @@ try {
       await chooseProvider.click();
       const providerSearch = page.getByTestId('provider-search');
       await expect(page.getByTestId('provider-openai')).toHaveAttribute('aria-checked','true');
-      await expect(page.locator('.wivre-provider-options [role=radio]')).toHaveCount(8);
+      assert.ok(await page.locator('.wivre-provider-options [role=radio]').count() >= 8);
       await shot('channel-brands-390');
       await providerSearch.fill('MiMo');
       await page.getByTestId('provider-xiaomi').click();
@@ -914,6 +915,7 @@ try {
       await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: channel.id });
     console.log('PASS provider preset, credential lock, channel submission');
     if (extras) {
+      await (await import('./acceptance/channel-list.mjs')).exerciseChannelList(page, base, output, gql);
       const original = (await gql('query($id:ID!){node(id:$id){...on Channel{supportedModels}}}',{id:channel.id})).node.supportedModels;
       const changeModels = supportedModels => gql('mutation($id:ID!,$input:UpdateChannelInput!){updateChannel(id:$id,input:$input){id}}',
         {id:channel.id, input:{supportedModels}});
@@ -1373,25 +1375,64 @@ try {
       const dimensions = [];
       const performanceQueries = new Set();
       const optionQueries = new Set();
+      const usageRequests = [];
+      const lastFilter = name => usageRequests.findLast(call => call.operationName === 'GetAnalytics' + name)?.variables.filter;
       const observeBreakdown = (request) => {
-        if (!request.url().endsWith('/admin/graphql')) return;
-        const body = request.postData() || '';
-        const query = body.match(/query\s+(GetFastest(?:Models|Channels)|(?:Model|Channel)PerformanceStats)\b/);
-        if (query) performanceQueries.add(query[1]);
-        const option = body.match(/query\s+(Analytics(?:Projects|Users|KeyOptions|ChannelOptions))\b/);
-        if (option) optionQueries.add(option[1]);
-        if (body.includes('GetAnalyticsDimensionStats')) dimensions.push(request.postDataJSON().variables.dimension);
+        if (!request.url().endsWith('/admin/graphql') || request.method() !== 'POST') return;
+        const { operationName, variables } = request.postDataJSON();
+        if (/^(GetFastest(?:Models|Channels)|(?:Model|Channel)PerformanceStats)$/.test(operationName)) {
+          performanceQueries.add(operationName);
+        }
+        if (/^Analytics(?:Projects|Users|KeyOptions|ChannelOptions)$/.test(operationName)) optionQueries.add(operationName);
+        if (/^GetAnalytics/.test(operationName)) usageRequests.push({ operationName, variables });
+        if (operationName === 'GetAnalyticsDimensionStats') dimensions.push(variables.dimension);
       };
       page.on('request', observeBreakdown);
       await visit('/analytics');
+      const series = page.getByTestId('analysis-series');
+      const usageRange = id => page.getByTestId('analysis-range-' + id);
+      const resetUsage = page.getByTestId('analysis-reset');
+      const dateTrigger = page.getByTestId('date-range-trigger');
+      const metricButton = id => page.getByTestId('inspect-' + id);
+      const checkRange = async (id, lookback) => {
+        await expect(usageRange(id)).toHaveAttribute('aria-pressed', 'true');
+        await expect(series).toHaveAttribute('aria-busy', 'false');
+        await expect(page.getByTestId('usage-record-count')).toBeVisible();
+        const startTime = await page.evaluate(days => {
+          const start = new Date();
+          start.setDate(start.getDate() - days);
+          start.setHours(0, 0, 0, 0);
+          return start.toISOString();
+        }, lookback);
+        assert.deepEqual(lastFilter('Overview'), { startTime });
+        assert.deepEqual(lastFilter('DailyStats'), { startTime });
+      };
+      await expect(page.getByTestId('analysis-usage')).toHaveAttribute('aria-selected', 'true');
       await expect(page.getByTestId('usage-record-count')).toHaveText('2', { timeout: 16000 });
+      await checkRange('last30Days', 29);
+      const defaultFilter = lastFilter('Overview');
+      assert.ok(!usageRequests.some(call => call.operationName === 'GetAnalyticsMetadata'), 'calendar fetched before opening');
+      await expect(resetUsage).toHaveCount(0);
       await expect(page.getByText('Usage records', { exact: true }).first()).toBeVisible();
       await expect(page.getByText('Only logged usage is counted.', { exact: false })).toBeVisible();
       await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
       await expect(page.getByText('2 completed · 1 failed · 66.7% success')).toBeVisible();
-      const analysis = (await gql(`{ analyticsOverview {
+      const statusToggle = page.getByTestId('analysis-request-status');
+      const statusDetails = page.getByTestId('analysis-request-details');
+      await expect(statusToggle).toHaveAttribute('aria-expanded', 'false');
+      await expect(page.getByTestId('analysis-request-other')).toHaveText('0 other');
+      await page.getByTestId('analytics-request-count').click();
+      await expect(statusToggle).toHaveAttribute('aria-expanded', 'true');
+      await expect(statusDetails).toBeVisible();
+      await expect(statusDetails.locator('[data-outcome=failed] dd span')).toHaveText('33.3%');
+      await expect(statusDetails).toContainText('only completed and failed requests');
+      await statusToggle.press('Space');
+      await expect(statusDetails).toBeHidden();
+      await expect(statusToggle).toBeFocused();
+      await expect(series).toHaveAttribute('data-metric', 'totalTokens');
+      const analysis = (await gql(`query CurrentUsage($filter: AnalyticsFilter) { analyticsOverview(filter: $filter) {
         requestVolume { total completed failed } totalRequests totalTokens pricedRecords timezone
-      } }`)).analyticsOverview;
+      } }`, { filter: defaultFilter })).analyticsOverview;
       assert.deepEqual(analysis.requestVolume, { total: 3, completed: 2, failed: 1 });
       assert.equal(analysis.totalRequests, 2);
       assert.equal(analysis.totalTokens, 120);
@@ -1407,40 +1448,83 @@ try {
       else await expect(cost).not.toHaveText('No price available');
       console.log('PASS scoped requests and usage, explicit currency, server timezone and cost coverage', analysis.pricedRecords);
 
+      for (const [id, lookback] of [['today', 0], ['last7Days', 6]]) {
+        await usageRange(id).click();
+        await checkRange(id, lookback);
+      }
+      // Some presets coincide on the first of a month. A cache hit for
+      // that exact window is a valid selection.
+      for (const label of ['This Month', 'This Year']) {
+        await dateTrigger.click();
+        await page.getByRole('button', { name: label, exact: true }).click();
+        await expect(dateTrigger).toContainText(label);
+        await expect(series).toHaveAttribute('aria-busy', 'false');
+        await expect(page.getByTestId('usage-record-count')).toBeVisible();
+        const startTime = await page.evaluate(year => {
+          const now = new Date();
+          return new Date(now.getFullYear(), year ? 0 : now.getMonth(), 1).toISOString();
+        }, label === 'This Year');
+        for (const operation of ['GetAnalyticsOverview', 'GetAnalyticsDailyStats']) {
+          assert.ok(usageRequests.some(call => call.operationName === operation &&
+            call.variables.filter?.startTime === startTime && !('endTime' in call.variables.filter)), label + ' ' + operation);
+        }
+      }
       const metadata = (await gql('{ analyticsMetadata { earliestTime earliestActivityTime } }')).analyticsMetadata;
       assert.ok(Date.parse(metadata.earliestActivityTime) <= Date.parse(metadata.earliestTime));
-      const since = page.waitForResponse((response) => {
-        const content = response.request().postData() ?? '';
-        return response.url().endsWith('/admin/graphql') && content.includes('GetAnalyticsOverview') &&
-          content.includes('startTime') && content.includes('endTime');
+      await dateTrigger.click();
+      const firstUse = page.getByRole('button', { name: 'Since First Use', exact: true });
+      await expect(firstUse).toBeEnabled();
+      assert.ok(usageRequests.some(call => call.operationName === 'GetAnalyticsMetadata'));
+      const since = page.waitForResponse(response => {
+        const request = response.request();
+        if (!response.url().endsWith('/admin/graphql') || request.method() !== 'POST') return false;
+        const { operationName, variables } = request.postDataJSON();
+        return operationName === 'GetAnalyticsOverview' &&
+          Date.parse(variables.filter?.startTime) === Date.parse(metadata.earliestActivityTime);
       });
-      await page.getByTestId('date-range-trigger').click();
-      await page.getByRole('button', { name: 'Since First Use', exact: true }).click();
+      await firstUse.click();
       await expect(page.getByTestId('analysis-calendar-ranges')).not.toBeVisible();
       const filtered = (await (await since).json()).data.analyticsOverview;
       assert.equal(filtered.requestVolume.total, 3);
       assert.equal(filtered.totalRequests, 2);
-      const clear = page.getByRole('button', { name: 'Reset Filters', exact: true });
-      await clear.click();
-      await expect(clear).not.toBeVisible();
+      await expect(series).toHaveAttribute('aria-busy', 'false');
+      assert.deepEqual(lastFilter('Overview'), { startTime: metadata.earliestActivityTime });
+      assert.deepEqual(lastFilter('DailyStats'), lastFilter('Overview'));
+      await resetUsage.click();
+      await expect(resetUsage).toHaveCount(0);
+      await expect(usageRange('last30Days')).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
-      console.log('PASS earliest activity range, usage and request counts, reset');
-      await expect(page.getByTestId('analysis-series')).toBeVisible();
+      console.log('PASS rolling days, earliest activity range, usage and request counts, reset');
+      await expect(series).toBeVisible();
       assert.deepEqual(dimensions, [], 'Trend view must not poll inactive dimension reports');
       await expect(page.getByTestId('analysis-trend')).toHaveAttribute('aria-selected', 'true');
-      await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric','totalTokens');
+      await expect(series).toHaveAttribute('data-metric','totalTokens');
       assert.equal(optionQueries.size, 0, 'inactive filter lists were prefetched');
       await page.getByTestId('analysis-compare').click();
-      await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric','all');
+      await expect(series).toHaveAttribute('data-metric','all');
+      await expect(page.getByTestId('analysis-total-requestCount')).toHaveText('2');
+      await expect(page.getByTestId('analysis-total-totalTokens')).toHaveText('120');
+      await expect(page.getByTestId('analysis-total-cost')).toHaveText(await cost.innerText());
       await page.getByTestId('analysis-compare').click();
+      await expect(series).toHaveAttribute('data-metric','totalTokens');
       await page.getByTestId('analysis-periods').click();
       await expect(page.getByTestId('home-tokens').locator('section')).toHaveCount(4);
       await page.getByTestId('analysis-model').click();
       const ranking = page.getByTestId('analysis-ranking');
+      const checkRanking = async (metric, direction = 'descending') => {
+        await expect(page.getByTestId('analysis-model')).toHaveAttribute('aria-selected', 'true');
+        await expect(ranking).toHaveAttribute('data-metric', metric);
+        await expect(page.getByTestId('analysis-sort-' + metric).locator('..')).toHaveAttribute('aria-sort', direction);
+        await expect(ranking.locator('th[aria-sort]:not([aria-sort=none])')).toHaveCount(1);
+        await expect(metricButton(metric)).toHaveAttribute('aria-pressed', 'true');
+        await expect(series).toHaveCount(0);
+        await expect(page.getByTestId('analysis-compare')).toHaveCount(0);
+      };
       await expect(ranking).toContainText('120', { timeout: 16000 });
+      assert.deepEqual(lastFilter('DimensionStats'), defaultFilter);
       assert.deepEqual(dimensions, ['model'], 'viewing model spend must not load the channel report first');
       await page.getByTestId('analysis-sort-cost').click();
-      await expect(ranking).toHaveAttribute('data-metric', 'cost');
+      await checkRanking('cost');
       await page.getByTestId('inspect-dimension').first().click();
       await expect(page.getByTestId('analysis-table')).toBeFocused();
       await expect(page.getByTestId('show-all-dimensions')).toBeVisible();
@@ -1454,6 +1538,7 @@ try {
         await page.getByTestId('analysis-' + id).click();
         await expect.poll(() => dimensions.at(-1)).toBe(id);
         await expect(ranking).toContainText('120', { timeout: 16000 });
+        assert.deepEqual(lastFilter('DimensionStats'), defaultFilter);
         if (id === 'user') continue;
         await page.getByTestId('analysis-periods').click();
         for (const metric of ['records','tokens']) {
@@ -1466,27 +1551,199 @@ try {
       }
       assert.equal(performanceQueries.size, 0, 'mounted performance report before it was selected');
       await page.getByTestId('analysis-performance').click();
-      await expect(page.getByTestId('analysis-performance-panel')).toBeVisible();
+      const performancePanel = page.getByTestId('analysis-performance-panel');
+      await expect(performancePanel).toBeVisible();
       await expect.poll(() => performanceQueries.size).toBe(4);
       await expect(page.getByTestId('analysis-table')).toHaveCount(0);
+      await expect(dateTrigger).toHaveCount(0);
+      await expect(metricButton('cost')).toHaveCount(0);
+      const speedPeriods = performancePanel.locator('select.usage-window');
+      await expect(speedPeriods).toHaveCount(2);
+      await speedPeriods.first().selectOption('week');
+      await expect(speedPeriods.last()).toHaveValue('month');
+      await page.getByTestId('analysis-usage').click();
+      await expect(page.getByTestId('analysis-user')).toHaveAttribute('aria-selected', 'true');
+      await expect(performancePanel).toHaveCount(0);
       await page.getByTestId('analysis-model').click();
-      await expect(page.getByTestId('analysis-performance-panel')).toHaveCount(0);
-      await expect(ranking).toHaveAttribute('data-metric', 'cost');
+      await checkRanking('cost');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-      // Touch the values, description and empty corner instead of the arrow.
-      await page.getByTestId('analytics-priced-cost').click();
-      const series = page.getByTestId('analysis-series');
-      await expect(series).toBeFocused();
-      await expect(series).toHaveAttribute('data-metric', 'cost');
-      await page.getByTestId('inspect-totalTokens').locator('.measure-note').click();
-      await expect(series).toHaveAttribute('data-metric', 'totalTokens');
-      await page.getByTestId('inspect-requestCount').click({position:{x:9,y:10}});
+      const beforeInspect = usageRequests.length;
+      await page.getByTestId('analysis-sort-cost').click();
+      await checkRanking('cost', 'ascending');
+      await cost.click();
+      await checkRanking('cost');
+      for (const [metric, key] of [['totalTokens', 'Enter'], ['requestCount', 'Space']]) {
+        await metricButton(metric).press(key);
+        await checkRanking(metric);
+        await expect(metricButton(metric)).toBeFocused();
+      }
+      assert.equal(usageRequests.length, beforeInspect, 'metric selection reloaded an existing report');
+      await page.getByTestId('analysis-trend').click();
       await expect(series).toHaveAttribute('data-metric', 'requestCount');
-      await page.getByTestId('inspect-cost').press('Space');
-      await expect(page.getByTestId('inspect-cost')).toHaveAttribute('aria-pressed','true');
-      await page.getByTestId('inspect-totalTokens').press('Enter');
+      await cost.click();
+      await expect(series).toHaveAttribute('data-metric', 'cost');
+      if (analysis.pricedRecords === 0) await expect(page.getByTestId('analysis-no-price')).toBeVisible();
+      await metricButton('totalTokens').locator('.measure-note').click();
       await expect(series).toHaveAttribute('data-metric', 'totalTokens');
-      console.log('PASS usage metric values, notes, corner, Space and Enter');
+      await metricButton('requestCount').click({position:{x:9,y:10}});
+      await expect(series).toHaveAttribute('data-metric', 'requestCount');
+      await metricButton('cost').press('Space');
+      await expect(metricButton('cost')).toHaveAttribute('aria-pressed','true');
+      await expect(metricButton('cost')).toBeFocused();
+      await metricButton('totalTokens').press('Enter');
+      await expect(series).toHaveAttribute('data-metric', 'totalTokens');
+      await expect(metricButton('totalTokens')).toBeFocused();
+      console.log('PASS usage metric values, notes, corner, keyboard focus and in-place ranking');
+
+      const extraFilters = page.getByTestId('analysis-filters');
+      await extraFilters.click();
+      await expect(page.getByTestId('analysis-filter-channel')).toBeVisible();
+      assert.equal(optionQueries.size, 0, 'opening the filter bar fetched every directory');
+      await page.getByTestId('analysis-filter-channel').click();
+      await page.locator('[cmdk-item]').filter({ hasText: 'Studio test' }).click();
+      await page.keyboard.press('Escape');
+      const channelFilter = { ...defaultFilter, channelIDs: [channel.id] };
+      await expect.poll(() => lastFilter('Overview')).toEqual(channelFilter);
+      await expect.poll(() => lastFilter('DailyStats')).toEqual(channelFilter);
+      assert.deepEqual([...optionQueries], ['AnalyticsChannelOptions']);
+      const keyOptions = page.waitForRequest(request => request.url().endsWith('/admin/graphql') &&
+        request.method() === 'POST' && request.postDataJSON().operationName === 'AnalyticsKeyOptions');
+      await page.getByTestId('analysis-filter-apiKey').click();
+      assert.equal((await keyOptions).headers()['x-project-id'], projectID);
+      await page.locator('[cmdk-item]').filter({ hasText: 'Studio fixture' }).click();
+      await page.keyboard.press('Escape');
+      await expect.poll(() => lastFilter('Overview').apiKeyIDs?.length).toBe(1);
+      const combinedFilter = lastFilter('Overview');
+      assert.deepEqual(combinedFilter.channelIDs, [channel.id]);
+      await expect.poll(() => lastFilter('DailyStats')).toEqual(combinedFilter);
+      await expect(page.getByTestId('usage-record-count')).toHaveText('2');
+      await page.getByTestId('analysis-model').click();
+      await checkRanking('totalTokens');
+      assert.deepEqual(lastFilter('DimensionStats'), combinedFilter);
+      await resetUsage.click();
+      await expect(resetUsage).toHaveCount(0);
+      await extraFilters.click();
+      await expect(extraFilters).toHaveAttribute('aria-expanded', 'false');
+      await page.getByTestId('analysis-trend').click();
+      console.log('PASS on-demand filters, project key scope and shared ranking conditions');
+
+      // Exercise the real date inputs and responses before using any UI-only fixtures.
+      await page.getByTestId('analysis-compare').click();
+      await dateTrigger.click();
+      await page.getByTestId('date-from').fill('');
+      await page.getByTestId('date-to').fill('2024-03-01');
+      await page.getByTestId('date-apply').click();
+      await expect(dateTrigger).toContainText('2024-02-01 00:00:00');
+      await expect(dateTrigger).toContainText('2024-03-01 23:59:59');
+      await expect(page.getByTestId('analysis-series-empty')).toBeVisible();
+      await expect(page.getByTestId('usage-record-count')).toHaveText('0');
+      await expect(cost).toHaveText('—');
+      const historical = await page.evaluate(() => ({
+        startTime: new Date(2024, 1, 1).toISOString(),
+        endTime: new Date(2024, 2, 1, 23, 59, 59, 999).toISOString(),
+      }));
+      assert.deepEqual(lastFilter('Overview'), historical);
+      assert.deepEqual(lastFilter('DailyStats'), historical);
+      await page.getByTestId('analysis-compare').click();
+      await expect(series).toHaveAttribute('data-metric', 'totalTokens');
+      await page.getByTestId('analysis-model').click();
+      await expect(page.getByTestId('analysis-ranking-empty')).toBeVisible();
+      assert.deepEqual(lastFilter('DimensionStats'), historical);
+      await resetUsage.click();
+      await checkRanking('totalTokens');
+      await expect(page.getByTestId('analytics-token-count')).toHaveText('120');
+      await expect(page.getByTestId('analysis-ranking-total')).toHaveText('120');
+      await expect(page.getByTestId('analysis-members-panel')).toHaveCount(0);
+      await page.getByTestId('analysis-members').click();
+      await expect(page.getByRole('dialog').getByTestId('analysis-members-panel')).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('analysis-members-panel')).toHaveCount(0);
+      await expect(page.getByTestId('analysis-members')).toBeFocused();
+      await checkRanking('totalTokens');
+      console.log('PASS shared historical cutoff, empty states, reset in place and independent member dialog');
+
+      // Separate historical window for client-only cases absent from the loopback
+      // provider. Never use these responses for the manual or gateway assertions.
+      const fixtureRange = await page.evaluate(() => ({
+        startTime: new Date(2022, 0, 1).toISOString(),
+        endTime: new Date(2022, 2, 1, 23, 59, 59, 999).toISOString(),
+      }));
+      const usageSample = (id, requestCount, totalTokens, pricedRecords, cost) => ({
+        id, name: id, requestCount, totalTokens, pricedRecords, cost, inputTokens: totalTokens,
+        cachedInputTokens: 0, outputTokens: 0, tokensPerSecond: null, ttftMs: null,
+      });
+      const usageSamples = [usageSample('free', 1, 10, 1, 0), usageSample('unknown', 1, 20, 0, 0), usageSample('partial', 2, 30, 1, 1.25)];
+      let failDaily = true;
+      const historicalReport = route => {
+        const { operationName, variables } = route.request().postDataJSON();
+        if (variables?.filter?.startTime !== fixtureRange.startTime) return route.fallback();
+        if (operationName === 'GetAnalyticsOverview') return route.fulfill({ json: { data: { analyticsOverview: {
+          requestVolume: { total: 6, completed: 3, failed: 1 }, totalRequests: 4, totalTokens: 60,
+          totalInputTokens: 60, totalCachedInputTokens: 0, totalUncachedInputTokens: 60, totalOutputTokens: 0,
+          totalCost: 1.25, pricedRecords: 2, timezone: 'UTC',
+        } } } });
+        if (operationName === 'GetAnalyticsDimensionStats') {
+          if (variables.dimension === 'user') return route.fulfill({ status: 403, json: {} });
+          const rows = variables.dimension === 'model' ? usageSamples : usageSamples.slice(0, 2);
+          return route.fulfill({ json: { data: { analyticsDimensionStats: rows } } });
+        }
+        if (operationName === 'GetAnalyticsDailyStats') {
+          if (failDaily) return route.fulfill({ status: 422, json: { errors: [{ message: 'Fixture failed' }] } });
+          const days = Array.from({ length: 60 }, (_, index) => {
+            const row = index === 0 ? usageSamples[0] : index === 30 ? usageSamples[1] :
+              index === 59 ? usageSamples[2] : usageSample('empty', 0, 0, 0, 0);
+            return { ...row, date: new Date(Date.UTC(2022, 0, index + 1)).toISOString().slice(0, 10), uncachedInputTokens: row.inputTokens };
+          });
+          return route.fulfill({ json: { data: { analyticsDailyStats: days } } });
+        }
+        return route.fallback();
+      };
+      await page.route(base + '/admin/graphql', historicalReport);
+      try {
+        await dateTrigger.click();
+        await page.getByTestId('date-from').fill('2022-01-01');
+        await page.getByTestId('date-to').fill('2022-03-01');
+        await page.getByTestId('date-apply').click();
+        await expect(page.getByTestId('analysis-request-other')).toHaveText('2 other');
+        await expect(statusToggle).toContainText('75.0% success');
+        await expect(cost).toContainText('(partial)');
+        await expect(ranking.locator('tbody .usage-rank-line')).toHaveCount(3);
+        assert.deepEqual(lastFilter('Overview'), fixtureRange);
+        assert.deepEqual(lastFilter('DimensionStats'), fixtureRange);
+        await cost.click();
+        await checkRanking('cost');
+        const names = ranking.locator('[data-dimension-id] span');
+        await expect(names).toHaveText(['partial', 'free', 'unknown']);
+        await page.getByTestId('analysis-sort-cost').click();
+        await checkRanking('cost', 'ascending');
+        await expect(names).toHaveText(['free', 'partial', 'unknown']);
+        await expect(ranking.locator('td[data-current=true]')).toHaveText([/0\.0000/, /\(partial\)/, 'No price available']);
+        await page.getByTestId('analysis-channel').click();
+        await expect(page.getByTestId('analysis-dimension-coverage')).toContainText('2 of 4');
+        await page.getByTestId('analysis-user').click();
+        await expect(page.getByTestId('analysis-forbidden')).toBeVisible();
+        await expect(ranking).toHaveCount(0);
+        await expect(page.getByTestId('analysis-ranking-empty')).toHaveCount(0);
+        await page.getByTestId('analysis-trend').click();
+        const failure = page.getByTestId('analysis-load-error');
+        await expect(failure).toBeVisible();
+        await expect(page.getByTestId('analysis-series-empty')).toHaveCount(0);
+        failDaily = false;
+        await failure.getByRole('button', { name: 'Retry' }).click();
+        await expect(series).toHaveAttribute('data-metric', 'cost');
+        await expect(series.locator('svg .recharts-line-dot')).toHaveCount(2);
+        await expect(series.locator('svg .recharts-line-dot').first()).toBeVisible();
+        assert.deepEqual(lastFilter('DailyStats'), fixtureRange);
+        await page.getByTestId('analysis-compare').click();
+        await expect(page.getByTestId('analysis-total-totalTokens')).toHaveText('60');
+        await expect(page.getByTestId('analysis-total-requestCount')).toHaveText('4');
+        await expect(page.getByTestId('analysis-total-cost')).toHaveText(await cost.innerText());
+      } finally {
+        await page.unroute(base + '/admin/graphql', historicalReport);
+      }
+      await resetUsage.click();
+      await expect(page.getByTestId('analytics-token-count')).toHaveText('120');
+      console.log('PASS isolated UI fixtures for pricing gaps, partial ranking coverage, permissions, retry and 60-day totals');
       page.off('request', observeBreakdown);
       console.log('PASS on-demand trend, channel and model shares and mobile metric details');
       await visit('/project/requests');

@@ -1,8 +1,9 @@
-import { lazy, Suspense, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useLayoutEffect, useState } from 'react';
 import { Link } from '@tanstack/react-router';
-import { ArrowUpRight, Logs } from 'lucide-react';
+import { ArrowUpRight, Users } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -14,8 +15,8 @@ import { useReportIdentity } from '@/features/dashboard/data/report-viewer';
 import { ReportWindowProvider } from '@/features/dashboard/components/report-window';
 import { useGeneralSettings } from '@/features/system/data/system';
 import {
-  useAnalyticsMetadata, useAnalyticsOverview, useAnalyticsDailyStats, useAnalyticsDimensionStats,
-  type Dimension, type Measure,
+  useAnalyticsOverview, useAnalyticsDailyStats, useAnalyticsDimensionStats,
+  isAccessDenied, type AnalyticsFilter, type Dimension, type Measure,
 } from './data/analytics';
 import { AnalyticsFilterBar } from './components/analytics-filter-bar';
 import { OverviewCards } from './components/overview-cards';
@@ -28,60 +29,151 @@ const Performance = lazy(() => import('./components/performance'));
 const Members = lazy(() => import('./components/members'));
 
 type UsageView = 'trend' | Dimension;
-type View = UsageView | 'members' | 'performance';
+type Report = 'usage' | 'performance';
 
-function RetryPanel({ retry }: { retry: () => void }) {
+function RetryPanel({ error, retry }: { error: unknown; retry: () => void }) {
   const { t } = useTranslation();
+  if (isAccessDenied(error)) {
+    return <p className='rounded-xl border p-4' role='alert' data-testid='analysis-forbidden'>{t('common.errors.forbidden')}</p>;
+  }
   return (
-    <div className='flex flex-wrap items-center gap-3 rounded-xl border p-4' role='alert'>
-      {t('common.loadError')}
+    <div className='flex flex-wrap items-center gap-3 rounded-xl border p-4' role='alert' data-testid='analysis-load-error'>
+      {t('analytics.loadError')}
       <Button variant='outline' onClick={retry}>{t('analytics.retry')}</Button>
     </div>
   );
 }
 
-function Breakdown({ dimension, currencyCode, metric, ascending, sort }: {
+function Breakdown({ filter, records, dimension, currencyCode, metric, ascending, sort }: {
+  filter: AnalyticsFilter;
+  records?: number;
   dimension: Dimension;
   currencyCode?: string;
   metric: Measure;
   ascending: boolean;
   sort: (metric: Measure) => void;
 }) {
-  const filter = useAnalyticsFilterStore((state) => state.filter);
-  const { data, isLoading, isError, refetch } = useAnalyticsDimensionStats(filter, dimension);
-  if (isError) return <RetryPanel retry={() => void refetch()} />;
+  const { data, isLoading, error, refetch } = useAnalyticsDimensionStats(filter, dimension);
+  if (error) return <RetryPanel error={error} retry={() => void refetch()} />;
   if (isLoading) return <Skeleton className='h-64' />;
-  return <DimensionDetailTable key={JSON.stringify(filter)} data={data ?? []} currencyCode={currencyCode} metric={metric} ascending={ascending} sort={sort} />;
+  return <DimensionDetailTable key={JSON.stringify(filter)} data={data ?? []} records={records}
+    dimension={dimension} currencyCode={currencyCode} metric={metric} ascending={ascending} sort={sort} />;
 }
 
-function Trend({ currencyCode, metric, compare, focus }: {
+function Trend({ filter, currencyCode, metric, compare }: {
+  filter: AnalyticsFilter;
   currencyCode?: string;
   metric: Measure | 'all';
   compare: () => void;
-  focus: (target: HTMLElement | null) => void;
 }) {
-  const filter = useAnalyticsFilterStore((state) => state.filter);
-  const { data, isLoading, isError, refetch } = useAnalyticsDailyStats(filter);
-  if (isError) return <RetryPanel retry={() => void refetch()} />;
-  return <CombinedTrendChart ref={focus} metric={metric} compare={compare} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
+  const { data, isLoading, error, refetch } = useAnalyticsDailyStats(filter);
+  if (error) return <RetryPanel error={error} retry={() => void refetch()} />;
+  return <CombinedTrendChart metric={metric} compare={compare} data={data ?? []} isLoading={isLoading} currencyCode={currencyCode} />;
 }
 
-function UsageSummary({ metric, inspect, currencyCode, preset, setPreset }: {
+interface UsageSelection {
+  view: UsageView;
+  measure: Measure;
+  compare: boolean;
+  ascending: boolean;
+}
+
+// Use the very same filter for both mounted reports. Keep only the selection
+// when switching to performance so hidden reports stop polling.
+function UsageReport({ currencyCode, selection, select }: {
   currencyCode?: string;
-  metric?: Measure | 'all';
-  inspect: (next: Measure) => void;
-  preset: string;
-  setPreset: (preset: string) => void;
+  selection: UsageSelection;
+  select: (next: UsageSelection) => void;
 }) {
-  const filter = useAnalyticsFilterStore((state) => state.filter);
-  const { data: metadata } = useAnalyticsMetadata();
+  const { t } = useTranslation();
+  const { hasSystemScope } = usePermissions();
+  const views: UsageView[] = ['trend', 'channel', 'model', 'apiKey'];
+  if (hasSystemScope('read_users')) views.push('user');
+  const view = views.includes(selection.view) ? selection.view : 'trend';
+  const { measure, compare, ascending } = selection;
+  const metric = view === 'trend' && compare ? 'all' : measure;
+  const filter = useAnalyticsFilterStore(state => state.filter);
   const overview = useAnalyticsOverview(filter);
+  const summary = overview.isError ? undefined : overview.data;
+
+  function inspect(next: Measure) {
+    select({ view, measure: next, compare: false, ascending: false });
+  }
+
+  function sort(next: Measure) {
+    select({ view, measure: next, compare: false, ascending: next === measure && !ascending });
+  }
+
   return (
     <>
-      <AnalyticsFilterBar selected={preset} setSelected={setPreset} earliestTime={metadata?.earliestActivityTime ?? metadata?.earliestTime} />
-      {overview.isError ? <RetryPanel retry={() => void overview.refetch()} /> :
-        <OverviewCards currencyCode={currencyCode} inspect={inspect} metric={metric} overview={overview.data} isLoading={overview.isLoading} />}
+      <AnalyticsFilterBar timezone={summary?.timezone} currencyCode={currencyCode} />
+      {overview.isError ? <RetryPanel error={overview.error} retry={() => void overview.refetch()} /> :
+        <OverviewCards currencyCode={currencyCode} inspect={inspect} metric={metric}
+          ranking={view !== 'trend'} overview={summary} isLoading={overview.isLoading} />}
+      <Tabs value={view} activationMode='manual' className='usage-results'
+        onValueChange={next => select({ ...selection, view: next as UsageView, compare: false })}>
+        <TabsList aria-label={t('analytics.table.dimension')} className='usage-views'>
+          {views.map(id => (
+            <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>
+              {t('analytics.view.' + id)}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+        {views.map(id => (
+          <TabsContent key={id} value={id}>
+            {view === id && (
+              <>
+                {id === 'trend'
+                  ? <Trend filter={filter} metric={metric} compare={() => select({ ...selection, compare: !compare })}
+                      currencyCode={currencyCode} />
+                  : <Breakdown filter={filter} records={summary?.totalRequests} dimension={id} metric={measure}
+                      sort={sort} ascending={ascending} currencyCode={currencyCode} />}
+                {id !== 'user' && <AdditionalReports view={id} currencyCode={currencyCode} />}
+              </>
+            )}
+          </TabsContent>
+        ))}
+      </Tabs>
     </>
+  );
+}
+
+// Project tools keep their own authorization and time windows. Opening a
+// member report never changes the gateway's selected filters or results.
+function ProjectTools({ currencyCode }: { currencyCode?: string }) {
+  const { t } = useTranslation();
+  const projectId = useSelectedProjectId();
+  const team = useWorkspaceModeStore(state => state.mode === 'team');
+  const { checkRouteAccess, isProjectOwner } = useRoutePermissions();
+  const usage = checkRouteAccess('/project/usage-stats').hasAccess;
+  const requests = checkRouteAccess('/project/requests').hasAccess;
+  if (!projectId || (!usage && !requests)) return null;
+  return (
+    <nav aria-label={t('analytics.currentProject')} className='usage-project-tools'>
+      {usage && (
+        <Link to='/project/usage-stats' data-testid='usage-project-link'>
+          {t('wivre.projectUsage')}<ArrowUpRight aria-hidden />
+        </Link>
+      )}
+      {requests && (
+        <Link to='/project/requests' data-testid='usage-requests-link'>
+          {t('analytics.requests')}<ArrowUpRight aria-hidden />
+        </Link>
+      )}
+      {usage && team && isProjectOwner && (
+        <Dialog>
+          <DialogTrigger asChild>
+            <button type='button' data-testid='analysis-members'><Users aria-hidden />{t('analytics.view.members')}</button>
+          </DialogTrigger>
+          <DialogContent className='usage-member-dialog sm:max-w-2xl' aria-describedby={undefined}>
+            <DialogTitle className='sr-only'>{t('analytics.view.members')}</DialogTitle>
+            <Suspense fallback={<Skeleton className='h-64' />}>
+              <Members currencyCode={currencyCode} />
+            </Suspense>
+          </DialogContent>
+        </Dialog>
+      )}
+    </nav>
   );
 }
 
@@ -92,121 +184,54 @@ let savedFilterScope: string | undefined;
 export default function AnalyticsPage() {
   const projectId = useSelectedProjectId();
   const { viewer: scope, error, refetch } = useReportIdentity(projectId);
-  const [boundScope, setBoundScope] = useState(savedFilterScope);
+  // Rebind before mounting observers, including returns after local midnight.
+  const [boundScope, setBoundScope] = useState<string>();
   useLayoutEffect(() => {
-    if (!scope || scope === savedFilterScope) return;
-    useAnalyticsFilterStore.getState().resetFilter();
+    if (!scope) return;
+    const store = useAnalyticsFilterStore.getState();
+    if (scope === savedFilterScope) store.refreshPeriod();
+    else store.resetFilter();
     savedFilterScope = scope;
     setBoundScope(scope);
   }, [scope]);
 
-  if (error && !scope) return <RetryPanel retry={() => void refetch()} />;
+  if (error && (!scope || isAccessDenied(error))) return <RetryPanel error={error} retry={() => void refetch()} />;
   if (!scope || boundScope !== scope) return <Skeleton className='m-5 h-72' />;
   return <ReportWindowProvider key={scope}><AnalyticsWorkspace /></ReportWindowProvider>;
 }
 
 function AnalyticsWorkspace() {
   const { t } = useTranslation();
-  const projectId = useSelectedProjectId();
-  const team = useWorkspaceModeStore((state) => state.mode === 'team');
-  const { checkRouteAccess, isProjectOwner } = useRoutePermissions();
   const { hasSystemScope } = usePermissions();
   const { data: settings } = useGeneralSettings();
   const currencyCode = hasSystemScope('read_settings') ? settings?.currencyCode : undefined;
-  const showMembers = !!projectId && team && isProjectOwner && checkRouteAccess('/project/usage-stats').hasAccess;
-  const views: View[] = ['trend', 'channel', 'model', 'apiKey'];
-  if (hasSystemScope('read_users')) views.push('user');
-  if (showMembers) views.push('members');
-  views.push('performance');
-
-  const [requested, setView] = useState<View>('trend');
-  const [preset, setPreset] = useState('');
-  const view = views.includes(requested) ? requested : 'trend';
-  const [measure, setMeasure] = useState<Measure>('totalTokens');
-  const [compare, setCompare] = useState(false);
-  const [ascending, setAscending] = useState(false);
-  const metric = compare ? 'all' : measure;
-  const [jump, setJump] = useState(0);
-  const handled = useRef(0);
-
-  // Attach focus during commit, never in a deferred frame that could steal
-  // the user's next keystroke. A query refresh must not refocus the chart.
-  const focus = useCallback((target: HTMLElement | null) => {
-    if (!target || jump === handled.current) return;
-    handled.current = jump;
-    target.focus({ preventScroll: true });
-    target.scrollIntoView({
-      block: 'nearest',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-    });
-  }, [jump]);
-
-  function sort(next: Measure) {
-    setAscending(next === measure && !ascending);
-    setMeasure(next);
-    setCompare(false);
-  }
-
-  function inspect(next: Measure) {
-    setAscending(false);
-    setMeasure(next);
-    setCompare(false);
-    setView('trend');
-    setJump(value => value + 1);
-  }
+  const [report, setReport] = useState<Report>('usage');
+  const [selection, select] = useState<UsageSelection>({
+    view: 'trend', measure: 'totalTokens', compare: false, ascending: false,
+  });
 
   return (
-    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1600px] flex-1 space-y-3 px-4 pt-5 pb-8 sm:px-6 xl:px-9'>
-      <div className='flex flex-wrap items-center justify-between gap-2'>
-        <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('wivre.gatewayUsage')}</h1>
-        {projectId && (
-          <div className='flex flex-wrap items-center gap-x-2 text-sm'>
-            {checkRouteAccess('/project/usage-stats').hasAccess && (
-              <Link className='inline-flex min-h-12 items-center gap-1 px-2 hover:underline' to='/project/usage-stats'
-                data-testid='usage-project-link'>
-                {t('wivre.projectUsage')}<ArrowUpRight className='size-4' aria-hidden />
-              </Link>
-            )}
-            {checkRouteAccess('/project/requests').hasAccess && (
-              <Button variant='ghost' className='min-h-12 px-2' asChild>
-                <Link to='/project/requests'><Logs aria-hidden />{t('analytics.requests')}</Link>
-              </Button>
-            )}
-          </div>
-        )}
-      </div>
-      <Tabs value={view} activationMode='manual' onValueChange={next => {
-        handled.current = jump;
-        setView(next as View);
-      }} className='wivre-analysis gap-4'>
-        <TabsList aria-label={t('wivre.gatewayUsage')} className='usage-views'>
-          {views.map(id => (
-            <TabsTrigger key={id} value={id} data-testid={'analysis-' + id}>{t('analytics.view.' + id)}</TabsTrigger>
-          ))}
-        </TabsList>
-        {view !== 'performance' && view !== 'members' && (
-          <UsageSummary currencyCode={currencyCode} metric={view === 'trend' ? metric : undefined}
-            inspect={inspect} preset={preset} setPreset={setPreset} />
-        )}
-        {views.map(id => (
-          <TabsContent key={id} value={id}>
-            {view === id && (
-              <Suspense fallback={<Skeleton className='h-64' />}>
-                {id === 'performance' ? <Performance /> : id === 'members' ? (
-                  showMembers && <Members currencyCode={currencyCode} />
-                ) : (
-                  <div className='min-w-0 space-y-4'>
-                    {id !== 'user' && id !== 'trend' && <AdditionalReports view={id} currencyCode={currencyCode} />}
-                    {id === 'trend'
-                      ? <Trend focus={focus} metric={metric} compare={() => setCompare(value => !value)} currencyCode={currencyCode} />
-                      : <Breakdown dimension={id} metric={measure} sort={sort} ascending={ascending} currencyCode={currencyCode} />}
-                    {id === 'trend' && <AdditionalReports view={id} currencyCode={currencyCode} />}
-                  </div>
-                )}
-              </Suspense>
-            )}
-          </TabsContent>
-        ))}
+    <div className='wivre-usage mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-4 pt-4 pb-8 sm:px-6 xl:px-9'>
+      <Tabs value={report} className='wivre-analysis' activationMode='manual' onValueChange={next => {
+        if (next === 'usage') useAnalyticsFilterStore.getState().refreshPeriod();
+        setReport(next as Report);
+      }}>
+        <header className='usage-heading'>
+          <h1 className='text-2xl font-semibold tracking-tight lg:text-3xl'>{t('wivre.gatewayUsage')}</h1>
+          <TabsList aria-label={t('wivre.gatewayUsage')} className='usage-reports-nav'>
+            <TabsTrigger value='usage' data-testid='analysis-usage'>{t('analytics.view.usage')}</TabsTrigger>
+            <TabsTrigger value='performance' data-testid='analysis-performance'>{t('analytics.view.performance')}</TabsTrigger>
+          </TabsList>
+          <ProjectTools currencyCode={currencyCode} />
+        </header>
+        <TabsContent value='usage' className='usage-body'>
+          {report === 'usage' && <UsageReport currencyCode={currencyCode} selection={selection} select={select} />}
+        </TabsContent>
+        <TabsContent value='performance'>
+          {report === 'performance' && (
+            <Suspense fallback={<Skeleton className='h-64' />}><Performance /></Suspense>
+          )}
+        </TabsContent>
       </Tabs>
     </div>
   );

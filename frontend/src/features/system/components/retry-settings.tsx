@@ -5,7 +5,9 @@ import { DraftGuard } from './draft-guard';
 import React, { useState, useEffect, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { usePermissions } from '@/hooks/usePermissions';
 import { RESPONSE_TIMEOUT_MAX_SECONDS } from '@/config/retry-policy';
+import { RoutingPolicyFields } from '@/components/routing-policy';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -27,6 +29,8 @@ export function RetrySettings() {
   const { t } = useTranslation();
   const { data: retryPolicy, isLoading, isError, refetch } = useRetryPolicy();
   const updateRetryPolicy = useUpdateRetryPolicy();
+  const { hasSystemScope } = usePermissions();
+  const readOnly = !hasSystemScope('write_settings');
 
   const [formData, setFormData] = useState<RetryPolicyInput>({
     enabled: true,
@@ -141,7 +145,7 @@ export function RetrySettings() {
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
-      if (!dirty || updateRetryPolicy.isPending) return;
+      if (readOnly || !dirty || updateRetryPolicy.isPending) return;
       const values = !formData.enabled && retryPolicy ? {
         ...formData,
         maxChannelRetries: retryPolicy.maxChannelRetries,
@@ -158,7 +162,7 @@ export function RetrySettings() {
       setFormData(values);
       setSaved(JSON.stringify(values));
     },
-    [dirty, updateRetryPolicy, formData, retryPolicy]
+    [readOnly, dirty, updateRetryPolicy, formData, retryPolicy]
   );
 
   function numberRow(field: 'maxChannelRetries' | 'maxSingleChannelRetries' | 'retryDelayMs'
@@ -204,8 +208,8 @@ export function RetrySettings() {
 
           {formData.enabled && <section>
             <h2 className='wivre-policy-heading'>{t('system.retry.limits')}</h2>
-            {numberRow('maxChannelRetries', 'max-channel-retries')}
             {numberRow('maxSingleChannelRetries', 'max-single-channel-retries')}
+            {numberRow('maxChannelRetries', 'max-channel-retries')}
             {numberRow('retryDelayMs', 'retry-delay', 'ms')}
           </section>}
           <section>
@@ -215,56 +219,22 @@ export function RetrySettings() {
           </section>
           <div>
               <details className='wivre-disclosure'>
-              <summary className='wivre-policy-heading'>{t('system.retry.routing')}</summary>
-              <div className='space-y-4'>
-                <div className='wivre-retry-grid'>
-                  <div className='min-w-0 space-y-2'>
-                    <Label htmlFor='load-balancer-strategy'>{t('system.retry.loadBalancerStrategy.label')}</Label>
-                    <div className='text-muted-foreground text-sm'>{t('system.retry.loadBalancerStrategy.description')}</div>
-                    <Select
-                      value={formData.loadBalancerStrategy || 'adaptive'}
-                      onValueChange={(value) => value && handleInputChange('loadBalancerStrategy', value)}
-                    >
-                      <SelectTrigger id='load-balancer-strategy' className='w-56'>
-                        <SelectValue placeholder={t('system.retry.loadBalancerStrategy.placeholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='adaptive'>{t('system.retry.loadBalancerStrategy.options.adaptive')}</SelectItem>
-                        <SelectItem value='failover'>{t('system.retry.loadBalancerStrategy.options.failover')}</SelectItem>
-                        <SelectItem value='circuit-breaker'>{t('system.retry.loadBalancerStrategy.options.circuitBreaker')}</SelectItem>
-                        <SelectItem value='round-robin'>{t('system.retry.loadBalancerStrategy.options.roundRobin')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className='min-w-0 space-y-2'>
-                    <Label htmlFor='trace-sticky-mode'>{t('system.retry.traceStickyMode.label')}</Label>
-                    <div className='text-muted-foreground text-sm'>{t('system.retry.traceStickyMode.description')}</div>
-                    <Select
-                      value={formData.traceStickyMode || 'PREFER_PREVIOUS_CHANNEL'}
-                      onValueChange={(value) => value && handleInputChange('traceStickyMode', value)}
-                    >
-                      <SelectTrigger id='trace-sticky-mode' className='w-56'>
-                        <SelectValue placeholder={t('system.retry.traceStickyMode.placeholder')} />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value='PREFER_PREVIOUS_CHANNEL'>
-                          {t('system.retry.traceStickyMode.options.preferPreviousChannel')}
-                        </SelectItem>
-                        <SelectItem value='DISABLED'>{t('system.retry.traceStickyMode.options.disabled')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-
-                {formData.loadBalancerStrategy && (
-                  <div className='bg-muted/50 rounded-md border p-3'>
-                    <div className='text-muted-foreground text-xs leading-relaxed'>
-                      {t(`system.retry.loadBalancerStrategy.documentation.${formData.loadBalancerStrategy}`)}
-                    </div>
-                  </div>
-                )}
-              </div>
+                <summary className='wivre-policy-heading'>{t('system.retry.routing')}</summary>
+                <RoutingPolicyFields
+                  scope='system'
+                  readOnly={readOnly}
+                  automaticSwitching={!!formData.enabled && (formData.maxChannelRetries ?? 0) > 0}
+                  strategy={{
+                    value: formData.loadBalancerStrategy,
+                    onChange: value => handleInputChange('loadBalancerStrategy', value),
+                    disabled: updateRetryPolicy.isPending,
+                  }}
+                  reuse={{
+                    value: formData.traceStickyMode,
+                    onChange: value => handleInputChange('traceStickyMode', value),
+                    disabled: updateRetryPolicy.isPending,
+                  }}
+                />
               </details>
               <details className='wivre-disclosure'>
               <summary className='wivre-policy-heading'>{t('system.retry.failures')}</summary>

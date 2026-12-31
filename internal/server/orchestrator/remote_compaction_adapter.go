@@ -1192,11 +1192,19 @@ func (a *remoteCompactionAdapter) generateCompaction(
 	// The parent retains an extra channel for a manual switch. A background
 	// summary must never spend it as an automatic retry.
 	maxSwitches := channelSwitchLimit(&state.settings().RetryPolicy)
-	for index, candidate := range state.ChannelModelsCandidates {
-		if index > maxSwitches {
+	seen := make(map[int]struct{})
+	for _, candidate := range state.ChannelModelsCandidates {
+		if len(seen) > maxSwitches {
 			break
 		}
-		if candidate == nil || candidate.Channel == nil || candidate.Channel.Type != channel.TypeCodex || len(candidate.Models) == 0 {
+		if candidate == nil || candidate.Channel == nil || len(candidate.Models) == 0 {
+			continue
+		}
+		if _, duplicate := seen[candidate.Channel.ID]; duplicate {
+			continue
+		}
+		seen[candidate.Channel.ID] = struct{}{}
+		if candidate.Channel.Type != channel.TypeCodex {
 			continue
 		}
 

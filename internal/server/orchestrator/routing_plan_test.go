@@ -360,14 +360,14 @@ func TestRoutingThreadCanReusePressuredChannelAfterExhaustedTrace(t *testing.T) 
 	require.Equal(t, []int{3}, quotaRoutingIDs(got))
 	require.True(t, got[0].TraceSticky)
 	require.Equal(t, 1, gate.DroppedCount())
-	require.Equal(t, routingAffinityReads{1, 1}, *reads)
+	require.Equal(t, routingAffinityReads{trace: 1, thread: 1}, *reads)
 
 	candidates[2].Channel.Policies.RoutingTier = objects.RoutingTierFallback
 	got, err = selector.WithManualSwitchCandidate().Select(ctx, req)
 	require.NoError(t, err)
 	require.Equal(t, []int{2}, quotaRoutingIDs(got), "a lower-tier session cannot bypass ordinary routes or create a manual standby")
 	require.False(t, got[0].TraceSticky)
-	require.Equal(t, routingAffinityReads{2, 2}, *reads)
+	require.Equal(t, routingAffinityReads{trace: 2, thread: 2}, *reads)
 }
 
 func TestRoutingSwitchesCountPhysicalChannelsAndResetAttemptState(t *testing.T) {

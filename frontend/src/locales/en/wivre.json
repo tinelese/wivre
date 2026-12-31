@@ -199,7 +199,7 @@
   "wivre.find.codex": "Codex",
   "wivre.find.claude-code": "Claude Code",
   "wivre.find.storage": "Retention recording compression payload media video logs",
-  "wivre.find.retry": "Errors disable balancing timeouts",
+  "wivre.find.retry": "Errors disable load balancing timeouts adaptive failover circuit breaker round robin routing tiers priority weight reuse affinity",
   "wivre.storage.record": "Recording",
   "wivre.storage.cleanup": "Cleanup",
   "wivre.storage.location": "Locations",

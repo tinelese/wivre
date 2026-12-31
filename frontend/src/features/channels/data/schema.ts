@@ -1249,6 +1249,7 @@ export const channelSummarySchema = z.object({
   type: channelTypeSchema,
   status: channelStatusSchema,
   baseURL: z.string(),
+  policies: z.object({ routingTier: routingTierSchema.nullish() }).nullish(),
   settings: z.object({
     quotaRoutingMode: channelSettingsSchema.shape.quotaRoutingMode,
     realtime: z.object({

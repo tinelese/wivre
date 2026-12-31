@@ -146,9 +146,12 @@ const ChannelOrderingItemComponent = memo(function ChannelOrderingItemComponent(
 
       {/* Channel Info - Single Line Optimized */}
       <div className='flex min-w-0 flex-1 items-center gap-2'>
-        <div className='flex min-w-0 items-center gap-1.5'>
-          <span className='truncate text-sm font-medium'>{channel.name}</span>
-          <div className='flex flex-shrink-0 gap-1'>
+        <div className='flex min-w-0 flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5'>
+          <span className='truncate text-sm font-medium' title={channel.name}>{channel.name}</span>
+          <span className='text-muted-foreground shrink-0 text-xs'>
+            {t(`channels.dialogs.fields.routingTier.options.${channel.policies?.routingTier ?? 'standard'}.label`)}
+          </span>
+          <div className='hidden shrink-0 gap-1 md:flex'>
             <Badge variant='outline' className={`h-3.5 px-1 text-[10px] font-normal ${getTypeColor(channel.type)}`}>
               {getTypeDisplayName(channel.type)}
             </Badge>
@@ -170,15 +173,16 @@ const ChannelOrderingItemComponent = memo(function ChannelOrderingItemComponent(
 
       {/* Controls */}
       <div className='flex items-center gap-1 pr-1'>
-        <div className='bg-muted/30 hidden items-center gap-1.5 rounded px-1.5 py-0.5 sm:flex'>
-          <span className='text-muted-foreground text-[10px]'>{t('channels.dialogs.bulkOrdering.orderingWeight')}</span>
+        <div className='bg-muted/30 flex items-center gap-1.5 rounded p-0.5 sm:px-1.5'>
+          <span className='text-muted-foreground hidden text-xs sm:block'>{t('channels.dialogs.bulkOrdering.orderingWeight')}</span>
           <Input
             type='number'
+            aria-label={channel.name + ' · ' + t('channels.dialogs.bulkOrdering.orderingWeight')}
             inputMode='numeric'
             step={1}
             min={MIN_WEIGHT}
             max={MAX_WEIGHT}
-            className='h-6 w-16 px-1 text-center text-xs'
+            className='h-9 w-14 px-1 text-center text-sm sm:w-16'
             value={localWeight}
             onChange={(e) => setLocalWeight(e.target.value)}
             onBlur={handleWeightBlur}
@@ -238,7 +242,7 @@ export function ChannelsBulkOrderingDialog({ open, onOpenChange }: ChannelsBulkO
 
   // Initialize ordered channels when data loads
   useEffect(() => {
-    if (channelsData?.edges) {
+    if (channelsData?.edges && open && !hasChanges) {
       const channels = channelsData.edges.map((edge, index) => ({
         channel: edge.node,
         orderingWeight: clampWeight(edge.node.orderingWeight ?? channelsData.edges.length - index),
@@ -248,7 +252,7 @@ export function ChannelsBulkOrderingDialog({ open, onOpenChange }: ChannelsBulkO
       setOrderedChannels(channels);
       setHasChanges(false);
     }
-  }, [channelsData]);
+  }, [channelsData, hasChanges, open]);
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -339,14 +343,12 @@ export function ChannelsBulkOrderingDialog({ open, onOpenChange }: ChannelsBulkO
 
   const handleSave = async () => {
     try {
-      const updates = orderedChannels.map((item) => ({
+      const updates = orderedChannels.filter((item) => item.orderingWeight !== item.channel.orderingWeight).map((item) => ({
         id: item.channel.id,
         orderingWeight: item.orderingWeight,
       }));
 
-      await bulkUpdateMutation.mutateAsync({
-        channels: updates,
-      });
+      if (updates.length) await bulkUpdateMutation.mutateAsync({ channels: updates });
 
       setHasChanges(false);
       onOpenChange(false);
@@ -370,7 +372,7 @@ export function ChannelsBulkOrderingDialog({ open, onOpenChange }: ChannelsBulkO
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => next ? onOpenChange(true) : handleCancel()}>
       <DialogContent className='flex max-h-[90vh] flex-col sm:max-w-5xl'>
         <DialogHeader className='flex-shrink-0 text-left'>
           <DialogTitle className='flex items-center gap-2'>

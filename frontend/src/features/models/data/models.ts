@@ -3,6 +3,7 @@ import { graphqlRequest } from '@/gql/graphql';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useErrorHandler } from '@/hooks/use-error-handler';
+import type { RoutingTier } from '@/features/channels/data/schema';
 import { ModelConnection, CreateModelInput, UpdateModelInput, modelConnectionSchema, referencePriceFields, type ReferencePriceField } from './schema';
 
 const MODELS_QUERY = `
@@ -456,6 +457,7 @@ export interface ModelChannelConnection {
     type: string;
     status: string;
     orderingWeight: number;
+    policies?: { routingTier?: RoutingTier | null } | null;
   };
   models: ChannelModelEntry[];
   priority: number;
@@ -482,6 +484,9 @@ const MODEL_CHANNEL_CONNECTIONS_QUERY = `
         type
         status
         orderingWeight
+        policies {
+          routingTier
+        }
       }
       models {
         requestModel

@@ -3682,13 +3682,8 @@ function resolveActiveQuotaCategory(
   return selectedCategory !== 'all' && categories.some((c) => c.key === selectedCategory) ? selectedCategory : 'all';
 }
 
-// Channel-list-order mode mirrors the operator's channel list: the load
-// balancer ranks higher OrderingWeight higher, ties fall back to the backend
-// default (Channel.ID ASC). Alphabetical mode: category label, then channel
-// name; the former hardcoded category priorities had no operational rationale
-// and made pill order diverge from what users expect when scanning for a
-// provider. Created mode: backend default order (Channel.ID ASC), i.e. the
-// pre-pills-pr creation order.
+// The preferred view sorts by configured weight for display. A request
+// can use any routing tier and can ignore weight entirely under round robin.
 function sortQuotaChannels(channels: readonly ProviderQuotaChannel[], sortMode: QuotaSortMode, t: TranslateFn): ProviderQuotaChannel[] {
   const byCreated = (a: ProviderQuotaChannel, b: ProviderQuotaChannel) => a.id.localeCompare(b.id, 'en', { numeric: true });
   const compare =

@@ -849,9 +849,8 @@ export type ProviderQuotaChannel = {
   collectionProvider?: string;
   id: string;
   name: string;
-  // Display-sort rank set via the channels page "Order channels" dialog; the
-  // load balancer treats higher weight as higher priority, so the quota
-  // popover mirrors that order in its 'preferred' sort mode.
+  // The quota popover sorts by the configured weight. Actual channel
+  // selection also depends on the request, routing tier and strategy.
   orderingWeight: number;
   // Account identity shared by channels drawing from the same provider account
   // (e.g. the same ZenMux management key). Undefined means the channel has its

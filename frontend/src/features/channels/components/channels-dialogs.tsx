@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useChannels } from '../context/channels-context';
@@ -38,21 +39,28 @@ import { ChannelsTransformOptionsDialog } from './channels-transform-options-dia
 export function ChannelsDialogs() {
   const { open, setOpen, currentRow: partialCurrentRow, setCurrentRow, selectedChannels } = useChannels();
   const { t } = useTranslation();
+  const { channelPermissions } = usePermissions();
   const editing = open === 'edit' || open === 'duplicate' || open === 'viewModels';
+  const keepSnapshot = editing || open === 'keyManagement';
+  const denied = !channelPermissions.canWrite && (open === 'edit' || open === 'duplicate' || open === 'add' || open === 'keyManagement');
   const [snapshot, setSnapshot] = useState<typeof partialCurrentRow>(null);
   const detailsQuery = useChannelDetails(partialCurrentRow?.id, {
-    enabled: Boolean(partialCurrentRow && open),
+    enabled: Boolean(partialCurrentRow && open && !denied),
   });
+
+  useEffect(() => {
+    if (denied) setOpen(null);
+  }, [denied, setOpen]);
 
   // Keep the snapshot stable while editing. An immediate key operation or a
   // background refetch must not unmount the form and discard local changes.
   useEffect(() => {
-    if (!editing || !partialCurrentRow) {
+    if (!keepSnapshot || !partialCurrentRow || denied) {
       setSnapshot(null);
     } else if (!detailsQuery.isFetching && !detailsQuery.isError && detailsQuery.data?.id === partialCurrentRow.id) {
       setSnapshot((previous) => previous?.id === partialCurrentRow.id ? previous : detailsQuery.data ?? null);
     }
-  }, [editing, partialCurrentRow, detailsQuery.isFetching, detailsQuery.isError, detailsQuery.data]);
+  }, [keepSnapshot, denied, partialCurrentRow, detailsQuery.isFetching, detailsQuery.isError, detailsQuery.data]);
 
   useEffect(() => {
     if (detailsQuery.data && partialCurrentRow?.id === detailsQuery.data.id && partialCurrentRow !== detailsQuery.data) {
@@ -70,7 +78,8 @@ export function ChannelsDialogs() {
   // List rows intentionally contain only fields required by visible columns.
   // Delay row-scoped dialogs until the full snapshot has been loaded so hiding
   // a column never removes data from edit/configuration dialogs.
-  const currentRow = editing
+  if (denied) return null;
+  const currentRow = keepSnapshot
     ? (snapshot?.id === partialCurrentRow?.id ? snapshot : null)
     : (partialCurrentRow && (!open || detailsQuery.data === partialCurrentRow) ? partialCurrentRow : null);
   const detailsUnavailable = !!partialCurrentRow && !!open && open !== 'add' && !currentRow && detailsQuery.isError;
@@ -312,6 +321,7 @@ export function ChannelsDialogs() {
 
           <ChannelsAPIKeyManagementDialog
             key={`channel-key-management-${currentRow.id}`}
+            currentRow={currentRow}
             open={open === 'keyManagement'}
             onOpenChange={(isOpen) => {
               if (!isOpen) {

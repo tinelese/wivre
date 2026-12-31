@@ -5,6 +5,7 @@ import { graphqlRequest } from '@/gql/graphql';
 import { formatUserName } from '@/lib/utils';
 import { useDebounce } from '@/hooks/use-debounce';
 import { useReportViewer } from '@/features/dashboard/data/report-viewer';
+import { isAccessDenied } from './analytics';
 
 // Only fetch display fields. In particular the API key picker needs neither
 // credentials nor project profiles, and the user picker never needs roles.
@@ -91,8 +92,12 @@ export function useDirectoryOptions(kind: keyof typeof sources, selected: string
     staleTime: 60_000,
     refetchOnWindowFocus: false,
   });
+  // A denied refresh may retain an earlier successful page in the cache.
+  // Keep the clear action available without listing stale directory entries.
+  const forbidden = isAccessDenied(query.error) || isAccessDenied(selectedQuery.error);
   return {
-    options: [...(selectedQuery.data ?? []), ...items],
+    forbidden,
+    options: forbidden ? [] : [...(selectedQuery.data ?? []), ...items],
     onOpenChange: setOpen,
     isLoading: query.isLoading || search.trim() !== term,
     error: query.isError || selectedQuery.isError,
@@ -102,7 +107,7 @@ export function useDirectoryOptions(kind: keyof typeof sources, selected: string
     },
     searchValue: search,
     onSearchValueChange: setSearch,
-    hasMore: !!query.hasNextPage,
+    hasMore: !forbidden && !!query.hasNextPage,
     isLoadingMore: query.isFetchingNextPage,
     onLoadMore: query.fetchNextPage,
   };

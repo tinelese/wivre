@@ -1,10 +1,16 @@
 import { create } from 'zustand';
 import type { AnalyticsFilter } from '@/features/analytics/data/analytics';
+import {
+  customBounds, defaultPeriod, periodStart, type AnalyticsPeriod, type RollingPeriod,
+} from '@/features/analytics/utils/date-range';
 
 interface AnalyticsFilterState {
   filter: AnalyticsFilter;
-  setStartTime: (time: string | null) => void;
-  setEndTime: (time: string | null) => void;
+  period: AnalyticsPeriod;
+  selectPeriod: (period: RollingPeriod) => void;
+  selectAllTime: (earliest: string) => void;
+  selectDates: (startTime: string | null, endTime: string | null) => void;
+  refreshPeriod: () => void;
   setProjectIDs: (ids: string[]) => void;
   setChannelIDs: (ids: string[]) => void;
   setModelIDs: (ids: string[]) => void;
@@ -13,54 +19,32 @@ interface AnalyticsFilterState {
   resetFilter: () => void;
 }
 
-const defaultFilter: AnalyticsFilter = {
-  startTime: null,
-  endTime: null,
-  projectIDs: undefined,
-  channelIDs: undefined,
-  modelIDs: undefined,
-  apiKeyIDs: undefined,
-  userIDs: undefined,
-};
+function rolling(period: RollingPeriod, filter: AnalyticsFilter = {}) {
+  return { period, filter: { ...filter, startTime: periodStart(period, new Date()), endTime: null } };
+}
 
+// The preset and both bounds commit atomically, including resets and route
+// re-entry. No consumer should see an unbounded default or an old end date.
 export const useAnalyticsFilterStore = create<AnalyticsFilterState>((set) => ({
-  filter: { ...defaultFilter },
-
-  setStartTime: (time) =>
-    set((state) => ({
-      filter: { ...state.filter, startTime: time },
-    })),
-
-  setEndTime: (time) =>
-    set((state) => ({
-      filter: { ...state.filter, endTime: time },
-    })),
-
-  setProjectIDs: (ids) =>
-    set((state) => ({
-      filter: { ...state.filter, projectIDs: ids.length > 0 ? ids : undefined },
-    })),
-
-  setChannelIDs: (ids) =>
-    set((state) => ({
-      filter: { ...state.filter, channelIDs: ids.length > 0 ? ids : undefined },
-    })),
-
-  setModelIDs: (ids) =>
-    set((state) => ({
-      filter: { ...state.filter, modelIDs: ids.length > 0 ? ids : undefined },
-    })),
-
-  setAPIKeyIDs: (ids) =>
-    set((state) => ({
-      filter: { ...state.filter, apiKeyIDs: ids.length > 0 ? ids : undefined },
-    })),
-
-  setUserIDs: (ids) =>
-    set((state) => ({
-      filter: { ...state.filter, userIDs: ids.length > 0 ? ids : undefined },
-    })),
-
-  resetFilter: () =>
-    set({ filter: { ...defaultFilter } }),
+  ...rolling(defaultPeriod),
+  selectPeriod: period => set(({ filter }) => rolling(period, filter)),
+  selectAllTime: earliest => set(({ filter }) => ({
+    period: 'allTime', filter: { ...filter, startTime: earliest, endTime: null },
+  })),
+  selectDates: (startTime, endTime) => set(state => {
+    if (!startTime && !endTime) return rolling(defaultPeriod, state.filter);
+    if (startTime === state.filter.startTime && endTime === state.filter.endTime) return state;
+    return { period: 'custom', filter: { ...state.filter, ...customBounds(startTime, endTime) } };
+  }),
+  refreshPeriod: () => set(state => {
+    if (state.period === 'custom' || state.period === 'allTime') return state;
+    const next = rolling(state.period, state.filter);
+    return next.filter.startTime === state.filter.startTime ? state : next;
+  }),
+  setProjectIDs: ids => set(({ filter }) => ({ filter: { ...filter, projectIDs: ids.length ? ids : undefined } })),
+  setChannelIDs: ids => set(({ filter }) => ({ filter: { ...filter, channelIDs: ids.length ? ids : undefined } })),
+  setModelIDs: ids => set(({ filter }) => ({ filter: { ...filter, modelIDs: ids.length ? ids : undefined } })),
+  setAPIKeyIDs: ids => set(({ filter }) => ({ filter: { ...filter, apiKeyIDs: ids.length ? ids : undefined } })),
+  setUserIDs: ids => set(({ filter }) => ({ filter: { ...filter, userIDs: ids.length ? ids : undefined } })),
+  resetFilter: () => set(rolling(defaultPeriod)),
 }));

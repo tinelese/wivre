@@ -2,7 +2,7 @@ import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { format, type Locale } from 'date-fns';
 import { useForm, useFieldArray } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { IconPlus, IconTrash, IconSettings, IconChevronDown, IconChevronUp, IconInfoCircle } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconSettings, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { useQueryModels } from '@/gql/models';
 import { zhCN, enUS } from 'date-fns/locale';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TagsAutocompleteInput } from '@/components/ui/tags-autocomplete-input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { RoutingPolicyOverrides } from '@/components/routing-policy';
 import { AutoComplete } from '@/components/auto-complete';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { useApiKeysContext } from '../context/apikeys-context';
@@ -894,96 +894,8 @@ function ProfileCard({
             )}
           </div>
 
-          {/* Load Balancer Strategy + Trace/Thread Affinity */}
-          <div className='grid gap-4 border-t pt-6 sm:grid-cols-2'>
-            <FormField
-              control={form.control}
-              name={`profiles.${profileIndex}.loadBalanceStrategy`}
-              render={({ field }) => {
-                const description =
-                  field.value === 'adaptive'
-                    ? t('system.retry.loadBalancerStrategy.documentation.adaptive')
-                    : field.value === 'failover'
-                      ? t('system.retry.loadBalancerStrategy.documentation.failover')
-                      : field.value === 'circuit-breaker'
-                        ? t('system.retry.loadBalancerStrategy.documentation.circuit-breaker')
-                        : field.value === 'round-robin'
-                          ? t('system.retry.loadBalancerStrategy.documentation.round-robin')
-                          : t('apikeys.profiles.loadBalancerStrategyDescription');
-
-                return (
-                  <FormItem className='space-y-0'>
-                    <div className='flex items-center justify-between gap-3'>
-                      <div className='flex items-center gap-1.5'>
-                        <FormLabel className='text-sm font-medium'>{t('apikeys.profiles.loadBalancerStrategy')}</FormLabel>
-                        <Tooltip>
-                          <TooltipTrigger asChild>
-                            <button type='button' className='text-muted-foreground hover:text-foreground inline-flex'>
-                              <IconInfoCircle className='h-3.5 w-3.5' />
-                              <span className='sr-only'>{description}</span>
-                            </button>
-                          </TooltipTrigger>
-                          <TooltipContent className='max-w-xs text-xs'>{description}</TooltipContent>
-                        </Tooltip>
-                      </div>
-                      <FormControl>
-                        <Select onValueChange={field.onChange} value={field.value || 'default'}>
-                          <SelectTrigger className='w-[140px] shrink-0'>
-                            <SelectValue placeholder={t('apikeys.profiles.loadBalancerStrategyPlaceholder')} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value='default'>{t('apikeys.profiles.loadBalancerStrategyPlaceholder')}</SelectItem>
-                            <SelectItem value='adaptive'>{t('system.retry.loadBalancerStrategy.options.adaptive')}</SelectItem>
-                            <SelectItem value='failover'>{t('system.retry.loadBalancerStrategy.options.failover')}</SelectItem>
-                            <SelectItem value='circuit-breaker'>{t('system.retry.loadBalancerStrategy.options.circuitBreaker')}</SelectItem>
-                            <SelectItem value='round-robin'>{t('system.retry.loadBalancerStrategy.options.roundRobin')}</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </FormControl>
-                    </div>
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
-            />
-
-            <FormField
-              control={form.control}
-              name={`profiles.${profileIndex}.traceStickyMode`}
-              render={({ field }) => (
-                <FormItem className='space-y-0'>
-                  <div className='flex items-center justify-between gap-3'>
-                    <div className='flex items-center gap-1.5'>
-                      <FormLabel className='text-sm font-medium'>{t('apikeys.profiles.traceStickyMode')}</FormLabel>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <button type='button' className='text-muted-foreground hover:text-foreground inline-flex'>
-                            <IconInfoCircle className='h-3.5 w-3.5' />
-                            <span className='sr-only'>{t('apikeys.profiles.traceStickyModeDescription')}</span>
-                          </button>
-                        </TooltipTrigger>
-                        <TooltipContent className='max-w-xs text-xs'>{t('apikeys.profiles.traceStickyModeDescription')}</TooltipContent>
-                      </Tooltip>
-                    </div>
-                    <FormControl>
-                      <Select onValueChange={field.onChange} value={field.value || 'default'}>
-                        <SelectTrigger className='w-[180px] shrink-0'>
-                          <SelectValue placeholder={t('apikeys.profiles.traceStickyModePlaceholder')} />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value='default'>{t('apikeys.profiles.traceStickyModePlaceholder')}</SelectItem>
-                          <SelectItem value='prefer_previous_channel'>
-                            {t('system.retry.traceStickyMode.options.preferPreviousChannel')}
-                          </SelectItem>
-                          <SelectItem value='disabled'>{t('system.retry.traceStickyMode.options.disabled')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </FormControl>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+          <div className='border-t pt-6'>
+            <RoutingPolicyOverrides profile={`profiles.${profileIndex}`} />
           </div>
 
           <div className='border-t pt-6'>

@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { displayCost } from '@/utils/recorded-cost';
 import { Button } from '@/components/ui/button';
-import type { AnalyticsDimensionStat, Measure } from '../data/analytics';
+import type { AnalyticsDimensionStat, Dimension, Measure } from '../data/analytics';
 import { rankUsage } from '../utils/ranking';
 import { amountFormatter } from '../utils/format-currency';
 import { DimensionDistribution, rankColor } from './dimension-pie-charts';
@@ -11,7 +11,9 @@ import { DimensionDistribution, rankColor } from './dimension-pie-charts';
 const measures = ['totalTokens', 'requestCount', 'cost'] as const;
 const pageSize = 30;
 
-export function DimensionDetailTable({ data, currencyCode, metric, ascending, sort }: {
+export function DimensionDetailTable({ data, records, dimension, currencyCode, metric, ascending, sort }: {
+  records?: number;
+  dimension: Dimension;
   data: AnalyticsDimensionStat[];
   currencyCode?: string;
   metric: Measure;
@@ -28,6 +30,13 @@ export function DimensionDetailTable({ data, currencyCode, metric, ascending, so
   const pricedItems = ranking.rows.filter(item => item.value != null).length;
   const number = (n: number) => n.toLocaleString(i18n.language);
   const currency = amountFormatter(t, i18n.language, currencyCode);
+  // The server can only group logs with a matching entity. A usage record
+  // without an API key, for example, has no user to rank.
+  const coverage = records != null && ranking.records < records ? (
+    <p data-testid='analysis-dimension-coverage' className='text-sm text-muted-foreground'>
+      {t('analytics.dimensionCoverage', { assigned: number(ranking.records), total: number(records) })}
+    </p>
+  ) : null;
   const visible = focus == null ? ranking.rows.slice(0, limit) : ranking.rows.filter(item => item.row.id === focus);
   const extra = focus != null || expanded;
   const fields: [string, (row: AnalyticsDimensionStat) => string][] = [
@@ -66,7 +75,11 @@ export function DimensionDetailTable({ data, currencyCode, metric, ascending, so
     setLimit(pageSize);
   }
 
-  if (!data.length && focus == null) return <p className='py-12 text-center text-muted-foreground'>{t('analytics.table.noData')}</p>;
+  if (!data.length && focus == null) return (
+    <div role='status' data-testid='analysis-ranking-empty' className='py-12 text-center text-muted-foreground'>
+      {coverage ?? t('analytics.table.noData')}
+    </div>
+  );
   return (
     <section ref={panel} className='usage-ranks wivre-glass-card' data-testid='analysis-table' tabIndex={-1}
       aria-label={t('analytics.table.title')} onKeyDown={event => {
@@ -82,12 +95,13 @@ export function DimensionDetailTable({ data, currencyCode, metric, ascending, so
           <Button type='button' variant='outline' onClick={clearFocus} data-testid='show-all-dimensions'>{t('analytics.showAll')}</Button>
         )}
       </div>
-      <table data-testid='analysis-ranking' data-metric={metric}>
+      {coverage}
+      <table data-testid='analysis-ranking' data-metric={metric} aria-label={t('analytics.table.' + dimension)}>
         <thead>
           <tr>
-            <th scope='col' className='usage-rank-name'>{t('analytics.table.name')}</th>
+            <th scope='col' className='usage-rank-name'>{t('analytics.filter.' + dimension)}</th>
             {measures.map(id => (
-              <th scope='col' key={id} aria-sort={id !== metric ? 'none' : ascending ? 'ascending' : 'descending'}>
+              <th scope='col' key={id} data-current={id === metric} aria-sort={id !== metric ? 'none' : ascending ? 'ascending' : 'descending'}>
                 <button type='button' onClick={() => changeSort(id)} data-testid={'analysis-sort-' + id}>
                   {id === 'totalTokens' ? 'Token' : t('analytics.chart.' + id)}
                   {id === metric && (ascending ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />)}
@@ -148,7 +162,10 @@ export function DimensionDetailTable({ data, currencyCode, metric, ascending, so
           {t('analytics.showMore', { count: Math.min(pageSize, ranking.rows.length - limit) })}
         </Button>
       )}
-      <p className='usage-rank-note'>{t('analytics.performanceBasis')}</p>
+      <div className='usage-rank-note'>
+        {dimension === 'user' && <p>{t('analytics.userBasis')}</p>}
+        <p>{t('analytics.performanceBasis')}</p>
+      </div>
     </section>
   );
 }

@@ -886,14 +886,16 @@ func (s *LoadBalancedSelector) selectCandidates(ctx context.Context, req *llm.Re
 		stickyID := s.resolveStickyChannelID(ctx, loadBalancer, candidates, standby)
 		if stickyID != 0 {
 			pinned, remaining = extractStickyCandidate(candidates, stickyID)
-			if pinned == nil {
+			if pinned == nil && s.quotaGate != nil {
 				// The trace or thread matched a pressured route. Admit only
 				// that route for the session and leave other standbys untouched.
 				previous := len(standby)
 				pinned, standby = extractStickyCandidate(standby, stickyID)
 				s.quotaGate.droppedCount -= previous - len(standby)
 			}
-			pinned.TraceSticky = true
+			if pinned != nil {
+				pinned.TraceSticky = true
+			}
 		}
 	}
 

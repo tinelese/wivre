@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { z } from 'zod';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, replaceEqualDeep, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { pageInfoSchema } from '@/gql/pagination';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useSelectedProjectId } from '@/stores/projectStore';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useErrorHandler } from '@/hooks/use-error-handler';
 import { mergeChannelSettingsForUpdate } from '../utils/merge';
+import { hasEnabledCredential } from './channel-key-edits';
 import { shouldNotifyChannelQueryError } from './channel-query-error';
 import {
   Channel,
@@ -211,8 +212,8 @@ const CREATE_CHANNEL_MUTATION = `
 `;
 
 const DUPLICATE_CHANNEL_MUTATION = `
-  mutation DuplicateChannel($sourceID: ID!, $input: CreateChannelInput!) {
-    duplicateChannel(sourceID: $sourceID, input: $input) {
+  mutation DuplicateChannel($sourceID: ID!, $input: CreateChannelInput!, $expectedSourceUpdatedAt: Time) {
+    duplicateChannel(sourceID: $sourceID, input: $input, expectedSourceUpdatedAt: $expectedSourceUpdatedAt) {
       id
       type
       createdAt
@@ -606,8 +607,8 @@ const CHANNEL_FIELDS_FRAGMENT = `
 `;
 
 const UPDATE_CHANNEL_MUTATION = `
-  mutation UpdateChannel($id: ID!, $input: UpdateChannelInput!) {
-    updateChannel(id: $id, input: $input) {
+  mutation UpdateChannel($id: ID!, $input: UpdateChannelInput!, $expectedUpdatedAt: Time) {
+    updateChannel(id: $id, input: $input, expectedUpdatedAt: $expectedUpdatedAt) {
       ...ChannelMutationFields
     }
   }
@@ -1157,6 +1158,9 @@ const ALL_CHANNEL_SUMMARYS_QUERY = `
       baseURL
       orderingWeight
       tags
+      policies {
+        routingTier
+      }
       settings {
         quotaRoutingMode
         realtime {
@@ -1325,6 +1329,7 @@ export const DEFAULT_CHANNEL_COLUMN_VISIBILITY: ChannelListColumnVisibility = {
   tags: false,
   proxy: false,
   endpointProtocols: true,
+  tools: true,
   provider: false,
   createdAt: false,
   orderingWeight: false,
@@ -1553,6 +1558,8 @@ const CHANNEL_QUERY_LIST_NODE_BASE_SELECTION = `
           type
           baseURL
           name
+          remark
+          orderingWeight
           status
           defaultTestModel
           policies {
@@ -1618,10 +1625,6 @@ const CHANNEL_QUERY_PROXY_SELECTION = `
           }
 `;
 
-const CHANNEL_QUERY_ORDERING_WEIGHT_SELECTION = `
-          orderingWeight
-`;
-
 const CHANNEL_QUERY_HEALTH_SELECTION = `
           settings {
             codexSearchOnly
@@ -1652,6 +1655,20 @@ const CHANNEL_QUERY_HEALTH_SELECTION = `
 `;
 
 const CHANNEL_QUERY_ENDPOINTS_SELECTION = `
+          policies {
+            webSearch
+            imageGeneration
+            codexMemory
+          }
+          settings {
+            quotaRoutingMode
+            realtime { enabled protocol baseURL path handshakeTimeoutMs clientEventsPerSecond }
+            codexSearchOnly
+            codexImageOnly
+            codexSearchModel
+            codexImageModel
+            modelProtocols { model apiFormats enabled }
+          }
           defaultEndpoints {
             apiFormat
             path
@@ -1684,8 +1701,8 @@ export function buildQueryChannelsQuery(columnVisibility?: ChannelListColumnVisi
         isChannelColumnVisible(columnVisibility, 'supportedModels') ? CHANNEL_QUERY_SUPPORTED_MODELS_SELECTION : '',
         isChannelColumnVisible(columnVisibility, 'tags') ? CHANNEL_QUERY_TAGS_SELECTION : '',
         isChannelColumnVisible(columnVisibility, 'proxy') ? CHANNEL_QUERY_PROXY_SELECTION : '',
-        isChannelColumnVisible(columnVisibility, 'orderingWeight') ? CHANNEL_QUERY_ORDERING_WEIGHT_SELECTION : '',
-        isChannelColumnVisible(columnVisibility, 'endpointProtocols') ? CHANNEL_QUERY_ENDPOINTS_SELECTION : '',
+        isChannelColumnVisible(columnVisibility, 'endpointProtocols') || isChannelColumnVisible(columnVisibility, 'tools')
+          ? CHANNEL_QUERY_ENDPOINTS_SELECTION : '',
       ].join('');
 
   return `
@@ -1828,11 +1845,15 @@ export function useQueryChannels(
 }
 
 export function useChannelDetails(channelID?: string, options?: { enabled?: boolean }) {
+  const { channelPermissions } = usePermissions();
   return useQuery({
-    queryKey: ['channel', channelID],
+    // The authorized projection includes credentials. Never serve that
+    // projection to a read-only observer after a permissions refresh.
+    queryKey: channelPermissions.canWrite ? ['channel', channelID] : ['channel', channelID, 'readonly'],
     queryFn: () => fetchLatestChannel(channelID as string),
     enabled: Boolean(channelID) && (options?.enabled ?? true),
     staleTime: 0,
+    gcTime: 0,
   });
 }
 
@@ -1886,6 +1907,7 @@ export function useCreateChannel() {
   const { handleError } = useErrorHandler();
 
   return useMutation({
+    gcTime: 0,
     mutationFn: async (input: CreateChannelInput) => {
       const data = await graphqlRequest<{ createChannel: Channel }>(CREATE_CHANNEL_MUTATION, { input });
       return channelSchema.parse(data.createChannel);
@@ -1901,14 +1923,27 @@ export function useCreateChannel() {
   });
 }
 
-export function useDuplicateChannel() {
+export function useDuplicateChannel(source?: Channel) {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { handleError } = useErrorHandler();
 
   return useMutation({
+    gcTime: 0,
     mutationFn: async ({ sourceID, input }: { sourceID: string; input: CreateChannelInput }) => {
-      const data = await graphqlRequest<{ duplicateChannel: Channel }>(DUPLICATE_CHANNEL_MUTATION, { sourceID, input });
+      if (source) {
+        const latest = await fetchLatestChannel(sourceID);
+        // A duplicate starts with an empty disabled list. Recheck the
+        // source before carrying any of its credentials into the copy.
+        if (source.id !== latest.id || !latest.credentials || source.updatedAt !== latest.updatedAt ||
+          replaceEqualDeep(source.credentials, latest.credentials) !== source.credentials ||
+          replaceEqualDeep(source.disabledAPIKeys, latest.disabledAPIKeys) !== source.disabledAPIKeys) {
+          throw new ChannelEditConflict();
+        }
+      }
+      const data = await graphqlRequest<{ duplicateChannel: Channel }>(DUPLICATE_CHANNEL_MUTATION, {
+        sourceID, input, expectedSourceUpdatedAt: source?.updatedAt,
+      });
       return channelSchema.parse(data.duplicateChannel);
     },
     onSuccess: () => {
@@ -1917,6 +1952,10 @@ export function useDuplicateChannel() {
       toast.success(t('common.success.duplicated'));
     },
     onError: (error) => {
+      if (isChannelEditConflict(error)) {
+        toast.error(t('channels.editor.concurrentChange'));
+        return;
+      }
       handleError(error, { context: t('common.actions.duplicate') });
     },
   });
@@ -1960,8 +1999,52 @@ export function useBulkCreateChannels() {
   });
 }
 
-async function updateChannelRequest(id: string, input: UpdateChannelInput): Promise<Channel> {
-  const data = await graphqlRequest<{ updateChannel: Channel }>(UPDATE_CHANNEL_MUTATION, { id, input });
+class ChannelEditConflict extends Error {}
+
+function isChannelEditConflict(error: unknown) {
+  return error instanceof ChannelEditConflict || (error instanceof Error && /channel was updated concurrently/i.test(error.message));
+}
+
+// Reject a stale field before merging the settings patch. An immediate key
+// toggle, catalog refresh or model sync can advance updatedAt without changing
+// a submitted field. The server still checks the version read during this save.
+function canMergeChannelEdit(base: Channel, latest: Channel, input: Omit<UpdateChannelInput, 'settings'>, patch: Partial<ChannelSettings>) {
+  if (base.id !== latest.id || base.type !== latest.type || base.baseURL !== latest.baseURL) return false;
+  if (input.credentials && (!base.credentials || !latest.credentials ||
+    replaceEqualDeep(base.endpoints, latest.endpoints) !== base.endpoints ||
+    replaceEqualDeep(base.settings?.realtime, latest.settings?.realtime) !== base.settings?.realtime)) return false;
+  const unchanged = (before: unknown, current: unknown, desired: unknown) =>
+    desired === undefined || replaceEqualDeep(before, current) === before || replaceEqualDeep(desired, current) === desired;
+  for (const key of Object.keys(input) as Array<keyof typeof input>) {
+    if (!unchanged(base[key], latest[key], input[key])) return false;
+  }
+  for (const key of Object.keys(patch) as Array<keyof ChannelSettings>) {
+    if (!unchanged(base.settings?.[key], latest.settings?.[key], patch[key])) return false;
+  }
+  return true;
+}
+
+function checkKeyAvailability(latest: Channel, input: UpdateChannelInput) {
+  if (!input.credentials) return;
+  if (!latest.credentials) throw new ChannelEditConflict();
+  const disabled = new Set((latest.disabledAPIKeys ?? []).map(({ key }) => key));
+  if ((input.type ?? latest.type) === 'gemini_vertex') {
+    const bindings = input.credentials.vertexApiKeys ?? [];
+    const accounts = input.credentials.vertexServiceAccounts ?? [];
+    const saved = latest.credentials.vertexServiceAccounts ?? [];
+    const enabledAccount = accounts.some((account) => {
+      const matched = saved.find((row) => row.jsonData.trim() === account.jsonData.trim());
+      return !matched || (!!matched.credentialRef && !disabled.has(matched.credentialRef));
+    });
+    if (!enabledAccount && !bindings.some(({ apiKey }) => !disabled.has(apiKey))) throw new ChannelEditConflict();
+    return;
+  }
+  const keys = input.credentials?.apiKeys;
+  if (keys?.length && !hasEnabledCredential(keys, disabled)) throw new ChannelEditConflict();
+}
+
+async function updateChannelRequest(id: string, input: UpdateChannelInput, expectedUpdatedAt?: string): Promise<Channel> {
+  const data = await graphqlRequest<{ updateChannel: Channel }>(UPDATE_CHANNEL_MUTATION, { id, input, expectedUpdatedAt });
   return channelSchema.parse(data.updateChannel);
 }
 
@@ -1982,7 +2065,7 @@ async function fetchLatestChannel(channelID: string): Promise<Channel> {
   });
   const channels = channelConnectionSchema.parse(data.queryChannels);
   const channel = channels.edges[0]?.node;
-  if (!channel) {
+  if (!channel || channel.id !== channelID || !channel.updatedAt) {
     throw new Error(`Channel ${channelID} was not found`);
   }
   return channel;
@@ -2007,22 +2090,36 @@ function enqueueChannelSettingsUpdate<T>(channelID: string, operation: () => Pro
   });
 }
 
-export function useUpdateChannel() {
+export function useUpdateChannel(options?: { verifyKeySource: (latest: Channel, input: UpdateChannelInput) => boolean }) {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { handleError } = useErrorHandler();
 
   return useMutation({
-    mutationFn: async ({ id, input }: { id: string; input: UpdateChannelInput }) => {
-      return updateChannelRequest(id, input);
+    gcTime: 0,
+    mutationFn: async ({ id, input, expectedUpdatedAt }: { id: string; input: UpdateChannelInput; expectedUpdatedAt?: string }) => {
+      if (!options) return updateChannelRequest(id, input, expectedUpdatedAt);
+      return enqueueChannelSettingsUpdate(id, async () => {
+        const latest = await fetchLatestChannel(id);
+        if (!options.verifyKeySource(latest, input)) throw new ChannelEditConflict();
+        return updateChannelRequest(id, input, latest.updatedAt);
+      });
     },
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
+      if (variables.input?.credentials) {
+        queryClient.invalidateQueries({ queryKey: ['channelDisabledAPIKeys', data.id] });
+        if (options) queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
+      }
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       queryClient.invalidateQueries({ queryKey: ['channel', data.id] });
       queryClient.invalidateQueries({ queryKey: ['allChannelSummarys'] });
       toast.success(t('channels.messages.updateSuccess'));
     },
     onError: (error) => {
+      if (isChannelEditConflict(error)) {
+        toast.error(t('channels.editor.concurrentChange'));
+        return;
+      }
       handleError(error, { context: t('channels.dialogs.edit.title') });
     },
   });
@@ -2031,6 +2128,7 @@ export function useUpdateChannel() {
 export interface UpdateChannelSettingsMutationInput {
   id: string;
   patch: Partial<ChannelSettings>;
+  expectedUpdatedAt?: string;
   input?: Omit<UpdateChannelInput, 'settings'>;
 }
 
@@ -2052,13 +2150,14 @@ export interface UpdateChannelSettingsMutationInput {
  * distinguish null from absence, so the null clear must be applied by the
  * client-side merge.
  */
-export function useUpdateChannelSettings() {
+export function useUpdateChannelSettings(snapshot?: Channel) {
   const queryClient = useQueryClient();
   const { t } = useTranslation();
   const { handleError } = useErrorHandler();
 
   return useMutation({
-    mutationFn: ({ id, patch, input }: UpdateChannelSettingsMutationInput) =>
+    gcTime: 0,
+    mutationFn: ({ id, patch, input, expectedUpdatedAt }: UpdateChannelSettingsMutationInput) =>
       enqueueChannelSettingsUpdate(id, async () => {
         // Settings-only edits go through the server-side patch mutation, which
         // merges under an expected-version guard and retries on conflict. An
@@ -2071,23 +2170,36 @@ export function useUpdateChannelSettings() {
         // clear-capable full-update path, where the client-side merge applies
         // the null.
         const hasExplicitNullClear = Object.values(patch ?? {}).some((value) => value === null);
-        if (!hasChannelFields && !hasExplicitNullClear) {
+        if (!hasChannelFields && !hasExplicitNullClear && !expectedUpdatedAt) {
           return updateChannelSettingsRequest(id, patch);
         }
 
         const latest = await fetchLatestChannel(id);
+        const verifySnapshot = latest.updatedAt !== expectedUpdatedAt || !!input?.credentials;
+        if (expectedUpdatedAt && verifySnapshot &&
+          (!snapshot || snapshot.updatedAt !== expectedUpdatedAt || !canMergeChannelEdit(snapshot, latest, input ?? {}, patch))) {
+          throw new ChannelEditConflict();
+        }
+        if (input) checkKeyAvailability(latest, input);
         return updateChannelRequest(id, {
-          ...input!,
+          ...input,
           settings: mergeChannelSettingsForUpdate(latest.settings, patch),
-        });
+        }, latest.updatedAt);
       }),
-    onSuccess: (data) => {
+    onSuccess: (data, variables) => {
+      if (variables.input?.credentials) {
+        queryClient.invalidateQueries({ queryKey: ['channelDisabledAPIKeys', data.id] });
+      }
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       queryClient.invalidateQueries({ queryKey: ['channel', data.id] });
       queryClient.invalidateQueries({ queryKey: ['allChannelSummarys'] });
       queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
     },
     onError: (error) => {
+      if (isChannelEditConflict(error)) {
+        toast.error(t('channels.editor.concurrentChange'));
+        return;
+      }
       handleError(error, { context: t('channels.dialogs.edit.title') });
     },
   });
@@ -2468,6 +2580,7 @@ export function useTestChannelAPIKeys(options?: { silent?: boolean }) {
 
 export function useTestChannelAPIKey() {
   return useMutation({
+    gcTime: 0,
     mutationFn: async ({ channelID, key, modelID }: { channelID: string; key: string; modelID?: string }) => {
       const data = await graphqlRequest<{ testChannelAPIKey: TestAPIKeyResult }>(TEST_CHANNEL_API_KEY_MUTATION, {
         channelID,
@@ -2708,6 +2821,7 @@ export function useFetchModels() {
   // Only the active editor knows whether the result still belongs to its
   // current address and credentials. It owns both success and error messages.
   return useMutation({
+    gcTime: 0,
     mutationFn: async (input: {
       channelType: string;
       baseURL: string;
@@ -2877,9 +2991,13 @@ export function useChannelProbeData(channelIDs: string[], options?: { enabled?: 
 export function useChannelDisabledAPIKeys(channelId: string, options?: { enabled?: boolean }) {
   const { handleError } = useErrorHandler();
   const { t } = useTranslation();
+  const { channelPermissions } = usePermissions();
 
   return useQuery({
-    queryKey: ['channelDisabledAPIKeys', channelId],
+    queryKey: ['channelDisabledAPIKeys', channelId, channelPermissions.canWrite],
+    gcTime: 0,
+    staleTime: 0,
+    retry: false,
     queryFn: async () => {
       try {
         const data = await graphqlRequest<{
@@ -2895,13 +3013,15 @@ export function useChannelDisabledAPIKeys(channelId: string, options?: { enabled
             }>;
           };
         }>(GET_CHANNEL_DISABLED_API_KEYS_QUERY, { id: channelId });
-        return data.node?.disabledAPIKeys || [];
+        if (data.node?.id !== channelId || !Array.isArray(data.node.disabledAPIKeys)) throw new ChannelEditConflict();
+        return data.node.disabledAPIKeys;
       } catch (error) {
-        handleError(error, t('common.errors.internalServerError'));
-        return [];
+        if (isChannelEditConflict(error)) toast.error(t('channels.editor.detailsRetry'));
+        else handleError(error, t('common.errors.internalServerError'));
+        throw error;
       }
     },
-    enabled: !!channelId && options?.enabled !== false,
+    enabled: channelPermissions.canWrite && !!channelId && options?.enabled !== false,
   });
 }
 
@@ -2911,6 +3031,7 @@ export function useDisableChannelAPIKey() {
   const { handleError } = useErrorHandler();
 
   return useMutation({
+    gcTime: 0,
     mutationFn: async ({ channelID, key }: { channelID: string; key: string }) => {
       try {
         const data = await graphqlRequest<{ disableChannelAPIKey: boolean }>(DISABLE_CHANNEL_API_KEY_MUTATION, {
@@ -2924,11 +3045,12 @@ export function useDisableChannelAPIKey() {
       }
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['channelDisabledAPIKeys', variables.channelID] });
+      const refreshed = queryClient.invalidateQueries({ queryKey: ['channelDisabledAPIKeys', variables.channelID] });
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       // Key eligibility feeds the quota popover, so its cache is stale too.
       queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
       toast.success(t('channels.messages.disableAPIKeySuccess'));
+      return refreshed;
     },
   });
 }
@@ -2939,6 +3061,7 @@ export function useEnableChannelAPIKey() {
   const { handleError } = useErrorHandler();
 
   return useMutation({
+    gcTime: 0,
     mutationFn: async ({ channelID, key }: { channelID: string; key: string }) => {
       try {
         const data = await graphqlRequest<{ enableChannelAPIKey: boolean }>(ENABLE_CHANNEL_API_KEY_MUTATION, {
@@ -2952,11 +3075,12 @@ export function useEnableChannelAPIKey() {
       }
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['channelDisabledAPIKeys', variables.channelID] });
+      const refreshed = queryClient.invalidateQueries({ queryKey: ['channelDisabledAPIKeys', variables.channelID] });
       queryClient.invalidateQueries({ queryKey: ['channels'] });
       // Key eligibility feeds the quota popover, so its cache is stale too.
       queryClient.invalidateQueries({ queryKey: ['provider-quotas'] });
       toast.success(t('channels.messages.enableAPIKeySuccess'));
+      return refreshed;
     },
   });
 }

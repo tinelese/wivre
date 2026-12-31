@@ -6,6 +6,7 @@ import { AlertCircle, Check, ChevronDown, Info, Loader2, Pencil, Plus, Radar, X 
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { usePermissions } from '@/hooks/usePermissions';
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -21,10 +22,12 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { Switch } from '@/components/ui/switch';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
+import { CHANNEL_CONFIGS } from '../data/config_channels';
+import { isChannelToolFormat, isSuccessfulProtocolProbe } from '../data/channel-tools';
 import { useDetectChannelEndpoints, useUpdateChannelSettings } from '../data/channels';
 import {
   buildCodexResponsesEndpoints,
@@ -45,7 +48,6 @@ import {
   DetectedChannelEndpoint,
   ModelProtocol,
   channelEndpointSchema,
-  configurableChannelEndpointApiFormats,
   configurableChannelEndpointApiFormatSchema,
 } from '../data/schema';
 import {
@@ -58,6 +60,7 @@ import {
   type QwenRealtimeRegion,
 } from '../data/qwen-realtime';
 import { getRealtimeDefaultEndpoint, hasLegacyRealtimeEndpoints, isRealtimeProtocol } from '../data/channel-realtime';
+import { ChannelToolsPanel } from './channel-tools';
 import { ChatProtocolIcon, MessagesProtocolIcon, ResponsesProtocolIcon } from './endpoint-protocol-icons';
 
 const RELAY_PROTOCOL_ICONS: Record<RelayProtocol, React.ComponentType<{ size?: number | string; className?: string }>> = {
@@ -75,7 +78,7 @@ const RELAY_PROTOCOL_ACTIVE_CLASSES: Record<RelayProtocol, string> = {
 };
 
 const DETECTION_REASON_KEYS: Record<string, string> = {
-  supported: 'channels.endpoints.detect.reasons.supported',
+  supported: 'channels.standaloneTools.probeUnverified',
   not_found: 'channels.endpoints.detect.reasons.notFound',
   auth_error: 'channels.endpoints.detect.reasons.authError',
   rate_limited: 'channels.endpoints.detect.reasons.rateLimited',
@@ -93,20 +96,21 @@ function DetectionResultCard({ result }: { result: DetectedChannelEndpoint }) {
 
   const Icon = RELAY_PROTOCOL_ICONS[result.apiFormat];
   const label = t(RELAY_PROTOCOL_LABEL_KEYS[result.apiFormat]);
-  const reasonKey = DETECTION_REASON_KEYS[result.reason] ?? DETECTION_REASON_KEYS.unreachable;
+  const succeeded = isSuccessfulProtocolProbe(result);
+  const reasonKey = DETECTION_REASON_KEYS[result.reason] ?? 'channels.standaloneTools.probeUnverified';
 
   return (
     <div
       className={cn(
         'flex min-w-0 items-center gap-2 rounded-md border px-2.5 py-1.5 text-xs',
-        result.supported ? RELAY_PROTOCOL_ACTIVE_CLASSES[result.apiFormat] : 'border-border/60 bg-muted/40 text-muted-foreground'
+        succeeded ? RELAY_PROTOCOL_ACTIVE_CLASSES[result.apiFormat] : 'border-border/60 bg-muted/40 text-muted-foreground'
       )}
     >
       <Icon size={14} />
       <span className='truncate font-medium'>{label}</span>
       <span className='text-muted-foreground shrink-0'>
-        {result.supported ? t('channels.endpoints.detect.supported') : t(reasonKey)}
-        {!result.supported && result.statusCode ? ` (${result.statusCode})` : ''}
+        {succeeded ? t('channels.endpoints.detect.supported') : t(reasonKey)}
+        {result.statusCode ? ` (${result.statusCode})` : ''}
       </span>
     </div>
   );
@@ -118,7 +122,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
 }
 
-const ALLOWED_API_FORMATS = configurableChannelEndpointApiFormatSchema.options;
+// Existing standalone search overrides are valid, including those created
+// outside the editor. Keep them intact when another protocol changes.
+const ALLOWED_API_FORMATS = [...configurableChannelEndpointApiFormatSchema.options, 'openai/search'] as const;
 const OPENAI_RESPONSES = 'openai/responses';
 const OPENAI_RESPONSES_WEBSOCKET = 'openai/responses-ws';
 const OPENAI_REALTIME_WEBSOCKET = 'openai/realtime-ws';
@@ -191,36 +197,46 @@ function EndpointTable({
   endpoints,
   readOnly,
   hideBaseURL,
+  primaryFormat,
   children,
 }: {
   endpoints: ChannelEndpoint[];
   readOnly?: boolean;
   hideBaseURL?: boolean;
+  primaryFormat?: string;
   children?: (ep: ChannelEndpoint, index: number) => React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const gridCols = hideBaseURL ? 'grid-cols-[1fr_1fr_auto]' : 'grid-cols-[1fr_1fr_1fr_auto]';
+  // Built-in tool formats have a dedicated read-only section. Keep every
+  // custom row in its original position so editing/removal indexes stay valid.
+  const rows = readOnly ? endpoints.filter((ep) => !isChannelToolFormat(ep.apiFormat)) : endpoints;
   return (
-    <div className='overflow-hidden rounded-lg border'>
-      <div className={`bg-muted/50 text-muted-foreground ${gridCols} gap-2 border-b px-3 py-2 text-xs font-medium`}>
+    <div className='channel-endpoint-table overflow-hidden rounded-lg border'>
+      <div data-heading='' data-compact={hideBaseURL} className='channel-endpoint-grid bg-muted/50 text-muted-foreground gap-2 border-b px-3 py-2 text-xs font-medium'>
         <span>{t('channels.endpoints.apiFormat')}</span>
         {!hideBaseURL && <span>{t('channels.endpoints.baseURL')}</span>}
         <span>{t('channels.endpoints.path')}</span>
         <span className='w-8' />
       </div>
       <div className='divide-y'>
-        {endpoints.map((ep, index) => (
+        {rows.map((ep, index) => (
           <div
             key={`${ep.apiFormat}-${index}`}
-            className={`hover:bg-muted/30 ${gridCols} items-center gap-2 px-3 py-2.5 text-sm transition-colors`}
+            data-compact={hideBaseURL}
+            className='channel-endpoint-grid hover:bg-muted/30 items-center gap-2 px-3 py-2.5 text-sm transition-colors'
           >
-            <div className='flex items-center gap-2'>
+            <div className='flex flex-wrap items-center gap-2'>
               <Badge variant='secondary' className='w-fit font-mono text-xs'>
                 {ep.apiFormat}
               </Badge>
-              {readOnly && index === 0 && (
-                <Badge variant='outline' className='text-[10px]'>
+              {readOnly && ep.apiFormat === primaryFormat && (
+                <Badge variant='outline' className='text-[10px]' data-testid='channel-primary-protocol'>
                   {t('channels.endpoints.primaryBadge')}
+                </Badge>
+              )}
+              {!readOnly && isChannelToolFormat(ep.apiFormat) && (
+                <Badge variant='outline' className='text-[10px]'>
+                  {t('channels.standaloneTools.title')}
                 </Badge>
               )}
               {!readOnly && !RECOGNIZED_API_FORMATS.includes(ep.apiFormat) && (
@@ -229,8 +245,8 @@ function EndpointTable({
                 </Badge>
               )}
             </div>
-            {!hideBaseURL && <span className='text-muted-foreground truncate font-mono text-xs'>{ep.baseURL || '-'}</span>}
-            <span className='text-muted-foreground truncate font-mono text-xs'>{ep.path || '-'}</span>
+            {!hideBaseURL && <span data-label={t('channels.endpoints.baseURL')} className='text-muted-foreground truncate font-mono text-xs'>{ep.baseURL || '-'}</span>}
+            <span data-label={t('channels.endpoints.path')} className='text-muted-foreground truncate font-mono text-xs'>{ep.path || '-'}</span>
             {readOnly ? (
               <span className='text-muted-foreground text-right text-[10px]'>{t('channels.endpoints.readOnly')}</span>
             ) : (
@@ -245,8 +261,12 @@ function EndpointTable({
 
 export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) {
   const { t } = useTranslation();
-  const updateChannelSettings = useUpdateChannelSettings();
+  const { hasSystemScope } = usePermissions();
+  const canManage = hasSystemScope('read_channels') && hasSystemScope('write_channels');
+  const [initialChannel, setInitialChannel] = useState(channel);
+  const updateChannelSettings = useUpdateChannelSettings(initialChannel);
   const detectEndpoints = useDetectChannelEndpoints();
+  const probeVersion = useRef(0);
   const [dialogContentElement, setDialogContentElement] = useState<HTMLDivElement | null>(null);
   const wasOpenRef = useRef(false);
 
@@ -259,6 +279,12 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     const defaults = channel.defaultEndpoints ?? [];
     return channel.type === 'codex' ? defaults.filter((ep) => !isResponsesFamilyFormat(ep.apiFormat)) : defaults;
   }, [channel.defaultEndpoints, channel.type, realtimeDefaultEndpoint]);
+
+  const defaultInterfaceCount = defaultEndpoints.filter((ep) => !isChannelToolFormat(ep.apiFormat)).length;
+  const configuredProtocol = realtimeDefaultEndpoint?.apiFormat ?? CHANNEL_CONFIGS[channel.type]?.apiFormat;
+  const primaryFormat = configuredProtocol === OPENAI_RESPONSES && !defaultEndpoints.some((ep) => ep.apiFormat === OPENAI_RESPONSES)
+    ? OPENAI_RESPONSES_WEBSOCKET
+    : configuredProtocol;
 
   const [endpoints, setEndpoints] = useState<ChannelEndpoint[]>(() => channel.endpoints ?? []);
   const legacyRealtimeEndpoints = hasLegacyRealtimeEndpoints(channel.endpoints ?? []);
@@ -301,6 +327,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
       return;
     }
 
+    setInitialChannel(channel);
     setEndpoints(channel.endpoints ?? []);
     setCodexResponsesWebSocket(initialCodexResponses.enabled);
     setPreferResponsesWebSocket(undefined);
@@ -317,14 +344,19 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     setEditingProtocolModel(null);
     setBlockedEndpointRemoval(null);
     setError(null);
-    setDetectionResults(null);
   }, [open, channel, initialCodexResponses.enabled]);
+
+  useEffect(() => {
+    setDetectionResults(null);
+    // Ignore results from a previously open dialog or an older configuration.
+    return () => { probeVersion.current += 1; };
+  }, [open, channel.id, channel.updatedAt, canManage]);
 
   const usedApiFormats = useMemo(() => new Set(endpoints.map((ep) => ep.apiFormat)), [endpoints]);
 
   const availableApiFormats = useMemo(
     () =>
-      getConfigurableApiFormatsForChannelType(channel.type, configurableChannelEndpointApiFormats).filter(
+      getConfigurableApiFormatsForChannelType(channel.type, ALLOWED_API_FORMATS).filter(
         (f) => !usedApiFormats.has(f) || f === newApiFormat
       ),
     [usedApiFormats, channel.type, newApiFormat]
@@ -505,10 +537,14 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   );
 
   const handleDetectEndpoints = useCallback(async () => {
+    if (!canManage || detectEndpoints.isPending || updateChannelSettings.isPending) return;
+    const version = ++probeVersion.current;
     setError(null);
+    setDetectionResults(null);
 
     try {
       const results = await detectEndpoints.mutateAsync({ channelID: channel.id });
+      if (version !== probeVersion.current) return;
       setDetectionResults(results);
 
       // Add the supported relay protocols that the channel does not expose yet.
@@ -516,7 +552,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
       // is updated. The user still has to save to persist the change.
       const available = getChannelRelayProtocols(defaultEndpoints, savedEndpoints);
       const additions = results
-        .filter((result) => result.supported && isRelayProtocol(result.apiFormat) && !available.has(result.apiFormat))
+        .filter((result) => isSuccessfulProtocolProbe(result) && isRelayProtocol(result.apiFormat) && !available.has(result.apiFormat))
         .map((result) => channelEndpointSchema.parse({ apiFormat: result.apiFormat }));
 
       if (additions.length > 0) {
@@ -528,7 +564,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     } catch {
       // error handled by the hook
     }
-  }, [channel.id, defaultEndpoints, savedEndpoints, detectEndpoints]);
+  }, [channel.id, canManage, defaultEndpoints, savedEndpoints, detectEndpoints, updateChannelSettings.isPending]);
 
   const availableProtocolFormats = useMemo(() => {
     return getAvailableProtocolFormats(defaultEndpoints, savedEndpoints);
@@ -616,6 +652,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   }, []);
 
   const handleSave = useCallback(async () => {
+    if (!canManage || detectEndpoints.isPending || updateChannelSettings.isPending) return;
     setError(null);
     if (legacyRealtimeEndpoints || hasLegacyRealtimeEndpoints(savedEndpoints)) {
       setError(t('channels.realtime.legacyEndpoint'));
@@ -674,6 +711,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
       // earlier change half-applied.
       await updateChannelSettings.mutateAsync({
         id: channel.id,
+        expectedUpdatedAt: initialChannel.updatedAt,
         input: {
           ...(baseURL !== channel.baseURL ? { baseURL } : {}),
           endpoints: savedEndpoints.map((ep) => ({
@@ -694,7 +732,11 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     }
   }, [
     channel,
+    initialChannel.updatedAt,
+    canManage,
+    detectEndpoints.isPending,
     defaultEndpoints,
+    realtimeDefaultEndpoint,
     isCodexChannel,
     legacyRealtimeEndpoints,
     savedEndpoints,
@@ -738,8 +780,15 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
               <div className='space-y-3'>
                 <label className='text-sm font-medium'>{t('channels.dialogs.fields.apiFormat.label')}</label>
                 <div className='space-y-1 rounded-lg border px-3 py-2.5'>
-                  <div className='flex min-h-8 items-center justify-between gap-4'>
-                    <span className='text-sm'>{t('channels.dialogs.fields.apiFormat.formats.openai/responses')}</span>
+                  <div className='flex min-h-8 flex-wrap items-center justify-between gap-4'>
+                    <span className='flex flex-wrap items-center gap-2 text-sm'>
+                      {t('channels.dialogs.fields.apiFormat.formats.openai/responses')}
+                      {!realtimeDefaultEndpoint && !channel.settings?.codexSearchOnly && !channel.settings?.codexImageOnly && channel.policies?.codexMemory !== 'only' && (
+                        <Badge variant='outline' className='text-[10px]' data-testid='channel-primary-protocol'>
+                          {t('channels.endpoints.primaryBadge')}
+                        </Badge>
+                      )}
+                    </span>
                     <label className='flex cursor-pointer items-center gap-2 text-sm'>
                       <Checkbox
                         checked={codexResponsesWebSocket}
@@ -784,28 +833,24 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
             )}
 
             {/* Default endpoints */}
-            <div className='space-y-3'>
-              <div className='flex items-center justify-between'>
-                <label className='text-sm font-medium'>{t('channels.endpoints.defaultEndpoints', 'Default endpoints')}</label>
-                {defaultEndpoints.length > 0 && (
+            {defaultInterfaceCount > 0 && (
+              <div className='space-y-3'>
+                <div className='flex items-center justify-between'>
+                  <h3 className='text-sm font-medium'>{t('channels.standaloneTools.interfaces')}</h3>
                   <span className='text-muted-foreground text-xs'>
-                    {t('channels.endpoints.resolvedCount', { count: defaultEndpoints.length })}
+                    {t('channels.endpoints.resolvedCount', { count: defaultInterfaceCount })}
                   </span>
-                )}
-              </div>
-              {defaultEndpoints.length === 0 ? (
-                <div className='text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm'>
-                  {t('channels.endpoints.noDefaultEndpoints', 'No default endpoints resolved for this channel type.')}
                 </div>
-              ) : (
-                <EndpointTable endpoints={defaultEndpoints} readOnly hideBaseURL />
-              )}
-            </div>
+                <EndpointTable endpoints={defaultEndpoints} readOnly hideBaseURL primaryFormat={primaryFormat} />
+              </div>
+            )}
+
+            {open && <ChannelToolsPanel channel={channel} />}
 
             {/* Current configured endpoints */}
             <div className='space-y-3'>
-              <div className='flex items-center justify-between gap-2'>
-                <label className='text-sm font-medium'>{t('channels.endpoints.currentEndpoints')}</label>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <h3 className='text-sm font-medium'>{t('channels.standaloneTools.overrides')}</h3>
                 <div className='flex items-center gap-2'>
                   {savedEndpoints.length > 0 && (
                     <span className='text-muted-foreground text-xs'>
@@ -818,18 +863,18 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
                     size='sm'
                     className='h-8'
                     onClick={handleDetectEndpoints}
-                    disabled={detectEndpoints.isPending}
+                    disabled={!canManage || detectEndpoints.isPending || updateChannelSettings.isPending}
                   >
                     {detectEndpoints.isPending ? (
                       <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
                     ) : (
                       <Radar className='mr-1.5 h-3.5 w-3.5' />
                     )}
-                    {t(detectEndpoints.isPending ? 'channels.endpoints.detect.detecting' : 'channels.endpoints.detect.button')}
+                    {t(detectEndpoints.isPending ? 'channels.endpoints.detect.detecting' : 'channels.standaloneTools.detectProtocols')}
                   </Button>
                 </div>
               </div>
-              <p className='text-muted-foreground text-xs'>{t('channels.endpoints.detect.description')}</p>
+              <p className='text-muted-foreground text-xs'>{t('channels.standaloneTools.probeNotice')}</p>
               {savedEndpoints.length === 0 ? (
                 <div className='text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm'>
                   {t('channels.endpoints.noOverridesHint', 'No custom endpoint overrides configured.')}
@@ -896,11 +941,19 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
                       {availableApiFormats.length === 0 ? (
                         <div className='text-muted-foreground px-2 py-4 text-center text-sm'>{t('channels.endpoints.allFormatsUsed')}</div>
                       ) : (
-                        availableApiFormats.map((format) => (
-                          <SelectItem key={format} value={format}>
-                            {format}
-                          </SelectItem>
-                        ))
+                        <>
+                          {availableApiFormats.filter((format) => !isChannelToolFormat(format)).map((format) => (
+                            <SelectItem key={format} value={format}>{format}</SelectItem>
+                          ))}
+                          {availableApiFormats.some(isChannelToolFormat) && (
+                            <SelectGroup>
+                              <SelectLabel>{t('channels.standaloneTools.title')}</SelectLabel>
+                              {availableApiFormats.filter(isChannelToolFormat).map((format) => (
+                                <SelectItem key={format} value={format}>{format}</SelectItem>
+                              ))}
+                            </SelectGroup>
+                          )}
+                        </>
                       )}
                     </SelectContent>
                   </Select>
@@ -1084,7 +1137,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
             <Button variant='outline' onClick={() => onOpenChange(false)}>
               {t('common.buttons.cancel')}
             </Button>
-            <Button onClick={handleSave} disabled={updateChannelSettings.isPending}>
+            <Button onClick={handleSave} disabled={!canManage || detectEndpoints.isPending || updateChannelSettings.isPending}>
               {updateChannelSettings.isPending ? t('common.buttons.saving') : t('common.buttons.save')}
             </Button>
           </DialogFooter>

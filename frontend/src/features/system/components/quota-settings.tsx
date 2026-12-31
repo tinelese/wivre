@@ -145,7 +145,7 @@ export function QuotaSettings() {
             <div className='space-y-2'>
               <Label htmlFor='quota-routing-default-mode'>{t('system.quota.routing.mode.label')}</Label>
               <Select disabled={!routingSettings || isRoutingSettingsError || updateQuotaRoutingSettings.isPending} value={routingMode} onValueChange={(value) => setRoutingMode(value as QuotaRoutingMode)}>
-                <SelectTrigger id='quota-routing-default-mode' className='w-56'>
+                <SelectTrigger id='quota-routing-default-mode' aria-describedby='quota-routing-mode-hint' className='w-full max-w-sm'>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -155,11 +155,9 @@ export function QuotaSettings() {
                 </SelectContent>
               </Select>
 
-              <div className='mt-2'>
-                <div className='text-muted-foreground text-xs leading-relaxed'>
-                  {t(`system.quota.routing.modes.${routingMode}.description`)}
-                </div>
-              </div>
+              <p id='quota-routing-mode-hint' className='text-muted-foreground text-sm leading-relaxed'>
+                {t(`system.quota.routing.modes.${routingMode}.description`)}
+              </p>
             </div>
 
             <div className='wivre-settings-save flex flex-wrap justify-end' hidden={!routingChanged}>

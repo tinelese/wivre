@@ -158,7 +158,7 @@
   "requests.dialogs.requestDetail.noExecutions": "No executions",
   "requests.dialogs.requestDetail.notFound": "Request not found",
   "requests.dialogs.switchChannel.title": "Switch this request to another channel?",
-  "requests.dialogs.switchChannel.description": "The current {{channel}} upstream attempt will be canceled. Wivre will use the next eligible channel in the existing routing and load-balancing order. Switching is rejected after response output starts.",
+  "requests.dialogs.switchChannel.description": "Cancel the current attempt on {{channel}} and switch to the next available channel. You can switch only before output starts. This does not use an automatic retry.",
   "requests.drawer.previous": "Previous",
   "requests.drawer.next": "Next",
   "requests.drawer.viewDetail": "View Detail",

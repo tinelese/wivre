@@ -27,7 +27,9 @@ const analyticsSource = transpile(read('features/analytics/utils/date-range.ts')
   ''
 );
 const moduleUrl = `data:text/javascript;base64,${Buffer.from(sharedSource + analyticsSource).toString('base64')}`;
-const { dateTimeRangeToTimestamps, startOfLocalDay, timestampsToDateTimeRange } = await import(moduleUrl);
+const {
+  customBounds, dateTimeRangeToTimestamps, defaultPeriod, periodStart, startOfLocalDay, timestampsToDateTimeRange,
+} = await import(moduleUrl);
 
 test('timestamps round-trip through the picker value', () => {
   const start = new Date(2026, 9, 20, 8, 15, 30);
@@ -72,6 +74,26 @@ test('quick ranges resolve to local day boundaries', () => {
   assert.deepEqual(startOfLocalDay(now), new Date(2026, 9, 26, 0, 0, 0, 0));
 });
 
+test('rolling periods start on local calendar boundaries including the current day', () => {
+  const now = new Date(2026, 0, 2, 15, 46, 30);
+  assert.equal(defaultPeriod, 'last30Days');
+  assert.equal(periodStart(defaultPeriod, now), new Date(2025, 11, 4).toISOString());
+  assert.equal(periodStart('last7Days', now), new Date(2025, 11, 27).toISOString());
+  assert.equal(periodStart('today', now), new Date(2026, 0, 2).toISOString());
+  assert.equal(periodStart('thisMonth', now), new Date(2026, 0, 1).toISOString());
+  assert.equal(periodStart('thisYear', new Date(2026, 5, 15)), new Date(2026, 0, 1).toISOString());
+  assert.equal(periodStart('last7Days', new Date(2024, 2, 12)), new Date(2024, 2, 6).toISOString());
+  assert.equal(periodStart('last7Days', new Date(2024, 10, 6)), new Date(2024, 9, 31).toISOString());
+});
+
+test('a lone historical cutoff anchors the same 30 days for all three queries', () => {
+  const endTime = new Date(2024, 2, 1, 12, 30, 25, 999).toISOString();
+  const startTime = new Date(2024, 1, 1).toISOString();
+  assert.deepEqual(customBounds(null, endTime), { startTime, endTime });
+  assert.deepEqual(customBounds(startTime, null), { startTime, endTime: null });
+  assert.deepEqual(customBounds('2022-01-01T00:00:00.000Z', endTime), { startTime: '2022-01-01T00:00:00.000Z', endTime });
+});
+
 // Regression: an open-ended filter used to borrow the other bound's day, so
 // merely re-confirming it in the picker wrote a fabricated, single-day range.
 test('a start-only filter does not gain an end bound when restored', () => {
@@ -113,6 +135,15 @@ test('confirming an unchanged range keeps its millisecond components', () => {
 
   assert.equal(confirmed.startTime, start.toISOString());
   assert.equal(confirmed.endTime, end.toISOString());
+});
+
+test('first use keeps RFC3339 nanoseconds and offset when the other bound changes', () => {
+  const startTime = '2026-10-20T10:20:30.123456789+08:00';
+  const endTime = '2026-10-22T00:00:00.987654321Z';
+  const bounds = timestampsToDateTimeRange(startTime, endTime);
+  assert.deepEqual(dateTimeRangeToTimestamps(bounds.range, bounds), { startTime, endTime });
+  const open = dateTimeRangeToTimestamps({ ...bounds.range, to: undefined }, bounds);
+  assert.deepEqual(open, { startTime, endTime: null });
 });
 
 test('editing a bound falls back to whole-second boundaries', () => {

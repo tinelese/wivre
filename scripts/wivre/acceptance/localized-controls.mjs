@@ -163,6 +163,17 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   assert.deepEqual(await editorLayout(page, 'edit'), layout);
   const credential = control('api-key-input');
   await expect(credential).toBeEditable();
+  await expect(control('key-mask')).toHaveCount(1);
+  await expect(control('key-mask')).not.toHaveText(mockKey);
+  await expect(control('replace-keys')).toHaveAttribute('aria-pressed', 'false');
+  await control('remove-key').click();
+  await expect(control('key-row')).toHaveAttribute('data-removed', 'true');
+  await control('undo-key').click();
+  await expect(control('key-row')).toHaveAttribute('data-removed', 'false');
+  await control('replace-keys').click();
+  await expect(control('replace-keys')).toHaveAttribute('aria-pressed', 'true');
+  await control('replace-keys').click();
+  await expect(control('key-row')).toHaveAttribute('data-removed', 'false');
   await expect(credential).toHaveValue('');
   await expect(control('saved-key')).toHaveCount(0);
   await control('toggle-key').click();
@@ -264,6 +275,41 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   assert.equal(node.name, '设计工作室');
   assert.ok(node.supportedModels.includes('review-demo'));
   assert.equal(node.settings.maxSingleChannelRetries, 2);
+  // Save a real append, then remove only the newly added key. Never log
+  // values from a credential response or capture a revealed credential.
+  const readKeys = async () => {
+    const {node} = await gql('query($id:ID!){node(id:$id){... on Channel{credentials{apiKeys}}}}', {id:channelID});
+    return node.credentials.apiKeys;
+  };
+  const openExisting = async () => {
+    await visit('/channels');
+    await page.getByRole('button', { name: '编辑 · 设计工作室', exact: true }).first().click();
+    await expect(editor).toBeVisible();
+    await expect(credential).toHaveValue('');
+  };
+  await openExisting();
+  await credential.fill('fixture-append-28\nfixture-append-28');
+  await control('submit-button').click();
+  await expect(editor).not.toBeVisible();
+  let keys = await readKeys();
+  assert.ok(keys.length === 2 && keys[0] === mockKey && keys[1] === 'fixture-append-28', 'append retained original and deduplicated');
+  await openExisting();
+  await expect(control('key-mask')).toHaveCount(2);
+  await control('replace-keys').click();
+  await credential.fill('fixture-replace-cancel');
+  await control('submit-button').click();
+  const warning = page.getByRole('alertdialog');
+  await expect(warning).toBeVisible();
+  await warning.getByRole('button', {name: '取消', exact:true}).click();
+  await expect(editor).toBeVisible();
+  assert.ok((await readKeys()).length === 2, 'cancel did not change the saved credentials');
+  await credential.fill('');
+  await control('replace-keys').click();
+  await control('remove-key').last().click();
+  await control('submit-button').click();
+  await expect(editor).not.toBeVisible();
+  keys = await readKeys();
+  assert.ok(keys.length === 1 && keys[0] === mockKey, 'targeted removal retained the first key');
   console.log('PASS editing five channel sections at four sizes, masked keys, validation focus, draft changes, retry and model persistence');
   return {sizes, pinnedFrame: true, omittedCredentials: true, validationFocus: true, keyManager: true, modelManager: true, saved: true};
 }
@@ -516,12 +562,77 @@ export async function localizedControls({ page, output, base, visit, gql, select
       await size(1320);
     }
   }
+  const usageLayouts = [];
+  const usageWidths = [1320, 390, 320];
+  async function checkUsageLayout(width, view) {
+    const geometry = await page.locator('.wivre-usage').evaluate(root => {
+      const rect = el => el.getBoundingClientRect();
+      const round = n => Math.round(n * 10) / 10;
+      const groups = [...root.querySelectorAll('.usage-reports-nav,.usage-views,.usage-ranges,.wivre-analysis-numbers')];
+      const clipped = [];
+      const collisions = [];
+      const content = root.closest('#content');
+      const controls = root.querySelectorAll(
+        '.usage-views,.usage-reports-nav,.usage-ranges,.usage-measure,.usage-status-toggle,.usage-measure > *,' +
+        '.usage-ranks table,.usage-ranks td,.usage-ranks th,.usage-ranks th button,.usage-time-actions button,[role=tab]'
+      );
+      for (const el of [content, root, ...controls]) {
+        const box = rect(el);
+        if (!box.width || !box.height) continue;
+        if (el.scrollWidth > el.clientWidth + 1 || box.left < -1 || box.right > innerWidth + 1) {
+          clipped.push([el.dataset.testid || el.className, el.scrollWidth, el.clientWidth, round(box.left), round(box.right)]);
+        }
+      }
+      for (const group of groups) {
+        const buttons = [...group.querySelectorAll('button')].map(rect);
+        buttons.forEach((box, i) => {
+          if (box.height < 43 || box.width < 1) collisions.push([group.className, i, 'size']);
+          for (const other of buttons.slice(i + 1)) {
+            if (Math.min(box.right, other.right) - Math.max(box.left, other.left) > 1 &&
+                Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 1) {
+              collisions.push([group.className, i, 'overlap']);
+            }
+          }
+        });
+      }
+      const measures = [...root.querySelectorAll('.usage-measure')];
+      const rows = measures.map(button => ['.measure-title','strong','.measure-note'].map(selector =>
+        round(rect(button.querySelector(selector)).top - rect(button).top)));
+      const headers = [...root.querySelectorAll('.usage-ranks thead th[aria-sort]')].map(rect);
+      const cells = [...root.querySelectorAll('.usage-rank-line:first-child td[data-current]')].map(rect);
+      const offsets = headers.map((box, i) => cells[i] ?
+        round(Math.max(Math.abs(box.left - cells[i].left), Math.abs(box.right - cells[i].right))) : null);
+      return { clipped, collisions, rows, offsets };
+    });
+    usageLayouts.push({ width, view, ...geometry });
+    assert.deepEqual(geometry.clipped, [], 'clipped gateway usage ' + view + ' at ' + width);
+    assert.deepEqual(geometry.collisions, [], 'overlapping gateway controls at ' + width);
+    if (view === 'performance') return;
+    assert.equal(geometry.rows.length, 3);
+    const [first] = geometry.rows;
+    assert.ok(geometry.rows.every(row => row.every((y, i) => Math.abs(first[i] - y) <= 1)),
+      'metric rows out of alignment at ' + width + ' ' + JSON.stringify(geometry.rows));
+    if (view === 'model') {
+      assert.equal(geometry.offsets.length, 3);
+      assert.ok(geometry.offsets.every(delta => delta != null && delta <= 1),
+        'ranking headers do not line up with their values at ' + width + ' ' + JSON.stringify(geometry.offsets));
+    }
+  }
   await visit('/analytics');
   await expect(page.getByTestId('analytics-token-count')).toHaveText('60');
   await expect(page.getByTestId('task-navigation')).toHaveCount(0);
   await expect(page.getByTestId('usage-project-link')).toHaveAttribute('href', /\/project\/usage-stats$/);
-  for (const width of [1320, 390]) {
+  await expect(page.getByTestId('usage-requests-link')).toHaveAttribute('href', /\/project\/requests$/);
+  await expect(page.getByTestId('analysis-range-last30Days')).toHaveAttribute('aria-pressed', 'true');
+  for (const width of usageWidths) {
     await size(width);
+    const status = page.getByTestId('analysis-request-status');
+    await status.press('Enter');
+    await expect(status).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('analysis-request-details')).toContainText('成功率仅按成功和失败的请求计算');
+    await status.press('Space');
+    await expect(status).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.getByTestId('analysis-trend')).toHaveAttribute('aria-selected', 'true');
     for (const [kind, name] of [['cost', '已知费用'], ['requestCount', '用量记录'], ['totalTokens', '总消耗 Token']]) {
       const button = page.getByTestId('inspect-' + kind);
       await button.getByText(name, { exact: true }).click();
@@ -542,10 +653,11 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await expect(next).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('analysis-series')).toHaveAttribute('data-metric', 'totalTokens');
-    await expect(page.getByTestId('analysis-series')).toBeFocused();
+    await expect(next).toBeFocused();
     await next.evaluate(el =>
       el.closest('section').scrollIntoView({ block: 'center', behavior: 'instant' }));
     await capture('usage-' + width);
+    await checkUsageLayout(width, 'trend');
     await expect(page.locator('.usage-ranges button')).toHaveCount(3);
     await page.getByTestId('date-range-trigger').click();
     const dateMenu = page.getByTestId('analysis-calendar-ranges');
@@ -557,27 +669,41 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await expect(dateMenu).not.toBeVisible();
     await chart('trend-' + width, page.locator('.wivre-trend'));
     await page.getByTestId('analysis-model').click();
-    await expect(page.getByTestId('analysis-ranking')).toContainText('60');
+    const rank = page.getByTestId('analysis-ranking');
+    await expect(rank).toContainText('60');
     await page.getByTestId('analysis-periods').click();
     await chart('period-' + width,page.getByTestId('analysis-period-records').locator('.usage-period-chart'));
     await page.getByTestId('analysis-periods').click();
     await page.getByTestId('analysis-sort-cost').click();
+    await expect(page.getByTestId('inspect-cost')).toHaveAttribute('aria-pressed', 'true');
+    await next.press('Space');
+    await expect(next).toBeFocused();
+    await expect(rank).toHaveAttribute('data-metric', 'totalTokens');
+    await expect(page.getByTestId('analysis-sort-totalTokens').locator('..')).toHaveAttribute('aria-sort', 'descending');
+    await expect(page.getByTestId('analysis-model')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByTestId('analysis-series')).toHaveCount(0);
     await page.getByTestId('inspect-dimension').first().click();
     await expect(page.getByTestId('analysis-detail')).toBeVisible();
     await capture('usage-model-' + width);
+    await checkUsageLayout(width, 'model');
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('inspect-dimension').first()).toBeFocused();
     await page.getByTestId('analysis-performance').click();
     await expect(page.getByTestId('analysis-performance-panel')).toBeVisible();
+    await expect(page.getByTestId('analysis-model')).toHaveCount(0);
     await page.getByTestId('analysis-performance').scrollIntoViewIfNeeded();
     await capture('usage-performance-' + width);
     await chart('performance-' + width, page.locator('.usage-performance-chart .usage-period-chart').first());
+    await checkUsageLayout(width, 'performance');
+    await page.getByTestId('analysis-usage').click();
+    await expect(page.getByTestId('analysis-model')).toHaveAttribute('aria-selected', 'true');
+    await expect(rank).toHaveAttribute('data-metric', 'totalTokens');
     await page.getByTestId('analysis-trend').click();
   }
   const directory = await checkDirectory(page, visit, capture);
   channelEditor.imageHistory = await checkImageHistory({page, visit, gql, localProvider, mockKey, capture});
   writeFileSync(join(dest, 'localized-controls.json'), JSON.stringify({
-    measurements, directory, channelEditor, accountChoices: 4, usageTitles: 6, rapidFocusWidths: [1320, 390], totalTokens: 60,
+    measurements, directory, channelEditor, accountChoices: 4, usageTitles: usageWidths.length * 3, rapidFocusWidths: usageWidths, usageLayouts, totalTokens: 60,
   }, null, 2));
-  console.log('PASS localized account options, both price pickers, provider query eligibility and six title clicks with same-frame keyboard focus');
+  console.log('PASS localized account options, both price pickers, provider query eligibility and usage layout with same-frame keyboard focus');
 }

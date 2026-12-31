@@ -42,6 +42,30 @@ export function startOfLocalDay(date: Date): Date {
   return day;
 }
 
+export type RollingPeriod = 'today' | 'last7Days' | 'last30Days' | 'thisMonth' | 'thisYear';
+export type AnalyticsPeriod = RollingPeriod | 'allTime' | 'custom';
+export const defaultPeriod = 'last30Days';
+
+// Rolling windows include today. An open end lets all reports refresh together
+// without changing their query keys every minute.
+export function periodStart(period: RollingPeriod, now: Date): string {
+  const start = startOfLocalDay(now);
+  if (period === 'last7Days') start.setDate(start.getDate() - 6);
+  if (period === 'last30Days') start.setDate(start.getDate() - 29);
+  if (period === 'thisMonth') start.setDate(1);
+  if (period === 'thisYear') start.setMonth(0, 1);
+  return startOfLocalDay(start).toISOString();
+}
+
+// The daily endpoint requires an explicit first day to cover the same range
+// as totals and rankings. Expose the completed range in the picker on apply.
+export function customBounds(startTime: string | null, endTime: string | null) {
+  if (!startTime && endTime) {
+    return { startTime: periodStart('last30Days', new Date(endTime)), endTime };
+  }
+  return { startTime, endTime };
+}
+
 /**
  * Converts the filter timestamps into the value shape used by the shared
  * date range picker, so the selected range can be edited with second precision.
@@ -63,8 +87,10 @@ export function timestampsToDateTimeRange(startTime?: string | null, endTime?: s
       startTime: start ? toTimeValue(start) : DEFAULT_START_TIME,
       endTime: end ? toTimeValue(end) : DEFAULT_END_TIME,
     },
-    startTime: start?.toISOString(),
-    endTime: end?.toISOString(),
+    // GraphQL may return RFC3339 nanoseconds. Keep the wire values intact
+    // when the picker edits only the opposite bound or confirms unchanged.
+    startTime: start ? startTime ?? undefined : undefined,
+    endTime: end ? endTime ?? undefined : undefined,
   };
 }
 

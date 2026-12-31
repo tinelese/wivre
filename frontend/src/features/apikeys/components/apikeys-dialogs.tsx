@@ -1,3 +1,6 @@
+import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useApiKeysContext } from '../context/apikeys-context';
 import { useApiKey, useUpdateApiKeyProfiles } from '../data/apikeys';
 import { type UpdateApiKeyProfilesInput } from '../data/schema';
@@ -35,14 +38,38 @@ export function ApiKeysDialogs() {
 
 function ApiKeysProfilesDialogWrapper() {
   const { isDialogOpen, closeDialog, selectedApiKey } = useApiKeysContext();
+  const { t } = useTranslation();
   const updateProfilesMutation = useUpdateApiKeyProfiles();
-  const { data: apiKeyDetail } = useApiKey(selectedApiKey?.id || '');
+  const keyID = isDialogOpen.profiles ? selectedApiKey?.id : undefined;
+  const { data: apiKeyDetail, isError, refetch } = useApiKey(keyID ?? '');
+
+  // List rows only contain profile names. A missing detail response must
+  // never become an editable empty profile list that can replace real routes.
+  if (isDialogOpen.profiles && !apiKeyDetail) {
+    return (
+      <Dialog open onOpenChange={(open) => !open && closeDialog('profiles')}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('apikeys.profiles.title')}</DialogTitle>
+            <DialogDescription role={isError ? 'alert' : 'status'}>
+              {t(isError ? 'common.errors.loadFailed' : 'common.loading')}
+            </DialogDescription>
+          </DialogHeader>
+          {isError && (
+            <Button type='button' variant='outline' onClick={() => void refetch()}>
+              {t('common.buttons.retry')}
+            </Button>
+          )}
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   const handleSubmit = (data: UpdateApiKeyProfilesInput) => {
-    if (!selectedApiKey?.id) return;
+    if (!keyID || apiKeyDetail?.id !== keyID || updateProfilesMutation.isPending) return;
 
     updateProfilesMutation.mutate(
-      { id: selectedApiKey.id, input: data },
+      { id: keyID, input: data },
       {
         onSuccess: () => {
           closeDialog('profiles');

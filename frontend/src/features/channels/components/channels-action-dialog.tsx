@@ -25,15 +25,16 @@ import {
   Copy,
   Play,
   Info,
-  Ban,
   Upload,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { copyTextToClipboard } from '@/lib/clipboard';
 import './channel-editor.css';
+import { ChannelSavedKeys } from './channel-key-fields';
+import { channelKeys, hasEnabledCredential, isAccountChannel, planChannelKeys } from '../data/channel-key-edits';
 import { ChannelEditorSection, type ChannelEditorSectionName } from './channel-editor-sections';
-import { applyModelChange, credentialTarget, modelChange, type ModelChange } from './channel-editor-state';
+import { applyModelChange, credentialTarget, matchesProvider, modelChange, supportsQuotaReserve, type ModelChange } from './channel-editor-state';
 import { usePlugins, type PluginProvider } from '@/features/plugins/data/plugins';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
@@ -52,7 +53,6 @@ import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, For
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TagsAutocompleteInput } from '@/components/ui/tags-autocomplete-input';
 import { Textarea } from '@/components/ui/textarea';
@@ -62,6 +62,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SelectDropdown } from '@/components/select-dropdown';
 import {
   usePassThroughSettings,
+  useProviderQuotaCollectionSettings,
   useProxyPresets,
   useQuotaRoutingSettings,
   useRetryPolicy,
@@ -580,15 +581,11 @@ function brandFor(key: string) {
 
 const alwaysOAuthProviderKeys = ['antigravity', 'github_copilot', 'xai_subscription'];
 
-function isOfficialCodexChannel(channel: { credentials?: { apiKey?: string | null; isOAuth?: boolean } | null }): boolean {
-  if (channel.credentials?.isOAuth) return true;
-  try {
-    const apiKey = channel.credentials?.apiKey || '';
-    const json = JSON.parse(apiKey);
-    return !!((json.access_token && json.refresh_token) || (json.tokens?.access_token && json.tokens?.refresh_token));
-  } catch {
-    return false;
-  }
+function isOfficialCodexChannel(channel: Pick<Channel, 'credentials'>): boolean {
+  const { apiKey, apiKeys, isOAuth, oauth } = channel.credentials ?? {};
+  // Older Codex exports may carry an access-only account or auth.json in
+  // either field. Never interpret a JSON account as a relay key.
+  return !!(isOAuth || oauth?.accessToken || [apiKey, ...(apiKeys ?? [])].some((key) => key?.trimStart().startsWith('{')));
 }
 
 function isClaudeCodeOAuthCredential(raw: string): boolean {
@@ -597,21 +594,10 @@ function isClaudeCodeOAuthCredential(raw: string): boolean {
 }
 
 function isOfficialClaudeCodeChannel(channel: Pick<Channel, 'baseURL' | 'credentials'>): boolean {
-  const { apiKey, apiKeys, isOAuth } = channel.credentials ?? {};
-  if (isOAuth || isClaudeCodeOAuthCredential(apiKey || '') || apiKeys?.some(isClaudeCodeOAuthCredential)) return true;
+  const { apiKey, apiKeys, isOAuth, oauth } = channel.credentials ?? {};
+  if (isOAuth || oauth?.accessToken || isClaudeCodeOAuthCredential(apiKey || '') || apiKeys?.some(isClaudeCodeOAuthCredential)) return true;
   if (apiKey || apiKeys?.some((key) => key.trim())) return false;
   return channel.baseURL === getDefaultBaseURL('claudecode');
-}
-
-function extractCodexAuthJSONText(apiKey: string | undefined): string | undefined {
-  if (!apiKey) return apiKey;
-
-  try {
-    const parsed = JSON.parse(apiKey);
-    return parsed?.tokens?.access_token ? apiKey : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 type AuthMode = 'official' | 'auth-json' | 'third-party';
@@ -622,10 +608,6 @@ function getSavedAuthMode(row: Channel | undefined): AuthMode | undefined {
   if (row?.type === 'codex') return isOfficialCodexChannel(row) ? 'official' : 'third-party';
   if (row?.type === 'claudecode') return isOfficialClaudeCodeChannel(row) ? 'official' : 'third-party';
   return undefined;
-}
-
-function getSavedCodexAuthJSONText(row: Channel | undefined): string {
-  return row?.type === 'codex' ? extractCodexAuthJSONText(row.credentials?.apiKey ?? undefined) || '' : '';
 }
 
 // React Hook Form can retain empty nested objects for pristine field arrays.
@@ -742,7 +724,55 @@ function getThirdPartyCredentialError(channel: {
   return undefined;
 }
 
-export function ChannelsActionDialog({
+// Mount a fresh draft for each authorized editing session. A cached detail
+// response must never keep secrets visible after access changes or on reopen.
+export function ChannelsActionDialog(props: Props) {
+  const { channelPermissions } = usePermissions();
+  const { t } = useTranslation();
+  const [filter, setFilter] = useState('');
+  const row = props.currentRow ?? props.duplicateFromRow;
+  if (!props.open) return null;
+  if (channelPermissions.canWrite && (!row || row.credentials)) {
+    return <ChannelEditor key={row?.id ?? 'new'} {...props} />;
+  }
+
+  // The model count in the list is also available to read-only operators.
+  const models = props.showModelsPanel && channelPermissions.canRead && row
+    ? row.supportedModels.filter((model) => model.toLowerCase().includes(filter.trim().toLowerCase()))
+    : undefined;
+  return (
+    <Dialog open onOpenChange={props.onOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t(models ? 'channels.editor.models' : 'channels.editor.detailsUnavailable')}</DialogTitle>
+          <DialogDescription>
+            {models ? row?.name : t(channelPermissions.canWrite ? 'channels.editor.detailsRetry' : 'common.errors.forbidden')}
+          </DialogDescription>
+        </DialogHeader>
+        {models && (
+          <>
+            <Input
+              type='search'
+              aria-label={t('channels.dialogs.fields.supportedModels.searchPlaceholder')}
+              placeholder={t('channels.dialogs.fields.supportedModels.searchPlaceholder')}
+              value={filter}
+              onChange={(event) => setFilter(event.target.value)}
+            />
+            <ul className='max-h-[50dvh] space-y-2 overflow-auto break-all'>
+              {models.map((model) => <li key={model}>{model}</li>)}
+              {!models.length && <li role='status'>{t('wivre.noMatch')}</li>}
+            </ul>
+          </>
+        )}
+        <DialogFooter>
+          <Button variant='outline' onClick={() => props.onOpenChange(false)}>{t('common.buttons.close')}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function ChannelEditor({
   currentRow,
   duplicateFromRow,
   open,
@@ -755,13 +785,16 @@ export function ChannelsActionDialog({
   const isEdit = !!currentRow;
   const isDuplicate = !!duplicateFromRow && !isEdit;
   const { hasSystemScope, channelPermissions } = usePermissions();
-  const { data: installedPlugins } = usePlugins(open && !isEdit && !isDuplicate && hasSystemScope('read_plugins'));
-  const presets = (installedPlugins?.plugins ?? []).filter((plugin) => plugin.enabled)
+  // React Query can return cached data even for a disabled query. Only expose
+  // presets while creating, with plugin access and before entering credentials.
+  const canUsePresets = open && !isEdit && !isDuplicate && hasSystemScope('read_plugins');
+  const { data: installedPlugins } = usePlugins(canUsePresets);
+  const presets = (canUsePresets ? installedPlugins?.plugins ?? [] : []).filter((plugin) => plugin.enabled)
     .flatMap((plugin) => (plugin.providers ?? []).map((provider) => ({ key: plugin.pluginID + '/' + provider.id, plugin: plugin.name, provider })));
   const initialRow: Channel | undefined = currentRow || duplicateFromRow;
   const createChannel = useCreateChannel();
-  const duplicateChannel = useDuplicateChannel();
-  const updateChannelSettings = useUpdateChannelSettings();
+  const duplicateChannel = useDuplicateChannel(duplicateFromRow);
+  const updateChannelSettings = useUpdateChannelSettings(currentRow);
   const fetchModels = useFetchModels();
   const syncChannelModels = useSyncChannelModels();
   const testChannel = useTestChannel();
@@ -770,6 +803,7 @@ export function ChannelsActionDialog({
   const { data: proxyPresets = [] } = useProxyPresets();
   const saveProxyPreset = useSaveProxyPreset();
   const { data: quotaRoutingSettings } = useQuotaRoutingSettings();
+  const { data: quotaCollection } = useProviderQuotaCollectionSettings();
   const canReadSystemSettings = hasSystemScope('read_settings');
   const { data: userAgentPassThroughSettings } = useUserAgentPassThroughSettings({ enabled: canReadSystemSettings });
   const { data: passThroughSettings } = usePassThroughSettings({ enabled: canReadSystemSettings });
@@ -798,11 +832,15 @@ export function ChannelsActionDialog({
 
   const [providerSearch, setProviderSearch] = useState('');
   const [providerPicker, setProviderPicker] = useState(false);
-  const [presetName, setPresetName] = useState('');
+  const [selectedPreset, setSelectedPreset] = useState<{ key: string; name: string }>();
+  const presetName = selectedPreset?.name ?? '';
   const [advanced, setAdvanced] = useState(false);
   const [leaveFor, setLeaveFor] = useState<'close' | 'mapping' | 'endpoints' | null>(null);
   const [confirmSync, setConfirmSync] = useState(false);
-  const [replacement, setReplacement] = useState('');
+  const [replaceKeys, setReplaceKeys] = useState(false);
+  const [removedKeys, setRemovedKeys] = useState(new Set<number>());
+  const [confirmReplacement, setConfirmReplacement] = useState(false);
+  const [keyView, setKeyView] = useState(0);
   const [keyTarget, setKeyTarget] = useState<string | null>(null);
   const fieldsRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -873,16 +911,20 @@ export function ChannelsActionDialog({
   const hasAutoSetDuplicateNameRef = useRef(false);
   const codexThirdPartyBaseURLRef = useRef('');
   const claudeThirdPartyBaseURLRef = useRef('');
-  const keyDraft = useRef<{ brand: string; url: string; format: ApiFormatOption; client: boolean; apiKey?: string } | null>(null);
+  const keyDraft = useRef<{
+    brand: string;
+    type: ChannelType;
+    url: string;
+    format: ApiFormatOption;
+    client: boolean;
+    realtimeHost?: string;
+    realtimeTimeout: string;
+    realtimeClientEventsPerSecond: string;
+  } | null>(null);
   const [showApiKey, setShowApiKey] = useState(false);
   const [showCommandCodeAuthCookie, setShowCommandCodeAuthCookie] = useState(false);
   const [showOllamaAuthCookie, setShowOllamaAuthCookie] = useState(false);
   const [showApiKeysPanel, setShowApiKeysPanel] = useState(false);
-  const [apiKeysSearch, setApiKeysSearch] = useState('');
-  const [selectedKeysToRemove, setSelectedKeysToRemove] = useState<Set<string>>(new Set());
-  const [confirmRemoveSelectedOpen, setConfirmRemoveSelectedOpen] = useState(false);
-  const [confirmRemoveKey, setConfirmRemoveKey] = useState<string | null>(null);
-  const [confirmDisableKey, setConfirmDisableKey] = useState<string | null>(null);
   const [authMode, setAuthMode] = useState<AuthMode>(() => getSavedAuthMode(initialRow) ?? 'official');
   const [codexAuthJSONText, setCodexAuthJSONText] = useState('');
   const [xaiSSOToken, setXaiSSOToken] = useState('');
@@ -1111,51 +1153,6 @@ export function ChannelsActionDialog({
     return false;
   });
 
-  useEffect(() => {
-    if (!initialRow) return;
-
-    const provider = getProviderFromChannelType(initialRow.type) || 'openai';
-    setSelectedProvider(provider);
-    const apiFormat = getInitialApiFormatForChannel(
-      initialRow.type,
-      CHANNEL_CONFIGS[initialRow.type as ChannelType]?.apiFormat || OPENAI_CHAT_COMPLETIONS,
-      initialRow.settings?.modelProtocols,
-      initialRow.settings?.realtime
-    );
-    setSelectedApiFormat(apiFormat);
-    setResponsesTransport(getResponsesTransportFromChannel(initialRow));
-    setRealtimeHost(initialRow.settings?.realtime?.baseURL || undefined);
-    setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(initialRow.settings?.realtime?.handshakeTimeoutMs));
-    setRealtimeClientEventsPerSecond(getRealtimeClientEventsPerSecondInputValue(initialRow.settings?.realtime?.clientEventsPerSecond));
-    setCodexResponsesWebSocket(getCodexResponsesWebSocketState(initialRow).enabled);
-    setUseGeminiVertex(initialRow.type === 'gemini_vertex');
-    setUseAnthropicAws(initialRow.type === 'anthropic_aws');
-    setUseKimiCoding(initialRow.type === 'moonshot_coding');
-
-    // Detect authMode for codex and claudecode
-    const savedAuthMode = getSavedAuthMode(initialRow);
-    if (savedAuthMode) setAuthMode(savedAuthMode);
-    setCodexAuthJSONText('');
-  }, [initialRow]);
-
-  useEffect(() => {
-    if (!open) {
-      hasAutoSetDuplicateNameRef.current = false;
-      resetCodexOAuth();
-      resetClaudecodeOAuth();
-      resetAntigravityOAuth();
-      resetXaiOAuth();
-      setCodexAuthJSONText('');
-      codexThirdPartyBaseURLRef.current = '';
-      claudeThirdPartyBaseURLRef.current = '';
-      keyDraft.current = null;
-      setCodexResponsesWebSocket(initialCodexResponses.enabled);
-      setPreferResponsesWebSocket(undefined);
-      setNativeWebSocketPreference(undefined);
-      setXaiSSOToken('');
-    }
-  }, [open, resetCodexOAuth, resetClaudecodeOAuth, resetAntigravityOAuth, resetXaiOAuth, initialCodexResponses.enabled]);
-
   const resetFetchedCatalog = useCallback(() => {
     setFetchedModels([]);
     setFetchedModelPrices({});
@@ -1169,32 +1166,10 @@ export function ChannelsActionDialog({
   }, []);
 
   useEffect(() => {
-    if (!open) {
-      setShowApiKey(false);
-      setShowCommandCodeAuthCookie(false);
-      setShowOllamaAuthCookie(false);
-      setShowApiKeysPanel(false);
-      setApiKeysSearch('');
-      setSelectedKeysToRemove(new Set());
-      setConfirmRemoveSelectedOpen(false);
-      setConfirmRemoveKey(null);
-      setConfirmDisableKey(null);
-      setPatternError(null);
-      resetFetchedCatalog();
-      setShowSupportedModelsPanel(false);
-      setRecentlyAdded([]);
-      setFetchedModelsSearch('');
-      setSupportedModelsSearch('');
-      setShowNotAddedModelsOnly(false);
-      setApplyPatternFilter(false);
-    }
-  }, [open, resetFetchedCatalog]);
-
-  useEffect(() => {
-    if (!open) return;
+    if (!open || !providerPicker) return;
 
     const timer = setTimeout(() => {
-      const target = providerRefs.current[brandFor(selectedProvider)];
+      const target = providerRefs.current[selectedPreset?.key ?? brandFor(selectedProvider)];
       const container = providerListRef.current;
       if (target && container) {
         const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top;
@@ -1202,16 +1177,7 @@ export function ChannelsActionDialog({
       }
     }, 80);
     return () => clearTimeout(timer);
-  }, [open, isEdit, selectedProvider, providerPicker]);
-
-  // Auto-open supported models panel when showModelsPanel is true
-  useEffect(() => {
-    if (open && showModelsPanel && initialRow && initialRow.supportedModels.length > 0) {
-      setShowSupportedModelsPanel(true);
-      setShowFetchedModelsPanel(false);
-      setShowApiKeysPanel(false);
-    }
-  }, [open, showModelsPanel, initialRow]);
+  }, [open, selectedPreset, selectedProvider, providerPicker]);
 
   // Get available providers (excluding fake types)
   const availableProviders = useMemo(
@@ -1285,7 +1251,9 @@ export function ChannelsActionDialog({
     return getChannelTypeForApiFormat(selectedProvider, selectedApiFormat) || 'openai';
   }, [selectedProvider, selectedApiFormat, useGeminiVertex, useAnthropicAws, useKimiCoding]);
 
-  const formSchema = isEdit ? updateChannelInputSchema : createChannelInputSchema;
+  // Duplicate drafts can inherit credentials without populating the fields.
+  // Validate the complete create payload once the saved keys are resolved.
+  const formSchema = initialRow ? updateChannelInputSchema : createChannelInputSchema;
 
   const form = useForm<z.input<typeof formSchema>, unknown, z.output<typeof formSchema>>({
     resolver: zodResolver(formSchema),
@@ -1316,13 +1284,13 @@ export function ChannelsActionDialog({
       remark: initialRow?.remark ?? '',
       settings: initialRow?.settings ?? undefined,
       credentials: {
-        // Imported auth.json is not a normalized OAuth payload. Reuse the
-        // stored account on edit until a new authorization succeeds.
-        apiKey: isEdit && getSavedCodexAuthJSONText(initialRow) ? undefined : initialRow?.credentials?.apiKey || undefined,
-        apiKeys: initialRow?.credentials?.apiKeys ?? [],
+        // Both fields contain new input only. Saved flat keys and account
+        // credentials stay in the authorized snapshot until submission.
+        apiKey: undefined,
+        apiKeys: [],
         vertexApiKeys: initialRow?.type === 'gemini_vertex' ? initialRow.credentials?.vertexApiKeys ?? [] : [],
         vertexServiceAccounts: initialRow?.type === 'gemini_vertex' ? initialRow.credentials?.vertexServiceAccounts ?? [] : [],
-        managementApiKey: initialRow?.credentials?.managementApiKey || undefined,
+        managementApiKey: undefined,
         gcp: {
           region: initialRow?.credentials?.gcp?.region ?? '',
           projectID: initialRow?.credentials?.gcp?.projectID ?? '',
@@ -1332,24 +1300,13 @@ export function ChannelsActionDialog({
     },
   });
   const { dirtyFields } = form.formState;
-  const hasFormChanges = hasCredentialEdits(dirtyFields);
-  const keepSavedClaudeOAuth =
-    isEdit &&
-    currentRow?.type === 'claudecode' &&
-    authMode === 'official' &&
-    isOfficialClaudeCodeChannel(currentRow) &&
-    !dirtyFields.credentials?.apiKey;
 
   // These controls live outside react-hook-form, but navigating away must still
   // warn before discarding their edits.
   const localSettingsSnapshot = JSON.stringify({
     supportedModels,
     manualModels,
-    proxyType,
-    proxyUrl,
-    proxyUsername,
-    proxyPassword,
-    disableConnectionReuse,
+    proxyChanged,
     passThroughUserAgent,
     passThroughBody,
     httpProtocol,
@@ -1369,8 +1326,8 @@ export function ChannelsActionDialog({
     apiKeyStrategy,
     apiKeyRoundRobinSwitchAfter,
     authMode,
-    codexAuthJSONText,
-    xaiSSOToken,
+    pendingAuthJSON: !!codexAuthJSONText.trim(),
+    pendingSSO: !!xaiSSOToken.trim(),
     selectedProvider,
     selectedApiFormat,
     realtimeHost,
@@ -1385,9 +1342,6 @@ export function ChannelsActionDialog({
     useKimiCoding,
   });
   const initialLocalSettings = useRef(localSettingsSnapshot);
-  useEffect(() => {
-    if (!open) initialLocalSettings.current = localSettingsSnapshot;
-  }, [open, localSettingsSnapshot]);
 
   const vertexApiKeyFields = useFieldArray({ control: form.control, name: 'credentials.vertexApiKeys' });
   const vertexServiceAccountFields = useFieldArray({ control: form.control, name: 'credentials.vertexServiceAccounts' });
@@ -1397,32 +1351,33 @@ export function ChannelsActionDialog({
     vertexServiceAccountRowsRef.current = vertexServiceAccountFields.fields;
   }, [vertexServiceAccountFields.fields]);
   useEffect(() => {
-    if (!open) {
-      vertexJSONReads.current.clear();
-      setRevealedServiceAccountIds(new Set());
-    }
-  }, [open]);
+    const pending = vertexJSONReads.current;
+    return () => pending.clear();
+  }, []);
   // A saved service account JSON holds a private key, so it stays collapsed until the
   // operator explicitly reopens it; new and blank rows start revealed.
   const [revealedServiceAccountIds, setRevealedServiceAccountIds] = useState<Set<string>>(new Set());
   const apiKeys = form.watch('credentials.apiKeys');
-  const apiKeysCount = useMemo(() => (apiKeys || []).filter((k) => k.trim().length > 0).length, [apiKeys]);
-  const isSubmitting = createChannel.isPending || duplicateChannel.isPending || updateChannelSettings.isPending;
-
-  const { data: disabledKeys = [], isFetching: isFetchingDisabledKeys } = useChannelDisabledAPIKeys(currentRow?.id || '', {
-    enabled: isEdit && !!currentRow?.id && showApiKeysPanel,
-  });
-
-  const disabledKeySet = useMemo(() => new Set(disabledKeys.map((dk) => dk.key)), [disabledKeys]);
-
-  // Keys that exist in the backend (used to hide disable/enable button for unsaved new keys)
-  const savedAPIKeySet = useMemo(
-    () => new Set((currentRow?.credentials?.apiKeys || []).filter((k) => k.trim().length > 0)),
-    [currentRow?.credentials?.apiKeys]
-  );
-
   const disableAPIKey = useDisableChannelAPIKey();
   const enableAPIKey = useEnableChannelAPIKey();
+  const updatingKeyStatus = disableAPIKey.isPending || enableAPIKey.isPending;
+  const isSubmitting = createChannel.isPending || duplicateChannel.isPending || updateChannelSettings.isPending;
+
+  const {
+    data: disabledKeys, isFetching: isFetchingDisabledKeys, isError: disabledKeysFailed, isFetchedAfterMount, refetch: reloadDisabledKeys,
+  } = useChannelDisabledAPIKeys(currentRow?.id || '', {
+    enabled: isEdit && !!currentRow?.id && showApiKeysPanel && channelPermissions.canWrite,
+  });
+  const disabledKeySet = useMemo(
+    () => new Set(((isFetchedAfterMount && !disabledKeysFailed ? disabledKeys : undefined) ?? initialRow?.disabledAPIKeys ?? []).map(({ key }) => key)),
+    [disabledKeys, initialRow?.disabledAPIKeys, isFetchedAfterMount, disabledKeysFailed]
+  );
+  const savedFlatKeys = useMemo(() => {
+    const keys = channelKeys(initialRow);
+    // Duplicating a channel does not inherit its disabled state. Never
+    // silently reactivate a disabled source key on the copy.
+    return isDuplicate ? keys.filter((key) => !disabledKeySet.has(key)) : keys;
+  }, [initialRow, isDuplicate, disabledKeySet]);
 
   useEffect(() => {
     if (!open || !isDuplicate || !duplicateFromRow) return;
@@ -1519,31 +1474,62 @@ export function ChannelsActionDialog({
       )
     : null;
   const sameTarget = !!originalTarget && activeTarget === originalTarget;
-  const savedFlatKeys = initialRow?.credentials?.apiKeys ?? [];
-  const hasSavedFlatKeys = savedFlatKeys.some((key) => key.trim());
-  const isSingleKey = savedFlatKeys.length === 1 && hasSavedFlatKeys;
-  const savedPlainKey = !hasSavedFlatKeys && !!initialRow?.credentials?.apiKey &&
-    getSavedAuthMode(initialRow) !== 'official' && !alwaysOAuthProviderKeys.includes(initialRow.type);
-  const hasSavedKeys = hasSavedFlatKeys || savedPlainKey;
-  const replacingSavedKey = isSingleKey || savedPlainKey || (hasSavedKeys && !sameTarget);
-  const typedKey = !!keyTarget && keyTarget === activeTarget && !!apiKeysCount;
-  const canKeepKeys = sameTarget && !keyTarget;
-  const needsFreshKey = (hasSavedKeys || !!keyTarget) && !canKeepKeys && !typedKey;
-  const originalSecret = isSingleKey ? savedFlatKeys[0] : savedPlainKey ? initialRow?.credentials?.apiKey : undefined;
+  const changedDestination = !!initialRow && !sameTarget;
+  const resetsEndpoints = changedDestination && !!initialRow?.endpoints?.some((endpoint) => endpoint.baseURL || endpoint.path);
+  const hasSavedKeys = savedFlatKeys.length > 0;
+  const hasSavedAccount = isAccountChannel(initialRow);
+  const canKeepKeys = sameTarget && hasSavedKeys;
+  const replacing = canKeepKeys && replaceKeys;
+  const typedKey = !!keyTarget && keyTarget === activeTarget && !!apiKeys?.some((key) => key.trim());
+  const staleDraft = !!keyTarget && keyTarget !== activeTarget;
+  const needsFreshKey = staleDraft || (changedDestination && !typedKey);
+  const keyPlan = useMemo(
+    () => planChannelKeys(sameTarget ? savedFlatKeys : [], staleDraft ? [] : apiKeys ?? [], removedKeys, replacing),
+    [apiKeys, removedKeys, replacing, sameTarget, savedFlatKeys, staleDraft]
+  );
+  const apiKeysCount = keyPlan.keys.length;
+  const hasEnabledKey = hasEnabledCredential(keyPlan.keys, disabledKeySet);
+  const usingFlatKeys = !isGeminiVertex && activeChannelType !== 'anthropic_gcp' &&
+    !alwaysOAuthProviderKeys.includes(activeChannelType) &&
+    (!(isCodexType || isClaudeCodeType) || authMode === 'third-party');
+  const usingAccount = !usingFlatKeys && !isGeminiVertex && activeChannelType !== 'anthropic_gcp';
+  // Removal indices and whole-list replacement belong to the original
+  // destination. Never restore destructive choices after switching away.
+  useLayoutEffect(() => {
+    if (!sameTarget || !usingFlatKeys) {
+      setRemovedKeys((previous) => previous.size ? new Set() : previous);
+      setReplaceKeys(false);
+      setConfirmReplacement(false);
+    }
+    if (sameTarget && staleDraft && usingFlatKeys) {
+      form.setValue('credentials.apiKeys', [], { shouldDirty: true });
+      setKeyTarget(null);
+    }
+  }, [form, sameTarget, staleDraft, usingFlatKeys]);
+
   const credentialValues = form.watch('credentials');
+  const savedOAuth = sameTarget && !!(initialRow?.credentials?.isOAuth || initialRow?.credentials?.oauth?.accessToken);
+  const quotaAccount = supportsQuotaReserve(
+    activeChannelType, authMode, savedOAuth, credentialValues?.apiKey || (sameTarget ? initialRow?.credentials?.apiKey : undefined)
+  );
+  const collectionDisabled = canReadSystemSettings && quotaCollection && (!quotaCollection.enabled ||
+    quotaCollection.providers.some(({ provider, enabled }) => provider === activeChannelType && !enabled));
+  const canConfigureReserve = quotaAccount && !collectionDisabled;
+  const preserveLegacyReserve = isEdit && sameTarget && !canConfigureReserve &&
+    !!currentRow?.settings?.quotaReserve && currentRow.settings.quotaReserve === quotaReserve;
   // The target can also change while a project credential is being edited.
   // A project name or region edit must not authorize sending its old secret.
   const savedProjectSecrets = new Set([
-    ...(initialRow?.credentials?.vertexApiKeys ?? []).map((entry) => entry.apiKey),
-    ...(initialRow?.credentials?.vertexServiceAccounts ?? []).map((entry) => entry.jsonData),
-    initialRow?.credentials?.gcp?.jsonData,
+    ...(initialRow?.credentials?.vertexApiKeys ?? []).map((entry) => entry.apiKey.trim()),
+    ...(initialRow?.credentials?.vertexServiceAccounts ?? []).map((entry) => entry.jsonData.trim()),
+    initialRow?.credentials?.gcp?.jsonData.trim(),
   ].filter(Boolean));
   const inheritedProjectSecret = !sameTarget && (
     (isGeminiVertex && (
-      credentialValues?.vertexApiKeys?.some((row) => savedProjectSecrets.has(row.apiKey)) ||
-      credentialValues?.vertexServiceAccounts?.some((row) => savedProjectSecrets.has(row.jsonData))
+      credentialValues?.vertexApiKeys?.some((row) => savedProjectSecrets.has(row.apiKey.trim())) ||
+      credentialValues?.vertexServiceAccounts?.some((row) => savedProjectSecrets.has(row.jsonData.trim()))
     )) ||
-    (activeChannelType === 'anthropic_gcp' && savedProjectSecrets.has(credentialValues?.gcp?.jsonData))
+    (activeChannelType === 'anthropic_gcp' && savedProjectSecrets.has(credentialValues?.gcp?.jsonData?.trim()))
   );
   const claudeCredential = isClaudeCodeType
     ? getFetchModelsApiKey({
@@ -1554,7 +1540,7 @@ export function ChannelsActionDialog({
       })
     : undefined;
   // Invalidate synchronously when any credential field changes. This includes
-  // Vertex rows, OAuth imports and pasting a replacement for the only key.
+  // Vertex rows, OAuth imports and newly appended keys.
   useLayoutEffect(() => {
     const subscription = form.watch((_, { name }) => {
       if (name === 'credentials' || name?.startsWith('credentials.')) {
@@ -1567,16 +1553,19 @@ export function ChannelsActionDialog({
   useLayoutEffect(() => {
     resetFetchedCatalog();
     setShowApiKey(false);
+    setShowApiKeysPanel(false);
     setRevealedServiceAccountIds(new Set());
     return () => { catalogGeneration.current++; };
   }, [activeChannelType, authMode, selectedApiFormat, responsesTransport, watchedBaseURL, realtimeHost, currentRow?.id,
       proxyType, proxyConfig, disableConnectionReuse, open, resetFetchedCatalog]);
   const codexResponsesWebSocketURL =
-    isCodexType && codexResponsesWebSocket ? getCodexResponsesWebSocketURL(watchedBaseURL, initialRow?.endpoints) : undefined;
+    isCodexType && codexResponsesWebSocket
+      ? getCodexResponsesWebSocketURL(watchedBaseURL, changedDestination ? undefined : initialRow?.endpoints)
+      : undefined;
 
   function hasPresetCredentials(credentials: z.input<typeof formSchema>['credentials']) {
     return Boolean(
-      xaiSSOToken.trim() ||
+      xaiSSOToken.trim() || codexAuthJSONText.trim() ||
       credentials?.apiKey?.trim() ||
       credentials?.apiKeys?.some(key => key.trim()) ||
       credentials?.managementApiKey?.trim() ||
@@ -1586,13 +1575,23 @@ export function ChannelsActionDialog({
     );
   }
 
-  function applyProviderPreset(provider: PluginProvider) {
-    if (isEdit || isDuplicate || hasPresetCredentials(form.getValues('credentials'))) return;
+  function applyProviderPreset({ key, provider }: { key: string; provider: PluginProvider }) {
+    if (!canUsePresets || hasPresetCredentials(form.getValues('credentials'))) return;
+    if (key === selectedPreset?.key) {
+      closeProviderPicker();
+      return;
+    }
     const format = provider.protocol === 'anthropic' ? 'anthropic/messages' : OPENAI_CHAT_COMPLETIONS;
     const type = getChannelTypeForApiFormat(provider.protocol, format);
     if (!type) return;
 
-    setPresetName(provider.name);
+    setSelectedPreset({ key, name: provider.name });
+    setIssue(null);
+    setShowAllSuggestions(false);
+    setRealtimeHost(undefined);
+    setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(undefined));
+    setRealtimeClientEventsPerSecond(getRealtimeClientEventsPerSecondInputValue(undefined));
+    keyDraft.current = null;
     setManualModels([]);
     setRecentlyAdded([]);
     showFields('connection');
@@ -1618,7 +1617,7 @@ export function ChannelsActionDialog({
     (provider: string) => {
       if (isOAuthChannel) return;
       if (isEdit && alwaysOAuthProviderKeys.includes(provider)) return;
-      setPresetName('');
+      setSelectedPreset(undefined);
       setSelectedProvider(provider);
       setRealtimeHost(undefined);
       setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(undefined));
@@ -1846,10 +1845,10 @@ export function ChannelsActionDialog({
   }, [isCommandCodeType, isOllamaType]);
 
   useEffect(() => {
-    if (!isCodexType) {
+    if (!isCodexType || authMode !== 'official') {
       resetCodexOAuth();
     }
-    if (selectedProvider !== 'claudecode') {
+    if (selectedProvider !== 'claudecode' || authMode !== 'official') {
       resetClaudecodeOAuth();
     }
     if (selectedProvider !== 'antigravity') {
@@ -2016,14 +2015,24 @@ export function ChannelsActionDialog({
   }, [codexAuthJSONText, form, t]);
 
   const savedMode = getSavedAuthMode(currentRow);
+  const keepSavedClaudeOAuth = isEdit && sameTarget && currentRow?.type === 'claudecode' && authMode === 'official' &&
+    isOfficialClaudeCodeChannel(currentRow) && !dirtyFields.credentials?.apiKey;
   const keepSavedCredentials =
     currentRow?.type === activeChannelType &&
-    (!hasSavedKeys || sameTarget) &&
+    sameTarget &&
     (!savedMode || savedMode === authMode || (savedMode === 'official' && authMode === 'auth-json')) &&
-    !hasCredentialEdits(dirtyFields.credentials);
+    (usingFlatKeys
+      ? !keyPlan.changed && !credentialValues?.managementApiKey?.trim()
+      : usingAccount ? !dirtyFields.credentials?.apiKey : !hasCredentialEdits(dirtyFields.credentials));
+  const { credentials: dirtyCredentials, ...otherFields } = dirtyFields;
+  const hasFormChanges = hasCredentialEdits(otherFields) || replaceKeys || removedKeys.size > 0 ||
+    (usingFlatKeys ? keyPlan.changed || keyPlan.invalid || staleDraft || !!credentialValues?.managementApiKey?.trim() : hasCredentialEdits(dirtyCredentials));
+  const hasDraftChanges = hasFormChanges || localSettingsSnapshot !== initialLocalSettings.current;
+  const replaceSavedSet = hasSavedKeys && (replacing || !sameTarget || !usingFlatKeys || !keyPlan.retained.length);
 
   const onSubmit = async (values: z.infer<typeof formSchema>) => {
     setIssue(null);
+    if (isSubmitting || updatingKeyStatus || !channelPermissions.canWrite) return;
     if (!values.name?.trim()) {
       form.setError('name', { type: 'required', message: t('channels.editor.nameRequired') });
       showFields('connection', true);
@@ -2037,10 +2046,18 @@ export function ChannelsActionDialog({
       reportIssue('connection', 'channel-credential-target', t('channels.editor.projectTarget'));
       return;
     }
-    if (showKeyInput && (needsFreshKey || (!apiKeysCount && !savedPlainKey && hasSavedKeys))) {
-      form.setError('credentials.apiKeys', { type: 'manual', message: t('channels.editor.newTarget') });
-      showFields('connection', true);
-      return;
+    if (showKeyInput) {
+      const keyError = needsFreshKey ? 'channels.editor.newTarget'
+        : keyPlan.invalid ? 'channels.editor.invalidKey'
+        : !apiKeysCount && (activeChannelType !== 'anthropic_aws' || replacing || hasSavedKeys)
+          ? 'channels.editor.keyRequired'
+          : isEdit && keyPlan.changed && !hasEnabledKey ? 'channels.dialogs.fields.apiKey.mustKeepOneEnabled'
+          : undefined;
+      if (keyError) {
+        form.setError('credentials.apiKeys', { type: 'manual', message: t(keyError) });
+        showFields('connection', true);
+        return;
+      }
     }
     if (proxyType === ProxyType.URL && !proxyUrl.trim()) {
       reportIssue('runtime', 'channel-proxy-url', t('channels.editor.proxyRequired'));
@@ -2051,10 +2068,15 @@ export function ChannelsActionDialog({
       return;
     }
     try {
-      if (values.credentials?.apiKeys) {
-        values.credentials.apiKeys = [...new Set(values.credentials.apiKeys.map((key) => key.trim()).filter((key) => key.length > 0))];
+      if (quotaReserve && !canConfigureReserve && !preserveLegacyReserve) {
+        reportIssue('routing', 'quota-reserve-enabled', t('channels.editor.disableReserve'));
+        return;
       }
-
+      if (quotaReserve && quotaReserve.fiveHourPercent == null && quotaReserve.sevenDayPercent == null) {
+        reportIssue('routing', canConfigureReserve ? 'quota-reserve-fiveHourPercent' : 'quota-reserve-enabled',
+          t('channels.dialogs.fields.quotaReserve.empty'));
+        return;
+      }
       if ((isCodexType || isClaudeCodeType) && quotaReserve &&
         [quotaReserve.fiveHourPercent, quotaReserve.sevenDayPercent].some((percent) => percent != null && (!Number.isInteger(percent) || percent < 1 || percent > 100))) {
         const fiveHour = quotaReserve.fiveHourPercent;
@@ -2152,19 +2174,24 @@ export function ChannelsActionDialog({
             }
           : { ...submittedCredentials, vertexApiKeys: undefined, vertexServiceAccounts: undefined };
       if (valuesForSubmit.type !== 'anthropic_gcp') delete credentials.gcp;
-      if (showKeyInput && typedKey) {
-        // A singular legacy credential takes precedence on some providers.
-        // A replacement must never submit it alongside the new array.
+      if (showKeyInput) {
+        // Only resolve the old keys into the mutation payload. An untouched
+        // edit omits credentials entirely, including after duplicate pastes.
         credentials.apiKey = undefined;
+        credentials.apiKeys = keepSavedCredentials ? undefined : keyPlan.keys;
+      } else if (!isGeminiVertex) {
+        credentials.apiKeys = undefined;
+        if (activeChannelType === 'anthropic_gcp') credentials.apiKey = undefined;
       }
+      if (!isZenmuxType) delete credentials.managementApiKey;
 
       // A third-party Codex channel authenticates with a plain API key: reject an
       // empty or inherited OAuth-shaped credential instead of saving it.
       const thirdPartyCredentialError = getThirdPartyCredentialError({
         type: values.type || derivedChannelType,
         authMode,
-        oauthApiKey: values.credentials?.apiKey,
-        apiKeys: values.credentials?.apiKeys,
+        oauthApiKey: credentials.apiKey,
+        apiKeys: credentials.apiKeys,
       });
       if (!keepSavedCredentials && thirdPartyCredentialError) {
         showFields('connection', true);
@@ -2177,13 +2204,13 @@ export function ChannelsActionDialog({
 
       // Switching a key-based channel to an account requires a new login.
       // The old key list must never accompany the newly linked account.
-      const usingAccount = ((isCodexType || isClaudeCodeType) && authMode !== 'third-party') ||
-        isAntigravityType || isXAISubscriptionType || isCopilotType;
       if (usingAccount && !keepSavedCredentials && !keepSavedClaudeOAuth) {
-        const sameAccount = initialRow?.type === activeChannelType &&
-          (getSavedAuthMode(initialRow) === 'official' || alwaysOAuthProviderKeys.includes(activeChannelType));
-        const savedClaudeToken = sameAccount && isClaudeCodeType && credentials.apiKeys?.some(isClaudeCodeOAuthCredential);
-        if ((!credentials.apiKey && !savedClaudeToken) || (!sameAccount && !dirtyFields.credentials?.apiKey)) {
+        const sameAccount = sameTarget && initialRow?.type === activeChannelType && hasSavedAccount;
+        if (isDuplicate && sameAccount && !credentials.apiKey) {
+          credentials.apiKey = initialRow?.credentials?.apiKey ||
+            (isClaudeCodeType ? initialRow?.credentials?.apiKeys?.find(isClaudeCodeOAuthCredential) : undefined);
+        }
+        if (!credentials.apiKey || (!sameAccount && !dirtyFields.credentials?.apiKey)) {
           reportIssue('connection', authMode === 'auth-json' ? 'channel-auth-json' : 'channel-oauth-start', t('channels.editor.accountRequired'));
           return;
         }
@@ -2261,7 +2288,13 @@ export function ChannelsActionDialog({
       }
 
       if (isCodexType) {
-        dataWithModels.endpoints = buildCodexResponsesEndpoints(initialRow?.endpoints, codexResponsesWebSocket);
+        dataWithModels.endpoints = changedDestination
+          ? buildCodexResponsesEndpoints(undefined, codexResponsesWebSocket)
+          : buildCodexResponsesEndpoints(initialRow?.endpoints, codexResponsesWebSocket);
+      } else if (changedDestination) {
+        // Omitted endpoints would otherwise keep the previous service's
+        // overrides on both update and duplicate.
+        dataWithModels.endpoints = [];
       }
       const preferenceDraft = isCodexType ? preferResponsesWebSocket : nativeWebSocketPreference;
       const webSocketPreferencePatch = isCodexType || isNativeResponsesWS
@@ -2271,6 +2304,11 @@ export function ChannelsActionDialog({
         isCodexType && initialRow ? translateLegacyCodexModelProtocols(initialRow, initialRow.settings?.modelProtocols) : undefined;
 
       if (isEdit && currentRow) {
+        const upgradeTransport = isCodexType && (initialCodexResponses.webSocketOnly || hasCodexResponsesWebSocketOverrideReplacement(currentRow));
+        if (!hasDraftChanges && !upgradeTransport && keepSavedCredentials) {
+          onOpenChange(false);
+          return;
+        }
         const existingModelProtocols = currentRow.settings?.modelProtocols;
         const shouldUpdateModelProtocols =
           selectedApiFormat === 'zenmux/video' ||
@@ -2295,7 +2333,7 @@ export function ChannelsActionDialog({
           // field when the patch omits it and carries the null clear through.
           providerQuota: settingsForSubmit?.providerQuota,
           ...quotaRoutingModeSettingsPatch(quotaRoutingMode),
-          quotaReserve: quotaReserve,
+          quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
           codexPreserveSpeedModel: false,
@@ -2315,18 +2353,9 @@ export function ChannelsActionDialog({
         } as z.infer<typeof updateChannelInputSchema>;
         delete updateInput.settings;
 
-        const finalChannelType = updateInput.type || currentRow.type;
-        const keepsManagementApiKey = ['zenmux', 'zenmux_responses', 'zenmux_anthropic', 'zenmux_gemini', 'zenmux_video'].includes(
-          finalChannelType
-        );
-        if (!keepsManagementApiKey && updateInput.credentials) {
-          delete updateInput.credentials.managementApiKey;
-        }
-
         const apiKey = values.credentials?.apiKey || '';
         const hasApiKey = apiKey.trim().length > 0;
-        const apiKeys = values.credentials?.apiKeys || [];
-        const hasApiKeys = apiKeys.length > 0 && apiKeys.some((k) => k.trim() !== '');
+        const hasApiKeys = !!credentials.apiKeys?.length;
         const hasManagementApiKey = (values.credentials?.managementApiKey || '').trim().length > 0;
         const hasGcpCredentials =
           values.credentials?.gcp?.region &&
@@ -2349,8 +2378,16 @@ export function ChannelsActionDialog({
           delete updateInput.credentials;
         }
 
+        // An explicit change of provider or sign-in method can also
+        // replace the entire key list, even when the key input is hidden.
+        if (((updateInput.credentials && replaceSavedSet) || resetsEndpoints) && !confirmReplacement) {
+          concealSecrets();
+          setConfirmReplacement(true);
+          return;
+        }
         await updateChannelSettings.mutateAsync({
           id: currentRow.id,
+          expectedUpdatedAt: currentRow.updatedAt,
           input: updateInput,
           patch: settingsPatch,
         });
@@ -2369,7 +2406,7 @@ export function ChannelsActionDialog({
 
           responseTimeout,
           ...quotaRoutingModeSettingsPatch(quotaRoutingMode),
-          quotaReserve: quotaReserve,
+          quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
           codexPreserveSpeedModel: false,
@@ -2414,7 +2451,6 @@ export function ChannelsActionDialog({
         });
       }
 
-      resetDialogState();
       onOpenChange(false);
     } catch (error) {
       // Request failures are already handled by their mutation hooks.
@@ -2514,20 +2550,19 @@ export function ChannelsActionDialog({
     setRecentlyAdded([]);
   };
 
-  const usingFlatKeys = !isGeminiVertex && activeChannelType !== 'anthropic_gcp' &&
-    !alwaysOAuthProviderKeys.includes(activeChannelType) &&
-    (!(isCodexType || isClaudeCodeType) || authMode === 'third-party');
-  const blockedFetch = inheritedProjectSecret || (usingFlatKeys && (needsFreshKey || !activeTarget || (!apiKeysCount && hasSavedFlatKeys))) ||
+  const blockedFetch = inheritedProjectSecret ||
+    (usingFlatKeys && (needsFreshKey || !activeTarget || keyPlan.invalid || ((keyPlan.changed || apiKeysCount > 0) && !hasEnabledKey))) ||
     (!!initialRow && !sameTarget && !usingFlatKeys && !hasCredentialEdits(dirtyFields.credentials));
   const handleFetchModels = useCallback(async () => {
     if (blockedFetch) return;
     const channelType = form.getValues('type');
     const baseURL = getModelFetchBaseURL(selectedApiFormat, form.getValues('baseURL'), realtimeHost);
-    const apiKeys = form.getValues('credentials.apiKeys');
     const oauthApiKey = form.getValues('credentials.apiKey');
     const vertexApiKeys = channelType === 'gemini_vertex' ? form.getValues('credentials.vertexApiKeys') : undefined;
     const selectedVertexCredential = vertexApiKeys?.find(
-      (credential) => credential.apiKey.trim().length > 0 && credential.projectID.trim().length > 0 && Boolean(credential.region?.trim())
+      (credential) => credential.apiKey.trim().length > 0 && !disabledKeySet.has(credential.apiKey.trim()) &&
+        !initialRow?.credentials?.vertexApiKeys?.some((saved) => saved.apiKey === credential.apiKey.trim()) &&
+        credential.projectID.trim().length > 0 && Boolean(credential.region?.trim())
     );
 
     if (!channelType || !baseURL) {
@@ -2536,37 +2571,26 @@ export function ChannelsActionDialog({
 
     const generation = ++catalogGeneration.current;
     try {
-      // For OAuth-based providers (like Copilot), prefer oauthApiKey first
-      let firstApiKey = '';
-      if (channelType === 'gemini_vertex') {
-        firstApiKey = selectedVertexCredential?.apiKey.trim() || '';
-      } else {
-        firstApiKey = getFetchModelsApiKey({
-          type: channelType,
-          authMode,
-          oauthApiKey: usingFlatKeys && typedKey ? undefined : oauthApiKey,
-          apiKeys: (channelType === 'codex' && authMode !== 'third-party') || alwaysOAuthProviderKeys.includes(channelType) ||
-            (channelType === 'claudecode' && authMode === 'official' && !sameTarget) ? [] : apiKeys,
-        });
-      }
-
+      // Only a new draft may supply a credential to the preview. The server
+      // resolves saved keys, account tokens and disabled status by channel ID.
+      const firstApiKey = channelType === 'gemini_vertex' ? selectedVertexCredential?.apiKey.trim() : getFetchModelsApiKey({
+        type: channelType,
+        authMode,
+        oauthApiKey: usingAccount ? oauthApiKey : undefined,
+        apiKeys: usingFlatKeys && typedKey ? keyPlan.added.filter((key) => !disabledKeySet.has(key)) : [],
+      });
       const claudeOAuth = channelType === 'claudecode' && authMode === 'official';
-      const sameSavedClaudeOAuth = claudeOAuth && keepSavedClaudeOAuth && baseURL === currentRow?.baseURL;
-      // A blank draft in official mode must not borrow the stored third-party key.
-      const codexAccount = channelType === 'codex' && authMode !== 'third-party';
-      const includeChannelID = isEdit && sameTarget && !hasCredentialEdits(dirtyFields.credentials) && (!claudeOAuth || sameSavedClaudeOAuth || !!firstApiKey) &&
-        (!codexAccount || keepSavedCredentials || !!firstApiKey);
+      const includeChannelID = sameTarget && !firstApiKey && (!usingAccount || hasSavedAccount);
       const result = await fetchModels.mutateAsync({
         channelType,
         baseURL,
-        apiKey: sameSavedClaudeOAuth || (includeChannelID && keepSavedCredentials && usingFlatKeys && baseURL === currentRow?.baseURL)
-          ? undefined : firstApiKey || undefined,
+        apiKey: firstApiKey || undefined,
         proxy: claudeOAuth
           ? { type: proxyType, ...proxyConfig, disableConnectionReuse }
           : undefined,
         projectID: selectedVertexCredential?.projectID.trim() || undefined,
         region: selectedVertexCredential?.region?.trim() || undefined,
-        channelID: includeChannelID ? currentRow?.id : undefined,
+        channelID: includeChannelID ? initialRow?.id : undefined,
       });
 
       if (generation !== catalogGeneration.current) return;
@@ -2615,7 +2639,8 @@ export function ChannelsActionDialog({
     } catch {
       if (generation === catalogGeneration.current) toast.error(t('common.errors.internalServerError'));
     }
-  }, [t, fetchModels, form, isEdit, currentRow, authMode, selectedApiFormat, realtimeHost, keepSavedClaudeOAuth, keepSavedCredentials, proxyConfig, proxyType, blockedFetch, dirtyFields.credentials, sameTarget, typedKey, usingFlatKeys, disableConnectionReuse]);
+  }, [t, fetchModels, form, authMode, selectedApiFormat, realtimeHost, proxyConfig, proxyType, blockedFetch,
+    sameTarget, typedKey, usingFlatKeys, usingAccount, disableConnectionReuse, keyPlan, disabledKeySet, initialRow, hasSavedAccount]);
 
   const handleSyncNow = useCallback(async () => {
     if (!currentRow) return [];
@@ -2646,8 +2671,7 @@ export function ChannelsActionDialog({
   const canFetchModels = () => {
     if (blockedFetch) return false;
     const baseURL = getModelFetchBaseURL(selectedApiFormat, form.watch('baseURL'), realtimeHost);
-    const apiKeys = form.watch('credentials.apiKeys');
-    const hasApiKey = apiKeys?.some((key) => key.trim().length > 0);
+    const hasApiKey = apiKeysCount > 0;
     const vertexApiKeys = form.watch('credentials.vertexApiKeys');
     const vertexServiceAccounts = form.watch('credentials.vertexServiceAccounts');
     const hasVertexCredential =
@@ -2655,7 +2679,7 @@ export function ChannelsActionDialog({
       (vertexServiceAccounts?.some((account) => (account.jsonData?.trim().length ?? 0) > 0) ?? false);
 
     if (isClaudeCodeType) {
-      return !!baseURL && (authMode === 'official' || !!claudeCredential);
+      return !!baseURL && (authMode === 'official' || !!claudeCredential || hasApiKey);
     }
 
     if (isCodexType || isAntigravityType || isClineType || isXAISubscriptionType) {
@@ -2665,7 +2689,7 @@ export function ChannelsActionDialog({
     if (isCopilotType) {
       const oauthApiKey = form.watch('credentials.apiKey');
       const hasOAuthToken = !!parseOauthToken(oauthApiKey || '');
-      return !!baseURL && hasOAuthToken;
+      return !!baseURL && (hasOAuthToken || (hasSavedAccount && sameTarget));
     }
 
     if (isEdit) {
@@ -2748,34 +2772,43 @@ export function ChannelsActionDialog({
     setShowSupportedModelsPanel(false);
   }, []);
 
-  const closeApiKeysPanel = useCallback(() => {
-    setShowApiKeysPanel(false);
-    setApiKeysSearch('');
-    setSelectedKeysToRemove(new Set());
-    setConfirmRemoveSelectedOpen(false);
-    setConfirmRemoveKey(null);
-    setConfirmDisableKey(null);
-  }, []);
+  const closeApiKeysPanel = useCallback(() => setShowApiKeysPanel(false), []);
 
-  const removeApiKeys = useCallback(
-    (keysToRemove: string[]) => {
-      const currentKeys = form.getValues('credentials.apiKeys') || [];
-      const keysToRemoveSet = new Set(keysToRemove.map((key) => key.trim()));
-      const validNextKeys = currentKeys.map((key) => key.trim()).filter((key) => key.length > 0 && !keysToRemoveSet.has(key));
-      if (validNextKeys.length === 0) {
-        toast.error(t('channels.dialogs.fields.apiKey.mustKeepOne'));
-        setConfirmRemoveSelectedOpen(false);
-        setConfirmRemoveKey(null);
-        return;
-      }
-      setReplacement(validNextKeys.join('\n'));
-      form.setValue('credentials.apiKeys', validNextKeys, { shouldDirty: true, shouldTouch: true });
-      setSelectedKeysToRemove(new Set());
-      setConfirmRemoveSelectedOpen(false);
-      setConfirmRemoveKey(null);
-    },
-    [form, t]
-  );
+  function changeRemovedKeys(next: Set<number>) {
+    setRemovedKeys(next);
+    form.clearErrors('credentials.apiKeys');
+    catalogGeneration.current++;
+    resetFetchedCatalog();
+  }
+
+  function removeApiKeys(indexes: number[]) {
+    const next = new Set([...removedKeys, ...indexes]);
+    const retained = savedFlatKeys.filter((_, index) => !next.has(index));
+    if (!hasEnabledCredential([...retained, ...keyPlan.added], disabledKeySet)) {
+      toast.error(t('channels.dialogs.fields.apiKey.mustKeepOneEnabled'));
+      return false;
+    }
+    changeRemovedKeys(next);
+    return true;
+  }
+
+  function restoreApiKey(index: number) {
+    const next = new Set(removedKeys);
+    next.delete(index);
+    changeRemovedKeys(next);
+  }
+
+  const savedKeyFields = {
+    keys: savedFlatKeys,
+    disabled: disabledKeySet,
+    removed: removedKeys,
+    replacing,
+    canWrite: channelPermissions.canWrite,
+    canRemoveLast: hasEnabledCredential(keyPlan.added, disabledKeySet),
+    busy: isSubmitting || isFetchingDisabledKeys || updatingKeyStatus || (showApiKeysPanel && disabledKeysFailed),
+    onRemove: removeApiKeys,
+    onRestore: restoreApiKey,
+  };
 
   const deprecatedModels = useMemo(() => {
     if (modelCatalog?.fallback || !fetchedModels.length) return [];
@@ -2821,119 +2854,24 @@ export function ChannelsActionDialog({
     overscan: 5,
   });
 
-  // Restores every edit to the saved row; used when closing and when switching
-  // to alias settings after the user agreed to discard unsaved changes.
-  const resetDialogState = () => {
-    setProviderSearch('');
-    setPresetName('');
-    setProviderPicker(false);
-    setAdvanced(false);
-    setLeaveFor(null);
-    setConfirmSync(false);
-    setReplacement('');
-    setKeyTarget(null);
-    setIssue(null);
-    setShowAllSuggestions(false);
-    setEditMetadata(false);
-    form.reset();
-    setAuthMode(getSavedAuthMode(initialRow) ?? 'official');
-    setCodexAuthJSONText('');
-    setNewModel('');
-    setSupportedModels(initialRow?.supportedModels || []);
-    setManualModels(initialRow?.manualModels || []);
-    setRecentlyAdded([]);
-    resetFetchedCatalog();
-    // Reset expandable panel states
-    setShowSupportedModelsPanel(false);
-    setShowApiKeysPanel(false);
-    setFetchedModelsSearch('');
-    setSupportedModelsSearch('');
-    setShowNotAddedModelsOnly(false);
-    setApplyPatternFilter(false);
-    setApiKeysSearch('');
-    setSelectedKeysToRemove(new Set());
-    setConfirmRemoveSelectedOpen(false);
-    setConfirmRemoveKey(null);
-    setConfirmDisableKey(null);
-    setShowApiKey(false);
-    // Reset proxy state
-    if (initialRow?.settings?.proxy?.type) {
-      setProxyType(initialRow.settings.proxy.type as ProxyType);
-    } else {
-      setProxyType(ProxyType.ENVIRONMENT);
-    }
-    setProxyUrl(initialRow?.settings?.proxy?.url || '');
-    setProxyUsername(initialRow?.settings?.proxy?.username || '');
-    setProxyPassword(initialRow?.settings?.proxy?.password || '');
-    setDisableConnectionReuse(!!initialRow?.settings?.proxy?.disableConnectionReuse);
-    setRealtimeHost(initialRow?.settings?.realtime?.baseURL || undefined);
-    setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(initialRow?.settings?.realtime?.handshakeTimeoutMs));
-    setRealtimeClientEventsPerSecond(getRealtimeClientEventsPerSecondInputValue(initialRow?.settings?.realtime?.clientEventsPerSecond));
-    setPassThroughUserAgent(initialRow?.settings?.passThroughUserAgent ?? null);
-    setPassThroughBody(initialRow?.settings?.passThroughBody ?? null);
-    setHTTPProtocol(initialRow?.settings?.httpProtocol === 'http1' ? 'http1' : 'auto');
-    const initialShards = initialRow?.settings?.http2ConnectionShards ?? 0;
-    setHTTP2ConnectionShards(initialShards >= 1 && initialShards <= 8 ? initialShards : 1);
-    setPreferResponsesWebSocket(undefined);
-    setNativeWebSocketPreference(undefined);
-    setQuotaRoutingMode(recallQuotaRoutingMode(initialRow?.settings));
-    setQuotaReserve(initialRow?.settings?.quotaReserve ?? null);
-    setCodexSearchOnly(initialRow?.settings?.codexSearchOnly ?? false);
-    setCodexImageOnly(initialRow?.settings?.codexImageOnly ?? false);
-    setCodexImageModel(initialRow?.settings?.codexImageModel ?? '');
-    setCodexSearchModel(initialRow?.settings?.codexSearchModel ?? '');
-    setRetryableStatusCodesText(formatRetryableStatusCodes(initialRow?.settings?.retryableStatusCodes));
-    setRetryableErrorPatternsText(formatRetryableErrorPatterns(initialRow?.settings?.retryableErrorPatterns));
-    setMaxSingleChannelRetriesText(formatMaxSingleChannelRetries(initialRow?.settings?.maxSingleChannelRetries));
-    setApiKeyStrategy(initialRow?.settings?.apiKeyStrategy ?? 'sticky');
-    setApiKeyRoundRobinSwitchAfter(initialRow?.settings?.apiKeyRoundRobinSwitchAfter ?? 1);
-
-    setResponseTimeoutMode(initialRow?.settings?.responseTimeout?.mode === 'CUSTOM' ? 'CUSTOM' : 'INHERIT');
-    setStreamFirstEventTimeoutText(formatResponseTimeoutSeconds(initialRow?.settings?.responseTimeout?.streamFirstEventTimeoutSeconds));
-    setNonStreamResponseTimeoutText(formatResponseTimeoutSeconds(initialRow?.settings?.responseTimeout?.nonStreamResponseTimeoutSeconds));
-    // Reset provider and API format state
-    if (initialRow) {
-      setSelectedProvider(getProviderFromChannelType(initialRow.type) || 'openai');
-      setSelectedApiFormat(
-        getInitialApiFormatForChannel(
-          initialRow.type,
-          CHANNEL_CONFIGS[initialRow.type as ChannelType]?.apiFormat || OPENAI_CHAT_COMPLETIONS,
-          initialRow.settings?.modelProtocols,
-          initialRow.settings?.realtime
-        )
-      );
-      setResponsesTransport(getResponsesTransportFromChannel(initialRow));
-      setUseGeminiVertex(initialRow.type === 'gemini_vertex');
-      setUseAnthropicAws(initialRow.type === 'anthropic_aws');
-      setUseKimiCoding(initialRow.type === 'moonshot_coding');
-    } else {
-      setSelectedProvider('openai');
-      setSelectedApiFormat(OPENAI_CHAT_COMPLETIONS);
-      setResponsesTransport('http');
-      setUseGeminiVertex(false);
-      setUseAnthropicAws(false);
-      setUseKimiCoding(false);
-    }
-  };
-
   function finishEditing(destination: 'close' | 'mapping' | 'endpoints') {
-    resetDialogState();
     if (destination === 'mapping') onOpenModelMapping?.();
     else if (destination === 'endpoints') onOpenEndpoints?.();
     else onOpenChange(false);
   }
 
   function leaveEditor(destination: 'close' | 'mapping' | 'endpoints') {
-    if (isSubmitting || syncChannelModels.isPending) return;
-    if (hasFormChanges || localSettingsSnapshot !== initialLocalSettings.current || newModel.trim() || pendingModels) {
+    if (isSubmitting || updatingKeyStatus || syncChannelModels.isPending) return;
+    if (hasDraftChanges || newModel.trim() || pendingModels) {
+      concealSecrets();
       setLeaveFor(destination);
     } else {
       finishEditing(destination);
     }
   }
 
-  const debouncedProvider = useDebounce(providerSearch, 150);
-  const needle = providerSearch ? debouncedProvider.trim().toLowerCase() : '';
+  // The picker filters only the already loaded options. Keep the visible
+  // results in sync with Enter, including immediately after a paste.
   const names: Record<string, string> = { anthropic: 'Claude', xai: 'Grok', openai: 'OpenAI', gemini: 'Gemini' };
   const activeBrand = brandFor(selectedProvider);
   const originalBrand = initialRow && brandFor(getProviderFromChannelType(initialRow.type) || 'openai');
@@ -2942,14 +2880,16 @@ export function ChannelsActionDialog({
     .filter(({ key, label }) => {
       if (brandFor(key) !== key) return false;
       if (!brands.includes(key) && key !== originalBrand) return false;
-      if (!needle) return true;
-      return [
+      return matchesProvider(providerSearch, [
         key, label, names[key], variants[key], oauthNames[variants[key]],
         key === 'gemini' ? 'Google' : '',
         key === 'xiaomi' ? 'xiaomi mimo 小米' : '',
-      ].some((text) => text?.toLowerCase().includes(needle));
+      ]);
     })
     .sort((a, b) => (brands.indexOf(a.key) + 1 || 99) - (brands.indexOf(b.key) + 1 || 99));
+  const matchingPresets = presets.filter(({ key, plugin, provider }) =>
+    matchesProvider(providerSearch, [key, plugin, provider.name, provider.protocol])
+  );
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
   const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
   function chooseBrand(key: string) {
@@ -2958,10 +2898,20 @@ export function ChannelsActionDialog({
     setShowApiKey(false);
     setShowAllSuggestions(false);
     if (presetName || key !== activeBrand) {
-      if (!apiKeyMode) form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
       keyDraft.current = null;
       form.clearErrors('credentials');
+      form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
+      form.setValue('credentials.apiKeys', [], { shouldDirty: true });
+      form.setValue('credentials.managementApiKey', undefined, { shouldDirty: true });
+      setKeyTarget(null);
+      setCodexAuthJSONText('');
+      setResponsesTransport('http');
       handleProviderChange(key);
+      // A newly chosen brand must start at its own service, including on
+      // edit and duplicate. Keeping the previous relay URL would send a
+      // new provider's key to the wrong service.
+      const nextType = form.getValues('type');
+      form.setValue('baseURL', nextType ? getDefaultBaseURL(nextType) ?? '' : '', { shouldDirty: true });
     }
     showFields('connection');
   }
@@ -3009,10 +2959,13 @@ export function ChannelsActionDialog({
     if (apiKeyMode && mode !== 'third-party') {
       keyDraft.current = {
         brand: activeBrand,
+        type: activeChannelType,
         url: form.getValues('baseURL') ?? '',
         format: selectedApiFormatOption,
         client: compatible,
-        apiKey: form.getValues('credentials.apiKey'),
+        realtimeHost,
+        realtimeTimeout,
+        realtimeClientEventsPerSecond,
       };
       form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
       setShowApiKey(false);
@@ -3021,7 +2974,7 @@ export function ChannelsActionDialog({
     if (returning) {
       // Only the key draft belongs to the API format. A newly authorized
       // account must never become the key of a different endpoint.
-      form.setValue('credentials.apiKey', saved?.brand === activeBrand ? saved.apiKey : undefined, { shouldDirty: true });
+      form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
     }
     if (returning && saved?.brand === activeBrand && saved.client) {
       key = variant;
@@ -3032,7 +2985,20 @@ export function ChannelsActionDialog({
       const format = saved?.brand === activeBrand ? saved.format : availableApiFormatOptions[0];
       if (format) handleApiFormatChange(format, activeBrand);
       const type = getChannelTypeForApiFormat(activeBrand, format);
-      form.setValue('baseURL', saved?.brand === activeBrand ? saved.url : type ? getDefaultBaseURL(type) ?? '' : '');
+      if (saved?.brand === activeBrand) {
+        // Multiple clients share the same API format. Restore the exact
+        // client and Realtime address when returning from account sign-in.
+        form.setValue('type', saved.type);
+        setUseGeminiVertex(saved.type === 'gemini_vertex');
+        setUseAnthropicAws(saved.type === 'anthropic_aws');
+        setUseKimiCoding(saved.type === 'moonshot_coding');
+        setRealtimeHost(saved.realtimeHost);
+        setRealtimeTimeout(saved.realtimeTimeout);
+        setRealtimeClientEventsPerSecond(saved.realtimeClientEventsPerSecond);
+        form.setValue('baseURL', saved.url);
+      } else {
+        form.setValue('baseURL', type ? getDefaultBaseURL(type) ?? '' : '');
+      }
       return;
     }
     if (key !== variant || !clientAuth) return;
@@ -3065,7 +3031,7 @@ export function ChannelsActionDialog({
   const ProviderIcon = availableProviders.find(({ key }) => key === activeBrand)?.icon;
   const hasCredentials = hasPresetCredentials(form.watch('credentials'));
   const providerLocked = isOAuthChannel || (!!presetName && hasCredentials);
-  const showKeyInput = apiKeyMode && !isGeminiVertex && selectedType !== 'anthropic_gcp';
+  const showKeyInput = apiKeyMode && usingFlatKeys;
   const credentialTitle = () => {
     if (showKeyInput) return t('wivre.accessKey');
     if (isGeminiVertex) return t('channels.dialogs.fields.vertexCredential.label');
@@ -3075,7 +3041,7 @@ export function ChannelsActionDialog({
     return oauthNames[variant] || t('channels.editor.credentials');
   };
   const accountError = !apiKeyMode && (form.formState.errors.credentials?.apiKey || form.formState.errors.credentials?.apiKeys);
-  const accountLinked = !apiKeyMode && (isOAuthChannel || (
+  const accountLinked = !apiKeyMode && (isOAuthChannel || (isDuplicate && hasSavedAccount && sameTarget && !!initialRow?.credentials?.apiKey) || (
     !!form.watch('credentials.apiKey') &&
     (!!dirtyFields.credentials?.apiKey || (initialRow?.type === activeChannelType && getSavedAuthMode(initialRow) !== 'third-party'))
   ));
@@ -3131,6 +3097,7 @@ export function ChannelsActionDialog({
   }, [providerPicker, open]);
 
   function concealSecrets() {
+    setKeyView((view) => view + 1);
     setShowApiKey(false);
     setRevealedServiceAccountIds(new Set());
     setShowCommandCodeAuthCookie(false);
@@ -3253,7 +3220,7 @@ export function ChannelsActionDialog({
                 noValidate
                 className='wivre-editor-form'
                 onSubmit={(event) => {
-                  if (providerPicker || isSubmitting || syncChannelModels.isPending) {
+                  if (providerPicker || isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || syncChannelModels.isPending) {
                     event.preventDefault();
                     return;
                   }
@@ -3293,7 +3260,9 @@ export function ChannelsActionDialog({
                           if (event.nativeEvent.isComposing) return;
                           if (event.key === 'Enter') {
                             event.preventDefault();
-                            if (debouncedProvider === providerSearch && providers.length === 1) chooseBrand(providers[0].key);
+                            if (providers.length + matchingPresets.length !== 1) return;
+                            if (providers.length) chooseBrand(providers[0].key);
+                            else applyProviderPreset(matchingPresets[0]);
                           }
                           if (event.key === 'ArrowDown') {
                             event.preventDefault();
@@ -3307,12 +3276,12 @@ export function ChannelsActionDialog({
                       />
                     </div>
                     <div ref={providerListRef} className='wivre-provider-list'>
-                      {!providers.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
+                      {!providers.length && !matchingPresets.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
                       <RadioGroup
-                        value={presetName ? '' : activeBrand}
+                        value={selectedPreset?.key ?? activeBrand}
                         disabled={providerLocked}
                         aria-label={t('channels.dialogs.fields.provider.label')}
-                        className='wivre-provider-options'
+                        className='wivre-provider-groups'
                         onKeyDownCapture={(event) => {
                           if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
                           const choices = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
@@ -3323,35 +3292,77 @@ export function ChannelsActionDialog({
                           choices[(choices.indexOf(event.target as HTMLElement) + step + choices.length) % choices.length].focus();
                         }}
                       >
-                        {providers.map((provider) => {
-                          const Icon = provider.icon;
-                          const disabled = providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(provider.key));
-                          return (
-                            <div
-                              key={provider.key}
-                              ref={(el) => { providerRefs.current[provider.key] = el; }}
-                              className='wivre-provider-option'
-                            >
-                              <RadioGroupItem
-                                value={provider.key}
-                                id={`provider-${provider.key}`}
-                                disabled={disabled}
-                                data-testid={`provider-${provider.key}`}
-                                onClick={() => chooseBrand(provider.key)}
-                                onKeyDown={(event) => {
-                                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                                    event.preventDefault();
-                                    chooseBrand(provider.key);
-                                  }
-                                }}
-                              />
-                              {Icon && <Icon size={20} className='shrink-0' />}
-                              <label htmlFor={`provider-${provider.key}`}>
-                                {names[provider.key] || provider.label}
-                              </label>
+                        {!!providers.length && (
+                          <div role='group' aria-label={t('channels.editor.builtInProviders')}>
+                            <h4>{t('channels.editor.builtInProviders')}</h4>
+                            <div className='wivre-provider-options'>
+                              {providers.map((provider) => {
+                                const Icon = provider.icon;
+                                const disabled = providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(provider.key));
+                                return (
+                                  <div
+                                    key={provider.key}
+                                    ref={(el) => { providerRefs.current[provider.key] = el; }}
+                                    className='wivre-provider-option'
+                                  >
+                                    <RadioGroupItem
+                                      value={provider.key}
+                                      id={`provider-${provider.key}`}
+                                      disabled={disabled}
+                                      data-testid={`provider-${provider.key}`}
+                                      onClick={() => chooseBrand(provider.key)}
+                                      onKeyDown={(event) => {
+                                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                          event.preventDefault();
+                                          chooseBrand(provider.key);
+                                        }
+                                      }}
+                                    />
+                                    {Icon && <Icon size={20} className='shrink-0' />}
+                                    <label htmlFor={`provider-${provider.key}`}>
+                                      {names[provider.key] || provider.label}
+                                    </label>
+                                  </div>
+                                );
+                              })}
                             </div>
-                          );
-                        })}
+                          </div>
+                        )}
+                        {!!matchingPresets.length && (
+                          <div role='group' aria-label={t('channels.pluginProvider.label')}>
+                            <h4>{t('channels.pluginProvider.label')}</h4>
+                            <p className='text-muted-foreground mb-2 text-xs'>{t('channels.pluginProvider.hint')}</p>
+                            <div className='wivre-provider-presets'>
+                              {matchingPresets.map((preset) => (
+                                <div
+                                  key={preset.key}
+                                  ref={(el) => { providerRefs.current[preset.key] = el; }}
+                                  className='wivre-provider-option'
+                                >
+                                  <RadioGroupItem
+                                    value={preset.key}
+                                    id={'channel-preset-' + preset.key}
+                                    data-preset={preset.key}
+                                    disabled={hasCredentials}
+                                    onClick={() => applyProviderPreset(preset)}
+                                    onKeyDown={(event) => {
+                                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                        event.preventDefault();
+                                        applyProviderPreset(preset);
+                                      }
+                                    }}
+                                  />
+                                  <label htmlFor={'channel-preset-' + preset.key}>
+                                    {preset.provider.name}
+                                    <span className='text-muted-foreground block text-xs font-normal'>
+                                      {preset.plugin} · {preset.provider.protocol}
+                                    </span>
+                                  </label>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        )}
                       </RadioGroup>
                     </div>
                   </div>
@@ -3359,18 +3370,6 @@ export function ChannelsActionDialog({
 
                   <div ref={fieldsRef} className='wivre-editor-fields' hidden={providerPicker}>
                     <div className='wivre-editor-main'>
-                        {!providerLocked && (
-                          <div className='wivre-quick-providers' role='group' aria-label={t('channels.dialogs.fields.provider.label')}>
-                            {providers.filter(({ key }) => brands.includes(key)).map(({ key, label, icon: Icon }) => (
-                              <button type='button' key={key} data-testid={'quick-provider-' + key}
-                                aria-pressed={!presetName && activeBrand === key} onClick={() => chooseBrand(key)}>
-                                {Icon && <Icon size={16} aria-hidden />}
-                                <span>{names[key] || label}</span>
-                              </button>
-                            ))}
-                          </div>
-                        )}
-
                     <div id='channel-panel-connection'>
                       <ChannelEditorSection
                         name='connection'
@@ -3431,32 +3430,11 @@ export function ChannelsActionDialog({
                           />
                         </div>
 
-                        {!isEdit && !isDuplicate && hasSystemScope('read_plugins') && presets.length > 0 && (
-                          <div className='wivre-plugin-preset'>
-                            <label htmlFor='channel-provider-preset'>{t('channels.pluginProvider.label')}</label>
-                            <Select
-                              value=''
-                              disabled={hasCredentials}
-                              onValueChange={(value) => {
-                                const preset = presets.find(({ key }) => key === value);
-                                if (preset) applyProviderPreset(preset.provider);
-                              }}
-                            >
-                              <SelectTrigger id='channel-provider-preset' aria-label={t('channels.pluginProvider.label')}>
-                                <SelectValue placeholder={presetName || t('channels.pluginProvider.choose')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {presets.map(({ key, plugin, provider }) => (
-                                  <SelectItem key={key} value={key} data-preset={key}>{provider.name} · {plugin}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <span className='text-muted-foreground text-xs font-normal'>{t('channels.pluginProvider.hint')}</span>
-                            {presetName && currentProvider && (
-                              <span className='text-xs'>{t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}</span>
-                            )}
-                          </div>
-                      )}
+                        {presetName && currentProvider && (
+                          <p className='text-muted-foreground'>
+                            {t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}
+                          </p>
+                        )}
                         {variant && !presetName && (!isOAuthChannel || isCodexType) && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
                           <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
                             {choices.filter(choice => !isOAuthChannel || choice.key === 'codex').map(({ key, mode, label }) => (
@@ -3682,60 +3660,55 @@ export function ChannelsActionDialog({
                       <ChannelEditorSection
                         name='credentials'
                         title={credentialTitle()}
-                        action={initialRow && showKeyInput && sameTarget && hasSavedKeys && (
+                        action={showKeyInput && canKeepKeys && channelPermissions.canWrite && (
                           <div className='wivre-editor-key-actions'>
-                            <button
-                              type='button'
-                              aria-pressed={showApiKey}
-                              data-testid='channel-toggle-key'
-                              onClick={() => {
-                                if (showApiKeysPanel) closeApiKeysPanel();
-                                setShowApiKey((value) => !value);
-                              }}
-                            >
-                              {showApiKey ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
-                              {showApiKey ? t('channels.editor.hide') : t(replacingSavedKey ? 'channels.editor.showSaved' : 'channels.editor.reveal')}
-                            </button>
-                            {isEdit && <button
-                              type='button'
-                              disabled={!apiKeysCount}
-                              aria-label={t('channels.editor.copyKeys')}
-                              title={t('channels.editor.copyKeys')}
-                              onClick={async () => {
-                                try {
-                                  await copyTextToClipboard((apiKeys ?? []).join('\n'));
-                                  toast.success(t('channels.messages.credentialsCopied'));
-                                } catch {
-                                  toast.error(t('common.errors.copyFailed'));
-                                }
-                              }}
-                            >
-                              <Copy aria-hidden />
-                            </button>}
-                            {isEdit && <button
-                              type='button'
-                              data-testid='channel-manage-keys'
-                              disabled={!apiKeysCount}
-                              aria-expanded={showApiKeysPanel}
-                              aria-controls='channel-key-panel'
-                              onClick={(event) => {
-                                if (showApiKeysPanel) {
-                                  closeApiKeysPanel();
-                                  return;
-                                }
-                                panelTrigger.current = event.currentTarget;
-                                setShowApiKey(false);
-                                setShowFetchedModelsPanel(false);
-                                setShowSupportedModelsPanel(false);
-                                setShowApiKeysPanel(true);
-                              }}
-                            >
-                              <KeyRound aria-hidden />
-                              {t('channels.editor.manage', { count: apiKeysCount })}
-                            </button>}
+                            {isEdit && (
+                              <button
+                                type='button'
+                                disabled={updatingKeyStatus || replacing}
+                                aria-label={t('channels.editor.copyKeys')}
+                                title={t('channels.editor.copyKeys')}
+                                onClick={async () => {
+                                  try {
+                                    await copyTextToClipboard(savedFlatKeys.join('\n'));
+                                    toast.success(t('channels.messages.credentialsCopied'));
+                                  } catch {
+                                    toast.error(t('common.errors.copyFailed'));
+                                  }
+                                }}
+                              >
+                                <Copy aria-hidden />
+                              </button>
+                            )}
+                            {isEdit && (
+                              <button
+                                type='button'
+                                data-testid='channel-manage-keys'
+                                disabled={replacing}
+                                aria-expanded={showApiKeysPanel}
+                                aria-controls='channel-key-panel'
+                                onClick={(event) => {
+                                  if (showApiKeysPanel) {
+                                    closeApiKeysPanel();
+                                    return;
+                                  }
+                                  panelTrigger.current = event.currentTarget;
+                                  concealSecrets();
+                                  setShowFetchedModelsPanel(false);
+                                  setShowSupportedModelsPanel(false);
+                                  setShowApiKeysPanel(true);
+                                }}
+                              >
+                                <KeyRound aria-hidden />
+                                {t('channels.editor.manage', { count: savedFlatKeys.length })}
+                              </button>
+                            )}
                           </div>
                         )}
                       >
+                        {resetsEndpoints && (
+                          <p role='status' className='text-muted-foreground'>{t('channels.editor.resetEndpoints')}</p>
+                        )}
                         {inheritedProjectSecret && (
                           <p id='channel-credential-target' role='alert' tabIndex={-1} className='text-destructive'>
                             {t('channels.editor.projectTarget')}
@@ -3786,7 +3759,7 @@ export function ChannelsActionDialog({
                         {isCopilotType && (
                           <div className='space-y-4'>
                             <CopilotDeviceFlow
-                              existingCredentials={form.watch('credentials.apiKey')}
+                              existingCredentials={form.watch('credentials.apiKey') || (sameTarget && hasSavedAccount ? initialRow?.credentials?.apiKey ?? undefined : undefined)}
                               onSuccess={(token) => {
                                 // Store as OAuth JSON format expected by backend
                                 const oauthCredentials = JSON.stringify({
@@ -4213,38 +4186,49 @@ export function ChannelsActionDialog({
                             />
                           </div>
                         )}
+                        {showKeyInput && canKeepKeys && !providerPicker && !hasSidePanel && (
+                          <ChannelSavedKeys key={keyView} {...savedKeyFields} />
+                        )}
                         {showKeyInput && (
                           <FormField
                             control={form.control}
                             name='credentials.apiKeys'
                             render={({ field }) => (
                               <FormItem>
-                                <FormLabel className='sr-only'>{t(replacingSavedKey ? 'channels.editor.replaceKey' : 'wivre.accessKey')}</FormLabel>
-                                {showApiKey && sameTarget && originalSecret && (
-                                  <code className='wivre-editor-secret' data-testid='channel-saved-key'>{originalSecret}</code>
-                                )}
+                                <div className='wivre-editor-line'>
+                                  <FormLabel className={canKeepKeys ? '' : 'sr-only'}>
+                                    {t(canKeepKeys ? replacing ? 'channels.editor.newKeys' : 'channels.editor.appendKeys' : 'wivre.accessKey')}
+                                  </FormLabel>
+                                  {canKeepKeys && channelPermissions.canWrite && (
+                                    <button type='button' className='wivre-editor-disclosure'
+                                      data-testid='channel-replace-keys' aria-pressed={replacing}
+                                      disabled={updatingKeyStatus || isSubmitting}
+                                      onClick={() => {
+                                        if (showApiKeysPanel) closeApiKeysPanel();
+                                        concealSecrets();
+                                        setReplaceKeys(!replacing);
+                                        form.clearErrors('credentials.apiKeys');
+                                        catalogGeneration.current++;
+                                        resetFetchedCatalog();
+                                      }}>
+                                      {t(replacing ? 'channels.editor.returnToAppend' : 'channels.editor.replaceAll')}
+                                    </button>
+                                  )}
+                                </div>
                                 <FormControl>
                                   <Textarea
                                     ref={field.ref}
                                     name={field.name}
-                                    value={needsFreshKey && activeTarget ? '' : replacingSavedKey
-                                      ? (keyTarget === activeTarget || !activeTarget ? replacement : '')
-                                      : (hasSavedKeys && !showApiKey
-                                        ? (field.value ?? []).map((key) => key.length > 8 ? key.slice(0, 4) + '••••' + key.slice(-4) : '••••')
-                                        : field.value ?? []
-                                      ).join('\n')}
+                                    value={staleDraft && (activeTarget || keyTarget !== 'invalid') ? '' : (field.value ?? []).join('\n')}
                                     onChange={(event) => {
                                       const value = event.target.value;
-                                      const keep = replacingSavedKey && !value.trim();
-                                      if (replacingSavedKey) setReplacement(value);
                                       setKeyTarget(value.trim() ? activeTarget ?? 'invalid' : null);
-                                      field.onChange(keep ? [...savedFlatKeys] : value.split('\n'));
+                                      field.onChange(value ? value.split('\n') : []);
                                       form.clearErrors('credentials.apiKeys');
                                     }}
                                     onBlur={field.onBlur}
-                                    readOnly={hasSavedKeys && !replacingSavedKey && !showApiKey}
-                                    placeholder={t(replacingSavedKey
-                                      ? (sameTarget ? 'channels.editor.replaceKey' : 'channels.editor.enterNewKey')
+                                    placeholder={t(needsFreshKey ? 'channels.editor.enterNewKey'
+                                      : canKeepKeys && !replacing ? 'channels.editor.appendPlaceholder'
                                       : 'channels.dialogs.fields.apiKey.placeholder')}
                                     rows={2}
                                     className='field-sizing-fixed min-h-20 resize-y font-mono text-sm'
@@ -4257,19 +4241,22 @@ export function ChannelsActionDialog({
                                     data-testid='channel-api-key-input'
                                   />
                                 </FormControl>
-                                <FormDescription>
+                                <FormDescription className={replacing ? 'text-destructive' : undefined}>
                                   {needsFreshKey ? t('channels.editor.newTarget')
-                                    : isDuplicate && hasSavedKeys && canKeepKeys ? t('channels.editor.duplicateKey')
-                                    : replacingSavedKey && sameTarget ? t('channels.editor.replaceHint')
-                                    : hasSavedKeys && !showApiKey && !replacingSavedKey ? t('channels.editor.keysSaved')
+                                    : replacing ? t(isDuplicate ? 'channels.editor.duplicateReplace' : 'channels.editor.replaceWarning', { count: savedFlatKeys.length })
+                                    : isDuplicate && canKeepKeys ? t('channels.editor.duplicateAppend')
+                                    : canKeepKeys ? t('channels.editor.appendHint', { keep: keyPlan.retained.length, add: keyPlan.added.length })
                                     : t('channels.editor.keysHint')}
                                 </FormDescription>
+                                {keyPlan.skipped > 0 && <p role='status' className='text-muted-foreground'>
+                                  {t('channels.editor.skippedKeys', { count: keyPlan.skipped })}
+                                </p>}
                                 <FormMessage />
                               </FormItem>
                             )}
                           />
                         )}
-                        {apiKeyMode && apiKeysCount > 1 && (
+                        {showKeyInput && apiKeysCount > 1 && (
                           <FormItem className='wivre-editor-strategy' data-testid='channel-key-strategy'>
                             <ApiKeyStrategyFields
                               value={apiKeyStrategy}
@@ -4922,7 +4909,7 @@ export function ChannelsActionDialog({
                             )}
                           />
                         )}
-                        {(isCodexType || isClaudeCodeType) && (
+                        {canConfigureReserve ? (
                           <>
                             <ChannelQuotaReserveFields
                               value={quotaReserve}
@@ -4931,10 +4918,26 @@ export function ChannelsActionDialog({
                                 if (issue?.target.startsWith('quota-reserve-')) setIssue(null);
                               }}
                             />
-                            {fieldError('quota-reserve-fiveHourPercent')}
+                            {issue?.message !== t('channels.dialogs.fields.quotaReserve.empty') && fieldError('quota-reserve-fiveHourPercent')}
                             {fieldError('quota-reserve-sevenDayPercent')}
                           </>
-                        )}
+                        ) : quotaReserve ? (
+                          <div className='space-y-2 border-t pt-4' data-testid='channel-legacy-reserve'>
+                            <div className='wivre-editor-line'>
+                              <label htmlFor='quota-reserve-enabled'>{t('channels.dialogs.fields.quotaReserve.label')}</label>
+                              <Switch
+                                checked id='quota-reserve-enabled' data-testid='quota-reserve-enabled'
+                                aria-describedby='quota-reserve-unavailable'
+                                onCheckedChange={() => {
+                                  setQuotaReserve(null);
+                                  setIssue(null);
+                                }}
+                              />
+                            </div>
+                            <p id='quota-reserve-unavailable' className='text-muted-foreground'>{t('channels.editor.reserveUnavailable')}</p>
+                            {fieldError('quota-reserve-enabled')}
+                          </div>
+                        ) : null}
                       </ChannelEditorSection>
                     </div>
 
@@ -5576,267 +5579,24 @@ export function ChannelsActionDialog({
                   >
                     <ChevronLeft aria-hidden />
                   </Button>
-                  <h3>{t('channels.dialogs.fields.apiKey.panelTitle', { count: apiKeysCount })}</h3>
+                  <h3>{t('channels.editor.savedCount', { count: savedFlatKeys.length })}</h3>
                 </div>
                 <p className='text-muted-foreground mb-3 text-xs'>{t('channels.editor.keyTiming')}</p>
-
-                {/* Search */}
-                <div className='relative mb-3'>
-                  <Search className='text-muted-foreground absolute top-1/2 left-2 h-4 w-4 -translate-y-1/2' />
-                  <Input
-                    aria-label={t('channels.dialogs.fields.apiKey.searchPlaceholder')}
-                    placeholder={t('channels.dialogs.fields.apiKey.searchPlaceholder')}
-                    value={apiKeysSearch}
-                    onChange={(e) => setApiKeysSearch(e.target.value)}
-                    className='h-8 pl-8 text-sm'
-                  />
-                </div>
-
-                {/* Keys List */}
-                <ScrollArea className='wivre-editor-results' type='always'>
-                  <div className='space-y-1 pr-3'>
-                    {showApiKeysPanel && (() => {
-                      const validKeys = [...new Set((apiKeys || []).map((key) => key.trim()).filter((key) => key.length > 0))];
-                      const isLastKey = validKeys.length <= 1;
-                      const enabledKeysCount = validKeys.filter((k) => savedAPIKeySet.has(k) && !disabledKeySet.has(k)).length;
-                      return validKeys
-                        .filter((k) => {
-                          if (!apiKeysSearch.trim()) return true;
-                          const search = apiKeysSearch.trim().toLowerCase();
-                          return k.toLowerCase().includes(search) || k.slice(-4).toLowerCase().includes(search);
-                        })
-                        .map((key) => {
-                          const isSelected = selectedKeysToRemove.has(key);
-                          const isDisabled = disabledKeySet.has(key);
-                          const isSavedKey = savedAPIKeySet.has(key);
-                          const masked = key.length > 8 ? `${key.slice(0, 4)}••••${key.slice(-4)}` : '••••';
-
-                          return (
-                            <div key={key} className='hover:bg-accent flex flex-wrap items-center justify-between gap-2 rounded-md p-2 text-sm'>
-                              <div className='flex min-w-0 items-center gap-2'>
-                                <Checkbox
-                                  checked={isSelected}
-                                  disabled={isLastKey}
-                                  onCheckedChange={(checked) => {
-                                    setSelectedKeysToRemove((prev) => {
-                                      const next = new Set(prev);
-                                      if (checked) {
-                                        next.add(key);
-                                      } else {
-                                        next.delete(key);
-                                      }
-                                      return next;
-                                    });
-                                  }}
-                                  aria-label={t('common.columns.selectRow')}
-                                />
-
-                                <div className='min-w-0'>
-                                  <div className='flex min-w-0 items-center gap-2'>
-                                    <code className='bg-muted shrink-0 rounded px-2 py-0.5 font-mono text-xs'>{masked}</code>
-                                    {isDisabled && (
-                                      <Badge variant='destructive' className='h-5 px-2 text-[10px]'>
-                                        {t('channels.dialogs.fields.apiKey.disabled')}
-                                      </Badge>
-                                    )}
-                                  </div>
-                                  {isDisabled && (
-                                    <p className='text-muted-foreground mt-1 text-xs'>{t('channels.dialogs.fields.apiKey.disabledHint')}</p>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className='flex items-center gap-1'>
-                                {/* Disable / Enable button — only for keys saved in backend */}
-                                {isSavedKey &&
-                                  (isDisabled ? (
-                                    <Popover
-                                      open={confirmDisableKey === key}
-                                      onOpenChange={(isOpen) => setConfirmDisableKey(isOpen ? key : null)}
-                                    >
-                                      <PopoverTrigger asChild>
-                                        <Button type='button' variant='ghost' size='sm' className='h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.enable')}>
-                                          <RefreshCw className='h-4 w-4' />
-                                        </Button>
-                                      </PopoverTrigger>
-                                      <PopoverContent className='w-72'>
-                                        <div className='flex flex-col gap-3'>
-                                          <p className='text-sm'>{t('channels.dialogs.fields.apiKey.confirmEnable')}</p>
-                                          <div className='flex justify-end gap-2'>
-                                            <Button size='sm' variant='outline' onClick={() => setConfirmDisableKey(null)}>
-                                              {t('common.buttons.cancel')}
-                                            </Button>
-                                            <Button
-                                              size='sm'
-                                              onClick={async () => {
-                                                if (!currentRow?.id) return;
-                                                await enableAPIKey.mutateAsync({ channelID: currentRow.id, key });
-                                                setConfirmDisableKey(null);
-                                              }}
-                                            >
-                                              {t('common.buttons.confirm')}
-                                            </Button>
-                                          </div>
-                                        </div>
-                                      </PopoverContent>
-                                    </Popover>
-                                  ) : enabledKeysCount <= 1 ? (
-                                    <Tooltip>
-                                      <TooltipTrigger asChild>
-                                        <span className='inline-flex'>
-                                          <Button
-                                            type='button'
-                                            variant='ghost'
-                                            size='sm'
-                                            className='text-muted-foreground h-7 w-7 p-0'
-                                            aria-label={t('channels.dialogs.keyManagement.disable')}
-                                            disabled
-                                          >
-                                            <Ban className='h-4 w-4' />
-                                          </Button>
-                                        </span>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        <p>{t('channels.dialogs.fields.apiKey.mustKeepOneEnabled')}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ) : (
-                                    <Popover
-                                      open={confirmDisableKey === key}
-                                      onOpenChange={(isOpen) => setConfirmDisableKey(isOpen ? key : null)}
-                                    >
-                                      <PopoverTrigger asChild>
-                                        <Button
-                                          type='button'
-                                          variant='ghost'
-                                          size='sm'
-                                          className='h-7 w-7 p-0 text-orange-500'
-                                          aria-label={t('channels.dialogs.keyManagement.disable')}
-                                          disabled={disableAPIKey.isPending || isFetchingDisabledKeys}
-                                        >
-                                          <Ban className='h-4 w-4' />
-                                        </Button>
-                                      </PopoverTrigger>
-                                      <PopoverContent className='w-72'>
-                                        <div className='flex flex-col gap-3'>
-                                          <p className='text-sm'>{t('channels.dialogs.fields.apiKey.confirmDisable')}</p>
-                                          <div className='flex justify-end gap-2'>
-                                            <Button size='sm' variant='outline' onClick={() => setConfirmDisableKey(null)}>
-                                              {t('common.buttons.cancel')}
-                                            </Button>
-                                            <Button
-                                              size='sm'
-                                              disabled={disableAPIKey.isPending || isFetchingDisabledKeys}
-                                              onClick={async () => {
-                                                if (!currentRow?.id) return;
-                                                await disableAPIKey.mutateAsync({ channelID: currentRow.id, key });
-                                                setConfirmDisableKey(null);
-                                              }}
-                                            >
-                                              {t('common.buttons.confirm')}
-                                            </Button>
-                                          </div>
-                                        </div>
-                                      </PopoverContent>
-                                    </Popover>
-                                  ))}
-
-                                {/* Delete button */}
-                                {isLastKey ? (
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <span className='inline-flex'>
-                                        <Button
-                                          type='button'
-                                          variant='ghost'
-                                          size='sm'
-                                          className='text-muted-foreground h-7 w-7 p-0'
-                                          aria-label={t('channels.dialogs.keyManagement.delete')}
-                                          disabled
-                                        >
-                                          <Trash2 className='h-4 w-4' />
-                                        </Button>
-                                      </span>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      <p>{t('channels.dialogs.fields.apiKey.mustKeepOne')}</p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ) : (
-                                  <Popover
-                                    open={confirmRemoveKey === key}
-                                    onOpenChange={(isOpen) => setConfirmRemoveKey(isOpen ? key : null)}
-                                  >
-                                    <PopoverTrigger asChild>
-                                      <Button type='button' variant='ghost' size='sm' className='text-destructive h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.delete')}>
-                                        <Trash2 className='h-4 w-4' />
-                                      </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className='w-72'>
-                                      <div className='flex flex-col gap-3'>
-                                        <p className='text-sm'>{t('channels.dialogs.fields.apiKey.confirmRemoveSingle')}</p>
-                                        <div className='flex justify-end gap-2'>
-                                          <Button size='sm' variant='outline' onClick={() => setConfirmRemoveKey(null)}>
-                                            {t('common.buttons.cancel')}
-                                          </Button>
-                                          <Button size='sm' variant='destructive' onClick={() => removeApiKeys([key])}>
-                                            {t('common.buttons.confirm')}
-                                          </Button>
-                                        </div>
-                                      </div>
-                                    </PopoverContent>
-                                  </Popover>
-                                )}
-                              </div>
-                            </div>
-                          );
-                        });
-                    })()}
+                {disabledKeysFailed && (
+                  <div role='alert' className='mb-2 flex flex-wrap items-center gap-2 text-sm'>
+                    {t('channels.editor.keyStatusFailed')}
+                    <Button type='button' variant='outline' onClick={() => void reloadDisabledKeys()}>{t('channels.editor.reload')}</Button>
                   </div>
-                </ScrollArea>
-
-                {/* Action Buttons */}
-                <div className='mt-2 flex gap-2 border-t pt-2'>
-                  <Popover open={confirmRemoveSelectedOpen} onOpenChange={setConfirmRemoveSelectedOpen}>
-                    <PopoverTrigger asChild>
-                      <Button type='button' variant='destructive' size='sm' className='flex-1' disabled={selectedKeysToRemove.size === 0}>
-                        <Trash2 className='mr-1 h-4 w-4' />
-                        {t('channels.dialogs.fields.apiKey.removeSelected', { count: selectedKeysToRemove.size })}
-                      </Button>
-                    </PopoverTrigger>
-                    <PopoverContent className='w-80 max-w-[calc(100vw-2rem)]' align='end'>
-                      <div className='flex flex-col gap-3'>
-                        <p className='text-sm'>
-                          {t('channels.dialogs.fields.apiKey.confirmRemoveSelected', { count: selectedKeysToRemove.size })}
-                        </p>
-                        <div className='flex justify-end gap-2'>
-                          <Button size='sm' variant='outline' onClick={() => setConfirmRemoveSelectedOpen(false)}>
-                            {t('common.buttons.cancel')}
-                          </Button>
-                          <Button size='sm' variant='destructive' onClick={() => removeApiKeys(Array.from(selectedKeysToRemove))}>
-                            {t('common.buttons.confirm')}
-                          </Button>
-                        </div>
-                      </div>
-                    </PopoverContent>
-                  </Popover>
-
-                  <Button
-                    type='button'
-                    variant='outline'
-                    size='sm'
-                    className='flex-1'
-                    onClick={() => {
-                      setSelectedKeysToRemove(new Set());
-                      setConfirmRemoveSelectedOpen(false);
-                      setConfirmRemoveKey(null);
-                      setConfirmDisableKey(null);
+                )}
+                {showApiKeysPanel && currentRow && channelPermissions.canWrite && showKeyInput && sameTarget && (
+                  <ChannelSavedKeys
+                    {...savedKeyFields}
+                    onToggle={async (index, enable) => {
+                      const mutation = enable ? enableAPIKey : disableAPIKey;
+                      await mutation.mutateAsync({ channelID: currentRow.id, key: savedFlatKeys[index] });
                     }}
-                    disabled={selectedKeysToRemove.size === 0}
-                  >
-                    {t('channels.dialogs.fields.apiKey.clearSelection')}
-                  </Button>
-                </div>
+                  />
+                )}
               </div>
 
               <div hidden={!showSupportedModelsPanel} id='channel-model-panel' data-editor-view='models'>
@@ -5994,7 +5754,7 @@ export function ChannelsActionDialog({
                   {t('common.buttons.cancel')}
                 </Button>
                 <Button type='submit' form='channel-form'
-                  disabled={isSubmitting || !supportedModels.length || pendingModels || syncChannelModels.isPending}
+                  disabled={isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || !supportedModels.length || pendingModels || syncChannelModels.isPending}
                   data-testid='channel-submit-button'>
                   {isSubmitting ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
                     : isEdit ? t('common.buttons.saveChanges') : t('common.buttons.create')}
@@ -6013,6 +5773,23 @@ export function ChannelsActionDialog({
         confirmText={t('channels.editor.discard')}
         destructive
         handleConfirm={() => { if (leaveFor) finishEditing(leaveFor); }}
+      />
+      <ConfirmDialog
+        open={confirmReplacement}
+        onOpenChange={setConfirmReplacement}
+        title={replaceSavedSet ? t('channels.editor.replaceTitle', { count: savedFlatKeys.length }) : t('channels.editor.changeService')}
+        desc={<>
+          {replaceSavedSet && <p>{t('channels.editor.replaceDetail')}</p>}
+          {resetsEndpoints && <p>{t('channels.editor.resetEndpoints')}</p>}
+        </>}
+        cancelBtnText={t('common.buttons.cancel')}
+        confirmText={t(replaceSavedSet ? 'channels.editor.replaceAll' : 'common.buttons.saveChanges')}
+        disabled={isSubmitting || updatingKeyStatus}
+        destructive
+        handleConfirm={() => {
+          setConfirmReplacement(false);
+          void submitForm();
+        }}
       />
       <ConfirmDialog
         open={confirmSync}

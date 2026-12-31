@@ -20,7 +20,7 @@ export function ChannelsPrimaryButtons() {
   if (isMobile) {
     return (
       <div className='flex w-full min-w-0 gap-2' data-testid='channel-actions'>
-        <PermissionGuard requiredScope='write_channels'>
+        <PermissionGuard requiredSystemScope='write_channels'>
           <Button className='h-11 min-w-0 flex-1' onClick={() => setOpen('add')} data-testid='add-channel-button'>
             <IconPlus size={18} /> {t('channels.addChannel')}
           </Button>
@@ -32,7 +32,7 @@ export function ChannelsPrimaryButtons() {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align='end' className='max-w-[calc(100vw-2rem)] [&_[role=menuitem]]:min-h-11'>
-            <PermissionGuard requiredScope='write_channels'>
+            <PermissionGuard requiredSystemScope='write_channels'>
               <>
                 <DropdownMenuItem onSelect={() => setOpen('bulkImport')}>
                   <IconUpload /> {t('channels.importChannels')}
@@ -78,7 +78,7 @@ export function ChannelsPrimaryButtons() {
             <Button variant='outline' onClick={() => { setTools(false); setOpen('templates'); }} data-testid='manage-templates-button'>
               <IconTemplate /> {t('channels.templates.manager.button')}
             </Button>
-            <PermissionGuard requiredScope='write_channels'>
+            <PermissionGuard requiredSystemScope='write_channels'>
               <Button variant='outline' onClick={() => { setTools(false); setOpen('bulkOrdering'); }}>
                 <IconArrowsSort /> {t('channels.orderChannels')}
               </Button>
@@ -99,7 +99,7 @@ export function ChannelsPrimaryButtons() {
           </div>
         </DialogContent>
       </Dialog>
-      <PermissionGuard requiredScope='write_channels'>
+      <PermissionGuard requiredSystemScope='write_channels'>
         <>
           <Button variant='outline' onClick={() => setOpen('bulkImport')}>
             <IconUpload aria-hidden='true' /> {t('channels.importChannels')}

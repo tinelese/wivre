@@ -1061,7 +1061,7 @@ func (p *PersistentOutboundTransformer) HasMoreChannels() bool {
 // A physical channel can appear at multiple association priorities. Its
 // aliases do not grant another switch or reset its same-channel budget.
 func (p *PersistentOutboundTransformer) nextDistinctChannelIndex() int {
-	if p.state == nil || p.state.CurrentCandidateIndex >= len(p.state.ChannelModelsCandidates) {
+	if p.state == nil || p.state.CurrentCandidateIndex < 0 || p.state.CurrentCandidateIndex >= len(p.state.ChannelModelsCandidates) {
 		return -1
 	}
 	plan := p.state.ChannelModelsCandidates

@@ -971,6 +971,8 @@ edited	frontend/src/components/project-guard.tsx	frontend/src/components/project
 edited	frontend/src/components/quota-badges.test.mjs	frontend/src/components/quota-badges.test.mjs
 edited	frontend/src/components/quota-badges.tsx	frontend/src/components/quota-badges.tsx
 added	-	frontend/src/components/recorded-cost.tsx
+added	-	frontend/src/components/routing-policy.test.mjs
+added	-	frontend/src/components/routing-policy.tsx
 edited	frontend/src/components/scopes-select.tsx	frontend/src/components/scopes-select.tsx
 edited	frontend/src/components/server-side-pagination.tsx	frontend/src/components/server-side-pagination.tsx
 edited	frontend/src/components/skip-to-main.tsx	frontend/src/components/skip-to-main.tsx
@@ -996,6 +998,7 @@ omitted	frontend/src/config/fonts.ts	-
 edited	frontend/src/config/nav-items.test.mjs	frontend/src/config/nav-items.test.mjs
 edited	frontend/src/config/nav-items.ts	frontend/src/config/nav-items.ts
 edited	frontend/src/config/route-permission.ts	frontend/src/config/route-permission.ts
+added	-	frontend/src/config/routing-policy.ts
 omitted	frontend/src/context/font-context.tsx	-
 edited	frontend/src/context/search-context.tsx	frontend/src/context/search-context.tsx
 edited	frontend/src/context/theme-bootstrap.test.mjs	frontend/src/context/theme-bootstrap.test.mjs
@@ -1013,6 +1016,8 @@ added	-	frontend/src/features/analytics/components/performance.tsx
 edited	frontend/src/features/analytics/data/analytics.ts	frontend/src/features/analytics/data/analytics.ts
 added	-	frontend/src/features/analytics/data/filter-options.ts
 edited	frontend/src/features/analytics/index.tsx	frontend/src/features/analytics/index.tsx
+edited	frontend/src/features/analytics/utils/date-range.test.mjs	frontend/src/features/analytics/utils/date-range.test.mjs
+edited	frontend/src/features/analytics/utils/date-range.ts	frontend/src/features/analytics/utils/date-range.ts
 edited	frontend/src/features/analytics/utils/format-currency.ts	frontend/src/features/analytics/utils/format-currency.ts
 added	-	frontend/src/features/analytics/utils/ranking.test.mjs
 added	-	frontend/src/features/analytics/utils/ranking.ts
@@ -1020,6 +1025,8 @@ edited	frontend/src/features/apikeys/components/apikeys-bulk-disable-dialog.tsx	
 edited	frontend/src/features/apikeys/components/apikeys-columns.tsx	frontend/src/features/apikeys/components/apikeys-columns.tsx
 edited	frontend/src/features/apikeys/components/apikeys-create-dialog.tsx	frontend/src/features/apikeys/components/apikeys-create-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-create-template-dialog.tsx	frontend/src/features/apikeys/components/apikeys-create-template-dialog.tsx
+edited	frontend/src/features/apikeys/components/apikeys-dialogs.tsx	frontend/src/features/apikeys/components/apikeys-dialogs.tsx
+edited	frontend/src/features/apikeys/components/apikeys-edit-template-dialog.tsx	frontend/src/features/apikeys/components/apikeys-edit-template-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-profile-templates-dialog.tsx	frontend/src/features/apikeys/components/apikeys-profile-templates-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-profiles-dialog.tsx	frontend/src/features/apikeys/components/apikeys-profiles-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-save-template-dialog.tsx	frontend/src/features/apikeys/components/apikeys-save-template-dialog.tsx
@@ -1059,8 +1066,20 @@ added	-	frontend/src/features/channels/components/channel-editor-state.ts
 added	-	frontend/src/features/channels/components/channel-editor.css
 edited	frontend/src/features/channels/components/channel-expanded-row.tsx	frontend/src/features/channels/components/channel-expanded-row.tsx
 edited	frontend/src/features/channels/components/channel-health-cell.tsx	frontend/src/features/channels/components/channel-health-cell.tsx
+added	-	frontend/src/features/channels/components/channel-inline-cell.tsx
+added	-	frontend/src/features/channels/components/channel-inline-edit.ts
+added	-	frontend/src/features/channels/components/channel-key-fields.tsx
+added	-	frontend/src/features/channels/components/channel-list-layout.ts
+added	-	frontend/src/features/channels/components/channel-list.test.mjs
+edited	frontend/src/features/channels/components/channel-quota-reserve.tsx	frontend/src/features/channels/components/channel-quota-reserve.tsx
+added	-	frontend/src/features/channels/components/channel-tools.css
+added	-	frontend/src/features/channels/components/channel-tools.tsx
 edited	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs
+edited	frontend/src/features/channels/components/channels-action-dialog-max-retries.test.mjs	frontend/src/features/channels/components/channels-action-dialog-max-retries.test.mjs
+edited	frontend/src/features/channels/components/channels-action-dialog-quota-routing.test.mjs	frontend/src/features/channels/components/channels-action-dialog-quota-routing.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog.tsx	frontend/src/features/channels/components/channels-action-dialog.tsx
+edited	frontend/src/features/channels/components/channels-api-key-management-dialog.test.mjs	frontend/src/features/channels/components/channels-api-key-management-dialog.test.mjs
+edited	frontend/src/features/channels/components/channels-api-key-management-dialog.tsx	frontend/src/features/channels/components/channels-api-key-management-dialog.tsx
 edited	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx
 edited	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx
 edited	frontend/src/features/channels/components/channels-columns.tsx	frontend/src/features/channels/components/channels-columns.tsx
@@ -1077,6 +1096,10 @@ edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend
 edited	frontend/src/features/channels/components/data-table-view-options.tsx	frontend/src/features/channels/components/data-table-view-options.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
 added	-	frontend/src/features/channels/data/automatic-prices.ts
+added	-	frontend/src/features/channels/data/channel-key-edits.test.mjs
+added	-	frontend/src/features/channels/data/channel-key-edits.ts
+added	-	frontend/src/features/channels/data/channel-tools.test.mjs
+added	-	frontend/src/features/channels/data/channel-tools.ts
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
@@ -1139,6 +1162,7 @@ edited	frontend/src/features/errors/not-found-error.tsx	frontend/src/features/er
 added	-	frontend/src/features/errors/status-page.tsx
 edited	frontend/src/features/errors/unauthorized-error.tsx	frontend/src/features/errors/unauthorized-error.tsx
 added	-	frontend/src/features/help-center/index.tsx
+edited	frontend/src/features/models/components/channel-models-list.tsx	frontend/src/features/models/components/channel-models-list.tsx
 edited	frontend/src/features/models/components/data-table-row-actions.tsx	frontend/src/features/models/components/data-table-row-actions.tsx
 edited	frontend/src/features/models/components/models-action-dialog.tsx	frontend/src/features/models/components/models-action-dialog.tsx
 edited	frontend/src/features/models/components/models-archive-dialog.tsx	frontend/src/features/models/components/models-archive-dialog.tsx
@@ -1148,7 +1172,9 @@ edited	frontend/src/features/models/components/models-columns.tsx	frontend/src/f
 omitted	frontend/src/features/models/components/models-onboarding-flow.tsx	-
 edited	frontend/src/features/models/components/models-table.tsx	frontend/src/features/models/components/models-table.tsx
 edited	frontend/src/features/models/components/models-unassociated-dialog.tsx	frontend/src/features/models/components/models-unassociated-dialog.tsx
+edited	frontend/src/features/models/data/models.ts	frontend/src/features/models/data/models.ts
 edited	frontend/src/features/models/data/providers.ts	frontend/src/features/models/data/providers.ts
+added	-	frontend/src/features/models/data/routing-preview.ts
 edited	frontend/src/features/models/data/schema.ts	frontend/src/features/models/data/schema.ts
 edited	frontend/src/features/models/index.tsx	frontend/src/features/models/index.tsx
 edited	frontend/src/features/onboarding/auto-disable-channel-onboarding-flow.tsx	frontend/src/features/onboarding/auto-disable-channel-onboarding-flow.tsx
@@ -1291,6 +1317,7 @@ edited	frontend/src/hooks/use-error-handler.ts	frontend/src/hooks/use-error-hand
 edited	frontend/src/hooks/use-mobile.tsx	frontend/src/hooks/use-mobile.tsx
 edited	frontend/src/hooks/use-version-check.ts	frontend/src/hooks/use-version-check.ts
 edited	frontend/src/hooks/useLanguage.ts	frontend/src/hooks/useLanguage.ts
+edited	frontend/src/hooks/usePermissions.ts	frontend/src/hooks/usePermissions.ts
 edited	frontend/src/index.css	frontend/src/index.css
 edited	frontend/src/lib/api-client.ts	frontend/src/lib/api-client.ts
 edited	frontend/src/lib/app-path.ts	frontend/src/lib/app-path.ts
@@ -1348,6 +1375,7 @@ edited	frontend/src/routes/_authenticated/permission.tsx	frontend/src/routes/_au
 edited	frontend/src/routes/_authenticated/settings/index.tsx	frontend/src/routes/_authenticated/settings/index.tsx
 edited	frontend/src/routes/oauth/oidc/idp-callback.tsx	frontend/src/routes/oauth/oidc/idp-callback.tsx
 edited	frontend/src/sidebar.ts	frontend/src/sidebar.ts
+edited	frontend/src/stores/analyticsStore.ts	frontend/src/stores/analyticsStore.ts
 edited	frontend/src/stores/authStore.ts	frontend/src/stores/authStore.ts
 added	-	frontend/src/stores/experience.ts
 edited	frontend/src/stores/projectStore.ts	frontend/src/stores/projectStore.ts
@@ -1363,6 +1391,7 @@ edited	frontend/tests/claude-code-model-catalog.spec.ts	frontend/tests/claude-co
 edited	frontend/tests/codex-compat.utils.ts	frontend/tests/codex-compat.utils.ts
 edited	frontend/tests/interactions/claude-catalog.spec.ts	frontend/tests/interactions/claude-catalog.spec.ts
 edited	frontend/tests/interactions/codex-channel.spec.ts	frontend/tests/interactions/codex-channel.spec.ts
+edited	frontend/tests/interactions/codex-channel.tsx	frontend/tests/interactions/codex-channel.tsx
 edited	frontend/tests/interactions/realtime-channel.spec.ts	frontend/tests/interactions/realtime-channel.spec.ts
 edited	frontend/tests/mobile-layout.spec.ts	frontend/tests/mobile-layout.spec.ts
 edited	frontend/tests/responsive-page-header.spec.ts	frontend/tests/responsive-page-header.spec.ts
@@ -3708,6 +3737,7 @@ added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/channel-list.mjs
 added	-	scripts/wivre/acceptance/cli.py
 added	-	scripts/wivre/acceptance/compare-clients.py
 added	-	scripts/wivre/acceptance/compare-media.py

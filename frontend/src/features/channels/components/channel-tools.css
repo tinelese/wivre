@@ -1,0 +1,108 @@
+.channel-tool-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  min-width: 3rem;
+  min-height: 3rem;
+  max-width: 100%;
+  padding: .35rem;
+  gap: .4rem;
+  cursor: pointer;
+  border-radius: .7rem;
+}
+.channel-tool-trigger:is(:hover, [aria-expanded='true']) { background: var(--accent); }
+.channel-tool-trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+
+.channel-tool-icon {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  place-items: center;
+  color: var(--muted-foreground);
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border: 1px dashed color-mix(in srgb, currentColor 33%, transparent);
+  border-radius: .55rem;
+}
+.channel-tool-icon > span {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset-inline-end: -.22rem;
+  inset-block-end: -.2rem;
+  width: .85rem;
+  height: .85rem;
+  font-size: .65rem;
+  font-weight: 700;
+  line-height: 1;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 1px var(--border);
+}
+.channel-tool-icon[data-tool-state='confirmed'],
+.channel-tool-details li[data-tool-state='confirmed'] strong { color: var(--wivre-ok); border-style: solid; }
+.channel-tool-icon[data-tool-state='disabled'],
+.channel-tool-details li[data-tool-state='disabled'] strong { color: var(--wivre-alert); border-style: solid; }
+.channel-tool-icon[data-tool-state='failed'],
+.channel-tool-details li[data-tool-state='failed'] strong { color: var(--destructive); border-style: solid; }
+
+.channel-tool-popover[data-slot='popover-content'] {
+  width: min(25rem, calc(100vw - 1.5rem));
+  max-height: min(82dvh, var(--radix-popover-content-available-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 1rem;
+  text-align: start;
+}
+.channel-tool-popover h2 { font-size: 1rem; font-weight: 650; overflow-wrap: anywhere; margin-block-end: .7rem; }
+.channel-tool-details { container: channel-tools / inline-size; min-width: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.channel-tool-details h3, .channel-tool-heading { font-size: .875rem; font-weight: 550; }
+.channel-tool-details p { margin-block-start: .2rem; color: var(--muted-foreground); font-size: .78rem; line-height: 1.5; }
+.channel-tool-details ul {
+  display: grid;
+  margin-block-start: .7rem;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .5rem;
+}
+@container channel-tools (min-width: 32rem) {
+  .channel-tool-details ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.channel-tool-details li {
+  display: grid;
+  align-items: start;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: .75rem;
+  padding: .75rem;
+  border-radius: .75rem;
+  border: 1px solid var(--border);
+}
+.channel-tool-heading, .channel-tool-formats { display: flex; align-items: baseline; gap: .15rem .55rem; flex-wrap: wrap; }
+.channel-tool-heading { justify-content: space-between; align-items: center; }
+.channel-tool-heading strong { color: var(--muted-foreground); font-size: .78rem; font-weight: 550; }
+.channel-tool-details code { font-size: .74rem; }
+.channel-tool-details .channel-tool-formats { margin-block-start: .4rem; }
+
+/* The endpoint dialog can also be opened from a narrow editor. */
+.channel-endpoint-table { container: channel-endpoints / inline-size; }
+.channel-endpoint-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 5rem;
+  text-align: start;
+}
+.channel-endpoint-grid[data-compact='true'] { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) 5rem; }
+.channel-endpoint-grid > * { min-width: 0; overflow-wrap: anywhere; }
+.channel-endpoint-grid [data-slot='badge'] { white-space: normal; overflow-wrap: anywhere; }
+@container channel-endpoints (max-width: 34rem) {
+  .channel-endpoint-grid, .channel-endpoint-grid[data-compact='true'] { grid-template-columns: minmax(0, 1fr) auto; }
+  .channel-endpoint-grid > :last-child { grid-column: 2; grid-row: 1; justify-self: end; }
+  .channel-endpoint-grid > :not(:first-child, :last-child) { grid-column: 1 / -1; }
+  .channel-endpoint-grid > span[data-label]::before {
+    content: attr(data-label);
+    display: inline-block;
+    padding-inline-end: .65em;
+    font-family: var(--font-sans);
+  }
+  .channel-endpoint-grid[data-heading] { display: none; }
+}
