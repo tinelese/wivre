@@ -25,7 +25,7 @@ def exercise_backup(device):
             nodes = device.ui()
             for node in device.matches(nodes, label):
                 left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
-                if right > left and 360 < (top + bottom) / 2 < 2110:
+                if right > left and bottom > top and 400 < (top + bottom) / 2 < 2070:
                     device.click(nodes, label)
                     return
             device.shell("input", "swipe", "540", "1820", "540", "670", "410")
@@ -35,7 +35,8 @@ def exercise_backup(device):
     assert not exported(), "Expected empty test download directory"
     device.click(device.wait_for("更多"), "更多")
     device.click(device.wait_for("设置"), "设置")
-    device.wait_for("搜索设置")
+    # Android accessibility reports hint text separately from an empty input.
+    device.wait_for("导航与工作区")
     scroll("备份与恢复")
     device.wait_for("自动备份")
     scroll("创建备份")
@@ -50,6 +51,8 @@ def exercise_backup(device):
     save = next(n for n in nodes if n.get("resource-id", "").endswith(":id/button1")
                 or n.get("text", "").lower() in ("save", "保存"))
     device.tap(save)
+    # Verification status is below the submit button on a narrow screen.
+    device.shell("input", "swipe", "540", "1800", "540", "1200", "350")
     device.wait_for("备份已保存并通过回读校验")
     files = exported()
     assert len(files) == 1, "Expected one saved backup"
@@ -58,10 +61,11 @@ def exercise_backup(device):
     backup = json.loads(device.shell("cat", folder + "/" + files[0]))
     assert backup.get("version") and backup.get("timestamp")
     assert not backup.get("channels") and not backup.get("api_keys")
+    device.shell("input", "swipe", "540", "680", "540", "1900", "460")
     device.click(device.wait_for("恢复"), "恢复")
     device.click(device.wait_for("选择备份文件"), "选择备份文件")
     nodes = device.wait_for_system_text(files[0])
-    device.tap(next(n for n in nodes if files[0] in n.get("text", "")))
+    device.tap(next(n for n in nodes if files[0] in n.get("text", "") + n.get("content-desc", "")))
     device.wait_for(files[0])
     device.screenshot("device-restore-file")
     device.pass_check("cancelled export, saved and verified JSON outside the app, selected the same file for restore")
