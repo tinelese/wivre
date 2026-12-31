@@ -1326,12 +1326,22 @@ try {
         const viewport = page.viewportSize();
         const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
         try {
-          await page.setViewportSize({ width: 1392, height: name === 'overview' ? 706 : 866 });
+          await page.setViewportSize({ width: 1392, height: 850 });
+          await page.evaluate(() => document.fonts.ready);
+          const end = name === 'overview' ? page.locator('.wivre-team-endpoint') : page.getByTestId('analysis-series');
+          await expect(end).toBeVisible();
+          const bottom = await end.evaluate(el => Math.ceil(el.getBoundingClientRect().bottom));
+          await page.setViewportSize({ width: 1392, height: bottom + (name === 'overview' ? 32 : 11) });
           await page.mouse.move(2, 2);
           for (const colorScheme of ['dark', 'light']) {
             await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
             await page.evaluate(() => document.fonts.ready);
             await delay(350);
+            await expect(end).toBeInViewport({ratio:0.999});
+            if (name === 'overview') {
+              const fills = page.locator('.wivre-volume .wivre-flow path:not([fill=none])');
+              assert.equal(await fills.first().evaluate(el => getComputedStyle(el).display === 'none'), colorScheme === 'light');
+            }
             await shot('manual-' + name + '-en-' + colorScheme);
           }
         } finally {
