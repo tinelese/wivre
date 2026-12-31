@@ -72,5 +72,5 @@ WORKDIR /data
 USER 65532:65532
 EXPOSE 8090
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-    CMD wget -q -T 3 -O /dev/null "http://127.0.0.1:${WIVRE_SERVER_PORT:-8090}${WIVRE_SERVER_BASE_PATH%/}/health" || exit 1
+    CMD unset WIVRE_URL && exec /app/wivre status --timeout 3s --json >/dev/null
 ENTRYPOINT ["/app/wivre"]
