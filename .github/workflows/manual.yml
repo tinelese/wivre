@@ -40,6 +40,10 @@ jobs:
           go build -mod=readonly -trimpath -o "$RUNNER_TEMP/wivre-plugin" ./cmd/wivre-plugin
           python3 -B scripts/wivre/acceptance/manual.py --tool "$RUNNER_TEMP/wivre-plugin" --stage "$RUNNER_TEMP/book"
           python3 -B scripts/wivre/acceptance/distribution.py
+          plan=$(make -s migration-test-all PLAN=1 CANDIDATE_RUN="$GITHUB_RUN_ID")
+          [[ $(grep -c 'gh workflow run hosted.yml --repo tinelese/wivre --ref main' <<< "$plan") == 4 ]]
+          [[ $(grep -c "candidate_run=$GITHUB_RUN_ID" <<< "$plan") == 2 ]]
+          if make -s migration-test PLAN=1 TAG=v0.1.0; then exit 1; fi
           git diff --exit-code
       - name: Render an offline guide and check it in Chromium
         run: |
