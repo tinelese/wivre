@@ -49,7 +49,7 @@ case "$1" in
     verified="wivre-check:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
     ref="$REGISTRY_IMAGE:build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH"
     docker tag "$verified" "$ref"
-    docker push "$ref"
+    docker push --platform "linux/$ARCH" "$ref"
     digest=$(inspect_digest "$ref")
     check_digest "$digest"
     docker buildx imagetools inspect --raw "$REGISTRY_IMAGE@$digest" |

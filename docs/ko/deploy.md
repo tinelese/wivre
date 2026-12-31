@@ -23,6 +23,16 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 
 호스트에서는 루프백에만 바인딩합니다. 컨테이너 안에서는 `65532:65532`로 실행되며 `0.0.0.0:8090`에서 요청을 받고 `/data`에 기록합니다. 기존 `wivre_data` 볼륨을 계속 사용하려면 Compose 프로젝트 이름을 유지하세요. `docker compose down`으로 중지하고 볼륨은 보존하세요. SQLite에 쓰는 인스턴스는 하나만 실행하세요.
 
+## 오프라인 설치
+
+호스트에서 GHCR에 연결할 수 없다면 [같은 릴리스](https://github.com/tinelese/wivre/releases)에서 `compose.yaml`, `SHA256SUMS`와 해당 아키텍처의 이미지 압축 파일을 받으세요. 압축 파일과 Compose 파일의 체크섬을 확인한 다음 호스트로 옮기세요. `ARCH`를 Docker 호스트에 맞게 `amd64` 또는 `arm64`로 바꾸세요. SQLite로 처음 배포할 때는 두 파일이 있는 디렉터리에서 다음 명령을 실행하세요.
+
+```sh
+docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker compose up -d --pull never --wait
+docker compose exec wivre wivre doctor --json
+```
+
 ## PostgreSQL
 
 PostgreSQL에는 저장소 루트의 [docker-compose.yml](../../docker-compose.yml)을 사용하세요. 같은 위치에 UID 65532가 읽을 수 있는 `config.yml`을 두세요. 새 인스턴스라면 `{}`만 있어도 됩니다. `DB_PASSWORD`와 `POSTGRES_IMAGE`는 서비스 환경 변수 또는 접근을 제한한 `.env`에 저장하세요. 신규 배포 예시는 `postgres:17-alpine`입니다.

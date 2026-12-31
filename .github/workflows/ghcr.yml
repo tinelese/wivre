@@ -93,6 +93,8 @@ jobs:
       - &test
         name: Run the real Compose configurations
         run: bash scripts/wivre/acceptance/container.sh "$RUNNER_TEMP/report"
+      - name: Round-trip the offline image with no registry
+        run: bash scripts/wivre/acceptance/container-archive.sh
       - &report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -187,6 +189,18 @@ jobs:
         with:
           name: ghcr-pull-${{ matrix.runner }}-${{ github.sha }}
           path: ${{ runner.temp }}/report
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
+      - name: Reopen the same native image from its portable archive
+        env:
+          DIGEST: ${{ needs.index.outputs.digest }}
+        run: bash scripts/wivre/acceptance/container-archive.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wivre-offline-${{ matrix.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/portable
+          compression-level: 0
           retention-days: 30
           overwrite: true
           if-no-files-found: error
