@@ -1,10 +1,18 @@
-**[Wivre](../../README.md)**  /  [Guía de Wivre](index.md)  /  03
+**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  03
 
 [English](../en/deploy.md) · [简体中文](../zh/deploy.md) · [日本語](../ja/deploy.md) · [한국어](../ko/deploy.md) · **Español** · [繁體中文](../zh-TW/deploy.md) · [Français](../fr/deploy.md) · [Русский](../ru/deploy.md)
 
 # Despliegue con Docker y Kubernetes
 
 Las imágenes de Wivre para `linux/amd64` y `linux/arm64` se publican en [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre). Para probarlas, usa una etiqueta de versión. Para reproducir el despliegue, fija el digest del índice multiplataforma. Las betas dejan `latest` intacta.
+
+## Desplegar en Render
+
+[Abre el formulario de Render](https://render.com/deploy?repo=https://github.com/tinelese/wivre), revisa los planes del servicio web y de PostgreSQL y aprueba el despliegue. Render compila la rama predeterminada siguiendo [render.yaml](../../render.yaml). Los despliegues automáticos están desactivados y la base de datos solo acepta conexiones internas.
+
+En la pestaña **Environment** del servicio web en Render, copia el valor generado para `WIVRE_SETUP_CODE`. Introdúcelo en la configuración inicial de Wivre para crear la cuenta del propietario. Guarda el código en privado y elige otra contraseña para la cuenta. Con Compose, el campo solo aparece si defines esa variable.
+
+El [plan gratuito](https://render.com/docs/free) sirve para hacer pruebas. La base de datos caduca a los 30 días. Haz una copia de seguridad o cambia de plan antes de esa fecha. El servicio web puede suspenderse por inactividad. Al volver a desplegarlo se pierden los cambios en los archivos locales.
 
 ## Empezar con SQLite
 
@@ -28,7 +36,7 @@ El puerto del host solo escucha en la interfaz local. Dentro del contenedor, Wiv
 Si el servidor no tiene acceso a GHCR, descarga `compose.yaml`, `SHA256SUMS` y la imagen comprimida de [la misma versión](https://github.com/tinelese/wivre/releases). Comprueba las sumas de la imagen y del archivo de Compose antes de transferirlos. Sustituye `ARCH` por `amd64` o `arm64` según la arquitectura del servidor Docker. Para una instalación nueva con SQLite, ejecuta estos comandos en el directorio que contiene ambos archivos.
 
 ```sh
-docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -51,7 +59,7 @@ Para servir bajo `/studio`, define `WIVRE_SERVER_BASE_PATH=/studio` y conserva e
 ## Fijar la versión y actualizar
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta27
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
 ```
 
 En el archivo `.env` del proyecto Compose, define `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`. Sustituye `DIGEST` por el `Digest` completo del índice, con un único prefijo `sha256:`. Haz una copia antes de descargar y recrear el servicio en el mismo proyecto de Compose. Comprueba el acceso del propietario, los modelos y una solicitud anterior. Conserva el digest antiguo junto con la instantánea previa. Consulta [Copias de seguridad y recuperación](operations.md).

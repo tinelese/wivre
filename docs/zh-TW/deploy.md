@@ -1,10 +1,18 @@
-**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  03
+**[Wivre](../../README.zh-TW.md)**  /  [Wivre 使用指南](index.md)  /  03
 
 [English](../en/deploy.md) · [简体中文](../zh/deploy.md) · [日本語](../ja/deploy.md) · [한국어](../ko/deploy.md) · [Español](../es/deploy.md) · **繁體中文** · [Français](../fr/deploy.md) · [Русский](../ru/deploy.md)
 
 # Docker 與 Kubernetes 部署
 
 Wivre 映像檔發佈於 [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre)，支援 `linux/amd64` 與 `linux/arm64`。試用時可指定版本標籤。若需重現相同部署，請固定多架構索引的摘要。Beta 版不會變更 `latest`。
+
+## 部署至 Render
+
+[開啟 Render 部署頁面](https://render.com/deploy?repo=https://github.com/tinelese/wivre)，檢閱 Web 服務與 PostgreSQL 方案後再確認部署。Render 會使用預設分支的 [render.yaml](../../render.yaml) 建置。範本已關閉自動重新部署，資料庫只接受內部網路連線。
+
+在 Render 的 Web 服務頁面開啟 **Environment**，複製自動產生的 `WIVRE_SETUP_CODE`。在 Wivre 初次設定畫面輸入初始化碼，再建立擁有者帳號。請妥善保管初始化碼，另設擁有者密碼。使用 Compose 時，只有自行設定此變數才會出現這個欄位。
+
+[免費方案](https://render.com/docs/free)適合試用。資料庫會在 30 天後到期，請提前備份或升級。Web 服務閒置時可能會休眠，重新部署後不會保留本機檔案的變更。
 
 ## 使用 SQLite 部署
 
@@ -28,7 +36,7 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 若主機無法連上 GHCR，請從[同一版本的發行頁面](https://github.com/tinelese/wivre/releases)下載 `compose.yaml`、`SHA256SUMS` 和對應的映像檔壓縮包。核對壓縮包與 Compose 檔案的校驗值後，再傳到目標主機。請依 Docker 主機的架構，將 `ARCH` 換成 `amd64` 或 `arm64`。首次使用 SQLite 部署時，請在這兩個檔案所在的目錄執行下列指令。
 
 ```sh
-docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -51,7 +59,7 @@ docker compose -f docker-compose.yml exec wivre wivre doctor --json
 ## 固定版本與升級
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta27
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
 ```
 
 在 Compose 專案的 `.env` 設定 `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`。將 `DIGEST` 換成最上層 `Digest` 的完整值，保留一個 `sha256:` 前綴。先備份，再於同一個 Compose 專案中拉取映像檔並重建閘道。確認擁有者可登入、模型清單正常，並開啟一筆歷史請求。請一併保留舊摘要與升級前的快照，詳見[備份與還原](operations.md)。

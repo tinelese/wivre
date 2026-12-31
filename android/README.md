@@ -8,7 +8,7 @@ Run a private gateway on your Android device or connect to a trusted HTTPS serve
 
 Android 7.0 or later is required. Choose a **debug APK** that matches the device’s supported ABI. Most current phones use `arm64-v8a`. The other builds target `armeabi-v7a`, `x86_64` and `x86`. With Android platform tools, `adb shell getprop ro.product.cpu.abilist` prints the supported list. Match the SHA-256 in the same release.
 
-The Beta 27 trial uses `io.github.tinelese.wivre.debug.beta27` and a test certificate. Other betas can coexist with separate data. An unsigned release APK requires a distributor signature before installation. No production Android signing key is part of CI.
+The Beta 28 trial uses `io.github.tinelese.wivre.debug.beta28` and a test certificate. Other betas can coexist with separate data. An unsigned release APK requires a distributor signature before installation. No production Android signing key is part of CI.
 
 ## Start and stop
 

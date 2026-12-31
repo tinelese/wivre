@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Guía de Wivre](index.md)  /  02
+**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  02
 
 [English](../en/cli.md) · [简体中文](../zh/cli.md) · [日本語](../ja/cli.md) · [한국어](../ko/cli.md) · **Español** · [繁體中文](../zh-TW/cli.md) · [Français](../fr/cli.md) · [Русский](../ru/cli.md)
 
@@ -71,7 +71,7 @@ Para gestionar la CLI mediante scripts, ejecuta en la carpeta extraída el coman
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
 
 Sin conexión, apunta `WIVRE_ARTIFACT_DIR` a la carpeta del archivo original de la CLI y el `SHA256SUMS` de la misma versión. Indica la versión. Usa `start`, `stop` y `restart` del mismo directorio. Detén la instancia y haz una [copia de seguridad](operations.md) antes de ejecutar `upgrade`. Conserva las mismas variables de directorio.
 

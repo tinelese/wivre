@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre ガイド](index.md)  /  01
+**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  01
 
 [English](../en/install.md) · [简体中文](../zh/install.md) · **日本語** · [한국어](../ko/install.md) · [Español](../es/install.md) · [繁體中文](../zh-TW/install.md) · [Français](../fr/install.md) · [Русский](../ru/install.md)
 
@@ -8,13 +8,15 @@
 
 ## パッケージを選ぶ
 
-**Windows x64** · `wivre-desktop-setup-1.0.0-beta27-amd64.exe` で現在のユーザー用にインストールします。ポータブル版は名前が `windows-amd64-portable.zip` で終わるアーカイブをすべて展開し、同じフォルダーの関連ファイルを残したまま `Wivre.exe` を起動します。
+**Windows x64** · `wivre-desktop-setup-1.0.0-beta28-amd64.exe` で現在のユーザー用にインストールします。ポータブル版は名前が `windows-amd64-portable.zip` で終わるアーカイブをすべて展開し、同じフォルダーの関連ファイルを残したまま `Wivre.exe` を起動します。
+
+**Browse** で Windows 標準のフォルダー選択画面が開きます。親フォルダーを選ぶと末尾に `Wivre` が追加されます。同名のフォルダーを選んだ場合はそのまま使います。キャンセルすると元の入力が残ります。
 
 **macOS** · `macos-universal.zip` で終わるファイルを展開し、`Wivre.app` を「アプリケーション」に移動します。Intel と Apple シリコンの両方に対応しています。
 
 **Linux x64** · パッケージマネージャーでデスクトップ版の `.deb` または `.rpm` をインストールするか、`wivre-desktop` のアーカイブを展開します。アプリケーションメニューまたは `wivre-desktop` コマンドから起動します。
 
-**Android 7.0 以降** · 端末の ABI に合った `debug.apk` を選びます。最近のスマートフォンの多くは `arm64-v8a` です。ほかに `armeabi-v7a`、`x86_64`、`x86` があります。Beta27 のパッケージ名は `io.github.tinelese.wivre.debug.beta27` で、データは旧版と別です。起動前に旧版の通知からゲートウェイを停止してください。
+**Android 7.0 以降** · 端末の ABI に合った `debug.apk` を選びます。最近のスマートフォンの多くは `arm64-v8a` です。ほかに `armeabi-v7a`、`x86_64`、`x86` があります。Beta28 のパッケージ名は `io.github.tinelese.wivre.debug.beta28` で、データは旧版と別です。起動前に旧版の通知からゲートウェイを停止してください。
 
 ## ダウンロードしたファイルを確認する
 

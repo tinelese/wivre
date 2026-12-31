@@ -3,6 +3,7 @@
 import argparse
 from collections import Counter
 import hashlib
+from html import unescape
 import json
 import os
 from pathlib import Path
@@ -15,16 +16,22 @@ import tomllib
 import zipfile
 from urllib.parse import unquote, urlsplit
 
-from wivre_version import VERSION
+from wivre_version import BETA, VERSION
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ("quota-preset", "temperature-cap", "dsh-session-trace", "event-log", "notes",
            "toolbar-notes", "table-todos", "model-catalog-check", "star-history", "failover-guard")
 EXAMPLES = Path("plugins/examples")
-LOCALES = ("en", "zh", "ja", "ko", "es", "zh-TW", "fr", "ru")
+READMES = {"en": "README.md", "zh": "README.zh-CN.md", "ja": "README.ja-JP.md",
+           "ko": "README.ko-KR.md", "es": "README.es-ES.md", "zh-TW": "README.zh-TW.md",
+           "fr": "README.fr-FR.md", "ru": "README.ru-RU.md"}
+LOCALES = tuple(READMES)
+ENGLISH_MIRROR = "README.en-US.md"
+SHOWCASE = ("overview", "channels", "usage")
+BUTTONS = ("docs/assets/readme-render.svg", "docs/assets/readme-compose.svg")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
-TOP = ("README.md", "README.en-US.md", "README.ja-JP.md", "SECURITY.md", "BUILDING.md",
+TOP = (*READMES.values(), ENGLISH_MIRROR, "SECURITY.md", "BUILDING.md",
        "RECOVERY.md", "STORAGE.md", "CHANGELOG.md", "WIVRE-STATUS.md", "MODIFICATIONS.md",
        "android/README.md", "plugins/README.md", "deploy/VPS-LOOPBACK.md", "deploy/helm/README.md")
 LINK = re.compile(r'(?:\]\(|(?:srcset|src|href)=")([^)"\s]+)')
@@ -32,6 +39,15 @@ FENCE = re.compile(r'^```([\w-]*)[ \t]*\n(.*?)^```[ \t]*$', re.M | re.S)
 INLINE = re.compile(r'`([^`\n]+)`')
 PROJECT = "https://github.com/tinelese/wivre"
 H1 = re.compile(r"^# (.*)$", re.M)
+CHART = re.compile(r"<!-- live-chart -->(.*?)<!-- /live-chart -->", re.S)
+
+
+def readme_assets():
+    for lang in LOCALES:
+        for topic in SHOWCASE:
+            for theme in ("light", "dark"):
+                yield Path(f"docs/assets/showcase-{lang}-{topic}-{theme}.png")
+    yield from map(Path, BUTTONS)
 
 
 def guides():
@@ -62,6 +78,104 @@ def check_links(pages):
     return count, errors
 
 
+def verify_readmes(primary):
+    """Keep every landing page complete, including the warnings next to each action."""
+    assert Path(ENGLISH_MIRROR).read_bytes() == Path(READMES["en"]).read_bytes(), ENGLISH_MIRROR
+    # Review terms in context. Punctuation and word order vary across translations.
+    # Each row covers Render confirmation, possible cost, signature, debug build, backup and prompt billing.
+    terms = {
+        "en": ("approve", "charges", "signature", "debug", "back up", "charges"),
+        "zh": ("确认", "收费", "签名", "调试", "备份", "费用"),
+        "ja": ("承認", "料金", "署名", "デバッグ", "バックアップ", "料金"),
+        "ko": ("승인", "요금", "서명", "디버그", "백업", "요금"),
+        "es": ("aprueba", "cargos", "firma", "depuración", "copia de seguridad", "cargos"),
+        "zh-TW": ("確認", "收費", "簽章", "偵錯", "備份", "費用"),
+        "fr": ("approuvez", "frais", "signature", "débogage", "sauvegardez", "facturés"),
+        "ru": ("подтвердите", "плата", "подписи", "отладочный", "резервную копию", "плата"),
+    }
+    chart = "https://api.star-history.com/chart?repos=tinelese/wivre&type=date"
+    history = "https://www.star-history.com/?repos=tinelese%2Fwivre&type=date&legend=top-left"
+    # Match complete examples already checked in the guides, independently of chapter order.
+    examples = FENCE.findall(Path(READMES["en"]).read_text(encoding="utf-8"))
+    starts = ("docker compose up -d --wait", "wivre init", "wivre models")
+    assert tuple(snippet.splitlines()[0] for _, snippet in examples) == starts
+    for example, chapter in zip(examples, ("deploy", "cli", "cli")):
+        assert example in FENCE.findall(primary[chapter]), f"README.md differs from {chapter} examples"
+    endpoints = (
+        "| Wivre CLI · Claude Code | `http://127.0.0.1:8090` |",
+        "| Codex · OpenAI SDK · Cursor | `http://127.0.0.1:8090/v1` |",
+        "| Gemini REST | `http://127.0.0.1:8090/v1beta` |",
+    )
+    reference = None
+    captions = {topic: set() for topic in SHOWCASE}
+    for lang, name in READMES.items():
+        body = Path(name).read_text(encoding="utf-8")
+        prose = FENCE.sub("", body)
+        assert FENCE.findall(body) == examples and "```" not in prose, f"{name} differs from CLI or Docker examples"
+        assert prose.count('<h1 align="center">Wivre</h1>') == 1, name
+        assert f"`v{VERSION}`" in prose and f"**Beta {BETA}**" in prose and "/releases/latest" not in prose, name
+        assert all(term in prose for term in ("Anthropic", "Chat Completions", "GHCR", "Docker Compose",
+                                               "macOS", "Windows", "Linux", "`isInitialized`", "`false`",
+                                               "SQLite", "PostgreSQL", "Kubernetes", "AxonHub", "LLM", "HTTPS",
+                                               f"`wivre-manual-{VERSION}.zip`", "`index.html`", "`request_count`",
+                                               "`WIVRE_URL`", "`WIVRE_API_KEY`", "`MODEL_ID`", *endpoints)), name
+        picker = re.search(r'<p align="center" class="languages">(.*?)</p>', prose, re.S)
+        assert picker and LINK.findall(picker[1]) == list(READMES.values()), f"{name} language switch"
+        code = "zh-CN" if lang == "zh" else lang
+        assert f'href="{name}" lang="{code}" aria-current="true"' in picker[1], name
+        # Use real console labels, including in guides whose language the UI does not offer.
+        chinese = lang in ("zh", "zh-TW")
+        locale = Path("frontend/src/locales") / ("zh-CN" if chinese else "en")
+        controls = json.loads((locale / "wivre.json").read_text(encoding="utf-8"))
+        labels = [controls["wivre." + key] for key in ("upstream", "connect", "requests", "gatewayUsage")]
+        labels.append(json.loads((locale / "apikeys.json").read_text(encoding="utf-8"))["apikeys.title"])
+        for label in labels:
+            literal = f"「{label}」" if chinese else f"**{label}**"
+            assert literal in prose, f"{name} missing UI label {literal}"
+        # Match each section independently, allowing localized anchor slugs and translated labels.
+        sections = re.split(r"^## .+$", prose, flags=re.M)
+        assert len(sections) == 9 and all(section.strip() for section in sections), name
+        structure = []
+        for section in sections:
+            targets = []
+            for link in LINK.findall(section):
+                link = re.sub(r"^docs/(en|zh)/advanced\.md$", "docs/advanced.md", link)
+                link = link.replace(f"docs/{lang}/", "docs/").replace(f"showcase-{lang}-", "showcase-")
+                targets.append(link.split("#")[0])
+            structure.append((Counter(targets), Counter(INLINE.findall(section)),
+                              len(re.split(r"\n\s*\n", section.strip())),
+                              re.findall(r"^(?:### |\||> )", section, re.M)))
+        if reference is None:
+            reference = structure
+        for number, (actual, expected) in enumerate(zip(structure, reference)):
+            assert actual == expected, f"{name} section {number} differs in links, identifiers or structure"
+        notices = re.findall(r"^> (.+)$", prose, re.M)
+        assert len(notices) == 3, f"{name} missing installation, upgrade or billing warning"
+        approve, price, signature, debug, backup, billing = terms[lang]
+        render = re.search(r"<small>(.+?)</small>", sections[0])
+        assert render and '<a href="render.yaml">render.yaml</a>' in render[1], name
+        assert all(s in render[1].casefold() for s in ("render", "postgresql", "docker compose", approve, price)), name
+        assert all(s in notices[0].casefold() for s in (signature, debug, "macos", "android", "sha256sums")), name
+        assert backup in notices[1].casefold() and "AxonHub" in notices[1], name
+        assert billing in notices[2].casefold(), name
+        assert f'href="https://render.com/deploy?repo={PROJECT}"><img src="{BUTTONS[0]}"' in sections[0], name
+        assert f'href="deploy/compose.yaml"><img src="{BUTTONS[1]}"' in sections[0], name
+        live = CHART.findall(prose)
+        assert len(live) == 1 and not re.sub(r"<[^>]*>", "", live[0]).strip(), name
+        assert [unescape(link) for link in LINK.findall(live[0])] == [
+            history, chart + "&theme=dark&legend=top-left", chart + "&legend=top-left"], name
+        assert f'href="{history}">Star History</a>' in unescape(CHART.sub("", prose)), name
+        for topic in SHOWCASE:
+            base = f"docs/assets/showcase-{lang}-{topic}"
+            alt = re.search(r'<img src="' + re.escape(base) + r'-light\.png" alt="([^"]+)"', prose)
+            assert alt and alt[1].strip() not in captions[topic], f"{name} missing or duplicated {topic} alt text"
+            captions[topic].add(alt[1].strip())
+            assert f'srcset="{base}-dark.png"' in prose, name
+            for theme in ("light", "dark"):
+                assert f'href="{base}-{theme}.png"' in prose, f"{name} missing full-size {topic} {theme}"
+    print(f"Verified {len(READMES)} complete READMEs, the English mirror and their deployment warnings.")
+
+
 def verify_manual():
     assert Path.cwd() == ROOT
     pages = guides()
@@ -75,6 +189,13 @@ def verify_manual():
             file = Path("docs") / lang / (name + ".md")
             body = file.read_text(encoding="utf-8")
             primary.setdefault(name, body)
+            if not body.startswith(f"**[Wivre](../../{READMES[lang]})**"):
+                errors.append(f"{file} missing local homepage")
+            if name == "gateway":
+                for topic in ("channels", "usage"):
+                    for theme in ("light", "dark"):
+                        if f"../assets/showcase-{lang}-{topic}-{theme}.png" not in body:
+                            errors.append(f"{file} missing {topic} {theme} screenshot")
             before = FENCE.sub("", body)
             examples = FENCE.findall(body)
             # Preserve URLs, command lines, syntax, field names and identifiers.
@@ -111,13 +232,18 @@ def verify_manual():
 
     if errors:
         raise ValueError("Guide verification failed\n" + "\n".join(errors))
-    for topic in ("overview", "usage"):
+    verify_readmes(primary)
+    images = [f"showcase-{lang}-{topic}" for lang in LOCALES for topic in SHOWCASE]
+    for image in images:
         dims = []
+        fingerprints = set()
         for theme in ("light", "dark"):
-            data = Path(f"docs/assets/gateway-{topic}-{theme}.png").read_bytes()
-            assert data.startswith(b"\x89PNG\r\n\x1a\n")
+            data = Path(f"docs/assets/{image}-{theme}.png").read_bytes()
+            assert data.startswith(b"\x89PNG\r\n\x1a\n"), image
             dims.append(struct.unpack(">II", data[16:24]))
-        assert dims[0] == dims[1] and dims[0][0] >= 1024
+            fingerprints.add(hashlib.sha256(data).digest())
+        assert dims[0] == dims[1] and dims[0][0] >= 1024, f"{image} dimensions {dims}"
+        assert len(fingerprints) == 2, f"{image} repeats the same image in both themes"
     for file in ["deploy/compose.yaml", "docker-compose.yml"]:
         text = Path(file).read_text()
         assert f"ghcr.io/tinelese/wivre:{VERSION}" in text and "WIVRE_PLUGIN_MARKETS" in text
@@ -177,9 +303,9 @@ def verify_examples(tool, primary):
 
 def offline_files():
     pages = guides() | {Path(p) for p in TOP} | {EXAMPLES / "README.md"} | set(EXAMPLES.glob("*/README.md"))
-    files = pages | set(Path("docs/assets").glob("gateway-*.png"))
+    files = pages | set(readme_assets())
     files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
-                                    "deploy/compose.yaml", "docker-compose.yml",
+                                    "render.yaml", "deploy/compose.yaml", "docker-compose.yml",
                                     "deploy/nginx.conf", "deploy/wivre-loopback.service", "config.example.yml",
                                     "LICENSE", "NOTICE", "llm/LICENSE", "llm/COPYING", "llm/bedrock/NOTICE",
                                     "frontend/NOTICE", "frontend/THIRD-PARTY-NOTICES.md"))
@@ -234,6 +360,11 @@ def copy_manual(dest, commit):
             return match[0].replace(value, url)
 
         source = item.read_text(encoding="utf-8")
+        if item.as_posix() in (*READMES.values(), ENGLISH_MIRROR):
+            # Strip just the external image, including its dark source, from both formats.
+            # The localized Star History heading and text link stay in the book.
+            source, removed = CHART.subn("", source)
+            assert removed == 1 and "api.star-history.com/" not in source, item
         parts = []
         offset = 0
         for match in FENCE.finditer(source):
@@ -261,4 +392,5 @@ if __name__ == "__main__":
         for name in SAMPLES:
             subprocess.run([args.tool.resolve(), "validate", root / EXAMPLES / name], check=True)
     (args.stage.parent / "chapters.json").write_text(json.dumps(
-        {"locales": LOCALES, "chapters": CHAPTERS, "version": VERSION}))
+        {"locales": LOCALES, "chapters": CHAPTERS, "version": VERSION, "readmes": READMES,
+         "englishMirror": ENGLISH_MIRROR, "showcase": SHOWCASE}))

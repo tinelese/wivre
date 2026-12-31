@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre ガイド](index.md)  /  12
+**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  12
 
 [English](../en/development.md) · [简体中文](../zh/development.md) · **日本語** · [한국어](../ko/development.md) · [Español](../es/development.md) · [繁體中文](../zh-TW/development.md) · [Français](../fr/development.md) · [Русский](../ru/development.md)
 

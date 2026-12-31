@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  01
+**[Wivre](../../README.zh-TW.md)**  /  [Wivre 使用指南](index.md)  /  01
 
 [English](../en/install.md) · [简体中文](../zh/install.md) · [日本語](../ja/install.md) · [한국어](../ko/install.md) · [Español](../es/install.md) · **繁體中文** · [Français](../fr/install.md) · [Русский](../ru/install.md)
 
@@ -8,13 +8,15 @@
 
 ## 選擇安裝檔
 
-**Windows x64** · 執行 `wivre-desktop-setup-1.0.0-beta27-amd64.exe`，只為目前使用者安裝。使用免安裝版時，請完整解壓縮檔名以 `windows-amd64-portable.zip` 結尾的檔案，保留同一資料夾下的資源，再開啟 `Wivre.exe`。
+**Windows x64** · 執行 `wivre-desktop-setup-1.0.0-beta28-amd64.exe`，只為目前使用者安裝。使用免安裝版時，請完整解壓縮檔名以 `windows-amd64-portable.zip` 結尾的檔案，保留同一資料夾下的資源，再開啟 `Wivre.exe`。
+
+按一下「**浏览**」即可開啟 Windows 內建的資料夾選擇視窗。選取上層資料夾後，安裝程式會加上 `Wivre` 子資料夾。若選取的資料夾已是同名，便直接沿用。取消選取會保留原本的路徑。
 
 **macOS** · 解壓縮檔名以 `macos-universal.zip` 結尾的檔案，將 `Wivre.app` 移到「應用程式」。Intel 與 Apple 晶片機型共用同一個套件。
 
 **Linux x64** · 透過系統套件管理工具安裝桌面版 `.deb` 或 `.rpm`，或解壓縮 `wivre-desktop` 套件。從應用程式選單或以 `wivre-desktop` 指令啟動。
 
-**Android 7.0 以上** · 請安裝符合裝置 ABI 的 `debug.apk`。多數新手機使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 與 `x86`。Beta27 的套件名稱為 `io.github.tinelese.wivre.debug.beta27`，資料獨立儲存。啟動前，請先透過舊版通知停止閘道。
+**Android 7.0 以上** · 請安裝符合裝置 ABI 的 `debug.apk`。多數新手機使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 與 `x86`。Beta28 的套件名稱為 `io.github.tinelese.wivre.debug.beta28`，資料獨立儲存。啟動前，請先透過舊版通知停止閘道。
 
 ## 驗證下載檔案
 

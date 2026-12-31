@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  01
+**[Wivre](../../README.zh-CN.md)**  /  [Wivre 使用指南](index.md)  /  01
 
 [English](../en/install.md) · **简体中文** · [日本語](../ja/install.md) · [한국어](../ko/install.md) · [Español](../es/install.md) · [繁體中文](../zh-TW/install.md) · [Français](../fr/install.md) · [Русский](../ru/install.md)
 
@@ -8,13 +8,15 @@
 
 ## 选哪个包
 
-**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta27-amd64.exe`，只为当前用户安装。免安装请完整解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，保留同目录资源，再启动 `Wivre.exe`。
+**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta28-amd64.exe`，只为当前用户安装。免安装请完整解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，保留同目录资源，再启动 `Wivre.exe`。
+
+点击**浏览**打开 Windows 原生目录选择器。选择父目录后，安装器会补上一个 `Wivre` 子目录。若已选中同名目录，则沿用原路径。取消选择会保留输入框中的内容。
 
 **macOS** · 解压文件名以 `macos-universal.zip` 结尾的压缩包，将 `Wivre.app` 移到“应用程序”。Intel 和 Apple 芯片机型使用同一个包。
 
 **Linux x64** · 用系统包管理器安装桌面版 `.deb` 或 `.rpm`，也可以解压 `wivre-desktop` 压缩包。通过应用菜单或 `wivre-desktop` 命令启动。
 
-**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `debug.apk`。Beta27 的包名为 `io.github.tinelese.wivre.debug.beta27`，数据独立。启动前先在旧版通知中停止网关。
+**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `debug.apk`。Beta28 的包名为 `io.github.tinelese.wivre.debug.beta28`，数据独立。启动前先在旧版通知中停止网关。
 
 ## 核对下载文件
 

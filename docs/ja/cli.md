@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre ガイド](index.md)  /  02
+**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  02
 
 [English](../en/cli.md) · [简体中文](../zh/cli.md) · **日本語** · [한국어](../ko/cli.md) · [Español](../es/cli.md) · [繁體中文](../zh-TW/cli.md) · [Français](../fr/cli.md) · [Русский](../ru/cli.md)
 
@@ -71,7 +71,7 @@ CLI をスクリプトで管理する場合は、展開先でバージョンを�
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
 
 オフラインでは CLI の元のアーカイブと同じリリースの `SHA256SUMS` を置いたフォルダを `WIVRE_ARTIFACT_DIR` に指定します。バージョンは明示します。同じ場所の `start`、`stop`、`restart` で管理します。`upgrade` の前に停止して[バックアップ](operations.md)し、全手順で同じディレクトリ変数を使います。
 

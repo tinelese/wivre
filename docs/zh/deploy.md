@@ -1,10 +1,18 @@
-**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  03
+**[Wivre](../../README.zh-CN.md)**  /  [Wivre 使用指南](index.md)  /  03
 
 [English](../en/deploy.md) · **简体中文** · [日本語](../ja/deploy.md) · [한국어](../ko/deploy.md) · [Español](../es/deploy.md) · [繁體中文](../zh-TW/deploy.md) · [Français](../fr/deploy.md) · [Русский](../ru/deploy.md)
 
 # Docker 与 Kubernetes 部署
 
 Wivre 镜像发布到 [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre)，支持 `linux/amd64` 和 `linux/arm64`。试用时可指定版本标签。需要部署结果可复现时，请锁定多架构索引摘要。Beta 不会改动 `latest`。
+
+## 在 Render 上部署
+
+[打开 Render 部署页](https://render.com/deploy?repo=https://github.com/tinelese/wivre)，核对 Web 服务和 PostgreSQL 套餐，确认后再部署。Render 按默认分支的 [render.yaml](../../render.yaml) 构建。模板关闭自动重新部署，数据库只接受内网连接。
+
+在 Render 的 Web 服务页面打开 **Environment**，复制自动生成的 `WIVRE_SETUP_CODE`。在 Wivre 首次设置页输入这个初始化码，再创建所有者账号。请妥善保管初始化码，另设所有者密码。本机使用 Compose 时，只有主动设置此变量才会出现该输入框。
+
+[免费方案](https://render.com/docs/free)适合试用。数据库 30 天后到期，请提前备份或升级。Web 服务闲置时可能休眠，重新部署会丢失本地文件更改。
 
 ## 用 SQLite 快速部署
 
@@ -28,7 +36,7 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 如果主机无法访问 GHCR，请从[同一版发布页](https://github.com/tinelese/wivre/releases)下载 `compose.yaml`、`SHA256SUMS` 和对应的镜像压缩包。先核对压缩包和 Compose 文件的校验值，再传到目标主机。按 Docker 主机的架构把 `ARCH` 换成 `amd64` 或 `arm64`。首次部署 SQLite 时，在这两个文件所在的目录执行以下命令。
 
 ```sh
-docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -51,7 +59,7 @@ docker compose -f docker-compose.yml exec wivre wivre doctor --json
 ## 固定版本与升级
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta27
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
 ```
 
 在 Compose 项目的 `.env` 中设置 `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`。把 `DIGEST` 换成顶层 `Digest` 的完整值，保留一个 `sha256:` 前缀。先备份实例，在同一 Compose 项目中拉取镜像并重建网关。核对登录、模型和一条历史请求。保留旧摘要及升级前的快照，详见[备份与恢复](operations.md)。

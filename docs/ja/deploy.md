@@ -1,10 +1,18 @@
-**[Wivre](../../README.md)**  /  [Wivre ガイド](index.md)  /  03
+**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  03
 
 [English](../en/deploy.md) · [简体中文](../zh/deploy.md) · **日本語** · [한국어](../ko/deploy.md) · [Español](../es/deploy.md) · [繁體中文](../zh-TW/deploy.md) · [Français](../fr/deploy.md) · [Русский](../ru/deploy.md)
 
 # Docker と Kubernetes へのデプロイ
 
 Wivre のコンテナイメージは [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre) で `linux/amd64` と `linux/arm64` 向けに配布します。試用にはバージョンタグを使い、同一構成を再現するときはマルチアーキテクチャのインデックスダイジェストを固定します。ベータ版の公開で `latest` は変わりません。
+
+## Render にデプロイする
+
+[Render のデプロイ画面](https://render.com/deploy?repo=https://github.com/tinelese/wivre)で Web サービスと PostgreSQL のプランを確認し、デプロイを承認します。Render はデフォルトブランチの [render.yaml](../../render.yaml) を使ってビルドします。自動再デプロイは無効で、データベースには内部ネットワークからのみ接続できます。
+
+Render の Web サービスで **Environment** を開き、自動生成された `WIVRE_SETUP_CODE` をコピーします。Wivre の初期設定画面でこのコードを入力し、オーナーアカウントを作成します。コードは他人に教えず、オーナーのパスワードは別に設定してください。Compose の場合は、この変数を指定したときだけ入力欄が表示されます。
+
+[無料プラン](https://render.com/docs/free)は試用向けです。データベースは 30 日で期限が切れるため、事前にバックアップまたはアップグレードしてください。Web サービスは利用がないとスリープする場合があり、再デプロイするとローカルファイルへの変更は失われます。
 
 ## SQLite で始める
 
@@ -28,7 +36,7 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 ホストから GHCR に接続できない場合は、[同じリリース](https://github.com/tinelese/wivre/releases)から `compose.yaml`、`SHA256SUMS` と対象のイメージアーカイブをダウンロードします。アーカイブと Compose ファイルのチェックサムを確認してからホストに転送します。`ARCH` は Docker ホストに合わせて `amd64` または `arm64` に置き換えます。SQLite で新規にセットアップする場合は、両方のファイルを置いたディレクトリで次のコマンドを実行します。
 
 ```sh
-docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -51,7 +59,7 @@ docker compose -f docker-compose.yml exec wivre wivre doctor --json
 ## バージョン固定と更新
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta27
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
 ```
 
 Compose プロジェクトの `.env` に `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST` を設定します。`DIGEST` を最上位の `Digest` の値全体に置き換えます。`sha256:` は一度だけ含めます。バックアップ後、同じ Compose プロジェクトでイメージを取得してゲートウェイを再作成します。ログイン、モデル、過去のリクエストを確認します。旧ダイジェストと更新前のスナップショットを保存してください。詳しくは[バックアップと復元](operations.md)をご覧ください。
