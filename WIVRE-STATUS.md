@@ -1,5 +1,55 @@
 # Wivre 版本与验收范围
 
+## Beta26 候选版
+
+[Beta26 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18288293993) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18290030010) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289243408) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289920440) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289084181) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289860771) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18288288949) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289676574)
+
+[离线预览](docs/beta26/index.html) · [界面与操作](WIVRE-DESIGN.md) · [安装与恢复](RECOVERY.md) · [性能和存储](STORAGE.md) · [供应商扩展](docs/zh/development/plugins.md#读取供应商配额) · [校验清单](docs/beta26/SHA256SUMS) · [核验记录](docs/beta26/verification.json)
+
+候选提交为 [d4cd6620ef](https://github.com/tinelese/wivre-recovery/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)。8 组制品中有 17 个评审文件和 4 份 Android 构建记录，均已按 SHA-256 校验。GitHub 制品预计保留到 2027-01-30。退出托盘和网关后先保留全套备份，在独立目录中试用。旧 AxonHub 库不能用作 Wivre 的启动库。
+
+### 安装器和桌面
+
+|场景|检查结果|
+|---|---|
+|Windows 安装包|使用真实安装程序检查安装路径、目录选择、取消、确认、安装和卸载。[Windows Server](https://github.com/tinelese/wivre-recovery/actions/runs/52867555240) 可透景。|
+|[安装控件和录屏](https://github.com/tinelese/wivre-recovery/actions/runs/52864754965)|中文、英文、放大字体、键盘、系统对比度和关闭动画。校准背景切换时，主窗口红蓝分量差变化 43，目录窗口变化 43。条纹响应没有明显衰减，无法从 Server 截图确认真实模糊。|
+|[进度轨道](docs/beta26/setup-flow.mp4)|采集 120 帧。固定在 343/544 像素的 42 帧中，未填充段亮度极差为 0。反光与流动纹理的亮度相关系数为 0.941，接触阴影为 -0.937。|
+|顶部拖动|安装后进入个人版。在 976 和 1320 像素宽度分别拖动中间和偏左位置，指针横移 48 像素，窗口各移动 48, 48, 48, 48 像素。两种宽度都验证最小化和恢复。|
+|托盘|菜单跟随本机工作区语言。切换三个数据库驱动时分开保存地址，用真实临时实例完成六次连接和三次保存重开。见 [MySQL、PostgreSQL 和 SQLite](https://github.com/tinelese/wivre-recovery/actions/runs/52864827958)。|
+|侧栏和设置|六次收放共采样 143 帧，标题位置与透明度没有反向跳变。二级菜单 20 次切换，检查 451 帧，一级目录位置稳定。|
+
+Windows 11 本机 Acrylic、跨显示器混合缩放、实际账号和各厂商 Android 设备仍需独立实测。安装录像使用相同的控件，预览进度不代表实际安装耗时。
+
+### 连接和数据
+
+- **渠道**　添加、编辑、复制共用布局。连接、模型、路由、传输和重试在四种窗口尺寸下逐区检查，共 20 组。普通编辑不提交已有凭据，保存后用原凭据完成一次回环调用。原生 Responses WebSocket 图片复用经过创建、重开、关闭和后端回读。另见 [Codex 渠道检查](https://github.com/tinelese/wivre-recovery/actions/runs/52864811066)。
+- **登录与配额**　检查 Codex、Claude Code、Gemini 和 Grok 的入口和登录起始地址。[隔离网关联调](https://github.com/tinelese/wivre-recovery/actions/runs/52864766286)从签名目录安装扩展，覆盖匹配账号、HTTPS 返回 71.25、余额为零、接口失败、停用和版本替换。详见[配额声明](internal/objects/plugin_quota.go)和[供应商查询](internal/server/biz/plugin_quota.go)。
+- **模型价格与用量**　[自动价格来源](internal/server/biz/reference_quote.go)覆盖手工设置、模型库和可确定的参考价。浏览器核对四种宽度下的两个下拉列表。用量测量整块点击、键盘和切换焦点。趋势、时段、性能共六张图检查绘图区宽度和可见图形。
+- **上游拒绝**　[恢复条件](internal/server/orchestrator/wivre_responses_relay.go)与[回归测试](internal/server/api/wivre_responses_relay_test.go)覆盖完整的 314 项历史、HTTP、WebSocket、SSE、关闭重试、连续拒绝和已输出内容。特定 `30000` 拒绝最多受控恢复一次。原始报错缺少具体参数，无法确认原账号的根因。
+- **图片与延迟**　[412 轮模拟会话](https://github.com/tinelese/wivre-recovery/actions/runs/52864748623)中，两版收到相同的 507,325,549 B。上游 TCP 字节降至约 1/250.20。首个可见文本 P50 为 189.72 → 93.93 ms（−50.49%），完成 P50 为 225.04 → 118.02 ms（−47.55%）。同会话密钥保持率与供应商报告的 Token 缓存率分别说明。详见 [性能报告](STORAGE.md) 和 [实际转发条件](internal/server/orchestrator/responses_attempt.go)。
+- **连续调用和断线**　[大图对照](https://github.com/tinelese/wivre-recovery/actions/runs/52864685903)中，客户端请求 JSON 共 6,847,115,686 B，内联图片数据占 97.44%，单条最大 25,200,286 B。两版收到的图片和文本逐字节一致。网关向上游发送的 TCP 字节从 6,847,797,172 降至 25,353,147，缩小到原来的 0.370%（约 1/270.1）。首字 P50 为 2,496.26 → 1,107.19 ms，完成 P50 为 2,744.70 → 1,201.24 ms。[同版客户端对照](https://github.com/tinelese/wivre-recovery/actions/runs/52864691147)和[单次 84 MB 与断线测试](https://github.com/tinelese/wivre-recovery/actions/runs/52862831004)单列。普通 Responses 与 Codex 转换请求都覆盖断线、上游拒绝前序 ID 和切换窗口。超出恢复预算的请求未截断或重复计费。
+- **续传归档**　[校验与恢复](https://github.com/tinelese/wivre-recovery/actions/runs/52862818904)。两组均由客户端在第 3 轮开始续传。完成 P50 为 517.40 → 148.44 ms，P95 为 741.59 → 187.93 ms。进程分配量 P50 从 456.05 MiB 变为 129.25 MiB。每组 824 份归档按顺序重开，恢复出的 13,694,050,667 B 原始输入与输出完全一致。每次读取只复用当次缓冲区，核对原始身份、不可变版本、损坏记录及媒体策略变化。
+- **历史与索引**　[数据库识别](internal/server/db/wivre_storage.go)、[索引更新](internal/server/db/schema_default_filter.go)、[块复用](internal/server/biz/request_body_chunks.go)、[流式事件](internal/server/biz/wivre_events.go)。模拟会话整库新增空间变化 −63.08%。独立进程逐条读回每轮的 824 份归档，另验证新版能读取 Beta25 的快照。对 Beta23 未重压副本验证 18 组记录，再用另一份未压缩大库离线重压、暂停、续跑和回退。主文件从 10.25 GiB 变为 3.70 GiB，读回 33,000 对请求和回复及 693,000 个 Token。
+- **长连接**　24 轮断线交接对照检查上游 WebSocket 的真实存活数量。另有双连接对照、审计仍未完成时重新接入和已有活跃连接拒绝新连接的检查。
+- **常规调用**　三次独立运行，每版合计 18,000 次计时请求。各次吞吐变化为 +1.97%、+8.37%、+1.02%。合并 15 组配对的中位数为 +1.97%，P95 相差 -0.062 毫秒。14 组同时满足吞吐下降不超过 5% 且 P95 最多增加 5 毫秒。供应商耗时、并发和实际压缩率取决于用户负载。
+
+### 升级和检查记录
+
+桌面从 Beta25 升级，再从独立备份恢复。Android 调试 APK 在 API 24 手机、API 35 手机和平板验证。API 24、35、37.2 模拟器以相同临时密钥签署 Beta25 和 Beta26 发行 APK 后原地升级。另有 [Windows 从 Beta23 升级](https://github.com/tinelese/wivre-recovery/actions/runs/52868688033)和 [API 35 从 Beta23 升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867715254)。Android 调试版按版本独立，发行文件没有正式签名。
+
+Windows 从 Beta23 升级的[首次目录测量](https://github.com/tinelese/wivre-recovery/actions/runs/52867708160)在 250 毫秒后过早检查新目录，记录错误时该目录已存在，界面仍在更新。[复测](https://github.com/tinelese/wivre-recovery/actions/runs/52868688033)使用相同候选包和 SHA-256，只更新了[检查脚本](https://github.com/tinelese/wivre-recovery/commit/b924b3423cfedb47b1a62c00fbabb04c51f84aa3)。点击创建一次后，同时等待目录存在、列表可操作、地址栏和安装路径正确，再验证新建数量、没有多余子目录和后续安装过程。
+
+网关、协议、桌面、打包四个模块共 105 个 Go 测试包报告通过。前端单元测试 650 项，浏览器 188 项，工作区 63 个视图，触控 45 个场景。Android 单元测试 13 项。字号与对比度检查覆盖 102 个视图，1,172 个键盘焦点和 10,152 个文字采样点，低于阈值 0 个。自动无障碍检查报告 0 个违规，仍有需要人工判断的项目。
+
+[Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52867555240) · [Ubuntu](https://github.com/tinelese/wivre-recovery/actions/runs/52867597252) · [macOS 15](https://github.com/tinelese/wivre-recovery/actions/runs/52867565921) · [macOS 26](https://github.com/tinelese/wivre-recovery/actions/runs/52867571301) · [macOS 26 Intel](https://github.com/tinelese/wivre-recovery/actions/runs/52867602597) · [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52867592338) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52867582168) · [API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52867576989) · [字号与对比度](https://github.com/tinelese/wivre-recovery/actions/runs/52867587232) · [API 24 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867613700) · [API 35 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867608278) · [API 37.2 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867619313) · [网关迁移与回退](https://github.com/tinelese/wivre-recovery/actions/runs/52867625281) · [串行对照](https://github.com/tinelese/wivre-recovery/actions/runs/52867632062) · [侧栏与桌面标题](https://github.com/tinelese/wivre-recovery/actions/runs/52867637731) · [完整网关大库升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867560706)
+
+[Go 与协议](https://github.com/tinelese/wivre-recovery/actions/runs/52862825045) · [前端类型与单元测试](https://github.com/tinelese/wivre-recovery/actions/runs/52864760600) · [网关联调](https://github.com/tinelese/wivre-recovery/actions/runs/52864766286) · [生成文件与扩展工具](https://github.com/tinelese/wivre-recovery/actions/runs/52864783131) · [临时容器](https://github.com/tinelese/wivre-recovery/actions/runs/52864816245) · [来源清单](https://github.com/tinelese/wivre-recovery/actions/runs/52864771726) · [Windows 桌面](https://github.com/tinelese/wivre-recovery/actions/runs/52864788623) · [macOS 桌面](https://github.com/tinelese/wivre-recovery/actions/runs/52864794026) · [Linux 桌面](https://github.com/tinelese/wivre-recovery/actions/runs/52864799773)
+
+上述测试只使用隔离资料和模拟供应商。未接入付费账号，未迁移生产数据，未公开发布。以下为历史验收记录。
+
+---
+
 ## Beta25 候选版
 
 [Beta25 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233151196) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232797522) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996783) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232666563)

@@ -1,5 +1,21 @@
 # Wivre preview and recovery
 
+## Beta26 candidate
+
+[Build d4cd6620ef](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220) · [Checksums](docs/beta26/SHA256SUMS) · [Evidence](docs/beta26/verification.json) · [Installation video](docs/beta26/setup-flow.mp4) · [Screenshots](WIVRE-DESIGN.md) · [Verification](WIVRE-STATUS.md)
+
+Back up the application, credentials, configuration, external objects and complete data directory before upgrading. Test a separate copy. Wivre converts Beta23 history and updates indexes when necessary. To roll back, open a separate pre-upgrade snapshot with the old binary. Wivre rejects AxonHub databases. Switching the desktop database preserves the old database without transferring its contents.
+
+The channel editor keeps connection and model choices together. In a native Responses WebSocket channel, enable **Reuse verified image history** only when the upstream supports `previous_response_id`. For Codex, select the WebSocket preference. The gateway can reuse an exact, verified image prefix on the same connection. Changed or ambiguous history retains the original payload.
+
+The [matched 412-turn loopback replay](https://github.com/tinelese/wivre-recovery/actions/runs/52864748623) reduced upstream traffic from 507,923,435 to 2,030,070 bytes. Both builds received 507,325,549 client bytes per replay. Timing, token caching, storage usage and network volume are separate metrics. No live provider, production data or paid account was used.
+
+In a [separate large-image run](https://github.com/tinelese/wivre-recovery/actions/runs/52864685903), both clients sent 6,847,115,686 JSON bytes over 412 turns. The gateway sent 6,847,797,172 and 25,353,147 TCP bytes upstream respectively. [Client-side continuation](https://github.com/tinelese/wivre-recovery/actions/runs/52864691147) requires a cooperating client. [Reconnect checks](https://github.com/tinelese/wivre-recovery/actions/runs/52862831004) confirmed that a live session can outgrow the 64 MiB recovery budget. Preserve the conversation before switching connections.
+
+Windows Server showed background transmission. The local Windows 11 Acrylic effect still needs device verification. Android release APKs are unsigned. Upgrade checks used an ephemeral signer. Debug builds keep separate data across versions.
+
+---
+
 ## Beta25 candidate
 
 [Candidate cdf59306e7](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [Download hashes](docs/beta25/SHA256SUMS) · [Measurements](docs/beta25/verification.json) · [Installer recording](docs/beta25/setup-flow.mp4) · [Gallery](WIVRE-DESIGN.md) · [Verification by platform](WIVRE-STATUS.md)

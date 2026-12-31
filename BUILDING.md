@@ -127,8 +127,13 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |integration|Embedded UI, signed catalog, local mock provider, browser interactions, route coverage and accessibility|
 |review|Run the integration suite plus the native Linux app and package approved screenshots in an offline gallery|
 |migration|Compare Wivre Beta23 and the candidate, then read an isolated Beta23 database copy with a synthetic project key|
+|replay|Run identical Responses and storage fixtures against verified Beta25 and the checked-out revision. Compare both orders on the same runner with the same Go limits. Includes 412-turn WebSocket sessions, payload digests, SQL pages, media edits and routing continuity.|
+|replay-volume|Run the 412-turn comparison with 1,424-pixel screenshots and about 6.85 GB of repeated input JSON. Collect socket bytes, CPU time, high-water RSS, SQLite growth and readback in a separate process.|
+|replay-client|Use one gateway build. Match full-history and explicit continuation clients by comparing upstream frames, returned outputs and the contents of both restored views.|
+|replay-archive|Compare Wivre `16acfb3e8a` and the current code on the identical incremental client. Verify all raw frame digests and independently reopen both stored views for all 412 turns.|
+|replay-boundary|Compare five in-memory JSON payloads. Check the 64 MiB decoded-body limit separately from the 128 MiB WebSocket frame budget. Verify explicit continuations and reconnects on both sides of the archive limit.|
+|storage-engines|Start disposable MySQL 8.4 and PostgreSQL 17 services. Check ownership, exact request and event readback, project isolation, and desktop connection changes including SQLite.|
 |storage-lab|Compile the same replay fixture with Wivre Beta23 and the current revision. Compare the two in ABBA order on the same machine. Each mode includes mixed prompts, responses, dialogue history and stored event streams|
-|storage-engines|Check Wivre schema ownership, chunk reuse and binary response recovery on disposable PostgreSQL and MySQL instances|
 |storage-copy|Pause and resume compression of a generated 10 GiB SQLite subset. Check the source digest and reconstructed content|
 |serial|Run five unpaced serial comparisons with 6,000 measured calls per server and verify their order and accounting|
 |history|Resume a paced 3,400-row synthetic copy and read every request and response through the management API|
@@ -137,6 +142,15 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 |readability|Check keyboard stops, text contrast samples and layout with the root font doubled on small and large screens|
 |history-10g|Migrate a full synthetic gateway database with 33,000 requests, verify the copy and reopen a separate rollback snapshot|
 |snapshot|Match archive contents, modes and revision to a clean checkout. Hosted runs also reproduce the [change register](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.md#regenerating-the-register) from the pinned reference tree.|
+
+### Inspect a matched replay
+
+1. In the hosted workflow on GitHub Actions, choose the `replay` phase. Its fixed reference is Wivre Beta25 at `cdf59306e7d6fa20ce241109f45147ce1fa21b39`. The run uses loopback services and generated images. No provider credentials or production data are required.
+2. Compare both runs of each version. Check input sizes, hashes and event sequences before reading the timings. Use `loop.json` and `loop-db.json` for the full 412 turns. The first upload, subsequent changes and the final event all count. Only the gateway-to-upstream leg is eligible for reduced traffic.
+3. Check `cold.json` for ordered replay in a fresh process, including the Beta25 copy read by the candidate. `history-pages.json` compares seven page widths on the original indexes. Read `media.json` for control cases, `owners.json` for request and execution storage, and `block-sweep.json` for chunk-size tradeoffs. Compare medians and P95 values. Affinity measurements show routing continuity. Verify cached tokens directly with the provider when running a live workload.
+4. Run `storage-lab` to compare write modes and review owner-specific query plans. `history-10g` reads the archived gateway from a successful candidate. Its offline copy starts with uncompressed synthetic history. See the [measurement notes](STORAGE.md) for a breakdown.
+
+### Reference revisions
 
 The hosted migration jobs check out Wivre Beta23 at `b442edccdbf44ec32d3638875872ca6e2af83c4b`. They verify the source revision and clean tree before building. A dedicated runner needs the same clean checkout at `$RUNNER_TEMP/source-baseline`. The storage replay adds one shared test file only after verification. The AxonHub tree is used for source attribution. Wivre rejects its databases before automatic schema changes. Use an empty profile or a separate Wivre backup.
 
