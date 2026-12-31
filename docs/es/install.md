@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Guía de Wivre](index.md)  /  01
+**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  01
 
 [English](../en/install.md) · [简体中文](../zh/install.md) · [日本語](../ja/install.md) · [한국어](../ko/install.md) · **Español** · [繁體中文](../zh-TW/install.md) · [Français](../fr/install.md) · [Русский](../ru/install.md)
 
@@ -8,13 +8,15 @@ Descarga el archivo para tu sistema desde [GitHub Releases](https://github.com/t
 
 ## Elige el paquete
 
-**Windows x64** · Ejecuta `wivre-desktop-setup-1.0.0-beta27-amd64.exe` para instalarlo en tu cuenta. Si prefieres la versión portátil, extrae todo el archivo terminado en `windows-amd64-portable.zip` y abre `Wivre.exe` sin mover los demás archivos.
+**Windows x64** · Ejecuta `wivre-desktop-setup-1.0.0-beta28-amd64.exe` para instalarlo en tu cuenta. Si prefieres la versión portátil, extrae todo el archivo terminado en `windows-amd64-portable.zip` y abre `Wivre.exe` sin mover los demás archivos.
+
+**Browse** abre el selector de carpetas de Windows. Si eliges la carpeta principal, el instalador añade `Wivre` al final de la ruta. Si ya has elegido una carpeta con ese nombre, la usa tal cual. Al cancelar se conserva la ruta anterior.
 
 **macOS** · Descomprime el archivo terminado en `macos-universal.zip` y mueve `Wivre.app` a Aplicaciones. El mismo paquete sirve para Intel y los chips de Apple.
 
 **Linux x64** · Instala el paquete de escritorio `.deb` o `.rpm` con el gestor de paquetes del sistema, o extrae el archivo comprimido de `wivre-desktop`. Inicia Wivre desde el menú de aplicaciones o con `wivre-desktop`.
 
-**Android 7.0 o posterior** · Instala el `debug.apk` correspondiente a la ABI de tu dispositivo. La mayoría de los móviles recientes usan `arm64-v8a`. También hay versiones para `armeabi-v7a`, `x86_64` y `x86`. Beta27 usa `io.github.tinelese.wivre.debug.beta27` y guarda sus datos por separado. Detén el servidor anterior desde la notificación antes de iniciar el nuevo.
+**Android 7.0 o posterior** · Instala el `debug.apk` correspondiente a la ABI de tu dispositivo. La mayoría de los móviles recientes usan `arm64-v8a`. También hay versiones para `armeabi-v7a`, `x86_64` y `x86`. Beta28 usa `io.github.tinelese.wivre.debug.beta28` y guarda sus datos por separado. Detén el servidor anterior desde la notificación antes de iniciar el nuevo.
 
 ## Verifica la descarga
 

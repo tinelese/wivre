@@ -2,7 +2,13 @@
 
 [Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](.github/workflows/) · [Reproduce a check](BUILDING.md) · [简体中文指南](docs/zh/index.md)
 
-## Beta 27
+## Beta 28
+
+[Channel and usage walkthrough](docs/en/gateway.md) · [Screenshot run](https://github.com/tinelese/wivre/actions/runs/52978488727) · [Earlier Beta 27](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta27)
+
+The browser examples use a disposable gateway, three requests to a loopback provider, two usage records and one priced record. The console offers English and Simplified Chinese. Examples in other languages use localized project and channel names with real console labels. Tool states report recent standalone calls. A channel without matching history remains unverified.
+
+Quota checks use provider-shaped test responses. Concurrent requests, tool exceptions and delays in reporting can consume reserved capacity. The optional setup code is exercised with a local PostgreSQL container. The Render button opens a deployment for review. No hosted Render service or database is provisioned by the test.
 
 Use the release notes and checksums for the published commit. Run links below describe what each workflow is designed to check. A run applies to its own revision.
 

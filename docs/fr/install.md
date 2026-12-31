@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Guide de Wivre](index.md)  /  01
+**[Wivre](../../README.fr-FR.md)**  /  [Guide de Wivre](index.md)  /  01
 
 [English](../en/install.md) · [简体中文](../zh/install.md) · [日本語](../ja/install.md) · [한국어](../ko/install.md) · [Español](../es/install.md) · [繁體中文](../zh-TW/install.md) · **Français** · [Русский](../ru/install.md)
 
@@ -8,13 +8,15 @@ Téléchargez le fichier adapté à votre système sur [GitHub Releases](https:/
 
 ## Choisir le bon fichier
 
-**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta27-amd64.exe` pour installer Wivre dans votre compte. Pour la version portable, extrayez tout le contenu de l’archive dont le nom se termine par `windows-amd64-portable.zip` et ouvrez `Wivre.exe` sans déplacer les autres fichiers.
+**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta28-amd64.exe` pour installer Wivre dans votre compte. Pour la version portable, extrayez tout le contenu de l’archive dont le nom se termine par `windows-amd64-portable.zip` et ouvrez `Wivre.exe` sans déplacer les autres fichiers.
+
+**Browse** ouvre le sélecteur de dossiers de Windows. Si vous choisissez un dossier parent, le programme ajoute `Wivre` à la fin du chemin. Si le dossier porte déjà ce nom, il est utilisé tel quel. L’annulation conserve le chemin initial.
 
 **macOS** · Décompressez l’archive dont le nom se termine par `macos-universal.zip` et déplacez `Wivre.app` dans Applications. Le même paquet convient aux Mac Intel et aux Mac avec puce Apple.
 
 **Linux x64** · Installez le paquet de bureau `.deb` ou `.rpm` avec le gestionnaire de paquets du système, ou décompressez l’archive `wivre-desktop`. Lancez l’application depuis le menu ou avec la commande `wivre-desktop`.
 
-**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta27 utilise `io.github.tinelese.wivre.debug.beta27` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
+**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta28 utilise `io.github.tinelese.wivre.debug.beta28` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
 
 ## Vérifier le téléchargement
 

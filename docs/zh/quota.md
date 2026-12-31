@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  09
+**[Wivre](../../README.zh-CN.md)**  /  [Wivre 使用指南](index.md)  /  09
 
 [English](../en/quota.md) · **简体中文** · [日本語](../ja/quota.md) · [한국어](../ko/quota.md) · [Español](../es/quota.md) · [繁體中文](../zh-TW/quota.md) · [Français](../fr/quota.md) · [Русский](../ru/quota.md)
 

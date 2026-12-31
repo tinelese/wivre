@@ -1,0 +1,180 @@
+<p align="center">
+  <img src="frontend/public/wivre-mark.png" width="82" alt="">
+</p>
+
+<h1 align="center">Wivre</h1>
+
+<p align="center">Una puerta de enlace de IA que puedes alojar en tu propia infraestructura y compartir con tu equipo.</p>
+
+<p align="center" class="languages">
+  <a href="README.md" lang="en">English</a>&nbsp;·
+  <a href="README.zh-CN.md" lang="zh-CN">简体中文</a>&nbsp;·
+  <a href="README.ja-JP.md" lang="ja">日本語</a>&nbsp;·
+  <a href="README.ko-KR.md" lang="ko">한국어</a>&nbsp;·
+  <a href="README.es-ES.md" lang="es" aria-current="true"><strong>Español</strong></a>&nbsp;·
+  <a href="README.zh-TW.md" lang="zh-TW">繁體中文</a>&nbsp;·
+  <a href="README.fr-FR.md" lang="fr">Français</a>&nbsp;·
+  <a href="README.ru-RU.md" lang="ru">Русский</a>
+</p>
+
+<p align="center" class="actions">
+  <a href="https://github.com/tinelese/wivre/releases"><strong>Descargar la beta</strong></a>&nbsp;·
+  <a href="docs/es/index.md">Leer la guía</a>&nbsp;·
+  <a href="docs/es/deploy.md">Desplegar en un servidor</a>&nbsp;·
+  <a href="docs/es/extensions.md">Crear una extensión</a>
+</p>
+
+<p align="center" class="deploy">
+  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="Desplegar Wivre en Render con Docker" height="40"></a>
+  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="Abrir compose.yaml para ejecutar Docker Compose en local" height="40"></a>
+</p>
+
+<p align="center"><small>Render usa el archivo <a href="render.yaml">render.yaml</a> de la rama predeterminada. Revisa los planes del servicio web y de PostgreSQL y aprueba el despliegue. Pueden aplicarse cargos. Para ejecutar Wivre en local, usa Docker Compose. · <a href="docs/es/deploy.md">Dónde encontrar el código de configuración</a></small></p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-es-overview-dark.png">
+    <img src="docs/assets/showcase-es-overview-light.png" alt="Espacio de trabajo del equipo en Wivre con las últimas solicitudes, un fallo y la dirección de conexión para los clientes." width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  De las tres solicitudes enviadas a un proveedor simulado, dos se completaron con éxito. Puedes abrir la que falló desde la vista general.<br>
+  <a href="docs/assets/showcase-es-overview-light.png">Ver original en modo claro</a> · <a href="docs/assets/showcase-es-overview-dark.png">Ver original en modo oscuro</a>
+</p>
+
+Accede a las API de OpenAI, Anthropic y Gemini desde una misma puerta de enlace. Configura cada proveedor una sola vez y asigna una clave de proyecto a cada herramienta. Si falla una solicitud, puedes ver qué canales probó Wivre y en qué orden. [Explora el ejemplo](docs/es/gateway.md).
+
+La consola está disponible en inglés y chino simplificado. Las capturas muestran la interfaz en inglés con datos de ejemplo.
+
+## Dónde ejecutar Wivre
+
+| Plataforma | Primeros pasos |
+|---|---|
+| **Escritorio** | [Windows x64, macOS universal y Linux x64](docs/es/install.md) · Ejecuta Wivre en local o administra una puerta de enlace remota por HTTPS. |
+| **Android** | [Elige un APK](docs/es/install.md) para Android 7.0 o posterior. Ejecuta Wivre en el teléfono o administra una puerta de enlace remota. |
+| **Terminal** | [CLI para Linux, macOS y Windows](docs/es/cli.md) · Inicia el servicio o consulta una puerta de enlace desde un script. |
+| **Servidor** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
+
+**Beta 28** · [Paquetes y SHA-256](https://github.com/tinelese/wivre/releases) · [Cambios](CHANGELOG.md) · [Alcance de las pruebas](WIVRE-STATUS.md)
+
+Para leer el manual sin conexión, descarga `wivre-manual-1.0.0-beta28.zip` de la misma versión, extrae todo el contenido y abre `index.html`.
+
+> **Antes de instalar.** Esta guía corresponde a `v1.0.0-beta28`. Comprueba las descargas con el archivo `SHA256SUMS` de la misma versión. Los paquetes de escritorio y de la CLI no llevan la firma de producción del editor. La aplicación para macOS no está notarizada por Apple. En Android se usa un certificado de depuración y un perfil independiente para cada beta.
+
+> **Antes de actualizar, [haz una copia de seguridad de la aplicación y sus datos](docs/es/operations.md).** Al abrir una base de datos de una versión anterior de Wivre, el programa puede actualizarla. Para una instalación nueva, usa un perfil vacío. Wivre rechaza las bases de datos de AxonHub.
+
+## Inicia la puerta de enlace en local
+
+Elige una de las dos opciones. Ambas usan el puerto 8090. Tras el arranque, abre <http://127.0.0.1:8090/> y crea la cuenta del propietario antes de dar acceso a otros usuarios. Las aplicaciones de escritorio y Android usan de forma predeterminada `127.0.0.1:18090` en cada dispositivo.
+
+### Docker Compose
+
+Guarda [compose.yaml](deploy/compose.yaml) en un directorio exclusivo para Wivre. Una vez instalados Docker y Compose v2, inicia la puerta de enlace desde ese directorio y comprueba su estado.
+
+```sh
+docker compose up -d --wait
+docker compose exec wivre wivre doctor --json
+```
+
+Hasta que crees la cuenta del propietario, `isInitialized` puede indicar `false` aunque la puerta de enlace funcione correctamente.
+
+SQLite guarda los datos en el volumen `wivre_data`. Mantén el mismo nombre de proyecto de Compose y deja que una sola instancia escriba en la base de datos. Usa `docker compose down` para detener el servicio y conservar el volumen.
+
+La [imagen de GHCR](https://github.com/tinelese/wivre/pkgs/container/wivre) es compatible con `linux/amd64` y `linux/arm64`. Para una [instalación sin conexión](docs/es/deploy.md#instalación-sin-conexión), usa el archivo del contenedor y el de Compose de la misma versión.
+
+### Línea de comandos
+
+Descomprime el [paquete de la CLI](https://github.com/tinelese/wivre/releases) para tu plataforma. Con `wivre` en el `PATH`, ejecuta estos comandos en un directorio privado que acabes de crear.
+
+```sh
+wivre init
+wivre config validate
+wivre serve
+```
+
+La próxima vez, ejecuta `wivre serve` en el mismo directorio. Si ya tienes una puerta de enlace, omite la inicialización y asigna a `WIVRE_URL` su URL raíz sin `/v1`. Usa HTTPS para las conexiones remotas.
+
+## Conecta un proveedor y crea una clave
+
+Abre **Providers**, añade una cuenta y elige un método de autenticación compatible con el proveedor. Selecciona un modelo disponible para esa cuenta, guarda el canal y actívalo.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-es-channels-dark.png">
+    <img src="docs/assets/showcase-es-channels-light.png" alt="Configuración de proveedores y canales de Wivre para conectar una cuenta y seleccionar modelos." width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  El canal vincula la cuenta del proveedor con los modelos que tiene disponibles. Guarda las credenciales del proveedor solo en el canal.<br>
+  <a href="docs/assets/showcase-es-channels-light.png">Ver original en modo claro</a> · <a href="docs/assets/showcase-es-channels-dark.png">Ver original en modo oscuro</a>
+</p>
+
+Cambia al proyecto que vas a usar. En **API Keys**, crea una clave de proyecto para cada cliente y entrega a cada uno únicamente su propia clave.
+
+## Envía tu primera solicitud
+
+Si usas Docker, instala primero la CLI en el equipo anfitrión. En otro terminal, [asigna la clave del proyecto a `WIVRE_API_KEY` de forma segura](docs/es/clients.md). Ejecuta los comandos de uno en uno. Elige en la lista de `wivre models` un modelo compatible con Chat Completions. Sustituye `MODEL_ID` por su identificador exacto y escribe un mensaje breve cuando se te pida.
+
+> **Consulta primero las tarifas del proveedor.** Tanto las pruebas como las solicitudes reales pueden generar cargos.
+
+```sh
+wivre models
+wivre ask --model MODEL_ID
+wivre usage --json
+```
+
+Abre **Connect a client** en la vista general para copiar la configuración. Si la puerta de enlace se aloja en una subruta, conserva ese prefijo en la URL. [Ejemplos de configuración por cliente](docs/es/clients.md).
+
+| Cliente | URL base de la puerta de enlace local |
+|---|---|
+| Wivre CLI · Claude Code | `http://127.0.0.1:8090` |
+| Codex · OpenAI SDK · Cursor | `http://127.0.0.1:8090/v1` |
+| Gemini REST | `http://127.0.0.1:8090/v1beta` |
+
+## Sigue una solicitud y comprueba el consumo
+
+En **Requests**, abre una solicitud para ver qué canales probó Wivre, cuánto duró cada intento y qué respuesta se guardó, si la hay. En **Gateway usage**, selecciona el mismo proyecto y periodo para comparar las solicitudes con los registros de consumo.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-es-usage-dark.png">
+    <img src="docs/assets/showcase-es-usage-light.png" alt="Consumo de la puerta de enlace para tres solicitudes, dos respuestas correctas y dos registros que suman 120 tokens." width="100%">
+  </picture>
+</p>
+
+<p align="center">
+  Solo las dos solicitudes que se completaron con éxito registraron consumo. A razón de 60 tokens cada una, suman 120 tokens.<br>
+  <a href="docs/assets/showcase-es-usage-light.png">Ver original en modo claro</a> · <a href="docs/assets/showcase-es-usage-dark.png">Ver original en modo oscuro</a>
+</p>
+
+`wivre usage --json` muestra el consumo acumulado de la clave actual. El campo `request_count` indica el número de registros de consumo. Si falta la tarifa, el coste se desconoce. Si solo algunos registros tienen tarifa, se muestra el subtotal de esos registros. [Cómo se contabilizan las solicitudes y los costes](docs/es/gateway.md).
+
+## Guías y referencias
+
+| Tarea | Recursos |
+|---|---|
+| Administrar la puerta de enlace | [Enrutamiento y precios](docs/es/gateway.md) · [Almacenamiento](STORAGE.md) · [Recuperación](RECOVERY.md) |
+| Ampliar las funciones de un proveedor | [Primer paquete](docs/es/extensions.md) · [Cuotas del proveedor](docs/es/quota.md) · [Hooks y páginas](docs/es/sdk.md) · [Firma y publicación](docs/es/publishing.md) |
+| Conectar un cliente | [Rutas de la API](docs/es/reference.md) · [Guías detalladas en inglés](docs/en/advanced.md) |
+| Contribuir | [Guía del código fuente](docs/es/development.md) · [Compilación](BUILDING.md) · [Android](android/README.md) · [Informar de un problema](https://github.com/tinelese/wivre/issues/new/choose) · [Comunicar un problema de seguridad en privado](SECURITY.md) |
+
+## Star History
+
+<p align="center">Consulta la evolución de las estrellas de Wivre en GitHub con <a href="https://www.star-history.com/?repos=tinelese%2Fwivre&amp;type=date&amp;legend=top-left">Star History</a>.</p>
+
+<!-- live-chart -->
+<p align="center">
+  <a href="https://www.star-history.com/?repos=tinelese%2Fwivre&amp;type=date&amp;legend=top-left">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=tinelese/wivre&amp;type=date&amp;theme=dark&amp;legend=top-left">
+      <img src="https://api.star-history.com/chart?repos=tinelese/wivre&amp;type=date&amp;legend=top-left" alt="Evolución del número de estrellas de Wivre en GitHub por fecha." width="560">
+    </picture>
+  </a>
+</p>
+<!-- /live-chart -->
+
+## Créditos y licencias
+
+Wivre se desarrolla y mantiene de forma independiente a partir de [una copia del código fuente de AxonHub cuya versión está documentada](MODIFICATIONS.md). Para consultar los créditos originales y las licencias de cada componente, revisa [NOTICE](NOTICE), la [licencia principal](LICENSE), la [licencia del módulo LLM](llm/LICENSE) y los [avisos de terceros del frontend](frontend/THIRD-PARTY-NOTICES.md).

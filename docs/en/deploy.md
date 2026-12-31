@@ -6,6 +6,14 @@
 
 Wivre images are published to [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre) for `linux/amd64` and `linux/arm64`. Use a version tag for evaluation and pin the index digest for reproducible deployments. A beta never moves `latest`.
 
+## Deploy on Render
+
+[Open the Render blueprint](https://render.com/deploy?repo=https://github.com/tinelese/wivre), review the web service and PostgreSQL plans, then approve the deployment. Render builds the default branch using [render.yaml](../../render.yaml). Automatic redeployment is off. The database accepts internal connections only.
+
+Open the web service’s **Environment** tab in Render. Copy the generated `WIVRE_SETUP_CODE` and enter it on the Wivre setup page to create the owner. Keep it private. It is separate from the owner password. If you run Compose, this field only appears when you supply the variable.
+
+Treat the [free plan](https://render.com/docs/free) as a trial. The database expires after 30 days. Back up or upgrade before then. The web service can sleep when idle, and local file changes do not survive redeployment.
+
 ## Start with SQLite
 
 Save [compose.yaml](../../deploy/compose.yaml) to a dedicated directory on a host with Docker and Compose v2. Run the following commands there. The file includes the console, health check and a persistent named volume.
@@ -28,7 +36,7 @@ The host binds to loopback. Inside the container Wivre listens on `0.0.0.0:8090`
 If the host cannot reach GHCR, download `compose.yaml`, `SHA256SUMS` and the matching container archive from the [same release](https://github.com/tinelese/wivre/releases). Verify the archive and Compose file before transferring them. Replace `ARCH` with `amd64` or `arm64` for the Docker host. For a fresh SQLite deployment, run these commands in the directory containing both files.
 
 ```sh
-docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -51,7 +59,7 @@ Set `WIVRE_SERVER_BASE_PATH=/studio` for a deployment under `/studio`. Keep the 
 ## Pin and upgrade
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta27
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
 ```
 
 In the Compose project’s `.env` file, set `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`. Replace `DIGEST` with the entire top-level `Digest`, including `sha256:` once. Back up the instance. In the same Compose project, pull and recreate the gateway, then check owner login, models and one historical request. Keep the previous digest with the pre-upgrade snapshot. See [Backup and recovery](operations.md).

@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre ガイド](index.md)  /  06
+**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  06
 
 [English](../en/operations.md) · [简体中文](../zh/operations.md) · **日本語** · [한국어](../ko/operations.md) · [Español](../es/operations.md) · [繁體中文](../zh-TW/operations.md) · [Français](../fr/operations.md) · [Русский](../ru/operations.md)
 

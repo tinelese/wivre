@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [v1.0.0-beta27](https://github.com/tinelese/wivre/releases)
+**[Wivre](../../README.ko-KR.md)**  /  [v1.0.0-beta28](https://github.com/tinelese/wivre/releases)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · **한국어** · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 

@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Руководство по Wivre](index.md)  /  02
+**[Wivre](../../README.ru-RU.md)**  /  [Руководство по Wivre](index.md)  /  02
 
 [English](../en/cli.md) · [简体中文](../zh/cli.md) · [日本語](../ja/cli.md) · [한국어](../ko/cli.md) · [Español](../es/cli.md) · [繁體中文](../zh-TW/cli.md) · [Français](../fr/cli.md) · **Русский**
 
@@ -71,7 +71,7 @@ wivre version --check --json
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
 
 Без сети укажите в `WIVRE_ARTIFACT_DIR` папку с исходным архивом CLI и файлом `SHA256SUMS` того же выпуска. Задайте версию явно. Используйте `start`, `stop` и `restart` из той же папки. Перед `upgrade` остановите экземпляр и создайте [резервную копию](operations.md). Во всех командах сохраняйте те же переменные каталогов.
 

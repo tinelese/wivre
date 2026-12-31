@@ -1,4 +1,4 @@
-**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  02
+**[Wivre](../../README.zh-TW.md)**  /  [Wivre 使用指南](index.md)  /  02
 
 [English](../en/cli.md) · [简体中文](../zh/cli.md) · [日本語](../ja/cli.md) · [한국어](../ko/cli.md) · [Español](../es/cli.md) · **繁體中文** · [Français](../fr/cli.md) · [Русский](../ru/cli.md)
 
@@ -71,7 +71,7 @@ wivre version --check --json
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
 
 離線操作時，請將 `WIVRE_ARTIFACT_DIR` 指向存放 CLI 原始壓縮檔與同版 `SHA256SUMS` 的目錄，並指定版本。請使用同目錄下的 `start`、`stop`、`restart`。執行 `upgrade` 前先停止該執行個體並[備份](operations.md)。各步驟使用相同的目錄變數。
 

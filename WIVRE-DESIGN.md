@@ -3,11 +3,11 @@
 [Current guide](docs/en/gateway.md) · [简体中文操作指南](docs/zh/gateway.md) · [Installation](docs/en/install.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/gateway-overview-dark.png">
-  <img src="docs/assets/gateway-overview-light.png" alt="Wivre workspace with today’s activity and recent requests" width="100%">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-en-overview-dark.png">
+  <img src="docs/assets/showcase-en-overview-light.png" alt="Wivre workspace with today’s activity and recent requests" width="100%">
 </picture>
 
-The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52894163817) shows three requests to a synthetic provider. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. Select a date range before comparing a chart with a total.
+The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52978488727) shows three requests to a synthetic provider. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
 
 | Task | Where to begin |
 |---|---|
@@ -16,7 +16,9 @@ The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52894163817
 | Inspect a provider balance | **Provider quotas** shows the account and endpoint for each [extension query](docs/en/quota.md). |
 | Manage stored data | **Storage & cleanup** separates capture, retention and storage location. [Back up before removing data](docs/en/operations.md). |
 
-[Earlier Windows installer motion](docs/beta26/setup-flow.mp4) · [Folder chooser](docs/beta26/setup-browse.png) · [Tablet](docs/beta26/tablet-workspace-wide.png)
+The Windows installer uses the system folder picker. It returns the selected path to the original installer and appends a single Wivre folder when needed. The colored foreground and Windows Composition surface have separate clips. The installer never reads desktop pixels. [How to check transmission and blur](BUILDING.md).
+
+[Earlier Windows installer motion](docs/beta26/setup-flow.mp4) · [Previous custom folder chooser](docs/beta26/setup-browse.png) · [Tablet](docs/beta26/tablet-workspace-wide.png)
 
 <details>
 <summary>Screenshots and design history · 历史截图与设计评审</summary>

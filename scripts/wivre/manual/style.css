@@ -35,16 +35,18 @@ a:hover { text-decoration-thickness: .12em }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: .15rem }
 header { border-bottom: 1px solid var(--line) }
 header > div,.shell { max-width: 84rem; padding-inline: clamp(1rem,4vw,4rem); margin: auto }
-header > div { min-height: 4.5rem; display:flex; align-items:center; gap: 1rem }
+header > div { min-height: 4.5rem; display:flex; align-items:center; gap: 1rem; flex-wrap:wrap }
 header a,.languages a,nav a { text-decoration:none; color: inherit }
 .brand { display:inline-flex; gap: .55rem; font-size: 1.23rem; font-weight: 710; letter-spacing:-.04em; align-items:center }
 .brand img { width:2.35rem; height:2.35rem; object-fit:contain }
 .version,.source { color:var(--muted); font-size:.82rem; font-variant-numeric:tabular-nums }
-.source { margin-inline-start:auto }
+.directory-link { margin-inline-start:auto; font-size:.9rem; font-weight:600; padding-block:.55rem }
 header a:hover,.languages a:hover, nav a:hover { color:var(--brand); text-decoration: underline }
 .shell { display:grid; grid-template-columns: minmax(14rem,17rem) minmax(0,1fr); gap:clamp(2rem,6vw,6rem); align-items:start }
 aside { padding:2rem .9rem 2rem 0; border-right:1px solid var(--line); position: sticky; top: 0; max-height:100vh; overflow:auto; scrollbar-width:thin }
 summary, .toc { font-weight:630; font-size:.93rem; padding:.5rem .65rem }
+.project { display:block; font-size:.95rem; padding:.65rem; border-radius:.5rem; margin-bottom:.75rem }
+.project[aria-current] { font-weight:650; background:var(--tint); text-decoration:none }
 summary { cursor:pointer }
 nav { font-size:.91rem; line-height:1.45; display:grid; gap:.14rem }
 nav a { display:flex; align-items:baseline; gap:.84rem; padding:.61rem .65rem; border-radius:.5rem; min-height:2.65rem; overflow-wrap:anywhere }
@@ -55,7 +57,7 @@ nav span { min-width:0 }
 nav a[aria-current] b { color:inherit }
 main { min-width:0; padding:2.05rem 0 5rem; max-width:53rem }
 .small { display:none }
-.languages { display:flex; flex-wrap:wrap; gap:.4rem 1rem; align-items:center; font-size:.83rem; color:var(--muted); margin-bottom:2.4rem }
+.languages { display:flex; flex-wrap:wrap; gap:.4rem 1rem; align-items:center; justify-content:center; font-size:.9rem; color:var(--muted); margin-bottom:2.4rem }
 .languages a { padding-block:.3rem; border-bottom:2px solid transparent }
 .languages [aria-current] { font-weight:650; border-color:var(--accent); color:var(--ink) }
 article { overflow-wrap:anywhere }
@@ -70,6 +72,19 @@ hr { margin-block:2.3rem 1.4rem; border:0; border-top:1px solid var(--line) }
 img { max-width:100%;height:auto }
 article img { display:block; border-radius:.8rem; margin:1.7rem auto }
 picture img { border:1px solid var(--line) }
+.readme [align="center"] { text-align:center; text-wrap:balance }
+.readme p:first-child img { margin:.25rem auto 1rem }
+.readme .languages { display:block; line-height:2; margin:.8rem auto }
+.readme .languages a { display:inline-block; margin-inline:.14rem; padding-block:.1rem }
+.readme .actions a { display:inline-block; margin-inline:.23rem; padding-block:.28rem }
+.readme .deploy { margin-bottom:.6rem }
+.readme .deploy a { display:inline-block; vertical-align:middle }
+.readme .deploy img { margin:0; border-radius:0 }
+.readme .deploy + p { color:var(--muted); margin-top:.45rem; line-height:1.45 }
+.readme p:has(> picture) { margin-bottom:.55rem }
+.readme picture img { margin-bottom:0 }
+.readme p:has(> picture) + p { margin-top:.5rem; color:var(--muted); font-size:.92rem }
+.readme p:has(> picture) + p a { display:inline-block; padding-block:.3rem }
 blockquote { margin:1.6rem 0; padding:.15rem 1.15rem; background:var(--tint); border-inline-start:.22rem solid var(--accent) }
 ul,ol { padding-inline-start:1.45em }
 li { padding-inline-start:.2em; margin-bottom:.55em }
@@ -89,7 +104,11 @@ td:first-child { min-width:6.4rem }
   aside { display:none }
   .small { display:block; border-bottom:1px solid var(--line); padding-bottom:.6rem; margin-bottom:1rem }
   .small summary { padding-inline:0 }
-  header > div { min-height:3.8rem; gap:.55rem }
+  header > div { min-height:3.8rem; gap:.05rem .55rem }
+  .brand { font-size:1.05rem; gap:.4rem }
+  .brand img { width:2rem; height:2rem }
+  .directory-link { font-size:.85rem }
+  .source { display:none }
   .version { font-size:.76rem }
   .languages { font-size:.83rem; margin-bottom:1.7rem; gap:.3rem 1.15rem }
   .languages a { padding-block:.45rem }
@@ -97,20 +116,24 @@ td:first-child { min-width:6.4rem }
   main { padding-top:.5rem; margin:auto }
   th,td { padding:.65rem .38rem }
   article img { border-radius:.45rem }
-  .directory table, .directory tbody { display:block }
-  .directory thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
-  .directory tr { display:flex; align-items:baseline; flex-wrap:wrap; gap:.2rem .9rem; padding:.65rem .25rem; border-top:1px solid var(--line) }
-  .directory tr:first-child { border-top:0 }
-  .directory td { border:none; padding:0 }
-  .directory td:first-child { flex:1 1 100%; font-weight:650; font-size:1.07rem }
-  .directory td a { display:inline-block; padding:.42rem 0 }
+  .readme .languages a { padding-block:.38rem }
+  .readme .deploy img { width:min(43vw,154px) }
+  .readme .actions a { padding-block:.42rem }
+  :is(.directory,.readme) :is(table,tbody) { display:block }
+  :is(.directory,.readme) thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  :is(.directory,.readme) tr { display:flex; align-items:baseline; flex-wrap:wrap; gap:.2rem .9rem; padding:.65rem .25rem; border-top:1px solid var(--line) }
+  :is(.directory,.readme) tr:first-child { border-top:0 }
+  :is(.directory,.readme) td { border:none; padding:0; min-width:0 }
+  :is(.directory,.readme) td:first-child { flex:1 1 100%; font-weight:650; font-size:1.07rem }
+  :is(.directory,.readme) td a { display:inline-block; padding:.42rem 0 }
 }
 @media print {
   :root { color-scheme:light; font-size:11pt; --paper:white; --ink:black; --muted:#333; --line:#ccc; --brand:#511; --code:#eee }
-  .languages,aside,.small,.source { display:none }
+  .languages,.readme .languages,aside,.small,.source,.directory-link { display:none }
   .shell { display:block }
   main { max-width:none }
   pre { white-space:pre-wrap; word-break:break-all; background:white; color:black }
   h1,h2,h3 { break-after:avoid }
-  tr,pre,picture { break-inside:avoid }
+  tr,pre,picture,.readme p:has(> picture) { break-inside:avoid }
+  .readme p:has(> picture) { break-after:avoid }
 }

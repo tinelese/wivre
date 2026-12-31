@@ -1,10 +1,18 @@
-**[Wivre](../../README.md)**  /  [Руководство по Wivre](index.md)  /  03
+**[Wivre](../../README.ru-RU.md)**  /  [Руководство по Wivre](index.md)  /  03
 
 [English](../en/deploy.md) · [简体中文](../zh/deploy.md) · [日本語](../ja/deploy.md) · [한국어](../ko/deploy.md) · [Español](../es/deploy.md) · [繁體中文](../zh-TW/deploy.md) · [Français](../fr/deploy.md) · **Русский**
 
 # Развёртывание в Docker и Kubernetes
 
 Образы Wivre для `linux/amd64` и `linux/arm64` публикуются в [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre). Для знакомства используйте тег версии. Для воспроизводимого развёртывания закрепите дайджест индекса платформ. Выпуск бета-версии не меняет тег `latest`.
+
+## Развёртывание на Render
+
+[Откройте страницу Render](https://render.com/deploy?repo=https://github.com/tinelese/wivre), проверьте тарифы веб-сервиса и PostgreSQL и подтвердите развёртывание. Render собирает приложение по [render.yaml](../../render.yaml) из ветки по умолчанию. Автоматическое развёртывание отключено. База данных принимает только внутренние подключения.
+
+В настройках веб-сервиса Render откройте **Environment** и скопируйте автоматически созданное значение `WIVRE_SETUP_CODE`. Введите его на странице первоначальной настройки Wivre, чтобы создать учётную запись владельца. Храните код в тайне и задайте для учётной записи отдельный пароль. В Compose поле появляется только при заданной переменной.
+
+[Бесплатный тариф](https://render.com/docs/free) подходит для пробного запуска. Срок работы базы данных составляет 30 дней. Заранее сделайте резервную копию или смените тариф. При простое веб-сервис может переходить в спящий режим. Повторное развёртывание удаляет изменения локальных файлов.
 
 ## Быстрый запуск с SQLite
 
@@ -28,7 +36,7 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 Если на сервере нет доступа к GHCR, скачайте `compose.yaml`, `SHA256SUMS` и архив образа со [страницы одного и того же выпуска](https://github.com/tinelese/wivre/releases). Сверьте контрольные суммы архива и файла Compose перед переносом на сервер. Вместо `ARCH` подставьте `amd64` или `arm64` в зависимости от архитектуры хоста Docker. Для новой установки с SQLite выполните команды в каталоге с обоими файлами.
 
 ```sh
-docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -51,7 +59,7 @@ docker compose -f docker-compose.yml exec wivre wivre doctor --json
 ## Фиксация версии и обновление
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta27
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
 ```
 
 В файле `.env` проекта Compose укажите `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`. Вместо `DIGEST` вставьте всё значение поля `Digest` верхнего уровня с одним префиксом `sha256:`. Создайте резервную копию, загрузите образ и пересоздайте шлюз в том же проекте Compose. Проверьте вход владельца, список моделей и один старый запрос. Сохраните прежний дайджест вместе со снимком до обновления. См. раздел «[Резервное копирование и восстановление](operations.md)».
