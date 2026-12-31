@@ -8,6 +8,8 @@
 #include <commctrl.h>
 #include <dwmapi.h>
 #include <roapi.h>
+#include <VersionHelpers.h>
+#include <dxgi1_2.h>
 #include <DispatcherQueue.h>
 #include <d2d1effects.h>
 #include <windows.graphics.effects.interop.h>
@@ -79,9 +81,43 @@ struct Gaussian : winrt::implements<Gaussian,fx::IGraphicsEffect,
     comp::CompositionEffectSourceParameter source{L"Desktop"};
 };
 
+// Server can acknowledge the host brush yet return a uniform dark color.
+// Preserve the full, measured foreground transmission on that platform,
+// on remote desktops and with a software-only display driver.
+bool localDesktop() noexcept {
+    if (IsWindowsServer() || GetSystemMetrics(SM_REMOTESESSION)) return false;
+    winrt::com_ptr<IDXGIFactory1> factory;
+    if (FAILED(CreateDXGIFactory1(IID_PPV_ARGS(factory.put())))) return false;
+    for (UINT i=0;;++i) {
+        winrt::com_ptr<IDXGIAdapter1> adapter;
+        if (FAILED(factory->EnumAdapters1(i,adapter.put()))) return false;
+        DXGI_ADAPTER_DESC1 description{};
+        if (FAILED(adapter->GetDesc1(&description)) || (description.Flags&DXGI_ADAPTER_FLAG_SOFTWARE)) continue;
+        winrt::com_ptr<IDXGIOutput> output;
+        if (SUCCEEDED(adapter->EnumOutputs(0,output.put()))) return true;
+    }
+}
+
+void clipFrost(comp::Compositor const& compositor,comp::SpriteVisual const& face,
+               comp::CompositionBrush const& source,LONG width,LONG height) {
+    float scale=static_cast<float>(width)/608.0f;
+    auto geometry=compositor.CreateRoundedRectangleGeometry();
+    geometry.Size({static_cast<float>(width),static_cast<float>(height)});
+    // This arc stays inside the continuous Wivre shoulder even when
+    // the window manager ignores a region on a backdrop surface.
+    geometry.CornerRadius({36.0f*scale,36.0f*scale});
+    face.Clip(compositor.CreateGeometricClip(geometry));
+    face.Size(geometry.Size());
+    auto effect=compositor.CreateEffectFactory(winrt::make<Gaussian>(8.0f*scale)).CreateBrush();
+    effect.SetSourceParameter(L"Desktop",source);
+    face.Brush(effect);
+    // Retain some direct light if the OS briefly suspends host sampling.
+    face.Opacity(.75f);
+}
+
 class Glass {
     HWND root, panel{};
-    bool initialized{}, busy{}, suspended{};
+    bool initialized{}, busy{}, suspended{}, active{true};
     sys::DispatcherQueueController dispatcher{nullptr};
     comp::Compositor compositor{nullptr};
     comp::Desktop::DesktopWindowTarget target{nullptr};
@@ -108,9 +144,6 @@ class Glass {
         check_hresult(interop->CreateDesktopWindowTarget(panel,FALSE,
             reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget**>(winrt::put_abi(target))));
         face=compositor.CreateSpriteVisual();
-        // Windows can temporarily suspend host sampling (e.g. during a
-        // desktop transition). Keep a little direct light in the material.
-        face.Opacity(.86f);
         target.Root(face);
     }
 
@@ -121,17 +154,7 @@ class Glass {
             if (outline) DeleteObject(outline);
             throw winrt::hresult_error(E_FAIL);
         }
-        float scale=static_cast<float>(width)/608.0f;
-        auto geometry=compositor.CreateRoundedRectangleGeometry();
-        geometry.Size({static_cast<float>(width),static_cast<float>(height)});
-        // This arc stays inside the continuous Wivre shoulder even when
-        // the window manager ignores a region on a backdrop surface.
-        geometry.CornerRadius({36.0f*scale,36.0f*scale});
-        face.Clip(compositor.CreateGeometricClip(geometry));
-        face.Size(geometry.Size());
-        auto effect=compositor.CreateEffectFactory(winrt::make<Gaussian>(8.0f*scale)).CreateBrush();
-        effect.SetSourceParameter(L"Desktop",compositor.CreateHostBackdropBrush());
-        face.Brush(effect);
+        clipFrost(compositor,face,compositor.CreateHostBackdropBrush(),width,height);
         size={width,height};
     }
 
@@ -155,17 +178,21 @@ class Glass {
         initialized=false;
     }
     void update() {
-        if (suspended || !GetPropW(root,L"WivreTransmission") || !GetPropW(root,L"WivreRegion") ||
+        if (!active || suspended || !GetPropW(root,L"WivreTransmission") || !GetPropW(root,L"WivreRegion") ||
             !IsWindowVisible(root) || IsIconic(root) || GetSystemMetrics(SM_REMOTESESSION)) {
             hide();
             return;
         }
         if (!panel) {
-            prepare();
-            if (!winrt::Windows::UI::ViewManagement::UISettings().AdvancedEffectsEnabled()) {
+            if (!localDesktop()) {
                 suspend();
                 return;
             }
+            prepare();
+        }
+        if (!winrt::Windows::UI::ViewManagement::UISettings().AdvancedEffectsEnabled()) {
+            suspend();
+            return;
         }
         RECT r{};
         check_bool(GetWindowRect(root,&r));
@@ -182,13 +209,14 @@ public:
         suspended=true;
         hide();
     }
+    void activate(bool enabled) noexcept {
+        active=enabled;
+        sync(false);
+    }
     void sync(bool settings) noexcept {
         if (busy) return;
         busy=true;
-        if (settings) {
-            release();
-            suspended=false;
-        }
+        if (settings) suspended=false;
         try { update(); } catch (...) {
             // A missing API, restricted desktop or an unavailable effect
             // leaves the original rounded, lightly transmitting window.
@@ -218,7 +246,10 @@ LRESULT CALLBACK watch(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR id,DWORD_PTR d
     case WM_SHOWWINDOW:
         if (w) glass->sync(true);
         break;
-    case WM_ACTIVATEAPP: case WM_WINDOWPOSCHANGED: case WM_SIZE: case WM_ENABLE:
+    case WM_ACTIVATEAPP:
+        glass->activate(w!=0);
+        break;
+    case WM_WINDOWPOSCHANGED: case WM_SIZE: case WM_ENABLE:
         glass->sync(false);
         break;
     }

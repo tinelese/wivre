@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Compile the x86 Composition layer with the Windows SDK
         shell: pwsh
-        run: ./scripts/wivre/windows/build-glass.ps1 -Destination "$env:RUNNER_TEMP/wivre-glass"
+        run: ./scripts/wivre/windows/build-glass.ps1 -Probe -Destination "$env:RUNNER_TEMP/wivre-glass"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: windows-glass-${{ github.sha }}
