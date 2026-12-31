@@ -78,7 +78,7 @@ func NewLoader() (Config, *Loader, error) {
 		log.Warn(context.Background(), "Config `cache.redis.addr` Deprecated: Use `cache.redis.addrs` instead.")
 	}
 
-	log.Debug(context.Background(), "Config loaded successfully", log.Any("config", cfg))
+	log.Debug(context.Background(), "Config loaded successfully", log.String("file", configFile))
 
 	return cfg, &Loader{configFile: configFile}, nil
 }
@@ -227,6 +227,10 @@ func unmarshal(v *viper.Viper) (Config, error) {
 
 	return config, nil
 }
+
+// Inspect loads the same effective configuration as the server, without
+// registering a global config path or emitting logs into the CLI output.
+func Inspect(path string) (Config, string, error) { return loadConfig(path) }
 
 // Load loads configuration from YAML file and environment variables.
 // This is a convenience function for CLI subcommands that only need a

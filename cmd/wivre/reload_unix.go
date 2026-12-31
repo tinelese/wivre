@@ -21,6 +21,9 @@ func reloadRunningServer(pidFile string) error {
 		return fmt.Errorf("invalid PID in %s: %w", pidFile, err)
 	}
 
+	if pid <= 1 || pid == os.Getpid() {
+		return fmt.Errorf("invalid server PID in %s", pidFile)
+	}
 	process, err := os.FindProcess(pid)
 	if err != nil {
 		return fmt.Errorf("find process %d: %w", pid, err)
