@@ -58,6 +58,7 @@ export function DataTableToolbar<TData>({
           <Button type='button' variant='outline' aria-expanded={advanced} onClick={() => setAdvanced(!advanced)} data-testid='channel-filters'>
             <IconAdjustmentsHorizontal aria-hidden='true' />{t('channels.filters.open')}{extra > 0 && <span>{extra}</span>}
           </Button>
+          <DataTableViewOptions table={table} />
         </div>
       </div>
       {advanced && (
@@ -68,7 +69,6 @@ export function DataTableToolbar<TData>({
             </Button>
             <ChannelFacets table={table} />
             <ListOrder table={table} fields={['createdAt','name','status','provider','orderingWeight','updatedAt']}/>
-            <DataTableViewOptions table={table} />
             {(isFiltered || showErrorOnly || selectedTypeTab !== 'all') && (
               <Button variant='ghost' onClick={onClearFilters}>
                 {t('common.filters.reset')}<Cross2Icon />

@@ -14,7 +14,7 @@ function load(source) {
   return import('data:text/javascript;base64,' + Buffer.from(outputText).toString('base64'));
 }
 
-const { channelListLayout } = await load(read('./channel-list-layout.ts'));
+const { channelColumnOrder, channelListLayout } = await load(read('./channel-list-layout.ts'));
 const { planInlineEdit, withSavedField } = await load(
   read('../utils/ordering-weight.ts') + '\n' + read('./channel-inline-edit.ts').replace(/^import .*;$/gm, '')
 );
@@ -104,4 +104,21 @@ test('inline ordering weights use the same integer limits as bulk edits', () => 
   assert.equal(planInlineEdit({ ...channel, orderingWeight: 48 }, 'orderingWeight', { original: '21', value: '021' }).kind, 'unchanged');
   assert.deepEqual(update('0').variables.input, { orderingWeight: 0 });
   assert.deepEqual(update('100').variables.input, { orderingWeight: 100 });
+});
+
+test('saved order keeps new fields and prioritizes the chosen fields before wrapping', () => {
+  assert.deepEqual(channelColumnOrder({ invalid: true }), []);
+  assert.deepEqual(channelColumnOrder(['status', 'action', 'name', 'missing']), []);
+  const order = channelColumnOrder(['remark', 'unknown', 'tools', 'remark', 'select']);
+  assert.deepEqual(order.slice(0,2), ['remark', 'tools']);
+  assert.deepEqual([...order].sort(), [...optional].sort());
+  const wide = channelListLayout([...required, ...optional], 140, false, order);
+  assert.deepEqual(wide.main, ['name','status', ...order, 'action']);
+  const compact = channelListLayout([...required, ...optional], 21, true, order);
+  assert.deepEqual(compact.extra, order);
+  const tight = channelListLayout([...required, ...optional], 39, false, order);
+  assert.equal(tight.main[2], 'remark');
+  assert.equal(tight.main.at(-1), 'action');
+  assert.deepEqual(channelListLayout([...required,'tools','health'], 100, false, order).main,
+    ['name','status','tools','health','action']);
 });

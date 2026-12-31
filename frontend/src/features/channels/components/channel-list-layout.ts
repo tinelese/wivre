@@ -21,7 +21,18 @@ const priority: ChannelListField[] = [
   'health', 'orderingWeight', 'remark', 'supportedModels', 'endpointProtocols', 'tools', 'provider', 'tags', 'proxy', 'createdAt',
 ];
 
-export function channelListLayout(visible: readonly string[], width: number, touch: boolean) {
+export const channelOptionalFields = displayOrder.filter((id) => id !== 'name' && id !== 'status' && id !== 'action');
+
+// Saved preferences may predate a new column. Ignore stale and duplicate
+// IDs, keep the fixed controls in place, then append any new fields.
+export function channelColumnOrder(value: unknown): ChannelListField[] {
+  if (!Array.isArray(value)) return [];
+  const saved = [...new Set(value)].filter((id): id is typeof channelOptionalFields[number] => channelOptionalFields.includes(id));
+  if (saved.length === 0) return [];
+  return [...saved, ...channelOptionalFields.filter((id) => !saved.includes(id))];
+}
+
+export function channelListLayout(visible: readonly string[], width: number, touch: boolean, order: readonly string[] = []) {
   const shown = new Set(visible);
   const compact = width < 36;
   const primary = new Set<ChannelListField>(['name', 'status']);
@@ -37,7 +48,9 @@ export function channelListLayout(visible: readonly string[], width: number, tou
 
   // Both the sticky header and every row use the same plan. Tighten the
   // desktop spacing before moving extra fields into labelled pairs.
-  const eligible = priority.filter((id) => shown.has(id));
+  const custom = channelColumnOrder(order);
+  const display: ChannelListField[] = custom.length ? ['name', 'status', ...custom, 'action'] : displayOrder;
+  const eligible = (custom.length ? custom : priority).filter((id) => shown.has(id));
   const fields = [...primary, ...eligible];
   const available = width - 1.5;
   const preferred = fields.reduce((sum, id) => sum + minimum(id, false), (fields.length - 1) * 0.625);
@@ -52,8 +65,8 @@ export function channelListLayout(visible: readonly string[], width: number, tou
     room -= size;
   }
 
-  const main = displayOrder.filter((id) => primary.has(id));
-  const extra = displayOrder.filter((id) => id !== 'action' && !primary.has(id) && shown.has(id));
+  const main = display.filter((id) => primary.has(id));
+  const extra = display.filter((id) => id !== 'action' && !primary.has(id) && shown.has(id));
   const columns = compact ? 'minmax(0,1fr) auto' : main.map((id) => {
     const size = minimum(id, dense);
     const { grow } = tracks[id];
