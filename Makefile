@@ -104,24 +104,16 @@ e2e-backend-clean:
 
 # --- Migration Testing ---
 
-# Test database migration from a specific tag
-# Usage: make migration-test TAG=v0.1.0
+# Owner-dispatched, disposable GitHub Actions runs. Use PLAN=1 to preview commands.
+# Optional CANDIDATE_RUN is required for the 10 GiB history check.
 migration-test:
-	@if [ -z "$(TAG)" ]; then echo "Error: TAG is required. Usage: make migration-test TAG=v0.1.0"; exit 1; fi
-	@echo "Running migration test from $(TAG)..."
-	@./scripts/migration/migration-test.sh $(TAG)
+	@bash ./scripts/migration/migration-test.sh $(if $(filter 1,$(PLAN)),--plan)
 
-# Run migration tests for all recent stable versions
 migration-test-all:
-	@echo "Running migration tests for all versions..."
-	@./scripts/migration/migration-test-all.sh
+	@bash ./scripts/migration/migration-test-all.sh $(if $(filter 1,$(PLAN)),--plan)
 
-# Test migration across all supported database types
-# Usage: make migration-test-all-dbs TAG=v0.1.0
 migration-test-all-dbs:
-	@if [ -z "$(TAG)" ]; then echo "Error: TAG is required. Usage: make migration-test-all-dbs TAG=v0.1.0"; exit 1; fi
-	@echo "Running migration tests across all DBs from $(TAG)..."
-	@./scripts/migration/test-migration-all-dbs.sh $(TAG)
+	@bash ./scripts/migration/test-migration-all-dbs.sh $(if $(filter 1,$(PLAN)),--plan)
 
 # --- Data Syncing ---
 

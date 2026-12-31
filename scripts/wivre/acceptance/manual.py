@@ -66,7 +66,7 @@ def verify_manual():
     assert Path.cwd() == ROOT
     pages = guides()
     _, errors = check_links(pages | {Path(p) for p in TOP} | set(EXAMPLES.glob("*/README.md"))
-                            | {EXAMPLES / "README.md"})
+                            | {EXAMPLES / "README.md", Path("scripts/README.md"), Path("scripts/migration/MIGRATION_TEST.md")})
     primary = {}
     totals = Counter()
     for name in CHAPTERS:

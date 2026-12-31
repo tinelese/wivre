@@ -3676,7 +3676,10 @@ edited	scripts/cleanup-sqlite.sh	scripts/cleanup-sqlite.sh
 edited	scripts/e2e/E2E_QUICK_START.md	scripts/e2e/E2E_QUICK_START.md
 edited	scripts/e2e/e2e-backend.sh	scripts/e2e/e2e-backend.sh
 edited	scripts/e2e/e2e-test.sh	scripts/e2e/e2e-test.sh
+edited	scripts/migration/MIGRATION_TEST.md	scripts/migration/MIGRATION_TEST.md
+edited	scripts/migration/migration-test-all.sh	scripts/migration/migration-test-all.sh
 edited	scripts/migration/migration-test.sh	scripts/migration/migration-test.sh
+edited	scripts/migration/test-migration-all-dbs.sh	scripts/migration/test-migration-all-dbs.sh
 edited	scripts/realtime-smoke/main.go	scripts/realtime-smoke/main.go
 edited	scripts/release-download-notes.py	scripts/release-download-notes.py
 omitted	scripts/sync/.github_faq_state.json	-
