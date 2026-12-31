@@ -42,6 +42,11 @@ export WIVRE_IMAGE="$image" POSTGRES_IMAGE=postgres:17-alpine WIVRE_HOST_PORT=18
 DB_PASSWORD="$(openssl rand -hex 20)/?#%"
 export DB_PASSWORD
 for dialect in sqlite postgres; do
+    unset WIVRE_SETUP_CODE
+    if [[ $dialect == postgres ]]; then
+        WIVRE_SETUP_CODE=$(openssl rand -base64 32)
+        export WIVRE_SETUP_CODE
+    fi
     for step in first reopen; do
         export WIVRE_SERVER_BASE_PATH="" EXPECTED_BASE_PATH=""
         if [[ $dialect == postgres ]]; then export EXPECTED_BASE_PATH=/gateway; fi
@@ -68,7 +73,7 @@ for dialect in sqlite postgres; do
             docker exec "$id" test ! -e /data/wivre.db
         fi
         python3 - "$endpoint" "$scratch/$dialect" "$step" "$version" <<'PY'
-import json, os, secrets, sys, uuid, urllib.request, urllib.parse
+import json, os, secrets, sys, uuid, urllib.request, urllib.parse, urllib.error
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -102,12 +107,27 @@ path = urllib.parse.urljoin(prefix + "/", entries[0])
 assert path.startswith(prefix + "/assets/"), "module is outside the gateway mount path"
 asset = request(path[len(prefix):],raw=True)
 assert len(asset) > 1000 and b"<html" not in asset[:300].lower()
-assert bool(request("/admin/system/status")["isInitialized"]) == (not first)
+status = request("/admin/system/status")
+assert bool(status["isInitialized"]) == (not first)
+setup = os.environ.get("WIVRE_SETUP_CODE")
+assert bool(status.get("setupCodeRequired")) == bool(first and setup)
 email="compose@example.org"
 if first:
     password = secrets.token_hex(18)
-    request("/admin/system/initialize", {"ownerEmail": email, "ownerPassword": password,
-            "ownerFirstName": "Wivre", "ownerLastName": "QA", "brandName": "Wivre", "preferLanguage": "en"})
+    owner = {"ownerEmail": email, "ownerPassword": password, "ownerFirstName": "Wivre",
+             "ownerLastName": "QA", "brandName": "Wivre", "preferLanguage": "en"}
+    if setup:
+        assert setup not in json.dumps(status)
+        try:
+            request("/admin/system/initialize", owner)
+        except urllib.error.HTTPError as err:
+            assert err.code == 403 and setup.encode() not in err.read()
+        else:
+            raise AssertionError("Expected the configured first-owner guard")
+        assert not request("/admin/system/status")["isInitialized"]
+        owner["setupCode"] = setup
+    result = request("/admin/system/initialize", owner)
+    assert result["success"] and not request("/admin/system/status").get("setupCodeRequired")
     file.write_text(json.dumps([password,instance]))
 else:
     password,expected = json.loads(file.read_text())

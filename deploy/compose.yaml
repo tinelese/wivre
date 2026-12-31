@@ -3,8 +3,10 @@
 # Start with docker compose up -d --wait. Stop with docker compose down.
 services:
   wivre:
-    image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta27}
+    image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta28}
     environment:
+      # The host may supply an optional code for first-owner setup.
+      WIVRE_SETUP_CODE:
       WIVRE_SERVER_HOST: 0.0.0.0
       WIVRE_SERVER_PORT: "8090"
       WIVRE_SERVER_BASE_PATH: "${WIVRE_SERVER_BASE_PATH:-}"

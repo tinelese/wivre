@@ -114,9 +114,10 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
 
 // System API endpoints
 export const systemApi = {
-  getStatus: (): Promise<{ isInitialized: boolean; desktopBrowser?: boolean }> => apiRequest('/admin/system/status'),
+  getStatus: (): Promise<{ isInitialized: boolean; desktopBrowser?: boolean; setupCodeRequired?: boolean }> => apiRequest('/admin/system/status'),
 
   initialize: (data: {
+    setupCode?: string;
     ownerEmail: string;
     ownerPassword: string;
     ownerFirstName: string;

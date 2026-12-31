@@ -68,6 +68,7 @@ for prefix in [
     "localized and original market",
     "scoped requests",
     "rolling days, earliest activity range, usage and request counts, reset",
+    "owner setup code appears only on a guarded, uninitialized deployment",
 ]:
     assert any(s.startswith("PASS " + prefix) for s in results), prefix
 diff = re.search(r"Glass pixel difference \{ edge: (\d+), center: (\d+) \}", flow)

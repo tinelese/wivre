@@ -4,8 +4,12 @@ services:
     runtime: docker
     plan: free
     envVars:
+      - key: WIVRE_SERVER_HOST
+        value: "0.0.0.0"
       - key: WIVRE_SERVER_PORT
-        value: 8090
+        value: "8090"
+      - key: WIVRE_SETUP_CODE
+        generateValue: true
       - key: WIVRE_DB_DIALECT
         value: postgres
       - key: WIVRE_DB_DSN
@@ -15,8 +19,9 @@ services:
       - key: WIVRE_LOG_LEVEL
         value: info
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: "off"
 
 databases:
   - name: wivre-db
     plan: free
+    ipAllowList: []
