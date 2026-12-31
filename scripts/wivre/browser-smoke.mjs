@@ -221,18 +221,20 @@ async function post(path, body) {
 const gql = (query, variables = {}) => post('/admin/graphql', { query, variables });
 let prefix = '';
 const shot = (name) => page.screenshot({ path: join(output, prefix + name + '.png'), animations: 'disabled' });
-async function selectChinese() {
+async function switchLanguage(from, to) {
   await page.setViewportSize({ width: 1440, height: 940 });
   await page.goto(base + '/settings/appearance');
-    await page.locator('[data-testid=mobile-language-switch] button[title=English]').click();
+  await page.locator('[data-testid=mobile-language-switch] button[title="' + from + '"]').click();
   const changed = page.waitForResponse(
     (r) => r.request().postData()?.includes('preferLanguage') && r.request().postData()?.includes('mutation'),
   );
-  await page.getByRole('menuitem', { name: '中文' }).click();
+  await page.getByRole('menuitem', { name: to, exact: true }).click();
   assert.ok(!(await (await changed).json()).errors);
-  await expect(page.locator('[data-testid=mobile-language-switch] button[title=中文]')).toBeVisible();
+  await expect(page.locator('[data-testid=mobile-language-switch] button[title="' + to + '"]')).toBeVisible();
   await page.keyboard.press('Escape');
 }
+const selectChinese = () => switchLanguage('English', '中文');
+const selectEnglish = () => switchLanguage('中文', 'English');
 async function visit(route) {
   await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 40000 });
   await page.locator('#content').waitFor({ timeout: 20000 });
@@ -707,7 +709,7 @@ try {
   }
   if (process.argv.includes('--showcase')) {
     const { captureShowcase } = await import('./acceptance/showcase.mjs');
-    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, standaloneCalls });
+    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, selectEnglish, standaloneCalls });
     assert.deepEqual(errors, []);
   } else if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);

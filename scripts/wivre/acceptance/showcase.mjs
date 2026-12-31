@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { imageSamples, verifyStandaloneTools } from './standalone-tools.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
@@ -17,7 +18,18 @@ const studios = [
   ['zh-TW', '設計工作室', '內容編輯', '翻譯', '研究', '設計'],
 ];
 
-export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, standaloneCalls }) {
+const assignments = {
+  en: ['Release notes', 'App strings', 'Illustrations', 'Taglines'],
+  zh: ['发布说明', '界面文案', '产品插画', '广告短句'],
+  ja: ['リリースノート', '画面の文言', 'イラスト', 'キャッチコピー'],
+  ko: ['출시 노트', '화면 문구', '삽화', '광고 문구'],
+  es: ['Novedades', 'Interfaz', 'Ilustraciones', 'Lemas'],
+  'zh-TW': ['版本說明', '介面文案', '產品插畫', '廣告標語'],
+  fr: ['Notes de version', 'Interface', 'Illustrations', 'Slogans'],
+  ru: ['Обновления', 'Интерфейс', 'Иллюстрации', 'Слоганы'],
+};
+
+export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, selectEnglish, standaloneCalls }) {
   const dest = resolve(output, '../evidence');
   mkdirSync(dest, { recursive: true });
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
@@ -25,7 +37,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
   for (const [index, [type, models]] of [
     ['anthropic', ['claude-sonnet-4-5', 'claude-haiku-4-5']],
     ['gemini', ['gemini-2.5-flash', 'gemini-2.5-pro']],
-    ['openai', ['gpt-6.3-astra', 'gpt-6.2-sol']],
+    ['openai', ['gpt-6.3-astra', 'gpt-image-1-mini']],
     ['deepseek', ['deepseek-chat', 'deepseek-flash']],
   ].entries()) {
     const { createChannel: ch } = await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status orderingWeight}}', {
@@ -54,63 +66,75 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
   }
 
   const report = [];
-  for (const [lang, project, ...labels] of studios) {
-    if (lang === 'zh') await selectChinese();
-    const ui = lang.startsWith('zh') ? 'zh' : 'en';
-    await gql('mutation($id:ID!,$name:String!){updateProject(id:$id,input:{name:$name}){name}}', {id:projectID, name:project});
-    for (const [i,id] of channels.entries()) {
-      const name = ['Claude', 'Gemini', 'OpenAI', 'DeepSeek'][i] + ' · ' + labels[i];
-      const saved = await gql('mutation($id:ID!,$name:String!,$tags:[String!]!){updateChannel(id:$id,input:{name:$name,tags:$tags}){id orderingWeight}}',
-        {id, name, tags:[project,labels[i]]});
-      assert.equal(saved.updateChannel.orderingWeight, [40,60,80,100][i]);
-    }
-    await page.evaluate(() => localStorage.setItem('wivre:/studio:channels-table-column-visibility',
-      JSON.stringify({tags:false,proxy:false,createdAt:false,provider:false,tools:true,remark:false,health:true,orderingWeight:true,supportedModels:true,endpointProtocols:true})));
-    for (const [view, path, height] of [['overview', '/', 772], ['channels', '/channels', 770], ['usage', '/analytics', 860]]) {
-      await page.setViewportSize({ width: 1440, height });
-      await visit(path);
-      await expect(page.locator('html')).toHaveAttribute('lang', new RegExp('^'+ui));
-      await expect(page.locator('body')).toContainText(project);
-      if (view === 'overview') {
-        await expect(page.getByTestId('dashboard-total')).toHaveText('3');
-        await expect(page.getByTestId('dashboard-failed')).toHaveText('1');
-        await expect(page.getByTestId('recent-preview')).toHaveCount(3);
-      } else if (view === 'channels') {
-        await expect(page.getByTestId('channel-cards').locator('article')).toHaveCount(4);
-        await expect(page.getByTestId('channel-cards')).toContainText('DeepSeek · ' + labels[3]);
-        await page.getByTestId('channel-details-toggle').first().click();
-        await expect(page.getByTestId('channel-details')).toHaveAttribute('aria-busy','false');
-        await expect(page.getByTestId('channel-weight').first()).toHaveText('100');
-      } else {
-        await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
-        await expect(page.getByTestId('usage-record-count')).toHaveText('2');
-        await expect(page.getByTestId('analytics-token-count')).toHaveText('120');
-        await expect(page.getByTestId('analysis-series')).toHaveAttribute('aria-busy','false');
-        await page.getByTestId('analysis-model').click();
-        await expect(page.getByTestId('analysis-ranking-total')).toHaveText('120');
-        await expect(page.getByTestId('analysis-ranking')).toContainText('gpt-6.3-astra');
-        await expect(page.getByTestId('analysis-ranking')).toContainText('deepseek-chat');
+  // Capture all accounting pages first. Independent, real tool calls
+  // for the channel examples must never inflate the documented 3 requests.
+  for (const tools of [false, true]) {
+    if (tools) await selectEnglish();
+    for (const [lang, project, ...labels] of studios) {
+      if (lang === 'zh') await selectChinese();
+      const ui = lang.startsWith('zh') ? 'zh' : 'en';
+      await gql('mutation($id:ID!,$name:String!){updateProject(id:$id,input:{name:$name}){name}}', {id:projectID, name:project});
+      for (const [i,id] of channels.entries()) {
+        const name = ['Claude', 'Gemini', 'OpenAI', 'DeepSeek'][i] + ' · ' + labels[i];
+        const saved = await gql('mutation($id:ID!,$name:String!,$tags:[String!]!,$remark:String!){updateChannel(id:$id,input:{name:$name,tags:$tags,remark:$remark}){id orderingWeight}}',
+          {id, name, tags:[project,labels[i]], remark:assignments[lang][i]});
+        assert.equal(saved.updateChannel.orderingWeight, [40,60,80,100][i]);
       }
-      for (const colorScheme of ['dark','light']) {
-        await page.emulateMedia({ colorScheme, reducedMotion:'reduce' });
-        await page.evaluate(() => document.fonts.ready);
-        await page.mouse.move(1,1);
-        await page.waitForTimeout(520);
-        const text = await page.locator('body').innerText();
-        assert.ok(!text.includes(mockKey) && !text.includes(key), 'credentials must not appear on a public page');
-        assert.ok(!/\b(?:analytics|channels|wivre|system)\.[a-zA-Z]+\./.test(text), 'missing UI translation');
-        await expect(page.locator('[data-sonner-toast][data-type=error]')).toHaveCount(0);
-        assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
-        const name = ['showcase',lang,view,colorScheme].join('-') + '.png';
-        await page.screenshot({ path: join(dest, name), animations:'disabled' });
-        report.push({name,project,ui,view,theme:colorScheme,width:1440,height});
+      await page.evaluate(() => localStorage.setItem('wivre:/studio:channels-table-column-visibility',
+        JSON.stringify({tags:false,proxy:false,createdAt:false,provider:false,tools:true,remark:true,health:true,orderingWeight:true,supportedModels:true,endpointProtocols:true})));
+      if (tools) await imageSamples(base, key, 'gpt-image-1-mini');
+      const views = tools ? [['channels', '/channels', 816]] : [['overview', '/', 772], ['usage', '/analytics', 860]];
+      for (const [view, path, height] of views) {
+        await page.setViewportSize({ width: 1440, height });
+        await visit(path);
+        await expect(page.locator('html')).toHaveAttribute('lang', new RegExp('^'+ui));
+        await expect(page.locator('body')).toContainText(project);
+        if (view === 'overview') {
+          await expect(page.getByTestId('dashboard-total')).toHaveText('3');
+          await expect(page.getByTestId('dashboard-failed')).toHaveText('1');
+          await expect(page.getByTestId('recent-preview')).toHaveCount(3);
+        } else if (view === 'channels') {
+          await expect(page.getByTestId('channel-cards').locator('article')).toHaveCount(4);
+          await expect(page.getByTestId('channel-cards')).toContainText('DeepSeek · ' + labels[3]);
+          const imageRow = page.getByTestId('channel-cards').getByRole('article', { name: 'OpenAI · ' + labels[2], exact: true });
+          await expect(imageRow.locator('[data-tool-state="confirmed"]')).toHaveCount(2);
+          await expect(page.getByTestId('channel-cards').locator('[data-tool-summary="unknown"]')).toHaveCount(3);
+          await imageRow.getByTestId('channel-details-toggle').click();
+          await expect(page.getByTestId('channel-details')).toHaveAttribute('aria-busy','false');
+          await expect(page.getByTestId('channel-weight').first()).toHaveText('100');
+        } else {
+          await expect(page.getByTestId('analytics-request-count')).toHaveText('3');
+          await expect(page.getByTestId('usage-record-count')).toHaveText('2');
+          await expect(page.getByTestId('analytics-token-count')).toHaveText('120');
+          await expect(page.getByTestId('analysis-series')).toHaveAttribute('aria-busy','false');
+          await page.getByTestId('analysis-model').click();
+          await expect(page.getByTestId('analysis-ranking-total')).toHaveText('120');
+          await expect(page.getByTestId('analysis-ranking')).toContainText('gpt-6.3-astra');
+          await expect(page.getByTestId('analysis-ranking')).toContainText('deepseek-chat');
+        }
+        for (const colorScheme of ['dark','light']) {
+          await page.emulateMedia({ colorScheme, reducedMotion:'reduce' });
+          await page.evaluate(() => document.fonts.ready);
+          await page.mouse.move(1,1);
+          await page.waitForTimeout(520);
+          const text = await page.locator('body').innerText();
+          assert.ok(!text.includes(mockKey) && !text.includes(key), 'credentials must not appear on a public page');
+          assert.ok(!/\b(?:analytics|channels|wivre|system)\.[a-zA-Z]+\./.test(text), 'missing UI translation');
+          await expect(page.locator('[data-sonner-toast][data-type=error]')).toHaveCount(0);
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+          const name = ['showcase',lang,view,colorScheme].join('-') + '.png';
+          await page.screenshot({ path: join(dest, name), animations:'disabled' });
+          report.push({name,project,ui,view,theme:colorScheme,width:1440,height});
+        }
       }
+      console.log('PASS showcase',lang, tools ? 'channels' : 'accounting');
     }
-    console.log('PASS showcase',lang);
   }
   assert.equal(report.length,48);
-  writeFileSync(join(dest,'showcase.json'), JSON.stringify({requests:3,successful:2,tokens:120,report},null,2));
+  assert.equal(standaloneCalls.length, studios.length * 2);
+  writeFileSync(join(dest,'showcase.json'), JSON.stringify({
+    requests:3,successful:2,tokens:120, separateChannelExamples: {imageGeneration:studios.length, imageEdit:studios.length},report,
+  },null,2));
   // Run additional channel experiments only after the documented three-request example.
-  const { verifyStandaloneTools } = await import('./standalone-tools.mjs');
   await verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls });
 }
