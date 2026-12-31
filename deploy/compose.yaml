@@ -5,6 +5,8 @@ services:
   wivre:
     image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta27}
     environment:
+      WIVRE_SERVER_HOST: 0.0.0.0
+      WIVRE_SERVER_PORT: "8090"
       WIVRE_SERVER_BASE_PATH: "${WIVRE_SERVER_BASE_PATH:-}"
       WIVRE_DB_DIALECT: sqlite3
       WIVRE_DB_DSN: "file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
@@ -12,6 +14,12 @@ services:
       - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"
     volumes:
       - wivre_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 3 -O /dev/null http://127.0.0.1:8090$${WIVRE_SERVER_BASE_PATH%/}/health"]
+      interval: 30s
+      start_period: 30s
+      timeout: 5s
+      retries: 3
     user: "65532:65532"
     init: true
     read_only: true

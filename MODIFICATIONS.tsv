@@ -3550,6 +3550,7 @@ added	-	scripts/wivre/ci.sh
 added	-	scripts/wivre/cli-package.py
 added	-	scripts/wivre/compare-gateway.mjs
 added	-	scripts/wivre/desktop-smoke.py
+added	-	scripts/wivre/ghcr.sh
 added	-	scripts/wivre/inventory.py
 added	-	scripts/wivre/patch-modernc-android-libc.py
 added	-	scripts/wivre/provider-e2e.mjs

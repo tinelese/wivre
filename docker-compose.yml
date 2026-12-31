@@ -35,8 +35,11 @@ services:
   wivre:
     image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta27}
     environment:
+      WIVRE_SERVER_HOST: 0.0.0.0
+      WIVRE_SERVER_PORT: "8090"
       WIVRE_DB_DIALECT: postgres
-      WIVRE_DB_DSN: "postgres://wivre:${DB_PASSWORD:?set DB_PASSWORD}@postgres:5432/wivre?sslmode=disable"
+      WIVRE_DB_DSN: "postgres://wivre@postgres:5432/wivre?sslmode=disable"
+      PGPASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}"
       WIVRE_SERVER_BASE_PATH: "${WIVRE_SERVER_BASE_PATH:-}"
     ports:
       - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"

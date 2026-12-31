@@ -19,7 +19,7 @@ cleanup() {
 trap cleanup EXIT
 docker compose version
 if [[ -z ${WIVRE_TEST_IMAGE:-} ]]; then
-    docker build --progress=plain --tag "$image" \
+    docker build --provenance=false --progress=plain --tag "$image" \
       --build-arg "REVISION=$GITHUB_SHA" --build-arg "VERSION=$version" \
       --build-arg "BUILD_TIME=$(git log -1 --format=%cI)" .
 fi
@@ -34,16 +34,17 @@ docker run --rm --read-only --network none "$image" build-info --json |
 
 cp deploy/compose.yaml "$scratch/sqlite.yml"
 cp docker-compose.yml "$scratch/postgres.yml"
-printf 'server:\n  name: wivre-compose\n' > "$scratch/config.yml"
+printf 'server:\n  host: 127.0.0.1\n  name: wivre-compose\n  base_path: /gateway\n' > "$scratch/config.yml"
 chmod 644 "$scratch/config.yml"
 export WIVRE_IMAGE="$image" POSTGRES_IMAGE=postgres:17-alpine WIVRE_HOST_PORT=18091
-DB_PASSWORD=$(openssl rand -hex 20)
+DB_PASSWORD="$(openssl rand -hex 20)/?#%"
 export DB_PASSWORD
 for dialect in sqlite postgres; do
-    export WIVRE_SERVER_BASE_PATH=""
-    if [[ $dialect == postgres ]]; then export WIVRE_SERVER_BASE_PATH=/gateway; fi
-    compose config --quiet
     for step in first reopen; do
+        export WIVRE_SERVER_BASE_PATH="" EXPECTED_BASE_PATH=""
+        if [[ $dialect == postgres ]]; then export EXPECTED_BASE_PATH=/gateway; fi
+        if [[ $step == reopen ]]; then export WIVRE_SERVER_BASE_PATH=/studio EXPECTED_BASE_PATH=/studio; fi
+        compose config --quiet
         echo "Checking $dialect $step"
         if ! compose up --wait --wait-timeout 120 --quiet-pull; then
             compose ps -a --format '{{.Service}} {{.State}} {{.Health}}' || :
@@ -65,11 +66,11 @@ for dialect in sqlite postgres; do
             docker exec "$id" test ! -e /data/wivre.db
         fi
         python3 - "$endpoint" "$scratch/$dialect" "$step" "$version" <<'PY'
-import json, os, secrets, sys, uuid, urllib.request
+import json, os, re, secrets, sys, uuid, urllib.request, urllib.parse
 from pathlib import Path
 
 def request(path, body=None, raw=False):
-    req = urllib.request.Request("http://" + sys.argv[1] + os.environ["WIVRE_SERVER_BASE_PATH"] + path,
+    req = urllib.request.Request("http://" + sys.argv[1] + os.environ["EXPECTED_BASE_PATH"] + path,
          json.dumps(body).encode() if body else None, {"Content-Type": "application/json"} if body else {})
     with urllib.request.urlopen(req, timeout=10) as res:
         assert res.status == 200
@@ -84,6 +85,13 @@ instance = str(uuid.UUID(data["instanceId"]))
 assert data["version"] == sys.argv[4] and request("/health")["status"] == "healthy"
 page = request("/",raw=True)
 assert b"wivre" in page.lower() and b"<script" in page
+entry = re.search(rb'<script[^>]+src="([^"]+\.js)"',page)
+assert entry
+prefix = os.environ["EXPECTED_BASE_PATH"]
+path = urllib.parse.urljoin(prefix + "/", entry[1].decode())
+assert path.startswith(prefix + "/")
+asset = request(path[len(prefix):],raw=True)
+assert len(asset) > 1000 and b"<html" not in asset[:300].lower()
 assert bool(request("/admin/system/status")["isInitialized"]) == (not first)
 email="compose@example.org"
 if first:
@@ -106,4 +114,4 @@ done
 docker image inspect --format '{{.Size}}' "$image" | python3 -c 'import sys,json,os
 print(json.dumps(dict(revision=os.environ["GITHUB_SHA"],imageBytes=int(sys.stdin.read()),platform=sys.argv[1],
     composeValid=True,sqlite=True,postgres=True,readOnlyRoot=True,unprivileged=True,metadataVersion=1,embeddedWeb=True,
-    health=True,basePath=True,ownerLoginAfterRecreation=True,recreatedWithSameIdentity=True),indent=2))' "linux/$arch" > "$out/container.json"
+    health=True,basePath=True,envOverridesFile=True,embeddedScript=True,ownerLoginAfterRecreation=True,recreatedWithSameIdentity=True),indent=2))' "linux/$arch" > "$out/container.json"
