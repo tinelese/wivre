@@ -379,8 +379,7 @@ static void paintButton(HWND h,HDC dc,int role) {
             FillRect(surface,&r,brush(surface,role==PRIMARY ? RGB(172,46,32) : BUTTON_FACE));
             if (enabled && focused) FrameRect(surface,&r,brush(surface,ACCENT));
         }
-        UINT flags=DT_VCENTER|DT_SINGLELINE;
-        else flags|=DT_CENTER;
+        UINT flags=DT_VCENTER|DT_SINGLELINE|DT_CENTER;
         if (SendMessage(h,WM_QUERYUISTATE,0,0)&UISF_HIDEACCEL) flags|=DT_HIDEPREFIX;
         BOOL composed=glass && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic");
         if (role>=MIN_COMMAND) commandGlyph(surface,buffer,r,role,enabled,down);

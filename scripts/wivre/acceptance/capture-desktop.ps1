@@ -163,6 +163,25 @@ public static class WivreWindow {
             DeleteObject(region);
         }
     }
+    public static int CheckCorners(IntPtr window,Bitmap frame,Color plate) {
+        IntPtr region=CreateRectRgn(0,0,0,0);
+        try {
+            if (GetWindowRgn(window,region)!=3) throw new InvalidOperationException("Missing installer shape");
+            int samples=0;
+            int limit=(int)Math.Ceiling(37.0*frame.Width/608.0);
+            for (int dy=0;dy<limit;++dy) for (int dx=0;dx<limit;++dx) {
+                foreach (int x in new[]{dx,frame.Width-1-dx}) foreach (int y in new[]{dy,frame.Height-1-dy}) {
+                    if (PtInRegion(region,x,y)) continue;
+                    Color c=frame.GetPixel(x,y);
+                    if (Math.Abs(c.R-plate.R)>3 || Math.Abs(c.G-plate.G)>3 || Math.Abs(c.B-plate.B)>3)
+                        throw new InvalidOperationException("Unexpected frame outside the clip at "+x+","+y+" over "+plate+" found "+c);
+                    ++samples;
+                }
+            }
+            if (samples<100) throw new InvalidOperationException("Insufficient rounded edge samples");
+            return samples;
+        } finally { DeleteObject(region); }
+    }
     [DllImport("user32.dll")] static extern int GetSysColor(int id);
     private static int Rgb(int id) {
         int bgr = GetSysColor(id);

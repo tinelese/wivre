@@ -139,16 +139,11 @@ try {
                 $stripeResponse=[Math]::Abs([WivrePhotometry]::Response($image,$body,$true))
                 continue
             }
-            foreach ($x in 0,($image.Width-1)) {
-                foreach ($y in 0,($image.Height-1)) {
-                    $c=$image.GetPixel($x,$y)
-                    if (($color.B-$color.R)*($c.B-$c.R) -lt 1800) {throw "Opaque corner $x,$y over $tag, pixel $c"}
-                }
-            }
+            $outside=[WivreWindow]::CheckCorners($Window,$image,$color)
             $read=[WivrePhotometry]::Legibility($image,$edit,$color,$alpha)
             $seam=[WivrePhotometry]::Seam($image,$gap)
             $plates+=[ordered]@{
-                name=$tag; body=[WivrePhotometry]::Response($image,$body,$false)
+                name=$tag; exteriorPixels=$outside; body=[WivrePhotometry]::Response($image,$body,$false)
                 top=[WivrePhotometry]::Response($image,$top,$false)
                 gap=[WivrePhotometry]::Response($image,$gap,$false)
                 largestGapStep=$seam; originalTextContrast=$read[0]; textContrast=$read[1]
