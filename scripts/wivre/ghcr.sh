@@ -20,10 +20,20 @@ package() {
         echo '::error::Cannot verify the package owner and visibility.'
         return 1
     fi
+    # Some API versions omit fields from a package response. Keep the
+    # diagnostic small and never dump the API payload or runner configuration.
+    jq -c '{id,name,package_type,visibility,owner_id:.owner.id,repository_id:.repository.id,
+            version_count,owner_type:(.owner|type),repository_type:(.repository|type)}' "$path"
     jq -e --arg visibility "$EXPECTED_VISIBILITY" '
         .owner.id == 345235920 and .name == "wivre" and .package_type == "container" and
         .visibility == $visibility and .repository.id == 1512096884' "$path" >/dev/null ||
-        { echo '::error::Unexpected package identity, repository or visibility.'; return 1; }
+        {
+            gh api 'users/tinelese/packages?package_type=container&per_page=100' --jq '
+                .[] | select(.name=="wivre") |
+                {id,name,package_type,visibility,owner_id:.owner.id,repository_id:.repository.id,version_count}' || :
+            echo '::error::Unexpected package identity, repository or visibility.'
+            return 1
+        }
     echo "Confirmed $EXPECTED_VISIBILITY GHCR package linked to tinelese/wivre."
 }
 
