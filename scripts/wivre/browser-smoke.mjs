@@ -1320,6 +1320,27 @@ try {
       await expect(page.getByTestId('home-usage')).toHaveAttribute('href', /\/analytics$/);
       await expect(page.locator('[data-testid^=home-report-]')).toHaveCount(0);
       await expect(page.getByTestId('home-tokens')).toHaveCount(0);
+      // Document the actual three-request fixture. Do not populate a chart with
+      // synthetic DOM state or add provider keys to documentation captures.
+      const manualCapture = async (name) => {
+        const viewport = page.viewportSize();
+        const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
+        try {
+          await page.setViewportSize({ width: 1392, height: name === 'overview' ? 706 : 866 });
+          await page.mouse.move(2, 2);
+          for (const colorScheme of ['dark', 'light']) {
+            await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+            await page.evaluate(() => document.fonts.ready);
+            await delay(350);
+            await shot('manual-' + name + '-en-' + colorScheme);
+          }
+        } finally {
+          await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light', reducedMotion: 'reduce' });
+          await page.setViewportSize(viewport);
+        }
+      };
+      await expect(page.getByTestId('recent-preview')).toHaveCount(3);
+      await manualCapture('overview');
       await page.getByTestId('recent-failures').click();
       const failedPreview = page.getByTestId('recent-preview');
       await expect(failedPreview).toHaveCount(1);
@@ -1361,6 +1382,7 @@ try {
       const units = page.getByTestId('analytics-units');
       await expect(units).toContainText(analysis.timezone);
       await expect(units).toContainText('USD');
+      await manualCapture('usage');
       await expect(page.getByText(analysis.pricedRecords + ' of 2 usage records priced')).toBeVisible();
       const cost = page.getByTestId('analytics-priced-cost');
       if (analysis.pricedRecords === 0) await expect(cost).toHaveText('No price available');
