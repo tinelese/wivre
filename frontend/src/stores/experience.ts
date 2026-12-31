@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { getBasePath } from '@/lib/app-path';
 
-const defaults = { opaque: false, reduce: false, checkUpdates: true, longMessages: false, showQuota: false, showPlugins: false, showName: true };
+// The gateway embeds its track in the entry page. A saved preference always wins.
+const includeBeta = typeof document !== 'undefined' && document.querySelector('meta[name="wivre-release-track"]')?.getAttribute('content') === 'beta';
+const defaults = { includeBeta, opaque: false, reduce: false, checkUpdates: true, longMessages: false, showQuota: false, showPlugins: false, showName: true };
 type Preferences = typeof defaults;
 const key = 'wivre:' + getBasePath() + ':experience';
 function load() {

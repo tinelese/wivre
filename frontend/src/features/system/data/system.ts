@@ -4,6 +4,7 @@ import { toast } from 'sonner';
 import { getTokenFromStorage, useAuthStore } from '@/stores/authStore';
 import i18n from '@/lib/i18n';
 import { apiRequest } from '@/lib/api-client';
+import { instanceKey } from '@/lib/app-path';
 import { useErrorHandler } from '@/hooks/use-error-handler';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { ProxyConfig, APIKeyAutoDisableRule } from '@/features/channels/data/schema';
@@ -886,7 +887,7 @@ export function useCompleteAutoDisableChannelOnboarding() {
 
 export function useSystemVersion() {
   return useQuery({
-    queryKey: ['systemVersion'],
+    queryKey: [instanceKey('systemVersion')],
     queryFn: async () => {
       const data = await graphqlRequest<{ systemVersion: SystemVersion }>(SYSTEM_VERSION_QUERY);
       return data.systemVersion;
@@ -898,7 +899,7 @@ export function useCheckForUpdate(includeBeta = false) {
   return useQuery({
     // Automatic checks use the owner's preference in useVersionCheck.
     // Opening About or changing a filter must never trigger a separate check.
-    queryKey: ['checkForUpdate', includeBeta],
+    queryKey: [instanceKey('checkForUpdate'), includeBeta],
     enabled: false,
     queryFn: async () => {
       const data = await graphqlRequest<{ checkForUpdate: VersionCheck }>(CHECK_FOR_UPDATE_QUERY, { includeBeta });

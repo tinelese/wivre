@@ -16,6 +16,22 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
   await context.route('**/*', routeFixture);
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
+  const updateChecks = [];
+  let feed = 'empty';
+  await page.route('**/admin/graphql', async route => {
+    const request = route.request();
+    if (request.method() !== 'POST') return route.fallback();
+    const { operationName, variables } = request.postDataJSON();
+    if (operationName !== 'CheckForUpdate') return route.fallback();
+    updateChecks.push(variables?.includeBeta);
+    if (feed === 'offline') return route.fulfill({ json: { errors: [{ message: 'GitHub unavailable' }] } });
+    const latestVersion = feed === 'empty' ? '' : 'v1.0.0-beta210';
+    return route.fulfill({ json: { data: { checkForUpdate: {
+      currentVersion: 'v1.0.0-beta27', latestVersion, hasUpdate: feed === 'new',
+      // No remote server can redirect a link outside Wivre.
+      releaseUrl: 'https://example.invalid/untrusted',
+    } } } });
+  });
   const faults = [];
   const diagnostics = [];
   const recordFault = message => {
@@ -456,12 +472,64 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       await record('settings-' + key + '-phone', true);
       if (key === 'about') {
         const manual = page.getByTestId('check-update');
-        await expect(manual).toBeEnabled();
         const filter = page.locator('#include-beta-releases');
+        const output = page.getByTestId('update-result');
+        const links = page.locator('.wivre-setting-links a');
+        const repository = 'https://github.com/tinelese/wivre';
+        const stable = /没有正式版|No stable release/;
+        const track = await page.locator('meta[name="wivre-release-track"]').count() > 0;
+        await expect(manual).toBeEnabled();
+        await expect(filter).toBeChecked({checked:track});
+        await expect(links).toHaveCount(4);
+        const hrefs = await links.evaluateAll(list=>list.map(a => a.href));
+        assert.equal(hrefs[0],repository);
+        assert.equal(hrefs[1],repository+'/releases');
+        assert.match(hrefs[2],/^https:\/\/github\.com\/tinelese\/wivre\/blob\/main\/docs\/(?:en|zh)\/index\.md$/);
+        assert.equal(hrefs[3],repository+'/issues/new/choose');
+        await expect(links.first()).toHaveAttribute('target','_blank');
+        const passive = updateChecks.length;
+        assert.ok(passive>0 && updateChecks.every(v=>v===track),'unexpected passive check track');
+        // Change the release track without firing an HTTP request.
+        if(track) await filter.click();
+        await expect(filter).not.toBeChecked();
+        await page.waitForTimeout(230);
+        assert.equal(updateChecks.length,passive);
+        await manual.click();
+        await expect(output).toContainText(stable);
+        // Simulate the native shell and keep all external navigation offline.
+        await page.evaluate(()=>{window.__WIVRE_VIEW__=true});
         await filter.click();
         await expect(filter).toBeChecked();
-        await expect(manual).toBeEnabled();
-        await filter.click();
+        await expect(output).toBeEmpty();
+        await manual.click();
+        await expect(output).toContainText(/没有公开发布|No public releases/);
+        await shot('updates-empty');
+        feed='offline';
+        await manual.click();
+        await expect(output).toContainText(/未能获取发布版本|Release information is unavailable/);
+        feed='new';
+        await manual.click();
+        const news = output.locator('a');
+        await expect(news).toHaveAttribute('href',repository+'/releases/tag/v1.0.0-beta210');
+        await expect(news).toHaveAttribute('target','_self');
+        const activeTab=page.url();
+        const opened=[];
+        const accept = route=>{opened.push(route.request().url());return route.fulfill({ status:204 })};
+        await page.route('https://github.com/**',accept);
+        await shot('updates-new');
+        for (const a of [news,...await links.all()]) {
+          await expect(a).toHaveAttribute('target','_self');
+          const wanted=await a.getAttribute('href');
+          await Promise.all([page.waitForRequest(wanted),a.click()]);
+          await expect.poll(()=>opened.at(-1)).toBe(wanted);
+          assert.equal(page.url(),activeTab);
+        }
+        await page.unroute('https://github.com/**',accept);
+        assert.deepEqual(updateChecks.slice(passive),[false,true,true,true]);
+        writeFileSync(join(dest,'release-navigation.json'),JSON.stringify({passive,track,checks:updateChecks.slice(passive),opened}));
+        feed='empty';
+        await page.evaluate(()=>{delete window.__WIVRE_VIEW__});
+        if (!track) await filter.click();
         await page.locator('.wivre-about summary').click();
         await expect(page.locator('.wivre-about-list')).toBeVisible();
         await page.locator('.wivre-about summary').click();

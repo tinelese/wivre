@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExperience } from '@/stores/experience';
+import { repository, releases, releasePage, releaseTarget } from '@/lib/releases';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -13,7 +13,7 @@ export function AboutSettings() {
   const { t, i18n } = useTranslation();
   const prefs = useExperience();
   const { isOwner } = usePermissions();
-  const [includeBeta, setIncludeBeta] = useState(false);
+  const { includeBeta } = prefs;
   const { data: version, isLoading, refetch } = useSystemVersion();
   const update = useCheckForUpdate(includeBeta);
 
@@ -30,7 +30,15 @@ export function AboutSettings() {
     ['goVersion', version.goVersion],
     ['uptime', version.uptime?.replace(/\.\d+s$/, 's')],
   ];
-  const repository = 'https://github.com/tinelese/wivre';
+  const target = releaseTarget();
+  const lang = i18n.language.startsWith('zh') ? 'zh' : 'en';
+  const latest = update.data?.latestVersion;
+  const links = [
+    ['GitHub', repository],
+    [t('system.about.links.releases'), releases],
+    [t('system.about.links.docs'), repository + '/blob/main/docs/' + lang + '/index.md'],
+    [t('system.about.links.issues'), repository + '/issues/new/choose'],
+  ] as const;
   return <section className='wivre-about'>
     <div className='flex flex-wrap items-center justify-between gap-3 pb-4'>
       <div>
@@ -42,15 +50,19 @@ export function AboutSettings() {
         {t('system.about.updateCheck.button')}
       </Button>
     </div>
-    <div role='status' aria-live='polite'>
+    <div role='status' aria-live='polite' data-testid='update-result'>
       {update.isFetching ? <p className='pb-3'>{t('common.loading')}</p>
         : update.isError ? <p className='pb-3'>{t('system.about.unavailable')}</p>
         : update.data && <div className='pb-3'>
-          {update.data.hasUpdate
-            ? <a href={update.data.releaseUrl} target='_blank' rel='noopener noreferrer' className='text-primary underline'>
-                {update.data.latestVersion} · {t('system.about.updateCheck.viewRelease')}
+          {!latest
+            ? <p>{t(includeBeta ? 'system.about.updateCheck.empty' : 'system.about.updateCheck.noStable')}</p>
+            : <>
+              <p>{t(update.data.hasUpdate ? 'system.about.updateCheck.newVersionAvailable' : 'system.about.updateCheck.upToDate')}</p>
+              <a href={releasePage(latest)} target={target} rel='noopener noreferrer'
+                className='inline-flex min-h-11 flex-wrap items-center gap-1 text-primary underline underline-offset-4'>
+                {latest} · {t('system.about.updateCheck.viewRelease')} <ExternalLink className='size-4' />
               </a>
-            : <p>{t('system.about.updateCheck.upToDate')}</p>}
+            </>}
         </div>}
     </div>
     {isOwner && <label>
@@ -59,7 +71,7 @@ export function AboutSettings() {
     </label>}
     <label>
       {t('system.about.updateCheck.includeBeta')}
-      <Switch id='include-beta-releases' checked={includeBeta} onCheckedChange={setIncludeBeta} />
+      <Switch id='include-beta-releases' checked={includeBeta} onCheckedChange={value => prefs.update({ includeBeta: value })} />
     </label>
     <details className='wivre-disclosure'>
       <summary>{t('system.about.runtime')}</summary>
@@ -71,13 +83,9 @@ export function AboutSettings() {
       </dl>
     </details>
     <div className='wivre-setting-links text-sm'>
-      <a href={repository} target='_blank' rel='noopener noreferrer'>GitHub <ExternalLink /></a>
-      <a href='https://github.com/tinelese/wivre/releases' target='_blank' rel='noopener noreferrer'>
-        {t('system.about.links.releases')} <ExternalLink />
-      </a>
-      <a href={repository + '/issues'} target='_blank' rel='noopener noreferrer'>
-        {t('system.about.links.issues')} <ExternalLink />
-      </a>
+      {links.map(([label, href]) => (
+        <a key={href} href={href} target={target} rel='noopener noreferrer'>{label} <ExternalLink /></a>
+      ))}
     </div>
   </section>;
 }

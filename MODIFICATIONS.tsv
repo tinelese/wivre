@@ -1108,6 +1108,8 @@ added	-	frontend/src/lib/browser-renderer.ts
 added	-	frontend/src/lib/device-language.test.mjs
 added	-	frontend/src/lib/device-language.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts
+added	-	frontend/src/lib/releases.test.mjs
+added	-	frontend/src/lib/releases.ts
 edited	frontend/src/lib/stale-chunk-recovery.ts	frontend/src/lib/stale-chunk-recovery.ts
 added	-	frontend/src/locales/en/access.json
 edited	frontend/src/locales/en/analytics.json	frontend/src/locales/en/analytics.json
