@@ -59,7 +59,10 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     }
   };
   await refresh();
-  await expect(button(images).locator('[data-tool-state="unknown"]')).toHaveCount(4);
+  await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
+  await button(images).click();
+  await expect(page.getByTestId('channel-tool-details').locator('li[data-tool-state="unknown"]')).toHaveCount(4);
+  await page.keyboard.press('Escape');
   assert.deepEqual(standaloneCalls, []);
   await send('/v1/alpha/search', { model: 'search-fixture', commands: { search_query: [{ q: 'local sample' }] } });
   await send('/v1/images/generations', { model: 'gpt-image-1', prompt: 'local sample', n: 1 });
@@ -88,7 +91,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   await expect(state(images,'image_edit')).toHaveAttribute('data-tool-state','confirmed');
   await gql('mutation($id:ID!){updateChannel(id:$id,input:{remark:"revised"}){id}}',{id:ids[1]});
   await refresh();
-  await expect(button(images).locator('[data-tool-state="unknown"]')).toHaveCount(4);
+  await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
   await expect(state(search,'search')).toHaveAttribute('data-tool-state','confirmed');
   assert.deepEqual(standaloneCalls,['/v1/alpha/search','/v1/images/generations','/v1/images/edits','/v1/images/generations']);
   console.log('PASS real standalone tool history, independent states, latest failure, revision reset and no active probing');

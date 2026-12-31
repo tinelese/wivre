@@ -40,7 +40,7 @@ import { Channel, ChannelConnection } from '../data/schema';
 import { ChannelExpandedRow } from './channel-expanded-row';
 import { DataTableToolbar } from './data-table-toolbar';
 import { ChannelListEdits } from './channel-inline-cell';
-import { channelListLayout, type ChannelListField } from './channel-list-layout';
+import { channelColumnOrder, channelListLayout, type ChannelListField } from './channel-list-layout';
 import { ChannelToolsProvider } from './channel-tools';
 
 declare module '@tanstack/react-table' {
@@ -257,10 +257,28 @@ export function ChannelsTable({
     ]
   );
 
+  const [columnOrder, setColumnOrder] = useState<string[]>(() => {
+    try {
+      return channelColumnOrder(JSON.parse(localStorage.getItem(instanceKey('channels-table-column-order')) ?? '[]'));
+    } catch {
+      return [];
+    }
+  });
+  useEffect(() => {
+    try {
+      const key = instanceKey('channels-table-column-order');
+      if (columnOrder.length) localStorage.setItem(key, JSON.stringify(columnOrder));
+      else localStorage.removeItem(key);
+    } catch {
+      // A blocked storage area still allows reordering for this visit.
+    }
+  }, [columnOrder]);
+
   const table = useReactTable({
     data,
     columns,
     state: {
+      columnOrder,
       sorting,
       columnVisibility: { ...columnVisibility, name: true, status: true, action: canWrite, select: canWrite, model: false },
       rowSelection,
@@ -274,6 +292,7 @@ export function ChannelsTable({
     onExpandedChange: setExpanded,
     onSortingChange,
     onColumnFiltersChange: handleColumnFiltersChange,
+    onColumnOrderChange: setColumnOrder,
     onColumnVisibilityChange,
     getCoreRowModel: getCoreRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
@@ -358,7 +377,7 @@ export function ChannelsTable({
   }, []);
 
   const visible = new Map(table.getVisibleLeafColumns().map((column) => [column.id, column]));
-  const layout = channelListLayout([...visible.keys()], dimensions.width, dimensions.touch);
+  const layout = channelListLayout([...visible.keys()], dimensions.width, dimensions.touch, columnOrder);
   const tracks = { gridTemplateColumns: layout.columns, columnGap: `${layout.gap}rem` };
   const rows = table.getRowModel().rows;
   const label = (id: ChannelListField) => {

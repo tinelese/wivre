@@ -12,6 +12,8 @@ export async function exerciseChannelList(page, base, output, gql) {
   const originalSize = page.viewportSize();
   const key = 'wivre:' + new URL(base).pathname + ':channels-table-column-visibility';
   const previous = await page.evaluate((k) => localStorage.getItem(k), key);
+  const orderKey = key.replace('-visibility','-order');
+  const previousOrder = await page.evaluate((k) => localStorage.getItem(k), orderKey);
   const cards = page.getByTestId('channel-cards');
   const row = cards.getByRole('article', { name: 'Studio test', exact: true });
   const cell = (field) => row.getByTestId('channel-' + field);
@@ -60,7 +62,7 @@ export async function exerciseChannelList(page, base, output, gql) {
       await resize(width);
       const ids = await row.locator('[data-column]').evaluateAll((nodes) => nodes.map((node) => node.dataset.column));
       assert.deepEqual(ids.filter((id) => optional.includes(id)).sort(), [...optional].sort());
-      await expect(row.locator('.channel-tool-trigger > [data-tool]')).toHaveCount(4);
+      await expect(row.locator('.channel-tool-trigger > [data-tool-summary="unknown"]')).toBeVisible();
       if (width === 2048) await expect(row.locator('.channel-options')).toHaveCount(0);
       if ([2048, 1440, 390].includes(width)) {
         await page.screenshot({ path: join(output, 'channel-list-' + width + '.png'), animations: 'disabled' });
@@ -136,12 +138,36 @@ export async function exerciseChannelList(page, base, output, gql) {
     await setColumns(visibility(false));
     await expect(row.locator('[data-column]')).toHaveCount(3);
     await expect(row.locator('.channel-tool-trigger')).toHaveCount(0);
-    await page.getByTestId('channel-filters').click();
-    await page.locator('.wivre-list-filters').getByRole('button', { name: /^(View|列设置)$/ }).click();
-    await page.getByRole('menuitemcheckbox', { name: /^(Remark|备注)$/ }).click();
+    const view = page.getByTestId('channel-columns');
+    const order = () => row.locator('[data-column]').evaluateAll((nodes) =>
+      nodes.map((node) => node.dataset.column).filter((id) => id === 'tools' || id === 'remark'));
+    await view.click();
+    const panel = page.locator('.channel-columns-dialog');
+    await panel.getByRole('checkbox', { name: /^(Remark|备注)$/ }).click();
+    await panel.getByRole('checkbox', { name: /^(Tools|工具)$/ }).click();
     await expect(cell('remark')).toBeVisible();
+    await expect.poll(order).toEqual(['tools','remark']);
+    // Move past the hidden health field, then ahead of tools.
+    await page.getByTestId('channel-up-remark').click();
+    await page.getByTestId('channel-up-remark').click();
+    await expect.poll(order).toEqual(['remark','tools']);
+    await page.keyboard.press('Escape');
     await page.reload();
     await expect(cell('remark')).toBeVisible();
+    await expect.poll(order).toEqual(['remark','tools']);
+    await view.click();
+    await page.getByTestId('channel-column-reset').click();
+    await expect.poll(order).toEqual(['tools','remark']);
+    await expect(panel.getByRole('checkbox', { name: /^(Remark|备注)$/ })).toBeChecked();
+    await page.keyboard.press('Escape');
+    await resize(390);
+    await view.click();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole('checkbox')).toHaveCount(10);
+    assert.ok(await panel.evaluate(el => el.scrollWidth <= el.clientWidth+1));
+    await page.keyboard.press('Escape');
+    await resize(1440);
+    console.log('PASS visible channel controls, reorder persistence, reset and mobile column selection');
 
     readOnly = true;
     await setColumns(visibility(true));
@@ -160,6 +186,7 @@ export async function exerciseChannelList(page, base, output, gql) {
   } finally {
     await page.unroute(base + '/admin/graphql', handle);
     await page.evaluate(([k, value]) => value == null ? localStorage.removeItem(k) : localStorage.setItem(k, value), [key, previous]);
+    await page.evaluate(([k, value]) => value == null ? localStorage.removeItem(k) : localStorage.setItem(k, value), [orderKey, previousOrder]);
     await page.setViewportSize(originalSize);
     const current = await read();
     if (current.updatedAt !== original.updatedAt) {

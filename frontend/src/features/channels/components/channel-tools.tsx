@@ -1,6 +1,6 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { queryOptions, useQueries } from '@tanstack/react-query';
-import { Ban, Check, Globe, Image as ImageIcon, ImagePlus, RefreshCw, Search, X } from 'lucide-react';
+import { Ban, Check, CircleHelp, Globe, Image as ImageIcon, ImagePlus, RefreshCw, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { GraphQLRequestError, graphqlRequest } from '@/gql/graphql';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -173,8 +173,7 @@ function ChannelToolDetails({ channel }: { channel: Channel }) {
                   <time dateTime={info.observedAt}>
                     {new Date(info.observedAt).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}
                   </time>
-                  {' · '}
-                  <code>{info.format}</code>
+                  {!info.configuredFormats.includes(info.format) && !info.customFormats.includes(info.format) && <code> · {info.format}</code>}
                   {info.statusCode !== null && <code> · HTTP {info.statusCode}</code>}
                 </p>
               ) : !sharedReason ? (
@@ -211,12 +210,18 @@ export function ChannelToolsPanel({ channel }: { channel: Channel }) {
 export function ChannelToolsCell({ channel }: { channel: Channel }) {
   const { t } = useTranslation();
   const { tools } = useChannelTools(channel);
+  const uniform = tools.every((tool) => tool.state === tools[0].state) ? tools[0].state : undefined;
   const label = [channel.name, ...tools.map((info) => t(toolNames[info.tool]) + ' · ' + t(statusNames[info.state]))].join(' / ');
   return (
     <Popover>
       <PopoverTrigger asChild>
         <button type='button' className='channel-tool-trigger' data-testid='channel-row-tools' aria-label={label} title={label}>
-          {tools.map((info) => <ToolIcon key={info.tool} info={info} />)}
+          {uniform === 'unknown' || uniform === 'disabled' ? (
+            <span data-tool-summary={uniform} className='inline-flex items-center gap-1.5 text-xs text-muted-foreground'>
+              {uniform === 'unknown' ? <CircleHelp size={15} aria-hidden /> : <Ban size={15} aria-hidden />}
+              {t(statusNames[uniform])}
+            </span>
+          ) : tools.map((info) => <ToolIcon key={info.tool} info={info} />)}
         </button>
       </PopoverTrigger>
       <PopoverContent className='channel-tool-popover' aria-label={t('channels.standaloneTools.title')}>

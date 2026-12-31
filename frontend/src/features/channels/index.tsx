@@ -73,9 +73,9 @@ function ChannelsContent() {
     return [{ id: 'createdAt', desc: true }];
   });
   const [columnVisibility, setColumnVisibility] = useState<ChannelListColumnVisibility>(() => {
-    const stored = localStorage.getItem(instanceKey('channels-table-column-visibility'));
-    if (!stored) return DEFAULT_CHANNEL_COLUMN_VISIBILITY;
     try {
+      const stored = localStorage.getItem(instanceKey('channels-table-column-visibility'));
+      if (!stored) return DEFAULT_CHANNEL_COLUMN_VISIBILITY;
       return parseChannelColumnVisibility(JSON.parse(stored));
     } catch {
       return DEFAULT_CHANNEL_COLUMN_VISIBILITY;
