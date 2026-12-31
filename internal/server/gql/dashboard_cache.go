@@ -9,9 +9,7 @@ import (
 
 	"golang.org/x/sync/singleflight"
 
-	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/log"
-	"github.com/tinelese/wivre/internal/scopes"
 )
 
 // Dashboard aggregates can scan hundreds of thousands of rows. They change
@@ -60,7 +58,7 @@ func cachedDashboardQuery[T any](
 ) (T, error) {
 	var zero T
 
-	if err := authz.RequireScope(ctx, scopes.ScopeReadDashboard); err != nil {
+	if _, err := gatewayDashboardContext(ctx); err != nil {
 		return zero, err
 	}
 
