@@ -12,8 +12,9 @@ function Write-Warn([string]$m){ Write-Host "[WARNING] $m" -ForegroundColor Yell
 function Write-Err([string]$m){ Write-Host "[ERROR] $m" -ForegroundColor Red }
 
 $ServiceName = 'wivre'
-$BaseDir = Join-Path $env:LOCALAPPDATA 'Wivre'
-$BinaryPath = Join-Path $BaseDir 'wivre.exe'
+$BaseDir = if ($env:WIVRE_HOME) { $env:WIVRE_HOME } else { Join-Path $env:LOCALAPPDATA 'Wivre' }
+$ToolRoot = if ($env:WIVRE_BIN_DIR) { $env:WIVRE_BIN_DIR } else { $BaseDir }
+$BinaryPath = Join-Path $ToolRoot 'wivre.exe'
 $StartupFolder = [Environment]::GetFolderPath('Startup')
 $ShortcutPath = Join-Path $StartupFolder 'Wivre.lnk'
 $TaskName = 'WivreAutoStart'

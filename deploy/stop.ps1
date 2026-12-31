@@ -1,165 +1,28 @@
-param(
-    [Parameter(ValueFromRemainingArguments=$true)]
-    [string[]]$ArgsFromCmd
-)
-
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-
-function Write-Info([string]$m){ Write-Host "[INFO] $m" -ForegroundColor Cyan }
-function Write-Success([string]$m){ Write-Host "[SUCCESS] $m" -ForegroundColor Green }
-function Write-Warn([string]$m){ Write-Host "[WARNING] $m" -ForegroundColor Yellow }
-function Write-Err([string]$m){ Write-Host "[ERROR] $m" -ForegroundColor Red }
-
-$ServiceName = 'wivre'
-$BaseDir = Join-Path $env:LOCALAPPDATA 'Wivre'
-$PidFile = Join-Path $BaseDir 'wivre.pid'
-$ProcessName = 'wivre'
-
-function Show-Usage {
-  Write-Host @" 
-Usage: stop.bat [--force]
-
-This script stops Wivre directly (no service manager).
-Options:
-  --force     Force kill all Wivre processes
-  --help, -h  Show this help message
-"@
+if ($args -contains '--help' -or $args -contains '-h') {
+    Write-Output 'Usage  stop.ps1'
+    return
 }
-
-$Force = $false
-foreach($a in $ArgsFromCmd){
-  switch -Regex ($a){
-    '^(--force)$' { $Force = $true; continue }
-    '^(--help|-h)$' { Show-Usage; exit 0 }
-    default { Write-Warn "Unknown option: $a" }
-  }
-}
-
-function Stop-ByPid(){
-  Write-Info 'Stopping Wivre using PID file...'
-  if(-not (Test-Path $PidFile)){
-    Write-Warn "PID file not found at $PidFile"
-    return $false
-  }
-  try {
-    $processId = Get-Content -Path $PidFile -ErrorAction Stop
-  } catch {
-    Write-Warn 'Unable to read PID file'
-    Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    return $false
-  }
-  if(-not ($processId -match '^[0-9]+$')){
-    Write-Err "Invalid PID in file: $processId"
-    Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    return $false
-  }
-  # A live PID alone does not prove it is our process: Windows recycles PIDs, so a PID
-  # left over from a previous run (typically after a reboot) can belong to anything.
-  $proc = Get-Process -Id $processId -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'wivre' }
-  if(-not $proc){
-    Write-Warn "Process with PID $processId is not running Wivre (PID may have been reused)"
-    Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    return $false
-  }
-  Write-Info "Stopping process $processId ..."
-  try { Stop-Process -Id $processId -ErrorAction SilentlyContinue } catch {}
-  # Wait up to 10 seconds
-  $timeout = 10
-  for($i=0; $i -lt $timeout; $i++){
-    Start-Sleep -Seconds 1
-    if(-not (Get-Process -Id $processId -ErrorAction SilentlyContinue)){ break }
-  }
-  if(Get-Process -Id $processId -ErrorAction SilentlyContinue){
-    Write-Warn 'Process did not stop gracefully, forcing termination...'
-    try { Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue } catch {}
-    Start-Sleep -Seconds 2
-  }
-  if(-not (Get-Process -Id $processId -ErrorAction SilentlyContinue)){
-    Write-Success "Wivre stopped successfully (PID: $processId)"
-    Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    return $true
-  } else {
-    Write-Err 'Failed to stop Wivre process'
-    return $false
-  }
-}
-
-function Stop-ByProcessName(){
-  Write-Info 'Stopping Wivre by process name...'
-  $procs = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^wivre' }
-  if(-not $procs){
-    Write-Warn 'No Wivre processes found'
-    return $false
-  }
-  Write-Info ("Found Wivre processes: " + ($procs.Id -join ' '))
-  foreach($p in $procs){
-    Write-Info ("Stopping process " + $p.Id + ' ...')
-    try { Stop-Process -Id $p.Id -ErrorAction SilentlyContinue } catch {}
-    # Wait up to 10 seconds each
-    $timeout = 10
-    for($i=0; $i -lt $timeout; $i++){
-      Start-Sleep -Seconds 1
-      if(-not (Get-Process -Id $p.Id -ErrorAction SilentlyContinue)){ break }
+$Root = if ($env:WIVRE_HOME) { $env:WIVRE_HOME } else { Join-Path $env:LOCALAPPDATA 'Wivre' }
+$ToolRoot = if ($env:WIVRE_BIN_DIR) { $env:WIVRE_BIN_DIR } else { $Root }
+$PidPath = Join-Path $Root 'wivre.pid'
+if (-not (Test-Path -LiteralPath $PidPath)) { Write-Output 'No managed CLI gateway.'; return }
+$Number = [int](Get-Content -LiteralPath $PidPath -Raw)
+if ($Number -le 1) { throw 'Invalid PID.' }
+$Process = Get-Process -Id $Number -ErrorAction SilentlyContinue
+if ($Process) {
+    $Expected = [IO.Path]::GetFullPath((Join-Path $ToolRoot 'wivre.exe'))
+    if ($Process.Path -ne $Expected) { throw 'This PID does not identify the installed CLI gateway.' }
+    try {
+        $StopSignal = [System.Threading.EventWaitHandle]::OpenExisting("Local\Wivre.Gateway.Stop.$Number")
+        try { $null = $StopSignal.Set() } finally { $StopSignal.Dispose() }
+    } catch {
+        if ($args -notcontains '--force') { throw 'No shutdown event. Stop the old gateway from its console.' }
+        Stop-Process -InputObject $Process -Force -ErrorAction Stop
     }
-    if(Get-Process -Id $p.Id -ErrorAction SilentlyContinue){
-      Write-Warn ("Process " + $p.Id + ' did not stop gracefully, forcing...')
-      try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch {}
-    }
-  }
-  Start-Sleep -Seconds 2
-  $remaining = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^wivre' }
-  if(-not $remaining){
-    Write-Success 'All Wivre processes stopped successfully'
-    Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    return $true
-  } else {
-    Write-Err ("Some Wivre processes are still running: " + ($remaining.Id -join ' '))
-    return $false
-  }
+    if (-not $Process.WaitForExit(40000)) { throw 'The CLI gateway is still running.' }
 }
-
-function Check-Running(){
-  $procs = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^wivre' }
-  if($procs){
-    Write-Info 'Running Wivre processes:'
-    $procs | Select-Object Id,ProcessName,Path | Format-Table -AutoSize | Out-String | Write-Host
-    return $true
-  }
-  return $false
+if ((Test-Path -LiteralPath $PidPath) -and [int](Get-Content -LiteralPath $PidPath -Raw) -eq $Number) {
+    Remove-Item -LiteralPath $PidPath
 }
-
-if($Force){
-  Write-Info 'Force stopping all Wivre processes...'
-  $procs = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^wivre' }
-  if($procs){
-    foreach($p in $procs){ try { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue } catch {} }
-    Start-Sleep -Seconds 2
-    $still = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -match '^wivre' }
-    if(-not $still){
-      Write-Success 'All Wivre processes force-stopped'
-      Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    } else {
-      Write-Err 'Failed to force-stop some processes'
-      exit 1
-    }
-  } else {
-    Write-Info 'No Wivre processes found'
-  }
-  exit 0
-}
-
-Write-Info 'Stopping Wivre...'
-$stopped = $false
-if(Stop-ByPid){ $stopped = $true }
-if(-not $stopped){ if(Stop-ByProcessName){ $stopped = $true } }
-if(-not $stopped){
-  if(Check-Running){
-    Write-Err 'Failed to stop all Wivre processes'
-    exit 1
-  } else {
-    Write-Info 'No Wivre processes were running'
-  }
-}
-Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-Write-Success 'Wivre has been stopped'
+Write-Output 'Gateway stopped.'

@@ -150,8 +150,9 @@ func startServer() {
 		}),
 		// Register this hook after the server hook so Fx stops the signal loop
 		// before closing the HTTP server and database connections.
-		fx.Invoke(func(lc fx.Lifecycle, loader *conf.Loader, ipAccessControl *middleware.IPAccessControlConfig) {
+		fx.Invoke(func(lc fx.Lifecycle, loader *conf.Loader, ipAccessControl *middleware.IPAccessControlConfig, cfg server.Config, shutdown fx.Shutdowner) {
 			registerConfigReload(lc, loader, ipAccessControl)
+			registerManagedShutdown(lc, shutdown, cfg.PidFile != "")
 		}),
 	)
 }

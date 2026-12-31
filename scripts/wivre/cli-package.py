@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 import shutil
+import socket
 import stat
 import subprocess
 import sys
@@ -67,10 +68,16 @@ def build(work, target, version, commit, console):
              "llm/bedrock/NOTICE", "config.example.yml"]
     if target.startswith("linux-"):
         files.append("scripts/wivre/storage-copy.py")
+    for task in ("install", "upgrade", "start", "stop", "restart"):
+        files.append(f"deploy/{task}.ps1" if ext else f"deploy/{task}.sh")
+        if ext:
+            files.append(f"deploy/{task}.bat")
     for file in files:
         dest = work / file
         dest.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, dest)
+        if file.endswith(".sh"):
+            dest.chmod(0o755)
     shutil.copyfile("frontend/dist/assets/wivre-notices.json", work / "frontend/wivre-notices.json")
     shutil.copytree("plugins/examples/quota-preset", work / "examples/quota-preset")
     meta = {"commit": commit, "built": date, "version": version, "platform": target,
@@ -121,6 +128,51 @@ def package(work, out, name, ext):
     return archive, sums
 
 
+def install_cycle(archive, test, ext):
+    # No downloads or service installation on the runner. Verify hash failure,
+    # exact archive selection, process scope and preservation of the existing profile.
+    root = test / "profile with spaces"
+    tools = test / "local bin"
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = str(sock.getsockname()[1])
+    env = {**os.environ, "WIVRE_HOME": str(root), "WIVRE_BIN_DIR": str(tools),
+           "WIVRE_ARTIFACT_DIR": str(archive.parent), "WIVRE_SERVER_PORT": port,
+           "WIVRE_PLUGIN_MARKETS": "[]", "WIVRE_VERSION": Path("internal/build/VERSION").read_text().strip()}
+    def invoke(name, expected=True):
+        task = test / "deploy" / (name + (".ps1" if ext else ".sh"))
+        cmd = ["powershell.exe", "-NoProfile", "-NonInteractive", "-File", task] if ext else ["bash", task]
+        result = subprocess.run(cmd, env=env, cwd=test, check=False, timeout=100,
+                                stderr=None if expected else subprocess.DEVNULL)
+        assert (result.returncode == 0) == expected, f"Unexpected {name} exit {result.returncode}"
+    manifest = archive.parent / "SHA256SUMS"
+    try:
+        manifest.write_bytes(("0" * 64 + "  " + archive.name + "\n").encode())
+        invoke("install", False)
+        assert not tools.exists() and not root.exists()
+        shutil.copyfile(str(archive) + ".sha256", manifest)
+        invoke("install")
+        config = (root / "config.yml").read_bytes()
+        for program in ("wivre", "wivre-plugin"):
+            assert digest(test / (program + ext)) == digest(tools / (program + ext))
+        invoke("install", False)
+        invoke("start")
+        try:
+            pid = int((root / "wivre.pid").read_text())
+            invoke("restart")
+            assert pid != int((root / "wivre.pid").read_text())
+            assert (root / "wivre.db").stat().st_size > 0
+        finally:
+            invoke("stop")
+        assert not (root / "wivre.pid").exists()
+        invoke("upgrade")
+        assert (tools / ("wivre" + ext + ".previous")).is_file()
+        assert (root / "config.yml").read_bytes() == config
+        print("PASS checksums, CLI installation, managed start, restart, stop and upgrade")
+    finally:
+        manifest.unlink(missing_ok=True)
+
+
 def exercise(archive, ext, sums, test):
     shutil.unpack_archive(str(archive), str(test))
     for file, expected in sums.items():
@@ -144,6 +196,7 @@ def exercise(archive, ext, sums, test):
           keys / "registry.key", package_path)
     assert (test / "registry/registry.pub").read_bytes() == (keys / "registry.pub").read_bytes()
     assert not (test / "registry/registry.key").exists()
+    install_cycle(archive, test, ext)
     print("PASS", archive.name, digest(archive))
 
 

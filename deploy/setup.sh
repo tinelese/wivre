@@ -22,8 +22,9 @@ else
     USER_HOME="$HOME"
     TARGET_USER="$USER"
 fi
-BASE_DIR="${USER_HOME}/.config/wivre"
-BINARY_PATH="/usr/local/bin/wivre"
+BASE_DIR="${WIVRE_HOME:-$USER_HOME/.config/wivre}"
+BINARY_PATH="${WIVRE_BIN_DIR:-$USER_HOME/.local/bin}/wivre"
+if [[ -z ${WIVRE_BIN_DIR:-} && -x /usr/local/bin/wivre ]]; then BINARY_PATH=/usr/local/bin/wivre; fi
 PID_FILE="${BASE_DIR}/wivre.pid"
 LOG_FILE="${BASE_DIR}/wivre.log"
 

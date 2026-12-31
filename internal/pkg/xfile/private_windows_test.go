@@ -1,8 +1,9 @@
 package xfile
 
 import (
-	"golang.org/x/sys/windows"
 	"testing"
+
+	"golang.org/x/sys/windows"
 )
 
 func TestCheckPrivateACL(t *testing.T) {

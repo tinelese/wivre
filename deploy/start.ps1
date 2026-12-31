@@ -1,168 +1,41 @@
-param(
-    [Parameter(ValueFromRemainingArguments=$true)]
-    [string[]]$ArgsFromCmd
-)
-
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-
-function Write-Info([string]$m){ Write-Host "[INFO] $m" -ForegroundColor Cyan }
-function Write-Success([string]$m){ Write-Host "[SUCCESS] $m" -ForegroundColor Green }
-function Write-Warn([string]$m){ Write-Host "[WARNING] $m" -ForegroundColor Yellow }
-function Write-Err([string]$m){ Write-Host "[ERROR] $m" -ForegroundColor Red }
-
-$ServiceName = 'wivre'
-$BaseDir = Join-Path $env:LOCALAPPDATA 'Wivre'
-$ConfigFile = Join-Path $BaseDir 'config.yml'
-$InstalledBinaryPath = Join-Path $BaseDir 'wivre.exe'
-$BundledBinaryPath = Join-Path $PSScriptRoot 'wivre.exe'
-$BinaryPath = $InstalledBinaryPath
-# Prefer the installed binary so upgrades take effect, but allow release archives to run in place.
-if(-not (Test-Path -LiteralPath $InstalledBinaryPath -PathType Leaf) -and (Test-Path -LiteralPath $BundledBinaryPath -PathType Leaf)){
-  $BinaryPath = $BundledBinaryPath
+if ($args -contains '--help' -or $args -contains '-h') {
+    Write-Output 'Usage  start.ps1'
+    return
 }
-$PidFile = Join-Path $BaseDir 'wivre.pid'
-$LogFile = Join-Path $BaseDir 'wivre.log'
-$DefaultPort = 8090
-
-function Show-Usage {
-  Write-Host @" 
-Usage: start.bat
-
-This script starts Wivre directly (no service manager).
-Logs: $LogFile
-PID file: $PidFile
-"@
+$Root = if ($env:WIVRE_HOME) { $env:WIVRE_HOME } else { Join-Path $env:LOCALAPPDATA 'Wivre' }
+$ToolRoot = if ($env:WIVRE_BIN_DIR) { $env:WIVRE_BIN_DIR } else { $Root }
+$Binary = Join-Path $ToolRoot 'wivre.exe'
+$PidPath = Join-Path $Root 'wivre.pid'
+if (-not (Test-Path -LiteralPath $Binary -PathType Leaf)) { throw 'Run install.ps1 first.' }
+if (Test-Path -LiteralPath $PidPath -PathType Leaf) {
+    $Old = [int](Get-Content -LiteralPath $PidPath -Raw)
+    if ($Old -gt 1 -and (Get-Process -Id $Old -ErrorAction SilentlyContinue)) { throw 'This profile is already running.' }
 }
-
-foreach($a in $ArgsFromCmd){
-  switch -Regex ($a){
-    '^(--help|-h)$' { Show-Usage; exit 0 }
-    default { Write-Warn "Unknown option: $a" }
-  }
-}
-
-function Ensure-Dirs([string]$path){ if(-not (Test-Path $path)){ New-Item -ItemType Directory -Force -Path $path | Out-Null } }
-
-function Get-ConfiguredPort {
-  $port = $DefaultPort
-  if(Test-Path -LiteralPath $BinaryPath -PathType Leaf){
-    try {
-      Push-Location -LiteralPath $BaseDir
-      try {
-        $configPort = $null
-        $configPort = & $BinaryPath config get server.port 2>$null
-        if($configPort -match '^[0-9]+$'){
-          $port = [int]$configPort
-        }
-      } finally {
-        Pop-Location
-      }
-    } catch {}
-  }
-  return $port
-}
-
-function Check-Port([int]$port){
-  try {
-    $lines = netstat -ano | Select-String -Pattern "^\s*TCP\s+[^:]+:$port\s+" -ErrorAction SilentlyContinue
-    if($lines){
-      Write-Warn "Port $port is already in use"
-      Write-Info "Processes using port ${port}:"
-      $lines | ForEach-Object { $_.Line } | Write-Host
-      return $false
-    }
-  } catch {}
-  return $true
-}
-
-$stdoutTempFile = Join-Path $env:TEMP ("wivre-" + [guid]::NewGuid().ToString() + '-stdout.log')
-$stderrTempFile = Join-Path $env:TEMP ("wivre-" + [guid]::NewGuid().ToString() + '-stderr.log')
-
-Write-Info 'Starting Wivre...'
-
-if(-not (Test-Path -LiteralPath $BinaryPath -PathType Leaf)){
-  Write-Err "Wivre binary not found at $InstalledBinaryPath or $BundledBinaryPath"
-  Write-Info 'Please run the installer first: install.bat'
-  exit 1
-}
-
-Ensure-Dirs $BaseDir
-
-# Already running?
-if(Test-Path $PidFile){
-  try {
-    $processId = Get-Content -Path $PidFile -ErrorAction Stop
-    # A live PID alone does not prove it is our process: Windows recycles PIDs, so a PID
-    # left over from a previous run (typically after a reboot) can belong to anything.
-    if($processId -and (Get-Process -Id $processId -ErrorAction SilentlyContinue | Where-Object { $_.ProcessName -eq 'wivre' })){
-      Write-Warn "Wivre is already running (PID: $processId)"
-      exit 0
-    } else {
-      Write-Info 'Removing stale PID file'
-      Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-    }
-  } catch {
-    Remove-Item -Force $PidFile -ErrorAction SilentlyContinue
-  }
-}
-
-# Check configured port
-$port = Get-ConfiguredPort
-if(-not (Check-Port $port)){
-  Write-Err "Cannot start Wivre: port $port is already in use"
-  exit 1
-}
-
-$ConfigArgs = @()
-if(Test-Path $ConfigFile){ 
-  # The process working directory below makes this config discoverable.
-  Write-Info "Configuration found at $ConfigFile, binary will auto-detect it" 
-} else { 
-  Write-Warn "Configuration not found at $ConfigFile, starting with defaults" 
-}
-
-Write-Info 'Starting Wivre process...'
+Push-Location -LiteralPath $Root
+$PreviousUrl = $env:WIVRE_URL
+$PreviousPid = $env:WIVRE_SERVER_PID_FILE
 try {
-  if($ConfigArgs.Count -gt 0){
-    $p = Start-Process -FilePath $BinaryPath -ArgumentList $ConfigArgs -WorkingDirectory $BaseDir -RedirectStandardOutput $stdoutTempFile -RedirectStandardError $stderrTempFile -PassThru -WindowStyle Hidden
-  } else {
-    $p = Start-Process -FilePath $BinaryPath -WorkingDirectory $BaseDir -RedirectStandardOutput $stdoutTempFile -RedirectStandardError $stderrTempFile -PassThru -WindowStyle Hidden
-  }
-  Start-Sleep -Seconds 2
-  if($p -and (Get-Process -Id $p.Id -ErrorAction SilentlyContinue)){
-    $p.Id | Out-File -FilePath $PidFile -Encoding ascii -Force
-    Remove-Item -Force $stdoutTempFile,$stderrTempFile -ErrorAction SilentlyContinue
-    Write-Success "Wivre started successfully (PID: $($p.Id))"
-    Write-Info 'Process information:'
-    Write-Host "  • PID: $($p.Id)"
-    Write-Host "  • Log file: $LogFile"
-    Write-Host "  • Config: " -NoNewline; if(Test-Path $ConfigFile){ Write-Host $ConfigFile } else { Write-Host 'default' }
-    Write-Host "  • Web interface: http://localhost:$port"
-    Write-Host ''
-    Write-Info 'To stop Wivre: stop.bat'
-    Write-Info "To view logs: Get-Content -Path '$LogFile' -Tail 100 -Wait"
-  } else {
-    Write-Err 'Wivre failed to start'
-    if(Test-Path $LogFile){
-      Write-Info 'Last few log lines:'
-      Get-Content -Path $LogFile -Tail 20
+    $env:WIVRE_URL = $null
+    $env:WIVRE_SERVER_PID_FILE = $PidPath
+    & $Binary config validate
+    if ($LASTEXITCODE -ne 0) { throw 'Invalid configuration.' }
+    $Server = Start-Process -FilePath $Binary -WorkingDirectory $Root -ArgumentList 'serve' -PassThru -WindowStyle Hidden `
+        -RedirectStandardOutput (Join-Path $Root 'wivre.log') -RedirectStandardError (Join-Path $Root 'wivre-error.log')
+    for ($i = 0; $i -lt 120; $i++) {
+        if ($Server.HasExited) { break }
+        if ((Test-Path -LiteralPath $PidPath) -and [int](Get-Content $PidPath -Raw) -eq $Server.Id) {
+            $Saved = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            $Status = & $Binary status --timeout 1s 2>$null
+            $ErrorActionPreference = $Saved
+            if ($LASTEXITCODE -eq 0) { Write-Output $Status; return }
+        }
+        Start-Sleep -Milliseconds 250
     }
-    if(Test-Path $stdoutTempFile){
-      Write-Info 'Captured stdout:'
-      Get-Content -Path $stdoutTempFile -Tail 20
-    }
-    if(Test-Path $stderrTempFile){
-      Write-Info 'Captured stderr:'
-      Get-Content -Path $stderrTempFile -Tail 20
-    }
-    if(Test-Path $PidFile){ Remove-Item -Force $PidFile -ErrorAction SilentlyContinue }
-    Remove-Item -Force $stdoutTempFile,$stderrTempFile -ErrorAction SilentlyContinue
-    exit 1
-  }
-} catch {
-  Write-Err $_.Exception.Message
-  if(Test-Path $PidFile){ Remove-Item -Force $PidFile -ErrorAction SilentlyContinue }
-  Remove-Item -Force $stdoutTempFile,$stderrTempFile -ErrorAction SilentlyContinue
-  exit 1
+    throw 'Unable to confirm startup. Check wivre-error.log and the listener.'
+} finally {
+    $env:WIVRE_URL = $PreviousUrl
+    $env:WIVRE_SERVER_PID_FILE = $PreviousPid
+    Pop-Location
 }
