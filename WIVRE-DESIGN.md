@@ -2,12 +2,14 @@
 
 [Current guide](docs/en/gateway.md) · [简体中文操作指南](docs/zh/gateway.md) · [Installation](docs/en/install.md)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-en-overview-dark.png">
-  <img src="docs/assets/showcase-en-overview-light.png" alt="Wivre workspace with today’s activity and recent requests" width="100%">
-</picture>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-en-overview-dark.png">
+    <img src="docs/assets/showcase-en-overview-light.png" alt="Wivre workspace with today’s activity and recent requests" width="100%">
+  </picture>
+</p>
 
-The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52978488727) shows three requests to a synthetic provider. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
+The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52994256109) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show separate calls for image generation and editing. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
 
 | Task | Where to begin |
 |---|---|
@@ -16,7 +18,34 @@ The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52978488727
 | Inspect a provider balance | **Provider quotas** shows the account and endpoint for each [extension query](docs/en/quota.md). |
 | Manage stored data | **Storage & cleanup** separates capture, retention and storage location. [Back up before removing data](docs/en/operations.md). |
 
-The Windows installer uses the system folder picker. It returns the selected path to the original installer and appends a single Wivre folder when needed. The colored foreground and Windows Composition surface have separate clips. The installer never reads desktop pixels. [How to check transmission and blur](BUILDING.md).
+## Channels
+
+Edit a weight or remark with a double-click or the pencil button. Open **Columns** to show or move fields. **Endpoints** lists protocol formats. Open **Tools** to compare the latest standalone calls from the past seven days under the current configuration. In the [sample detail panel](docs/assets/channel-tool-observations.png), image generation and editing have successful results. Neither search tool has a recent result.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-en-channels-dark.png">
+    <img src="docs/assets/showcase-en-channels-light.png" alt="A channel with two verified tools and an editable remark" width="100%">
+  </picture>
+</p>
+
+## Windows setup
+
+Select **Browse** to open the system folder picker. It returns the selected path to the installer and appends a single Wivre folder when needed. The colored foreground and Windows Composition surface have separate clips. The installer never reads desktop pixels.
+
+<p align="center">
+  <img src="docs/assets/installer-browse.png" width="46%" alt="Windows system folder picker in an English Windows session">
+  <img src="docs/assets/installer-progress.png" width="46%" alt="Chinese installer preview with the progress indicator and details button">
+</p>
+
+These [Windows Server previews](https://github.com/tinelese/wivre/actions/runs/52994400595) use the installation controls with a small test payload. The operating system supplies the folder picker language. The controlled progress and disk sizes are for the preview only.
+
+<p align="center">
+  <img src="docs/assets/installer-surface-SteelBlue.png" width="46%" alt="Installer surface against a steel-blue background">
+  <img src="docs/assets/installer-surface-Goldenrod.png" width="46%" alt="The same surface against a golden background">
+</p>
+
+The backing color changes the tint while the four corners expose the background. This desktop showed transmission only. A [separate test](BUILDING.md) verifies blur on a known pattern. Live desktop blur still needs confirmation on Windows 11.
 
 [Earlier Windows installer motion](docs/beta26/setup-flow.mp4) · [Previous custom folder chooser](docs/beta26/setup-browse.png) · [Tablet](docs/beta26/tablet-workspace-wide.png)
 

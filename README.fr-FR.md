@@ -108,6 +108,7 @@ Dans **Providers**, ajoutez un compte et choisissez un mode d’authentification
 
 <p align="center">
   Le canal associe un compte chez le fournisseur aux modèles accessibles avec ce compte. Conservez les identifiants du fournisseur dans le canal uniquement.<br>
+  Les deux coches vertes indiquent que le fournisseur simulé a réussi à générer et à modifier une image.<br>
   <a href="docs/assets/showcase-fr-channels-light.png">Taille réelle · Thème clair</a> · <a href="docs/assets/showcase-fr-channels-dark.png">Taille réelle · Thème sombre</a>
 </p>
 

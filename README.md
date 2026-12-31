@@ -108,6 +108,7 @@ Open **Providers**, add an account and choose an authentication method the provi
 
 <p align="center">
   A channel pairs a provider account with the models it can serve. Keep the provider credentials here.<br>
+  The two green checks show that the simulated provider generated and edited an image successfully.<br>
   <a href="docs/assets/showcase-en-channels-light.png">Full size · Light</a> · <a href="docs/assets/showcase-en-channels-dark.png">Full size · Dark</a>
 </p>
 

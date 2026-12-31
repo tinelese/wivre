@@ -108,6 +108,7 @@ wivre serve
 
 <p align="center">
   管道會將供應商帳號與該帳號可用的模型配對。請將供應商憑證保留在管道中。<br>
+  兩個綠色勾號表示模擬供應商已成功產生和編輯圖片。<br>
   <a href="docs/assets/showcase-zh-TW-channels-light.png">檢視淺色原圖</a> · <a href="docs/assets/showcase-zh-TW-channels-dark.png">檢視深色原圖</a>
 </p>
 
