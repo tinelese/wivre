@@ -77,5 +77,5 @@ for path in sorted((root / "tests").glob("TEST-*.xml")):
     assert name not in tests
     tests[name] = int(suite.attrib["tests"])
     assert tests[name] > 0 and tests[name] == len(suite.findall("testcase"))
-assert {"GatewayUrlTest", "MaterialPolicyTest"} <= tests.keys()
+assert {"GatewayUrlTest", "MaterialPolicyTest", "BackupStreamTest"} <= tests.keys()
 print(json.dumps({"abis": report, "unit": tests}, indent=2))

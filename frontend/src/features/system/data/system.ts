@@ -5,6 +5,7 @@ import { getTokenFromStorage, useAuthStore } from '@/stores/authStore';
 import i18n from '@/lib/i18n';
 import { apiRequest } from '@/lib/api-client';
 import { instanceKey } from '@/lib/app-path';
+import { saveBackup } from '@/lib/save-backup';
 import { useErrorHandler } from '@/hooks/use-error-handler';
 import { usePermissions } from '@/hooks/usePermissions';
 import type { ProxyConfig, APIKeyAutoDisableRule } from '@/features/channels/data/schema';
@@ -1425,24 +1426,16 @@ export function useBackup() {
   return useMutation({
     mutationFn: async (input: BackupOptionsInput) => {
       const data = await graphqlRequest<{ backup: BackupPayload }>(BACKUP_MUTATION, { input });
-      return data.backup;
+      if (!data.backup.success || !data.backup.data) throw new Error('No backup data');
+      // Cache the outcome only. The export can contain credentials and large logs.
+      return saveBackup(data.backup.data);
     },
-    onSuccess: (data) => {
-      if (data.success && data.data) {
-        const blob = new Blob([data.data], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
-        a.download = `wivre-backup-${timestamp}.json`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        toast.success(data.message || i18n.t('system.backup.success'));
-      } else {
-        toast.error(data.message || i18n.t('system.backup.failed'));
-      }
+    onSuccess: (result) => {
+      if (result === 'saved') return;
+      if (result === 'requested') toast.info(i18n.t('system.backup.requested'));
+      else if (result === 'cancelled') toast.info(i18n.t('system.backup.cancelled'));
+      else if (result === 'unavailable') toast.error(i18n.t('system.backup.unavailable'));
+      else toast.error(i18n.t('system.backup.unverified'));
     },
     onError: () => {
       toast.error(i18n.t('system.backup.failed'));
@@ -1484,7 +1477,7 @@ export function useRestore() {
     onSuccess: (data) => {
       if (data.success) {
         queryClient.invalidateQueries();
-        toast.success(data.message || i18n.t('system.restore.success'));
+        toast.success(i18n.t('system.restore.success'));
       } else {
         toast.error(data.message || i18n.t('system.restore.failed'));
       }

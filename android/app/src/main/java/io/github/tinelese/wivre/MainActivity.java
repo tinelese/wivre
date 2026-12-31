@@ -95,6 +95,7 @@ public final class MainActivity extends ComponentActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView webView;
+    private final BackupDocuments backups = new BackupDocuments(this);
     private int gatewayState = GatewayService.OFF;
     private boolean watching;
     private Button gatewayButton;
@@ -946,7 +947,7 @@ public final class MainActivity extends ComponentActivity {
     private void configureWebView(WebView view, GatewayInstance instance, ProgressBar progress) {
         WebSettings settings = view.getSettings();
         // The gateway is a JavaScript application. Keep file and content access
-        // disabled, restrict navigation to the selected gateway and expose no native bridge.
+        // disabled. Only a selected backup page can request the system document picker.
         if (usingDevice()) {
             settings.setUserAgentString(settings.getUserAgentString() + " WivreLocal/1");
         }
@@ -976,7 +977,14 @@ public final class MainActivity extends ComponentActivity {
         }
 
         view.setBackgroundColor(colorBackground);
+        backups.attach(view, instance.url);
         view.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView target, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                return backups.open(target, callback, params);
+            }
+
             @Override
             public void onProgressChanged(WebView target, int newProgress) {
                 if (target != webView) return;
@@ -985,6 +993,11 @@ public final class MainActivity extends ComponentActivity {
             }
         });
         view.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageStarted(WebView target, String url, android.graphics.Bitmap favicon) {
+                backups.navigated(target);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView target, WebResourceRequest request) {
                 Uri uri = request.getUrl();
@@ -1040,6 +1053,7 @@ public final class MainActivity extends ComponentActivity {
                 if (target == webView) {
                     workspaceBack.setEnabled(false);
                     if (target.getParent() instanceof ViewGroup) ((ViewGroup) target.getParent()).removeView(target);
+                    backups.detach();
                     webView = null;
                     target.destroy();
                     showInstances(false);
@@ -1084,6 +1098,7 @@ public final class MainActivity extends ComponentActivity {
     private void destroyWebView() {
         workspaceBack.setEnabled(false);
         if (webView == null) return;
+        backups.detach();
         WebView old = webView;
         webView = null;
         if (old.getParent() instanceof ViewGroup) ((ViewGroup)old.getParent()).removeView(old);

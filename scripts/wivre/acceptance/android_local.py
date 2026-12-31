@@ -174,6 +174,9 @@ def exercise(device):
             device.click(device.wait_for("API"), "API")
             device.wait_for("127.0.0.1:18090/v1")
             device.pass_check("one-use handoff opens the same personal workspace as desktop")
+            if not tablet and device.sdk == "35":
+                from android_backup import exercise_backup
+                exercise_backup(device)
             if tablet:
                 from android_layout import workspace
                 workspace(device)

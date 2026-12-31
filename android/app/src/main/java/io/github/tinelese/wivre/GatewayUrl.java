@@ -84,6 +84,19 @@ public final class GatewayUrl {
         } catch (IllegalArgumentException e) { return false; }
     }
 
+    static boolean isBackupPage(String base, String link) {
+        if (base == null || link == null) return false;
+        if (!(DEVICE_URL.equals(base) ? containsDevice(link) : contains(base, link))) return false;
+        URI current = URI.create(link);
+        if (!(URI.create(base).getPath() + "system/operations").equals(current.getPath())) return false;
+        String query = current.getRawQuery();
+        if (query == null) return false;
+        for (String field : query.split("&")) {
+            if ("tab=backup".equals(field)) return true;
+        }
+        return false;
+    }
+
     public static String metadataUrl(String normalizedBaseUrl) {
         return normalizedBaseUrl + "meta/wivre.json";
     }
