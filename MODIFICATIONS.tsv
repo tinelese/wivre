@@ -18,6 +18,7 @@ omitted	.github/workflows/docker-build.yml	-
 omitted	.github/workflows/docker-pr.yml	-
 omitted	.github/workflows/docker-publish.yml	-
 omitted	.github/workflows/docker-unstable.yml	-
+added	-	.github/workflows/ghcr.yml
 omitted	.github/workflows/helm-chart.yml	-
 added	-	.github/workflows/hosted.yml
 omitted	.github/workflows/lint.yml	-
