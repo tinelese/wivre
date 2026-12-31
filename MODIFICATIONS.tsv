@@ -175,6 +175,7 @@ edited	conf/conf.go	conf/conf.go
 edited	conf/conf_test.go	conf/conf_test.go
 edited	config.example.yml	config.example.yml
 added	-	deploy/VPS-LOOPBACK.md
+omitted	deploy/axonhub.service	-
 added	-	deploy/compose.yaml
 edited	deploy/helm/Chart.yaml	deploy/helm/Chart.yaml
 edited	deploy/helm/install.bat	deploy/helm/install.bat
@@ -191,6 +192,7 @@ edited	deploy/helm/templates/service.yaml	deploy/helm/templates/service.yaml
 edited	deploy/helm/templates/serviceaccount.yaml	deploy/helm/templates/serviceaccount.yaml
 edited	deploy/helm/templates/tests/test-connection.yaml	deploy/helm/templates/tests/test-connection.yaml
 edited	deploy/helm/values-production.yaml	deploy/helm/values-production.yaml
+added	-	deploy/helm/values-sqlite.yaml
 edited	deploy/helm/values.yaml	deploy/helm/values.yaml
 edited	deploy/install.bat	deploy/install.bat
 edited	deploy/install.ps1	deploy/install.ps1
@@ -212,6 +214,7 @@ edited	deploy/upgrade.bat	deploy/upgrade.bat
 edited	deploy/upgrade.ps1	deploy/upgrade.ps1
 edited	deploy/upgrade.sh	deploy/upgrade.sh
 added	-	deploy/wivre-loopback.service
+added	-	deploy/wivre.service
 edited	docker-compose.yml	docker-compose.yml
 added	-	docs/beta13/device-workspace.png
 added	-	docs/beta13/launcher-grid.png
@@ -3494,6 +3497,7 @@ added	-	scripts/wivre/acceptance/desktop_restore.py
 added	-	scripts/wivre/acceptance/engines/storage_test.go
 added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
+added	-	scripts/wivre/acceptance/helm.sh
 added	-	scripts/wivre/acceptance/history.mjs
 added	-	scripts/wivre/acceptance/hosted-desktop-remote.sh
 added	-	scripts/wivre/acceptance/installer-alpha.c

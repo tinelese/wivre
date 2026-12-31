@@ -12,7 +12,9 @@ arch=$(docker version -f '{{.Server.Arch}}')
 case "$arch" in amd64|arm64) ;; *) exit 1 ;; esac
 project="wivrecheck$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$arch"
 compose() { docker compose --project-directory "$scratch" -p "$project-$dialect" -f "$scratch/$dialect.yml" "$@"; }
+proxy=
 cleanup() {
+    if [[ -n $proxy ]]; then docker rm -f "$proxy" >/dev/null 2>&1 || :; fi
     if [[ -n ${dialect:-} ]]; then compose down -v --remove-orphans >/dev/null 2>&1 || :; fi
     rm -rf -- "$scratch"
 }
@@ -66,7 +68,8 @@ for dialect in sqlite postgres; do
             docker exec "$id" test ! -e /data/wivre.db
         fi
         python3 - "$endpoint" "$scratch/$dialect" "$step" "$version" <<'PY'
-import json, os, re, secrets, sys, uuid, urllib.request, urllib.parse
+import json, os, secrets, sys, uuid, urllib.request, urllib.parse
+from html.parser import HTMLParser
 from pathlib import Path
 
 def request(path, body=None, raw=False):
@@ -85,11 +88,18 @@ instance = str(uuid.UUID(data["instanceId"]))
 assert data["version"] == sys.argv[4] and request("/health")["status"] == "healthy"
 page = request("/",raw=True)
 assert b"wivre" in page.lower() and b"<script" in page
-entry = re.search(rb'<script[^>]+src="([^"]+\.js)"',page)
-assert entry
+class Modules(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag=="script" and attrs.get("type")=="module" and attrs.get("src"):
+            entries.append(attrs["src"])
+
+entries = []
+Modules().feed(page.decode())
+assert entries
 prefix = os.environ["EXPECTED_BASE_PATH"]
-path = urllib.parse.urljoin(prefix + "/", entry[1].decode())
-assert path.startswith(prefix + "/")
+path = urllib.parse.urljoin(prefix + "/", entries[0])
+assert path.startswith(prefix + "/assets/"), "module is outside the gateway mount path"
 asset = request(path[len(prefix):],raw=True)
 assert len(asset) > 1000 and b"<html" not in asset[:300].lower()
 assert bool(request("/admin/system/status")["isInitialized"]) == (not first)
@@ -106,6 +116,22 @@ login=request("/admin/auth/signin", {"email": email, "password": password})
 assert login.get("token") or login.get("data",{}).get("token")
 PY
         docker exec "$id" wivre doctor --json | jq -e '.isInitialized == true' >/dev/null
+        if [[ $dialect == sqlite && $step == reopen ]]; then
+            # Exercise the documented TLS proxy on the same network as the gateway.
+            mkdir -m 700 "$scratch/ssl"
+            openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=localhost' \
+                -addext 'subjectAltName=IP:127.0.0.1' -keyout "$scratch/ssl/key.pem" \
+                -out "$scratch/ssl/cert.pem" >/dev/null 2>&1
+            proxy=$(docker run --detach --network "$project-${dialect}_default" \
+                -v "$PWD/deploy/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$scratch/ssl:/etc/nginx/ssl:ro" \
+                -p 127.0.0.1:18093:443 nginx:stable-alpine)
+            curl --fail --silent --show-error --retry 8 --retry-delay 1 --retry-connrefused \
+                --cacert "$scratch/ssl/cert.pem" "https://127.0.0.1:18093/studio/meta/wivre.json" |
+                jq -e '.product=="wivre" and .managementProtocolVersion==1' >/dev/null
+            docker rm -f "$proxy" >/dev/null
+            proxy=
+            echo 'PASS TLS proxy with a prefixed metadata endpoint'
+        fi
         compose down --timeout 35
     done
     compose down -v
@@ -114,4 +140,4 @@ done
 docker image inspect --format '{{.Size}}' "$image" | python3 -c 'import sys,json,os
 print(json.dumps(dict(revision=os.environ["GITHUB_SHA"],imageBytes=int(sys.stdin.read()),platform=sys.argv[1],
     composeValid=True,sqlite=True,postgres=True,readOnlyRoot=True,unprivileged=True,metadataVersion=1,embeddedWeb=True,
-    health=True,basePath=True,envOverridesFile=True,embeddedScript=True,ownerLoginAfterRecreation=True,recreatedWithSameIdentity=True),indent=2))' "linux/$arch" > "$out/container.json"
+    health=True,basePath=True,envOverridesFile=True,embeddedScript=True,proxyMetadata=True,ownerLoginAfterRecreation=True,recreatedWithSameIdentity=True),indent=2))' "linux/$arch" > "$out/container.json"
