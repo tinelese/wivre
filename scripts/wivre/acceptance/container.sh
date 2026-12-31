@@ -125,9 +125,15 @@ PY
             proxy=$(docker run --detach --network "$project-${dialect}_default" \
                 -v "$PWD/deploy/nginx.conf:/etc/nginx/nginx.conf:ro" -v "$scratch/ssl:/etc/nginx/ssl:ro" \
                 -p 127.0.0.1:18093:443 nginx:stable-alpine)
-            curl --fail --silent --show-error --retry 8 --retry-delay 1 --retry-connrefused \
-                --cacert "$scratch/ssl/cert.pem" "https://127.0.0.1:18093/studio/meta/wivre.json" |
-                jq -e '.product=="wivre" and .managementProtocolVersion==1' >/dev/null
+            # A mapped port can accept TCP before nginx has installed the TLS context.
+            if ! curl --fail --silent --show-error --retry 10 --retry-delay 1 --retry-all-errors \
+                --connect-timeout 2 --max-time 5 --output "$scratch/proxy.json" \
+                --cacert "$scratch/ssl/cert.pem" "https://127.0.0.1:18093/studio/meta/wivre.json"; then
+                docker logs "$proxy" 2>&1 | grep -E '\[emerg\]|\[crit\]|[Ff]ailed|[Ee]rror' | head -5 || :
+                echo 'Error: TLS proxy did not become ready'
+                exit 1
+            fi
+            jq -e '.product=="wivre" and .managementProtocolVersion==1' "$scratch/proxy.json" >/dev/null
             docker rm -f "$proxy" >/dev/null
             proxy=
             echo 'PASS TLS proxy with a prefixed metadata endpoint'
