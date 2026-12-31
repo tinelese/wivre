@@ -55,7 +55,7 @@ jobs:
   frontend:
     if: >-
       github.event_name == 'workflow_dispatch' &&
-      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository == 'tinelese/wivre' &&
       github.repository_id == '1512096884' &&
       github.ref == 'refs/heads/main' &&
       github.actor_id == '345235920' &&
@@ -98,7 +98,7 @@ jobs:
         part: ${{ fromJSON(inputs.phase == 'candidate' && '["linux","mobile","portable"]' || '["single"]') }}
     if: >-
       github.event_name == 'workflow_dispatch' &&
-      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository == 'tinelese/wivre' &&
       github.repository_id == '1512096884' &&
       github.ref == 'refs/heads/main' &&
       github.actor_id == '345235920' &&

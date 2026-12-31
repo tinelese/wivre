@@ -2,7 +2,7 @@
   "version": "1.0.0-beta9",
   "status": "preview",
   "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
-  "build": "https://github.com/tinelese/wivre-recovery/actions/runs/52005553850",
+  "build": "https://github.com/tinelese/wivre/actions/runs/52005553850",
   "artifact": 17935685517,
   "artifactDigest": "sha256:de11230ac755ef7979c1e95047fa0f7856b069e9360196571eb64c5ff2730958",
   "registry": "2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e",
@@ -41,14 +41,14 @@
   "verification": [
     {
       "label": "同一批安装包与界面验收",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52005553850",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52005553850",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Desktop-Evidence/browser.json",
       "recordSHA256": "5931e000ed1582d9ad14231948dd47de3ad1ead8f69b678818b0cb54160546e7"
     },
     {
       "label": "Windows 安装与便携版",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007823198",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007823198",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Windows/native.json",
       "recordSHA256": "e699a33e8943d1863925661de24655cb6f0e7e60ba52fa886a00a0199ef6f9cb",
@@ -60,7 +60,7 @@
     },
     {
       "label": "Apple 芯片通用包",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007823173",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007823173",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "macOS-Apple/native.json",
       "recordSHA256": "ba9d04fd4558ddbe050943cf7106556ec6ecd503a352923c47edd2b58d714bfe",
@@ -71,7 +71,7 @@
     },
     {
       "label": "Intel 通用包",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007823286",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007823286",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "macOS-Intel/native.json",
       "recordSHA256": "296c45ef691206de02f5720b79fee2a2d136a565d10dc4582ea01cc69b4d8887",
@@ -82,7 +82,7 @@
     },
     {
       "label": "Windows 替换构建与换目录恢复",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52009925596",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52009925596",
       "source": "a006be6569b84e8969a66b7d07ff04f390d03ceb",
       "record": "Restore-Windows/native.json",
       "recordSHA256": "f83316df1d5ed22cfb2d7f112cbd043f078c64c2015462cdce76e0a9e2dc0839",
@@ -95,7 +95,7 @@
       "executableSHA256": "e01d90ed371c15f38e08e22cffbbe22181d3544358c34bd68dfada89f553dd7d",
       "previousExecutableSHA256": "f2a4178fe98c1b056dcee25bc34c9724cbc471d78507213c636c3882e7baa273",
       "previousSource": "0cef24bb5467fd85fe876acdc0174c8ee8c30031",
-      "previousRun": "https://github.com/tinelese/wivre-recovery/actions/runs/51949439148",
+      "previousRun": "https://github.com/tinelese/wivre/actions/runs/51949439148",
       "previousArtifactDigest": "sha256:499918a4a5783cbae0461b999e560da29a51f043d4cd1d8f82cddb1a6f7aad13",
       "previousFiles": {
         "wivre-desktop-setup-1.0.0-beta9-amd64.exe": "5bb4a19beb0b3e208185b5a457b1407f88a40cdbba5361539d063fff0b1bc214",
@@ -104,7 +104,7 @@
     },
     {
       "label": "Linux 替换构建与换目录恢复",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52009937579",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52009937579",
       "source": "a006be6569b84e8969a66b7d07ff04f390d03ceb",
       "record": "Restore-Linux/native.json",
       "recordSHA256": "f963016e6dfabec6bf08cdf2a745acea20ba66fcc21a60ebfc2603002baf78d7",
@@ -117,7 +117,7 @@
       "executableSHA256": "b59eb01f85e1e23411a4ce9b1e9a3df299abe97b2e1657cf4824568e8e6d53b5",
       "previousExecutableSHA256": "bf299f39b61ed0ea1ef40a76102922bebd5c45684c123f7cd771ccd0f85d49bb",
       "previousSource": "0cef24bb5467fd85fe876acdc0174c8ee8c30031",
-      "previousRun": "https://github.com/tinelese/wivre-recovery/actions/runs/51949439148",
+      "previousRun": "https://github.com/tinelese/wivre/actions/runs/51949439148",
       "previousArtifactDigest": "sha256:499918a4a5783cbae0461b999e560da29a51f043d4cd1d8f82cddb1a6f7aad13",
       "previousFiles": {
         "install.sh": "44b88274cb0ce19b180a6520b4496ef895855e2674a1e2d4ca7253c794363015",
@@ -126,7 +126,7 @@
     },
     {
       "label": "Apple 芯片 替换构建与换目录恢复",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52009933772",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52009933772",
       "source": "a006be6569b84e8969a66b7d07ff04f390d03ceb",
       "record": "Restore-Apple/native.json",
       "recordSHA256": "ec461c6043ca56568ad09e1f5dd452a746b370a1c8acc278641af62f996361a9",
@@ -138,7 +138,7 @@
       "executableSHA256": "5dc56c23c7683e4155de33e8b67e63e25c3f7ef40367f68154fc232f91b26e91",
       "previousExecutableSHA256": "a792e12cd1525ef832e439b3651fc23c98f000611915978d51847e340a2961cb",
       "previousSource": "0cef24bb5467fd85fe876acdc0174c8ee8c30031",
-      "previousRun": "https://github.com/tinelese/wivre-recovery/actions/runs/51949439148",
+      "previousRun": "https://github.com/tinelese/wivre/actions/runs/51949439148",
       "previousArtifactDigest": "sha256:499918a4a5783cbae0461b999e560da29a51f043d4cd1d8f82cddb1a6f7aad13",
       "previousFiles": {
         "wivre-desktop-1.0.0-beta9-macos-universal.zip": "37d3893841271f21ccc764c0679f5cf238c19b3b7dc154d8073cfeec816a61a2"
@@ -146,7 +146,7 @@
     },
     {
       "label": "Intel Mac 替换构建与换目录恢复",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52009929528",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52009929528",
       "source": "a006be6569b84e8969a66b7d07ff04f390d03ceb",
       "record": "Restore-Intel/native.json",
       "recordSHA256": "0b46b655ebb8e0050ca9a174af064d9b9a134eed3da669ba7105aa125d4c7b06",
@@ -158,7 +158,7 @@
       "executableSHA256": "5dc56c23c7683e4155de33e8b67e63e25c3f7ef40367f68154fc232f91b26e91",
       "previousExecutableSHA256": "a792e12cd1525ef832e439b3651fc23c98f000611915978d51847e340a2961cb",
       "previousSource": "0cef24bb5467fd85fe876acdc0174c8ee8c30031",
-      "previousRun": "https://github.com/tinelese/wivre-recovery/actions/runs/51949439148",
+      "previousRun": "https://github.com/tinelese/wivre/actions/runs/51949439148",
       "previousArtifactDigest": "sha256:499918a4a5783cbae0461b999e560da29a51f043d4cd1d8f82cddb1a6f7aad13",
       "previousFiles": {
         "wivre-desktop-1.0.0-beta9-macos-universal.zip": "37d3893841271f21ccc764c0679f5cf238c19b3b7dc154d8073cfeec816a61a2"
@@ -166,7 +166,7 @@
     },
     {
       "label": "Android API 24",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007829999",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007829999",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Android-24/debug/android.json",
       "recordSHA256": "85b43c3bb77498a9ecbd396de1ca7c63d4deb480d36efaa9fef1cf072bc70741",
@@ -182,7 +182,7 @@
     },
     {
       "label": "Android API 30",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007830003",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007830003",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Android-30/debug/android.json",
       "recordSHA256": "67405bccd23588053dd4ac279ab27635e3c0c266fff16f2d79dae593ec2960e8",
@@ -198,7 +198,7 @@
     },
     {
       "label": "Android API 35",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007833407",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007833407",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Android-35/debug/android.json",
       "recordSHA256": "a2f279e49df62136e73fb9e8e11f0213ed2a88bfce8ac45cc6d0928bd75911c9",
@@ -214,7 +214,7 @@
     },
     {
       "label": "Android API 36",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007833434",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007833434",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Android-36/debug/android.json",
       "recordSHA256": "cbd68d05cc1ac23d85f3ac1fc7eab9bc0cf3b496d7b71ad85c286c9de44e1816",
@@ -230,7 +230,7 @@
     },
     {
       "label": "Android API 37.0",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007833410",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007833410",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Android-37.0/debug/android.json",
       "recordSHA256": "cb75fcdd95e976bc314f22c57838bcb65ba7892247f2a64ec56dfc37a6fc4dd8",
@@ -246,7 +246,7 @@
     },
     {
       "label": "Android API 37.2",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007836658",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007836658",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Android-37.2/debug/android.json",
       "recordSHA256": "cb75fcdd95e976bc314f22c57838bcb65ba7892247f2a64ec56dfc37a6fc4dd8",
@@ -262,21 +262,21 @@
     },
     {
       "label": "Web 单测与类型检查",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52005952246",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52005952246",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Frontend/web-unit.txt",
       "recordSHA256": "1e97ab587e8048c6482ece2a0bd3c57de64ea2d5f60b46d38734cd7be5b7acaa"
     },
     {
       "label": "Go 各模块及离线用例",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52005510307",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52005510307",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Backend/results.tsv",
       "recordSHA256": "b0f4d1caec8d3e4aa3656d3354c6e6b9f068a6e397f0d61eaf5b0d5821841cf9"
     },
     {
       "label": "串行回环性能对照",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007826479",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007826479",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Serial/serial.json",
       "recordSHA256": "d192cf6d719fab7d6f4875690a63689dda8434c37b3b9ac10565c140c645f357",
@@ -289,28 +289,28 @@
     },
     {
       "label": "容器保存实例资料",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52005952208",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52005952208",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Container/container.json",
       "recordSHA256": "6deced1c83456a5f598f731db5c72b5aea51a835e8b336cd523026a9f96c7d51"
     },
     {
       "label": "前期完整表结构历史样本",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/51931154047",
+      "run": "https://github.com/tinelese/wivre/actions/runs/51931154047",
       "source": "3b774dea32627f900b3bb10caa3bb77c5c2149da",
       "record": "History/storage-scale.json",
       "recordSHA256": "b0898910919807ff5f5e29d216b29598f670756c0bdf79f5e4eff3f278014d27"
     },
     {
       "label": "前期 10 GiB 合成表续跑",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/51936348146",
+      "run": "https://github.com/tinelese/wivre/actions/runs/51936348146",
       "source": "ff55b8ddcc68662fc9123f5982423c0a4ee3ec57",
       "record": "Storage-volume/storage-volume.json",
       "recordSHA256": "23621996d8652f17a50b7f36f3cc87f200dd06518c944ebe1163ca9621061f8f"
     },
     {
       "label": "小规模迁移和回退",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007826416",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007826416",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Recovery-18/readback.json",
       "recordSHA256": "261f5d076e9c347cc3518ac4b699c0e066f1f6babd7bed4e51565c5e92766562",
@@ -323,7 +323,7 @@
     },
     {
       "label": "10 GiB 完整网关迁移及回退",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007826397",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007826397",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Full-recovery/readback.json",
       "recordSHA256": "4f7fdbacfb35765675483447132b7e1e49c6b35fcc870c730f78b6688f510cbb",
@@ -336,7 +336,7 @@
     },
     {
       "label": "大字号、键盘和对比度检查",
-      "run": "https://github.com/tinelese/wivre-recovery/actions/runs/52007829997",
+      "run": "https://github.com/tinelese/wivre/actions/runs/52007829997",
       "source": "b89579796d14f20aef05293d768dcb338fe1d9be",
       "record": "Reading/reading.json",
       "recordSHA256": "efd106b3633a014a1108077db5ad99b003c93e875e71a1d7c6adf0d6fa4749c1",

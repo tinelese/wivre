@@ -1,6 +1,6 @@
 [Unit]
 Description=Wivre AI Gateway (loopback only)
-Documentation=https://github.com/tinelese/wivre-recovery
+Documentation=https://github.com/tinelese/wivre
 After=network-online.target
 Wants=network-online.target
 

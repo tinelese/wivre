@@ -18,7 +18,7 @@
 
 旧 VPS 的停用文件和托管备份按服务商给出的第 9 条无法由账户或支持人员访问，不能从该实例导出数据。本次新 VPS 是一个干净实例，没有旧数据库、所有者密钥、供应商凭据、插件私有数据或历史请求可供恢复。公开 GitHub 仓库保存的是源码和测试资料，不包含这些业务数据。
 
-新 VPS 的 Wivre 服务使用独立系统用户运行，仅监听 127.0.0.1:18090。2026 年 12 月 29 日已从 Beta10 更新到 [Beta20 构建 ae3e64acb5](https://github.com/tinelese/wivre-recovery/actions/runs/52492925056)。程序由 `/opt/wivre-runtime/current` 指向对应版本目录。SQLite 数据存放在权限为 0700 的 `/var/lib/wivre`。更新前通过 SQLite 在线备份在隔离目录预演，随后留存停机快照和旧程序。更新后验证了健康接口、管理页面、实例标识和 SQLite 完整性。快照在 `/var/backups/wivre` 下仅供管理员读取。快照位于同一台 VPS，仍需另存到受控的异地存储。
+新 VPS 的 Wivre 服务使用独立系统用户运行，仅监听 127.0.0.1:18090。2026 年 12 月 29 日已从 Beta10 更新到 [Beta20 构建 ae3e64acb5](https://github.com/tinelese/wivre/actions/runs/52492925056)。程序由 `/opt/wivre-runtime/current` 指向对应版本目录。SQLite 数据存放在权限为 0700 的 `/var/lib/wivre`。更新前通过 SQLite 在线备份在隔离目录预演，随后留存停机快照和旧程序。更新后验证了健康接口、管理页面、实例标识和 SQLite 完整性。快照在 `/var/backups/wivre` 下仅供管理员读取。快照位于同一台 VPS，仍需另存到受控的异地存储。
 
 当前数据库尚未创建所有者，也没有导入旧服务器资料。
 
@@ -47,20 +47,20 @@ Actions 的安装包保留期配置为 30 天，验证记录为 14 天。需要�
 在受信任的开发服务器上执行。保留选定提交号，便于与对应的验证记录和二进制核对。
 
 ```bash
-git clone --branch main --single-branch https://github.com/tinelese/wivre-recovery.git wivre
+git clone --branch main --single-branch https://github.com/tinelese/wivre.git wivre
 git -C wivre rev-parse HEAD
 ```
 
 仅目录维护者需要第二个仓库。从应用版本读取配套目录的提交号，按该提交检出。仅需构建和使用应用时跳过这一步。
 
 ```bash
-git clone --branch main --single-branch git@github.com:tinelese/wivre-plugins-recovery.git wivre-plugins
+git clone --branch main --single-branch git@github.com:tinelese/wivre-plugins.git wivre-plugins
 git -C wivre-plugins switch --detach "$(cat wivre/scripts/wivre/acceptance/catalog-revision.txt)"
 ```
 
 主仓库存放服务端、网页、桌面、Android、插件开发工具和示例。独立仓库存放可分发的目录、签名、公钥和五个插件包。Go 模块标识与目录中的逻辑地址保留 Wivre 的正式名称，默认市场从服务端自带快照读取。
 
-1. 按 [构建说明](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md) 准备环境。在有完整内置目录的提交上可直接重新构建，无需签名私钥。
+1. 按 [构建说明](https://github.com/tinelese/wivre/blob/main/BUILDING.md) 准备环境。在有完整内置目录的提交上可直接重新构建，无需签名私钥。
 2. 从主仓库根目录执行 `node scripts/wivre/catalog-smoke.mjs /path/to/wivre-plugin`，复核包摘要、签名和有效期。已检出配套仓库时，可在命令末尾追加 `../wivre-plugins` 逐字节比对。
 3. 用新的空数据目录做首次启动演练。确认 Web、桌面与移动管理入口，再对实例的备份副本做恢复演练。不要在原库上试运行新版本。
 4. 维护者每次修改完成后先推送到相应仓库，比较当前提交与远端分支。发布新目录时，两个仓库应使用同一套签名文件。
@@ -72,7 +72,7 @@ test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1
 
 ## 换机后更新变更清单
 
-维护者可用主仓库中的 [source-changes.py](https://github.com/tinelese/wivre-recovery/blob/main/scripts/wivre/source-changes.py) 从固定的 AxonHub 树和 Wivre 暂存区重新生成 [MODIFICATIONS.tsv](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.tsv)。[生成方法](https://github.com/tinelese/wivre-recovery/blob/main/MODIFICATIONS.md#regenerating-the-register)包含只读核对和更新命令。原始文件名、模式及对象编号清单的摘要已固定。工具只需原仓库的树信息，不需要旧开发机上的脚本或完整 Git 历史。普通使用与重新构建应用无需这一步。
+维护者可用主仓库中的 [source-changes.py](https://github.com/tinelese/wivre/blob/main/scripts/wivre/source-changes.py) 从固定的 AxonHub 树和 Wivre 暂存区重新生成 [MODIFICATIONS.tsv](https://github.com/tinelese/wivre/blob/main/MODIFICATIONS.tsv)。[生成方法](https://github.com/tinelese/wivre/blob/main/MODIFICATIONS.md#regenerating-the-register)包含只读核对和更新命令。原始文件名、模式及对象编号清单的摘要已固定。工具只需原仓库的树信息，不需要旧开发机上的脚本或完整 Git 历史。普通使用与重新构建应用无需这一步。
 
 ## 已安装旧插件时
 
@@ -106,17 +106,17 @@ Windows 安装版与便携版使用同一用户资料目录。移动程序、重
 
 ## 实例资料与回退
 
-数据库、上传对象、外部存储、实例配置、证书和用户密钥不在源码仓库里。使用数据库自身支持的一致性备份，连同需要的外部对象和密钥在另一处受控存储保存。SQLite 的 WAL 中可能还有已提交内容。使用在线备份接口或停机后的一致副本，避免单独复制运行中的主文件。空间优化与验证步骤见 [STORAGE.md](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)。
+数据库、上传对象、外部存储、实例配置、证书和用户密钥不在源码仓库里。使用数据库自身支持的一致性备份，连同需要的外部对象和密钥在另一处受控存储保存。SQLite 的 WAL 中可能还有已提交内容。使用在线备份接口或停机后的一致副本，避免单独复制运行中的主文件。空间优化与验证步骤见 [STORAGE.md](https://github.com/tinelese/wivre/blob/main/STORAGE.md)。
 
 回退时配对使用原应用版本、数据库快照和外部文件。在副本验证项目、渠道、插件、权限和代表性请求，再决定切换流量。归档的 SHA-256 只能证明文件内容与清单相符，仍需单独验证业务恢复。
 
 ## 本次恢复的评审目录
 
-独立目录的配套提交为 [2ac6d8436b](https://github.com/tinelese/wivre-plugins-recovery/commit/2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e)。签名有效期至 2027-03-26 07:39:53 UTC。新公钥原始字节的 SHA-256 为 `cabc95ed1df3b3d60fc384da8f814fa208024ef1b7649c88cff577408183f7ad`。索引摘要为 `3cd388383b6aac15d6e297141914301261e31a0d3f5e36573bd6e1159859edc0`。五个插件包均通过[原始摘要清单](https://github.com/tinelese/wivre-recovery/blob/main/scripts/wivre/acceptance/beta9-packages.sha256)核对。
+独立目录的配套提交为 [2ac6d8436b](https://github.com/tinelese/wivre-plugins/commit/2ac6d8436b48dd09a0a6dd1482d6e6bd1e49842e)。签名有效期至 2027-03-26 07:39:53 UTC。新公钥原始字节的 SHA-256 为 `cabc95ed1df3b3d60fc384da8f814fa208024ef1b7649c88cff577408183f7ad`。索引摘要为 `3cd388383b6aac15d6e297141914301261e31a0d3f5e36573bd6e1159859edc0`。五个插件包均通过[原始摘要清单](https://github.com/tinelese/wivre/blob/main/scripts/wivre/acceptance/beta9-packages.sha256)核对。
 
 ## 在隔离容器验证服务端
 
-[容器演练](https://github.com/tinelese/wivre-recovery/actions/runs/51937923536)从本仓库的 Dockerfile 构建 Linux 镜像，并在只读根文件系统、非特权进程、独立 SQLite 目录的条件下启动。两次分别创建容器，核对健康接口、实例标识和内置管理页。该任务没有发布镜像。Compose 文件仅检查配置解析，数据库演练使用 SQLite。
+[容器演练](https://github.com/tinelese/wivre/actions/runs/51937923536)从本仓库的 Dockerfile 构建 Linux 镜像，并在只读根文件系统、非特权进程、独立 SQLite 目录的条件下启动。两次分别创建容器，核对健康接口、实例标识和内置管理页。该任务没有发布镜像。Compose 文件仅检查配置解析，数据库演练使用 SQLite。
 
 下面的示例适用于普通 Linux 用户和新的本地试用目录。请先在受信任的构建环境准备好镜像 `wivre:1.0.0-beta9`。目录为空时会生成新实例。
 

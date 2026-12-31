@@ -40,7 +40,7 @@ jobs:
     if: >-
       inputs.setup_preview && inputs.platform == 'windows-2025' &&
       inputs.candidate_run == '' && inputs.previous_run == '' &&
-      github.repository == 'tinelese/wivre-recovery' && github.repository_id == '1512096884' &&
+      github.repository == 'tinelese/wivre' && github.repository_id == '1512096884' &&
       github.actor_id == '345235920' && github.actor == 'tinelese' &&
       github.triggering_actor == 'tinelese' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
@@ -283,7 +283,7 @@ jobs:
     if: >-
       inputs.setup_preview == false &&
       github.event_name == 'workflow_dispatch' &&
-      github.repository == 'tinelese/wivre-recovery' &&
+      github.repository == 'tinelese/wivre' &&
       github.repository_id == '1512096884' &&
       github.ref == 'refs/heads/main' &&
       github.actor_id == '345235920' &&

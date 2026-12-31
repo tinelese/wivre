@@ -2,7 +2,7 @@
 # Only on GitHub's managed image. The private mount lasts for this test.
 set -euo pipefail
 [[ "$GITHUB_ACTIONS" == true && "$RUNNER_ENVIRONMENT" == github-hosted && $EUID != 0 ]]
-[[ "$GITHUB_REPOSITORY" == tinelese/wivre-recovery && "$GITHUB_REF" == refs/heads/main ]]
+[[ "$GITHUB_REPOSITORY" == tinelese/wivre && "$GITHUB_REF" == refs/heads/main ]]
 [[ "$GITHUB_ACTOR" == tinelese && "$GITHUB_EVENT_NAME" == workflow_dispatch ]]
 [[ $# == 3 ]]
 umask 077

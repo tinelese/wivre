@@ -40,7 +40,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 |进程 CPU 时间|2.59×|11.55×|
 |SQLite 新增页|1.55×|1.73×|
 
-以上使用 [1,424 像素大图](https://github.com/tinelese/wivre-recovery/actions/runs/52864685903) 和[客户端对照](https://github.com/tinelese/wivre-recovery/actions/runs/52864691147)。网关升级减少了重复上行。**客户端也支持续传**时，后续请求还能省去把完整图片发给 Wivre 的时间。总耗时仍包括处理、传输、等待上游和归档，真实服务还要加上排队和推理。没有使用真实账号，不能给出供应商 Token 缓存命中率的提升倍数。
+以上使用 [1,424 像素大图](https://github.com/tinelese/wivre/actions/runs/52864685903) 和[客户端对照](https://github.com/tinelese/wivre/actions/runs/52864691147)。网关升级减少了重复上行。**客户端也支持续传**时，后续请求还能省去把完整图片发给 Wivre 的时间。总耗时仍包括处理、传输、等待上游和归档，真实服务还要加上排队和推理。没有使用真实账号，不能给出供应商 Token 缓存命中率的提升倍数。
 
 按逻辑请求和执行正文之和除以整库新增页，本组数据的倍率为 103.13× → 159.62×。这项数值高度依赖重复度，比较升级节省空间请看表中的 SQLite 新增页。两版仍保留每一项可还原的内容。
 
@@ -66,7 +66,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 |重开归档分配量 P50，B|26,684,856|8,861,380|−66.79%|
 |进程峰值 RSS，KiB|373,364|351,398|−5.88%|
 
-[对照运行](https://github.com/tinelese/wivre-recovery/actions/runs/52864748623)在同一台主机上交替执行旧、新、新、旧四轮。旧版固定为 [cdf59306e7](https://github.com/tinelese/wivre-recovery/tree/cdf59306e7d6fa20ce241109f45147ce1fa21b39)。每次运行包含 3 个用户回合、409 个工具结果和 3 次内联 PNG 插入。图片为 384 × 384 像素，共两种，第二种改了一个像素。每轮对齐客户端请求摘要、顺序和长度，核对新内容、调用编号、图片摘要与回复。Go 并行度 `GOMAXPROCS=2`，Go 软内存限制 `GOMEMLIMIT=512MiB`，两版相同。进程分配量包含本机测试上游，不能当成常驻内存。
+[对照运行](https://github.com/tinelese/wivre/actions/runs/52864748623)在同一台主机上交替执行旧、新、新、旧四轮。旧版固定为 [cdf59306e7](https://github.com/tinelese/wivre/tree/cdf59306e7d6fa20ce241109f45147ce1fa21b39)。每次运行包含 3 个用户回合、409 个工具结果和 3 次内联 PNG 插入。图片为 384 × 384 像素，共两种，第二种改了一个像素。每轮对齐客户端请求摘要、顺序和长度，核对新内容、调用编号、图片摘要与回复。Go 并行度 `GOMAXPROCS=2`，Go 软内存限制 `GOMEMLIMIT=512MiB`，两版相同。进程分配量包含本机测试上游，不能当成常驻内存。
 
 请求时间与分配对同版两轮共 824 次操作取中位数和 P95，字节统计取两轮每次会话的均值。首字计到第一个非空文本增量，总耗时计到完成事件。TCP 字节计入初次握手、控制帧和三次上传。延迟测试不带分析器。SQLite 使用默认平衡档和普通初始化的主存储，写入测试专用的独立安装密钥，要求两版分别产生 412 份原始历史与 412 份上游窗口。主文件计数据库页数乘页大小的增量，包含表和索引，排除初始库、日志和外部对象。每轮结束后再次读回全部 412 对记录，原请求核对摘要，执行正文核对逐轮内容和所属请求编号。两版都保留 1,015,232,012 B 的逻辑输入与执行正文，逻辑字节与新版整库增量之比为 75.91×。相对旧版的整库增量变化是 **−63.08%**。
 
@@ -88,7 +88,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 把输入放大到约 6.85 GB
 
-[大图同机对照](https://github.com/tinelese/wivre-recovery/actions/runs/52864685903)使用 1,424 × 1,424 像素的 PNG，并给每条工具结果加入 1,820 个确定生成的字符。三次插入依次使用原图、改动一个像素的图片、原图。保留完整历史、相同设置和 412 轮顺序。客户端请求 JSON 共 6,847,115,686 B，内联图片数据占 97.44%，单条最大 25,200,286 B。两版收到的图片和文本逐字节一致。网关向上游发送的 TCP 字节从 6,847,797,172 降至 25,353,147，缩小到原来的 0.370%（约 1/270.1）。
+[大图同机对照](https://github.com/tinelese/wivre/actions/runs/52864685903)使用 1,424 × 1,424 像素的 PNG，并给每条工具结果加入 1,820 个确定生成的字符。三次插入依次使用原图、改动一个像素的图片、原图。保留完整历史、相同设置和 412 轮顺序。客户端请求 JSON 共 6,847,115,686 B，内联图片数据占 97.44%，单条最大 25,200,286 B。两版收到的图片和文本逐字节一致。网关向上游发送的 TCP 字节从 6,847,797,172 降至 25,353,147，缩小到原来的 0.370%（约 1/270.1）。
 
 |相同的客户端|Beta25|Beta26|变化|
 |---|---:|---:|---:|
@@ -126,7 +126,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 控制客户端也能续传时
 
-[同版客户端对照](https://github.com/tinelese/wivre-recovery/actions/runs/52864691147)使用同一个 Beta26 可执行测试文件，在同一台主机上交替运行全量、续传、续传、全量。前两轮完全相同。全量组后续继续携带完整历史，网关核对后再做增量发送。续传组从第 3 轮起只提交新增项，把上轮完成事件里的 `response.id` 填入下一次请求的 `previous_response_id`。两组均启用相同的原生渠道选项。首字 P50 相差 137.95×。这项变化依赖客户端，不能计作单独更新 Wivre 的加速，也不能与上一张表相乘。
+[同版客户端对照](https://github.com/tinelese/wivre/actions/runs/52864691147)使用同一个 Beta26 可执行测试文件，在同一台主机上交替运行全量、续传、续传、全量。前两轮完全相同。全量组后续继续携带完整历史，网关核对后再做增量发送。续传组从第 3 轮起只提交新增项，把上轮完成事件里的 `response.id` 填入下一次请求的 `previous_response_id`。两组均启用相同的原生渠道选项。首字 P50 相差 137.95×。这项变化依赖客户端，不能计作单独更新 Wivre 的加速，也不能与上一张表相乘。
 
 |同一个 Beta26 网关|客户端全量|客户端续传|变化|
 |---|---:|---:|---:|
@@ -185,7 +185,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 降低单帧解码开销
 
-[分配采样](https://github.com/tinelese/wivre-recovery/actions/runs/52864748623)和[单独对照](https://github.com/tinelese/wivre-recovery/actions/runs/52860020446)显示，流式 JSON 解码器会额外暂存已经完整接收的请求。按总长度选择不足以覆盖所有输入，纯工具样本直接读取时中位耗时略有上升。[当前实现](https://github.com/tinelese/wivre-recovery/blob/d4cd6620ef611efa49630bbc33d9d0b823c15f19/llm/transformer/openai/responses/websocket_executor.go)仅在大小达到 512 KiB 且出现 `data:image/` 时直接读取现有字节。该标记只影响解码器选择，不触发前序回复复用。原错误仍交给原来的解码器判定。
+[分配采样](https://github.com/tinelese/wivre/actions/runs/52864748623)和[单独对照](https://github.com/tinelese/wivre/actions/runs/52860020446)显示，流式 JSON 解码器会额外暂存已经完整接收的请求。按总长度选择不足以覆盖所有输入，纯工具样本直接读取时中位耗时略有上升。[当前实现](https://github.com/tinelese/wivre/blob/d4cd6620ef611efa49630bbc33d9d0b823c15f19/llm/transformer/openai/responses/websocket_executor.go)仅在大小达到 512 KiB 且出现 `data:image/` 时直接读取现有字节。该标记只影响解码器选择，不触发前序回复复用。原错误仍交给原来的解码器判定。
 
 |合成内容|帧长度，B|解码中位数，ms|变化|每次分配中位数，MiB|
 |---|---:|---:|---:|---:|
@@ -195,13 +195,13 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 |一万次工具输出|1,476,741|31.24 → 32.03|+2.51%|15.94 → 15.94|
 |图片和一万次工具输出|2,874,948|36.55 → 32.85|−10.12%|21.28 → 12.82|
 
-四次独立运行各测五组数据，前三次与最终构建的解码器和测试文件完全相同。每组按旧、新、新、旧交错五次，每种方法每次运行测十次。表中取四次中位数的中位数。每次计时前单独执行垃圾回收。只计内存中的解码成本，不能和整轮首字或总耗时直接相加。纯工具一组两边都用原解码器，候选侧额外检查图片标记。四次时间变化分别为 [+6.43%](https://github.com/tinelese/wivre-recovery/actions/runs/52860858695)、[+3.88%](https://github.com/tinelese/wivre-recovery/actions/runs/52861659161)、[+2.43%](https://github.com/tinelese/wivre-recovery/actions/runs/52861665288)、[+1.10%](https://github.com/tinelese/wivre-recovery/actions/runs/52862831004)，包含执行机和垃圾回收差异。阈值前后各一字节、未知字段、重复键、不完整输入、尾随内容、数值原始写法及历史摘要分别检查。图片内容使用确定生成的 Base64 字符串，全程回放另用 PNG 文件。
+四次独立运行各测五组数据，前三次与最终构建的解码器和测试文件完全相同。每组按旧、新、新、旧交错五次，每种方法每次运行测十次。表中取四次中位数的中位数。每次计时前单独执行垃圾回收。只计内存中的解码成本，不能和整轮首字或总耗时直接相加。纯工具一组两边都用原解码器，候选侧额外检查图片标记。四次时间变化分别为 [+6.43%](https://github.com/tinelese/wivre/actions/runs/52860858695)、[+3.88%](https://github.com/tinelese/wivre/actions/runs/52861659161)、[+2.43%](https://github.com/tinelese/wivre/actions/runs/52861665288)、[+1.10%](https://github.com/tinelese/wivre/actions/runs/52862831004)，包含执行机和垃圾回收差异。阈值前后各一字节、未知字段、重复键、不完整输入、尾随内容、数值原始写法及历史摘要分别检查。图片内容使用确定生成的 Base64 字符串，全程回放另用 PNG 文件。
 
 ### 分离归档对完成事件的影响
 
-[归档单项对照](https://github.com/tinelese/wivre-recovery/actions/runs/52857219644)使用相同解码器，固定客户端与上游协议。仅变更归档代码的 [56edc021a6](https://github.com/tinelese/wivre-recovery/tree/56edc021a6b1ffca67be800af8528fabf13a7139) 完成 P50 为 550.72 → 167.63 ms，CPU 时间从 246.12 秒变为 78.66 秒，单次分配量中位数变化 −58.25%。交互图的归档选项使用本组实测。
+[归档单项对照](https://github.com/tinelese/wivre/actions/runs/52857219644)使用相同解码器，固定客户端与上游协议。仅变更归档代码的 [56edc021a6](https://github.com/tinelese/wivre/tree/56edc021a6b1ffca67be800af8528fabf13a7139) 完成 P50 为 550.72 → 167.63 ms，CPU 时间从 246.12 秒变为 78.66 秒，单次分配量中位数变化 −58.25%。交互图的归档选项使用本组实测。
 
-[候选版本复核](https://github.com/tinelese/wivre-recovery/actions/runs/52862818904)也包含前述大图解码优化。以下按相同的交替顺序，在同一台机器直接比较[修复重连后的版本](https://github.com/tinelese/wivre-recovery/tree/16acfb3e8a9f76be271c3177e6ad7a89abee5f83)和[当前版本](https://github.com/tinelese/wivre-recovery/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)。两组均由客户端在第 3 轮开始续传。完成 P50 为 517.40 → 148.44 ms，P95 为 741.59 → 187.93 ms。进程分配量 P50 从 456.05 MiB 变为 129.25 MiB。每组 824 份归档按顺序重开，恢复出的 13,694,050,667 B 原始输入与输出完全一致。
+[候选版本复核](https://github.com/tinelese/wivre/actions/runs/52862818904)也包含前述大图解码优化。以下按相同的交替顺序，在同一台机器直接比较[修复重连后的版本](https://github.com/tinelese/wivre/tree/16acfb3e8a9f76be271c3177e6ad7a89abee5f83)和[当前版本](https://github.com/tinelese/wivre/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)。两组均由客户端在第 3 轮开始续传。完成 P50 为 517.40 → 148.44 ms，P95 为 741.59 → 187.93 ms。进程分配量 P50 从 456.05 MiB 变为 129.25 MiB。每组 824 份归档按顺序重开，恢复出的 13,694,050,667 B 原始输入与输出完全一致。
 
 |同样的增量请求|分别重建两份历史|共享校验后的数据块|变化|
 |---|---:|---:|---:|
@@ -234,15 +234,15 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 |运行|原峰值，MiB|新峰值，MiB|峰值均值变化|完成 P50|CPU，秒|每轮分配 P50 变化|
 |---:|---:|---:|---:|---:|---:|---:|
-|[1](https://github.com/tinelese/wivre-recovery/actions/runs/52862818904)|520.3、516.1|512.0、547.1|+2.19%|517.40 → 148.44 ms|231.08 → 66.66|−71.66%|
-|[2](https://github.com/tinelese/wivre-recovery/actions/runs/52867378571)|525.9、544.6|498.4、501.3|−6.61%|456.45 → 113.78 ms|201.14 → 51.62|−71.60%|
-|[3](https://github.com/tinelese/wivre-recovery/actions/runs/52867384459)|510.4、502.7|521.3、517.3|+2.52%|628.80 → 164.38 ms|275.49 → 70.53|−71.65%|
+|[1](https://github.com/tinelese/wivre/actions/runs/52862818904)|520.3、516.1|512.0、547.1|+2.19%|517.40 → 148.44 ms|231.08 → 66.66|−71.66%|
+|[2](https://github.com/tinelese/wivre/actions/runs/52867378571)|525.9、544.6|498.4、501.3|−6.61%|456.45 → 113.78 ms|201.14 → 51.62|−71.60%|
+|[3](https://github.com/tinelese/wivre/actions/runs/52867384459)|510.4、502.7|521.3、517.3|+2.52%|628.80 → 164.38 ms|275.49 → 70.53|−71.65%|
 
 三次峰值相对变化的中位数为 +2.19%。每个版本各有六次独立运行，原峰值范围 502.7–544.6 MiB，新峰值范围 498.4–547.1 MiB。没有增加处理器配置、内存目标、长期缓存或后台任务。新旧执行的实际驻留内存均可能超过软目标，不能保证每一轮的峰值都更低。
 
 本次变动将短期解码缓冲区限制在一个读取器中，不让多个账号共用明文。读取后，每个已还原数据块保有独立的内容。生产数据的重复度和并发会影响峰值。
 
-[归档逻辑](https://github.com/tinelese/wivre-recovery/blob/d4cd6620ef611efa49630bbc33d9d0b823c15f19/internal/server/orchestrator/wivre_history_append.go)先确认项目、密钥、渠道身份、模型、主题标识和完整的前一轮。短增量可在一次保存期间复用已验证的数据块。上游窗口和原始历史各自保留顺序、重复项、请求头部字段和独立索引。每次出现都计入展开限额。没有常驻的明文缓存或新增数据库格式。
+[归档逻辑](https://github.com/tinelese/wivre/blob/d4cd6620ef611efa49630bbc33d9d0b823c15f19/internal/server/orchestrator/wivre_history_append.go)先确认项目、密钥、渠道身份、模型、主题标识和完整的前一轮。短增量可在一次保存期间复用已验证的数据块。上游窗口和原始历史各自保留顺序、重复项、请求头部字段和独立索引。每次出现都计入展开限额。没有常驻的明文缓存或新增数据库格式。
 
 无法确认原文按相同字节编码、遇到压缩检查点、启用丢弃媒体或单个增量或返回超过 64 KiB 时，仍单独恢复每份历史。仅原始记录受损时，可用的上游窗口继续保存，原始记录报错。两份历史之间重新检查存储策略。另有越权、软删除、不可变分支冲突、取消和 64 MiB 边界回归检查。
 
@@ -262,7 +262,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 84 MB 单次请求与持续会话
 
-[入口和重连复核](https://github.com/tinelese/wivre-recovery/actions/runs/52862831004)把两种用法分开。先在**单条请求**里放十份相同图片，再测试**分属不同回合**的十张图片。第二项的每个回合都有独立回复。网关从未把一个问题拆成多次计费请求。
+[入口和重连复核](https://github.com/tinelese/wivre/actions/runs/52862831004)把两种用法分开。先在**单条请求**里放十份相同图片，再测试**分属不同回合**的十张图片。第二项的每个回合都有独立回复。网关从未把一个问题拆成多次计费请求。
 
 |用法|实测结果|
 |---|---|
@@ -272,7 +272,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 |同一连接，十个图片回合|图片帧合计 84,450,156 B，最大一帧 8,497,384 B。12 条客户端请求与 12 条执行记录可读。最后一轮文字客户端帧 184 B，上游 TCP 211 B。|
 |断线和重开|独立进程逐一检查前 8 轮的两个历史视图，后 4 轮没有完整快照。第 1、2、3、5、8 轮重连各成功一次。第 9 和 12 轮超出展开预算，明确失败，上游均 0 次。最终仅 17 条用量。|
 
-此前[失败用例](https://github.com/tinelese/wivre-recovery/actions/runs/52846855666)能从磁盘还原前序，却在转换到普通渠道时重新带上了已失效的 ID。[修正](https://github.com/tinelese/wivre-recovery/blob/d4cd6620ef611efa49630bbc33d9d0b823c15f19/internal/server/orchestrator/responses_continuation_restore.go)让重建后的请求对象和完整正文保持一致。另测原生 Responses 和 Codex 在服务端拒绝前序标识、重连与新窗口时的行为。重连只使用确认过的来源和历史。
+此前[失败用例](https://github.com/tinelese/wivre/actions/runs/52846855666)能从磁盘还原前序，却在转换到普通渠道时重新带上了已失效的 ID。[修正](https://github.com/tinelese/wivre/blob/d4cd6620ef611efa49630bbc33d9d0b823c15f19/internal/server/orchestrator/responses_continuation_restore.go)让重建后的请求对象和完整正文保持一致。另测原生 Responses 和 Codex 在服务端拒绝前序标识、重连与新窗口时的行为。重连只使用确认过的来源和历史。
 
 客户端支持原生续传时，优先保持同一连接，并保存可用的历史。遇到 `previous_response_not_found` 时，完整输入在限额内才可去掉 ID 重发。超限时用较短上下文开始新会话。保留的 HTTP 会话记录或单次流捕获另有 16 MiB 上限。单轮内联图片过大时，检查所用接口是否支持文件引用，避免复制历史和反复压缩后重试。费用、隐私和留存以提供商及实际部署为准。
 
@@ -321,7 +321,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 历史索引为什么要分开保存
 
-仅将正文去重仍不够。在[已初始化、尚未分页的同类回放](https://github.com/tinelese/wivre-recovery/actions/runs/52826575701)中，整库增长 35,155,968 B，系统表和索引占 30,281,728 B。该表还保存配置。历史窗口和可恢复历史都要记录每一个引用原来的顺序。逐轮写整份清单会反复写入不变的前缀。
+仅将正文去重仍不够。在[已初始化、尚未分页的同类回放](https://github.com/tinelese/wivre/actions/runs/52826575701)中，整库增长 35,155,968 B，系统表和索引占 30,281,728 B。该表还保存配置。历史窗口和可恢复历史都要记录每一个引用原来的顺序。逐轮写整份清单会反复写入不变的前缀。
 
 内部索引只保存整页和末尾不足一页的引用。相同的完整页可在同一项目和密钥下复用。每一轮仍是独立快照。读取时核对页内容、顺序、复原后的完整清单摘要和块，旧的 Wivre 整份清单继续直接读取。别名冲突会撤销当前发布。无需新增表、常驻缓存或后台任务。第一轮新版系统表与索引为 8,499,200 B。旧版无法读取新分页记录，回退只能使用升级前的快照。
 
@@ -370,7 +370,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ## Beta23 与 Beta26 同机对照
 
-[候选源码 d4cd6620ef](https://github.com/tinelese/wivre-recovery/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)和 [Beta23](https://github.com/tinelese/wivre-recovery/tree/b442edccdbf44ec32d3638875872ca6e2af83c4b) 使用同一份合成输入，按旧、新、新、旧轮换。每档每端 12 轮，每条逐字节回读。独立运行 5 次。每次同机对照先取 12 轮统计量的中位数，再取五次的中位数。相对变化按每次运行分别计算后取中位数，避免把不同主机的数值直接相除。P95 表示一轮中约 95% 的操作在该时间内完成。时间是 Beta23 → Beta26。
+[候选源码 d4cd6620ef](https://github.com/tinelese/wivre/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)和 [Beta23](https://github.com/tinelese/wivre/tree/b442edccdbf44ec32d3638875872ca6e2af83c4b) 使用同一份合成输入，按旧、新、新、旧轮换。每档每端 12 轮，每条逐字节回读。独立运行 5 次。每次同机对照先取 12 轮统计量的中位数，再取五次的中位数。相对变化按每次运行分别计算后取中位数，避免把不同主机的数值直接相除。P95 表示一轮中约 95% 的操作在该时间内完成。时间是 Beta23 → Beta26。
 
 ### 平衡档
 
@@ -408,7 +408,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 </details>
 
-普通回复只计编码和封装，不含 SQL。流式回复含 64 至 768 个事件，检查终态写入、重新读取和逐条还原。对话和混合请求包括分块、事务和重建。SQLite 新增页、整库和编码字段各自统计，不能相加或用来预测生产库。5 次结果都可核对，原始数值未剔除慢样本。[第1次](https://github.com/tinelese/wivre-recovery/actions/runs/52864777247) · [第2次](https://github.com/tinelese/wivre-recovery/actions/runs/52865366182) · [第3次](https://github.com/tinelese/wivre-recovery/actions/runs/52865371660) · [第4次](https://github.com/tinelese/wivre-recovery/actions/runs/52866415402) · [第5次](https://github.com/tinelese/wivre-recovery/actions/runs/52866420955)。另见[原始计量和分组明细](docs/beta26/verification.json)。
+普通回复只计编码和封装，不含 SQL。流式回复含 64 至 768 个事件，检查终态写入、重新读取和逐条还原。对话和混合请求包括分块、事务和重建。SQLite 新增页、整库和编码字段各自统计，不能相加或用来预测生产库。5 次结果都可核对，原始数值未剔除慢样本。[第1次](https://github.com/tinelese/wivre/actions/runs/52864777247) · [第2次](https://github.com/tinelese/wivre/actions/runs/52865366182) · [第3次](https://github.com/tinelese/wivre/actions/runs/52865371660) · [第4次](https://github.com/tinelese/wivre/actions/runs/52866415402) · [第5次](https://github.com/tinelese/wivre/actions/runs/52866420955)。另见[原始计量和分组明细](docs/beta26/verification.json)。
 
 <details>
 <summary>逐项核对变化幅度和出现回退的次数</summary>
@@ -434,19 +434,19 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 串行调用
 
-[Beta23 与候选网关的同机测试](https://github.com/tinelese/wivre-recovery/actions/runs/52867632062)用本机回环模拟供应商。每次运行分 5 组，每组先做 7 条功能核对，再预热 48 次。两版交替先后顺序运行五轮，每轮 240 次串行调用。三次独立运行，每版合计 18,000 次计时请求。各次吞吐变化为 +1.97%、+8.37%、+1.02%。合并 15 组配对的中位数为 +1.97%，P95 相差 -0.062 毫秒。14 组同时满足吞吐下降不超过 5% 且 P95 最多增加 5 毫秒。这些数据衡量本机回环处理开销，无法预测真实供应商耗时或并发吞吐。
+[Beta23 与候选网关的同机测试](https://github.com/tinelese/wivre/actions/runs/52867632062)用本机回环模拟供应商。每次运行分 5 组，每组先做 7 条功能核对，再预热 48 次。两版交替先后顺序运行五轮，每轮 240 次串行调用。三次独立运行，每版合计 18,000 次计时请求。各次吞吐变化为 +1.97%、+8.37%、+1.02%。合并 15 组配对的中位数为 +1.97%，P95 相差 -0.062 毫秒。14 组同时满足吞吐下降不超过 5% 且 P95 最多增加 5 毫秒。这些数据衡量本机回环处理开销，无法预测真实供应商耗时或并发吞吐。
 
 |运行|每秒请求数|相对变化|P95 毫秒|P99 毫秒|在对照范围内|
 |---|---:|---:|---:|---:|---:|
-|[第 1 次](https://github.com/tinelese/wivre-recovery/actions/runs/52867632062)|295.01 → 300.92|+1.97%|4.570 → 4.524|6.285 → 6.253|5/5|
-|[第 2 次](https://github.com/tinelese/wivre-recovery/actions/runs/52868363683)|342.51 → 361.78|+8.37%|3.929 → 3.689|11.528 → 10.207|4/5|
-|[第 3 次](https://github.com/tinelese/wivre-recovery/actions/runs/52868370509)|226.43 → 223.50|+1.02%|5.541 → 5.463|7.072 → 6.842|5/5|
+|[第 1 次](https://github.com/tinelese/wivre/actions/runs/52867632062)|295.01 → 300.92|+1.97%|4.570 → 4.524|6.285 → 6.253|5/5|
+|[第 2 次](https://github.com/tinelese/wivre/actions/runs/52868363683)|342.51 → 361.78|+8.37%|3.929 → 3.689|11.528 → 10.207|4/5|
+|[第 3 次](https://github.com/tinelese/wivre/actions/runs/52868370509)|226.43 → 223.50|+1.02%|5.541 → 5.463|7.072 → 6.842|5/5|
 
 每次运行单独取五组中位数，吞吐变化取每组相对变化的中位数。两者不能直接相除复算。以上为常规短请求，长截图会话另计。
 
 ### PostgreSQL 和 MySQL
 
-[服务端存储检查](https://github.com/tinelese/wivre-recovery/actions/runs/52864827958)从候选版相同的后端代码创建两个独立数据库。每种引擎先验证只带旧插件表的资料会被拒绝，再初始化 Wivre 表。两个相同请求共用正文块。桌面托盘还按 MySQL、PostgreSQL、SQLite 顺序分别测试、保存、重开读取配置并再测一次，合计六次连接。关闭连接后重开网关数据库，核对原始请求、回复、事件边界、特殊 Unicode 转义、跨项目拒读。以下为合成数据，未做跨数据库速度排名。
+[服务端存储检查](https://github.com/tinelese/wivre/actions/runs/52864827958)从候选版相同的后端代码创建两个独立数据库。每种引擎先验证只带旧插件表的资料会被拒绝，再初始化 Wivre 表。两个相同请求共用正文块。桌面托盘还按 MySQL、PostgreSQL、SQLite 顺序分别测试、保存、重开读取配置并再测一次，合计六次连接。关闭连接后重开网关数据库，核对原始请求、回复、事件边界、特殊 Unicode 转义、跨项目拒读。以下为合成数据，未做跨数据库速度排名。
 
 |引擎|单请求字节|引用数|唯一块数|回复帧字节|流式帧字节|
 |---|---:|---:|---:|---:|---:|
@@ -457,15 +457,15 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 直接启动
 
-[原样升级演练](https://github.com/tinelese/wivre-recovery/actions/runs/52867625281)让候选网关打开未重压的 Beta23 一致副本。首次启动和重启后均核对 18 组请求与回复，逐次分 3 页读完。18 条用量和 378 个 Token 保持一致。项目、行号、时间戳与外键通过检查，复用 764 个请求块和 1,479 个引用，块占用仍为 4,743,576 B。另一个副本经过离线处理、续跑和回退，两份副本各自追加一条记录，源文件摘要不变。
+[原样升级演练](https://github.com/tinelese/wivre/actions/runs/52867625281)让候选网关打开未重压的 Beta23 一致副本。首次启动和重启后均核对 18 组请求与回复，逐次分 3 页读完。18 条用量和 378 个 Token 保持一致。项目、行号、时间戳与外键通过检查，复用 764 个请求块和 1,479 个引用，块占用仍为 4,743,576 B。另一个副本经过离线处理、续跑和回退，两份副本各自追加一条记录，源文件摘要不变。
 
 ### 自选的离线重压
 
 仅对需要回收旧记录占用的实例，在独立副本上运行下文的复制工具。直接覆盖安装不会自动取得离线重压的比例。先确认额外磁盘空间和停写安排。不得把生产数据拿到公开测试环境。
 
-[独立的合成 SQLite 子集](https://github.com/tinelese/wivre-recovery/actions/runs/52864805587)含 41,728 条请求、等量回复和 166,914 个块。分别在块和回复阶段暂停后继续。主文件从 10,744,807,424 B 降到 5,369,249,792 B，减少 50.03%，源库摘要未变。此处仅覆盖工具涉及的表。
+[独立的合成 SQLite 子集](https://github.com/tinelese/wivre/actions/runs/52864805587)含 41,728 条请求、等量回复和 166,914 个块。分别在块和回复阶段暂停后继续。主文件从 10,744,807,424 B 降到 5,369,249,792 B，减少 50.03%，源库摘要未变。此处仅覆盖工具涉及的表。
 
-[完整网关大库演练](https://github.com/tinelese/wivre-recovery/actions/runs/52867560706)使用 Beta23 网关逐条生成 33,000 组对话，显式关闭旧库请求块压缩。离线副本选择空间档和 `--include-responses`，每批 64 条，首批后暂停。续跑验证完毕后，使用此次 Beta26 包内的网关进行完整回读。
+[完整网关大库演练](https://github.com/tinelese/wivre/actions/runs/52867560706)使用 Beta23 网关逐条生成 33,000 组对话，显式关闭旧库请求块压缩。离线副本选择空间档和 `--include-responses`，每批 64 条，首批后暂停。续跑验证完毕后，使用此次 Beta26 包内的网关进行完整回读。
 
 |检查|结果|
 |---|---:|
@@ -482,7 +482,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 |完整回读|237.6 秒|
 |迁移副本和回退副本各自再写一次|各 33,001 条，693,021 Token|
 
-同样的 33,000 组、1,650 批回读，Beta25 用了 241.521 秒，Beta26 用了 237.569 秒。两次来自不同 GitHub 运行器，总耗时含管理 API 调用和测试端数据核对，不能视为纯数据库速度比。 [Beta25 回读记录](https://github.com/tinelese/wivre-recovery/actions/runs/52731182932)和 [Beta26 回读记录](https://github.com/tinelese/wivre-recovery/actions/runs/52867560706)分别保留各阶段耗时。另见[短历史与长历史的 SQL 执行计划](https://github.com/tinelese/wivre-recovery/actions/runs/52866420955)。
+同样的 33,000 组、1,650 批回读，Beta25 用了 241.521 秒，Beta26 用了 237.569 秒。两次来自不同 GitHub 运行器，总耗时含管理 API 调用和测试端数据核对，不能视为纯数据库速度比。 [Beta25 回读记录](https://github.com/tinelese/wivre/actions/runs/52731182932)和 [Beta26 回读记录](https://github.com/tinelese/wivre/actions/runs/52867560706)分别保留各阶段耗时。另见[短历史与长历史的 SQL 执行计划](https://github.com/tinelese/wivre/actions/runs/52866420955)。
 
 “离线副本工具输出”在首次启动新网关前计量。在线统计跳过了大库全表扫描。可复用页已计入主文件，再次相加会高估总量。三次查询仅记录打开后的单次用时。原库摘要保持不变，Beta23 在另一份升级前快照上回退并写入，迁移后副本的摘要不变。两侧新增业务没有合并。此样本的源库未压缩，真实压缩比例取决于已有设置、文本和媒体分布，不能套用到已有压缩库。
 
@@ -540,11 +540,11 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 
 ## Beta23 迁移、回读与回退
 
-[Beta23 候选网关](https://github.com/tinelese/wivre-recovery/actions/runs/52655118090)演练了小库迁移。原网关生成 18 条请求和等量响应。第一次复制后暂停，继续完成核验。经管理 API 分 3 批核对全部内容及累计 378 个词元。候选副本与回退副本各追加一次独立请求，原文件摘要不变。此处只核对流程，小样本不用于估算压缩收益。
+[Beta23 候选网关](https://github.com/tinelese/wivre/actions/runs/52655118090)演练了小库迁移。原网关生成 18 条请求和等量响应。第一次复制后暂停，继续完成核验。经管理 API 分 3 批核对全部内容及累计 378 个词元。候选副本与回退副本各追加一次独立请求，原文件摘要不变。此处只核对流程，小样本不用于估算压缩收益。
 
 ## Beta22 大库续跑与回退
 
-[完整网关演练](https://github.com/tinelese/wivre-recovery/actions/runs/52638611254)使用 [Beta22 构建](https://github.com/tinelese/wivre-recovery/actions/runs/52614594217) 中的 Linux 网关。旧网关按固定种子生成 33,000 条请求。复制时选择空间偏好，包含响应，每批 64 条，首批后暂停，再从副本续跑。整个过程中源库摘要保持不变。
+[完整网关演练](https://github.com/tinelese/wivre/actions/runs/52638611254)使用 [Beta22 构建](https://github.com/tinelese/wivre/actions/runs/52614594217) 中的 Linux 网关。旧网关按固定种子生成 33,000 条请求。复制时选择空间偏好，包含响应，每批 64 条，首批后暂停，再从副本续跑。整个过程中源库摘要保持不变。
 
 |检查项|结果|
 |---|---:|
@@ -568,7 +568,7 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 
 ## 2026 年 12 月 26 日重建后的合成样本
 
-[GitHub Actions 第 51930630047 次运行](https://github.com/tinelese/wivre-recovery/actions/runs/51930630047) 在 Ubuntu 24.04 上复测，代码版本为 `efb53a90`。复测的六组存储字节数与重建前一致。延迟取决于硬件和当时的负载，不宜跨机器直接比较。
+[GitHub Actions 第 51930630047 次运行](https://github.com/tinelese/wivre/actions/runs/51930630047) 在 Ubuntu 24.04 上复测，代码版本为 `efb53a90`。复测的六组存储字节数与重建前一致。延迟取决于硬件和当时的负载，不宜跨机器直接比较。
 
 复现命令为 `WIVRE_STORAGE_MATRIX=1 go test -count=1 -v ./internal/server/biz -run '^TestWivre(StorageMatrix|ResponseMatrix)$'`。固定种子，轮换三档顺序，共六轮。表中延迟取六轮各项统计量的中位数，单位为毫秒。每条样本均逐字节回读。CI 的 `storage-matrix.json` 保留各轮结果。
 
@@ -592,7 +592,7 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 
 ## 10 GiB 合成库的两段续跑
 
-[2026 年 12 月 26 日的副本演练](https://github.com/tinelese/wivre-recovery/actions/runs/51936348146)使用 GitHub 托管 Ubuntu、SQLite 3.45.1 和[固定种子 609241](https://github.com/tinelese/wivre-recovery/blob/main/scripts/wivre/acceptance/storage-volume.py)。单独生成两项目、共享前缀、原始和已压缩数据块、合成工具输出、可压缩与失败响应。只创建副本工具依赖的五张表。该样本没有包含完整业务库、外部对象或真实请求。
+[2026 年 12 月 26 日的副本演练](https://github.com/tinelese/wivre/actions/runs/51936348146)使用 GitHub 托管 Ubuntu、SQLite 3.45.1 和[固定种子 609241](https://github.com/tinelese/wivre/blob/main/scripts/wivre/acceptance/storage-volume.py)。单独生成两项目、共享前缀、原始和已压缩数据块、合成工具输出、可压缩与失败响应。只创建副本工具依赖的五张表。该样本没有包含完整业务库、外部对象或真实请求。
 
 |核对项|观测值|
 |---|---:|
@@ -610,7 +610,7 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 
 ## 完整网关的 3,400 条迁移记录
 
-[运行 51931154047](https://github.com/tinelese/wivre-recovery/actions/runs/51931154047) 对照原网关 `6a11623f` 与 Wivre `3b774dea`。源端写入 3,400 条带重复上下文的合成长请求。副本经过一次暂停和恢复，3,400 份请求及响应按 170 页逐条比对，源库文件摘要前后一致。首页、分析页与实际用量日志均为 3,400 条和 71,400 个令牌。用原项目密钥在副本上再次调用后得到 3,401 条记录和 71,421 个令牌。此样本没有设置价格。
+[运行 51931154047](https://github.com/tinelese/wivre/actions/runs/51931154047) 对照原网关 `6a11623f` 与 Wivre `3b774dea`。源端写入 3,400 条带重复上下文的合成长请求。副本经过一次暂停和恢复，3,400 份请求及响应按 170 页逐条比对，源库文件摘要前后一致。首页、分析页与实际用量日志均为 3,400 条和 71,400 个令牌。用原项目密钥在副本上再次调用后得到 3,401 条记录和 71,421 个令牌。此样本没有设置价格。
 
 |检查项|源端|优化后|
 |---|---:|---:|
@@ -629,14 +629,14 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 
 |候选包|参考 → 候选每秒请求数|配对变化中位数与范围|参考 → 候选 p95（ms）|配对 p95 差值与范围（ms）|达标组数|
 |---|---:|---:|---:|---:|---:|
-|[Beta22](https://github.com/tinelese/wivre-recovery/actions/runs/52638617011)|291.76 → 294.14|+1.27%（−0.63% 至 +1.59%）|4.758 → 4.633|−0.065（−0.471 至 +0.045）|5/5|
-|[Beta23](https://github.com/tinelese/wivre-recovery/actions/runs/52655125801)|459.77 → 457.14|+0.19%（−1.68% 至 +1.94%）|2.667 → 2.708|+0.015（−0.152 至 +0.144）|5/5|
+|[Beta22](https://github.com/tinelese/wivre/actions/runs/52638617011)|291.76 → 294.14|+1.27%（−0.63% 至 +1.59%）|4.758 → 4.633|−0.065（−0.471 至 +0.045）|5/5|
+|[Beta23](https://github.com/tinelese/wivre/actions/runs/52655125801)|459.77 → 457.14|+0.19%（−1.68% 至 +1.94%）|2.667 → 2.708|+0.015（−0.152 至 +0.144）|5/5|
 
 每组的标准为吞吐下降不超过 5%，p95 增量不超过 5 ms。两版都核对 Chat、历史消息、Responses、Messages、Gemini、文本流、工具流和用量。数据来自单路回环请求与合成上游，不能推算并发容量、外网性能或实际供应商耗时。查看[原始统计与核对结果](docs/beta23/verification.json)。
 
 ## 早期串行 API 对照
 
-[连续串行试验](https://github.com/tinelese/wivre-recovery/actions/runs/51939256281)把原网关与 Wivre 放在同一个 Ubuntu 24.04 GitHub 托管任务中，使用本机回环的合成上游。一轮只运行一个服务。每个版本先预热 48 次，再进行 5 轮、每轮 240 次的串行请求。五组独立试验分别交替参考版与候选版的先后次序。每版共计 6,000 次计时请求。
+[连续串行试验](https://github.com/tinelese/wivre/actions/runs/51939256281)把原网关与 Wivre 放在同一个 Ubuntu 24.04 GitHub 托管任务中，使用本机回环的合成上游。一轮只运行一个服务。每个版本先预热 48 次，再进行 5 轮、每轮 240 次的串行请求。五组独立试验分别交替参考版与候选版的先后次序。每版共计 6,000 次计时请求。
 
 |统计量|参考网关|Wivre|
 |---|---:|---:|

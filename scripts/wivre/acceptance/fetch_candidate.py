@@ -26,7 +26,7 @@ def digest(path):
 
 
 def api(endpoint, dest=None):
-    args = ["gh", "api", "repos/tinelese/wivre-recovery/actions/" + endpoint]
+    args = ["gh", "api", "repos/tinelese/wivre/actions/" + endpoint]
     if dest:
         with dest.open("xb") as stream:
             subprocess.run(args, stdout=stream, timeout=900, check=True)
