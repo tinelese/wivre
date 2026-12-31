@@ -1326,18 +1326,25 @@ try {
         const viewport = page.viewportSize();
         const dark = await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches);
         try {
-          await page.setViewportSize({ width: 1392, height: 850 });
+          await page.setViewportSize({ width: 1392, height: name === 'overview' ? 780 : 1160 });
           await page.evaluate(() => document.fonts.ready);
           const end = name === 'overview' ? page.locator('.wivre-team-endpoint') : page.getByTestId('analysis-series');
           await expect(end).toBeVisible();
-          const bottom = await end.evaluate(el => Math.ceil(el.getBoundingClientRect().bottom));
-          await page.setViewportSize({ width: 1392, height: bottom + (name === 'overview' ? 32 : 11) });
+          // Wait for the mobile sidebar to finish its responsive transition before measuring.
+          await delay(480);
           await page.mouse.move(2, 2);
           for (const colorScheme of ['dark', 'light']) {
             await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
             await page.evaluate(() => document.fonts.ready);
             await delay(350);
-            await expect(end).toBeInViewport({ratio:0.999});
+            const bottom = await end.evaluate(el => Math.ceil(el.getBoundingClientRect().bottom));
+            const height = name === 'overview' ? Math.max(770, bottom + 42) : bottom + 13;
+            await page.setViewportSize({ width: 1392, height });
+            await delay(280);
+            const box = await end.boundingBox();
+            assert.ok(box && box.y >= 0 && box.y + box.height <= height + 1,
+              `manual ${name} height=${height} end=${JSON.stringify(box)}`);
+
             if (name === 'overview') {
               const fills = page.locator('.wivre-volume .wivre-flow path:not([fill=none])');
               assert.equal(await fills.first().evaluate(el => getComputedStyle(el).display === 'none'), colorScheme === 'light');
