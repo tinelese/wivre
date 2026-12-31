@@ -35,6 +35,8 @@ check() {
     if ((rc)); then
         failed=1
         case "$label" in
+            desktop-unit)
+                grep -oE 'panic: test timed out after [0-9hms]+|^[[:space:]]*Test[A-Za-z0-9_]+ \([0-9hms]+\)' "$OUT/logs/$label.log" | head -10 || : ;;
             mobile-library|android-build|android-tests|apk-layout|web-build|report-preview)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
             codex-editor)
