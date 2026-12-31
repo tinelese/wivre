@@ -32,7 +32,7 @@ Sustituye `FILE` por la ruta de la descarga y ejecuta el comando de tu sistema. 
 
 **Local** · El escritorio y Android usan `127.0.0.1:18090` en cada dispositivo. En el escritorio, abre la consola local en el navegador desde el menú de la bandeja. En Android, el servicio se ejecuta en primer plano y puedes detenerlo desde su notificación.
 
-**Remota** · Introduce la raíz HTTPS de confianza con su puerto y prefijo, por ejemplo `https://gateway.example.org/studio`. Omite `/v1`. Comprueba la identidad de la instancia antes de iniciar sesión. La dirección de bucle local del teléfono apunta al propio teléfono.
+**Remota** · Introduce la raíz HTTPS de confianza con su puerto y prefijo, por ejemplo `https://gateway.example.org/studio`. Omite `/v1`. Comprueba la identidad de la instancia antes de iniciar sesión. En el teléfono, `127.0.0.1` apunta al propio teléfono.
 
 ## Buscar actualizaciones
 

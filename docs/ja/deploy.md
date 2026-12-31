@@ -15,7 +15,7 @@ docker compose up -d --wait
 docker compose exec wivre wivre doctor --json
 ```
 
-ホスト上の `http://127.0.0.1:8090/` でオーナーを作成してから外部に公開します。リモートサーバーでは先に SSH トンネルを開きます。正常稼働中でも、設定完了前は `isInitialized: false` と表示されます。
+ホスト上の `http://127.0.0.1:8090/` でオーナーを作成してから外部に公開します。リモートサーバーでは先に SSH トンネルを開きます。正常稼働中でも、設定完了前に `doctor` を実行すると `isInitialized: false` と表示されます。
 
 ```sh
 ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org

@@ -65,6 +65,16 @@ wivre version --check --json
 
 `config validate` checks local settings without connecting to the database. `preview` masks known credentials and connection strings. Review any remaining private data before sharing. `WIVRE_*` variables take precedence over legacy `AXONHUB_*` overrides and the file. On Unix, `wivre reload` requires a loaded file and `server.pid_file`. It signals a reload of IP access rules only. Restart for other changes.
 
+## Managed install
+
+For a managed CLI installation, use the scripts in the extracted archive with a specific release. Run the command for your platform as the intended user. `WIVRE_HOME` selects the data directory, `WIVRE_BIN_DIR` the executables. The installer verifies the archive and leaves the gateway stopped.
+
+| Linux · macOS | Windows · PowerShell |
+|---|---|
+| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+
+For offline use, point `WIVRE_ARTIFACT_DIR` at the folder holding the original CLI archive and its release’s `SHA256SUMS`. Keep the explicit version. Use `start`, `stop` and `restart` from the same script directory. Stop the managed instance and [back up](operations.md) before running `upgrade`. Keep the same directory variables across all steps.
+
 ---
 
 ← [Desktop and Android](install.md)　 · 　[Docker and Kubernetes](deploy.md) →

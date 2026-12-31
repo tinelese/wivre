@@ -15,7 +15,7 @@ docker compose up -d --wait
 docker compose exec wivre wivre doctor --json
 ```
 
-在主機開啟 `http://127.0.0.1:8090/`，先建立擁有者再開放對外連線。遠端伺服器可先建立 SSH 通道。即使服務健康，初始化完成前仍會顯示 `isInitialized: false`。
+在主機開啟 `http://127.0.0.1:8090/`，先建立擁有者再開放對外連線。遠端伺服器可先建立 SSH 通道。即使服務健康，初始化完成前 `doctor` 仍會顯示 `isInitialized: false`。
 
 ```sh
 ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org

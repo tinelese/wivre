@@ -65,6 +65,16 @@ wivre version --check --json
 
 `config validate` comprueba la configuración sin abrir la base de datos. `preview` oculta las credenciales conocidas y las cadenas de conexión. Revisa los demás datos privados antes de compartir la salida. `WIVRE_*` prevalece sobre las variables antiguas `AXONHUB_*` y el archivo. En Unix, `wivre reload` requiere un archivo cargado y `server.pid_file`. Solo solicita la recarga de las reglas de acceso por IP. Reinicia el servicio para aplicar los demás cambios.
 
+## Instalación con scripts
+
+Para gestionar la CLI mediante scripts, ejecuta en la carpeta extraída el comando de tu sistema con una versión concreta y la cuenta que usará el servicio. `WIVRE_HOME` indica dónde guardar los datos y `WIVRE_BIN_DIR` los ejecutables. El instalador verifica el archivo y deja la pasarela detenida.
+
+| Linux · macOS | Windows · PowerShell |
+|---|---|
+| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+
+Sin conexión, apunta `WIVRE_ARTIFACT_DIR` a la carpeta del archivo original de la CLI y el `SHA256SUMS` de la misma versión. Indica la versión. Usa `start`, `stop` y `restart` del mismo directorio. Detén la instancia y haz una [copia de seguridad](operations.md) antes de ejecutar `upgrade`. Conserva las mismas variables de directorio.
+
 ---
 
 ← [Escritorio y Android](install.md)　 · 　[Despliegue con Docker y Kubernetes](deploy.md) →

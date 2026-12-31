@@ -65,6 +65,16 @@ wivre version --check --json
 
 `config validate` 在本地检查配置，不连接数据库。`preview` 遮盖已知凭据和连接串，分享前仍需检查其他隐私信息。`WIVRE_*` 优先于旧的 `AXONHUB_*` 覆盖项和配置文件。在 Unix 上，`wivre reload` 要求已加载配置文件且设置了 `server.pid_file`。它只通知网关重载 IP 访问规则。其他变更需要重启。
 
+## 使用安装脚本
+
+如需用脚本管理 CLI，请在解压目录中，以实际运行用户的身份执行对应平台的命令并指定版本。`WIVRE_HOME` 指定资料目录，`WIVRE_BIN_DIR` 指定程序目录。安装脚本会核验归档，完成后网关保持停止。
+
+| Linux · macOS | Windows · PowerShell |
+|---|---|
+| `bash ./deploy/install.sh v1.0.0-beta27` | `.\deploy\install.ps1 v1.0.0-beta27` |
+
+离线时，将 `WIVRE_ARTIFACT_DIR` 指向存放 CLI 原始压缩包与同版 `SHA256SUMS` 的目录，并指定版本。同目录的 `start`、`stop`、`restart` 脚本负责管理进程。运行 `upgrade` 之前，先停止该实例并[备份](operations.md)。各步使用相同的目录变量。
+
 ---
 
 ← [桌面端与 Android](install.md)　 · 　[Docker 与 Kubernetes 部署](deploy.md) →
