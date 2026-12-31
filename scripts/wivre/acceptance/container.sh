@@ -1,67 +1,109 @@
 #!/usr/bin/env bash
-# A disposable Actions-only image. Do not log tokens or export a runtime profile.
+# A disposable, hosted Compose project only. No host database or real credentials.
 set -euo pipefail
 [[ "$RUNNER_ENVIRONMENT" == github-hosted && "$GITHUB_ACTIONS" == true && $EUID != 0 ]]
+[[ "$GITHUB_REPOSITORY" == tinelese/wivre && "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
 out=$1
+mkdir -p "$out"
 scratch=$(mktemp -d "$RUNNER_TEMP/wivre-image.XXXXXXXX")
-image="wivre-check:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
-container=
+image=${WIVRE_TEST_IMAGE:-wivre-check:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT}
+version=$(cat internal/build/VERSION)
+arch=$(docker version -f '{{.Server.Arch}}')
+case "$arch" in amd64|arm64) ;; *) exit 1 ;; esac
+project="wivrecheck$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$arch"
+compose() { docker compose --project-directory "$scratch" -p "$project-$dialect" -f "$scratch/$dialect.yml" "$@"; }
 cleanup() {
-    if [[ -n "$container" ]]; then docker container rm -f "$container" >/dev/null || :; fi
-    docker image rm "$image" >/dev/null 2>&1 || :
+    if [[ -n ${dialect:-} ]]; then compose down -v --remove-orphans >/dev/null 2>&1 || :; fi
     rm -rf -- "$scratch"
 }
 trap cleanup EXIT
-docker version --format '{{.Server.Version}}'
-DB_PASSWORD=placeholder WIVRE_IMAGE="$image" POSTGRES_IMAGE=postgres:17-alpine docker compose config --quiet
-docker build --progress=plain --tag "$image" .
-mkdir -m 700 "$scratch/profile"
-start() {
-    container=$(docker run --detach --read-only --user "$(id -u):$(id -g)" --init \
-        --cap-drop=ALL --security-opt=no-new-privileges --tmpfs /tmp:rw,nosuid,nodev \
-        --mount "type=bind,source=$scratch/profile,target=/data" --workdir /data \
-        -p 127.0.0.1::8090 -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
-        -e WIVRE_DB_DIALECT=sqlite3 -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-        "$image")
-    local endpoint
-    endpoint=$(docker port "$container" 8090/tcp)
-    [[ "$endpoint" =~ ^127\.0\.0\.1:[0-9]+$ ]]
-    for _ in {1..100}; do
-        if curl --silent --fail --max-time 2 "http://$endpoint/health" >/dev/null; then break; fi
-        if [[ $(docker inspect -f '{{.State.Running}}' "$container") != true ]]; then
-            docker logs "$container" 2>&1 | grep -Ei 'error|permission|fatal|panic' | head -8 | cut -c1-200 || :
-            echo 'Error: test container exited before readiness'
-            return 1
+docker compose version
+if [[ -z ${WIVRE_TEST_IMAGE:-} ]]; then
+    docker build --progress=plain --tag "$image" \
+      --build-arg "REVISION=$GITHUB_SHA" --build-arg "VERSION=$version" \
+      --build-arg "BUILD_TIME=$(git log -1 --format=%cI)" .
+fi
+[[ $(docker image inspect --format '{{.Architecture}}' "$image") == "$arch" ]]
+[[ $(docker image inspect --format '{{.Config.User}}' "$image") == 65532:65532 ]]
+[[ $(docker image inspect --format '{{.Config.WorkingDir}}' "$image") == /data ]]
+[[ $(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.source"}}' "$image") == "https://github.com/tinelese/wivre" ]]
+[[ $(docker image inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' "$image") == "$GITHUB_SHA" ]]
+docker run --rm --read-only --network none "$image" build-info --json |
+    jq -e --arg sha "$GITHUB_SHA" --arg v "$version" --arg p "linux/$arch" \
+    '.version==$v and .commit==$sha and .platform==$p' >/dev/null
+
+cp deploy/compose.yaml "$scratch/sqlite.yml"
+cp docker-compose.yml "$scratch/postgres.yml"
+printf 'server:\n  name: wivre-compose\n' > "$scratch/config.yml"
+chmod 644 "$scratch/config.yml"
+export WIVRE_IMAGE="$image" POSTGRES_IMAGE=postgres:17-alpine WIVRE_HOST_PORT=18091
+DB_PASSWORD=$(openssl rand -hex 20)
+export DB_PASSWORD
+for dialect in sqlite postgres; do
+    export WIVRE_SERVER_BASE_PATH=""
+    if [[ $dialect == postgres ]]; then export WIVRE_SERVER_BASE_PATH=/gateway; fi
+    compose config --quiet
+    for step in first reopen; do
+        echo "Checking $dialect $step"
+        if ! compose up --wait --wait-timeout 120 --quiet-pull; then
+            compose ps -a --format '{{.Service}} {{.State}} {{.Health}}' || :
+            compose logs --no-color wivre 2>&1 | grep -Eio 'permission denied|read-only file system|no such file or directory|connection refused|unsupported database|not initialized|unable to open database|address already in use|unknown driver|failed to read config file|failed to start server|panic:' | sort -u || :
+            echo "Error: $dialect service readiness failed during $step"
+            exit 1
         fi
-        sleep 1
-    done
-    python3 - "$endpoint" "$scratch/$1" <<'PY'
-import json, sys, uuid, urllib.request
+        endpoint=$(compose port wivre 8090)
+        [[ "$endpoint" == 127.0.0.1:"$WIVRE_HOST_PORT" ]]
+        id=$(compose ps -q wivre)
+        [[ $(docker inspect -f '{{.HostConfig.ReadonlyRootfs}}' "$id") == true ]]
+        [[ $(docker exec "$id" id -u) == 65532 ]]
+        docker exec "$id" wivre status --json | jq -e '.status=="healthy"' >/dev/null
+        if [[ $dialect == sqlite ]]; then
+            docker exec "$id" test -s /data/wivre.db
+        else
+            [[ $(docker exec "$id" wivre config get server.name) == wivre-compose ]]
+            [[ $(docker exec "$id" wivre config get db.dialect) == postgres ]]
+            docker exec "$id" test ! -e /data/wivre.db
+        fi
+        python3 - "$endpoint" "$scratch/$dialect" "$step" "$version" <<'PY'
+import json, os, secrets, sys, uuid, urllib.request
 from pathlib import Path
 
-def get(path):
-    with urllib.request.urlopen("http://" + sys.argv[1] + path, timeout=10) as response:
-        assert response.status == 200
-        return response.read(1024 * 1024)
+def request(path, body=None, raw=False):
+    req = urllib.request.Request("http://" + sys.argv[1] + os.environ["WIVRE_SERVER_BASE_PATH"] + path,
+         json.dumps(body).encode() if body else None, {"Content-Type": "application/json"} if body else {})
+    with urllib.request.urlopen(req, timeout=10) as res:
+        assert res.status == 200
+        content = res.read(1024 * 1024)
+        return content if raw else json.loads(content)
 
-get("/health")
-assert json.loads(get("/admin/system/status"))
-data = json.loads(get("/meta/wivre.json"))
+file = Path(sys.argv[2])
+first = sys.argv[3] == "first"
+data = request("/meta/wivre.json")
 assert data["product"] == "wivre" and data["managementProtocolVersion"] == 1
-assert b"wivre" in get("/").lower() and b"<script" in get("/")
-Path(sys.argv[2]).write_text(str(uuid.UUID(data["instanceId"])))
+instance = str(uuid.UUID(data["instanceId"]))
+assert data["version"] == sys.argv[4] and request("/health")["status"] == "healthy"
+page = request("/",raw=True)
+assert b"wivre" in page.lower() and b"<script" in page
+assert bool(request("/admin/system/status")["isInitialized"]) == (not first)
+email="compose@example.org"
+if first:
+    password = secrets.token_hex(18)
+    request("/admin/system/initialize", {"ownerEmail": email, "ownerPassword": password,
+            "ownerFirstName": "Wivre", "ownerLastName": "QA", "brandName": "Wivre", "preferLanguage": "en"})
+    file.write_text(json.dumps([password,instance]))
+else:
+    password,expected = json.loads(file.read_text())
+    assert instance == expected
+login=request("/admin/auth/signin", {"email": email, "password": password})
+assert login.get("token") or login.get("data",{}).get("token")
 PY
-    docker stop -t 30 "$container" >/dev/null
-    docker container rm "$container" >/dev/null
-    container=
-    test -s "$scratch/profile/wivre.db"
-}
-start first
-start second
-cmp "$scratch/first" "$scratch/second"
-mkdir -p "$out"
+        docker exec "$id" wivre doctor --json | jq -e '.isInitialized == true' >/dev/null
+        compose down --timeout 35
+    done
+    compose down -v
+    echo "PASS $dialect owner and instance identity after a clean recreation"
+done
 docker image inspect --format '{{.Size}}' "$image" | python3 -c 'import sys,json,os
-print(json.dumps(dict(revision=os.environ["GITHUB_SHA"],imageBytes=int(sys.stdin.read()),composeValid=True,
-    sqlite=True,readOnlyRoot=True,unprivileged=True,metadataVersion=1,embeddedWeb=True,
-    health=True,recreatedWithSameIdentity=True),indent=2))' > "$out/container.json"
-echo "PASS recreated container and retained the gateway profile on a separate volume"
+print(json.dumps(dict(revision=os.environ["GITHUB_SHA"],imageBytes=int(sys.stdin.read()),platform=sys.argv[1],
+    composeValid=True,sqlite=True,postgres=True,readOnlyRoot=True,unprivileged=True,metadataVersion=1,embeddedWeb=True,
+    health=True,basePath=True,ownerLoginAfterRecreation=True,recreatedWithSameIdentity=True),indent=2))' "linux/$arch" > "$out/container.json"

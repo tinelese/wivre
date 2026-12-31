@@ -173,6 +173,7 @@ edited	conf/conf.go	conf/conf.go
 edited	conf/conf_test.go	conf/conf_test.go
 edited	config.example.yml	config.example.yml
 added	-	deploy/VPS-LOOPBACK.md
+added	-	deploy/compose.yaml
 edited	deploy/helm/Chart.yaml	deploy/helm/Chart.yaml
 edited	deploy/helm/install.bat	deploy/helm/install.bat
 edited	deploy/helm/install.sh	deploy/helm/install.sh
@@ -192,6 +193,7 @@ edited	deploy/helm/values.yaml	deploy/helm/values.yaml
 edited	deploy/install.bat	deploy/install.bat
 edited	deploy/install.ps1	deploy/install.ps1
 edited	deploy/install.sh	deploy/install.sh
+edited	deploy/nginx.conf	deploy/nginx.conf
 edited	deploy/restart.bat	deploy/restart.bat
 edited	deploy/restart.ps1	deploy/restart.ps1
 edited	deploy/restart.sh	deploy/restart.sh

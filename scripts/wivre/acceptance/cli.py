@@ -15,7 +15,7 @@ import urllib.request
 BINARY = Path(sys.argv[1]).resolve()
 VERSION = Path("internal/build/VERSION").read_text().strip()
 assert os.environ.get("GITHUB_ACTIONS") == "true"
-assert os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+assert os.environ.get("GITHUB_REPOSITORY") == "tinelese/wivre"
 
 
 def call(*args, expected=0, **overrides):

@@ -11,11 +11,7 @@ COPY ./frontend .
 COPY scripts/pack-frontend.mjs ./scripts/pack-frontend.mjs
 RUN pnpm build && node scripts/pack-frontend.mjs /build/dist /build/embedded-dist
 
-# Copy dist to a stage with the target platform to avoid architecture mismatch
-FROM alpine AS frontend-dist
-COPY --from=frontend-builder /build/embedded-dist /dist
-
-FROM golang:1.27.5-alpine3.24 AS backend-builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-alpine3.24 AS backend-builder
 
 WORKDIR /build
 
@@ -28,7 +24,11 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     GOTOOLCHAIN=auto go mod download
 
 COPY . .
-COPY --from=frontend-dist /dist /build/internal/server/static/dist
+COPY --from=frontend-builder /build/embedded-dist /build/internal/server/static/dist
+
+ARG TARGETARCH
+ARG REVISION=local
+ARG BUILD_TIME
 
 ENV GO111MODULE=on \
     CGO_ENABLED=0 \
@@ -36,30 +36,41 @@ ENV GO111MODULE=on \
 
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    GOTOOLCHAIN=auto go build \
+    GOTOOLCHAIN=auto GOARCH="$TARGETARCH" go build -mod=readonly -trimpath \
     -tags=nomsgpack \
-    -ldflags "-s -w -X 'github.com/tinelese/wivre/internal/build.Version=$(cat internal/build/VERSION 2>/dev/null || echo dev)' -X 'github.com/tinelese/wivre/internal/build.BuildTime=$(date -u +%Y-%m-%dT%H:%M:%SZ)'" \
+    -ldflags "-s -w -X 'github.com/tinelese/wivre/internal/build.Commit=$REVISION' -X 'github.com/tinelese/wivre/internal/build.BuildTime=${BUILD_TIME:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}'" \
     -o wivre \
     ./cmd/wivre && \
     ./scripts/verify-go-sse-dependency-test.sh && \
     ./scripts/verify-go-sse-dependency.sh ./wivre
 
-FROM alpine
+FROM alpine:3.24
+ARG REVISION=local
+ARG VERSION=local
+ARG BUILD_TIME
+LABEL org.opencontainers.image.title="Wivre" \
+      org.opencontainers.image.description="AI gateway with an embedded web console and command-line client" \
+      org.opencontainers.image.source="https://github.com/tinelese/wivre" \
+      org.opencontainers.image.documentation="https://github.com/tinelese/wivre/blob/main/docs/en/deploy.md" \
+      org.opencontainers.image.revision="$REVISION" \
+      org.opencontainers.image.version="$VERSION" \
+      org.opencontainers.image.created="$BUILD_TIME"
 
-RUN apk add --no-cache ca-certificates tzdata
-RUN addgroup -S -g 65532 wivre \
-    && adduser -S -D -H -u 65532 -G wivre wivre
-
-WORKDIR /app
-COPY --from=backend-builder --chown=wivre:wivre /build/wivre /app/wivre
+RUN apk add --no-cache ca-certificates tzdata \
+    && addgroup -S -g 65532 wivre \
+    && adduser -S -D -H -u 65532 -G wivre -h /data wivre \
+    && mkdir -p /data /etc/wivre \
+    && chown 65532:65532 /data && chmod 700 /data
+COPY --from=backend-builder --chmod=0555 /build/wivre /app/wivre
 COPY LICENSE NOTICE MODIFICATIONS.md MODIFICATIONS.tsv BUILDING.md /app/licenses/
 COPY frontend/NOTICE frontend/THIRD-PARTY-NOTICES.md /app/licenses/frontend/
 COPY llm/LICENSE llm/COPYING /app/licenses/llm/
 COPY llm/bedrock/NOTICE /app/licenses/llm/bedrock/NOTICE
 
-# Keep root as the image default for backward compatibility with SQLite data
-# directories created by older images. Deployments that have prepared writable
-# volumes can still opt in to the unprivileged 65532:65532 user.
-
+ENV HOME=/data PATH=/app:$PATH
+WORKDIR /data
+USER 65532:65532
 EXPOSE 8090
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
+    CMD wget -q -T 3 -O /dev/null "http://127.0.0.1:${WIVRE_SERVER_PORT:-8090}${WIVRE_SERVER_BASE_PATH%/}/health" || exit 1
 ENTRYPOINT ["/app/wivre"]

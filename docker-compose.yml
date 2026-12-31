@@ -1,22 +1,7 @@
-# Wivre Docker Compose Configuration
-#
-# CONFIGURATION OPTIONS:
-# 1. 环境变量 - 适用于敏感配置 (如数据库DSN、密码等)，优先级高于配置文件
-#
-# 2. 配置文件 - 适用于复杂配置 (如缓存、日志、监控等)
-#    创建 config.yml 文件并取消 volumes 配置的注释
-#    部署说明: README.md
-#
-# 3. 简单部署 - 如果不需要复杂配置，可以注释掉 config 的 volumes 配置
-#    仅使用环境变量进行基本配置即可运行
-#
-# 安全部署建议：
-# - 必须设置 DB_PASSWORD，不再提供弱默认密码
-# - 必须显式设置 WIVRE_IMAGE 和 POSTGRES_IMAGE；生产环境使用不可变 digest
-# - 默认只绑定到宿主机回环地址；需要公网访问时请显式设置 WIVRE_BIND_ADDRESS
-
+# PostgreSQL. Keep this project name and postgres_data when upgrading.
+# Reuse the installed PostgreSQL major version and its existing password.
+# For a fresh SQLite installation, run docker compose -f deploy/compose.yaml up -d --wait.
 services:
-  # PostgreSQL 数据库
   postgres:
     image: ${POSTGRES_IMAGE:?POSTGRES_IMAGE must be set (prefer an immutable digest)}
     environment:
@@ -43,23 +28,26 @@ services:
         max-file: "3"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
-      interval: 10s
+      interval: 5s
       timeout: 5s
       retries: 5
 
-  # Wivre 主服务
   wivre:
-    image: ${WIVRE_IMAGE:?WIVRE_IMAGE must be set (prefer an immutable digest)}
+    image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta27}
     environment:
-      # 数据库配置可以通过环境变量设置，优先级高于配置文件
       WIVRE_DB_DIALECT: postgres
-      WIVRE_DB_DSN: "postgres://wivre:${DB_PASSWORD:?DB_PASSWORD must be set}@postgres:5432/wivre?sslmode=disable"
+      WIVRE_DB_DSN: "postgres://wivre:${DB_PASSWORD:?set DB_PASSWORD}@postgres:5432/wivre?sslmode=disable"
+      WIVRE_SERVER_BASE_PATH: "${WIVRE_SERVER_BASE_PATH:-}"
     ports:
       - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"
     volumes:
-      # 配置文件挂载 - 用于复杂配置，如缓存、日志、监控等
-      - ./config.yml:/app/config.yml:ro
-      # - wivre_data:/data
+      - wivre_data:/data
+      - type: bind
+        source: ./config.yml
+        target: /etc/wivre/config.yml
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - wivre-backend
       - wivre-egress
@@ -88,138 +76,11 @@ services:
       options:
         max-size: 10m
         max-file: "3"
-    healthcheck:
-      test:
-        [
-          "CMD",
-          "wget",
-          "--no-verbose",
-          "--tries=1",
-          "--spider",
-          "http://localhost:8090/health",
-        ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
-
-  # SQLite 配置示例 (取消注释以使用 SQLite)
-  # 注意: 此服务与上面的 'wivre' 服务冲突。请只启用其中一个。
-  # 先执行（目录需允许容器内的 65532 用户写入）
-  # mkdir data
-  # chmod 750 data
-  # chown 65532:65532 data
-  # wivre-sqlite:
-  #   image: ${WIVRE_IMAGE:?WIVRE_IMAGE must be set (prefer an immutable digest)}
-  #   container_name: wivre-sqlite-app
-  #   environment:
-  #     WIVRE_DB_DIALECT: sqlite3
-  #     WIVRE_DB_DSN: file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)
-  #   ports:
-  #     - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"
-  #   volumes:
-  #     # 配置文件挂载 - 用于复杂配置
-  #     - ./config.yml:/app/config.yml:ro
-  #     - ./data:/data
-  #   user: "65532:65532"
-  #   read_only: true
-  #   tmpfs:
-  #     - /tmp:rw,noexec,nosuid,nodev,size=64m
-  #   cap_drop:
-  #     - ALL
-  #   security_opt:
-  #     - no-new-privileges:true
-  #   networks:
-  #     - wivre-backend
-  #   restart: unless-stopped
-  #   healthcheck:
-  #     test:
-  #       [
-  #         "CMD",
-  #         "wget",
-  #         "--no-verbose",
-  #         "--tries=1",
-  #         "--spider",
-  #         "http://localhost:8090/health",
-  #       ]
-  #     interval: 30s
-  #     timeout: 10s
-  #     retries: 3
-  #     start_period: 40s
-
-  # MySQL 配置示例 (取消注释以使用 MySQL)
-  # 注意: 此服务与上面的 'wivre' 服务冲突。请只启用其中一个。
-  # mysql:
-  #   image: ${MYSQL_IMAGE:-mysql:8.0}
-  #   container_name: wivre-mysql
-  #   environment:
-  #     MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?MYSQL_ROOT_PASSWORD must be set}
-  #     MYSQL_DATABASE: wivre
-  #     MYSQL_USER: wivre
-  #     MYSQL_PASSWORD: ${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set}
-  #   volumes:
-  #     - mysql_data:/var/lib/mysql
-  #   networks:
-  #     - wivre-backend
-  #   restart: unless-stopped
-  #   healthcheck:
-  #     test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-p$$MYSQL_ROOT_PASSWORD"]
-  #     interval: 10s
-  #     timeout: 5s
-  #     retries: 5
-  #
-  # # Wivre 主服务 (MySQL 版本)
-  # # 注意: 取消注释此服务时，请注释掉上面的 PostgreSQL 版本 wivre 服务
-  # wivre-mysql:
-  #   image: ${WIVRE_IMAGE:?WIVRE_IMAGE must be set (prefer an immutable digest)}
-  #   container_name: wivre-mysql-app
-  #   environment:
-  #     WIVRE_DB_DIALECT: mysql
-  #     # DSN 格式参考: ${MYSQL_USER}:${MYSQL_PASSWORD}@tcp(mysql:3306)/${MYSQL_DATABASE}?charset=utf8mb4&parseTime=True&loc=Local
-  #     WIVRE_DB_DSN: wivre:${MYSQL_PASSWORD:?MYSQL_PASSWORD must be set}@tcp(mysql:3306)/wivre?charset=utf8mb4&parseTime=True&loc=Local
-  #   ports:
-  #     - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"
-  #   volumes:
-  #     # 配置文件挂载 - 用于复杂配置
-  #     - ./config.yml:/app/config.yml:ro
-  #     # - wivre_data:/data
-  #   user: "65532:65532"
-  #   read_only: true
-  #   tmpfs:
-  #     - /tmp:rw,noexec,nosuid,nodev,size=64m
-  #   cap_drop:
-  #     - ALL
-  #   security_opt:
-  #     - no-new-privileges:true
-  #   networks:
-  #     - wivre-backend
-  #     - wivre-egress
-  #   depends_on:
-  #     mysql:
-  #       condition: service_healthy
-  #   restart: unless-stopped
-  #   healthcheck:
-  #     test:
-  #       [
-  #         "CMD",
-  #         "wget",
-  #         "--no-verbose",
-  #         "--tries=1",
-  #         "--spider",
-  #         "http://localhost:8090/health",
-  #       ]
-  #     interval: 30s
-  #     timeout: 10s
-  #     retries: 3
-  #     start_period: 40s
-
 volumes:
   postgres_data:
-  mysql_data:
+  wivre_data:
 
 networks:
-  # Database traffic is private to the Compose project. The app also joins
-  # wivre-egress so it can reach configured upstream AI providers.
   wivre-backend:
     internal: true
   wivre-egress:
