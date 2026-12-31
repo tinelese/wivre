@@ -166,10 +166,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   await expect(control('key-mask')).toHaveCount(1);
   await expect(control('key-mask')).not.toHaveText(mockKey);
   await expect(control('replace-keys')).toHaveAttribute('aria-pressed', 'false');
-  await control('remove-key').click();
-  await expect(control('key-row')).toHaveAttribute('data-removed', 'true');
-  await control('undo-key').click();
-  await expect(control('key-row')).toHaveAttribute('data-removed', 'false');
+  await expect(control('remove-key')).toBeDisabled();
   await control('replace-keys').click();
   await expect(control('replace-keys')).toHaveAttribute('aria-pressed', 'true');
   await control('replace-keys').click();
@@ -295,6 +292,14 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   assert.ok(keys.length === 2 && keys[0] === mockKey && keys[1] === 'fixture-append-28', 'append retained original and deduplicated');
   await openExisting();
   await expect(control('key-mask')).toHaveCount(2);
+  const removeLast = async () => {
+    await control('remove-key').last().click();
+    await page.getByRole('alertdialog').getByRole('button', { name:'确认', exact:true }).click();
+    await expect(control('key-row').last()).toHaveAttribute('data-removed', 'true');
+  };
+  await removeLast();
+  await control('undo-key').click();
+  await expect(control('key-row').last()).toHaveAttribute('data-removed', 'false');
   await control('replace-keys').click();
   await credential.fill('fixture-replace-cancel');
   await control('submit-button').click();
@@ -305,7 +310,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   assert.ok((await readKeys()).length === 2, 'cancel did not change the saved credentials');
   await credential.fill('');
   await control('replace-keys').click();
-  await control('remove-key').last().click();
+  await removeLast();
   await control('submit-button').click();
   await expect(editor).not.toBeVisible();
   keys = await readKeys();

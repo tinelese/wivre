@@ -237,18 +237,28 @@ async function check(route, width) {
     await expect(cards).toContainText('Studio test', { timeout: 16000 });
     const first = cards.locator('article').first();
     await first.evaluate((el) => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    const hitTargets = await first.evaluate((el) =>
-      Array.from(el.querySelectorAll('button')).map((button) => {
+    const hitTargets = await first.evaluate((el) => {
+      // All optional fields can make a card taller than its scrollport.
+      // Scroll the target into reach before testing the full 48px hit area.
+      const panel = el.closest('.wivre-channel-results').getBoundingClientRect();
+      return Array.from(el.querySelectorAll('button')).map((button) => {
+        const original = button.getBoundingClientRect();
+        const center = original.top + original.height / 2;
+        if (center - 24 < Math.max(panel.top, 0) || center + 24 > Math.min(panel.bottom, innerHeight)) {
+          button.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
         const box = button.getBoundingClientRect();
         const x = box.left + box.width / 2;
         const y = box.top + box.height / 2;
         const inside = [[0,0],[-23,0],[23,0],[0,-23],[0,23]].every(([dx,dy]) =>
           button.contains(document.elementFromPoint(x+dx,y+dy)));
-        return { label: button.getAttribute('aria-label') || button.innerText, inside };
-      }),
-    );
+        return { label: button.getAttribute('data-testid') || button.getAttribute('data-slot') || button.getAttribute('aria-label') || button.innerText,
+          inside, box:[box.left,box.top,box.width,box.height].map(Math.round) };
+      });
+    });
     assert.ok(hitTargets.length >= 6, 'expected selection, status, details and three actions');
-    assert.deepEqual(hitTargets.filter(target => !target.inside), []);
+    const missed = hitTargets.filter(target => !target.inside);
+    assert.ok(!missed.length, 'Unreachable row controls ' + missed.map(({label,box}) => label + ' ' + box).join(' / '));
   }
   if (width >= 1024 && route === '/project/requests') {
     await expect(page.getByTestId('request-cards')).toContainText('deepseek-chat');
@@ -2159,6 +2169,8 @@ try {
     .slice(0, 700);
   const safePath = page && !page.isClosed() ? new URL(page.url()).pathname : '[no active page]';
   const point = String(e?.stack ?? '').match(/browser-smoke[.]mjs:(\d+):(\d+)/);
+  const step = String(e?.stack ?? '').match(/acceptance\/(localized-controls|channel-list|showcase)[.]mjs:(\d+):(\d+)/);
+  if (step) console.error('ERROR: ' + step[1] + '.mjs:' + step[2] + ':' + step[3]);
   if (point) console.error('ERROR: browser-smoke.mjs:' + point[1] + ':' + point[2]);
   console.error((e?.name || 'Error') + ': at ' + safePath + ': ' + safeMessage);
   if (page && !page.isClosed()) {
