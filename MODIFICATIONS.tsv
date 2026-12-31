@@ -169,8 +169,10 @@ moved and edited	cmd/axonhub/config_reload_unix_test.go	cmd/wivre/config_reload_
 moved and edited	cmd/axonhub/config_reload_windows.go	cmd/wivre/config_reload_windows.go
 moved	cmd/axonhub/fx_logger_test.go	cmd/wivre/fx_logger_test.go
 moved and edited	cmd/axonhub/main.go	cmd/wivre/main.go
+added	-	cmd/wivre/managed_unix.go
+added	-	cmd/wivre/managed_windows.go
 moved and edited	cmd/axonhub/reload_unix.go	cmd/wivre/reload_unix.go
-moved	cmd/axonhub/reload_windows.go	cmd/wivre/reload_windows.go
+moved and edited	cmd/axonhub/reload_windows.go	cmd/wivre/reload_windows.go
 edited	conf/conf.go	conf/conf.go
 edited	conf/conf_test.go	conf/conf_test.go
 edited	config.example.yml	config.example.yml
