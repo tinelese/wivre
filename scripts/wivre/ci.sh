@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Manual Actions jobs on a hosted or dedicated runner. Keep output outside the checkout.
 set -euo pipefail
-[[ $EUID != 0 && "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == tinelese/wivre-recovery ]]
+[[ $EUID != 0 && "$GITHUB_ACTIONS" == true && "$GITHUB_REPOSITORY" == tinelese/wivre ]]
 [[ "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ID" =~ ^[0-9]+$ ]]
 umask 077
 [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && "$GITHUB_ACTOR" == tinelese ]]

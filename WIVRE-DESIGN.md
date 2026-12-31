@@ -2,7 +2,7 @@
 
 ## Beta26 操作指南
 
-[下载安装包](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220) · [安装过程](docs/beta26/setup-flow.mp4) · [验证记录](WIVRE-STATUS.md) · [备份和回退](RECOVERY.md) · [性能和存储](STORAGE.md)
+[下载安装包](https://github.com/tinelese/wivre/actions/runs/52864680220) · [安装过程](docs/beta26/setup-flow.mp4) · [验证记录](WIVRE-STATUS.md) · [备份和回退](RECOVERY.md) · [性能和存储](STORAGE.md)
 
 ### 升级前先保留副本
 
@@ -225,7 +225,7 @@ Windows Server 2025 上同一安装程序的实测。更换背后的窗口颜色
 
 ## Beta25 操作指南
 
-[候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [平台验证](WIVRE-STATUS.md) · [升级前备份](RECOVERY.md) · [存储和速度](STORAGE.md) · [SHA-256](docs/beta25/SHA256SUMS)
+[候选包](https://github.com/tinelese/wivre/actions/runs/52728060357) · [平台验证](WIVRE-STATUS.md) · [升级前备份](RECOVERY.md) · [存储和速度](STORAGE.md) · [SHA-256](docs/beta25/SHA256SUMS)
 
 从 Beta23 或 Beta24 升级前先退出网关和托盘，另存整个资料目录、程序、配置和外部文件。首次打开 Beta23 的副本时会转换历史记录。旧版本回退要使用升级前的独立副本。Android 调试版有单独的资料目录。
 
@@ -288,7 +288,7 @@ DeepSeek Flash 和 V4 Pro 支持[人民币时段价](https://api-docs.deepseek.c
 
 [Windows 安装与桌面](#setup) · [安装器专项检查](#fixture) · [编辑渠道](#editor) · [在手机上编辑](#phone-editor) · [接入账号](#accounts) · [供应商配额与用量](#limits) · [模型自动关联](#auto) · [英文账号与配额](#provider) · [英文定价菜单](#price) · [设置与导航](#settings) · [侧栏收放](#side) · [Android](#devices)
 
-以下共 86 张原始图。桌面、网页和 Android 来自[同一次打包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357)，Windows 中文、放大字体及动画样本另用[控件预览程序](https://github.com/tinelese/wivre-recovery/actions/runs/52727422248)采集。Windows Server 的截图只能说明实色回退效果。[查看进度条与光影录像](docs/beta25/setup-flow.mp4)。
+以下共 86 张原始图。桌面、网页和 Android 来自[同一次打包](https://github.com/tinelese/wivre/actions/runs/52728060357)，Windows 中文、放大字体及动画样本另用[控件预览程序](https://github.com/tinelese/wivre/actions/runs/52727422248)采集。Windows Server 的截图只能说明实色回退效果。[查看进度条与光影录像](docs/beta25/setup-flow.mp4)。
 
 <a id="setup"></a>
 
@@ -416,7 +416,7 @@ DeepSeek Flash 和 V4 Pro 支持[人民币时段价](https://api-docs.deepseek.c
 
 ## Beta23 操作指南
 
-[候选构建](https://github.com/tinelese/wivre-recovery/actions/runs/52652277371) · [各平台验收和下载](WIVRE-STATUS.md) · [文件校验](docs/beta23/SHA256SUMS)
+[候选构建](https://github.com/tinelese/wivre/actions/runs/52652277371) · [各平台验收和下载](WIVRE-STATUS.md) · [文件校验](docs/beta23/SHA256SUMS)
 
 [安装器和目录选择](#windows-安装流程) · [设置目录](#一个设置目录) · [模型列表与详情](#模型接入) · [Android 试用和升级](#android)
 
@@ -474,7 +474,7 @@ Beta20 个人版列出四个日常入口和三个资源入口，最多固定六�
 
 ### 侧栏收放时的文字
 
-[Beta23 的逐帧检查](https://github.com/tinelese/wivre-recovery/actions/runs/52659924533)把临时项目命名为 Wivre Desktop。三档窗口各收起、展开一次，共 186 个浏览器采样点。项目名的左边缘固定在 54 CSS 像素，文字内容和尺寸保持稳定。收起时透明度只减不增，展开时只增不减。976 像素宽时，顶栏只显示龙标。1024 和 1440 像素宽时，顶栏品牌文字保持可见。
+[Beta23 的逐帧检查](https://github.com/tinelese/wivre/actions/runs/52659924533)把临时项目命名为 Wivre Desktop。三档窗口各收起、展开一次，共 186 个浏览器采样点。项目名的左边缘固定在 54 CSS 像素，文字内容和尺寸保持稳定。收起时透明度只减不增，展开时只增不减。976 像素宽时，顶栏只显示龙标。1024 和 1440 像素宽时，顶栏品牌文字保持可见。
 
 以下是同一窗口左上角的局部截图。完整的[透明度与时间记录](docs/beta23/verification.json)保存在 sidebar 字段中。这组数据来自 Chromium 的页面布局和渲染帧，无法反映每台设备的显卡合成情况。
 
@@ -570,7 +570,7 @@ Beta20 个人版列出四个日常入口和三个资源入口，最多固定六�
 | --- | --- | --- |
 | ![安装](docs/beta23/windows-setup.png) | ![目录](docs/beta23/windows-browse.png) | ![卸载确认](docs/beta23/windows-uninstall.png) |
 
-下面几张中文图取自[同版控件预览](https://github.com/tinelese/wivre-recovery/actions/runs/52644163177)。预览没有安装内容，所以空间显示为 0 KB。实际安装包会按文件计算空间。
+下面几张中文图取自[同版控件预览](https://github.com/tinelese/wivre/actions/runs/52644163177)。预览没有安装内容，所以空间显示为 0 KB。实际安装包会按文件计算空间。
 
 [中文安装页](docs/beta23/setup-zh.png) · [目录选择](docs/beta23/setup-browse.png) · [运行中提示](docs/beta23/setup-running.png) · [安装进度](docs/beta23/setup-progress.png) · [完成页](docs/beta23/setup-finish.png) · [卸载确认](docs/beta23/setup-uninstall.png)
 
@@ -612,19 +612,19 @@ Beta20 个人版列出四个日常入口和三个资源入口，最多固定六�
 
 API 35 模拟器的 WebView 124.0.6367.219 在平板竖屏上曾重复绘制内容。最小屏宽达到 600 dp 且版本完全匹配时，应用仅对工作区 WebView 使用软件渲染。其他设备沿用默认合成方式。此处为模拟器结果，未测量真机流畅度和功耗。
 
-调试版按版本区分应用数据。Beta22 和 Beta23 使用独立目录。正式发行使用固定包名，须签名后安装。[模拟器升级演练](https://github.com/tinelese/wivre-recovery/actions/runs/52655098208)只使用一次性签名。查看升级后[保存的地址](docs/beta23/upgrade-updated.png)和[中文个人工作区](docs/beta23/upgrade-workspace.png)。
+调试版按版本区分应用数据。Beta22 和 Beta23 使用独立目录。正式发行使用固定包名，须签名后安装。[模拟器升级演练](https://github.com/tinelese/wivre/actions/runs/52655098208)只使用一次性签名。查看升级后[保存的地址](docs/beta23/upgrade-updated.png)和[中文个人工作区](docs/beta23/upgrade-workspace.png)。
 
 ## Beta22 历史操作指南
 
-[查看 Beta22 原版操作指南](https://github.com/tinelese/wivre-recovery/blob/15c7b93900647d50f8a5329d90651ccd0747c765/WIVRE-DESIGN.md)
+[查看 Beta22 原版操作指南](https://github.com/tinelese/wivre/blob/15c7b93900647d50f8a5329d90651ccd0747c765/WIVRE-DESIGN.md)
 
 ## Beta21 历史操作指南
 
-[查看 Beta21 的界面和设置索引](https://github.com/tinelese/wivre-recovery/blob/dcbafc38014f64d2505af5ee1ef3d69188ac36a2/WIVRE-DESIGN.md)
+[查看 Beta21 的界面和设置索引](https://github.com/tinelese/wivre/blob/dcbafc38014f64d2505af5ee1ef3d69188ac36a2/WIVRE-DESIGN.md)
 
 ## Beta20 实测界面
 
-图片取自 [ae3e64acb5](https://github.com/tinelese/wivre-recovery/tree/ae3e64acb566b3def82df160417e724e008ab32d) 对应安装包和隔离网关。地址、请求、用量与账户均为测试示例。
+图片取自 [ae3e64acb5](https://github.com/tinelese/wivre/tree/ae3e64acb566b3def82df160417e724e008ab32d) 对应安装包和隔离网关。地址、请求、用量与账户均为测试示例。
 
 | Windows 安装 | Windows 启动 | Windows 工作区 |
 | --- | --- | --- |
@@ -642,7 +642,7 @@ Beta20 的 API 35 模拟器在首次选模式和工作区竖屏出现局部遮�
 
 [首次选择模式](docs/beta19/workspace-first-zh.png) · [个人首页](docs/beta19/workspace-personal-zh.png) · [浅色首页](docs/beta19/workspace-personal-day.png) · [自定义导航](docs/beta19/navigation-preferences.png)
 
-截图来自 [b85e313](https://github.com/tinelese/wivre-recovery/tree/b85e313) 的隔离测试网关。页面里的地址、模型、用量和状态均为测试示例。
+截图来自 [b85e313](https://github.com/tinelese/wivre/tree/b85e313) 的隔离测试网关。页面里的地址、模型、用量和状态均为测试示例。
 
 ### 按任务找功能
 

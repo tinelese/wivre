@@ -30,7 +30,7 @@ export function AboutSettings() {
     ['goVersion', version.goVersion],
     ['uptime', version.uptime?.replace(/\.\d+s$/, 's')],
   ];
-  const repository = 'https://github.com/tinelese/wivre-recovery';
+  const repository = 'https://github.com/tinelese/wivre';
   return <section className='wivre-about'>
     <div className='flex flex-wrap items-center justify-between gap-3 pb-4'>
       <div>

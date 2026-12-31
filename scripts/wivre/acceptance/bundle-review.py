@@ -182,7 +182,7 @@ for item in sorted((root / "gallery").rglob("*")):
 metrics = json.loads((info / "gallery/evidence/browser.json").read_text())
 require((info / "gallery/evidence/revision.txt").read_text().strip() == commit, "Gallery revision mismatch")
 require(not metrics["errors"] and not metrics["automatedViolations"], "Review did not pass")
-repo = "https://github.com/tinelese/wivre-recovery"
+repo = "https://github.com/tinelese/wivre"
 (info / "ACCEPTANCE.md").write_text(f"""# Wivre {version} 评审包
 
 对应[源码提交]({repo}/commit/{commit})与[构建记录]({repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]})。将评审包完整解压，打开[界面图集](gallery/index.html)可离线查看中英文界面、桌面启动及远程实例确认。

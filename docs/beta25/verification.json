@@ -5,17 +5,17 @@
     "version": "1.0.0-beta25",
     "gatewaySHA256": "44cca17deeb229fbfa3369319003f347a1dd797d999c786b3ebf10a19b84ee5e",
     "artifacts": {
-      "windows": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233151196",
-      "android-x86_64": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656",
-      "android-armeabi-v7a": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853",
-      "linux": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996783",
-      "macos": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232797522",
-      "android-arm64-v8a": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723",
-      "review": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232666563",
-      "android-x86": "https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721"
+      "windows": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18233151196",
+      "android-x86_64": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18233016656",
+      "android-armeabi-v7a": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18232996853",
+      "linux": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18232996783",
+      "macos": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18232797522",
+      "android-arm64-v8a": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18232742723",
+      "review": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18232666563",
+      "android-x86": "https://github.com/tinelese/wivre/actions/runs/52728060357/artifacts/18231369721"
     }
   },
-  "fixture": "https://github.com/tinelese/wivre-recovery/actions/runs/52727422248",
+  "fixture": "https://github.com/tinelese/wivre/actions/runs/52727422248",
   "workspaceRegression": 52731290526,
   "runs": {
     "windows-2025": 52731176400,
@@ -235,7 +235,7 @@
     "unit": 13,
     "api24Retry": {
       "cause": "The emulator Messenger process stopped and its system dialog covered the first Wivre screen.",
-      "firstAttempt": "https://github.com/tinelese/wivre-recovery/actions/runs/52731228840/attempts/1",
+      "firstAttempt": "https://github.com/tinelese/wivre/actions/runs/52731228840/attempts/1",
       "appPackage": "com.google.android.apps.messaging",
       "passedAttempt": 2,
       "verifiedEvidence": 18232913145
@@ -2190,7 +2190,7 @@
       ]
     },
     "priorReadback": {
-      "url": "https://github.com/tinelese/wivre-recovery/actions/runs/52691234876",
+      "url": "https://github.com/tinelese/wivre/actions/runs/52691234876",
       "replay": {
         "requests": 33000,
         "responses": 33000,
@@ -2547,23 +2547,23 @@
     }
   },
   "extra": {
-    "setup": "https://github.com/tinelese/wivre-recovery/actions/runs/52727422248",
-    "backend": "https://github.com/tinelese/wivre-recovery/actions/runs/52728051992",
-    "web": "https://github.com/tinelese/wivre-recovery/actions/runs/52728074614",
-    "integration": "https://github.com/tinelese/wivre-recovery/actions/runs/52725941429",
-    "ownership": "https://github.com/tinelese/wivre-recovery/actions/runs/52728067344",
-    "storage": "https://github.com/tinelese/wivre-recovery/actions/runs/52727415538",
-    "codegen": "https://github.com/tinelese/wivre-recovery/actions/runs/52728088561",
-    "windowsChrome": "https://github.com/tinelese/wivre-recovery/actions/runs/52718897565",
-    "macChrome": "https://github.com/tinelese/wivre-recovery/actions/runs/52722102382",
-    "linuxChrome": "https://github.com/tinelese/wivre-recovery/actions/runs/52718910820",
-    "bodyCopy": "https://github.com/tinelese/wivre-recovery/actions/runs/52718864691",
-    "interface": "https://github.com/tinelese/wivre-recovery/actions/runs/52728081914",
-    "container": "https://github.com/tinelese/wivre-recovery/actions/runs/52725953301",
-    "focus": "https://github.com/tinelese/wivre-recovery/actions/runs/52723518418",
-    "serial2": "https://github.com/tinelese/wivre-recovery/actions/runs/52732538802",
-    "serial3": "https://github.com/tinelese/wivre-recovery/actions/runs/52733133527",
-    "engines": "https://github.com/tinelese/wivre-recovery/actions/runs/52735531804"
+    "setup": "https://github.com/tinelese/wivre/actions/runs/52727422248",
+    "backend": "https://github.com/tinelese/wivre/actions/runs/52728051992",
+    "web": "https://github.com/tinelese/wivre/actions/runs/52728074614",
+    "integration": "https://github.com/tinelese/wivre/actions/runs/52725941429",
+    "ownership": "https://github.com/tinelese/wivre/actions/runs/52728067344",
+    "storage": "https://github.com/tinelese/wivre/actions/runs/52727415538",
+    "codegen": "https://github.com/tinelese/wivre/actions/runs/52728088561",
+    "windowsChrome": "https://github.com/tinelese/wivre/actions/runs/52718897565",
+    "macChrome": "https://github.com/tinelese/wivre/actions/runs/52722102382",
+    "linuxChrome": "https://github.com/tinelese/wivre/actions/runs/52718910820",
+    "bodyCopy": "https://github.com/tinelese/wivre/actions/runs/52718864691",
+    "interface": "https://github.com/tinelese/wivre/actions/runs/52728081914",
+    "container": "https://github.com/tinelese/wivre/actions/runs/52725953301",
+    "focus": "https://github.com/tinelese/wivre/actions/runs/52723518418",
+    "serial2": "https://github.com/tinelese/wivre/actions/runs/52732538802",
+    "serial3": "https://github.com/tinelese/wivre/actions/runs/52733133527",
+    "engines": "https://github.com/tinelese/wivre/actions/runs/52735531804"
   },
   "provider": [
     "PASS signed index, install, enable, provider",
@@ -2580,7 +2580,7 @@
     "PASS WAL copy, resume, restart, history and post-copy billing 86573 -> 888 chunk bytes, 2 responses, 18536 inline bytes saved"
   ],
   "sidebar": {
-    "check": "https://github.com/tinelese/wivre-recovery/actions/runs/52731290526",
+    "check": "https://github.com/tinelese/wivre/actions/runs/52731290526",
     "verifier": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
     "samples": 197,
     "results": [
@@ -3463,7 +3463,7 @@
         ]
       }
     ],
-    "initialCheck": "https://github.com/tinelese/wivre-recovery/actions/runs/52731290526"
+    "initialCheck": "https://github.com/tinelese/wivre/actions/runs/52731290526"
   },
   "localized": {
     "measurements": [
@@ -3847,7 +3847,7 @@
     ]
   },
   "desktopDrag": {
-    "test": "https://github.com/tinelese/wivre-recovery/actions/runs/52731176400",
+    "test": "https://github.com/tinelese/wivre/actions/runs/52731176400",
     "profile": "Windows Server 2025, installed desktop, local Personal workspace after device confirmation",
     "measurements": [
       {
@@ -3883,94 +3883,94 @@
       976,
       1320
     ],
-    "onboardingCheck": "https://github.com/tinelese/wivre-recovery/actions/runs/52731176400"
+    "onboardingCheck": "https://github.com/tinelese/wivre/actions/runs/52731176400"
   },
   "snapshotDate": "2026-12-30",
   "artifactsUntilUTC": "2027-01-29",
   "platformEvidence": {
     "windows-2025": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731176400",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731176400",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "history-10g": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731182932",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731182932",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "macos-15": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731190815",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731190815",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "macos-26": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731198697",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731198697",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "35tablet": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731206986",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731206986",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "35phone": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731214226",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731214226",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "reading": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731221846",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731221846",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "24phone": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731228840",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731228840",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "ubuntu-24.04": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731236402",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731236402",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "macos-26-intel": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731243624",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731243624",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "35upgrade": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731250987",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731250987",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "24upgrade": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731259490",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731259490",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "37.2upgrade": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731266876",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731266876",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "migration": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731275155",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731275155",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "serial": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731282891",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731282891",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     },
     "workspace": {
-      "job": "https://github.com/tinelese/wivre-recovery/actions/runs/52731290526",
+      "job": "https://github.com/tinelese/wivre/actions/runs/52731290526",
       "source": "cdf59306e7d6fa20ce241109f45147ce1fa21b39",
       "qaRevision": "cdf59306e7d6fa20ce241109f45147ce1fa21b39"
     }
   },
   "installer": {
-    "url": "https://github.com/tinelese/wivre-recovery/actions/runs/52727422248",
+    "url": "https://github.com/tinelese/wivre/actions/runs/52727422248",
     "sample": "Windows Server 2025, NSIS installer control fixture, opaque fallback",
     "motion": {
       "frames": 120,
@@ -4528,7 +4528,7 @@
   },
   "upgradesFrom24": {
     "windows-from24": {
-      "test": "https://github.com/tinelese/wivre-recovery/actions/runs/52731268104",
+      "test": "https://github.com/tinelese/wivre/actions/runs/52731268104",
       "previous": {
         "run": "52688859477",
         "source": "fd99186feb9ef7323bac4cbe38829b7fcea5bb04",
@@ -4567,7 +4567,7 @@
       }
     },
     "phone-from24": {
-      "test": "https://github.com/tinelese/wivre-recovery/actions/runs/52731276340",
+      "test": "https://github.com/tinelese/wivre/actions/runs/52731276340",
       "previous": {
         "run": "52688859477",
         "source": "fd99186feb9ef7323bac4cbe38829b7fcea5bb04",

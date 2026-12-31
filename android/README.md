@@ -2,20 +2,20 @@
 
 Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[下载 Beta26](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220) · [SHA-256](../docs/beta26/SHA256SUMS) · [手机和平板截图](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
+[下载 Beta26](https://github.com/tinelese/wivre/actions/runs/52864680220) · [SHA-256](../docs/beta26/SHA256SUMS) · [手机和平板截图](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
 
 ## 选择安装包
 
-- 多数较新的实体手机使用 [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18290030010)。试用请安装 `wivre-1.0.0-beta26-arm64-v8a-debug.apk`，大小为 58.01 MiB。另有 [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289084181)、[x86](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289860771) 和 [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18288288949)。GitHub 下载需要登录。
+- 多数较新的实体手机使用 [arm64-v8a](https://github.com/tinelese/wivre/actions/runs/52864680220/artifacts/18290030010)。试用请安装 `wivre-1.0.0-beta26-arm64-v8a-debug.apk`，大小为 58.01 MiB。另有 [armeabi-v7a](https://github.com/tinelese/wivre/actions/runs/52864680220/artifacts/18289084181)、[x86](https://github.com/tinelese/wivre/actions/runs/52864680220/artifacts/18289860771) 和 [x86_64](https://github.com/tinelese/wivre/actions/runs/52864680220/artifacts/18288288949)。GitHub 下载需要登录。
 - 调试版包名为 `io.github.tinelese.wivre.debug.beta26`。它能与旧版并存，使用独立的资料目录。先从旧版通知停止网关，释放 `127.0.0.1:18090`。请保留旧版及其备份，直至确认资料已妥善保存。
 - 发行版包名为 `io.github.tinelese.wivre`。ARM64 的 `release-unsigned` 为 50.73 MiB，尚未签名。版本 1.0.0-beta26，versionCode 1026，最低 API 24，目标 API 37。见 [build.gradle](app/build.gradle)。
-- [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52867592338) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52867582168) · [API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52867576989)。这些检查使用模拟器，ARM64 真机和长期后台运行仍待验证。
+- [Android API 24](https://github.com/tinelese/wivre/actions/runs/52867592338) · [Android API 35](https://github.com/tinelese/wivre/actions/runs/52867582168) · [API 35 平板](https://github.com/tinelese/wivre/actions/runs/52867576989)。这些检查使用模拟器，ARM64 真机和长期后台运行仍待验证。
 
 ## 覆盖升级与调试版并存
 
-[API 24 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867613700) · [API 35 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867608278) · [API 37.2 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867619313)
+[API 24 发行包升级](https://github.com/tinelese/wivre/actions/runs/52867613700) · [API 35 发行包升级](https://github.com/tinelese/wivre/actions/runs/52867608278) · [API 37.2 发行包升级](https://github.com/tinelese/wivre/actions/runs/52867619313)
 
-每次在同一台模拟器上使用同一把一次性测试密钥签署 Beta25 和 Beta26。安装前一版，保存带子路径的网关地址，启动并停止本机网关，再原地升级。核对版本、应用 UID、实例标识、地址及停止状态。API 35 和 37.2 也核对了语言和个人版工作区。另在 [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52867715254) 上核对了 Beta23 升级到 Beta26。未上传密钥或重签包。调试版不会自动导入旧版数据。
+每次在同一台模拟器上使用同一把一次性测试密钥签署 Beta25 和 Beta26。安装前一版，保存带子路径的网关地址，启动并停止本机网关，再原地升级。核对版本、应用 UID、实例标识、地址及停止状态。API 35 和 37.2 也核对了语言和个人版工作区。另在 [API 35](https://github.com/tinelese/wivre/actions/runs/52867715254) 上核对了 Beta23 升级到 Beta26。未上传密钥或重签包。调试版不会自动导入旧版数据。
 
 [升级后保存的地址](../docs/beta26/upgrade-updated.png) · [重新进入工作区](../docs/beta26/upgrade-workspace.png) · [桌面及服务端存储升级](../RECOVERY.md)
 
@@ -31,7 +31,7 @@ Android 客户端可以在用户明确启动后运行仅供本机回环访问的
 
 Android 12 及以上的原生弹窗使用系统公开的跨窗口模糊能力并监听开关。低内存、节电、高对比度或不支持时使用实色。系统字号倍率达到 1.5 时，弹窗直接使用实色，不启用模糊监听。说明与输入框共同滚动，为键盘和校验提示留出空间。网页导航由 Web 管理界面自身绘制。没有启用隐藏 API、私有反射或基于品牌猜测的厂商调用。ColorOS、OriginOS、HyperOS 的原生效果、手势、软键盘、功耗和性能需要对应设备验证。
 
-构建方法见 [BUILDING.md](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md)。设备验收应覆盖同域不同子路径、变更实例身份、离线恢复、失效证书、切换网络、进程重建、移除、旧 WebView 回退、长文本与大字号，并在不同 OEM 上分别检查深浅主题、节电和高对比度。
+构建方法见 [BUILDING.md](https://github.com/tinelese/wivre/blob/main/BUILDING.md)。设备验收应覆盖同域不同子路径、变更实例身份、离线恢复、失效证书、切换网络、进程重建、移除、旧 WebView 回退、长文本与大字号，并在不同 OEM 上分别检查深浅主题、节电和高对比度。
 
 应用使用 [AndroidX 返回回调](https://developer.android.com/guide/navigation/custom-back)协调系统按键与手势。Android 12 及以上的[数据导出规则](https://developer.android.com/identity/data/autobackup)排除云备份和设备间转移。旧系统沿用禁用备份配置。图标按 Android 版本提供普通、圆形、自适应与[单色图层](https://developer.android.com/develop/ui/views/launch/icon_design_adaptive)。
 
@@ -47,11 +47,11 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## Beta12 历史验收
 
-[Beta12](https://github.com/tinelese/wivre-recovery/actions/runs/52195725911) 调试包使用 `io.github.tinelese.wivre.debug.beta12`，可与 Beta11 并存。[API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52197731361) / [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52197735086) 的网关、地址验证和 HTTPS 隔离流程通过，API 35 另核验系统启动器图标。
+[Beta12](https://github.com/tinelese/wivre/actions/runs/52195725911) 调试包使用 `io.github.tinelese.wivre.debug.beta12`，可与 Beta11 并存。[API 24](https://github.com/tinelese/wivre/actions/runs/52197731361) / [API 35](https://github.com/tinelese/wivre/actions/runs/52197735086) 的网关、地址验证和 HTTPS 隔离流程通过，API 35 另核验系统启动器图标。
 
 ## Beta9 六个历史系统镜像
 
-[统一验收记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md#android)逐项列出六个 API 版本的工作流。API 35 和 36 验证中文、两倍系统字号、软键盘保持显示时的网址输入、校验和取消操作。API 37.0 与 37.2 采用默认显示系统镜像。真机厂商材质、耗电、交互式安装和最终签名尚未验证。
+[统一验收记录](https://github.com/tinelese/wivre/blob/main/PREVIEW.md#android)逐项列出六个 API 版本的工作流。API 35 和 36 验证中文、两倍系统字号、软键盘保持显示时的网址输入、校验和取消操作。API 37.0 与 37.2 采用默认显示系统镜像。真机厂商材质、耗电、交互式安装和最终签名尚未验证。
 
 ## 原生材质切换验收
 
@@ -61,8 +61,8 @@ Android Lint 会提示 `SetJavaScriptEnabled`。网关管理界面需要 JavaScr
 
 ## 设备演练
 
-[API 35 模拟器记录](https://github.com/tinelese/wivre-recovery/actions/runs/51936109281)覆盖调试 APK 的安装、HTTP 拒绝、输入错误时的按钮可达性、离线子路径、未验证实例提示、重启、覆盖安装及深色模式的移除操作。点击添加时，校验信息显示在输入项下方。键盘弹出时仍可修改内容或点取消。
+[API 35 模拟器记录](https://github.com/tinelese/wivre/actions/runs/51936109281)覆盖调试 APK 的安装、HTTP 拒绝、输入错误时的按钮可达性、离线子路径、未验证实例提示、重启、覆盖安装及深色模式的移除操作。点击添加时，校验信息显示在输入项下方。键盘弹出时仍可修改内容或点取消。
 
 同一任务还验证了调试包拒绝临时证书。另一个仅用于本次隔离模拟器的 `deviceqa` 测试变体信任指向 127.0.0.1 的临时证书，测试同域子路径隔离、系统与工具栏返回、HTTP 503 后重试、实例身份变化，以及实际网关的首次设置页。该包不进入交付目录。普通调试包和发行包的信任设置保持不变。
 
-[设备工作流](https://github.com/tinelese/wivre-recovery/blob/main/.github/workflows/device.yml)可填写 `candidate_run` 复测指定评审包，报告使用 `candidate.json` 和 `debug-sha256.txt` 关联原始 APK。任务临时编译的调试包与其他构建不保证使用相同的调试签名。
+[设备工作流](https://github.com/tinelese/wivre/blob/main/.github/workflows/device.yml)可填写 `candidate_run` 复测指定评审包，报告使用 `candidate.json` 和 `debug-sha256.txt` 关联原始 APK。任务临时编译的调试包与其他构建不保证使用相同的调试签名。

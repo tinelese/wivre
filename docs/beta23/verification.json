@@ -5,17 +5,17 @@
     "version": "1.0.0-beta23",
     "gatewaySHA256": "1015d9e8b115f6d28016981dff6f67b226462d6f2437f774334569afe435939b",
     "artifacts": {
-      "review": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201915131",
-      "macos": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201715198",
-      "android-arm64-v8a": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201595938",
-      "windows": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18201256960",
-      "android-x86": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200663584",
-      "android-armeabi-v7a": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18200409378",
-      "android-x86_64": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199609550",
-      "linux": "https://github.com/tinelese/wivre-recovery/actions/runs/52652277371/artifacts/18199559596"
+      "review": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18201915131",
+      "macos": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18201715198",
+      "android-arm64-v8a": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18201595938",
+      "windows": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18201256960",
+      "android-x86": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18200663584",
+      "android-armeabi-v7a": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18200409378",
+      "android-x86_64": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18199609550",
+      "linux": "https://github.com/tinelese/wivre/actions/runs/52652277371/artifacts/18199559596"
     }
   },
-  "fixture": "https://github.com/tinelese/wivre-recovery/actions/runs/52644163177",
+  "fixture": "https://github.com/tinelese/wivre/actions/runs/52644163177",
   "workspaceRegression": 52651660871,
   "runs": {
     "macos-15": 52655045213,
@@ -678,7 +678,7 @@
     }
   },
   "sidebar": {
-    "check": "https://github.com/tinelese/wivre-recovery/actions/runs/52659924533",
+    "check": "https://github.com/tinelese/wivre/actions/runs/52659924533",
     "verifier": "8de08f7e9855c4c2c26e697c4378dd3756da0ccb",
     "samples": 186,
     "results": [
