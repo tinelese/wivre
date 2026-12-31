@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/gin-gonic/gin"
@@ -12,7 +13,9 @@ import (
 
 	ginstatic "github.com/gin-contrib/static"
 
+	"github.com/tinelese/wivre/internal/build"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/internal/release"
 )
 
 func useTestStaticFS(t *testing.T) {
@@ -152,6 +155,7 @@ func TestHandlerRendersSPABasePath(t *testing.T) {
 		router.ServeHTTP(result, httptest.NewRequest(http.MethodGet, "/settings/profile", nil))
 		require.Equal(t, http.StatusOK, result.Code)
 		page := result.Body.String()
+		require.Equal(t, release.IsBeta(build.Version), strings.Contains(page, `name="wivre-release-track" content="beta"`))
 		if prefix != "" {
 			require.Contains(t, page, `<meta name="axonhub-base-path" content="/tools/axonhub">`)
 		} else {

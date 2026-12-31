@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-// Desktop and server share a version. No external update feed is configured.
+// Desktop and server share the version displayed by the GitHub release check.
 const version = readFileSync("../../internal/build/VERSION", "utf8").trim().replace(/^v/, "");
 
 const prerelease = /-beta(\d+)$/.exec(version);

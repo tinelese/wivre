@@ -1574,6 +1574,10 @@ edited	internal/pkg/xjson/constants.go	internal/pkg/xjson/constants.go
 edited	internal/pkg/xjson/json.go	internal/pkg/xjson/json.go
 edited	internal/pkg/xtest/cmp.go	internal/pkg/xtest/cmp.go
 edited	internal/pkg/xtest/stream.go	internal/pkg/xtest/stream.go
+added	-	internal/release/check.go
+added	-	internal/release/check_test.go
+added	-	internal/release/version.go
+added	-	internal/release/version_test.go
 edited	internal/scopes/delegated_user.go	internal/scopes/delegated_user.go
 edited	internal/scopes/delegated_user_test.go	internal/scopes/delegated_user_test.go
 edited	internal/scopes/plugin.go	internal/scopes/plugin.go
@@ -2143,6 +2147,7 @@ added	-	internal/server/biz/usage_metadata_test.go
 edited	internal/server/biz/user.go	internal/server/biz/user.go
 edited	internal/server/biz/user_test.go	internal/server/biz/user_test.go
 edited	internal/server/biz/version.go	internal/server/biz/version.go
+edited	internal/server/biz/version_test.go	internal/server/biz/version_test.go
 edited	internal/server/biz/video.go	internal/server/biz/video.go
 edited	internal/server/biz/video_test.go	internal/server/biz/video_test.go
 edited	internal/server/biz/webhook_notifier.go	internal/server/biz/webhook_notifier.go

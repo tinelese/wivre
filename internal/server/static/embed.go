@@ -14,7 +14,9 @@ import (
 	"github.com/gin-contrib/static"
 	"github.com/gin-gonic/gin"
 
+	"github.com/tinelese/wivre/internal/build"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/internal/release"
 )
 
 //go:embed all:dist/*
@@ -130,6 +132,11 @@ func loadSPAIndex(basePath string) []byte {
 		`href="/favicon"`, `href="`+basePath+`/favicon"`,
 	)
 	html := replacer.Replace(string(index))
+	// A beta gateway opts into its own feed without another request or
+	// disclosing the exact server version in the unauthenticated entry page.
+	if release.IsBeta(build.Version) {
+		html = strings.Replace(html, "<head>", "<head>\n    "+`<meta name="wivre-release-track" content="beta">`, 1)
+	}
 	if basePath != "" {
 		meta := `<meta name="axonhub-base-path" content="` + basePath + `">`
 		html = strings.Replace(html, "<head>", "<head>\n    "+meta, 1)
