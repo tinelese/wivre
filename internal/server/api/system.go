@@ -1,6 +1,7 @@
 package api
 
 import (
+	"crypto/subtle"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/netip"
+	"os"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -44,8 +46,9 @@ type SystemHandlers struct {
 
 // SystemStatusResponse 系统状态响应.
 type SystemStatusResponse struct {
-	IsInitialized  bool `json:"isInitialized"`
-	DesktopBrowser bool `json:"desktopBrowser,omitempty"`
+	SetupCodeRequired bool `json:"setupCodeRequired,omitempty"`
+	IsInitialized     bool `json:"isInitialized"`
+	DesktopBrowser    bool `json:"desktopBrowser,omitempty"`
 }
 
 // HealthResponse 健康检查响应.
@@ -59,6 +62,7 @@ type HealthResponse struct {
 
 // InitializeSystemRequest 系统初始化请求.
 type InitializeSystemRequest struct {
+	SetupCode      string `json:"setupCode"`
 	OwnerEmail     string `json:"ownerEmail"     binding:"required,email"`
 	OwnerPassword  string `json:"ownerPassword"  binding:"required,min=6"`
 	OwnerFirstName string `json:"ownerFirstName" binding:"required"`
@@ -101,9 +105,12 @@ func (h *SystemHandlers) GetSystemStatus(c *gin.Context) {
 		return
 	}
 
+	_, guarded := os.LookupEnv("WIVRE_SETUP_CODE")
+	c.Header("Cache-Control", "no-store")
 	c.JSON(http.StatusOK, SystemStatusResponse{
-		IsInitialized:  isInitialized,
-		DesktopBrowser: isInitialized && h.showDesktopBrowser(c.Request.RemoteAddr),
+		SetupCodeRequired: !isInitialized && guarded,
+		IsInitialized:     isInitialized,
+		DesktopBrowser:    isInitialized && h.showDesktopBrowser(c.Request.RemoteAddr),
 	})
 }
 
@@ -206,7 +213,20 @@ func (h *SystemHandlers) InitializeSystem(c *gin.Context) {
 		return
 	}
 
-	// Initialize system
+	// Public one-click deployments can require proof of access to the
+	// deployment settings before creating the first owner. Never store
+	// this value with the user or include it in a response.
+	if expected, guarded := os.LookupEnv("WIVRE_SETUP_CODE"); guarded {
+		expected = strings.TrimSpace(expected)
+		if expected == "" || subtle.ConstantTimeCompare([]byte(req.SetupCode), []byte(expected)) != 1 {
+			c.JSON(http.StatusForbidden, InitializeSystemResponse{
+				Success: false,
+				Message: "Invalid setup code",
+			})
+			return
+		}
+	}
+
 	err = h.SystemService.Initialize(c.Request.Context(), &biz.InitializeSystemParams{
 		OwnerEmail:     req.OwnerEmail,
 		OwnerPassword:  req.OwnerPassword,

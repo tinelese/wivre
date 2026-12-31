@@ -7,9 +7,11 @@ import i18n from '@/lib/i18n';
 export interface SystemStatus {
   isInitialized: boolean;
   desktopBrowser?: boolean;
+  setupCodeRequired?: boolean;
 }
 
 export interface InitializeSystemInput {
+  setupCode?: string;
   ownerEmail: string;
   ownerPassword: string;
   ownerFirstName: string;
@@ -56,6 +58,10 @@ export function useInitializeSystem() {
       }
     },
     onError: (error: any) => {
+      if (error.status === 403 && error.message === 'Invalid setup code') {
+        toast.error(i18n.t('initialization.form.invalidSetupCode'));
+        return;
+      }
       const errorMessage = error.message || i18n.t('common.errors.initializationFailed');
       toast.error(errorMessage);
     },

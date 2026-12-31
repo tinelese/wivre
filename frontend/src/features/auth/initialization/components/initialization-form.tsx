@@ -8,14 +8,15 @@ import { Button } from '@/components/ui/button';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { PasswordInput } from '@/components/password-input';
-import { useInitializeSystem } from '@/features/auth/data/initialization';
+import { useInitializeSystem, useSystemStatus } from '@/features/auth/data/initialization';
 import i18n from '@/lib/i18n';
 
 type InitializationFormProps = HTMLAttributes<HTMLFormElement>;
 
 // Create form schema factory to support i18n
-const createFormSchema = (t: (key: string) => string) =>
+const createFormSchema = (t: (key: string) => string, guarded: boolean) =>
   z.object({
+    setupCode: guarded ? z.string().trim().min(1, t('initialization.form.setupCodeRequired')) : z.string().optional(),
     ownerEmail: z
       .string()
       .trim()
@@ -38,12 +39,15 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
   const { t } = useTranslation();
   const initializeSystemMutation = useInitializeSystem();
 
-  const formSchema = createFormSchema(t);
+  const { data: status } = useSystemStatus();
+  const guarded = status?.setupCodeRequired === true;
+  const formSchema = createFormSchema(t, guarded);
   type FormData = z.infer<typeof formSchema>;
 
   const form = useForm<FormData>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      setupCode: '',
       ownerEmail: '',
       ownerPassword: '',
       ownerFirstName: '',
@@ -54,6 +58,7 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
 
   function onSubmit(data: FormData) {
     const input = {
+      setupCode: guarded ? data.setupCode : undefined,
       ownerEmail: data.ownerEmail,
       ownerPassword: data.ownerPassword,
       ownerFirstName: data.ownerFirstName,
@@ -132,6 +137,22 @@ export function InitializationForm({ className, ...props }: InitializationFormPr
             </FormItem>
           )}
         />
+        {guarded && (
+          <FormField
+            control={form.control}
+            name='setupCode'
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>{t('initialization.form.setupCode')}</FormLabel>
+                <FormControl>
+                  <Input type='password' autoComplete='off' spellCheck={false} className='bg-background/75 h-12 rounded-xl text-base md:text-sm' {...field} />
+                </FormControl>
+                <p className='text-muted-foreground text-sm'>{t('initialization.form.setupCodeHelp')}</p>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <Button
           type='submit'
           className='mt-2 h-12 w-full rounded-xl font-semibold'

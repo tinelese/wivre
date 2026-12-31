@@ -174,7 +174,12 @@ writeFileSync(
     port +
     "\n  base_path: /studio\ndb:\n  dsn: 'file:qa.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)'\nlog:\n  level: warn\n  file:\n    enabled: false\n",
 );
-const gateway = spawn(binary, [], { cwd: dir, env: { PATH: process.env.PATH, HOME: dir }, stdio: 'ignore' });
+const setupCode = process.argv.includes('--extended') && !flows ? randomBytes(32).toString('hex') : undefined;
+const gateway = spawn(binary, [], {
+  cwd: dir,
+  env: { PATH: process.env.PATH, HOME: dir, ...(setupCode ? { WIVRE_SETUP_CODE: setupCode } : {}) },
+  stdio: 'ignore',
+});
 gateway.on('error', (error) => {
   console.error('gateway launch failed: ' + (error.code || error.name || 'unknown'));
 });
@@ -480,7 +485,17 @@ try {
     await page.setViewportSize({ width: 360, height: 840 });
     await verifyPublic('/initialization', 'input[name=ownerEmail]');
     await expect(page.locator('input[name=brandName]')).toHaveValue('Wivre');
+    if (setupCode) {
+      const status = await fetch(base + '/admin/system/status').then((r) => r.json());
+      assert.equal(status.setupCodeRequired, true);
+      assert.ok(!JSON.stringify(status).includes(setupCode));
+      const field = page.locator('input[name=setupCode]');
+      await expect(field).toHaveAttribute('type', 'password');
+    } else {
+      await expect(page.locator('input[name=setupCode]')).toHaveCount(0);
+    }
     await shot('initialization');
+    if (setupCode) await page.locator('input[name=setupCode]').fill(setupCode);
     for (const [name, value] of Object.entries({
       ownerEmail: credentials.email,
       ownerPassword: credentials.password,
@@ -492,6 +507,12 @@ try {
     const init = page.waitForResponse((r) => r.url().endsWith('/admin/system/initialize'));
     await page.locator('form button[type=submit]').click();
     assert.ok((await init).ok());
+    if (setupCode) {
+      const status = await fetch(base + '/admin/system/status').then((r) => r.json());
+      assert.equal(status.isInitialized, true);
+      assert.equal(status.setupCodeRequired, undefined);
+      console.log('PASS owner setup code appears only on a guarded, uninitialized deployment');
+    }
     await page.getByTestId('sign-in-email').waitFor();
     await page.goto(base + '/initialization');
     await page.getByTestId('sign-in-email').waitFor();
