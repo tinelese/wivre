@@ -52,10 +52,13 @@ function render(path, landing = false) {
     assert(md.startsWith('# '), path);
   }
   if (landing) {
-    md = content(file('en', 'index')).split('\n').slice(4, 7).join('\n') +
-      '\n\n' + source.slice(source.indexOf('| Guide |')) +
+    const start = content(file('en', 'index'));
+    md = start.slice(start.indexOf('# '), start.indexOf('\n## ')).trim() +
+      '\n\n**[Get started](en/index.md)** &nbsp; · &nbsp; [Use the CLI](en/cli.md) &nbsp; · &nbsp; ' +
+      '[Deploy with Docker](en/deploy.md) &nbsp; · &nbsp; [Build an extension](en/extensions.md)' +
       '\n\n<picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/gateway-overview-dark.png">' +
-      '<img src="docs/assets/gateway-overview-light.png" alt="Team workspace, three simulated requests"></picture>\n';
+      '<img src="docs/assets/gateway-overview-light.png" alt="Team workspace, three simulated requests"></picture>\n\n' +
+      '## Guides by language\n\n' + source.slice(source.indexOf('| Guide |'));
     md = md.replace(/\]\(((?:en|zh|ja|ko|fr|es|zh-TW|ru)\/)/g, '](docs/$1');
   }
   const renderer = new marked.Renderer();
@@ -82,15 +85,15 @@ function render(path, landing = false) {
 </head>
 <body>
 <header><div>
-  <a class="brand" href="${base}/index.html"><img src="${base}/frontend/public/wivre-icon.png" alt="">Wivre</a>
+  <a class="brand" href="${base}/index.html"><img src="${base}/frontend/public/wivre-mark.png" alt="">Wivre</a>
   <span class="version">v${version}</span><a class="source" href="https://github.com/tinelese/wivre/releases">GitHub ↗</a>
 </div></header>
 <div class="shell">
-  <aside><details open><summary>${toc[locale]}</summary><nav>${links}</nav></details></aside>
+  <aside><div class="toc">${toc[locale]}</div><nav aria-label="${toc[locale]}">${links}</nav></aside>
   <main>
     <details class="small"><summary>${toc[locale]}</summary><nav>${links}</nav></details>
     <div class="languages">${picker}</div>
-    <article>${article}</article>
+    <article${landing || path === 'docs/index.md' ? ' class="directory"' : ''}>${article}</article>
   </main>
 </div>
 </body>
