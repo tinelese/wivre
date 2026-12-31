@@ -1095,6 +1095,7 @@ edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx
 edited	frontend/src/features/channels/components/data-table-view-options.tsx	frontend/src/features/channels/components/data-table-view-options.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
+edited	frontend/src/features/channels/data/auto-disable.test.mjs	frontend/src/features/channels/data/auto-disable.test.mjs
 added	-	frontend/src/features/channels/data/automatic-prices.ts
 added	-	frontend/src/features/channels/data/channel-key-edits.test.mjs
 added	-	frontend/src/features/channels/data/channel-key-edits.ts
@@ -3777,6 +3778,7 @@ added	-	scripts/wivre/acceptance/readability.mjs
 added	-	scripts/wivre/acceptance/reference-routes.tsv
 added	-	scripts/wivre/acceptance/routes.py
 added	-	scripts/wivre/acceptance/run-android-device.sh
+added	-	scripts/wivre/acceptance/showcase.mjs
 added	-	scripts/wivre/acceptance/sidebar.mjs
 added	-	scripts/wivre/acceptance/storage-engines.sh
 added	-	scripts/wivre/acceptance/storage-report.py

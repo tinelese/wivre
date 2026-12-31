@@ -660,7 +660,11 @@ try {
     const { localizedControls } = await import('./acceptance/localized-controls.mjs');
     await localizedControls({ page, output, base, visit, gql, selectChinese, localProvider, mockKey });
   }
-  if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
+  if (process.argv.includes('--showcase')) {
+    const { captureShowcase } = await import('./acceptance/showcase.mjs');
+    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese });
+    assert.deepEqual(errors, []);
+  } else if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);
     console.log('PASS', checks.length, 'public checks');
   } else if (process.argv.includes('--optics')) {
