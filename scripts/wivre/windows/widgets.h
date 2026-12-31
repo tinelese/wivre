@@ -156,8 +156,7 @@ static void labelStyle(HWND h,int role) {
 // Common light model for the inset text field, quiet actions, and the
 // positive action. Use the parent coordinates for the exposed glass at
 // each corner. Preserve the native HWND hit area and keyboard focus.
-enum { NEUTRAL, PRIMARY, OPTION, NAVIGATION, TEXT_FIELD, MIN_COMMAND, CLOSE_COMMAND,
-       BACK_COMMAND, FORWARD_COMMAND, UP_COMMAND };
+enum { NEUTRAL, PRIMARY, OPTION, TEXT_FIELD, MIN_COMMAND, CLOSE_COMMAND };
 static inline float cornerDistance(float x,float y,float width,float height,float radius) {
     float a=min(x,width-x),b=min(y,height-y);
     if (a>=radius || b>=radius) return min(a,b);
@@ -205,17 +204,17 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
                             24+beam*.44f+25*hover+frost,.98f};
             } else {
                 float sheen=(10+13*top+5*shine+16*hover);
-                if (role==NAVIGATION || role>=MIN_COMMAND) sheen*=.01f+.94f*hover;
+                if (role>=MIN_COMMAND) sheen*=.01f+.94f*hover;
                 if (role==CLOSE_COMMAND) c.r+=103*hover;
                 c.r+=1.35f*sheen; c.g+=.92f*sheen; c.b+=.95f*sheen;
-                c.a+=role==NAVIGATION || role>=MIN_COMMAND ? .20f*hover : .08f+.10f*hover;
+                c.a+=role>=MIN_COMMAND ? .20f*hover : .08f+.10f*hover;
             }
             if (down) {
                 c.r*=.79f; c.g*=.79f; c.b*=.8f;
             }
             float stroke=unit((1.45f-d)*1.3f);
             float spec=(.52f+.48f*top)*(.78f+.22f*shine);
-            if (role==NAVIGATION || role>=MIN_COMMAND) stroke*=hover;
+            if (role>=MIN_COMMAND) stroke*=hover;
             if (focus && enabled) {
                 stroke=unit((2.15f-d)*1.45f);
                 c.r=blend(c.r,255,stroke);
@@ -341,17 +340,6 @@ static void commandGlyph(HDC dc,HPAINTBUFFER buffer,RECT r,int role,BOOL enabled
             second.top=cy+half-i;
             second.bottom=second.top+thickness;
             break;
-        case BACK_COMMAND: case FORWARD_COMMAND:
-            second.left=cx+(role==BACK_COMMAND ? -1 : 1)*(half-abs(i-half));
-            second.right=second.left+thickness;
-            second.top=y;
-            second.bottom=y+1;
-            break;
-        case UP_COMMAND:
-            mark=(RECT){cx,y,cx+thickness,y+1};
-            second.top=cy-half+abs(i-half);
-            second.bottom=second.top+thickness;
-            break;
         }
         FillRect(dc,&mark,brush(dc,ink));
         FillRect(dc,&second,brush(dc,ink));
@@ -392,7 +380,6 @@ static void paintButton(HWND h,HDC dc,int role) {
             if (enabled && focused) FrameRect(surface,&r,brush(surface,ACCENT));
         }
         UINT flags=DT_VCENTER|DT_SINGLELINE;
-        if (role==NAVIGATION) r.left+=px(12);
         else flags|=DT_CENTER;
         if (SendMessage(h,WM_QUERYUISTATE,0,0)&UISF_HIDEACCEL) flags|=DT_HIDEPREFIX;
         BOOL composed=glass && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic");

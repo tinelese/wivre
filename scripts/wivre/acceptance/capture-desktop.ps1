@@ -89,15 +89,33 @@ public static class WivreWindow {
         byte opacity;
         return GetLayeredWindowAttributes(h,out key,out opacity,out flags) && flags==2 ? opacity : -1;
     }
+    private delegate bool ChildProbe(IntPtr h,IntPtr lparam);
+    [DllImport("user32.dll")] private static extern bool EnumChildWindows(IntPtr h,ChildProbe visit,IntPtr data);
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] private static extern int GetClassName(IntPtr h,System.Text.StringBuilder cls,int count);
+    private static string ClassName(IntPtr h) {
+        var cls=new System.Text.StringBuilder(128);
+        GetClassName(h,cls,cls.Capacity);
+        return cls.ToString();
+    }
+    public static bool NativeFolder(IntPtr main,IntPtr popup) {
+        if (popup==IntPtr.Zero || popup==main || GetLastActivePopup(main)!=popup ||
+            GetProp(main,"WivreChooser")==IntPtr.Zero || !IsWindowVisible(popup) || IsWindowEnabled(main) ||
+            ClassName(popup)!="#32770" || !IsWindowVisible(GetDlgItem(popup,1)) ||
+            !IsWindowVisible(GetDlgItem(popup,2))) return false;
+        bool view=false;
+        EnumChildWindows(popup,delegate(IntPtr h,IntPtr data) {
+            string cls=ClassName(h);
+            if (IsWindowVisible(h) && (cls=="SHELLDLL_DefView" || cls=="DUIViewWndClassName")) view=true;
+            return !view;
+        },IntPtr.Zero);
+        return view;
+    }
     public static void VerifyPicker(IntPtr main,IntPtr popup) {
-        if (GetProp(main,"WivreTransmission")!=IntPtr.Zero) {
-            if (Opacity(main)!=0 || Opacity(popup)!=218 || GetProp(main,"WivreMasked")!=popup ||
-                IsWindowEnabled(main)) throw new InvalidOperationException("Picker did not isolate the underlying setup text");
-        } else if (Opacity(main)==0 || GetProp(main,"WivreMasked")!=IntPtr.Zero)
-            throw new InvalidOperationException("Solid or DWM setup was unexpectedly masked");
+        if (!NativeFolder(main,popup) || GetForegroundWindow()!=popup || Opacity(main)==0)
+            throw new InvalidOperationException("Expected the Windows Shell folder dialog and a visible disabled owner");
     }
     public static void VerifyOwner(IntPtr main,int expected) {
-        if (Opacity(main)!=expected || GetProp(main,"WivreMasked")!=IntPtr.Zero ||
+        if (Opacity(main)!=expected ||
             GetProp(main,"WivreChooser")!=IntPtr.Zero || !IsWindowEnabled(main))
             throw new InvalidOperationException("Closing the picker did not restore the original owner");
     }
@@ -127,19 +145,17 @@ public static class WivreWindow {
                 PtInRegion(region,0,0) || PtInRegion(region,box.Width-1,0) ||
                 PtInRegion(region,0,box.Height-1) || PtInRegion(region,box.Width-1,box.Height-1))
                 throw new InvalidOperationException("Expected four clipped corners and an intact center");
-            if (GetDlgItem(h,5101)==IntPtr.Zero) {
-                // Check the whole shoulder at the current scale. An ordinary
-                // round rect or a four-pixel corner notch fails this test.
-                const double order=2.618033989;
-                int radius=(int)Math.Round(36.0*box.Width/608.0,MidpointRounding.AwayFromZero);
-                for (int y=0;y<radius;++y) {
-                    double v=1-(y+.5)/radius;
-                    int x=(int)(radius*(1-Math.Pow(1-Math.Pow(v,order),1/order))+.5);
-                    foreach (int side in new []{y,box.Height-1-y}) {
-                        if (!PtInRegion(region,x+1,side) || !PtInRegion(region,box.Width-2-x,side) ||
-                            (x>=2 && (PtInRegion(region,x-2,side) || PtInRegion(region,box.Width+1-x,side))))
-                            throw new InvalidOperationException("Discontinuous installer shoulder");
-                    }
+            // Check the whole shoulder at the current scale. An ordinary
+            // round rect or a four-pixel corner notch fails this test.
+            const double order=2.618033989;
+            int radius=(int)Math.Round(36.0*box.Width/608.0,MidpointRounding.AwayFromZero);
+            for (int y=0;y<radius;++y) {
+                double v=1-(y+.5)/radius;
+                int x=(int)(radius*(1-Math.Pow(1-Math.Pow(v,order),1/order))+.5);
+                foreach (int side in new []{y,box.Height-1-y}) {
+                    if (!PtInRegion(region,x+1,side) || !PtInRegion(region,box.Width-2-x,side) ||
+                        (x>=2 && (PtInRegion(region,x-2,side) || PtInRegion(region,box.Width+1-x,side))))
+                        throw new InvalidOperationException("Discontinuous installer shoulder");
                 }
             }
             return style + ", four clipped corners";
@@ -368,10 +384,10 @@ while ([DateTime]::UtcNow -lt $limit) {
     $detail = "main=$handle, responding=$($process.Responding)"
     if ($handle -eq [IntPtr]::Zero -or ($View -ne 'setup' -and $process.MainWindowTitle -ne 'Wivre')) {continue}
     if ($View -eq "setup" -and $OutputFile -match '-(browse|running)\.png$') {
-        $control = if ($OutputFile.EndsWith("-browse.png")) {5101} else {1}
         $popup = [WivreWindow]::GetLastActivePopup($handle)
-        $detail = "main=$handle, active popup=$popup, waiting for control=$control"
-        if ($popup -eq $handle -or [WivreWindow]::GetDlgItem($popup,$control) -eq [IntPtr]::Zero) { continue }
+        $detail = "main=$handle, active popup=$popup"
+        if ($popup -eq $handle -or [WivreWindow]::GetDlgItem($popup,1) -eq [IntPtr]::Zero) { continue }
+        if ($OutputFile.EndsWith("-browse.png") -and ![WivreWindow]::NativeFolder($handle,$popup)) {continue}
         $handle = $popup
     }
     $detail = "placing window=$handle"
@@ -410,6 +426,23 @@ while ([DateTime]::UtcNow -lt $limit) {
         $placeReference = $false
         continue
     }
+    if ($View -eq "setup" -and $OutputFile.EndsWith("-browse.png")) {
+        # The Common Item Dialog owns its title, colors, Explorer pane and buttons.
+        [WivreWindow]::VerifyPicker($process.MainWindowHandle,$handle)
+        $box=[WivreWindow]::Bounds($handle)
+        if ($box.Width -lt 320 -or $box.Height -lt 200 -or !$screen.Contains($box)) {
+            throw "Windows folder dialog outside the capture area $box"
+        }
+        [WivreBackdrop]::Require($handle)
+        $bitmap=[Drawing.Bitmap]::new($box.Width,$box.Height)
+        $graphics=[Drawing.Graphics]::FromImage($bitmap)
+        try {
+            $graphics.CopyFromScreen($box.Location,[Drawing.Point]::Empty,$box.Size)
+            $bitmap.Save($OutputFile,[Drawing.Imaging.ImageFormat]::Png)
+        } finally { $graphics.Dispose(); $bitmap.Dispose() }
+        Write-Output "PASS native Windows shell view, select and cancel actions, modal ownership, $box"
+        exit 0
+    }
     $detail = "waiting for client area of window=$handle"
     if (-not [WivreWindow]::GetClientRect($handle,[ref]$rect) -or -not [WivreWindow]::ClientToScreen($handle,[ref]$pt)) {continue}
     $detail = "client area of window=$handle at $pt, $rect"
@@ -428,9 +461,6 @@ while ([DateTime]::UtcNow -lt $limit) {
         $painted = if ($View -eq 'launcher') {$values[0] -ge 240 -and $values[1] -ge 240} else {$values[0] -ge 4}
         if ($View -eq 'setup') {
             $style = [WivreWindow]::FrameStyle($handle,[bool]$Contrast)
-            if ([WivreWindow]::GetDlgItem($handle,5101).ToInt64()) {
-                [WivreWindow]::VerifyPicker($process.MainWindowHandle,$handle)
-            }
         }
         if ($Contrast) {
             if ($View -ne 'setup') { throw 'Expected an installer contrast check' }

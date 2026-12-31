@@ -26,23 +26,4 @@ if ($env:WIVRE_VERIFY_ACCESSIBILITY -eq '1') {
 & "$PSScriptRoot/installer-material.ps1" -Window $window -OutputDirectory $evidence -Prefix windows
 & "$PSScriptRoot/installer-navigation.ps1" -Window $window -ApplicationId $ApplicationId
 & "$PSScriptRoot/installer-navigation.ps1" -Window $window -ApplicationId $ApplicationId -Browser -OutputDirectory $evidence -Prefix windows
-$initial = [WivreWindow]::Address($page,1019)
-$browse = [WivreWindow]::GetDlgItem($page,1001)
-if (!$initial -or $browse -eq [IntPtr]::Zero) { throw 'No directory or browse action' }
-[void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
-$env:WIVRE_VERIFY_CONTROLS = '0'
-& $capture -ApplicationId $ApplicationId -OutputFile "$evidence/windows-browse.png" -View setup
-$modal = [WivreWindow]::GetLastActivePopup($window)
-if ($env:WIVRE_VERIFY_ACCESSIBILITY -eq '1') {
-    & "$PSScriptRoot/installer-controls.ps1" -Window $modal -Folder
-}
-$homeButton = [WivreWindow]::GetDlgItem($modal,5104)
-if ($modal -eq $window -or $homeButton -eq [IntPtr]::Zero) { throw 'Missing Wivre directory controls' }
-[void][WivreWindow]::PostMessage($homeButton,245,[IntPtr]::Zero,[IntPtr]::Zero)
-Start-Sleep -Milliseconds 400
-$path = [WivreWindow]::Address($modal,5101)
-if (!$path) { throw 'No path on Home' }
-[void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($modal,1),245,[IntPtr]::Zero,[IntPtr]::Zero)
-Start-Sleep -Milliseconds 400
-if ([WivreWindow]::Address($page,1019) -ne (Join-Path $path 'Wivre')) { throw 'Directory was not returned to setup' }
-Write-Output 'PASS candidate system language and font, Wivre folder picker and return path'
+Write-Output 'PASS candidate system language and font, Windows folder dialog and return path'

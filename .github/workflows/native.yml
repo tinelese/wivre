@@ -123,47 +123,8 @@ jobs:
             & ./scripts/wivre/acceptance/installer-material.ps1 -Window $main -RequireTransmission
             & ./scripts/wivre/acceptance/installer-motion.ps1 -Window $main -ApplicationId $app.Id
             & ./scripts/wivre/acceptance/installer-navigation.ps1 -Window $main -ApplicationId $app.Id -Browser
-            $page = [WivreWindow]::FindWindowEx($main,[IntPtr]::Zero,"#32770",$null)
             if ([WivreWindow]::GetProp($main,"WivreSystemFont").ToInt32() -ne 1) { throw "Path field ignored the Windows message font or size" }
-            $original = [WivreWindow]::Address($page,1019)
-            $browse = [WivreWindow]::GetDlgItem($page,1001)
-            if ($browse -eq [IntPtr]::Zero) {throw "No browse action"}
-            [void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
             $env:WIVRE_VERIFY_CONTROLS='0'
-            & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-browse.png" -View setup
-            $cancel = [WivreWindow]::GetLastActivePopup($main)
-            $held = [WivreWindow]::GetProp($main,'WivreRibbons').ToInt32()
-            $shown = [WivreWindow]::GetProp($cancel,'WivreRibbons').ToInt32()
-            Start-Sleep -Milliseconds 480
-            if (!$held -or [WivreWindow]::GetProp($main,'WivreRibbons').ToInt32() -ne $held) {
-              throw 'The obscured setup is still animating'
-            }
-            if ([WivreWindow]::GetProp($cancel,'WivreRibbons').ToInt32() -le $shown) {throw 'Inactive picker motion'}
-            Write-Output 'PASS the picker animates while the underlying installer is idle'
-            $before = [WivreWindow]::Address($cancel,5101)
-            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-            Start-Sleep -Milliseconds 250
-            if ([WivreWindow]::GetLastActivePopup($main) -ne $cancel -or !$before) {throw "Enter unexpectedly confirmed the path"}
-            [System.Windows.Forms.SendKeys]::SendWait('%{UP}')
-            Start-Sleep -Milliseconds 300
-            if ([WivreWindow]::Address($cancel,5101) -ne (Split-Path -Parent $before)) {throw "Alt+Up did not open the parent folder"}
-            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($cancel,5104),245,[IntPtr]::Zero,[IntPtr]::Zero)
-            Start-Sleep -Milliseconds 300
-            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($cancel,2),245,[IntPtr]::Zero,[IntPtr]::Zero)
-            Start-Sleep -Milliseconds 350
-            if ([WivreWindow]::GetProp($main,'WivreRibbons').ToInt32() -le $held) {throw 'The setup did not resume'}
-            if ([WivreWindow]::Address($page,1019) -ne $original) {throw "Cancelling changed the destination"}
-            [void][WivreWindow]::PostMessage($browse,245,[IntPtr]::Zero,[IntPtr]::Zero)
-            Start-Sleep -Milliseconds 600
-            $panel = [WivreWindow]::GetLastActivePopup($main)
-            if ($panel -eq $main) {throw "Browse did not reopen"}
-            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($panel,5104),245,[IntPtr]::Zero,[IntPtr]::Zero)
-            Start-Sleep -Milliseconds 350
-            $selected = [WivreWindow]::Address($panel,5101)
-            if (!$selected) {throw "Folder panel did not update"}
-            [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($panel,1),245,[IntPtr]::Zero,[IntPtr]::Zero)
-            Start-Sleep -Milliseconds 350
-            if ([WivreWindow]::Address($page,1019) -ne (Join-Path $selected "Wivre")) {throw "The chosen directory did not return to setup"}
             Add-Type -AssemblyName System.Windows.Forms
             [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
             & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-running.png" -View setup

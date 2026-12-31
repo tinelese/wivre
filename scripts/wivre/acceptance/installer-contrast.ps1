@@ -74,23 +74,11 @@ try {
     & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-contrast-browse.png" -View setup -Contrast
     $folder = [WivreWindow]::GetLastActivePopup($root)
     & "$PSScriptRoot/installer-controls.ps1" -Window $folder -Folder
-    Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,5101))
-    foreach ($id in 5103,5115,5104,5112,5113,5114,5105,5106,5107) {
-        [System.Windows.Forms.SendKeys]::SendWait('{TAB}')
-        Confirm-WivreFocus ([WivreWindow]::GetDlgItem($folder,$id))
-    }
-    [System.Windows.Forms.SendKeys]::SendWait('{HOME}')
-    Start-Sleep -Milliseconds 250
-    $chosen = [WivreWindow]::Address($folder,5101)
-    $selected = [WivreWindow]::Address($folder,5117)
-    if (!$chosen -or !$selected -or $selected -eq (Join-Path $chosen 'Wivre') -or
-        ![WivreWindow]::IsWindowVisible([WivreWindow]::GetDlgItem($folder,5116))) {throw 'No folder preview for selection'}
-    & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-selected-browse.png" -View setup -Contrast
+    [WivreWindow]::VerifyPicker($root,$folder)
     [WivreContrastPreference]::Apply($false)
     & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-restored-browse.png" -View setup
-    if ([WivreWindow]::GetProp($root,'WivreContrast').ToInt32() -or [WivreWindow]::Address($folder,5101) -ne $chosen -or
-        [WivreWindow]::Address($folder,5117) -ne $selected) {
-        throw 'Live contrast change did not restore the original interaction'
+    if ([WivreWindow]::GetProp($root,'WivreContrast').ToInt32() -or [WivreWindow]::Address($page,1019) -ne $path) {
+        throw 'Live contrast change altered the destination or failed to restore the installer'
     }
     [WivreWindow]::VerifyPicker($root,$folder)
     $restoredOpacity=if ([WivreWindow]::GetProp($root,'WivreTransmission').ToInt32()) {218} else {-1}
@@ -100,7 +88,7 @@ try {
     if ([WivreWindow]::Address($page,1019) -ne $path) {throw 'Escape changed the parent path'}
     $env:WIVRE_VERIFY_CONTROLS = '1'
     & $capture -ApplicationId $app.Id -OutputFile "$OutputDirectory/$Prefix-restored.png" -View setup
-    Write-Output 'PASS Windows high contrast startup, system colors, keyboard order, live theme change and focus return'
+    Write-Output 'PASS Windows high contrast startup, system colors, native dialog, live theme change and focus return'
 } finally {
     if ($null -ne $app -and !$app.HasExited) { $app.Kill() }
     [WivreContrastPreference]::Apply($initial)
