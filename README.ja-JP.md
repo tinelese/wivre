@@ -2,9 +2,9 @@
 
 [中文](https://github.com/tinelese/wivre-recovery/blob/main/README.md) · [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [ビルド手順](https://github.com/tinelese/wivre-recovery/blob/main/BUILDING.md)
 
-Wivre はデスクトップと Android 向けの AI ゲートウェイです。ブラウザーと同じ管理画面で、端末内のゲートウェイか HTTPS の接続先を選べます。GitHub にログインして [Beta25 をダウンロード](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357)してください。Android ではデバッグ版を使用してください。Beta23 と Beta25 のデータは別々に保存されます。端末内のゲートウェイを起動する前に、旧版の通知からゲートウェイを停止してください。リリース版 APK は未署名です。[画面例](WIVRE-DESIGN.md) · [SHA-256](docs/beta25/SHA256SUMS) · [検証結果](PREVIEW.md)
+Wivre はデスクトップと Android 向けの AI ゲートウェイです。ブラウザーと同じ管理画面で、端末内のゲートウェイか HTTPS の接続先を選べます。GitHub にログインして [Beta26 をダウンロード](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220)してください。Android ではデバッグ版を使用してください。デバッグ版ではバージョンごとにデータが保存されます。端末内のゲートウェイを起動する前に、旧版の通知からゲートウェイを停止してください。リリース版 APK は未署名です。[画面例](WIVRE-DESIGN.md) · [SHA-256](docs/beta26/SHA256SUMS) · [検証結果](PREVIEW.md)
 
-**更新前にプログラム、データ、設定と外部ファイルを保存し、まずコピーで起動してください。Beta25 は Wivre の履歴を新形式に変換します。AxonHub のデータベースは開けません。旧版に戻すには[更新前のバックアップ](RECOVERY.md)を使ってください。**
+**更新前にプログラム、データ、設定と外部ファイルを保存し、まずコピーで起動してください。Beta26 は Wivre の履歴を新形式に変換します。AxonHub のデータベースは開けません。旧版に戻すには[更新前のバックアップ](RECOVERY.md)を使ってください。**
 
 1. Windows ではインストーラーを使うか、ポータブル版を展開して `Wivre.exe` を起動します。macOS ではユニバーサル版の `Wivre.app`、Linux ではアプリケーションメニューまたは `wivre-desktop` を使います。ローカルの既定アドレスは `127.0.0.1:18090` です。既存のサーバーには管理用 HTTPS URL で接続します。
 2. サーバー単体では、空のディレクトリで `WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre` を実行します。`http://127.0.0.1:8090/` で管理者を設定してください。

@@ -2,22 +2,22 @@
 
 Android 客户端可以在用户明确启动后运行仅供本机回环访问的网关，也可以通过 HTTPS 管理已有网关。两种模式使用与桌面端相同的 Wivre 工作区和业务功能，手机布局为触控操作调整。远程模式的数据保留在网关所在服务器，本机网关的数据保存在应用私有目录。
 
-[下载 Beta25](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [SHA-256](../docs/beta25/SHA256SUMS) · [手机和平板截图](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
+[下载 Beta26](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220) · [SHA-256](../docs/beta26/SHA256SUMS) · [手机和平板截图](../WIVRE-DESIGN.md) · [全部验证记录](../WIVRE-STATUS.md)
 
 ## 选择安装包
 
-- 多数较新的实体手机使用 [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723)。试用请安装 `wivre-1.0.0-beta25-arm64-v8a-debug.apk`，大小为 57.96 MiB。另有 [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853)、[x86](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721) 和 [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656)。GitHub 下载需要登录。
-- 调试版包名为 `io.github.tinelese.wivre.debug.beta25`。它与 Beta23、Beta24 并存，使用独立的资料目录。先从旧版通知停止网关，释放 `127.0.0.1:18090`。请保留旧版及其备份，直至确认资料已妥善保存。
-- 发行版包名为 `io.github.tinelese.wivre`。ARM64 的 `release-unsigned` 为 50.69 MiB，尚未签名。版本 1.0.0-beta25，versionCode 1025，最低 API 24，目标 API 37。见 [build.gradle](app/build.gradle)。
-- [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52731228840) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52731214226) · [API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52731206986)。这些检查使用模拟器，ARM64 真机和长期后台运行仍待验证。
+- 多数较新的实体手机使用 [arm64-v8a](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18290030010)。试用请安装 `wivre-1.0.0-beta26-arm64-v8a-debug.apk`，大小为 58.01 MiB。另有 [armeabi-v7a](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289084181)、[x86](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289860771) 和 [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18288288949)。GitHub 下载需要登录。
+- 调试版包名为 `io.github.tinelese.wivre.debug.beta26`。它能与旧版并存，使用独立的资料目录。先从旧版通知停止网关，释放 `127.0.0.1:18090`。请保留旧版及其备份，直至确认资料已妥善保存。
+- 发行版包名为 `io.github.tinelese.wivre`。ARM64 的 `release-unsigned` 为 50.73 MiB，尚未签名。版本 1.0.0-beta26，versionCode 1026，最低 API 24，目标 API 37。见 [build.gradle](app/build.gradle)。
+- [Android API 24](https://github.com/tinelese/wivre-recovery/actions/runs/52867592338) · [Android API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52867582168) · [API 35 平板](https://github.com/tinelese/wivre-recovery/actions/runs/52867576989)。这些检查使用模拟器，ARM64 真机和长期后台运行仍待验证。
 
 ## 覆盖升级与调试版并存
 
-[API 24 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52731259490) · [API 35 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52731250987) · [API 37.2 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52731266876)
+[API 24 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867613700) · [API 35 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867608278) · [API 37.2 发行包升级](https://github.com/tinelese/wivre-recovery/actions/runs/52867619313)
 
-每次在同一台模拟器上使用同一把一次性测试密钥签署 Beta23 和 Beta25。安装前一版，保存带子路径的网关地址，启动并停止本机网关，再原地升级。核对版本、应用 UID、实例标识、地址及停止状态。API 35 和 37.2 也核对了语言和个人版工作区。另在 [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52731276340) 上核对了 Beta24 升级到 Beta25。未上传密钥或重签包。调试版不会自动导入旧版数据。
+每次在同一台模拟器上使用同一把一次性测试密钥签署 Beta25 和 Beta26。安装前一版，保存带子路径的网关地址，启动并停止本机网关，再原地升级。核对版本、应用 UID、实例标识、地址及停止状态。API 35 和 37.2 也核对了语言和个人版工作区。另在 [API 35](https://github.com/tinelese/wivre-recovery/actions/runs/52867715254) 上核对了 Beta23 升级到 Beta26。未上传密钥或重签包。调试版不会自动导入旧版数据。
 
-[升级后保存的地址](../docs/beta25/upgrade-updated.png) · [重新进入工作区](../docs/beta25/upgrade-workspace.png) · [桌面及服务端存储升级](../RECOVERY.md)
+[升级后保存的地址](../docs/beta26/upgrade-updated.png) · [重新进入工作区](../docs/beta26/upgrade-workspace.png) · [桌面及服务端存储升级](../RECOVERY.md)
 
 ## 使用网关
 

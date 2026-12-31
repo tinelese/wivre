@@ -35,7 +35,7 @@ check() {
     if ((rc)); then
         failed=1
         case "$label" in
-            mobile-library|android-build|android-tests|apk-layout|web-build)
+            mobile-library|android-build|android-tests|apk-layout|web-build|report-preview)
                 tail -35 "$OUT/logs/$label.log" | cut -c1-240 ;;
             codex-editor)
                 grep -E '(Timeout|waiting for|[Ee]rror|\.spec\.ts:[0-9]+:|Locator:|Expected:|Received:)' "$OUT/logs/$label.log" | head -50 | cut -c1-206 || : ;;
@@ -629,6 +629,9 @@ case "$phase" in
         fi
         if [[ "$phase" == workspace ]]; then
             check workspace node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/workspace" --workspace --desktop-label || :
+            if [[ -f docs/beta26/index.html ]]; then
+                check report-preview node scripts/wivre/acceptance/preview.mjs "$OUT/evidence" || :
+            fi
         else
             check readability node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/reading" --reading || :
             if [[ -s "$OUT/reading/reading.json" ]]; then cp "$OUT/reading/reading.json" "$OUT/evidence/reading.json"; fi

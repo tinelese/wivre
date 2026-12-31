@@ -2,11 +2,13 @@
 
 # Wivre
 
-[Beta25 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233151196) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232742723) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232797522) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996783) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232996853) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18231369721) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18233016656) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52728060357/artifacts/18232666563)
+[Beta26 候选包](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220) · [Windows](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18288293993) · [Android ARM64](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18290030010) · [macOS](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289243408) · [Linux](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289920440) · [ARMv7](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289084181) · [x86](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289860771) · [x86_64](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18288288949) · [评审包](https://github.com/tinelese/wivre-recovery/actions/runs/52864680220/artifacts/18289676574)
 
-**从 Beta23 或 Beta24 升级前先备份。** 完全退出网关和托盘，保留程序、数据目录、配置与外部对象。先在副本上验证。Beta25 首次打开 Beta23 副本会转换 Wivre 历史记录，原 AxonHub 数据库不再接入。回退请用[升级前快照](RECOVERY.md)。查看[存储对照](STORAGE.md)与[界面操作指南](WIVRE-DESIGN.md)。
+**先备份，再升级。** 退出网关和托盘，保留旧程序、整个资料目录、配置、密钥和外部对象，先用副本验证。首次打开 Beta23 副本会转换 Wivre 历史记录。回退使用[升级前快照](RECOVERY.md)。旧 AxonHub 数据库不能直接打开。
 
-登录 GitHub 后下载，按 [SHA-256 清单](docs/beta25/SHA256SUMS)核对。Windows 安装包 43.41 MiB。Android 试用选 [ARM64 调试包](android/README.md)，57.96 MiB。Beta23、Beta24 和 Beta25 调试版使用不同包名，可并存，资料各自保留。启动新版前先从旧版通知停止网关。发行 APK 尚未签名。候选制品预计保留至 2027-01-29。查看[各平台验证结果](WIVRE-STATUS.md)。
+[界面预览](WIVRE-DESIGN.md) · [性能与存储](STORAGE.md) · [平台验证](WIVRE-STATUS.md) · [SHA-256 清单](docs/beta26/SHA256SUMS)
+
+Windows 安装包 43.51 MiB。Android 试用选 [ARM64 调试包](android/README.md)，58.01 MiB。不同版本的调试包可并存，先从旧版通知停止本机网关。发行 APK 尚未签名。登录 GitHub 后下载，制品预计保留至 2027-01-30。
 
 [English](https://github.com/tinelese/wivre-recovery/blob/main/README.en-US.md) · [日本語](https://github.com/tinelese/wivre-recovery/blob/main/README.ja-JP.md) · [版本与核验记录](https://github.com/tinelese/wivre-recovery/blob/main/PREVIEW.md) · [换机恢复](https://github.com/tinelese/wivre-recovery/blob/main/RECOVERY.md) · [版本与验收范围](https://github.com/tinelese/wivre-recovery/blob/main/WIVRE-STATUS.md) · [插件开发](https://github.com/tinelese/wivre-recovery/blob/main/plugins/README.md) · [存储与迁移](https://github.com/tinelese/wivre-recovery/blob/main/STORAGE.md)
 
