@@ -150,11 +150,10 @@ test('channel and retry-policy GraphQL selections load the new auto-disable fiel
   const policySelections = channelsData.match(/policies\s*\{[\s\S]*?\}/g) ?? [];
   assert.ok(policySelections.length >= 5, 'channel queries should select policies in list/detail/create/update paths');
   for (const selection of policySelections) {
-    // Channel-list rows select routingTier;
-    // dialogs fetch a complete snapshot before reading availability policies.
+    // The list and ordering summary use routingTier. A visible tool column
+    // additionally needs the workload policies, never auto-disable details.
     if (!/stream|apiKeyAutoDisableMode/.test(selection)) {
-      assert.match(selection, /routingTier/);
-      assert.match(selection, /policies\s*\{\s*routingTier\s*\}/);
+      assert.match(selection, /policies\s*\{\s*(?:routingTier|webSearch\s+imageGeneration\s+codexMemory)\s*\}/);
       continue;
     }
     assert.match(selection, /apiKeyAutoDisableMode/, 'channel policies selection should include mode');
@@ -243,7 +242,8 @@ test('bulk auto-disable mutation and dialog guard empty write_rules', () => {
   assert.match(channelsData, /write_rules/);
   assert.match(channelsData, /query ChannelAutoDisableCopySources/);
   assert.match(copyQuery, /policies/);
-  assert.doesNotMatch(summaryQuery, /policies/, 'ordering summary query must stay slim; copy-from uses a dedicated query');
+  assert.match(summaryQuery, /policies\s*\{\s*routingTier\s*\}/);
+  assert.doesNotMatch(summaryQuery, /apiKeyAutoDisable|credentials|disabledAPIKeys/, 'ordering only needs the tier, not credential or availability details');
   assert.match(mutation, /channels \{\s*id\s*name\s*policies \{/);
   assert.match(payloadSchema, /channelAutoDisableCopySourceSchema/);
   assert.doesNotMatch(payloadSchema, /channelSchema/);

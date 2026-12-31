@@ -75,7 +75,7 @@ export function ChannelToolsProvider({
   const batches = useMemo(() => (enabled && canRead ? channelToolBatches(channels) : []), [channels, enabled, canRead]);
   const queries = useQueries({
     queries: batches.map(({ ids, revisions }) =>
-      queryOptions({
+      queryOptions<Map<string, Observations>>({
         queryKey: ['channel-tool-history', user?.id, ids, revisions],
         gcTime: 0,
         staleTime: refreshMs,

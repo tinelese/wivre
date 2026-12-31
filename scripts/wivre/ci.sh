@@ -619,6 +619,11 @@ case "$phase" in
         integration
         ;;
     integration) pack_web || exit 1; server || exit 1; plugin_tools || exit 1; integration ;;
+    showcase)
+        pack_web || exit 1
+        server || exit 1
+        check showcase node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/showcase" --showcase || exit 1
+        ;;
     workspace|readability)
         [[ "$RUNNER_ENVIRONMENT" == github-hosted ]] || exit 1
         mkdir -p "$OUT/evidence"
