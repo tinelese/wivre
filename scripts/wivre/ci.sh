@@ -426,6 +426,7 @@ native_tests() {
     fi
 }
 integration() {
+    check cli python3 -B scripts/wivre/acceptance/cli.py "$OUT/wivre" || :
     catalog_checks || failed=1
     mkdir -p "$OUT/evidence"
     check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields --verify-ui="$OUT/evidence" || :

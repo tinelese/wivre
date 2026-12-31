@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
+import { execFile, execFileSync, spawn } from 'node:child_process';
+import { promisify } from 'node:util';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:https';
@@ -19,6 +20,7 @@ const answer = 'Wivre' + ' · synthetic receipt'.repeat(440);
 const files = new Map();
 const release = Promise.withResolvers();
 let paused = false;
+let cliCalls = 0;
 let balanceCalls = 0;
 let redirectCalls = 0;
 let balanceMode = 'initial';
@@ -94,6 +96,16 @@ try {
       const chunks = [];
       for await (const b of req) chunks.push(b);
       const body = JSON.parse(Buffer.concat(chunks));
+      if (!body.stream && body.model === 'gpt-6.3-astra' && body.messages.at(-1)?.content === 'Wivre CLI\n试运行') {
+        cliCalls++;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({
+          id: 'chatcmpl-cli', object: 'chat.completion', created: Math.floor(Date.now() / 1000), model: body.model,
+          choices: [{ index: 0, message: { role: 'assistant', content: 'Wivre CLI · OK' }, finish_reason: 'stop' }],
+          usage: { prompt_tokens: 7, completion_tokens: 3, total_tokens: 10 },
+        }));
+        return;
+      }
       if (!body.stream || body.model !== 'gpt-6.3-astra') {
         res.writeHead(400);
         res.end();
@@ -629,6 +641,36 @@ try {
   assert.equal(db.prepare('select sum(total_tokens) as n from usage_logs').get().n, 63);
   reconcile(3);
   console.log('PASS routing, trace, thread and usage linkage across migration');
+
+  // Real binary, project key and gateway. Keep the provider on the test loopback.
+  const run = promisify(execFile);
+  async function cli(args, input = '') {
+    const task = run(backend, [...args, '--json'], {
+      cwd: dir, env: { PATH: process.env.PATH, HOME: dir, WIVRE_URL: base, WIVRE_API_KEY: key.key },
+      timeout: 30000,
+    });
+    task.child.stdin.end(input);
+    const { stdout, stderr } = await task;
+    assert.ok(!stdout.includes(key.key) && !stderr.includes(key.key));
+    return JSON.parse(stdout);
+  }
+  assert.equal((await cli(['doctor'])).isInitialized, true);
+  assert.ok((await cli(['models'])).data.some((m) => m.id === p.models[0]));
+  const beforeCLI = await cli(['usage']);
+  assert.equal(beforeCLI.total_tokens, 63);
+  assert.equal(beforeCLI.request_count, 3);
+  const reply = await cli(['ask', '--model', p.models[0]], 'Wivre CLI\n试运行');
+  assert.equal(reply.choices[0]?.message?.content, 'Wivre CLI · OK');
+  let afterCLI = await cli(['usage']);
+  for (let attempt = 0; attempt < 12 && afterCLI.request_count === 3; attempt++) {
+    await delay(200);
+    afterCLI = await cli(['usage']);
+  }
+  assert.equal(afterCLI.total_tokens, 73);
+  assert.equal(afterCLI.request_count, 4);
+  assert.equal(cliCalls, 1);
+  console.log('PASS CLI reads owner status, discovers the model, sends one UTF-8 prompt and reconciles 10 tokens');
+
   console.log(
     'PASS WAL copy, resume, restart, history and post-copy billing',
     report.before.stored,
