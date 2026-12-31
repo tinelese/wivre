@@ -120,19 +120,22 @@ public static class WivreWindow {
             throw new InvalidOperationException("Closing the picker did not restore the original owner");
     }
     public static string FrameStyle(IntPtr h, bool contrast) {
-        bool acrylic = GetProp(h,"WivreAcrylic") != IntPtr.Zero;
+        bool frost = GetProp(h,"WivreBlurSurface")!=IntPtr.Zero;
         int kind;
-        if (acrylic && (contrast || DwmGetWindowAttribute(h,38,out kind,4) != 0 || kind != 3))
-            throw new InvalidOperationException("Unexpected DWM material");
-        string style = acrylic ? "DWM desktop acrylic requested" : "solid";
+        if (DwmGetWindowAttribute(h,38,out kind,4)==0 && kind!=1)
+            throw new InvalidOperationException("Rectangular DWM backdrop is still enabled");
+        string style="solid";
         int transmission=GetProp(h,"WivreTransmission").ToInt32();
         if (transmission!=0) {
             uint key,flags;
             byte opacity;
-            if (contrast || acrylic || transmission!=218 || !GetLayeredWindowAttributes(h,out key,out opacity,out flags) ||
+            if (contrast || transmission!=218 || !GetLayeredWindowAttributes(h,out key,out opacity,out flags) ||
                 opacity!=transmission || flags!=2) throw new InvalidOperationException("Wrong compositor opacity");
-            style="compositor opacity "+opacity+"/255, no blur";
+            style="compositor opacity "+opacity+(frost ? "/255 with a clipped host brush" : "/255, no blur");
         }
+        if (GetProp(h,"WivreMain")!=IntPtr.Zero && GetProp(h,"WivreGlassPlugin")==IntPtr.Zero)
+            throw new InvalidOperationException("Missing Windows Composition plug-in");
+        if (frost && transmission==0) throw new InvalidOperationException("Unexpected glass on an opaque surface");
         if (GetProp(h,"WivreRegion") == IntPtr.Zero) {
             if (DwmGetWindowAttribute(h,33,out kind,4) != 0 || kind != 2)
                 throw new InvalidOperationException("No window rounding");

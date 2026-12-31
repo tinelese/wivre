@@ -156,7 +156,7 @@ ENTRY(Location) {
     place(GetDlgItem(page,1024),264,137,280,44,MESSAGE);
     labelStyle(GetDlgItem(page,1023),MUTED_TEXT);
     labelStyle(GetDlgItem(page,1024),MUTED_TEXT);
-    nativeField(root,path);
+    refreshFrame(root);
 }
 
 static void showLog(HWND page,BOOL visible) {
@@ -171,7 +171,7 @@ static void showLog(HWND page,BOOL visible) {
         GetClientRect(log,&client);
         ListView_SetColumnWidth(log,0,client.right);
     }
-    nativeField(GetAncestor(page,GA_ROOT),visible ? log : NULL);
+    refreshFrame(GetAncestor(page,GA_ROOT));
     RedrawWindow(page,NULL,NULL,RDW_ERASE|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 
@@ -223,7 +223,7 @@ ENTRY(Progress) {
         placeDetails(page,toggle);
         SetWindowSubclass(page,glassPage,1,2);
         showLog(page,(GetWindowLongW(detail,GWL_STYLE)&WS_VISIBLE)!=0);
-    } else nativeField(root,NULL);
+    } else refreshFrame(root);
 }
 ENTRY(Finish) {
     HWND page=layout(root);
@@ -248,7 +248,7 @@ ENTRY(Finish) {
             style(c,OPTION);
         }
     }
-    nativeField(root,NULL);
+    refreshFrame(root);
 }
 #include "folders.h"
 
@@ -267,7 +267,7 @@ ENTRY(Confirm) {
     inset(location);
     SendMessage(location,EM_SETMARGINS,EC_LEFTMARGIN|EC_RIGHTMARGIN,MAKELPARAM(px(8),px(8)));
     SendMessage(location,EM_SETSEL,0,0);
-    nativeField(root,location);
+    refreshFrame(root);
 }
 
 // The worker keeps ownership of CloseApp. Proceed only after an affirmative response.
@@ -275,7 +275,7 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
     switch (msg) {
     case WM_INITDIALOG: {
         dialogFrame(dlg,WIDTH,HEIGHT);
-        nativeField(dlg,NULL);
+        refreshFrame(dlg);
         SetWindowTextW(dlg,L"Wivre Desktop");
         brand(dlg,FALSE);
         label(dlg,tr(L"Wivre is still running",L"Wivre 仍在运行"),4901,PAD,BODY,CONTENT,40,TITLE_TEXT);

@@ -1,5 +1,5 @@
-// The glass is a Windows backdrop. GDI's native edit, IME, list and caret
-// stay inside a narrow opaque rectangle, outside the extended DWM margins.
+// NSIS keeps the original GDI controls, IME and validation. The entire
+// color layer shares one opacity and one clip, above the composition layer.
 static HMODULE plugin;
 static BOOL chinese, contrastMode, motion;
 static int dpi;
@@ -51,10 +51,9 @@ static void readAppearance(HWND root) {
     flag(root,L"WivreContrast",contrastMode);
 }
 
-// DWMWA_SYSTEMBACKDROP_TYPE was added after the MinGW headers used here.
-// Keep the OS blur path distinct from a layered window's constant opacity.
-enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
-       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=218 };
+// Do not extend a rectangular DWM backdrop across a custom region.
+enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BORDER_ATTRIBUTE=34, BACKDROP_ATTRIBUTE=38,
+       NO_MATERIAL=1, COMPAT_ALPHA=218 };
 static BOOL transparencyEnabled(void) {
     DWORD enabled=1, size=sizeof(enabled);
     SYSTEM_POWER_STATUS power;
@@ -72,14 +71,18 @@ static BOOL transparencyEnabled(void) {
 static inline float frameDistance(float x,float y) {
     return powf(powf(x,FRAME_ORDER)+powf(y,FRAME_ORDER),1.0f/FRAME_ORDER);
 }
+static int frameInset(int i,int radius) {
+    if (i>=radius) return 0;
+    float v=1-(i+.5f)/radius;
+    return (int)(radius*(1-powf(1-powf(v,FRAME_ORDER),1.0f/FRAME_ORDER))+.5f);
+}
 static HRGN frameRegion(int width,int height) {
     int radius=min(px(FRAME_SHOULDER),min(width,height)/2);
     HRGN shape=CreateRectRgn(0,radius,width,height-radius);
     HRGN slice=CreateRectRgn(0,0,0,0);
     if (!shape || !slice) goto failed;
     for (int i=0;i<radius;i++) {
-        float v=1-(i+.5f)/radius;
-        int inset=(int)(radius*(1-powf(1-powf(v,FRAME_ORDER),1.0f/FRAME_ORDER))+.5f);
+        int inset=frameInset(i,radius);
         for (int side=0;side<2;side++) {
             int y=side ? height-1-i : i;
             if (!SetRectRgn(slice,inset,y,width-inset,y+1) || CombineRgn(shape,shape,slice,RGN_OR)==ERROR)
@@ -94,12 +97,14 @@ failed:
     return NULL;
 }
 static void shapeFrame(HWND h) {
-    if (GetPropW(h,L"WivreRegion")) return;
     RECT r;
     GetWindowRect(h,&r);
-    HRGN shape=frameRegion(r.right-r.left,r.bottom-r.top);
+    int width=r.right-r.left,height=r.bottom-r.top;
+    HANDLE dimensions=(HANDLE)(UINT_PTR)MAKELONG(width,height);
+    if (GetPropW(h,L"WivreRegion")==dimensions) return;
+    HRGN shape=frameRegion(width,height);
     if (shape && SetWindowRgn(h,shape,FALSE)) {
-        flag(h,L"WivreRegion",TRUE); // USER owns the region now.
+        SetPropW(h,L"WivreRegion",dimensions); // USER owns the region now.
     } else {
         if (shape) DeleteObject(shape);
         DWORD rounded=2;
@@ -107,17 +112,6 @@ static void shapeFrame(HWND h) {
     }
 }
 
-// Only native GDI clients require an opaque island. Never protect the
-// entire row of an edit: its rounding, gap and Browse all expose glass.
-static MARGINS margins(HWND root) {
-    HWND field=(HWND)GetPropW(root,L"WivreField");
-    if (!field || !IsWindow(field)) return (MARGINS){-1,-1,-1,-1};
-    RECT box,r;
-    GetClientRect(root,&box);
-    GetClientRect(field,&r);
-    MapWindowPoints(field,root,(POINT*)&r,2);
-    return (MARGINS){r.left,box.right-r.right,r.top,box.bottom-r.bottom};
-}
 static void setTransmission(HWND h,BOOL enable) {
     LONG ex=GetWindowLongW(h,GWL_EXSTYLE);
     if (enable) {
@@ -135,32 +129,19 @@ static void setTransmission(HWND h,BOOL enable) {
 
 static void configureFrame(HWND h) {
     BOOL dark=TRUE;
-    BOOL allow=transparencyEnabled();
-    // On Server a successful attribute request may still yield an opaque
-    // grey surface. Use the supported compositor opacity path there.
-    BOOL request=allow && !IsWindowsServer() && !GetSystemMetrics(SM_REMOTESESSION);
-    if (!allow || request) setTransmission(h,FALSE);
-    MARGINS extend=margins(h);
-    DWORD kind=DESKTOP_ACRYLIC;
+    DWORD kind=NO_MATERIAL,border=0xfffffffe,custom=1;
     DwmSetWindowAttribute(h,DARK_ATTRIBUTE,&dark,sizeof(dark));
-    BOOL glass=request && SUCCEEDED(DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind))) &&
-               SUCCEEDED(DwmExtendFrameIntoClientArea(h,&extend));
-    if (!glass) {
-        MARGINS none={0};
-        kind=NO_MATERIAL;
-        DwmExtendFrameIntoClientArea(h,&none);
-        DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind));
-        setTransmission(h,allow && GetPropW(h,L"WivreMain"));
-    }
-    flag(h,L"WivreAcrylic",glass);
+    DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind));
+    DwmSetWindowAttribute(h,BORDER_ATTRIBUTE,&border,sizeof(border));
+    DwmSetWindowAttribute(h,CORNER_ATTRIBUTE,&custom,sizeof(custom));
     shapeFrame(h);
+    setTransmission(h,transparencyEnabled() && GetPropW(h,L"WivreMain"));
 }
-static void nativeField(HWND window,HWND field) {
-    if (field) SetPropW(window,L"WivreField",field);
-    else RemovePropW(window,L"WivreField");
+static void refreshFrame(HWND window) {
     configureFrame(window);
     RedrawWindow(window,NULL,NULL,RDW_ERASE|RDW_FRAME|RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
+
 static RECT workingArea(HWND h) {
     MONITORINFO monitor={.cbSize=sizeof(monitor)};
     if (!GetMonitorInfoW(MonitorFromWindow(h,MONITOR_DEFAULTTONEAREST),&monitor))
@@ -191,9 +172,6 @@ static HBRUSH material(HWND h,HDC dc) {
     if (contrastMode) return fieldMaterial(dc);
     SetTextColor(dc,INK);
     SetBkMode(dc,TRANSPARENT);
-    // In an extended DWM frame a cleared GDI pixel is transparent.
-    // The normal paint path applies the translucent tint in a 32-bit buffer.
-    if (GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic")) return (HBRUSH)GetStockObject(BLACK_BRUSH);
     return brush(dc,BASE);
 }
 #include "molten.h"

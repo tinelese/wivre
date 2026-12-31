@@ -36,7 +36,11 @@ permissions:
   actions: read
 
 jobs:
+  glass:
+    if: inputs.setup_preview && inputs.platform == 'windows-2025' && inputs.candidate_run == '' && inputs.previous_run == ''
+    uses: ./.github/workflows/installer-glass.yml
   setup:
+    needs: glass
     if: >-
       inputs.setup_preview && inputs.platform == 'windows-2025' &&
       inputs.candidate_run == '' && inputs.previous_run == '' &&
@@ -49,7 +53,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+      - name: Get the Windows Composition layer from this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: windows-glass-${{ github.sha }}
+          path: ${{ runner.temp }}/wivre-glass
       - run: |
+          export WIVRE_GLASS_DLL="$RUNNER_TEMP/wivre-glass/WivreGlass.dll"
           sudo apt-get -qq update
           sudo apt-get install -y --no-install-recommends nsis python3-pil gcc-mingw-w64-i686-posix
           cp scripts/wivre/windows/preview.nsi "$RUNNER_TEMP/installer.nsi"

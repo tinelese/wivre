@@ -77,24 +77,14 @@ static COLORREF mix(COLORREF a,COLORREF b,int t) {
                GetBValue(a)+MulDiv(GetBValue(b)-GetBValue(a),t,FULL));
 }
 
-// DrawThemeTextEx supplies premultiplied text on the DWM surface. Preserve
-// the original STATIC windows and their names for UI Automation.
-static void caption(HWND h,HDC dc,RECT r,COLORREF color,UINT flags,BOOL composited) {
+// Preserve the original STATIC windows and their names for UI Automation.
+static void caption(HWND h,HDC dc,RECT r,COLORREF color,UINT flags) {
     WCHAR text[1024];
     GetWindowTextW(h,text,ARRAYSIZE(text));
     HFONT font=(HFONT)SendMessageW(h,WM_GETFONT,0,0);
     if (font) SelectObject(dc,font);
     SetTextColor(dc,color);
     SetBkMode(dc,TRANSPARENT);
-    if (composited) {
-        HTHEME theme=OpenThemeData(h,L"WINDOW");
-        if (theme) {
-            DTTOPTS options={.dwSize=sizeof(options),.dwFlags=DTT_COMPOSITED|DTT_TEXTCOLOR,.crText=color};
-            HRESULT result=DrawThemeTextEx(theme,dc,0,0,text,-1,flags,&r,&options);
-            CloseThemeData(theme);
-            if (SUCCEEDED(result)) return;
-        }
-    }
     DrawTextW(dc,text,-1,&r,flags);
 }
 
@@ -136,7 +126,7 @@ static LRESULT CALLBACK labelProc(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR key
             flags=DT_LEFT|DT_SINGLELINE|DT_PATH_ELLIPSIS|DT_NOPREFIX;
         }
         if (contrastMode) color=GetSysColor(COLOR_WINDOWTEXT);
-        if (role!=CURRENT_TEXT) caption(h,surface,r,color,flags,buffer && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic"));
+        if (role!=CURRENT_TEXT) caption(h,surface,r,color,flags);
         RestoreDC(surface,saved);
         if (buffer) EndBufferedPaint(buffer,TRUE);
         EndPaint(h,&ps);
@@ -173,12 +163,9 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
     RECT win;
     GetWindowRect(h,&win);
     MapWindowPoints(NULL,root,(POINT*)&win,2);
-    BOOL translucent=GetPropW(root,L"WivreAcrylic")!=NULL;
-    MARGINS band=margins(root);
     float dip=96.0f/dpi,w=r.right*dip,height=r.bottom*dip;
     RECT frame;
     GetClientRect(root,&frame);
-    int bandRight=frame.right-band.cxRightWidth,bandBottom=frame.bottom-band.cyBottomHeight;
     float hover=enabled ? hot*.001f : 0;
     BOOL primary=role==PRIMARY && enabled;
     for (int y=0;y<r.bottom;y++) {
@@ -193,7 +180,7 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
             float shine=halo((u-.24f*w+.8f*v)*.027f);
             float frost=grain(ix,iy);
             if (role==TEXT_FIELD) {
-                c=(Pigment){43,27,31,1};
+                c=(Pigment){43,27,31};
                 float innerEdge=unit(1.8f-d*.6f);
                 c.r-=9*innerEdge; c.g-=6*innerEdge; c.b-=5*innerEdge;
             } else if (primary) {
@@ -201,13 +188,12 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
                 // enough for the system caption, including on hover.
                 float beam=top*(21+8*shine)+shine*5;
                 c=(Pigment){161+beam+23*hover+frost,35+beam*.55f+35*hover+frost,
-                            24+beam*.44f+25*hover+frost,.98f};
+                            24+beam*.44f+25*hover+frost};
             } else {
                 float sheen=(10+13*top+5*shine+16*hover);
                 if (role>=MIN_COMMAND) sheen*=.01f+.94f*hover;
                 if (role==CLOSE_COMMAND) c.r+=103*hover;
                 c.r+=1.35f*sheen; c.g+=.92f*sheen; c.b+=.95f*sheen;
-                c.a+=role>=MIN_COMMAND ? .20f*hover : .08f+.10f*hover;
             }
             if (down) {
                 c.r*=.79f; c.g*=.79f; c.b*=.8f;
@@ -224,13 +210,9 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
                 float rim=stroke*spec*(primary ? 118 : 65);
                 c.r+=rim; c.g+=rim*.64f; c.b+=rim*.56f;
             }
-            c.a=blend(c.a,1,stroke);
             float cover=unit(.5f+d/dip);
             c.r=blend(base.r,c.r,cover); c.g=blend(base.g,c.g,cover); c.b=blend(base.b,c.b,cover);
-            c.a=blend(base.a,c.a,cover);
-            BOOL opaque=band.cxLeftWidth>=0 && ix>=band.cxLeftWidth && ix<bandRight &&
-                iy>=band.cyTopHeight && iy<bandBottom;
-            pigmentPixel(bits+y*stride+x,c,translucent && !opaque);
+            pigmentPixel(bits+y*stride+x,c);
         }
     }
     return TRUE;
@@ -319,7 +301,7 @@ static void option(HWND h,HDC dc,RECT r,int hot,HPAINTBUFFER buffer) {
     r.left=px(30);
     UINT flags=DT_LEFT|DT_VCENTER|DT_SINGLELINE;
     if (SendMessage(h,WM_QUERYUISTATE,0,0)&UISF_HIDEACCEL) flags|=DT_HIDEPREFIX;
-    caption(h,dc,r,mix(INK,ACCENT,hot),flags,buffer && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic"));
+    caption(h,dc,r,mix(INK,ACCENT,hot),flags);
 }
 
 // Keep the localized HWND caption for UI Automation. The mark uses the
@@ -381,13 +363,12 @@ static void paintButton(HWND h,HDC dc,int role) {
         }
         UINT flags=DT_VCENTER|DT_SINGLELINE|DT_CENTER;
         if (SendMessage(h,WM_QUERYUISTATE,0,0)&UISF_HIDEACCEL) flags|=DT_HIDEPREFIX;
-        BOOL composed=glass && GetPropW(GetAncestor(h,GA_ROOT),L"WivreAcrylic");
         if (role>=MIN_COMMAND) commandGlyph(surface,buffer,r,role,enabled,down);
         else {
             if (down) OffsetRect(&r,0,1);
-            caption(h,surface,r,enabled ? INK : MUTED,flags,composed);
+            caption(h,surface,r,enabled ? INK : MUTED,flags);
         }
-        if (buffer && !composed) BufferedPaintSetAlpha(buffer,NULL,255);
+        if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
     }
     RestoreDC(surface,saved);
     if (buffer) EndBufferedPaint(buffer,TRUE);

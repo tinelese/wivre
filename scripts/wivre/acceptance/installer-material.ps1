@@ -78,7 +78,7 @@ public static class WivrePhotometry {
 '@
 }
 $bounds=[WivreWindow]::Bounds($Window)
-$behind=$Window
+$behind=[WivreBackdrop]::Behind($Window)
 $page=[WivreWindow]::FindWindowEx($Window,[IntPtr]::Zero,'#32770',$null)
 $edit=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($page,1019))
 $browse=[WivreWindow]::Bounds([WivreWindow]::GetDlgItem($page,1001))
@@ -90,9 +90,9 @@ if ($browse.Left-$edit.Right -lt 6 -or $browse.Top -ne $edit.Top -or $browse.Hei
 $gap=[Drawing.Rectangle]::new(($edit.Right+2),$edit.Top,($browse.Left-$edit.Right-4),$edit.Height)
 $body=[Drawing.Rectangle]::new([int]($bounds.Width*.12),[int]($bounds.Height*.702),[int]($bounds.Width*.55),[int]($bounds.Height*.032))
 $top=[Drawing.Rectangle]::new([int]($bounds.Width*.12),[int]($bounds.Height*.224),[int]($bounds.Width*.47),[int]($bounds.Height*.012))
-$acrylic=[WivreWindow]::GetProp($Window,'WivreAcrylic').ToInt32() -eq 1
+$frost=$behind -ne $Window
 $alpha=[WivreWindow]::GetProp($Window,'WivreTransmission').ToInt32()
-$mode=if ($acrylic) {'acrylic'} elseif ($alpha) {'transmission'} else {'solid'}
+$mode=if ($frost) {'host brush'} elseif ($alpha) {'transmission'} else {'solid'}
 if ($Solid -and $mode -ne 'solid') {throw 'Transparency remained active while disabled'}
 if ($RequireTransmission -and $mode -eq 'solid') {throw 'An enabled, active setup has no transmission path'}
 $board=[System.Windows.Forms.Form]::new()
@@ -175,11 +175,11 @@ try {
         if (!$report.transmitted -or [Math]::Abs($gapChange-$difference) -gt [Math]::Max(3.0,$difference*.45)) {
             throw 'The path gap and the surrounding face do not transmit the two plates consistently'
         }
-        if ($acrylic -and !$report.blurred) {throw 'Acrylic did not attenuate high spatial frequencies'}
+        if ($frost -and !$report.blurred) {throw 'Host brush did not attenuate high spatial frequencies'}
         # Compare the observed red-minus-blue shift against the
         # expected contribution from both known desktop colours.
         $expected=[Math]::Abs(($gold.R-$gold.B)-($blue.R-$blue.B))*(255-$alpha)/255
-        if ($alpha -and ($difference -lt 36 -or [Math]::Abs($difference-$expected) -gt 3 -or $ratio -lt .7)) {
+        if (!$frost -and $alpha -and ($difference -lt 36 -or [Math]::Abs($difference-$expected) -gt 3 -or $ratio -lt .7)) {
             throw 'Compatibility opacity did not transmit the expected real background'
         }
     }
