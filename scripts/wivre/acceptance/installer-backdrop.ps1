@@ -27,11 +27,6 @@ public sealed class WivreBackdrop : Form {
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr h);
     [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr h);
 
-    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
-    [DllImport("user32.dll")] private static extern IntPtr GetLastActivePopup(IntPtr h);
-    [DllImport("user32.dll")] private static extern IntPtr GetDlgItem(IntPtr h,int id);
-    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr h,int msg,IntPtr w,IntPtr l);
-
     private WivreBackdrop() {
         FormBorderStyle=FormBorderStyle.None;
         ShowInTaskbar=false;
@@ -103,45 +98,6 @@ public sealed class WivreBackdrop : Form {
     // Refuse to save pixels if another window could show through the
     // installer. The material probe owns a different, temporary test plate.
     public static void Require(IntPtr target) { RequirePlate(target,plane); }
-    // Arm the screen sampler before sending BM_CLICK. The first frames
-    // previously went by during PowerShell dispatch, popup discovery and
-    // bitmap setup. Every value comes from an unmodified screen sample.
-    public static int[] ObservePicker(IntPtr root,IntPtr browse,int[] elapsed,string path) {
-        Require(root);
-        var clock=System.Diagnostics.Stopwatch.StartNew();
-        if (GetForegroundWindow()!=root || !PostMessage(browse,245,IntPtr.Zero,IntPtr.Zero))
-            throw new InvalidOperationException("Cannot open the folder picker");
-        IntPtr popup,title;
-        do {
-            popup=GetLastActivePopup(root);
-            title=popup==root ? IntPtr.Zero : GetDlgItem(popup,4901);
-            if (title!=IntPtr.Zero && IsWindowVisible(title) && GetForegroundWindow()==popup) break;
-            if (clock.ElapsedMilliseconds>=3000) throw new TimeoutException("No active folder title");
-            Thread.Sleep(1);
-        } while (true);
-        Rectangle box=WindowRect(title);
-        if (!WindowRect(popup).Contains(box)) throw new InvalidOperationException("Folder title outside picker");
-        box.Width=(int)Math.Round(box.Width*.4);
-        var peaks=new int[elapsed.Length];
-        using (var sheet=new Bitmap(box.Width,box.Height*elapsed.Length)) {
-            using (var graphics=Graphics.FromImage(sheet)) {
-                for (int i=0;i<elapsed.Length;++i) {
-                    if (GetForegroundWindow()!=popup || WindowRect(title).Location!=box.Location)
-                        throw new InvalidOperationException("Folder moved during entrance");
-                    Require(popup);
-                    graphics.CopyFromScreen(box.Location,new Point(0,i*box.Height),box.Size);
-                    elapsed[i]=(int)clock.ElapsedMilliseconds;
-                    if (i+1<elapsed.Length) Thread.Sleep(i<elapsed.Length-10 ? 4 : 35);
-                }
-            }
-            sheet.Save(path,System.Drawing.Imaging.ImageFormat.Png);
-            for (int i=0;i<peaks.Length;++i)
-                for (int y=0;y<box.Height;y+=2)
-                    for (int x=0;x<box.Width;x+=2)
-                        peaks[i]=Math.Max(peaks[i],(int)sheet.GetPixel(x,i*box.Height+y).G);
-        }
-        return peaks;
-    }
     public static void VerifyEnds(Bitmap image) {
         // This is a read-only foreground observation. Allow for the OS
         // window shadow, but require the two real, differently lit ends.

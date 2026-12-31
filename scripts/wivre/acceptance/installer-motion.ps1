@@ -92,29 +92,3 @@ try {
     [void][WivreWindow]::SetCursorPos(($frame.Left+20),($frame.Top+20))
     $strip.Dispose()
 }
-if (!$animated) {return}
-
-# The folder dialog uses the same entrance as the setup page heading.
-$page = [WivreWindow]::FindWindowEx($Window,[IntPtr]::Zero,'#32770',$null)
-$browse = [WivreWindow]::GetDlgItem($page,1001)
-$initialOpacity = [WivreWindow]::Opacity($Window)
-$elapsed = [int[]]::new(40)
-try {
-    $values = [WivreBackdrop]::ObservePicker($Window,$browse,$elapsed,"$env:RUNNER_TEMP/$Prefix-entrance.png")
-    Write-Output "Picker samples in ms after Browse click $elapsed"
-    $picker = [WivreWindow]::GetLastActivePopup($Window)
-    [WivreWindow]::VerifyPicker($Window,$picker)
-    # The compositor may still show the old header on the first refresh.
-    $start = 0
-    for ($i=1; $i -lt 5; $i++) {
-        if ($values[$i] -lt $values[$start]) { $start = $i }
-    }
-    Confirm-WivreInterpolation 'folder entrance' ($values[$start..($values.Length-1)]) 40
-} finally {
-    $picker = [WivreWindow]::GetLastActivePopup($Window)
-    if ($picker -ne $Window -and [WivreWindow]::GetDlgItem($picker,5101).ToInt64()) {
-        [void][WivreWindow]::PostMessage([WivreWindow]::GetDlgItem($picker,2),245,[IntPtr]::Zero,[IntPtr]::Zero)
-        Start-Sleep -Milliseconds 300
-        [WivreWindow]::VerifyOwner($Window,$initialOpacity)
-    }
-}

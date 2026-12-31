@@ -1,5 +1,6 @@
 // Keep the NSIS windows and their native input, validation, accessibility,
 // default buttons and worker. Only presentation and layout belong here.
+#define COBJMACROS
 #define UNICODE
 #define _UNICODE
 #include <math.h>
@@ -8,6 +9,7 @@
 #include <dwmapi.h>
 #include <shlwapi.h>
 #include <shlobj.h>
+#include <shobjidl.h>
 #include <strsafe.h>
 #include <uxtheme.h>
 #include <versionhelpers.h>
@@ -282,8 +284,10 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
               L"请先保存工作。若 Wivre 在 10 秒内未退出，安装程序将强制关闭它。") :
           tr(L"Close Wivre manually and try again.",L"请手动退出 Wivre 后重试。");
         label(dlg,details,4902,PAD,BODY+46,CONTENT,86,NORMAL_TEXT);
-        if (l) folderButton(dlg,tr(L"Cancel",L"取消"),IDCANCEL,292,ACTION_Y,104,ACTION_HEIGHT);
-        folderButton(dlg,l ? tr(L"Close and continue",L"关闭并继续"):tr(L"OK",L"知道了"),IDOK,408,ACTION_Y,168,ACTION_HEIGHT);
+        if (l) style(child(dlg,L"BUTTON",tr(L"Cancel",L"取消"),WS_TABSTOP|BS_PUSHBUTTON,
+            IDCANCEL,292,ACTION_Y,104,ACTION_HEIGHT,MESSAGE),NEUTRAL);
+        style(child(dlg,L"BUTTON",l ? tr(L"Close and continue",L"关闭并继续"):tr(L"OK",L"知道了"),
+            WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,408,ACTION_Y,168,ACTION_HEIGHT,COMMAND),PRIMARY);
         SetFocus(GetDlgItem(dlg,l ? IDCANCEL:IDOK));
         return FALSE;
     }

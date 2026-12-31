@@ -54,7 +54,7 @@ static void readAppearance(HWND root) {
 // DWMWA_SYSTEMBACKDROP_TYPE was added after the MinGW headers used here.
 // Keep the OS blur path distinct from a layered window's constant opacity.
 enum { DARK_ATTRIBUTE=20, CORNER_ATTRIBUTE=33, BACKDROP_ATTRIBUTE=38,
-       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=218, PICKER_RECHECK=WM_APP+72 };
+       NO_MATERIAL=1, DESKTOP_ACRYLIC=3, COMPAT_ALPHA=218 };
 static BOOL transparencyEnabled(void) {
     DWORD enabled=1, size=sizeof(enabled);
     SYSTEM_POWER_STATUS power;
@@ -116,22 +116,13 @@ static MARGINS margins(HWND root) {
     GetClientRect(root,&box);
     GetClientRect(field,&r);
     MapWindowPoints(field,root,(POINT*)&r,2);
-    HWND list=(HWND)GetPropW(root,L"WivrePickerList");
-    if (list && IsWindow(list)) {
-        // The address, tools and list share a single inset column. DWM
-        // exposes one rectangular interior per top-level window.
-        RECT items;
-        GetWindowRect(list,&items);
-        MapWindowPoints(NULL,root,(POINT*)&items,2);
-        UnionRect(&r,&r,&items);
-    }
     return (MARGINS){r.left,box.right-r.right,r.top,box.bottom-r.bottom};
 }
 static void setTransmission(HWND h,BOOL enable) {
     LONG ex=GetWindowLongW(h,GWL_EXSTYLE);
     if (enable) {
         if (!(ex&WS_EX_LAYERED)) SetWindowLongW(h,GWL_EXSTYLE,ex|WS_EX_LAYERED);
-        BYTE opacity=GetPropW(h,L"WivreMasked") ? 0 : COMPAT_ALPHA;
+        BYTE opacity=COMPAT_ALPHA;
         if (SetLayeredWindowAttributes(h,0,opacity,LWA_ALPHA) &&
             SetPropW(h,L"WivreTransmission",(HANDLE)(UINT_PTR)COMPAT_ALPHA)) return;
     }
@@ -140,28 +131,8 @@ static void setTransmission(HWND h,BOOL enable) {
         SetWindowPos(h,NULL,0,0,0,0,SWP_FRAMECHANGED|SWP_NOACTIVATE|SWP_NOSIZE|SWP_NOMOVE|SWP_NOZORDER);
     }
     RemovePropW(h,L"WivreTransmission");
-    RemovePropW(h,L"WivreMasked");
 }
 
-// This is the same-thread modal directory picker only. Never hide the
-// NSIS window, transfer focus or change its enabled state. Suppress just
-// the owner's contribution to the composition while the picker is visible.
-static void restoreOwner(HWND owner) {
-    if (!owner || !RemovePropW(owner,L"WivreMasked")) return;
-    if (GetPropW(owner,L"WivreTransmission")) setTransmission(owner,TRUE);
-    RedrawWindow(owner,NULL,NULL,RDW_INVALIDATE|RDW_ERASE|RDW_FRAME|RDW_ALLCHILDREN);
-}
-static void pickerTransmission(HWND dlg,BOOL allow) {
-    HWND owner=GetWindow(dlg,GW_OWNER);
-    if (allow && (HWND)GetPropW(owner,L"WivreChooser")==dlg && !IsWindowEnabled(owner) &&
-        GetPropW(owner,L"WivreTransmission")) {
-        setTransmission(dlg,TRUE);
-        if (GetPropW(dlg,L"WivreTransmission") && SetPropW(owner,L"WivreMasked",dlg) &&
-            SetLayeredWindowAttributes(owner,0,0,LWA_ALPHA)) return;
-    }
-    setTransmission(dlg,FALSE);
-    restoreOwner(owner);
-}
 static void configureFrame(HWND h) {
     BOOL dark=TRUE;
     BOOL allow=transparencyEnabled();
@@ -179,13 +150,8 @@ static void configureFrame(HWND h) {
         kind=NO_MATERIAL;
         DwmExtendFrameIntoClientArea(h,&none);
         DwmSetWindowAttribute(h,BACKDROP_ATTRIBUTE,&kind,sizeof(kind));
-        if (!GetPropW(h,L"WivrePicker")) setTransmission(h,allow && GetPropW(h,L"WivreMain"));
+        setTransmission(h,allow && GetPropW(h,L"WivreMain"));
     }
-    if (GetPropW(h,L"WivrePicker")) pickerTransmission(h,allow && !glass);
-    // Theme changes may reach an owned dialog before its owner. Reconcile
-    // once after both transitions, never by a timer or activation polling.
-    HWND picker=(HWND)GetPropW(h,L"WivreChooser");
-    if (picker && IsWindow(picker)) PostMessageW(picker,PICKER_RECHECK,0,0);
     flag(h,L"WivreAcrylic",glass);
     shapeFrame(h);
 }
@@ -241,7 +207,7 @@ static void paintSurface(HWND h,HDC dc,HPAINTBUFFER buffer) {
         FillRect(dc,&r,contrastMode ? fieldMaterial(dc) : brush(dc,BASE));
         if (buffer) BufferedPaintSetAlpha(buffer,NULL,255);
     }
-    if (h==root && !GetPropW(h,L"WivrePicker")) {
+    if (h==root) {
         RECT rule={px(PAD),px(LINE),px(PAD)+px(CONTENT),px(LINE)+1};
         FillRect(dc,&rule,brush(dc,contrastMode ? GetSysColor(COLOR_WINDOWTEXT) : EDGE));
         if (buffer) BufferedPaintSetAlpha(buffer,&rule,255);
