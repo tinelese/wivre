@@ -59,6 +59,8 @@ added	-	android/README.md
 added	-	android/app/build.gradle
 added	-	android/app/proguard-rules.pro
 added	-	android/app/src/main/AndroidManifest.xml
+added	-	android/app/src/main/java/io/github/tinelese/wivre/BackupDocuments.java
+added	-	android/app/src/main/java/io/github/tinelese/wivre/BackupStream.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/DialogMaterial.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayLayout.java
 added	-	android/app/src/main/java/io/github/tinelese/wivre/GatewayService.java
@@ -83,6 +85,7 @@ added	-	android/app/src/main/res/values/strings.xml
 added	-	android/app/src/main/res/values/styles.xml
 added	-	android/app/src/main/res/xml/data_extraction_rules.xml
 added	-	android/app/src/main/res/xml/network_security_config.xml
+added	-	android/app/src/test/java/io/github/tinelese/wivre/BackupStreamTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/GatewayUrlTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/MaterialPolicyTest.java
 added	-	android/build.gradle
@@ -1123,6 +1126,8 @@ added	-	frontend/src/lib/device-language.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts
 added	-	frontend/src/lib/releases.test.mjs
 added	-	frontend/src/lib/releases.ts
+added	-	frontend/src/lib/save-backup.test.mjs
+added	-	frontend/src/lib/save-backup.ts
 edited	frontend/src/lib/stale-chunk-recovery.ts	frontend/src/lib/stale-chunk-recovery.ts
 added	-	frontend/src/locales/en/access.json
 edited	frontend/src/locales/en/analytics.json	frontend/src/locales/en/analytics.json
@@ -3479,6 +3484,7 @@ edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
 added	-	scripts/wivre/acceptance/android-https.py
 added	-	scripts/wivre/acceptance/android-release-update.py
 added	-	scripts/wivre/acceptance/android-smoke.py
+added	-	scripts/wivre/acceptance/android_backup.py
 added	-	scripts/wivre/acceptance/android_device.py
 added	-	scripts/wivre/acceptance/android_layout.py
 added	-	scripts/wivre/acceptance/android_local.py

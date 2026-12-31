@@ -242,6 +242,9 @@ export function BackupSettings() {
               </>
             )}
           </Button>
+          {backup.data === 'saved' && !backup.isPending && (
+            <p role="status" className="text-sm text-muted-foreground">{t('system.backup.success')}</p>
+          )}
         </CardContent>
       </Card>
 
@@ -251,7 +254,7 @@ export function BackupSettings() {
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <input ref={restoreFile} id="backup-file" type="file" accept=".json" hidden onChange={handleFileChange} />
+            <input ref={restoreFile} id="backup-file" type="file" accept=".json,application/json" hidden onChange={handleFileChange} />
             <Button type="button" variant="outline" className="min-h-12 w-full"
               disabled={restore.isPending} onClick={() => restoreFile.current?.click()}>
               <Upload aria-hidden />{t('system.restore.selectFile')}

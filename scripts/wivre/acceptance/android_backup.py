@@ -1,0 +1,72 @@
+"""Use the Android document picker with an empty, disposable local workspace."""
+
+import json
+import re
+import time
+
+from wivre_version import DEBUG_PACKAGE
+
+
+def exercise_backup(device):
+    assert device.package == DEBUG_PACKAGE and device.device.startswith("emulator-")
+    assert device.sdk == "35"
+    folder = "/sdcard/Download"
+
+    def exported():
+        return [entry for entry in device.shell("ls", "-1", folder).splitlines()
+                if re.fullmatch(r"wivre-backup-[0-9]+\.json", entry)]
+
+    def back():
+        device.shell("input", "keyevent", "KEYCODE_BACK")
+        time.sleep(1)
+
+    def scroll(label):
+        for _ in range(5):
+            nodes = device.ui()
+            for node in device.matches(nodes, label):
+                left, top, right, bottom = map(int, re.findall(r"\d+", node.get("bounds")))
+                if right > left and 360 < (top + bottom) / 2 < 2110:
+                    device.click(nodes, label)
+                    return
+            device.shell("input", "swipe", "540", "1820", "540", "670", "410")
+            time.sleep(1)
+        raise RuntimeError("Could not scroll to " + label)
+
+    assert not exported(), "Expected empty test download directory"
+    device.click(device.wait_for("更多"), "更多")
+    device.click(device.wait_for("设置"), "设置")
+    device.wait_for("搜索设置")
+    scroll("备份与恢复")
+    device.wait_for("自动备份")
+    scroll("创建备份")
+    device.wait_for_system_text("wivre-backup-")
+    back()
+    if not device.matches(device.ui(), "创建备份"):
+        back()  # Some images dismiss the keyboard first.
+    device.wait_for("创建备份")
+    assert not exported(), "Cancelling the picker created a backup"
+    scroll("创建备份")
+    nodes = device.wait_for_system_text("wivre-backup-")
+    save = next(n for n in nodes if n.get("resource-id", "").endswith(":id/button1")
+                or n.get("text", "").lower() in ("save", "保存"))
+    device.tap(save)
+    device.wait_for("备份已保存并通过回读校验")
+    files = exported()
+    assert len(files) == 1, "Expected one saved backup"
+    # This test runs before any provider or user key is created. Never print,
+    # capture as a CI artifact or copy the JSON into the evidence directory.
+    backup = json.loads(device.shell("cat", folder + "/" + files[0]))
+    assert backup.get("version") and backup.get("timestamp")
+    assert not backup.get("channels") and not backup.get("api_keys")
+    device.click(device.wait_for("恢复"), "恢复")
+    device.click(device.wait_for("选择备份文件"), "选择备份文件")
+    nodes = device.wait_for_system_text(files[0])
+    device.tap(next(n for n in nodes if files[0] in n.get("text", "")))
+    device.wait_for(files[0])
+    device.screenshot("device-restore-file")
+    device.pass_check("cancelled export, saved and verified JSON outside the app, selected the same file for restore")
+    for _ in range(4):
+        back()
+        if device.matches(device.ui(), "个人网关"):
+            return
+    raise RuntimeError("Back did not return to the same local gateway")
