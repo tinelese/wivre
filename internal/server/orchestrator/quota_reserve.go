@@ -125,3 +125,28 @@ func checkQuotaReserveForDispatch(ctx context.Context, ch *biz.Channel, req *llm
 func (g *QuotaRoutingGate) reserveBlocks(ctx context.Context, candidate *ChannelModelsCandidate, req *llm.Request) bool {
 	return quotaReserveBlocks(ctx, candidate.Channel, req, shared.GetCodexMemoryTask(ctx) != shared.CodexMemoryNone, g.provider, time.Now())
 }
+
+// recheckQueuedReserve keeps an immediate grant on the original single read.
+// A queued request may also predate an edit that enabled a new reserve. Its
+// prepared outbound request cannot be used with the new channel revision.
+func (p *PersistentOutboundTransformer) recheckQueuedReserve(ctx context.Context, ch *biz.Channel) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if ch == nil || ch.Channel == nil || ch.Type != channel.TypeCodex && ch.Type != channel.TypeClaudecode {
+		return nil
+	}
+	s := p.state
+	memory := s.memoryTask != shared.CodexMemoryNone
+	if s.ChannelService != nil && ch.Status == channel.StatusEnabled {
+		current := s.ChannelService.GetEnabledChannel(ch.ID)
+		if current != nil && !ch.UpdatedAt.Equal(current.UpdatedAt) && applicableQuotaReserve(current, s.LlmRequest, memory) != nil {
+			model := ""
+			if s.LlmRequest != nil {
+				model = s.LlmRequest.Model
+			}
+			return newQuotaReserveUnavailableError(model, "channel changed while the request was queued")
+		}
+	}
+	return checkQuotaReserveForDispatch(ctx, ch, s.LlmRequest, memory, s.quotaReserveProvider)
+}
