@@ -314,7 +314,7 @@ jobs:
               grep -E '^(Ran [0-9]+ tests? in|OK$|FAILED \()' "$out/logs/$item.log" > "$dest/$item.txt" || :
             fi
           done
-          for item in mock-provider desktop-local desktop-remote desktop-install; do
+          for item in cli mock-provider desktop-local desktop-remote desktop-install; do
             if [[ -s "$out/logs/$item.log" ]]; then
               grep -E '^PASS [[:alnum:] ._,:/+()<>-]+$' "$out/logs/$item.log" | cut -c1-192 > "$dest/$item.txt" || :
             fi
@@ -398,7 +398,7 @@ jobs:
               grep -E '^(Ran [0-9]+ tests? in|OK$|FAILED \()' "$out/logs/$item.log" > "$dest/$item.txt" || :
             fi
           done
-          for item in mock-provider desktop-local desktop-remote desktop-install; do
+          for item in cli mock-provider desktop-local desktop-remote desktop-install; do
             if [[ -s "$out/logs/$item.log" ]]; then
               grep -E '^PASS [[:alnum:] ._,:/+()<>-]+$' "$out/logs/$item.log" | cut -c1-192 > "$dest/$item.txt" || :
             fi

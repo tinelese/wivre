@@ -1,0 +1,38 @@
+# Wivre · single host · SQLite
+# Keep this file in a dedicated directory. The project name identifies its data volume.
+# Start with docker compose up -d --wait. Stop with docker compose down.
+services:
+  wivre:
+    image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta27}
+    environment:
+      WIVRE_SERVER_BASE_PATH: "${WIVRE_SERVER_BASE_PATH:-}"
+      WIVRE_DB_DIALECT: sqlite3
+      WIVRE_DB_DSN: "file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
+    ports:
+      - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"
+    volumes:
+      - wivre_data:/data
+    user: "65532:65532"
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    deploy:
+      resources:
+        limits:
+          cpus: "${WIVRE_CPU_LIMIT:-2.0}"
+          memory: ${WIVRE_MEMORY_LIMIT:-1G}
+          pids: 256
+    restart: unless-stopped
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+volumes:
+  wivre_data:
