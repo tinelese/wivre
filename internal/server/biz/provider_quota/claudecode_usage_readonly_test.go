@@ -4,11 +4,13 @@ import (
 	"context"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/llm/httpclient"
 )
 
 func TestClaudeCodeQuotaUsageReadOnly(t *testing.T) {
@@ -39,4 +41,37 @@ func TestClaudeCodeQuotaUsageMissingIsNotZero(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, data.Limits, 1, "an unused window may not have a reset time yet")
 	require.Zero(t, data.Limits[0].UsageRatio)
+}
+
+func TestUsageAdmissionPreservesOldResetsAndExplicitDenial(t *testing.T) {
+	codex, err := parseCodexUsage([]byte(`{"rate_limit":{"allowed":false,"primary_window":{"used_percent":12,"limit_window_seconds":18000,"reset_at":10000}}}`), true)
+	require.NoError(t, err)
+	require.Equal(t, "exhausted", codex.Status)
+	require.Nil(t, codex.RawData)
+	claude, err := parseClaudeCodeUsage([]byte(`{"five_hour":{"utilization":12,"resets_at":"1970-01-01T02:46:40Z"}}`))
+	require.NoError(t, err)
+	for _, data := range []QuotaData{codex, claude} {
+		require.Len(t, data.Limits, 1)
+		require.NotNil(t, data.Limits[0].NextResetAt)
+		require.True(t, data.Limits[0].NextResetAt.Equal(time.Unix(10000, 0)))
+		require.Equal(t, .12, data.Limits[0].UsageRatio)
+	}
+}
+
+func TestClaudeUsageReadFailureRetainsOnlyRetryMetadata(t *testing.T) {
+	client := newCodexQuotaTestHTTPClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		resp := codexQuotaTestResponse(`{"error":"sensitive-body"}`)
+		resp.StatusCode = http.StatusTooManyRequests
+		resp.Header = http.Header{"Retry-After": {"2"}, "X-Private": {"sensitive-header"}}
+		return resp, nil
+	}))
+	_, err := NewClaudeCodeQuotaChecker(client).CheckUsage(t.Context(), &ent.Channel{
+		Credentials: objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{AccessToken: "synthetic"}},
+	})
+	var upstream *httpclient.Error
+	require.ErrorAs(t, err, &upstream)
+	require.Equal(t, http.StatusTooManyRequests, upstream.StatusCode)
+	require.Equal(t, http.Header{"Retry-After": {"2"}}, upstream.Headers)
+	require.Empty(t, upstream.URL)
+	require.Empty(t, upstream.Body)
 }

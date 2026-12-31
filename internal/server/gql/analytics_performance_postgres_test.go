@@ -51,15 +51,21 @@ func (*postgresQueryCaptureDriver) Dialect() string {
 func TestAnalyticsPerformanceStatsPostgresQualifiesUsageLogFilters(t *testing.T) {
 	driver := &postgresQueryCaptureDriver{}
 	resolver := &queryResolver{&Resolver{client: ent.NewClient(ent.Driver(driver))}}
+	t.Cleanup(func() { _ = resolver.client.Close() })
 
 	ctx := authz.WithTestBypass(t.Context())
 	filter := &AnalyticsFilter{
-		ProjectIDs: []*objects.GUID{{ID: 1}},
-		ChannelIDs: []*objects.GUID{{ID: 2}},
+		ProjectIDs: []*objects.GUID{{Type: "Project", ID: 1}},
+		ChannelIDs: []*objects.GUID{{Type: "Channel", ID: 2}},
+		APIKeyIDs:  []*objects.GUID{{Type: "APIKey", ID: 3}},
+		UserIDs:    []*objects.GUID{{Type: "User", ID: 4}},
 		ModelIDs:   []string{"test-model"},
 	}
-	_, err := resolver.queryDimensionPerformanceStats(ctx, filter, []int{3}, false, "apiKey")
+	_, err := resolver.queryDimensionPerformanceStats(ctx, filter, "apiKey")
 	require.ErrorIs(t, err, errCaptureAnalyticsPerformanceQuery)
+	require.NotContains(t, driver.query, "`")
+	require.Contains(t, driver.query, `"latest_analytics_execution"."project_id" = "usage_logs"."project_id"`)
+	require.Contains(t, driver.query, `"analytics_owner_key"."user_id" IN`)
 	require.Contains(t, driver.query, `"usage_logs"."project_id" IN`)
 	require.Contains(t, driver.query, `"usage_logs"."channel_id" IN`)
 	require.Contains(t, driver.query, `"usage_logs"."model_id" IN`)
@@ -68,4 +74,43 @@ func TestAnalyticsPerformanceStatsPostgresQualifiesUsageLogFilters(t *testing.T)
 	require.NotContains(t, driver.query, ` AND "channel_id" IN`)
 	require.NotContains(t, driver.query, ` AND "model_id" IN`)
 	require.NotContains(t, driver.query, ` AND "api_key_id" IN`)
+}
+
+func TestAnalyticsDimensionQueryDialects(t *testing.T) {
+	for _, name := range []string{dialect.SQLite, dialect.MySQL, dialect.Postgres} {
+		t.Run(name, func(t *testing.T) {
+			driver := &analyticsQueryCapture{dialect: name}
+			r := &queryResolver{&Resolver{client: ent.NewClient(ent.Driver(driver))}}
+			t.Cleanup(func() { _ = r.client.Close() })
+			ctx := authz.WithTestBypass(t.Context())
+			filter := &AnalyticsFilter{
+				ModelIDs:   []string{"Model-A"},
+				ProjectIDs: []*objects.GUID{{Type: "Project", ID: 1}},
+				UserIDs:    []*objects.GUID{{Type: "User", ID: 2}},
+			}
+			for _, dimension := range []string{"model", "apiKey", "user", "channel"} {
+				_, err := r.AnalyticsDimensionStats(ctx, filter, dimension)
+				require.ErrorIs(t, err, errCaptureAnalyticsPerformanceQuery)
+				require.Contains(t, driver.query, "analytics_owner_key")
+				require.Contains(t, driver.query, "deleted_at")
+				require.Contains(t, driver.query, " GROUP BY ")
+				require.NotContains(t, driver.query, "request_body")
+				require.NotContains(t, driver.query, "request_executions")
+				require.NotContains(t, driver.query, "Model-A")
+				require.Contains(t, driver.args, "Model-A")
+				if name == dialect.Postgres {
+					require.NotContains(t, driver.query, "`")
+					require.NotContains(t, driver.query, "?")
+				}
+				if dimension == "apiKey" {
+					require.Contains(t, driver.query, "LEFT JOIN")
+					require.Contains(t, driver.query, "analytics_key_name")
+				}
+				if dimension == "model" && name == dialect.MySQL {
+					require.Contains(t, driver.query, "GROUP BY CAST(")
+					require.Contains(t, driver.query, " AS BINARY) IN ")
+				}
+			}
+		})
+	}
 }

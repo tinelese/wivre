@@ -54,31 +54,7 @@ func NewChatCompletionOrchestrator(
 		channelLimiterMetrics = nil
 	}
 
-	// Initialize model circuit breaker
-	modelCircuitBreaker := biz.NewModelCircuitBreaker()
-
-	rateLimitStrategy := NewRateLimitAwareStrategy(rateLimitTracker, channelLimiterManager)
-
-	adaptiveLoadBalancer := NewLoadBalancer(channelService, channelService,
-		NewErrorAwareStrategy(),
-		NewWeightRoundRobinStrategy(),
-		NewLatencyAwareStrategy(),
-		rateLimitStrategy,
-	)
-
-	// Failover and circuit-breaker strategies never read channel metrics, so
-	// these load balancers skip the per-candidate metrics fetch.
-	failoverLoadBalancer := NewLoadBalancer(nil, channelService,
-		NewWeightStrategy(), NewRandomStrategy(), rateLimitStrategy)
-
-	circuitBreakerLoadBalancer := NewLoadBalancer(nil, channelService,
-		NewWeightStrategy(), NewModelAwareCircuitBreakerStrategy(modelCircuitBreaker), rateLimitStrategy)
-
-	roundRobinHealthFilter := NewRoundRobinHealthStrategy()
-	roundRobinLoadBalancer := NewLoadBalancer(channelService, channelService,
-		NewRoundRobinStrategy(),
-		rateLimitStrategy,
-	).WithoutWeightTieBreaker().WithRoundRobinHealthFilter(roundRobinHealthFilter).WithSharedRoundRobinCursor(channelLimiterManager.RoundRobinCursorStore())
+	balancers := newRoutingLoadBalancers(channelService, channelLimiterManager)
 
 	orchestrator := &ChatCompletionOrchestrator{
 		Inbound:            inbound,
@@ -100,11 +76,11 @@ func NewChatCompletionOrchestrator(
 		channelLimiterManager:      channelLimiterManager,
 		channelLimiterMetrics:      channelLimiterMetrics,
 		rateLimitTracker:           rateLimitTracker,
-		adaptiveLoadBalancer:       adaptiveLoadBalancer,
-		failoverLoadBalancer:       failoverLoadBalancer,
-		circuitBreakerLoadBalancer: circuitBreakerLoadBalancer,
-		roundRobinLoadBalancer:     roundRobinLoadBalancer,
-		modelCircuitBreaker:        modelCircuitBreaker,
+		adaptiveLoadBalancer:       balancers[biz.LoadBalancerStrategyAdaptive],
+		failoverLoadBalancer:       balancers[biz.LoadBalancerStrategyFailover],
+		circuitBreakerLoadBalancer: balancers[biz.LoadBalancerStrategyCircuitBreaker],
+		roundRobinLoadBalancer:     balancers[biz.LoadBalancerStrategyRoundRobin],
+		modelCircuitBreaker:        channelLimiterManager.modelBreaker,
 		codexTurnStateTracker:      newCodexTurnStateTracker(),
 		quotaProvider:              quotaProvider,
 		Plugins:                    plugins,
@@ -242,6 +218,28 @@ func (r ChatCompletionResult) ReleaseChannelAdmission() {
 	}
 }
 
+// Timeouts and empty-response detection protect the initial attempt even if
+// automatic recovery is disabled. Manual switching has a separate budget.
+func routingPipelineOptions(policy *biz.RetryPolicy, manual *pipeline.ManualSwitchControl) []pipeline.Option {
+	options := []pipeline.Option{
+		pipeline.WithManualSwitchControl(manual),
+		pipeline.WithResponseTimeouts(
+			time.Duration(policy.StreamFirstEventTimeoutSeconds)*time.Second,
+			time.Duration(policy.NonStreamResponseTimeoutSeconds)*time.Second,
+		),
+	}
+	if policy.EmptyResponseDetection {
+		options = append(options, pipeline.WithEmptyResponseDetection())
+	}
+	if !policy.Enabled {
+		// A per-channel override must never re-enable automatic retries.
+		return append(options, pipeline.WithRetriesDisabled())
+	}
+	return append(options, pipeline.WithRetry(
+		policy.MaxChannelRetries, policy.MaxSingleChannelRetries, time.Duration(policy.RetryDelayMs)*time.Millisecond,
+	))
+}
+
 func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, request *httpclient.Request) (ChatCompletionResult, error) {
 	startedAt := time.Now()
 	lifecycleOwner, executionCtx := newStreamLifecycle(ctx)
@@ -332,30 +330,7 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 		state.responsesSessions = processor.responsesSessions
 	}
 
-	var pipelineOpts []pipeline.Option
-	pipelineOpts = append(pipelineOpts, pipeline.WithManualSwitchControl(state.ManualSwitchControl))
-
-	// Only apply retry if policy is enabled
-	if retryPolicy.Enabled {
-		pipelineOpts = append(pipelineOpts, pipeline.WithRetry(
-			retryPolicy.MaxChannelRetries,
-			retryPolicy.MaxSingleChannelRetries,
-			time.Duration(retryPolicy.RetryDelayMs)*time.Millisecond,
-		))
-
-		if retryPolicy.EmptyResponseDetection {
-			pipelineOpts = append(pipelineOpts, pipeline.WithEmptyResponseDetection())
-		}
-
-		pipelineOpts = append(pipelineOpts, pipeline.WithResponseTimeouts(
-			time.Duration(retryPolicy.StreamFirstEventTimeoutSeconds)*time.Second,
-			time.Duration(retryPolicy.NonStreamResponseTimeoutSeconds)*time.Second,
-		))
-	} else {
-		// Retries are switched off globally: a channel-level override must not
-		// turn same-channel retries back on.
-		pipelineOpts = append(pipelineOpts, pipeline.WithRetriesDisabled())
-	}
+	pipelineOpts := routingPipelineOptions(retryPolicy, state.ManualSwitchControl)
 
 	var middlewares []pipeline.Middleware
 

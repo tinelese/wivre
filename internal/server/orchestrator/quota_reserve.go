@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tinelese/wivre/internal/ent/channel"
+	"github.com/tinelese/wivre/internal/ent/providerquotastatus"
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/internal/server/biz"
@@ -79,29 +80,44 @@ func checkQuotaReserveForDispatch(ctx context.Context, ch *biz.Channel, req *llm
 	if r == nil {
 		return nil
 	}
+	model := ""
+	if req != nil {
+		model = req.Model
+	}
+	if r.Validate() != nil {
+		return newQuotaReserveUnavailableError(model, "invalid usage threshold")
+	}
 	checker, ok := provider.(ProviderQuotaReserveChecker)
 	if !ok {
-		return newQuotaReserveUnavailableError(req.Model)
+		return newQuotaReserveUnavailableError(model)
 	}
-	status, err := checker.CheckQuotaReserve(ctx, ch.ID)
+	var status *biz.QuotaChannelStatus
+	var err error
+	if versioned, ok := checker.(interface {
+		CheckQuotaReserveAtVersion(context.Context, int, time.Time) (*biz.QuotaChannelStatus, error)
+	}); ok {
+		status, err = versioned.CheckQuotaReserveAtVersion(ctx, ch.ID, ch.UpdatedAt)
+	} else {
+		status, err = checker.CheckQuotaReserve(ctx, ch.ID)
+	}
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
 	if err != nil {
 		if safe, ok := errors.AsType[*biz.QuotaReserveCheckError](err); ok {
 			log.Warn(ctx, "Quota reserve usage could not be verified", log.Int("channel_id", ch.ID), log.String("reason", safe.Error()))
-			return newQuotaReserveUnavailableError(req.Model, safe.Error())
+			return newQuotaReserveUnavailableError(model, safe.Error())
 		}
 		log.Warn(ctx, "Quota reserve usage could not be verified", log.Int("channel_id", ch.ID))
-		return newQuotaReserveUnavailableError(req.Model)
+		return newQuotaReserveUnavailableError(model)
 	}
 	blocked, known := evaluateQuotaReserve(r, status, time.Now())
-	if blocked {
-		log.Info(ctx, "Quota reserve threshold reached", log.Int("channel_id", ch.ID), log.Any("limits", status.Limits))
-		return NewQuotaReserveError(req.Model)
+	if blocked || status != nil && status.Status == providerquotastatus.StatusExhausted {
+		log.Info(ctx, "Quota reserve threshold reached", log.Int("channel_id", ch.ID))
+		return NewQuotaReserveError(model)
 	}
 	if !known {
-		return newQuotaReserveUnavailableError(req.Model, "usage response did not contain current measurements for every configured window")
+		return newQuotaReserveUnavailableError(model, "usage response did not contain current measurements for every configured window")
 	}
 	return nil
 }

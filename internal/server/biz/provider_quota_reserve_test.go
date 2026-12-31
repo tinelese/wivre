@@ -72,6 +72,28 @@ func TestQuotaReserveUsageIgnoresPollingScheduleAndMutex(t *testing.T) {
 	require.Zero(t, count, "admission must not write periodic quota rows")
 }
 
+func TestQuotaReserveStaleChannelAndExpiredWindow(t *testing.T) {
+	svc, _, ctx, client := setupProviderQuotaCollectionService(t)
+	defer client.Close()
+	ch := createProviderQuotaCollectionChannel(t, ctx, client, "reserve-changed", channel.TypeCodex)
+	ch, err := client.Channel.UpdateOne(ch).SetCredentials(objects.ChannelCredentials{OAuth: &objects.OAuthCredentials{AccessToken: "synthetic"}}).Save(ctx)
+	require.NoError(t, err)
+	old := time.Now().Add(-time.Minute)
+	var calls int
+	svc.checkers["codex"] = &reserveUsageChecker{check: func(context.Context, *ent.Channel) (provider_quota.QuotaData, error) {
+		calls++
+		limit := provider_quota.NewTokenLimitStatus("available", .20, &old).WithWindow(provider_quota.QuotaWindow5h, 5*time.Hour)
+		return provider_quota.QuotaData{Status: "available", Limits: []provider_quota.QuotaLimitStatus{limit}}, nil
+	}}
+	_, err = svc.CheckQuotaReserveAtVersion(ctx, ch.ID, ch.UpdatedAt.Add(-time.Second))
+	require.Error(t, err)
+	require.Zero(t, calls, "never use a different account to authorize this revision")
+	status, err := svc.CheckQuotaReserveAtVersion(ctx, ch.ID, ch.UpdatedAt)
+	require.NoError(t, err)
+	require.Equal(t, 1, calls)
+	require.Equal(t, &old, status.Limits[0].NextResetAt, "dispatch needs the original expiry")
+}
+
 func TestQuotaReserveUsageSingleflightCancellation(t *testing.T) {
 	svc, _, ctx, client := setupProviderQuotaCollectionService(t)
 	defer client.Close()

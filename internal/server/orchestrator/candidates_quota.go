@@ -60,50 +60,35 @@ func (g *QuotaRoutingGate) Filter(
 		return candidates, nil
 	}
 
-	limitType := provider_quota.RequestModality(req.Image != nil)
-	decisions := make([]quotaRoutingDecision, 0, len(candidates))
-	phaseOne := make([]*ChannelModelsCandidate, 0, len(candidates))
+	limitType := provider_quota.RequestModality(req.Image != nil || isStandaloneImage(req))
+	preferred = make([]*ChannelModelsCandidate, 0, len(candidates))
 	for _, candidate := range candidates {
 		if g.reserveBlocks(ctx, candidate, req) {
-			decision := quotaRoutingDecision{candidate: candidate, reason: "quota_reserve_threshold"}
-			decisions = append(decisions, decision)
 			g.reserveDroppedCount++
-			g.logDecision(ctx, candidate, decision, false)
+			g.logDecision(ctx, candidate, quotaRoutingDecision{reason: "quota_reserve_threshold"}, false)
 			continue
 		}
 		decision := g.evaluate(ctx, candidate, limitType, stickyID)
-		decisions = append(decisions, decision)
-		if decision.keepPhaseOne {
-			phaseOne = append(phaseOne, candidate)
+		switch {
+		case decision.keepPhaseOne:
+			preferred = append(preferred, decision.candidate)
+		case decision.keepPhaseTwo:
+			lastResort = append(lastResort, decision.candidate)
 		}
 		g.logDecision(ctx, candidate, decision, false)
 	}
 
-	filtered := phaseOne
-	if len(phaseOne) == 0 {
+	if len(preferred) == 0 && len(lastResort) > 0 {
 		if log.DebugEnabled(ctx) {
-			log.Debug(ctx, "quota routing phase two fallback",
-				log.Int("candidate_count", len(decisions)),
-			)
-		}
-		for _, decision := range decisions {
-			if decision.keepPhaseTwo {
-				filtered = append(filtered, decision.candidate)
-				g.logDecision(ctx, decision.candidate, decision, true)
+			log.Debug(ctx, "quota routing phase two fallback", log.Int("candidate_count", len(lastResort)))
+			for _, candidate := range lastResort {
+				g.logDecision(ctx, candidate, quotaRoutingDecision{mode: objects.QuotaRoutingModeBackpressure, state: provider_quota.RoutingStickyOnly}, true)
 			}
 		}
-	} else {
-		// Phase one had open candidates, so pressured candidates were left out.
-		// Keep them as reserved fallbacks instead of discarding them outright.
-		for _, decision := range decisions {
-			if decision.keepPhaseTwo && !decision.keepPhaseOne {
-				lastResort = append(lastResort, decision.candidate)
-			}
-		}
+		preferred, lastResort = lastResort, nil
 	}
-
-	g.droppedCount = len(candidates) - len(filtered)
-	return filtered, lastResort
+	g.droppedCount = len(candidates) - len(preferred)
+	return preferred, lastResort
 }
 
 type quotaRoutingDecision struct {
@@ -153,42 +138,50 @@ func (g *QuotaRoutingGate) evaluate(
 
 	now := time.Now()
 	if len(candidate.Models) > 0 {
-		usableModels := make([]biz.ChannelModelEntry, 0, len(candidate.Models))
-		usableStates := make([]provider_quota.RoutingState, 0, len(candidate.Models))
-		usableReasons := make([]string, 0, len(candidate.Models))
-		var usableFormats []string
+		// Most routes retain every alias. Allocate and copy only on the
+		// first exclusion, keeping a caller's reusable candidate untouched.
+		var filtered *ChannelModelsCandidate
 		hasFormats := len(candidate.modelAPIFormats) == len(candidate.Models)
-
+		usableCount := 0
 		for i, entry := range candidate.Models {
 			limits := provider_quota.FilterLimitsForModel(status.Limits, entry.ActualModel)
-			state, reason := provider_quota.EvaluateQuotaRouting(
-				limits,
-				string(status.Status),
-				limitType,
-				now,
-			)
-			if state != provider_quota.RoutingExhausted {
-				usableModels = append(usableModels, entry)
-				usableStates = append(usableStates, state)
-				usableReasons = append(usableReasons, reason)
+			state, reason := provider_quota.EvaluateQuotaRouting(limits, string(status.Status), limitType, now)
+			if state == provider_quota.RoutingExhausted {
+				if filtered == nil {
+					local := *candidate
+					local.Models = make([]biz.ChannelModelEntry, i, len(candidate.Models)-1)
+					copy(local.Models, candidate.Models[:i])
+					local.modelAPIFormats = nil
+					if hasFormats {
+						local.modelAPIFormats = make([]string, i, len(candidate.Models)-1)
+						copy(local.modelAPIFormats, candidate.modelAPIFormats[:i])
+					}
+					filtered = &local
+				}
+				continue
+			}
+			if usableCount == 0 {
+				decision.state, decision.reason = state, reason
+			}
+			usableCount++
+			if filtered != nil {
+				filtered.Models = append(filtered.Models, entry)
 				if hasFormats {
-					usableFormats = append(usableFormats, candidate.modelAPIFormats[i])
+					filtered.modelAPIFormats = append(filtered.modelAPIFormats, candidate.modelAPIFormats[i])
 				}
 			}
 		}
-
-		if len(usableModels) == 0 {
+		if usableCount == 0 {
 			decision.state = provider_quota.RoutingExhausted
 			decision.reason = "exhausted"
 			return decision
 		}
-
-		candidate.Models = usableModels
-		if hasFormats {
-			candidate.modelAPIFormats = usableFormats
+		if filtered != nil {
+			if hasFormats {
+				filtered.APIFormat = filtered.modelAPIFormats[0]
+			}
+			decision.candidate = filtered
 		}
-		decision.state = usableStates[0]
-		decision.reason = usableReasons[0]
 	} else {
 		decision.state, decision.reason = provider_quota.EvaluateQuotaRouting(
 			status.Limits,
@@ -255,24 +248,9 @@ func WithQuotaRoutingSelector(wrapped CandidateSelector, gate *QuotaRoutingGate)
 }
 
 func (s *QuotaRoutingSelector) Select(ctx context.Context, req *llm.Request) ([]*ChannelModelsCandidate, error) {
-	candidates, err := s.wrapped.Select(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	preferred, lastResort := s.gate.Filter(ctx, candidates, req, 0)
-	if pinned, remaining := extractStickyCandidate(preferred, guardianReviewParentChannelID(ctx)); pinned != nil {
-		preferred = append([]*ChannelModelsCandidate{pinned}, remaining...)
-	}
-	if len(lastResort) == 0 {
-		return preferred, nil
-	}
-
-	// This selector has no retry policy to bound the appended candidates; the
-	// pipeline stops switching at the configured channel retry budget anyway.
-	result := make([]*ChannelModelsCandidate, 0, len(preferred)+len(lastResort))
-	result = append(result, preferred...)
-	result = append(result, lastResort...)
-
-	return result, nil
+	// Even without a scoring strategy, preserve the same admission, parent
+	// preference, routing tiers and association priorities.
+	selector := WithLoadBalancedSelector(s.wrapped, nil, &biz.RetryPolicy{})
+	selector.quotaGate = s.gate
+	return selector.SelectAll(ctx, req)
 }

@@ -1261,7 +1261,7 @@ type ComplexityRoot struct {
 		DetectChannelEndpoints                func(childComplexity int, input biz.DetectChannelEndpointsInput) int
 		DisableChannelAPIKey                  func(childComplexity int, channelID objects.GUID, key string) int
 		DisablePlugin                         func(childComplexity int, id objects.GUID) int
-		DuplicateChannel                      func(childComplexity int, sourceID objects.GUID, input ent.CreateChannelInput) int
+		DuplicateChannel                      func(childComplexity int, sourceID objects.GUID, input ent.CreateChannelInput, expectedSourceUpdatedAt *time.Time) int
 		EnableAllChannelAPIKeys               func(childComplexity int, channelID objects.GUID) int
 		EnableChannelAPIKey                   func(childComplexity int, channelID objects.GUID, key string) int
 		EnablePlugin                          func(childComplexity int, id objects.GUID, grantedPermissions []string, grantedNetwork []string) int
@@ -2720,7 +2720,7 @@ type ModelResolver interface {
 }
 type MutationResolver interface {
 	CreateChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error)
-	DuplicateChannel(ctx context.Context, sourceID objects.GUID, input ent.CreateChannelInput) (*ent.Channel, error)
+	DuplicateChannel(ctx context.Context, sourceID objects.GUID, input ent.CreateChannelInput, expectedSourceUpdatedAt *time.Time) (*ent.Channel, error)
 	BulkCreateChannels(ctx context.Context, input biz.BulkCreateChannelsInput) ([]*ent.Channel, error)
 	UpdateChannel(ctx context.Context, id objects.GUID, input ent.UpdateChannelInput, expectedUpdatedAt *time.Time) (*ent.Channel, error)
 	UpdateChannelSettings(ctx context.Context, id objects.GUID, input biz.UpdateChannelSettingsInput) (*ent.Channel, error)
@@ -8020,7 +8020,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.complexity.Mutation.DuplicateChannel(childComplexity, args["sourceID"].(objects.GUID), args["input"].(ent.CreateChannelInput)), true
+		return e.complexity.Mutation.DuplicateChannel(childComplexity, args["sourceID"].(objects.GUID), args["input"].(ent.CreateChannelInput), args["expectedSourceUpdatedAt"].(*time.Time)), true
 	case "Mutation.enableAllChannelAPIKeys":
 		if e.complexity.Mutation.EnableAllChannelAPIKeys == nil {
 			break
@@ -15912,6 +15912,11 @@ func (ec *executionContext) field_Mutation_duplicateChannel_args(ctx context.Con
 		return nil, err
 	}
 	args["input"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "expectedSourceUpdatedAt", ec.unmarshalOTime2ᚖtimeᚐTime)
+	if err != nil {
+		return nil, err
+	}
+	args["expectedSourceUpdatedAt"] = arg2
 	return args, nil
 }
 
@@ -40597,7 +40602,7 @@ func (ec *executionContext) _Mutation_duplicateChannel(ctx context.Context, fiel
 		ec.fieldContext_Mutation_duplicateChannel,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.resolvers.Mutation().DuplicateChannel(ctx, fc.Args["sourceID"].(objects.GUID), fc.Args["input"].(ent.CreateChannelInput))
+			return ec.resolvers.Mutation().DuplicateChannel(ctx, fc.Args["sourceID"].(objects.GUID), fc.Args["input"].(ent.CreateChannelInput), fc.Args["expectedSourceUpdatedAt"].(*time.Time))
 		},
 		nil,
 		ec.marshalNChannel2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋentᚐChannel,

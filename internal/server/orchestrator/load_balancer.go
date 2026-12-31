@@ -1,9 +1,11 @@
 package orchestrator
 
 import (
+	"cmp"
 	"context"
 	"os"
 	"slices"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -124,9 +126,10 @@ func requestStreamFromContext(ctx context.Context) bool {
 }
 
 // roundRobinCursorKey scopes round-robin rotation per requested model and
-// channel association priority group.
+// routing tier and association priority group.
 type roundRobinCursorKey struct {
 	model    string
+	tier     int
 	priority int
 }
 
@@ -146,44 +149,46 @@ func (s *roundRobinCursorStore) rotate(model string, priority int, ordered []can
 		return ordered
 	}
 
-	key := roundRobinCursorKey{model: model, priority: priority}
+	key := roundRobinCursorKey{model: model, tier: candidateRoutingTierOrder(ordered[0].candidate), priority: priority}
 
 	s.mu.Lock()
-	defer s.mu.Unlock()
-
 	lastID, hasCursor := s.last[key]
 	start := 0
 	if hasCursor {
-		for i, item := range ordered {
-			if item.candidate != nil && item.candidate.Channel != nil && item.candidate.Channel.ID > lastID {
-				start = i
-				break
-			}
+		start = sort.Search(len(ordered), func(i int) bool {
+			candidate := ordered[i].candidate
+			return candidate != nil && candidate.Channel != nil && candidate.Channel.ID > lastID
+		})
+		if start == len(ordered) {
+			start = 0
 		}
 	}
-
-	rotated := make([]candidateScore, len(ordered))
-	copy(rotated, ordered[start:])
-	copy(rotated[len(ordered)-start:], ordered[:start])
-
-	if advance && rotated[0].candidate != nil && rotated[0].candidate.Channel != nil {
-		s.last[key] = rotated[0].candidate.Channel.ID
+	if next := ordered[start].candidate; advance && next != nil && next.Channel != nil {
+		s.last[key] = next.Channel.ID
 	}
+	s.mu.Unlock()
 
-	return rotated
+	if start == 0 {
+		return ordered
+	}
+	return slices.Concat(ordered[start:], ordered[:start])
 }
 
-func (s *roundRobinCursorStore) record(model string, priority int, channelID int) {
+func (s *roundRobinCursorStore) record(model string, tier, priority, channelID int) {
 	if s == nil || channelID == 0 {
 		return
 	}
 	s.mu.Lock()
-	s.last[roundRobinCursorKey{model: model, priority: priority}] = channelID
+	s.last[roundRobinCursorKey{model: model, tier: tier, priority: priority}] = channelID
 	s.mu.Unlock()
 }
 
 // LoadBalancer applies multiple strategies to sort channels by priority.
 type LoadBalancer struct {
+	adaptiveWeights        bool
+	primaryBackup          bool
+	modelBreaker           *biz.ModelCircuitBreaker
+	snapshot               map[int]routingSnapshot
 	strategies             []LoadBalanceStrategy
 	metricsProvider        ChannelMetricsProvider
 	selectionTracker       ChannelSelectionTracker
@@ -200,7 +205,12 @@ type LoadBalancer struct {
 func NewLoadBalancer(metricsProvider ChannelMetricsProvider, selectionTracker ChannelSelectionTracker, strategies ...LoadBalanceStrategy) *LoadBalancer {
 	debug := strings.EqualFold(os.Getenv("AXONHUB_DEBUG_LOAD_BALANCER_ENABLED"), "true")
 
+	_, adaptiveWeights := lo.Find(strategies, func(strategy LoadBalanceStrategy) bool {
+		_, ok := strategy.(*WeightRoundRobinStrategy)
+		return ok
+	})
 	return &LoadBalancer{
+		adaptiveWeights:  adaptiveWeights,
 		strategies:       strategies,
 		metricsProvider:  metricsProvider,
 		selectionTracker: selectionTracker,
@@ -225,14 +235,14 @@ func (lb *LoadBalancer) WithRoundRobinHealthFilter(filter *RoundRobinHealthStrat
 	return lb
 }
 
-// WithStrictRoundRobinCursor enables strict per-(model, priority) cursor rotation
+// WithStrictRoundRobinCursor enables strict per-(model, tier, priority) cursor rotation
 // across eligible channels, keeping health and hard rate limits strictly as
 // tiered filters.
 func (lb *LoadBalancer) WithStrictRoundRobinCursor() *LoadBalancer {
 	return lb.WithSharedRoundRobinCursor(newRoundRobinCursorStore())
 }
 
-// WithSharedRoundRobinCursor enables strict per-(model, priority) cursor
+// WithSharedRoundRobinCursor enables strict per-(model, tier, priority) cursor
 // rotation using a caller-supplied cursor store so multiple orchestrators
 // can share a single rotation sequence.
 func (lb *LoadBalancer) WithSharedRoundRobinCursor(cursor *roundRobinCursorStore) *LoadBalancer {
@@ -275,19 +285,19 @@ func (lb *LoadBalancer) sortForGroup(ctx context.Context, candidates []*ChannelM
 
 // TrackSelection records a selected channel.
 func (lb *LoadBalancer) TrackSelection(candidate *ChannelModelsCandidate) {
-	if candidate != nil && candidate.Channel != nil && lb.selectionTracker != nil {
+	if candidate != nil && candidate.Channel != nil && lb.selectionTracker != nil && lb.availability(candidate) != routeCircuitOpen {
 		lb.selectionTracker.IncrementChannelSelection(candidate.Channel.ID)
 	}
 }
 
 func (lb *LoadBalancer) advanceRoundRobinCursor(model string, candidate *ChannelModelsCandidate) {
 	if lb != nil && lb.roundRobinCursor != nil && candidate != nil && candidate.Channel != nil {
-		lb.roundRobinCursor.record(model, candidate.Priority, candidate.Channel.ID)
+		lb.roundRobinCursor.record(model, candidateRoutingTierOrder(candidate), candidate.Priority, candidate.Channel.ID)
 	}
 }
 
 // TrackModelSelection records a selected channel and advances the round-robin
-// cursor for (model, candidate.Priority) when strict cursor mode is active.
+// cursor for (model, tier, candidate.Priority) when strict cursor mode is active.
 func (lb *LoadBalancer) TrackModelSelection(model string, candidate *ChannelModelsCandidate) {
 	lb.TrackSelection(candidate)
 	lb.advanceRoundRobinCursor(model, candidate)
@@ -319,6 +329,10 @@ func (lb *LoadBalancer) sort(
 
 	if topK <= 0 || topK >= len(candidates) {
 		topK = len(candidates)
+	}
+
+	if lb.primaryBackup {
+		return lb.forRequest(ctx, model, candidates).sortPrimaryBackup(ctx, candidates, model, topK, trackSelection)
 	}
 
 	debugEnabled := IsDebugEnabled(ctx)
@@ -378,7 +392,10 @@ func (lb *LoadBalancer) sortStrictRoundRobin(
 	eligible := make([]candidateScore, 0, len(candidates))
 	unhealthy := make([]candidateScore, 0)
 	hardUnavailable := make([]candidateScore, 0)
-	decisionsByIdx := make([]ChannelDecision, len(candidates))
+	var decisionsByIdx []ChannelDecision
+	if debugMode {
+		decisionsByIdx = make([]ChannelDecision, len(candidates))
+	}
 
 	for i, c := range candidates {
 		metrics, err := lb.channelMetrics(ctx, c.Channel)
@@ -456,9 +473,7 @@ func (lb *LoadBalancer) sortStrictRoundRobin(
 		hardUnavailable = lb.roundRobinCursor.rotate(model, priority, hardUnavailable, advanceCursor)
 	}
 
-	ordered := make([]candidateScore, 0, len(candidates))
-	ordered = append(ordered, eligible...)
-	ordered = append(ordered, unhealthy...)
+	ordered := append(eligible, unhealthy...)
 	ordered = append(ordered, hardUnavailable...)
 	if len(ordered) > topK {
 		ordered = ordered[:topK]
@@ -479,6 +494,21 @@ func (lb *LoadBalancer) sortStrictRoundRobin(
 		lb.TrackSelection(result[0])
 	}
 	return result
+}
+
+func (lb *LoadBalancer) compareTies(a, b *biz.Channel, aIndex, bIndex int) int {
+	if !lb.weightTieBreaker {
+		return cmp.Compare(aIndex, bIndex)
+	}
+	if a == nil || b == nil {
+		return 0
+	}
+	aWeight, bWeight := a.OrderingWeight, b.OrderingWeight
+	if lb.adaptiveWeights {
+		aWeight, bWeight = adaptiveWeight(aWeight), adaptiveWeight(bWeight)
+	}
+	// A larger retry shortlist must not change an otherwise tied primary.
+	return cmp.Or(cmp.Compare(bWeight, aWeight), cmp.Compare(aIndex, bIndex))
 }
 
 // sortProduction is the fast path without debug overhead.
@@ -523,23 +553,7 @@ func (lb *LoadBalancer) sortProduction(
 			return 1
 		}
 
-		if lb.weightTieBreaker && a.candidate != nil && b.candidate != nil && a.candidate.Channel != nil && b.candidate.Channel != nil {
-			if a.candidate.Channel.OrderingWeight > b.candidate.Channel.OrderingWeight {
-				return -1
-			} else if a.candidate.Channel.OrderingWeight < b.candidate.Channel.OrderingWeight {
-				return 1
-			}
-		}
-
-		if !lb.weightTieBreaker {
-			if a.index < b.index {
-				return -1
-			} else if a.index > b.index {
-				return 1
-			}
-		}
-
-		return 0
+		return lb.compareTies(a.candidate.Channel, b.candidate.Channel, a.index, b.index)
 	})
 
 	selected := scored[:sortK]
@@ -654,23 +668,7 @@ func (lb *LoadBalancer) sortWithDebug(
 			return 1
 		}
 
-		if lb.weightTieBreaker && a.Channel != nil && b.Channel != nil {
-			if a.Channel.OrderingWeight > b.Channel.OrderingWeight {
-				return -1
-			} else if a.Channel.OrderingWeight < b.Channel.OrderingWeight {
-				return 1
-			}
-		}
-
-		if !lb.weightTieBreaker {
-			if a.OriginalIndex < b.OriginalIndex {
-				return -1
-			} else if a.OriginalIndex > b.OriginalIndex {
-				return 1
-			}
-		}
-
-		return 0
+		return lb.compareTies(a.Channel, b.Channel, a.OriginalIndex, b.OriginalIndex)
 	})
 
 	selected := decisions[:sortK]
@@ -690,14 +688,7 @@ func (lb *LoadBalancer) sortWithDebug(
 	lb.logDecision(ctx, candidates, model, selected, topK, time.Since(startTime))
 
 	result := lo.Map(selected, func(decision ChannelDecision, _ int) *ChannelModelsCandidate {
-		// Find the corresponding candidate by channel ID
-		for _, c := range candidates {
-			if c.Channel.ID == decision.Channel.ID {
-				return c
-			}
-		}
-
-		return nil
+		return candidates[decision.OriginalIndex]
 	})
 
 	// Increment selection count for the top candidate to ensure subsequent
@@ -742,6 +733,10 @@ func (lb *LoadBalancer) prioritizeHealthyRoundRobinDecisions(ctx context.Context
 func (lb *LoadBalancer) channelMetrics(ctx context.Context, channel *biz.Channel) (*biz.AggregatedMetrics, error) {
 	if lb.metricsProvider == nil || channel == nil {
 		return nil, nil
+	}
+
+	if snapshot, ok := lb.snapshot[channel.ID]; ok && lb.roundRobinHealthFilter != nil {
+		return snapshot.metrics, snapshot.metricsErr
 	}
 
 	metrics, err := lb.metricsProvider.GetChannelMetrics(ctx, channel.ID)

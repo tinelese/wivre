@@ -267,6 +267,15 @@ func NewWeightRoundRobinStrategy() *WeightRoundRobinStrategy {
 	}
 }
 
+// adaptiveWeight gives the same effective value to an unset weight and an
+// explicit 100, including cold-start and missing-metrics tie breakers.
+func adaptiveWeight(weight int) int {
+	if weight <= 0 {
+		return 100
+	}
+	return weight
+}
+
 // calculateScore calculates the weighted round-robin score.
 // Normalizes request count by weight to achieve proportional distribution.
 func (s *WeightRoundRobinStrategy) calculateScore(metrics *biz.AggregatedMetrics, weight int) (float64, float64, float64) {
@@ -290,11 +299,7 @@ func (s *WeightRoundRobinStrategy) calculateScore(metrics *biz.AggregatedMetrics
 	// Preserve the default weight factor of 1.0 for non-positive weights.
 	// Adaptive balancing adds this score to health and latency scores, so the
 	// default must retain its scale even when all channels have equal weights.
-	effectiveWeight := weight
-	if effectiveWeight <= 0 {
-		effectiveWeight = 100
-	}
-	weightFactor := float64(effectiveWeight) / 100.0
+	weightFactor := float64(adaptiveWeight(weight)) / 100.0
 
 	normalizedCount := requestCount / weightFactor
 

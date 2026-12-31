@@ -12,6 +12,7 @@ import (
 	"github.com/tinelese/wivre/llm/httpclient"
 	"github.com/tinelese/wivre/llm/pipeline"
 	"github.com/tinelese/wivre/llm/streams"
+	"github.com/tinelese/wivre/llm/transformer/shared"
 )
 
 func (a *remoteCompactionAdapter) startLocalCompactionStream(
@@ -28,6 +29,9 @@ func (a *remoteCompactionAdapter) startLocalCompactionStream(
 		policy := &state.settings().RetryPolicy
 		if policy.Enabled {
 			maxRetries = policy.MaxSingleChannelRetries
+			if override, ok := outbound.SameChannelRetryLimit(); ok {
+				maxRetries = override
+			}
 			retryDelay = time.Duration(policy.RetryDelayMs) * time.Millisecond
 		}
 	}
@@ -118,6 +122,11 @@ func (a *remoteCompactionAdapter) startLocalCompactionStream(
 			case <-timer.C:
 			}
 		}
+		// TransformRequest checked the initial dispatch. This retry reuses
+		// the prepared wire request, so verify live usage again after backoff.
+		if err := checkQuotaReserveForDispatch(ctx, outbound.GetCurrentChannel(), state.LlmRequest, state.memoryTask != shared.CodexMemoryNone, state.quotaReserveProvider); err != nil {
+			return nil, execution, err
+		}
 		for _, middleware := range compatibility {
 			providerRequest, err = middleware.OnOutboundRawRequest(ctx, providerRequest)
 			if err != nil {
@@ -153,7 +162,7 @@ func canRetryLocalCompactionStream(outbound *PersistentOutboundTransformer, err 
 		return false
 	}
 	if isModelCapacityExhausted(err) {
-		return !outbound.HasAlternativeChannel() && canRetryModelCapacity(err)
+		return !outbound.hasAutomaticAlternativeChannel() && canRetryModelCapacity(err)
 	}
 	state := outbound.state
 	channel := state.CurrentCandidate.Channel

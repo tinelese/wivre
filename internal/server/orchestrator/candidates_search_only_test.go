@@ -35,6 +35,17 @@ func TestSearchOnlyCandidatesKeepProfileBoundary(t *testing.T) {
 	denied, err := WithSelectedChannelsSelector(selector, []int{ch.ID + 100}).Select(ctx, req)
 	require.NoError(t, err)
 	require.Empty(t, denied)
+	_, err = client.Model.Create().SetModelID(req.Model).SetName("dedicated-policy").SetDeveloper("openai").
+		SetIcon("openai").SetGroup("openai").SetType("chat").SetModelCard(&objects.ModelCard{}).SetStatus("enabled").
+		SetSettings(&objects.ModelSettings{LoadBalancerStrategy: objects.LoadBalancerStrategyFailover}).Save(ctx)
+	require.NoError(t, err)
+	selector.ModelService = newTestModelService(client)
+	candidates, err = selector.Select(ctx, req)
+	require.NoError(t, err)
+	require.Len(t, candidates, 1)
+	require.NotNil(t, candidates[0].ModelRoutingPolicy)
+	require.Equal(t, objects.LoadBalancerStrategyFailover, candidates[0].ModelRoutingPolicy.LoadBalancerStrategy)
+	require.Equal(t, "gpt-6-astra", candidates[0].Models[0].ActualModel)
 	for _, format := range []llm.APIFormat{llm.APIFormatOpenAIResponse, llm.APIFormatOpenAIResponseWebSocket, llm.APIFormatOpenAIChatCompletion, llm.APIFormatOpenAIResponseCompact} {
 		candidates, err := selector.Select(ctx, &llm.Request{Model: "gpt-6-sol", RequestType: llm.RequestTypeChat, APIFormat: format})
 		require.NoError(t, err)

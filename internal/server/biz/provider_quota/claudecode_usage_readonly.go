@@ -3,6 +3,7 @@ package provider_quota
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"math"
 	"net/url"
@@ -49,6 +50,18 @@ func (c *ClaudeCodeQuotaChecker) CheckUsage(ctx context.Context, ch *ent.Channel
 	}
 	response, err := hc.Do(ctx, req)
 	if err != nil {
+		// Retain the retry classification without forwarding the upstream
+		// URL, body or any identifying headers.
+		if upstream, ok := errors.AsType[*httpclient.Error](err); ok {
+			clean := &httpclient.Error{StatusCode: upstream.StatusCode}
+			if retry := upstream.Headers.Get("Retry-After"); retry != "" {
+				clean.Headers = map[string][]string{"Retry-After": {retry}}
+			}
+			return QuotaData{}, clean
+		}
+		if ctx.Err() != nil {
+			return QuotaData{}, ctx.Err()
+		}
 		return QuotaData{}, fmt.Errorf("usage request failed")
 	}
 	return parseClaudeCodeUsage(response.Body)
@@ -95,5 +108,9 @@ func parseClaudeCodeUsage(body []byte) (QuotaData, error) {
 			Status: status, Ready: IsReadyStatus(status), NextResetAt: reset,
 		})
 	}
-	return NormalizeQuotaData(data), nil
+	// Presentation drops old reset dates. Preserve them here so dispatch
+	// can distinguish an idle measured window from a previous period.
+	data.Status = normalizeOverallQuotaStatus(data.Status, data.Limits)
+	data.Ready = IsReadyStatus(data.Status)
+	return data, nil
 }

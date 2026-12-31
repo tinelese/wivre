@@ -248,6 +248,38 @@ func TestChannelService_UpdateChannelSettingsVersionGuard(t *testing.T) {
 	require.ErrorIs(t, err, ErrChannelUpdatedConcurrently)
 }
 
+func TestChannelEditPrunesRemovedDisabledKeys(t *testing.T) {
+	svc, client := setupTestChannelService(t)
+	defer client.Close()
+	ctx := channelAutoPriceTestContext(client)
+	created, err := svc.CreateChannel(ctx, ent.CreateChannelInput{
+		Type: channel.TypeOpenai, Name: "Ordinary keys", BaseURL: lo.ToPtr("https://api.example.com/v1"),
+		Credentials: objects.ChannelCredentials{APIKeys: []string{"first", "second"}}, SupportedModels: []string{"gpt-test"},
+	})
+	require.NoError(t, err)
+	current, err := client.Channel.UpdateOneID(created.ID).
+		SetDisabledAPIKeys([]objects.DisabledAPIKey{{Key: "first"}, {Key: "second"}}).
+		SetStatus(channel.StatusDisabled).SetErrorMessage(allKeysDisabledErrorPrefix).
+		SetAutoDisabledAt(time.Now()).Save(ctx)
+	require.NoError(t, err)
+	updated, err := svc.UpdateChannelAtVersion(ctx, current.ID, &ent.UpdateChannelInput{
+		Credentials: &objects.ChannelCredentials{APIKeys: []string{"second", "third"}},
+	}, &current.UpdatedAt)
+	require.NoError(t, err)
+	require.Equal(t, channel.StatusEnabled, updated.Status)
+	require.Len(t, updated.DisabledAPIKeys, 1)
+	require.Equal(t, "second", updated.DisabledAPIKeys[0].Key)
+	require.Equal(t, []string{"third"}, updated.Credentials.GetEnabledCredentialRefs(updated.DisabledAPIKeys))
+	manual, err := client.Channel.UpdateOneID(created.ID).SetStatus(channel.StatusDisabled).ClearAutoDisabledAt().Save(ctx)
+	require.NoError(t, err)
+	updated, err = svc.UpdateChannelAtVersion(ctx, manual.ID, &ent.UpdateChannelInput{
+		Credentials: &objects.ChannelCredentials{APIKeys: []string{"third", "fourth"}},
+	}, &manual.UpdatedAt)
+	require.NoError(t, err)
+	require.Empty(t, updated.DisabledAPIKeys)
+	require.Equal(t, channel.StatusDisabled, updated.Status, "manual disable must survive an edit")
+}
+
 func TestChannelService_SettingsPatchSupportsForkFields(t *testing.T) {
 	svc, client := setupTestChannelService(t)
 	defer client.Close()

@@ -285,6 +285,16 @@ func (c *CodexQuotaChecker) extractCodexCredentials(ch *ent.Channel) (string, st
 }
 
 func (c *CodexQuotaChecker) CheckQuota(ctx context.Context, ch *ent.Channel) (QuotaData, error) {
+	return c.readUsage(ctx, ch, false)
+}
+
+// CheckUsage retains the reset timestamps as received. An elapsed window
+// cannot authorize a request even if it is still useful in the dashboard.
+func (c *CodexQuotaChecker) CheckUsage(ctx context.Context, ch *ent.Channel) (QuotaData, error) {
+	return c.readUsage(ctx, ch, true)
+}
+
+func (c *CodexQuotaChecker) readUsage(ctx context.Context, ch *ent.Channel, admission bool) (QuotaData, error) {
 	accessToken, accountID, err := c.extractCodexCredentials(ch)
 	if err != nil {
 		return QuotaData{}, err
@@ -317,7 +327,7 @@ func (c *CodexQuotaChecker) CheckQuota(ctx context.Context, ch *ent.Channel) (Qu
 		return QuotaData{}, fmt.Errorf("quota request failed: %w", err)
 	}
 
-	return c.parseResponse(resp.Body)
+	return parseCodexUsage(resp.Body, admission)
 }
 
 func isAvailableResetCredit(credit CodexResetCredit, now time.Time) bool {
@@ -336,6 +346,10 @@ func isAvailableResetCredit(credit CodexResetCredit, now time.Time) bool {
 }
 
 func (c *CodexQuotaChecker) parseResponse(body []byte) (QuotaData, error) {
+	return parseCodexUsage(body, false)
+}
+
+func parseCodexUsage(body []byte, admission bool) (QuotaData, error) {
 	var response CodexUsageResponse
 
 	if err := json.Unmarshal(body, &response); err != nil {
@@ -401,14 +415,24 @@ func (c *CodexQuotaChecker) parseResponse(body []byte) (QuotaData, error) {
 	normalizedStatus := codexAggregateStatus(response.RateLimit, limits)
 	nextResetAt := codexEarliestFutureReset(limits, now)
 
-	return NormalizeQuotaData(QuotaData{
+	data := QuotaData{
 		Status:       normalizedStatus,
 		ProviderType: "codex",
 		RawData:      rawData,
 		NextResetAt:  nextResetAt,
 		Ready:        IsReadyStatus(normalizedStatus),
 		Limits:       limits,
-	}), nil
+	}
+	if admission {
+		// Account-level refusal remains binding even if the percentages
+		// exported alongside it have not caught up yet.
+		data.RawData = nil
+		if response.RateLimit != nil && codexRateLimitExhausted(response.RateLimit) {
+			data.Status, data.Ready = "exhausted", false
+		}
+		return data, nil
+	}
+	return NormalizeQuotaData(data), nil
 }
 
 // Decode optional fields independently so malformed credit data cannot fail a quota check.

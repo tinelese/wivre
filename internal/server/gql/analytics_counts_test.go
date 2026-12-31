@@ -202,4 +202,32 @@ func TestAnalyticsGraphQLScopedVolumeOnlyWhenSelected(t *testing.T) {
 	require.Equal(t, float64(1), overview["totalRequests"])
 	require.Equal(t, map[string]any{"total": float64(2), "completed": float64(1), "failed": float64(1)}, overview["gateway"])
 	require.Equal(t, int32(1), scans.Load())
+
+	var usageScans atomic.Int32
+	fx.db.UsageLog.Intercept(ent.InterceptFunc(func(next ent.Querier) ent.Querier {
+		return ent.QuerierFunc(func(ctx context.Context, q ent.Query) (ent.Value, error) {
+			usageScans.Add(1)
+			return next.Query(ctx, q)
+		})
+	}))
+	_, volumeOnly, raw := fx.postAdmin(fx.ownerToken, `query {
+		analyticsOverview { gateway: requestVolume { total } totalCost @skip(if: true) }
+	}`)
+	require.NotContains(t, volumeOnly, "errors", raw)
+	require.Equal(t, int32(0), usageScans.Load(), "request-only clients should not scan usage logs")
+	require.Equal(t, int32(2), scans.Load())
+	for _, tt := range []struct {
+		query string
+		scans int32
+	}{
+		{`{ analyticsDimensionStats(dimension:"model") { id cost pricedRecords } }`, 1},
+		{`{ analyticsDimensionStats(dimension:"model") { speed: tokensPerSecond } }`, 2},
+		{`{ analyticsDimensionStats(dimension:"model") { ...Timing } } fragment Timing on AnalyticsDimensionStat { ttftMs }`, 2},
+		{`{ analyticsDimensionStats(dimension:"model",filter:{modelIDs:["absent"]}) { ttftMs } }`, 1},
+	} {
+		usageScans.Store(0)
+		_, result, body := fx.postAdmin(fx.ownerToken, tt.query)
+		require.NotContains(t, result, "errors", body)
+		require.Equal(t, tt.scans, usageScans.Load(), tt.query)
+	}
 }

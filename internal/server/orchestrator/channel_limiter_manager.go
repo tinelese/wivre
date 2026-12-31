@@ -12,13 +12,14 @@ import (
 // The manager only allocates a limiter when MaxConcurrent > 0. Channels without
 // a concurrency limit return nil from GetOrCreate so callers can fast-path past
 // admission control entirely.
-// Request/token windows and provider cooldown are shared across the protocol
-// handlers that use this manager.
+// The handlers using this manager share rate limits, the rotation cursor and
+// the circuit state of each channel and mapped model.
 type ChannelLimiterManager struct {
 	mu               sync.RWMutex
 	entries          map[int]*limiterEntry // key = channel.ID
 	requestTracker   *ChannelRequestTracker
 	roundRobinCursor *roundRobinCursorStore
+	modelBreaker     *biz.ModelCircuitBreaker
 }
 
 type limiterEntry struct {
@@ -33,6 +34,7 @@ func NewChannelLimiterManager() *ChannelLimiterManager {
 		entries:          make(map[int]*limiterEntry),
 		requestTracker:   NewChannelRequestTracker(),
 		roundRobinCursor: newRoundRobinCursorStore(),
+		modelBreaker:     biz.NewModelCircuitBreaker(),
 	}
 }
 

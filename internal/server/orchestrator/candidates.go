@@ -1,6 +1,7 @@
 package orchestrator
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -33,7 +34,7 @@ type ChannelModelsCandidate struct {
 	// Models are retried in order, so the candidate-level APIFormat is updated
 	// from this slice whenever the current model changes.
 	modelAPIFormats    []string
-	TraceSticky        bool // selected from the last successful trace or thread channel
+	TraceSticky        bool // selected from the last assigned trace or thread channel
 	ModelRoutingPolicy *ModelRoutingPolicy
 	// DefaultMaxTokens is the AxonHub model card output limit, used as the
 	// Anthropic max_tokens fallback when the client omitted an output cap.
@@ -115,7 +116,7 @@ func NewDefaultSelector(channelService *biz.ChannelService, modelService *biz.Mo
 func (s *DefaultSelector) Select(ctx context.Context, req *llm.Request) ([]*ChannelModelsCandidate, error) {
 	searchOnly := s.selectSearchOnlyCandidates(ctx, req)
 	searchOnly = append(searchOnly, s.selectImageOnlyCandidates(ctx, req)...)
-	candidates, err := s.selectModelOrChannelCandidates(ctx, req)
+	candidates, err := s.selectModelOrChannelCandidates(ctx, req, searchOnly)
 	if err != nil {
 		if len(searchOnly) == 0 || !errors.Is(err, biz.ErrInvalidModel) {
 			return nil, err
@@ -143,8 +144,8 @@ func (s *DefaultSelector) Select(ctx context.Context, req *llm.Request) ([]*Chan
 	return filterSearchOnlyCandidates(candidates, req, ctx), nil
 }
 
-func (s *DefaultSelector) selectModelOrChannelCandidates(ctx context.Context, req *llm.Request) ([]*ChannelModelsCandidate, error) {
-	candidates, err := s.selectModelCandidates(ctx, req)
+func (s *DefaultSelector) selectModelOrChannelCandidates(ctx context.Context, req *llm.Request, dedicated []*ChannelModelsCandidate) ([]*ChannelModelsCandidate, error) {
+	candidates, err := s.selectModelCandidates(ctx, req, dedicated...)
 	if err != nil {
 		if ent.IsNotFound(err) {
 			// Check if fallback to legacy channel selection is allowed
@@ -210,10 +211,25 @@ func (s *DefaultSelector) selectChannelCadidates(ctx context.Context, req *llm.R
 	return candidates, nil
 }
 
-func (s *DefaultSelector) selectModelCandidates(ctx context.Context, req *llm.Request) ([]*ChannelModelsCandidate, error) {
+func (s *DefaultSelector) selectModelCandidates(ctx context.Context, req *llm.Request, dedicated ...*ChannelModelsCandidate) ([]*ChannelModelsCandidate, error) {
 	model, err := s.ModelService.GetModelByModelID(ctx, req.Model, model.StatusEnabled)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query AxonHub Model: %w", err)
+	}
+
+	// Dedicated search and image channels can survive filtering even when
+	// no generation association does. They inherit the mapped model's route
+	// policy, while keeping their own explicit upstream model and format.
+	modelRoutingPolicy := &ModelRoutingPolicy{
+		LoadBalancerStrategy: objects.RoutingPolicyDefault,
+		TraceStickyMode:      objects.RoutingPolicyDefault,
+	}
+	if model.Settings != nil {
+		modelRoutingPolicy.LoadBalancerStrategy = objects.NormalizeRoutingPolicyValue(model.Settings.LoadBalancerStrategy)
+		modelRoutingPolicy.TraceStickyMode = objects.NormalizeRoutingPolicyValue(model.Settings.TraceStickyMode)
+	}
+	for _, candidate := range dedicated {
+		candidate.ModelRoutingPolicy = modelRoutingPolicy
 	}
 
 	systemSettings := s.modelSettings(ctx)
@@ -261,16 +277,6 @@ func (s *DefaultSelector) selectModelCandidates(ctx context.Context, req *llm.Re
 		return []*ChannelModelsCandidate{}, nil
 	}
 
-	strategy := objects.RoutingPolicyDefault
-	traceStickyMode := objects.RoutingPolicyDefault
-	if model.Settings != nil {
-		strategy = objects.NormalizeRoutingPolicyValue(model.Settings.LoadBalancerStrategy)
-		traceStickyMode = objects.NormalizeRoutingPolicyValue(model.Settings.TraceStickyMode)
-	}
-	modelRoutingPolicy := &ModelRoutingPolicy{
-		LoadBalancerStrategy: strategy,
-		TraceStickyMode:      traceStickyMode,
-	}
 	defaultMaxTokens := modelCardOutputLimit(model)
 	for _, candidate := range candidates {
 		candidate.ModelRoutingPolicy = modelRoutingPolicy
@@ -776,7 +782,7 @@ func WithLoadBalancedSelector(wrapped CandidateSelector, loadBalancer *LoadBalan
 }
 
 // WithTraceStickyLoadBalancedSelector creates a load-balanced selector that
-// can prioritize the last successful trace or thread channel before normal
+// can prioritize the last assigned trace or thread channel before normal
 // load balancing.
 func WithTraceStickyLoadBalancedSelector(
 	wrapped CandidateSelector,
@@ -854,67 +860,78 @@ func (s *LoadBalancedSelector) selectCandidates(ctx context.Context, req *llm.Re
 		traceStickyMode = resolvedPolicy.TraceStickyMode
 	}
 
-	requiredCount := 1
-	if selectAll {
-		requiredCount = len(candidates)
-	} else if retryPolicy.Enabled {
-		requiredCount = 1 + retryPolicy.MaxChannelRetries
-	}
-
-	stickyID, stickyOK := 0, false
-	if traceStickyMode == biz.TraceStickyPreferPreviousChannel {
-		stickyID, stickyOK = s.resolveStickyChannelID(ctx, req, candidates)
-	}
-
-	var quotaFallback []*ChannelModelsCandidate
+	// First eliminate exhausted accounts and individual models. A request
+	// may promote a pressured route only if it actually reuses that channel.
+	var standby []*ChannelModelsCandidate
 	if s.quotaGate != nil {
-		var lastResort []*ChannelModelsCandidate
-		candidates, lastResort = s.quotaGate.Filter(ctx, candidates, req, stickyID)
-		quotaFallback = quotaFallbackCandidates(lastResort, quotaFallbackLimit(retryPolicy))
+		candidates, standby = s.quotaGate.Filter(ctx, candidates, req, 0)
+	}
+	if len(candidates) == 0 {
+		return candidates, nil
 	}
 
-	// Prefer the parent only after quota admission, before load balancing trims
-	// the candidate list to fit the retry budget.
-	pinned, remaining := extractStickyCandidate(candidates, guardianReviewParentChannelID(ctx))
-	if pinned == nil && stickyOK {
-		pinned, remaining = s.pinStickyCandidate(candidates, stickyID)
-		if pinned != nil {
+	loadBalancer = loadBalancer.forRequest(ctx, req.Model, candidates, standby)
+	candidates, standby = loadBalancer.orderPools(candidates, standby)
+	parentID := guardianReviewParentChannelID(ctx)
+	if parentID != 0 {
+		// Guardian may reuse its parent across tiers, subject to admission
+		// and availability. A parent match does not advance the cursor.
+		health, _ := loadBalancer.bestRoute(candidates)
+		if !loadBalancer.canPin(parentID, candidates, health, routingTierFallbackOrder) {
+			parentID = 0
+		}
+	}
+	pinned, remaining := extractStickyCandidate(candidates, parentID)
+	if pinned == nil && traceStickyMode == biz.TraceStickyPreferPreviousChannel {
+		stickyID := s.resolveStickyChannelID(ctx, loadBalancer, candidates, standby)
+		if stickyID != 0 {
+			pinned, remaining = extractStickyCandidate(candidates, stickyID)
+			if pinned == nil {
+				// The trace or thread matched a pressured route. Admit only
+				// that route for the session and leave other standbys untouched.
+				previous := len(standby)
+				pinned, standby = extractStickyCandidate(standby, stickyID)
+				s.quotaGate.droppedCount -= previous - len(standby)
+			}
 			pinned.TraceSticky = true
 		}
 	}
-	if pinned != nil {
-		fallbackCount := max(requiredCount-1, 0)
-		if s.retainManualSwitchCandidate {
-			fallbackCount++
-		}
-		fallbackCandidates := s.sortCandidatesWithCursor(ctx, loadBalancer, remaining, req, fallbackCount, requiredCount, false, false)
-		result := make([]*ChannelModelsCandidate, 0, 1+len(fallbackCandidates)+len(quotaFallback))
-		result = append(result, pinned)
-		result = append(result, fallbackCandidates...)
-		result = append(result, quotaFallback...)
 
+	// A manual switch adds a distinct ordinary target. It must neither alter
+	// the automatic switch budget nor expose a pressured route by itself.
+	requiredCount := 1 + min(channelSwitchLimit(retryPolicy), len(candidates)+len(standby))
+	if selectAll {
+		requiredCount = len(remaining) + len(standby)
+		if pinned != nil {
+			requiredCount++
+		}
+	}
+	primaryCount := requiredCount
+	if pinned != nil {
+		primaryCount--
+	}
+	if !selectAll && s.retainManualSwitchCandidate && (pinned != nil || candidatesContainDistinctChannels(remaining)) {
+		primaryCount++
+	}
+	preferred := s.sortCandidatesWithCursor(ctx, loadBalancer, remaining, req, primaryCount, requiredCount, pinned == nil && !selectAll, pinned == nil)
+	if pinned != nil {
+		preferred = append([]*ChannelModelsCandidate{pinned}, preferred...)
 		if loadBalancer != nil && !selectAll {
 			loadBalancer.TrackSelection(pinned)
 		}
-
-		return result, nil
 	}
-
-	if !selectAll && s.retainManualSwitchCandidate && candidatesContainDistinctChannels(candidates) {
-		// Automatic retry limits remain enforced by the pipeline.
-		requiredCount++
-	}
-
-	preferred := s.sortCandidatesWithCursor(ctx, loadBalancer, candidates, req, requiredCount, requiredCount, !selectAll, true)
-	if len(quotaFallback) == 0 {
+	if requiredCount <= 1 || len(standby) == 0 {
 		return preferred, nil
 	}
 
-	result := make([]*ChannelModelsCandidate, 0, len(preferred)+len(quotaFallback))
-	result = append(result, preferred...)
-	result = append(result, quotaFallback...)
-
-	return result, nil
+	// Rank standbys with the same rules, without counting a selection or
+	// advancing the rotation. Never score standby groups we cannot reach.
+	fallback, limit := standbyCandidates(standby, preferred, requiredCount)
+	if limit == 0 {
+		return preferred, nil
+	}
+	ordered := s.sortCandidatesWithCursor(ctx, loadBalancer, fallback, req, limit, limit, false, false)
+	return slices.Concat(preferred, ordered), nil
 }
 
 func resolveLoadBalancer(loadBalancers map[string]*LoadBalancer, strategy string) (*LoadBalancer, string) {
@@ -950,21 +967,6 @@ func candidateRoutingTierOrder(candidate *ChannelModelsCandidate) int {
 	}
 }
 
-func highestRoutingTierCandidates(candidates []*ChannelModelsCandidate) []*ChannelModelsCandidate {
-	if len(candidates) == 0 {
-		return candidates
-	}
-
-	highestOrder := routingTierFallbackOrder
-	for _, candidate := range candidates {
-		highestOrder = min(highestOrder, candidateRoutingTierOrder(candidate))
-	}
-
-	return lo.Filter(candidates, func(candidate *ChannelModelsCandidate, _ int) bool {
-		return candidateRoutingTierOrder(candidate) == highestOrder
-	})
-}
-
 func candidatesContainDistinctChannels(candidates []*ChannelModelsCandidate) bool {
 	firstChannelID := 0
 	for _, candidate := range candidates {
@@ -985,74 +987,48 @@ func candidatesContainDistinctChannels(candidates []*ChannelModelsCandidate) boo
 	return false
 }
 
-// resolveStickyChannelID selects the previous trace channel first, then the
-// previous thread channel. When candidates are supplied, it preserves the
-// old behavior of falling through to the thread when the trace channel is not
-// among the candidates.
+// resolveStickyChannelID reads each affinity cache at most once. A trace
+// that cannot be used (including lower tiers, limits and open circuits)
+// falls through to thread affinity without fetching quota data a second time.
 func (s *LoadBalancedSelector) resolveStickyChannelID(
 	ctx context.Context,
-	req *llm.Request,
-	candidateSets ...[]*ChannelModelsCandidate,
-) (int, bool) {
-	if s.previousChannelProvider == nil {
-		return 0, false
+	lb *LoadBalancer,
+	candidates, standby []*ChannelModelsCandidate,
+) int {
+	if s.previousChannelProvider == nil || len(candidates) == 0 {
+		return 0
 	}
-	if len(candidateSets) > 0 && len(candidateSets[0]) == 0 {
-		return 0, false
+	trace, _ := contexts.GetTrace(ctx)
+	thread, _ := contexts.GetThread(ctx)
+	if trace == nil && thread == nil {
+		return 0
 	}
-	hasCandidate := func(channelID int) bool {
-		if len(candidateSets) == 0 {
-			return channelID != 0
-		}
-		for _, candidate := range candidateSets[0] {
-			if candidate != nil && candidate.Channel != nil && candidate.Channel.ID == channelID {
-				return true
-			}
-		}
-		return false
+	health, tier := lb.bestRoute(candidates)
+	eligible := func(id int) bool {
+		return id != 0 && (lb.canPin(id, candidates, health, tier) || lb.canPin(id, standby, health, tier))
 	}
-
-	if trace, ok := contexts.GetTrace(ctx); ok && trace != nil {
+	var threadID int
+	if trace != nil {
+		threadID = trace.ThreadID
 		channelID, err := s.previousChannelProvider.GetPreviousChannelID(ctx, trace.ID)
 		if err != nil {
 			log.Warn(ctx, "failed to get previous trace channel", log.Int("trace_id", trace.ID), log.Cause(err))
-		} else if hasCandidate(channelID) {
-			return channelID, true
+		} else if eligible(channelID) {
+			return channelID
 		}
 	}
-
-	threadID := 0
-	if thread, ok := contexts.GetThread(ctx); ok && thread != nil {
+	if thread != nil {
 		threadID = thread.ID
-	} else if trace, ok := contexts.GetTrace(ctx); ok && trace != nil {
-		threadID = trace.ThreadID
 	}
-
-	if threadID == 0 {
-		return 0, false
+	if threadID != 0 {
+		channelID, err := s.previousChannelProvider.GetPreviousChannelIDByThread(ctx, threadID)
+		if err != nil {
+			log.Warn(ctx, "failed to get previous thread channel", log.Int("thread_id", threadID), log.Cause(err))
+		} else if eligible(channelID) {
+			return channelID
+		}
 	}
-
-	channelID, err := s.previousChannelProvider.GetPreviousChannelIDByThread(ctx, threadID)
-	if err != nil {
-		log.Warn(ctx, "failed to get previous thread channel", log.Int("thread_id", threadID), log.Cause(err))
-		return 0, false
-	}
-
-	if !hasCandidate(channelID) {
-		return 0, false
-	}
-
-	return channelID, true
-}
-
-func (s *LoadBalancedSelector) pinStickyCandidate(
-	candidates []*ChannelModelsCandidate,
-	channelID int,
-) (*ChannelModelsCandidate, []*ChannelModelsCandidate) {
-	if candidate, _ := extractStickyCandidate(highestRoutingTierCandidates(candidates), channelID); candidate == nil {
-		return nil, candidates
-	}
-	return extractStickyCandidate(candidates, channelID)
+	return 0
 }
 
 // extractStickyCandidate returns the highest-priority candidate for channelID
@@ -1095,8 +1071,7 @@ func (s *LoadBalancedSelector) sortCandidates(
 	candidates []*ChannelModelsCandidate,
 	req *llm.Request,
 	requiredCount int,
-	// sortTopK stays the retry-policy size even when fewer candidates are
-	// required: the partial sort orders tied scores differently for each k.
+	// Keep a common ranking budget when affinity already filled one slot.
 	sortTopK int,
 	trackSelection bool,
 ) []*ChannelModelsCandidate {
@@ -1109,8 +1084,7 @@ func (s *LoadBalancedSelector) sortCandidatesWithCursor(
 	candidates []*ChannelModelsCandidate,
 	req *llm.Request,
 	requiredCount int,
-	// sortTopK stays the retry-policy size even when fewer candidates are
-	// required: the partial sort orders tied scores differently for each k.
+	// Keep a common ranking budget when affinity already filled one slot.
 	sortTopK int,
 	trackSelection bool,
 	advanceCursor bool,
@@ -1130,9 +1104,10 @@ func (s *LoadBalancedSelector) sortCandidatesWithCursor(
 		return candidates
 	}
 
-	// Route tier is the outer ordering boundary. Association priority and the
-	// configured load-balancing strategy continue to apply within each tier.
+	// Temporary unavailability takes precedence over configured routing.
+	// Within the same availability class, use tier, priority, then strategy.
 	type candidateGroupKey struct {
+		availability     routingAvailability
 		routingTierOrder int
 		priority         int
 	}
@@ -1140,6 +1115,7 @@ func (s *LoadBalancedSelector) sortCandidatesWithCursor(
 	priorityGroups := make(map[candidateGroupKey][]*ChannelModelsCandidate)
 	for _, c := range candidates {
 		key := candidateGroupKey{
+			availability:     loadBalancer.availability(c),
 			routingTierOrder: candidateRoutingTierOrder(c),
 			priority:         c.Priority,
 		}
@@ -1150,48 +1126,41 @@ func (s *LoadBalancedSelector) sortCandidatesWithCursor(
 	// lower association priority values remain higher priority within a tier.
 	priorities := lo.Keys(priorityGroups)
 	slices.SortFunc(priorities, func(a, b candidateGroupKey) int {
-		if a.routingTierOrder != b.routingTierOrder {
-			return a.routingTierOrder - b.routingTierOrder
-		}
-		return a.priority - b.priority
+		return cmp.Or(
+			cmp.Compare(a.availability, b.availability),
+			cmp.Compare(a.routingTierOrder, b.routingTierOrder),
+			cmp.Compare(a.priority, b.priority),
+		)
 	})
 
-	// For each priority group, apply load balancing to sort candidates within the group.
-	// If multiple physical channels exist, retain enough entries to expose at least
-	// one distinct manual-switch target even when association entries share a channel.
-	var result []*ChannelModelsCandidate
-	mustIncludeDistinctChannel := s.retainManualSwitchCandidate && candidatesContainDistinctChannels(candidates)
-
+	// Association resolution already merges a channel's aliases within
+	// one priority group. Across groups retain the entries for continuation
+	// matching, but only distinct physical channels fill switch slots.
+	result := make([]*ChannelModelsCandidate, 0, min(requiredCount, len(candidates)))
+	var seen map[int]struct{}
+	if len(priorities) > 1 {
+		seen = make(map[int]struct{}, min(requiredCount, len(candidates)))
+	}
+	useStream := req.Stream != nil && *req.Stream
+	remaining := requiredCount
 groups:
 	for _, groupKey := range priorities {
 		group := priorityGroups[groupKey]
-
-		// Apply load balancing to sort candidates within this priority group.
-		useStream := req.Stream != nil && *req.Stream
-		// Defer selection tracking until every tier has been assembled. Tracking
-		// each group here would incorrectly count standard and fallback channels
-		// that were only added to the retry plan and never selected.
-		var sortedCandidates []*ChannelModelsCandidate
-		if s.retainManualSwitchCandidate {
-			limit := max(requiredCount-len(result), 1)
-			if mustIncludeDistinctChannel && !candidatesContainDistinctChannels(result) {
-				limit = max(limit, 2)
-			}
-			if loadBalancer == nil {
-				sortedCandidates = group
-			} else {
-				sortedCandidates = loadBalancer.sortForGroup(ctx, group, req.Model, useStream, limit, advanceCursor && len(result) == 0)
-			}
-		} else if loadBalancer == nil {
-			sortedCandidates = group
-		} else {
-			sortedCandidates = loadBalancer.sortForGroup(ctx, group, req.Model, useStream, sortTopK, advanceCursor && len(result) == 0)
+		if loadBalancer != nil {
+			// A lower group may repeat up to len(seen) channels. Sorting up
+			// to the original budget keeps enough distinct choices in reach.
+			group = loadBalancer.sortForGroup(ctx, group, req.Model, useStream, max(requiredCount, sortTopK), advanceCursor && len(result) == 0)
 		}
-
-		for _, candidate := range sortedCandidates {
+		for _, candidate := range group {
 			result = append(result, candidate)
-			if len(result) >= requiredCount &&
-				(!mustIncludeDistinctChannel || candidatesContainDistinctChannels(result)) {
+			if seen != nil {
+				if _, exists := seen[candidate.Channel.ID]; exists {
+					continue
+				}
+				seen[candidate.Channel.ID] = struct{}{}
+			}
+			remaining--
+			if remaining == 0 {
 				break groups
 			}
 		}
@@ -1215,68 +1184,39 @@ groups:
 	return result
 }
 
-// quotaFallbackLimit bounds how many last-resort candidates a request may
-// append. Channel switching stops at MaxChannelRetries, so candidates beyond
-// that budget could never be reached; disabled retries append nothing.
-func quotaFallbackLimit(policy *biz.RetryPolicy) int {
-	if policy == nil || !policy.Enabled || policy.MaxChannelRetries <= 0 {
+// channelSwitchLimit excludes the first attempt and operator switches.
+func channelSwitchLimit(policy *biz.RetryPolicy) int {
+	if policy == nil || !policy.Enabled {
 		return 0
 	}
-
-	return policy.MaxChannelRetries
+	return max(0, policy.MaxChannelRetries)
 }
 
-// quotaFallbackCandidates returns the pressured candidates that the quota gate
-// kept out of the preferred list, appended after every preferred candidate so
-// only a request that exhausted them can reach these channels. The routing
-// priority order is preserved and each channel appears once, so the limited
-// retry budget is not spent on duplicate candidates of the same channel.
-func quotaFallbackCandidates(candidates []*ChannelModelsCandidate, limit int) []*ChannelModelsCandidate {
-	if len(candidates) == 0 || limit <= 0 {
-		return nil
+// standbyCandidates excludes physical channels already in the plan and keeps
+// the best association of each standby before applying the strategy. This
+// also bounds scoring to the number of switch slots left after ordinary routes.
+func standbyCandidates(standby, preferred []*ChannelModelsCandidate, count int) ([]*ChannelModelsCandidate, int) {
+	index := make(map[int]int, len(preferred)+len(standby))
+	for _, candidate := range preferred {
+		index[candidate.Channel.ID] = -1
 	}
-
-	ordered := orderCandidatesByPriority(candidates)
-	fallback := make([]*ChannelModelsCandidate, 0, min(len(ordered), limit))
-	seenChannels := make(map[int]struct{}, len(ordered))
-
-	for _, candidate := range ordered {
-		if len(fallback) >= limit {
-			break
-		}
-
-		if _, ok := seenChannels[candidate.Channel.ID]; ok {
+	limit := count - len(index)
+	if limit <= 0 {
+		return nil, 0
+	}
+	distinct := make([]*ChannelModelsCandidate, 0, len(standby))
+	for _, candidate := range standby {
+		id := candidate.Channel.ID
+		if i, exists := index[id]; exists {
+			if i >= 0 && candidate.Priority < distinct[i].Priority {
+				distinct[i] = candidate
+			}
 			continue
 		}
-
-		seenChannels[candidate.Channel.ID] = struct{}{}
-		fallback = append(fallback, candidate)
+		index[id] = len(distinct)
+		distinct = append(distinct, candidate)
 	}
-
-	return fallback
-}
-
-// orderCandidatesByPriority sorts candidates by routing priority (lower value
-// first) and preserves the original order inside a priority group.
-func orderCandidatesByPriority(candidates []*ChannelModelsCandidate) []*ChannelModelsCandidate {
-	groups := make(map[int][]*ChannelModelsCandidate, len(candidates))
-	for _, candidate := range candidates {
-		if candidate == nil {
-			continue
-		}
-
-		groups[candidate.Priority] = append(groups[candidate.Priority], candidate)
-	}
-
-	priorities := lo.Keys(groups)
-	slices.Sort(priorities)
-
-	ordered := make([]*ChannelModelsCandidate, 0, len(candidates))
-	for _, priority := range priorities {
-		ordered = append(ordered, groups[priority]...)
-	}
-
-	return ordered
+	return distinct, min(limit, len(distinct))
 }
 
 // TagsFilterSelector is a decorator that filters candidates by allowed channel tags.
