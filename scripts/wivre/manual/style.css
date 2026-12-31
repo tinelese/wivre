@@ -1,0 +1,109 @@
+/* Shared print and screen stylesheet. Use each platform's system fonts. */
+:root {
+  color-scheme: light dark;
+  --paper: #faf9f8;
+  --chrome: #f5f3f2;
+  --line: #ded9d7;
+  --ink: #201d20;
+  --muted: #676063;
+  --brand: #a5201d;
+  --tint: #f8e8e5;
+  --code: #f0edeb;
+  --accent: #bd3830;
+  --flare: #dd453913;
+  font: 100%/1.68 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme:dark) {
+  :root {
+    --paper: #131215;
+    --chrome: #19181b;
+    --line: #353237;
+    --ink: #f1edef;
+    --muted: #b7afb5;
+    --brand: #ff9486;
+    --tint: #381f22;
+    --code: #262429;
+    --accent: #fa7767;
+    --flare: #ed3d2c12;
+  }
+}
+* { box-sizing: border-box }
+body { margin: 0; color: var(--ink); background: radial-gradient(ellipse 45rem 18rem at 4% 0, var(--flare), transparent),var(--paper) }
+[lang="zh-CN"], [lang="zh-TW"], [lang="ja"], [lang="ko"] { line-height: 1.8 }
+a { color: var(--brand); text-underline-offset: .2em; text-decoration-thickness: .06em }
+a:hover { text-decoration-thickness: .12em }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: .15rem }
+header { border-bottom: 1px solid var(--line) }
+header > div,.shell { max-width: 84rem; padding-inline: clamp(1rem,4vw,4rem); margin: auto }
+header > div { min-height: 4.5rem; display:flex; align-items:center; gap: 1rem }
+header a,.languages a,nav a { text-decoration:none; color: inherit }
+.brand { display:inline-flex; gap: .55rem; font-size: 1.23rem; font-weight: 710; letter-spacing:-.04em; align-items:center }
+.brand img { width:2.35rem; height:2.35rem; object-fit:contain }
+.version,.source { color:var(--muted); font-size:.82rem; font-variant-numeric:tabular-nums }
+.source { margin-inline-start:auto }
+header a:hover,.languages a:hover, nav a:hover { color:var(--brand); text-decoration: underline }
+.shell { display:grid; grid-template-columns: minmax(14rem,17rem) minmax(0,1fr); gap:clamp(2rem,6vw,6rem); align-items:start }
+aside { padding:2rem .9rem 2rem 0; border-right:1px solid var(--line); position: sticky; top: 0; max-height:100vh; overflow:auto; scrollbar-width:thin }
+summary { cursor:pointer; font-weight:630; font-size:.93rem; padding:.5rem .65rem }
+aside summary { list-style:none; pointer-events:none }
+aside summary::-webkit-details-marker { display:none }
+nav { font-size:.91rem; line-height:1.45; display:grid; gap:.14rem }
+nav a { display:flex; align-items:baseline; gap:.84rem; padding:.61rem .65rem; border-radius:.5rem; min-height:2.65rem; overflow-wrap:anywhere }
+nav a:nth-child(5), nav a:nth-child(8), nav a:nth-child(12) { margin-top:.86rem }
+nav a[aria-current] { color:var(--brand); background:var(--tint);font-weight:630 }
+nav b { color:var(--muted); font:500 .79rem ui-monospace,monospace }
+nav a[aria-current] b { color:inherit }
+main { min-width:0; padding:2.05rem 0 5rem; max-width:53rem }
+.small { display:none }
+.languages { display:flex; flex-wrap:wrap; gap:.4rem 1rem; align-items:center; font-size:.83rem; color:var(--muted); margin-bottom:2.4rem }
+.languages a { padding-block:.3rem; border-bottom:2px solid transparent }
+.languages [aria-current] { font-weight:650; border-color:var(--accent); color:var(--ink) }
+article { overflow-wrap:anywhere }
+h1,h2,h3,h4 { font-weight:675; text-wrap:balance; line-height:1.22; scroll-margin-top:2rem }
+h1 { font-size:clamp(1.9rem,3.3vw,2.9rem); letter-spacing:-.035em; margin:.4rem 0 1.25rem }
+h2 { font-size:clamp(1.42rem,2.5vw,1.7rem); margin:2.25em auto .9em; letter-spacing:-.02em }
+h3 { font-size:1.15rem; margin:2.1em auto .7em }
+article h1 + p { font-size:1.065rem; line-height:1.72; color:var(--muted) }
+article p { margin: 1.1em 0 }
+strong { color:var(--ink); font-weight:650 }
+hr { margin-block:2.3rem 1.4rem; border:0; border-top:1px solid var(--line) }
+img { max-width:100%;height:auto }
+article img { display:block; border-radius:.8rem; margin:1.7rem auto }
+picture img { border:1px solid var(--line) }
+blockquote { margin:1.6rem 0; padding:.15rem 1.15rem; background:var(--tint); border-inline-start:.22rem solid var(--accent) }
+ul,ol { padding-inline-start:1.45em }
+li { padding-inline-start:.2em; margin-bottom:.55em }
+li::marker { color:var(--brand);font-weight:640 }
+pre,code { font-family:ui-monospace,"Cascadia Code",Consolas,monospace; font-size:.9em; line-height:1.65 }
+code { border-radius:.3rem; background:var(--code); padding:.1em .32em }
+pre { overflow:auto; padding:1rem 1.15rem; margin:1.3rem 0; border-radius:.68rem; background:#202024; color:#f5eeee; border:1px solid var(--line); tab-size:2 }
+pre code { background:transparent; padding:0; font-size:1em }
+.table { overflow:auto; margin:1.6rem 0; border-block:1px solid var(--line) }
+table { width:100%; border-collapse:collapse; font-size:.94em }
+th,td { text-align:start; padding:.72rem .72rem; vertical-align:top }
+th { color:var(--muted); font-size:.89em; font-weight:640; background:var(--chrome) }
+td { border-top:1px solid var(--line) }
+td:first-child { min-width:6.4rem }
+@media(max-width:55rem) {
+  .shell { display:block }
+  aside { display:none }
+  .small { display:block; border-bottom:1px solid var(--line); padding-bottom:.6rem; margin-bottom:1rem }
+  .small summary { padding-inline:0 }
+  header > div { min-height:3.8rem; gap:.55rem }
+  .version { font-size:.76rem }
+  .languages { font-size:.83rem; margin-bottom:1.7rem; gap:.3rem 1.15rem }
+  .languages a { padding-block:.45rem }
+  nav a { min-height:2.85rem; padding-block:.75rem }
+  main { padding-top:.5rem; margin:auto }
+  th,td { padding:.65rem .38rem }
+  article img { border-radius:.45rem }
+}
+@media print {
+  :root { color-scheme:light; font-size:11pt; --paper:white; --ink:black; --muted:#333; --line:#ccc; --brand:#511; --code:#eee }
+  .languages,aside,.small,.source { display:none }
+  .shell { display:block }
+  main { max-width:none }
+  pre { white-space:pre-wrap; word-break:break-all; background:white; color:black }
+  h1,h2,h3 { break-after:avoid }
+  tr,pre,picture { break-inside:avoid }
+}

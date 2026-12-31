@@ -1,5 +1,7 @@
 # 实时请求
 
+> Community example · 社区示例。请先审查源码和权限。此示例未自动加入 Wivre 市场。参见[扩展开发指南](../../../docs/zh/extensions.md)与[签名发布](../../../docs/zh/publishing.md)。
+
 侧栏页面插件。流量图六列从左到右是：
 
 **客户端 → 请求模型 → API 密钥 → AxonHub → 渠道 → 实际模型**
@@ -149,28 +151,11 @@
 
 ## 打包
 
-安装 AxonHub `unstable` 分支上的打包器。分支名可以直接作为版本，不需要 `cmd/pack-plugin/vX.Y.Z` 标签：
+在 Wivre 源码仓库根目录，用 CLI 包中的工具检查受信任的示例。输出文件须是新文件。
 
-```bash
-go install github.com/looplj/axonhub/cmd/pack-plugin@unstable
-```
-
-仓库里还有 workflow、README 和测试，不能直接把仓库根交给打包器。先复制要发布的文件：
-
-```bash
-stage=$(mktemp -d)
-cp manifest.json "$stage/"
-cp -R ui "$stage/"
-pack-plugin "$stage" -o "$PWD/request-live-$(python3 -c 'import json; print(json.load(open("manifest.json"))["version"])').axplugin"
-```
-
-## 发布
-
-推送 `v` 开头的语义化版本标签（如 `v0.2.0`）会触发 `.github/workflows/release.yml`：先跑 `format.test.mjs`，再把 `manifest.json` 的版本改成标签版本并提交回默认分支，然后只打包 `manifest.json` 和 `ui/`，把 `request-live-<版本>.axplugin` 和 `checksums.txt` 上传到同名 GitHub Release。
-
-```bash
-git tag v0.2.0
-git push origin v0.2.0
+```sh
+wivre-plugin validate ./plugins/community/request-live
+wivre-plugin pack ./plugins/community/request-live ./request-live.axplugin
 ```
 
 ## 安装

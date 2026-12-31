@@ -1,18 +1,20 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/realtime.md)
+
 # Realtime API Reference
 
 ## Overview
 
-AxonHub provides a WebSocket API for OpenAI Realtime GA clients and a separate native Qwen Realtime endpoint. Use this guide to configure a provider channel, choose the client endpoint and understand connection limits, usage and billing.
+Wivre provides a WebSocket API for OpenAI Realtime GA clients and a separate native Qwen Realtime endpoint. Use this guide to configure a provider channel, choose the client endpoint and understand connection limits, usage and billing.
 
 ## Supported endpoints
 
-Connect to `GET /v1/realtime?model={gateway-model-or-alias}` using WebSocket Upgrade and `Authorization: Bearer {AxonHub API Key}`. The first release supports server clients only. Browser Origin headers, URL credentials and client-selected upstream hosts are rejected. Authentication never falls back to No-Auth.
+Connect to `GET /v1/realtime?model={gateway-model-or-alias}` using WebSocket Upgrade and `Authorization: Bearer {Wivre API Key}`. The first release supports server clients only. Browser Origin headers, URL credentials and client-selected upstream hosts are rejected. Authentication never falls back to No-Auth.
 
 The native `/qwen/v1/realtime?model={model}` entry uses Qwen event names and the same authentication, routing, quota, price and connection checks. It can only select Bailian channels with enabled Realtime configuration and still validates the implemented safe capability subset.
 
 Choose the entry by the event protocol the client speaks. Standard OpenAI Realtime GA clients use `/v1/realtime`; if the selected model routes to Qwen, the gateway converts the supported events to GA. Use `/qwen/v1/realtime` only when the client needs native Qwen event names. That entry routes only to enabled Bailian Realtime channels and does not perform GA event conversion.
 
-The SDK Base URLs below point to the public AxonHub address, not the upstream Realtime Host configured on a channel. Choose the Base URL that matches the path suffix appended by your SDK, and make sure it preserves the Base URL path prefix.
+The SDK Base URLs below point to the public Wivre address, not the upstream Realtime Host configured on a channel. Choose the Base URL that matches the path suffix appended by your SDK, and make sure it preserves the Base URL path prefix.
 
 | Client protocol | WebSocket entry | SDK Base URL example | Use when |
 | --- | --- | --- | --- |
@@ -21,7 +23,7 @@ The SDK Base URLs below point to the public AxonHub address, not the upstream Re
 
 For speech-to-speech translation, connect to `GET /v1/realtime/translations?model=gpt-realtime-translate`. See [Configure OpenAI Realtime Translation](#configure-openai-realtime-translation) for the session events.
 
-The conversation endpoints use the AxonHub API key in an `Authorization: Bearer ...` header. If the client cannot preserve a Base URL path prefix, use a client that accepts a complete WebSocket URL and connect directly to the entry above.
+The conversation endpoints use the Wivre API key in an `Authorization: Bearer ...` header. If the client cannot preserve a Base URL path prefix, use a client that accepts a complete WebSocket URL and connect directly to the entry above.
 
 For OpenAI, valid GA events, extension fields and event order are forwarded without unnecessary JSON rewriting or resampling. No `OpenAI-Beta: realtime=v1` header is sent. When `session.created` contains the complete effective GA audio configuration, its confirmed defaults can be used directly. Configuration changes require `session.update` and its `session.updated` acknowledgement before using the new parameters. Session model changes, credential overrides and caller-supplied safety identity are prohibited. The upstream Safety Identifier is a one-way digest derived from the authenticated Gateway key and user/project identity.
 
@@ -35,8 +37,8 @@ Minimal Node.js server example (`npm install ws`):
 
 ```js
 import WebSocket from 'ws';
-const ws = new WebSocket('wss://axonhub.example/v1/realtime?model=voice', {
-  headers: { Authorization: `Bearer ${process.env.AXONHUB_API_KEY}` },
+const ws = new WebSocket('wss://gateway.example.org/v1/realtime?model=voice', {
+  headers: { Authorization: `Bearer ${process.env.WIVRE_API_KEY}` },
 });
 ws.on('message', (bytes) => {
   const e = JSON.parse(bytes.toString());
@@ -63,9 +65,9 @@ For native Qwen, use the Qwen route and `session.modalities: ['text']`, `session
 ## Configure a Realtime channel
 
 1. Use the existing `openai` or `bailian` channel and its credential manager.
-2. In the channel's main form, select `openai/realtime-ws` for OpenAI or `qwen/realtime-ws` for Bailian. The channel stores this independently in `settings.realtime`: `enabled`, `protocol`, `baseURL`, `path`, optional `handshakeTimeoutMs`, and optional `clientEventsPerSecond`. Set a 1000–60000 ms handshake timeout or leave it empty to inherit the server setting. The event-rate override accepts 256–4096 client events per second. Leave it empty to inherit the server default of 1024. When Realtime is selected, enter its WSS host in the existing **Base URL** field. AxonHub stores it in `settings.realtime.baseURL` while keeping the channel's HTTP Base URL.
+2. In the channel's main form, select `openai/realtime-ws` for OpenAI or `qwen/realtime-ws` for Bailian. The channel stores this independently in `settings.realtime`: `enabled`, `protocol`, `baseURL`, `path`, optional `handshakeTimeoutMs`, and optional `clientEventsPerSecond`. Set a 1000–60000 ms handshake timeout or leave it empty to inherit the server setting. The event-rate override accepts 256–4096 client events per second. Leave it empty to inherit the server default of 1024. When Realtime is selected, enter its WSS host in the existing **Base URL** field. Wivre stores it in `settings.realtime.baseURL` while keeping the channel's HTTP Base URL.
 3. For OpenAI, enter `wss://api.openai.com` or `wss://api.openai.com/v1` as the **Base URL**. Both resolve to the same upstream address. The supported models include `gpt-realtime-2.1` and `gpt-realtime-2.1-mini`.
-4. When you select Qwen Realtime without a configured address, the **Base URL** is prefilled with `wss://llm-<workspace-id>.cn-beijing.maas.aliyuncs.com`. Replace the example with the WSS address for your workspace from the Bailian console. You can append `/api-ws/v1` to the host. AxonHub connects to `/api-ws/v1/realtime`. Hosts are limited to `cn-beijing` and `ap-southeast-1` under `maas.aliyuncs.com`; preserve the console's host label, including an `llm-` prefix when present. Workspace, key and region must match. Supported models are `qwen3.8-omni-flash-realtime`, `qwen3.5-omni-plus-realtime` and `qwen3.5-omni-flash-realtime`.
+4. When you select Qwen Realtime without a configured address, the **Base URL** is prefilled with `wss://llm-<workspace-id>.cn-beijing.maas.aliyuncs.com`. Replace the example with the WSS address for your workspace from the Bailian console. You can append `/api-ws/v1` to the host. Wivre connects to `/api-ws/v1/realtime`. Hosts are limited to `cn-beijing` and `ap-southeast-1` under `maas.aliyuncs.com`; preserve the console's host label, including an `llm-` prefix when present. Workspace, key and region must match. Supported models are `qwen3.8-omni-flash-realtime`, `qwen3.5-omni-plus-realtime` and `qwen3.5-omni-flash-realtime`.
 5. Configure the channel's supported-model whitelist, mappings, model associations and API Key Profile permissions. Realtime protocol selection belongs to the channel form, not endpoint management.
 6. Configure the independent realtime price items using the current official rate and the installation's currency. Do not substitute historical text-model price codes or mix USD and CNY.
 7. Channel testing verifies an actual WebSocket handshake, configuration acknowledgement and a lightweight conversation-item acknowledgement, without starting model generation. It does not certify audio or invoices.
@@ -78,7 +80,7 @@ Selecting Realtime makes the channel exclusive to realtime requests. Its HTTP ba
 
 Realtime channel configuration is available on the existing OpenAI and Bailian channel types. xAI Subscription channels use their provider-managed endpoint and reject custom Realtime endpoint input.
 
-At handshake time, AxonHub applies the API Key profile filters, model routing policy, quota-routing policy and configured load-balancing strategy, then pins the session to one channel for its lifetime. Realtime sessions do not move between providers after the WebSocket is established.
+At handshake time, Wivre applies the API Key profile filters, model routing policy, quota-routing policy and configured load-balancing strategy, then pins the session to one channel for its lifetime. Realtime sessions do not move between providers after the WebSocket is established.
 
 Handshake failures with an upstream HTTP status are passed to the selected channel's API Key auto-disable rules. With the `priority` key strategy, disabling a matching credential lets later connections select the next enabled key. The Realtime `circuit-breaker` strategy records upstream handshake failures, failed responses and completed responses for later channel selection.
 
@@ -118,7 +120,7 @@ server:
       connections_per_minute: 20
 ```
 
-Use the existing YAML/environment configuration loader, for example `AXONHUB_SERVER_REALTIME_MAX_DURATION=15m` with the prefix used by your deployment. No separate hidden feature flag is required; the channel's explicit `settings.realtime.enabled` setting enables the capability.
+Use the existing YAML/environment configuration loader, for example `WIVRE_SERVER_REALTIME_MAX_DURATION=15m` with the prefix used by your deployment. No separate hidden feature flag is required; the channel's explicit `settings.realtime.enabled` setting enables the capability.
 
 The existing `cache.redis` configuration enables shared admission, connected lazily on the first realtime request. One same-slot Lua script atomically acquires global/project/key/channel concurrency and per-key connection-rate admission. Leases outlive the session hard deadline and expire after a crash. Unavailable Redis rejects new sessions. Without Redis, limits apply to one process only; multiple instances must share Redis and identical limits. Redis persistence and failover write-loss risk are deployment acceptance concerns.
 
@@ -138,7 +140,7 @@ map $http_upgrade $realtime_connection {
 }
 # existing server {} context
 location /v1/realtime {
-    proxy_pass http://axonhub:8090;
+    proxy_pass http://wivre:8090;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $realtime_connection;
@@ -172,7 +174,7 @@ Back up the database and channel configuration. Enable the channel's Realtime co
 - [Qwen server events](https://help.aliyun.com/zh/model-studio/server-events)
 - [Qwen3.8](https://help.aliyun.com/zh/model-studio/qwen3-8-omni-flash-realtime)
 
-Test the public WebSocket URL through the reverse proxy. An HTTP health check confirms that the AxonHub process is running, but does not verify that the proxy forwards WebSocket upgrades.
+Test the public WebSocket URL through the reverse proxy. An HTTP health check confirms that the Wivre process is running, but does not verify that the proxy forwards WebSocket upgrades.
 
 ## Reconcile uncertain usage
 

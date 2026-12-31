@@ -1,5 +1,7 @@
 # 重置监控
 
+> Community example · 社区示例。请先审查源码和权限。此示例未自动加入 Wivre 市场。参见[扩展开发指南](../../../docs/zh/extensions.md)与[签名发布](../../../docs/zh/publishing.md)。
+
 AxonHub 顶栏插件。点击右上角的活动图标，在弹窗里看 Codex、Antigravity、Claude 的额度重置和重置卡。
 
 数据来自 [AIHOT 重置监控](https://aihot.news/resets) 使用的公开接口，接入方式见 [Agent 接入 · REST API](https://aihot.news/agent?tab=api)：
@@ -40,15 +42,12 @@ node --test format.test.mjs
 
 ## 打包
 
-按 [插件目录说明](../../README.md) 安装打包器，然后在 AxonHub 仓库根目录运行：
+在 Wivre 源码仓库根目录，用 CLI 包中的工具检查受信任的示例。输出文件须是新文件。
 
 ```sh
-pack-plugin plugins/community/reset-watch -o /tmp/reset-watch.axplugin
+wivre-plugin validate ./plugins/community/reset-watch
+wivre-plugin pack ./plugins/community/reset-watch ./reset-watch.axplugin
 ```
-
-在 AxonHub 的 PR 中递增 `manifest.json` 版本。合并到 `unstable` 后，AxonHub 向 [axonhub-plugins](https://github.com/looplj/axonhub-plugins) 发送事件，由那边检出这个提交并打包发布。
-
-在本目录运行 `node --test *.test.mjs` 可执行插件测试。
 
 ## 安装
 

@@ -1,12 +1,14 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/image-generation.md)
+
 # 图像生成 API
 
 ## 概述
 
-AxonHub 通过 OpenAI 兼容的 `/v1/images/generations` 和 `/v1/images/edits` 端点支持非流式图像生成与编辑。
+Wivre 通过 OpenAI 兼容的 `/v1/images/generations` 和 `/v1/images/edits` 端点支持非流式图像生成与编辑。
 
-**注意**：目前不支持 Images SSE。请省略 `stream` 或设置为 `false`。生成 JSON、编辑 JSON 和编辑 multipart 请求中的 `stream: true` 会在执行上游请求前被明确拒绝；AxonHub 不会合成图像流式事件。`partial_images` 不会启用流式传输。
+**注意**：目前不支持 Images SSE。请省略 `stream` 或设置为 `false`。生成 JSON、编辑 JSON 和编辑 multipart 请求中的 `stream: true` 会在执行上游请求前被明确拒绝；Wivre 不会合成图像流式事件。`partial_images` 不会启用流式传输。
 
-Codex 默认使用原生 Images 端点，复用渠道 Base URL、认证、代理和显式 Images 端点覆盖配置。现有 URL 标记与路径前缀规则仍然生效；Codex 默认 Base URL 为 `https://chatgpt.com/backend-api/codex#`。Codex 的 `/models` 目录不会列出图像模型，因此 AxonHub 会单独补充原生图像模型 ID。Responses 端点不代表相同 Base URL 下存在 Images API，Fenno 和其他非 Codex 渠道也不例外。已有原生图像提供商端点继续可用，用户也可以为其他渠道显式配置 Images 端点。Images 端点不会继承自定义 Responses 的 Base URL 或路径。Images 请求不再转换为 Responses `image_generation` 工具调用。原生 `/v1/responses` 请求及其图像工具保留各自的行为。
+Codex 默认使用原生 Images 端点，复用渠道 Base URL、认证、代理和显式 Images 端点覆盖配置。现有 URL 标记与路径前缀规则仍然生效；Codex 默认 Base URL 为 `https://chatgpt.com/backend-api/codex#`。Codex 的 `/models` 目录不会列出图像模型，因此 Wivre 会单独补充原生图像模型 ID。Responses 端点不代表相同 Base URL 下存在 Images API，Fenno 和其他非 Codex 渠道也不例外。已有原生图像提供商端点继续可用，用户也可以为其他渠道显式配置 Images 端点。Images 端点不会继承自定义 Responses 的 Base URL 或路径。Images 请求不再转换为 Responses `image_generation` 工具调用。原生 `/v1/responses` 请求及其图像工具保留各自的行为。
 
 ## 原生 GIF 动图
 
@@ -39,7 +41,7 @@ GIF 仅支持生成，不支持编辑、流式、部分图像或自定义压缩�
 import requests
 import json
 
-url = "https://your-axonhub-instance/v1/images/generations"
+url = "https://gateway.example.org/v1/images/generations"
 headers = {
     "Authorization": f"Bearer {API_KEY}",
     "Content-Type": "application/json"
@@ -67,7 +69,7 @@ for image in result.get("data", []):
 ```
 
 ```typescript
-const response = await fetch("https://your-axonhub-instance/v1/images/generations", {
+const response = await fetch("https://gateway.example.org/v1/images/generations", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${API_KEY}`,
@@ -115,7 +117,7 @@ if (result.data) {
 }
 ```
 
-JSON 响应会保留上游返回的 `created`、`data[].b64_json`、`data[].url`、`data[].revised_prompt` 和 `data[].generation_id`。`generation_id` 属于各个 data 项。上游提供时，还会保留顶层 `safety_identifier`（包括 null）、`output_format`、`size`、`quality`、`background` 和图像 `usage`，包括输入与输出的图像和文本 token 明细。字段及参数支持取决于上游模型；AxonHub 不会用文本模型用量替代图像用量。
+JSON 响应会保留上游返回的 `created`、`data[].b64_json`、`data[].url`、`data[].revised_prompt` 和 `data[].generation_id`。`generation_id` 属于各个 data 项。上游提供时，还会保留顶层 `safety_identifier`（包括 null）、`output_format`、`size`、`quality`、`background` 和图像 `usage`，包括输入与输出的图像和文本 token 明细。字段及参数支持取决于上游模型；Wivre 不会用文本模型用量替代图像用量。
 
 ## 请求参数
 
@@ -125,7 +127,7 @@ JSON 响应会保留上游返回的 `created`、`data[].b64_json`、`data[].url`
 | `model` | string | 用于图像生成的模型。 | `dall-e-2` |
 | `n` | integer | 要生成的图像数量。 | 1 |
 | `quality` | string | 图像质量：`"standard"`、`"hd"`、`"high"`、`"medium"`、`"low"` 或 `"auto"`。 | `"auto"` |
-| `response_format` | string | 返回图像的格式：`"url"` 或 `"b64_json"`。对于 OpenAI 兼容渠道，未指定时 AxonHub 不发送该字段，由上游模型决定默认格式；特定提供商渠道可能使用自己的默认值。 | - |
+| `response_format` | string | 返回图像的格式：`"url"` 或 `"b64_json"`。对于 OpenAI 兼容渠道，未指定时 Wivre 不发送该字段，由上游模型决定默认格式；特定提供商渠道可能使用自己的默认值。 | - |
 | `size` | string | 生成图像的尺寸：`"256x256"`、`"512x512"` 或 `"1024x1024"`。 | `"1024x1024"` |
 | `style` | string | 生成图像的风格（仅 DALL-E 3）：`"vivid"` 或 `"natural"`。 | - |
 | `user` | string | 代表最终用户的唯一标识符。 | - |
@@ -158,7 +160,7 @@ Multipart 示例：
 ```python
 import requests
 
-url = "https://your-axonhub-instance/v1/images/edits"
+url = "https://gateway.example.org/v1/images/edits"
 headers = {
     "Authorization": f"Bearer {API_KEY}"
 }
@@ -174,7 +176,7 @@ with open("image.png", "rb") as image_file, open("mask.png", "rb") as mask_file:
         "size": "1024x1024",
         "n": 1
     }
-    
+
     response = requests.post(url, headers=headers, files=files, data=data)
     result = response.json()
 ```
@@ -190,7 +192,7 @@ with open("image.png", "rb") as image_file, open("mask.png", "rb") as mask_file:
 | `model` | string | 要使用的模型。 | `dall-e-2` |
 | `n` | integer | 要生成的图像数量。 | 1 |
 | `size` | string | 生成图像的尺寸。 | `"1024x1024"` |
-| `response_format` | string | 格式：`"url"` 或 `"b64_json"`。对于 OpenAI 兼容渠道，未指定时 AxonHub 不发送该字段，由上游模型决定默认格式；特定提供商渠道可能使用自己的默认值。发送到 JSON 上游的图像编辑会拒绝非空值，包括 Codex 编辑以及使用远程图像引用的编辑。 | - |
+| `response_format` | string | 格式：`"url"` 或 `"b64_json"`。对于 OpenAI 兼容渠道，未指定时 Wivre 不发送该字段，由上游模型决定默认格式；特定提供商渠道可能使用自己的默认值。发送到 JSON 上游的图像编辑会拒绝非空值，包括 Codex 编辑以及使用远程图像引用的编辑。 | - |
 | `user` | string | 最终用户的唯一标识符。 | - |
 | `background` | string | 背景样式：`"opaque"` 或 `"transparent"`。 | - |
 | `output_format` | string | 图像格式：`"png"`、`"webp"`、`"jpeg"`；支持的生成模型还可使用 `"gif"`。 | `"png"` |

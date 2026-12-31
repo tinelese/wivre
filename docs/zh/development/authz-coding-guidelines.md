@@ -1,3 +1,5 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/development/authz-coding-guidelines.md)
+
 # Authz 包使用规范
 
 本文档定义了 `internal/authz` 包的使用规范，用于实施 Ent Privacy 权限治理方案。

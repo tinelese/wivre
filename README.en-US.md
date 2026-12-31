@@ -1,17 +1,5 @@
 # Wivre
 
-[中文](https://github.com/tinelese/wivre/blob/main/README.md) · [日本語](https://github.com/tinelese/wivre/blob/main/README.ja-JP.md) · [Build and test](https://github.com/tinelese/wivre/blob/main/BUILDING.md) · [Plugin API](https://github.com/tinelese/wivre/blob/main/docs/en/development/plugins.md)
+[English overview](README.md) · [User guide](docs/en/index.md) · [Downloads](https://github.com/tinelese/wivre/releases)
 
-Wivre is an AI gateway for desktop and Android. Desktop, Android and browser share the management workspace. Choose a local gateway or connect to an HTTPS server. Sign in to GitHub for the [Beta26 packages](https://github.com/tinelese/wivre/actions/runs/52864680220). Use the debug APK for Android evaluation. Debug builds keep app data separate across versions. Stop the old local gateway from its notification before starting the new one. Release APKs are unsigned. [Screenshots](WIVRE-DESIGN.md) · [SHA-256](docs/beta26/SHA256SUMS) · [Verification](PREVIEW.md)
-
-**Back up the program, data directory, configuration and external objects before upgrading. Try the first start on a copy. Beta26 converts Wivre history and rejects AxonHub databases. Use a separate pre-upgrade snapshot to [roll back](RECOVERY.md).**
-
-1. Use the Windows installer or extract the portable ZIP and open `Wivre.exe`. On macOS, extract the universal `Wivre.app`. On Linux, open Wivre from the application menu or run `wivre-desktop`. Launch a local gateway on `127.0.0.1:18090` or connect to an existing HTTPS management root such as `https://gateway.example.org/team/`.
-2. Alternatively, run `WIVRE_SERVER_HOST=127.0.0.1 WIVRE_SERVER_PORT=8090 /path/to/wivre` from an empty directory and open `http://127.0.0.1:8090/`. Complete owner setup before exposing a remote endpoint. Set the bind address explicitly. The standalone server otherwise defaults to all interfaces.
-3. Add a provider in Channels. Check the model and routing, then generate a project key for the client. Provider credentials stay in Channels.
-4. From Dashboard, open **Connect a client**. The API URL includes the deployment subpath. The Codex and Claude Code snippets refer to `WIVRE_API_KEY`. Review changes before applying them yourself. Verify the model supports the chosen protocol.
-5. Send a small test in Workbench and review its attempts in Requests. Real providers may charge for tests. Android shares the full management workspace with desktop. It can start a foreground gateway on the device or connect to a remote gateway over HTTPS. Local data stays in the app-private directory and remote data stays on the server.
-
-See [recovery instructions](https://github.com/tinelese/wivre/blob/main/RECOVERY.md), [build instructions](https://github.com/tinelese/wivre/blob/main/BUILDING.md), [storage and backup guide](https://github.com/tinelese/wivre/blob/main/STORAGE.md), [plugin examples](https://github.com/tinelese/wivre/blob/main/plugins/README.md), and [validation notes](https://github.com/tinelese/wivre/blob/main/WIVRE-STATUS.md). The signed catalog travels with the gateway and has a stated expiry. No public release or production migration is implied.
-
-Wivre is independently maintained from an AxonHub snapshot at `6a11623f8f9b77339b3a3f7154dc701bec9448fe`. See [NOTICE](https://github.com/tinelese/wivre/blob/main/NOTICE), [LICENSE](https://github.com/tinelese/wivre/blob/main/LICENSE), [frontend/NOTICE](https://github.com/tinelese/wivre/blob/main/frontend/NOTICE), [llm/LICENSE](https://github.com/tinelese/wivre/blob/main/llm/LICENSE), [llm/COPYING](https://github.com/tinelese/wivre/blob/main/llm/COPYING) and [llm/bedrock/NOTICE](https://github.com/tinelese/wivre/blob/main/llm/bedrock/NOTICE). Brand artwork was supplied separately.
+[Desktop and Android](docs/en/install.md) · [Command line](docs/en/cli.md) · [Docker and Kubernetes](docs/en/deploy.md) · [Extension development](docs/en/extensions.md) · [Recovery](docs/en/operations.md)

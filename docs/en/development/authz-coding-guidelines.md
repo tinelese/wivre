@@ -1,3 +1,5 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/development/authz-coding-guidelines.md)
+
 # Authz Package Usage Guidelines
 
 This document defines the usage guidelines for the `internal/authz` package, which implements the Ent Privacy permission governance solution.

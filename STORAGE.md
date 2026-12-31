@@ -1,4 +1,18 @@
-# 存储偏好与安全迁移
+# Wivre storage and migration
+
+[Backup and recovery](docs/en/operations.md) · [简体中文](docs/zh/operations.md) · [Version boundaries](WIVRE-STATUS.md)
+
+**Start with a copy.** A Wivre gateway may upgrade its own historical records on first open. It refuses an AxonHub database. Use one SQLite writer, keep the matching configuration and external objects, and preserve an untouched pre-upgrade snapshot.
+
+In **Storage & cleanup**, set capture and retention separately from compression. Balanced is a starting point. Compare new writes under your workload before changing it. Reusable SQLite pages count toward the file and may not shrink after cleanup. The [offline copy tool](scripts/wivre/storage-copy.py) is for an isolated Linux copy with libzstd. It does not migrate a foreign database.
+
+## Interpreting the measurements
+
+A [412-turn synthetic screen-heavy replay](https://github.com/tinelese/wivre/actions/runs/52864685903) compared Beta 25 and Beta 26. Reusing verified image history reduced upstream JSON from 6,847,797,172 to 25,353,147 bytes. Median first output changed from 2,496 to 1,107 ms. These are separate metrics.
+
+[A separate client comparison](https://github.com/tinelese/wivre/actions/runs/52864691147) used the same gateway on both sides and a client capable of continuation. It measures client-to-gateway traffic. The two ratios cannot be multiplied. Neither experiment predicts cache hits or response times on a paid provider.
+
+## 技术记录与可重复实验
 
 ## Beta26 的数据库边界
 

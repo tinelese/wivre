@@ -1,3 +1,5 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/responses-performance.md)
+
 # Responses latency and compatibility
 
 [Unified conversation history (experimental)](unified-conversation-history.md)
@@ -64,7 +66,7 @@ server:
 ## Codex relay metadata compatibility
 
 Some Responses relays reject newer Codex
-`internal_chat_message_metadata_passthrough` fields. AxonHub only removes this
+`internal_chat_message_metadata_passthrough` fields. Wivre only removes this
 internal metadata after an upstream HTTP or pre-output streaming 400 explicitly identifies it as an
 unknown or unsupported parameter. Message content, tools, encrypted compaction
 history and the prompt cache key remain unchanged. The normal retry budget still
@@ -93,7 +95,7 @@ retain the per-request guarded recovery described below.
 
 ## Native compaction source retention
 
-Before returning a native compaction checkpoint, AxonHub saves its complete source
+Before returning a native compaction checkpoint, Wivre saves its complete source
 history, encrypted and bound to the API key, project and native checkpoint. This
 allows later recovery without depending on request-log retention. Source history
 has a 64 MiB limit; its compressed, Base64-encoded storage uses a separate size
@@ -146,7 +148,7 @@ The complete relay error `invalid encrypted summary` (optionally followed by `(r
 ### Portable agent messages
 
 For authenticated Codex requests, the dedicated `message` parameter of `agents` and
-`collaboration` messaging tools uses gateway encryption. AxonHub requests that parameter
+`collaboration` messaging tools uses gateway encryption. Wivre requests that parameter
 as plaintext, then seals the exact returned text with AES-GCM before delivering the tool
 call to the client. Argument fragments are withheld until the complete sealed call is ready.
 Receiving agent messages and replayed sender calls are opened before upstream execution,
@@ -170,8 +172,8 @@ The SQLite maintenance command defaults to read-only validation and opens no ser
 migrations. Run the native binary on the database's host OS, after reviewing the private bundle:
 
 ```sh
-axonhub agent-recovery --database axonhub.db --file recovery.encrypted.json
-axonhub agent-recovery --database axonhub.db --file recovery.encrypted.json --apply
+wivre agent-recovery --database wivre.db --file recovery.encrypted.json
+wivre agent-recovery --database wivre.db --file recovery.encrypted.json --apply
 ```
 
 An import authenticates the bundle for the existing installation and API-key owner, then adds
@@ -244,7 +246,7 @@ Hosted Test CI runs focused race tests and publishes `responses-cache-benchmarks
 
 With a channel's remote-compaction policy set to `local_bridge`, previously
 remote-compacted conversations can be reconstructed from retained source
-requests. If a source contains an older native compaction, AxonHub first tries
+requests. If a source contains an older native compaction, Wivre first tries
 that source with the checkpoint intact. It only restores the ancestor after an
 explicit, matched rejection before summary output starts. Locally sealed ancestors
 are authenticated and expanded before sending. It does not remove opaque compaction items;

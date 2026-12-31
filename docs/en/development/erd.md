@@ -1,8 +1,10 @@
-# AxonHub Entity Relationship Diagram (ERD)
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/development/erd.md)
+
+# Wivre Entity Relationship Diagram (ERD)
 
 ## Purpose
 
-This document gives a compact view of AxonHub's data domains and core relationships. It intentionally omits field inventories, database types, defaults, and indexes. The Ent schemas under `internal/ent/schema/` are the source of truth for those implementation details.
+This document gives a compact view of Wivre's data domains and core relationships. It intentionally omits field inventories, database types, defaults, and indexes. The Ent schemas under `internal/ent/schema/` are the source of truth for those implementation details.
 
 ## Domain Overview
 

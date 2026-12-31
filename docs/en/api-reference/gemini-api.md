@@ -1,19 +1,14 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/gemini-api.md)
+
 # Gemini API Reference
 
 ## Overview
 
-AxonHub provides native support for the Gemini API, enabling access to Gemini's powerful multi-modal capabilities. You can use the Gemini SDK to access not only Gemini models but also OpenAI, Anthropic, and other supported models.
+Wivre provides native support for the Gemini API, enabling access to Gemini's powerful multi-modal capabilities. You can use the Gemini SDK to access not only Gemini models but also OpenAI, Anthropic, and other supported models.
 
 GenerateContent requests also accept `system_instruction`, `inline_data`, and `mime_type` as aliases for `systemInstruction`, `inlineData`, and `mimeType`. When both spellings supply values, the camelCase value takes precedence. Gemini output continues to use the standard camelCase field names.
 
-For [Gemini Helium](https://docs.cloud.google.com/gemini/platform/models/gemini/helium), AxonHub sends a thinking level of `minimal`, `low`, `medium`, `high` or `xhigh`. A fixed token budget is mapped to a supported level. A dynamic budget of `-1` leaves the choice to the model.
-
-## Key Benefits
-
-- **API Interoperability**: Use Gemini API to call OpenAI, Anthropic, and other supported models
-- **Zero Code Changes**: Continue using your existing Gemini client SDK without modification
-- **Automatic Translation**: AxonHub automatically converts between API formats when needed
-- **Multi-modal Support**: Access text and image capabilities through the Gemini API format
+For [Gemini Helium](https://docs.cloud.google.com/gemini/platform/models/gemini/helium), Wivre sends a thinking level of `minimal`, `low`, `medium`, `high` or `xhigh`. A fixed token budget is mapped to a supported level. A dynamic budget of `-1` leaves the choice to the model.
 
 ## Vertex AI channel credentials
 
@@ -22,7 +17,7 @@ A **Gemini Vertex AI** channel can hold multiple credentials of both types:
 - **API key (Express mode)**: enter the API key, its Google Cloud project ID or project number, and a location such as `global` or `us-central1`.
 - **Service account JSON**: paste a JSON key created for a Google Cloud service account, or choose a local JSON file. The browser reads the file and submits its contents as a string. The project is prefilled from `project_id` and can be edited to use another project the service account can access. Choose the location separately.
 
-Grant the service account permission to invoke Vertex AI in the target project, for example `roles/aiplatform.user`, and enable the Vertex AI API in that project. AxonHub exchanges the signed service account assertion at Google's OAuth endpoint using the `cloud-platform` scope and refreshes access tokens automatically through the channel's configured proxy. Application Default Credentials and other JSON credential types are not accepted.
+Grant the service account permission to invoke Vertex AI in the target project, for example `roles/aiplatform.user`, and enable the Vertex AI API in that project. Wivre exchanges the signed service account assertion at Google's OAuth endpoint using the `cloud-platform` scope and refreshes access tokens automatically through the channel's configured proxy. Application Default Credentials and other JSON credential types are not accepted.
 
 Add, edit, delete, test, disable, or re-enable each credential individually in channel credential management. API keys and service accounts participate in the same credential selection strategy. Each request uses the selected credential's project and location together with its authentication. Service account entries retain their identity when only JSON formatting, project, or location changes; replacing the account or signing key creates a new credential identity.
 
@@ -33,11 +28,11 @@ Add, edit, delete, test, disable, or re-enable each credential individually in c
 Reuse a **Gemini** (`gemini`) or **Gemini Vertex AI** (`gemini_vertex`) channel. Add a custom endpoint with API format **Gemini (Interactions)** (`gemini/interactions`). Existing default endpoints remain unchanged. To route OpenAI or Anthropic clients through this endpoint, select `gemini/interactions` for the target models in the channel's model protocol settings.
 
 - For Gemini API, use `https://generativelanguage.googleapis.com` and a Gemini API key. Leave the path blank to use `/v1beta/interactions`.
-- For Vertex AI, use `https://aiplatform.googleapis.com/v1`, bind the project and `global` location to the channel credential, and leave the path blank. AxonHub constructs `/v1beta1/projects/{project}/locations/global/interactions` for the selected credential. Interactions supports `global`, `us`, and `eu`, subject to model availability.
+- For Vertex AI, use `https://aiplatform.googleapis.com/v1`, bind the project and `global` location to the channel credential, and leave the path blank. Wivre constructs `/v1beta1/projects/{project}/locations/global/interactions` for the selected credential. Interactions supports `global`, `us`, and `eu`, subject to model availability.
 
-Clients such as Pi can also use `POST /v1beta/interactions:createPerUserQuota` or `POST /gemini/v1beta/interactions:createPerUserQuota`. Both aliases use the same AxonHub API key, quota policy and configured Interactions endpoint. The suffix does not change upstream billing.
+Clients such as Pi can also use `POST /v1beta/interactions:createPerUserQuota` or `POST /gemini/v1beta/interactions:createPerUserQuota`. Both aliases use the same Wivre API key, quota policy and configured Interactions endpoint. The suffix does not change upstream billing.
 
-Send one of the following JSON bodies to `POST /v1beta/interactions` or `POST /gemini/v1beta/interactions` with your AxonHub API key.
+Send one of the following JSON bodies to `POST /v1beta/interactions` or `POST /gemini/v1beta/interactions` with your Wivre API key.
 
 ```json
 {"model":"gemini-3.8-flash","store":false,"input":"Describe the Moon in one sentence."}
@@ -53,7 +48,7 @@ Send one of the following JSON bodies to `POST /v1beta/interactions` or `POST /g
 
 Set `stream: true` for chat SSE. For multiple turns, resend the full history of `user_input`, `model_output`, `thought`, `function_call`, and `function_result` steps in `input` with signatures and call IDs intact. Use `generation_config.tool_choice` to specify a calling mode or restrict the available functions. This implementation excludes `previous_interaction_id`, agents, built-in tools, masked image edits, and media streaming.
 
-Videos are asynchronous. Poll `GET /v1beta/interactions/{id}` using the returned `id` until `status` is `completed` or `failed`. Find the video in `steps[].content[]`. Use `DELETE /v1beta/interactions/{id}` to delete a task. Only video jobs support polling and deletion. Chat and image generation disable Google's conversation storage. Local request logging follows AxonHub's storage settings.
+Videos are asynchronous. Poll `GET /v1beta/interactions/{id}` using the returned `id` until `status` is `completed` or `failed`. Find the video in `steps[].content[]`. Use `DELETE /v1beta/interactions/{id}` to delete a task. Only video jobs support polling and deletion. Chat and image generation disable Google's conversation storage. Local request logging follows Wivre's storage settings.
 
 **Endpoints:**
 - `POST /gemini/v1beta/models/{model}:generateContent` - Text and multi-modal content generation
@@ -68,10 +63,10 @@ import (
     "google.golang.org/genai"
 )
 
-// Create Gemini client with AxonHub configuration
+// Create Gemini client with Wivre configuration
 ctx := context.Background()
 client, err := genai.NewClient(ctx, &genai.ClientConfig{
-    APIKey:  "your-axonhub-api-key",
+    APIKey:  "YOUR_WIVRE_PROJECT_KEY",
     Backend: genai.Backend(genai.APIBackendUnspecified), // Use default backend
     HTTPOptions: genai.HTTPOptions{
 			BaseURL: "http://localhost:8090/gemini",
@@ -144,7 +139,7 @@ if len(response2.Candidates) > 0 {
 
 ## API Translation Capabilities
 
-AxonHub automatically translates between API formats, enabling powerful scenarios:
+Wivre automatically translates between API formats, enabling powerful scenarios:
 
 ### Use Gemini SDK with OpenAI Models
 ```go
@@ -168,7 +163,7 @@ if len(response.Candidates) > 0 &&
     text := response.Candidates[0].Content.Parts[0].Text
     fmt.Println(*text)
 }
-// AxonHub automatically translates Gemini format → OpenAI format
+// Wivre automatically translates Gemini format → OpenAI format
 ```
 
 ### Use Gemini SDK with Anthropic Models
@@ -193,7 +188,7 @@ if len(response.Candidates) > 0 &&
     text := response.Candidates[0].Content.Parts[0].Text
     fmt.Println(*text)
 }
-// AxonHub automatically translates Gemini format → Anthropic format
+// Wivre automatically translates Gemini format → Anthropic format
 ```
 
 ## Authentication
@@ -202,7 +197,7 @@ The Gemini API format uses the following authentication:
 
 - **Header**: `X-Goog-API-Key: <your-api-key>`
 
-The API keys are managed through AxonHub's API Key management system and provide the same permissions regardless of which API format you use.
+The API keys are managed through Wivre's API Key management system and provide the same permissions regardless of which API format you use.
 
 ## Streaming Support
 
@@ -214,7 +209,7 @@ Gemini format error responses follow the standard Gemini API error format.
 
 ## Tool Support
 
-AxonHub supports **function tools** (custom function calling) through the Gemini API format. However, provider-specific tools are **not supported**:
+Wivre supports **function tools** (custom function calling) through the Gemini API format. However, provider-specific tools are **not supported**:
 
 | Tool Type | Support Status | Notes |
 | --------- | -------------- | ----- |
@@ -224,7 +219,7 @@ AxonHub supports **function tools** (custom function calling) through the Gemini
 | **File Search** | ❌ Not Supported | Provider-specific |
 | **Computer Use** | ❌ Not Supported | Anthropic-specific |
 
-> **Note**: Only generic function tools that can be translated across providers are supported. Provider-specific tools require direct access to the provider's infrastructure and cannot be proxied through AxonHub.
+> **Note**: Only generic function tools that can be translated across providers are supported. Provider-specific tools require direct access to the provider's infrastructure and cannot be proxied through Wivre.
 
 ## Best Practices
 
@@ -236,7 +231,7 @@ AxonHub supports **function tools** (custom function calling) through the Gemini
 
 ## Migration Guide
 
-### From Gemini to AxonHub
+### From Gemini to Wivre
 ```go
 // Before: Direct Gemini
 ctx := context.Background()
@@ -244,10 +239,10 @@ client, err := genai.NewClient(ctx, &genai.ClientConfig{
     APIKey: "gemini-api-key",
 })
 
-// After: AxonHub with Gemini API
+// After: Wivre with Gemini API
 ctx := context.Background()
 client, err := genai.NewClient(ctx, &genai.ClientConfig{
-    APIKey: "your-axonhub-api-key",
+    APIKey: "YOUR_WIVRE_PROJECT_KEY",
     HTTPOptions: genai.HTTPOptions{
         BaseURL: "http://localhost:8090/gemini",
     },
@@ -255,4 +250,4 @@ client, err := genai.NewClient(ctx, &genai.ClientConfig{
 // Your existing code continues to work!
 ```
 
-A Gemini HTTP 403 whose structured error reports `CachedContent not found` is treated as a request-specific cache failure. AxonHub returns that failure without switching channels or evaluating automatic key-disable/model-circuit-breaker rules. Other authorization failures retain their existing handling. This does not create or recreate upstream cache resources.
+A Gemini HTTP 403 whose structured error reports `CachedContent not found` is treated as a request-specific cache failure. Wivre returns that failure without switching channels or evaluating automatic key-disable/model-circuit-breaker rules. Other authorization failures retain their existing handling. This does not create or recreate upstream cache resources.

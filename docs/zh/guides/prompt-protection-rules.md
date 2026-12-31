@@ -1,6 +1,8 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/guides/prompt-protection-rules.md)
+
 # 提示保护规则
 
-AxonHub 提供基于正则表达式的提示保护系统，允许您在 API 请求发送到 AI 提供商之前，对敏感内容进行脱敏或拒绝处理。
+Wivre 提供基于正则表达式的提示保护系统，允许您在 API 请求发送到 AI 提供商之前，对敏感内容进行脱敏或拒绝处理。
 
 ## 概述
 

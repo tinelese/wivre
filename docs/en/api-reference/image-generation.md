@@ -1,12 +1,14 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/image-generation.md)
+
 # Image Generation API
 
 ## Overview
 
-AxonHub supports non-streaming image generation and editing via the OpenAI-compatible `/v1/images/generations` and `/v1/images/edits` endpoints.
+Wivre supports non-streaming image generation and editing via the OpenAI-compatible `/v1/images/generations` and `/v1/images/edits` endpoints.
 
-**Note**: Images SSE is not currently supported. Omit `stream` or set it to `false`. Generation JSON, edit JSON, and edit multipart requests with `stream: true` are explicitly rejected before upstream execution; AxonHub does not synthesize image streaming events. `partial_images` does not enable streaming.
+**Note**: Images SSE is not currently supported. Omit `stream` or set it to `false`. Generation JSON, edit JSON, and edit multipart requests with `stream: true` are explicitly rejected before upstream execution; Wivre does not synthesize image streaming events. `partial_images` does not enable streaming.
 
-Codex uses native Images endpoints by default, reusing the channel's Base URL, authentication, proxy, and explicit Images endpoint overrides. Existing URL markers and path-prefix rules still apply; the default Codex Base URL is `https://chatgpt.com/backend-api/codex#`. The Codex `/models` catalog does not list image models, so AxonHub supplements the native image model IDs separately. Responses endpoints do not imply an Images API at the same Base URL, including on Fenno and other non-Codex channels. Existing native image provider endpoints remain available, and users can explicitly configure Images endpoints on other channels. Images endpoints do not inherit custom Responses Base URLs or paths. Images requests are no longer converted to Responses `image_generation` tool calls. Native `/v1/responses` requests and their image tools retain their own behavior.
+Codex uses native Images endpoints by default, reusing the channel's Base URL, authentication, proxy, and explicit Images endpoint overrides. Existing URL markers and path-prefix rules still apply; the default Codex Base URL is `https://chatgpt.com/backend-api/codex#`. The Codex `/models` catalog does not list image models, so Wivre supplements the native image model IDs separately. Responses endpoints do not imply an Images API at the same Base URL, including on Fenno and other non-Codex channels. Existing native image provider endpoints remain available, and users can explicitly configure Images endpoints on other channels. Images endpoints do not inherit custom Responses Base URLs or paths. Images requests are no longer converted to Responses `image_generation` tool calls. Native `/v1/responses` requests and their image tools retain their own behavior.
 
 ## Native animated GIF output
 
@@ -39,7 +41,7 @@ To generate images, send a request to the `/v1/images/generations` endpoint.
 import requests
 import json
 
-url = "https://your-axonhub-instance/v1/images/generations"
+url = "https://gateway.example.org/v1/images/generations"
 headers = {
     "Authorization": f"Bearer {API_KEY}",
     "Content-Type": "application/json"
@@ -67,7 +69,7 @@ for image in result.get("data", []):
 ```
 
 ```typescript
-const response = await fetch("https://your-axonhub-instance/v1/images/generations", {
+const response = await fetch("https://gateway.example.org/v1/images/generations", {
   method: "POST",
   headers: {
     Authorization: `Bearer ${API_KEY}`,
@@ -115,7 +117,7 @@ if (result.data) {
 }
 ```
 
-The JSON response preserves upstream `created`, `data[].b64_json`, `data[].url`, `data[].revised_prompt`, and `data[].generation_id` when returned. `generation_id` belongs to each data item. Top-level `safety_identifier` (including null), `output_format`, `size`, `quality`, `background`, and image `usage` are preserved when supplied, including input/output token details for image and text tokens. Fields and parameter support depend on the upstream model; AxonHub does not substitute text-model usage for image usage.
+The JSON response preserves upstream `created`, `data[].b64_json`, `data[].url`, `data[].revised_prompt`, and `data[].generation_id` when returned. `generation_id` belongs to each data item. Top-level `safety_identifier` (including null), `output_format`, `size`, `quality`, `background`, and image `usage` are preserved when supplied, including input/output token details for image and text tokens. Fields and parameter support depend on the upstream model; Wivre does not substitute text-model usage for image usage.
 
 ## Request Parameters
 
@@ -125,7 +127,7 @@ The JSON response preserves upstream `created`, `data[].b64_json`, `data[].url`,
 | `model` | string | The model to use for image generation. | `dall-e-2` |
 | `n` | integer | The number of images to generate. | 1 |
 | `quality` | string | The quality of the image: `"standard"`, `"hd"`, `"high"`, `"medium"`, `"low"`, or `"auto"`. | `"auto"` |
-| `response_format` | string | The format in which to return the images: `"url"` or `"b64_json"`. For OpenAI-compatible channels, if omitted, AxonHub leaves the field out and the upstream model determines the default; provider-specific channels may apply their own defaults. | - |
+| `response_format` | string | The format in which to return the images: `"url"` or `"b64_json"`. For OpenAI-compatible channels, if omitted, Wivre leaves the field out and the upstream model determines the default; provider-specific channels may apply their own defaults. | - |
 | `size` | string | The size of the generated images: `"256x256"`, `"512x512"`, or `"1024x1024"`. | `"1024x1024"` |
 | `style` | string | The style of the generated images (DALL-E 3 only): `"vivid"` or `"natural"`. | - |
 | `user` | string | A unique identifier representing your end-user. | - |
@@ -159,7 +161,7 @@ Multipart example:
 ```python
 import requests
 
-url = "https://your-axonhub-instance/v1/images/edits"
+url = "https://gateway.example.org/v1/images/edits"
 headers = {
     "Authorization": f"Bearer {API_KEY}"
 }
@@ -175,7 +177,7 @@ with open("image.png", "rb") as image_file, open("mask.png", "rb") as mask_file:
         "size": "1024x1024",
         "n": 1
     }
-    
+
     response = requests.post(url, headers=headers, files=files, data=data)
     result = response.json()
 ```
@@ -191,7 +193,7 @@ with open("image.png", "rb") as image_file, open("mask.png", "rb") as mask_file:
 | `model` | string | The model to use. | `dall-e-2` |
 | `n` | integer | The number of images to generate. | 1 |
 | `size` | string | The size of the generated images. | `"1024x1024"` |
-| `response_format` | string | The format: `"url"` or `"b64_json"`. For OpenAI-compatible channels, if omitted, AxonHub leaves the field out and the upstream model determines the default; provider-specific channels may apply their own defaults. Image edits sent to a JSON upstream reject a non-empty value, including Codex edits and edits with remote image references. | - |
+| `response_format` | string | The format: `"url"` or `"b64_json"`. For OpenAI-compatible channels, if omitted, Wivre leaves the field out and the upstream model determines the default; provider-specific channels may apply their own defaults. Image edits sent to a JSON upstream reject a non-empty value, including Codex edits and edits with remote image references. | - |
 | `user` | string | A unique identifier for your end-user. | - |
 | `background` | string | Background style: `"opaque"` or `"transparent"`. | - |
 | `output_format` | string | Image format: `"png"`, `"webp"`, `"jpeg"`, or `"gif"` for supported generation models. | `"png"` |

@@ -1,14 +1,16 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/getting-started/request-processing.md)
+
 # Request Processing Guide
 
-This guide explains the main steps a request goes through in AxonHub. Its goal is to give you a simple and accurate mental model.
+This guide explains the main steps a request goes through in Wivre. Its goal is to give you a simple and accurate mental model.
 
 ## One-Sentence Summary
 
-AxonHub converts the request into a unified format, selects a channel based on configuration, and converts the result back into the format the client expects.
+Wivre converts the request into a unified format, selects a channel based on configuration, and converts the result back into the format the client expects.
 
 ## Core Concept: Three Layers of Model Settings
 
-AxonHub has three places that affect model names:
+Wivre has three places that affect model names:
 
 | Layer | Configuration Location | Purpose | Simple Analogy |
 |-------|------------------------|---------|----------------|
@@ -48,11 +50,11 @@ server:
   llm_stream_request_timeout: 1800s
 ```
 
-`llm_stream_idle_timeout` limits inactivity on streaming upstream requests. It starts when the upstream request begins and resets whenever upstream bytes arrive, including upstream heartbeats; gateway-generated pings do not reset it. The idle timer pauses while the gateway is not reading upstream data, so downstream processing and slow clients do not count as upstream inactivity. `llm_request_timeout` limits the total duration of non-streaming LLM requests. `llm_stream_request_timeout` separately limits the total duration of streaming LLM requests. The first applicable deadline to expire wins. Set any value to `0` to disable that limit; disabling the total timeout leaves the idle timeout active. With the total timeout disabled, individual downstream writes still have a 30-second deadline to release resources held by stalled clients. Restart AxonHub after changing these settings. Existing `llm_request_timeout` overrides now apply only to non-streaming requests; set `llm_stream_request_timeout` explicitly to customize streaming totals.
+`llm_stream_idle_timeout` limits inactivity on streaming upstream requests. It starts when the upstream request begins and resets whenever upstream bytes arrive, including upstream heartbeats; gateway-generated pings do not reset it. The idle timer pauses while the gateway is not reading upstream data, so downstream processing and slow clients do not count as upstream inactivity. `llm_request_timeout` limits the total duration of non-streaming LLM requests. `llm_stream_request_timeout` separately limits the total duration of streaming LLM requests. The first applicable deadline to expire wins. Set any value to `0` to disable that limit; disabling the total timeout leaves the idle timeout active. With the total timeout disabled, individual downstream writes still have a 30-second deadline to release resources held by stalled clients. Restart Wivre after changing these settings. Existing `llm_request_timeout` overrides now apply only to non-streaming requests; set `llm_stream_request_timeout` explicitly to customize streaming totals.
 
 ### 1. Protocol Transform
 
-AxonHub supports multiple API formats, such as OpenAI, Anthropic, and Gemini. It first converts them into one internal format.
+Wivre supports multiple API formats, such as OpenAI, Anthropic, and Gemini. It first converts them into one internal format.
 
 ### 2. Permission Check
 
@@ -89,13 +91,13 @@ Developer rules select only a channel or channel tags. The concrete upstream mod
 
 ### 5. Content Processing
 
-Before sending the request upstream, AxonHub may also apply:
+Before sending the request upstream, Wivre may also apply:
 - prompt injection
 - prompt protection
 
 ### 6. Load Balancing
 
-If there are multiple candidate channels, AxonHub decides which one to try first.
+If there are multiple candidate channels, Wivre decides which one to try first.
 
 Common factors include:
 - channel weight
@@ -104,7 +106,7 @@ Common factors include:
 
 ### 7. Request Rewrite
 
-At the channel layer, AxonHub can further rewrite the upstream model name and request parameters.
+At the channel layer, Wivre can further rewrite the upstream model name and request parameters.
 
 ### 8. Call Upstream
 
@@ -112,7 +114,7 @@ The system sends the request to the selected AI provider.
 
 ### 9. Retry on Failure
 
-If the upstream call fails, AxonHub may retry or switch to the next candidate channel.
+If the upstream call fails, Wivre may retry or switch to the next candidate channel.
 
 ### 10. Response Transform
 

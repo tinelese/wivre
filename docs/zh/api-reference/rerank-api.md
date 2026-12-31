@@ -1,14 +1,10 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/rerank-api.md)
+
 # 重排序 API 参考
 
 ## 概述
 
-AxonHub 通过 Jina AI 重排序 API 支持文档重排序，允许您根据与查询的相关性重新排列文档。这对于改善搜索结果、RAG（检索增强生成）管道以及其他需要按相关性对文档进行排序的应用程序非常有用。
-
-## 核心优势
-
-- **提升搜索质量**：重新排序搜索结果，使最相关的文档排在前面
-- **增强 RAG**：优化检索增强生成的文档选择
-- **灵活集成**：兼容 Jina AI 重排序格式
+Wivre 通过 Jina AI 重排序 API 支持文档重排序，允许您根据与查询的相关性重新排列文档。这对于改善搜索结果、RAG（检索增强生成）管道以及其他需要按相关性对文档进行排序的应用程序非常有用。
 
 ## 支持的端点
 
@@ -89,7 +85,7 @@ import requests
 response = requests.post(
     "http://localhost:8090/v1/rerank",
     headers={
-        "Authorization": "Bearer your-axonhub-api-key",
+        "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
         "Content-Type": "application/json"
     },
     json={
@@ -118,7 +114,7 @@ import requests
 response = requests.post(
     "http://localhost:8090/jina/v1/rerank",
     headers={
-        "Authorization": "Bearer your-axonhub-api-key",
+        "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
         "Content-Type": "application/json"
     },
     json={
@@ -195,7 +191,7 @@ func main() {
         "http://localhost:8090/v1/rerank",
         bytes.NewBuffer(jsonData),
     )
-    httpReq.Header.Set("Authorization", "Bearer your-axonhub-api-key")
+    httpReq.Header.Set("Authorization", "Bearer YOUR_WIVRE_PROJECT_KEY")
     httpReq.Header.Set("Content-Type", "application/json")
     httpReq.Header.Set("AH-Trace-Id", "trace-example-123")
     httpReq.Header.Set("AH-Thread-Id", "thread-example-abc")

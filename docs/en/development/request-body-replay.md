@@ -1,3 +1,5 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/development/request-body-replay.md)
+
 # Request Body Storage Replay
 
 [中文](../../zh/development/request-body-replay.md)

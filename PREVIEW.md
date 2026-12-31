@@ -1,4 +1,17 @@
-# Wivre preview and recovery
+# Wivre preview archive
+
+[Get the current beta](https://github.com/tinelese/wivre/releases) · [Choose a package](docs/en/install.md) · [Verify a backup](RECOVERY.md) · [简体中文](docs/zh/index.md)
+
+Each prerelease lists its own archives, signing status and SHA-256 manifest. CLI archives include both executables and an embedded console. Use [GHCR](docs/en/deploy.md) for a container deployment. See [verification scope](WIVRE-STATUS.md) for platform limits.
+
+## Historical evidence
+
+[Beta 26](docs/beta26/verification.json) · [Checksums](docs/beta26/SHA256SUMS) · [Storage and latency](STORAGE.md)
+
+Older GitHub Actions artifacts have limited retention. Their names, original checksums and links below are preserved for provenance. Use current release assets for a new installation.
+
+<details>
+<summary>Beta 9 through Beta 26 · historical run notes</summary>
 
 ## Beta26 candidate
 
@@ -202,3 +215,5 @@ The release is a preview. Real provider billing, Android manufacturer behavior a
 ## Offline bundle
 
 The maintainer also saves an offline bundle named `Wivre-1.0.0-beta9-b89579796d-offline.zip`. Its top-level `Wivre-Delivery/SHA256SUMS` covers package files, screenshots and test evidence. The ZIP checksum is kept in a separate `.zip.sha256` file. The retained copy is on the VPS, not in this repository.
+
+</details>

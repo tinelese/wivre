@@ -1,8 +1,6 @@
-# 插件
+# Wivre 扩展 API
 
----
-
-Wivre 插件是一个 `.axplugin` 压缩包。Owner 在「插件」页（`/plugins`）上传，按 manifest 的子集授权，然后启用。本文描述发布前修订的目标契约；钩子签名、注册和返回值已同步到运行时及示例脚本，见 [实现状态](../../solutions/plugin-system/README.md#9-任务管理)。pluginApiVersion 保持 1。
+首次开发请从[创建扩展](../extensions.md)开始。[查询供应商配额](../quota.md)和[签名与分发](../publishing.md)分别介绍余额查询与发布流程。本文适用于 `pluginApiVersion` 1。所有者审核包及其申请的权限后，按需授权并启用。
 
 ## 插件能做什么
 
@@ -178,7 +176,7 @@ go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.axplugin
 ```
 
 1. 安装并启用插件。渠道必须启用，协议、HTTPS 基址和可用凭据类型必须与预设匹配。尾部斜杠可省略。插件声明只适用于 `openai` 和 `anthropic` 通用协议，包括 OpenAI Responses。已有内置配额采集器可独立工作。
-2. 在「设置 → 供应商配额」或已启用的顶部配额菜单中核对插件、渠道、账号序号及目标地址。直接登录且具备相应设置、渠道与插件读取权限的用户点击查询后，网关才用对应账号请求一次。插件和浏览器不会获得该次请求的凭据或原始响应。更改渠道或替换插件后，请刷新来源列表。
+2. 在「设置 → 供应商配额」或已启用的顶部配额菜单中核对插件、渠道、账号序号及目标地址。查看列表需直接登录，并具备 `read_settings`、`read_channels` 和 `read_plugins`。点击查询还需要 `write_channels`，网关会用对应账号请求一次。插件和浏览器不会获得该次请求的凭据或原始响应。更改渠道或替换插件后，请刷新来源列表。
 3. `path` 是同一 HTTPS 主机和端口的绝对路径，替换基址的路径部分。仅支持 GET。不接受查询串、片段和重定向。超时 8 秒，响应上限 64 KiB。`auth` 可用 `bearer`（默认）、`x-api-key` 或 `oauth`。后者要求该渠道已有未过期的 OAuth 访问令牌，插件不会启动账号授权。
 4. 若返回 `{"data":{"remaining":71.25,"used":28.75,"limit":100,"reset_at":"2030-01-01T00:00:00Z"}}`，界面会显示剩余 71.25 积分及对应重置时间。字段路径用点分隔。数量可以是数字或十进制字符串。仅声明供应商确实返回的字段。省略 `remaining` 时必须同时提供 `limit` 和 `used`，网关将两者之差最低计为零。`resetAt` 支持 RFC 3339、Unix 秒或空值。单位可选 `USD`、`CNY`、`EUR`、`tokens`、`requests` 和 `credits`。
 5. 查询失败或响应格式不匹配会显示失败。真实的零余额会显示为零。扩展读数只供查看，不改写路由。详见[插件打包与测试](../../../plugins/README.md)。

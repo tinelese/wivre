@@ -1,83 +1,39 @@
-# AxonHub 中文文档索引
+**[Wivre](../../README.md)**  /  [v1.0.0-beta27](https://github.com/tinelese/wivre/releases)
 
-欢迎来到 AxonHub 中文文档中心！本文档索引将帮助您快速找到所需的指南和参考资料。
+[English](../en/index.md) · **简体中文** · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
-## 📚 文档导航
+# Wivre 使用指南
 
-### 🚀 快速入门
+Wivre 把常用的 AI 工具接到你选择的供应商。配置好上游后，可以给每个客户端单独发放密钥，查看一次请求尝试过哪些渠道、花了多久、记了多少费用。
 
-| 文档 | 描述 |
-|------|------|
-| [快速入门指南](getting-started/quick-start.md) | 在几分钟内启动并运行 AxonHub |
-| [请求处理流程](getting-started/request-processing.md) | 了解 AxonHub 如何处理 API 请求 |
+## 选择网关运行位置
 
-### 📖 使用指南
+| 我想做什么 | 从这里开始 |
+|---|---|
+| 在本机运行，或管理已有的 HTTPS 网关 | [桌面端与 Android](install.md) |
+| 启动服务，在脚本里调用网关 | [命令行](cli.md) |
+| 让网关在服务器上持续运行 | [Docker 与 Kubernetes 部署](deploy.md) |
 
-| 文档 | 描述 |
-|------|------|
-| [渠道管理](guides/channel-management.md) | 配置和管理 AI 提供商渠道 |
-| [模型管理](guides/model-management.md) | 模型映射、关联和优先级配置 |
-| [API Key 配置文件](guides/api-key-profiles.md) | 创建和管理 API Key 配置文件 |
-| [权限管理](guides/permissions.md) | 企业级 RBAC 访问控制配置 |
-| [负载均衡](guides/load-balance.md) | 智能路由和故障转移设置 |
-| [成本追踪](guides/cost-tracking.md) | 实时监控和用量分析 |
-| [请求追踪](guides/tracing.md) | 完整的请求链路追踪与数据库请求正文去重 |
-| [请求覆盖](guides/request-override.md) | 动态修改请求参数 |
-| [安全功能](guides/security.md) | IP 访问控制、IP 黑名单和 API Key IP 限制 |
-| [提示词保护规则](guides/prompt-protection-rules.md) | 敏感信息过滤和保护 |
+**准备升级已有实例？** 请先做一致性备份。用新版本打开数据库前，先读[备份与恢复](operations.md)。
 
-### 🤖 AI 编程工具集成
+## 跑通第一条请求
 
-| 文档 | 描述 |
-|------|------|
-| [Claude Code 集成](guides/claude-code-integration.md) | 配置 Claude Code 使用 AxonHub |
-| [Codex 集成](guides/codex-integration.md) | 配置 Codex 使用 AxonHub |
-| [OpenCode 集成](guides/opencode-integration.md) | 配置 OpenCode 使用 AxonHub |
+1. 在**上游渠道**添加供应商，按账号实际支持的方式登录或填写凭据。选一个账号可用的模型，保存并启用渠道。测试上游可能计费。
 
-### 🔌 API 参考
+2. 切换到目标项目，在 **API 密钥**中创建项目密钥。供应商凭据留在渠道里。在概览打开**接入客户端**，复制当前网关的地址。
 
-| 文档 | 描述 |
-|------|------|
-| [OpenAI API](api-reference/openai-api.md) | OpenAI 兼容 API 接口文档 |
-| [Anthropic API](api-reference/anthropic-api.md) | Anthropic 兼容 API 接口文档 |
-| [Gemini API](api-reference/gemini-api.md) | Gemini 兼容 API 接口文档 |
-| [图像生成 API](api-reference/image-generation.md) | 图像生成接口文档 |
-| [嵌入 API](api-reference/embedding-api.md) | 向量嵌入接口文档 |
-| [重排序 API](api-reference/rerank-api.md) | 重排序接口文档 |
-| [Decisions API](api-reference/decisions-api.md) | OpenAI 原生类型化决策接口与独立计费 |
-| [Realtime API](api-reference/realtime.md) | WebSocket 入口、示例和渠道配置 |
-| [System One API](api-reference/systemone-api.md) | 原生决策推理接口文档 |
+3. 从客户端发一句短提示词。在**请求**中核对实际渠道、回复和耗时，再到**网关用量**核对 token 与费用。
 
-### 🛠️ 开发文档
+## 按任务查阅
 
-| 文档 | 描述 |
-|------|------|
-| [开发指南](development/development.md) | 本地开发环境搭建和贡献指南 |
-| [请求正文回放](development/request-body-replay.md) | 复现存储、字节复用和写入延迟测量 |
-| [Git 工作流](development/git-workflow.md) | 项目的 Git 分支和提交规范 |
-| [实体关系图](development/erd.md) | 数据库模型关系图 |
-| [转换流程](development/transformation-flow.md) | 请求/响应转换流程详解 |
-| [授权编码规范](development/authz-coding-guidelines.md) | 权限相关代码编写规范 |
-| [插件开发](development/plugins.md) | 编写插件包、钩子和页面 |
+[接入客户端](clients.md) · [渠道、路由与用量](gateway.md) · [备份与恢复](operations.md) · [API 速查](reference.md)
 
-### ❓ 常见问题
+## 扩展开发
 
-| 文档 | 描述 |
-|------|------|
-| [FAQ](faq/faq.md) | 常见问题解答 |
+[开发扩展](extensions.md) · [钩子、页面与权限](sdk.md) · [查询供应商配额](quota.md) · [扩展签名与分发](publishing.md) · [参与开发](development.md)
+
+界面目前提供简体中文和英文。各语言版本均保留命令、协议和字段原名，可直接对照。
 
 ---
 
-## 🔗 相关链接
-
-- [GitHub 仓库](https://github.com/looplj/axonhub)
-- [DeepWiki 文档](https://deepwiki.com/looplj/axonhub)
-- [Zread AI](https://zread.ai/looplj/axonhub)
-
-## 🌐 多语言文档
-
-- [English Documentation](../en/index.md)
-
----
-
-> 💡 **提示**: 如果您是新用户，建议从[快速入门指南](getting-started/quick-start.md)开始，然后阅读[渠道管理](guides/channel-management.md)和[模型管理](guides/model-management.md)来了解核心功能。
+[桌面端与 Android](install.md) →

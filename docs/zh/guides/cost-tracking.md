@@ -1,16 +1,14 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/guides/cost-tracking.md)
+
 # 成本追踪
 
-AxonHub 为每一次请求提供实时的成本计算和用量追踪。
+费用汇总基于已记录的用量和可用价格。失败请求可能没有用量。已定价为零与未找到价格含义不同。请结合[用量示例](../gateway.md)检查计价覆盖率。
 
-## 概述
-
-AxonHub 的成本追踪功能帮助您监控和控制跨所有供应商和模型的 AI 支出。每个请求都会被自动分析，并根据可配置的定价计算成本。
-
-## 功能特性
+## 用量组成
 
 ### Token 类型追踪
 
-AxonHub 追踪以下 Token 类型：
+Wivre 追踪以下 Token 类型：
 
 | Token 类型 | 说明 | 代码标识 |
 |------------|------|----------|
@@ -24,7 +22,7 @@ AxonHub 追踪以下 Token 类型：
 
 ### 定价模式
 
-AxonHub 支持三种定价模式：
+Wivre 支持三种定价模式：
 
 | 模式 | 说明 | 适用场景 |
 |------|------|----------|
@@ -87,17 +85,7 @@ AxonHub 支持三种定价模式：
 
 ### 模型定价
 
-在管理后台为每个渠道和模型配置定价：
-
-1. 进入 **渠道** → **模型价格**
-2. 为每个模型设置定价项目：
-
-![模型定价](../../screenshots/axonhub-model-price.png)
-
-   - 输入价格 (`prompt_tokens`)
-   - 输出价格 (`completion_tokens`)
-   - 缓存读取价格 (`prompt_cached_tokens`)
-   - 缓存写入价格 (`prompt_write_cached_tokens`)
+先检查自动匹配到的供应商、模型、币种和单位。渠道显式定价（含零价）优先，其后依次匹配模型库和内置估算。仅在合同价不同或没有合适匹配时手动设置。核对输入、输出、缓存读取和缓存写入四种费率，并与供应商账单对照。
 
 #### 缓存写入变体（Anthropic）
 
@@ -120,25 +108,25 @@ AxonHub 支持三种定价模式：
 
 ### API 响应 (`usage.cost`)
 
-是否把费用写进客户端响应，由系统设置里的 **注入 usage.cost** 开关控制，默认关闭。打开开关、且渠道给模型配置了价格时，AxonHub 按渠道价格计算本次请求的费用，写进客户端响应里的 `usage.cost`。
+是否把费用写进客户端响应，由系统设置里的 **注入 usage.cost** 开关控制，默认关闭。打开开关、且渠道给模型配置了价格时，Wivre 按渠道价格计算本次请求的费用，写进客户端响应里的 `usage.cost`。
 
 几点说明：
 
-- 这个数字是 AxonHub 按渠道模型价格算出来的，不是上游供应商的账单。
+- 这个数字是 Wivre 按渠道模型价格算出来的，不是上游供应商的账单。
 - 上游响应自带的 `usage.cost`、`cost_details` 会被丢弃，不会转发给客户端（pass-through 请求除外）。
 - 开关关闭时，普通请求路径下客户端看不到 `cost`。
 - 渠道没配价格、响应没有 `usage`、或开关关闭时，`cost` 字段会被省略。
 
 #### Pass-through 与二进制接口
 
-开启 pass-through 的请求原样返回上游 body，包括上游自己带上的 `cost`，AxonHub 不计算、也不改动。`POST /v1/audio/speech` 等二进制接口返回音频数据，没有 JSON `usage`，也不会返回费用。
+开启 pass-through 的请求原样返回上游 body，包括上游自己带上的 `cost`，Wivre 不计算、也不改动。`POST /v1/audio/speech` 等二进制接口返回音频数据，没有 JSON `usage`，也不会返回费用。
 
 #### 支持的响应字段
 
 - OpenAI Chat Completions / Completions / Responses / Compact：`usage.cost`
 - OpenAI Embeddings / Image Generation / Video：`usage.cost`
 - Anthropic Messages：`usage.cost`（流式时在 `message_delta` 里）
-- Gemini `generateContent`：`usageMetadata.cost`（AxonHub 扩展字段，官方 Gemini 响应没有该字段）
+- Gemini `generateContent`：`usageMetadata.cost`（Wivre 扩展字段，官方 Gemini 响应没有该字段）
 - Jina Embeddings / Rerank：`usage.cost`
 - AI SDK text：`usage.cost`
 
@@ -167,7 +155,7 @@ AxonHub 支持三种定价模式：
 
 ### 使用日志
 
-每个请求的使用日志包含：
+每条用量记录可包含以下字段。
 
 - **Token 用量**: prompt_tokens, completion_tokens, total_tokens
 - **Token 详情**: 各类细分 Token 数量

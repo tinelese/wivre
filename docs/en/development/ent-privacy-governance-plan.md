@@ -1,3 +1,5 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/development/ent-privacy-governance-plan.md)
+
 # Ent Privacy Governance Plan
 
 This document is the English companion for the Ent Privacy governance work referenced by the authorization coding guidelines.

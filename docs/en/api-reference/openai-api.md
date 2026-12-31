@@ -1,15 +1,8 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/openai-api.md)
+
 # OpenAI API Reference
 
-## Overview
-
-AxonHub provides full support for the OpenAI API specification, allowing you to use any OpenAI-compatible client SDK to access models from multiple providers.
-
-## Key Benefits
-
-- **API Interoperability**: Use OpenAI Chat Completions API to call Anthropic, Gemini, and other supported models
-- **Zero Code Changes**: Continue using your existing OpenAI client SDK without modification
-- **Automatic Translation**: AxonHub automatically converts between API formats when needed
-- **Provider Flexibility**: Access any supported AI provider using the OpenAI API format
+Wivre accepts Chat Completions and Responses, among other formats. Supported fields and tools depend on the model, channel and protocol conversion. [List available models](../clients.md) before choosing one.
 
 ## Supported Endpoints
 
@@ -26,11 +19,11 @@ import (
     "github.com/openai/openai-go/v3/option"
 )
 
-// Create OpenAI client with AxonHub configuration
+// Create OpenAI client with Wivre configuration
 client := openai.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
-    
+
 )
 
 // Call Anthropic model using OpenAI API format
@@ -60,7 +53,7 @@ Connect with a WebSocket Upgrade to `GET /v1/realtime?model={model}`. For speech
 
 ### OpenAI Responses API
 
-AxonHub supports the OpenAI Responses API over HTTP and WebSocket. The two
+Wivre supports the OpenAI Responses API over HTTP and WebSocket. The two
 channel endpoint formats are `openai/responses` for HTTP and
 `openai/responses-ws` for WebSocket. Both use the Responses protocol; the
 transport envelope differs.
@@ -70,7 +63,7 @@ transport envelope differs.
 - WebSocket `/v1/responses` - Create a Responses stream over WebSocket
 - `POST /v1/responses/compact` - Compact the supplied context
 
-For these endpoints, send `previous_response_id` at most once, in lowercase, as a string or `null`. For standalone compaction, if AxonHub knows the completed response but cannot recover its history for the current project and API key, it returns `compaction_history_unavailable`. Resend the full input without the ID.
+For these endpoints, send `previous_response_id` at most once, in lowercase, as a string or `null`. For standalone compaction, if Wivre knows the completed response but cannot recover its history for the current project and API key, it returns `compaction_history_unavailable`. Resend the full input without the ID.
 
 **Capabilities:**
 - ✅ Basic response generation and streaming are supported
@@ -81,7 +74,7 @@ For these endpoints, send `previous_response_id` at most once, in lowercase, as 
 ### Endpoint selection and transport conversion
 
 Configure `openai/responses` and `openai/responses-ws` as separate endpoints when
-a channel supports both transports. AxonHub selects the exact inbound format
+a channel supports both transports. Wivre selects the exact inbound format
 first within the same channel. If no allowed endpoint has that format, it uses
 the first allowed endpoint in configured order and converts the HTTP or
 WebSocket Responses envelope. The conversion preserves Responses items,
@@ -155,9 +148,9 @@ import (
     "github.com/openai/openai-go/v3/shared"
 )
 
-// Create OpenAI client with AxonHub configuration
+// Create OpenAI client with Wivre configuration
 client := openai.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
 )
 
@@ -196,7 +189,7 @@ import (
 )
 
 client := openai.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
 )
 
@@ -231,7 +224,7 @@ fmt.Println("\nComplete response:", fullContent.String())
 
 ## API Translation Capabilities
 
-AxonHub automatically translates between API formats, enabling powerful scenarios:
+Wivre automatically translates between API formats, enabling powerful scenarios:
 
 ### Use OpenAI SDK with Anthropic Models
 ```go
@@ -246,7 +239,7 @@ completion, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewPara
 // Access response
 responseText := completion.Choices[0].Message.Content
 fmt.Println(responseText)
-// AxonHub automatically translates OpenAI format → Anthropic format
+// Wivre automatically translates OpenAI format → Anthropic format
 ```
 
 ### Use OpenAI SDK with Gemini Models
@@ -262,12 +255,12 @@ completion, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewPara
 // Access response
 responseText := completion.Choices[0].Message.Content
 fmt.Println(responseText)
-// AxonHub automatically translates OpenAI format → Gemini format
+// Wivre automatically translates OpenAI format → Gemini format
 ```
 
 ## Moderations API
 
-AxonHub supports OpenAI-compatible content moderation through a standalone endpoint.
+Wivre supports OpenAI-compatible content moderation through a standalone endpoint.
 
 **Endpoints:**
 - `POST /v1/moderations` - Classify text and/or image inputs with models such as `omni-moderation-latest`
@@ -277,7 +270,7 @@ AxonHub supports OpenAI-compatible content moderation through a standalone endpo
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
 | `input` | string \| string[] \| multimodal object[] | ✅ | Content to classify. Multimodal items use `{ "type": "text", "text": "..." }` or `{ "type": "image_url", "image_url": { "url": "..." } }`. |
-| `model` | string | ❌ | Moderation model. If omitted, AxonHub defaults to `omni-moderation-latest`. The model must be available on a channel that exposes the `openai/moderations` endpoint. |
+| `model` | string | ❌ | Moderation model. If omitted, Wivre defaults to `omni-moderation-latest`. The model must be available on a channel that exposes the `openai/moderations` endpoint. |
 
 **Standalone request example:**
 
@@ -310,16 +303,16 @@ Multimodal input (text + image) is also supported:
 
 ## Codex Alpha Search API
 
-AxonHub can proxy the Codex/CPA-compatible alpha search endpoint without interpreting the provider-specific search payload.
+Wivre can proxy the Codex/CPA-compatible alpha search endpoint without interpreting the provider-specific search payload.
 
 **Endpoint:**
 - `POST /v1/alpha/search`
 
-The request must include a `model` so AxonHub can select a channel. The remaining JSON, including `commands.search_query`, is forwarded unchanged apart from the mapped top-level `model`. The upstream response is returned unchanged. This endpoint is not part of the public OpenAI API; configure an `openai/alpha_search` channel endpoint only for an upstream that implements `/alpha/search` (for example CPA). The built-in Codex channel includes it by default; all other channels, including Fenno, OpenAI, and OpenAI Responses, must opt in explicitly.
+The request must include a `model` so Wivre can select a channel. The remaining JSON, including `commands.search_query`, is forwarded unchanged apart from the mapped top-level `model`. The upstream response is returned unchanged. This endpoint is not part of the public OpenAI API; configure an `openai/alpha_search` channel endpoint only for an upstream that implements `/alpha/search` (for example CPA). The built-in Codex channel includes it by default; all other channels, including Fenno, OpenAI, and OpenAI Responses, must opt in explicitly.
 
 ## Embedding API
 
-AxonHub provides comprehensive support for text and multimodal embedding generation through OpenAI-compatible API.
+Wivre provides comprehensive support for text and multimodal embedding generation through OpenAI-compatible API.
 
 **Endpoints:**
 - `POST /v1/embeddings` - OpenAI-compatible embedding API
@@ -383,7 +376,7 @@ AxonHub provides comprehensive support for text and multimodal embedding generat
 import openai
 
 client = openai.OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -410,7 +403,7 @@ import (
 
 func main() {
     client := openai.NewClient(
-        option.WithAPIKey("your-axonhub-api-key"),
+        option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
         option.WithBaseURL("http://localhost:8090/v1"),
     )
 
@@ -442,7 +435,7 @@ for i, data in enumerate(response.data):
 
 ## Models API
 
-AxonHub provides an enhanced `/v1/models` endpoint that lists available models with optional extended metadata.
+Wivre provides an enhanced `/v1/models` endpoint that lists available models with optional extended metadata.
 
 ### Supported Endpoints
 
@@ -581,7 +574,7 @@ curl -s "http://localhost:8090/v1/models?include=name,pricing" \
 import openai
 
 client = openai.OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -632,7 +625,7 @@ Without query parameters, it returns all-time totals in the original three-field
 
 ```bash
 curl http://localhost:8090/v1/usage \
-  -H "Authorization: Bearer $AXONHUB_API_KEY"
+  -H "Authorization: Bearer $WIVRE_API_KEY"
 ```
 
 ```json
@@ -661,7 +654,7 @@ Bucketed ranges cannot exceed 366 days or 1,000 buckets. Malformed, blank, or du
 
 ```bash
 curl --get http://localhost:8090/v1/usage \
-  -H "Authorization: Bearer $AXONHUB_API_KEY" \
+  -H "Authorization: Bearer $WIVRE_API_KEY" \
   --data-urlencode "start_time=2026-03-01T00:00:00Z" \
   --data-urlencode "end_time=2026-03-03T00:00:00Z" \
   --data-urlencode "bucket=day"
@@ -708,7 +701,7 @@ The OpenAI API format uses Bearer token authentication:
 
 - **Header**: `Authorization: Bearer <your-api-key>`
 
-The API keys are managed through AxonHub's API Key management system.
+The API keys are managed through Wivre's API Key management system.
 
 ## Streaming Support
 
@@ -758,7 +751,7 @@ OpenAI format error responses:
 
 ## Tool Support
 
-AxonHub supports **function tools** (custom function calling) through the OpenAI API format. However, provider-specific tools are **not supported**:
+Wivre supports **function tools** (custom function calling) through the OpenAI API format. However, provider-specific tools are **not supported**:
 
 | Tool Type | Support Status | Notes |
 | --------- | -------------- | ----- |
@@ -768,7 +761,7 @@ AxonHub supports **function tools** (custom function calling) through the OpenAI
 | **File Search** | ❌ Not Supported | Provider-specific |
 | **Computer Use** | ❌ Not Supported | Anthropic-specific |
 
-> **Note**: Only generic function tools that can be translated across providers are supported. Provider-specific tools like web search, code interpreter, and computer use require direct access to the provider's infrastructure and cannot be proxied through AxonHub.
+> **Note**: Only generic function tools that can be translated across providers are supported. Provider-specific tools like web search, code interpreter, and computer use require direct access to the provider's infrastructure and cannot be proxied through Wivre.
 
 ## Best Practices
 
@@ -780,16 +773,16 @@ AxonHub supports **function tools** (custom function calling) through the OpenAI
 
 ## Migration Guide
 
-### From OpenAI to AxonHub
+### From OpenAI to Wivre
 ```go
 // Before: Direct OpenAI
 client := openai.NewClient(
     option.WithAPIKey("openai-key"),
 )
 
-// After: AxonHub with OpenAI API
+// After: Wivre with OpenAI API
 client := openai.NewClient(
-    option.WithAPIKey("axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
 )
 // Your existing code continues to work!

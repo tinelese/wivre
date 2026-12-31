@@ -1,16 +1,8 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/guides/channel-management.md)
+
 # 渠道配置指南
 
-本指南介绍如何在 AxonHub 中配置 AI 服务提供商（如 OpenAI、Anthropic、DeepSeek 等）。
-
-## 什么是渠道？
-
-**渠道**是 AxonHub 连接 AI 提供商的通道。你可以把渠道理解为"供应商连接线"——每个渠道对应一个 AI 服务商（如 OpenAI、Claude、DeepSeek）。
-
-通过渠道，你可以：
-- 同时连接多个 AI 服务商
-- 设置模型名称转换规则
-- 启用或暂停某个服务商
-- 配置多个 API Key 实现负载均衡
+渠道保存目标地址、认证方式与可用模型。先看[渠道、路由与用量](../gateway.md)，再按需要设置多密钥、别名与协议覆盖。
 
 ## 渠道模型映射在请求流程中的位置
 
@@ -20,15 +12,9 @@
 
 ## 创建渠道
 
-### 基本步骤
+### 新建与编辑
 
-1. 进入 AxonHub 管理界面 → **渠道管理**
-2. 点击 **新建渠道**
-3. 填写基本信息：
-   - **名称**：给渠道起个名字（如"OpenAI 主账号"、"DeepSeek 国内"）
-   - **类型**：选择服务商类型（OpenAI、Anthropic、DeepSeek 等）
-   - **Base URL**：API 地址（一般使用默认值即可）
-   - **API Key**：服务商提供的密钥
+在**上游渠道**添加或编辑渠道。新建时先选供应商或预设，再选认证方式。填写密钥之前核对目标地址。编辑同一目标时，留空替换字段可保留已存凭据。选择可用模型，按需调整路由、传输、重试，最后保存。下列模型仅作示例，实际以你的账户目录为准。
 
 ### 配置示例
 
@@ -60,7 +46,7 @@
 
 ## 配置多个 API Key
 
-当一个账号有多个 API Key 时，可以都配置到同一个渠道中，AxonHub 会自动轮流使用，提高稳定性。
+当一个账号有多个 API Key 时，可以都配置到同一个渠道中，Wivre 会自动轮流使用，提高稳定性。
 
 在渠道编辑界面的 **API Key** 区域，逐行添加多个 Key 即可，例如：
 - `sk-key-1`
@@ -75,7 +61,7 @@
 
 ## 模型重命名
 
-AxonHub 在渠道层面提供多种模型重命名和别名机制。当请求到达时，渠道按以下优先级链解析请求模型到实际上游模型：
+Wivre 在渠道层面提供多种模型重命名和别名机制。当请求到达时，渠道按以下优先级链解析请求模型到实际上游模型：
 
 1. **直接匹配** — 请求模型直接在支持模型列表中
 2. **额外模型前缀** — 为所有支持模型添加前缀别名
@@ -208,7 +194,7 @@ https://custom-proxy.example.com/api#
 # 实际请求: /api/messages（不会自动加 /v1）
 ```
 
-如果 Gemini 兼容上游使用无版本段的路径，可以把 Base URL 设为 `https://gateway.example.com/api/google#`，端点 Path 留空。AxonHub 会把渠道选出的上游模型填入 `/api/google/models/{model}`，再按请求拼接 `:generateContent` 或 `:streamGenerateContent?alt=sse`。
+如果 Gemini 兼容上游使用无版本段的路径，可以把 Base URL 设为 `https://gateway.example.com/api/google#`，端点 Path 留空。Wivre 会把渠道选出的上游模型填入 `/api/google/models/{model}`，再按请求拼接 `:generateContent` 或 `:streamGenerateContent?alt=sse`。
 
 **完全原始模式**：在 URL 末尾加 `##`
 ```
@@ -267,7 +253,7 @@ Responses 有两种独立的端点格式：
 再显式启用 `openai/responses-ws`；客户端使用 WebSocket 并不代表上游也支持。
 官方 Codex 后端仍保留双端点默认值，`ws://` 或 `wss://` Base URL 仍选择 WebSocket。
 
-对于入站格式与所选渠道中允许的端点格式相同的请求，AxonHub 会先选择完全匹配的
+对于入站格式与所选渠道中允许的端点格式相同的请求，Wivre 会先选择完全匹配的
 格式。如果没有同格式端点，则按配置顺序选择第一个允许的端点，并在 HTTP 与
 WebSocket 之间转换 Responses 请求、响应或事件封装。此回退不会改变渠道排序，也不会
 把 Images 或 Models 请求变成 Responses 请求。
@@ -283,7 +269,7 @@ WebSocket 之间转换 Responses 请求、响应或事件封装。此回退不�
 ```
 
 覆盖只能引用该渠道已经提供的端点格式。Responses 连续对话应尽量保持在同一渠道。
-如果切换传输方式或渠道时无法确认此前的完整输入，AxonHub 会在发送上游请求前拒绝，
+如果切换传输方式或渠道时无法确认此前的完整输入，Wivre 会在发送上游请求前拒绝，
 不会带着不完整历史继续请求。
 
 ### Responses 连续对话与有界恢复

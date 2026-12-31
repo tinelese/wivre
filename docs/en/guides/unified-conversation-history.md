@@ -1,12 +1,14 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/unified-conversation-history.md)
+
 # Checkpoint continuity and the conversation archive
 
-AxonHub now continues from the client's current checkpoint and the items after it. The former automatic unified-history assembler, per-segment model summaries, accepted-view rewriting and synthetic compaction executor have been removed. A successful compact operation must produce a usable compact window; the gateway no longer substitutes a serialized original transcript for a summary.
+Wivre now continues from the client's current checkpoint and the items after it. The former automatic unified-history assembler, per-segment model summaries, accepted-view rewriting and synthetic compaction executor have been removed. A successful compact operation must produce a usable compact window; the gateway no longer substitutes a serialized original transcript for a summary.
 
 ## Native and portable checkpoints
 
-A native checkpoint remains opaque and belongs to the upstream resource that created it. AxonHub preserves its contents and the client's retained messages. Normal continuation does not expand earlier checkpoints or launch summary requests.
+A native checkpoint remains opaque and belongs to the upstream resource that created it. Wivre preserves its contents and the client's retained messages. Normal continuation does not expand earlier checkpoints or launch summary requests.
 
-When a selected destination explicitly rejects a native checkpoint, AxonHub makes one checkpoint recovery instead of first resending the same ciphertext with optional item IDs removed. It uses the checkpoint's retained source to generate one bounded portable summary, saves the result under the authenticated project/API key and checkpoint identity, and keeps the current retained messages and post-checkpoint tool interactions. Reconnects and process restarts reuse that saved summary.
+When a selected destination explicitly rejects a native checkpoint, Wivre makes one checkpoint recovery instead of first resending the same ciphertext with optional item IDs removed. It uses the checkpoint's retained source to generate one bounded portable summary, saves the result under the authenticated project/API key and checkpoint identity, and keeps the current retained messages and post-checkpoint tool interactions. Reconnects and process restarts reuse that saved summary.
 
 A resource mismatch that names no item must first distinguish stored IDs from checkpoint ciphertext. If the window contains native reasoning with IDs, the first correction removes only optional message, tool and reasoning IDs, preserving the checkpoint and every ciphertext. Summary recovery follows only if that correction is rejected again or the provider explicitly rejects the checkpoint. Delta requests use their authenticated expanded window for the same recovery, without requiring the client to resend the entire history. All stages share the existing retry budget.
 
@@ -14,15 +16,15 @@ A plaintext policy learned from unrelated requests cannot rewrite a continuation
 
 The rejection also establishes a portable-compaction contract for that thread, model and channel configuration. Subsequent compact requests use the current window and produce a portable summary through an ordinary Responses call. They do not retry native compaction and then reconstruct the original transcript again. A new thread or an operator's channel configuration change establishes a new contract. Explicit local-bridge channels also use this single-summary path.
 
-Portable checkpoints use an authenticated AxonHub capsule. When sent through this AxonHub installation, it becomes a normal summary message, so the upstream does not need to understand AxonHub's format. The capsule remains bound to its project/API key and installation secret; it is not a universally readable provider-native ciphertext. Do not send it directly to an unrelated gateway.
+Portable checkpoints use an authenticated Wivre capsule. When sent through this Wivre installation, it becomes a normal summary message, so the upstream does not need to understand Wivre's format. The capsule remains bound to its project/API key and installation secret; it is not a universally readable provider-native ciphertext. Do not send it directly to an unrelated gateway.
 
 ## Compaction boundaries
 
-- The client owns when compaction is requested. AxonHub serves that request or the first explicit migration of an incompatible native checkpoint; it does not summarize each ordinary inference request.
+- The client owns when compaction is requested. Wivre serves that request or the first explicit migration of an incompatible native checkpoint; it does not summarize each ordinary inference request.
 - The canonical window is the source of the next checkpoint. A previous portable summary stays a summary instead of being replaced with its old archive.
 - Standalone `/responses/compact` output remains the complete next window. Native output and opaque items are preserved as returned.
 - A portable summary targets at most 4,096 tokens and must fit a 64 KiB text limit before publication. Oversized or incomplete summaries fail without replacing the previous context.
-- The destination provider validates the rendered input against its actual context window. AxonHub does not reject a summary using JSON byte counts, an approximate tokenizer or a percentage margin. Model selection, tool conversion and channel overrides still apply; the complete source reaches the selected provider once. A real context-limit rejection is returned without repeating that unchanged summary request.
+- The destination provider validates the rendered input against its actual context window. Wivre does not reject a summary using JSON byte counts, an approximate tokenizer or a percentage margin. Model selection, tool conversion and channel overrides still apply; the complete source reaches the selected provider once. A real context-limit rejection is returned without repeating that unchanged summary request.
 - A migration may read authenticated legacy source records, but it does not fan out into segment summaries. Missing, divergent or oversized sources produce a specific error before publishing a replacement.
 
 ## Independent archive

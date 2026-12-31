@@ -1,5 +1,7 @@
 # Jev 请求审查
 
+> Community example · 社区示例。请先审查源码和权限。此示例未自动加入 Wivre 市场。参见[扩展开发指南](../../../docs/zh/extensions.md)与[签名发布](../../../docs/zh/publishing.md)。
+
 AxonHub 插件。在 `onRequest(ctx, request)` 里调用 [Jev](https://docs.typesafe.ai/primitives/noul)（TypeSafe 的 System One 判别模型），按配置里的分类判断这段文本。判断发生在配额、模型权限、模型映射和选路之前，拦截不会打到上游。
 
 钩子声明是 `hooks.request: { enabled, requestTypes }`，范围覆盖全部请求类型。放行不返回对象，宿主保留原请求；返回对象会按 replace 整份替换。拦截用 `ctx.reject(403, message)`。
@@ -49,15 +51,12 @@ ui/guard/
 
 ## 打包
 
-按 [插件目录说明](../../README.md) 安装打包器，然后在 AxonHub 仓库根目录运行：
+在 Wivre 源码仓库根目录，用 CLI 包中的工具检查受信任的示例。输出文件须是新文件。
 
 ```sh
-pack-plugin plugins/community/jev-guard -o /tmp/jev-guard.axplugin
+wivre-plugin validate ./plugins/community/jev-guard
+wivre-plugin pack ./plugins/community/jev-guard ./jev-guard.axplugin
 ```
-
-在 AxonHub 的 PR 中递增 `manifest.json` 版本。合并到 `unstable` 后，AxonHub 向 [axonhub-plugins](https://github.com/looplj/axonhub-plugins) 发送事件，由那边检出这个提交并打包发布。
-
-在本目录运行 `node --test *.test.mjs` 可执行插件测试。
 
 ## 安装
 

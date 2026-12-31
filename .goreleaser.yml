@@ -61,10 +61,9 @@ builds:
       - goos: freebsd
         goarch: loong64
 
+# For development snapshots only. Official packages use the native workflows.
 release:
-  draft: true
-  extra_files:
-    - glob: ./config.schema.json
+  disable: true
 
 archives:
   - id: archive

@@ -1,8 +1,8 @@
 # Build and verification guide
 
-Run bash scripts/wivre/vps-check.sh android in the provisioned development checkout for one locked ARM64 build. The check shares packaging and validation with the hosted candidate. It requires no Actions identity.
+[Contribute](docs/en/development.md) · [Release scope](WIVRE-STATUS.md) · [Recovery](RECOVERY.md) · [简体中文](docs/zh/development.md)
 
-See [PREVIEW.md](PREVIEW.md) for the latest candidate and its verification scope. Desktop and Android use the same frontend. Android can run the gateway on demand in an app-private foreground service. Remote gateway entries require HTTPS.
+Use the [release archives](https://github.com/tinelese/wivre/releases) to run an existing version. This page explains how maintainers reproduce the gateway, CLI and desktop or Android packages from the same revision.
 
 ## Toolchain used for the evaluation build
 
@@ -44,7 +44,7 @@ After packing the frontend once, build from the desktop module. Keep the executa
 
 The installer preview also records a no-op Windows installation. Download `setup-recording` for the MP4 and `setup-preview` for the still frames and `setup-lava.json` measurements. The 120-frame check compares animated light above the progress track and shadow below against the moving fill. It holds the native position constant in 42 frames and checks that the remaining track stays still. A separate offscreen check examines premultiplied alpha on the glass buffers. The Server runner exercises the fallback material. Use a physical Windows 11 desktop with transparency enabled to assess the live wallpaper blur.
 
-The `interface` phase exercises the five-page channel editor with a synthetic connected Codex account across three viewport widths. The `workspace` phase edits a live loopback channel, verifies keyboard focus and the submitted field set, and calls the local provider with the original credentials. The `integration` phase also reads a signed extension's quota endpoint over loopback HTTPS. The browser checks the account balance in settings and in the optional header control. These fixtures do not authorize a live provider account.
+The `interface` phase exercises the shared channel editor with a synthetic connected Codex account across three viewport widths. The `workspace` phase edits a live loopback channel, verifies keyboard focus and the submitted field set, and calls the local provider with the original credentials. The `integration` phase also reads a signed extension's quota endpoint over loopback HTTPS. The browser checks the account balance in settings and in the optional header control. These fixtures do not authorize a live provider account.
 
 ```bash
 (export PATH="$PWD/scripts/wivre/windows:$PATH" && cd cmd/wivre-desktop && go tool mygo build -skip-build-command -platform windows/amd64)
@@ -107,7 +107,12 @@ Validate files from the artifact directory with `sha256sum -c SHA256SUMS`. Prote
 
 ## GitHub Actions
 
-The public source repository accepts manual CI runs from its owner on the main branch. All workflow tokens are read-only. Workflows do not listen for pull requests or publish releases. Use the [Actions page](https://github.com/tinelese/wivre/actions) to select a phase. Check the commit and the exit status before relying on artifacts.
+The owner starts checks manually on [main](https://github.com/tinelese/wivre/actions). Keep tests and release builds in GitHub Actions. Compare each run’s commit, conclusion, job results and artifact checksums. The official package names come from these workflows. The optional GoReleaser configuration is for development snapshots.
+
+1. [Check the guides](.github/workflows/manual.yml), [regenerate schemas](.github/workflows/tooling.yml) and run the [hosted checks](.github/workflows/hosted.yml) for the affected areas.
+2. [Build the native CLI packages](.github/workflows/cli.yml) and dispatch the hosted `candidate` phase. Use the resulting run ID in the native and Android checks below.
+3. The [container workflow](.github/workflows/ghcr.yml) verifies Compose and Helm without uploading when `candidate_run` is empty. Publishing requires a successful candidate on the same commit. Only the publishing jobs have package write access. Two native builders push temporary references. Fresh runners pull the candidate by digest before the job assigns the version tag. No beta updates `latest`. The visibility input checks GitHub’s current setting. It does not change the setting.
+4. Assemble a draft prerelease with the matching archives, Compose file, guide, notices and `SHA256SUMS`. Check the uploaded digests, signing status and source tag before publication. Recheck downloads and updates as an unauthenticated consumer after publishing.
 
 - [Hosted verification](https://github.com/tinelese/wivre/blob/main/.github/workflows/hosted.yml) runs on Ubuntu with pinned dependencies. The migration jobs fetch the public AxonHub reference and verify its content. Registry checks validate the embedded signature, five original archive hashes and the eight digests recorded from the independent catalog. Select the workspace phase to check settings, keyboard navigation, forced colors, shortcut assignments and touch layouts before packaging. With a successful candidate_run the workspace phase exercises the archived gateway itself and records the project label and header during sidebar changes. The candidate phase builds the frontend once, transfers checksum-verified outputs into Linux, Android and Windows/macOS package lanes, and runs the workspace/browser checks against the resulting binaries. Only one manual candidate run creates the matching package inventory and review bundle. It uploads the verified binaries, matching evidence, component inventory and SHA-256 list as a 30-day Actions artifact. The container phase builds a local Docker image, validates the Compose configuration and recreates the service with the same SQLite volume. It does not publish the image. The separate storage-copy phase tests a synthetic 10 GiB subset of the SQLite tables, pausing in the chunk and response stages before reconciliation. It requires at least 34 GiB free and uploads only summaries.
 - [Generated code](https://github.com/tinelese/wivre/blob/main/.github/workflows/tooling.yml) regenerates Ent and GraphQL. It fails on an unexpected difference and provides the patch for inspection.
@@ -185,9 +190,3 @@ The optional `previous_run` input for the native workflow pairs two successful o
 The migration, serial and readability checks verify the Linux binary against the component inventory when given a candidate ID. A matching archive also protects the program and plugin tool together. Retain the verification records separately from disposable runner workspaces.
 
 The restoration exercise uses a disposable gateway and a local provider. The old and new instances do not write to one another's database. Real cutovers require a plan to reconcile any subsequent writes as well as separate configuration, secrets, external objects and backups.
-
-## VPS 上的日常检查
-
-日常提交先推送到 GitHub。专用的非特权账户在单独的 `~/rapid` 工作区检出已推送的 main，用 `bash scripts/wivre/vps-check.sh unit` 检查前端单测和类型，`web` 还会重建生产 UI 并执行两套 TypeScript 项目检查。可选 `login` 检查新建实例与真实网页登录，`design` 检查中文首次启动、团队/个人切换、移动端完整功能、不同宽度和无障碍，`flows` 与 `routes` 分别检查操作流程和完整路由。其他选项见脚本。运行前在同一账户下建立 `~/quick-log`、`~/tmp`，在空闲工作区执行 `git pull --ff-only`。以最小环境运行，不传入部署配置、GitHub 凭据或签名材料。测试启动临时回环实例，检查记录保存在 `~/quick-log`，不上传运行日志或临时数据库。相同版本复用已构建的网关，不同提交复用未变动的前端及编译缓存。
-
-普通推送不启动 Actions。功能合并后，按修改范围在 VPS 上执行这些检查。准备分发时才手动运行一次完整 candidate。Windows、macOS 原生安装与需要 KVM 的 Android 测试通过 candidate_run 直接复用这一批软件包。开发用的缓存检查不代替发行构建与安装验收。

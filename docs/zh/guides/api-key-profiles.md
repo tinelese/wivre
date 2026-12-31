@@ -1,3 +1,5 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/guides/api-key-profiles.md)
+
 # API Key Profile 指南
 
 本文介绍如何配置 API Key Profile，实现模型映射、访问控制和多 Profile 切换。
@@ -56,7 +58,7 @@ API Key Profile 的模型映射是三层流水线中的**第一步**。完整说
 
 ### 步骤 1：进入配置界面
 
-1. 登录 AxonHub 管理界面
+1. 登录 Wivre 管理界面
 2. 进入 **API Keys** 页面
 3. 找到要配置的 API Key
 4. 点击右侧的 **操作** 菜单

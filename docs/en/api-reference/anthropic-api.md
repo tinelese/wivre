@@ -1,17 +1,12 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/anthropic-api.md)
+
 # Anthropic API Reference
 
 ## Overview
 
-AxonHub supports the native Anthropic Messages API for applications that prefer Anthropic's specific features and response format. You can use the Anthropic SDK to access not only Claude models but also OpenAI, Gemini, and other supported models.
+Wivre supports the native Anthropic Messages API for applications that prefer Anthropic's specific features and response format. You can use the Anthropic SDK to access not only Claude models but also OpenAI, Gemini, and other supported models.
 
 For converted OpenAI requests to Claude Opus 5.6 and Sonnet 5.6, `reasoning_effort: none` maps to adaptive thinking with low effort. A fixed thinking budget becomes an effort level. In the reverse direction, adaptive thinking without an explicit effort defaults to medium. Native Anthropic requests retain their settings.
-
-## Key Benefits
-
-- **API Interoperability**: Use Anthropic Messages API to call OpenAI, Gemini, and other supported models
-- **Zero Code Changes**: Continue using your existing Anthropic client SDK without modification
-- **Automatic Translation**: AxonHub automatically converts between API formats when needed
-- **Provider Flexibility**: Access any supported AI provider using the Anthropic API format
 
 ## Supported Endpoints
 
@@ -27,11 +22,11 @@ import (
     "github.com/anthropics/anthropic-sdk-go/option"
 )
 
-// Create Anthropic client with AxonHub configuration
+// Create Anthropic client with Wivre configuration
 client := anthropic.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/anthropic"),
-    
+
 )
 
 // Call OpenAI model using Anthropic API format
@@ -61,7 +56,7 @@ fmt.Println(responseText)
 
 ## API Translation Capabilities
 
-AxonHub automatically translates between API formats, enabling powerful scenarios:
+Wivre automatically translates between API formats, enabling powerful scenarios:
 
 ### Use Anthropic SDK with OpenAI Models
 ```go
@@ -82,7 +77,7 @@ for _, block := range response.Content {
         fmt.Println(textBlock.Text)
     }
 }
-// AxonHub automatically translates Anthropic format → OpenAI format
+// Wivre automatically translates Anthropic format → OpenAI format
 ```
 
 ### Use Anthropic SDK with Gemini Models
@@ -104,7 +99,7 @@ for _, block := range response.Content {
         fmt.Println(textBlock.Text)
     }
 }
-// AxonHub automatically translates Anthropic format → Gemini format
+// Wivre automatically translates Anthropic format → Gemini format
 ```
 
 ## Authentication
@@ -113,7 +108,7 @@ The Anthropic API format uses the following authentication:
 
 - **Header**: `X-API-Key: <your-api-key>`
 
-The API keys are managed through AxonHub's API Key management system and provide the same permissions regardless of which API format you use.
+The API keys are managed through Wivre's API Key management system and provide the same permissions regardless of which API format you use.
 
 ## Streaming Support
 
@@ -153,7 +148,7 @@ fmt.Println("\nComplete response:", content)
 
 ### Cross-provider tool streaming and usage
 
-When an upstream interleaves arguments from parallel function calls, AxonHub converts them into sequential Anthropic content blocks without mixing call IDs or argument fragments. The ordinary first-tool path continues streaming immediately. Only a detected interleaved tail is buffered, through its finish event or clean EOF, with limits of 4096 chunks and 8 MiB including the active argument prefix. Text and reasoning in that tail retain their relative order. Invalid arguments, transport failures, and buffer overflow fail the stream instead of repairing JSON or manufacturing a successful completion. Native Responses passthrough is unchanged.
+When an upstream interleaves arguments from parallel function calls, Wivre converts them into sequential Anthropic content blocks without mixing call IDs or argument fragments. The ordinary first-tool path continues streaming immediately. Only a detected interleaved tail is buffered, through its finish event or clean EOF, with limits of 4096 chunks and 8 MiB including the active argument prefix. Text and reasoning in that tail retain their relative order. Invalid arguments, transport failures, and buffer overflow fail the stream instead of repairing JSON or manufacturing a successful completion. Native Responses passthrough is unchanged.
 
 Function tools whose `input_schema` is absent or null receive an empty object schema during conversion. Existing schemas, including dialect identifiers and union branches, are not stripped by this fallback.
 
@@ -183,7 +178,7 @@ Anthropic format error responses:
 
 ## Tool Support
 
-AxonHub supports function tools across providers and hosted web search through compatible Anthropic and Responses channels.
+Wivre supports function tools across providers and hosted web search through compatible Anthropic and Responses channels.
 
 | Tool Type | Support Status | Notes |
 | --------- | -------------- | ----- |
@@ -207,16 +202,16 @@ For OpenAI requests converted to Claude Haiku 5.5, `reasoning.effort: none` maps
 
 ## Migration Guide
 
-### From Anthropic to AxonHub
+### From Anthropic to Wivre
 ```go
 // Before: Direct Anthropic
 client := anthropic.NewClient(
     option.WithAPIKey("anthropic-key"),
 )
 
-// After: AxonHub with Anthropic API
+// After: Wivre with Anthropic API
 client := anthropic.NewClient(
-    option.WithAPIKey("axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/anthropic"),
 )
 // Your existing code continues to work!

@@ -1,14 +1,10 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/rerank-api.md)
+
 # Rerank API Reference
 
 ## Overview
 
-AxonHub supports document reranking through Jina AI rerank API, allowing you to reorder documents based on relevance to a query. This is useful for improving search results, RAG (Retrieval-Augmented Generation) pipelines, and other applications that need to rank documents by relevance.
-
-## Key Benefits
-
-- **Improved Search Quality**: Rerank search results to surface the most relevant documents
-- **RAG Enhancement**: Optimize document selection for retrieval-augmented generation
-- **Flexible Integration**: Compatible with Jina AI rerank format
+Wivre supports document reranking through Jina AI rerank API, allowing you to reorder documents based on relevance to a query. This is useful for improving search results, RAG (Retrieval-Augmented Generation) pipelines, and other applications that need to rank documents by relevance.
 
 ## Supported Endpoints
 
@@ -89,7 +85,7 @@ import requests
 response = requests.post(
     "http://localhost:8090/v1/rerank",
     headers={
-        "Authorization": "Bearer your-axonhub-api-key",
+        "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
         "Content-Type": "application/json"
     },
     json={
@@ -118,7 +114,7 @@ import requests
 response = requests.post(
     "http://localhost:8090/jina/v1/rerank",
     headers={
-        "Authorization": "Bearer your-axonhub-api-key",
+        "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
         "Content-Type": "application/json"
     },
     json={
@@ -188,14 +184,14 @@ func main() {
     }
 
     jsonData, _ := json.Marshal(req)
-    
+
     httpReq, _ := http.NewRequestWithContext(
         context.TODO(),
         "POST",
         "http://localhost:8090/v1/rerank",
         bytes.NewBuffer(jsonData),
     )
-    httpReq.Header.Set("Authorization", "Bearer your-axonhub-api-key")
+    httpReq.Header.Set("Authorization", "Bearer YOUR_WIVRE_PROJECT_KEY")
     httpReq.Header.Set("Content-Type", "application/json")
     httpReq.Header.Set("AH-Trace-Id", "trace-example-123")
     httpReq.Header.Set("AH-Thread-Id", "thread-example-abc")
@@ -212,8 +208,8 @@ func main() {
     json.Unmarshal(body, &result)
 
     for _, item := range result.Results {
-        fmt.Printf("Score: %.3f, Text: %s\n", 
-            item.RelevanceScore, 
+        fmt.Printf("Score: %.3f, Text: %s\n",
+            item.RelevanceScore,
             item.Document.Text[:50]+"...")
     }
 }

@@ -1,3 +1,5 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/gemini-api.md)
+
 # Gemini API 参考
 
 ## 配置 Interactions 上游
@@ -7,9 +9,9 @@
 - Gemini API 使用基础 URL `https://generativelanguage.googleapis.com` 和 Gemini API key。留空端点路径时使用 `/v1beta/interactions`。
 - Vertex AI 使用基础 URL `https://aiplatform.googleapis.com/v1`，在渠道凭证中绑定项目和 `global`。网关使用所选凭证生成 `/v1beta1/projects/{project}/locations/global/interactions`。路径留空即可。Interactions 仅支持 `global`、`us` 和 `eu`，具体模型的区域可用性以 Google 为准。
 
-Pi 等客户端也可使用 `POST /v1beta/interactions:createPerUserQuota` 或 `POST /gemini/v1beta/interactions:createPerUserQuota`。两个别名均使用相同的 AxonHub API key、额度策略和已配置的 Interactions 上游端点。路径后缀不会改变上游计费方式。
+Pi 等客户端也可使用 `POST /v1beta/interactions:createPerUserQuota` 或 `POST /gemini/v1beta/interactions:createPerUserQuota`。两个别名均使用相同的 Wivre API key、额度策略和已配置的 Interactions 上游端点。路径后缀不会改变上游计费方式。
 
-客户端使用 AxonHub 的 API key 调用 `POST /v1beta/interactions` 或 `POST /gemini/v1beta/interactions`。以下三个示例分别展示无状态对话、图片和视频生成。
+客户端使用 Wivre 的 API key 调用 `POST /v1beta/interactions` 或 `POST /gemini/v1beta/interactions`。以下三个示例分别展示无状态对话、图片和视频生成。
 
 ```json
 {"model":"gemini-3.8-flash","store":false,"input":"用一句话介绍月球。"}
@@ -25,22 +27,15 @@ Pi 等客户端也可使用 `POST /v1beta/interactions:createPerUserQuota` 或 `
 
 对话可设置 `stream: true` 获取 SSE。多轮对话需在 `input` 中重发完整的 `user_input`、`model_output`、`thought`、`function_call` 和 `function_result` 步骤，保留签名与调用 ID。可使用 `generation_config.tool_choice` 指定函数调用策略或限制可用函数。暂不支持 `previous_interaction_id`、代理、内置工具、带蒙版的图片编辑或流式媒体生成。
 
-视频使用异步任务。用创建时返回的 `id` 调用 `GET /v1beta/interactions/{id}`，直到 `status` 为 `completed` 或 `failed`。视频位于 `steps[].content[]` 中。`DELETE /v1beta/interactions/{id}` 删除任务。查询和删除仅适用于视频，聊天和图片不会开启 Google 的会话存储。AxonHub 本地请求记录仍遵循本地存储设置。
+视频使用异步任务。用创建时返回的 `id` 调用 `GET /v1beta/interactions/{id}`，直到 `status` 为 `completed` 或 `failed`。视频位于 `steps[].content[]` 中。`DELETE /v1beta/interactions/{id}` 删除任务。查询和删除仅适用于视频，聊天和图片不会开启 Google 的会话存储。Wivre 本地请求记录仍遵循本地存储设置。
 
 ## 概述
 
-AxonHub 原生支持 Gemini API，可访问 Gemini 强大的多模态功能。您可以使用 Gemini SDK 访问 Gemini 模型，也可以访问 OpenAI、Anthropic 和其他支持的模型。
+Wivre 原生支持 Gemini API，可访问 Gemini 强大的多模态功能。您可以使用 Gemini SDK 访问 Gemini 模型，也可以访问 OpenAI、Anthropic 和其他支持的模型。
 
 GenerateContent 请求也接受 `system_instruction`、`inline_data` 和 `mime_type`，分别作为 `systemInstruction`、`inlineData` 和 `mimeType` 的兼容别名。两种写法都有值时，优先使用 camelCase 字段的值。Gemini 输出仍使用标准的 camelCase 字段名。
 
-对于 [Gemini Helium](https://docs.cloud.google.com/gemini/platform/models/gemini/helium)，AxonHub 支持 `minimal`、`low`、`medium`、`high` 和 `xhigh` 五个推理档位。固定 token 预算会转换为对应档位，动态预算 `-1` 交由模型自行决定。
-
-## 核心优势
-
-- **API 互操作性**：使用 Gemini API 调用 OpenAI、Anthropic 和其他支持的模型
-- **零代码变更**：继续使用现有的 Gemini 客户端 SDK，无需修改
-- **自动转换**：AxonHub 在需要时自动在 API 格式之间进行转换
-- **多模态支持**：通过 Gemini API 格式访问文本和图像功能
+对于 [Gemini Helium](https://docs.cloud.google.com/gemini/platform/models/gemini/helium)，Wivre 支持 `minimal`、`low`、`medium`、`high` 和 `xhigh` 五个推理档位。固定 token 预算会转换为对应档位，动态预算 `-1` 交由模型自行决定。
 
 ## Vertex AI 渠道凭证
 
@@ -49,7 +44,7 @@ GenerateContent 请求也接受 `system_instruction`、`inline_data` 和 `mime_t
 - **API key（Express mode）**：填写 API key、所属 Google Cloud 项目 ID 或项目编号，以及 `global`、`us-central1` 等 location。
 - **服务账号 JSON**：粘贴为 Google Cloud service account 创建的 JSON 密钥，或选择本地 JSON 文件。浏览器读取文件后将内容作为字符串提交。项目从 `project_id` 自动预填，也可改为该服务账号有权访问的其他项目；location 单独设置。
 
-请在目标项目启用 Vertex AI API，并授予服务账号调用 Vertex AI 的权限，例如 `roles/aiplatform.user`。AxonHub 使用 `cloud-platform` scope，向 Google OAuth 端点交换访问令牌，并通过渠道配置的代理自动刷新。仅接受 service account JSON，不接受 Application Default Credentials 或其他 JSON 凭证类型。
+请在目标项目启用 Vertex AI API，并授予服务账号调用 Vertex AI 的权限，例如 `roles/aiplatform.user`。Wivre 使用 `cloud-platform` scope，向 Google OAuth 端点交换访问令牌，并通过渠道配置的代理自动刷新。仅接受 service account JSON，不接受 Application Default Credentials 或其他 JSON 凭证类型。
 
 渠道凭证管理支持逐条添加、编辑、删除、测试、禁用和恢复。API key 与服务账号共同参与渠道的凭证选择策略，每次请求使用选中条目对应的认证、项目与 location。仅调整 JSON 格式、项目或 location 时，服务账号条目的身份保持不变；更换账号或 signing key 会产生新的凭证身份。
 
@@ -68,10 +63,10 @@ import (
     "google.golang.org/genai"
 )
 
-// 使用 AxonHub 配置创建 Gemini 客户端
+// 使用 Wivre 配置创建 Gemini 客户端
 ctx := context.Background()
 client, err := genai.NewClient(ctx, &genai.ClientConfig{
-    APIKey:  "your-axonhub-api-key",
+    APIKey:  "YOUR_WIVRE_PROJECT_KEY",
     Backend: genai.Backend(genai.APIBackendUnspecified), // 使用默认后端
     HTTPOptions: genai.HTTPOptions{
 			BaseURL: "http://localhost:8090/gemini",
@@ -144,7 +139,7 @@ if len(response2.Candidates) > 0 {
 
 ## API 转换能力
 
-AxonHub 自动在 API 格式之间进行转换，实现以下强大场景：
+Wivre 自动在 API 格式之间进行转换，实现以下强大场景：
 
 ### 使用 Gemini SDK 调用 OpenAI 模型
 ```go
@@ -168,7 +163,7 @@ if len(response.Candidates) > 0 &&
     text := response.Candidates[0].Content.Parts[0].Text
     fmt.Println(*text)
 }
-// AxonHub 自动转换 Gemini 格式 → OpenAI 格式
+// Wivre 自动转换 Gemini 格式 → OpenAI 格式
 ```
 
 ### 使用 Gemini SDK 调用 Anthropic 模型
@@ -193,7 +188,7 @@ if len(response.Candidates) > 0 &&
     text := response.Candidates[0].Content.Parts[0].Text
     fmt.Println(*text)
 }
-// AxonHub 自动转换 Gemini 格式 → Anthropic 格式
+// Wivre 自动转换 Gemini 格式 → Anthropic 格式
 ```
 
 ## 认证
@@ -202,7 +197,7 @@ Gemini API 格式使用以下认证方式：
 
 - **头部**：`X-Goog-API-Key: <your-api-key>`
 
-API 密钥通过 AxonHub 的 API 密钥管理系统进行管理，无论使用哪种 API 格式，都提供相同的权限。
+API 密钥通过 Wivre 的 API 密钥管理系统进行管理，无论使用哪种 API 格式，都提供相同的权限。
 
 ## 流式支持
 
@@ -214,7 +209,7 @@ Gemini 格式错误响应遵循标准 Gemini API 错误格式。
 
 ## 工具支持
 
-AxonHub 通过 Gemini API 格式支持**函数工具**（自定义函数调用）。但是，**不支持**各提供商特有的工具：
+Wivre 通过 Gemini API 格式支持**函数工具**（自定义函数调用）。但是，**不支持**各提供商特有的工具：
 
 | 工具类型 | 支持状态 | 说明 |
 | -------- | -------- | ---- |
@@ -224,7 +219,7 @@ AxonHub 通过 Gemini API 格式支持**函数工具**（自定义函数调用�
 | **文件搜索（File Search）** | ❌ 不支持 | 提供商特有功能 |
 | **计算机使用（Computer Use）** | ❌ 不支持 | Anthropic 特有功能 |
 
-> **注意**：仅支持可跨提供商转换的通用函数工具。提供商特有工具需要直接访问提供商的基础设施，无法通过 AxonHub 代理。
+> **注意**：仅支持可跨提供商转换的通用函数工具。提供商特有工具需要直接访问提供商的基础设施，无法通过 Wivre 代理。
 
 ## 最佳实践
 
@@ -236,7 +231,7 @@ AxonHub 通过 Gemini API 格式支持**函数工具**（自定义函数调用�
 
 ## 迁移指南
 
-### 从 Gemini 迁移到 AxonHub
+### 从 Gemini 迁移到 Wivre
 ```go
 // 之前：直接 Gemini
 ctx := context.Background()
@@ -244,10 +239,10 @@ client, err := genai.NewClient(ctx, &genai.ClientConfig{
     APIKey: "gemini-api-key",
 })
 
-// 之后：使用 Gemini API 的 AxonHub
+// 之后：使用 Gemini API 的 Wivre
 ctx := context.Background()
 client, err := genai.NewClient(ctx, &genai.ClientConfig{
-    APIKey: "your-axonhub-api-key",
+    APIKey: "YOUR_WIVRE_PROJECT_KEY",
     HTTPOptions: genai.HTTPOptions{
         BaseURL: "http://localhost:8090/gemini",
     },

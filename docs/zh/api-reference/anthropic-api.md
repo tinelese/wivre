@@ -1,17 +1,12 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/anthropic-api.md)
+
 # Anthropic API 参考
 
 ## 概述
 
-AxonHub 支持原生 Anthropic Messages API，适用于偏好 Anthropic 特定功能和响应格式的应用程序。您可以使用 Anthropic SDK 访问 Claude 模型，也可以访问 OpenAI、Gemini 和其他支持的模型。
+Wivre 支持原生 Anthropic Messages API，适用于偏好 Anthropic 特定功能和响应格式的应用程序。您可以使用 Anthropic SDK 访问 Claude 模型，也可以访问 OpenAI、Gemini 和其他支持的模型。
 
 将 OpenAI 请求转换给 Claude Opus 5.6 和 Sonnet 5.6 时，网关把 `reasoning_effort: none` 映射为低强度自适应思考，并将固定思考预算转换为推理强度。反向转换时，自适应思考未指定强度则默认为中等。原生 Anthropic 请求保留原设置。
-
-## 核心优势
-
-- **API 互操作性**：使用 Anthropic Messages API 调用 OpenAI、Gemini 和其他支持的模型
-- **零代码变更**：继续使用现有的 Anthropic 客户端 SDK，无需修改
-- **自动转换**：AxonHub 在需要时自动在 API 格式之间进行转换
-- **提供商灵活性**：使用 Anthropic API 格式访问任何支持的 AI 提供商
 
 ## 支持的端点
 
@@ -27,11 +22,11 @@ import (
     "github.com/anthropics/anthropic-sdk-go/option"
 )
 
-// 使用 AxonHub 配置创建 Anthropic 客户端
+// 使用 Wivre 配置创建 Anthropic 客户端
 client := anthropic.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/anthropic"),
-    
+
 )
 
 // 使用 Anthropic API 格式调用 OpenAI 模型
@@ -61,7 +56,7 @@ fmt.Println(responseText)
 
 ## API 转换能力
 
-AxonHub 自动在 API 格式之间进行转换，实现以下强大场景：
+Wivre 自动在 API 格式之间进行转换，实现以下强大场景：
 
 ### 使用 Anthropic SDK 调用 OpenAI 模型
 ```go
@@ -82,7 +77,7 @@ for _, block := range response.Content {
         fmt.Println(textBlock.Text)
     }
 }
-// AxonHub 自动转换 Anthropic 格式 → OpenAI 格式
+// Wivre 自动转换 Anthropic 格式 → OpenAI 格式
 ```
 
 ### 使用 Anthropic SDK 调用 Gemini 模型
@@ -104,7 +99,7 @@ for _, block := range response.Content {
         fmt.Println(textBlock.Text)
     }
 }
-// AxonHub 自动转换 Anthropic 格式 → Gemini 格式
+// Wivre 自动转换 Anthropic 格式 → Gemini 格式
 ```
 
 ## 认证
@@ -113,7 +108,7 @@ Anthropic API 格式使用以下认证方式：
 
 - **头部**：`X-API-Key: <your-api-key>`
 
-API 密钥通过 AxonHub 的 API 密钥管理系统进行管理，无论使用哪种 API 格式，都提供相同的权限。
+API 密钥通过 Wivre 的 API 密钥管理系统进行管理，无论使用哪种 API 格式，都提供相同的权限。
 
 ## 流式支持
 
@@ -153,7 +148,7 @@ fmt.Println("\n完整响应:", content)
 
 ### 跨提供商工具流与用量
 
-当上游交错发送多个并行函数调用的参数时，AxonHub 将其转换为顺序排列的 Anthropic 内容块，避免混淆调用 ID 或参数片段。普通首个工具的流式输出不等待完整响应；仅在发现交错后缓冲该段后续内容，直到结束事件或正常 EOF，最多 4096 个块、8 MiB（包含当前工具已有的参数前缀）。该段文本与思考内容之间的相对顺序保持不变。参数不完整、传输失败或缓冲超限时终止流，不猜测修补 JSON，也不伪造成功完成。原生 Responses 透传不受影响。
+当上游交错发送多个并行函数调用的参数时，Wivre 将其转换为顺序排列的 Anthropic 内容块，避免混淆调用 ID 或参数片段。普通首个工具的流式输出不等待完整响应；仅在发现交错后缓冲该段后续内容，直到结束事件或正常 EOF，最多 4096 个块、8 MiB（包含当前工具已有的参数前缀）。该段文本与思考内容之间的相对顺序保持不变。参数不完整、传输失败或缓冲超限时终止流，不猜测修补 JSON，也不伪造成功完成。原生 Responses 透传不受影响。
 
 函数工具的 `input_schema` 缺失或为 null 时，转换阶段补为空对象 schema。此兜底不剥离已有 schema 的方言标识或 union 分支。
 
@@ -183,7 +178,7 @@ Anthropic 格式错误响应：
 
 ## 工具支持
 
-AxonHub 支持跨提供商函数工具，并可通过兼容的 Anthropic 和 Responses 渠道使用服务端网页搜索。
+Wivre 支持跨提供商函数工具，并可通过兼容的 Anthropic 和 Responses 渠道使用服务端网页搜索。
 
 | 工具类型 | 支持状态 | 说明 |
 | -------- | -------- | ---- |
@@ -207,16 +202,16 @@ OpenAI 请求转换到 Claude Haiku 5.5 时，`reasoning.effort: none` 映射为
 
 ## 迁移指南
 
-### 从 Anthropic 迁移到 AxonHub
+### 从 Anthropic 迁移到 Wivre
 ```go
 // 之前：直接 Anthropic
 client := anthropic.NewClient(
     option.WithAPIKey("anthropic-key"),
 )
 
-// 之后：使用 Anthropic API 的 AxonHub
+// 之后：使用 Anthropic API 的 Wivre
 client := anthropic.NewClient(
-    option.WithAPIKey("axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/anthropic"),
 )
 // 您的现有代码继续工作！
