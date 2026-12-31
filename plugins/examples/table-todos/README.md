@@ -1,4 +1,10 @@
-# 托管表待办清单
+# Table Todos
+
+Grant `tables` on a test instance, add one row and mark it complete. Reload to verify the state, then remove the test row. The extension owns the `todos` table.
+
+[Package and test](../README.md) · [Extension guide](../../../docs/en/extensions.md)
+
+## 托管表待办清单
 
 `todos` 是唯一的业务表。页面通过 `axonhub.tables.open("todos")` 直接读写这张表。使用者需要插件管理权限（`write_plugins` 或 Owner）。
 
@@ -9,5 +15,6 @@
 从仓库根目录打包：
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/table-todos
+wivre-plugin validate ./plugins/examples/table-todos
+wivre-plugin pack ./plugins/examples/table-todos ./plugins/examples/table-todos.axplugin
 ```

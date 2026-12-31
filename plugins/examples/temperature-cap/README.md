@@ -1,4 +1,10 @@
-# Temperature Cap 示例插件
+# Temperature Cap
+
+The request hook **sets** `temperature` to `maxTemperature` for every matching request, even when the original value is lower. The default is `0.2`. Check a synthetic request, then disable the hook.
+
+[Package and test](../README.md) · [Extension guide](../../../docs/en/extensions.md)
+
+## Temperature Cap 示例插件
 
 > 此示例已使用修订后的接口，统一 ctx 在前，请求 hooks 使用显式 enabled 和范围列表，对象返回为 replace、数组为 JSON Patch；参见 [开发指南](../../../docs/zh/development/plugins.md)。pluginApiVersion 保持 1。
 
@@ -26,7 +32,8 @@ plugin.js        命名导出 onRequest
 在仓库根目录执行：
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/temperature-cap
+wivre-plugin validate ./plugins/examples/temperature-cap
+wivre-plugin pack ./plugins/examples/temperature-cap ./plugins/examples/temperature-cap.axplugin
 ```
 
 脚本会打进 `manifest.json` 和根目录 `plugin.js`。根目录 `README.md` 不会进包。默认产物是 `plugins/examples/temperature-cap.axplugin`，这个文件已被 Git 忽略。

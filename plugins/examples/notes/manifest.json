@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "example.notes",
   "name": "Notes",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Example page that stores categorized notes in this plugin's KV and lists channels when read_channels is granted.",
   "axonhubVersion": "^1.0.0",
   "pluginApiVersion": 1,

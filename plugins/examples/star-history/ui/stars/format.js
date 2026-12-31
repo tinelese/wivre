@@ -1,14 +1,14 @@
 const copy = {
   en: {
     title: "Star history",
-    lead: "Current stars for looplj/axonhub, and the chart from star-history.com. The browser does not connect to those hosts; the host sends both requests.",
+    lead: "Wivre retrieves the star count for tinelese/wivre from GitHub and the chart from star-history.com.",
     loading: "Loading…",
     loadingRepo: "Reading the repository…",
     loadingChart: "Reading the star history chart…",
     repo: "Repository",
     stars: "Stars",
     url: "Address",
-    chartAlt: "Star history chart for looplj/axonhub",
+    chartAlt: "Star history chart for tinelese/wivre",
     http: (name, status, body) => (body ? `${name} returned HTTP ${status}: ${body}` : `${name} returned HTTP ${status}.`),
     bridge: (code) => `Host request failed: ${code}`,
     badJSON: "GitHub returned a response that is not JSON.",
@@ -18,14 +18,14 @@ const copy = {
   },
   zh: {
     title: "Star 历史",
-    lead: "looplj/axonhub 当前的 star 数，以及 star-history.com 的历史图。浏览器不会连接这些地址，两次请求都由宿主代发。",
+    lead: "Wivre 从 GitHub 获取 tinelese/wivre 的 Star 数，从 star-history.com 获取历史图。",
     loading: "正在加载…",
     loadingRepo: "正在读取仓库…",
     loadingChart: "正在读取 star 历史图…",
     repo: "仓库",
     stars: "Star 数",
     url: "地址",
-    chartAlt: "looplj/axonhub 的 star 历史图",
+    chartAlt: "tinelese/wivre 的 star 历史图",
     http: (name, status, body) => (body ? `${name} 返回 HTTP ${status}：${body}` : `${name} 返回 HTTP ${status}。`),
     bridge: (code) => `宿主请求失败：${code}`,
     badJSON: "GitHub 返回的内容不是 JSON。",
@@ -53,7 +53,7 @@ export function formatCount(value, locale) {
 
 export function chartURL(theme) {
   const query = new URLSearchParams({
-    repos: "looplj/axonhub",
+    repos: "tinelese/wivre",
     type: "date",
     legend: "top-left",
   });

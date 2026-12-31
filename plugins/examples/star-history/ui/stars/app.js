@@ -2,7 +2,7 @@ import { chartURL, copyFor, excerpt, formatCount, svgDataURL } from "./format.js
 
 const axonhub = window.axonhub;
 
-const REPO_URL = "https://api.github.com/repos/looplj/axonhub";
+const REPO_URL = "https://api.github.com/repos/tinelese/wivre";
 const REPO_ACCEPT = "application/vnd.github+json";
 const CHART_ACCEPT = "image/svg+xml";
 
@@ -20,7 +20,7 @@ let chartToken = 0;
 
 if (!axonhub) {
   applyCopy();
-  status.textContent = "AxonHub bridge did not load";
+  status.textContent = "Wivre could not load the page bridge.";
 } else {
   load().catch(showStatus);
 }
@@ -114,7 +114,7 @@ async function readBody(url, accept, name) {
     method: "GET",
     headers: {
       Accept: accept,
-      "User-Agent": "axonhub-example-star-history",
+      "User-Agent": "wivre-example-star-history",
     },
   });
   const statusCode = result && Number.isFinite(result.status) ? result.status : 0;

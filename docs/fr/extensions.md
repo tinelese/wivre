@@ -60,6 +60,10 @@ En tant que propriétaire d’une passerelle de test, ouvrez **Plugins → Uploa
 
 Désactivez l’extension et rouvrez la liste. Le préréglage doit avoir disparu. Les canaux existants conservent les valeurs enregistrées. Poursuivez avec [Consulter le solde du fournisseur](quota.md), [Hooks, pages et autorisations](sdk.md) ou [Signer et distribuer des extensions](publishing.md).
 
+## Explorer les exemples
+
+[Ces dix projets](../../plugins/examples/README.md) illustrent la consultation du solde, les hooks de requête, les pages, les tâches et le traitement des événements. Dans le manuel hors ligne, décompressez `examples.zip` dans le dossier de la page d’accueil `index.html`. Essayez d’abord `temperature-cap` sur une passerelle de test. L’exemple `failover-guard` peut désactiver un canal.
+
 ---
 
 ← [Sauvegarde et restauration](operations.md)　 · 　[Hooks, pages et autorisations](sdk.md) →

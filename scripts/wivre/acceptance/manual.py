@@ -12,11 +12,15 @@ import struct
 import subprocess
 import tempfile
 import tomllib
+import zipfile
 from urllib.parse import unquote, urlsplit
 
 from wivre_version import VERSION
 
 ROOT = Path(__file__).resolve().parents[3]
+SAMPLES = ("quota-preset", "temperature-cap", "dsh-session-trace", "event-log", "notes",
+           "toolbar-notes", "table-todos", "model-catalog-check", "star-history", "failover-guard")
+EXAMPLES = Path("plugins/examples")
 LOCALES = ("en", "zh", "ja", "ko", "es", "zh-TW", "fr", "ru")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
@@ -61,7 +65,8 @@ def check_links(pages):
 def verify_manual():
     assert Path.cwd() == ROOT
     pages = guides()
-    _, errors = check_links(pages | {Path(p) for p in TOP})
+    _, errors = check_links(pages | {Path(p) for p in TOP} | set(EXAMPLES.glob("*/README.md"))
+                            | {EXAMPLES / "README.md"})
     primary = {}
     totals = Counter()
     for name in CHAPTERS:
@@ -130,8 +135,14 @@ def verify_examples(tool, primary):
     assert response["data"]["remaining"] == 71.25
     code = next(s for lang, s in FENCE.findall(primary["sdk"]) if lang == "js")
     assert code == Path("plugins/examples/temperature-cap/plugin.js").read_text()
-    for folder in ["quota-preset", "temperature-cap", "event-log", "notes", "model-catalog-check"]:
-        subprocess.run([tool, "test", f"./plugins/examples/{folder}"], check=True)
+    assert {p.parent.name for p in EXAMPLES.glob("*/manifest.json")} == set(SAMPLES)
+    with tempfile.TemporaryDirectory() as temp:
+        for name in SAMPLES:
+            folder = EXAMPLES / name
+            target = Path(temp) / (name + ".axplugin")
+            subprocess.run([tool, "test", folder], check=True)
+            subprocess.run([tool, "pack", folder, target], check=True)
+            subprocess.run([tool, "verify", target, hashlib.sha256(target.read_bytes()).hexdigest()], check=True)
     with tempfile.TemporaryDirectory() as temp:
         body = Path(temp) / "work"
         body.mkdir()
@@ -165,7 +176,7 @@ def verify_examples(tool, primary):
 
 
 def offline_files():
-    pages = guides() | {Path(p) for p in TOP}
+    pages = guides() | {Path(p) for p in TOP} | {EXAMPLES / "README.md"} | set(EXAMPLES.glob("*/README.md"))
     files = pages | set(Path("docs/assets").glob("gateway-*.png"))
     files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
                                     "deploy/compose.yaml", "docker-compose.yml",
@@ -183,6 +194,17 @@ def copy_manual(dest, commit):
     """Keep the kit small. Pin links to source material not shipped in this kit."""
     assert re.fullmatch("[0-9a-f]{40}", commit)
     pages, files = offline_files()
+    # Keep demo HTML and scripts out of the book's own browsing context.
+    # Extracting the ZIP adds source resources next to the existing READMEs.
+    with zipfile.ZipFile(dest / "examples.zip", "x") as samples:
+        for name in SAMPLES:
+            folder = EXAMPLES / name
+            for file in sorted(folder.rglob("*")):
+                if not file.is_file() or file in files:
+                    continue
+                assert not file.is_symlink() and (file.suffix in {".js", ".json", ".css", ".md", ".html", ".svg"}
+                                                 or file.name == "LICENSE"), file
+                samples.write(file, file.as_posix(), compress_type=zipfile.ZIP_DEFLATED)
     for item in sorted(files):
         target = dest / item
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -224,5 +246,13 @@ if __name__ == "__main__":
     content = verify_manual()
     verify_examples(args.tool.resolve(), content)
     copy_manual(args.stage, os.environ["GITHUB_SHA"])
+    # Rehearse the exact offline layout from the guide. Keep packaged source inert in the book.
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        shutil.copytree(args.stage / EXAMPLES, root / EXAMPLES)
+        with zipfile.ZipFile(args.stage / "examples.zip") as samples:
+            samples.extractall(root)
+        for name in SAMPLES:
+            subprocess.run([args.tool.resolve(), "validate", root / EXAMPLES / name], check=True)
     (args.stage.parent / "chapters.json").write_text(json.dumps(
         {"locales": LOCALES, "chapters": CHAPTERS, "version": VERSION}))

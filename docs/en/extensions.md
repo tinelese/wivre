@@ -60,6 +60,10 @@ As the owner of a test gateway, open **Plugins → Upload package**, select the 
 
 Disable the extension and reopen the picker. The preset should disappear. Existing channels retain the values they saved. Continue with [Query provider quotas](quota.md), [Hooks, pages and permissions](sdk.md) or [Sign and distribute extensions](publishing.md).
 
+## Explore the examples
+
+[Ten projects](../../plugins/examples/README.md) cover account balances, request hooks, pages, tasks and event handling. In the offline manual, extract `examples.zip` into the folder containing `index.html`. Start with `temperature-cap` on a test gateway. The `failover-guard` example can disable a channel.
+
 ---
 
 ← [Backup and recovery](operations.md)　 · 　[Hooks, pages and permissions](sdk.md) →

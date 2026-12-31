@@ -70,7 +70,7 @@ let activeCategory = "";
 let noteItems = [];
 
 if (!axonhub) {
-  status.textContent = "AxonHub bridge did not load";
+  status.textContent = "Wivre could not load the page bridge.";
 } else {
   openChannels.addEventListener("click", () => {
     axonhub.navigate("/channels").catch(showStatus);

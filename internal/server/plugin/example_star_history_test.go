@@ -56,6 +56,8 @@ func TestExampleStarHistoryPackage(t *testing.T) {
 	assertNoDirectNetwork(t, string(files["ui/stars/format.js"]))
 	require.NotContains(t, app, "Authorization")
 	format := string(files["ui/stars/format.js"])
+	require.Contains(t, app, "https://api.github.com/repos/tinelese/wivre")
+	require.Contains(t, format, `repos: "tinelese/wivre"`)
 	require.Contains(t, format, "https://api.star-history.com/chart")
 	require.Contains(t, format, "data:image/svg+xml")
 	require.NotContains(t, app, "/stargazers")
@@ -95,10 +97,10 @@ func assertExampleStarHistoryPackage(t *testing.T, raw []byte) {
 	require.Empty(t, pkg.Manifest.Events)
 	require.Nil(t, pkg.Manifest.Hooks)
 	require.Equal(t, []string{
-		"https://api.github.com/repos/looplj/axonhub",
+		"https://api.github.com/repos/tinelese/wivre",
 		"https://api.star-history.com/chart",
 	}, pkg.Manifest.NetworkGrants())
-	require.Equal(t, "https://api.github.com/repos/looplj/axonhub", pkg.Manifest.Network[0].Exact)
+	require.Equal(t, "https://api.github.com/repos/tinelese/wivre", pkg.Manifest.Network[0].Exact)
 	require.Empty(t, pkg.Manifest.Network[0].Regex)
 	require.Equal(t, "https://api.star-history.com/chart", pkg.Manifest.Network[1].Exact)
 	require.Empty(t, pkg.Manifest.Network[1].Regex)

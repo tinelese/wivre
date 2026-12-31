@@ -60,6 +60,10 @@ wivre-plugin verify ./example.provider-1.0.0.axplugin SHA256
 
 拡張機能を無効にして選択画面を開き直すと、プリセットは消えます。既存のチャネルには保存した値が残ります。次は[プロバイダーの残量を照会する](quota.md)、[フック、ページ、権限](sdk.md)、[拡張機能の署名と配布](publishing.md)を参照してください。
 
+## サンプルを試す
+
+[10 個のサンプル](../../plugins/examples/README.md)で残高照会、リクエストフック、ページ、タスク、イベント処理を試せます。オフライン版では、表紙の `index.html` と同じフォルダーに `examples.zip` を展開します。テスト用ゲートウェイで `temperature-cap` から始めましょう。`failover-guard` は条件を満たすとチャネルを無効にします。
+
 ---
 
 ← [バックアップと復元](operations.md)　 · 　[フック、ページ、権限](sdk.md) →

@@ -24,7 +24,7 @@ These commands check the package structure and declared exports. They can load s
 | Store notes and display a page | [Notes](examples/notes/) | [Pages](../docs/en/development/plugins.md#pages) |
 | React to events | [Event Log](examples/event-log/) | [Event payloads](../docs/en/development/plugins.md#event-payloads) |
 | Run a periodic check | [Model catalog check](examples/model-catalog-check/) | [Scheduled tasks](../docs/en/development/plugins.md#scheduled-tasks) |
-| Distribute and roll back a release | [Example packages](examples/) | [Sign and publish two versions](../docs/en/publishing.md) |
+| Distribute and roll back a release | [Ten example projects](examples/README.md) | [Sign and publish two versions](../docs/en/publishing.md) |
 
 ## Bundled catalog
 

@@ -1,4 +1,10 @@
-# Failover Guard 示例插件
+# Failover Guard
+
+Use an isolated gateway with a disposable channel. This example **disables the channel** after ten failovers for the same channel and model within 300 seconds by default. An empty webhook target skips the notification. Re-enable the channel manually after testing.
+
+[Package and test](../README.md) · [Extension guide](../../../docs/en/extensions.md)
+
+## Failover Guard 示例插件
 
 > 此示例已使用修订后的接口，统一 ctx 在前，请求 hooks 使用显式 enabled 和范围列表，对象返回为 replace、数组为 JSON Patch；参见 [开发指南](../../../docs/zh/development/plugins.md)。pluginApiVersion 保持 1。
 
@@ -32,7 +38,8 @@ lib/key.js       包内相对 import，把模型名收成计数器允许的 key
 在仓库根目录执行：
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/failover-guard
+wivre-plugin validate ./plugins/examples/failover-guard
+wivre-plugin pack ./plugins/examples/failover-guard ./plugins/examples/failover-guard.axplugin
 ```
 
 脚本会打进 `manifest.json`、根目录 `plugin.js`，以及 `plugin.js` 的包内相对 import。根目录 `README.md` 不会进包。默认产物是 `plugins/examples/failover-guard.axplugin`，这个文件已被 Git 忽略。

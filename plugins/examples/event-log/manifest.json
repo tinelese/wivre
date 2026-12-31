@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "example.event-log",
   "name": "Event Log",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Records easy-to-trigger events in this plugin's KV and shows them on a page.",
   "axonhubVersion": "^1.0.0",
   "pluginApiVersion": 1,
