@@ -1,15 +1,10 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/embedding-api.md)
+
 # Embedding API 参考文档
 
 ## 概述
 
-AxonHub 通过 OpenAI 兼容和 Jina AI 专用 API 提供全面的文本和多模态嵌入生成支持。
-
-## 主要优势
-
-- **OpenAI 兼容性**：无需修改即可使用现有的 OpenAI SDK
-- **Jina AI 支持**：原生支持 Jina 嵌入格式，适用于特殊用例
-- **多种输入类型**：支持单文本、文本数组、Token 数组和多个 Token 数组
-- **灵活的输出格式**：可选择浮点数组或 base64 编码的嵌入向量
+Wivre 通过 OpenAI 兼容和 Jina AI 专用 API 提供全面的文本和多模态嵌入生成支持。
 
 ## 支持的端点
 
@@ -73,7 +68,7 @@ AxonHub 通过 OpenAI 兼容和 Jina AI 专用 API 提供全面的文本和多�
 import openai
 
 client = openai.OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -101,7 +96,7 @@ import (
 
 func main() {
     client := openai.NewClient(
-        option.WithAPIKey("your-axonhub-api-key"),
+        option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
         option.WithBaseURL("http://localhost:8090/v1"),
     )
 
@@ -140,7 +135,7 @@ import requests
 response = requests.post(
     "http://localhost:8090/jina/v1/embeddings",
     headers={
-        "Authorization": "Bearer your-axonhub-api-key",
+        "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
         "Content-Type": "application/json"
     },
     json={
@@ -160,7 +155,7 @@ Embedding API 使用 Bearer Token 认证：
 
 - **请求头**: `Authorization: Bearer <your-api-key>`
 
-API 密钥通过 AxonHub 的 API 密钥管理系统进行管理。
+API 密钥通过 Wivre 的 API 密钥管理系统进行管理。
 
 ## 最佳实践
 

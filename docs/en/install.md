@@ -1,0 +1,43 @@
+**[Wivre](../../README.md)**  /  [Wivre guide](index.md)  /  01
+
+**English** · [简体中文](../zh/install.md) · [日本語](../ja/install.md) · [한국어](../ko/install.md) · [Español](../es/install.md) · [繁體中文](../zh-TW/install.md) · [Français](../fr/install.md) · [Русский](../ru/install.md)
+
+# Desktop and Android
+
+Download the file for your system from [GitHub Releases](https://github.com/tinelese/wivre/releases). For a headless machine, use the [Command line](cli.md) package. The desktop launcher and CLI each start their own gateway.
+
+## Choose a package
+
+**Windows x64** · Use `wivre-desktop-setup-1.0.0-beta27-amd64.exe` to install for the current user. To run without installing, extract the entire `windows-amd64-portable.zip` archive and start `Wivre.exe`. Keep its adjacent assets.
+
+**macOS** · Unzip `macos-universal.zip` and move `Wivre.app` to Applications. The same package runs on Intel and Apple silicon.
+
+**Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
+
+**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta27 uses `io.github.tinelese.wivre.debug.beta27` with its own data. Stop the previous gateway from its notification before starting the new one.
+
+## Verify the download
+
+Compare the result with the exact filename in `SHA256SUMS` from the same release. Replace `FILE` with the downloaded path. Use the command for your system.
+
+| | SHA-256 |
+|---|---|
+| Windows · PowerShell | `Get-FileHash -LiteralPath 'FILE' -Algorithm SHA256` |
+| macOS | `shasum -a 256 'FILE'` |
+| Linux | `sha256sum 'FILE'` |
+
+**Beta signing** · Desktop packages and CLI archives carry no production publisher signature. The macOS build has no Apple notarization. Android test APKs use a debug certificate. A `release-unsigned.apk` requires the distributor’s signing key before installation. If the checksum differs, stop.
+
+## Local and remote gateways
+
+**Local** · Desktop and Android default to `127.0.0.1:18090` on their respective devices. On desktop, use the tray menu to open the local console in your browser. Android runs the gateway as a foreground service with a stop action in its notification.
+
+**Remote** · Enter the trusted HTTPS root, including the port and any prefix, such as `https://gateway.example.org/studio`. Leave off `/v1`. Check the instance identity before signing in. A phone’s loopback address points to the phone itself.
+
+## Check for updates
+
+Open **Settings → Version & updates** to check the connected gateway. Enable **Include beta releases** for previews. An optional check runs on opening Wivre at most once a day. The desktop panel checks the local app even while you manage a remote gateway. Open the release notes and install the matching package after a backup.
+
+---
+
+← [Wivre guide](index.md)　 · 　[Command line](cli.md) →

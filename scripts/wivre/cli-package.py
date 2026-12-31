@@ -83,6 +83,9 @@ def build(work, target, version, commit, console):
     meta = {"commit": commit, "built": date, "version": version, "platform": target,
             "console": console, "actions": os.environ["GITHUB_RUN_ID"]}
     (work / "BUILD.json").write_text(json.dumps(meta, indent=2) + "\n")
+    for locale in ("en", "zh", "ja", "ko", "es", "zh-TW", "fr", "ru"):
+        for page in ("index", "cli", "extensions", "publishing", "operations"):
+            assert Path(f"docs/{locale}/{page}.md").is_file(), f"Missing {locale}/{page} guide"
     url = f"https://github.com/tinelese/wivre/blob/{commit}"
     run = ".\\wivre.exe" if ext else "./wivre"
     (work / "START.md").write_text(f"""# Wivre · {version}

@@ -1,8 +1,10 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/api-reference/systemone-api.md)
+
 # System One API Reference
 
 ## Overview
 
-AxonHub natively supports the **System One** decision inference API. It launched with the **TypeSafe Jev** decision model, and also serves the **Cloudflare Workers AI** decision models (`@cf/cloudflare/clef` family) through the same API.
+Wivre natively supports the **System One** decision inference API. It launched with the **TypeSafe Jev** decision model, and also serves the **Cloudflare Workers AI** decision models (`@cf/cloudflare/clef` family) through the same API.
 
 System One is rooted in cognitive psychology's "System 1" thinking (fast, intuitive, and deterministic decision-making). Unlike conventional generative Large Language Models (LLMs) that produce free text token-by-token, System One focuses on making fast, highly calibrated, probabilistic judgments and classifications over a structured input state.
 
@@ -21,7 +23,7 @@ System One is rooted in cognitive psychology's "System 1" thinking (fast, intuit
 
 The System One API uses standard Bearer token authentication:
 
-- **Header**: `Authorization: Bearer <your-axonhub-api-key>`
+- **Header**: `Authorization: Bearer <YOUR_WIVRE_PROJECT_KEY>`
 - **Content-Type**: `application/json`
 
 ---
@@ -74,7 +76,7 @@ The request body is a JSON object containing `model`, `state`, and `questions`:
 | Parameter | Type | Required | Description |
 | :--- | :--- | :---: | :--- |
 | `model` | string | ✅ | Target model name (e.g., `jev-latest`, `jev-preview`, `jev-1.13.0`, or a configured model mapping alias). |
-| `state` | string / object / array | ✅ | Context or entity to evaluate. AxonHub preserves objects and arrays without lossy stringification. |
+| `state` | string / object / array | ✅ | Context or entity to evaluate. Wivre preserves objects and arrays without lossy stringification. |
 | `questions` | map<string, Question> | ✅ | Map of question identifiers to question specifications. |
 
 ---
@@ -165,7 +167,7 @@ Interpolates continuous numeric scores against an ordered ladder of qualitative 
 }
 ```
 
-AxonHub maps `usage.input_tokens` and `usage.output_tokens` into prompt and completion metrics for request auditing and billing while preserving native names in the response.
+Wivre maps `usage.input_tokens` and `usage.output_tokens` into prompt and completion metrics for request auditing and billing while preserving native names in the response.
 
 ---
 
@@ -175,7 +177,7 @@ AxonHub maps `usage.input_tokens` and `usage.output_tokens` into prompt and comp
 
 ```bash
 curl -X POST "http://localhost:8090/v1/systemone" \
-  -H "Authorization: Bearer your-axonhub-api-key" \
+  -H "Authorization: Bearer YOUR_WIVRE_PROJECT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "jev-latest",
@@ -201,7 +203,7 @@ import requests
 
 url = "http://localhost:8090/v1/systemone"
 headers = {
-    "Authorization": "Bearer your-axonhub-api-key",
+    "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
     "Content-Type": "application/json"
 }
 
@@ -264,7 +266,7 @@ func main() {
 	body, _ := json.Marshal(payload)
 
 	req, _ := http.NewRequestWithContext(context.Background(), "POST", "http://localhost:8090/v1/systemone", bytes.NewBuffer(body))
-	req.Header.Set("Authorization", "Bearer your-axonhub-api-key")
+	req.Header.Set("Authorization", "Bearer YOUR_WIVRE_PROJECT_KEY")
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
@@ -283,7 +285,7 @@ func main() {
 ## Channel Setup and Features
 
 ### 1. TypeSafe Channel Configuration
-Add a channel in AxonHub:
+Add a channel in Wivre:
 - **Provider**: Select `TypeSafe`.
 - **Base URL**: Defaults to `https://api.typesafe.ai/v1`.
 - **Protocol Endpoint**: Strictly defaulted and locked to `typesafe/systemone`.
@@ -293,7 +295,7 @@ Add a channel in AxonHub:
 ### 2. Cloudflare Workers AI Channel Configuration
 Workers AI serves decision models from an account-scoped base URL, and one channel covers both of its surfaces: the OpenAI-compatible API for LLM and embedding traffic, and the native `/run/{model}` route for decision models. Responses are unwrapped, so clients receive the same System One payload as with TypeSafe.
 
-Add a channel in AxonHub:
+Add a channel in Wivre:
 - **Provider**: Select `Cloudflare`.
 - **Base URL**: `https://api.cloudflare.com/client/v4/accounts/<account_id>/ai`, with `<account_id>` replaced by your Cloudflare account id. A base URL that still contains a placeholder is rejected on save.
 - **Protocol Endpoints**: Chat completions and embeddings are enabled by default. Add `typesafe/systemone` when the channel should also serve decision models.
@@ -311,10 +313,10 @@ For this channel type the configured endpoint path is a **route prefix** (`/run`
 Client requests can use abstracted aliases via model mapping:
 - Request model: `"model": "jev"`
 - Channel mapping rule: `jev -> jev-latest`
-- AxonHub modifies only the `"model"` byte segment while keeping `"state"` and `"questions"` in pass-through mode.
+- Wivre modifies only the `"model"` byte segment while keeping `"state"` and `"questions"` in pass-through mode.
 
 ### 4. Failover and Retries
-- **429 (Rate Limit) / 529 (Overloaded)**: AxonHub triggers retry or failover to alternative System One channels.
+- **429 (Rate Limit) / 529 (Overloaded)**: Wivre triggers retry or failover to alternative System One channels.
 - **401 (Auth Failed) / 422 (Unprocessable Entity)**: Pass through immediately without redundant retries.
 
 ---

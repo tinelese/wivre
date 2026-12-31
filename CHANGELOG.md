@@ -1,4 +1,23 @@
-# Wivre 1.0.0-beta9
+# Wivre releases
+
+[Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](RECOVERY.md) · [简体中文](docs/zh/index.md)
+
+## 1.0.0-beta27
+
+- The **Version & updates** settings, desktop panel, CLI, help and source links now use the official [Wivre repository](https://github.com/tinelese/wivre). Empty release channels and failed checks have distinct outcomes.
+- One `wivre` binary starts the gateway and provides terminal commands for configuration, health, model discovery, prompts, usage and updates. The [CLI archives](docs/en/cli.md) include `wivre-plugin` on six native targets.
+- Container deployment uses [GHCR](docs/en/deploy.md), persistent storage and a non-root gateway. Compose supports SQLite and PostgreSQL. Helm covers bundled or external PostgreSQL and a single SQLite writer.
+- The [eight-language guide](docs/index.md) covers setup, clients, pricing, provider quotas, extension development, publishing and recovery.
+- Android backup export uses the system picker and verifies the saved file. The browser prompts you to check the download. [Back up and rehearse](docs/en/operations.md) before replacing an installation.
+
+## 1.0.0-beta26
+
+The channel editor brings connection and model selection together. Gateway usage consolidates analytics. The Windows setup includes a folder picker and motion preferences. Storage and continuation changes are documented with [measured limits](STORAGE.md) and [test results](docs/beta26/verification.json).
+
+[Earlier Wivre packages and evidence](PREVIEW.md)
+
+<details>
+<summary>Early releases and inherited project history</summary>
 
 ## Wivre 1.0.0-beta10
 
@@ -20,7 +39,7 @@ Internal evaluation snapshot based on AxonHub 6a11623f. Wivre adds shared deskto
 
 The analytics page now reports filtered request outcomes separately from usage log entries. It identifies the timezones for selection and daily grouping, the currency and the number of priced records. Unpriced records leave gaps in cost charts. A recorded zero remains a valid price. Mobile pagination shows the visible row count or selection count.
 
-# Inherited AxonHub history
+## Inherited AxonHub history
 
 The historical entries below describe the source project before Wivre diverged.
 
@@ -72,3 +91,5 @@ v0.1.1
 
 - Add OpenRouter outbound transformer
 - Support Google Gemini OpenAI compatible API
+
+</details>

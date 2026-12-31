@@ -1,8 +1,10 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/development/transformation-flow.md)
+
 # Transformation Flow Architecture
 
 ## Overview
 
-AxonHub implements a sophisticated bidirectional data transformation pipeline that ensures seamless communication between clients and AI providers. This document explains the architectural components and data flow within the system.
+Wivre implements a sophisticated bidirectional data transformation pipeline that ensures seamless communication between clients and AI providers. This document explains the architectural components and data flow within the system.
 
 ## Architecture Diagram
 
@@ -14,7 +16,7 @@ graph TB
         C[API Client]
     end
 
-    subgraph "AxonHub Gateway"
+    subgraph "Wivre Gateway"
         subgraph "Inbound Processing"
             D[Request Parser]
             E[Request Validator]
@@ -85,8 +87,8 @@ graph TB
 ### Client Layer
 
 **Components:**
-- **Web Applications**: Browser-based applications using AxonHub API
-- **Mobile Applications**: Native mobile apps consuming AxonHub services
+- **Web Applications**: Browser-based applications using Wivre API
+- **Mobile Applications**: Native mobile apps consuming Wivre services
 - **API Clients**: Programmatic clients using SDKs or direct HTTP calls
 
 **Responsibilities:**
@@ -204,7 +206,7 @@ graph TB
 
 1. **Client Request**
    ```
-   Client → HTTP Request → AxonHub Gateway
+   Client → HTTP Request → Wivre Gateway
    ```
 
 2. **Inbound Processing**
@@ -224,7 +226,7 @@ graph TB
 
 5. **Provider Call**
    ```
-   AxonHub → Provider API → Provider Response
+   Wivre → Provider API → Provider Response
    ```
 
 6. **Response Processing**
@@ -234,7 +236,7 @@ graph TB
 
 7. **Client Response**
    ```
-   AxonHub → HTTP Response → Client
+   Wivre → HTTP Response → Client
    ```
 
 ### Streaming Flow
@@ -243,17 +245,17 @@ For streaming requests, the flow is similar but maintains persistent connections
 
 1. **Stream Setup**
    ```
-   Client → Stream Request → AxonHub → Provider Stream
+   Client → Stream Request → Wivre → Provider Stream
    ```
 
 2. **Data Flow**
    ```
-   Provider Chunks → AxonHub Processing → Client Chunks
+   Provider Chunks → Wivre Processing → Client Chunks
    ```
 
 3. **Stream Completion**
    ```
-   Provider End → AxonHub Cleanup → Client Completion
+   Provider End → Wivre Cleanup → Client Completion
    ```
 
 ## Key Architectural Patterns

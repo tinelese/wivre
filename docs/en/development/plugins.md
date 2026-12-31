@@ -1,8 +1,6 @@
-# Plugins
+# Wivre extension API
 
----
-
-A Wivre plugin is a `.axplugin` zip. An owner uploads it under **Plugins** (`/plugins`), grants a subset of the manifest, and enables it. This guide describes the revised, unpublished contract. Hook signatures, registration, and return handling are implemented in the runtime and example scripts; see the [implementation status](../../solutions/plugin-system/README.md#9-任务管理). pluginApiVersion remains 1.
+See [Build an extension](../extensions.md) for a first package, [Provider quotas](../quota.md) for balance queries and [Publishing](../publishing.md) for distribution. This reference covers `pluginApiVersion` 1. The owner reviews each package and its requested grants before enabling it.
 
 ## What a plugin can do
 
@@ -177,7 +175,7 @@ A preset can specify `providers[].quota` for an account endpoint the provider of
 }
 ```
 
-1. Enable the plugin and a channel with the same protocol, HTTPS base URL and a matching active credential. A trailing slash is optional. In the provider quota settings or the optional toolbar menu, check the plugin, channel, account number and destination. A signed-in operator with permission to read settings, channels and plugins can request a reading. Refresh the list after changing the channel or replacing the plugin.
+1. Enable the plugin and a channel with the same protocol, HTTPS base URL and a matching active credential. A trailing slash is optional. In the provider quota settings or the optional toolbar menu, check the plugin, channel, account number and destination. The list requires a signed-in operator with `read_settings`, `read_channels` and `read_plugins`. Requesting a reading also requires `write_channels`. Refresh the list after changing the channel or replacing the plugin.
 2. Each click asks the gateway to make a GET request. The absolute path replaces the path on the same HTTPS host and port. Query strings, fragments and redirects are disallowed. The timeout is eight seconds and the response limit is 64 KiB. The gateway keeps the credential and raw response out of the browser and the extension. Choose `bearer` (default), `x-api-key` or `oauth`. The last option uses an existing unexpired OAuth access token on a compatible channel. It does not initiate sign-in.
 3. For the example above, `{"data":{"remaining":71.25,"used":28.75,"limit":100,"reset_at":"2030-01-01T00:00:00Z"}}` reports 71.25 credits remaining. Map only fields the provider returns. Use distinct dot-separated paths to numbers or decimal strings. If `remaining` is omitted, supply both `limit` and `used`. The gateway subtracts usage from the limit with a minimum of zero. An optional `resetAt` can contain an RFC 3339 timestamp, Unix seconds or null. Supported units are `USD`, `CNY`, `EUR`, `tokens`, `requests` and `credits`.
 4. Failed requests and malformed responses appear as errors. A successful zero reading displays zero. Extension readings are for display only and leave routing unchanged.

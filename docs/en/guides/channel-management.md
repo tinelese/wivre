@@ -1,16 +1,8 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/channel-management.md)
+
 # Channel Configuration Guide
 
-This guide explains how to configure AI provider channels (like OpenAI, Anthropic, DeepSeek) in AxonHub.
-
-## What is a Channel?
-
-A **channel** is AxonHub's connection to an AI provider. Think of it as a "provider connection line" — each channel connects to one AI service (like OpenAI, Claude, or DeepSeek).
-
-Through channels, you can:
-- Connect to multiple AI providers simultaneously
-- Set up model name conversion rules
-- Enable or disable providers
-- Configure multiple API Keys for load balancing
+A channel holds a destination, its credentials and its supported models. Start with [Channels, routing and usage](../gateway.md), then review multiple keys, aliases and endpoint overrides here.
 
 ## Where Channel Model Mapping Fits in the Request Flow
 
@@ -20,15 +12,9 @@ In short: **API Key Profile renames → Model Association selects channel → Ch
 
 ## Creating a Channel
 
-### Basic Steps
+### Add or edit
 
-1. Go to AxonHub management interface → **Channel Management**
-2. Click **New Channel**
-3. Fill in basic information:
-   - **Name**: Give your channel a name (e.g., "OpenAI Main", "DeepSeek Backup")
-   - **Type**: Select provider type (OpenAI, Anthropic, DeepSeek, etc.)
-   - **Base URL**: API address (usually use the default)
-   - **API Key**: The key from your provider
+Open **Providers**. For a new channel, choose a provider or preset first and select an authentication method. Check the destination before entering credentials. When editing the same destination, leave the replacement field empty to keep existing credentials. Select models, review routing, transport and retries as needed, then save. The examples below illustrate field values. Use the model IDs available to your account.
 
 ### Configuration Examples
 
@@ -60,7 +46,7 @@ For Claude models served by Antigravity, schema-constrained responses returned t
 
 ## Multiple API Keys
 
-When an account has multiple API Keys, you can configure them all in the same channel. AxonHub will automatically rotate between them for better stability.
+When an account has multiple API Keys, you can configure them all in the same channel. Wivre will automatically rotate between them for better stability.
 
 Simply add all keys in the API Keys field, one per line:
 ```
@@ -77,7 +63,7 @@ sk-key-3
 
 ## Model Renaming
 
-AxonHub provides multiple mechanisms to rename or alias models at the channel level. When a request arrives, the channel resolves the request model to the actual upstream model through the following priority chain:
+Wivre provides multiple mechanisms to rename or alias models at the channel level. When a request arrives, the channel resolves the request model to the actual upstream model through the following priority chain:
 
 1. **Direct match** — the request model is directly in the Supported Models list
 2. **Extra Model Prefix** — adds a prefix alias for all supported models
@@ -210,7 +196,7 @@ https://custom-proxy.example.com/api#
 # Actual request: /api/messages (no /v1 added)
 ```
 
-For a Gemini-compatible upstream that serves versionless paths, set the Base URL to `https://gateway.example.com/api/google#` and leave the endpoint Path empty. AxonHub inserts the selected upstream model into `/api/google/models/{model}` and appends `:generateContent` or `:streamGenerateContent?alt=sse` according to the request.
+For a Gemini-compatible upstream that serves versionless paths, set the Base URL to `https://gateway.example.com/api/google#` and leave the endpoint Path empty. Wivre inserts the selected upstream model into `/api/google/models/{model}` and appends `:generateContent` or `:streamGenerateContent?alt=sse` according to the request.
 
 **Fully raw mode**: Add `##` at the end
 ```
@@ -273,7 +259,7 @@ The official Codex backend retains both defaults, and a `ws://` or `wss://`
 base URL continues to select WebSocket.
 
 For a request whose inbound format matches an allowed endpoint on the selected
-channel, AxonHub selects that exact format first. If no same-format endpoint is
+channel, Wivre selects that exact format first. If no same-format endpoint is
 available, it selects the first allowed endpoint using the configured endpoint
 order and converts the Responses request, response, or event envelope between
 HTTP and WebSocket. This fallback does not change the channel ranking or make
@@ -291,7 +277,7 @@ For model protocol overrides, list the exact formats the model may use:
 
 The override may reference only endpoint formats already available on that
 channel. Use the same channel for a Responses continuation whenever possible.
-If the selected transport or channel changes and AxonHub cannot certify the
+If the selected transport or channel changes and Wivre cannot certify the
 complete prior input, the request is rejected before upstream dispatch rather
 than sent with incomplete history.
 

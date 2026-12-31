@@ -1,3 +1,5 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/guides/responses-performance.md)
+
 # Responses 延迟与兼容性
 
 [统一会话历史（实验功能）](unified-conversation-history.md)
@@ -48,7 +50,7 @@ server:
 ## Codex 中转内部元数据兼容
 
 部分 Responses 中转拒绝新版 Codex 的 `internal_chat_message_metadata_passthrough`。
-只有上游 HTTP 或有效输出前的流式 400 明确指出该字段未知或不支持时，AxonHub 才移除内部元数据。
+只有上游 HTTP 或有效输出前的流式 400 明确指出该字段未知或不支持时，Wivre 才移除内部元数据。
 消息正文、工具、加密压缩历史和 prompt cache key 均不变。仍受正常重试预算限制，
 首次恢复需要至少允许一次同渠道重试。
 
@@ -65,7 +67,7 @@ server:
 
 ## 原生压缩源历史保留
 
-返回原生压缩检查点之前，AxonHub 会加密保存完整源历史，并绑定 API Key、项目和原生检查点，
+返回原生压缩检查点之前，Wivre 会加密保存完整源历史，并绑定 API Key、项目和原生检查点，
 使后续恢复不依赖请求日志保留时间。源历史上限为 64 MiB；压缩及 Base64 编码后的存储使用独立容量预算，
 不再误用本地文字摘要的 4 MiB 限制。新源历史直接加密压缩字节，使用带版本的二进制封装，去掉多余的内层 Base64。旧版本已保存的源历史仍可读取。
 难以压缩的加密历史即使跨过旧的 4 MiB 存储边界，也会完整保留。
@@ -102,7 +104,7 @@ server:
 ### 可跨渠道使用的代理消息
 
 对于已鉴权的 Codex 请求，`agents` 和 `collaboration` 消息工具专用的 `message` 参数使用网关加密。
-AxonHub 请求上游以明文返回该参数，在向客户端交付工具调用前，用 AES-GCM 封装完整原文。
+Wivre 请求上游以明文返回该参数，在向客户端交付工具调用前，用 AES-GCM 封装完整原文。
 参数片段会等到完整的加密调用就绪后再交付。接收方的代理消息及发送方重放的工具调用在发往上游前还原，
 覆盖原生压缩及本地压缩恢复路径。其他工具和推理密文沿用原有行为。
 同一安装、项目和 API Key 下切换渠道时，不再依赖原上游的消息解密密钥。
@@ -120,8 +122,8 @@ SQLite 维护命令默认只读验证，不启动服务或执行数据库迁移�
 在数据库所在的操作系统中使用原生可执行文件运行：
 
 ```sh
-axonhub agent-recovery --database axonhub.db --file recovery.encrypted.json
-axonhub agent-recovery --database axonhub.db --file recovery.encrypted.json --apply
+wivre agent-recovery --database wivre.db --file recovery.encrypted.json
+wivre agent-recovery --database wivre.db --file recovery.encrypted.json --apply
 ```
 
 导入会验证当前安装及 API Key 归属，再用单个事务添加缺少的恢复条目；遇到冲突时整次导入失败。

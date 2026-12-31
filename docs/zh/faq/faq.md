@@ -1,6 +1,27 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/faq/faq.md)
+
 # 常见问题
 
-## 配置 Claude 提供者时，API Key 字段应填写哪种类型的密钥（例如，API 密钥还是 OAuth 密钥）？
+### 如何检查 Beta 更新？
+进入**设置 → 版本与更新**，启用包含 Beta 版本的选项，或执行 `wivre version --check --beta`。部分旧版会忽略刚发布 30 分钟内的版本。暂时看不到更新时可[直接下载](https://github.com/tinelese/wivre/releases)。
 
-您需要使用 Anthropic 提供的 Anthropic API Key。有关 Claude 提供商集成的详细设置指南，请参阅官方文档：https://github.com/looplj/axonhub/blob/unstable/docs/zh/guides/claude-code-integration.md
+### 为什么两个位置的版本号不同？
+工作区显示当前连接的网关版本。桌面面板显示本机应用版本。远程实例可能运行较早版本。
 
+### 客户端地址怎么填？
+在**接入客户端**复制对应地址。命令行初始配置使用 `127.0.0.1:8090`，本机桌面网关使用 `127.0.0.1:18090`。远程客户端需要能访问的 HTTPS 服务。保留部署子路径，详见[客户端示例](../clients.md)。
+
+### 密钥分别填在哪里？
+供应商凭据保存在渠道中。给每个客户端单独签发项目密钥。使用 Claude 时，在渠道里选择 Anthropic 密钥或可用的 **Claude Code OAuth**，再用项目密钥接入客户端。详见[渠道配置](../gateway.md)。
+
+### 为什么汇总数对不上？
+请求数含失败请求。token 与费用来自用量记录，可能存在缺报和未定价记录。先核对项目、时区和日期范围。参见[实例解读](../gateway.md)。
+
+### 为什么看不到余额？
+确认供应商是否开放账户查询、采集是否启用、账号是否符合条件。[扩展查询](../quota.md)只在主动点击后请求上游。查询失败表示读数未知。
+
+### 能直接打开 AxonHub 数据库吗？
+请保留原实例，使用新建的 Wivre 数据库。即使是 Wivre 旧版升级，也要先保留一致快照，详见[恢复指南](../../../RECOVERY.md)。
+
+### 如何反馈问题？
+在 [Issues](https://github.com/tinelese/wivre/issues/new/choose) 提供平台、版本、带时区的时间、复现步骤和脱敏结果。安全问题请[私密报告](../../../SECURITY.md)。

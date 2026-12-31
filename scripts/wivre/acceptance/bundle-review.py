@@ -13,6 +13,7 @@ import tarfile
 from xml.etree import ElementTree as xml
 from zipfile import ZipFile, ZIP_DEFLATED
 
+from manual import copy_manual
 from wivre_version import VERSION
 
 
@@ -164,18 +165,8 @@ kit = root / "kit"
 kit.mkdir()
 info = root / "review"
 info.mkdir()
-for document in [
-    "README.md",
-    "WIVRE-STATUS.md",
-    "BUILDING.md",
-    "RECOVERY.md",
-    "STORAGE.md",
-    "scripts/wivre/storage-copy.py",
-    "android/README.md",
-    "plugins/README.md",
-    "MODIFICATIONS.md",
-    "MODIFICATIONS.tsv",
-]:
+copy_manual(info, commit)
+for document in ["MODIFICATIONS.tsv", "scripts/wivre/storage-copy.py"]:
     copy(Path(document), info, document)
 for item in sorted((root / "gallery").rglob("*")):
     if item.is_file():
@@ -184,7 +175,13 @@ metrics = json.loads((info / "gallery/evidence/browser.json").read_text())
 require((info / "gallery/evidence/revision.txt").read_text().strip() == commit, "Gallery revision mismatch")
 require(not metrics["errors"] and not metrics["automatedViolations"], "Review did not pass")
 repo = "https://github.com/tinelese/wivre"
-(info / "ACCEPTANCE.md").write_text(f"""# Wivre {version} 评审包
+(info / "ACCEPTANCE.md").write_text(f"""# Wivre {version} · verification kit
+
+[Manual](docs/index.md) · [Gallery](gallery/index.html) · [Commit]({repo}/commit/{commit}) · [Checks]({repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]})
+
+Extract the whole archive before opening the gallery. The interface tests used synthetic data and a local HTTPS provider. The included build completed {metrics["total"]} browser checks and {tests} Android unit tests. Review the [evidence](evidence/build.json) and licenses with the exact release. Back up before an upgrade. The beta has no production publisher signature.
+
+## 评审包
 
 对应[源码提交]({repo}/commit/{commit})与[构建记录]({repo}/actions/runs/{os.environ["GITHUB_RUN_ID"]})。将评审包完整解压，打开[界面图集](gallery/index.html)可离线查看中英文界面、桌面启动及远程实例确认。
 

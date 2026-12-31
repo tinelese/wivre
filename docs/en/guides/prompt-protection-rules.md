@@ -1,6 +1,8 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/prompt-protection-rules.md)
+
 # Prompt Protection Rules
 
-AxonHub provides a regex-based prompt protection system that allows you to mask or reject sensitive content in API requests before they are sent to AI providers.
+Wivre provides a regex-based prompt protection system that allows you to mask or reject sensitive content in API requests before they are sent to AI providers.
 
 ## Overview
 

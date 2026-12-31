@@ -1,0 +1,68 @@
+name: Wivre documentation
+run-name: Eight-language guide at ${{ github.ref_name }}
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  guide:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: |
+            go.sum
+            llm/go.sum
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          package-manager-cache: false
+      - name: Check links, translations, identifiers, snippets and two actual extension versions
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/book" "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/manual"
+          go build -mod=readonly -trimpath -o "$RUNNER_TEMP/wivre-plugin" ./cmd/wivre-plugin
+          python3 -B scripts/wivre/acceptance/manual.py --tool "$RUNNER_TEMP/wivre-plugin" --stage "$RUNNER_TEMP/book"
+          git diff --exit-code
+      - name: Render an offline guide and check it in Chromium
+        run: |
+          set -euo pipefail
+          npm install --ignore-scripts --no-fund --no-audit --prefix "$RUNNER_TEMP/manual-tools" marked@18.2.1 playwright-core@1.65.2
+          export CHROMIUM="$(command -v google-chrome || command -v chromium)"
+          node scripts/wivre/manual/render.mjs
+          node scripts/wivre/manual/browser.mjs
+          name="wivre-manual-$(python3 -B scripts/wivre/acceptance/wivre_version.py).zip"
+          cd "$RUNNER_TEMP/book"
+          zip -q -r -X "$RUNNER_TEMP/manual/$name" .
+          cd "$RUNNER_TEMP/manual"
+          unzip -tq "$name"
+          sha256sum "$name" > SHA256SUMS
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: guide-checks-${{ github.sha }}
+          path: ${{ runner.temp }}/evidence
+          if-no-files-found: ignore
+          retention-days: 14
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wivre-manual-${{ github.sha }}
+          path: ${{ runner.temp }}/manual
+          if-no-files-found: error
+          retention-days: 30

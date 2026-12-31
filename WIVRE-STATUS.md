@@ -1,4 +1,24 @@
-# Wivre 版本与验收范围
+# Wivre · verification scope
+
+[Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](.github/workflows/) · [Reproduce a check](BUILDING.md) · [简体中文指南](docs/zh/index.md)
+
+## Beta 27
+
+Use the release notes and checksums for the published commit. Run links below describe what each workflow is designed to check. A run applies to its own revision.
+
+| Area | Checks | Limits |
+|---|---|---|
+| [Gateway](.github/workflows/hosted.yml) | API, routing, storage, streaming, metering and a signed test catalog | Controlled providers and synthetic usage |
+| [CLI](.github/workflows/cli.yml) | Linux, Windows and macOS on x64 and ARM64, packaging, configuration and restart | No production publisher signatures |
+| [Desktop](.github/workflows/native.yml) | Installation, profiles, local and HTTPS workspaces, updates and rollback | Windows Server cannot establish physical Windows 11 wallpaper blur. No Apple notarization. |
+| [Android](.github/workflows/device.yml) | Emulator profiles, ABI packages and temporary signing rehearsals | Debug identity differs per beta. No OEM power-management or production signing guarantee. |
+| [Manual](.github/workflows/manual.yml) | Eight languages, runnable extension examples and offline rendering | Guides use actual English or Simplified Chinese control names. |
+| [Containers](.github/workflows/ghcr.yml) | Linux amd64 and arm64, health, persistence, reverse proxy and Helm rendering | Helm rendering alone does not exercise a live Kubernetes cluster. |
+
+The [Beta 26 report](docs/beta26/verification.json) and [measurements](STORAGE.md) are separate historical evidence. Provider availability, first output time, cache hits and billable cost depend on real accounts and traffic.
+
+<details>
+<summary>Earlier versions and test boundaries · 历史版本与验收记录</summary>
 
 ## Beta26 候选版
 
@@ -317,3 +337,5 @@ API 35 原始密度下切换平板时，默认模拟器渲染进程崩溃。改�
 按照 [构建说明](https://github.com/tinelese/wivre/blob/main/BUILDING.md) 复测。评审压缩包的 `ACCEPTANCE.md` 和下载目录的 `SHA256SUMS` 记录对应二进制的测试结果和文件摘要。对照使用固定版本、合成 SQLite 数据和本地模拟供应商。浏览器测试会真实提交表单并完成请求。静态检查、自动化页面检查和虚拟显示器无法替代真实设备与实际使用者验收。
 
 仍需使用目标 Android 设备确认不同系统材质、手势、软键盘、跨站登录、断线与恢复、升级和功耗。Windows 与 macOS 仍需在目标设备复核安装提示、升级流程和交互体验。真实供应商的推理、费用与额度需有可用的专用测试账户。现有 10 GB 数据库的空间收益、耗时、数据完整性及回切须在一致备份上验证。本版没有直接修改生产库、切换生产流量、签署发行 APK 或发布正式版本。
+
+</details>

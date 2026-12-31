@@ -1,0 +1,43 @@
+**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  01
+
+[English](../en/install.md) · [简体中文](../zh/install.md) · [日本語](../ja/install.md) · [한국어](../ko/install.md) · [Español](../es/install.md) · **繁體中文** · [Français](../fr/install.md) · [Русский](../ru/install.md)
+
+# 桌面版與 Android
+
+請從 [GitHub Releases](https://github.com/tinelese/wivre/releases) 下載符合系統的檔案。沒有圖形介面的伺服器請選用[命令列](cli.md)套件。桌面版與 CLI 各自啟動獨立的閘道。
+
+## 選擇安裝檔
+
+**Windows x64** · 執行 `wivre-desktop-setup-1.0.0-beta27-amd64.exe`，只為目前使用者安裝。使用免安裝版時，請完整解壓縮檔名以 `windows-amd64-portable.zip` 結尾的檔案，保留同一資料夾下的資源，再開啟 `Wivre.exe`。
+
+**macOS** · 解壓縮檔名以 `macos-universal.zip` 結尾的檔案，將 `Wivre.app` 移到「應用程式」。Intel 與 Apple 晶片機型共用同一個套件。
+
+**Linux x64** · 透過系統套件管理工具安裝桌面版 `.deb` 或 `.rpm`，或解壓縮 `wivre-desktop` 套件。從應用程式選單或以 `wivre-desktop` 指令啟動。
+
+**Android 7.0 以上** · 請安裝符合裝置 ABI 的 `debug.apk`。多數新手機使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 與 `x86`。Beta27 的套件名稱為 `io.github.tinelese.wivre.debug.beta27`，資料獨立儲存。啟動前，請先透過舊版通知停止閘道。
+
+## 驗證下載檔案
+
+將 `FILE` 換成下載檔案的路徑，執行符合系統的指令。請在同版本的 `SHA256SUMS` 找出完整檔名，逐一核對雜湊值。
+
+| | SHA-256 |
+|---|---|
+| Windows · PowerShell | `Get-FileHash -LiteralPath 'FILE' -Algorithm SHA256` |
+| macOS | `shasum -a 256 'FILE'` |
+| Linux | `sha256sum 'FILE'` |
+
+**Beta 版簽章** · 桌面套件與 CLI 壓縮檔尚無正式發行簽章，macOS 版尚未通過 Apple 公證。Android 測試版使用偵錯憑證。`release-unsigned.apk` 需由發行方簽署後才能安裝。雜湊值不符時請停止安裝。
+
+## 本機與遠端閘道
+
+**本機** · 桌面版與 Android 預設各自使用裝置上的 `127.0.0.1:18090`。桌面版可從系統匣選單開啟瀏覽器，登入本機管理介面。Android 透過前景服務執行閘道，可從通知停止。
+
+**遠端** · 輸入可信任的 HTTPS 管理根網址，保留連接埠與子路徑，例如 `https://gateway.example.org/studio`。末尾不要加上 `/v1`。登入前請確認執行個體的身分。手機上的回送位址只會指向手機本身。
+
+## 檢查更新
+
+在「设置 → 版本与更新」檢查目前連接的閘道。開啟「包含 Beta 预发行版」即可查看測試版。啟用自動檢查後，開啟 Wivre 時每天最多查詢一次。即使正在管理遠端閘道，桌面面板仍檢查本機程式。請先閱讀版本說明並備份，再安裝對應版本。
+
+---
+
+← [Wivre 使用指南](index.md)　 · 　[命令列](cli.md) →

@@ -1,18 +1,20 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/realtime.md)
+
 # Realtime API 参考文档
 
 ## 概述
 
-AxonHub 提供面向 OpenAI Realtime GA 客户端的 WebSocket API，以及独立的 Qwen 原生 Realtime 入口。本指南介绍如何配置服务商渠道、选择客户端入口，并了解连接限制、用量和计费。
+Wivre 提供面向 OpenAI Realtime GA 客户端的 WebSocket API，以及独立的 Qwen 原生 Realtime 入口。本指南介绍如何配置服务商渠道、选择客户端入口，并了解连接限制、用量和计费。
 
 ## 支持的端点
 
-统一入口为 `GET /v1/realtime?model={网关模型或别名}`，使用标准 WebSocket Upgrade 和 `Authorization: Bearer {AxonHub API Key}`。只支持服务端客户端；浏览器 Origin、URL 凭证及客户端指定的上游 Host 均被拒绝。入口使用严格鉴权，不回退到 No-Auth。
+统一入口为 `GET /v1/realtime?model={网关模型或别名}`，使用标准 WebSocket Upgrade 和 `Authorization: Bearer {Wivre API Key}`。只支持服务端客户端；浏览器 Origin、URL 凭证及客户端指定的上游 Host 均被拒绝。入口使用严格鉴权，不回退到 No-Auth。
 
 原生 Qwen 入口为 `/qwen/v1/realtime?model={模型}`，同样经过权限、配额、价格与连接限制，仅能选择已启用 Realtime 配置的百炼渠道；它也只暴露已实现且通过校验的安全能力子集。
 
 选择入口时按客户端使用的事件协议决定：标准 OpenAI Realtime GA 客户端使用 `/v1/realtime`；如果选中的模型路由到 Qwen，网关会将已支持的事件转换为 GA。只有客户端需要发送/接收 Qwen 原生事件名时，才使用 `/qwen/v1/realtime`；该入口仅连接已启用 Realtime 的百炼渠道，不经过 GA 事件转换。
 
-下表中的 SDK Base URL 是 AxonHub 的公开地址，不是渠道配置中的上游 Realtime Host。按 SDK 自动追加的路径选择对应值，并确保 SDK 保留 Base URL 中的路径前缀。
+下表中的 SDK Base URL 是 Wivre 的公开地址，不是渠道配置中的上游 Realtime Host。按 SDK 自动追加的路径选择对应值，并确保 SDK 保留 Base URL 中的路径前缀。
 
 | 客户端协议 | WebSocket 入口 | SDK Base URL 示例 | 适用场景 |
 | --- | --- | --- | --- |
@@ -21,7 +23,7 @@ AxonHub 提供面向 OpenAI Realtime GA 客户端的 WebSocket API，以及独�
 
 语音到语音翻译使用 `GET /v1/realtime/translations?model=gpt-realtime-translate`。会话事件见 [配置 OpenAI Realtime 翻译](#配置-openai-realtime-翻译)。
 
-两个对话入口都使用 AxonHub API Key 的 `Authorization: Bearer ...` Header。若客户端不能保留 Base URL 的路径前缀，需改用支持自定义完整 WebSocket URL 的客户端，并直接连接上表中的 WebSocket 入口。
+两个对话入口都使用 Wivre API Key 的 `Authorization: Bearer ...` Header。若客户端不能保留 Base URL 的路径前缀，需改用支持自定义完整 WebSocket URL 的客户端，并直接连接上表中的 WebSocket 入口。
 
 OpenAI 上游使用原生 GA 事件，保留合法未知扩展字段和事件顺序，不发送 `OpenAI-Beta: realtime=v1`，不经 Qwen 转换，不对音频重采样。OpenAI 在 `session.created` 提供完整有效音频配置时可直接使用已确认的默认值；修改参数时应发送 `session.update` 并等待 `session.updated`，再按新参数发送媒体。禁止在会话中修改模型、覆盖凭证或身份安全字段。Safety Identifier 由已鉴权的网关密钥及用户/项目生成不可逆摘要，不接受客户端覆盖。
 
@@ -35,8 +37,8 @@ Qwen 上游使用独立适配器。GA 文本事件为 `response.output_text.delt
 
 ```js
 import WebSocket from 'ws';
-const ws = new WebSocket('wss://axonhub.example/v1/realtime?model=voice', {
-  headers: { Authorization: `Bearer ${process.env.AXONHUB_API_KEY}` },
+const ws = new WebSocket('wss://gateway.example.org/v1/realtime?model=voice', {
+  headers: { Authorization: `Bearer ${process.env.WIVRE_API_KEY}` },
 });
 ws.on('message', (bytes) => {
   const e = JSON.parse(bytes.toString());
@@ -63,9 +65,9 @@ Qwen 原生入口使用相同 Header，`session.update` 使用 `session.modaliti
 ## 配置 Realtime 渠道
 
 1. 保留现有 `openai` 或 `bailian` 渠道，不新建服务商类型。在渠道密钥管理中加入对应官方 API Key。
-2. 在渠道主表单中为 OpenAI 选择 `openai/realtime-ws`，为百炼选择 `qwen/realtime-ws`。独立保存在渠道的 `settings.realtime`，包含 `enabled`、`protocol`、`baseURL`、`path` 和可选的 `handshakeTimeoutMs`、`clientEventsPerSecond`。握手超时可设为 1000–60000 毫秒，留空继承服务配置。客户端事件速率可设为每秒 256–4096 条，留空继承服务端默认值 1024。选择 Realtime 后，在现有的 **Base URL** 输入框中填写 WSS Host。AxonHub 将其保存在 `settings.realtime.baseURL`，并保留渠道原有的 HTTP Base URL。
+2. 在渠道主表单中为 OpenAI 选择 `openai/realtime-ws`，为百炼选择 `qwen/realtime-ws`。独立保存在渠道的 `settings.realtime`，包含 `enabled`、`protocol`、`baseURL`、`path` 和可选的 `handshakeTimeoutMs`、`clientEventsPerSecond`。握手超时可设为 1000–60000 毫秒，留空继承服务配置。客户端事件速率可设为每秒 256–4096 条，留空继承服务端默认值 1024。选择 Realtime 后，在现有的 **Base URL** 输入框中填写 WSS Host。Wivre 将其保存在 `settings.realtime.baseURL`，并保留渠道原有的 HTTP Base URL。
 3. OpenAI 的 **Base URL** 可填 `wss://api.openai.com` 或 `wss://api.openai.com/v1`，两种写法使用相同的上游地址。支持的型号包括 `gpt-realtime-2.1` 和 `gpt-realtime-2.1-mini`。
-4. 选择 Qwen Realtime 后，未配置地址的 **Base URL** 会预填 `wss://llm-<workspace-id>.cn-beijing.maas.aliyuncs.com`。将示例替换为百炼控制台中所选业务空间对应的 WSS 地址。可在主机后加 `/api-ws/v1`，AxonHub 会连接到 `/api-ws/v1/realtime`。Host 仅接受 `maas.aliyuncs.com` 下的 `cn-beijing` 和 `ap-southeast-1` 地域；保留控制台提供的完整主机标签，包括实际存在的 `llm-` 前缀。Workspace、地域、密钥必须属于同一官方资源配置。Qwen 首批型号为 `qwen3.8-omni-flash-realtime`、`qwen3.5-omni-plus-realtime`、`qwen3.5-omni-flash-realtime`。
+4. 选择 Qwen Realtime 后，未配置地址的 **Base URL** 会预填 `wss://llm-<workspace-id>.cn-beijing.maas.aliyuncs.com`。将示例替换为百炼控制台中所选业务空间对应的 WSS 地址。可在主机后加 `/api-ws/v1`，Wivre 会连接到 `/api-ws/v1/realtime`。Host 仅接受 `maas.aliyuncs.com` 下的 `cn-beijing` 和 `ap-southeast-1` 地域；保留控制台提供的完整主机标签，包括实际存在的 `llm-` 前缀。Workspace、地域、密钥必须属于同一官方资源配置。Qwen 首批型号为 `qwen3.8-omni-flash-realtime`、`qwen3.5-omni-plus-realtime`、`qwen3.5-omni-flash-realtime`。
 5. 在渠道层配置支持模型白名单、模型映射、模型关联和 API Key Profile 授权。Realtime 协议选择属于渠道主表单，不通过端点管理设置。
 6. 配置分项价格，不能用普通文本模型的 `prompt_tokens`/`completion_tokens` 代替实时价格。使用管理员维护的官方当前费率与币种，不能混合人民币与美元。
 7. 渠道连接测试执行真实 WS 握手、会话配置确认及轻量 conversation item 确认，不触发生成。此探测成功不代表真实语音或账单验收通过。
@@ -78,7 +80,7 @@ OpenAI 也支持自定义 WSS 域名。常规会话使用 `/v1/realtime`，实�
 
 Realtime 渠道配置适用于现有 OpenAI 和百炼渠道类型。xAI Subscription 使用服务商管理的端点，不接受自定义 Realtime 端点。
 
-握手时，AxonHub 先应用 API Key Profile 渠道过滤、模型路由策略、渠道配额路由策略和已配置的负载均衡策略，再将整个会话固定到一个渠道。WebSocket 建立后不会在不同上游之间切换。
+握手时，Wivre 先应用 API Key Profile 渠道过滤、模型路由策略、渠道配额路由策略和已配置的负载均衡策略，再将整个会话固定到一个渠道。WebSocket 建立后不会在不同上游之间切换。
 
 上游握手返回 HTTP 状态码时，会交给所选渠道的 API Key 自动禁用规则处理。使用 `priority` 密钥策略时，匹配规则而被禁用的凭证会让后续建连选择下一个可用密钥。Realtime 的 `circuit-breaker` 策略会记录上游握手失败、失败响应和已完成响应，供后续渠道选路使用。
 
@@ -120,7 +122,7 @@ server:
       connections_per_minute: 20
 ```
 
-配置使用现有 YAML 与环境变量加载机制，例如 `AXONHUB_SERVER_REALTIME_MAX_DURATION=15m`（具体前缀以现有部署配置为准）。没有另一个必填 Feature Flag；渠道中显式设置 `settings.realtime.enabled` 即为启用条件。
+配置使用现有 YAML 与环境变量加载机制，例如 `WIVRE_SERVER_REALTIME_MAX_DURATION=15m`（具体前缀以现有部署配置为准）。没有另一个必填 Feature Flag；渠道中显式设置 `settings.realtime.enabled` 即为启用条件。
 
 共享 Redis 从现有 `cache.redis` 配置读取，在第一次实时会话时延迟连接。四个维度的并发与每密钥建连频率在单槽 Lua 中原子获取，租约超过会话硬时限，崩溃自动到期；Redis 不可用时拒绝新会话。没有 Redis 时计数仅适用于单进程；多实例部署必须使用相同 Redis 和相同限制，不可称本地计数为集群配额。Redis 的数据持久化、主从切换丢写风险必须纳入部署验收。
 
@@ -135,7 +137,7 @@ map $http_upgrade $realtime_connection {
 }
 # 在已有 server {} 内：
 location /v1/realtime {
-    proxy_pass http://axonhub:8090;
+    proxy_pass http://wivre:8090;
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection $realtime_connection;
@@ -169,7 +171,7 @@ location /v1/realtime {
 - [百炼服务端事件](https://help.aliyun.com/zh/model-studio/server-events)
 - [Qwen3.8](https://help.aliyun.com/zh/model-studio/qwen3-8-omni-flash-realtime)
 
-请通过反向代理的公开地址测试 WebSocket。HTTP 健康检查只能确认 AxonHub 进程运行，不能验证代理是否正确转发 WebSocket Upgrade。
+请通过反向代理的公开地址测试 WebSocket。HTTP 健康检查只能确认 Wivre 进程运行，不能验证代理是否正确转发 WebSocket Upgrade。
 
 ## 处理未确认的用量
 

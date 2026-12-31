@@ -1,31 +1,14 @@
-# Fine-grained Permission
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/permissions.md)
 
-## Overview
-AxonHub provides role-based access control (RBAC) so that organizations can tailor API access, feature visibility, and resource quotas to specific teams or workloads. Fine-grained rules allow administrators to enforce least-privilege policies, protect sensitive data, and monitor usage across projects.
+# Roles and scopes
 
-## Key Concepts
-- **Roles** – Collections of permissions that define a user or API key's capabilities.
-- **Scopes** – Granular privileges such as managing channels, issuing API keys, or viewing traces.
-- **Projects** – Logical containers that tie together datasets, model profiles, and API activity.
-- **API Keys** – Tokens issued per project or user that inherit role scopes and can be rotated at any time.
+The gateway owner manages instance-wide settings, including extension installation and backups. System roles can delegate selected operations. Project roles apply to a particular project. A client uses a project key, with its own permitted models, profiles and limits.
 
-## Common Policies
-1. **Separation of Duties** – Assign operational teams read-only access to traces while keeping configuration changes limited to administrators.
-2. **Quota Guardrails** – Combine rate limits and per-model cost ceilings to prevent runaway spend.
-3. **Environment Isolation** – Create dedicated projects for staging and production, mapping distinct model profiles and upstream credentials.
+| Task | Check |
+|---|---|
+| Switch projects | Confirm the active project before creating a key or viewing usage. |
+| Review usage | A project member view and a gateway-wide user report cover different populations. |
+| View a provider balance | Listing extension sources requires `read_settings`, `read_channels` and `read_plugins`. An actual account query additionally requires `write_channels`. |
+| Open an extension page | Page GraphQL operations require matching permission on both the signed-in user and the installation. |
 
-## Best Practices
-- Rotate API keys regularly and revoke unused credentials from the admin console.
-- Use service accounts with minimal scopes for automation pipelines and CI/CD flows.
-- Enable auditing to capture every administrative change for compliance investigations.
-
-## Service Account Key Scopes
-- A service account key can only carry scopes its creator can grant: project-level scopes held in the key's project, and system-only scopes held at system level. System owners can grant any scope.
-- Keys stay inside their project: requests, threads, and traces are filtered to the key's project, and data storage settings require the system-level `read_data_storages` scope.
-- Rotating a key requires the same grant ability, so a project member cannot rotate a key that carries system scopes.
-
-## Related Resources
-- [OpenAI API](../api-reference/openai-api.md)
-- [Anthropic API](../api-reference/anthropic-api.md)
-- [Gemini API](../api-reference/gemini-api.md)
-- [Claude Code & Codex Integration](claude-code-integration.md)
+Test with a separate account that holds only the intended role. Verify what it can see in each project before inviting more members. [Extension permissions](../sdk.md) · [Key profiles](api-key-profiles.md)

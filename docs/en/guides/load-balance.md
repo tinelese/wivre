@@ -1,6 +1,8 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/load-balance.md)
+
 # Adaptive Load Balancing Guide
 
-AxonHub provides an intelligent adaptive load balancing system that automatically selects optimal AI channels based on multiple dimensions, ensuring high availability and optimal performance.
+Wivre provides an intelligent adaptive load balancing system that automatically selects optimal AI channels based on multiple dimensions, ensuring high availability and optimal performance.
 
 ## 🎯 Core Features
 
@@ -36,7 +38,7 @@ type: "openai"
 weight: 100  # High priority
 base_url: "https://api.openai.com/v1"
 
-# Channel B - Backup channel  
+# Channel B - Backup channel
 name: "openai-backup"
 type: "openai"
 weight: 50   # Medium priority
@@ -64,7 +66,7 @@ Use standard OpenAI API format:
 from openai import OpenAI
 
 client = OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -139,13 +141,13 @@ export AXONHUB_DEBUG_LOAD_BALANCER_ENABLED=true
 ### View Decision Logs
 ```bash
 # View load balancing decisions
-tail -f axonhub.log | grep "Load balancing decision"
+tail -f wivre.log | grep "Load balancing decision"
 
 # View specific channel scoring
-tail -f axonhub.log | grep "Channel load balancing details"
+tail -f wivre.log | grep "Channel load balancing details"
 
 # Use jq to format JSON logs
-tail -f axonhub.log | jq 'select(.msg | contains("Load balancing"))'
+tail -f wivre.log | jq 'select(.msg | contains("Load balancing"))'
 ```
 
 ## 📈 Monitoring and Troubleshooting

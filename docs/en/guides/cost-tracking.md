@@ -1,16 +1,14 @@
+[Wivre guide](../index.md) · [Detailed references](../advanced.md) · [简体中文](../../zh/guides/cost-tracking.md)
+
 # Cost Tracking
 
-AxonHub provides real-time cost calculation and usage tracking for every request.
+Known cost is the subtotal of priced usage records. A failed request can have no usage record. A zero rate is a known price. A missing rate is unknown. Check price coverage in the [usage example](../gateway.md).
 
-## Overview
-
-Cost tracking in AxonHub helps you monitor and control your AI spending across all providers and models. Each request is automatically analyzed and cost is calculated based on configurable pricing.
-
-## Features
+## Usage breakdown
 
 ### Token Type Tracking
 
-AxonHub tracks the following token types:
+Wivre tracks the following token types:
 
 | Token Type | Description | Code |
 |------------|-------------|------|
@@ -24,7 +22,7 @@ AxonHub tracks the following token types:
 
 ### Pricing Modes
 
-AxonHub supports three pricing modes:
+Wivre supports three pricing modes:
 
 | Mode | Description | Use Case |
 |------|-------------|----------|
@@ -85,19 +83,9 @@ When using tiered pricing, the cost breakdown includes tier details:
 
 ## Configuration
 
-### Model Pricing
+### Model pricing
 
-Configure pricing for each channel and model in the admin dashboard:
-
-1. Go to **Channels** → **Model Prices**
-2. Set pricing items for each model:
-
-![Model Pricing](../../screenshots/axonhub-model-price.png)
-
-   - Input price (`prompt_tokens`)
-   - Output price (`completion_tokens`)
-   - Cache read price (`prompt_cached_tokens`)
-   - Cache write price (`prompt_write_cached_tokens`)
+Check the matched provider, model, currency and unit. Explicit channel prices, including zero, take precedence over model library prices and bundled estimates. Set overrides for contract rates or missing matches. Compare input, output, cache read and cache write rates with your provider’s invoice.
 
 #### Cache Write Variants (Anthropic)
 
@@ -120,25 +108,25 @@ For Anthropic models, you can configure TTL variants for cache writes:
 
 ### API Response (`usage.cost`)
 
-Whether a cost appears on the client response is controlled by the **Inject usage.cost** setting in system settings, which is off by default. When the setting is on and the channel has a price configured for the model, AxonHub calculates the request cost from the channel model price and writes it to `usage.cost` on the client response.
+Whether a cost appears on the client response is controlled by the **Inject usage.cost** setting in system settings, which is off by default. When enabled, supported responses can include the calculated cost for a priced request.
 
 A few notes:
 
-- The number is AxonHub's own calculation from the channel model price, not the upstream provider's bill.
+- The number is Wivre's own calculation from the channel model price, not the upstream provider's bill.
 - `usage.cost` or `cost_details` returned by the upstream is dropped and never forwarded to the client (except on pass-through requests).
 - With the setting off, clients do not see `cost` on the normal request path.
 - `cost` is omitted when no price is configured, the response has no `usage`, or the setting is off.
 
 #### Pass-through and binary endpoints
 
-Pass-through requests return the upstream body as-is, including any `cost` the upstream included. AxonHub does not calculate or modify it. Binary endpoints such as `POST /v1/audio/speech` return audio data with no JSON `usage`, so no cost is returned either.
+Pass-through requests return the upstream body as-is, including any `cost` the upstream included. Wivre does not calculate or modify it. Binary endpoints such as `POST /v1/audio/speech` return audio data with no JSON `usage`, so no cost is returned either.
 
 #### Supported response fields
 
 - OpenAI Chat Completions / Completions / Responses / Compact: `usage.cost`
 - OpenAI Embeddings / Image Generation / Video: `usage.cost`
 - Anthropic Messages: `usage.cost` (in `message_delta` when streaming)
-- Gemini `generateContent`: `usageMetadata.cost` (AxonHub extension; official Gemini responses do not include this field)
+- Gemini `generateContent`: `usageMetadata.cost` (Wivre extension; official Gemini responses do not include this field)
 - Jina Embeddings / Rerank: `usage.cost`
 - AI SDK text: `usage.cost`
 
@@ -167,7 +155,7 @@ Where `usage.cost` appears in a streaming response depends on the protocol:
 
 ### Usage Logs
 
-Each request's usage log contains:
+A recorded usage entry can include the following fields.
 
 - **Token Usage**: prompt_tokens, completion_tokens, total_tokens
 - **Token Details**: Breakdown of various token types

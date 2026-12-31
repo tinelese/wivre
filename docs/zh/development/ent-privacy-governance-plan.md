@@ -1,3 +1,5 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/development/ent-privacy-governance-plan.md)
+
 # Ent Privacy 权限治理方案（架构与迁移）
 
 ## 背景
@@ -590,7 +592,7 @@ ctx = authz.WithBypassPrivacy(ctx, "provider-quota-check")
 - [x] 后台作业统一 System 主体 + 收敛剩余散点 bypass（进行中）。
   - 已完成部分：`backup/autobackup.go`、`biz/provider_quota_service.go`、`biz/channel_probe.go`、`biz/channel_model_sync.go`。
   - 未完成部分：`server/gc/gc.go`。
-- [x] 全仓扫描并清除白名单外裸 `Allow`（进行中，当前仍有残留）。    
+- [x] 全仓扫描并清除白名单外裸 `Allow`（进行中，当前仍有残留）。
   - 当前残留（非测试且非迁移）：`internal/server/gc/gc.go`、`internal/server/biz/prompt.go`、`internal/server/biz/project.go`、`internal/server/biz/api_key.go`、`internal/server/biz/channel_metrics.go`、`internal/server/biz/system_onboarding.go`、`internal/server/biz/channel.go`。
 - [x] 对历史路径加 deprecated 标识与移除计划（未完成）。
 

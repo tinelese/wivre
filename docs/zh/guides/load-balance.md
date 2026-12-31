@@ -1,6 +1,8 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/guides/load-balance.md)
+
 # 自适应负载均衡指南
 
-AxonHub 提供智能的自适应负载均衡系统，能够根据多个维度自动选择最优的 AI 渠道，确保高可用性和最佳性能。
+Wivre 提供智能的自适应负载均衡系统，能够根据多个维度自动选择最优的 AI 渠道，确保高可用性和最佳性能。
 
 ## 🎯 核心特性
 
@@ -36,7 +38,7 @@ type: "openai"
 weight: 100  # 高优先级
 base_url: "https://api.openai.com/v1"
 
-# 渠道 B - 备用渠道  
+# 渠道 B - 备用渠道
 name: "openai-backup"
 type: "openai"
 weight: 50   # 中等优先级
@@ -64,7 +66,7 @@ base_url: "https://api.example.com/v1"
 from openai import OpenAI
 
 client = OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -135,13 +137,13 @@ export AXONHUB_DEBUG_LOAD_BALANCER_ENABLED=true
 
 ```bash
 # 查看负载均衡决策
-tail -f axonhub.log | grep "Load balancing decision"
+tail -f wivre.log | grep "Load balancing decision"
 
 # 查看具体渠道评分
-tail -f axonhub.log | grep "Channel load balancing details"
+tail -f wivre.log | grep "Channel load balancing details"
 
 # 使用 jq 格式化 JSON 日志
-tail -f axonhub.log | jq 'select(.msg | contains("Load balancing"))'
+tail -f wivre.log | jq 'select(.msg | contains("Load balancing"))'
 ```
 
 ## 📈 监控和故障排查

@@ -1,6 +1,5 @@
-# yaml-language-server: $schema=https://github.com/tinelese/wivre/releases/latest/download/config.schema.json
 # Wivre Configuration Example
-# Copy this file to config.yml and modify as needed
+# Prefer wivre init for a private loopback server. Review the bind address before using this example.
 
 # Server configuration
 server:

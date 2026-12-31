@@ -1,15 +1,8 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/openai-api.md)
+
 # OpenAI API 参考
 
-## 概述
-
-AxonHub 完全支持 OpenAI API 规范，允许您使用任何 OpenAI 兼容的客户端 SDK 访问多个提供商的模型。
-
-## 核心优势
-
-- **API 互操作性**：使用 OpenAI Chat Completions API 调用 Anthropic、Gemini 和其他支持的模型
-- **零代码变更**：继续使用现有的 OpenAI 客户端 SDK，无需修改
-- **自动转换**：AxonHub 在需要时自动在 API 格式之间进行转换
-- **提供商灵活性**：使用 OpenAI API 格式访问任何支持的 AI 提供商
+Wivre 接收 Chat Completions、Responses 等格式。可用字段和工具由目标模型、渠道及协议转换能力决定。请先按[接入指南](../clients.md)列出可用模型。
 
 ## 支持的端点
 
@@ -26,11 +19,11 @@ import (
     "github.com/openai/openai-go/v3/option"
 )
 
-// 使用 AxonHub 配置创建 OpenAI 客户端
+// 使用 Wivre 配置创建 OpenAI 客户端
 client := openai.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
-    
+
 )
 
 // 使用 OpenAI API 格式调用 Anthropic 模型
@@ -60,7 +53,7 @@ fmt.Println(responseText)
 
 ### OpenAI Responses API
 
-AxonHub 支持通过 HTTP 和 WebSocket 使用 OpenAI Responses API。两种渠道端点格式分别为
+Wivre 支持通过 HTTP 和 WebSocket 使用 OpenAI Responses API。两种渠道端点格式分别为
 HTTP 的 `openai/responses` 和 WebSocket 的 `openai/responses-ws`。两者使用相同的
 Responses 协议，只是传输封装不同。
 
@@ -69,7 +62,7 @@ Responses 协议，只是传输封装不同。
 - WebSocket `/v1/responses` - 通过 WebSocket 创建 Responses 流
 - `POST /v1/responses/compact` - 压缩提交的上下文
 
-以上端点的顶层字段 `previous_response_id` 最多出现一次，字段名必须小写，值为字符串或 `null`。独立压缩时，如果 AxonHub 有对应的已完成响应记录，但无法为当前项目和 API key 恢复其历史，会返回 `compaction_history_unavailable`。请去掉该 ID 并重新发送完整输入。
+以上端点的顶层字段 `previous_response_id` 最多出现一次，字段名必须小写，值为字符串或 `null`。独立压缩时，如果 Wivre 有对应的已完成响应记录，但无法为当前项目和 API key 恢复其历史，会返回 `compaction_history_unavailable`。请去掉该 ID 并重新发送完整输入。
 
 **能力：**
 - ✅ 支持基本响应生成和流式响应
@@ -80,7 +73,7 @@ Responses 协议，只是传输封装不同。
 ### 端点选择与传输转换
 
 当一个渠道支持两种传输方式时，请将 `openai/responses` 和
-`openai/responses-ws` 配置为两个独立端点。AxonHub 会在同一渠道内优先选择与入站
+`openai/responses-ws` 配置为两个独立端点。Wivre 会在同一渠道内优先选择与入站
 格式完全匹配的端点。如果没有允许的同格式端点，则按配置顺序选择第一个允许的端点，
 并转换 HTTP 或 WebSocket 的 Responses 封装。转换会保留 Responses item、提供商的
 response 和 item ID、工具数据、图像操作与结果，以及支持的未知字段。它不会把
@@ -147,9 +140,9 @@ import (
     "github.com/openai/openai-go/v3/shared"
 )
 
-// 使用 AxonHub 配置创建 OpenAI 客户端
+// 使用 Wivre 配置创建 OpenAI 客户端
 client := openai.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
 )
 
@@ -188,7 +181,7 @@ import (
 )
 
 client := openai.NewClient(
-    option.WithAPIKey("your-axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
 )
 
@@ -223,7 +216,7 @@ fmt.Println("\n完整响应:", fullContent.String())
 
 ## API 转换能力
 
-AxonHub 自动在 API 格式之间进行转换，实现以下强大场景：
+Wivre 自动在 API 格式之间进行转换，实现以下强大场景：
 
 ### 使用 OpenAI SDK 调用 Anthropic 模型
 ```go
@@ -238,7 +231,7 @@ completion, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewPara
 // 访问响应
 responseText := completion.Choices[0].Message.Content
 fmt.Println(responseText)
-// AxonHub 自动转换 OpenAI 格式 → Anthropic 格式
+// Wivre 自动转换 OpenAI 格式 → Anthropic 格式
 ```
 
 ### 使用 OpenAI SDK 调用 Gemini 模型
@@ -254,12 +247,12 @@ completion, err := client.Chat.Completions.New(ctx, openai.ChatCompletionNewPara
 // 访问响应
 responseText := completion.Choices[0].Message.Content
 fmt.Println(responseText)
-// AxonHub 自动转换 OpenAI 格式 → Gemini 格式
+// Wivre 自动转换 OpenAI 格式 → Gemini 格式
 ```
 
 ## Moderations API
 
-AxonHub 通过独立端点提供 OpenAI 兼容的内容审核（Moderations）能力。
+Wivre 通过独立端点提供 OpenAI 兼容的内容审核（Moderations）能力。
 
 **端点：**
 - `POST /v1/moderations` - 对文本和/或图片输入进行分类，支持 `omni-moderation-latest` 等模型
@@ -269,7 +262,7 @@ AxonHub 通过独立端点提供 OpenAI 兼容的内容审核（Moderations）�
 | 参数 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `input` | string \| string[] \| 多模态对象数组 | ✅ | 待分类内容。多模态项为 `{ "type": "text", "text": "..." }` 或 `{ "type": "image_url", "image_url": { "url": "..." } }`。 |
-| `model` | string | ❌ | 审核模型。省略时 AxonHub 默认使用 `omni-moderation-latest`。该模型需配置在具备 `openai/moderations` 端点的渠道上。 |
+| `model` | string | ❌ | 审核模型。省略时 Wivre 默认使用 `omni-moderation-latest`。该模型需配置在具备 `openai/moderations` 端点的渠道上。 |
 
 **独立请求示例：**
 
@@ -302,16 +295,16 @@ AxonHub 通过独立端点提供 OpenAI 兼容的内容审核（Moderations）�
 
 ## Codex Alpha Search API
 
-AxonHub 可透明转发 Codex/CPA 兼容的 Alpha Search 端点，不解析上游自定义的搜索请求和响应结构。
+Wivre 可透明转发 Codex/CPA 兼容的 Alpha Search 端点，不解析上游自定义的搜索请求和响应结构。
 
 **端点：**
 - `POST /v1/alpha/search`
 
-请求必须包含 `model`，以便 AxonHub 选择渠道。除模型映射会修改顶层 `model` 外，其余 JSON（包括 `commands.search_query`）原样转发；上游响应也原样返回。该端点不属于公开 OpenAI API，只应为确实实现了 `/alpha/search` 的上游（例如 CPA）配置 `openai/alpha_search` endpoint。只有内置 Codex 渠道默认包含该端点；其他渠道（包括 Fenno、OpenAI 和 OpenAI Responses）都需要显式加入。
+请求必须包含 `model`，以便 Wivre 选择渠道。除模型映射会修改顶层 `model` 外，其余 JSON（包括 `commands.search_query`）原样转发；上游响应也原样返回。该端点不属于公开 OpenAI API，只应为确实实现了 `/alpha/search` 的上游（例如 CPA）配置 `openai/alpha_search` endpoint。只有内置 Codex 渠道默认包含该端点；其他渠道（包括 Fenno、OpenAI 和 OpenAI Responses）都需要显式加入。
 
 ## 嵌入 API
 
-AxonHub 通过 OpenAI 兼容 API 提供全面的文本和多模态嵌入生成支持。
+Wivre 通过 OpenAI 兼容 API 提供全面的文本和多模态嵌入生成支持。
 
 **端点：**
 - `POST /v1/embeddings` - OpenAI 兼容嵌入 API
@@ -375,7 +368,7 @@ AxonHub 通过 OpenAI 兼容 API 提供全面的文本和多模态嵌入生成�
 import openai
 
 client = openai.OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -402,7 +395,7 @@ import (
 
 func main() {
     client := openai.NewClient(
-        option.WithAPIKey("your-axonhub-api-key"),
+        option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
         option.WithBaseURL("http://localhost:8090/v1"),
     )
 
@@ -434,7 +427,7 @@ for i, data in enumerate(response.data):
 
 ## 模型 API
 
-AxonHub 提供增强的 `/v1/models` 端点，可列出可用模型并选择性地显示扩展元数据。
+Wivre 提供增强的 `/v1/models` 端点，可列出可用模型并选择性地显示扩展元数据。
 
 ### 支持的端点
 
@@ -573,7 +566,7 @@ curl -s "http://localhost:8090/v1/models?include=name,pricing" \
 import openai
 
 client = openai.OpenAI(
-    api_key="your-axonhub-api-key",
+    api_key="YOUR_WIVRE_PROJECT_KEY",
     base_url="http://localhost:8090/v1"
 )
 
@@ -624,7 +617,7 @@ for model in models.data:
 
 ```bash
 curl http://localhost:8090/v1/usage \
-  -H "Authorization: Bearer $AXONHUB_API_KEY"
+  -H "Authorization: Bearer $WIVRE_API_KEY"
 ```
 
 ```json
@@ -653,7 +646,7 @@ curl http://localhost:8090/v1/usage \
 
 ```bash
 curl --get http://localhost:8090/v1/usage \
-  -H "Authorization: Bearer $AXONHUB_API_KEY" \
+  -H "Authorization: Bearer $WIVRE_API_KEY" \
   --data-urlencode "start_time=2026-03-01T00:00:00Z" \
   --data-urlencode "end_time=2026-03-03T00:00:00Z" \
   --data-urlencode "bucket=day"
@@ -700,7 +693,7 @@ OpenAI API 格式使用 Bearer 令牌认证：
 
 - **头部**：`Authorization: Bearer <your-api-key>`
 
-API 密钥通过 AxonHub 的 API 密钥管理系统进行管理。
+API 密钥通过 Wivre 的 API 密钥管理系统进行管理。
 
 ## 流式支持
 
@@ -750,7 +743,7 @@ OpenAI 格式错误响应：
 
 ## 工具支持
 
-AxonHub 通过 OpenAI API 格式支持**函数工具**（自定义函数调用）。但是，**不支持**各提供商特有的工具：
+Wivre 通过 OpenAI API 格式支持**函数工具**（自定义函数调用）。但是，**不支持**各提供商特有的工具：
 
 | 工具类型 | 支持状态 | 说明 |
 | -------- | -------- | ---- |
@@ -760,7 +753,7 @@ AxonHub 通过 OpenAI API 格式支持**函数工具**（自定义函数调用�
 | **文件搜索（File Search）** | ❌ 不支持 | 提供商特有功能 |
 | **计算机使用（Computer Use）** | ❌ 不支持 | Anthropic 特有功能 |
 
-> **注意**：仅支持可跨提供商转换的通用函数工具。网页搜索、代码解释器、计算机使用等提供商特有工具需要直接访问提供商的基础设施，无法通过 AxonHub 代理。
+> **注意**：仅支持可跨提供商转换的通用函数工具。网页搜索、代码解释器、计算机使用等提供商特有工具需要直接访问提供商的基础设施，无法通过 Wivre 代理。
 
 ## 最佳实践
 
@@ -772,16 +765,16 @@ AxonHub 通过 OpenAI API 格式支持**函数工具**（自定义函数调用�
 
 ## 迁移指南
 
-### 从 OpenAI 迁移到 AxonHub
+### 从 OpenAI 迁移到 Wivre
 ```go
 // 之前：直接 OpenAI
 client := openai.NewClient(
     option.WithAPIKey("openai-key"),
 )
 
-// 之后：使用 OpenAI API 的 AxonHub
+// 之后：使用 OpenAI API 的 Wivre
 client := openai.NewClient(
-    option.WithAPIKey("axonhub-api-key"),
+    option.WithAPIKey("YOUR_WIVRE_PROJECT_KEY"),
     option.WithBaseURL("http://localhost:8090/v1"),
 )
 // 您的现有代码继续工作！

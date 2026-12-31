@@ -1,8 +1,10 @@
-# AxonHub 实体关系图（ERD）
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/development/erd.md)
+
+# Wivre 实体关系图（ERD）
 
 ## 文档目的
 
-本文档用于简要说明 AxonHub 的数据域和核心实体关系，不维护字段清单、数据库类型、默认值或索引。相关实现细节以 `internal/ent/schema/` 下的 Ent schema 为准。
+本文档用于简要说明 Wivre 的数据域和核心实体关系，不维护字段清单、数据库类型、默认值或索引。相关实现细节以 `internal/ent/schema/` 下的 Ent schema 为准。
 
 ## 数据域概览
 

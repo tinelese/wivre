@@ -1,8 +1,10 @@
+[Wivre 使用指南](../index.md) · [专题参考](../advanced.md) · [English](../../en/api-reference/systemone-api.md)
+
 # System One API 参考
 
 ## 概述
 
-AxonHub 原生支持 **System One** 决策推理 API。首发支持 **TypeSafe Jev** 决策模型，同时也通过同一套 API 服务 **Cloudflare Workers AI** 的决策模型（`@cf/cloudflare/clef` 系列）。
+Wivre 原生支持 **System One** 决策推理 API。首发支持 **TypeSafe Jev** 决策模型，同时也通过同一套 API 服务 **Cloudflare Workers AI** 的决策模型（`@cf/cloudflare/clef` 系列）。
 
 System One 源于认知心理学中的“系统一”（快速、直觉、确定性决策）概念。不同于逐字生成自由文本的传统生成式大语言模型（LLM），System One 专注于在给定状态（State）上下文下进行快速、高置信度、带校准概率的离散决策与评估。
 
@@ -21,7 +23,7 @@ System One 源于认知心理学中的“系统一”（快速、直觉、确定
 
 System One API 使用标准 Bearer 令牌认证：
 
-- **请求头**：`Authorization: Bearer <your-axonhub-api-key>`
+- **请求头**：`Authorization: Bearer <YOUR_WIVRE_PROJECT_KEY>`
 - **内容类型**：`Content-Type: application/json`
 
 ---
@@ -74,7 +76,7 @@ System One API 使用标准 Bearer 令牌认证：
 | 字段 | 类型 | 必填 | 说明 |
 | :--- | :--- | :---: | :--- |
 | `model` | string | ✅ | 调用的模型名称（如 `jev-latest`、`jev-preview`、`jev-1.13.0` 或配置的自定义映射模型）。 |
-| `state` | string / object / array | ✅ | 被评估的实体或上下文信息。AxonHub 完整保留其结构体或数组，不会被字符串化。 |
+| `state` | string / object / array | ✅ | 被评估的实体或上下文信息。Wivre 完整保留其结构体或数组，不会被字符串化。 |
 | `questions` | map<string, Question> | ✅ | 问题定义字典，键为问题标识符，值为问题规格。 |
 
 ---
@@ -165,7 +167,7 @@ System One API 使用标准 Bearer 令牌认证：
 }
 ```
 
-AxonHub 会将 `usage.input_tokens` 与 `usage.output_tokens` 自动映射记录至系统的请求日志与费用统计中，同时返回给客户端原生字段。
+Wivre 会将 `usage.input_tokens` 与 `usage.output_tokens` 自动映射记录至系统的请求日志与费用统计中，同时返回给客户端原生字段。
 
 ---
 
@@ -175,7 +177,7 @@ AxonHub 会将 `usage.input_tokens` 与 `usage.output_tokens` 自动映射记录
 
 ```bash
 curl -X POST "http://localhost:8090/v1/systemone" \
-  -H "Authorization: Bearer your-axonhub-api-key" \
+  -H "Authorization: Bearer YOUR_WIVRE_PROJECT_KEY" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "jev-latest",
@@ -201,7 +203,7 @@ import requests
 
 url = "http://localhost:8090/v1/systemone"
 headers = {
-    "Authorization": "Bearer your-axonhub-api-key",
+    "Authorization": "Bearer YOUR_WIVRE_PROJECT_KEY",
     "Content-Type": "application/json"
 }
 
@@ -264,7 +266,7 @@ func main() {
 	body, _ := json.Marshal(payload)
 
 	req, _ := http.NewRequestWithContext(context.Background(), "POST", "http://localhost:8090/v1/systemone", bytes.NewBuffer(body))
-	req.Header.Set("Authorization", "Bearer your-axonhub-api-key")
+	req.Header.Set("Authorization", "Bearer YOUR_WIVRE_PROJECT_KEY")
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := http.DefaultClient.Do(req)
@@ -283,7 +285,7 @@ func main() {
 ## 渠道配置与高可用特性
 
 ### 1. TypeSafe 渠道配置
-在 AxonHub 管理控制台中添加渠道：
+在 Wivre 管理控制台中添加渠道：
 - **渠道服务商**：选择 `TypeSafe`。
 - **基础 URL**：默认为 `https://api.typesafe.ai/v1`。
 - **协议端点**：默认且固定锁定为 `typesafe/systemone`（自动适配 `/systemone` 路由）。
@@ -293,7 +295,7 @@ func main() {
 ### 2. Cloudflare Workers AI 渠道配置
 Workers AI 以账号级 Base URL 提供决策模型，一个渠道同时覆盖它的两个面：面向 LLM 与嵌入流量的 OpenAI 兼容 API，以及面向决策模型的原生 `/run/{model}` 路由。响应会被自动解包，客户端拿到的 System One 负载与 TypeSafe 一致。
 
-在 AxonHub 管理控制台中添加渠道：
+在 Wivre 管理控制台中添加渠道：
 - **渠道服务商**：选择 `Cloudflare`。
 - **基础 URL**：`https://api.cloudflare.com/client/v4/accounts/<account_id>/ai`，把 `<account_id>` 换成你的 Cloudflare 账号 ID；保存时仍含占位符的地址会被拒绝。
 - **协议端点**：默认启用 chat completions 与 embeddings；需要同时服务决策模型时手动添加 `typesafe/systemone`。
@@ -308,13 +310,13 @@ Workers AI 以账号级 Base URL 提供决策模型，一个渠道同时覆盖�
 该渠道类型里配置的端点路径是**路由前缀**（默认 `/run`），模型 ID 会自动追加，因此一个端点即可服务全部决策模型；不要把模型 ID 写进路径。
 
 ### 3. 模型映射（Model Mapping）
-客户端请求可通过 AxonHub 的模型重定向能力无缝路由：
+客户端请求可通过 Wivre 的模型重定向能力无缝路由：
 - 客户端请求通用别名：`"model": "jev"`
 - 在渠道中配置模型映射：`jev -> jev-latest`
-- AxonHub 会在向上游转发时自动通过轻量级字节重写替换顶层 `model`，同时 100% 保留 `state` 和 `questions` 的原始 Pass-Through 负载。
+- Wivre 会在向上游转发时自动通过轻量级字节重写替换顶层 `model`，同时 100% 保留 `state` 和 `questions` 的原始 Pass-Through 负载。
 
 ### 4. 故障转移与重试（Failover）
-- **429（限流）/ 529（上游过载）**：AxonHub 自动识别并触发渠道重试或故障转移到备用 System One 渠道。
+- **429（限流）/ 529（上游过载）**：Wivre 自动识别并触发渠道重试或故障转移到备用 System One 渠道。
 - **401（鉴权失败）/ 422（参数校验错误）**：精准透传上游错误信息，不进行无效的无限重试。
 
 ---

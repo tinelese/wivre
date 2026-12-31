@@ -1,4 +1,25 @@
-# Wivre 工作区设计评审
+# Wivre workspace
+
+[Current guide](docs/en/gateway.md) · [简体中文操作指南](docs/zh/gateway.md) · [Installation](docs/en/install.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/gateway-overview-dark.png">
+  <img src="docs/assets/gateway-overview-light.png" alt="Wivre workspace with today’s activity and recent requests" width="100%">
+</picture>
+
+The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52894163817) shows three requests to a synthetic provider. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. Select a date range before comparing a chart with a total.
+
+| Task | Where to begin |
+|---|---|
+| Set up or edit a provider | **Providers** keeps model selection in the same form. Advanced options hold routing, transport and retries. |
+| Customize access | **All features** opens destinations. **Navigation & workspace** controls the sidebar and toolbar. |
+| Inspect a provider balance | **Provider quotas** shows the account and endpoint for each [extension query](docs/en/quota.md). |
+| Manage stored data | **Storage & cleanup** separates capture, retention and storage location. [Back up before removing data](docs/en/operations.md). |
+
+[Earlier Windows installer motion](docs/beta26/setup-flow.mp4) · [Folder chooser](docs/beta26/setup-browse.png) · [Tablet](docs/beta26/tablet-workspace-wide.png)
+
+<details>
+<summary>Screenshots and design history · 历史截图与设计评审</summary>
 
 ## Beta26 操作指南
 
@@ -744,3 +765,5 @@ VPS 的单测共 633 项。工作区检查记录 53 个视图，其中 47 个运
 截图来自 99d71f8 的隔离环境。个人及团队模式在个人偏好的自定义导航中切换。顶部工具栏可选择品牌名称、配额和插件入口。外观统一管理明暗主题。手机更多和桌面搜索共用常用目录，按当前模式和权限过滤。
 
 渠道列表按行对齐。新渠道默认第三方兼容，常见品牌直接可选，其余可搜索或展开。小米 MIMO 保留 xiaomi 和 xiaomi_anthropic。Codex 传输策略用一个选择器表示 HTTP、允许 WebSocket 和优先 WebSocket。
+
+</details>

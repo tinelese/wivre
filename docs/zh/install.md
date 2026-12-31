@@ -1,0 +1,43 @@
+**[Wivre](../../README.md)**  /  [Wivre 使用指南](index.md)  /  01
+
+[English](../en/install.md) · **简体中文** · [日本語](../ja/install.md) · [한국어](../ko/install.md) · [Español](../es/install.md) · [繁體中文](../zh-TW/install.md) · [Français](../fr/install.md) · [Русский](../ru/install.md)
+
+# 桌面端与 Android
+
+前往 [GitHub Releases](https://github.com/tinelese/wivre/releases) 按系统下载。无桌面环境的服务器请选[命令行](cli.md)包。桌面启动器和 CLI 都可以独立启动网关。
+
+## 选哪个包
+
+**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta27-amd64.exe`，只为当前用户安装。免安装请完整解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，保留同目录资源，再启动 `Wivre.exe`。
+
+**macOS** · 解压文件名以 `macos-universal.zip` 结尾的压缩包，将 `Wivre.app` 移到“应用程序”。Intel 和 Apple 芯片机型使用同一个包。
+
+**Linux x64** · 用系统包管理器安装桌面版 `.deb` 或 `.rpm`，也可以解压 `wivre-desktop` 压缩包。通过应用菜单或 `wivre-desktop` 命令启动。
+
+**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `debug.apk`。Beta27 的包名为 `io.github.tinelese.wivre.debug.beta27`，数据独立。启动前先在旧版通知中停止网关。
+
+## 核对下载文件
+
+将 `FILE` 换成下载文件的路径，按系统执行以下一条命令，与同一版本 `SHA256SUMS` 中该文件名对应的摘要逐字核对。
+
+| | SHA-256 |
+|---|---|
+| Windows · PowerShell | `Get-FileHash -LiteralPath 'FILE' -Algorithm SHA256` |
+| macOS | `shasum -a 256 'FILE'` |
+| Linux | `sha256sum 'FILE'` |
+
+**Beta 签名状态** · 桌面安装包与 CLI 压缩包未使用正式发行证书签名，macOS 版本未经过 Apple 公证。Android 测试包使用调试证书。`release-unsigned.apk` 须经发行方签名才能安装。摘要不符时请勿继续。
+
+## 本机和远程网关
+
+**本机** · 桌面端与 Android 默认各自使用本机的 `127.0.0.1:18090`。桌面端可从托盘菜单在浏览器登录本机控制台。Android 以前台服务运行网关，可从通知中停止。
+
+**远程** · 填写可信的 HTTPS 管理根地址，保留端口和子路径，例如 `https://gateway.example.org/studio`，末尾不要加 `/v1`。登录前核对实例身份。手机上的回环地址只指向手机自己。
+
+## 检查更新
+
+在**设置 → 版本与更新**检查当前连接的网关。要查看预发行版，请打开**包含 Beta 预发行版**。启用自动检查后，打开 Wivre 时每天至多查询一次。即使正在管理远程实例，桌面托盘面板也只检查本机程序。打开发布说明，备份后再安装对应版本。
+
+---
+
+← [Wivre 使用指南](index.md)　 · 　[命令行](cli.md) →

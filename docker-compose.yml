@@ -41,6 +41,7 @@ services:
       WIVRE_DB_DSN: "postgres://wivre@postgres:5432/wivre?sslmode=disable"
       PGPASSWORD: "${DB_PASSWORD:?set DB_PASSWORD}"
       WIVRE_SERVER_BASE_PATH: "${WIVRE_SERVER_BASE_PATH:-}"
+      WIVRE_PLUGIN_MARKETS: "${WIVRE_PLUGIN_MARKETS:-}"
     ports:
       - "${WIVRE_BIND_ADDRESS:-127.0.0.1}:${WIVRE_HOST_PORT:-8090}:8090"
     volumes:
