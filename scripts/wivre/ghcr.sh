@@ -13,10 +13,6 @@ candidate="$REGISTRY_IMAGE:review-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 package() {
     local path="$root/package.json"
     if ! gh api users/tinelese/packages/container/wivre > "$path" 2>"$root/error"; then
-        if [[ $1 == before ]] && grep -q 'HTTP 404' "$root/error" && [[ $EXPECTED_VISIBILITY == private ]]; then
-            echo 'First upload must create a private package.'
-            return
-        fi
         echo '::error::Cannot verify the package owner and visibility.'
         return 1
     fi
@@ -28,9 +24,6 @@ package() {
         .owner.id == 345235920 and .name == "wivre" and .package_type == "container" and
         .visibility == $visibility and .repository.id == 1512096884' "$path" >/dev/null ||
         {
-            gh api 'users/tinelese/packages?package_type=container&per_page=100' --jq '
-                .[] | select(.name=="wivre") |
-                {id,name,package_type,visibility,owner_id:.owner.id,repository_id:.repository.id,version_count}' || :
             echo '::error::Unexpected package identity, repository or visibility.'
             return 1
         }
@@ -50,11 +43,11 @@ check_digest() { [[ $1 =~ ^sha256:[a-f0-9]{64}$ ]]; }
 
 case "$1" in
   check)
-    package before
+    package
     ;;
   stage)
     [[ $ARCH == amd64 || $ARCH == arm64 ]]
-    package before
+    package
     login
     verified="wivre-check:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
     ref="$REGISTRY_IMAGE:build-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$ARCH"
@@ -64,14 +57,14 @@ case "$1" in
     check_digest "$digest"
     docker buildx imagetools inspect --raw "$REGISTRY_IMAGE@$digest" |
         jq -e 'has("config") and has("layers")' >/dev/null
-    package after
+    package
     printf '%s\n' "$digest" > "$RUNNER_TEMP/report/$ARCH.digest"
     ;;
   index)
-    package after
+    package
     login
-    amd=$(cat "$RUNNER_TEMP/manifests/amd64.digest")
-    arm=$(cat "$RUNNER_TEMP/manifests/arm64.digest")
+    amd=$(cat "$RUNNER_TEMP/manifests/container-amd64-$GITHUB_SHA/amd64.digest")
+    arm=$(cat "$RUNNER_TEMP/manifests/container-arm64-$GITHUB_SHA/arm64.digest")
     check_digest "$amd"
     check_digest "$arm"
     [[ "$amd" != "$arm" ]]
@@ -94,7 +87,7 @@ case "$1" in
     ;;
   promote)
     check_digest "$DIGEST"
-    package after
+    package
     login
     if found=$(inspect_digest "$target" 2>"$root/lookup"); then
         [[ "$found" == "$DIGEST" ]] || { echo '::error::Refusing to replace a different release.'; exit 1; }
@@ -104,7 +97,7 @@ case "$1" in
         docker buildx imagetools create -t "$target" "$REGISTRY_IMAGE@$DIGEST"
     fi
     [[ $(inspect_digest "$target") == "$DIGEST" ]]
-    package after
+    package
     jq -n --arg image "$target" --arg digest "$DIGEST" --arg sha "$GITHUB_SHA" \
       --arg visibility "$EXPECTED_VISIBILITY" \
       '{image:$image,digest:$digest,commit:$sha,visibility:$visibility}' > "$root/release.json"

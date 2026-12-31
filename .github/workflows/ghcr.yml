@@ -6,8 +6,8 @@ on:
       visibility:
         type: choice
         description: Expected package visibility. This workflow never changes it.
-        options: [private, public]
-        default: private
+        options: [public, private]
+        default: public
       candidate_run:
         type: string
         description: Successful hosted candidate run on this commit. Leave blank to test without pushing.
@@ -147,7 +147,7 @@ jobs:
         with:
           pattern: container-*-${{ github.sha }}
           path: ${{ runner.temp }}/manifests
-          merge-multiple: true
+          merge-multiple: false
       - name: Combine exactly the platform digests that passed verification
         id: index
         env:
