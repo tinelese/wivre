@@ -1,0 +1,225 @@
+name: Wivre container images
+run-name: GHCR ${{ inputs.candidate_run && 'publish' || 'verify' }} at ${{ github.ref_name }}
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_run:
+        type: string
+        description: Successful hosted candidate run on this commit. Leave blank to test without pushing.
+        default: ''
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ghcr-${{ inputs.candidate_run && 'publish' || github.sha }}
+  cancel-in-progress: false
+
+env:
+  REGISTRY_IMAGE: ghcr.io/tinelese/wivre
+
+jobs:
+  source:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese'
+    permissions:
+      contents: read
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check the release version and optional candidate
+        id: check
+        env:
+          CANDIDATE: ${{ inputs.candidate_run }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python3 -B scripts/wivre/acceptance/wivre_version.py)
+          [[ "$version" =~ ^1\.0\.0-beta[1-9][0-9]{0,2}$ ]]
+          for file in deploy/compose.yaml docker-compose.yml; do
+            grep -Fq "$REGISTRY_IMAGE:$version}" "$file"
+          done
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ -z "$CANDIDATE" ]]; then exit 0; fi
+          [[ "$CANDIDATE" =~ ^[0-9]+$ ]]
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE" |
+            jq -e --arg sha "$GITHUB_SHA" '
+              .head_sha == $sha and .head_branch == "main" and .event == "workflow_dispatch" and
+              .repository.id == 1512096884 and .head_repository.id == 1512096884 and
+              .actor.id == 345235920 and .triggering_actor.id == 345235920 and
+              .path == ".github/workflows/hosted.yml" and .display_title == "Hosted candidate at main" and
+              .conclusion == "success"' >/dev/null
+
+  native:
+    if: github.triggering_actor == 'tinelese'
+    needs: source
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {runner: ubuntu-24.04, arch: amd64}
+          - {runner: ubuntu-24.04-arm, arch: arm64}
+    name: Build and reopen / ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 50
+    env:
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the real Compose configurations
+        run: bash scripts/wivre/acceptance/container.sh "$RUNNER_TEMP/report"
+      - name: Save the exact image that passed both storage checks
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          mkdir transfer
+          cd transfer
+          image="wivre-check:$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          docker tag "$image" "wivre-verified:$ARCH"
+          docker save "wivre-verified:$ARCH" | gzip -1 > "$ARCH.tar.gz"
+          sha256sum "$ARCH.tar.gz" > "$ARCH.sha256"
+          cp "$ARCH.sha256" ../report/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: container-${{ matrix.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/report
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: inputs.candidate_run != ''
+        with:
+          name: transfer-${{ matrix.arch }}-${{ github.sha }}
+          path: ${{ runner.temp }}/transfer
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 2
+          overwrite: true
+
+  publish:
+    needs: [source, native]
+    if: >-
+      inputs.candidate_run != '' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.triggering_actor == 'tinelese'
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      packages: write
+    timeout-minutes: 15
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: transfer-*-${{ github.sha }}
+          merge-multiple: true
+      - name: Check both imported archives before authenticating
+        run: |
+          set -euo pipefail
+          for arch in amd64 arm64; do
+            sha256sum --check "$arch.sha256"
+            docker load --input "$arch.tar.gz"
+            docker image inspect "wivre-verified:$arch" |
+              jq -e --arg arch "$arch" --arg sha "$GITHUB_SHA" '
+                .[0] | .Os=="linux" and .Architecture==$arch and .Config.Labels["org.opencontainers.image.revision"]==$sha' >/dev/null
+          done
+      - name: Publish and verify a versioned multi-platform image on GHCR
+        id: push
+        env:
+          PACKAGE_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$PACKAGE_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset PACKAGE_TOKEN
+          target="$REGISTRY_IMAGE:$VERSION"
+          if docker buildx imagetools inspect "$target" > /dev/null 2>lookup; then
+            echo "::error::Version already exists. Refusing to overwrite a release."
+            exit 1
+          fi
+          grep -Eiq 'not found|manifest unknown|name unknown' lookup || { echo '::error::Could not confirm a new version tag'; exit 1; }
+          sources=()
+          for arch in amd64 arm64; do
+            ref="$REGISTRY_IMAGE:build-$GITHUB_RUN_ID-$arch"
+            docker tag "wivre-verified:$arch" "$ref"
+            docker push "$ref" | tee result
+            digest=$(sed -nE 's/^.*digest: (sha256:[a-f0-9]{64}) .*$/\1/p' result | tail -1)
+            [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+            sources+=("$REGISTRY_IMAGE@$digest")
+          done
+          docker buildx imagetools create -t "$target" --metadata-file metadata.json "${sources[@]}"
+          digest=$(jq -er '."containerimage.descriptor".digest' metadata.json)
+          [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]]
+          docker buildx imagetools inspect --raw "$REGISTRY_IMAGE@$digest" > manifest.json
+          jq -e '[.manifests[].platform | .os + "/" + .architecture] | sort == ["linux/amd64","linux/arm64"]' manifest.json >/dev/null
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          printf '### %s\n\n`%s@%s`\n' "$target" "$REGISTRY_IMAGE" "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ghcr-index-${{ github.sha }}
+          path: |
+            metadata.json
+            manifest.json
+          retention-days: 30
+          if-no-files-found: error
+
+  pull:
+    needs: [source, publish]
+    if: github.triggering_actor == 'tinelese' && inputs.candidate_run != ''
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Pull by tag and index digest on a clean host
+        env:
+          PACKAGE_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+          VERSION: ${{ needs.source.outputs.version }}
+        run: |
+          set -euo pipefail
+          export DOCKER_CONFIG="$RUNNER_TEMP/registry"
+          mkdir -m 700 "$DOCKER_CONFIG"
+          trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+          printf '%s' "$PACKAGE_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          unset PACKAGE_TOKEN
+          export WIVRE_TEST_IMAGE="$REGISTRY_IMAGE@$DIGEST"
+          docker pull "$WIVRE_TEST_IMAGE"
+          docker pull "$REGISTRY_IMAGE:$VERSION"
+          test "$(docker image inspect -f '{{.Id}}' "$WIVRE_TEST_IMAGE")" = "$(docker image inspect -f '{{.Id}}' "$REGISTRY_IMAGE:$VERSION")"
+          bash scripts/wivre/acceptance/container.sh "$RUNNER_TEMP/report"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ghcr-pull-${{ matrix.runner }}-${{ github.sha }}
+          path: ${{ runner.temp }}/report
+          retention-days: 30
+          if-no-files-found: error
