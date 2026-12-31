@@ -23,6 +23,16 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 
 主機只綁定回送位址。容器內 Wivre 監聽 `0.0.0.0:8090`，使用 `65532:65532` 身分執行並寫入 `/data`。請維持 Compose 專案名稱，讓 `wivre_data` 繼續指向原磁碟區。以 `docker compose down` 停止並保留磁碟區。SQLite 僅允許一個執行個體寫入。
 
+## 離線安裝
+
+若主機無法連上 GHCR，請從[同一版本的發行頁面](https://github.com/tinelese/wivre/releases)下載 `compose.yaml`、`SHA256SUMS` 和對應的映像檔壓縮包。核對壓縮包與 Compose 檔案的校驗值後，再傳到目標主機。請依 Docker 主機的架構，將 `ARCH` 換成 `amd64` 或 `arm64`。首次使用 SQLite 部署時，請在這兩個檔案所在的目錄執行下列指令。
+
+```sh
+docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker compose up -d --pull never --wait
+docker compose exec wivre wivre doctor --json
+```
+
 ## PostgreSQL
 
 PostgreSQL 請使用儲存庫根目錄的 [docker-compose.yml](../../docker-compose.yml)。在同一目錄放入 UID 65532 可讀取的 `config.yml`，新環境可只填 `{}`。將 `DB_PASSWORD` 與 `POSTGRES_IMAGE` 存入服務環境或限制存取的 `.env` 檔案。新部署可選 `postgres:17-alpine`。

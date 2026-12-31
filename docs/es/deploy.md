@@ -23,6 +23,16 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 
 El puerto del host solo escucha en la interfaz local. Dentro del contenedor, Wivre escucha en `0.0.0.0:8090`, se ejecuta como `65532:65532` y escribe en `/data`. Conserva el nombre del proyecto de Compose para reutilizar el volumen `wivre_data`. Detén el servicio con `docker compose down` y conserva los volúmenes. Usa un único escritor para SQLite.
 
+## Instalación sin conexión
+
+Si el servidor no tiene acceso a GHCR, descarga `compose.yaml`, `SHA256SUMS` y la imagen comprimida de [la misma versión](https://github.com/tinelese/wivre/releases). Comprueba las sumas de la imagen y del archivo de Compose antes de transferirlos. Sustituye `ARCH` por `amd64` o `arm64` según la arquitectura del servidor Docker. Para una instalación nueva con SQLite, ejecuta estos comandos en el directorio que contiene ambos archivos.
+
+```sh
+docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker compose up -d --pull never --wait
+docker compose exec wivre wivre doctor --json
+```
+
 ## PostgreSQL
 
 Para PostgreSQL usa [docker-compose.yml](../../docker-compose.yml) de la raíz del repositorio. Coloca al lado un `config.yml` que pueda leer el UID 65532. Para una instancia nueva basta con `{}`. Guarda `DB_PASSWORD` y `POSTGRES_IMAGE` en el entorno del servicio o en un archivo `.env` privado. Una opción para un despliegue nuevo es `postgres:17-alpine`.

@@ -23,6 +23,16 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 
 ホスト側の公開先はループバックだけです。コンテナ内では `65532:65532` で起動し、`0.0.0.0:8090` で待ち受け、`/data` に書き込みます。既存の `wivre_data` を参照するには Compose のプロジェクト名を維持します。停止には `docker compose down` を使い、ボリュームは残してください。SQLite の書き込み元は 1 インスタンスに限定します。
 
+## オフラインでインストールする
+
+ホストから GHCR に接続できない場合は、[同じリリース](https://github.com/tinelese/wivre/releases)から `compose.yaml`、`SHA256SUMS` と対象のイメージアーカイブをダウンロードします。アーカイブと Compose ファイルのチェックサムを確認してからホストに転送します。`ARCH` は Docker ホストに合わせて `amd64` または `arm64` に置き換えます。SQLite で新規にセットアップする場合は、両方のファイルを置いたディレクトリで次のコマンドを実行します。
+
+```sh
+docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker compose up -d --pull never --wait
+docker compose exec wivre wivre doctor --json
+```
+
 ## PostgreSQL
 
 PostgreSQL にはリポジトリ直下の [docker-compose.yml](../../docker-compose.yml) を使います。同じ場所に UID 65532 が読める `config.yml` を置きます。新規なら内容は `{}` だけでも構いません。`DB_PASSWORD` と `POSTGRES_IMAGE` はサービスの環境変数またはアクセスを制限した `.env` に設定します。新規構築の例は `postgres:17-alpine` です。

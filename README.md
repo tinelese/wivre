@@ -47,7 +47,7 @@ wivre config validate
 wivre serve
 ```
 
-Open <http://127.0.0.1:8090/> and create the owner. For Docker, save [compose.yaml](deploy/compose.yaml) in its own directory and run `docker compose up -d --wait` there. Both examples use port 8090. The [GHCR image](https://github.com/tinelese/wivre/pkgs/container/wivre) supports Linux on x64 and ARM64.
+Open <http://127.0.0.1:8090/> and create the owner. For Docker, save [compose.yaml](deploy/compose.yaml) in its own directory and run `docker compose up -d --wait` there. Both examples use port 8090. The [GHCR image](https://github.com/tinelese/wivre/pkgs/container/wivre) supports Linux on x64 and ARM64. [Offline deployment](docs/en/deploy.md#offline-installation) uses the same image from the release archives.
 
 ### Send one request
 

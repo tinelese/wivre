@@ -23,6 +23,16 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 
 宿主机只绑定回环地址。容器内 Wivre 监听 `0.0.0.0:8090`，以 `65532:65532` 身份运行，写入 `/data`。保留 Compose 项目名，确保 `wivre_data` 仍指向原卷。执行 `docker compose down` 停止，保留数据卷。SQLite 只运行一个写入实例。
 
+## 离线安装
+
+如果主机无法访问 GHCR，请从[同一版发布页](https://github.com/tinelese/wivre/releases)下载 `compose.yaml`、`SHA256SUMS` 和对应的镜像压缩包。先核对压缩包和 Compose 文件的校验值，再传到目标主机。按 Docker 主机的架构把 `ARCH` 换成 `amd64` 或 `arm64`。首次部署 SQLite 时，在这两个文件所在的目录执行以下命令。
+
+```sh
+docker load -i wivre-container-1.0.0-beta27-linux-ARCH.tar.gz
+docker compose up -d --pull never --wait
+docker compose exec wivre wivre doctor --json
+```
+
 ## PostgreSQL
 
 PostgreSQL 使用仓库根目录的 [docker-compose.yml](../../docker-compose.yml)。旁边放一份 UID 65532 可读的 `config.yml`，新实例可只写 `{}`。将 `DB_PASSWORD` 和 `POSTGRES_IMAGE` 放入服务环境或权限受限的 `.env` 文件。新部署可选 PostgreSQL 17 Alpine，例如 `postgres:17-alpine`。
