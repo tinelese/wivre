@@ -1178,7 +1178,8 @@ type Mutation {
   createChannel(input: CreateChannelInput!): Channel!
   duplicateChannel(sourceID: ID!, input: CreateChannelInput!): Channel!
   bulkCreateChannels(input: BulkCreateChannelsInput!): [Channel!]!
-  updateChannel(id: ID!, input: UpdateChannelInput!): Channel!
+  """Supply the version read with the channel to reject an edit based on stale data."""
+  updateChannel(id: ID!, input: UpdateChannelInput!, expectedUpdatedAt: Time): Channel!
   updateChannelSettings(id: ID!, input: UpdateChannelSettingsInput!): Channel!
   saveChannelEndpoints(input: SaveChannelEndpointsInput!): Channel!
   detectChannelEndpoints(input: DetectChannelEndpointsInput!): DetectChannelEndpointsPayload!
