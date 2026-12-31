@@ -17,7 +17,7 @@ const studios = [
   ['zh-TW', '設計工作室', '內容編輯', '翻譯', '研究', '設計'],
 ];
 
-export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese }) {
+export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, standaloneCalls }) {
   const dest = resolve(output, '../evidence');
   mkdirSync(dest, { recursive: true });
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
@@ -110,4 +110,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
   }
   assert.equal(report.length,48);
   writeFileSync(join(dest,'showcase.json'), JSON.stringify({requests:3,successful:2,tokens:120,report},null,2));
+  // Run additional channel experiments only after the documented three-request example.
+  const { verifyStandaloneTools } = await import('./standalone-tools.mjs');
+  await verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls });
 }
