@@ -1477,7 +1477,6 @@ export function useRestore() {
     onSuccess: (data) => {
       if (data.success) {
         queryClient.invalidateQueries();
-        toast.success(i18n.t('system.restore.success'));
       } else {
         toast.error(data.message || i18n.t('system.restore.failed'));
       }
