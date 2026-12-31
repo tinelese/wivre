@@ -108,6 +108,9 @@ class Glass {
         check_hresult(interop->CreateDesktopWindowTarget(panel,FALSE,
             reinterpret_cast<ABI::Windows::UI::Composition::Desktop::IDesktopWindowTarget**>(winrt::put_abi(target))));
         face=compositor.CreateSpriteVisual();
+        // Windows can temporarily suspend host sampling (e.g. during a
+        // desktop transition). Keep a little direct light in the material.
+        face.Opacity(.86f);
         target.Root(face);
     }
 

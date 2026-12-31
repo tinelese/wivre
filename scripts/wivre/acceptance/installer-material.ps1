@@ -163,6 +163,7 @@ try {
     }
     $report | ConvertTo-Json -Depth 5 | Set-Content "$OutputDirectory/$Prefix-material.json" -Encoding UTF8
     Write-Output ($report | ConvertTo-Json -Compress -Depth 5)
+    if ($frost -and !$report.blurred) {throw 'Host brush did not attenuate high spatial frequencies'}
     foreach ($sample in $plates) {
         if ($sample.largestGapStep -gt 5) { throw 'Visible seam at native edit boundary' }
         if ($sample.textContrast -lt 4.5 -or $sample.focusContrast -lt 3 -or $sample.matchingFieldFraction -lt .38) {
@@ -175,7 +176,6 @@ try {
         if (!$report.transmitted -or [Math]::Abs($gapChange-$difference) -gt [Math]::Max(3.0,$difference*.45)) {
             throw 'The path gap and the surrounding face do not transmit the two plates consistently'
         }
-        if ($frost -and !$report.blurred) {throw 'Host brush did not attenuate high spatial frequencies'}
         # Compare the observed red-minus-blue shift against the
         # expected contribution from both known desktop colours.
         $expected=[Math]::Abs(($gold.R-$gold.B)-($blue.R-$blue.B))*(255-$alpha)/255
