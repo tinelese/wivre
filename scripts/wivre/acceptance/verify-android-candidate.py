@@ -21,7 +21,7 @@ def main():
     assert files["run"] == result["run"] == owner_run
     assert files["source"] == result["source"]
     tests = result["unit"]
-    assert {"GatewayUrlTest", "MaterialPolicyTest"} <= tests.keys()
+    assert {"GatewayUrlTest", "MaterialPolicyTest", "BackupStreamTest"} <= tests.keys()
     assert all(type(count) is int and count > 0 for count in tests.values())
     checks = result["packages"]["debug"]
     with apk.open("rb") as binary:

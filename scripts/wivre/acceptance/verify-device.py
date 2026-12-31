@@ -33,7 +33,7 @@ if tablet:
     expected.update({"debug/tablet-editor-wide.png",
                      "debug/tablet-workspace.png", "debug/tablet-workspace-wide.png"})
 if sdk == "35" and not tablet:
-    expected.update({"debug/launcher-grid.png", "debug/device-restore-file.png"})
+    expected.update({"debug/launcher-grid.png", "debug/device-restore-file.png", "debug/device-restore-complete.png"})
     bounds = json.loads((root / "debug/launcher-bounds.json").read_text())["bounds"]
     with Image.open(root / "debug/launcher-grid.png") as screen:
         tile = screen.convert("RGB").crop(bounds)

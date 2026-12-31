@@ -126,13 +126,20 @@ export function BackupSettings() {
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
+      restore.reset();
       setSelectedFile(file);
     }
   };
 
   const handleRestore = () => {
     if (!selectedFile) return;
-    restore.mutate({ file: selectedFile, input: restoreOptions });
+    restore.mutate({ file: selectedFile, input: restoreOptions }, {
+      onSuccess: (result) => {
+        if (!result.success) return;
+        setSelectedFile(null);
+        if (restoreFile.current) restoreFile.current.value = '';
+      },
+    });
   };
 
   const handleSaveAutoBackup = () => {
@@ -261,8 +268,8 @@ export function BackupSettings() {
             </Button>
             {selectedFile && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                {selectedFile.name}
+                <CheckCircle2 className="h-4 w-4 shrink-0 text-green-500" />
+                <span className="min-w-0 [overflow-wrap:anywhere]">{selectedFile.name}</span>
               </div>
             )}
           </div>
@@ -435,6 +442,9 @@ export function BackupSettings() {
               </>
             )}
           </Button>
+          {restore.data?.success && (
+            <p role="status" className="text-sm text-muted-foreground">{t('system.restore.success')}</p>
+          )}
         </CardContent>
       </Card>
 
