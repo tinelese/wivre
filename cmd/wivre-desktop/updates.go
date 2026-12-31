@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"runtime"
 	"slices"
@@ -12,6 +13,8 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
+	"github.com/tinelese/wivre/internal/build"
+	"github.com/tinelese/wivre/internal/release"
 )
 
 func relativePast(t time.Time) string {
@@ -38,6 +41,11 @@ func relativePast(t time.Time) string {
 }
 
 func appVersion() string {
+	// A macOS bundle can report only a numeric version. Use the same full
+	// release identifier as the linked gateway, including its beta number.
+	if v := strings.TrimPrefix(build.Version, "v"); v != "" && v != "dev" {
+		return v
+	}
 	if v := strings.TrimSpace(mygo.App.Version()); v != "" {
 		return v
 	}
@@ -120,9 +128,74 @@ func (s *shell) watchChrome() {
 	})
 }
 
+// Desktop checks remain local even while a remote workspace is active.
+// Only the UI goroutine reads or updates this state.
+type desktopUpdate struct {
+	checking   bool
+	failed     bool
+	openFailed bool
+	result     *release.Result
+}
+
+func (u desktopUpdate) message() string {
+	switch {
+	case u.openFailed:
+		return locales.CouldntOpenBrowser()
+	case u.checking:
+		return localized("正在查询 GitHub…", "Checking GitHub…")
+	case u.failed:
+		return localized("无法查询 GitHub，请稍后重试。", "Could not reach GitHub. Try again later.")
+	case u.result == nil:
+		return ""
+	case u.result.LatestVersion == "":
+		return localized("尚无对应的公开版本。", "No public release on this track yet.")
+	case u.result.HasUpdate:
+		return localized("发现新版本 ", "Update available  ") + u.result.LatestVersion
+	default:
+		return localized("暂无更新。", "No newer release available.")
+	}
+}
+
+func (s *shell) checkDesktopRelease() {
+	if s.quitting || s.win == nil || s.updateCheck.checking {
+		return
+	}
+	s.updateCheck = desktopUpdate{checking: true}
+	version := appVersion()
+	go func() {
+		defer recoverLog("desktop version check")
+		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
+		defer cancel()
+		result, err := release.Check(ctx, version, release.IsBeta(version))
+		s.win.Update(func() {
+			if !s.quitting {
+				s.updateCheck = desktopUpdate{failed: err != nil, result: result}
+			}
+		})
+	}()
+}
+
 func (s *shell) updatesCard(c *ui.Context, p panelPalette) {
-	card(c, p).Padding(12).Children(func() {
-		ui.Text(c, locales.CurrentVersion(appVersion())).FontSize(12).TextColor(p.soft).SingleLine()
+	card(c, p).Padding(12).Gap(8).Children(func() {
+		ui.Text(c, "Wivre Desktop  ·  "+locales.CurrentVersion(appVersion())).FontSize(12).TextColor(p.soft).SingleLine()
+		if text := s.updateCheck.message(); text != "" {
+			ui.Text(c, text).FontSize(12).TextColor(p.soft).MaxLines(3)
+		}
+		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+			if textButton(c, p, locales.CheckForUpdates(), p.raised, p.text).Disabled(s.updateCheck.checking).Clicked() {
+				s.checkDesktopRelease()
+			}
+			if textButton(c, p, localized("发布页", "Releases"), ui.Transparent, p.soft).Clicked() {
+				dest := release.ReleasesURL
+				if found := s.updateCheck.result; found != nil && found.HasUpdate {
+					dest = found.ReleaseURL
+				}
+				s.updateCheck.openFailed = mygo.Shell.OpenExternal(dest) != nil
+			}
+			if textButton(c, p, "GitHub", ui.Transparent, p.soft).Clicked() {
+				s.updateCheck.openFailed = mygo.Shell.OpenExternal(release.RepositoryURL) != nil
+			}
+		})
 	})
 }
 

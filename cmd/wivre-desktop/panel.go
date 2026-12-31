@@ -108,6 +108,7 @@ type shell struct {
 	lanPort        int
 	lanIP          string
 	form           settingsForm
+	updateCheck    desktopUpdate
 	offline        bool
 	interactive    bool
 	openingBrowser bool
