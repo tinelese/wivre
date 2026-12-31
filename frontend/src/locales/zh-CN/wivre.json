@@ -66,7 +66,7 @@
   "wivre.reduce": "减少动态效果",
   "wivre.notify": "通知偏好",
   "wivre.notifyHint": "控制此浏览器的更新提醒和提示显示时间。",
-  "wivre.checkUpdates": "自动检查正式版更新",
+  "wivre.checkUpdates": "打开 Wivre 时自动检查，每天至多一次",
   "wivre.longMessages": "延长提示显示时间",
   "wivre.messageHint": "通知停留 8 秒，错误提示始终保留。",
   "wivre.table": "完整表格",
