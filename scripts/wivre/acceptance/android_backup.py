@@ -67,24 +67,12 @@ def exercise_backup(device):
     device.shell("input", "swipe", "540", "680", "540", "1900", "460")
     device.click(device.wait_for("恢复"), "恢复")
     device.click(device.wait_for("选择备份文件"), "选择备份文件")
-    device.wait_for_system_text(files[0])
-    # DocumentsUI exposes the preview action, grid tile and file title separately.
-    # The preview also contains the filename. Prefer the title and let the grid settle.
-    for attempt in range(2):
-        time.sleep(1)
-        nodes = device.ui()
-        if any(n.get("package") == device.package for n in nodes):
-            break
-        titles = [n for n in nodes if n.get("text") == files[0]]
-        if not titles:
-            break
-        tile = title = titles[0]
-        while tile.get("clickable") != "true" and tile in device.node_parents:
-            tile = device.node_parents[tile]
-        for item in (title, tile):
-            print("restore document", *(item.get(k) for k in
-                  ("resource-id", "class", "clickable", "enabled", "bounds")), flush=True)
-        device.tap(title if not attempt or tile.get("clickable") != "true" else tile)
+    # DocumentsUI exposes a separate preview action that also includes the
+    # filename. Tap the exact title once, then wait for the app tree to return.
+    nodes = device.wait_for_system_text(files[0])
+    title = next(n for n in nodes if n.get("text") == files[0] and n.get("enabled") == "true"
+                 and n.get("resource-id", "").endswith(":id/title"))
+    device.tap(title)
     device.wait_for(files[0])
     device.screenshot("device-restore-file")
     scroll("恢复备份")

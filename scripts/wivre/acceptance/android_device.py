@@ -117,7 +117,13 @@ class Device:
         # ADB exec-out escapes its arguments. Use separate operations to avoid
         # making the XML dump depend on nested shell quotation.
         target = "/data/local/tmp/wivre-view.xml"
-        result = self.shell("uiautomator", "dump", target, timeout=40)
+        # During an activity hand-off UiAutomation may temporarily have no
+        # root. Never read the previous screen's XML or repeat the gesture.
+        for _ in range(3):
+            result = self.shell("uiautomator", "dump", target, timeout=40)
+            if target in result:
+                break
+            time.sleep(0.6)
         if target not in result:
             raise RuntimeError("UI dump did not finish: " + result[:110])
         raw = self.run("exec-out", "cat", target, timeout=20)
