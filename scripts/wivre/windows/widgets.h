@@ -187,7 +187,9 @@ static BOOL controlGlass(HWND h,HPAINTBUFFER buffer,RECT r,int role,int hot,BOOL
                 // A red core and a fine refracted rim. Keep the centre dark
                 // enough for the system caption, including on hover.
                 float beam=top*(21+8*shine)+shine*5;
-                c=(Pigment){161+beam+23*hover+frost,35+beam*.55f+35*hover+frost,
+                // Keep the lower part red over a dark desktop without
+                // increasing the peak luminance at the top of the button.
+                c=(Pigment){172-11*top+beam+23*hover+frost,35+beam*.55f+35*hover+frost,
                             24+beam*.44f+25*hover+frost};
             } else {
                 float sheen=(10+13*top+5*shine+16*hover);
