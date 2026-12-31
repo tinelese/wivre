@@ -1,4 +1,4 @@
-import { useState, useCallback, useMemo, useId } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { IconX, IconFilter } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -6,171 +6,150 @@ import { useAnalyticsFilterStore } from '@/stores/analyticsStore';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import { Button } from '@/components/ui/button';
 import { PopoverClose } from '@/components/ui/popover';
-import { DateRangePicker } from '@/components/date-range-picker';
-import type { DateTimeRangeValue } from '@/utils/date-range';
-import { useChannelOptions, useDirectoryOptions } from '../data/filter-options';
+import { DateRangePicker, type DateTimeRangeValue } from '@/components/date-range-picker';
 import { usePermissions } from '@/hooks/usePermissions';
-import { dateTimeRangeToTimestamps, startOfLocalDay, timestampsToDateTimeRange } from '../utils/date-range';
+import { isAccessDenied, useAnalyticsMetadata } from '../data/analytics';
+import { useChannelOptions, useDirectoryOptions } from '../data/filter-options';
+import { dateTimeRangeToTimestamps, defaultPeriod, timestampsToDateTimeRange } from '../utils/date-range';
 import { AnalyticsFacetedFilter } from './analytics-faceted-filter';
 
-// Formats the selected range with second precision for the trigger label.
-function formatDateTimeLabel(range: DateTimeRangeValue | undefined, placeholder: string): string {
-  if (!range?.from && !range?.to) return placeholder;
+const shortcuts = ['today', 'last7Days', 'last30Days'] as const;
+const calendarRanges = ['thisMonth', 'thisYear', 'allTime'] as const;
 
-  const format = (day: Date, time: { hh: string; mm: string; ss: string }) => {
-    const date = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
-
-    return `${date} ${time.hh}:${time.mm}:${time.ss}`;
-  };
-
-  const from = range.from ? format(range.from, range.startTime) : '...';
-  const to = range.to ? format(range.to, range.endTime) : '...';
-
-  return `${from} ~ ${to}`;
+function dateLabel(date: Date) {
+  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
 }
 
-// Commit both inclusive bounds together. Updating one bound at a time can
-// briefly issue an invalid request against the previous interval.
-function setBounds(startTime: string | null, endTime: string | null) {
-  useAnalyticsFilterStore.setState(({ filter }) => ({ filter: { ...filter, startTime, endTime } }));
+function customLabel(range: DateTimeRangeValue, now: string) {
+  const format = (day: Date, { hh, mm, ss }: DateTimeRangeValue['startTime']) =>
+    dateLabel(day) + ' ' + [hh, mm, ss].join(':');
+  const from = range.from ? format(range.from, range.startTime) : '…';
+  return from + ' – ' + (range.to ? format(range.to, range.endTime) : now);
 }
 
-interface AnalyticsFilterBarProps {
-  earliestTime?: string | null;
-  selected: string;
-  setSelected: (preset: string) => void;
+function useRollingDates(rolling: boolean, refresh: () => void) {
+  useEffect(() => {
+    if (!rolling) return;
+    let timer: number;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (document.hidden) return;
+      refresh();
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(schedule, Math.max(1, midnight.getTime() - Date.now()));
+    };
+    schedule();
+    document.addEventListener('visibilitychange', schedule);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', schedule);
+    };
+  }, [rolling, refresh]);
 }
 
-export function AnalyticsFilterBar({ earliestTime, selected, setSelected }: AnalyticsFilterBarProps) {
+export function AnalyticsFilterBar({ timezone, currencyCode }: { timezone?: string; currencyCode?: string }) {
   const { t } = useTranslation();
-  const filter = useAnalyticsFilterStore((state) => state.filter);
-  const resetFilter = useAnalyticsFilterStore(state => state.resetFilter);
+  const { filter, period, selectDates, selectPeriod, selectAllTime, resetFilter, refreshPeriod } = useAnalyticsFilterStore();
+  useRollingDates(period !== 'custom' && period !== 'allTime', refreshPeriod);
   const { hasSystemScope, apiKeyPermissions } = usePermissions();
   const project = useSelectedProjectId();
   const canFilter = hasSystemScope('read_projects') || hasSystemScope('read_users') ||
     hasSystemScope('read_channels') || (!!project && apiKeyPermissions.canRead);
   const [expanded, setExpanded] = useState(false);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const metadata = useAnalyticsMetadata(calendarOpen);
+  const earliest = metadata.isError ? undefined : metadata.data?.earliestActivityTime ?? metadata.data?.earliestTime;
   const panelId = useId();
-  const bounds = useMemo(
-    () => timestampsToDateTimeRange(filter.startTime, filter.endTime),
-    [filter.startTime, filter.endTime]
-  );
+  const defaultShortcut = useRef<HTMLButtonElement>(null);
+  const bounds = useMemo(() => timestampsToDateTimeRange(filter.startTime, filter.endTime), [filter.startTime, filter.endTime]);
 
-  const applyRange = useCallback(
-    (start: Date | null, end: Date | null) => {
-      setBounds(start?.toISOString() ?? null, end?.toISOString() ?? null);
-    },
-    []
-  );
-
-  const handleRangeChange = useCallback(
-    (range: DateTimeRangeValue | undefined) => {
-      // Pass the stored bounds so an untouched range keeps its milliseconds.
-      const { startTime, endTime } = dateTimeRangeToTimestamps(range, bounds);
-
-      if (startTime && endTime && new Date(startTime) > new Date(endTime)) {
-        toast.error(t('analytics.filter.startAfterEndError'));
-
-        return;
-      }
-
-      setBounds(startTime, endTime);
-    },
-    [bounds, t]
-  );
-
-  const setQuickRange = useCallback(
-    (days: number) => {
-      const now = new Date();
-      const start = startOfLocalDay(now);
-      start.setDate(start.getDate() - days + 1);
-
-      applyRange(start, now);
-    },
-    [applyRange]
-  );
-
-  const setQuickMonth = useCallback(() => {
-    const now = new Date();
-
-    applyRange(new Date(now.getFullYear(), now.getMonth(), 1), now);
-  }, [applyRange]);
-
-  const setQuickYear = useCallback(() => {
-    const now = new Date();
-
-    applyRange(new Date(now.getFullYear(), 0, 1), now);
-  }, [applyRange]);
-
-  const setAllTime = useCallback(() => {
-    if (!earliestTime) return;
-
-    // The API returns an instant, so no client-side timezone reinterpretation.
-    applyRange(new Date(earliestTime), new Date());
-  }, [earliestTime, applyRange]);
+  function handleRangeChange(range: DateTimeRangeValue | undefined) {
+    const { startTime, endTime } = dateTimeRangeToTimestamps(range, bounds);
+    if (startTime && endTime && new Date(startTime) > new Date(endTime)) {
+      toast.error(t('analytics.filter.startAfterEndError'));
+      return;
+    }
+    selectDates(startTime, endTime);
+  }
 
   const count = [filter.projectIDs, filter.channelIDs, filter.modelIDs, filter.apiKeyIDs, filter.userIDs]
     .reduce((sum, ids) => sum + (ids?.length ?? 0), 0);
-  const hasFilters = Boolean(filter.startTime || filter.endTime || count);
-  const ranges = [
-    ['today', () => setQuickRange(1)],
-    ['last7Days', () => setQuickRange(7)],
-    ['last30Days', () => setQuickRange(30)],
-  ] as const;
-  const calendarRanges = [
-    ['thisMonth', setQuickMonth],
-    ['thisYear', setQuickYear],
-    ['allTime', setAllTime],
-  ] as const;
+  const local = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const showZones = timezone && timezone !== local;
+  const periodLabel = period === 'custom' ? t('analytics.filter.dateRange') :
+    calendarRanges.some(id => period === id) ? t('analytics.filter.' + period) : t('analytics.filter.dateRangePlaceholder');
 
   return (
-    <div className='space-y-2'>
+    <div className='usage-filter-bar'>
       <div className='wivre-time-row'>
         <div className='usage-ranges' role='group' aria-label={t('analytics.filter.dateRange')}>
-          {ranges.map(([id, apply]) => (
-            <button key={id} type='button' aria-pressed={selected === id && hasFilters}
-              onClick={() => { setSelected(id); apply(); }}>
-              {t('analytics.filter.' + id)}
-            </button>
+          {shortcuts.map(id => (
+            <button key={id} type='button' ref={id === defaultPeriod ? defaultShortcut : undefined}
+              data-testid={'analysis-range-' + id} aria-pressed={period === id}
+              onClick={() => selectPeriod(id)}>{t('analytics.filter.' + id)}</button>
           ))}
         </div>
-        <div className='usage-time-actions flex min-w-0 flex-wrap items-center gap-2'>
+        <div className='usage-time-actions flex min-w-0 flex-wrap items-center gap-2' data-period={period}>
           <DateRangePicker
             className='max-w-full min-w-0'
             value={bounds.range}
+            onOpenChange={setCalendarOpen}
             headerExtra={
-              <div className='flex min-w-0 flex-wrap gap-1' role='group' aria-label={t('analytics.filter.dateRange')} data-testid='analysis-calendar-ranges'>
-                {calendarRanges.map(([id, apply]) => (
-                  <PopoverClose asChild key={id}>
-                    <Button type='button' variant='ghost' size='sm' className='min-h-11'
-                      aria-pressed={selected === id && hasFilters} disabled={id === 'allTime' && !earliestTime}
-                      onClick={() => { setSelected(id); apply(); }}>
-                      {t('analytics.filter.' + id)}
-                    </Button>
-                  </PopoverClose>
-                ))}
+              <div className='min-w-0 space-y-1'>
+                <div className='flex min-w-0 flex-wrap gap-1' role='group' aria-label={t('analytics.filter.dateRange')}
+                  data-testid='analysis-calendar-ranges' aria-busy={metadata.isLoading}>
+                  {calendarRanges.map(id => (
+                    <PopoverClose asChild key={id}>
+                      <Button type='button' variant='ghost' size='sm' className='min-h-11'
+                        aria-pressed={period === id} disabled={id === 'allTime' && !earliest}
+                        onClick={() => {
+                          if (id !== 'allTime') selectPeriod(id);
+                          else if (earliest) selectAllTime(earliest);
+                        }}>
+                        {t('analytics.filter.' + id)}
+                      </Button>
+                    </PopoverClose>
+                  ))}
+                </div>
+                <p className='px-1 text-xs text-muted-foreground'>{t('analytics.filter.cutoffHint')}</p>
+                {metadata.isSuccess && !earliest && <p role='status' className='px-1 text-xs text-muted-foreground'>
+                  {t('analytics.filter.noActivity')}
+                </p>}
+                {metadata.isError && (isAccessDenied(metadata.error)
+                  ? <p role='alert' className='px-1 text-xs'>{t('common.errors.forbidden')}</p>
+                  : <Button variant='ghost' size='sm' onClick={() => void metadata.refetch()}>
+                    {t('analytics.filter.retryEarliest')}
+                  </Button>)}
               </div>
             }
-            onChange={(range) => { setSelected(''); handleRangeChange(range); }}
-            formatLabel={(range) => formatDateTimeLabel(range, t('analytics.filter.dateRangePlaceholder'))}
+            onChange={handleRangeChange}
+            formatLabel={range => period === 'custom' && range ? customLabel(range, t('analytics.filter.now')) : periodLabel}
           />
           {canFilter && <Button variant='outline' aria-expanded={expanded} aria-controls={panelId}
-            data-testid='analysis-filters' onClick={() => setExpanded((value) => !value)}>
-            <IconFilter aria-hidden />{t('analytics.filter.more')}{count > 0 && <span>({count})</span>}
+            data-testid='analysis-filters' onClick={() => setExpanded(value => !value)}>
+            <IconFilter aria-hidden /><span>{t('analytics.filter.more')}</span>{count > 0 && <span>({count})</span>}
           </Button>}
-          {hasFilters && (
-            <Button variant='ghost' onClick={() => { setSelected(''); resetFilter(); }}>
-              <IconX aria-hidden />{t('analytics.filter.reset')}
+          {(period !== defaultPeriod || count > 0) && (
+            <Button variant='ghost' className='usage-reset' data-testid='analysis-reset' aria-label={t('analytics.filter.reset')}
+              title={t('analytics.filter.reset')} onClick={() => {
+                resetFilter();
+                defaultShortcut.current?.focus({ preventScroll: true });
+              }}>
+              <IconX aria-hidden /><span>{t('analytics.filter.reset')}</span>
             </Button>
           )}
         </div>
       </div>
-      <p className='text-xs leading-relaxed text-muted-foreground'>
-        {t(filter.endTime ? 'analytics.filter.until' : filter.startTime ? 'analytics.filter.since' : 'analytics.filter.defaultPeriod')}
-      </p>
-      <div id={panelId} hidden={!expanded}>
+      <div id={panelId} className='usage-filter-panel' hidden={!expanded}>
         {expanded && canFilter && <DimensionFilters />}
       </div>
+      <p className='usage-units' data-testid='analytics-units'>
+        <span>{filter.endTime ? t('analytics.filter.fixed') :
+          t('analytics.filter.live', { date: bounds.range?.from ? dateLabel(bounds.range.from) : '—' })}</span>
+        <span>{showZones ? t('analytics.overview.units', { local, timezone }) : local}</span>
+        <span>{currencyCode || t('analytics.currencyUnknown')}</span>
+      </p>
     </div>
   );
 }
@@ -194,11 +173,13 @@ function ChannelFilters() {
   const { filter, setChannelIDs, setModelIDs } = useAnalyticsFilterStore();
   const [active, setActive] = useState<'channel' | 'model'>();
   const query = useChannelOptions(!!active || !!filter.channelIDs?.length || !!filter.modelIDs?.length);
+  const forbidden = isAccessDenied(query.error);
   return (
     <>
       {(['channel', 'model'] as const).map(kind => (
         <AnalyticsFacetedFilter key={kind} kind={kind} title={t('analytics.filter.' + kind)}
-          options={query.data?.[kind] ?? []} isLoading={query.isLoading} error={query.isError}
+          options={forbidden ? [] : query.data?.[kind] ?? []} isLoading={query.isLoading}
+          error={query.isError} forbidden={forbidden}
           retry={() => void query.refetch()}
           selectedValues={(kind === 'channel' ? filter.channelIDs : filter.modelIDs) ?? []}
           onSelectedValuesChange={kind === 'channel' ? setChannelIDs : setModelIDs}

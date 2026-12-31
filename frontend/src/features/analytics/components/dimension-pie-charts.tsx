@@ -35,8 +35,8 @@ export function DimensionDistribution({ ranking, metric, ascending, currency }: 
         </PieChart>
       </div>}
       <div className='min-w-0'>
-        <h2>{t('analytics.ranking', { metric: t('analytics.chart.' + metric), count: rows.length })}</h2>
-        <strong>{metric === 'cost' ? displayCost(total, priced, records, currency, t) : fmt(total)}</strong>
+        <h2 aria-live='polite'>{t('analytics.ranking', { metric: t('analytics.chart.' + metric), count: rows.length })}</h2>
+        <strong data-testid='analysis-ranking-total'>{metric === 'cost' ? displayCost(total, priced, records, currency, t) : fmt(total)}</strong>
         <p>{t('analytics.shareBasis')} · {t('usageCost.coverage', { priced: fmt(priced), total: fmt(records) })}</p>
       </div>
     </div>

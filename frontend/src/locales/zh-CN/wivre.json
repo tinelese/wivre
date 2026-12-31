@@ -199,7 +199,7 @@
   "wivre.find.codex": "Codex",
   "wivre.find.claude-code": "Claude Code",
   "wivre.find.storage": "保留天数 采集 空间 压缩 请求体 视频 日志",
-  "wivre.find.retry": "错误处理 自动停用 负载均衡 超时",
+  "wivre.find.retry": "错误处理 自动停用 负载均衡 超时 自适应 故障转移 熔断 轮询 路由层级 优先级 权重 复用 会话",
   "wivre.storage.record": "记录",
   "wivre.storage.cleanup": "清理",
   "wivre.storage.location": "位置",

@@ -113,33 +113,6 @@
   gap: .75rem;
 }
 .wivre-editor[data-panel='true'] .wivre-provider-choice { display: none; }
-.wivre-quick-providers {
-  display: none;
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(8, minmax(0, 1fr));
-  gap: .3rem;
-  border-bottom: 1px solid var(--border);
-  padding-block: 0 .85rem;
-}
-.wivre-quick-providers button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .35rem;
-  min-width: 0;
-  padding-inline: .25rem;
-  min-height: 2.75rem;
-  font-size: .855rem;
-  border-radius: .75rem;
-}
-.wivre-quick-providers button span { overflow-wrap: anywhere; min-width: 0; }
-.wivre-quick-providers button svg { flex-shrink: 0; }
-.wivre-quick-providers button[aria-pressed=true] {
-  background: var(--accent);
-  color: var(--accent-foreground);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 33%, var(--border));
-  font-weight: 600;
-}
 .wivre-provider-search { position: relative; }
 .wivre-provider-search svg {
   position: absolute;
@@ -158,21 +131,9 @@
   padding: .18rem .2rem .85rem;
   margin: -.18rem -.2rem 0;
 }
-.wivre-plugin-preset {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: .4rem;
-  margin-bottom: .65rem;
-  padding: .8rem;
-  border-radius: .88rem;
-  font-size: .86rem;
-  font-weight: 580;
-  line-height: 1.45;
-  background: color-mix(in srgb, var(--muted) 72%, transparent);
-  overflow-wrap: anywhere;
-}
-.wivre-plugin-preset [data-slot='select-trigger'] { font-weight: 460; }
-.wivre-provider-options {
+.wivre-provider-groups { display: grid; gap: 1.4rem; }
+.wivre-provider-groups h4 { font-size: .9rem; font-weight: 600; margin: .25rem 0 .5rem; }
+.wivre-provider-presets, .wivre-provider-options {
   display: grid;
   gap: .32rem;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
@@ -201,7 +162,7 @@
 }
 .wivre-provider-option:has(:disabled):not(:has([aria-checked='true'])) { opacity: .58; }
 .wivre-provider-option:has(:focus-visible) { outline: 2px solid var(--ring); outline-offset: -2px; }
-/* The provider strip, connection and model fields share one scroll position. */
+/* The connection and model fields share one scroll position. */
 .wivre-editor [data-slot='dialog-header'] { border-bottom: 1px solid var(--border); }
 .wivre-editor-fields {
   flex: 1;
@@ -238,7 +199,6 @@
   .wivre-editor[data-view='main'] .wivre-editor-main {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .wivre-editor[data-view='main'] .wivre-quick-providers { display: grid; }
   .wivre-editor[data-view='main'] #channel-panel-connection { padding-inline-end: var(--editor-pad); }
   .wivre-editor[data-view='main'] #channel-panel-models {
     border-top: 0;
@@ -603,7 +563,7 @@
   .wivre-editor-fields { padding-block: .62rem; }
 }
 @media (hover: hover) {
-  .wivre-provider-choice:enabled:hover, .wivre-quick-providers button[aria-pressed='false']:hover,
+  .wivre-provider-choice:enabled:hover,
   .wivre-provider-option:not(:has(:disabled)):hover, .wivre-editor-disclosure:enabled:hover,
   .wivre-editor-key-actions button:enabled:hover,
   .wivre-editor-suggestion:enabled:hover, .wivre-editor-access button:enabled:hover {
@@ -615,3 +575,25 @@
 @media (forced-colors: active) {
   .wivre-editor [aria-pressed='true'] { outline: 2px solid Highlight; outline-offset: -3px; }
 }
+
+.wivre-editor .wivre-saved-keys {
+  min-width: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--border);
+  border-radius: .76rem;
+}
+.wivre-editor .wivre-inline-keys { max-height: 10.25rem; }
+.wivre-saved-keys > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .3rem .55rem;
+  padding: .16rem .4rem .16rem .7rem;
+}
+.wivre-saved-keys > li + li { border-top: 1px solid var(--border); }
+.wivre-saved-keys li[data-removed='true'] [data-testid='channel-key-mask'] { text-decoration: line-through; }
+.wivre-saved-keys .wivre-editor-key-actions { margin-inline-start: auto; gap: .12rem; }
+.wivre-saved-keys .wivre-editor-key-actions button:disabled { opacity: .45; }
+.wivre-saved-keys .wivre-editor-secret { flex: 0 0 100%; min-width: 0; padding-block: .35rem; }

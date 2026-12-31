@@ -76,15 +76,7 @@
   .wivre-list-search > svg {display:none}
 }
 .wivre-channel-results {container:channel-rows / inline-size;overscroll-behavior-inline:contain}
-.wivre-channel-results[data-cards=false] {border:1px solid var(--table-border);border-radius:1.08rem;background:color-mix(in srgb,var(--card) 42%,transparent)}
-.wivre-channel-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.82rem;align-items:start}
-.wivre-channel-cards article:has([aria-expanded=true]) {grid-column:1/-1}
-.wivre-channel-cards article {box-shadow:inset 0 1px var(--wivre-rim);padding:1rem}
-.wivre-channel-cards article > div:first-child {min-height:3rem}
-.wivre-channel-cards article > div:first-child > :not([role=checkbox]) {min-width:0}
 .wivre-channel-identity {display:flex;align-items:center;justify-content:flex-start;gap:.72rem;min-width:0;max-width:100%}
-.wivre-channel-identity > svg {width:1.5rem;height:1.5rem}
-.wivre-channel-identity small {font-size:.77rem;line-height:1.4;max-width:12rem}
 .wivre-channel-state {display:inline-flex;align-items:center;justify-content:center;gap:.55rem;font-size:.78rem;font-weight:550;color:var(--muted-foreground)}
 .wivre-channel-state[data-status=enabled] {color:var(--wivre-ok)}
 .wivre-channel-state[data-status=enabled] [role=switch] {background:var(--wivre-ok)}
@@ -92,17 +84,9 @@
 .dark .wivre-channel-state[data-status=enabled] [role=switch] > span {background:#113727}
 .wivre-probe {display:grid;gap:.32rem;justify-items:center;font-size:.82rem;font-weight:560;font-variant-numeric:tabular-nums}
 .wivre-probe-bar {height:.76rem;width:.32rem;border-radius:2px}
-.wivre-channel-results [data-column=name] {min-width:11rem}
-.wivre-channel-results [data-column=health] {min-width:8rem}
-.wivre-channel-results [data-column=status] {min-width:6.4rem}
-.wivre-channel-results [data-slot=table-head] {height:3rem}
-.wivre-channel-results [data-slot=table-header][hidden] {display:none}
-.wivre-channel-results [data-slot=table-cell] {border-bottom:1px solid var(--border)}
-.wivre-channel-results tr[data-state=selected] [data-slot=table-cell] {background:var(--accent)}
-.wivre-channel-results [data-column=action] {background-color:var(--card)}
-.wivre-channel-results [data-column=action]:is(th) {background-color:var(--table-header)}
 @container channel-rows (max-width:24rem) {
   .wivre-channel-state .wivre-state-label {display:none}
+  .channel-line .wivre-channel-state {padding-inline-end:.5rem}
   .wivre-channel-identity {gap:.45rem}
 }
 @media (min-width:768px) and (max-width:1199px) {
@@ -188,13 +172,6 @@
 }
 
 .wivre-probe-latency {font-weight:450;font-size:.76rem;color:var(--muted-foreground)}
-.wivre-channel-cards .wivre-probe {display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;width:100%}
-.wivre-channel-cards .wivre-probe-latency {margin-inline-start:auto}
-@container channel-rows (max-width:23rem) {
-  .wivre-channel-cards .wivre-test-channel {width:3rem;padding:0}
-  .wivre-channel-cards .wivre-test-channel > span {display:none}
-}
-
 .wivre-id-cell {display:grid;justify-items:start;gap:.16rem;font-variant-numeric:tabular-nums}
 .wivre-id-cell > button {display:inline-flex;cursor:pointer;align-items:center;gap:.34rem;min-height:2.15rem;min-width:2.75rem;padding-inline:.55rem;border-radius:.68rem;background:var(--muted);border:1px solid var(--border);color:var(--foreground);font-size:.8rem;font-weight:560}
 .wivre-id-cell > button:hover {background:var(--accent);color:var(--accent-foreground)}
@@ -375,30 +352,22 @@
 
 /* One full record per row. The grid changes the reading order only by
    size, never by dropping fields or making users switch list modes. */
-.list-order,.catalog-select,.catalog-select label,.channel-main,.channel-controls,.channel-coverage,.channel-options,.model-identity,.model-actions,.model-code {display:flex;align-items:center;gap:.55rem}
+.list-order,.catalog-select,.catalog-select label,.model-identity,.model-actions,.model-code {display:flex;align-items:center;gap:.55rem}
 .list-order {gap:.15rem;max-width:100%;flex-wrap:wrap}
 .list-order button {min-height:2.75rem}
-.wivre-channel-results[data-view=full] {border:1px solid var(--border);border-radius:1.12rem;background:var(--card)}
+.wivre-channel-results[data-view=full] {border:1px solid var(--border);border-radius:1rem;background:var(--card);scroll-padding-block-start:3.25rem}
 .catalog-select {padding:0 .95rem;justify-content:space-between;font-size:.82rem;border-bottom:1px solid var(--border);color:var(--muted-foreground)}
 .catalog-select label {min-height:2.8rem;cursor:pointer}
 .catalog-select input {width:1.15rem;height:1.15rem;accent-color:var(--primary)}
-.wivre-shell .wivre-channel-cards {display:block}
-.wivre-shell .wivre-channel-cards article,.wivre-model-line {position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem 1rem;padding:.7rem .9rem;align-items:center;box-shadow:none;min-width:0;background:var(--card);border:0;border-radius:0}
+.wivre-model-line {position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem 1rem;padding:.7rem .9rem;align-items:center;box-shadow:none;min-width:0;background:var(--card);border:0;border-radius:0}
 .wivre-shell .wivre-channel-cards article + article {border-top:1px solid var(--border)}
 .wivre-shell .wivre-channel-cards article:is(:hover,:focus-within),.wivre-model-line:is(:hover,:focus-within) {background:color-mix(in srgb,var(--muted) 60%,var(--card))}
 .wivre-shell .wivre-channel-cards article[data-selected=true],.wivre-model-list [data-selected=true] .wivre-model-line {background:linear-gradient(110deg,var(--glow-magma),transparent),var(--accent);box-shadow:inset 3px 0 var(--primary)}
 .wivre-channel-cards article > *,.wivre-model-line > * {min-width:0;overflow-wrap:anywhere}
-.channel-coverage,.channel-controls,.channel-telemetry,.model-actions,.model-bindings>div {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem .6rem}
-.channel-coverage button,.channel-controls>button,.model-code {display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.35rem .55rem;min-height:2.5rem;border-radius:.7rem;font-size:.84rem;color:var(--accent-foreground);background:var(--accent);font-weight:550;max-width:100%}
-.channel-controls>button {background:var(--muted);color:var(--foreground)}
-.channel-controls>button:hover,.channel-coverage button:hover,.model-code:hover {color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
-.channel-controls > div {display:flex;align-items:center;gap:.45rem;flex-wrap:wrap;max-width:100%}
-.channel-controls > div button {min-width:2.5rem;min-height:2.5rem}
-.channel-telemetry>span:first-child,.model-facts dt,.model-bindings>div>span:first-child,.channel-options dt,.channel-inspector dt {color:var(--muted-foreground);font-size:.79rem;line-height:1.45}
-.channel-options,.channel-inspector {grid-column:1/-1;min-width:0;max-width:100%}
-.channel-options {flex-wrap:wrap;gap:.65rem 1.75rem}
-.channel-options>div {display:flex;align-items:center;flex-wrap:wrap;gap:.55rem;max-width:100%}
-.channel-options dd {font-size:.85rem;min-width:0}
+.model-actions,.model-bindings>div {display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:.35rem .6rem}
+.model-code {display:inline-flex;align-items:center;justify-content:center;gap:.35rem;padding:.35rem .55rem;min-height:2.5rem;border-radius:.7rem;font-size:.84rem;color:var(--accent-foreground);background:var(--accent);font-weight:550;max-width:100%}
+.model-code:hover {color:var(--primary);box-shadow:inset 0 0 0 1px var(--primary)}
+.model-facts dt,.model-bindings>div>span:first-child,.channel-options dt,.channel-inspector dt {color:var(--muted-foreground);font-size:.79rem;line-height:1.45}
 .channel-inspector {display:grid;gap:.85rem 1.25rem;background:var(--background);border-radius:.9rem;padding:.85rem}
 .channel-inspector dl,.channel-inspector ul {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:.6rem 1rem;font-size:.86rem}
 .channel-inspector h4 {font-size:.84rem;font-weight:600;margin-bottom:.5rem}
@@ -418,20 +387,6 @@
 .model-actions > :first-child {margin-right:auto}
 .wivre-model-details {border-inline-start:3px solid var(--primary);background:var(--background)}
 .wivre-model-list>section>div:first-child {background:linear-gradient(100deg,var(--glow-magma),transparent 75%),var(--muted);border-bottom:1px solid var(--border)}
-@container channel-rows (min-width:40rem) {
-  .wivre-shell .wivre-channel-cards article {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
-  .channel-controls {justify-content:flex-end}
-}
-@container channel-rows (min-width:63rem) {
-  .wivre-shell .wivre-channel-cards article {grid-template-columns:minmax(16rem,1.45fr) minmax(8rem,.7fr) minmax(10rem,1fr) minmax(15.5rem,1.35fr)}
-  .channel-coverage,.channel-telemetry {flex-direction:column;align-items:flex-start;gap:.22rem}
-  .channel-coverage button {min-height:2rem}
-  .channel-controls {grid-column:4;grid-row:1}
-  .channel-telemetry {grid-column:3;grid-row:1}
-  .channel-telemetry>div {align-items:start}
-  .channel-controls > button span {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-  .channel-controls > button {width:2.5rem;height:2.5rem}
-}
 @container models (min-width:40rem) {
   .wivre-model-line {grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 }
@@ -440,15 +395,193 @@
   .model-bindings {display:grid;grid-template-columns:1fr}
   .model-bindings > div {justify-content:space-between}
 }
-@container channel-rows (max-width:40rem) {
-  .channel-main {gap:.5rem}
-  .channel-main .wivre-channel-identity {gap:.4rem}
-  .channel-controls > div {flex:auto;justify-content:flex-end}
-  .channel-coverage button,.channel-controls button,.channel-controls > div button {min-height:48px;min-width:48px}
-  .channel-controls > div button {padding-inline:.3rem}
-  .channel-controls {gap:.3rem}
-  .channel-controls > div {gap:.15rem}
-}
 @media(pointer:coarse) {
-  .list-order button,.channel-coverage button,.channel-controls button,.channel-controls>div button,.model-code,.model-bindings button {min-height:48px;min-width:48px}
+  .list-order button,.model-code,.model-bindings button {min-height:48px;min-width:48px}
+}
+
+/* The header and body share the same visible tracks and horizontal insets.
+   Smaller containers move lower priority fields into labelled pairs. */
+.wivre-channel-cards {
+  --channel-hit: 2.25rem;
+  --channel-edit-hit: 2rem;
+  min-width: 0;
+  font-size: .875rem;
+}
+.wivre-shell .wivre-channel-cards article {
+  width: 100%;
+  min-width: 0;
+  padding: .3rem .75rem;
+  border-radius: 0;
+  background: var(--card);
+}
+.wivre-shell .wivre-channel-cards article > .channel-line {min-height:var(--channel-hit)}
+.wivre-shell .wivre-channel-cards :is([data-slot=checkbox],[data-testid=channel-status-switch])::after {
+  width:var(--channel-hit);height:var(--channel-hit)
+}
+.wivre-shell .wivre-channel-cards [data-slot=checkbox] {margin-inline-end:0}
+.channel-line {display:grid;align-items:center;min-width:0}
+.channel-line > div {min-width:0;text-align:center}
+.channel-line > :is([data-column=name],[data-column=remark]) {text-align:start}
+.channel-list-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  padding-inline: .75rem;
+  min-height: 2.45rem;
+  background: color-mix(in srgb,var(--muted) 72%,var(--card));
+  border-bottom: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: .775rem;
+  font-weight: 550;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.channel-list-header [data-column=name],.channel-main,.channel-name-line,.channel-select-all {
+  display:flex;align-items:center;min-width:0;gap:.42rem
+}
+.channel-select-all {cursor:pointer;flex:none;justify-content:center;min-height:var(--channel-hit)}
+.channel-select-all input {width:1.1rem;height:1.1rem;accent-color:var(--primary);cursor:pointer}
+.channel-list-header button,.channel-model-count,.channel-controls > button,.channel-inline button,.channel-inline-editor button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.24rem;border-radius:.55rem;
+  max-width:100%;min-height:var(--channel-hit);cursor:pointer;
+}
+.channel-list-header button {color:inherit;font-weight:inherit;line-height:1.25}
+.channel-list-header button:is(:hover,:focus-visible),.channel-inline button:is(:hover,:focus-visible) {color:var(--primary)}
+.channel-list-header button svg {flex:none}
+.channel-list-header [data-column=name] .channel-select-all,.channel-main > div:has([role=checkbox]) {
+  width:2.1rem;flex:none
+}
+.channel-main .wivre-channel-identity {gap:.5rem}
+.channel-name-line {flex-wrap:wrap;gap:.14rem .3rem;line-height:1.4}
+.channel-name-line > :first-child {max-width:100%;font-size:.9rem;font-weight:600}
+.channel-name-line [data-slot=badge],.channel-line [data-column=status] [data-slot=badge] {
+  max-width:100%;white-space:normal;overflow-wrap:anywhere
+}
+.channel-line [data-column=provider] :is([data-slot=badge],span),.channel-options [data-column=provider] :is([data-slot=badge],span),
+.wivre-channel-cards [data-column=tags] [data-slot=badge] {
+  max-width:100%;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap
+}
+.wivre-channel-cards [data-column=provider] [data-slot=badge] > div {min-width:0}
+.wivre-channel-cards [data-column=tags] [data-slot=badge] {display:block;flex-shrink:1}
+.wivre-channel-cards [data-column=tags] > div {max-width:100%;margin-inline:auto}
+.wivre-channel-cards [data-column=createdAt] {font-variant-numeric:tabular-nums}
+.wivre-channel-cards article [data-column=createdAt] .cursor-help {font-size:.78rem;white-space:nowrap}
+.wivre-channel-cards [data-column=proxy] .truncate {min-width:0;max-width:100%}
+.wivre-channel-cards .wivre-probe {display:flex;align-items:center;justify-content:center;gap:.1rem .38rem;flex-wrap:wrap;width:100%}
+.wivre-channel-cards .wivre-probe-bar {width:.25rem}
+.wivre-channel-cards .wivre-probe > div {max-width:100%;gap:.09rem}
+.wivre-channel-cards .wivre-probe-latency {max-width:100%}
+.wivre-channel-cards [data-column=health] :is(.w-36,[data-slot=badge]) {max-width:100%}
+.wivre-channel-cards [data-column=endpointProtocols] button {max-width:100%;min-height:var(--channel-hit);margin-inline:auto}
+.wivre-shell .wivre-channel-cards .channel-tool-trigger {min-height:var(--channel-hit);padding-block:.2rem}
+.channel-model-count {
+  color:var(--accent-foreground);background:color-mix(in srgb,var(--accent) 65%,transparent);
+  font-size:.78rem;font-weight:550;padding-inline:.36rem;font-variant-numeric:tabular-nums;
+}
+.channel-model-count svg {flex:none}
+.channel-model-number,.wivre-channel-cards[data-dense=true] .channel-model-label {display:none}
+.wivre-channel-cards[data-dense=true] .channel-model-number {display:inline}
+.channel-controls,.channel-controls > div {display:flex;align-items:center;justify-content:flex-end;gap:.25rem}
+.wivre-shell .wivre-channel-cards .channel-controls button {
+  width:var(--channel-hit);height:var(--channel-hit);padding:0;
+  min-width:var(--channel-hit);min-height:var(--channel-hit);border-radius:.58rem;
+}
+.channel-controls > button {color:var(--muted-foreground)}
+.channel-controls > button:hover,.channel-model-count:hover,.channel-inline button:hover,.channel-inline-editor button:hover {
+  background:var(--accent);color:var(--accent-foreground)
+}
+.channel-line .channel-controls > button span,.channel-line .wivre-test-channel span {
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+}
+.channel-options {
+  display:flex;align-items:center;flex-wrap:wrap;gap:.12rem 1.25rem;
+  margin-block:.2rem .1rem;min-width:0;max-width:100%;
+}
+.channel-options > div {display:flex;align-items:center;gap:.5rem;min-width:0;max-width:100%}
+.channel-options dt {max-width:100%}
+.channel-options dd {min-width:0;max-width:100%;font-size:.82rem}
+.channel-options [data-column=remark] {flex:1 1 14rem}
+.channel-options [data-column=remark] dd {flex:1}
+.channel-inspector,.channel-inspector dl > div {min-width:0;max-width:100%;overflow-wrap:anywhere}
+.channel-inspector dd {white-space:pre-wrap}
+
+.channel-inline {display:flex;align-items:center;min-width:0;max-width:100%;gap:.2rem}
+.channel-inline-value {
+  min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  text-align:start;font-size:.84rem;line-height:1.4
+}
+.channel-inline[data-field=remark] .channel-inline-value {flex:1}
+.channel-inline[data-field=orderingWeight] {justify-content:center;font-variant-numeric:tabular-nums;font-weight:560}
+.channel-inline[data-detail=true] {justify-content:flex-start}
+.channel-inline[data-detail=true] .channel-inline-value {white-space:pre-wrap;overflow-wrap:anywhere}
+.channel-inline-value[data-empty=true] {font-size:.78rem;color:var(--muted-foreground)}
+.channel-inline-value:has(+button) {cursor:text;padding-block:.3rem}
+.channel-inline[data-field=orderingWeight] .channel-inline-value {min-width:1.5rem;text-align:center}
+.channel-inline button,.channel-inline-editor button {
+  flex:none;min-width:var(--channel-edit-hit);min-height:var(--channel-edit-hit);color:var(--muted-foreground)
+}
+.channel-inline-editor,.channel-inline-form {display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:.24rem;padding-block:.2rem}
+.channel-inline-editor :is(input,textarea) {min-width:0;padding:.38rem .36rem}
+.channel-inline-editor textarea {min-height:4.5rem;max-height:14rem;resize:vertical}
+.channel-inline-editor p {font-size:.78rem;color:var(--muted-foreground);text-align:start;overflow-wrap:anywhere;white-space:pre-wrap}
+.channel-inline-editor p[role=alert] {color:var(--destructive);max-height:9rem;overflow:auto}
+.channel-inline-form > div {display:flex;flex-wrap:wrap;gap:.18rem;justify-content:end;min-width:0}
+.channel-inline-editor button:disabled {cursor:wait;opacity:.68}
+.channel-inline-editor button:last-child {background:var(--accent);color:var(--accent-foreground);font-size:.76rem}
+.channel-inline-editor button span {min-width:0;padding-inline-end:.22rem;white-space:normal;overflow-wrap:anywhere}
+/* Give routing guidance and conflicts a full line without widening the
+   weight column or displacing neighboring controls. */
+.channel-line > [data-column=orderingWeight]:has(.channel-inline-editor),
+.channel-line .channel-inline-editor[data-field=orderingWeight] {display:contents}
+.channel-line .channel-inline-editor[data-field=orderingWeight] > p {
+  grid-column:1 / -1;grid-row:2;padding-block:.25rem
+}
+.channel-options > [data-column=orderingWeight]:has(.channel-inline-editor) {flex-basis:100%;grid-column:1 / -1}
+.channel-options .channel-inline-form:has(input),.channel-inspector .channel-inline-form:has(input) {
+  display:flex;align-items:center;flex-wrap:wrap;gap:.4rem
+}
+.channel-options .channel-inline-form input,.channel-inspector .channel-inline-form input {width:5rem}
+
+.wivre-channel-cards[data-dense=true] {--channel-hit:2rem;--channel-edit-hit:1.875rem}
+.wivre-channel-cards[data-dense=true] .wivre-channel-state {gap:.34rem}
+.wivre-channel-cards[data-dense=true] .channel-line [data-column=endpointProtocols] [role=img] {width:1.25rem;height:1.25rem}
+.wivre-channel-cards[data-dense=true] .channel-line .channel-protocols {gap:.25rem}
+.wivre-channel-cards[data-dense=true] .channel-tool-trigger {gap:.35rem;padding-inline:.3rem}
+.wivre-channel-cards[data-dense=true] .channel-tool-trigger > .channel-tool-icon {width:1.5rem;height:1.5rem}
+.wivre-channel-cards[data-dense=true] .channel-model-count {min-width:3.25rem}
+.wivre-channel-cards[data-compact=true] .channel-list-header {display:flex;justify-content:space-between}
+.wivre-channel-cards[data-compact=true] .channel-options {
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:.26rem .55rem;
+}
+.wivre-channel-cards[data-compact=true] .channel-options > div {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-content:start;justify-items:start
+}
+.wivre-channel-cards[data-compact=true] .channel-options > :is([data-column=remark],[data-column=tags]) {grid-column:1/-1}
+.wivre-channel-cards[data-compact=true] .channel-options > [data-column=remark] {
+  grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.45rem
+}
+.wivre-channel-cards[data-compact=true] .channel-options [data-column=remark] dd {width:100%}
+.wivre-channel-cards[data-compact=true] .channel-controls {justify-content:space-between;flex-wrap:wrap;gap:.18rem}
+.wivre-channel-cards[data-compact=true] .channel-controls > button,
+.wivre-channel-cards[data-compact=true] .channel-controls .wivre-test-channel {width:auto;padding-inline:.4rem;font-size:.8rem}
+@container channel-rows (max-width:23rem) {
+  .wivre-shell .wivre-channel-cards article,.channel-list-header {padding-inline:.5rem}
+  .channel-main {gap:.24rem}
+  .wivre-channel-cards .wivre-test-channel span {display:none}
+  .wivre-channel-cards .channel-protocols {gap:.24rem}
+  .wivre-channel-cards .channel-tool-trigger {padding-inline:.26rem;gap:.34rem}
+  .wivre-channel-cards .channel-tool-trigger > .channel-tool-icon {width:1.46rem;height:1.46rem}
+  .wivre-channel-cards[data-compact=true] .channel-controls > button span {
+    position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)
+  }
+}
+@container channel-rows (max-width:17rem) {
+  .wivre-channel-cards[data-compact=true] .channel-options {grid-template-columns:minmax(0,1fr)}
+  .wivre-channel-cards[data-compact=true] .channel-options > div {display:flex;align-items:center;gap:.36rem}
+}
+@media (pointer:coarse), (max-width:767px) {
+  .wivre-channel-cards {--channel-hit:48px;--channel-edit-hit:48px}
+  .wivre-channel-cards .channel-line :is([data-column=name] .channel-select-all,.channel-main > div:has([role=checkbox])) {width:48px}
+  .channel-list-header button,.channel-model-count {min-width:48px}
+  .channel-inline-editor :is(input,textarea) {font-size:1rem}
 }

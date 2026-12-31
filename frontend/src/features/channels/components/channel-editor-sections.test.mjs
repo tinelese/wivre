@@ -2,15 +2,18 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
+import { maskChannelKey } from '../data/channel-key-edits.ts';
 
 const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const dialog = read('./channels-action-dialog.tsx');
 const editorStyles = read('./channel-editor.css');
+const keyFields = read('./channel-key-fields.tsx');
 const dialogs = read('./channels-dialogs.tsx');
 const state = ts.transpileModule(read('./channel-editor-state.ts'), {
   compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
 });
-const { credentialTarget, modelChange, applyModelChange } = await import('data:text/javascript;base64,' + Buffer.from(state.outputText).toString('base64'));
+const { credentialTarget, matchesProvider, modelChange, applyModelChange, supportsQuotaReserve } =
+  await import('data:text/javascript;base64,' + Buffer.from(state.outputText).toString('base64'));
 const ast = ts.createSourceFile('channels-action-dialog.tsx', dialog, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 
 const helpers = ast.statements
@@ -82,7 +85,9 @@ test('one form shows connection and models together, with shared advanced settin
 
 test('both locales cover editor actions, messages and navigation', () => {
   const used = new Set([...dialog.matchAll(/'channels\.editor\.(\w+)'/g)].map((match) => match[1]));
-  for (const match of dialogs.matchAll(/'channels\.editor\.(\w+)'/g)) used.add(match[1]);
+  for (const source of [dialogs, keyFields, read('./channels-api-key-management-dialog.tsx'), read('../data/channels.ts')]) {
+    for (const match of source.matchAll(/'channels\.editor\.(\w+)'/g)) used.add(match[1]);
+  }
   for (const locale of ['en', 'zh-CN']) {
     const messages = JSON.parse(read('../../../locales/' + locale + '/channels.json'));
     for (const key of used) assert.ok(messages['channels.editor.' + key], locale + ' needs ' + key);
@@ -103,7 +108,10 @@ test('the service binding ignores paths, distinguishes host, scheme, port and cl
     assert.equal(credentialTarget('openai', 'api-key', invalid), null);
   }
   assert.match(dialog, /if \(blockedFetch\) return;/);
-  assert.match(dialog, /includeChannelID = isEdit && sameTarget && !hasCredentialEdits/);
+  const preview = dialog.slice(dialog.indexOf('const handleFetchModels ='), dialog.indexOf('const handleSyncNow ='));
+  assert.match(preview, /includeChannelID = sameTarget && !firstApiKey && \(!usingAccount \|\| hasSavedAccount\)/);
+  assert.match(preview, /channelID: includeChannelID \? initialRow\?\.id : undefined/);
+  assert.doesNotMatch(preview, /keyPlan\.retained|initialRow\?\.credentials\?\.apiKey\b/);
   assert.match(dialog, /if \(generation !== catalogGeneration.current\) return;/);
 });
 
@@ -125,4 +133,109 @@ test('a failed detail lookup cannot mount a partial editor, and duplication uses
   assert.match(dialogs, /!detailsQuery.isFetching && !detailsQuery.isError && detailsQuery.data\?\.id === partialCurrentRow.id/);
   assert.match(dialogs, /channel-detail-error/);
   assert.match(dialog, /duplicateChannel.mutateAsync\(\{\s*sourceID: duplicateFromRow.id,/);
+});
+
+test('built-in and installed providers share a single searchable selector', () => {
+  assert.doesNotMatch(dialog + editorStyles, /quick-provider-|wivre-quick-providers|channel-provider-preset/);
+  const picker = dialog.slice(dialog.indexOf("className='wivre-providers'"), dialog.indexOf("className='wivre-editor-fields'"));
+  assert.match(picker, /providers\.map/);
+  assert.match(picker, /matchingPresets\.map/);
+  assert.match(picker, /data-preset=\{preset.key\}/);
+  assert.match(picker, /providers\.length \+ matchingPresets\.length/);
+  assert.match(dialog, /canUsePresets = open && !isEdit && !isDuplicate && hasSystemScope\('read_plugins'\)/);
+  assert.match(dialog, /if \(!canUsePresets \|\| hasPresetCredentials/);
+  assert.ok(matchesProvider('  ＣＯＤＥＸ   oauth ', ['openai', 'Codex OAuth']));
+  assert.ok(matchesProvider('小米 MiMo', ['xiaomi', undefined, '小米 MIMO']));
+  assert.ok(matchesProvider('openai chat', ['wivre.deepseek/chat', 'DeepSeek', 'OpenAI']));
+  assert.equal(matchesProvider('openai other', ['wivre.deepseek/chat', 'DeepSeek', 'OpenAI']), false);
+});
+
+test('saved keys stay out of the input even when revealed and replacements require confirmation', () => {
+  const defaults = dialog.slice(dialog.indexOf('defaultValues: {'), dialog.indexOf('const { dirtyFields }'));
+  assert.match(defaults, /apiKey: undefined,\s*apiKeys: \[\]/);
+  const keyInput = dialog.slice(dialog.indexOf("name='credentials.apiKeys'"), dialog.indexOf("data-testid='channel-api-key-input'"));
+  assert.doesNotMatch(keyInput, /savedFlatKeys|originalSecret|readOnly=|keyPlan\.keys/);
+  assert.match(keyFields, /visible = revealed === index && canWrite/);
+  assert.match(keyFields, /visible && <code[^>]+data-testid='channel-saved-key'/);
+  assert.match(dialog, /credentials\.apiKeys = keepSavedCredentials \? undefined : keyPlan\.keys/);
+  assert.match(dialog, /replaceSavedSet = hasSavedKeys && \(replacing \|\| !sameTarget \|\| !usingFlatKeys \|\| !keyPlan.retained.length\)/);
+  assert.match(dialog, /updateInput.credentials && replaceSavedSet\) \|\| resetsEndpoints\) && !confirmReplacement/);
+  assert.match(dialog, /expectedUpdatedAt: currentRow.updatedAt/);
+  assert.match(dialog, /if \(!hasDraftChanges && !upgradeTransport && keepSavedCredentials\)/);
+  assert.match(dialog, /if \(!props.open\) return null;/);
+  assert.match(dialog, /channelPermissions.canWrite && \(!row \|\| row.credentials\)/);
+});
+
+test('only account usage readers can enable quota reserve', () => {
+  for (const type of ['codex', 'claudecode']) {
+    assert.ok(supportsQuotaReserve(type, 'official', true));
+    assert.ok(supportsQuotaReserve(type, 'official', false, '{"access_token":"synthetic"}'));
+    assert.equal(supportsQuotaReserve(type, 'third-party', true, '{"access_token":"synthetic"}'), false);
+    assert.equal(supportsQuotaReserve(type, 'official', false, 'sk-ant-oat-synthetic'), false);
+    assert.equal(supportsQuotaReserve(type, 'official', false, '{}'), false);
+    assert.equal(supportsQuotaReserve(type, 'official', false), false);
+  }
+  assert.ok(supportsQuotaReserve('codex', 'auth-json', false, '{"tokens":{"access_token":"synthetic"}}'));
+  assert.equal(supportsQuotaReserve('github_copilot', 'official', true), false);
+  assert.match(dialog, /quotaReserve\.fiveHourPercent == null && quotaReserve\.sevenDayPercent == null/);
+  assert.match(dialog, /data-testid='channel-legacy-reserve'[\s\S]*?setQuotaReserve\(null\)/);
+  assert.match(dialog, /quotaReserve && !canConfigureReserve && !preserveLegacyReserve/);
+});
+
+test('masked rows reveal one value, cancel a removal and restore confirmed removals without writing', () => {
+  const { outputText } = ts.transpileModule(keyFields, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2023 },
+  });
+  const state = [];
+  let cursor = 0;
+  const jsx = (type, props) => ({ type, props });
+  const modules = {
+    'react/jsx-runtime': { jsx, jsxs: jsx },
+    react: { useState(initial) {
+      const slot = cursor++;
+      if (!(slot in state)) state[slot] = initial;
+      return [state[slot], (next) => { state[slot] = next; }];
+    } },
+    'react-i18next': { useTranslation: () => ({ t: (key) => key }) },
+    '../data/channel-key-edits': { maskChannelKey },
+  };
+  const exports = {};
+  new Function('require', 'exports', outputText)((name) => modules[name] ?? new Proxy({}, { get: (_, key) => key }), exports);
+  const keys = ['synthetic-first', 'synthetic-second'];
+  const removed = new Set();
+  function nodes(tree) {
+    if (Array.isArray(tree)) return tree.flatMap(nodes);
+    if (!tree || typeof tree !== 'object') return [];
+    return [tree, ...nodes(tree.props?.children)];
+  }
+  function render(overrides = {}) {
+    cursor = 0;
+    return nodes(exports.ChannelSavedKeys({
+      keys, removed, disabled: new Set(), canWrite: true, replacing: false, canRemoveLast: false, busy: false,
+      onRemove: (indexes) => { indexes.forEach((index) => removed.add(index)); return true; },
+      onRestore: (index) => removed.delete(index),
+      ...overrides,
+    }));
+  }
+  const controls = (id) => render().filter((node) => node.props?.['data-testid'] === id);
+  const confirm = () => render().find((node) => node.type === 'ConfirmDialog').props;
+  assert.deepEqual(render({ canWrite: false }), []);
+  assert.deepEqual(controls('channel-key-mask').map((node) => node.props.children), keys.map(maskChannelKey));
+  assert.deepEqual(controls('channel-saved-key'), []);
+  for (const index of [0, 1]) {
+    controls('channel-toggle-key')[index].props.onClick();
+    assert.deepEqual(controls('channel-saved-key').map((node) => node.props.children), [keys[index]]);
+  }
+  controls('channel-remove-key')[0].props.onClick();
+  assert.deepEqual(controls('channel-saved-key'), []);
+  assert.equal(confirm().open, true);
+  confirm().onOpenChange(false);
+  assert.equal(removed.size, 0);
+  controls('channel-remove-key')[0].props.onClick();
+  confirm().handleConfirm();
+  assert.deepEqual([...removed], [0]);
+  assert.equal(controls('channel-remove-key')[0].props.disabled, true);
+  controls('channel-undo-key')[0].props.onClick();
+  assert.equal(removed.size, 0);
+  assert.equal(controls('channel-remove-key').length, 2);
 });

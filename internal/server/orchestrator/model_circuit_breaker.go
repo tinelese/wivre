@@ -88,7 +88,9 @@ func (m *modelCircuitBreakerTracker) OnOutboundLlmResponse(ctx context.Context, 
 }
 
 func (m *modelCircuitBreakerTracker) OnOutboundRawError(ctx context.Context, err error) {
-	if isLocalAdmissionError(err) {
+	// A bridge extraction failure belongs to its own dispatch. The parent
+	// request has not reached the upstream and must not count it a second time.
+	if _, preparing := errors.AsType[*remoteCompactionPreparationError](err); preparing || isLocalAdmissionError(err) {
 		m.releaseProbeLease()
 		return
 	}

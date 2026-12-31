@@ -21,6 +21,7 @@ interface AnalyticsFacetedFilterProps {
   isLoading?: boolean;
   onOpenChange?: (open: boolean) => void;
   error?: boolean;
+  forbidden?: boolean;
   retry?: () => void;
   searchValue?: string;
   onSearchValueChange?: (value: string) => void;
@@ -39,6 +40,7 @@ export function AnalyticsFacetedFilter({
   isLoading = false,
   onOpenChange,
   error,
+  forbidden,
   retry,
   searchValue,
   onSearchValueChange,
@@ -112,14 +114,16 @@ export function AnalyticsFacetedFilter({
         <Command shouldFilter={onSearchValueChange ? false : undefined}>
           <CommandInput
             aria-label={title}
+            disabled={forbidden}
             placeholder={title}
             value={onSearchValueChange ? (searchValue ?? '') : undefined}
             onValueChange={onSearchValueChange}
           />
           <CommandList hasMore={hasMore} isLoadingMore={isLoadingMore} onLoadMore={onLoadMore}>
-            {error && <CommandItem onSelect={retry}>{t('common.loadError')} · {t('analytics.retry')}</CommandItem>}
-            {!error && !onSearchValueChange && <CommandEmpty>{isLoading ? t('common.loading') : t('common.noResultsFound')}</CommandEmpty>}
-            {!error && onSearchValueChange && orderedOptions.length === 0 ? (
+            {forbidden ? <p role='alert' className='px-3 py-4 text-sm'>{t('common.errors.forbidden')}</p>
+              : error && <CommandItem onSelect={retry}>{t('analytics.loadError')} · {t('analytics.retry')}</CommandItem>}
+            {!error && !forbidden && !onSearchValueChange && <CommandEmpty>{isLoading ? t('common.loading') : t('common.noResultsFound')}</CommandEmpty>}
+            {!error && !forbidden && onSearchValueChange && orderedOptions.length === 0 ? (
               <div className='py-6 text-center text-sm'>{isLoading ? t('common.loading') : t('common.noResultsFound')}</div>
             ) : (
               <CommandGroup>

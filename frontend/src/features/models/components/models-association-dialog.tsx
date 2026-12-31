@@ -2,7 +2,7 @@ import { useEffect, useMemo, useCallback, useState, useRef } from 'react';
 import { z } from 'zod';
 import { useForm, useFieldArray, useWatch, type Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { IconPlus, IconTrash, IconChevronDown, IconChevronUp, IconInfoCircle } from '@tabler/icons-react';
+import { IconPlus, IconTrash, IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { useQueryModels } from '@/gql/models';
 import { useTranslation } from 'react-i18next';
 import { extractNumberIDAsNumber } from '@/lib/utils';
@@ -15,7 +15,7 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TagsAutocompleteInput } from '@/components/ui/tags-autocomplete-input';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { RoutingPolicyOverrides } from '@/components/routing-policy';
 import { AutoComplete } from '@/components/auto-complete';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { FilterBuilder, type FilterBuilderCondition, type FilterBuilderField, type FilterBuilderGroupListValue } from '@/components/filter-builder';
@@ -31,6 +31,7 @@ import {
   hasInvalidAssociationPriority,
   nextAssociationPriority,
 } from '../data/association-priority';
+import { comparePreviewChannels } from '../data/routing-preview';
 import { ChannelModelsList } from './channel-models-list';
 
 const requestFormatConditionOptions = [
@@ -458,6 +459,7 @@ type ChannelOption = {
   type: string;
   status: string;
   orderingWeight: number;
+  policies: ModelChannelConnection['channel']['policies'];
   tags: string[];
   allModelEntries: Array<{ requestModel: string; actualModel: string; source: string }>;
 };
@@ -687,6 +689,7 @@ function buildDeveloperChannelPreview(associations: AssociationFormRow[], channe
         type: channel.type,
         status: channel.status,
         orderingWeight: channel.orderingWeight,
+        policies: channel.policies,
       },
       models: [],
       priority,
@@ -764,6 +767,7 @@ export function ModelsAssociationDialog() {
       type: edge.node.type,
       status: edge.node.status,
       orderingWeight: edge.node.orderingWeight,
+      policies: edge.node.policies,
       tags: edge.node.tags || [],
       allModelEntries: edge.node.allModelEntries || [],
     }));
@@ -879,9 +883,11 @@ export function ModelsAssociationDialog() {
     };
   }, [channelOptions, currentRow?.modelID, debouncedAssociations, inheritedAssociations, isOpen, isDeveloperMode, queryConnections, retryPreview]);
 
+  // Loading inherited rules updates the preview without resetting an open
+  // model's routing choices. Only developer mode edits those rules directly.
+  const configuredAssociations = isDeveloperMode ? developerAssociations : currentRow?.settings?.associations;
   useEffect(() => {
     if (isOpen) {
-      const associations = isDeveloperMode ? developerAssociations : currentRow?.settings?.associations || [];
       form.reset({
         disableDeveloperSettingsInheritance: isDeveloperMode ? false : currentRow?.settings?.disableDeveloperSettingsInheritance ?? false,
         loadBalancerStrategy: isDeveloperMode
@@ -890,12 +896,12 @@ export function ModelsAssociationDialog() {
         traceStickyMode: isDeveloperMode
           ? 'default'
           : normalizeModelRoutingPolicyValue(currentRow?.settings?.traceStickyMode),
-        associations: associations
+        associations: (configuredAssociations ?? [])
           .filter((assoc) => !isDeveloperMode || assoc.type === 'channel_model' || assoc.type === 'channel_tags_model')
           .map((assoc) => modelAssociationToFormRow(assoc, isDeveloperMode)),
       });
     }
-  }, [isOpen, isDeveloperMode, currentRow, developerAssociations, form]);
+  }, [isOpen, isDeveloperMode, currentRow, configuredAssociations, form]);
 
   const onSubmit = async (data: AssociationFormData) => {
     if (isDeveloperMode && (!settings || !activeDeveloper)) return;
@@ -928,6 +934,7 @@ export function ModelsAssociationDialog() {
 
       await updateModel.mutateAsync({
         id: currentRow!.id,
+        expectedVersion: currentRow!.editVersion,
         input: {
           settings: {
             disableDeveloperSettingsInheritance: data.disableDeveloperSettingsInheritance ?? false,
@@ -977,12 +984,12 @@ export function ModelsAssociationDialog() {
 
   const waiting = associationsString !== debouncedAssociationsString || previewState === 'loading';
   const invalidPriority = debouncedAssociations.hasInvalidPriority && associationsString === debouncedAssociationsString;
-  // Filter connections by channel name
+  const previewConnections = useMemo(() => [...connections].sort(comparePreviewChannels), [connections]);
   const filteredConnections = useMemo(() => {
-    if (!channelFilter.trim()) return connections;
     const filter = channelFilter.toLowerCase().trim();
-    return connections.filter((conn) => conn.channel.name.toLowerCase().includes(filter));
-  }, [connections, channelFilter]);
+    if (!filter) return previewConnections;
+    return previewConnections.filter((conn) => conn.channel.name.toLowerCase().includes(filter));
+  }, [previewConnections, channelFilter]);
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -1048,94 +1055,8 @@ export function ModelsAssociationDialog() {
               <Form {...form}>
                 <form id='association-form' onSubmit={form.handleSubmit(onSubmit)} className='space-y-3'>
                   {!isDeveloperMode && (
-                    <div className='mb-4 grid gap-4 rounded-lg border p-4 sm:grid-cols-2'>
-                      <FormField
-                        control={form.control}
-                        name='loadBalancerStrategy'
-                        render={({ field }) => {
-                          const description =
-                            field.value === 'default'
-                              ? t('models.fields.routingInheritanceDescription')
-                              : t(`system.retry.loadBalancerStrategy.documentation.${field.value}`);
-
-                          return (
-                            <FormItem className='space-y-0'>
-                              <div className='flex min-w-0 flex-col gap-2'>
-                                <div className='flex items-center gap-1.5'>
-                                  <FormLabel className='text-sm font-medium'>{t('models.fields.loadBalancerStrategy')}</FormLabel>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <button type='button' className='text-muted-foreground hover:text-foreground inline-flex'>
-                                        <IconInfoCircle className='h-3.5 w-3.5' />
-                                        <span className='sr-only'>{description}</span>
-                                      </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent className='max-w-xs text-xs'>{description}</TooltipContent>
-                                  </Tooltip>
-                                </div>
-                                <FormControl>
-                                  <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger className='min-h-11 w-full min-w-0'>
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value='default'>{t('models.fields.routingSystemDefault')}</SelectItem>
-                                      <SelectItem value='adaptive'>{t('system.retry.loadBalancerStrategy.options.adaptive')}</SelectItem>
-                                      <SelectItem value='failover'>{t('system.retry.loadBalancerStrategy.options.failover')}</SelectItem>
-                                      <SelectItem value='circuit-breaker'>{t('system.retry.loadBalancerStrategy.options.circuitBreaker')}</SelectItem>
-                                      <SelectItem value='round-robin'>{t('system.retry.loadBalancerStrategy.options.roundRobin')}</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </FormControl>
-                              </div>
-                              <FormMessage />
-                            </FormItem>
-                          );
-                        }}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name='traceStickyMode'
-                        render={({ field }) => {
-                          const description =
-                            field.value === 'default'
-                              ? t('models.fields.routingInheritanceDescription')
-                              : t('system.retry.traceStickyMode.description');
-
-                          return (
-                            <FormItem className='space-y-0'>
-                              <div className='flex min-w-0 flex-col gap-2'>
-                                <div className='flex items-center gap-1.5'>
-                                  <FormLabel className='text-sm font-medium'>{t('models.fields.traceStickyMode')}</FormLabel>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <button type='button' className='text-muted-foreground hover:text-foreground inline-flex'>
-                                        <IconInfoCircle className='h-3.5 w-3.5' />
-                                        <span className='sr-only'>{description}</span>
-                                      </button>
-                                    </TooltipTrigger>
-                                    <TooltipContent className='max-w-xs text-xs'>{description}</TooltipContent>
-                                  </Tooltip>
-                                </div>
-                                <FormControl>
-                                  <Select value={field.value} onValueChange={field.onChange}>
-                                    <SelectTrigger className='min-h-11 w-full min-w-0'>
-                                      <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                      <SelectItem value='default'>{t('models.fields.routingSystemDefault')}</SelectItem>
-                                      <SelectItem value='prefer_previous_channel'>{t('system.retry.traceStickyMode.options.preferPreviousChannel')}</SelectItem>
-                                      <SelectItem value='disabled'>{t('system.retry.traceStickyMode.options.disabled')}</SelectItem>
-                                    </SelectContent>
-                                  </Select>
-                                </FormControl>
-                              </div>
-                              <FormMessage />
-                            </FormItem>
-                          );
-                        }}
-                      />
+                    <div className='mb-4 rounded-lg border p-3 sm:p-4'>
+                      <RoutingPolicyOverrides />
                     </div>
                   )}
 

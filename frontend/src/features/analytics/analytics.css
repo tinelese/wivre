@@ -1,83 +1,125 @@
 /* Size the analysis against the workspace, including split views and sidebars. */
-.wivre-analysis,.wivre-analysis > [data-slot=tabs-content] {
+.wivre-analysis,.wivre-analysis [role=tabpanel],.usage-results {
   min-width:0;
   max-width:100%;
   overflow-wrap:anywhere;
 }
-.wivre-analysis :is(.usage-views,.usage-chart-switch,.usage-ranges) {
-  display:flex;
-  align-items:stretch;
-  justify-content:flex-start;
-  height:auto;
-  width:100%;
-  max-width:100%;
-  flex-wrap:wrap;
-  padding:0;
-  background:transparent;
-  border-radius:0;
-  border-bottom:1px solid var(--border);
-  gap:0 clamp(.4rem,1.3cqi,1.2rem);
-}
-.wivre-analysis .usage-views [role=tab],.wivre-analysis :is(.usage-chart-switch,.usage-ranges) button {
-  flex:0 1 auto;
-  cursor:pointer;
-  min-width:0;
-  height:auto;
-  min-height:48px;
-  font-weight:525;
-  line-height:1.35;
-  font-size:.95rem;
-  white-space:normal;
-  overflow-wrap:anywhere;
-  border:0;
-  border-bottom:3px solid transparent;
-  border-radius:0;
-  box-shadow:none;
-  background:transparent;
-  color:var(--muted-foreground);
-  padding:.55rem .5rem;
-  margin-bottom:-1px;
-}
-.wivre-analysis .usage-views [role=tab][aria-selected=true],
-.wivre-analysis :is(.usage-chart-switch,.usage-ranges) button[aria-pressed=true] {
-  font-weight:650;
-  color:var(--foreground);
-  background:transparent;
-  border-color:var(--primary);
-}
-.wivre-analysis :is(.usage-views,.usage-chart-switch,.usage-ranges) button:enabled:hover {color:var(--foreground)}
-.wivre-analysis :is(button,select,section[tabindex]):focus-visible {outline:2px solid var(--ring); outline-offset:-2px}
+.wivre-analysis {gap:.75rem}
+/* Tabs wrap in the workspace. The shared auto overflow can add a second
+   scrollbar to both lists when the active underline rounds up a pixel. */
+.wivre-analysis [data-slot=tabs-list] {overflow:visible}
+.wivre-analysis :is(a,button,select,section[tabindex]):focus-visible {outline:2px solid var(--ring);outline-offset:-2px}
 .wivre-analysis [tabindex="-1"] {scroll-margin-block:4.5rem 6rem}
-.wivre-time-row {display:flex;gap:.5rem 1rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
-.wivre-time-row [data-slot=button] {min-height:2.75rem;max-width:100%}
+.usage-heading {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.2rem}
+.usage-heading h1 {line-height:1.25}
+.wivre-analysis .usage-reports-nav {height:auto;max-width:100%;padding:.15rem;gap:.15rem;border:1px solid var(--border);border-radius:1rem}
+.usage-reports-nav [role=tab] {min-width:0;height:auto;min-height:44px;padding:.4rem 1rem;white-space:normal;flex:1 1 auto}
+.usage-project-tools {display:flex;align-items:center;flex-wrap:wrap;gap:.1rem 1rem;margin-inline-start:auto}
+.usage-project-tools :is(a,button) {
+  display:inline-flex;align-items:center;justify-content:center;gap:.2rem;min-height:44px;text-align:start;
+  color:var(--muted-foreground);font-size:.86rem;font-weight:525;cursor:pointer;
+}
+.usage-project-tools :is(a,button):hover {color:var(--foreground);text-decoration:underline;text-underline-offset:.25rem}
+.usage-project-tools svg,.usage-status-toggle svg {width:1rem;height:1rem;flex:none}
+.usage-member-dialog .usage-members {overflow-wrap:anywhere;min-width:0}
+.usage-member-dialog .usage-members header {padding-inline-end:2rem}
+.usage-member-dialog .usage-members li>div:not(.usage-rank-track) {min-width:0}
+.usage-body:not([hidden]) {display:flex;flex-direction:column;gap:.65rem}
+.usage-filter-bar {display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;min-width:0}
+.usage-filter-panel {order:1;width:100%;min-width:0}
+.wivre-time-row {display:flex;min-width:0;gap:.4rem .85rem;flex-wrap:wrap;align-items:center}
+.wivre-time-row [data-slot=button] {min-height:44px;max-width:100%}
 .wivre-time-row [aria-expanded=true] {background:var(--accent);color:var(--accent-foreground)}
-.wivre-analysis .usage-ranges {width:auto;gap:.2rem;border-bottom:none}
-.wivre-analysis .usage-ranges button {font-size:.86rem;min-height:44px;padding:.5rem .6rem;border-width:2px}
+.usage-ranges {display:flex;align-items:stretch;gap:.1rem;max-width:100%}
+.usage-ranges button {
+  color:var(--muted-foreground);padding:.45rem .75rem;min-width:0;min-height:44px;
+  font-size:.875rem;font-weight:525;cursor:pointer;border-radius:.8rem;
+}
+.usage-ranges button:hover {color:var(--foreground);background:var(--accent)}
+.usage-ranges button[aria-pressed=true] {color:var(--accent-foreground);background:var(--accent);font-weight:650}
 .wivre-time-row .usage-time-actions {max-width:100%}
-.wivre-time-row .usage-time-actions [data-testid=date-range-trigger] {height:auto;padding-block:.5rem}
-.wivre-time-row .usage-time-actions [data-testid=date-range-trigger] span {white-space:normal;overflow-wrap:anywhere;text-align:start}
+.wivre-time-row [data-testid=date-range-trigger] {height:auto;padding-block:.5rem}
+.wivre-time-row [data-testid=date-range-trigger] span {white-space:normal;overflow-wrap:anywhere;text-align:start}
 .usage-facet [data-slot=button] svg {flex:none}
 .usage-facet [data-slot=button] {font-size:.85rem;max-width:100%;white-space:normal;height:auto;line-height:1.4}
 .usage-facet [data-slot=badge] {min-width:0}
-.wivre-analysis-numbers {
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  overflow:hidden;
-  border:1px solid var(--border);
-  border-radius:1.35rem;
+.usage-units {
+  display:flex;align-items:center;flex-wrap:wrap;gap:.12rem .5rem;
+  margin-inline-start:auto;color:var(--muted-foreground);font-size:.79rem;line-height:1.55;
 }
-.wivre-analysis-numbers > .usage-measure {min-width:0;padding:clamp(.9rem,1.7cqi,1.4rem);overflow-wrap:anywhere;display:flex;flex-direction:column;align-items:stretch;text-align:start}
-.wivre-analysis-numbers > .usage-measure + .usage-measure {border-inline-start:1px solid var(--border)}
-.wivre-analysis-numbers .measure-title {display:flex;align-items:center;gap:.45rem;color:var(--muted-foreground);font-size:.875rem;font-weight:550}
-.wivre-analysis-numbers .measure-title svg {width:1.075rem;height:1.075rem;flex:none;color:var(--primary)}
-.wivre-analysis-numbers strong {display:block;margin:.35rem 0;font-size:clamp(1.25rem,2.5cqi,2rem);font-weight:620;line-height:1.2;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.wivre-analysis-numbers .measure-note {display:block;color:var(--muted-foreground);font-size:.8rem;line-height:1.55}
-.wivre-analysis-numbers button.usage-measure {width:100%;min-height:48px;cursor:pointer;touch-action:manipulation}
-.wivre-analysis-numbers .measure-title svg:last-child:not(:first-child) {margin-inline-start:auto;color:currentColor}
-.wivre-analysis-numbers button.usage-measure:hover {background:var(--accent)}
-.wivre-analysis-numbers button.usage-measure[aria-pressed=true] {background:linear-gradient(140deg,color-mix(in srgb,var(--primary) 10%,transparent),transparent);box-shadow:inset 0 -3px var(--primary)}
+.usage-units span+span::before,.usage-status-outcomes span+span::before {content:'·';margin-inline-end:.5rem}
+.usage-overview {min-width:0}
+.usage-status {font-variant-numeric:tabular-nums;font-size:.86rem;min-width:0}
+.usage-status-toggle {
+  display:flex;align-items:center;width:100%;gap:.2rem .95rem;min-height:44px;cursor:pointer;
+  text-align:start;padding:.25rem .35rem;border-radius:.8rem;
+}
+.usage-status-toggle:is(:hover,[aria-expanded=true]) {background:var(--muted)}
+.usage-status-count {display:inline-flex;align-items:center;gap:.4rem;font-weight:550}
+.usage-status-count svg {color:var(--primary)}
+.usage-status-count strong {font-size:1.15rem;line-height:1.25;font-weight:650}
+.usage-status-outcomes {display:flex;align-items:center;gap:.15rem .5rem;flex-wrap:wrap;color:var(--muted-foreground);font-size:.83rem}
+.usage-status-toggle > svg {margin-inline-start:auto;color:var(--muted-foreground)}
+.usage-status-split {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;padding:.85rem .35rem .5rem}
+.usage-status-split dt,.usage-status-split dd span,.usage-status-details p {
+  color:var(--muted-foreground);font-size:.8rem;line-height:1.5;
+}
+.usage-status-split dd {display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.25rem;padding-block:.15rem .35rem}
+.usage-status-split [data-outcome=completed] .usage-rank-track > div {background:var(--chart-2)}
+.usage-status-split [data-outcome=failed] .usage-rank-track > div {background:var(--destructive)}
+.usage-status-split [data-outcome=other] .usage-rank-track > div {background:var(--muted-foreground)}
+.usage-status-details p {padding:.15rem .35rem}
+.usage-status-details p:last-child {padding-bottom:.75rem}
+
+.wivre-analysis-numbers {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:hidden;
+  margin-top:.3rem;border:1px solid var(--border);border-radius:1.1rem;
+}
+.wivre-analysis-numbers .usage-measure {
+  display:flex;flex-direction:column;align-items:stretch;gap:.25rem;min-width:0;
+  width:100%;min-height:48px;padding:clamp(.72rem,1.35cqi,1.2rem);
+  overflow-wrap:anywhere;text-align:start;cursor:pointer;touch-action:manipulation;
+}
+.wivre-analysis-numbers .usage-measure + .usage-measure {border-inline-start:1px solid var(--border)}
+/* A translated label and an unpriced value can each occupy two lines on
+   phones. Align titles, amounts and explanations across the whole row. */
+@supports (grid-template-rows:subgrid) {
+  .wivre-analysis-numbers .usage-measure {
+    display:grid;grid-template-columns:minmax(0,1fr);grid-row:span 3;grid-template-rows:subgrid;align-items:start;
+  }
+}
+.wivre-analysis-numbers .measure-title {color:var(--muted-foreground);font-size:.875rem;font-weight:550}
+.wivre-analysis-numbers strong {
+  font-size:clamp(1.2rem,2.35cqi,1.85rem);font-weight:640;line-height:1.25;
+  letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+}
+.wivre-analysis-numbers .measure-note {color:var(--muted-foreground);font-size:.8rem;line-height:1.45}
+.wivre-analysis-numbers .usage-measure:hover {background:var(--accent)}
+.wivre-analysis-numbers .usage-measure[aria-pressed=true] {
+  background:linear-gradient(140deg,color-mix(in srgb,var(--primary) 10%,transparent),transparent);
+  box-shadow:inset 0 -3px var(--primary);
+}
+.wivre-analysis-numbers .usage-measure[aria-pressed=true] .measure-title {color:var(--foreground)}
+.wivre-analysis :is(.usage-views,.usage-chart-switch) {
+  display:flex;align-items:stretch;justify-content:flex-start;height:auto;width:100%;max-width:100%;
+  flex-wrap:wrap;padding:0;background:transparent;border-radius:0;border-bottom:1px solid var(--border);
+  gap:0 clamp(.4rem,1.3cqi,1.2rem);
+}
+.wivre-analysis .usage-views [role=tab],.wivre-analysis .usage-chart-switch button {
+  flex:0 1 auto;cursor:pointer;min-width:0;height:auto;min-height:46px;font-weight:525;line-height:1.35;
+  font-size:.93rem;white-space:normal;overflow-wrap:anywhere;border:0;border-bottom:2px solid transparent;
+  border-radius:0;box-shadow:none;background:transparent;color:var(--muted-foreground);padding:.5rem .65rem;
+}
+.wivre-analysis .usage-views [role=tab][aria-selected=true],
+.wivre-analysis .usage-chart-switch button[aria-pressed=true] {
+  font-weight:650;color:var(--foreground);background:transparent;border-color:var(--primary);
+}
+.wivre-analysis :is(.usage-views,.usage-chart-switch) button:enabled:hover {color:var(--foreground)}
+.usage-series {min-width:0;padding:clamp(.75rem,1.6cqi,1.25rem);border-radius:1.2rem;border:1px solid var(--border)}
+.usage-series > * + * {margin-block-start:.65rem}
 .usage-compare {min-height:44px;display:flex;align-items:center;gap:.4rem;padding:.5rem;font-size:.875rem;cursor:pointer;border-bottom:2px solid transparent}
-.usage-compare:hover,.usage-compare[aria-pressed=true] {border-bottom-color:var(--primary)}
+.usage-compare:enabled:hover,.usage-compare[aria-pressed=true] {border-bottom-color:var(--primary)}
+.usage-compare:disabled {opacity:.5;cursor:default}
 .wivre-trend,.usage-period-chart {contain:inline-size;max-width:100%;min-width:0;width:100%;height:clamp(14rem,29cqi,22rem)}
 .wivre-trend[data-compare=true] {height:13rem}
 .usage-period-chart {height:clamp(13rem,26cqi,19rem)}
@@ -105,6 +147,7 @@
 .usage-distribution p,.usage-rank-note,.usage-rank-extra p,.usage-members>p,.usage-calendar-compare>p,.usage-performance>p {
   color:var(--muted-foreground);font-size:.82rem;line-height:1.55
 }
+.usage-ranks [data-testid=analysis-dimension-coverage] {padding-bottom:.7rem}
 .usage-rank-note {border-top:1px solid var(--border);padding:.9rem .3rem}
 .usage-ranks table {width:100%;font-size:.86rem;table-layout:fixed;text-align:end}
 .usage-ranks th,.usage-ranks td {vertical-align:middle;text-align:end;padding:.78rem .5rem}
@@ -116,12 +159,13 @@
   display:flex;align-items:center;justify-content:flex-end;gap:.3rem;width:100%;min-height:44px;cursor:pointer;text-align:end
 }
 .usage-ranks th[aria-sort] button svg,.usage-rank-name svg {height:.94rem;width:.94rem;flex:none;color:var(--primary)}
-.usage-ranks th[aria-sort]:not([aria-sort=none]),.usage-ranks td[data-current=true] {font-weight:650;color:var(--foreground)}
+.usage-ranks [data-current=true] {font-weight:650;color:var(--foreground);background:color-mix(in srgb,var(--primary) 6%,transparent)}
 .usage-ranks td.usage-secondary span {display:none}
 .usage-rank-line {border-top:1px solid var(--border)}
 .usage-rank-line:hover {background:color-mix(in srgb,var(--accent) 60%,transparent)}
 .usage-rank-line .usage-rank-name {padding-block:.35rem .65rem}
 .usage-rank-name button {justify-content:space-between;text-align:start;color:var(--foreground);font-size:.9rem}
+.usage-rank-name button span {min-width:0;overflow-wrap:anywhere}
 .usage-rank-name button:hover span,.usage-ranks th[aria-sort] button:hover {text-decoration:underline;text-underline-offset:.2rem}
 .usage-rank-name small {margin-inline-start:auto;flex:none;color:var(--muted-foreground);font-weight:480;font-size:.79rem}
 .usage-rank-track {width:100%;height:.3rem;border-radius:1rem;background:var(--muted);overflow:hidden}
@@ -131,7 +175,8 @@
 .usage-rank-extra dt {color:var(--muted-foreground);font-size:.8rem}
 .usage-rank-extra dd {font-weight:600}
 .usage-rank-extra p {margin-top:.6rem}
-.usage-reports {display:flex;flex-wrap:wrap;gap:0 1.3rem;min-width:0}
+.usage-reports {display:flex;flex-wrap:wrap;align-items:center;gap:0 1.3rem;min-width:0;margin-top:1rem;padding:.65rem .25rem 0;border-top:1px solid var(--border)}
+.usage-reports-scope {font-size:.81rem;line-height:1.5;color:var(--muted-foreground);margin-inline-end:auto}
 .usage-report {display:contents}
 .usage-report>button {display:flex;align-items:center;gap:.5rem;cursor:pointer;min-height:44px;text-align:start;font-size:.88rem;font-weight:550;padding:.4rem .2rem}
 .usage-report>button:is([aria-expanded=true],:hover) {color:var(--accent-foreground);text-decoration:underline;text-underline-offset:.3rem}
@@ -174,9 +219,6 @@
 .usage-fastest small {flex-basis:100%}
 .usage-fastest span {font-weight:620}
 @container wivre-page (max-width:60rem) {
-  .wivre-analysis-numbers {grid-template-columns:repeat(2,minmax(0,1fr))}
-  .wivre-analysis-numbers > .usage-measure:nth-child(odd) {border-inline-start:0}
-  .wivre-analysis-numbers > .usage-measure:nth-child(n+3) {border-top:1px solid var(--border)}
   .usage-performance-pair,.usage-calendar-compare {grid-template-columns:minmax(0,1fr)}
 }
 @container wivre-page (max-width:50rem) {
@@ -186,6 +228,8 @@
   .usage-ranks thead :is(.usage-rank-name,.usage-secondary) {display:none}
   .usage-ranks .usage-rank-name {width:100%;grid-column:1/-1}
   .usage-ranks .usage-rank-line {padding-bottom:.4rem}
+  .usage-ranks .usage-rank-line > *,.usage-ranks thead tr > * {min-width:0}
+  .usage-ranks th[aria-sort] button {overflow-wrap:anywhere}
   .usage-ranks .usage-rank-line td {padding:.35rem .22rem;line-height:1.45;text-align:start;font-size:.88rem}
   .usage-ranks .usage-rank-line .usage-rank-name {padding:.25rem .2rem .6rem}
   .usage-ranks .usage-secondary {font-size:.79rem}
@@ -195,33 +239,51 @@
   .usage-rank-extra dl {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @container wivre-page (max-width:42rem) {
-  .wivre-analysis :is(.usage-views,.usage-ranges) {display:grid;width:100%;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 .25rem}
-  .wivre-analysis .usage-views [role=tab],.wivre-analysis .usage-ranges button {padding-inline:.2rem;font-size:.87rem}
-  .wivre-analysis .usage-ranges button {font-size:.86rem}
-  .wivre-time-row {gap:.25rem}
+  .wivre-analysis {gap:.5rem}
+  .usage-heading {gap:.1rem .5rem;justify-content:space-between}
+  .usage-heading h1 {font-size:1.32rem}
+  .usage-reports-nav [role=tab] {padding-inline:.65rem;font-size:.85rem}
+  .usage-project-tools {width:100%;gap:.4rem;justify-content:space-between;margin-inline-start:0}
+  .usage-project-tools :is(a,button) {font-size:.81rem;flex:1 1 0;min-width:0;text-align:center}
+  .usage-project-tools svg {display:none}
+  .usage-body:not([hidden]) {gap:.35rem}
+  .usage-units {margin-inline-start:0;font-size:.76rem}
+  .wivre-time-row {gap:.25rem;width:100%}
+  .usage-ranges {width:100%}
+  .usage-ranges button {flex:1 1 0;padding-inline:.15rem;font-size:.84rem}
   .wivre-time-row .usage-time-actions {gap:.25rem .5rem;width:100%}
-  .wivre-time-row .usage-time-actions > .grid {flex:1 1 8.8rem}
+  .wivre-time-row .usage-time-actions > .grid {flex:1 1 6.5rem}
+  .wivre-time-row .usage-time-actions[data-period=custom] > .grid {flex-basis:100%}
   .wivre-time-row .usage-time-actions [data-testid=date-range-trigger] {justify-content:center}
+  .wivre-time-row .usage-reset {width:44px;padding-inline:.45rem}
+  .wivre-time-row .usage-reset span {display:none}
+  .usage-status-toggle {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.1rem .25rem}
+  .usage-status-toggle > svg {grid-row:1;grid-column:2}
+  .usage-status-outcomes {grid-column:1/-1;font-size:.8rem}
+  .usage-status-split {gap:.5rem}
+  .wivre-analysis .usage-views {flex-wrap:nowrap;gap:0}
+  .wivre-analysis .usage-views [role=tab] {flex:1 1 auto;padding-inline:.22rem;font-size:.85rem}
   .usage-members .usage-rank-track {margin-top:.4rem}
   .usage-success li>strong {flex-basis:100%}
 }
-@container wivre-page (max-width:27rem) {
-  .wivre-analysis-numbers .measure-title {flex-wrap:wrap;font-size:.82rem;gap:.26rem}
-  .wivre-analysis-numbers > .usage-measure {padding:.76rem}
-  .wivre-analysis-numbers strong {font-size:1.12rem}
+@container wivre-page (max-width:29rem) {
+  .wivre-analysis-numbers {grid-template-columns:minmax(0, .9fr) minmax(0,1fr) minmax(0,1.17fr)}
+  .wivre-analysis-numbers .measure-title {font-size:.8rem}
+  .wivre-analysis-numbers .usage-measure {padding:.65rem .45rem .75rem}
+  .wivre-analysis-numbers strong {font-size:clamp(.98rem,4.4cqi,1.2rem)}
+  .wivre-analysis-numbers .measure-note {font-size:.74rem}
+  .wivre-analysis .usage-views [role=tab] {font-size:.8rem;padding-inline:.14rem}
   .usage-rank-intro {gap:.5rem}
   .usage-rank-intro [data-slot=button] {width:100%}
   .usage-period-list li>div {margin-inline-start:0;text-align:start;width:100%}
   .usage-ranks th[aria-sort] button {font-size:.78rem;gap:.15rem}
 }
-@container wivre-page (min-width:21rem) and (max-width:42rem) {
-  .wivre-analysis .usage-views:has(> :nth-child(7)) {grid-template-columns:repeat(4,minmax(0,1fr))}
-}
-@container wivre-page (max-width:18rem) {
-  .wivre-analysis .usage-views {grid-template-columns:repeat(2,minmax(0,1fr))}
+@container wivre-page (max-width:17rem) {
+  .wivre-analysis .usage-views {flex-wrap:wrap}
   .wivre-analysis-numbers {grid-template-columns:minmax(0,1fr)}
-  .wivre-analysis-numbers > .usage-measure + .usage-measure {border-inline-start:none;border-top:1px solid var(--border)}
+  .wivre-analysis-numbers .usage-measure + .usage-measure {border-inline-start:none;border-top:1px solid var(--border)}
 }
 @media (forced-colors:active) {
-  .wivre-analysis-numbers button.usage-measure[aria-pressed=true],.wivre-analysis .usage-views [role=tab][aria-selected=true] {border-bottom:3px solid Highlight}
+  .wivre-analysis-numbers button.usage-measure[aria-pressed=true],.wivre-analysis .usage-views [role=tab][aria-selected=true],
+  .usage-ranges button[aria-pressed=true] {border-bottom:3px solid Highlight}
 }

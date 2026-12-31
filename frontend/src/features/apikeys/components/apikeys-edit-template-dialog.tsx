@@ -19,12 +19,13 @@ import {
 } from '@/components/ui/alert-dialog';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
+import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { TagsAutocompleteInput } from '@/components/ui/tags-autocomplete-input';
 import { Textarea } from '@/components/ui/textarea';
+import { RoutingPolicyOverrides } from '@/components/routing-policy';
 import { AutoComplete } from '@/components/auto-complete';
 import { useAllChannelSummarys } from '@/features/channels/data/channels';
 import { useUpdateApiKeyProfileTemplate } from '../data/apikeys';
@@ -219,79 +220,7 @@ export function ApiKeyEditTemplateDialog({ open, onOpenChange, template }: ApiKe
                 </div>
 
                 <div className='border-t pt-6'>
-                  <FormField
-                    control={form.control}
-                    name='profile.loadBalanceStrategy'
-                    render={({ field }) => (
-                      <FormItem className='space-y-4'>
-                        <div className='flex items-center justify-between gap-3'>
-                          <div>
-                            <h4 className='text-sm font-medium'>{t('apikeys.profiles.loadBalancerStrategy')}</h4>
-                            <FormDescription className='mt-1 text-xs'>
-                              {field.value === 'adaptive'
-                                ? t('system.retry.loadBalancerStrategy.documentation.adaptive')
-                                : field.value === 'failover'
-                                  ? t('system.retry.loadBalancerStrategy.documentation.failover')
-                                  : field.value === 'circuit-breaker'
-                                    ? t('system.retry.loadBalancerStrategy.documentation.circuit-breaker')
-                                    : field.value === 'round-robin'
-                                      ? t('system.retry.loadBalancerStrategy.documentation.round-robin')
-                                      : t('apikeys.profiles.loadBalancerStrategyDescription')}
-                            </FormDescription>
-                          </div>
-                          <FormControl>
-                            <Select onValueChange={field.onChange} value={field.value || 'default'}>
-                              <SelectTrigger className='w-[140px]'>
-                                <SelectValue placeholder={t('apikeys.profiles.loadBalancerStrategyPlaceholder')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value='default'>{t('apikeys.profiles.loadBalancerStrategyPlaceholder')}</SelectItem>
-                                <SelectItem value='adaptive'>{t('system.retry.loadBalancerStrategy.options.adaptive')}</SelectItem>
-                                <SelectItem value='failover'>{t('system.retry.loadBalancerStrategy.options.failover')}</SelectItem>
-                                <SelectItem value='circuit-breaker'>
-                                  {t('system.retry.loadBalancerStrategy.options.circuitBreaker')}
-                                </SelectItem>
-                                <SelectItem value='round-robin'>{t('system.retry.loadBalancerStrategy.options.roundRobin')}</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                </div>
-
-                <div className='border-t pt-6'>
-                  <FormField
-                    control={form.control}
-                    name='profile.traceStickyMode'
-                    render={({ field }) => (
-                      <FormItem className='space-y-4'>
-                        <div className='flex items-center justify-between gap-3'>
-                          <div>
-                            <h4 className='text-sm font-medium'>{t('apikeys.profiles.traceStickyMode')}</h4>
-                            <FormDescription className='mt-1 text-xs'>{t('apikeys.profiles.traceStickyModeDescription')}</FormDescription>
-                          </div>
-                          <FormControl>
-                            <Select onValueChange={field.onChange} value={field.value || 'default'}>
-                              <SelectTrigger className='w-[180px]'>
-                                <SelectValue placeholder={t('apikeys.profiles.traceStickyModePlaceholder')} />
-                              </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value='default'>{t('apikeys.profiles.traceStickyModePlaceholder')}</SelectItem>
-                                <SelectItem value='prefer_previous_channel'>
-                                  {t('system.retry.traceStickyMode.options.preferPreviousChannel')}
-                                </SelectItem>
-                                <SelectItem value='disabled'>{t('system.retry.traceStickyMode.options.disabled')}</SelectItem>
-                              </SelectContent>
-                            </Select>
-                          </FormControl>
-                        </div>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+                  <RoutingPolicyOverrides profile='profile' />
                 </div>
 
                 <div className='border-t pt-6'>

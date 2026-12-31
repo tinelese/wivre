@@ -1,10 +1,11 @@
-import { ChevronDown, ChevronUp, Boxes } from 'lucide-react';
-import { Link } from '@tanstack/react-router';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { Link, useLocation } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
+import { usePermissions } from '@/hooks/usePermissions';
 import { SelectionBar } from '@/components/layout/record-list';
 import { instanceKey } from '../../../lib/app-path.ts';
 
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useLayoutEffect, useRef } from 'react';
 import {
   ColumnDef,
   ColumnFiltersState,
@@ -38,7 +39,9 @@ import { useBulkEnableChannels, useBulkDisableChannels, type ChannelListColumnVi
 import { Channel, ChannelConnection } from '../data/schema';
 import { ChannelExpandedRow } from './channel-expanded-row';
 import { DataTableToolbar } from './data-table-toolbar';
-
+import { ChannelListEdits } from './channel-inline-cell';
+import { channelListLayout, type ChannelListField } from './channel-list-layout';
+import { ChannelToolsProvider } from './channel-tools';
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -50,11 +53,13 @@ declare module '@tanstack/react-table' {
 function ChannelSetup({ add }: { add: () => void }) {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
+  const focused = useLocation({ select: (location) => 'channel' in location.search && !!location.search.channel });
+  if (focused) return <>{t('wivre.noMatch')}</>;
   const market = checkRouteAccess('/plugins').hasAccess;
   return (
     <section className='mx-auto grid w-full max-w-xl gap-4 rounded-2xl border bg-card p-4 text-left whitespace-normal sm:p-6'>
       <h2 className='text-lg font-semibold'>{t('wivre.channelsEmpty')}</h2>
-      <div className='grid gap-3 sm:grid-cols-2'>
+      <div className={market ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3'}>
         <div className='grid content-start gap-2'>
           <strong>{t('wivre.direct')}</strong>
           <p className='text-muted-foreground'>{t('wivre.directHint')}</p>
@@ -134,17 +139,19 @@ export function ChannelsTable({
   onModelFilterChange,
   columnVisibility,
   onColumnVisibilityChange,
-  canWrite = true,
+  canWrite: allowEdits,
 }: DataTableProps) {
   const { t } = useTranslation();
+  const { user, channelPermissions } = usePermissions();
+  const canWrite = channelPermissions.canWrite && allowEdits !== false;
 
-  const { setCurrentRow, setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
+  const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
   const bulkDisableChannels = useBulkDisableChannels();
   const statusChangePending = bulkEnableChannels.isPending || bulkDisableChannels.isPending;
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
   const handleBulkStatusChange = (status: 'enabled' | 'disabled') => {
-    if (statusChangePending || selectedChannels.length === 0) return;
+    if (!canWrite || statusChangePending || selectedChannels.length === 0) return;
     if (!skipStatusConfirmation) {
       setOpen(status === 'enabled' ? 'bulkEnable' : 'bulkDisable');
       return;
@@ -163,7 +170,7 @@ export function ChannelsTable({
   const [expanded, setExpanded] = useState<ExpandedState>({});
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
 
-  // Sync server state to local column filters using useMemo instead of useEffect
+  // Keep toolbar filters in sync with the server query.
   useEffect(() => {
     const newColumnFilters: ColumnFiltersState = [];
 
@@ -188,7 +195,11 @@ export function ChannelsTable({
 
   // Save column visibility to localStorage whenever it changes
   useEffect(() => {
-    localStorage.setItem(instanceKey('channels-table-column-visibility'), JSON.stringify(columnVisibility));
+    try {
+      localStorage.setItem(instanceKey('channels-table-column-visibility'), JSON.stringify(columnVisibility));
+    } catch {
+      // Column toggles still work when storage is unavailable.
+    }
   }, [columnVisibility]);
 
   // Handle column filter changes and sync with server
@@ -251,12 +262,13 @@ export function ChannelsTable({
     columns,
     state: {
       sorting,
-      columnVisibility,
+      columnVisibility: { ...columnVisibility, name: true, status: true, action: canWrite, select: canWrite, model: false },
       rowSelection,
       columnFilters,
       expanded,
     },
-    enableRowSelection: true,
+    enableRowSelection: canWrite,
+    autoResetExpanded: false,
     getRowId: (row) => row.id,
     onRowSelectionChange: setRowSelection,
     onExpandedChange: setExpanded,
@@ -290,7 +302,7 @@ export function ChannelsTable({
     [t]
   );
 
-  const selectedCount = useMemo(() => filteredSelectedRows.length, [filteredSelectedRows]);
+  const selectedCount = canWrite ? filteredSelectedRows.length : 0;
   const isFiltered = useMemo(() => columnFilters.length > 0, [columnFilters.length]);
 
   useEffect(() => {
@@ -312,17 +324,81 @@ export function ChannelsTable({
 
   // Clear rowSelection when data changes and selected rows no longer exist
   useEffect(() => {
-    if (Object.keys(rowSelection).length > 0 && data.length > 0) {
+    if (Object.keys(rowSelection).length > 0) {
       const dataIds = new Set(data.map((channel) => channel.id));
       const selectedIds = Object.keys(rowSelection);
       const anySelectedIdMissing = selectedIds.some((id) => !dataIds.has(id));
 
-      if (anySelectedIdMissing) {
+      if (!canWrite || anySelectedIdMissing) {
         // Some selected rows no longer exist in the new data, clear selection
         setRowSelection({});
       }
     }
-  }, [data, rowSelection]);
+  }, [canWrite, data, rowSelection]);
+
+  const list = useRef<HTMLDivElement>(null);
+  const [dimensions, setDimensions] = useState({ width: 0, touch: false });
+  useLayoutEffect(() => {
+    const element = list.current;
+    if (!element) return;
+    const touch = window.matchMedia('(pointer: coarse), (max-width: 767px)');
+    const measure = () => {
+      const width = element.clientWidth / parseFloat(getComputedStyle(document.documentElement).fontSize);
+      setDimensions((current) => current.width === width && current.touch === touch.matches
+        ? current : { width, touch: touch.matches });
+    };
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    touch.addEventListener('change', measure);
+    measure();
+    return () => {
+      observer.disconnect();
+      touch.removeEventListener('change', measure);
+    };
+  }, []);
+
+  const visible = new Map(table.getVisibleLeafColumns().map((column) => [column.id, column]));
+  const layout = channelListLayout([...visible.keys()], dimensions.width, dimensions.touch);
+  const tracks = { gridTemplateColumns: layout.columns, columnGap: `${layout.gap}rem` };
+  const rows = table.getRowModel().rows;
+  const label = (id: ChannelListField) => {
+    if (id === 'action' && !canWrite) return <span className='sr-only'>{t('wivre.details')}</span>;
+    if (id === 'supportedModels' && layout.dense) return t('channels.filters.model');
+    return t((id === 'name' || id === 'status' || id === 'createdAt' ? 'common.columns.' : 'channels.columns.') + id);
+  };
+  const selectAll = canWrite && (
+    <label className='channel-select-all'>
+      <input
+        type='checkbox'
+        data-testid='channels-select-all'
+        checked={table.getIsAllPageRowsSelected()}
+        ref={(node) => { if (node) node.indeterminate = table.getIsSomePageRowsSelected(); }}
+        onChange={table.getToggleAllPageRowsSelectedHandler()}
+      />
+      <span className={layout.compact ? '' : 'sr-only'}>{t('common.columns.selectAll')}</span>
+    </label>
+  );
+
+  function heading(id: ChannelListField) {
+    const column = visible.get(id);
+    const direction = column?.getIsSorted();
+    const Icon = direction === 'desc' ? ArrowDown : ArrowUp;
+    return (
+      <div key={id} data-column={id}>
+        {id === 'name' && selectAll}
+        {column?.getCanSort() ? (
+          <button
+            type='button'
+            onClick={() => table.setSorting([{ id, desc: direction !== 'desc' }])}
+            title={t(direction === 'desc' ? 'common.sort.ascending' : 'common.sort.descending')}
+          >
+            {label(id)}
+            {direction && <Icon size={13} aria-label={t(direction === 'desc' ? 'common.sort.descending' : 'common.sort.ascending')} />}
+          </button>
+        ) : label(id)}
+      </div>
+    );
+  }
 
   return (
     <div className='flex min-w-0 flex-1 flex-col overflow-hidden'>
@@ -337,59 +413,111 @@ export function ChannelsTable({
         onClearFilters={onClearFilters}
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
-      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto ' data-view='full'>
-        {canWrite && !loading && data.length>0 && <div className='catalog-select'>
-          <label>
-            <input type='checkbox' data-testid='channels-select-all' checked={table.getIsAllPageRowsSelected()}
-              ref={node=>{if(node)node.indeterminate=table.getIsSomePageRowsSelected();}}
-              onChange={table.getToggleAllPageRowsSelectedHandler()}/>
-            {t('common.columns.selectAll')}
-          </label>
-          <span>{t('wivre.list.pageCount',{count:data.length})}</span>
-        </div>}
-        <div className='wivre-channel-cards' data-testid='channel-cards'>
-          {loading ? <div role='status' className='p-4 text-sm'>{t('common.loading')}</div> :
-            table.getRowModel().rows.length ? table.getRowModel().rows.map(row=>{
-              const channel=row.original;
-              const cells=new Map(row.getVisibleCells().map(cell=>[cell.column.id,cell]));
-              function value(id:string) {
-                const cell=cells.get(id);
-                return cell ? flexRender(cell.column.columnDef.cell,cell.getContext()) : null;
-              }
-              const optional = ['provider','orderingWeight','tags','proxy','createdAt'].filter(id=>cells.has(id));
-              const Details = row.getIsExpanded() ? ChevronUp : ChevronDown;
-              return <article key={row.id} data-status={channel.status} data-selected={row.getIsSelected()}>
-                <div className='channel-main'>
-                  {value('select')}
-                  <div className='min-w-0 flex-1'>{value('name')}</div>
-                  {value('status')}
+      <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-view='full'>
+        <ChannelToolsProvider channels={data} enabled={!loading && visible.has('tools')}>
+          <div
+            ref={list}
+            className='wivre-channel-cards'
+            data-testid='channel-cards'
+            data-compact={layout.compact}
+            data-dense={layout.dense}
+          >
+            {!loading && rows.length > 0 && (
+              <div className='channel-list-header channel-line' data-testid='channel-list-header' style={tracks}>
+                {layout.compact ? (
+                  <>
+                    {selectAll}
+                    <span>{t('wivre.list.pageCount', { count: data.length })}</span>
+                  </>
+                ) : layout.main.map(heading)}
+              </div>
+            )}
+            <ChannelListEdits key={String(user?.id) + '-' + canWrite} canWrite={canWrite}>
+              {loading ? (
+                <div role='status' className='p-4 text-sm'>{t('common.loading')}</div>
+              ) : rows.length ? rows.map((row) => {
+                const channel = row.original;
+                const cells = new Map(row.getVisibleCells().map((cell) => [cell.column.id, cell]));
+                const Details = row.getIsExpanded() ? ChevronUp : ChevronDown;
+                const detailsId = 'channel-details-' + row.id;
+
+                function value(id: string) {
+                  const cell = cells.get(id);
+                  return cell ? flexRender(cell.column.columnDef.cell, cell.getContext()) : null;
+                }
+
+                function content(id: ChannelListField) {
+                  switch (id) {
+                    case 'name':
+                      return (
+                        <div className='channel-main'>
+                          {value('select')}
+                          <div className='min-w-0 flex-1'>{value('name')}</div>
+                        </div>
+                      );
+                    case 'status':
+                      return value('status');
+                    case 'health':
+                      return value('health');
+                    case 'action':
+                      return (
+                        <div className='channel-controls'>
+                          <button
+                            type='button'
+                            data-testid='channel-details-toggle'
+                            aria-expanded={row.getIsExpanded()}
+                            aria-controls={row.getIsExpanded() ? detailsId : undefined}
+                            aria-label={t('wivre.details') + ' · ' + channel.name}
+                            title={t('wivre.details')}
+                            onClick={row.getToggleExpandedHandler()}
+                          >
+                            <Details aria-hidden size={16} />
+                            <span>{t('wivre.details')}</span>
+                          </button>
+                          {value('action')}
+                        </div>
+                      );
+                    default:
+                      return value(id);
+                  }
+                }
+
+                return (
+                  <article key={row.id} data-status={channel.status} data-selected={row.getIsSelected()} aria-label={channel.name}>
+                    <div className='channel-line' style={tracks}>
+                      {layout.main.map((id) => (
+                        <div key={id} data-column={id}>{content(id)}</div>
+                      ))}
+                    </div>
+                    {layout.extra.length > 0 && (
+                      <dl className='channel-options'>
+                        {layout.extra.map((id) => (
+                          <div key={id} data-column={id}>
+                            <dt>{label(id)}</dt>
+                            <dd>{content(id)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    )}
+                    {layout.compact && content('action')}
+                    {row.getIsExpanded() && (
+                      <div id={detailsId} className='mt-2 min-w-0 overflow-x-auto'><ChannelExpandedRow
+                        channel={channel}
+                        getApiFormatLabel={getApiFormatLabel}
+                      /></div>
+                    )}
+                  </article>
+                );
+              }) : (
+                <div className='grid gap-3 p-4 text-center text-sm'>
+                  {canWrite && totalCount === 0 && !pageInfo?.hasPreviousPage && !isFiltered && selectedTypeTab === 'all' && !showErrorOnly
+                    ? <ChannelSetup add={() => setOpen('add')} />
+                    : t('wivre.noMatch')}
                 </div>
-                <div className='channel-coverage'>
-                  {cells.has('supportedModels') && <button type='button' title={t('channels.actions.viewModels')}
-                    onClick={()=>{setCurrentRow(channel);setOpen('viewModels');}}>
-                    <Boxes size={16} aria-hidden/>
-                    <span>{t('channels.filters.modelCount',{count:channel.supportedModels.length})}</span>
-                  </button>}
-                  {value('endpointProtocols')}
-                </div>
-                {cells.has('health') && <div className='channel-telemetry'>
-                  <span>{t('channels.columns.health')}</span>{value('health')}
-                </div>}
-                <div className='channel-controls'>
-                  <button type='button' aria-expanded={row.getIsExpanded()} onClick={row.getToggleExpandedHandler()}>
-                    <Details aria-hidden size={16}/><span>{t('wivre.details')}</span>
-                  </button>
-                  {value('action')}
-                </div>
-                {optional.length>0 && <dl className='channel-options'>{optional.map(key=>
-                  <div key={key}><dt>{t((key==='createdAt'?'common':'channels')+'.columns.'+key)}</dt>
-                    <dd>{value(key)}</dd></div>)}</dl>}
-                {row.getIsExpanded() && <div className='col-span-full min-w-0 overflow-x-auto'><ChannelExpandedRow channel={channel} columnsLength={columns.length} getApiFormatLabel={getApiFormatLabel}/></div>}
-              </article>;
-            }) : <div className='grid gap-3 p-4 text-center text-sm'>
-              {canWrite && !isFiltered && selectedTypeTab==='all' && !showErrorOnly ? <ChannelSetup add={() => setOpen('add')} /> : t('wivre.noMatch')}
-            </div>}
-        </div>
+              )}
+            </ChannelListEdits>
+          </div>
+        </ChannelToolsProvider>
       </div>
       {(data.length > 0 || pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && <div className='mt-2 sm:mt-4 flex-shrink-0'>
         <ServerSidePagination

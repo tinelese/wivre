@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { useQuery } from '@tanstack/react-query';
-import { graphqlRequest } from '@/gql/graphql';
+import { GraphQLRequestError, graphqlRequest } from '@/gql/graphql';
 import { useReportViewer } from '@/features/dashboard/data/report-viewer';
 
 export type Dimension = 'channel' | 'model' | 'apiKey' | 'user';
@@ -155,11 +155,15 @@ export function toGraphQLFilter(filter: AnalyticsFilter | null): Record<string, 
 
 // --- React Query Hooks ---
 
-export function useAnalyticsMetadata() {
+export function isAccessDenied(error: unknown) {
+  return error instanceof GraphQLRequestError && error.status === 403;
+}
+
+export function useAnalyticsMetadata(open: boolean) {
   const viewer = useReportViewer();
   return useQuery({
     queryKey: ['analyticsMetadata', viewer],
-    enabled: !!viewer,
+    enabled: !!viewer && open,
     refetchOnWindowFocus: false,
     queryFn: async ({ signal }) => {
       const data = await graphqlRequest<{ analyticsMetadata: AnalyticsMetadata }>(
@@ -167,14 +171,18 @@ export function useAnalyticsMetadata() {
       );
       return analyticsMetadataSchema.parse(data.analyticsMetadata);
     },
-    staleTime: 5 * 60 * 1000,
+    // Recheck an empty gateway on the next open after its first request.
+    staleTime: query => query.state.data?.earliestActivityTime || query.state.data?.earliestTime ? 5 * 60_000 : 0,
   });
 }
 
 // An explicitly closed interval is a snapshot. Allow one final refresh
 // for in-flight requests, then stop polling once the interval is historical.
 function pollingInterval(filter: AnalyticsFilter | null) {
-  return (): number | false => filter?.endTime && Date.parse(filter.endTime) < Date.now() - 60_000 ? false : 60_000;
+  return ({ state }: { state: { error: unknown } }): number | false => {
+    if (isAccessDenied(state.error)) return false;
+    return filter?.endTime && Date.parse(filter.endTime) < Date.now() - 60_000 ? false : 60_000;
+  };
 }
 
 export function useAnalyticsOverview(filter: AnalyticsFilter | null) {

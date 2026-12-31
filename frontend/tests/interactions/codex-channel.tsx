@@ -12,7 +12,7 @@ import { ChannelsModelMappingDialog } from '@/features/channels/components/chann
 import { channelSchema, type Channel } from '@/features/channels/data/schema';
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
-queryClient.setQueryData(['me', ''], { id: 'fixture', email: 'fixture@example.test', firstName: 'Fixture', lastName: 'User', isOwner: false, scopes: [], roles: [], projects: [] });
+queryClient.setQueryData(['me', ''], { id: 'fixture', email: 'fixture@example.test', firstName: 'Fixture', lastName: 'User', isOwner: false, scopes: ['read_channels', 'write_channels'], roles: [], projects: [] });
 queryClient.setQueryData(['allChannelTags', undefined], []);
 queryClient.setQueryData(['proxyPresets'], []);
 const row = channelSchema.parse({

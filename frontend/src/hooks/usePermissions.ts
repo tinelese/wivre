@@ -111,19 +111,19 @@ export function usePermissions() {
     [hasScope]
   );
 
-  // Common permission checks for channel operations
+  // Channel management is system-wide, independent of the selected project.
   const channelPermissions = useMemo(
     () => ({
-      canRead: hasScope('read_channels'),
-      canWrite: hasScope('write_channels'),
-      canBulkImport: hasScope('write_channels'), // Bulk import requires write permission
-      canCreate: hasScope('write_channels'),
-      canEdit: hasScope('write_channels'),
-      canDelete: hasScope('write_channels'),
-      canTest: hasScope('read_channels'), // Test requires at least read permission
-      canOrder: hasScope('write_channels'), // Ordering requires write permission
+      canRead: hasSystemScope('read_channels'),
+      canWrite: hasSystemScope('write_channels'),
+      canBulkImport: hasSystemScope('write_channels'), // Bulk import requires write permission
+      canCreate: hasSystemScope('write_channels'),
+      canEdit: hasSystemScope('write_channels'),
+      canDelete: hasSystemScope('write_channels'),
+      canTest: hasSystemScope('read_channels'), // Test requires at least read permission
+      canOrder: hasSystemScope('write_channels'), // Ordering requires write permission
     }),
-    [hasScope]
+    [hasSystemScope]
   );
 
   // Common permission checks for user operations

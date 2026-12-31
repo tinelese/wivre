@@ -46,9 +46,10 @@ test('parseMaxSingleChannelRetriesInput treats empty as inherit and rejects non-
   assert.equal(parseMaxSingleChannelRetriesInput('abc').valid, false, 'non-numeric input is rejected');
 });
 
-test('the dialog wires the override into state, reset, and both settings patches', () => {
+test('the dialog initializes a fresh retry override per session and submits it in both settings patches', () => {
   assert.match(dialogSource, /useState\(\(\) =>\s*\n?\s*formatMaxSingleChannelRetries\(initialRow\?\.settings\?\.maxSingleChannelRetries\)/, 'initial state must read the channel override');
-  assert.match(dialogSource, /setMaxSingleChannelRetriesText\(formatMaxSingleChannelRetries\(initialRow\?\.settings\?\.maxSingleChannelRetries\)\)/, 'reset must restore the override');
+  assert.match(dialogSource, /if \(!props\.open\) return null;[\s\S]*?return <ChannelEditor key=\{row\?\.id \?\? 'new'\}/,
+    'reopening the editor must initialize a new draft');
   assert.match(
     dialogSource,
     /const settingsPatch: Partial<ChannelSettings> = \{[\s\S]*?maxSingleChannelRetries,/,

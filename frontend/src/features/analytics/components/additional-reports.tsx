@@ -38,7 +38,8 @@ export function AdditionalReports({ view, currencyCode }: {
 }) {
   const { t } = useTranslation();
   return (
-    <div className='usage-reports'>
+    <aside className='usage-reports' aria-label={t('analytics.independentReports')}>
+      <p className='usage-reports-scope'>{t('analytics.independentReports')}</p>
       {view === 'channel' && (
         <Disclosure testId='analysis-success' title={t('analytics.channelSuccess')} description={t('analytics.executionBasis')}>
           <ChannelSuccess />
@@ -51,6 +52,6 @@ export function AdditionalReports({ view, currencyCode }: {
         description={t('analytics.periodBasis')}>
         {view === 'trend' ? <CalendarTokens /> : <PeriodReports view={view} currencyCode={currencyCode} />}
       </Disclosure>
-    </div>
+    </aside>
   );
 }

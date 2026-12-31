@@ -80,7 +80,9 @@ test('mapping helpers stay wired into the dialog payload boundaries', () => {
   const spread = source.split('...quotaRoutingModeSettingsPatch(quotaRoutingMode)').length - 1;
   const recall = source.split('recallQuotaRoutingMode(initialRow?.settings)').length - 1;
   assert.equal(spread, 2, 'payload mapping must feed the edit settingsPatch and the create merge');
-  assert.equal(recall, 2, 'recall mapping must feed the state init and the reopen reset');
+  assert.equal(recall, 1, 'each new draft initializes its routing mode from the saved channel');
+  assert.match(source, /if \(!props\.open\) return null;[\s\S]*?return <ChannelEditor key=\{row\?\.id \?\? 'new'\}/,
+    'closing the dialog must discard its state before the next edit');
 });
 
 test('inherit option includes the current global mode when available', () => {

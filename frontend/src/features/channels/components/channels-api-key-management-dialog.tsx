@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   IconAlertTriangle,
   IconCopy,
+  IconEye,
+  IconEyeOff,
   IconKey,
   IconLoader2,
   IconPencil,
@@ -23,28 +25,23 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
+import { usePermissions } from '@/hooks/usePermissions';
+import { channelKeys, hasEnabledCredential, isAccountChannel, keyDestination, maskChannelKey, planChannelKeys, sameKeySource, type KeyDestination } from '../data/channel-key-edits';
 import { useChannels } from '../context/channels-context';
 import {
   useChannelDisabledAPIKeys,
-  useDeleteDisabledChannelAPIKeys,
   useDisableChannelAPIKey,
   useEnableChannelAPIKey,
   useTestChannelAPIKey,
   useUpdateChannel,
 } from '../data/channels';
-import { ChannelCredentials, TestAPIKeyResult } from '../data/schema';
+import type { Channel, ChannelCredentials, TestAPIKeyResult } from '../data/schema';
 import { getVertexServiceAccountIdentity, maskVertexCredentialRef, toVertexServiceAccountInputs } from '../data/vertex-service-account';
 
 interface ChannelsAPIKeyManagementDialogProps {
   open: boolean;
+  currentRow: Channel;
   onOpenChange: (open: boolean) => void;
-}
-
-function maskAPIKey(key: string) {
-  if (key.length <= 8) {
-    return '****';
-  }
-  return `${key.slice(0, 4)}****${key.slice(-4)}`;
 }
 
 /**
@@ -54,9 +51,12 @@ function maskAPIKey(key: string) {
  * - 单个/批量：测试、复制、禁用/启用、删除
  * - 密钥状态（正常 / 已禁用 / 测试中 / 测试结果）实时动态更新
  */
-export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsAPIKeyManagementDialogProps) {
+export function ChannelsAPIKeyManagementDialog({ open, currentRow, onOpenChange }: ChannelsAPIKeyManagementDialogProps) {
   const { t } = useTranslation();
-  const { currentRow, setOpen } = useChannels();
+  const { setOpen } = useChannels();
+  const { channelPermissions } = usePermissions();
+  const [source, setSource] = useState<KeyDestination>();
+  const [revealed, setRevealed] = useState<number | null>(null);
   const [bulkImportText, setBulkImportText] = useState('');
   const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set());
   const [testingKey, setTestingKey] = useState<string | null>(null);
@@ -77,19 +77,29 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
   // JSON body. Removal rewrites the list without the removed row.
   const [serviceAccounts, setServiceAccounts] = useState<NonNullable<ChannelCredentials['vertexServiceAccounts']>>([]);
   const [confirmDeleteServiceAccount, setConfirmDeleteServiceAccount] = useState<string | null>(null);
-  const abortRef = useRef(false);
+  const session = useRef(0);
 
   const testSingleKey = useTestChannelAPIKey();
   const disableAPIKey = useDisableChannelAPIKey();
   const enableAPIKey = useEnableChannelAPIKey();
-  const updateChannel = useUpdateChannel();
-  const deleteDisabledAPIKeys = useDeleteDisabledChannelAPIKeys();
-
   const validKeys = useMemo(() => localKeys.filter((key) => key.trim().length > 0), [localKeys]);
-  // 服务端实时禁用的 key 集合（所有 disable/enable mutation 都会 invalidate 此 query）
-  const { data: disabledKeys = [], isLoading: disabledLoading } = useChannelDisabledAPIKeys(currentRow?.id || '', {
-    enabled: open && !!currentRow?.id,
+  const updateChannel = useUpdateChannel({
+    verifyKeySource: (latest, input) => {
+      if (!sameKeySource(latest, source, validKeys, vertexBindings, serviceAccounts)) return false;
+      const disabled = new Set((latest.disabledAPIKeys ?? []).map(({ key }) => key));
+      const keys = [...(input.credentials?.apiKeys ?? []), ...(input.credentials?.vertexApiKeys ?? []).map((item) => item.apiKey)];
+      const accounts = serviceAccounts.filter((account) => input.credentials?.vertexServiceAccounts?.some(
+        (item) => item.jsonData === account.jsonData && item.projectID === account.projectID && item.region === account.region
+      ));
+      return hasEnabledCredential(keys, disabled, accounts);
+    },
   });
+  // 服务端实时禁用的 key 集合（所有 disable/enable mutation 都会 invalidate 此 query）
+  const canManage = !!currentRow?.credentials && !isAccountChannel(currentRow) && currentRow.type !== 'anthropic_gcp';
+  const { data: currentDisabledKeys, isLoading: disabledLoading, isFetching, isError, refetch } = useChannelDisabledAPIKeys(currentRow?.id || '', {
+    enabled: open && channelPermissions.canWrite && canManage,
+  });
+  const disabledKeys = currentDisabledKeys ?? currentRow?.disabledAPIKeys ?? [];
   const disabledKeySet = useMemo(() => new Set(disabledKeys.map((item) => item.key)), [disabledKeys]);
 
   // 本弹窗内测试后得到的"已禁用"结果（测试接口会动态反馈真实状态）
@@ -116,17 +126,30 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
   // either type, which is the same rule the backend applies to the combined refs.
   const enabledCredentialCount = enabledKeysCount + enabledServiceAccountCount;
   const isLastKey = validKeys.length + serviceAccounts.length <= 1;
+  const canDeleteSelected = selectedKeys.size > 0 && hasEnabledCredential(
+    validKeys.filter((key) => !selectedKeys.has(key)), effectivelyDisabledSet, serviceAccounts
+  );
 
-  const isPending =
-    testingKey !== null || disableAPIKey.isPending || enableAPIKey.isPending || updateChannel.isPending || deleteDisabledAPIKeys.isPending;
+  const saving = disableAPIKey.isPending || enableAPIKey.isPending || updateChannel.isPending;
+  const isPending = testingKey !== null || saving || disabledLoading || isFetching || isError;
 
   useEffect(() => {
-    if (open) {
+    setRevealed(null);
+    if (!open || !channelPermissions.canWrite || !currentRow || !canManage) {
+      setBulkImportText('');
+      setLocalKeys([]);
+      setServiceAccounts([]);
+      setVertexBindings([]);
+      setSelectedKeys(new Set());
+      setTestResults({});
+      setSource(undefined);
+    } else {
+      setSource(keyDestination(currentRow));
       setBulkImportText('');
       // Vertex 渠道的三元组密钥存在 vertexApiKeys,平铺密钥存在 apiKeys;
       // 普通渠道只用平铺 apiKeys。初始化时两个来源都读,避免批量导入时
       // 只读绑定 key 导致平铺 key 从列表消失。
-      const flatKeys = currentRow?.credentials?.apiKeys ?? [];
+      const flatKeys = channelKeys(currentRow);
       const boundKeys = (currentRow?.credentials?.vertexApiKeys ?? []).map((binding) => binding.apiKey);
       setLocalKeys([...flatKeys, ...boundKeys]);
       setVertexBindings(currentRow?.credentials?.vertexApiKeys ?? []);
@@ -140,16 +163,32 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
       setConfirmEnableKey(null);
       setConfirmDeleteKey(null);
       setConfirmDeleteSelected(false);
-      abortRef.current = false;
     }
-    // 仅在弹窗打开或切换渠道时初始化一次 localKeys；
-    // 依赖 currentRow.credentials.apiKeys 会导致导入/删除后的本地更新被覆盖。
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, currentRow?.id]);
+    return () => { session.current++; };
+  }, [open, currentRow, channelPermissions.canWrite, canManage]);
 
-  if (!currentRow) {
+  if (!currentRow || !channelPermissions.canWrite) {
     return null;
   }
+
+  if (!canManage) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t('channels.dialogs.keyManagement.title')}</DialogTitle>
+            <DialogDescription>{t('channels.editor.accountKeysUnavailable')}</DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant='outline' onClick={() => onOpenChange(false)}>{t('common.buttons.close')}</Button>
+            <Button onClick={() => setOpen('edit')}>{t('channels.dialogs.keyManagement.serviceAccountManage')}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  if (!open || source?.id !== currentRow.id) return null;
 
   // Vertex 密钥只能作为三元组提交：平铺进 apiKeys 会变成没有项目绑定的密钥，
   // 所以列表里的 Vertex 密钥要从 apiKeys 里排除，绑定则按存活的 key 过滤后原样带回。
@@ -169,7 +208,9 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
   };
 
   const handleClose = () => {
-    abortRef.current = true;
+    if (saving) return;
+    session.current++;
+    setRevealed(null);
     setOpen(null);
     onOpenChange(false);
     setBulkImportText('');
@@ -185,67 +226,54 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
 
   /** 批量导入：多行文本，一行一个 key，去重、去空白，追加到渠道密钥列表 */
   const handleBulkImport = async () => {
-    if (isVertexChannel) {
+    if (isVertexChannel || isPending) {
       return;
     }
 
-    const newKeys = bulkImportText
-      .split('\n')
-      .map((k) => k.trim())
-      .filter((k) => k.length > 0);
-    if (newKeys.length === 0) {
+    const plan = planChannelKeys(validKeys, bulkImportText.split('\n'));
+    if (plan.invalid) {
+      toast.error(t('channels.editor.invalidKey'));
       return;
     }
-
-    const existing = new Set(validKeys);
-    // 先对输入自身去重（同一 key 粘贴多行时只保留一个）
-    const deduped = [...new Set(newKeys)].filter((k) => !existing.has(k));
-    if (deduped.length === 0) {
-      setBulkImportText('');
+    if (!plan.added.length) {
+      toast.info(t('channels.editor.skippedKeys', { count: plan.skipped }));
       return;
     }
-
     try {
       await updateChannel.mutateAsync({
         id: currentRow.id,
-        input: {
-          credentials: buildCredentials([...validKeys, ...deduped]),
-        },
+        input: { credentials: buildCredentials(plan.keys) },
       });
-      // 本地同步更新，避免依赖不会刷新的 currentRow 快照
-      setLocalKeys((prev) => [...prev, ...deduped]);
+      setLocalKeys(plan.keys);
+      setRevealed(null);
       setBulkImportText('');
     } catch {
-      // handled by hook
+      // Keep the pasted lines for review after an error.
     }
   };
 
-  /** 删除 key（活动 key 从 credentials 移除；已禁用 key 走 deleteDisabledAPIKeys） */
+  // A single versioned update removes enabled and disabled keys together.
+  // The server prunes their disabled records inside the same transaction.
   const deleteKeys = async (keysToDelete: string[]) => {
-    if (keysToDelete.length === 0) {
+    const removed = new Set(keysToDelete);
+    const remainingKeys = validKeys.filter((key) => !removed.has(key));
+    if (!removed.size || !hasEnabledCredential(remainingKeys, effectivelyDisabledSet, serviceAccounts)) {
+      toast.error(t('channels.dialogs.fields.apiKey.mustKeepOneEnabled'));
       return;
     }
-
-    const disabled = keysToDelete.filter((key) => effectivelyDisabledSet.has(key));
-    const active = keysToDelete.filter((key) => !effectivelyDisabledSet.has(key));
-
-    if (disabled.length > 0) {
-      await deleteDisabledAPIKeys.mutateAsync({ channelID: currentRow.id, keys: disabled });
-    }
-    // 注意：remainingKeys 必须同时过滤 active 与 disabled，
-    // 避免把上面 deleteDisabledAPIKeys 已从 credentials 移除的 disabled key 写回去。
-    const removed = new Set([...active, ...disabled]);
-    const remainingKeys = validKeys.filter((key) => !removed.has(key));
-    if (active.length > 0) {
-      await updateChannel.mutateAsync({
-        id: currentRow.id,
-        input: { credentials: buildCredentials(remainingKeys) },
-      });
-    }
-    // 本地同步更新（disabled 删除走 deleteDisabledAPIKeys 不触发 updateChannel，
-    // 但同样要从弹窗列表里移除）
+    await updateChannel.mutateAsync({
+      id: currentRow.id,
+      input: { credentials: buildCredentials(remainingKeys) },
+    });
+    setRevealed(null);
     setLocalKeys(remainingKeys);
     setVertexBindings((prev) => prev.filter((binding) => !removed.has(binding.apiKey)));
+    setSelectedKeys((prev) => new Set([...prev].filter((key) => !removed.has(key))));
+    setTestResults((previous) => {
+      const next = { ...previous };
+      for (const key of removed) delete next[key];
+      return next;
+    });
   };
 
   const handleDeleteSingle = async (key: string) => {
@@ -258,7 +286,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
   };
 
   const handleDeleteSelected = async () => {
-    if (selectedKeys.size === 0 || selectedKeys.size >= validKeys.length) {
+    if (!canDeleteSelected) {
       return;
     }
     try {
@@ -270,69 +298,33 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
     }
   };
 
-  const handleTestSingle = async (key: string) => {
-    if (testingKey) {
-      return;
-    }
-    setTestingKey(key);
-    try {
-      const result = await testSingleKey.mutateAsync({
-        channelID: currentRow.id,
-        key,
-        modelID: currentRow.defaultTestModel || undefined,
-      });
-      if (!abortRef.current) {
-        setTestResults((prev) => ({ ...prev, [key]: result }));
-      }
-    } catch {
-      if (!abortRef.current) {
-        setTestResults((prev) => ({
-          ...prev,
-          [key]: { keyPrefix: maskAPIKey(key), success: false, latency: 0, error: t('channels.dialogs.testAPIKeys.requestFailed'), disabled: false },
-        }));
-      }
-    } finally {
-      if (!abortRef.current) {
-        setTestingKey(null);
-      }
-    }
-  };
-
-  const handleTestSelected = async () => {
-    const keysToTest = validKeys.filter((key) => selectedKeys.has(key));
-    if (keysToTest.length === 0 || testingKey) {
-      return;
-    }
-
-    abortRef.current = false;
-    for (const key of keysToTest) {
-      if (abortRef.current) {
-        break;
-      }
+  // A late response must never restore a result or start another test
+  // after the operator closes this session and opens a different one.
+  const testKeys = async (keys: string[]) => {
+    if (isPending || !keys.length) return;
+    const current = session.current;
+    setRevealed(null);
+    for (const key of keys) {
+      if (current !== session.current) return;
       setTestingKey(key);
+      let result: TestAPIKeyResult;
       try {
-        const result = await testSingleKey.mutateAsync({
+        result = await testSingleKey.mutateAsync({
           channelID: currentRow.id,
           key,
           modelID: currentRow.defaultTestModel || undefined,
         });
-        if (!abortRef.current) {
-          setTestResults((prev) => ({ ...prev, [key]: result }));
-        }
       } catch {
-        if (!abortRef.current) {
-          setTestResults((prev) => ({
-            ...prev,
-            [key]: { keyPrefix: maskAPIKey(key), success: false, latency: 0, error: t('channels.dialogs.testAPIKeys.requestFailed'), disabled: false },
-          }));
-        }
+        result = { keyPrefix: maskChannelKey(key), success: false, latency: 0, error: t('channels.dialogs.testAPIKeys.requestFailed'), disabled: false };
       }
-      if (!abortRef.current) {
-        setTestingKey(null);
-      }
+      if (current !== session.current) return;
+      setTestResults((prev) => ({ ...prev, [key]: result }));
     }
     setTestingKey(null);
   };
+
+  const handleTestSingle = (key: string) => testKeys([key]);
+  const handleTestSelected = () => testKeys(validKeys.filter((key) => selectedKeys.has(key)));
 
   const handleToggleDisable = async (key: string) => {
     try {
@@ -361,6 +353,10 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
   /** Removes one service account row; disabled records for its ref are pruned server-side. */
   const handleDeleteServiceAccount = async (credentialRef: string) => {
     const remaining = serviceAccounts.filter((account) => account.credentialRef !== credentialRef);
+    if (!hasEnabledCredential(validKeys, effectivelyDisabledSet, remaining)) {
+      toast.error(t('channels.dialogs.fields.apiKey.mustKeepOneEnabled'));
+      return;
+    }
     try {
       await updateChannel.mutateAsync({
         id: currentRow.id,
@@ -386,9 +382,12 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
 
   const getKeyResult = (key: string): TestAPIKeyResult | undefined => testResults[key];
   const isKeyDisabled = (key: string) => effectivelyDisabledSet.has(key);
+  const displayError = (error: string) => validKeys.reduce(
+    (message, value) => message.replaceAll(value, maskChannelKey(value)), error
+  );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(next) => { if (!next) handleClose(); }}>
       <DialogContent className='flex max-h-[90vh] flex-col overflow-hidden sm:max-w-4xl'>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
@@ -399,29 +398,44 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
         </DialogHeader>
 
         <div className='min-h-0 flex-1 space-y-4 overflow-y-auto'>
+          {isError && (
+            <div role='alert' className='flex flex-wrap items-center gap-2 text-sm'>
+              {t('channels.editor.keyStatusFailed')}
+              <Button type='button' variant='outline' onClick={() => void refetch()}>{t('channels.editor.reload')}</Button>
+            </div>
+          )}
           {/* 批量导入区 */}
-          <div className='rounded-md border bg-muted/40 p-3'>
-            <div className='flex flex-wrap items-center justify-between gap-2'>
-              <div className='flex items-center gap-2 text-sm font-medium'>
-                <IconUpload className='h-4 w-4' />
-                {t('channels.dialogs.keyManagement.importTitle')}
+          {!isVertexChannel && (
+            <div className='rounded-md border bg-muted/40 p-3'>
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <div className='flex items-center gap-2 text-sm font-medium'>
+                  <IconUpload className='h-4 w-4' />
+                  {t('channels.dialogs.keyManagement.importTitle')}
+                </div>
+                <span className='text-muted-foreground text-xs'>{t('channels.dialogs.keyManagement.importHint')}</span>
               </div>
-              <span className='text-muted-foreground text-xs'>{t('channels.dialogs.keyManagement.importHint')}</span>
+              <div className='mt-2 flex items-start gap-2'>
+                <Textarea
+                  value={bulkImportText}
+                  onChange={(e) => setBulkImportText(e.target.value)}
+                  placeholder={t('channels.dialogs.keyManagement.importPlaceholder')}
+                  className='min-h-[64px] flex-1 font-mono text-xs'
+                  disabled={isPending}
+                  aria-label={t('channels.dialogs.keyManagement.importTitle')}
+                  autoComplete='off'
+                  spellCheck={false}
+                  data-bwignore='true'
+                  data-1p-ignore='true'
+                  data-lpignore='true'
+                  data-form-type='other'
+                />
+                <Button onClick={handleBulkImport} disabled={isPending || bulkImportText.trim().length === 0}>
+                  {updateChannel.isPending ? <IconLoader2 className='mr-2 h-4 w-4 animate-spin' /> : <IconUpload className='mr-2 h-4 w-4' />}
+                  {t('channels.dialogs.keyManagement.importButton')}
+                </Button>
+              </div>
             </div>
-            <div className='mt-2 flex items-start gap-2'>
-              <Textarea
-                value={bulkImportText}
-                onChange={(e) => setBulkImportText(e.target.value)}
-                placeholder={t('channels.dialogs.keyManagement.importPlaceholder')}
-                className='min-h-[64px] flex-1 font-mono text-xs'
-                disabled={isVertexChannel}
-              />
-              <Button onClick={handleBulkImport} disabled={isVertexChannel || isPending || bulkImportText.trim().length === 0}>
-                {updateChannel.isPending ? <IconLoader2 className='mr-2 h-4 w-4 animate-spin' /> : <IconUpload className='mr-2 h-4 w-4' />}
-                {t('channels.dialogs.keyManagement.importButton')}
-              </Button>
-            </div>
-          </div>
+          )}
 
           {/* 表格 */}
           <div className='flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border'>
@@ -439,7 +453,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                     : t('channels.dialogs.keyManagement.totalCount', { count: validKeys.length })}
                 </span>
               </div>
-              <div className='flex items-center gap-1.5'>
+              <div className='flex flex-wrap items-center gap-1.5'>
                 <Button size='sm' variant='outline' onClick={handleTestSelected} disabled={isPending || selectedKeys.size === 0}>
                   <IconPlayerPlay className='mr-1 h-3.5 w-3.5' />
                   {t('channels.dialogs.keyManagement.testSelected', { count: selectedKeys.size })}
@@ -450,13 +464,13 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                       size='sm'
                       variant='outline'
                       className='text-destructive'
-                      disabled={isPending || selectedKeys.size === 0 || selectedKeys.size >= validKeys.length}
+                      disabled={isPending || !canDeleteSelected}
                     >
                       <IconTrash className='mr-1 h-3.5 w-3.5' />
                       {t('channels.dialogs.keyManagement.deleteSelected', { count: selectedKeys.size })}
                     </Button>
                   </PopoverTrigger>
-                  <PopoverContent className='w-80'>
+                  <PopoverContent className='w-80 max-w-[calc(100vw-2rem)]'>
                     <div className='flex flex-col gap-3'>
                       <p className='text-sm'>
                         {t('channels.dialogs.keyManagement.confirmDeleteSelected', { count: selectedKeys.size })}
@@ -500,7 +514,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                       </TableCell>
                     </TableRow>
                   ) : (
-                    validKeys.map((key) => {
+                    validKeys.map((key, index) => {
                       const isTesting = testingKey === key;
                       const isDisabled = isKeyDisabled(key);
                       const disabledKey = disabledKeys.find((item) => item.key === key);
@@ -515,7 +529,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                         }
                       };
                       return (
-                        <TableRow key={key}>
+                        <TableRow key={index}>
                           <TableCell>
                             <Checkbox
                               checked={selectedKeys.has(key)}
@@ -535,10 +549,17 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                           <TableCell className='font-medium'>
                             <div className='flex items-center gap-2'>
                               {isTesting && <IconLoader2 className='h-3 w-3 animate-spin text-muted-foreground' />}
-                              <code className='bg-muted rounded px-2 py-0.5 font-mono text-sm'>
-                                {result ? result.keyPrefix : maskAPIKey(key)}
-                              </code>
+                              <code className='bg-muted rounded px-2 py-0.5 font-mono text-sm'>{maskChannelKey(key)}</code>
+                              <Button size='sm' variant='ghost' className='h-8 w-8 p-0'
+                                aria-pressed={revealed === index}
+                                aria-label={t(revealed === index ? 'channels.editor.hide' : 'channels.editor.showSaved') + ' ' + (index + 1)}
+                                onClick={() => setRevealed(revealed === index ? null : index)}>
+                                {revealed === index ? <IconEyeOff aria-hidden /> : <IconEye aria-hidden />}
+                              </Button>
                             </div>
+                            {revealed === index && (
+                              <code className='mt-1 block max-w-72 text-xs break-all whitespace-normal select-all' data-testid='channel-saved-key'>{key}</code>
+                            )}
                             {isQuotaDisabled && (
                               <div className='mt-1 text-xs text-muted-foreground'>
                                 {t('channels.dialogs.keyManagement.quotaDisabled')}
@@ -547,7 +568,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                             {result?.error && (
                               <div className='mt-1 flex items-start gap-1 text-xs text-destructive'>
                                 <IconAlertTriangle className='mt-0.5 h-3 w-3 shrink-0' />
-                                <span className='whitespace-normal break-all'>{result.error}</span>
+                                <span className='whitespace-normal break-all'>{displayError(result.error)}</span>
                               </div>
                             )}
                           </TableCell>
@@ -571,7 +592,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                             <div className='flex items-center gap-0.5'>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={() => handleTestSingle(key)} disabled={isPending}>
+                                  <Button size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={() => handleTestSingle(key)} disabled={isPending} aria-label={t('channels.dialogs.keyManagement.test')}>
                                     <IconPlayerPlay className='h-4 w-4' />
                                   </Button>
                                 </TooltipTrigger>
@@ -579,7 +600,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                               </Tooltip>
                               <Tooltip>
                                 <TooltipTrigger asChild>
-                                  <Button size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={handleCopy}>
+                                  <Button size='sm' variant='ghost' className='h-7 w-7 p-0' onClick={handleCopy} aria-label={t('channels.dialogs.keyManagement.copy')}>
                                     <IconCopy className='h-4 w-4' />
                                   </Button>
                                 </TooltipTrigger>
@@ -590,7 +611,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                                 <>
                                   <Popover open={confirmEnableKey === key} onOpenChange={(o) => setConfirmEnableKey(o ? key : null)}>
                                     <PopoverTrigger asChild>
-                                      <Button size='sm' variant='ghost' className='h-7 w-7 p-0' disabled={isPending}>
+                                      <Button size='sm' variant='ghost' className='h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.enable')} disabled={isPending}>
                                         <IconRefresh className='h-4 w-4' />
                                       </Button>
                                     </PopoverTrigger>
@@ -639,7 +660,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                               ) : (
                                 <Popover open={confirmDisableKey === key} onOpenChange={(o) => setConfirmDisableKey(o ? key : null)}>
                                   <PopoverTrigger asChild>
-                                    <Button size='sm' variant='ghost' className='h-7 w-7 p-0' disabled={isPending || enabledCredentialCount <= 1}>
+                                    <Button size='sm' variant='ghost' className='h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.disable')} disabled={isPending || enabledCredentialCount <= 1}>
                                       <IconAlertTriangle className='h-4 w-4' />
                                     </Button>
                                   </PopoverTrigger>
@@ -661,7 +682,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
 
                               <Popover open={confirmDeleteKey === key} onOpenChange={(o) => setConfirmDeleteKey(o ? key : null)}>
                                 <PopoverTrigger asChild>
-                                  <Button size='sm' variant='ghost' className='text-destructive h-7 w-7 p-0' disabled={isPending || isLastKey}>
+                                  <Button size='sm' variant='ghost' className='text-destructive h-7 w-7 p-0' aria-label={t('channels.dialogs.keyManagement.delete')} disabled={isPending || isLastKey || (!isDisabled && enabledCredentialCount <= 1)}>
                                     <IconTrash className='h-4 w-4' />
                                   </Button>
                                 </PopoverTrigger>
@@ -746,7 +767,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                               {result?.error && (
                                 <div className='mt-1 flex items-start gap-1 text-xs text-destructive'>
                                   <IconAlertTriangle className='mt-0.5 h-3 w-3 shrink-0' />
-                                  <span className='whitespace-normal break-all'>{result.error}</span>
+                                  <span className='whitespace-normal break-all'>{displayError(result.error)}</span>
                                 </div>
                               )}
                             </TableCell>
@@ -853,7 +874,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
                                       size='sm'
                                       variant='ghost'
                                       className='text-destructive h-7 w-7 p-0'
-                                      disabled={isPending || isLastKey || credentialRef.length === 0}
+                                      disabled={isPending || isLastKey || (!isDisabled && enabledCredentialCount <= 1) || credentialRef.length === 0}
                                       aria-label={t('channels.dialogs.keyManagement.delete')}
                                     >
                                       <IconTrash className='h-4 w-4' />
@@ -895,7 +916,7 @@ export function ChannelsAPIKeyManagementDialog({ open, onOpenChange }: ChannelsA
           <div className='text-muted-foreground text-xs'>
             {isPending ? t('channels.dialogs.keyManagement.processing') : t('channels.dialogs.keyManagement.footerHint')}
           </div>
-          <Button variant='outline' onClick={handleClose}>
+          <Button variant='outline' disabled={saving} onClick={handleClose}>
             {t('common.buttons.close')}
           </Button>
         </DialogFooter>

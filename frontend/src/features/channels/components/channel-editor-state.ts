@@ -12,6 +12,30 @@ export function credentialTarget(type: string, mode: string, address?: string | 
   }
 }
 
+// The quota readers require an OAuth account. A key-backed Codex or
+// Claude Code relay has the same channel type, but no account usage API.
+export function supportsQuotaReserve(type: string, mode: string, savedOAuth: boolean, draft?: string | null) {
+  if ((type !== 'codex' && type !== 'claudecode') || mode === 'third-party') return false;
+  if (!draft) return savedOAuth;
+  try {
+    const parsed = JSON.parse(draft);
+    const token = parsed?.access_token ?? parsed?.tokens?.access_token;
+    return typeof token === 'string' && token.trim().length > 0;
+  } catch {
+    return false;
+  }
+}
+
+// Search visible labels and aliases with the same rules for plugins and
+// built-in providers. Multiple terms may match different parts of a label.
+export function matchesProvider(query: string, fields: readonly (string | undefined)[]) {
+  const normalize = (text: string) => text.normalize('NFKC').toLowerCase();
+  const terms = normalize(query).trim().split(/\s+/);
+  if (!terms[0]) return true;
+  const label = normalize(fields.filter(Boolean).join(' '));
+  return terms.every((term) => label.includes(term));
+}
+
 export type ModelChange = { add: string[]; remove: string[] };
 
 // Removal is always explicit. Selecting an existing entry, even in a mixed

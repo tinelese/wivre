@@ -1,11 +1,9 @@
-import { useCallback, useMemo, useState, memo, useRef, useEffect } from 'react';
+import { useCallback, useMemo, useState, memo } from 'react';
 import { format } from 'date-fns';
 import { DotsHorizontalIcon } from '@radix-ui/react-icons';
 import { ColumnDef, Row, Table } from '@tanstack/react-table';
 import {
   IconPlayerPlay,
-  IconChevronDown,
-  IconChevronRight,
   IconAlertTriangle,
   IconEdit,
   IconArchive,
@@ -17,7 +15,6 @@ import {
   IconRoute,
   IconCopy,
   IconCoin,
-  IconLoader2,
   IconKey,
   IconKeyOff,
   IconGauge,
@@ -26,6 +23,7 @@ import {
   IconClockPlay,
 } from '@tabler/icons-react';
 import { Google } from '@lobehub/icons';
+import { Boxes } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -33,7 +31,6 @@ import { ExecutionSpeed } from '@/features/requests/components/execution-speed';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Input } from '@/components/ui/input';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -45,10 +42,10 @@ import { Switch } from '@/components/ui/switch';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { DataTableColumnHeader } from '@/components/data-table-column-header';
 import { useChannels } from '../context/channels-context';
-import { useTestChannel, useUpdateChannel, useUpdateChannelStatus } from '../data/channels';
+import { useTestChannel, useUpdateChannelStatus } from '../data/channels';
 import { isOfficialCodexQuotaChannel } from '../data/codex';
 import { CHANNEL_CONFIGS, getProvider } from '../data/config_channels';
-import { Channel } from '../data/schema';
+import type { Channel, ChannelProbePoint } from '../data/schema';
 import type { QuotaRoutingMode } from '../../system/data/system';
 import { getChannelQuotaRoutingIndicator } from '../utils/quota-routing-status';
 import { ChannelHealthCell } from './channel-health-cell';
@@ -58,13 +55,8 @@ import { ChannelsStatusDialog } from './channels-status-dialog';
 import { ChatProtocolIcon, MessagesProtocolIcon, ResponsesProtocolIcon } from './endpoint-protocol-icons';
 import { RELAY_PROTOCOLS, RELAY_PROTOCOL_LABEL_KEYS, getChannelRelayProtocols, type RelayProtocol } from '../data/relay-protocols';
 import { getRealtimeProviderBadgeClass } from '../data/channel-realtime';
-
-const WEIGHT_PRECISION = 4;
-const MIN_WEIGHT = 0;
-const MAX_WEIGHT = 100;
-
-const formatWeight = (value: number) => Number(value.toFixed(WEIGHT_PRECISION));
-const clampWeight = (value: number) => formatWeight(Math.min(MAX_WEIGHT, Math.max(MIN_WEIGHT, value)));
+import { ChannelInlineCell } from './channel-inline-cell';
+import { ChannelToolsCell } from './channel-tools';
 
 // Status Switch Cell Component to handle status toggle with confirmation dialog
 const StatusSwitchCell = memo(({ row }: { row: Row<Channel> }) => {
@@ -74,7 +66,6 @@ const StatusSwitchCell = memo(({ row }: { row: Row<Channel> }) => {
   const { skipStatusConfirmation } = useChannels();
   const updateChannelStatus = useUpdateChannelStatus();
   const { channelPermissions } = usePermissions();
-
   const isEnabled = channel.status === 'enabled';
   const isArchived = channel.status === 'archived';
 
@@ -98,7 +89,7 @@ const StatusSwitchCell = memo(({ row }: { row: Row<Channel> }) => {
         checked={isEnabled}
         onCheckedChange={handleSwitchClick}
         disabled={isArchived || updateChannelStatus.isPending}
-        aria-label={t('common.columns.status') + ' · ' + channel.name}
+        aria-label={t('common.columns.status') + ' · ' + channel.name + ' · ' + t('channels.status.' + channel.status)}
         data-testid='channel-status-switch'
       />
       {dialogOpen && <ChannelsStatusDialog open={dialogOpen} onOpenChange={setDialogOpen} currentRow={channel} />}
@@ -117,7 +108,7 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
   const testChannel = useTestChannel();
   const isArchived = channel.status === 'archived';
   const hasError = channel.errorMessage != null;
-  const hasDisabledAPIKeys = channelPermissions.canWrite && (channel.disabledAPIKeys?.length ?? 0) > 0;
+  const hasDisabledAPIKeys = (channel.disabledAPIKeys?.length ?? 0) > 0;
 
   const handleDefaultTest = () => {
     testChannel.mutate({
@@ -136,6 +127,7 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
     setOpen('edit');
   }, [channel, setCurrentRow, setOpen]);
 
+  if (!channelPermissions.canWrite) return null;
   return (
     <div className='flex items-center justify-center gap-1'>
       <Button size='sm' variant='outline' className='size-9 p-0' aria-label={t('common.buttons.edit') + ' · ' + channel.name} title={t('common.buttons.edit')} onClick={handleEdit}>
@@ -242,28 +234,24 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
               {t('channels.endpoints.title')}
             </DropdownMenuItem>
           )}
-          {channelPermissions.canWrite && (
-            <DropdownMenuItem
-              onClick={() => {
-                setCurrentRow(channel);
-                setOpen('keyManagement');
-              }}
-            >
-              <IconKey size={16} className='mr-2' />
-              {t('channels.actions.keyManagement')}
-            </DropdownMenuItem>
-          )}
-          {channelPermissions.canWrite && (
-            <DropdownMenuItem
-              onClick={() => {
-                setCurrentRow(channel);
-                setOpen('availability');
-              }}
-            >
-              <IconClockPlay size={16} className='mr-2' />
-              {t('channels.dialogs.availability.action')}
-            </DropdownMenuItem>
-          )}
+          <DropdownMenuItem
+            onClick={() => {
+              setCurrentRow(channel);
+              setOpen('keyManagement');
+            }}
+          >
+            <IconKey size={16} className='mr-2' />
+            {t('channels.actions.keyManagement')}
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => {
+              setCurrentRow(channel);
+              setOpen('availability');
+            }}
+          >
+            <IconClockPlay size={16} className='mr-2' />
+            {t('channels.dialogs.availability.action')}
+          </DropdownMenuItem>
           {hasDisabledAPIKeys && (
             <DropdownMenuItem
               onClick={() => {
@@ -317,27 +305,6 @@ const ActionCell = memo(({ row }: { row: Row<Channel> }) => {
 
 ActionCell.displayName = 'ActionCell';
 
-function ExpandCell({ row }: { row: Row<Channel> }) {
-  const { t } = useTranslation();
-  return (
-    <div className='flex justify-center'>
-      <Button
-        variant='ghost'
-        size='icon'
-        className='size-8 p-0'
-        aria-label={t('wivre.expand') + ' · ' + row.original.name}
-        aria-expanded={row.getIsExpanded()}
-        onClick={(e) => {
-          e.stopPropagation();
-          row.toggleExpanded();
-        }}
-      >
-        {row.getIsExpanded() ? <IconChevronDown className='h-4 w-4' /> : <IconChevronRight className='h-4 w-4' />}
-      </Button>
-    </div>
-  );
-}
-
 function getChannelWebsiteURL(baseURL: string): string | null {
   try {
     const url = new URL(baseURL);
@@ -361,7 +328,10 @@ function getProxyURLSummary(proxyURL: string): { label: string; detail?: string 
 }
 
 // Memoized cell components to avoid recreating on every render
-const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDefaultMode?: QuotaRoutingMode }) => {
+const NameCell = memo(({ row, globalDefaultMode }: {
+  row: Row<Channel>;
+  globalDefaultMode?: QuotaRoutingMode;
+}) => {
   const { t } = useTranslation();
   const channel = row.original;
   const hasError = channel.errorMessage != null;
@@ -376,6 +346,7 @@ const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDe
   const nameElement = websiteURL ? (
     <a
       href={websiteURL}
+      title={channel.name}
       target='_blank'
       rel='noopener noreferrer'
       className={cn('truncate font-medium hover:underline', hasError ? 'text-destructive' : '')}
@@ -384,14 +355,20 @@ const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDe
       {row.getValue('name')}
     </a>
   ) : (
-    <div className={cn('truncate font-medium', hasError && 'text-destructive')}>{row.getValue('name')}</div>
+    <div title={channel.name} className={cn('truncate font-medium', hasError && 'text-destructive')}>{row.getValue('name')}</div>
   );
 
   const content = (
     <div className='wivre-channel-identity'>
-      {ProviderIcon && <ProviderIcon size={24} className='shrink-0' />}
-      <div className='min-w-0'>
-      <div className='flex min-w-0 max-w-56 items-center gap-2'>
+      {ProviderIcon && (
+        <span
+          className={cn('shrink-0 rounded-md', getRealtimeProviderBadgeClass(channel.settings?.realtime))}
+          title={t('channels.providers.' + provider, { defaultValue: provider })}
+        >
+          <ProviderIcon size={22} />
+        </span>
+      )}
+      <div className='channel-name-line'>
         {nameElement}
         <ExecutionSpeed execution={channel.executions?.edges?.[0]?.node} latest />
         {hasError && <IconAlertTriangle className='text-destructive h-4 w-4 shrink-0' />}
@@ -420,10 +397,6 @@ const NameCell = memo(({ row, globalDefaultMode }: { row: Row<Channel>; globalDe
             {t(`channels.dialogs.fields.routingTier.options.${routingTier}.label`)}
           </Badge>
         )}
-      </div>
-      <small className={cn('block truncate', getRealtimeProviderBadgeClass(channel.settings?.realtime) ?? 'text-muted-foreground')}>
-        {t('channels.providers.' + provider, { defaultValue: provider })}
-      </small>
       </div>
     </div>
   );
@@ -462,13 +435,11 @@ const ProviderCell = memo(({ row }: { row: Row<Channel> }) => {
   const type = row.original.type;
   const config = CHANNEL_CONFIGS[type];
   const provider = getProvider(type);
-  const IconComponent = config.icon;
   const realtimeBadgeClass = getRealtimeProviderBadgeClass(row.original.settings?.realtime);
   return (
     <div className='flex justify-center'>
-      <Badge variant='outline' className={cn('capitalize', realtimeBadgeClass ?? config.color)}>
+      <Badge variant='outline' title={t(`channels.providers.${provider}`)} className={cn('capitalize', realtimeBadgeClass ?? config?.color)}>
         <div className='flex items-center gap-2'>
-          <IconComponent size={16} className='shrink-0' />
           <span>{t(`channels.providers.${provider}`)}</span>
         </div>
       </Badge>
@@ -489,16 +460,14 @@ const TagsCell = memo(({ row }: { row: Row<Channel> }) => {
     );
   }
   return (
-    <div className='flex max-w-48 flex-wrap justify-center gap-1'>
-      {tags.slice(0, 2).map((tag) => (
-        <Badge key={tag} variant='outline' className='text-xs'>
-          {tag}
-        </Badge>
-      ))}
-      {tags.length > 2 && (
-        <Badge variant='outline' className='text-xs'>
-          +{tags.length - 2}
-        </Badge>
+    <div className='flex max-w-48 items-center justify-center gap-1' title={tags.join(', ')}>
+      <Badge variant='outline' className='text-xs'>
+        {tags[0]}
+      </Badge>
+      {tags.length > 1 && (
+        <span className='shrink-0 text-xs text-muted-foreground'>
+          +{tags.length - 1}
+        </span>
       )}
     </div>
   );
@@ -521,7 +490,9 @@ const ProxyCell = memo(({ row }: { row: Row<Channel> }) => {
   if (proxy.type === 'environment') {
     return (
       <div className='flex justify-center'>
-        <span className='text-muted-foreground text-xs'>{t('channels.dialogs.proxy.types.environment')}</span>
+        <span className='text-muted-foreground text-xs' title={t('channels.dialogs.proxy.types.environment')}>
+          {t('channels.columns.environmentProxy')}
+        </span>
       </div>
     );
   }
@@ -556,41 +527,42 @@ const ProxyCell = memo(({ row }: { row: Row<Channel> }) => {
 
 ProxyCell.displayName = 'ProxyCell';
 
-const SupportedModelsCell = memo(({ row }: { row: Row<Channel> }) => {
+function SupportedModelsCell({ row }: { row: Row<Channel> }) {
   const { t } = useTranslation();
   const channel = row.original;
-  const models = row.getValue('supportedModels') as string[];
+  const { channelPermissions } = usePermissions();
+  const count = channel.supportedModels.length;
+  const label = t('channels.filters.modelCount', { count });
   const { setOpen, setCurrentRow } = useChannels();
 
-  const handleOpenModelsDialog = useCallback(() => {
+  function showModels() {
+    // The full model dialog is part of the writable channel editor.
+    if (!channelPermissions.canWrite) {
+      row.toggleExpanded();
+      return;
+    }
     setCurrentRow(channel);
     setOpen('viewModels');
-  }, [channel, setCurrentRow, setOpen]);
+  }
 
   return (
-    <div className='flex min-w-0 items-center justify-center gap-2'>
-      <div className='flex min-w-0 max-w-72 sm:max-w-80 flex-wrap justify-center gap-1 overflow-hidden'>
-        {models.slice(0, 5).map((model) => (
-          <Badge key={model} variant='secondary' className='block max-w-48 truncate text-left text-xs'>
-            {model}
-          </Badge>
-        ))}
-        {models.length > 5 && (
-          <Badge
-            variant='secondary'
-            className='hover:bg-primary hover:text-primary-foreground cursor-pointer text-xs transition-colors'
-            onClick={handleOpenModelsDialog}
-            title={t('channels.actions.viewModels')}
-          >
-            +{models.length - 5}
-          </Badge>
-        )}
-      </div>
+    <div className='flex min-w-0 max-w-72 flex-wrap justify-center'>
+      <button
+        className='channel-model-count'
+        type='button'
+        data-testid='channel-model-count'
+        title={t('channels.actions.viewModels')}
+        aria-label={label + ' · ' + channel.name}
+        aria-expanded={channelPermissions.canWrite ? undefined : row.getIsExpanded()}
+        onClick={showModels}
+      >
+        <Boxes size={15} aria-hidden />
+        <span className='channel-model-label'>{label}</span>
+        <span className='channel-model-number'>{count}</span>
+      </button>
     </div>
   );
-});
-
-SupportedModelsCell.displayName = 'SupportedModelsCell';
+}
 
 const RELAY_PROTOCOL_ICONS: Record<RelayProtocol, React.ComponentType<{ size?: number | string; className?: string }>> = {
   'openai/chat_completions': ChatProtocolIcon,
@@ -621,7 +593,7 @@ const EndpointProtocolsCell = memo(({ channel }: { channel: Channel }) => {
   );
 
   const icons = (
-    <span className='flex items-center justify-center gap-1.5'>
+    <span className='channel-protocols flex items-center justify-center gap-1.5'>
       {RELAY_PROTOCOLS.map((protocol) => {
         const active = protocols.has(protocol);
         const Icon = RELAY_PROTOCOL_ICONS[protocol];
@@ -636,7 +608,7 @@ const EndpointProtocolsCell = memo(({ channel }: { channel: Channel }) => {
                   active ? RELAY_PROTOCOL_ACTIVE_CLASSES[protocol] : 'border-border/60 bg-muted/40 text-muted-foreground/35'
                 )}
                 role='img'
-                aria-label={label}
+                aria-label={label + ' · ' + t(active ? 'channels.endpoints.detect.configured' : 'channels.endpoints.detect.notConfigured')}
                 data-testid={`endpoint-protocol-${protocol}`}
               >
                 <Icon size={14} />
@@ -666,94 +638,6 @@ const EndpointProtocolsCell = memo(({ channel }: { channel: Channel }) => {
 });
 
 EndpointProtocolsCell.displayName = 'EndpointProtocolsCell';
-
-const OrderingWeightCell = memo(({ row }: { row: Row<Channel> }) => {
-  const channel = row.original;
-  const initialWeight = row.getValue('orderingWeight') as number | null;
-  const [isEditing, setIsEditing] = useState(false);
-  const [weight, setWeight] = useState<string>(initialWeight?.toString() || '1');
-  const updateChannel = useUpdateChannel();
-  const { channelPermissions } = usePermissions();
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    if (isEditing && inputRef.current) {
-      inputRef.current.focus();
-      inputRef.current.select();
-    }
-  }, [isEditing]);
-
-  const handleDoubleClick = useCallback(() => {
-    setIsEditing(true);
-    setWeight(initialWeight?.toString() || '1');
-  }, [initialWeight]);
-
-  const handleSave = useCallback(async () => {
-    const weightValue = clampWeight(Number(weight));
-    if (weightValue === initialWeight) {
-      setIsEditing(false);
-      return;
-    }
-
-    try {
-      await updateChannel.mutateAsync({
-        id: channel.id,
-        input: { orderingWeight: weightValue },
-      });
-      setIsEditing(false);
-    } catch (_error) {
-      // Error handled by mutation hook
-    }
-  }, [channel.id, weight, initialWeight, updateChannel]);
-
-  const handleKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === 'Enter') {
-        handleSave();
-      } else if (e.key === 'Escape') {
-        setIsEditing(false);
-        setWeight(initialWeight?.toString() || '1');
-      }
-    },
-    [handleSave, initialWeight]
-  );
-
-  if (!channelPermissions.canWrite) {
-    return <span className={cn('font-mono text-sm', initialWeight == null && 'text-muted-foreground')}>{initialWeight ?? '-'}</span>;
-  }
-
-  if (isEditing) {
-    return (
-      <div className='flex justify-center px-2'>
-        <Input
-          ref={inputRef}
-          type='number'
-          inputMode='decimal'
-          step='any'
-          min={MIN_WEIGHT}
-          max={MAX_WEIGHT}
-          value={weight}
-          onChange={(e) => setWeight(e.target.value)}
-          onBlur={handleSave}
-          onKeyDown={handleKeyDown}
-          className='h-7 w-20 text-center font-mono text-sm'
-          disabled={updateChannel.isPending}
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className='flex items-center justify-center gap-2 group cursor-pointer' onDoubleClick={handleDoubleClick}>
-      <span className={cn('font-mono text-sm', initialWeight == null && 'text-muted-foreground')}>
-        {initialWeight ?? '-'}
-      </span>
-      {updateChannel.isPending && <IconLoader2 className='h-3 w-3 animate-spin text-muted-foreground' />}
-    </div>
-  );
-});
-
-OrderingWeightCell.displayName = 'OrderingWeightCell';
 
 const CreatedAtCell = memo(({ row }: { row: Row<Channel> }) => {
   const raw = row.getValue('createdAt') as unknown;
@@ -787,16 +671,6 @@ export const createColumns = (
   globalDefaultMode?: QuotaRoutingMode
 ): ColumnDef<Channel>[] => {
   return [
-    {
-      id: 'expand',
-      header: () => null,
-      meta: {
-        className: 'w-8 min-w-8 text-center',
-      },
-      cell: ExpandCell,
-      enableSorting: false,
-      enableHiding: false,
-    },
     ...(canWrite
       ? [
           {
@@ -816,7 +690,7 @@ export const createColumns = (
                 <Checkbox
                   checked={row.getIsSelected()}
                   onCheckedChange={(value) => row.toggleSelected(!!value)}
-                  aria-label={t('common.columns.selectRow')}
+                  aria-label={t('common.columns.selectRow') + ' · ' + row.original.name}
                   className='size-6'
                 />
               </div>
@@ -832,7 +706,7 @@ export const createColumns = (
     {
       accessorKey: 'name',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('common.columns.name')} />,
-      cell: ({ row }: { row: Row<Channel> }) => <NameCell row={row} globalDefaultMode={globalDefaultMode} />,
+      cell: ({ row }) => <NameCell row={row} globalDefaultMode={globalDefaultMode} />,
       meta: {
         className: 'w-[13%] min-w-40 text-left',
       },
@@ -915,6 +789,23 @@ export const createColumns = (
       enableHiding: true,
     },
     {
+      id: 'tools',
+      accessorFn: (row) => row.id,
+      header: () => t('channels.columns.tools'),
+      cell: ({ row }) => <ChannelToolsCell channel={row.original} />,
+      meta: { className: 'min-w-32 text-center' },
+      enableSorting: false,
+      enableHiding: true,
+    },
+    {
+      accessorKey: 'remark',
+      header: () => t('channels.columns.remark'),
+      cell: ({ row }) => <ChannelInlineCell channel={row.original} field='remark' />,
+      meta: { className: 'min-w-36 text-left' },
+      enableSorting: false,
+      enableHiding: true,
+    },
+    {
       id: 'proxy',
       accessorFn: (row) => row.settings?.proxy?.url ?? row.settings?.proxy?.type ?? '',
       header: ({ column }) => <DataTableColumnHeader column={column} title={t('channels.columns.proxy')} className='justify-center' />,
@@ -938,7 +829,7 @@ export const createColumns = (
           );
         }
 
-        const probePoints = (row.original as any).probePoints || [];
+        const probePoints = (row.original as Channel & { probePoints?: ChannelProbePoint[] }).probePoints ?? [];
         const limiterStats = row.original.liveLimiterStats;
         return (
           <div className='flex flex-col items-center gap-1'>
@@ -958,7 +849,7 @@ export const createColumns = (
       header: ({ column }) => (
         <DataTableColumnHeader column={column} title={t('channels.columns.orderingWeight')} className='justify-center' />
       ),
-      cell: OrderingWeightCell,
+      cell: ({ row }) => <ChannelInlineCell channel={row.original} field='orderingWeight' />,
       meta: {
         className: 'w-28 min-w-28 text-center',
       },

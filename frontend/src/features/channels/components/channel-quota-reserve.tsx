@@ -15,6 +15,7 @@ export function ChannelQuotaReserveFields({ value, onChange }: { value: QuotaRes
   const { t } = useTranslation();
   const key = 'channels.dialogs.fields.quotaReserve';
   const retained = value && (value.allowSearch || value.allowImage || value.allowMemory);
+  const empty = value != null && value.fiveHourPercent == null && value.sevenDayPercent == null;
   return (
     <div className='space-y-3 border-t pt-4' data-testid='channel-quota-reserve'>
       <div className='flex flex-wrap items-center gap-2'>
@@ -42,6 +43,7 @@ export function ChannelQuotaReserveFields({ value, onChange }: { value: QuotaRes
               </div>
             ))}
           </div>
+          {empty && <p id='quota-reserve-error' role='alert' className='text-destructive text-sm'>{t(`${key}.empty`)}</p>}
           <div className='space-y-1.5'>
             <Label htmlFor='quota-reserve-action' className='text-sm'>{t(`${key}.action`)}</Label>
             <Select value={retained ? 'tools' : 'pause'} onValueChange={(mode) => onChange({ ...value, allowSearch: mode === 'tools', allowImage: mode === 'tools', allowMemory: mode === 'tools' })}>

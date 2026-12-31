@@ -103,10 +103,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       {
         requiresRetryEnabled: true,
         destination: 'retry',
-        element: '#retry-max-retries',
+        element: '#max-single-channel-retries',
         popover: {
-          title: t('system.onboarding.steps.retryMaxRetries.title'),
-          description: t('system.onboarding.steps.retryMaxRetries.description'),
+          title: t('system.onboarding.steps.retrySingleChannel.title'),
+          description: t('system.onboarding.steps.retrySingleChannel.description'),
           side: 'right',
           align: 'start',
         },
@@ -114,10 +114,10 @@ export function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
       {
         requiresRetryEnabled: true,
         destination: 'retry',
-        element: '#max-single-channel-retries',
+        element: '#retry-max-retries',
         popover: {
-          title: t('system.onboarding.steps.retrySingleChannel.title'),
-          description: t('system.onboarding.steps.retrySingleChannel.description'),
+          title: t('system.onboarding.steps.retryMaxRetries.title'),
+          description: t('system.onboarding.steps.retryMaxRetries.description'),
           side: 'right',
           align: 'start',
         },
