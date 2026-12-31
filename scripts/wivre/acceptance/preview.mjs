@@ -26,10 +26,10 @@ const browser = await chromium.launch({
 })
 const results = []
 try {
-  for (const width of [1440, 320, 820, 390]) {
-    const colorScheme = width === 1440 || width === 390 ? 'dark' : 'light'
+  for (const [width, height] of [[1440, 942], [320, 568], [820, 942], [390, 812], [1024, 768], [1366, 720]]) {
+    const colorScheme = [1440, 390, 1366].includes(width) ? 'dark' : 'light'
     const page = await browser.newPage({
-      locale: 'zh-CN', viewport: { width, height: width < 500 ? 812 : 942 },
+      locale: 'zh-CN', viewport: { width, height },
       colorScheme, reducedMotion: 'reduce', offline: true, hasTouch: width < 900,
     })
     page.setDefaultTimeout(8000)
@@ -60,6 +60,7 @@ try {
       await expect(page.locator('#overview h1')).toBeInViewport()
     } else {
       await expect(page.locator('nav a[href="#traffic"]')).toBeVisible()
+      await expect(page.locator('nav a').last()).toBeInViewport({ ratio: 1 })
     }
     const files = page.locator('.files a.file')
     await expect(files).toHaveCount(17)
@@ -221,7 +222,7 @@ try {
     await expect(delays).toHaveText(readings(5000))
     await bounds()
     assert.deepEqual(errors, [])
-    results.push({ width, colorScheme, images: count, files: destinations.length, comparisons: cases.length, measures: measures.length })
+    results.push({ width, height, colorScheme, images: count, files: destinations.length, comparisons: cases.length, measures: measures.length })
     await page.close()
   }
   await writeFile(join(evidence, 'report-coverage.json'), JSON.stringify(results))
