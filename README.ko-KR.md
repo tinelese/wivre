@@ -108,6 +108,7 @@ wivre serve
 
 <p align="center">
   채널은 공급자 계정과 해당 계정에서 사용할 수 있는 모델을 연결합니다. 공급자 인증 정보는 채널에만 보관하세요.<br>
+  초록색 체크 표시 두 개는 모의 공급자에서 이미지 생성과 편집이 모두 성공했다는 뜻입니다.<br>
   <a href="docs/assets/showcase-ko-channels-light.png">밝은 테마 원본 보기</a> · <a href="docs/assets/showcase-ko-channels-dark.png">어두운 테마 원본 보기</a>
 </p>
 

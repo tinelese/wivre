@@ -108,6 +108,7 @@ wivre serve
 
 <p align="center">
   渠道把供应商账号和该账号可用的模型关联起来。请把供应商凭据留在渠道中。<br>
+  两个绿色对勾表示模拟供应商已成功完成图像生成和编辑。<br>
   <a href="docs/assets/showcase-zh-channels-light.png">查看浅色原图</a> · <a href="docs/assets/showcase-zh-channels-dark.png">查看深色原图</a>
 </p>
 

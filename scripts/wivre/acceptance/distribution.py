@@ -79,6 +79,9 @@ def check_notes():
         require(public == render_notes(data, sha, True, public), "Notes are not idempotent")
         require(public.endswith("Additional release notes\n") and "awaiting public access" not in public, "Lost notes")
         for body in (draft, public):
+            pages = re.findall(re.escape(f"{BASE}/blob/{TAG}/") + r"(README[^/)]*\.md)\)", body)
+            require(len(pages) == 8 and set(pages) == {p.name for p in Path(".").glob("README*.md")
+                                                       if p.name != "README.en-US.md"}, "Incomplete README switch")
             links = re.findall(re.escape(f"{BASE}/releases/download/{TAG}/") + r"([^)]+)", body)
             require({unquote(name) for name in links} == asset_names(), "Unlinked download")
             require("release-unsigned" not in body and "recovery/" not in body, "Wrong distribution")

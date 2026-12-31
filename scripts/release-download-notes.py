@@ -15,8 +15,12 @@ from urllib.parse import quote
 
 START = "<!-- wivre-downloads -->"
 END = "<!-- /wivre-downloads -->"
-LANGUAGES = (("en", "English"), ("zh", "简体中文"), ("ja", "日本語"), ("ko", "한국어"),
-             ("es", "Español"), ("zh-TW", "繁體中文"), ("fr", "Français"), ("ru", "Русский"))
+LANGUAGES = (
+    ("en", "English", "README.md"), ("zh", "简体中文", "README.zh-CN.md"),
+    ("ja", "日本語", "README.ja-JP.md"), ("ko", "한국어", "README.ko-KR.md"),
+    ("es", "Español", "README.es-ES.md"), ("zh-TW", "繁體中文", "README.zh-TW.md"),
+    ("fr", "Français", "README.fr-FR.md"), ("ru", "Русский", "README.ru-RU.md"),
+)
 
 
 def download_section(repo, tag, names, public_image=False, digest=None):
@@ -41,7 +45,14 @@ def download_section(repo, tag, names, public_image=False, digest=None):
     def row(platform, links):
         return f"| **{platform}** | {links} |" if links else ""
 
-    heading = " · ".join(f"[{label}]({source}/docs/{lang}/index.md)" for lang, label in LANGUAGES)
+    # Earlier tags shipped translated chapters without all eight landing pages.
+    beta = re.fullmatch(r"v1\.0\.0-beta(\d+)", tag)
+    legacy = beta and int(beta[1]) < 28
+    pages = []
+    for lang, label, page in LANGUAGES:
+        path = f"docs/{lang}/index.md" if legacy else page
+        pages.append(f"[{label}]({source}/{path})")
+    heading = " · ".join(pages)
     desktop = f"wivre-desktop-{version}"
     rows = [
         row("Windows x64", items(link("Installer", f"wivre-desktop-setup-{version}-amd64.exe"),
@@ -71,7 +82,8 @@ def download_section(repo, tag, names, public_image=False, digest=None):
         raise ValueError("Unlisted assets: " + ", ".join(sorted(names - linked)))
     body = [
         "**One gateway on desktop, mobile and the command line.** Run it locally or deploy it on a server. "
-        f"[What changed]({source}/CHANGELOG.md) · [Verification scope]({source}/WIVRE-STATUS.md)",
+        f"[Guides]({source}/docs/index.md) · [What changed]({source}/CHANGELOG.md) · "
+        f"[Verification scope]({source}/WIVRE-STATUS.md)",
         heading,
         "## Downloads",
         "| Platform | Package |\n|---|---|\n" + "\n".join(available),

@@ -108,6 +108,7 @@ Abre **Providers**, añade una cuenta y elige un método de autenticación compa
 
 <p align="center">
   El canal vincula la cuenta del proveedor con los modelos que tiene disponibles. Guarda las credenciales del proveedor solo en el canal.<br>
+  Las dos marcas verdes indican que el proveedor simulado pudo generar y editar una imagen.<br>
   <a href="docs/assets/showcase-es-channels-light.png">Ver original en modo claro</a> · <a href="docs/assets/showcase-es-channels-dark.png">Ver original en modo oscuro</a>
 </p>
 

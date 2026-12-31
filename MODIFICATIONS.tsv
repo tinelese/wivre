@@ -231,10 +231,15 @@ edited	deploy/upgrade.sh	deploy/upgrade.sh
 added	-	deploy/wivre-loopback.service
 added	-	deploy/wivre.service
 edited	docker-compose.yml	docker-compose.yml
+added	-	docs/assets/channel-tool-observations.png
 added	-	docs/assets/gateway-overview-dark.png
 added	-	docs/assets/gateway-overview-light.png
 added	-	docs/assets/gateway-usage-dark.png
 added	-	docs/assets/gateway-usage-light.png
+added	-	docs/assets/installer-browse.png
+added	-	docs/assets/installer-progress.png
+added	-	docs/assets/installer-surface-Goldenrod.png
+added	-	docs/assets/installer-surface-SteelBlue.png
 added	-	docs/assets/readme-compose.svg
 added	-	docs/assets/readme-render.svg
 added	-	docs/assets/showcase-en-channels-dark.png

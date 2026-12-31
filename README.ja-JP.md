@@ -108,6 +108,7 @@ wivre serve
 
 <p align="center">
   チャネルは、プロバイダーのアカウントと、そのアカウントで利用できるモデルを結び付けます。プロバイダーの認証情報はチャネルにだけ保存してください。<br>
+  緑色のチェックマークは、テスト用のプロバイダーで画像の生成と編集に成功したことを示します。<br>
   <a href="docs/assets/showcase-ja-channels-light.png">原寸表示 · ライト</a> · <a href="docs/assets/showcase-ja-channels-dark.png">原寸表示 · ダーク</a>
 </p>
 

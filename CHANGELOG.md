@@ -4,10 +4,10 @@
 
 ## 1.0.0-beta28
 
-- The channel editor searches providers and shows saved keys with their values masked. New keys append by default. Replacement requires confirmation, and saved changes are checked for conflicting edits. Edit weights and remarks directly in the channel list.
+- The channel editor searches providers and shows saved keys with their values masked. New keys append by default. Replacement requires confirmation, and saved changes are checked for conflicting edits. Edit weights and remarks directly in the channel list. Drag columns or use the arrow buttons to save a preferred order.
 - **Endpoints** shows protocols. Standalone search and image tools have separate states based on recent calls. Checking the history sends no extra provider requests.
 - Routing now checks availability before tier and association priority. Weights apply within a group according to the selected strategy. Round robin ignores weights. [See the selection order](docs/en/gateway.md).
-- Codex and Claude Code quota reserves verify each configured window before forwarding a covered request. Missing current usage pauses that route. In-flight calls and reporting delays can still reduce the balance.
+- Codex and Claude Code quota reserves verify each configured window before forwarding a covered request. A request that waited for a slot must pass the check again. Missing current usage pauses that route. In-flight calls and reporting delays can still reduce the balance.
 - Gateway usage shares one date range across totals, trends and rankings. Expand request statuses and switch measures without losing the current view. Partial prices are labeled.
 - The Windows installer uses the native folder picker, clips the background separately and respects system transparency, contrast and motion settings.
 - [Eight complete READMEs](docs/index.md) include light and dark screenshots, a Docker Compose configuration and a Render deployment option. Render generates a private code for creating the first owner.

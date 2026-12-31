@@ -4,11 +4,13 @@
 
 ## Beta 28
 
-[Channel and usage walkthrough](docs/en/gateway.md) · [Screenshot run](https://github.com/tinelese/wivre/actions/runs/52978488727) · [Earlier Beta 27](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta27)
+[Channel and usage walkthrough](docs/en/gateway.md) · [Screenshot run](https://github.com/tinelese/wivre/actions/runs/52994256109) · [Earlier Beta 27](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta27)
 
-The browser examples use a disposable gateway, three requests to a loopback provider, two usage records and one priced record. The console offers English and Simplified Chinese. Examples in other languages use localized project and channel names with real console labels. Tool states report recent standalone calls. A channel without matching history remains unverified.
+The overview and usage pages show three requests to a loopback provider. Two returned usage, for a total of 120 tokens. Only one has a known price. The channel screenshots use separate image generation and editing calls with a test image. The console offers English and Simplified Chinese. Examples in other languages use localized project and channel names with real console labels. Tool states report recent standalone calls. A channel without matching history remains unverified.
 
-Quota checks use provider-shaped test responses. Concurrent requests, tool exceptions and delays in reporting can consume reserved capacity. The optional setup code is exercised with a local PostgreSQL container. The Render button opens a deployment for review. No hosted Render service or database is provisioned by the test.
+Quota checks use simulated provider responses, including a change in remaining capacity while a request waits for a slot. Concurrent requests, tool exceptions and delays in reporting can consume reserved capacity. The optional setup code is exercised with a local PostgreSQL container. The Render button opens a deployment for review. No hosted Render service or database is provisioned by the test.
+
+The [Windows installer preview](https://github.com/tinelese/wivre/actions/runs/52994400595) checks the native folder picker and compares all four corners over two background colors. The Windows Server desktop showed transmission without blur. A separate test renders known stripes through the same Composition clip and Gaussian effect. A physical Windows 11 desktop remains unverified.
 
 Use the release notes and checksums for the published commit. Run links below describe what each workflow is designed to check. A run applies to its own revision.
 
