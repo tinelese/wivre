@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"github.com/tinelese/wivre/internal/build"
+	"github.com/tinelese/wivre/internal/pkg/xfile"
 	"github.com/tinelese/wivre/internal/server/plugin"
 )
 
@@ -58,7 +59,7 @@ func run(args []string) error {
 		if err := os.Mkdir(args[1], 0700); err != nil {
 			return err
 		}
-		if err := writeMode(filepath.Join(args[1], "registry.key"), []byte(base64.RawStdEncoding.EncodeToString(private)+"\n"), 0600); err != nil {
+		if err := xfile.WritePrivate(filepath.Join(args[1], "registry.key"), []byte(base64.RawStdEncoding.EncodeToString(private)+"\n")); err != nil {
 			return err
 		}
 		return writeNew(filepath.Join(args[1], "registry.pub"), []byte(base64.RawStdEncoding.EncodeToString(public)+"\n"))
@@ -133,10 +134,7 @@ func run(args []string) error {
 }
 
 func writeNew(path string, b []byte) error {
-	return writeMode(path, b, 0644)
-}
-func writeMode(path string, b []byte, mode fs.FileMode) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, mode)
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
 		return err
 	}
@@ -271,14 +269,7 @@ func publish(out, base, keyFile string, paths []string) error {
 		return errors.New("catalog limit exceeded")
 	}
 	body = append(body, '\n')
-	meta, err := os.Lstat(keyFile)
-	if err != nil {
-		return err
-	}
-	if meta.Mode().Perm()&0077 != 0 || !meta.Mode().IsRegular() || meta.Size() > 256 {
-		return errors.New("use an owner-only signing key file")
-	}
-	raw, err := os.ReadFile(keyFile)
+	raw, err := xfile.ReadPrivate(keyFile, 256)
 	if err != nil {
 		return err
 	}

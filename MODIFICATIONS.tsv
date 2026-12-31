@@ -1580,6 +1580,11 @@ edited	internal/pkg/xcache/live/cache_test.go	internal/pkg/xcache/live/cache_tes
 edited	internal/pkg/xcache/live/indexed.go	internal/pkg/xcache/live/indexed.go
 edited	internal/pkg/xcache/live/indexed_test.go	internal/pkg/xcache/live/indexed_test.go
 edited	internal/pkg/xfile/path_test.go	internal/pkg/xfile/path_test.go
+added	-	internal/pkg/xfile/private.go
+added	-	internal/pkg/xfile/private_test.go
+added	-	internal/pkg/xfile/private_unix.go
+added	-	internal/pkg/xfile/private_windows.go
+added	-	internal/pkg/xfile/private_windows_test.go
 edited	internal/pkg/xjson/constants.go	internal/pkg/xjson/constants.go
 edited	internal/pkg/xjson/json.go	internal/pkg/xjson/json.go
 edited	internal/pkg/xtest/cmp.go	internal/pkg/xtest/cmp.go
