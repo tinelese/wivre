@@ -121,6 +121,16 @@ func (c *commandLine) execute(ctx context.Context, args []string) error {
 		flags.StringVar(&opt.root, "url", "", "gateway root (including any base path)")
 		flags.DurationVar(&opt.timeout, "timeout", timeout, "request timeout")
 	}
+	// flag otherwise consumes a following switch as a string value. In
+	// particular, "ask --model --help" must never send a billable prompt.
+	for i, arg := range args {
+		switch arg {
+		case "--model", "-model", "--config", "-config":
+			if i+1 == len(args) || strings.HasPrefix(args[i+1], "-") {
+				return usageError("missing value for " + arg + " (use = for values beginning with a dash)")
+			}
+		}
+	}
 	if err := flags.Parse(args); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			return c.commandHelp(cmd)
@@ -174,7 +184,7 @@ func (c *commandLine) execute(ctx context.Context, args []string) error {
 		if opt.timeout <= 0 || opt.timeout > time.Hour {
 			return usageError("--timeout must be positive and at most 1h")
 		}
-		if cmd == "ask" && strings.TrimSpace(opt.model) == "" {
+		if cmd == "ask" && (strings.TrimSpace(opt.model) == "" || strings.TrimSpace(opt.model) != opt.model || strings.ContainsAny(opt.model, "\r\n\x00\t")) {
 			return usageError("provide --model and send the prompt on standard input")
 		}
 		return c.query(ctx, cmd, opt)

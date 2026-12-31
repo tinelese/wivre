@@ -53,7 +53,7 @@ def build(work, target, version, commit, console):
     date = command("git", "log", "-1", "--format=%cI")
     flags = f"-s -w -X github.com/tinelese/wivre/internal/build.Commit={commit} -X github.com/tinelese/wivre/internal/build.BuildTime={date}"
     check("go", "test", "-mod=readonly", "-tags=nomsgpack", "-count=1", "-timeout", "10m",
-          "./cmd/wivre", "./cmd/wivre-plugin", "./internal/release")
+          "./cmd/wivre", "./cmd/wivre-plugin", "./internal/pkg/xfile", "./internal/release")
     for app in ("wivre", "wivre-plugin"):
         binary = work / (app + ext)
         check("go", "build", "-mod=readonly", "-buildvcs=true", "-trimpath", "-tags=nomsgpack",
@@ -64,7 +64,9 @@ def build(work, target, version, commit, console):
         binary.chmod(0o755)
     files = ["LICENSE", "NOTICE", "MODIFICATIONS.md", "MODIFICATIONS.tsv", "BUILDING.md",
              "frontend/NOTICE", "frontend/THIRD-PARTY-NOTICES.md", "llm/LICENSE", "llm/COPYING",
-             "llm/bedrock/NOTICE", "config.example.yml", "scripts/wivre/storage-copy.py"]
+             "llm/bedrock/NOTICE", "config.example.yml"]
+    if target.startswith("linux-"):
+        files.append("scripts/wivre/storage-copy.py")
     for file in files:
         dest = work / file
         dest.parent.mkdir(parents=True, exist_ok=True)
@@ -136,6 +138,12 @@ def exercise(archive, ext, sums, test):
     package_path = test / "example.axplugin"
     check(tool, "pack", source, package_path)
     check(tool, "verify", package_path, digest(package_path))
+    keys = test / "publisher"
+    check(tool, "keygen", keys)
+    check(tool, "publish", test / "registry", "https://example.invalid/catalog",
+          keys / "registry.key", package_path)
+    assert (test / "registry/registry.pub").read_bytes() == (keys / "registry.pub").read_bytes()
+    assert not (test / "registry/registry.key").exists()
     print("PASS", archive.name, digest(archive))
 
 

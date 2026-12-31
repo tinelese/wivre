@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -40,7 +41,9 @@ func TestLocalRelease(t *testing.T) {
 	keyFile := filepath.Join(keys, "registry.key")
 	mode, err := os.Stat(keyFile)
 	require.NoError(t, err)
-	require.Equal(t, os.FileMode(0600), mode.Mode().Perm())
+	if runtime.GOOS != "windows" {
+		require.Equal(t, os.FileMode(0600), mode.Mode().Perm())
+	}
 	args := []string{"publish", catalog, "https://registry.example.org/apps", keyFile, packaged}
 	require.Error(t, run(append(args, packaged)))
 	require.Error(t, run([]string{"publish", catalog, "http://example.org", keyFile, packaged}))

@@ -255,6 +255,9 @@ func TestCLIQueries(t *testing.T) {
 	for _, input := range []string{"", "  \t\n", "\xff", strings.Repeat("x", maxPromptBytes+1)} {
 		callCLI(t, 2, input, "ask", "--model", "test-A")
 	}
+	for _, arg := range []string{"--json", "--help", "-h"} {
+		callCLI(t, 2, prompt, "ask", "--model", arg)
+	}
 	if answers.Load() != 2 {
 		t.Error("unexpected chat call count")
 	}
@@ -307,5 +310,28 @@ func TestCLIRejectsRedirectsAndInvalidReplies(t *testing.T) {
 	c := gatewayClient{client: srv.Client(), root: srv.URL}
 	if err := c.request(cancelled, "/never", "", nil, &struct{}{}); err != context.Canceled {
 		t.Error("did not preserve cancellation")
+	}
+}
+
+func TestConfigurationValidatesIPRulesBeforeSignalling(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("config.yaml", []byte("server:\n  trusted_proxies: [not-an-address]\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if out, _ := callCLI(t, 0, "", "init", "--config", "config.yml"); !strings.Contains(out, "wivre serve --config config.yml") {
+		t.Fatal("explicit config path was lost")
+	}
+	if _, diag := callCLI(t, 1, "", "config", "validate", "--config", "config.yaml"); !strings.Contains(diag, "trusted_proxies") {
+		t.Error("invalid proxy accepted")
+	}
+	callCLI(t, 0, "", "config", "validate", "--config", "config.yml")
+	if err := os.WriteFile("config.yaml", []byte("server:\n  pid_file: test.pid\n  ip_access_control:\n    enabled: true\n    allowed_ips: [invalid-rule]\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"config", "validate"}, {"reload"}} {
+		_, diag := callCLI(t, 1, "", append(args, "--config", "config.yaml")...)
+		if !strings.Contains(diag, "ip_access_control") || strings.Contains(diag, "invalid-rule") {
+			t.Fatal("invalid rule handling")
+		}
 	}
 }

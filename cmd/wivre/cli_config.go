@@ -3,7 +3,7 @@ package main
 import (
 	"errors"
 	"fmt"
-	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"slices"
@@ -13,11 +13,14 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/tinelese/wivre/conf"
+	"github.com/tinelese/wivre/internal/pkg/xfile"
+	"github.com/tinelese/wivre/internal/server"
 	"github.com/tinelese/wivre/internal/server/db"
 )
 
 const starter = `# Wivre · local gateway
-# Paths are relative to the working directory. WIVRE_* variables override this file.
+# Paths are relative to the working directory.
+# Environment overrides apply in order of precedence: WIVRE_*, then legacy AXONHUB_*.
 server:
   host: 127.0.0.1
   port: 8090
@@ -27,7 +30,8 @@ db:
 `
 
 func (c commandLine) initConfig(name string) error {
-	if name == "" {
+	explicit := name != ""
+	if !explicit {
 		// Viper may choose config.json or config.toml before config.yml.
 		for _, ext := range viper.SupportedExts {
 			if _, err := os.Lstat("config." + ext); err == nil {
@@ -43,20 +47,20 @@ func (c commandLine) initConfig(name string) error {
 	default:
 		return usageError("use a .yaml or .yml configuration file")
 	}
-	f, err := os.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
-	if err != nil {
+	if err := xfile.WritePrivate(name, []byte(starter)); err != nil {
 		return fmt.Errorf("create configuration: %w", err)
 	}
-	_, writeErr := io.WriteString(f, starter)
-	if err = errors.Join(writeErr, f.Close()); err != nil {
-		return fmt.Errorf("write configuration: %w", err)
-	}
 	command := "wivre serve"
-	if name != "config.yml" {
-		command += " --config FILE    (replace FILE with the path above)"
+	if explicit {
+		command += " --config "
+		if strings.Trim(name, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-/") == "" && !strings.HasPrefix(name, "-") {
+			command += name
+		} else {
+			command += "FILE    (replace FILE with the path above)"
+		}
 	}
 	return c.output(map[string]string{"file": name, "host": "127.0.0.1", "port": "8090"},
-		fmt.Sprintf("Wivre  ·  Created %s\n\n  1  %s\n  2  Open http://127.0.0.1:8090/ to set up the owner.\n\nWIVRE_* variables override this file.", terminalText(name), command))
+		fmt.Sprintf("Wivre  ·  Created %s\n\n  1  %s\n  2  Open http://127.0.0.1:8090/ to set up the owner.\n\nWIVRE_* and legacy AXONHUB_* variables can override this file.", terminalText(name), command))
 }
 
 func inspectConfig(path string) (conf.Config, string, error) {
@@ -75,6 +79,17 @@ func validateConfig(cfg conf.Config) error {
 	var issues []string
 	if cfg.APIServer.Port < 1 || cfg.APIServer.Port > 65535 {
 		issues = append(issues, "server.port must be between 1 and 65535")
+	}
+	if _, err := server.NewIPAccessControlRuntime(cfg.APIServer); err != nil {
+		issues = append(issues, "invalid server.ip_access_control rules")
+	}
+	for _, host := range cfg.APIServer.TrustedProxies {
+		if net.ParseIP(host) == nil {
+			if _, _, err := net.ParseCIDR(host); err != nil {
+				issues = append(issues, "invalid server.trusted_proxies address or CIDR")
+				break
+			}
+		}
 	}
 	if !db.SupportedDialect(cfg.DB.Dialect) {
 		issues = append(issues, "unsupported db.dialect")
@@ -164,6 +179,9 @@ func (c commandLine) configuration(cmd, key string, opt cliOptions) error {
 	case "reload":
 		if file == "" || cfg.APIServer.PidFile == "" {
 			return errors.New("reload requires a configuration file and server.pid_file")
+		}
+		if _, err := server.NewIPAccessControlRuntime(cfg.APIServer); err != nil {
+			return errors.New("invalid server.ip_access_control rules")
 		}
 		if err := reloadRunningServer(expandHome(cfg.APIServer.PidFile)); err != nil {
 			return err
