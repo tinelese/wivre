@@ -162,6 +162,12 @@ func openDB(dialectName, dsn string, maxOpen, maxIdle int, maxLifetime, maxIdleT
 	return ed, sqlDB, nil
 }
 
+// SupportedDialect checks the configured driver without opening a database.
+func SupportedDialect(name string) bool {
+	_, err := driverName(name)
+	return err == nil
+}
+
 func driverName(dialectName string) (string, error) {
 	switch dialectName {
 	case "postgres", "pgx", "postgresdb", "pg", "postgresql":

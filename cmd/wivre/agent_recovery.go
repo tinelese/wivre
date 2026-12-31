@@ -20,24 +20,18 @@ import (
 	"github.com/tinelese/wivre/internal/server/orchestrator"
 )
 
-func handleAgentRecovery() {
-	if err := runAgentRecovery(os.Args[2:]); err != nil {
-		fmt.Fprintln(os.Stderr, "Agent message recovery:", err)
-		os.Exit(1)
-	}
-}
-
 func runAgentRecovery(args []string) error {
 	flags := flag.NewFlagSet("agent-recovery", flag.ContinueOnError)
+	flags.SetOutput(io.Discard)
 	database := flags.String("database", "", "existing local SQLite database (use the native binary on its host OS)")
 	bundlePath := flags.String("file", "", "installation-encrypted recovery bundle")
 	apply := flags.Bool("apply", false, "apply the validated changes; default is read-only validation")
 	remove := flags.Bool("remove", false, "remove only the exact records in this bundle for rollback")
 	if err := flags.Parse(args); err != nil {
-		return err
+		return usageError("invalid recovery option (see wivre help agent-recovery)")
 	}
 	if *database == "" || *bundlePath == "" || flags.NArg() != 0 {
-		return errors.New("usage: wivre agent-recovery --database wivre.db --file recovery.json [--apply] [--remove]")
+		return usageError("usage: wivre agent-recovery --database wivre.db --file recovery.json [--apply] [--remove]")
 	}
 	path, err := filepath.Abs(*database)
 	if err != nil {

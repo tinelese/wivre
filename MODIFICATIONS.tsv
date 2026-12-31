@@ -158,12 +158,16 @@ added	-	cmd/wivre-plugin/main.go
 added	-	cmd/wivre-plugin/main_test.go
 moved and edited	cmd/axonhub/agent_recovery.go	cmd/wivre/agent_recovery.go
 moved and edited	cmd/axonhub/agent_recovery_test.go	cmd/wivre/agent_recovery_test.go
+added	-	cmd/wivre/cli.go
+added	-	cmd/wivre/cli_config.go
+added	-	cmd/wivre/cli_gateway.go
+added	-	cmd/wivre/cli_test.go
 moved and edited	cmd/axonhub/config_reload_unix.go	cmd/wivre/config_reload_unix.go
 moved and edited	cmd/axonhub/config_reload_unix_test.go	cmd/wivre/config_reload_unix_test.go
 moved and edited	cmd/axonhub/config_reload_windows.go	cmd/wivre/config_reload_windows.go
 moved	cmd/axonhub/fx_logger_test.go	cmd/wivre/fx_logger_test.go
 moved and edited	cmd/axonhub/main.go	cmd/wivre/main.go
-moved	cmd/axonhub/reload_unix.go	cmd/wivre/reload_unix.go
+moved and edited	cmd/axonhub/reload_unix.go	cmd/wivre/reload_unix.go
 moved	cmd/axonhub/reload_windows.go	cmd/wivre/reload_windows.go
 edited	conf/conf.go	conf/conf.go
 edited	conf/conf_test.go	conf/conf_test.go

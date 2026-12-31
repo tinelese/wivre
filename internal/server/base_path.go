@@ -22,7 +22,7 @@ import (
 
 var mountPathPattern = regexp.MustCompile(`^(/[A-Za-z0-9._~-]+)+$`)
 
-// NormalizeBasePath accepts a URL path such as /axonhub and canonicalizes root
+// NormalizeBasePath accepts a URL path such as /wivre and canonicalizes root
 // and trailing slashes for use in routing and public URLs.
 func NormalizeBasePath(basePath string) (string, error) {
 	basePath = strings.TrimSuffix(basePath, "/")
@@ -30,7 +30,7 @@ func NormalizeBasePath(basePath string) (string, error) {
 		return "", nil
 	}
 	if !mountPathPattern.MatchString(basePath) || path.Clean(basePath) != basePath {
-		return "", fmt.Errorf("invalid server.base_path %q: expected an absolute URL path such as /axonhub", basePath)
+		return "", fmt.Errorf("invalid server.base_path %q: expected an absolute URL path such as /wivre", basePath)
 	}
 	return basePath, nil
 }
