@@ -7,7 +7,8 @@ An actions-only plugin: the global toolbar opens a dialog containing a shared sc
 From the repository root / 在仓库根目录打包：
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/toolbar-notes
+wivre-plugin validate ./plugins/examples/toolbar-notes
+wivre-plugin pack ./plugins/examples/toolbar-notes ./plugins/examples/toolbar-notes.axplugin
 ```
 
 Upload `plugins/examples/toolbar-notes.axplugin` in plugin management and enable it. The puzzle icon appears in the top-right toolbar (or its overflow menu). No permissions need to be granted to read this plugin's own KV.

@@ -60,6 +60,10 @@ Como propietario de una pasarela de prueba, abre **Plugins → Upload package**,
 
 Desactiva la extensión y abre de nuevo el selector. El preajuste debería desaparecer. Los canales creados conservan los valores guardados. Continúa con [Consultar el saldo del proveedor](quota.md), [Hooks, páginas y permisos](sdk.md) o [Firmar y distribuir extensiones](publishing.md).
 
+## Explora los ejemplos
+
+[Diez proyectos](../../plugins/examples/README.md) muestran cómo consultar saldos, interceptar solicitudes, crear páginas, programar tareas y procesar eventos. En el manual sin conexión, extrae `examples.zip` en la carpeta que contiene la portada `index.html`. Prueba primero `temperature-cap` en una pasarela de prueba. El ejemplo `failover-guard` puede desactivar un canal.
+
 ---
 
 ← [Copias de seguridad y recuperación](operations.md)　 · 　[Hooks, páginas y permisos](sdk.md) →

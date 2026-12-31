@@ -1,4 +1,10 @@
-# Notes 示例插件
+# Notes
+
+Save a note, reload and check that it persists. Notes are shared within this installation. The optional `read_channels` grant lets the page list channels. Keep personal data out of shared notes.
+
+[Package and test](../README.md) · [Extension guide](../../../docs/en/extensions.md)
+
+## Notes 示例插件
 
 这个目录是一个可以安装的 UI 插件，对应插件系统当前已经开放的能力：独立页面、`configSchema`、插件 GraphQL，以及本插件自己的 KV。
 
@@ -34,7 +40,8 @@ HTML、CSS、JS 都使用相对路径。不要写 `/assets/...` 这种站点根�
 在仓库根目录执行：
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/notes
+wivre-plugin validate ./plugins/examples/notes
+wivre-plugin pack ./plugins/examples/notes ./plugins/examples/notes.axplugin
 ```
 
 脚本打包 `manifest.json`、`ui/`，以及根目录 `plugin.js` 和它的包内相对 import。这个例子没有后端脚本，所以包里只有页面文件。根目录的 `README.md` 不会进包。默认产物是 `plugins/examples/notes.axplugin`，这个文件已被 Git 忽略。也可以用 `-o` 指定输出路径。

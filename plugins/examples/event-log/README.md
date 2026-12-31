@@ -1,4 +1,10 @@
-# Event Log 示例插件
+# Event Log
+
+Enable the extension, trigger a subscribed event in a disposable gateway and open its page. It keeps the newest records in extension storage, 20 by default.
+
+[Package and test](../README.md) · [Extension guide](../../../docs/en/extensions.md)
+
+## Event Log 示例插件
 
 > 此示例已使用修订后的接口，统一 ctx 在前，请求 hooks 使用显式 enabled 和范围列表，对象返回为 replace、数组为 JSON Patch；参见 [开发指南](../../../docs/zh/development/plugins.md)。pluginApiVersion 保持 1。
 
@@ -35,7 +41,8 @@ ui/log/style.css
 在仓库根目录执行：
 
 ```bash
-go run -C cmd/pack-plugin . ../../plugins/examples/event-log
+wivre-plugin validate ./plugins/examples/event-log
+wivre-plugin pack ./plugins/examples/event-log ./plugins/examples/event-log.axplugin
 ```
 
 默认产物是 `plugins/examples/event-log.axplugin`，这个文件已被 Git 忽略。

@@ -29,7 +29,7 @@ let canWrite = false;
 let busy = false;
 
 if (!axonhub) {
-  status.textContent = "AxonHub bridge did not load";
+  status.textContent = "Wivre could not load the page bridge.";
 } else {
   refreshButton.addEventListener("click", () => {
     refresh().catch(showStatus);

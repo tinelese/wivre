@@ -60,6 +60,10 @@ wivre-plugin verify ./example.provider-1.0.0.axplugin SHA256
 
 확장을 끄고 선택기를 다시 열면 프리셋이 사라집니다. 기존 채널은 저장 당시 값을 유지합니다. 이어서 [공급자 잔여 한도 조회](quota.md), [훅, 페이지 및 권한](sdk.md), [확장 기능 서명 및 배포](publishing.md)를 살펴보세요.
 
+## 예제 살펴보기
+
+[예제 프로젝트 10개](../../plugins/examples/README.md)에서 잔액 조회, 요청 훅, 페이지, 작업, 이벤트 처리를 살펴볼 수 있습니다. 오프라인 설명서는 첫 화면인 `index.html`이 있는 폴더에 `examples.zip`을 푸세요. 테스트 게이트웨이에서 `temperature-cap`부터 시작하세요. `failover-guard`는 조건에 따라 채널을 비활성화합니다.
+
 ---
 
 ← [백업 및 복구](operations.md)　 · 　[훅, 페이지 및 권한](sdk.md) →

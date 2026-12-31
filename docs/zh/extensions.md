@@ -60,6 +60,10 @@ wivre-plugin verify ./example.provider-1.0.0.axplugin SHA256
 
 禁用扩展，重新打开选择器，预设应消失。已有渠道保留保存时的值。接下来可以[查询供应商配额](quota.md)、了解[钩子、页面与权限](sdk.md)，或学习[扩展签名与分发](publishing.md)。
 
+## 试用示例
+
+[十个示例项目](../../plugins/examples/README.md)涵盖余额查询、请求钩子、页面、定时任务和事件处理。离线使用时，把 `examples.zip` 解压到手册首页 `index.html` 所在的目录。建议在测试网关上先试 `temperature-cap`。`failover-guard` 会在达到阈值后禁用渠道。
+
 ---
 
 ← [备份与恢复](operations.md)　 · 　[钩子、页面与权限](sdk.md) →

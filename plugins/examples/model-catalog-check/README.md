@@ -9,14 +9,15 @@ This example checks one catalog provider on a schedule. The task queries the sit
 From the repository root / 在仓库根目录打包：
 
 ```sh
-go run -C cmd/pack-plugin . ../../plugins/examples/model-catalog-check
+wivre-plugin validate ./plugins/examples/model-catalog-check
+wivre-plugin pack ./plugins/examples/model-catalog-check ./plugins/examples/model-catalog-check.axplugin
 ```
 
-1. Upload `plugins/examples/model-catalog-check.axplugin` on an AxonHub version with task GraphQL and UI badges. Enable it with the `read_channels` grant.
+1. Upload `plugins/examples/model-catalog-check.axplugin` in Wivre under **Plugins**. Enable it with the `read_channels` grant.
 2. The provider defaults to `openai`. Open the plugin details and run the `check` task, or leave it scheduled for 08:00 UTC.
 3. Open **Model catalog check** in the top bar or its overflow menu. A successful check displays the counts and sets or clears the badge. A failed upstream fetch keeps the previous result.
 
-1. 在支持任务 GraphQL 和 UI 角标的 AxonHub 上传 `plugins/examples/model-catalog-check.axplugin`，启用并授予 `read_channels`。
+1. 在 Wivre 的「插件」中上传 `plugins/examples/model-catalog-check.axplugin`，启用并授予 `read_channels`。
 2. 默认检查 `openai`，每天 UTC 08:00 运行。也可在插件详情中立即运行 `check` 任务。
 3. 从顶部工具栏或更多菜单打开「模型目录检查」。成功后显示两个计数并更新角标，上游读取失败时保留上次结果。
 
