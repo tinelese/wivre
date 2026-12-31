@@ -28,7 +28,10 @@ def exercise_backup(device):
                 if right > left and bottom > top and 400 < (top + bottom) / 2 < 2070:
                     device.click(nodes, label)
                     return
-            device.shell("input", "swipe", "540", "1820", "540", "670", "410")
+            # Log only positions of synthetic public menu labels on this empty profile.
+            print("settings scroll", label, [(key, n.get("bounds")) for key in ("账号与登录", "导航与工作区", "供应商配额", "备份与恢复", "创建备份")
+                                            for n in device.matches(nodes, key)], flush=True)
+            device.shell("input", "touchscreen", "swipe", "540", "1810", "540", "520", "370")
             time.sleep(1)
         raise RuntimeError("Could not scroll to " + label)
 

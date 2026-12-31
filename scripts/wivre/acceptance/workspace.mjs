@@ -698,6 +698,30 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     await expect(page.getByTestId('settings-find')).toBeVisible();
     await expect(page.getByTestId('system-categories').getByRole('link')).toHaveCount(15);
     await record('settings-hub-mobile', true);
+    // A locator click would first scroll the row automatically. Use a real
+    // touch gesture here to verify that someone can reach the last group.
+    {
+      const touch = await context.newCDPSession(page);
+      const directory = page.locator('.wivre-settings');
+      const backup = directory.locator('[data-value=backup]');
+      const swipe = async (from, to) => {
+        const drag = (type, y) => touch.send('Input.dispatchTouchEvent', {type,
+          touchPoints: y ? [{x: 188, y, id: 1, radiusX: 5, radiusY: 5}] : []});
+        await drag('touchStart', from);
+        for (let n=1; n<=12; n++) {
+          await drag('touchMove', Math.round(from + (to - from)*n/12));
+          await page.waitForTimeout(24);
+        }
+        await drag('touchEnd', 0);
+      };
+      await expect(backup).not.toBeInViewport();
+      await swipe(675, 170);
+      await expect(backup).toBeInViewport({ratio: 0.95});
+      await expect(page.getByTestId('settings-find')).toBeInViewport();
+      await swipe(175, 685);
+      await expect(directory.locator('[data-value=profile]')).toBeInViewport({ratio: 0.95});
+      await touch.detach();
+    }
     await page.locator('[data-value=profile]').click();
     await expect(page.getByTestId('settings-find')).toBeHidden();
     await expect(page.getByTestId('settings-directory')).toBeVisible();

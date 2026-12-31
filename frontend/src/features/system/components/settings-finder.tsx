@@ -33,10 +33,11 @@ export function SettingsFinder({ active }: { active: string }) {
   useLayoutEffect(() => {
     close();
     const tree = list.current;
-    const pane = tree?.closest('.wivre-settings')?.querySelector<HTMLElement>('.wivre-settings-pane');
+    const root = tree?.closest<HTMLElement>('.wivre-settings');
+    const pane = root?.querySelector<HTMLElement>('.wivre-settings-pane');
     const separate = pane && getComputedStyle(pane).overflowY === 'auto';
     if (separate) pane.scrollTo(0, 0);
-    else document.getElementById('content')?.scrollTo(0, 0);
+    else root?.scrollTo(0, 0);
   }, [active, directory]);
 
   return <div className='settings-directory' data-open={browse} onKeyDown={event => {
@@ -46,7 +47,7 @@ export function SettingsFinder({ active }: { active: string }) {
   }}>
     <div data-testid='mobile-settings-quick' className='settings-mobile'>
       {directory ? <h1 className='pt-4 text-2xl'>{t('wivre.settingsHub')}</h1> : <button type='button' ref={toggle} aria-controls={id} aria-expanded={browse} data-testid='settings-directory'
-        onClick={() => { if (browse) close(); else setShowList(true); document.getElementById('content')?.scrollTo(0, 0); }}>
+        onClick={() => { if (browse) close(); else setShowList(true); list.current?.closest('.wivre-settings')?.scrollTo(0, 0); }}>
         <ChevronLeft aria-hidden />{t(browse ? 'wivre.setting.return' : 'wivre.settingsHub')}
       </button>}
     </div>
