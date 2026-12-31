@@ -1420,7 +1420,10 @@ func (svc *ChannelService) UpdateChannel(ctx context.Context, id int, input *ent
 			}
 			if input.Credentials != nil {
 				mut.SetCredentials(credentials)
-				if len(existing.Credentials.VertexServiceAccounts) > 0 || len(credentials.VertexServiceAccounts) > 0 {
+				// Keep disabled entries for retained credentials, including ordinary
+				// keys. Removing a key must remove its disabled record as well.
+				if len(existing.DisabledAPIKeys) > 0 || channelIsAllKeysDisabled(existing) ||
+					len(existing.Credentials.VertexServiceAccounts) > 0 || len(credentials.VertexServiceAccounts) > 0 {
 					refs := credentials.GetAllCredentialRefs()
 					disabledKeys := lo.Filter(existing.DisabledAPIKeys, func(disabled objects.DisabledAPIKey, _ int) bool {
 						return lo.Contains(refs, disabled.Key)

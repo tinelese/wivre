@@ -16,6 +16,13 @@ import (
 // endpoints when the input does not specify them, inherits only Realtime when
 // settings are omitted, and copies current model prices in the same transaction.
 func (svc *ChannelService) DuplicateChannel(ctx context.Context, sourceID int, input ent.CreateChannelInput) (*ent.Channel, error) {
+	return svc.DuplicateChannelAtVersion(ctx, sourceID, input, nil)
+}
+
+// DuplicateChannelAtVersion checks the source in the same transaction that
+// inherits endpoints and prices. A stale editor must not reintroduce keys
+// removed or disabled since its initial read.
+func (svc *ChannelService) DuplicateChannelAtVersion(ctx context.Context, sourceID int, input ent.CreateChannelInput, expectedSourceUpdatedAt *time.Time) (*ent.Channel, error) {
 	var duplicated *ent.Channel
 
 	err := svc.RunInTransaction(ctx, func(ctx context.Context) error {
@@ -24,6 +31,9 @@ func (svc *ChannelService) DuplicateChannel(ctx context.Context, sourceID int, i
 		source, err := db.Channel.Get(ctx, sourceID)
 		if err != nil {
 			return fmt.Errorf("failed to get source channel: %w", err)
+		}
+		if expectedSourceUpdatedAt != nil && !source.UpdatedAt.Equal(*expectedSourceUpdatedAt) {
+			return ErrChannelUpdatedConcurrently
 		}
 		if input.Endpoints == nil {
 			input.Endpoints = source.Endpoints

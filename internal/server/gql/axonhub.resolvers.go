@@ -9,6 +9,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/samber/lo"
 	"github.com/tinelese/wivre/internal/authz"
@@ -216,8 +217,8 @@ func (r *mutationResolver) BulkCreateChannels(ctx context.Context, input biz.Bul
 }
 
 // UpdateChannel is the resolver for the updateChannel field.
-func (r *mutationResolver) UpdateChannel(ctx context.Context, id objects.GUID, input ent.UpdateChannelInput) (*ent.Channel, error) {
-	return r.channelService.UpdateChannel(ctx, id.ID, &input)
+func (r *mutationResolver) UpdateChannel(ctx context.Context, id objects.GUID, input ent.UpdateChannelInput, expectedUpdatedAt *time.Time) (*ent.Channel, error) {
+	return r.channelService.UpdateChannelAtVersion(ctx, id.ID, &input, expectedUpdatedAt)
 }
 
 // UpdateChannelSettings is the resolver for the updateChannelSettings field.
