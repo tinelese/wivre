@@ -39,6 +39,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/book" "$RUNNER_TEMP/evidence" "$RUNNER_TEMP/manual"
           go build -mod=readonly -trimpath -o "$RUNNER_TEMP/wivre-plugin" ./cmd/wivre-plugin
           python3 -B scripts/wivre/acceptance/manual.py --tool "$RUNNER_TEMP/wivre-plugin" --stage "$RUNNER_TEMP/book"
+          python3 -B scripts/wivre/acceptance/distribution.py
           git diff --exit-code
       - name: Render an offline guide and check it in Chromium
         run: |

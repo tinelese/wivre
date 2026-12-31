@@ -12,6 +12,7 @@ omitted	.github/workflows/build.yml	-
 omitted	.github/workflows/ci-changes.yml	-
 added	-	.github/workflows/cli.yml
 omitted	.github/workflows/community-plugins.yml	-
+added	-	.github/workflows/delivery.yml
 omitted	.github/workflows/desktop-release.yml	-
 added	-	.github/workflows/device.yml
 omitted	.github/workflows/docker-build.yml	-
@@ -3659,6 +3660,7 @@ edited	scripts/e2e/e2e-backend.sh	scripts/e2e/e2e-backend.sh
 edited	scripts/e2e/e2e-test.sh	scripts/e2e/e2e-test.sh
 edited	scripts/migration/migration-test.sh	scripts/migration/migration-test.sh
 edited	scripts/realtime-smoke/main.go	scripts/realtime-smoke/main.go
+edited	scripts/release-download-notes.py	scripts/release-download-notes.py
 omitted	scripts/sync/.github_faq_state.json	-
 edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
 added	-	scripts/wivre/acceptance/android-https.py
@@ -3683,6 +3685,7 @@ added	-	scripts/wivre/acceptance/compare-storage.py
 added	-	scripts/wivre/acceptance/container-archive.sh
 added	-	scripts/wivre/acceptance/container.sh
 added	-	scripts/wivre/acceptance/desktop_restore.py
+added	-	scripts/wivre/acceptance/distribution.py
 added	-	scripts/wivre/acceptance/engines/storage_test.go
 added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
@@ -3708,6 +3711,8 @@ added	-	scripts/wivre/acceptance/native-packages.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/preview.mjs
+added	-	scripts/wivre/acceptance/public-files.py
+added	-	scripts/wivre/acceptance/public-install.sh
 added	-	scripts/wivre/acceptance/readability.mjs
 added	-	scripts/wivre/acceptance/reference-routes.tsv
 added	-	scripts/wivre/acceptance/routes.py
