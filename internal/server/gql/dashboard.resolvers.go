@@ -32,7 +32,10 @@ import (
 // Note: This resolver provides high-level dashboard metrics.
 // For detailed request statistics, see RequestStats resolver documentation.
 func (r *queryResolver) DashboardOverview(ctx context.Context) (*DashboardOverview, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	// This resolver intentionally tolerates partial database failures and
 	// returns zero values with a nil error. Do not cache it until that error
@@ -68,7 +71,10 @@ func (r *queryResolver) DashboardOverview(ctx context.Context) (*DashboardOvervi
 // For process tracking (e.g., failed requests), use request/request_execution tables.
 // For channel-level statistics, use request_execution table.
 func (r *queryResolver) RequestStats(ctx context.Context) (*RequestStats, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	// This resolver swallows database errors and returns zero counts with a
 	// nil error. Keep it request-local so a transient failure is not cached.
@@ -122,7 +128,10 @@ func (r *queryResolver) RequestStats(ctx context.Context) (*RequestStats, error)
 // Note: Uses usage_logs table for result-only statistics aggregated by channel.
 // For channel-level process tracking (e.g., success/failure rates), use request_execution table.
 func (r *queryResolver) RequestStatsByChannel(ctx context.Context, timeWindow *string) ([]*RequestStatsByChannel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByChannel, timeWindow)
 	if err != nil {
@@ -147,7 +156,10 @@ func (r *queryResolver) RequestStatsByChannel(ctx context.Context, timeWindow *s
 // Note: Uses usage_logs table for result-only statistics aggregated by model.
 // This provides successful request counts per model.
 func (r *queryResolver) RequestStatsByModel(ctx context.Context, timeWindow *string) ([]*RequestStatsByModel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByModel, timeWindow)
 	if err != nil {
@@ -172,7 +184,10 @@ func (r *queryResolver) RequestStatsByModel(ctx context.Context, timeWindow *str
 // Note: Uses usage_logs table for result-only statistics aggregated by API key.
 // This provides successful request counts per API key.
 func (r *queryResolver) RequestStatsByAPIKey(ctx context.Context, timeWindow *string) ([]*RequestStatsByAPIKey, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByAPIKey, timeWindow)
 	if err != nil {
@@ -198,7 +213,10 @@ func (r *queryResolver) RequestStatsByAPIKey(ctx context.Context, timeWindow *st
 // Note: Uses usage_logs table for token consumption statistics aggregated by API key.
 // This provides actual token usage (input, output, cached, reasoning) per API key.
 func (r *queryResolver) TokenStatsByAPIKey(ctx context.Context, timeWindow *string) ([]*TokenStatsByAPIKey, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByAPIKey, timeWindow)
 	if err != nil {
@@ -320,7 +338,10 @@ func (r *queryResolver) APIKeyTokenUsageStats(ctx context.Context, input *APIKey
 // Note: Uses usage_logs table for daily aggregated statistics (count, tokens, cost).
 // Provides result-only daily metrics for the last 30 days.
 func (r *queryResolver) DailyRequestStats(ctx context.Context) ([]*DailyRequestStats, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	key := fmt.Sprintf("dailyRequestStats:%p:%s", r.client, r.systemService.TimeLocation(ctx).String())
 
@@ -331,7 +352,10 @@ func (r *queryResolver) DailyRequestStats(ctx context.Context) ([]*DailyRequestS
 // Note: Uses usage_logs table for project-level request statistics.
 // Provides result-only request counts per project.
 func (r *queryResolver) TopRequestsProjects(ctx context.Context) ([]*TopRequestsProjects, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	limitCount := 10
 
@@ -343,7 +367,7 @@ func (r *queryResolver) TopRequestsProjects(ctx context.Context) ([]*TopRequests
 	var results []projectRequestCount
 
 	// Use database aggregation without ordering (GroupBy doesn't support Order)
-	err := r.client.UsageLog.Query().
+	err = r.client.UsageLog.Query().
 		Limit(limitCount).
 		Modify(func(s *sql.Selector) {
 			s.Select(
@@ -399,11 +423,10 @@ func (r *queryResolver) TopRequestsProjects(ctx context.Context) ([]*TopRequests
 // Note: Uses usage_logs table for token consumption statistics (today, this week, this month).
 // Provides result-only token metrics aggregated by calendar periods.
 func (r *queryResolver) TokenStats(ctx context.Context) (*TokenStats, error) {
-	// All-time totals may be served from a shared cache without touching Ent, so check the scope explicitly.
-	if err := authz.RequireScope(ctx, scopes.ScopeReadDashboard); err != nil {
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
 		return nil, err
 	}
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
 
 	// This resolver tolerates partial failures and reports some failures via
 	// graphql.AddError on the originating context. Keep it request-local so a
@@ -610,7 +633,10 @@ func (r *queryResolver) TokenStats(ctx context.Context) (*TokenStats, error) {
 // This provides success/failure rates per channel, suitable for monitoring channel health.
 // For result-only channel statistics, use RequestStatsByChannel instead.
 func (r *queryResolver) ChannelSuccessRates(ctx context.Context, timeWindow *string, limit *int) ([]*ChannelSuccessRate, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	normalizedWindow, normalizedLimit := normalizeChannelSuccessRatesParams(timeWindow, limit)
 	key := fmt.Sprintf("channelSuccessRates:%p:%s:%s:%d",
@@ -629,7 +655,10 @@ func (r *queryResolver) ChannelSuccessRates(ctx context.Context, timeWindow *str
 // Returns the fastest channels by throughput (tokens per second) based on completed request executions.
 // Groups by channel_id and calculates throughput from usage_log.completion_tokens and request_execution.metrics_latency_ms.
 func (r *queryResolver) FastestChannels(ctx context.Context, input FastestChannelsInput) ([]*FastestChannel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	input = normalizeFastestChannelsInput(input)
 	key := fmt.Sprintf("fastestChannels:%p:%s:%s:%d",
@@ -648,7 +677,10 @@ func (r *queryResolver) FastestChannels(ctx context.Context, input FastestChanne
 // Returns the fastest models by throughput (tokens per second) based on completed request executions.
 // Groups by request.model_id (AxonHub model) and calculates throughput from usage_log.completion_tokens and request_execution.metrics_latency_ms.
 func (r *queryResolver) FastestModels(ctx context.Context, input FastestChannelsInput) ([]*FastestModel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	input = normalizeFastestChannelsInput(input)
 	key := fmt.Sprintf("fastestModels:%p:%s:%s:%d",
@@ -668,7 +700,10 @@ func (r *queryResolver) FastestModels(ctx context.Context, input FastestChannels
 // Aggregates by date and model_id, calculating throughput (tokens per second).
 // Only includes successful (completed) requests with valid latency metrics.
 func (r *queryResolver) ModelPerformanceStats(ctx context.Context) ([]*ModelPerformanceStat, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	key := fmt.Sprintf("modelPerformanceStats:%p:%s",
 		r.client,
@@ -680,7 +715,10 @@ func (r *queryResolver) ModelPerformanceStats(ctx context.Context) ([]*ModelPerf
 
 // ChannelPerformanceStats is the resolver for the channelPerformanceStats field.
 func (r *queryResolver) ChannelPerformanceStats(ctx context.Context) ([]*ChannelPerformanceStat, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	key := fmt.Sprintf("channelPerformanceStats:%p:%s",
 		r.client,
@@ -692,7 +730,10 @@ func (r *queryResolver) ChannelPerformanceStats(ctx context.Context) ([]*Channel
 
 // TokenStatsByChannel is the resolver for the tokenStatsByChannel field.
 func (r *queryResolver) TokenStatsByChannel(ctx context.Context, timeWindow *string) ([]*TokenStatsByChannel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByChannel, timeWindow)
 	if err != nil {
@@ -718,7 +759,10 @@ func (r *queryResolver) TokenStatsByChannel(ctx context.Context, timeWindow *str
 
 // TokenStatsByModel is the resolver for the tokenStatsByModel field.
 func (r *queryResolver) TokenStatsByModel(ctx context.Context, timeWindow *string) ([]*TokenStatsByModel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByModel, timeWindow)
 	if err != nil {
@@ -743,7 +787,10 @@ func (r *queryResolver) TokenStatsByModel(ctx context.Context, timeWindow *strin
 
 // CostStatsByChannel is the resolver for the costStatsByChannel field.
 func (r *queryResolver) CostStatsByChannel(ctx context.Context, timeWindow *string) ([]*CostStatsByChannel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByChannel, timeWindow)
 	if err != nil {
@@ -765,7 +812,10 @@ func (r *queryResolver) CostStatsByChannel(ctx context.Context, timeWindow *stri
 
 // CostStatsByModel is the resolver for the costStatsByModel field.
 func (r *queryResolver) CostStatsByModel(ctx context.Context, timeWindow *string) ([]*CostStatsByModel, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByModel, timeWindow)
 	if err != nil {
@@ -787,7 +837,10 @@ func (r *queryResolver) CostStatsByModel(ctx context.Context, timeWindow *string
 
 // CostStatsByAPIKey is the resolver for the costStatsByAPIKey field.
 func (r *queryResolver) CostStatsByAPIKey(ctx context.Context, timeWindow *string) ([]*CostStatsByAPIKey, error) {
-	ctx = authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard)
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return nil, err
+	}
 
 	rows, err := r.loadDashboardUsageAggregates(ctx, dashboardUsageByAPIKey, timeWindow)
 	if err != nil {

@@ -57,7 +57,15 @@ func TestAnalyticsSystemPermissions(t *testing.T) {
 				require.Equal(t, xerrors.ErrCodeForbidden, presentGraphqlError(tt.ctx, err).Extensions["code"])
 			}
 			filter := &AnalyticsFilter{UserIDs: []*objects.GUID{{Type: "User", ID: 1}}}
-			_, err := r.AnalyticsMetadata(tt.ctx)
+			// Exercise an uncached breakdown, a gateway-wide aggregate
+			// and a shared performance result under the same grants.
+			_, err := r.RequestStatsByModel(tt.ctx, nil)
+			check(err, tt.dashboard)
+			_, err = r.TopRequestsProjects(tt.ctx)
+			check(err, tt.dashboard)
+			_, err = r.ModelPerformanceStats(tt.ctx)
+			check(err, tt.dashboard)
+			_, err = r.AnalyticsMetadata(tt.ctx)
 			check(err, tt.dashboard)
 			_, err = r.AnalyticsDimensionStats(tt.ctx, nil, "model")
 			check(err, tt.dashboard)

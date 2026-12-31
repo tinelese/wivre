@@ -33,25 +33,36 @@ func analyticsFieldRequested(ctx context.Context, fields ...string) bool {
 	return lo.Some(graphql.CollectAllFields(ctx), fields)
 }
 
-// Gateway analytics is system-wide. A project owner or a project read_users
-// grant cannot authorize a gateway report, even when a project header is set.
-// Delegated users need both their system grant and the plugin's grant.
-func analyticsQueryContext(ctx context.Context, filter *AnalyticsFilter, dimension string) (context.Context, error) {
+// Both gateway usage and the dashboard are system-wide. A selected
+// project's role must not change eligibility for either set of reports.
+func hasGatewayReportScope(ctx context.Context, scope scopes.ScopeSlug) bool {
 	principal, _ := authz.GetPrincipal(ctx)
-	hasScope := func(scope scopes.ScopeSlug) bool {
-		if principal.IsUser() || (principal.Type == authz.PrincipalTypePlugin && principal.UserID != nil) {
-			return scopes.UserHasScope(ctx, scope)
-		}
-		// Service accounts can be granted read_users at project level. The
-		// grant on the key cannot attest to system-wide directory access.
-		if principal.IsAPIKey() && scope == scopes.ScopeReadUsers {
-			return false
-		}
-		return authz.HasScope(ctx, scope)
+	if principal.IsUser() || (principal.Type == authz.PrincipalTypePlugin && principal.UserID != nil) {
+		return scopes.UserHasScope(ctx, scope)
 	}
+	// Service keys can have read_users at project level, which does
+	// not include access to a system-wide directory.
+	if principal.IsAPIKey() && scope == scopes.ScopeReadUsers {
+		return false
+	}
+	return authz.HasScope(ctx, scope)
+}
+
+func gatewayDashboardContext(ctx context.Context) (context.Context, error) {
+	if !hasGatewayReportScope(ctx, scopes.ScopeReadDashboard) {
+		return ctx, xerrors.ForbiddenError("permission denied: required scope read_dashboard")
+	}
+	return authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard), nil
+}
+
+func analyticsQueryContext(ctx context.Context, filter *AnalyticsFilter, dimension string) (context.Context, error) {
 	needsUsers := dimension == "user" || (filter != nil && len(filter.UserIDs) > 0)
-	if !hasScope(scopes.ScopeReadDashboard) || (needsUsers && !hasScope(scopes.ScopeReadUsers)) {
+	if needsUsers && !hasGatewayReportScope(ctx, scopes.ScopeReadUsers) {
 		return ctx, xerrors.ForbiddenError("permission denied")
+	}
+	ctx, err := gatewayDashboardContext(ctx)
+	if err != nil {
+		return ctx, err
 	}
 	if filter != nil {
 		if filter.StartTime != nil && filter.EndTime != nil && filter.StartTime.After(*filter.EndTime) {
@@ -75,7 +86,7 @@ func analyticsQueryContext(ctx context.Context, filter *AnalyticsFilter, dimensi
 			}
 		}
 	}
-	return authz.WithScopeDecision(ctx, scopes.ScopeReadDashboard), nil
+	return ctx, nil
 }
 
 // The GraphQL presenter exposes only the coded message, not the database
