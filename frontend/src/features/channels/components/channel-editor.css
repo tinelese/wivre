@@ -50,7 +50,8 @@
   gap: .85rem;
 }
 .wivre-editor [data-slot='dialog-title'] {
-  flex: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 1.3rem;
   font-weight: 650;
   letter-spacing: -.025em;
@@ -88,29 +89,32 @@
   min-width: 0;
 }
 .wivre-editor-form { flex-direction: column; }
-.wivre-editor-model-jump {
-  display: inline-flex;
-  align-items: center;
-  gap: .42rem;
-  flex: none;
-  min-height: 2.75rem;
-  min-width: 2.75rem;
-  justify-content: center;
-  font-size: .86rem;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted-foreground);
-}
-.wivre-editor-model-jump svg { width: 1rem; height: 1rem; }
-.wivre-editor .wivre-providers:not([hidden]) {
+.wivre-editor .wivre-providers {
   display: flex;
   flex-direction: column;
-  flex: 1;
-  width: 100%;
-  max-width: 48rem;
+  width: min(23rem, var(--radix-popover-content-available-width));
+  max-height: min(27rem, var(--radix-popover-content-available-height));
   min-width: 0;
-  margin-inline: auto;
-  padding: 1rem var(--editor-pad) 0;
-  gap: .75rem;
+  border-radius: 1rem;
+  padding: .65rem;
+  gap: .5rem;
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+.wivre-provider-choice, .wivre-provider-option {
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+.wivre-provider-choice > svg:last-child { transition: transform 160ms ease; }
+@media (prefers-reduced-motion: no-preference) {
+  .wivre-editor .wivre-providers[data-state='open'] { animation: provider-menu 160ms cubic-bezier(.2,.8,.2,1); }
+  .wivre-editor .wivre-providers[data-state='closed'] { animation: provider-menu 115ms ease-in reverse; pointer-events: none; }
+}
+@keyframes provider-menu {
+  from { opacity: 0; transform: translateY(-4px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wivre-editor .wivre-providers { animation: none; }
+  .wivre-provider-choice, .wivre-provider-option, .wivre-provider-choice > svg:last-child { transition: none; }
 }
 .wivre-editor[data-panel='true'] .wivre-provider-choice { display: none; }
 .wivre-provider-search { position: relative; }
@@ -125,7 +129,8 @@
 }
 .wivre-provider-search input { padding-inline-start: 2.3rem; }
 .wivre-provider-list {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow: auto;
   overscroll-behavior: contain;
   padding: .18rem .2rem .85rem;
@@ -136,7 +141,7 @@
 .wivre-provider-presets, .wivre-provider-options {
   display: grid;
   gap: .32rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
 }
 .wivre-provider-option {
   display: flex;
