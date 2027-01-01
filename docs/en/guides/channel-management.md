@@ -14,7 +14,9 @@ In short: **API Key Profile renames → Model Association selects channel → Ch
 
 ### Add or edit
 
-Open **Providers**. For a new channel, choose a provider or preset first and select an authentication method. Check the destination before entering credentials. When editing the same destination, leave the replacement field empty to keep existing credentials. Select models, review routing, transport and retries as needed, then save. The examples below illustrate field values. Use the model IDs available to your account.
+In **Providers**, pick a provider or a preset, then choose how to authenticate. On **Connect**, check the destination and select a proxy before fetching models. Fetch uses the proxy in the draft. Enter fresh credentials if the destination changes. For an unchanged destination, leave saved keys masked and append new ones as needed. Choose the models available to your account.
+
+Use **Routing & limits** for session affinity, tiers, quotas and request limits. Use **Model rules** for aliases and conversions. Responses transport is on **Connect** when supported. Adjust timeouts and retries on **Network & retries**. To test a new channel first, use **Verify** and save it disabled. Running checks and enabling the channel are separate actions.
 
 ### Configuration Examples
 
@@ -46,7 +48,7 @@ For Claude models served by Antigravity, schema-constrained responses returned t
 
 ## Multiple API Keys
 
-When an account has multiple API Keys, you can configure them all in the same channel. Wivre will automatically rotate between them for better stability.
+When a provider issues several keys for the same destination, you can keep them in one channel. Set the selection strategy next to the keys.
 
 Simply add all keys in the API Keys field, one per line:
 ```
@@ -57,9 +59,9 @@ sk-key-3
 
 ### Load Balancing
 
-- Same Trace ID always uses the same Key (session consistency)
-- Different requests randomly select from available Keys
-- If one Key fails, the system automatically switches to another
+- Sticky selection prefers the same key for a trace or session. When no session signal is available it can use the prompt cache key or pick a key at random.
+- Random chooses a usable key per request. Rotation advances after the configured number of requests or successes. Priority picks the first available key. Fixed keeps the current key until it is disabled or removed.
+- Key selection operates within a channel. Session affinity chooses an eligible channel. The active API key profile takes precedence over model settings, then the system default.
 
 ## Model Renaming
 
@@ -215,14 +217,14 @@ Manage endpoints in the channel **Endpoints** dialog:
 - Each endpoint consists of `api_format`, an optional `base_url` (inherits the channel Base URL when empty), and an optional `path` (replaces the protocol's default path; version appending is skipped when set).
 - Each channel type ships with built-in default endpoints (e.g. zhipu provides `openai/chat_completions`, `zhipu_anthropic` provides `anthropic/messages`); custom endpoints can add other formats or override same-named ones.
 
-### Endpoint Auto-Detection
+### Checking protocols and tools
 
-The **Endpoints** dialog can probe the upstream for the three relay protocols (`openai/chat_completions`, `openai/responses`, `anthropic/messages`), so a channel that supports all three can pass through almost every client protocol natively.
+In **Verify** or **Endpoints**, select a saved channel and model. Enabled and disabled channels can be checked. Archived channels cannot. Built-in endpoints describe configuration. Verify actual support with the provider.
 
-- Click **Auto-detect** in the **Current Endpoints** section. The backend sends one lightweight probe per protocol using the channel Base URL, credentials and default test model.
-- Detected protocols are added to the custom endpoint list. They are not saved automatically — review the list and press **Save** to persist.
-- A route is reported as supported when the upstream replies with anything other than `404`/`405`; `401`/`403` are reported as an authentication problem, and `5xx` or connection failures as errors.
-- The channel list **Endpoints** column summarizes the configured relay protocols as four icons, including the native Gemini Contents endpoint: colored when configured, dimmed otherwise.
+- Check `openai/chat_completions`, `openai/responses` and `anthropic/messages` individually or together. Only HTTP 2xx results qualify for manual addition to the draft. Authentication errors, rejected requests and timeouts are inconclusive.
+- Verify a single tool or include the displayed tools. Review the number of billable requests first. Video requires separate confirmation and acceptance only proves submission.
+- Closing the panel leaves the job running in the current browser tab. Reopen it to review progress or cancel. Requests already sent may incur charges.
+- Review the protocols and tools you chose to add, then save. The channel list summarizes configured endpoints.
 
 ### Model Protocol Overrides (ModelProtocols)
 
@@ -368,7 +370,7 @@ Configure `{from, to}` entries in the channel **Transform Options**; the first m
 
 ### Q: How to set up multiple API Keys?
 
-Enter all keys in the API Keys field, one per line. The system will automatically rotate them.
+Enter one key per line on **Connect** and choose how to select a key. Existing keys are retained unless you remove them or explicitly replace the set.
 
 ### Q: How to restore a disabled API Key?
 

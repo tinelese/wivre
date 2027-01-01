@@ -87,6 +87,10 @@ When using tiered pricing, the cost breakdown includes tier details:
 
 Check the matched provider, model, currency and unit. Explicit channel prices, including zero, take precedence over model library prices and bundled estimates. Set overrides for contract rates or missing matches. Compare input, output, cache read and cache write rates with your provider’s invoice.
 
+Use **Get provider prices** for public New API or Sub2API prices. If a model has different group prices, select the billing group assigned to the key and request a fresh quote. Missing, tiered or conflicting rates stay unfilled. Private discounts may change the amount charged.
+
+To check a single charge, choose an idle saved key, a text model and the billing source on **Verify**. One short call may be billed. New API uses the request ID and model to match the log entry. Without a verified USD conversion it reports quota units. Sub2API can estimate a stable difference only when one request and its token counts match. If the result is unknown, consult the provider log before trying again. A single observation cannot separate input and output prices. See [channel checks](../gateway.md).
+
 #### Cache Write Variants (Anthropic)
 
 For Anthropic models, you can configure TTL variants for cache writes:
