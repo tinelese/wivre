@@ -33,10 +33,19 @@ func WithStrictAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig) gin.Han
 	return withAPIKeyConfig(auth, config, false)
 }
 
+type explicitAPIKeyRequired struct{}
+
+// RequireExplicitAPIKey prevents an optional local no-auth policy from being
+// applied on a shared listener. This is request-local and cannot be set by a header.
+func RequireExplicitAPIKey(ctx context.Context) context.Context {
+	return context.WithValue(ctx, explicitAPIKeyRequired{}, true)
+}
+
 func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth bool) gin.HandlerFunc {
 	return func(c *gin.Context) {
+		allowFallback := allowNoAuth && c.Request.Context().Value(explicitAPIKeyRequired{}) != true
 		key, err := ExtractAPIKeyFromRequest(c.Request, config)
-		if err != nil && !allowNoAuth {
+		if err != nil && !allowFallback {
 			AbortWithError(c, http.StatusUnauthorized, errors.New("Invalid API key"))
 			return
 		}
@@ -50,7 +59,7 @@ func withAPIKeyConfig(auth *biz.AuthService, config *APIKeyConfig, allowNoAuth b
 		if err == nil {
 			apiKey, err = auth.AuthenticateAPIKey(c.Request.Context(), key)
 		}
-		if err != nil && allowNoAuth {
+		if err != nil && allowFallback {
 			apiKey, err = auth.AuthenticateNoAuth(c.Request.Context())
 		}
 		if err != nil {

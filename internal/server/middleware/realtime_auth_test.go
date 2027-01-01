@@ -34,3 +34,31 @@ func TestRealtimeStrictAuthorizationBeforeUpgrade(t *testing.T) {
 		require.Equal(t, tc.status == 204, upgraded)
 	}
 }
+
+func TestSharedListenerRequiresExplicitKeyEvenWithLocalNoAuth(t *testing.T) {
+	fixture := setupAdminGraphqlAuth(t)
+	fixture.auth.AllowNoAuth = true
+	router := gin.New()
+	router.Use(WithEntClient(fixture.client))
+	router.GET("/v1/models", WithAPIKeyConfig(fixture.auth, nil), func(c *gin.Context) { c.Status(http.StatusNoContent) })
+	for _, tc := range []struct {
+		shared bool
+		header string
+		status int
+	}{
+		{true, "", http.StatusUnauthorized},
+		{true, "Bearer invalid", http.StatusUnauthorized},
+		{true, "Bearer " + fixture.userKey, http.StatusNoContent},
+		{false, "", http.StatusNoContent},
+		{true, "", http.StatusUnauthorized},
+	} {
+		req := httptest.NewRequest(http.MethodGet, "/v1/models", nil)
+		if tc.shared {
+			req = req.WithContext(RequireExplicitAPIKey(req.Context()))
+		}
+		req.Header.Set("Authorization", tc.header)
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		require.Equal(t, tc.status, rec.Code)
+	}
+}
