@@ -1909,6 +1909,7 @@ edited	internal/server/api/api_key_usage_query.go	internal/server/api/api_key_us
 edited	internal/server/api/api_key_usage_series_test.go	internal/server/api/api_key_usage_series_test.go
 edited	internal/server/api/auth.go	internal/server/api/auth.go
 edited	internal/server/api/auth_test.go	internal/server/api/auth_test.go
+added	-	internal/server/api/channel_probe.go
 edited	internal/server/api/chat.go	internal/server/api/chat.go
 edited	internal/server/api/chat_test.go	internal/server/api/chat_test.go
 edited	internal/server/api/claudecode.go	internal/server/api/claudecode.go
@@ -2089,6 +2090,7 @@ edited	internal/server/biz/channel_auto_disable_test.go	internal/server/biz/chan
 edited	internal/server/biz/channel_auto_model_price_test.go	internal/server/biz/channel_auto_model_price_test.go
 edited	internal/server/biz/channel_bulk.go	internal/server/biz/channel_bulk.go
 edited	internal/server/biz/channel_bulk_test.go	internal/server/biz/channel_bulk_test.go
+added	-	internal/server/biz/channel_concurrency_probe.go
 edited	internal/server/biz/channel_credential_recovery_test.go	internal/server/biz/channel_credential_recovery_test.go
 edited	internal/server/biz/channel_duplicate.go	internal/server/biz/channel_duplicate.go
 edited	internal/server/biz/channel_endpoint.go	internal/server/biz/channel_endpoint.go

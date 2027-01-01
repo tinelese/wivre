@@ -58,6 +58,7 @@ type Handlers struct {
 type Services struct {
 	fx.In
 
+	ChannelService *biz.ChannelService
 	TraceService   *biz.TraceService
 	ThreadService  *biz.ThreadService
 	AuthService    *biz.AuthService
@@ -136,6 +137,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 			middleware.WithTimeout(server.Config.RequestTimeout),
 			gin.WrapH(playground.Handler("Wivre", server.Config.BasePath+adminGroupPath+"/graphql")),
 		)
+		adminGroup.POST("/channel-probes", api.ChannelProbes(services.ChannelService))
 		adminGroup.GET("/market-sources", api.MarketSources(services.PluginManager))
 		adminGroup.PUT("/market-sources", middleware.WithTimeout(server.Config.RequestTimeout), api.MarketSources(services.PluginManager))
 		adminGroup.POST("/system/storage/cleanup/preview", handlers.System.PreviewStorageCleanup)
