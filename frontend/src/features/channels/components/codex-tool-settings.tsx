@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Info } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -19,6 +20,10 @@ type Props = {
 
 export function CodexToolSettings(props: Props) {
   const { t } = useTranslation();
+  const [help, setHelp] = useState<string | null>(null);
+  // Pointer movement can stop on a neighbouring control before the tooltip
+  // starts tracking its hover area. Keep the explanation itself hoverable.
+  const leaveHelp = () => setHelp(null);
   const fields = [
     { id: 'search', enabled: props.searchOnly, model: props.searchModel, label: 'codexSearchOnly', modelLabel: 'codexSearchModel', onToggle: props.onSearchOnlyChange, onModel: props.onSearchModelChange, options: codexSearchModelOptions(props.models, props.searchModel) },
     { id: 'image', enabled: props.imageOnly, model: props.imageModel, label: 'codexImageOnly', modelLabel: 'codexImageModel', onToggle: props.onImageOnlyChange, onModel: props.onImageModelChange, options: [...new Set([...props.models, props.imageModel])].filter(Boolean) },
@@ -28,10 +33,13 @@ export function CodexToolSettings(props: Props) {
       {fields.map((field) => (
         <div key={field.id} className='flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2' data-testid={`codex-${field.id}-only-setting`}>
           <div className='flex min-h-8 shrink-0 items-center gap-2'>
-            <label htmlFor={`codex-${field.id}-only`} className='text-sm font-medium' data-testid={`codex-${field.id}-only-label`}>
+            <label onPointerEnter={leaveHelp} htmlFor={`codex-${field.id}-only`} className='text-sm font-medium' data-testid={`codex-${field.id}-only-label`}>
               {t(`channels.dialogs.fields.${field.label}.label`)}
             </label>
-            <Tooltip>
+            <Tooltip
+              open={help === field.id}
+              onOpenChange={(open) => setHelp((current) => (open ? field.id : current === field.id ? null : current))}
+            >
               <TooltipTrigger asChild>
                 <button type='button' className='text-muted-foreground hover:text-foreground inline-flex items-center' aria-label={t(`channels.dialogs.fields.${field.label}.description`)} data-testid={`codex-${field.id}-only-tip`}>
                   <Info className='size-3.5' />
@@ -41,7 +49,7 @@ export function CodexToolSettings(props: Props) {
                 {t(`channels.dialogs.fields.${field.label}.description`)}
               </TooltipContent>
             </Tooltip>
-            <Switch id={`codex-${field.id}-only`} checked={field.enabled} onCheckedChange={field.onToggle} data-testid={`codex-${field.id}-only-toggle`} />
+            <Switch onPointerEnter={leaveHelp} id={`codex-${field.id}-only`} checked={field.enabled} onCheckedChange={field.onToggle} data-testid={`codex-${field.id}-only-toggle`} />
           </div>
           {field.enabled && (
             <div className='flex min-w-0 max-w-full flex-wrap items-center gap-x-2 gap-y-1.5 sm:flex-nowrap'>

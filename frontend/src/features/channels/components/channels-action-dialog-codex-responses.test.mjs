@@ -73,7 +73,7 @@ test('Codex form state never carries a WebSocket transport, other providers keep
 
 test('one Responses transport selector is shared by capable accounts and API keys', () => {
   const block = between("{showTransport && (", "data-custom={proxyType");
-  assert.match(block, /getApiFormatLabel\(OPENAI_RESPONSES\)/);
+  assert.match(block, /t\('channels\.editor\.responsesTransport'\)\} · HTTP \/ WebSocket/);
   assert.match(block, /<label htmlFor='channel-transport'>/);
   assert.match(block, /data-testid=\{isCodexType \? 'codex-transport' : 'responses-transport'\}/);
   assert.match(block, /setSocketChoice\(\{ type: activeChannelType, value \}\)/);

@@ -1266,6 +1266,7 @@ edited	frontend/src/features/channels/components/channels-table.tsx	frontend/src
 edited	frontend/src/features/channels/components/channels-test-dialog.tsx	frontend/src/features/channels/components/channels-test-dialog.tsx
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
 edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend/src/features/channels/components/channels-type-tabs.tsx
+edited	frontend/src/features/channels/components/codex-tool-settings.tsx	frontend/src/features/channels/components/codex-tool-settings.tsx
 added	-	frontend/src/features/channels/components/concurrency-check.tsx
 edited	frontend/src/features/channels/components/copilot-device-flow.tsx	frontend/src/features/channels/components/copilot-device-flow.tsx
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx

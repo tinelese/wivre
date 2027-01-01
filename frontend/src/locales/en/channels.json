@@ -1372,7 +1372,7 @@
   "channels.standaloneTools.probeUnverified": "Unverified",
   "channels.standaloneTools.overrides": "Configured endpoints and overrides",
   "channels.standaloneTools.title": "Standalone tools",
-  "channels.standaloneTools.description": "Up to {{limit}} billable requests. Checks continue when you close this panel. Sent requests may cost money even if you cancel. Video requires separate confirmation.",
+  "channels.standaloneTools.description": "Up to {{limit}} requests. Checks continue after you close this panel. You may be charged for sent requests even if you cancel. Video requires separate confirmation.",
   "channels.standaloneTools.search": "Web search",
   "channels.standaloneTools.alphaSearch": "Alpha Search",
   "channels.standaloneTools.generate": "Image generation",
