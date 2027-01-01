@@ -29,6 +29,8 @@ READMES = {"en": "README.md", "zh": "README.zh-CN.md", "ja": "README.ja-JP.md",
 LOCALES = tuple(READMES)
 ENGLISH_MIRROR = "README.en-US.md"
 SHOWCASE = ("overview", "channels", "usage")
+CHANNEL_IMAGES = ("zh-editor-providers-1320", "zh-editor-providers-390", "channel-tool-observations",
+                  "probe-concurrency", "probe-prices")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
 TOP = (*READMES.values(), ENGLISH_MIRROR, "SECURITY.md", "BUILDING.md",
@@ -43,6 +45,8 @@ CHART = re.compile(r"<!-- live-chart -->(.*?)<!-- /live-chart -->", re.S)
 
 
 def readme_assets():
+    for name in CHANNEL_IMAGES:
+        yield Path(f"docs/assets/{name}.png")
     for lang in LOCALES:
         for topic in SHOWCASE:
             for theme in ("light", "dark"):
@@ -188,6 +192,9 @@ def verify_manual():
             if not body.startswith(f"**[Wivre](../../{READMES[lang]})**"):
                 errors.append(f"{file} missing local homepage")
             if name == "gateway":
+                for image in CHANNEL_IMAGES:
+                    if f"../assets/{image}.png" not in body:
+                        errors.append(f"{file} missing channel workflow screenshot: {image}")
                 for topic in ("channels", "usage"):
                     for theme in ("light", "dark"):
                         if f"../assets/showcase-{lang}-{topic}-{theme}.png" not in body:

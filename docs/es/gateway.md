@@ -19,6 +19,8 @@ Un **canal** guarda la dirección, las credenciales y los modelos del proveedor.
 
 Selecciona el proveedor arriba a la izquierda para buscar y cambiar sin salir del editor. Pulsa Esc para cerrar la lista y seguir editando.
 
+Menú de proveedores · [Escritorio](../assets/zh-editor-providers-1320.png) · [Móvil](../assets/zh-editor-providers-390.png)
+
 2. Busca el proveedor por nombre y comprueba la URL base antes de cargar los modelos. Las claves guardadas aparecen ocultas. Escribe las nuevas, una por línea, para añadirlas a la lista. Puedes deshacer una eliminación antes de guardar. Para sustituir todas las claves tendrás que confirmarlo. Si cambias el destino, introduce las credenciales correspondientes.
 
 3. Confirma la selección de modelos. Ajusta el enrutamiento, el transporte o los reintentos si hace falta. Guarda y revisa los intentos de la primera solicitud para ver el canal y el modelo utilizados. **Sincronizar ahora** actualiza la lista guardada de inmediato. Cancelar la edición no deshace la sincronización.
@@ -41,6 +43,8 @@ En **Herramientas independientes** puedes comprobar por separado la búsqueda we
 En el menú del canal, abre **Límite de solicitudes → Comprobar concurrencia de la clave** y elige una clave guardada y un modelo de texto. Se envían hasta 7 solicitudes breves en tandas de 1, 2 y 4, con posible coste. Si hay una sola clave activa y el proveedor declara un límite, se rellena el campo vacío. En otros casos puedes aplicar la cifra observada. El proveedor puede poner solicitudes en cola y un HTTP 429 por sí solo no indica el máximo. Al guardar, el límite se aplica a todo el canal.
 
 En **Precio del modelo → Consultar precios del proveedor**, consulta un modelo o la lista filtrada. Wivre completa los precios pendientes cuando el ID coincide exactamente y el catálogo del proveedor incluye tarifas de entrada y salida. Si no usas USD, introduce el valor de un dólar en tu moneda. Revisa el precio por millón de tokens y guarda. Se conservan los precios personalizados. Si falta una tarifa, consulta la biblioteca o introduce un precio verificado.
+
+[Verificación de herramientas](../assets/channel-tool-observations.png) · [Concurrencia sugerida](../assets/probe-concurrency.png) · [Precios de modelos](../assets/probe-prices.png)
 
 ## Cómo se elige el canal
 

@@ -81,6 +81,12 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   await expect(prices.getByTestId('price-custom')).toHaveAttribute('aria-pressed', 'true');
   assert.equal(fixture.catalog, before + 1);
   assert.deepEqual((await getSettings()).channelModelPrices ?? [], []);
+  const priceChoices = prices.locator('[data-price-choice] [data-slot="select-value"]');
+  await expect(priceChoices).toHaveCount(6);
+  await page.evaluate(() => document.fonts.ready);
+  await expect.poll(() => priceChoices.evaluateAll(elements => elements.filter(el =>
+    el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1).map(el => el.textContent))).toEqual([]);
+  await expect(page.locator('[data-sonner-toast][data-type=success]')).toHaveCount(0, {timeout:10000});
   await page.screenshot({ path:join(dest,'probe-prices.png'), animations:'disabled' });
   await prices.getByRole('button', {name:'Save', exact:true}).click();
   await expect(prices).toBeHidden();

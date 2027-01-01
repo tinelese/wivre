@@ -4,7 +4,7 @@
 
 ## Beta 29 candidate
 
-[Seven-language screenshots](https://github.com/tinelese/wivre/actions/runs/53092684733) · [Settings and provider checks](https://github.com/tinelese/wivre/actions/runs/53093165519) · [Shared listener tests](https://github.com/tinelese/wivre/actions/runs/53091771038) · [Channel walkthrough](docs/en/gateway.md)
+[Seven-language screenshots](https://github.com/tinelese/wivre/actions/runs/53097624289) · [Settings and provider checks](https://github.com/tinelese/wivre/actions/runs/53095954560) · [Shared listener tests](https://github.com/tinelese/wivre/actions/runs/53095855461) · [Channel walkthrough](docs/en/gateway.md) · [Windows installer languages](https://github.com/tinelese/wivre/actions/runs/53095421070)
 
 The screenshots use the selected UI language and a loopback provider. The Traditional Chinese guide uses the Simplified Chinese controls. Accounting examples contain three requests, two usage records and 120 tokens. Tool checks deliberately run separately. Only an explicit check with a usable result marks a tool as verified. Ordinary requests do not change the indicator.
 

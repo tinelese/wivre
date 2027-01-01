@@ -21,6 +21,11 @@ test('string titles stay unchanged and object titles follow language, en, then k
   assert.equal(ui.resolvePluginTitle(title, 'fr', 'stats'), 'Stats');
   assert.equal(ui.resolvePluginTitle({ fr: 'Statistiques' }, 'de', 'stats'), 'stats');
   assert.equal(ui.resolvePluginTitle({ fr: 'Statistiques' }, 'fr', 'stats'), 'Statistiques');
+  for (const [language, region] of Object.entries({ja:'ja-JP', ko:'ko-KR', es:'es-ES', ru:'ru-RU', fr:'fr-FR'})) {
+    assert.equal(ui.resolvePluginTitle({en:'default', [region]:'regional'},language,'main'), 'regional');
+    assert.equal(ui.resolvePluginTitle({en:'default', [language]:'base'},region,'main'), 'base');
+    assert.equal(ui.resolvePluginTitle({en:'default', [language]:'base', [region]:'regional'},region,'main'), 'regional');
+  }
   assert.equal(ui.resolvePluginTitle(null, 'en', 'stats'), 'stats');
 });
 
