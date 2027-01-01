@@ -56,7 +56,8 @@ test('only a matching, explicit probe verifies a tool', () => {
 test('channel policy takes precedence over individual probe outcomes', () => {
   const all = Object.fromEntries(CHANNEL_TOOLS.map(tool => [tool, { ...sample, format: 'openai/' + tool }]));
   const disabled = CHANNEL_TOOLS.map(() => 'disabled');
-  assert.deepEqual(states(all, { status: 'disabled' }), disabled);
+  assert.deepEqual(states(all, { status: 'disabled' }), CHANNEL_TOOLS.map(() => 'confirmed'));
+  assert.deepEqual(states(all, { status: 'archived' }), disabled);
   assert.deepEqual(states(all, { settings: { realtime: { enabled: true } } }), disabled);
   assert.deepEqual(states(all, { policies: { codexMemory: 'only' } }), disabled);
   assert.deepEqual(states(all, { settings: { codexSearchOnly: true } }), ['confirmed','disabled','disabled','disabled']);
@@ -66,8 +67,10 @@ test('channel policy takes precedence over individual probe outcomes', () => {
 test('verification requires a user action, never request history or polling', () => {
   const component = readFileSync(new URL('../components/channel-tools.tsx', import.meta.url), 'utf8');
   assert.match(component, /hasSystemScope\('write_channels'\)/);
-  assert.match(component, /onClick=\{current \? cancel : verifyAll\}/);
-  assert.doesNotMatch(component, /probe\.verifyTool/);
+  assert.match(component, /onClick=\{running \? task\.cancel : verifyAll\}/);
+  assert.match(component, /probe\.verifyTool/);
+  assert.match(component, /task\.start\(/);
+  assert.doesNotMatch(component, /useLayoutEffect\(\(\) => \(\) => controller/);
   assert.doesNotMatch(component, /ChannelToolHistory|read_requests|refetchInterval|graphqlRequest/);
 });
 
@@ -109,7 +112,7 @@ test('policy, insufficient permissions, missing models and pre-cancellation supp
     onProgress: () => {},
   });
   await run(describe({}, { settings: { codexSearchOnly: true } }));
-  await run(describe({}, { status: 'disabled' }));
+  await run(describe({}, { status: 'archived' }));
   await run(describe({}, {}, 'noPermission'));
   await run(describe(), '');
   controller.abort();
@@ -185,6 +188,27 @@ test('primary protocol is selected by identity while tool overrides and stale-ed
   assert.match(source, /<ChannelToolsPanel channel=\{channel\}/);
   assert.match(source, /<EndpointTable endpoints=\{savedEndpoints\}>/);
   assert.match(source, /expectedUpdatedAt: initialChannel\.updatedAt/);
-  assert.match(source, /if \(version !== probeVersion\.current\) return/);
+  assert.match(source, /initialChannel\.updatedAt !== channel\.updatedAt/);
+  assert.match(source, /add-detected-protocols/);
   assert.match(source, /isSuccessfulProtocolProbe\(result\) && isRelayProtocol\(result\.apiFormat\)/);
+});
+
+test('a disabled draft can be checked one operation at a time without enabling it', async () => {
+  const ops = ['embeddings','moderations','image_variation','audio_speech','audio_transcriptions','audio_translations','decisions','video'];
+  const rows = describe({}, { status: 'disabled', defaultEndpoints: ops.map(tool => ({apiFormat: 'openai/' + tool})) });
+  assert.deepEqual(rows.slice(4).map(row => row.tool), ops);
+  for (const kind of ops) assert.ok(isChannelToolFormat('openai/' + kind));
+  assert.equal(isChannelToolFormat('openai/responses'), false);
+  const calls = [];
+  let latest;
+  await verifyChannelTools({
+    tools: rows.filter(row => row.tool === 'video'), model: 'test', signal: new AbortController().signal,
+    probe: async name => { calls.push(name); return { success: false, statusCode: 202, reason: 'accepted' }; },
+    onProgress: step => { latest = step; },
+  });
+  assert.deepEqual(calls, ['video']);
+  assert.equal(latest.results.video.state, 'accepted');
+  assert.equal(rows.every(row => row.source === 'none'), true);
+  const dedicated = describe({}, {settings:{codexImageOnly:true}, endpoints:[{apiFormat:'openai/embeddings'}]});
+  assert.equal(dedicated.at(-1).state, 'disabled');
 });

@@ -1,0 +1,33 @@
+.channel-measurement {
+  display: grid; gap: .65rem; padding: .85rem 1rem; border: 1px solid var(--border);
+  border-radius: .875rem; font-size: .875rem; text-align: start; container: measure / inline-size;
+  min-width: 0; width: 100%; background: color-mix(in srgb, var(--muted) 24%, transparent);
+}
+.channel-measurement header { display: flex; align-items: center; gap: .5rem; }
+.channel-measurement header svg { color: var(--primary); }
+.channel-measurement h4 { font-weight: 600; }
+.channel-measurement time { margin-inline-start: auto; font-size: .8rem; color: var(--muted-foreground); }
+.channel-measurement-controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.channel-measurement-controls :is(button,select) {
+  flex: 1 1 auto; min-width: 0; min-height: 2.55rem; height: auto; white-space: normal; font-size: .83rem;
+}
+.channel-measurement-controls select {
+  color: var(--foreground); border: 1px solid var(--input); border-radius: .625rem; background: var(--background);
+  max-width: 100%; cursor: pointer; text-overflow: ellipsis; padding-inline: .6rem;
+}
+.channel-measurement-controls .channel-check-model { flex: 4 1 8rem; }
+.channel-measurement p { line-height: 1.5; font-size: .805rem; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.channel-measurement-result { display: grid; justify-items: start; gap: .5rem; border-block-start: 1px solid var(--border); padding-block-start: .75rem; }
+.channel-measurement-result strong { font-weight: 620; font-variant-numeric: tabular-nums; color: var(--wivre-ok); overflow-wrap: anywhere; }
+.channel-measurement-result dl { width: 100%; display: flex; gap: .6rem; flex-wrap: wrap; }
+.channel-measurement-result dl > div { flex: 1; min-width: 5rem; }
+.channel-measurement-result dt { font-size: .8rem; color: var(--muted-foreground); text-wrap: balance; }
+.channel-measurement-result dd { font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.channel-protocol-report { display: flex; flex-wrap: wrap; justify-content: start; align-items: center; gap: .45rem; }
+@container measure (max-width: 31rem) {
+  .channel-measurement-controls { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .channel-measurement-controls :is(button, select) { width: 100%; min-height: 2.75rem; }
+}
+@container measure (max-width: 15rem) {
+  .channel-measurement-controls { grid-template-columns: minmax(0, 1fr); }
+}

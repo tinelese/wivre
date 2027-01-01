@@ -13,11 +13,11 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
     input: { name, type: 'openai', baseURL: localProvider, credentials: { apiKeys: [mockKey] },
       supportedModels, defaultTestModel: supportedModels[0] },
   });
-  if (row.status !== 'enabled') {
-    await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', {id: row.id});
+  if (row.status !== 'disabled') {
+    await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:disabled){id}}', {id: row.id});
   }
   const getSettings = async () => (await gql(
-    'query($id:ID!){node(id:$id){... on Channel {settings{rateLimit{maxConcurrent}} channelModelPrices{modelID price{items{itemCode pricing{usagePerUnit}}}}}}}', {id: row.id},
+    'query($id:ID!){node(id:$id){... on Channel {status settings{rateLimit{maxConcurrent}} channelModelPrices{modelID price{items{itemCode pricing{usagePerUnit}}}}}}}', {id: row.id},
   )).node;
   const open = async (title) => {
     await visit('/channels');
@@ -42,7 +42,10 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   assert.deepEqual(fixture.chats, []);
   const fixed = await probe('probe-fixed');
   assert.equal(fixed.declared, 6);
-  assert.equal(fixed.requests, 1);
+  assert.equal(fixed.requests, 5);
+  assert.equal(fixed.succeeded, 5);
+  assert.equal(fixed.target, 5);
+  assert.equal((await getSettings()).status, 'disabled');
   await expect(field).toHaveValue('6');
   assert.ok(!(await getSettings()).settings?.rateLimit?.maxConcurrent);
   await panel.getByRole('combobox', {name:'Model to check'}).selectOption('probe-open');
@@ -60,23 +63,49 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   await expect(field).toHaveValue('3');
   const openLimit = await probe('probe-open');
   assert.equal(openLimit.declared, undefined);
-  assert.equal(openLimit.observed, 4);
-  assert.equal(openLimit.requests, 7);
+  assert.equal(openLimit.observed, 5);
+  assert.equal(openLimit.overlap, 5);
+  assert.equal(openLimit.requests, 5);
   await expect(field).toHaveValue('3');
-  await panel.getByRole('button', {name:'Use 4 for this channel'}).click();
-  await expect(field).toHaveValue('4');
+  await panel.getByRole('button', {name:'Use 5 for this channel'}).click();
+  await expect(field).toHaveValue('5');
   const limited = await probe('probe-limited');
   assert.equal(limited.success, false);
   assert.equal(limited.statusCode, 429);
   assert.equal(limited.declared, undefined);
-  await expect(field).toHaveValue('4');
+  await expect(field).toHaveValue('5');
   await dialog.getByRole('button', {name:'Cancel', exact:true}).click();
   assert.equal((await getSettings()).settings.rateLimit.maxConcurrent, 6);
-  assert.deepEqual(fixture.chats, ['probe-fixed', 'probe-fixed', 'probe-fixed', ...Array(7).fill('probe-open'), 'probe-limited']);
+  assert.deepEqual(fixture.chats, [...Array(15).fill('probe-fixed'), ...Array(5).fill('probe-open'), ...Array(5).fill('probe-limited')]);
+  assert.equal(limited.limited, 5);
   console.log('PASS concurrency declaration, overlapping calls, rejected request, draft preservation and readback');
 
   await open('Model Price');
   const prices = page.getByTestId('channel-price-dialog');
+  const billing = prices.getByTestId('probe-billing');
+  await prices.getByTestId('price-billing').click();
+  const measure = async (provider, amount, source) => {
+    await billing.getByRole('combobox').last().selectOption(provider);
+    const before = fixture.chats.length;
+    const ready = page.waitForResponse(r => r.url().endsWith('/admin/channel-probes'));
+    await billing.getByTestId('start-billing').click();
+    const response = await ready;
+    assert.equal(response.status(), 200);
+    assert.equal(response.request().postData().includes(mockKey), false);
+    const body = await response.text();
+    assert.ok(!body.includes(mockKey) && !body.includes('private-usage') && !body.includes('remaining'));
+    const info = JSON.parse(body);
+    assert.deepEqual(info.billing, {provider,source,amount,unit:'USD'});
+    assert.equal(fixture.chats.length, before + 1);
+    await expect(billing.getByTestId('measured-charge')).toContainText(amount+' USD');
+    await expect(billing.locator('[data-source="' + source + '"]')).toBeVisible();
+  };
+  await measure('newapi', '0.000068', 'newapi_log');
+  await measure('sub2api', '0.00019', 'sub2api_window');
+  await page.screenshot({ path:join(dest,'probe-charge.png'), animations:'disabled' });
+  assert.equal((await getSettings()).status, 'disabled');
+  assert.deepEqual((await getSettings()).channelModelPrices ?? [], []);
+  await prices.getByTestId('price-automatic').click();
   const requestQuote = async (channelID, models, button = prices.getByTestId('probe-price')) => {
     const ready = page.waitForResponse(r => r.url().endsWith('/admin/channel-prices') && r.request().method() === 'POST');
     await button.click();

@@ -16,6 +16,8 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
+import { ChargeCheck } from './concurrency-check';
+import { availableKeySlots } from '../data/active-probes';
 import { AutomaticPriceList } from './automatic-price-list';
 import { ModelPriceEditor } from '@/components/model-price-editor';
 import { PriceScheduleEditor } from '@/components/price-schedule-editor';
@@ -692,9 +694,10 @@ export function ChannelsModelPriceDialog() {
   const { open, setOpen, currentRow } = useChannels();
   const { data: settings } = useGeneralSettings();
   const isOpen = open === 'price';
+  const [billingView, setBillingView] = useState(false);
   const [custom, setCustom] = useState(false);
   const [skippedReason, setSkippedReason] = useState<QuoteReason>();
-  useEffect(() => { setCustom(false); setSkippedReason(undefined); }, [isOpen, currentRow?.id]);
+  useEffect(() => { setCustom(false); setBillingView(false); setSkippedReason(undefined); }, [isOpen, currentRow?.id]);
   const { data: currentPrices, isLoading, isError: pricesFailed } = useChannelModelPrices(isOpen ? currentRow?.id || '' : '');
   const savePrices = useSaveChannelModelPrices();
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
@@ -1287,24 +1290,32 @@ export function ChannelsModelPriceDialog() {
           <DialogDescription>{t('price.description', { name: currentRow?.name })}</DialogDescription>
         </DialogHeader>
 
-        <div className='flex shrink-0 gap-2 border-b' role='group' aria-label={t('price.title')}>
-          {([false, true] as const).map(edit => <button type='button' key={String(edit)} aria-pressed={custom === edit}
-            data-testid={edit ? 'price-custom' : 'price-automatic'} disabled={!currentPrices} onClick={() => setCustom(edit)}
+        <div className='flex shrink-0 flex-wrap gap-x-1 border-b' role='group' aria-label={t('price.title')}>
+          {([false, true] as const).map(edit => <button type='button' key={String(edit)} aria-pressed={!billingView && custom === edit}
+            data-testid={edit ? 'price-custom' : 'price-automatic'} disabled={!currentPrices} onClick={() => { setBillingView(false); setCustom(edit); }}
             className='min-h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground'>
             {edit ? t('price.auto.manual', { count: fields.length }) : t('price.auto.title')}
           </button>)}
+          {currentRow && availableKeySlots(currentRow).length > 0 && <button type='button' data-testid='price-billing' aria-pressed={billingView}
+            onClick={() => setBillingView(true)}
+            className='min-h-11 border-b-2 border-transparent px-3 text-sm font-medium text-muted-foreground aria-pressed:border-primary aria-pressed:text-foreground'>
+            {t('probe.checkCharge')}
+          </button>}
         </div>
+        {billingView && isOpen && currentRow && <div className='min-h-0 overflow-auto'>
+          <ChargeCheck key={currentRow.id + currentRow.updatedAt} channel={currentRow} />
+        </div>}
         {pricesFailed && <p role='alert'>{t('price.auto.failed')}</p>}
-        {!custom && isOpen && currentRow && currentPrices && (
+        {!billingView && !custom && isOpen && currentRow && currentPrices && (
           <AutomaticPriceList key={JSON.stringify([currentRow.id, currentRow.updatedAt, settings?.currencyCode])}
             channel={currentRow} currency={settings?.currencyCode} confirmedRate={confirmedRate} onDraft={appendDraft}
             overrides={new Set((watchedPrices ?? []).map(item => item?.modelId ?? ''))}
           />
         )}
-        {!custom && isLoading && <p role='status'>{t('common.loading')}</p>}
+        {!billingView && !custom && isLoading && <p role='status'>{t('common.loading')}</p>}
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit, onSubmitError)}
-            className={custom ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'hidden'}>
+            className={custom && !billingView ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'hidden'}>
             <Card className='mb-2 max-h-[min(32dvh,15rem)] shrink-0 overflow-y-auto py-3'>
               <CardContent className='px-4'>
                 {skippedReason && fields.some(row => row.origin && row.origin !== 'reference') && (
@@ -1530,8 +1541,8 @@ export function ChannelsModelPriceDialog() {
             </DialogFooter>
           </form>
         </Form>
-        {!custom && <DialogFooter pinned layout='inline' align='between' className='flex-wrap'>
-          <Button type='button' variant='outline' disabled={!currentPrices} data-testid='price-add-button' onClick={addPrice}>
+        {(!custom || billingView) && <DialogFooter pinned layout='inline' align='between' className='flex-wrap'>
+          <Button type='button' variant='outline' disabled={!currentPrices} hidden={billingView} data-testid='price-add-button' onClick={addPrice}>
             <IconPlus aria-hidden />{t('price.addPrice')}
           </Button>
           <Button type='button' onClick={handleClose}>{t('common.close')}</Button>

@@ -109,7 +109,7 @@
 .channel-tool-details :is(p, small, [role='status']) { color: var(--muted-foreground); font-size: .78rem; font-weight: 400; }
 .channel-tool-details p { margin-block-start: .4rem; }
 .channel-tool-details [role='alert'] { color: var(--destructive); }
-.channel-tool-details table { table-layout: fixed; width: 100%; border-collapse: collapse; margin-block-start: .6rem; }
+.channel-tool-details table { table-layout: auto; width: 100%; border-collapse: collapse; margin-block-start: .6rem; }
 .channel-tool-details :is(td, th) { text-align: start; vertical-align: top; padding: .42rem .15rem; font-weight: 500; }
 .channel-tool-details thead th { font-size: .77rem; background: var(--muted); color: var(--muted-foreground); padding-block: .35rem; }
 .channel-tool-details tbody tr { border-block-end: 1px solid var(--border); }
@@ -175,4 +175,25 @@
 @media (pointer: coarse) {
   .channel-columns-body [data-field] > button { width: 3rem; height: 3rem; }
   .channel-columns-body label { min-height: 3rem; }
+}
+
+.channel-tool-details .channel-check-cell { width: 2.25rem; padding: .08rem 0; text-align: end; }
+.channel-check-cell button {
+  display: inline-grid; place-items: center; cursor: pointer; width: 2.15rem; height: 2.15rem;
+  padding: 0; border-radius: .5rem; background: transparent; color: var(--muted-foreground);
+}
+.channel-check-cell button:hover:not(:disabled), .channel-tool-secondary:hover:not(:disabled) {
+  color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+.channel-tool-details tr[data-tool-state='accepted'] strong { color: var(--wivre-alert); }
+.channel-tool-details tbody td:not(.channel-check-cell), .channel-tool-details tbody th { vertical-align: middle; }
+.channel-tool-secondary { display: inline-flex; cursor: pointer; align-items: center; border-radius: .5rem;
+  min-height: 2.2rem; padding: .32rem .44rem; color: var(--primary); font-size: .83rem; }
+.channel-tool-details :is(button, select):disabled { opacity: .55; cursor: default; }
+.channel-video-confirm { padding: .75rem; border: 1px solid var(--border); border-radius: .6rem; }
+.channel-video-confirm button { margin: .55rem .35rem 0 0; }
+@media (pointer: coarse) {
+  .channel-tool-details .channel-check-cell { width: 2.75rem; }
+  .channel-check-cell button { width: 2.75rem; height: 2.75rem; }
+  .channel-tool-secondary { min-height: 2.75rem; }
 }

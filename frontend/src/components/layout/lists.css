@@ -589,3 +589,22 @@
   .channel-list-header button,.channel-model-count,.wivre-channel-cards [data-column=endpointProtocols] button {min-width:48px}
   .channel-inline-editor :is(input,textarea) {font-size:1rem}
 }
+
+.wivre-channel-cards[data-empty='true'] {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+  min-height: 100%; min-block-size: 100%; text-align: center;
+}
+.wivre-channel-welcome { width: min(100%, 39rem); margin: auto; text-align: center; text-wrap: balance; }
+.wivre-channel-welcome h2 { font-size: 1.35rem; font-weight: 650; letter-spacing: -.025em; }
+.wivre-channel-options { display: grid; align-items: stretch; justify-content: center; gap: .8rem; margin-block-start: 1.15rem; }
+.wivre-channel-options > div {
+  display: grid; grid-template-rows: auto 1fr auto; gap: .45rem; min-width: 0;
+  padding: clamp(.9rem, 3cqi, 1.25rem); border-radius: 1rem;
+  background: var(--background); border: 1px solid var(--border);
+}
+.wivre-channel-options h3 { font-size: .95rem; font-weight: 600; }
+.wivre-channel-options p { color: var(--muted-foreground); line-height: 1.55; margin-block-end: .5rem; }
+.wivre-channel-options :is(button, a) { min-height: 2.75rem; height: auto; white-space: normal; }
+@container channel-rows (min-width: 34rem) {
+  .wivre-channel-options[data-market='true'] { grid-template-columns: 1fr 1fr; }
+}

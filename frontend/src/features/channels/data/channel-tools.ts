@@ -3,10 +3,24 @@ import type { Channel, DetectedChannelEndpoint } from './schema';
 // Standalone operations have distinct inbound formats and routing rules.
 // An ordinary chat completion says nothing about its optional hosted tools.
 export const CHANNEL_TOOLS = ['search', 'alpha_search', 'image_generation', 'image_edit'] as const;
-export type ChannelTool = (typeof CHANNEL_TOOLS)[number];
+export const ENDPOINT_TOOLS = ['embeddings', 'moderations', 'image_variation', 'audio_speech',
+  'audio_transcriptions', 'audio_translations', 'decisions', 'video'] as const;
+export type ChannelTool = (typeof CHANNEL_TOOLS)[number] | (typeof ENDPOINT_TOOLS)[number];
+
+// Video creates an asynchronous job on the provider. Always require a
+// separate action, even when checking every other available operation.
+export const batchEligible = (tool: ChannelTool) => tool !== 'video';
 
 const sharedImageFormats = ['modelscope/image_generation', 'gemini/contents', 'gemini/interactions'];
 const formatsByTool: Record<ChannelTool, readonly string[]> = {
+  embeddings: ['openai/embeddings'],
+  moderations: ['openai/moderations'],
+  image_variation: ['openai/image_variation'],
+  audio_speech: ['openai/audio_speech'],
+  audio_transcriptions: ['openai/audio_transcriptions'],
+  audio_translations: ['openai/audio_translations'],
+  decisions: ['openai/decisions'],
+  video: ['openai/video'],
   search: ['openai/search'],
   alpha_search: ['openai/alpha_search'],
   image_generation: ['openai/image_generation', ...sharedImageFormats],
@@ -15,7 +29,7 @@ const formatsByTool: Record<ChannelTool, readonly string[]> = {
 
 export function isChannelToolFormat(format: string): boolean {
   // Gemini's general-purpose interfaces must stay in the protocol table.
-  return format === 'modelscope/image_generation' || CHANNEL_TOOLS.some((tool) => format === `openai/${tool}`);
+  return format === 'modelscope/image_generation' || [...CHANNEL_TOOLS, ...ENDPOINT_TOOLS].some((tool) => format === `openai/${tool}`);
 }
 
 function successfulStatus(code: unknown): boolean {
@@ -33,7 +47,7 @@ type ToolChannel = Pick<Channel, 'id' | 'updatedAt' | 'type' | 'status' | 'setti
 type DisabledReason = 'channelDisabled' | 'realtime' | 'memoryOnly' | 'routedElsewhere' | 'mcpOnly' | 'dedicated';
 export type UnknownReason = 'unverified' | 'noPermission' | 'configChanged';
 type ToolObservation = {
-  state: 'confirmed' | 'failed';
+  state: 'confirmed' | 'failed' | 'accepted';
   source: 'probe';
   reason?: string;
   modelID: string;
@@ -54,21 +68,25 @@ export type ChannelToolInfo = {
 // Match biz/channel_search_only.go. Codex's standalone search exception
 // applies to openai/search only. Alpha Search is a separate request type.
 function disabledReason(channel: ToolChannel, tool: ChannelTool): DisabledReason | undefined {
-  if (channel.status !== 'enabled') return 'channelDisabled';
+  if (channel.status !== 'enabled' && channel.status !== 'disabled') return 'channelDisabled';
   if (channel.settings?.realtime?.enabled) return 'realtime';
   const codex = channel.type === 'codex';
   const searchOnly = codex && channel.settings?.codexSearchOnly;
   const imageOnly = codex && channel.settings?.codexImageOnly;
   if (!searchOnly && !imageOnly && channel.policies?.codexMemory === 'only') return 'memoryOnly';
   if (tool === 'search') {
-    if (codex && channel.policies?.webSearch === 'other_channels') return 'routedElsewhere';
+    if (channel.policies?.webSearch === 'other_channels') return 'routedElsewhere';
     if (!searchOnly && imageOnly) return 'dedicated';
     if (codex && !searchOnly && channel.policies?.webSearch === 'mcp_only') return 'mcpOnly';
   } else if (tool === 'alpha_search') {
     if (searchOnly || imageOnly) return 'dedicated';
-  } else {
+  } else if (tool === 'image_generation' || tool === 'image_edit') {
     if (channel.policies?.imageGeneration === 'other_channels') return 'routedElsewhere';
     if (searchOnly && !imageOnly) return 'dedicated';
+  } else if (searchOnly || imageOnly) {
+    return 'dedicated';
+  } else if (tool === 'image_variation' && channel.policies?.imageGeneration === 'other_channels') {
+    return 'routedElsewhere';
   }
 }
 
@@ -81,11 +99,11 @@ export interface Observations {
 export type ToolProgress = {
   current?: ChannelTool;
   results: Observations['tools'];
-  stopped?: 'configChanged' | 'noPermission' | 'busy';
+  stopped?: 'configChanged' | 'noPermission' | 'busy' | 'probeError';
 };
 
 type ToolProbeResult = { success: boolean; statusCode?: number; reason?: string };
-const probeReasons = new Set(['network', 'configuration', 'rejected', 'unexpected', 'disabled']);
+const probeReasons = new Set(['network', 'configuration', 'rejected', 'unexpected', 'disabled', 'key', 'unsupported', 'model', 'accepted']);
 
 type ToolCheck = {
   tools: ChannelToolInfo[];
@@ -123,12 +141,13 @@ export async function verifyChannelTools({ tools, model, signal, probe, onProgre
     if (signal.aborted) return;
     const statusCode = Number.isInteger(result?.statusCode) ? result.statusCode ?? null : null;
     const confirmed = result?.success === true && successfulStatus(statusCode);
+    const accepted = tool === 'video' && result?.reason === 'accepted' && successfulStatus(statusCode);
     const reason = result?.reason && probeReasons.has(result.reason) ? result.reason : 'error';
     results = {
       ...results,
       [tool]: {
         source: 'probe', format: 'openai/' + tool, modelID: model, observedAt: new Date().toISOString(),
-        state: confirmed ? 'confirmed' : 'failed', statusCode, reason: confirmed ? undefined : reason,
+        state: accepted ? 'accepted' : confirmed ? 'confirmed' : 'failed', statusCode, reason: confirmed || accepted ? undefined : reason,
       } satisfies ToolObservation,
     };
   }
@@ -143,7 +162,8 @@ export function describeChannelTools(
 ): ChannelToolInfo[] {
   const defaults = new Set((channel.defaultEndpoints ?? []).map((ep) => ep.apiFormat));
   const overrides = new Set((channel.endpoints ?? []).map((ep) => ep.apiFormat));
-  return CHANNEL_TOOLS.map((tool): ChannelToolInfo => {
+  const extras = ENDPOINT_TOOLS.filter(tool => formatsByTool[tool].some(f => defaults.has(f) || overrides.has(f)));
+  return [...CHANNEL_TOOLS, ...extras].map((tool): ChannelToolInfo => {
     const formats = formatsByTool[tool].filter(isChannelToolFormat);
     const info = {
       tool,
@@ -159,7 +179,8 @@ export function describeChannelTools(
     const observation = row?.tools?.[tool];
     if (observation?.source === 'probe' && observation.format === 'openai/' + tool && observation.modelID && (!model || observation.modelID === model) &&
       Number.isFinite(Date.parse(observation.observedAt)) &&
-      (observation.state === 'failed' || (observation.state === 'confirmed' && successfulStatus(observation.statusCode)))) {
+      (observation.state === 'failed' ||
+        ((observation.state === 'confirmed' || (tool === 'video' && observation.state === 'accepted')) && successfulStatus(observation.statusCode)))) {
       return { ...info, ...observation };
     }
     return { ...info, state: 'unknown', source: 'none', reason: 'unverified' };

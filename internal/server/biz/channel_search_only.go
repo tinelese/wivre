@@ -57,9 +57,9 @@ func (ch *Channel) AllowsStandaloneImage() bool {
 	return ch == nil || ch.Channel == nil || ch.Policies.EffectiveImageGenerationPolicy() != objects.ImageGenerationOtherChannels
 }
 
-// AllowsStandaloneSearch keeps explicit opt-out authoritative even for old or
+// allowsSearchProbe keeps explicit opt-out authoritative even for old or
 // externally edited configurations that also carry the search-only flag.
-func (ch *Channel) AllowsStandaloneSearch() bool {
+func (ch *Channel) allowsSearchProbe() bool {
 	if ch == nil || ch.Channel == nil || ch.RealtimeOnly() ||
 		ch.Policies.EffectiveWebSearchPolicy() == objects.WebSearchPolicyOtherChannels {
 		return false
@@ -71,6 +71,18 @@ func (ch *Channel) AllowsStandaloneSearch() bool {
 		return !ch.Policies.UsesMCPOnlyWebSearch()
 	}
 
+	return true
+}
+
+// AllowsStandaloneSearch also requires an available route. A deliberate
+// discovery request may check for an unconfigured route before saving it.
+func (ch *Channel) AllowsStandaloneSearch() bool {
+	if !ch.allowsSearchProbe() {
+		return false
+	}
+	if ch.Type == channel.TypeCodex {
+		return true
+	}
 	// An ordinary channel needs a standalone search endpoint. An inline search
 	// tool on a generation request does not provide that protocol. Check the
 	// configured endpoints too when retry admission only has a fresh entity.

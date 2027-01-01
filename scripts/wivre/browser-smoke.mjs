@@ -134,7 +134,7 @@ const extras = publicOnly || flows || process.argv.includes('--features') || pro
 let browser, page, token, projectID, testKey;
 const mockKey = 'sk-qa-' + randomBytes(16).toString('hex');
 const standaloneCalls = [];
-const probeFixture = { chats: [], catalog: 0 };
+const probeFixture = { chats: [], catalog: 0, meter: [] };
 let calls = 0;
 const upstream = serve(async (req, res) => {
   const chunks = [];
@@ -151,6 +151,33 @@ const upstream = serve(async (req, res) => {
     res.writeHead(reject ? 400 : 200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(reject ? { error: { type: 'invalid_request_error', message: 'Fixture unavailable' } } : result));
     return;
+  }
+  if (process.argv.includes('--showcase') && req.method === 'GET') {
+    const charged = probeFixture.meter;
+    const n = charged.length;
+    const sendMeter = body => {
+      res.writeHead(200, { 'Content-Type':'application/json' });
+      res.end(JSON.stringify(body));
+    };
+    if (req.url === '/api/status' && !req.headers.authorization) {
+      sendMeter({success:true, data:{quota_per_unit:250000}});
+      return;
+    }
+    if (req.headers.authorization === 'Bearer ' + mockKey) {
+      if (req.url === '/api/log/token') {
+        sendMeter({success:true,data:charged.map((model_name, index) => ({
+          request_id:'charge-' + (index + 1), type:2, quota:17, model_name, other:'private-usage-never-expose',
+        }))});
+        return;
+      }
+      if (req.url === '/v1/usage') {
+        sendMeter({mode:'unrestricted', unit:'USD', remaining:188888, usage:{total:{
+          requests:n, input_tokens:48*n, output_tokens:12*n, cache_creation_tokens:0, cache_read_tokens:0,
+          total_tokens:60*n, actual_cost: Number((n * 0.00019).toFixed(5)), cost:88888,
+        }}});
+        return;
+      }
+    }
   }
   if (process.argv.includes('--showcase') && req.method === 'GET' && req.url === '/v1/models' && req.headers.authorization === 'Bearer ' + mockKey) {
     probeFixture.catalog++;
@@ -169,6 +196,8 @@ const upstream = serve(async (req, res) => {
   const { model, messages } = JSON.parse(Buffer.concat(chunks));
   if (process.argv.includes('--showcase') && model?.startsWith('probe-')) {
     probeFixture.chats.push(model);
+    probeFixture.meter.push(model);
+    res.setHeader('X-Oneapi-Request-Id', 'charge-' + probeFixture.meter.length);
     if (model === 'probe-fixed') res.setHeader('X-Concurrency-Limit', '6');
     res.setHeader('X-RateLimit-Limit-Requests', '100');
     if (model === 'probe-limited') {

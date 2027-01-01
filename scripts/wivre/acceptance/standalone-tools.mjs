@@ -30,8 +30,8 @@ export async function probeTools(page, button, model, tools = allTools) {
     await details.getByTestId('tool-model').selectOption(model);
     await expect(details.getByTestId('verify-all-tools')).toHaveCount(1);
     await expect(details.getByTestId('tool-detail-toggle')).toHaveAttribute('aria-expanded', 'false');
-    await expect(details.getByRole('button')).toHaveCount(2);
-    await expect(details.locator('tbody button')).toHaveCount(0);
+    await expect(details.locator('tbody button')).toHaveCount(tools.length);
+    for (const tool of tools) await expect(details.getByTestId('verify-tool-' + tool)).toBeEnabled();
     await expect(details.getByTestId('tool-cost-notice')).toContainText(String(tools.length));
     await expect(details.locator('tr[data-tool-state="disabled"]')).toHaveCount(4 - tools.length);
     assert.equal(responses.length, 0, 'opening and selecting must not start checks');
@@ -55,7 +55,7 @@ export async function probeTools(page, button, model, tools = allTools) {
 
 // Hold one request in the disposable browser to exercise cancellation
 // deterministically, without holding a real provider request open.
-async function verifyInterruptions(page, base, details) {
+async function verifyInterruptions(page, base, details, button) {
   const path = base + '/admin/channel-probes';
   const model = 'another-image-model';
   const select = details.getByTestId('tool-model');
@@ -85,7 +85,12 @@ async function verifyInterruptions(page, base, details) {
     await expect(row('alpha_search')).toContainText('HTTP 429');
     assert.deepEqual(calls.splice(0), allTools.map(tool => [model, tool]));
 
-    for (const action of ['cancel', 'switch']) {
+    await details.getByTestId('verify-tool-image_edit').click();
+    await expect(row('image_edit')).toHaveAttribute('data-tool-state', 'confirmed');
+    await expect(row('alpha_search')).toHaveAttribute('data-tool-state', 'failed');
+    assert.deepEqual(calls.splice(0), [[model, 'image_edit']]);
+
+    for (const action of ['cancel', 'reopen']) {
       pause = true;
       await start.click();
       await expect.poll(() => Boolean(held)).toBe(true);
@@ -95,16 +100,21 @@ async function verifyInterruptions(page, base, details) {
         await details.getByTestId('cancel-tools').click();
         await expect(details).toContainText('Cancelled');
       } else {
-        await select.selectOption('gpt-image-1');
-        await expect(details.locator('tr[data-tool-state="confirmed"]')).toHaveCount(4);
+        await expect(select).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(details).toBeHidden();
+        await expect(button.getByRole('status')).toBeVisible();
+        await button.click();
+        await expect(select).toHaveValue(model);
+        await expect(row('alpha_search')).toHaveAttribute('data-tool-state', 'checking');
+        await expect(details.getByTestId('cancel-tools')).toBeVisible();
       }
       await held.fulfill({ json: { success: true, statusCode: 200 } });
       held = undefined;
-      if (action === 'switch') await select.selectOption(model);
       await expect(start).toBeVisible();
       await expect(row('search')).toHaveAttribute('data-tool-state', 'confirmed');
-      await expect(details.locator('tr[data-tool-state="unknown"]')).toHaveCount(3);
-      assert.deepEqual(calls.splice(0), [[model, 'search'], [model, 'alpha_search']]);
+      await expect(details.locator('tr[data-tool-state="unknown"]')).toHaveCount(action === 'cancel' ? 3 : 0);
+      assert.deepEqual(calls.splice(0), (action === 'cancel' ? allTools.slice(0, 2) : allTools).map(tool => [model,tool]));
     }
     await select.selectOption('gpt-image-1');
   } finally {
@@ -190,7 +200,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   await visit('/channels');
   await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','confirmed');
   await button(images).click();
-  await verifyInterruptions(page, base, details);
+  await verifyInterruptions(page, base, details, button(images));
   await page.keyboard.press('Escape');
   await expect(details).toBeHidden();
   await gql('mutation($id:ID!){updateChannel(id:$id,input:{remark:"revised"}){id}}',{id:ids[1]});
@@ -203,5 +213,5 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     '/v1/alpha/search', '/v1/alpha/search', '/v1/images/generations', '/v1/images/edits',
     '/v1/images/generations',
   ]);
-  console.log('PASS one-click tool checks, policy skips, partial failure, cancel, model switch, narrow screens, revision reset');
+  console.log('PASS one-click tool checks, policy skips, partial failure, single check, cancel, background continuation, narrow screens, revision reset');
 }

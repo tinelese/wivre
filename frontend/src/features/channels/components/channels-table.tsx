@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, Plus, PackageOpen, ArrowUpRight } from 'lucide-react';
 import { Link, useLocation } from '@tanstack/react-router';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -56,19 +56,21 @@ function ChannelSetup({ add }: { add: () => void }) {
   if (focused) return <>{t('wivre.noMatch')}</>;
   const market = checkRouteAccess('/plugins').hasAccess;
   return (
-    <section className='mx-auto grid w-full max-w-xl gap-4 rounded-2xl border bg-card p-4 text-left whitespace-normal sm:p-6'>
-      <h2 className='text-lg font-semibold'>{t('wivre.channelsEmpty')}</h2>
-      <div className={market ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3'}>
-        <div className='grid content-start gap-2'>
-          <strong>{t('wivre.direct')}</strong>
-          <p className='text-muted-foreground'>{t('wivre.directHint')}</p>
-          <Button className='hidden min-h-12 md:inline-flex' onClick={add}>{t('channels.addChannel')}</Button>
+    <section className='wivre-channel-welcome' data-testid='first-channel' aria-labelledby='first-channel-title'>
+      <h2 id='first-channel-title'>{t('wivre.channelsEmpty')}</h2>
+      <div className='wivre-channel-options' data-market={market}>
+        <div>
+          <h3>{t('wivre.direct')}</h3>
+          <p>{t('wivre.directHint')}</p>
+          <Button onClick={add}><Plus aria-hidden />{t('channels.addChannel')}</Button>
         </div>
-        {market && <div className='grid content-start gap-2'>
-          <strong>{t('wivre.preset')}</strong>
-          <p className='text-muted-foreground'>{t('wivre.presetHint')}</p>
-          <Button asChild variant='outline' className='min-h-12'>
-            <Link to='/plugins' search={{ tab: 'market' }}>{t('plugins.tabs.market')} →</Link>
+        {market && <div>
+          <h3>{t('wivre.preset')}</h3>
+          <p>{t('wivre.presetHint')}</p>
+          <Button asChild variant='outline'>
+            <Link to='/plugins' search={{ tab: 'market' }}>
+              <PackageOpen aria-hidden />{t('plugins.tabs.market')}<ArrowUpRight aria-hidden />
+            </Link>
           </Button>
         </div>}
       </div>
@@ -436,6 +438,7 @@ export function ChannelsTable({
             ref={list}
             className='wivre-channel-cards'
             data-testid='channel-cards'
+            data-empty={!loading && rows.length === 0}
             data-compact={layout.compact}
             data-dense={layout.dense}
           >

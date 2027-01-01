@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { Google } from '@lobehub/icons';
-import { AlertCircle, Check, ChevronDown, Info, Loader2, Pencil, Plus, Radar, X } from 'lucide-react';
+import { AlertCircle, Check, ChevronDown, Info, Pencil, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
@@ -28,7 +28,8 @@ import { Switch } from '@/components/ui/switch';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { CHANNEL_CONFIGS } from '../data/config_channels';
 import { isChannelToolFormat, isSuccessfulProtocolProbe } from '../data/channel-tools';
-import { useDetectChannelEndpoints, useUpdateChannelSettings } from '../data/channels';
+import { useProbeJob } from '../data/use-probe-job';
+import { useUpdateChannelSettings } from '../data/channels';
 import {
   buildCodexResponsesEndpoints,
   getAvailableProtocolFormats,
@@ -265,8 +266,8 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   const canManage = hasSystemScope('read_channels') && hasSystemScope('write_channels');
   const [initialChannel, setInitialChannel] = useState(channel);
   const updateChannelSettings = useUpdateChannelSettings(initialChannel);
-  const detectEndpoints = useDetectChannelEndpoints();
-  const probeVersion = useRef(0);
+  const { job } = useProbeJob(channel);
+  const probing = !!job;
   const [dialogContentElement, setDialogContentElement] = useState<HTMLDivElement | null>(null);
   const wasOpenRef = useRef(false);
 
@@ -301,7 +302,6 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   const [editingProtocolModel, setEditingProtocolModel] = useState<string | null>(null);
   const [blockedEndpointRemoval, setBlockedEndpointRemoval] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [detectionResults, setDetectionResults] = useState<DetectedChannelEndpoint[] | null>(null);
   const initialCodexResponses = useMemo(() => getCodexResponsesWebSocketState(channel), [channel]);
   const [codexResponsesWebSocket, setCodexResponsesWebSocket] = useState(initialCodexResponses.enabled);
   const [preferResponsesWebSocket, setPreferResponsesWebSocket] = useState<boolean>();
@@ -345,12 +345,6 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     setBlockedEndpointRemoval(null);
     setError(null);
   }, [open, channel, initialCodexResponses.enabled]);
-
-  useEffect(() => {
-    setDetectionResults(null);
-    // Ignore results from a previously open dialog or an older configuration.
-    return () => { probeVersion.current += 1; };
-  }, [open, channel.id, channel.updatedAt, canManage]);
 
   const usedApiFormats = useMemo(() => new Set(endpoints.map((ep) => ep.apiFormat)), [endpoints]);
 
@@ -536,35 +530,25 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     [modelProtocols]
   );
 
-  const handleDetectEndpoints = useCallback(async () => {
-    if (!canManage || detectEndpoints.isPending || updateChannelSettings.isPending) return;
-    const version = ++probeVersion.current;
-    setError(null);
-    setDetectionResults(null);
+  // Sharing results across panels must never silently mutate a reopened draft.
+  function protocolResults(results: DetectedChannelEndpoint[]) {
+    const available = getChannelRelayProtocols(defaultEndpoints, savedEndpoints);
+    const additions = results.filter(result =>
+      isSuccessfulProtocolProbe(result) && isRelayProtocol(result.apiFormat) && !available.has(result.apiFormat));
+    return <div className='channel-protocol-report' data-testid='protocol-report'>
+      {results.map(result => <DetectionResultCard key={result.apiFormat} result={result} />)}
+      {additions.length > 0 && canManage && <Button type='button' size='sm' variant='outline' data-testid='add-detected-protocols'
+        disabled={probing || updateChannelSettings.isPending}
+        onClick={() => setEndpoints(previous => {
+          const existing = new Set(previous.map(ep => ep.apiFormat));
+          return [...previous, ...additions.filter(result => !existing.has(result.apiFormat))
+            .map(result => channelEndpointSchema.parse({ apiFormat: result.apiFormat }))];
+        })}>
+        <Plus aria-hidden />{t('probe.addProtocols', { count: additions.length })}
+      </Button>}
+    </div>;
+  }
 
-    try {
-      const results = await detectEndpoints.mutateAsync({ channelID: channel.id });
-      if (version !== probeVersion.current) return;
-      setDetectionResults(results);
-
-      // Add the supported relay protocols that the channel does not expose yet.
-      // Default endpoints are built-in and read-only, so only the override list
-      // is updated. The user still has to save to persist the change.
-      const available = getChannelRelayProtocols(defaultEndpoints, savedEndpoints);
-      const additions = results
-        .filter((result) => isSuccessfulProtocolProbe(result) && isRelayProtocol(result.apiFormat) && !available.has(result.apiFormat))
-        .map((result) => channelEndpointSchema.parse({ apiFormat: result.apiFormat }));
-
-      if (additions.length > 0) {
-        setEndpoints((prev) => {
-          const existing = new Set(prev.map((ep) => ep.apiFormat));
-          return [...prev, ...additions.filter((ep) => !existing.has(ep.apiFormat))];
-        });
-      }
-    } catch {
-      // error handled by the hook
-    }
-  }, [channel.id, canManage, defaultEndpoints, savedEndpoints, detectEndpoints, updateChannelSettings.isPending]);
 
   const availableProtocolFormats = useMemo(() => {
     return getAvailableProtocolFormats(defaultEndpoints, savedEndpoints);
@@ -652,7 +636,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!canManage || detectEndpoints.isPending || updateChannelSettings.isPending) return;
+    if (!canManage || probing || updateChannelSettings.isPending) return;
     setError(null);
     if (legacyRealtimeEndpoints || hasLegacyRealtimeEndpoints(savedEndpoints)) {
       setError(t('channels.realtime.legacyEndpoint'));
@@ -734,7 +718,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     channel,
     initialChannel.updatedAt,
     canManage,
-    detectEndpoints.isPending,
+    probing,
     defaultEndpoints,
     realtimeDefaultEndpoint,
     isCodexChannel,
@@ -845,7 +829,8 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
               </div>
             )}
 
-            {open && <ChannelToolsPanel channel={channel} />}
+            {open && <ChannelToolsPanel channel={channel} locked={updateChannelSettings.isPending || initialChannel.updatedAt !== channel.updatedAt}
+                protocols={protocolResults} />}
 
             {/* Current configured endpoints */}
             <div className='space-y-3'>
@@ -857,24 +842,10 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
                       {t('channels.endpoints.configuredCount', { count: savedEndpoints.length })}
                     </span>
                   )}
-                  <Button
-                    type='button'
-                    variant='outline'
-                    size='sm'
-                    className='h-8'
-                    onClick={handleDetectEndpoints}
-                    disabled={!canManage || detectEndpoints.isPending || updateChannelSettings.isPending}
-                  >
-                    {detectEndpoints.isPending ? (
-                      <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
-                    ) : (
-                      <Radar className='mr-1.5 h-3.5 w-3.5' />
-                    )}
-                    {t(detectEndpoints.isPending ? 'channels.endpoints.detect.detecting' : 'channels.standaloneTools.detectProtocols')}
-                  </Button>
+
                 </div>
               </div>
-              <p className='text-muted-foreground text-xs'>{t('channels.standaloneTools.probeNotice')}</p>
+
               {savedEndpoints.length === 0 ? (
                 <div className='text-muted-foreground rounded-lg border border-dashed p-4 text-center text-sm'>
                   {t('channels.endpoints.noOverridesHint', 'No custom endpoint overrides configured.')}
@@ -913,16 +884,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
                   }
                 </EndpointTable>
               )}
-              {detectionResults && (
-                <div className='bg-muted/20 space-y-2 rounded-lg border p-3'>
-                  <p className='text-muted-foreground text-xs'>{t('channels.endpoints.detect.resultTitle')}</p>
-                  <div className='flex flex-wrap gap-2'>
-                    {detectionResults.map((result) => (
-                      <DetectionResultCard key={result.apiFormat} result={result} />
-                    ))}
-                  </div>
-                </div>
-              )}
+
             </div>
 
             {/* Add new endpoint */}
@@ -1137,7 +1099,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
             <Button variant='outline' onClick={() => onOpenChange(false)}>
               {t('common.buttons.cancel')}
             </Button>
-            <Button onClick={handleSave} disabled={!canManage || detectEndpoints.isPending || updateChannelSettings.isPending}>
+            <Button onClick={handleSave} disabled={!canManage || probing || updateChannelSettings.isPending}>
               {updateChannelSettings.isPending ? t('common.buttons.saving') : t('common.buttons.save')}
             </Button>
           </DialogFooter>

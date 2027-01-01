@@ -1227,6 +1227,7 @@ added	-	frontend/src/features/channels/components/channel-inline-edit.ts
 added	-	frontend/src/features/channels/components/channel-key-fields.tsx
 added	-	frontend/src/features/channels/components/channel-list-layout.ts
 added	-	frontend/src/features/channels/components/channel-list.test.mjs
+added	-	frontend/src/features/channels/components/channel-measurement.css
 added	-	frontend/src/features/channels/components/channel-provider-picker.test.mjs
 added	-	frontend/src/features/channels/components/channel-provider-picker.tsx
 edited	frontend/src/features/channels/components/channel-quota-reserve.tsx	frontend/src/features/channels/components/channel-quota-reserve.tsx
@@ -1275,12 +1276,15 @@ edited	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs	f
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
+added	-	frontend/src/features/channels/data/probe-jobs.test.mjs
+added	-	frontend/src/features/channels/data/probe-jobs.ts
 added	-	frontend/src/features/channels/data/provider-prices.test.mjs
 added	-	frontend/src/features/channels/data/provider-prices.ts
 edited	frontend/src/features/channels/data/relay-protocols.ts	frontend/src/features/channels/data/relay-protocols.ts
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts
 added	-	frontend/src/features/channels/data/system-routing.test.mjs
 added	-	frontend/src/features/channels/data/system-routing.ts
+added	-	frontend/src/features/channels/data/use-probe-job.ts
 edited	frontend/src/features/channels/hooks/use-oauth-flow.ts	frontend/src/features/channels/hooks/use-oauth-flow.ts
 edited	frontend/src/features/channels/index.tsx	frontend/src/features/channels/index.tsx
 edited	frontend/src/features/channels/utils/error-formatter.tsx	frontend/src/features/channels/utils/error-formatter.tsx

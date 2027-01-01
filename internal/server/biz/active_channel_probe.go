@@ -101,7 +101,7 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	if probe == nil {
 		return ChannelProbeResult{Reason: "unsupported"}, nil
 	}
-	if !ch.AllowsWorkload(probe, false) || (in.Kind == "search" && !ch.AllowsStandaloneSearch()) {
+	if !ch.AllowsWorkload(probe, false) || (in.Kind == "search" && !ch.allowsSearchProbe()) {
 		return ChannelProbeResult{Reason: "disabled"}, nil
 	}
 	format := probe.APIFormat.String()

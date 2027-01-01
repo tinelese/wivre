@@ -159,3 +159,9 @@ func TestConcurrentLimitHeaders(t *testing.T) {
 		require.Zero(t, declaredConcurrency(headers))
 	}
 }
+
+func TestSearchDiscoveryBeforeRouting(t *testing.T) {
+	ch := &Channel{Channel: &ent.Channel{Type: channel.TypeOpenai}}
+	require.True(t, ch.allowsSearchProbe())
+	require.False(t, ch.AllowsStandaloneSearch())
+}

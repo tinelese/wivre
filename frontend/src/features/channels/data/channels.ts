@@ -2242,23 +2242,11 @@ export interface DetectChannelEndpointsInput {
  * read-only detection: nothing is persisted until the caller saves the
  * detected endpoints.
  */
-export function useDetectChannelEndpoints() {
-  const { t } = useTranslation();
-  const { handleError } = useErrorHandler();
-
-  return useMutation({
-    mutationFn: async (input: DetectChannelEndpointsInput) => {
-      const data = await graphqlRequest<{ detectChannelEndpoints: { endpoints: DetectedChannelEndpoint[] } }>(
-        DETECT_CHANNEL_ENDPOINTS_MUTATION,
-        { input }
-      );
-
-      return (data.detectChannelEndpoints?.endpoints ?? []).map((endpoint) => detectedChannelEndpointSchema.parse(endpoint));
-    },
-    onError: (error) => {
-      handleError(error, { context: t('channels.endpoints.detect.title') });
-    },
-  });
+export async function detectChannelProtocols(input: DetectChannelEndpointsInput, signal: AbortSignal) {
+  const data = await graphqlRequest<{ detectChannelEndpoints: { endpoints: DetectedChannelEndpoint[] } }>(
+    DETECT_CHANNEL_ENDPOINTS_MUTATION, { input }, undefined, { signal }
+  );
+  return (data.detectChannelEndpoints?.endpoints ?? []).map(endpoint => detectedChannelEndpointSchema.parse(endpoint));
 }
 
 export function useClearChannelErrorMessage() {
