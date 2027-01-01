@@ -2779,6 +2779,7 @@ edited	internal/server/middleware/logging_test.go	internal/server/middleware/log
 edited	internal/server/middleware/metrics.go	internal/server/middleware/metrics.go
 edited	internal/server/middleware/project.go	internal/server/middleware/project.go
 edited	internal/server/middleware/project_test.go	internal/server/middleware/project_test.go
+edited	internal/server/middleware/realtime_auth_test.go	internal/server/middleware/realtime_auth_test.go
 edited	internal/server/middleware/recover.go	internal/server/middleware/recover.go
 edited	internal/server/middleware/response_headers.go	internal/server/middleware/response_headers.go
 edited	internal/server/middleware/response_headers_test.go	internal/server/middleware/response_headers_test.go

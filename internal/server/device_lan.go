@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/tinelese/wivre/internal/log"
+	"github.com/tinelese/wivre/internal/server/middleware"
 )
 
 // DeviceLAN is controlled by the native shell only. It never changes the
@@ -37,12 +38,14 @@ func (d *DeviceLAN) Stop() {
 	defer d.mu.Unlock()
 	d.stopLocked()
 }
+
 func (d *DeviceLAN) stopLocked() {
 	if d.current != nil {
 		_ = d.current.Close()
 		d.current = nil
 	}
 }
+
 func (d *DeviceLAN) shutdown() {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -104,19 +107,48 @@ func lanAPI(local netip.Prefix, next http.Handler) http.Handler {
 			return
 		}
 		p := r.URL.Path
-		if path.Clean(p) != p || strings.ContainsAny(p, "\\%") || !(strings.HasPrefix(p, "/v1/") || strings.HasPrefix(p, "/v1beta/") || strings.HasPrefix(p, "/anthropic/v1/") || strings.HasPrefix(p, "/gemini/") || strings.HasPrefix(p, "/jina/v1/") || strings.HasPrefix(p, "/typesafe/v1/") || strings.HasPrefix(p, "/doubao/v3/")) {
+		if path.Clean(p) != p || strings.ContainsAny(p, "\\%") || !sharedAPIPath(p) {
 			http.NotFound(w, r)
 			return
 		}
-		if r.Header.Get("Authorization") == "" && r.Header.Get("X-API-Key") == "" && r.Header.Get("X-Goog-Api-Key") == "" && r.URL.Query().Get("key") == "" {
+		usesGeminiKey := (strings.HasPrefix(p, "/v1beta/") || strings.HasPrefix(p, "/gemini/")) && r.URL.Query().Get("key") != ""
+		if _, err := middleware.ExtractAPIKeyFromRequest(r, nil); err != nil && !usesGeminiKey {
 			w.WriteHeader(http.StatusUnauthorized)
 			return
 		}
 		for _, key := range []string{"Forwarded", "X-Forwarded-For", "X-Real-IP", "Cookie"} {
 			r.Header.Del(key)
 		}
-		next.ServeHTTP(w, r)
+		next.ServeHTTP(w, r.WithContext(middleware.RequireExplicitAPIKey(r.Context())))
 	})
+}
+
+// Match inference endpoints deliberately. A new route under /v1 must not
+// silently become available on the LAN.
+func sharedAPIPath(p string) bool {
+	switch p {
+	case "/v1/chat/completions", "/v1/completions", "/v1/responses", "/v1/responses/compact",
+		"/v1/alpha/search", "/v1/models", "/v1/embeddings", "/v1/moderations", "/v1/decisions",
+		"/v1/images/generations", "/v1/images/edits", "/v1/videos", "/v1/audio/speech",
+		"/v1/audio/transcriptions", "/v1/audio/translations", "/v1/messages", "/v1/rerank",
+		"/v1/systemone", "/v1/realtime", "/v1/realtime/translations", "/qwen/v1/realtime",
+		"/jina/v1/embeddings", "/jina/v1/rerank", "/typesafe/v1/systemone", "/anthropic/v1/messages",
+		"/anthropic/v1/models", "/doubao/v3/contents/generations/tasks",
+		"/codex/models", "/codex/alpha/search", "/codex/responses", "/codex/responses/compact",
+		"/codex/images/generations", "/codex/images/edits":
+		return true
+	}
+	if strings.HasPrefix(p, "/v1/models/") || strings.HasPrefix(p, "/v1/videos/") || strings.HasPrefix(p, "/doubao/v3/contents/generations/tasks/") {
+		return true
+	}
+	for _, prefix := range []string{"/v1beta/", "/gemini/v1beta/", "/gemini/v1/", "/gemini/v1alpha/"} {
+		if rpc, ok := strings.CutPrefix(p, prefix); ok {
+			return rpc == "models" || strings.HasPrefix(rpc, "models/") ||
+				rpc == "interactions" || strings.HasPrefix(rpc, "interactions/") ||
+				rpc == "interactions:createPerUserQuota"
+		}
+	}
+	return false
 }
 
 // net/http stops tracking upgraded connections. Own the sockets themselves

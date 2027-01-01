@@ -206,7 +206,9 @@ func (s *shell) show() {
 	} else {
 		s.win.SetPosition(x, y)
 	}
-	s.refreshLAN()
+	if s.page == pageSettings || s.lanBaseURL() != "" {
+		s.refreshLAN()
+	}
 	s.win.Show()
 	s.win.Focus()
 	s.startRefresh()
