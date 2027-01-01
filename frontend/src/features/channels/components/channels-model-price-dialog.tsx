@@ -23,8 +23,8 @@ import { useProvidersData } from '@/features/models/data/providers';
 import { type ProviderModel, type ProvidersData } from '@/features/models/data/providers.schema';
 import { useGeneralSettings } from '@/features/system/data/system';
 import { useChannels } from '../context/channels-context';
-import { missingProviderPrices } from '../data/provider-prices';
-import { useChannelModelPrices, useSaveChannelModelPrices, useFetchModels } from '../data/channels';
+import { providerPriceSources, quoteReasonText, quoteSourceText, type PriceDraft, type QuoteReason } from '../data/provider-prices';
+import { useChannelModelPrices, useSaveChannelModelPrices } from '../data/channels';
 import { isValidDefaultExchangeRate, resolveDefaultExchangeRate } from '../utils/default-exchange-rate';
 import {
   PricingMode,
@@ -70,6 +70,8 @@ const createPriceFormSchema = (t: (key: string) => string) =>
       prices: z.array(
         z.object({
           modelId: z.string().min(1, { message: t('price.validation.modelRequired') }),
+          // Draft-only attribution. Never send it with the saved channel price.
+          origin: z.enum([...providerPriceSources, 'reference']).optional(),
           price: z.object({
             items: z.array(
               z.object({
@@ -547,6 +549,7 @@ function mergeItemsWithProviderCost(
 
 const PriceCard = memo(function PriceCard({
   availableModels,
+  origin,
   control,
   t,
   priceIndex,
@@ -562,6 +565,7 @@ const PriceCard = memo(function PriceCard({
   onRemoveVariant,
 }: {
   availableModels: string[];
+  origin?: PriceDraft['origin'];
   control: Control<PriceFormData>;
   t: TFunction;
   priceIndex: number;
@@ -581,6 +585,11 @@ const PriceCard = memo(function PriceCard({
     <Card className='overflow-hidden'>
       <CardContent className='pt-6'>
         {/* Single responsive layout: 1 column on mobile, [model | editors | actions] grid on desktop */}
+        {origin && (
+          <p className='text-muted-foreground mb-2 text-xs' data-testid='quote-source' data-source={origin}>
+            {t(quoteSourceText[origin])}
+          </p>
+        )}
         <div className='grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)_auto] md:gap-x-4 md:gap-y-3'>
           <div className='flex h-8 min-w-0 items-center justify-between'>
             <FormLabel className='truncate pr-2'>{t('price.model')}</FormLabel>
@@ -684,10 +693,10 @@ export function ChannelsModelPriceDialog() {
   const { data: settings } = useGeneralSettings();
   const isOpen = open === 'price';
   const [custom, setCustom] = useState(false);
-  useEffect(() => { setCustom(false); }, [isOpen, currentRow?.id]);
+  const [skippedReason, setSkippedReason] = useState<QuoteReason>();
+  useEffect(() => { setCustom(false); setSkippedReason(undefined); }, [isOpen, currentRow?.id]);
   const { data: currentPrices, isLoading, isError: pricesFailed } = useChannelModelPrices(isOpen ? currentRow?.id || '' : '');
   const savePrices = useSaveChannelModelPrices();
-  const providerCatalog = useFetchModels();
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
 
   const formSchema = useMemo(() => createPriceFormSchema(t), [t]);
@@ -763,6 +772,9 @@ export function ChannelsModelPriceDialog() {
   const [selectedProviderId, setSelectedProviderId] = useState<string>('');
   const [selectedModelId, setSelectedModelId] = useState<string>('');
   const [multiplier, setMultiplier] = useState<number>(1);
+  // Only a rate the user actually used for a quote can prefill another quote
+  // during this dialog. The reference catalog's default is independent.
+  const [quoteRate, setQuoteRate] = useState<{ channelId: string; currency: string; value: string }>();
   // null until a rate is known: users without read_settings never learn the system currency.
   const [exchangeRate, setExchangeRate] = useState<number | null>(() => readDefaultExchangeRate(settings?.currencyCode));
 
@@ -779,19 +791,25 @@ export function ChannelsModelPriceDialog() {
   const exchangeRateEdited = useRef(false);
   const wasOpen = useRef(false);
   const currencyCode = settings?.currencyCode;
+  const confirmedRate = quoteRate && quoteRate.channelId === currentRow?.id && quoteRate.currency === currencyCode ? quoteRate.value : '';
   useEffect(() => {
     if (!isOpen) {
       wasOpen.current = false;
+      setQuoteRate(undefined);
       return;
     }
     if (!wasOpen.current) {
       wasOpen.current = true;
       exchangeRateEdited.current = false;
     }
+    if (quoteRate && !confirmedRate) {
+      setQuoteRate(undefined);
+      exchangeRateEdited.current = false;
+    }
     if (!exchangeRateEdited.current) {
       setExchangeRate(readDefaultExchangeRate(currencyCode));
     }
-  }, [isOpen, currencyCode]);
+  }, [isOpen, currencyCode, quoteRate, confirmedRate]);
 
   function saveDefaultExchangeRate() {
     try {
@@ -830,31 +848,36 @@ export function ChannelsModelPriceDialog() {
     importSessionRef.current = { channelId: currentRow?.id ?? '', open: isOpen };
   }, [currentRow, isOpen]);
 
-  const quote = (models: string[], exchange: string) => {
-    if (!currentRow || !isOpen || providerCatalog.isPending || !settings?.currencyCode) return;
-    const session = importSessionRef.current;
-    providerCatalog.mutate({ channelType: currentRow.type, channelID: currentRow.id, baseURL: currentRow.baseURL }, {
-      onSuccess: result => {
-        if (!session.open || session !== importSessionRef.current) return;
-        if (result.error || result.fallback || result.fallbackReason || result.codexCatalogSkippedReason) {
-          toast.error(t('probe.priceNone'));
-          return;
-        }
-        const overrides = new Set(getValues('prices').map(row => row.modelId));
-        const next = missingProviderPrices(models, result.models, overrides, exchange);
-        if (!next.length) {
-          toast.info(t('probe.priceNone'));
-          return;
-        }
-        pendingScrollToNewCardRef.current = true;
-        append(next.map(({ modelId, price }) => ({ modelId, price: mapPriceToForm(price) })));
-        setCustom(true);
-        toast.success(t('probe.priceSuccess', { count: next.length }));
+  const appendDraft = (rows: PriceDraft[], skipped?: QuoteReason, exchange?: string) => {
+    // The channel prices can refresh while the quote is in flight. Check the
+    // live form again before appending, including unsaved manual overrides.
+    if (!importSessionRef.current.open || !currentRow || currentRow.id !== importSessionRef.current.channelId) return;
+    const existing = new Set(getValues('prices').map(row => row.modelId));
+    const next = rows.filter(row => !existing.has(row.modelId));
+    if (!next.length) return;
+    if (exchange && currencyCode) {
+      setQuoteRate({ channelId: currentRow.id, currency: currencyCode, value: exchange });
+      exchangeRateEdited.current = true;
+      // The separate reference picker uses number inputs. Quoted rates have
+      // already been converted with exact decimals and are never recalculated.
+      setExchangeRate(Number(exchange));
+    }
+    pendingScrollToNewCardRef.current = true;
+    append(next.map<PriceFormData['prices'][number]>(({ modelId, price, origin }) => ({
+      modelId,
+      origin,
+      price: price ? mapPriceToForm(price) : {
+        items: [
+          { itemCode: 'prompt_tokens', pricing: { mode: 'usage_per_unit', usagePerUnit: '' } },
+          { itemCode: 'completion_tokens', pricing: { mode: 'usage_per_unit', usagePerUnit: '' } },
+        ],
       },
-      onError: () => {
-        if (session === importSessionRef.current) toast.error(t('probe.error'));
-      },
-    });
+    })));
+    setSkippedReason(skipped);
+    setCustom(true);
+    if (next.some(row => row.origin && row.origin !== 'reference')) {
+      toast.success(t('probe.priceSuccess', { count: next.length }));
+    }
   };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -1272,20 +1295,11 @@ export function ChannelsModelPriceDialog() {
           </button>)}
         </div>
         {pricesFailed && <p role='alert'>{t('price.auto.failed')}</p>}
-        {!custom && currentRow && currentPrices && (
-          <AutomaticPriceList channel={currentRow.id} currency={settings?.currencyCode}
-            onQuote={quote} checking={providerCatalog.isPending}
+        {!custom && isOpen && currentRow && currentPrices && (
+          <AutomaticPriceList key={JSON.stringify([currentRow.id, currentRow.updatedAt, settings?.currencyCode])}
+            channel={currentRow} currency={settings?.currencyCode} confirmedRate={confirmedRate} onDraft={appendDraft}
             overrides={new Set((watchedPrices ?? []).map(item => item?.modelId ?? ''))}
-            onCustomize={link => {
-              setCustom(true);
-              pendingScrollToNewCardRef.current = true;
-              append({
-                modelId: link.modelID,
-                price: link.price ? mapPriceToForm(link.price) : {
-                  items: [{ itemCode: 'prompt_tokens', pricing: { mode: 'usage_per_unit', usagePerUnit: '' } }],
-                },
-              });
-            }} />
+          />
         )}
         {!custom && isLoading && <p role='status'>{t('common.loading')}</p>}
         <Form {...form}>
@@ -1293,7 +1307,12 @@ export function ChannelsModelPriceDialog() {
             className={custom ? 'flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden' : 'hidden'}>
             <Card className='mb-2 max-h-[min(32dvh,15rem)] shrink-0 overflow-y-auto py-3'>
               <CardContent className='px-4'>
-                <div className='text-muted-foreground mb-3 text-xs'>{t('price.apply.usdHint')}</div>
+                {skippedReason && fields.some(row => row.origin && row.origin !== 'reference') && (
+                  <p role='status' className='mb-2 text-sm' data-testid='quote-skipped' data-reason={skippedReason}>
+                    {t('probe.quoteSkipped')} {t(quoteReasonText[skippedReason])}
+                  </p>
+                )}
+                <div className='text-muted-foreground mb-3 text-xs'>{t('probe.referenceHelp')}</div>
                 <div className='grid grid-cols-1 gap-3 md:grid-cols-[minmax(10rem,1fr)_minmax(13rem,1.5fr)_auto] md:items-end'>
                   <div className='min-w-0' data-testid='price-provider'>
                     <label htmlFor='price-provider-picker' className='text-sm'>{t('price.apply.provider')}</label>
@@ -1443,6 +1462,7 @@ export function ChannelsModelPriceDialog() {
                     >
                       <PriceCard
                         availableModels={availableModelsByIndex[index] || supportedModels}
+                        origin={field.modelId === watchedPrices?.[index]?.modelId ? field.origin : undefined}
                         control={control}
                         t={t}
                         priceIndex={index}

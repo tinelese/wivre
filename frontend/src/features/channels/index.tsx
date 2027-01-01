@@ -11,6 +11,7 @@ import { PageHeader } from '@/components/layout/page-header';
 import { createColumns } from './components/channels-columns';
 import { StatusChoices } from '@/components/layout/status-choices';
 import { ChannelsPrimaryButtons } from './components/channels-primary-buttons';
+import { ChannelsRoutingDialog } from './components/channels-routing-dialog';
 import { ChannelsTable } from './components/channels-table';
 import { ChannelsTypeTabs } from './components/channels-type-tabs';
 import ChannelsProvider, { useChannels } from './context/channels-context';
@@ -358,12 +359,37 @@ function ChannelsContent() {
   );
 }
 
-export default function ChannelsManagement() {
+function ChannelsHeader() {
   const { t } = useTranslation();
+  const { hasSystemScope } = usePermissions();
+  const [routingOpen, setRoutingOpen] = useState(false);
+  const toolsRef = useRef<HTMLButtonElement>(null);
 
+  // The action buttons move into a portal on phones. Keep the editor mounted
+  // across that transition so rotating a device doesn't discard the draft.
+  return (
+    <>
+      <PageHeader
+        mobileActions
+        title={t('channels.title')}
+        description={t('channels.description')}
+        actions={<ChannelsPrimaryButtons toolsRef={toolsRef} onOpenRouting={() => setRoutingOpen(true)} />}
+      />
+      {routingOpen && hasSystemScope('read_settings') && (
+        <ChannelsRoutingDialog
+          readOnly={!hasSystemScope('write_settings')}
+          onClose={() => setRoutingOpen(false)}
+          restoreFocus={() => toolsRef.current?.focus({ preventScroll: true })}
+        />
+      )}
+    </>
+  );
+}
+
+export default function ChannelsManagement() {
   return (
     <ChannelsProvider>
-      <PageHeader mobileActions title={t('channels.title')} description={t('channels.description')} actions={<ChannelsPrimaryButtons />} />
+      <ChannelsHeader />
 
       <Main fixed className='wivre-channels py-2 sm:py-6 [--page-body-min-height:28rem]'>
         <ChannelsContent />

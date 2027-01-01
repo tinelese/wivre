@@ -11,6 +11,7 @@
 
 :root {
   color-scheme: light;
+  --wivre-motion: cubic-bezier(.22, 1, .36, 1);
   --radius: 0.75rem;
   --logo-accent: #a8844e; /* Wivre logo accent */
   --background: oklch(0.95 0.005 90);
@@ -112,14 +113,18 @@
 
 /* Hover Card Effect */
 .hover-card {
-  transition: all 0.2s ease;
   border: 1px solid transparent;
 }
-
-.hover-card:hover {
-  box-shadow: var(--shadow-md);
-  transform: scale(1.02);
-  border-color: var(--primary);
+@media (hover: hover) and (pointer: fine) {
+  .hover-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: var(--primary);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root:not(.wivre-still) .hover-card {
+    transition: box-shadow 160ms var(--wivre-motion), border-color 160ms var(--wivre-motion);
+  }
 }
 
 /* 表格行悬浮效果 */
@@ -161,8 +166,8 @@
 }
 
 @theme inline {
-  --animate-dialog-in: dialog-fade-in var(--tw-duration, 150ms) ease;
-  --animate-dialog-out: dialog-fade-out var(--tw-duration, 150ms) ease;
+  --animate-dialog-in: dialog-fade-in 150ms var(--wivre-motion);
+  --animate-dialog-panel: dialog-panel-in 180ms var(--wivre-motion);
 
   @keyframes dialog-fade-in {
     from {
@@ -173,13 +178,9 @@
     }
   }
 
-  @keyframes dialog-fade-out {
-    from {
-      opacity: 1;
-    }
-    to {
-      opacity: 0;
-    }
+  /* The overlay already fades the panel. Never animate a closed modal. */
+  @keyframes dialog-panel-in {
+    from { translate: 0 .25rem; }
   }
 
   /* Color System */
@@ -273,6 +274,38 @@
     cursor: pointer;
   }
 
+  :where(button, a[href], summary, [role=button]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(button, a[href], summary, [role=button]):focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Keep touch targets still. A change in ink replaces the native tap halo. */
+  @media (pointer: coarse), (hover: none) {
+    :where(button:enabled, a[href], summary, [role=button]):not([aria-disabled=true]):active {
+      opacity: .74;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    :root:not(.wivre-still) :where(button, a[href], summary, [role=button], .wivre-theme-choices label) {
+      transition: color 150ms var(--wivre-motion), background-color 150ms var(--wivre-motion),
+        border-color 150ms var(--wivre-motion), opacity 120ms var(--wivre-motion);
+    }
+  }
+
+  /* A mobile sidebar can hide this button with its own utility class. */
+  .wivre-dismiss {
+    display: inline-grid;
+    place-items: center;
+    width: max(44px, 2.75rem);
+    height: max(44px, 2.75rem);
+    border-radius: .65rem;
+    color: var(--muted-foreground);
+  }
+  .wivre-dismiss:is(:hover, :focus-visible) { color: var(--foreground); }
+  .wivre-dismiss:active { color: var(--primary); }
+
   /* Prevent focus zoom on mobile devices */
   @media screen and (max-width: 767px) {
     input,
@@ -306,11 +339,13 @@
 .CollapsibleContent {
   overflow: hidden;
 }
-.CollapsibleContent[data-state='open'] {
-  animation: slideDown 300ms ease-out;
-}
-.CollapsibleContent[data-state='closed'] {
-  animation: slideUp 300ms ease-out;
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.wivre-still) .CollapsibleContent[data-state='open'] {
+    animation: slideDown 180ms var(--wivre-motion);
+  }
+  :root:not(.wivre-still) .CollapsibleContent[data-state='closed'] {
+    animation: slideUp 140ms ease-in;
+  }
 }
 
 @keyframes slideDown {
@@ -666,8 +701,10 @@ html, body, #root {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     scroll-behavior: auto !important;
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 0.01ms !important;
   }
 }
@@ -797,12 +834,7 @@ html, body, #root {
 [data-slot='tabs-list'] {max-width:100%;overflow:auto;justify-content:flex-start;border-radius:.9rem}
 [data-slot='tabs-trigger'] {border-radius:.72rem}
 [data-slot='button']:not(:disabled), [data-slot='tabs-trigger']:not(:disabled) {cursor:pointer}
-@media (hover:hover) and (pointer:fine) {
-  [data-slot='button']:not(:disabled):active {scale:.975}
-}
-/* Touch press feedback stays inside the target, including just after a tap. */
 @media (pointer:coarse), (hover:none) {
-  [data-slot='button']:not(:disabled):active {box-shadow:inset 0 0 0 2px color-mix(in srgb,currentColor 35%,transparent)}
   [data-slot='dialog-footer'] [data-slot='button'], [data-slot='dropdown-menu-item'], [data-slot='select-item'] {min-height:48px}
 }
 .dark .text-primary {color:var(--chart-1)}
@@ -841,7 +873,8 @@ html, body, #root {
   backdrop-filter:none; -webkit-backdrop-filter:none; background:var(--card); box-shadow:none;
 }
 .wivre-solid [data-slot='sidebar-wrapper']::before, .wivre-still [data-slot='sidebar-wrapper']::before { display:none }
-.wivre-still *, .wivre-still *::after, .wivre-still *::before {
+.wivre-still, .wivre-still *, .wivre-still *::after, .wivre-still *::before {
+  animation-delay:0s !important; transition-delay:0s !important;
   animation-duration:.01ms !important; animation-iteration-count:1 !important;
   transition-duration:.01ms !important; scroll-behavior:auto !important;
 }
@@ -1115,7 +1148,6 @@ header.wivre-native-titlebar {
   --background:var(--bg-canvas); --card:var(--bg-surface); --popover:var(--bg-elevated);
   --sidebar:var(--bg-surface); --foreground:#18181b; --primary:var(--accent-primary);
   --primary-foreground:white; --wivre-action:#bf2025; --wivre-action-end:#a71921;
-  --wivre-motion:cubic-bezier(.22,1,.36,1);
 }
 :root.wivre.dark {
   --bg-canvas:var(--obsidian); --bg-surface:var(--basalt); --bg-elevated:var(--ash);
@@ -1126,9 +1158,18 @@ header.wivre-native-titlebar {
 .wivre-shell :is(code,kbd,time,td,output,strong) {font-variant-numeric:tabular-nums}
 .wivre-shell :is(code,kbd) {font-family:var(--font-mono)}
 .wivre-shell :is(button:enabled,a[href]) {cursor:pointer}
-@media(prefers-reduced-motion:no-preference) {
-  :root:not(.wivre-still) .wivre-shell :is(button,a[href],#content,[data-slot=sidebar-container],[data-slot=sidebar-gap]) {transition-timing-function:var(--wivre-motion);transition-duration:180ms}
-  :root:not(.wivre-still) .wivre-shell button:enabled:active {scale:.98}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not(.wivre-still) :where([data-slot=button],[data-slot=tabs-trigger],[data-slot=switch],[data-slot=switch-thumb]) {
+    transition-timing-function:var(--wivre-motion);
+  }
+  :root:not(.wivre-still) :where([data-slot=sheet-content],[data-slot=popover-content],[data-slot=select-content],[data-slot=dropdown-menu-content])[data-state=open] {
+    animation-timing-function:var(--wivre-motion);
+  }
+  :root:not(.wivre-still) .wivre-dismiss svg {transition:scale 120ms var(--wivre-motion)}
+  :root:not(.wivre-still) .wivre-dismiss:active svg {scale:.88}
+}
+@media (prefers-reduced-motion:no-preference) and (hover:hover) and (pointer:fine) {
+  :root:not(.wivre-still) [data-slot=button]:enabled:active {scale:.98}
 }
 
 .wivre-magma {background-image:linear-gradient(100deg,#83180e,#ee2911 32%,#ffb15a 47%,#ff4422 55%,#83180e) !important;background-size:200% 100% !important;box-shadow:0 0 8px #f33b2188}
@@ -1149,8 +1190,14 @@ header.wivre-native-titlebar {
 }
 .wivre-disclosure[open] > summary::after {transform:translateY(.12rem) rotate(225deg)}
 .wivre-disclosure > summary:hover {background:var(--muted)}
-@media (prefers-reduced-motion:no-preference) {
-  .wivre-disclosure > summary::after {transition:transform .16s ease}
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not(.wivre-still) .wivre-disclosure > summary::after {transition:transform 160ms var(--wivre-motion)}
+  :root:not(.wivre-still) .wivre-disclosure:not([open])::details-content {opacity:0}
+  :root:not(.wivre-still) .wivre-disclosure[open]::details-content {transition:opacity 140ms var(--wivre-motion)}
+  :root:not(.wivre-still) :is([data-slot=tabs-content][data-state=active],[data-slot=collapsible-content][data-state=open]) {
+    transition:opacity 140ms var(--wivre-motion);
+    @starting-style {opacity:.65}
+  }
 }
 .wivre-disclosure[open] {padding-bottom:.75rem}
 .wivre-disclosure > summary:focus-visible {outline:2px solid var(--ring);outline-offset:-2px}

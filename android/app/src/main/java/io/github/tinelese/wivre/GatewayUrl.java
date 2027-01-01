@@ -7,6 +7,7 @@ import java.util.Locale;
 public final class GatewayUrl {
     static final int DEVICE_PORT = 18090;
     static final String DEVICE_URL = "http://127.0.0.1:" + DEVICE_PORT + "/";
+    static final String DEVICE_LAN = DEVICE_URL + "device-lan";
 
     static boolean isDeviceEntry(String entry) {
         return "/sign-in".equals(entry) ||
@@ -20,6 +21,16 @@ public final class GatewayUrl {
         } catch (IllegalArgumentException e) {
             return false;
         }
+    }
+
+    static boolean isDeviceWorkspace(String url) {
+        return containsDevice(url) && !url.startsWith(DEVICE_URL + "admin/desktop-login?");
+    }
+
+    static boolean canShowSharing(String base, String current, String destination,
+                                  boolean mainFrame, boolean gesture, boolean redirect) {
+        return DEVICE_URL.equals(base) && isDeviceWorkspace(current) && DEVICE_LAN.equals(destination)
+                && mainFrame && gesture && !redirect;
     }
 
     private GatewayUrl() {}

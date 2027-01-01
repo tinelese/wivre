@@ -80,7 +80,7 @@ test('both direct presets offer Flash first and keep the regional endpoints', ()
 test('filtering only affects suggestions, retaining complete fetched data for sync and saved selections', () => {
   const source = read('../../channels/components/channels-action-dialog.tsx');
   assert.match(source, /let models = fetchedModels\.filter\(isSuggestedModel\)/);
-  assert.match(source, /items=\{fetchedModels\.filter\(isSuggestedModel\)\.map/);
+  assert.match(source, /if \(hasCatalog\) return fetchedModels\.filter\(isSuggestedModel\)/);
   assert.match(source, /const fetchedModelsSet = new Set\(fetchedModels\)/);
   assert.match(source, /initialRow\?\.supportedModels \|\| \[\]/);
   assert.match(source, /initialRow\?\.manualModels \|\| \[\]/);

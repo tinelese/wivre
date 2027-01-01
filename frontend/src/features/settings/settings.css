@@ -6,9 +6,8 @@
 }
 .wivre-preference-card [data-slot=tabs-trigger] {flex:1 0 auto; white-space:nowrap;}
 
-.wivre-preference-heading {display:flex;flex-wrap:wrap;align-items:baseline;gap:.25rem 1rem;padding:.85rem 0}
+.wivre-preference-heading {padding:.85rem 0}
 .wivre-preference-heading h1 {margin:0;font-size:1.45rem}
-.wivre-preference-heading p {color:var(--muted-foreground);font-size:.94rem;line-height:1.65}
 .nav-editor {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:start;gap:1rem 1.4rem}
 .nav-editor .setting-subpages {grid-column:1/-1;justify-self:start}
 .nav-editor :is(fieldset,.nav-chosen) {min-width:0;font-size:.9rem}

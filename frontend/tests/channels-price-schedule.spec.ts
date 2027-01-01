@@ -105,6 +105,7 @@ test.describe('Channel model price schedule', () => {
 
     await page.getByTestId('add-channel-button').click()
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await expect(createDialog).toBeVisible()
 
     await createDialog.getByTestId('channel-name-input').fill(name)

@@ -6,6 +6,7 @@ import {
   describeChannelTools,
   isChannelToolFormat,
   isSuccessfulProtocolProbe,
+  verifyChannelTools,
 } from './channel-tools.ts';
 
 const now = Date.parse('2026-12-31T00:00:00Z');
@@ -42,6 +43,7 @@ test('only a matching, explicit probe verifies a tool', () => {
   assert.deepEqual(states({ search: success }), ['confirmed', 'unknown', 'unknown', 'unknown']);
   assert.equal(describe({ search: { ...success, source: 'execution' } })[0].state, 'unknown');
   assert.equal(describe({ search: { ...success, format: alpha } })[0].state, 'unknown');
+  assert.equal(describe({ search: { ...success, statusCode: 429 } })[0].state, 'unknown');
   assert.equal(describe({ search: success }, {updatedAt: new Date(now).toISOString()})[0].reason, 'configChanged');
   assert.equal(describe({ search: success }, {}, 'noPermission')[0].state, 'unknown');
   assert.deepEqual(describe()[0].customFormats, [search]);
@@ -64,8 +66,104 @@ test('channel policy takes precedence over individual probe outcomes', () => {
 test('verification requires a user action, never request history or polling', () => {
   const component = readFileSync(new URL('../components/channel-tools.tsx', import.meta.url), 'utf8');
   assert.match(component, /hasSystemScope\('write_channels'\)/);
-  assert.match(component, /onClick=\{\(\) => verify\.mutate/);
+  assert.match(component, /onClick=\{current \? cancel : verifyAll\}/);
+  assert.doesNotMatch(component, /probe\.verifyTool/);
   assert.doesNotMatch(component, /ChannelToolHistory|read_requests|refetchInterval|graphqlRequest/);
+});
+
+test('one batch serializes enabled tools, isolates failures and discards old results', async () => {
+  const model = 'gpt-image-2';
+  const previous = Object.fromEntries(CHANNEL_TOOLS.map(tool => [tool, { ...sample, modelID: model, format: 'openai/' + tool }]));
+  const calls = [];
+  const progress = [];
+  let inFlight = 0;
+  const controller = new AbortController();
+  await verifyChannelTools({
+    tools: describe(previous), model, signal: controller.signal,
+    probe: async (tool, selected, signal) => {
+      calls.push([tool, selected, signal, ++inFlight]);
+      await Promise.resolve();
+      inFlight--;
+      if (tool === 'search') throw new Error('offline');
+      if (tool === 'image_generation') return { success: false, statusCode: 429, reason: 'rejected' };
+      return { success: true, statusCode: 200 };
+    },
+    onProgress: snapshot => progress.push(snapshot),
+  });
+  assert.deepEqual(calls, CHANNEL_TOOLS.map(tool => [tool, model, controller.signal, 1]));
+  assert.deepEqual(progress.map(step => step.current), [...CHANNEL_TOOLS, undefined]);
+  assert.deepEqual(progress.map(step => Object.keys(step.results).length), [0, 1, 2, 3, 4]);
+  const { results } = progress.at(-1);
+  assert.deepEqual(states(results), ['failed','confirmed','failed','confirmed']);
+  assert.equal(results.search.reason, 'error');
+  assert.equal(results.image_generation.statusCode, 429);
+  assert.equal(results.image_edit.modelID, model);
+});
+
+test('policy, insufficient permissions, missing models and pre-cancellation suppress requests', async () => {
+  const calls = [];
+  const controller = new AbortController();
+  const run = (tools, model = 'sample') => verifyChannelTools({
+    tools, model, signal: controller.signal,
+    probe: async tool => { calls.push(tool); return { success: true, statusCode: 200 }; },
+    onProgress: () => {},
+  });
+  await run(describe({}, { settings: { codexSearchOnly: true } }));
+  await run(describe({}, { status: 'disabled' }));
+  await run(describe({}, {}, 'noPermission'));
+  await run(describe(), '');
+  controller.abort();
+  await run(describe());
+  assert.deepEqual(calls, ['search']);
+});
+
+test('empty and inconsistent replies cannot confirm tools or interrupt later checks', async () => {
+  const replies = [null, {success: true}, {success: true, statusCode: 500, reason: 'unexpected payload'}, {success: true, statusCode: 200}];
+  let results;
+  await verifyChannelTools({
+    tools: describe(), model: 'sample', signal: new AbortController().signal,
+    probe: async () => replies.shift(),
+    onProgress: snapshot => { results = snapshot.results; },
+  });
+  assert.deepEqual(states(results), ['failed','failed','failed','confirmed']);
+  assert.equal(results.image_generation.reason, 'error');
+});
+
+test('an aborted batch never publishes a late result or starts another tool', async () => {
+  const controller = new AbortController();
+  const snapshots = [];
+  const calls = [];
+  await verifyChannelTools({
+    tools: describe(), model: 'sample', signal: controller.signal,
+    probe: async tool => {
+      calls.push(tool);
+      if (tool === 'alpha_search') controller.abort();
+      return { success: true, statusCode: 200 };
+    },
+    onProgress: snapshot => snapshots.push(snapshot),
+  });
+  assert.deepEqual(calls, ['search','alpha_search']);
+  assert.equal(snapshots.length, 2);
+  assert.deepEqual(states(snapshots.at(-1).results), ['confirmed','unknown','unknown','unknown']);
+});
+
+test('conflicts and permission changes invalidate partial results, channel locks stop the batch', async () => {
+  for (const [status, expected] of [[401, 'noPermission'], [403, 'noPermission'], [409, 'configChanged'], [429, 'busy']]) {
+    const calls = [];
+    let last;
+    await verifyChannelTools({
+      tools: describe(), model: 'sample', signal: new AbortController().signal,
+      probe: async tool => {
+        calls.push(tool);
+        if (tool === 'alpha_search') throw Object.assign(new Error('stopped'), { status });
+        return { success: true, statusCode: 200 };
+      },
+      onProgress: snapshot => { last = snapshot; },
+    });
+    assert.deepEqual(calls, ['search','alpha_search']);
+    assert.equal(last.stopped, expected);
+    assert.deepEqual(Object.keys(last.results), status === 429 ? ['search'] : []);
+  }
 });
 
 test('manual route detection cannot promote rate limits, rejected payloads or absent status codes', () => {

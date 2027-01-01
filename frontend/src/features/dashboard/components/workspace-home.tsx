@@ -15,6 +15,7 @@ import { terminalSuccessRate } from '../data/terminal-success-rate';
 import { getBasePath } from '@/lib/app-path';
 import { useCopyToClipboard } from '@/hooks/use-copy-to-clipboard';
 import { ClientPresets, ConnectClient, RecentRequests } from './gateway-activity';
+import { DeviceLANLink } from './device-lan-link';
 import './workspace-home.css';
 
 function ChannelAction() {
@@ -247,6 +248,7 @@ export function WorkspaceHome({ team, stats }: { team: boolean; stats: Dashboard
           <h1>{t(team ? 'home.team' : 'home.personal')}</h1>
           <p>{t(team ? 'home.teamIntro' : stats.totalRequests === 0 ? 'home.start' : 'home.personalIntro')}</p>
         </div>
+        {isOwner && <DeviceLANLink />}
         {team && isOwner ? (
           <Button asChild>
             <Link to='/users' hash='new-member' data-testid='home-member'>

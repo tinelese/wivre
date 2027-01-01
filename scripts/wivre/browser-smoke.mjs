@@ -833,20 +833,25 @@ try {
     await page.getByTestId('add-channel-button').click();
     const editor = page.getByTestId('channel-editor');
     const selector = page.getByTestId('choose-provider');
-    await expect(selector).toHaveCount(1);
+    const providerDirectory = editor.getByTestId('channel-provider-directory');
+    await expect(providerDirectory).toBeVisible();
+    await expect(selector).toHaveCount(0);
+    await expect(editor.getByTestId('channel-name-input')).toBeHidden();
+    await expect(editor.getByTestId('channel-submit-button')).toHaveCount(0);
     if (extras) {
       const dimensions = page.viewportSize();
       await page.setViewportSize({ width: 390, height: 844 });
-      const chooseProvider = page.getByTestId('choose-provider');
-      await chooseProvider.click();
+      const chooseProvider = selector;
       const providerSearch = page.getByTestId('provider-search');
-      await expect(page.getByTestId('provider-openai')).toHaveAttribute('aria-checked','true');
-      assert.ok(await page.locator('.wivre-provider-options [role=radio]').count() >= 8);
+      await expect(providerDirectory.locator('[role=option][aria-selected=true]')).toHaveCount(0);
+      await expect(providerDirectory.locator('[data-provider-group=direct] [role=option]')).toHaveCount(8);
+      await expect(providerDirectory.locator('[data-preset="wivre.deepseek/chat"]')).toBeVisible();
       await shot('channel-brands-390');
       await providerSearch.fill('MiMo');
       await page.getByTestId('provider-xiaomi').click();
       await expect(page.locator('input[name=baseURL]')).toHaveValue(/xiaomimimo/);
       await chooseProvider.click();
+      await expect(page.getByTestId('provider-xiaomi')).toHaveAttribute('aria-selected', 'true');
       await providerSearch.fill('DeepSeek');
       await expect(page.getByTestId('provider-deepseek')).toBeVisible();
       await expect(page.getByTestId('provider-openai')).toHaveCount(0);
@@ -911,11 +916,12 @@ try {
       await page.getByTestId('access-openai').click();
       await page.setViewportSize(dimensions);
     }
-    await selector.click();
+    if (extras) await selector.click();
     await page.locator('[data-preset="wivre.deepseek/chat"]').click();
     await expect(page.locator('input[name=baseURL]')).toHaveValue('https://api.deepseek.com/v1');
     await expect(page.getByTestId('channel-name-input')).toHaveValue('DeepSeek');
-    await expect(page.locator('.wivre-provider-options [aria-checked=true]')).toHaveCount(0);
+    await expect(selector).toHaveCount(1);
+    await expect(selector).toContainText('DeepSeek');
     await page.getByTestId('channel-api-key-input').fill('fixture-one\nfixture-two');
     await expect(selector).toBeDisabled();
     const policy = page.getByTestId('channel-api-key-strategy-select');
@@ -951,7 +957,16 @@ try {
         const menu = editor.locator('.wivre-providers');
         await expect(menu).toBeVisible();
         await expect(editor.getByTestId('channel-name-input')).toBeVisible();
-        await expect.poll(() => menu.evaluate(el => el.clientHeight <= 440 && el.clientWidth <= 380)).toBe(true);
+        await expect(menu.locator('[data-preset="wivre.deepseek/chat"]')).toHaveAttribute('aria-selected', 'true');
+        await expect(menu.getByTestId('provider-deepseek')).toHaveAttribute('aria-selected', 'false');
+        await expect.poll(() => menu.evaluate(el => {
+          const dialog = el.closest('[data-testid=channel-editor]').getBoundingClientRect();
+          const bounds = el.getBoundingClientRect();
+          const list = el.querySelector('.wivre-provider-list');
+          return bounds.left >= dialog.left - 1 && bounds.right <= dialog.right + 1 &&
+            bounds.top >= dialog.top - 1 && bounds.bottom <= dialog.bottom + 1 &&
+            el.clientWidth <= 608 && el.clientHeight <= 544 && list.scrollWidth <= list.clientWidth + 1;
+        })).toBe(true);
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
         await expect(selector).toBeFocused();
@@ -994,6 +1009,7 @@ try {
     console.log('PASS provider preset, credential lock, channel submission');
     if (extras) {
       await (await import('./acceptance/channel-list.mjs')).exerciseChannelList(page, base, output, gql);
+      await (await import('./acceptance/channel-import.mjs')).exerciseChannelImport(page, base, output, gql);
       const original = (await gql('query($id:ID!){node(id:$id){...on Channel{supportedModels}}}',{id:channel.id})).node.supportedModels;
       const changeModels = supportedModels => gql('mutation($id:ID!,$input:UpdateChannelInput!){updateChannel(id:$id,input:$input){id}}',
         {id:channel.id, input:{supportedModels}});
@@ -1201,6 +1217,7 @@ try {
       await filterBy('disabled').click();
       await expect(filterBy('disabled')).toHaveAttribute('aria-pressed', 'true');
       await expect(channelCards.locator('article')).toHaveCount(0);
+      await (await import('./acceptance/channel-routing.mjs')).verifyChannelRouting({ page, gql, shot });
       await page.getByTestId('channel-filters').click();
       await expect(page.getByTestId('channel-filters')).toHaveAttribute('aria-expanded', 'true');
       await page.getByTestId('channel-filters').click();

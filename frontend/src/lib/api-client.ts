@@ -32,6 +32,7 @@ interface ApiRequestOptions {
   headers?: Record<string, string>;
   body?: any;
   requireAuth?: boolean;
+  signal?: AbortSignal;
 }
 
 class ApiError extends Error {
@@ -67,6 +68,7 @@ export async function apiRequest<T>(endpoint: string, options: ApiRequestOptions
     method,
     headers: requestHeaders,
   };
+  if (options.signal) requestOptions.signal = options.signal;
 
   if (body && method !== 'GET') {
     requestOptions.body = JSON.stringify(body);

@@ -41,25 +41,71 @@ async function fixture({ mobile = false, withPage = false, noHello = false } = {
     })) } } } });
   });
   await page.route('**/admin/plugins/**', async route => {
-    calls.push({ url: route.request().url(), headers: route.request().headers() });
+    const body = route.request().postDataJSON();
+    calls.push({ url: route.request().url(), headers: route.request().headers(), body });
+    if (body.query?.includes('setPluginKV')) {
+      const { namespace, key, value } = body.variables;
+      return route.fulfill({ json: { data: { setPluginKV: { namespace, key, value, updatedAt: '2027-01-01T00:00:00Z', expiresAt: null } } } });
+    }
     return route.fulfill({ json: route.request().url().endsWith('/fetch') ? { status: 200, headers: {}, body: 'ok' } : { data: { __typename: 'Query' } } });
   });
   await page.route('**/admin/plugin-ui/**', async route => {
     const isBridge = route.request().url().endsWith('/_axonhub/bridge.js');
-    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Content-Security-Policy': "sandbox allow-scripts allow-forms; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; frame-ancestors 'self'" },
+    return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Content-Security-Policy': "sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'self'" },
       contentType: isBridge ? 'text/javascript' : 'text/html', body: isBridge ? bridge : silent ? '<html>no handshake</html>' : `<!doctype html><html><body>
       <pre id="init"></pre><span id="theme"></span><button id="query">Query</button><button id="fetch">Fetch</button><button id="navigate">Navigate</button>
+      <button data-testid="download">Download</button><button data-testid="save">Save</button><button data-testid="close">Dismiss</button><output id="status"></output>
       <script src="../_axonhub/bridge.js"></script><script>
       axonhub.ready().then(init => document.querySelector('#init').textContent = JSON.stringify(init));
       axonhub.onTheme(theme => document.querySelector('#theme').textContent = theme.theme);
       document.querySelector('#query').onclick = () => axonhub.graphql('{ __typename }');
       document.querySelector('#fetch').onclick = () => axonhub.fetch('https://example.com/status');
       document.querySelector('#navigate').onclick = () => axonhub.navigate('/');
+      const statusOutput = document.querySelector('#status');
+      const onError = (error) => { statusOutput.textContent = error.code; };
+      document.querySelector('[data-testid="download"]').onclick = () => wivre.files.saveJSON('notes.json', { note: 'local only' }).catch(onError);
+      document.querySelector('[data-testid="save"]').onclick = () => wivre.kv.set('note', 'demo')
+        .then(() => wivre.closeDialog()).catch(onError);
+      document.querySelector('[data-testid="close"]').onclick = () => wivre.closeDialog().catch(onError);
       </script></body></html>` });
   });
   await page.goto(`${origin}/tests/plugin-actions/index.html?${new URLSearchParams({ ...(mobile ? { mobile: '1' } : {}), ...(withPage ? { withPage: '1' } : {}) })}`);
   return { page, calls, sessions, errors, enableHello: () => { silent = false; } };
 }
+
+test('negotiated actions save via plugin GraphQL and dismiss only their own dialog', async () => {
+  const { page, calls, errors } = await fixture({ withPage: true });
+  try {
+    const ordinary = page.frameLocator('iframe');
+    await expect(ordinary.locator('#init')).toContainText('"page":"main"');
+    await ordinary.getByTestId('close').click();
+    await expect(ordinary.locator('#status')).toHaveText('UNSUPPORTED');
+    const before = page.url();
+    await page.getByTestId('plugin-header-action').first().click();
+    const frame = page.getByTestId('plugin-action-dialog').frameLocator('iframe');
+    await expect(frame.locator('#init')).toContainText('"action":"a1"');
+    const init = JSON.parse(await frame.locator('#init').textContent());
+    assert.equal(init.pluginId, 'example.actions');
+    assert.equal(init.capabilities.features.closeDialog, 1);
+    assert.equal(init.capabilities.features.files, 1);
+    assert.equal(init.capabilities.canWriteKV, true);
+    assert.equal(JSON.stringify(init).includes('plugin-ui-fixture'), false);
+    const [download] = await Promise.all([page.waitForEvent('download'), frame.getByTestId('download').click()]);
+    assert.equal(download.suggestedFilename(), 'notes.json');
+    assert.deepEqual(JSON.parse(await readFile(await download.path(), 'utf8')), { note: 'local only' });
+    assert.equal(calls.length, 0);
+    await frame.getByTestId('save').click();
+    await expect(page.getByTestId('plugin-action-dialog')).toHaveCount(0);
+    await expect(ordinary.locator('#init')).toContainText('"page":"main"');
+    await expect(page.getByTestId('plugin-header-action').first()).toBeFocused();
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].url, origin + '/admin/plugins/example.actions/graphql');
+    assert.equal('x-project-id' in calls[0].headers, false);
+    assert.deepEqual(calls[0].body.variables, { namespace: 'default', key: 'note', value: 'demo', ttlSeconds: 0 });
+    assert.equal(page.url(), before);
+    assert.deepEqual(errors, []);
+  } finally { await page.close(); }
+});
 
 test('desktop actions load lazily, use global scope, and dispose on close/navigation/disable', async () => {
   const { page, calls, sessions, errors } = await fixture();
@@ -108,7 +154,7 @@ test('overflow and mobile menus open a persistent dialog; locale change creates 
       await expect(page.getByRole('heading', { name: '操作 3' })).toBeVisible();
       await expect.poll(() => sessions.length).toBe(2);
       await expect(page.frameLocator('iframe').locator('#init')).toContainText('"locale":"zh"');
-      await page.getByRole('button', { name: 'Close', exact: true }).click();
+      await page.getByRole('button', { name: '关闭', exact: true }).click();
       await expect(page.getByTestId('plugin-header-overflow')).toBeFocused();
       assert.deepEqual(errors, []);
     } finally { await page.close(); }

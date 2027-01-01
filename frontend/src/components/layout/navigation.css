@@ -140,7 +140,7 @@
   .wivre-shell #content {margin:56px .65rem .65rem 0;padding-top:0;isolation:isolate;background:var(--background);border:1px solid var(--border);border-radius:1.55rem}
   .wivre-shell .wivre-native-titlebar {background:none;border:0;box-shadow:none;backdrop-filter:none}
 
-  .wivre-shell [data-state=collapsed] .wivre-scope-project:focus-within {outline:2px solid var(--ring)}
+  .wivre-shell [data-state=collapsed] .wivre-scope-project:has(:focus-visible) {outline:2px solid var(--ring)}
 }
 .wivre-scope {flex:none;min-width:0;padding:.55rem .5rem 0;overflow:hidden}
 .wivre-scope > div {display:flex;position:relative;align-items:center;gap:.75rem;min-height:42px;white-space:nowrap;padding-inline:14px;font-size:.8rem;color:var(--muted-foreground)}
@@ -163,8 +163,16 @@
 }
 @media (prefers-reduced-motion:no-preference) {
   :root:not(.wivre-still) .wivre-shell :is([data-slot=sidebar-container],[data-slot=sidebar-gap],#content) {transition:width 290ms cubic-bezier(.22,.75,.24,1)}
-  :root:not(.wivre-still) .wivre-shell :is(.responsive-page-header,.wivre-home,.wivre-list-bar) {animation:wivre-arrive .25s cubic-bezier(.2,.7,.2,1)}
   :root:not(.wivre-still) .wivre-phone-tools nav [aria-current=page] svg {animation:wivre-arrive .22s ease-out}
+}
+/* Fade the incoming route in place. A transform here would move hit targets
+   and change the containing block of fixed descendants. Keep the directory
+   stationary while a settings editor changes. */
+@media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+  :root:not(.wivre-still) #content :where(main:not(.wivre-system),.responsive-page-header,.wivre-overview,.wivre-usage,.wivre-workbench,.wivre-edit-body) {
+    transition:opacity 180ms var(--wivre-motion);
+    @starting-style {opacity:.58}
+  }
 }
 @keyframes wivre-arrive {from {opacity:.35;translate:0 6px} to {opacity:1;translate:0 0}}
 @media (max-width:767px) {

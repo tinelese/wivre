@@ -131,6 +131,107 @@ async function checkDirectory(page, visit, capture) {
   return samples;
 }
 
+// Opening the directory and inspecting gateway adapters must stay local.
+async function checkProviderDirectory({ page, capture }) {
+  const editor = page.getByTestId('channel-editor');
+  const directory = editor.getByTestId('channel-provider-directory');
+  const search = editor.getByTestId('provider-search');
+  const switcher = editor.getByTestId('choose-provider');
+  const address = editor.getByTestId('channel-base-url-input');
+  await expect(directory).toBeVisible();
+  await expect(editor.getByTestId('channel-name-input')).toBeHidden();
+  await expect(editor.getByTestId('channel-submit-button')).toHaveCount(0);
+  await expect(directory.getByTestId('provider-codex')).toBeVisible();
+  await expect(directory.getByTestId('provider-github_copilot')).toBeVisible();
+  const layouts = [];
+  for (const [width, height] of [[320,640], [390,844], [844,390], [1320,900]]) {
+    await page.setViewportSize({width, height});
+    await expect(search).toBeInViewport({ratio:.96});
+    const metrics = await directory.evaluate(el => {
+      const options = [...el.querySelectorAll('[data-provider-group=direct] [role=option]')];
+      const frame = el.querySelector('.wivre-provider-list');
+      const row = options.filter(button => button.offsetTop === options[0].offsetTop);
+      return {
+        columns: row.length,
+        minHeight: Math.min(...options.map(button => button.clientHeight)),
+        overflow: frame.scrollWidth - frame.clientWidth,
+      };
+    });
+    assert.ok(metrics.overflow <= 1 && metrics.minHeight >= 42, 'provider options must fit at ' + width);
+    assert.equal(metrics.columns, width >= 820 ? 4 : 2, 'provider columns at ' + width);
+    if (width === 1320 || width === 390) await capture('editor-directory-' + width);
+    layouts.push({width, ...metrics});
+  }
+  await search.focus();
+  await search.press('ArrowDown');
+  await expect(directory.getByTestId('provider-openai')).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(directory.getByTestId('provider-anthropic')).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(search).toBeFocused();
+  await search.fill('openrouter.ai');
+  await search.press('Enter');
+  await expect(directory).toHaveCount(0);
+  await expect(address).toHaveValue('https://openrouter.ai/api/v1');
+  await expect(editor.getByTestId('quick-model-anthropic/claude-opus-5.5')).toBeVisible();
+  await switcher.click();
+  await search.fill('硅基流动');
+  await search.press('Enter');
+  await expect(address).toHaveValue('https://api.siliconflow.cn/v1');
+  await switcher.click();
+  await search.fill('unlisted.example.invalid');
+  await search.press('Enter');
+  await expect(editor.locator('.wivre-provider-empty')).toBeVisible();
+  await expect(address).toHaveValue('https://api.siliconflow.cn/v1');
+  await search.fill('New API');
+  await expect(editor.getByTestId('provider-custom')).toBeVisible();
+  await search.fill('Sub2API');
+  await search.press('Enter');
+  await expect(address).toHaveValue('');
+  await expect(editor.getByTestId('channel-fetch-models')).toBeDisabled();
+  const gateway = 'https://gateway.example.invalid/v1';
+  await address.fill(gateway);
+  const format = editor.getByTestId('api-format-select');
+  for (const label of ['Anthropic (Messages)', 'Gemini (Contents)', 'OpenAI (Responses WebSocket)', 'OpenAI (Responses)']) {
+    await format.click();
+    await page.getByRole('option', { name: label, exact: true }).click();
+    await expect(format).toHaveText(label);
+    await expect(address).toHaveValue(gateway);
+    await expect(editor.getByTestId('oauth-start')).toHaveCount(0);
+  }
+  const input = editor.getByTestId('channel-model-input');
+  await input.evaluate(el => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', 'team/gpt-6.3-astra\r\nteam/deepseek-flash\nteam/gpt-6.3-astra');
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData }));
+  });
+  await expect(input).toHaveValue('team/gpt-6.3-astra, team/deepseek-flash');
+  await input.press('Enter');
+  await expect(editor.getByTestId('channel-selected-models').locator('.wivre-editor-model')).toHaveCount(2);
+  await capture('editor-gateway');
+  await editor.getByTestId('channel-undo-models').click();
+  await expect(editor.getByTestId('channel-selected-models')).toHaveCount(0);
+  const key = editor.getByTestId('channel-api-key-input');
+  await key.fill('fixture-draft');
+  const warning = page.getByRole('alertdialog');
+  const changeAccount = async () => {
+    await switcher.click();
+    await search.fill('codex oauth');
+    await search.press('Enter');
+    await expect(warning).toBeVisible();
+  };
+  await changeAccount();
+  await warning.getByRole('button', {name:'取消', exact:true}).click();
+  await expect(key).toHaveValue('fixture-draft');
+  await expect(address).toHaveValue(gateway);
+  await changeAccount();
+  await warning.getByRole('button', {name:'确认', exact:true}).click();
+  await expect(editor.getByTestId('access-codex')).toHaveAttribute('aria-pressed', 'true');
+  await expect(editor.getByTestId('oauth-start')).toBeVisible();
+  console.log('PASS grouped provider directory, keyboard and domain search, gateway formats and multiline model input');
+  return { layouts, customGateway: true, multiLineIDs: true, draftProtection: true };
+}
+
 // Compare visible controls, including the actual submit target. Names and
 // key-management actions vary by operation, but the task order must not.
 async function editorLayout(page, mode) {
@@ -347,7 +448,6 @@ async function checkImageHistory({ page, visit, gql, localProvider, mockKey, cap
   await page.setViewportSize({width: 1320, height: 900});
   await visit('/channels');
   await page.getByTestId('add-channel-button').click();
-  await page.getByTestId('choose-provider').click();
   await page.getByTestId('provider-openai').click();
   await page.getByTestId('api-format-select').click();
   await page.getByRole('option').filter({ hasText: /Responses WebSocket/ }).click();
@@ -425,6 +525,8 @@ export async function localizedControls({ page, output, base, visit, gql, select
   await size(390);
   await visit('/channels');
   await page.getByTestId('add-channel-button').click();
+  const providerDirectory = await checkProviderDirectory({page, capture});
+  await size(390);
   let layout;
   for (const [brand, variant, label] of [
     ['openai', 'codex', 'Codex OAuth'],
@@ -465,15 +567,31 @@ export async function localizedControls({ page, output, base, visit, gql, select
     await expect(formats).toHaveCount(0);
     await capture('oauth-' + brand);
   }
-  // No account is submitted. Use only the in-process test provider below.
+  // Save a gateway through the real editor. No subscription or remote
+  // service receives credentials. Only the loopback fixture handles traffic.
+  await size(1320);
   const model = 'gpt-6.3-astra';
-  const { createChannel } = await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}', {
-    input: {
-      name: '工作室', type: 'openai', baseURL: localProvider, defaultTestModel: model,
-      supportedModels: [model, 'deepseek-flash', 'local-draft'],
-      credentials: { apiKeys: [mockKey] },
-    },
-  });
+  const ids = [model, 'deepseek-flash', 'local-draft'];
+  await page.getByTestId('choose-provider').click();
+  await page.getByTestId('provider-custom').click();
+  await expect(page.getByTestId('channel-base-url-input')).toHaveValue('');
+  await page.getByTestId('channel-name-input').fill('工作室');
+  await page.getByTestId('channel-base-url-input').fill(localProvider);
+  await page.getByTestId('channel-model-input').fill([...ids, model].join('，'));
+  await page.getByTestId('channel-add-model').click();
+  await expect(page.getByTestId('default-test-model-select')).toHaveText(model);
+  await page.getByTestId('channel-api-key-input').fill(mockKey);
+  const created = page.waitForResponse(res => res.request().postData()?.includes('mutation CreateChannel('), { timeout: 14000 });
+  await page.getByTestId('channel-submit-button').click();
+  const result = await (await created).json();
+  const createChannel = result.data?.createChannel;
+  assert.ok(createChannel?.id && !result.errors, 'expected a custom gateway to be created');
+  await expect(page.getByTestId('channel-editor')).toBeHidden();
+  const gateway = (await gql('query($id:ID!){node(id:$id){... on Channel{type baseURL supportedModels defaultTestModel}}}', { id: createChannel.id })).node;
+  assert.equal(gateway.type, 'openai');
+  assert.equal(gateway.baseURL, localProvider);
+  assert.equal(gateway.defaultTestModel, model);
+  assert.deepEqual([...gateway.supportedModels].sort(), [...ids].sort());
   if (createChannel.status !== 'enabled') {
     await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', { id: createChannel.id });
   }
@@ -486,6 +604,7 @@ export async function localizedControls({ page, output, base, visit, gql, select
   await capture('editor-duplicate');
   const channelEditor = await editChannel({page, capture, visit, gql, channelID: createChannel.id, mockKey, layout});
   channelEditor.sharedLayout = layout;
+  channelEditor.providerDirectory = providerDirectory;
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
   const { createAPIKey } = await gql('mutation($input:CreateAPIKeyInput!){createAPIKey(input:$input){key}}', {
     input: { name: '本机演示', projectID },

@@ -36,15 +36,7 @@ func main() {
 	// client. App.Run returns immediately in that mode, so the server and
 	// the desktop data directory stay untouched.
 	if os.Getenv("MYGO_GENERATE") == "" {
-		if len(os.Args) > 1 && os.Args[1] == "--local" {
-			mygo.App.WhenReady(func() {
-				if err := startDesktop(); err != nil {
-					fatal(err)
-				}
-			})
-		} else {
-			mygo.App.WhenReady(showLauncher)
-		}
+		mygo.App.WhenReady(func() { showLauncher(len(os.Args) > 1 && os.Args[1] == "--local") })
 	}
 	if err := mygo.App.Run(); err != nil {
 		fatal(err)
@@ -55,7 +47,7 @@ func main() {
 // desktop session. A database that does not answer, or a session that
 // cannot open on it, does not end the process: the panel opens on its
 // settings page with the error, so the DSN can be fixed there.
-func startDesktop() error {
+func startDesktop(launcher *mygo.Window) error {
 	// Environment variables can override config.yml. Desktop settings edit
 	// that file, so WIVRE_* and legacy AXONHUB_* overrides are removed first.
 	clearWivreEnv()
@@ -71,6 +63,7 @@ func startDesktop() error {
 	conf.SetConfigFile(configPath)
 
 	shell := newShell("", desktopSession{})
+	shell.launcher = launcher
 	shell.configPath = configPath
 	shell.secretPath = ownerSecretPath(dir)
 	shell.prefsPath = panelPrefsPath(dir)

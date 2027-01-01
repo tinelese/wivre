@@ -51,12 +51,16 @@ func virtualNetwork(name string) bool {
 }
 
 func (s *shell) stopSharing() {
+	watching := s.lanWatchCancel != nil
 	if s.lanWatchCancel != nil {
 		s.lanWatchCancel()
 		s.lanWatchCancel = nil
 	}
 	if s.lanServer != nil {
 		s.lanServer.DeviceLAN.Stop()
+	}
+	if watching {
+		s.publishLAN()
 	}
 }
 
@@ -75,10 +79,7 @@ func (s *shell) watchSharing() {
 			case <-ctx.Done():
 				return
 			case <-ticker.C:
-				if gateway.DeviceLAN.Address() == "" {
-					return
-				}
-				if !slices.Contains(desktopNetworks(), selected) {
+				if gateway.DeviceLAN.Address() == "" || !slices.Contains(desktopNetworks(), selected) {
 					s.win.Update(func() {
 						if ctx.Err() == nil {
 							s.stopSharing()
@@ -115,6 +116,73 @@ func (s *shell) lanBaseURL() string {
 	return openAIBaseURL("http://" + addr + s.basePath)
 }
 
+func (s *shell) canShare() bool {
+	return !s.offline && !s.quitting && s.lanServer != nil
+}
+
+// Both the tray overview and the local workspace open this same native
+// panel. Keep an unfinished settings form intact behind it.
+func (s *shell) openSharingPanel() {
+	if !s.canShare() {
+		return
+	}
+	s.stopRefresh()
+	s.lanOpen = true
+	if s.win != nil && !s.win.IsVisible() {
+		s.show()
+		return
+	}
+	s.refreshLAN()
+}
+
+func (s *shell) closeSharingPanel() {
+	s.lanOpen = false
+	if s.win != nil {
+		s.startRefresh()
+		s.reloadTab()
+	}
+}
+
+func (s *shell) sharingShortcut(c *ui.Context, p panelPalette) {
+	b := ui.ButtonBase(c.Key("lan-shortcut")).Shrink(0).Height(38).Radius(10).
+		PaddingX(12).Gap(8).AlignItems(ui.Center).Label(locales.LanAccess())
+	bg := p.card
+	if b.Hovered() {
+		bg = p.raised
+	}
+	b.Background(b.AnimateColor("bg", bg, hoverFade)).InsetShadow(0, 0, 0, 1, p.edge)
+	b.Children(func() {
+		ui.Icon(c, connectedIcon).Size(16, 16).TextColor(p.gold)
+		ui.Text(c, locales.LanAccess()).Grow(1).MinWidth(0).FontSize(12.5).FontWeight(500).SingleLine()
+		if s.lanBaseURL() == "" {
+			statusPill(c, p, locales.Disabled(), toneMuted)
+		} else {
+			statusPill(c, p, locales.Running(), toneSuccess)
+		}
+		ui.Icon(c, launcherArrow).Size(15, 15).TextColor(p.soft)
+	})
+	if b.Clicked() {
+		s.openSharingPanel()
+	}
+}
+
+func (s *shell) sharingPanel(c *ui.Context, p panelPalette) {
+	ui.Row(c).Height(40).Shrink(0).Gap(6).AlignItems(ui.Center).Children(func() {
+		if iconButton(c, p, iconBack, locales.Back()).Clicked() {
+			s.closeSharingPanel()
+		}
+		ui.Text(c, desktopText("shell_local_gateway")).Grow(1).FontSize(15).FontWeight(600)
+		if iconButton(c, p, iconRefresh, locales.Refresh()).Clicked() {
+			s.refreshLAN()
+		}
+	})
+	ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
+		card(c.Key("lan-panel"), p).Padding(16).Gap(12).Children(func() {
+			s.sharingControls(c, p)
+		})
+	})
+}
+
 func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 	url := s.lanBaseURL()
 	on := url != ""
@@ -131,10 +199,11 @@ func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 				previous := s.lanChoice
 				s.stopSharing()
 				s.refreshLAN()
-				if (previous != "" && previous != s.lanChoice) || s.lanServer.StartLAN(s.lanChoice) != nil {
+				if s.lanChoice == "" || (previous != "" && previous != s.lanChoice) || s.lanServer.StartLAN(s.lanChoice) != nil {
 					s.lanMessage = desktopText("shell_check_the_local_network_and_port")
 				} else {
 					s.watchSharing()
+					s.publishLAN()
 				}
 			}
 			url = s.lanBaseURL()

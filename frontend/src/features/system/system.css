@@ -14,10 +14,6 @@
   .wivre-edit-body [data-slot=card-header] { display:flex; flex-direction:column; align-items:stretch; }
   .wivre-settings-save button { flex:auto; }
 }
-@media (prefers-reduced-motion:no-preference) {
-  :root:not(.wivre-still) .wivre-edit-body { animation:wivre-edit-in .18s ease-out; }
-  @keyframes wivre-edit-in { from { opacity:.4; transform:translateY(4px); } }
-}
 .wivre-region { display:grid; gap:1rem; }
 .wivre-format-preview {
   display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; padding:1.4rem;
@@ -121,7 +117,6 @@ h2.wivre-policy-heading { padding-top:1.3rem; border-top:1px solid var(--border)
 .wivre-settings-pane {min-width:0;container:settings-pane / inline-size;overflow-wrap:anywhere}
 .wivre-settings-pane :is(.wivre-preference-heading,header:has(#system-title)) {display:flex;align-items:center;justify-content:space-between;gap:.65rem;flex-wrap:wrap;padding:1.05rem 0}
 .wivre-settings-pane :is(#system-title,#preference-title) {margin:0;font-size:1.38rem;line-height:1.36;font-weight:670;letter-spacing:-.025em}
-.wivre-settings-pane .wivre-preference-heading p {font-size:.86rem;line-height:1.5}
 .wivre-edit-body {padding:clamp(.85rem,2.1cqi,1.4rem);background:var(--card);border:1px solid var(--border);border-radius:1.2rem;min-width:0;box-shadow:0 8px 24px -22px var(--glass-shadow)}
 .wivre-edit-body > [data-slot=card]:first-child,.wivre-edit-body > div > [data-slot=card]:first-child {border-top:0;padding-top:0}
 .wivre-edit-body [hidden] {display:none!important}
@@ -169,6 +164,12 @@ h2.wivre-policy-heading { padding-top:1.3rem; border-top:1px solid var(--border)
   .settings-mobile {display:flex}
   .settings-mobile button {min-height:3rem;padding-inline:0;color:var(--primary);font-weight:600}
   .settings-tree {max-height:none;padding:0 0 1rem;overflow:visible;overscroll-behavior:auto}
+  @media (prefers-reduced-motion:no-preference) and (forced-colors:none) {
+    :root:not(.wivre-still) .settings-directory[data-open=true] .settings-tree {
+      transition:opacity 160ms var(--wivre-motion);
+      @starting-style {opacity:.58}
+    }
+  }
   .settings-directory[data-open=false] .settings-tree, .settings-directory[data-open=true] + .wivre-settings-pane {display:none}
   .settings-tree a {min-height:3.1rem;background:var(--card);border-radius:0;padding:.55rem .85rem;box-shadow:inset 0 -1px var(--border);font-size:.96rem}
   .settings-tree a:first-of-type {border-radius:1rem 1rem 0 0}

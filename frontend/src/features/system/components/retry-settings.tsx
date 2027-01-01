@@ -7,7 +7,7 @@ import { Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { usePermissions } from '@/hooks/usePermissions';
 import { RESPONSE_TIMEOUT_MAX_SECONDS } from '@/config/retry-policy';
-import { RoutingPolicyFields } from '@/components/routing-policy';
+import { SystemRoutingFields } from './system-routing-fields';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -220,20 +220,11 @@ export function RetrySettings() {
           <div>
               <details className='wivre-disclosure'>
                 <summary className='wivre-policy-heading'>{t('system.retry.routing')}</summary>
-                <RoutingPolicyFields
-                  scope='system'
+                <SystemRoutingFields
+                  policy={formData}
                   readOnly={readOnly}
-                  automaticSwitching={!!formData.enabled && (formData.maxChannelRetries ?? 0) > 0}
-                  strategy={{
-                    value: formData.loadBalancerStrategy,
-                    onChange: value => handleInputChange('loadBalancerStrategy', value),
-                    disabled: updateRetryPolicy.isPending,
-                  }}
-                  reuse={{
-                    value: formData.traceStickyMode,
-                    onChange: value => handleInputChange('traceStickyMode', value),
-                    disabled: updateRetryPolicy.isPending,
-                  }}
+                  disabled={updateRetryPolicy.isPending}
+                  onChange={(changes) => setFormData((prev) => ({ ...prev, ...changes }))}
                 />
               </details>
               <details className='wivre-disclosure'>

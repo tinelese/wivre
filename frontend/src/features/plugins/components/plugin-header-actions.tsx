@@ -146,7 +146,7 @@ export function PluginHeaderActions({ isMobile }: { isMobile: boolean }) {
                 actionKey={active.key}
                 entry={active.effect.entry}
                 title={title(active)}
-                onNavigate={() => setSelected(null)}
+                onClose={() => setSelected(null)}
               />
             </div>
           </DialogContent>

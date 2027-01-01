@@ -39,5 +39,7 @@
   "home.recentTokens": "{{value}} tokens",
   "home.recentTokens_one": "{{value}} token",
   "home.recentTokens_other": "{{value}} tokens",
-  "home.recentCache": "Cache {{value}} %"
+  "home.recentCache": "Cache {{value}} %",
+  "home.lanOn": "Accès LAN · Activé",
+  "home.lanOff": "Accès LAN · Désactivé"
 }

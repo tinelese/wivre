@@ -4,11 +4,11 @@
 
 ## 使用方法
 
-1. 在 AxonHub 中由所有者打开 **插件管理 → 上传插件包**，选择发布附件中的渠道导出 `.axplugin`。
+1. 在 AxonHub 中由所有者打开 **插件管理 → 上传插件包**，选择 `wivre.axonhub-channels-1.0.0.axplugin`。
 2. 启用 **Export channels to Wivre**，核对插件 ID 为 `wivre.axonhub-channels`，仅授予 `read_channels`。无需配置出站地址。操作账号也须有读取渠道的权限。
 3. 在侧栏打开 **导出到 Wivre → 读取并预览渠道**。确认名称、地址、模型、标签和源状态，取消勾选不想迁移的渠道。展开各行可核对完整模型列表。页面会显示跳过原因。
 4. 点击 **下载 .wivchannels**。若浏览器或较早的宿主版本限制了下载，点击 **查看文件内容**，复制全部文本并在本地以 UTF-8 保存为 `axonhub-channels.wivchannels`。
-5. 在 Wivre 的 **渠道 → 导入渠道** 中选择这个文件并核对预览。源状态仅供参考。导入后在 Wivre 中为每个渠道配置凭据，检查目标地址，测试后再启用。核对完毕后可停用或卸载源插件。
+5. 在 Wivre 的 **上游渠道 → 批量导入** 中选择这个文件并核对预览。源状态仅供参考。导入后在 Wivre 中为每个渠道配置凭据，检查目标地址，测试后再启用。核对完毕后可停用或卸载源插件。
 
 ## 文件中包含什么
 
@@ -32,7 +32,8 @@ The following commands are for the GitHub CI job, from the repository root. The 
 
 ```sh
 node --test plugins/migration/axonhub-channels/export.test.mjs
-(cd cmd/pack-plugin && go run . ../../plugins/migration/axonhub-channels -o ../../dist/axonhub-channels.axplugin)
+mkdir -p dist
+wivre-plugin pack-legacy plugins/migration/axonhub-channels dist/axonhub-channels.axplugin
 node plugins/migration/axonhub-channels/browser.mjs dist/axonhub-channels.axplugin
 ```
 

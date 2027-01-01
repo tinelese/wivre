@@ -36,9 +36,31 @@ function setup() {
   let timerSeq = 0;
   const listeners = new Map();
   const style = createStyle();
-  const document = { documentElement: { style } };
+  const document = Object.assign(new EventTarget(), { documentElement: { style }, hidden: false });
+  const downloads = [];
+  const blobs = new Map();
+  class LocalURL extends URL {
+    static createObjectURL(blob) {
+      const url = "blob:null/" + (downloads.length + 1);
+      blobs.set(url, blob);
+      return url;
+    }
+    static revokeObjectURL(url) { blobs.delete(url); }
+  }
+  document.body = { append(anchor) { anchor.attached = true; } };
+  document.createElement = (tag) => {
+    assert.equal(tag, "a");
+    return {
+      click() {
+        assert.equal(this.attached, true);
+        downloads.push({ anchor: this, blob: blobs.get(this.href) });
+      },
+      remove() { this.attached = false; },
+    };
+  };
   const window = {
     location: { href: `${origin}/admin/plugin-ui/token-value/ui/overview/index.html` },
+    navigator: { userActivation: { isActive: false } },
     addEventListener(type, fn) {
       if (!listeners.has(type)) {
         listeners.set(type, new Set());
@@ -76,7 +98,9 @@ function setup() {
   const sandbox = {
     window,
     document,
-    URL,
+    URL: LocalURL,
+    Blob,
+    TextEncoder,
     Promise,
     queueMicrotask,
   };
@@ -84,6 +108,9 @@ function setup() {
   runInContext(script, sandbox, { filename: "bridge.js" });
   return {
     window,
+    document,
+    downloads,
+    blobs,
     style,
     sent,
     advance(ms) {
@@ -131,9 +158,9 @@ function initMessage(sessionId = "sess-1") {
   };
 }
 
-async function handshake(env, sessionId = "sess-1") {
+async function handshake(env, sessionId = "sess-1", overrides = {}) {
   const pending = env.window.axonhub.ready();
-  deliver(env, initMessage(sessionId));
+  deliver(env, { ...initMessage(sessionId), payload: { ...initPayload, ...overrides } });
   return pending;
 }
 
@@ -155,6 +182,126 @@ function reply(id, body, sessionId = "sess-1") {
     ...body,
   };
 }
+
+test("v1 aliases negotiate only implemented features, independently of grants", async () => {
+  const env = setup();
+  const sdk = env.window.wivre;
+  assert.equal(sdk, env.window.axonhub);
+  assert.equal(sdk.supports("graphql"), false);
+  const pending = sdk.getCapabilities();
+  const init = await handshake(env, "sess-1", {
+    pluginId: "example.notes",
+    features: { graphql: 2, fetch: 0, toast: "1", closeDialog: 1, unrecognized: 1 },
+  });
+  const caps = await pending;
+  assert.equal(env.sent.length, 1);
+  assert.equal(init.capabilities, caps);
+  assert.equal(caps.protocolVersion, 1);
+  assert.equal(caps.canWriteKV, false);
+  assert.ok(Object.isFrozen(caps) && Object.isFrozen(caps.features) && Object.isFrozen(caps.limits));
+  assert.equal(caps.limits.fileBytes, 5 * 1024 * 1024);
+  assert.equal(caps.limits.kvValueBytes, 256 * 1024);
+  assert.equal(caps.limits.kvPageSize, 100);
+  assert.equal(caps.limits.kvTTLSeconds, 90 * 86400);
+  assert.equal("features" in init, false);
+  for (const name of ["context", "theme", "lifecycle", "i18n", "files", "graphql", "kv", "tables"]) {
+    assert.equal(sdk.supports(name), true);
+    assert.equal(sdk.supports(name, 2), false);
+  }
+  for (const name of ["closeDialog", "fetch", "toast", "navigate", "constructor", "__proto__", "unrecognized"]) {
+    assert.equal(sdk.supports(name), false);
+  }
+  for (const version of [0, -1, 1.5, NaN, "1", null]) assert.equal(sdk.supports("kv", version), false);
+  await assert.rejects(sdk.fetch("https://example.com"), { code: "UNSUPPORTED" });
+  await assert.rejects(sdk.closeDialog(), { code: "UNSUPPORTED" });
+  assert.equal(calls(env).length, 0);
+});
+
+test("legacy hosts keep v1 methods, and dialog close requires a negotiated action", async () => {
+  const action = { page: null, action: "quick", slot: "app.header.actions", projectId: null };
+  const legacy = setup();
+  const old = await handshake(legacy, "sess-1", action);
+  assert.equal(old.pluginId, null);
+  for (const name of ["graphql", "fetch", "navigate", "toast"]) assert.equal(legacy.window.axonhub.supports(name), true);
+  await assert.rejects(legacy.window.wivre.closeDialog(), { code: "UNSUPPORTED" });
+  const env = setup();
+  const sdk = env.window.wivre;
+  const pending = sdk.closeDialog();
+  await handshake(env, "sess-1", { ...action, features: { closeDialog: 1 } });
+  assert.equal(sdk.supports("closeDialog"), true);
+  assert.equal(sdk.supports("tables"), false);
+  await assert.rejects(sdk.kv.get("note"), { code: "UNSUPPORTED" });
+  const sent = calls(env)[0].data;
+  assert.equal(sent.method, "closeDialog");
+  assert.deepEqual(json(sent.params), {});
+  deliver(env, reply(sent.id, { ok: true, result: null }));
+  await pending;
+});
+
+test("context follows visibility and accepted themes without leaking configuration or session data", async () => {
+  const env = setup();
+  const sdk = env.window.wivre;
+  const seen = [];
+  const off = sdk.onContext((ctx) => seen.push(ctx));
+  let disposed = 0;
+  sdk.onDispose(() => disposed++);
+  sdk.onDispose(() => disposed++)();
+  assert.equal(env.sent.length, 0);
+  const context = sdk.getContext();
+  const init = await handshake(env, "sess-1", { pluginId: "example.notes", locale: "ja", config: { key: "******" } });
+  assert.equal(await context, seen[0]);
+  assert.equal(env.document.documentElement.lang, "ja");
+  assert.ok(Object.isFrozen(seen[0]) && Object.isFrozen(seen[0].tokens));
+  assert.deepEqual(json(seen[0]), {
+    pluginId: "example.notes", locale: "ja", projectId: 3, page: "main", action: null, slot: null,
+    visible: true, theme: "dark", colorScheme: "zinc", tokens: {}, canWriteKV: false,
+  });
+  env.document.hidden = true;
+  env.document.dispatchEvent(new Event("visibilitychange"));
+  env.document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(seen.length, 2);
+  assert.equal(seen[1].visible, false);
+  const theme = { ...initMessage(), type: "theme", payload: { theme: "light", colorScheme: "slate", tokens: { "--card": "red", "--other": "blue" } } };
+  deliver(env, { ...theme, sessionId: "old" });
+  deliver(env, theme, {}, origin);
+  assert.equal(seen.length, 2);
+  deliver(env, theme);
+  assert.equal(seen.length, 3);
+  assert.deepEqual(json((await sdk.getContext()).tokens), { "--card": "red" });
+  assert.equal(init.theme, "dark");
+  let late;
+  sdk.onContext((ctx) => { late = ctx; });
+  await Promise.resolve();
+  assert.equal(late, seen[2]);
+  off();
+  env.document.hidden = false;
+  env.document.dispatchEvent(new Event("visibilitychange"));
+  assert.equal(late.visible, true);
+  assert.equal(seen.length, 3);
+  env.window.dispatchEvent({ type: "pagehide" });
+  env.window.__axonhubDispose();
+  assert.equal(disposed, 1);
+  assert.equal(sdk.supports("theme"), false);
+  await assert.rejects(sdk.getContext(), { code: "DISPOSED" });
+  await assert.rejects(sdk.getCapabilities(), { code: "DISPOSED" });
+});
+
+test("nested subscriptions deliver once and a listener can cancel a queued notification", async () => {
+  const env = setup();
+  const sdk = env.window.wivre;
+  let initial = 0, themes = 0, cancelled = 0;
+  sdk.onContext(() => sdk.onInit(() => initial++));
+  sdk.onInit(() => sdk.onTheme(() => themes++));
+  const off = sdk.onDispose(() => cancelled++);
+  off();
+  await handshake(env);
+  sdk.onContext(() => cancelled++)();
+  await Promise.resolve();
+  assert.equal(initial, 1);
+  assert.equal(themes, 1);
+  env.window.__axonhubDispose();
+  assert.equal(cancelled, 0);
+});
 
 test("duplicate ready sends one hello and returns the same promise", async () => {
   const env = setup();
@@ -431,6 +578,152 @@ test("graphql keeps partial data and errors and does not retry", async () => {
   const cleared = env.window.axonhub.navigate("/plugins/acme");
   deliver(env, reply(calls(env).at(-1).data.id, { ok: true, result: null }));
   assert.equal(await cleared, undefined);
+});
+
+test("KV methods use the installation-scoped GraphQL fields and preserve empty values and cursors", async () => {
+  const env = setup();
+  await handshake(env, "sess-1", { canWriteKV: true });
+  const { kv } = env.window.wivre;
+  const entry = { namespace: "draft", key: "note.1", value: "", updatedAt: "2027-01-01T00:00:00Z", expiresAt: null };
+  const page = { entries: [entry], nextCursor: "note.1" };
+  const key = { namespace: "draft", key: "note.1" };
+  const options = { namespace: "draft" };
+  for (const [method, args, field, variables, result, expected] of [
+    ["get", ["missing"], "pluginKV", { namespace: "default", key: "missing" }, null, null],
+    ["get", [key.key, options], "pluginKV", key, entry, ""],
+    ["getEntry", [key.key, options], "pluginKV", key, entry, entry],
+    ["set", [key.key, "", { ...options, ttlSeconds: 600 }], "setPluginKV", { ...key, value: "", ttlSeconds: 600 }, entry, entry],
+    ["delete", [key.key, options], "deletePluginKV", key, false, false],
+    ["list", [], "pluginKVList", { namespace: "default", first: 100, prefix: "", after: null }, page, page],
+    ["list", [{ ...options, prefix: "note.", after: "note.1", first: 10 }], "pluginKVList",
+      { ...options, prefix: "note.", after: "note.1", first: 10 }, { entries: [], nextCursor: null }, { entries: [], nextCursor: null }],
+  ]) {
+    const pending = kv[method](...args);
+    const sent = calls(env).at(-1).data;
+    assert.equal(sent.method, "graphql");
+    assert.match(sent.params.query, /^(query|mutation) /);
+    assert.ok(sent.params.query.includes(field + "("));
+    if (field !== "deletePluginKV") assert.match(sent.params.query, /namespace key value updatedAt expiresAt/);
+    assert.deepEqual(json(sent.params.variables), variables);
+    deliver(env, reply(sent.id, { ok: true, result: { data: { [field]: result } } }));
+    assert.deepEqual(json(await pending), expected);
+  }
+});
+
+test("KV checks input and write access locally and rejects partial and malformed GraphQL results", async () => {
+  const env = setup();
+  const { kv } = env.window.wivre;
+  const waiting = kv.set("key", "v");
+  await handshake(env);
+  await assert.rejects(waiting, { code: "FORBIDDEN" });
+  await assert.rejects(kv.delete("key"), { code: "FORBIDDEN" });
+  for (const invalid of [
+    () => kv.get(""),
+    () => kv.get("a/b"),
+    () => kv.get("key", { namespace: "not a name" }),
+    () => kv.list({ pluginId: "other" }),
+    () => kv.list({ after: 1 }),
+    () => kv.list({ first: 101 }),
+    () => kv.list({ first: 0 }),
+    () => kv.set("key", { a: 1 }),
+    () => kv.set("key", "v", { ttlSeconds: 90 * 86400 + 1 }),
+    () => kv.set("key", "v", { ttlSeconds: 0.5 }),
+    () => kv.set("key", "文".repeat(90_000)),
+    () => kv.set("key", "\ud800"),
+  ]) await assert.rejects(invalid(), { code: "INVALID_ARGUMENT" });
+  assert.equal(calls(env).length, 0);
+  for (const [envelope, code] of [
+    [{ data: { pluginKV: null }, errors: [{ message: "private detail", extensions: { code: "FORBIDDEN" } }] }, "FORBIDDEN"],
+    [{ data: { pluginKV: { value: "partial" } } }, "INTERNAL"],
+    [{ data: {} }, "INTERNAL"],
+  ]) {
+    const pending = kv.get("key");
+    deliver(env, reply(calls(env).at(-1).data.id, { ok: true, result: envelope }));
+    await assert.rejects(pending, (error) => error.code === code && !error.message.includes("private"));
+  }
+  const writer = setup();
+  await handshake(writer, "sess-1", { canWriteKV: true });
+  const write = writer.window.wivre.kv.set("note", "changed");
+  deliver(writer, reply(calls(writer)[0].data.id, { ok: false, error: { status: 403 } }));
+  await assert.rejects(write, { code: "FORBIDDEN", status: 403 });
+  assert.equal(calls(writer).length, 1);
+});
+
+test("the local translator resolves each key separately and uses the host locale for formatting", async () => {
+  const regions = { en: "en-US", zh: "zh-CN", ko: "ko-KR", ja: "ja-JP", fr: "fr-FR", es: "es-ES", ru: "ru-RU" };
+  for (const [language, region] of Object.entries(regions)) {
+    const env = setup();
+    const { i18n } = env.window.wivre;
+    assert.throws(() => i18n.create({}), { code: "NOT_READY" });
+    await handshake(env, "sess-1", { locale: language });
+    const t = i18n.create({
+      en: { missing: "Fallback", count: "{n} items", blank: "Default" },
+      [region]: { label: region + " {value}", blank: " " },
+    });
+    assert.equal(t("label", { value: "$&" }), region + " $&");
+    assert.equal(t("count", { n: 0 }), "0 items");
+    assert.equal(t("count"), "{n} items");
+    assert.equal(t("missing"), "Fallback");
+    assert.equal(t("blank"), "Default");
+    assert.equal(t("unknown"), "unknown");
+    assert.equal(t("constructor"), "constructor");
+    assert.equal(i18n.formatNumber(12345.6), new Intl.NumberFormat(language).format(12345.6));
+    const options = { year: "numeric", month: "short", timeZone: "UTC" };
+    assert.equal(i18n.formatDate("2027-02-03", options), new Intl.DateTimeFormat(language, options).format(new Date("2027-02-03")));
+    assert.throws(() => i18n.formatDate("invalid"), { code: "INVALID_ARGUMENT" });
+    assert.throws(() => i18n.formatNumber(NaN), { code: "INVALID_ARGUMENT" });
+    assert.equal(calls(env).length, 0);
+  }
+  const env = setup();
+  await handshake(env, "sess-1", { locale: "fr-CA" });
+  const translate = env.window.wivre.i18n.create({ "fr-CA": { a: "A" }, fr: { a: "B", b: "C" }, "fr-FR": { b: "D" } });
+  assert.equal(translate("a"), "A");
+  assert.equal(translate("b"), "C");
+});
+
+test("local text and JSON downloads require activation and never send file contents to the parent", async () => {
+  const env = setup();
+  const { files } = env.window.wivre;
+  await assert.rejects(files.saveText("a.txt", "a"), { code: "NOT_READY" });
+  await handshake(env);
+  await assert.rejects(files.saveText("a.txt", "a"), { code: "FORBIDDEN" });
+  env.window.navigator.userActivation.isActive = true;
+  env.document.hidden = true;
+  await assert.rejects(files.saveText("a.txt", "a"), { code: "FORBIDDEN" });
+  env.document.hidden = false;
+  for (const name of ["../a.txt", "C:\\note.txt", ".txt", "a.txt.exe", "a\u202eb.txt", "a.html", "a\n.txt"]) {
+    await assert.rejects(files.saveText(name, "a"), { code: "INVALID_ARGUMENT" });
+  }
+  await assert.rejects(files.saveText("a.txt", "文".repeat(2_000_000)), { code: "INVALID_ARGUMENT" });
+  await assert.rejects(files.saveJSON("a.json", { bad: NaN }), { code: "INVALID_ARGUMENT" });
+  const cyclic = { list: [] };
+  cyclic.list.push(cyclic);
+  await assert.rejects(files.saveJSON("a.json", cyclic), { code: "INVALID_ARGUMENT" });
+  await assert.rejects(env.window.wivre.graphql("query List { list }", cyclic), { code: "INVALID_ARGUMENT" });
+  assert.equal(env.blobs.size, 0);
+  await files.saveText("笔记 1.txt", "local only");
+  const first = env.downloads[0];
+  assert.equal(first.anchor.download, "笔记 1.txt");
+  assert.equal(first.anchor.attached, false);
+  assert.equal(await first.blob.text(), "local only");
+  assert.equal(first.blob.type, "text/plain;charset=utf-8");
+  assert.equal(env.blobs.size, 1);
+  env.advance(30000);
+  assert.equal(env.blobs.size, 0);
+  const item = { title: "记录" };
+  await files.saveJSON("notes.json", [item, item]);
+  const second = env.downloads[1];
+  assert.equal(second.blob.type, "application/json;charset=utf-8");
+  assert.deepEqual(JSON.parse(await second.blob.text()), [item, item]);
+  assert.equal(env.sent.length, 1);
+  env.window.__axonhubDispose();
+  assert.equal(env.blobs.size, 0);
+  await assert.rejects(files.saveText("note.txt", "a"), { code: "DISPOSED" });
+  const unsupported = setup();
+  delete unsupported.window.navigator.userActivation;
+  await handshake(unsupported);
+  assert.equal(unsupported.window.wivre.supports("files"), false);
+  await assert.rejects(unsupported.window.wivre.files.saveText("note.txt", "a"), { code: "UNSUPPORTED" });
 });
 
 test("managed table methods forward JSON arguments and return the operation result", async () => {

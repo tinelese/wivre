@@ -1,6 +1,17 @@
 package main
 
-import "github.com/egoist/mygo/ui"
+import (
+	_ "embed"
+	"math"
+	"time"
+
+	"github.com/egoist/mygo/ui"
+)
+
+//go:embed resources/icon.png
+var launcherIconPNG []byte
+
+var launcherMark, _ = ui.DecodeBitmapScaled(launcherIconPNG, 210)
 
 type launcherAction uint8
 
@@ -81,7 +92,15 @@ func drawLauncher(c *ui.Context, v *launcherView) {
 			ui.Image(c, desktopMark).Size(32, 32).Shrink(0)
 			ui.Text(c, "Wivre").FontSize(19).FontWeight(700).LetterSpacing(-.45).TextColor(p.text).SingleLine()
 		})
-		ui.Column(c).Grow(1).MinHeight(0).PaddingX(pad).MaxWidth(960).AlignSelf(ui.Center).WidthPercent(100).Justify(ui.Center).Children(func() {
+		if v.pending == launchingLocal {
+			drawLaunchProgress(c, p)
+			return
+		}
+		choices := ui.Column(c.Key("gateway-choices")).Grow(1).MinHeight(0).PaddingX(pad).MaxWidth(960).AlignSelf(ui.Center).WidthPercent(100).Justify(ui.Center)
+		if !c.Preferences().ReduceMotion {
+			choices.Transition(ui.ElementTransition{Enter: &ui.Motion{Y: 8}, Exit: &ui.Motion{Y: -8, Scale: .985}, Duration: 150 * time.Millisecond})
+		}
+		choices.Children(func() {
 			ui.Column(c).Shrink(0).Padding(10, 0, 22, 0).Gap(7).Children(func() {
 				ui.Text(c, desktopText("shell_choose_a_gateway")).FontSize(28).FontWeight(700).LetterSpacing(-.6).TextColor(p.text).SingleLine()
 				ui.Text(c, desktopText("shell_run_wivre_here_or_connect_to")).FontSize(14).TextColor(p.soft).SingleLine()
@@ -102,6 +121,30 @@ func drawLauncher(c *ui.Context, v *launcherView) {
 					ui.Text(c, desktopText("shell_wivre_verifies_the_remote_gateway_before")).FontSize(12).TextColor(p.muted)
 				}
 			})
+		})
+	})
+}
+
+// The indicator is indeterminate. Startup can include a database connection
+// and a one-use login, and neither has a meaningful percentage.
+func drawLaunchProgress(c *ui.Context, p panelPalette) {
+	still := c.Preferences().ReduceMotion
+	content := ui.Column(c.Key("local-progress")).Grow(1).MinHeight(0).Center().Gap(18).Padding(0, 24, 54, 24)
+	if !still {
+		content.Transition(ui.ElementTransition{Enter: &ui.Motion{Y: 10, Scale: .98}, Duration: 240 * time.Millisecond})
+	}
+	content.Children(func() {
+		ui.Image(c, launcherMark).Size(70, 70).Radius(17).Clip()
+		ui.Text(c, desktopText("shell_starting_your_gateway")).FontSize(18).FontWeight(600).TextColor(p.text)
+		if still {
+			return
+		}
+		track := ui.Box(c).Size(180, 4).Radius(2).Background(p.gold.Alpha(.13))
+		phase := track.Loop("launch", 1750*time.Millisecond, ui.Linear)
+		track.Draw(func(pt *ui.Painter, r ui.Rect) {
+			t := float32(.5 - .5*math.Cos(2*math.Pi*float64(phase)))
+			w := r.W * (.25 + .4*t*(1-t))
+			pt.Fill(ui.Rect{X: r.X + (r.W-w)*t, Y: r.Y, W: w, H: r.H}, p.gold, r.H/2)
 		})
 	})
 }
@@ -129,11 +172,7 @@ func (v *launcherView) card(c *ui.Context, p panelPalette, local bool, pad float
 			ui.Text(c, desktopText("shell_start_immediately_with_your_device_identity")).FontSize(14).LineHeight(1.4).TextColor(p.text)
 			ui.Text(c, desktopText("shell_settings_keys_and_request_history_are")).FontSize(13).LineHeight(1.4).TextColor(p.muted)
 			ui.Box(c).Grow(1)
-			label := desktopText("shell_start_local_gateway")
-			if v.pending == launchingLocal {
-				label = desktopText("shell_starting")
-			}
-			if v.action(c, p, label) {
+			if v.action(c, p, desktopText("shell_start_local_gateway")) {
 				v.start()
 			}
 			return

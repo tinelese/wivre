@@ -63,3 +63,45 @@ export function applyModelChange(supported: readonly string[], manual: readonly 
     manual: manual.filter((model) => next.has(model)),
   };
 }
+
+// A preset or service may include a private path or query. Only expose the
+// hostname in the directory, including its local search index.
+export function providerHost(address?: string | null) {
+  if (!address) return '';
+  try {
+    const url = new URL(address);
+    if (!['http:', 'https:', 'ws:', 'wss:'].includes(url.protocol) || url.username || url.password) return '';
+    return url.hostname;
+  } catch {
+    return '';
+  }
+}
+
+// An API-compatible gateway has no separate wire type. Use the actual
+// protocol adapter and keep the operator's address independent of it.
+export function gatewayAdapter(format: string) {
+  switch (format) {
+    case 'openai/chat_completions': return { provider: 'openai', type: 'openai' } as const;
+    case 'openai/responses': return { provider: 'openai', type: 'openai_responses' } as const;
+    case 'anthropic/messages': return { provider: 'anthropic', type: 'anthropic' } as const;
+    case 'gemini/contents': return { provider: 'gemini', type: 'gemini' } as const;
+    default: return undefined;
+  }
+}
+
+export function parseModelIDs(input: string) {
+  return [...new Set(input.split(/[,，\r\n\t]+/).map((id) => id.trim()).filter(Boolean))];
+}
+
+// The search field accepts a filter or an exact, possibly custom, model ID.
+// Keep catalog order, omit existing entries and never normalize IDs on write.
+export function matchingModelIDs(models: readonly string[], supported: readonly string[], input: string) {
+  if (/[,，\r\n\t]/.test(input)) return [];
+  const seen = new Set(supported);
+  const term = input.trim().toLowerCase();
+  return models.filter((model) => {
+    if (seen.has(model) || !model.toLowerCase().includes(term)) return false;
+    seen.add(model);
+    return true;
+  });
+}

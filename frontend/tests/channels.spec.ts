@@ -27,16 +27,12 @@ test.describe('Admin Channels Management', () => {
     await createButton.click()
 
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await expect(createDialog).toBeVisible()
     await expect(createDialog).toContainText(/添加渠道|Add Channel/i)
 
     // Fill in channel details
     await createDialog.getByTestId('channel-name-input').fill(name)
-
-    // Select provider (OpenAI) - use data-testid for reliable selection
-    await createDialog.getByTestId('choose-provider').click()
-    const openaiProviderRadio = createDialog.getByTestId('provider-openai')
-    await openaiProviderRadio.click()
 
     // Fill in base URL
     await createDialog.getByTestId('channel-base-url-input').fill(baseURL)
@@ -183,6 +179,7 @@ test.describe('Admin Channels Management', () => {
     await page.getByTestId('add-channel-button').click()
 
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await createDialog.getByTestId('api-format-select').click()
     await page.getByRole('option', { name: 'OpenAI (Responses)', exact: true }).click()
     await createDialog.getByTestId('channel-name-input').fill(name)
@@ -222,6 +219,7 @@ test.describe('Admin Channels Management', () => {
     await page.getByTestId('add-channel-button').click()
 
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await expect(createDialog).toBeVisible()
     await createDialog.getByTestId('channel-name-input').fill(name)
     await expect(createDialog.getByTestId('choose-provider')).toContainText('OpenAI')
@@ -342,12 +340,8 @@ test.describe('Admin Channels Management', () => {
     await createButton.click()
 
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await createDialog.getByTestId('channel-name-input').fill(searchTerm)
-
-    // Select provider - use data-testid for reliable selection
-    await createDialog.getByTestId('choose-provider').click()
-    const openaiProviderRadio = createDialog.getByTestId('provider-openai')
-    await openaiProviderRadio.click()
 
     await createDialog.getByTestId('channel-base-url-input').fill('https://api.openai.com/v1')
     await createDialog.getByTestId('channel-api-key-input').fill('sk-test-key-' + uniqueSuffix)
@@ -473,6 +467,7 @@ test.describe('Admin Channels Management', () => {
     await createButton.click()
 
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await expect(createDialog).toBeVisible()
 
     // Verify that the Create button is disabled when required fields are empty
@@ -786,13 +781,9 @@ test.describe('Admin Channels Management', () => {
     await createButton.click()
 
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await createDialog.getByTestId('channel-name-input').fill(`Channel-${tagName}`)
     await createDialog.getByTestId('channel-metadata-toggle').click()
-
-    // Select provider - use data-testid for reliable selection
-    await createDialog.getByTestId('choose-provider').click()
-    const openaiProviderRadio = createDialog.getByTestId('provider-openai')
-    await openaiProviderRadio.click()
 
     await createDialog.getByTestId('channel-base-url-input').fill('https://api.openai.com/v1')
     await createDialog.getByTestId('channel-api-key-input').fill('sk-test-' + uniqueSuffix)
@@ -1322,6 +1313,7 @@ test.describe('Admin Channels Management', () => {
 
       await page.getByTestId('add-channel-button').click()
       const dialog = page.getByRole('dialog')
+      await dialog.getByTestId('provider-openai').click()
       await expect(dialog.getByTestId('choose-provider')).toContainText('OpenAI')
       await dialog.getByTestId('api-format-select').click()
       await page.getByRole('option', { name: 'OpenAI (Responses WebSocket)' }).click()
@@ -1579,7 +1571,8 @@ async function startCodexChannel(page: Page, name: string) {
   await page.getByTestId('add-channel-button').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toBeVisible()
-  await dialog.getByTestId('access-codex').click()
+  await dialog.getByTestId('provider-codex').click()
+  await expect(dialog.getByTestId('access-codex')).toHaveAttribute('aria-pressed', 'true')
   await dialog.getByTestId('channel-name-input').fill(name)
   return dialog
 }
@@ -1604,7 +1597,10 @@ async function duplicateCodexRelay(page: Page, name: string, baseURL: string) {
 }
 
 async function addCodexModel(page: Page, dialog: Locator) {
+  const modelInput = dialog.getByTestId('channel-model-input')
+  await modelInput.fill(CODEX_MODEL)
   await dialog.getByTestId(`quick-model-${CODEX_MODEL}`).click()
+  await expect(modelInput).toHaveValue('')
   await dialog.getByTestId('default-test-model-select').click()
   await page.getByRole('option', { name: CODEX_MODEL, exact: true }).click()
 }

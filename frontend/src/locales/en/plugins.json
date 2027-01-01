@@ -8,7 +8,7 @@
   "plugins.examples.wivre.quota.name": "Quota overview",
   "plugins.examples.wivre.quota.description": "View reported provider availability and reset times without retrieving API keys.",
   "plugins.upload.title": "Upload package",
-  "plugins.upload.description": "Upload a .axplugin package.",
+  "plugins.upload.description": "Choose a .wivplug package. Legacy .axplugin files are also supported. Unseal private packages with wivre-plugin first.",
   "plugins.upload.button": "Upload",
   "plugins.upload.uploading": "Uploading...",
   "plugins.upload.success": "Plugin package saved",

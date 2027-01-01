@@ -7,6 +7,7 @@ import { maskChannelKey } from '../data/channel-key-edits.ts';
 const read = (name) => readFileSync(new URL(name, import.meta.url), 'utf8');
 const dialog = read('./channels-action-dialog.tsx');
 const editorStyles = read('./channel-editor.css');
+const picker = read('./channel-provider-picker.tsx');
 const keyFields = read('./channel-key-fields.tsx');
 const dialogs = read('./channels-dialogs.tsx');
 const state = ts.transpileModule(read('./channel-editor-state.ts'), {
@@ -83,12 +84,12 @@ test('one form shows connection and models together, with shared advanced settin
   }
 });
 
-test('both locales cover editor actions, messages and navigation', () => {
+test('all locales cover editor actions, messages and navigation', () => {
   const used = new Set([...dialog.matchAll(/'channels\.editor\.(\w+)'/g)].map((match) => match[1]));
-  for (const source of [dialogs, keyFields, read('./channels-api-key-management-dialog.tsx'), read('../data/channels.ts')]) {
+  for (const source of [dialogs, picker, keyFields, read('./channels-api-key-management-dialog.tsx'), read('../data/channels.ts')]) {
     for (const match of source.matchAll(/'channels\.editor\.(\w+)'/g)) used.add(match[1]);
   }
-  for (const locale of ['en', 'zh-CN']) {
+  for (const locale of ['en', 'zh-CN', 'ja', 'ko', 'fr', 'es', 'ru']) {
     const messages = JSON.parse(read('../../../locales/' + locale + '/channels.json'));
     for (const key of used) assert.ok(messages['channels.editor.' + key], locale + ' needs ' + key);
     assert.match(messages['channels.editor.manage'], /\{\{count\}\}/);
@@ -137,11 +138,16 @@ test('a failed detail lookup cannot mount a partial editor, and duplication uses
 
 test('built-in and installed providers share a single searchable selector', () => {
   assert.doesNotMatch(dialog + editorStyles, /quick-provider-|wivre-quick-providers|channel-provider-preset/);
-  const picker = dialog.slice(dialog.indexOf("className='wivre-providers'"), dialog.indexOf("className='wivre-editor-fields'"));
+  assert.match(dialog, /\[showDirectory, setShowDirectory\] = useState\(!initialRow\)/);
+  assert.equal(dialog.match(/<ChannelProviderPicker/g)?.length, 1);
+  assert.match(dialog, /<PopoverContent[\s\S]*container=\{dialogContent\}[\s\S]*\{directory\}[\s\S]*<\/PopoverContent>/);
+  assert.match(dialog, /data-testid='channel-provider-directory'>\{directory\}/);
   assert.match(picker, /providers\.map/);
-  assert.match(picker, /matchingPresets\.map/);
-  assert.match(picker, /data-preset=\{preset.key\}/);
-  assert.match(picker, /providers\.length \+ matchingPresets\.length/);
+  assert.match(picker, /presets\.map/);
+  assert.match(picker, /data-preset=\{entry\.preset\?\.key\}/);
+  assert.match(picker, /if \(matches\.length === 1 && enabled\.length === 1\) choose/);
+  assert.match(picker, /providerHost\(provider\.baseURL\)/);
+  assert.doesNotMatch(picker, /fetch\(|localStorage|dangerouslySetInnerHTML/);
   assert.match(dialog, /canUsePresets = open && !isEdit && !isDuplicate && hasSystemScope\('read_plugins'\)/);
   assert.match(dialog, /if \(!canUsePresets \|\| hasPresetCredentials/);
   assert.ok(matchesProvider('  ＣＯＤＥＸ   oauth ', ['openai', 'Codex OAuth']));

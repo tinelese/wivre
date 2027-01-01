@@ -208,6 +208,7 @@ test.describe('Channel override template manager layout', () => {
     // Create on desktop and continue with the same saved channel on a phone.
     await page.getByTestId('add-channel-button').click()
     const createDialog = page.getByRole('dialog')
+    await createDialog.getByTestId('provider-openai').click()
     await createDialog.getByTestId('channel-name-input').fill(channelName)
     await expect(createDialog.getByTestId('choose-provider')).toContainText('OpenAI')
     await createDialog.getByTestId('channel-base-url-input').fill(`https://api.${channelName}.example.com`)

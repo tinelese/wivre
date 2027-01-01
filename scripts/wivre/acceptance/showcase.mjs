@@ -104,8 +104,8 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
           await expect(page.getByTestId('channel-cards').locator('article')).toHaveCount(4);
           await expect(page.getByTestId('channel-cards')).toContainText('DeepSeek · ' + labels[3]);
           const imageRow = page.getByTestId('channel-cards').getByRole('article', { name: 'OpenAI · ' + labels[2], exact: true });
-          await probeTools(page, imageRow.getByTestId('channel-row-tools'), 'gpt-image-1-mini', ['image_generation', 'image_edit']);
-          await expect(imageRow.locator('[data-tool-state="confirmed"]')).toHaveCount(2);
+          await probeTools(page, imageRow.getByTestId('channel-row-tools'), 'gpt-image-1-mini');
+          await expect(imageRow.locator('[data-tool-state="confirmed"]')).toHaveCount(4);
           await expect(page.getByTestId('channel-cards').locator('[data-tool-summary="unknown"]')).toHaveCount(3);
           await imageRow.getByTestId('channel-details-toggle').click();
           await expect(page.getByTestId('channel-details')).toHaveAttribute('aria-busy','false');
@@ -155,9 +155,10 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
     }
   }
   assert.equal(report.length,48);
-  assert.equal(standaloneCalls.length, studios.length * 2);
+  assert.equal(standaloneCalls.length, studios.length * 4);
   writeFileSync(join(dest,'showcase.json'), JSON.stringify({
-    requests:3,successful:2,tokens:120, separateChannelExamples: {imageGeneration:studios.length, imageEdit:studios.length},report,
+    requests:3,successful:2,tokens:120,
+    separateChannelExamples: {search:studios.length, alphaSearch:studios.length, imageGeneration:studios.length, imageEdit:studios.length}, report,
   },null,2));
   // Run additional channel experiments only after the documented three-request example.
   if (current !== 'en') await switchLanguage(names[current], names.en);

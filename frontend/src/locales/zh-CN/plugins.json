@@ -8,7 +8,7 @@
   "plugins.examples.wivre.quota.name": "额度概览",
   "plugins.examples.wivre.quota.description": "显示供应商上报的可用额度和重置时间。无需读取 API 密钥。",
   "plugins.upload.title": "上传插件包",
-  "plugins.upload.description": "上传 .axplugin 插件包。",
+  "plugins.upload.description": "选择 .wivplug 插件包，也可导入旧版 .axplugin。私有加密包请先用 wivre-plugin 解封。",
   "plugins.upload.button": "上传",
   "plugins.upload.uploading": "正在上传...",
   "plugins.upload.success": "插件包已保存",
