@@ -14,7 +14,7 @@ import (
 
 func TestLanguageChoices(t *testing.T) {
 	codes, names, chosen := languageChoices("")
-	if len(codes) != 3 || names[0] != locales.FollowSystem() || chosen != names[0] {
+	if len(codes) != 8 || len(names) != len(codes) || names[0] != locales.FollowSystem() || chosen != names[0] {
 		t.Fatalf("system = %q %q %q", codes, names, chosen)
 	}
 	if names[1] != i18n.Autonym("en") || names[2] == "" || names[2] == "zh-Hans" {

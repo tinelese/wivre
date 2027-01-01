@@ -6,7 +6,7 @@ export function ModelsCatalogStatus() {
   const catalog = useDevelopersData();
   const source = catalog.data ? catalog.source : 'fallback';
   const fetchedAt = catalog.fetchedAt;
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
   const formattedFetchedAt = fetchedAt
     ? new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(fetchedAt))
     : '';

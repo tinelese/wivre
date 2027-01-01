@@ -11,7 +11,7 @@ import (
 const panelPrefsName = "panel-settings.json"
 
 // panelPrefs is what settings saves for the panel. Language is "", to
-// follow the system, or en or zh-Hans. Notify turns on background alerts
+// follow the system, or one of the bundled languages. Notify turns on background alerts
 // for auto-disabled channels and exhausted quota; it is off unless the
 // user chose it.
 type panelPrefs struct {
@@ -35,8 +35,8 @@ func panelPrefsPath(dir string) string {
 // catalog.
 func parseLanguage(s string) string {
 	switch strings.TrimSpace(s) {
-	case "en":
-		return "en"
+	case "en", "ko", "ja", "es", "ru", "fr":
+		return strings.TrimSpace(s)
 	case "zh-Hans", "zh-CN", "zh":
 		return "zh-Hans"
 	default:

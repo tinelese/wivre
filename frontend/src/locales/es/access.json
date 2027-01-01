@@ -1,0 +1,15 @@
+{
+  "access.account": "Utilice una cuenta en esta puerta de enlace.",
+  "access.desktop": "¿Usando Wivre en esta computadora?",
+  "access.openBrowser": "Abra el menú de la bandeja de Wivre y seleccione “Iniciar sesión en el navegador”. Se abrirá una nueva pestaña en su navegador predeterminado. No se necesita contraseña para hacerlo.",
+  "access.credentials": "Verifique su correo electrónico de acceso y su contraseña. La clave API del proveedor no puede utilizarse en este caso.",
+  "access.offline": "No se puede llegar al gateway. Verifique la dirección y la red de conexión, luego intente nuevamente.",
+  "access.retry": "Hay demasiados intentos. Espera un momento antes de intentarlo de nuevo.",
+  "access.unavailable": "El inicio de sesión falló. Compruebe si esta dirección apunta a su puerto de enlace Wivre, o comuníquese con el administrador.",
+  "access.gateway": "Puerta de enlace",
+  "access.brand": "Su puerta de enlace de IA",
+  "access.caption": "Conecte los modelos, ruta las solicitudes y realice el seguimiento del uso en un solo lugar.",
+  "access.tray": "Abre Wivre en la bandeja del sistema.",
+  "access.trayLogin": "Elija “Iniciar sesión en el navegador” y continúe en la nueva pestaña. No se necesita contar con una contraseña.",
+  "access.members": "Usar una cuenta de gateway existente"
+}

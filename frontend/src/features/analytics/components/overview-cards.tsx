@@ -72,7 +72,7 @@ function RequestStatus({ volume }: { volume: AnalyticsOverview['requestVolume'] 
 
 export function OverviewCards({ overview, isLoading, metric, inspect, currencyCode, ranking }: OverviewCardsProps) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
   const number = (value: number) => Math.round(value).toLocaleString(locale);
   const formatCurrency = amountFormatter(t, locale, currencyCode);
 

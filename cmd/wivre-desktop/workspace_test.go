@@ -33,7 +33,7 @@ func TestWorkspaceTitleBarMeasurement(t *testing.T) {
 }
 
 func TestTrayAndWorkspaceUseTheSameLanguageChoice(t *testing.T) {
-	for choice, want := range map[string]string{"en": "en", "zh": "zh-Hans", "system": ""} {
+	for choice, want := range map[string]string{"en": "en", "zh": "zh-Hans", "ko": "ko", "ja": "ja", "es": "es", "ru": "ru", "fr": "fr", "system": ""} {
 		got, ok := panelChoice(choice)
 		if !ok || got != want || workspaceChoice(got) != choice {
 			t.Errorf("workspace %q mapped to %q (valid %t)", choice, got, ok)

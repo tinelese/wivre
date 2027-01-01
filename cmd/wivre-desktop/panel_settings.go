@@ -185,25 +185,25 @@ func formStatusText(status string) string {
 	case formDSNEmpty:
 		return locales.DsnEmpty()
 	case formDBFile:
-		return localized("无法打开 SQLite。请检查文件路径和目录权限。", formDBFile)
+		return desktopText("shell_could_not_open_sqlite_check_the")
 	case formDBAccess:
-		return localized("数据库拒绝访问。请核对账号、密码和访问权限。", formDBAccess)
+		return desktopText("shell_access_denied_check_the_account_password")
 	case formDBName:
-		return localized("找不到指定数据库。请检查连接地址中的库名。", formDBName)
+		return desktopText("shell_select_an_existing_database_check_the")
 	case formDBNetwork:
-		return localized("无法连接服务器。请检查主机、端口和数据库服务。", formDBNetwork)
+		return desktopText("shell_server_unreachable_check_the_host_port")
 	case formDBTimeout:
-		return localized("连接超时。请确认数据库是否可用。", formDBTimeout)
+		return desktopText("shell_connection_timed_out_check_that_the")
 	case formDBConnect:
-		return localized("连接失败。请核对连接地址、服务器设置和 TLS 选项。", formDBConnect)
+		return desktopText("shell_connection_failed_check_the_dsn_server")
 	case formForeignDB:
-		return localized("该数据库不属于 Wivre。请选择空库或 Wivre 的数据目录。", formForeignDB)
+		return desktopText("shell_choose_an_empty_database_or_an")
 	case formSQLiteDSN:
-		return localized("请选择 SQLite 文件，或留空使用默认位置。", formSQLiteDSN)
+		return desktopText("shell_choose_a_sqlite_file_or_leave")
 	case formMySQLDSN:
-		return localized("请输入下方示例格式的 MySQL 连接地址。", formMySQLDSN)
+		return desktopText("shell_enter_a_mysql_dsn_in_the")
 	case formPostgresDSN:
-		return localized("请输入 PostgreSQL 连接地址或连接参数。", formPostgresDSN)
+		return desktopText("shell_enter_a_postgresql_url_or_connection")
 	case formPortInvalid:
 		return locales.PortInvalid()
 	default:

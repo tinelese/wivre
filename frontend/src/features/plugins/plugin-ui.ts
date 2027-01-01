@@ -66,6 +66,12 @@ export function resolvePluginTitle(title: unknown, language: string, pageKey: st
     push('zh-CN');
     push('zh');
   }
+  const base = normalized.split('-')[0];
+  const regional: Record<string, string> = { ko: 'ko-KR', ja: 'ja-JP', fr: 'fr-FR', es: 'es-ES', ru: 'ru-RU' };
+  if (regional[base]) {
+    push(base);
+    push(regional[base]);
+  }
   push('en');
   for (const key of candidates) {
     const value = title[key];

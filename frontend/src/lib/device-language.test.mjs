@@ -45,4 +45,12 @@ test('fresh profiles follow the OS, and only device sessions ignore a generated 
   assert.equal(effective, 'zh');
   assert.equal(lang.startupLanguage(), 'zh');
   assert.equal(changes.length, 5);
+  for (const code of ['ko', 'ja', 'es', 'ru', 'fr']) {
+    assert.equal(lang.normalizeLanguage(code.toUpperCase() + '_XX.UTF-8'), code);
+    native.dispatchEvent(new CustomEvent('wivre:language', { detail: { choice: code, system: 'en' } }));
+    assert.equal(effective, code);
+    assert.equal(lang.startupLanguage(), code);
+  }
+  assert.equal(lang.normalizeLanguage('constructor'), undefined);
+  assert.equal(lang.normalizeLanguage('unknown'), undefined);
 });

@@ -84,7 +84,12 @@ added	-	android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 added	-	android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 added	-	android/app/src/main/res/mipmap-anydpi/ic_launcher.xml
 added	-	android/app/src/main/res/mipmap-anydpi/ic_launcher_round.xml
+added	-	android/app/src/main/res/values-es/strings.xml
+added	-	android/app/src/main/res/values-fr/strings.xml
+added	-	android/app/src/main/res/values-ja/strings.xml
+added	-	android/app/src/main/res/values-ko/strings.xml
 added	-	android/app/src/main/res/values-night/styles.xml
+added	-	android/app/src/main/res/values-ru/strings.xml
 added	-	android/app/src/main/res/values-v28/styles.xml
 added	-	android/app/src/main/res/values-v29/styles.xml
 added	-	android/app/src/main/res/values-v31/styles.xml
@@ -129,6 +134,11 @@ added	-	cmd/wivre-desktop/launcher.go
 moved and edited	cmd/axonhub-desktop/locales/catalog_gen.go	cmd/wivre-desktop/locales/catalog_gen.go
 moved	cmd/axonhub-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go
 moved and edited	cmd/axonhub-desktop/locales/en.json	cmd/wivre-desktop/locales/en.json
+added	-	cmd/wivre-desktop/locales/es.json
+added	-	cmd/wivre-desktop/locales/fr.json
+added	-	cmd/wivre-desktop/locales/ja.json
+added	-	cmd/wivre-desktop/locales/ko.json
+added	-	cmd/wivre-desktop/locales/ru.json
 moved and edited	cmd/axonhub-desktop/locales/zh-Hans.json	cmd/wivre-desktop/locales/zh-Hans.json
 moved and edited	cmd/axonhub-desktop/main.go	cmd/wivre-desktop/main.go
 moved and edited	cmd/axonhub-desktop/mygo.config.ts	cmd/wivre-desktop/mygo.config.ts
@@ -148,14 +158,14 @@ moved	cmd/axonhub-desktop/panel_load.go	cmd/wivre-desktop/panel_load.go
 moved and edited	cmd/axonhub-desktop/panel_load_test.go	cmd/wivre-desktop/panel_load_test.go
 moved and edited	cmd/axonhub-desktop/panel_models.go	cmd/wivre-desktop/panel_models.go
 moved and edited	cmd/axonhub-desktop/panel_models_test.go	cmd/wivre-desktop/panel_models_test.go
-moved	cmd/axonhub-desktop/panel_prefs.go	cmd/wivre-desktop/panel_prefs.go
+moved and edited	cmd/axonhub-desktop/panel_prefs.go	cmd/wivre-desktop/panel_prefs.go
 moved and edited	cmd/axonhub-desktop/panel_present.go	cmd/wivre-desktop/panel_present.go
 moved and edited	cmd/axonhub-desktop/panel_present_test.go	cmd/wivre-desktop/panel_present_test.go
 moved and edited	cmd/axonhub-desktop/panel_settings.go	cmd/wivre-desktop/panel_settings.go
 moved and edited	cmd/axonhub-desktop/panel_settings_test.go	cmd/wivre-desktop/panel_settings_test.go
 moved and edited	cmd/axonhub-desktop/panel_test.go	cmd/wivre-desktop/panel_test.go
 moved and edited	cmd/axonhub-desktop/panel_theme.go	cmd/wivre-desktop/panel_theme.go
-moved	cmd/axonhub-desktop/panel_theme_test.go	cmd/wivre-desktop/panel_theme_test.go
+moved and edited	cmd/axonhub-desktop/panel_theme_test.go	cmd/wivre-desktop/panel_theme_test.go
 moved and edited	cmd/axonhub-desktop/panel_view.go	cmd/wivre-desktop/panel_view.go
 moved and edited	cmd/axonhub-desktop/panel_watch.go	cmd/wivre-desktop/panel_watch.go
 moved and edited	cmd/axonhub-desktop/panel_watch_test.go	cmd/wivre-desktop/panel_watch_test.go
@@ -1103,6 +1113,7 @@ edited	frontend/src/features/apikeys/data/pi-models-config.test.mjs	frontend/src
 edited	frontend/src/features/apikeys/data/pi-models-config.ts	frontend/src/features/apikeys/data/pi-models-config.ts
 edited	frontend/src/features/apikeys/data/schema.ts	frontend/src/features/apikeys/data/schema.ts
 edited	frontend/src/features/apikeys/index.tsx	frontend/src/features/apikeys/index.tsx
+edited	frontend/src/features/apikeys/self-usage/usage-chart.tsx	frontend/src/features/apikeys/self-usage/usage-chart.tsx
 edited	frontend/src/features/auth/auth-layout.tsx	frontend/src/features/auth/auth-layout.tsx
 added	-	frontend/src/features/auth/components/gateway-access.tsx
 omitted	frontend/src/features/auth/components/two-column-auth.tsx	-
@@ -1238,6 +1249,7 @@ edited	frontend/src/features/models/components/models-action-dialog.tsx	frontend
 edited	frontend/src/features/models/components/models-archive-dialog.tsx	frontend/src/features/models/components/models-archive-dialog.tsx
 edited	frontend/src/features/models/components/models-association-dialog.tsx	frontend/src/features/models/components/models-association-dialog.tsx
 edited	frontend/src/features/models/components/models-batch-create-dialog.tsx	frontend/src/features/models/components/models-batch-create-dialog.tsx
+edited	frontend/src/features/models/components/models-catalog-status.tsx	frontend/src/features/models/components/models-catalog-status.tsx
 edited	frontend/src/features/models/components/models-columns.tsx	frontend/src/features/models/components/models-columns.tsx
 omitted	frontend/src/features/models/components/models-onboarding-flow.tsx	-
 edited	frontend/src/features/models/components/models-table.tsx	frontend/src/features/models/components/models-table.tsx
@@ -1266,6 +1278,7 @@ edited	frontend/src/features/plugins/components/plugin-visuals.tsx	frontend/src/
 edited	frontend/src/features/plugins/data/plugins.ts	frontend/src/features/plugins/data/plugins.ts
 edited	frontend/src/features/plugins/hooks/use-plugin-grant-flow.ts	frontend/src/features/plugins/hooks/use-plugin-grant-flow.ts
 edited	frontend/src/features/plugins/index.tsx	frontend/src/features/plugins/index.tsx
+edited	frontend/src/features/plugins/plugin-ui.ts	frontend/src/features/plugins/plugin-ui.ts
 added	-	frontend/src/features/plugins/plugins.css
 omitted	frontend/src/features/proejct-users/components/data-table-toolbar.tsx	-
 edited	frontend/src/features/proejct-users/components/project-user-action-dialog.tsx	frontend/src/features/proejct-users/components/project-user-action-dialog.tsx
@@ -1398,6 +1411,7 @@ added	-	frontend/src/lib/browser-renderer.ts
 added	-	frontend/src/lib/device-language.test.mjs
 added	-	frontend/src/lib/device-language.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts
+added	-	frontend/src/lib/interface-locales.test.mjs
 added	-	frontend/src/lib/releases.test.mjs
 added	-	frontend/src/lib/releases.ts
 added	-	frontend/src/lib/save-backup.test.mjs
@@ -1419,6 +1433,136 @@ edited	frontend/src/locales/en/requests.json	frontend/src/locales/en/requests.js
 edited	frontend/src/locales/en/system.json	frontend/src/locales/en/system.json
 edited	frontend/src/locales/en/users.json	frontend/src/locales/en/users.json
 added	-	frontend/src/locales/en/wivre.json
+added	-	frontend/src/locales/es/access.json
+added	-	frontend/src/locales/es/analytics.json
+added	-	frontend/src/locales/es/apikeys.json
+added	-	frontend/src/locales/es/base.json
+added	-	frontend/src/locales/es/channels.json
+added	-	frontend/src/locales/es/currencies.json
+added	-	frontend/src/locales/es/dashboard.json
+added	-	frontend/src/locales/es/dataStorages.json
+added	-	frontend/src/locales/es/home.json
+added	-	frontend/src/locales/es/models.json
+added	-	frontend/src/locales/es/playground.json
+added	-	frontend/src/locales/es/plugins.json
+added	-	frontend/src/locales/es/profile.json
+added	-	frontend/src/locales/es/projects.json
+added	-	frontend/src/locales/es/promptProtectionRules.json
+added	-	frontend/src/locales/es/prompts.json
+added	-	frontend/src/locales/es/requests.json
+added	-	frontend/src/locales/es/roles.json
+added	-	frontend/src/locales/es/settings.json
+added	-	frontend/src/locales/es/system.json
+added	-	frontend/src/locales/es/threads.json
+added	-	frontend/src/locales/es/traces.json
+added	-	frontend/src/locales/es/translation.ts
+added	-	frontend/src/locales/es/usageLogs.json
+added	-	frontend/src/locales/es/users.json
+added	-	frontend/src/locales/es/wivre.json
+added	-	frontend/src/locales/fr/access.json
+added	-	frontend/src/locales/fr/analytics.json
+added	-	frontend/src/locales/fr/apikeys.json
+added	-	frontend/src/locales/fr/base.json
+added	-	frontend/src/locales/fr/channels.json
+added	-	frontend/src/locales/fr/currencies.json
+added	-	frontend/src/locales/fr/dashboard.json
+added	-	frontend/src/locales/fr/dataStorages.json
+added	-	frontend/src/locales/fr/home.json
+added	-	frontend/src/locales/fr/models.json
+added	-	frontend/src/locales/fr/playground.json
+added	-	frontend/src/locales/fr/plugins.json
+added	-	frontend/src/locales/fr/profile.json
+added	-	frontend/src/locales/fr/projects.json
+added	-	frontend/src/locales/fr/promptProtectionRules.json
+added	-	frontend/src/locales/fr/prompts.json
+added	-	frontend/src/locales/fr/requests.json
+added	-	frontend/src/locales/fr/roles.json
+added	-	frontend/src/locales/fr/settings.json
+added	-	frontend/src/locales/fr/system.json
+added	-	frontend/src/locales/fr/threads.json
+added	-	frontend/src/locales/fr/traces.json
+added	-	frontend/src/locales/fr/translation.ts
+added	-	frontend/src/locales/fr/usageLogs.json
+added	-	frontend/src/locales/fr/users.json
+added	-	frontend/src/locales/fr/wivre.json
+added	-	frontend/src/locales/ja/access.json
+added	-	frontend/src/locales/ja/analytics.json
+added	-	frontend/src/locales/ja/apikeys.json
+added	-	frontend/src/locales/ja/base.json
+added	-	frontend/src/locales/ja/channels.json
+added	-	frontend/src/locales/ja/currencies.json
+added	-	frontend/src/locales/ja/dashboard.json
+added	-	frontend/src/locales/ja/dataStorages.json
+added	-	frontend/src/locales/ja/home.json
+added	-	frontend/src/locales/ja/models.json
+added	-	frontend/src/locales/ja/playground.json
+added	-	frontend/src/locales/ja/plugins.json
+added	-	frontend/src/locales/ja/profile.json
+added	-	frontend/src/locales/ja/projects.json
+added	-	frontend/src/locales/ja/promptProtectionRules.json
+added	-	frontend/src/locales/ja/prompts.json
+added	-	frontend/src/locales/ja/requests.json
+added	-	frontend/src/locales/ja/roles.json
+added	-	frontend/src/locales/ja/settings.json
+added	-	frontend/src/locales/ja/system.json
+added	-	frontend/src/locales/ja/threads.json
+added	-	frontend/src/locales/ja/traces.json
+added	-	frontend/src/locales/ja/translation.ts
+added	-	frontend/src/locales/ja/usageLogs.json
+added	-	frontend/src/locales/ja/users.json
+added	-	frontend/src/locales/ja/wivre.json
+added	-	frontend/src/locales/ko/access.json
+added	-	frontend/src/locales/ko/analytics.json
+added	-	frontend/src/locales/ko/apikeys.json
+added	-	frontend/src/locales/ko/base.json
+added	-	frontend/src/locales/ko/channels.json
+added	-	frontend/src/locales/ko/currencies.json
+added	-	frontend/src/locales/ko/dashboard.json
+added	-	frontend/src/locales/ko/dataStorages.json
+added	-	frontend/src/locales/ko/home.json
+added	-	frontend/src/locales/ko/models.json
+added	-	frontend/src/locales/ko/playground.json
+added	-	frontend/src/locales/ko/plugins.json
+added	-	frontend/src/locales/ko/profile.json
+added	-	frontend/src/locales/ko/projects.json
+added	-	frontend/src/locales/ko/promptProtectionRules.json
+added	-	frontend/src/locales/ko/prompts.json
+added	-	frontend/src/locales/ko/requests.json
+added	-	frontend/src/locales/ko/roles.json
+added	-	frontend/src/locales/ko/settings.json
+added	-	frontend/src/locales/ko/system.json
+added	-	frontend/src/locales/ko/threads.json
+added	-	frontend/src/locales/ko/traces.json
+added	-	frontend/src/locales/ko/translation.ts
+added	-	frontend/src/locales/ko/usageLogs.json
+added	-	frontend/src/locales/ko/users.json
+added	-	frontend/src/locales/ko/wivre.json
+added	-	frontend/src/locales/ru/access.json
+added	-	frontend/src/locales/ru/analytics.json
+added	-	frontend/src/locales/ru/apikeys.json
+added	-	frontend/src/locales/ru/base.json
+added	-	frontend/src/locales/ru/channels.json
+added	-	frontend/src/locales/ru/currencies.json
+added	-	frontend/src/locales/ru/dashboard.json
+added	-	frontend/src/locales/ru/dataStorages.json
+added	-	frontend/src/locales/ru/home.json
+added	-	frontend/src/locales/ru/models.json
+added	-	frontend/src/locales/ru/playground.json
+added	-	frontend/src/locales/ru/plugins.json
+added	-	frontend/src/locales/ru/profile.json
+added	-	frontend/src/locales/ru/projects.json
+added	-	frontend/src/locales/ru/promptProtectionRules.json
+added	-	frontend/src/locales/ru/prompts.json
+added	-	frontend/src/locales/ru/requests.json
+added	-	frontend/src/locales/ru/roles.json
+added	-	frontend/src/locales/ru/settings.json
+added	-	frontend/src/locales/ru/system.json
+added	-	frontend/src/locales/ru/threads.json
+added	-	frontend/src/locales/ru/traces.json
+added	-	frontend/src/locales/ru/translation.ts
+added	-	frontend/src/locales/ru/usageLogs.json
+added	-	frontend/src/locales/ru/users.json
+added	-	frontend/src/locales/ru/wivre.json
 added	-	frontend/src/locales/zh-CN/access.json
 edited	frontend/src/locales/zh-CN/analytics.json	frontend/src/locales/zh-CN/analytics.json
 edited	frontend/src/locales/zh-CN/apikeys.json	frontend/src/locales/zh-CN/apikeys.json

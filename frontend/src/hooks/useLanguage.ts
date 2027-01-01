@@ -1,4 +1,4 @@
-import { accountLanguage, isDeviceSession, saveLanguagePreference, systemLanguage } from '@/lib/device-language';
+import { languageNames, normalizeLanguage, accountLanguage, isDeviceSession, saveLanguagePreference, systemLanguage } from '@/lib/device-language';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { graphqlRequest } from '@/gql/graphql';
 import { UPDATE_ME_MUTATION } from '@/gql/users';
@@ -38,7 +38,7 @@ export function useLanguage() {
       // Invalidate and refetch user data
       queryClient.invalidateQueries({ queryKey: ['me'] });
 
-      const languageName = updatedUser.preferLanguage === 'en' ? 'English' : '中文';
+      const languageName = languageNames[normalizeLanguage(updatedUser.preferLanguage) ?? 'en'];
       toast.success(t('language.changeSuccess', { language: languageName }));
     },
     onError: (error: any) => {

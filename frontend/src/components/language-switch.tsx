@@ -1,14 +1,11 @@
-import { isDeviceSession } from '@/lib/device-language';
+import { isDeviceSession, languageNames } from '@/lib/device-language';
 import { IconLanguage } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
-const languages = [
-  { code: 'en', name: 'English' },
-  { code: 'zh', name: '中文' },
-];
+const languages = Object.entries(languageNames).map(([code, name]) => ({ code, name }));
 
 export function LanguageSwitch() {
   const { currentLanguage, changeLanguage, isUpdating } = useLanguage();
@@ -31,6 +28,8 @@ export function LanguageSwitch() {
         {languages.map((language) => (
           <DropdownMenuItem
             key={language.code}
+            lang={language.code === 'zh' ? 'zh-CN' : language.code}
+            data-testid={'language-' + language.code}
             onClick={() => changeLanguage(language.code)}
             className={currentLanguageInfo.code === language.code ? 'bg-accent' : ''}
             disabled={isUpdating}

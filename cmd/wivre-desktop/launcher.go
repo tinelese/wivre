@@ -83,8 +83,8 @@ func drawLauncher(c *ui.Context, v *launcherView) {
 		})
 		ui.Column(c).Grow(1).MinHeight(0).PaddingX(pad).MaxWidth(960).AlignSelf(ui.Center).WidthPercent(100).Justify(ui.Center).Children(func() {
 			ui.Column(c).Shrink(0).Padding(10, 0, 22, 0).Gap(7).Children(func() {
-				ui.Text(c, localized("选择网关", "Choose a gateway")).FontSize(28).FontWeight(700).LetterSpacing(-.6).TextColor(p.text).SingleLine()
-				ui.Text(c, localized("在这台设备上运行，或连接已部署的 Wivre。", "Run Wivre here or connect to an existing instance.")).FontSize(14).TextColor(p.soft).SingleLine()
+				ui.Text(c, desktopText("shell_choose_a_gateway")).FontSize(28).FontWeight(700).LetterSpacing(-.6).TextColor(p.text).SingleLine()
+				ui.Text(c, desktopText("shell_run_wivre_here_or_connect_to")).FontSize(14).TextColor(p.soft).SingleLine()
 			})
 			ui.Row(c).Grow(1).MinHeight(0).MaxHeight(314).Gap(16).AlignItems(ui.Stretch).Children(func() {
 				v.card(c, p, true, pad)
@@ -99,7 +99,7 @@ func drawLauncher(c *ui.Context, v *launcherView) {
 					ui.Text(c, *v.notice).Grow(1).MinWidth(0).FontSize(13).TextColor(ink)
 				} else {
 					ui.Icon(c, launcherLock).Size(15, 15).TextColor(p.muted)
-					ui.Text(c, localized("远程连接会先验证网关身份。", "Wivre verifies the remote gateway before connecting.")).FontSize(12).TextColor(p.muted)
+					ui.Text(c, desktopText("shell_wivre_verifies_the_remote_gateway_before")).FontSize(12).TextColor(p.muted)
 				}
 			})
 		})
@@ -112,9 +112,9 @@ func (v *launcherView) card(c *ui.Context, p panelPalette, local bool, pad float
 	if p.dark {
 		surface, shade, edge, shadeEdge = ui.Hex("#352d30").Alpha(.82), ui.Hex("#1c1b20").Alpha(.74), white.Alpha(.26), white.Alpha(.08)
 	}
-	title, icon := localized("远程网关", "Remote gateway"), connectedIcon
+	title, icon := desktopText("shell_remote_gateway"), connectedIcon
 	if local {
-		title, icon = localized("本机网关", "Local gateway"), onDeviceIcon
+		title, icon = desktopText("shell_local_gateway"), onDeviceIcon
 	}
 	ui.Column(c).Grow(1).Basis(0).MinWidth(0).Padding(min(pad, float32(22))).Gap(13).Radius(23).
 		Gradient(surface, shade, 147).BorderWidth(1).BorderLinearGradient(ui.LinearGradient{Angle: 145, From: edge, To: shadeEdge}).
@@ -126,12 +126,12 @@ func (v *launcherView) card(c *ui.Context, p panelPalette, local bool, pad float
 			ui.Text(c, title).FontSize(17).FontWeight(650).TextColor(p.text).SingleLine()
 		})
 		if local {
-			ui.Text(c, localized("直接启动，使用这台设备的身份登录。", "Start immediately with your device identity.")).FontSize(14).LineHeight(1.4).TextColor(p.text)
-			ui.Text(c, localized("配置、密钥和请求记录保存在本机。", "Settings, keys and request history are stored on this device.")).FontSize(13).LineHeight(1.4).TextColor(p.muted)
+			ui.Text(c, desktopText("shell_start_immediately_with_your_device_identity")).FontSize(14).LineHeight(1.4).TextColor(p.text)
+			ui.Text(c, desktopText("shell_settings_keys_and_request_history_are")).FontSize(13).LineHeight(1.4).TextColor(p.muted)
 			ui.Box(c).Grow(1)
-			label := localized("启动本机网关", "Start local gateway")
+			label := desktopText("shell_start_local_gateway")
 			if v.pending == launchingLocal {
-				label = localized("正在启动…", "Starting…")
+				label = desktopText("shell_starting")
 			}
 			if v.action(c, p, label) {
 				v.start()
@@ -145,25 +145,25 @@ func (v *launcherView) card(c *ui.Context, p panelPalette, local bool, pad float
 			}
 			ui.Row(c).AlignItems(ui.Center).Gap(6).Shrink(0).Children(func() {
 				if ui.Select(c.Key("gateways"), v.chosen, names).Grow(1).Basis(0).MinWidth(0).Height(36).
-					Label(localized("最近使用", "Recent gateways")).Disabled(v.pending != idle).Changed() && v.pending == idle {
+					Label(desktopText("shell_recent_gateways")).Disabled(v.pending != idle).Changed() && v.pending == idle {
 					*v.address, *v.notice = *v.chosen, ""
 				}
-				if textButton(c, p, localized("移除", "Forget"), p.raised, p.text).Height(36).Shrink(0).Disabled(v.pending != idle).Clicked() && v.pending == idle {
+				if textButton(c, p, desktopText("shell_forget"), p.raised, p.text).Height(36).Shrink(0).Disabled(v.pending != idle).Clicked() && v.pending == idle {
 					v.forget()
 				}
 			})
 		} else {
-			ui.Text(c, localized("输入个人或团队网关的 HTTPS 地址。", "Enter the HTTPS address of your own or your team’s gateway.")).FontSize(14).LineHeight(1.4).TextColor(p.soft)
+			ui.Text(c, desktopText("shell_enter_the_https_address_of_your")).FontSize(14).LineHeight(1.4).TextColor(p.soft)
 		}
 		ui.Box(c).Grow(1)
-		field := ui.TextInput(c, v.address).Label(localized("网关地址", "Gateway address")).Placeholder("https://gateway.example.com").
+		field := ui.TextInput(c, v.address).Label(desktopText("shell_gateway_address")).Placeholder("https://gateway.example.com").
 			FontSize(13.5).Height(44).Radius(12).Disabled(v.pending != idle).Shrink(0)
 		if field.Changed() && v.pending == idle {
 			*v.notice = ""
 		}
-		label := localized("验证并连接", "Verify and connect")
+		label := desktopText("shell_verify_and_connect")
 		if v.pending == checkingRemote {
-			label = localized("正在验证…", "Verifying…")
+			label = desktopText("shell_verifying")
 		}
 		if v.action(c, p, label) || field.Submitted() {
 			v.connect()

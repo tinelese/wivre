@@ -12,7 +12,7 @@ export function RecordedCost({ usage, currency }: RecordedCostProps) {
     t('currencies.format', {
       val,
       currency,
-      locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
+      locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
       minimumFractionDigits: 6,
     });
   return (

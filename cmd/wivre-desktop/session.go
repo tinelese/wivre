@@ -59,10 +59,16 @@ func desktopPreferredLanguage(configured, system string) string {
 }
 
 func normalizeDesktopLanguage(locale string) string {
-	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(locale)), "zh") {
-		return "zh"
+	code := strings.ToLower(strings.TrimSpace(locale))
+	if i := strings.IndexAny(code, "-_."); i >= 0 {
+		code = code[:i]
 	}
-	return "en"
+	switch code {
+	case "zh", "ja", "ko", "es", "ru", "fr":
+		return code
+	default:
+		return "en"
+	}
 }
 
 type projectRef struct {

@@ -41,7 +41,7 @@ func TestPanelPrefsPersist(t *testing.T) {
 	if got := readPanelPrefs(path); got.Language != "zh-Hans" {
 		t.Fatalf("zh-CN saved as %q", got.Language)
 	}
-	if err := os.WriteFile(path, []byte(`{"theme":"sepia","projectID":"  ","projectName":"x","language":"fr"}`), 0o600); err != nil {
+	if err := os.WriteFile(path, []byte(`{"theme":"sepia","projectID":"  ","projectName":"x","language":"zz"}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if got := readPanelPrefs(path); got != (panelPrefs{}) {
