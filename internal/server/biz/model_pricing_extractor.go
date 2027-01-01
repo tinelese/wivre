@@ -11,6 +11,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"strings"
 
 	"github.com/shopspring/decimal"
@@ -48,11 +49,12 @@ func ExtractModelPricing(channelType channel.Type, body []byte) (map[string]*obj
 		return make(map[string]*objects.ModelPrice), nil
 	}
 
-	items, _, err := extractRawModelResponse(body)
+	response, err := extractRawModelResponse(body)
 	if err != nil {
 		return nil, err
 	}
 
+	items := response.Data
 	models := make([]ModelIdentify, 0, len(items))
 	for _, item := range items {
 		var model struct {
@@ -64,106 +66,183 @@ func ExtractModelPricing(channelType channel.Type, body []byte) (map[string]*obj
 		models = append(models, ModelIdentify{ID: model.ID})
 	}
 
-	return extractModelPricingFromRawItems(items, models), nil
+	return extractModelPricingFromRawItems(response, models), nil
 }
 
 // extractModelPricingFromRawItems is shared with parseModelsResponse so that
 // attaching pricing does not decode the response body a second time.
-func extractModelPricingFromRawItems(items []json.RawMessage, models []ModelIdentify) map[string]*objects.ModelPrice {
+func extractModelPricingFromRawItems(response commonModelsResponse, models []ModelIdentify) map[string]*objects.ModelPrice {
 	prices := make(map[string]*objects.ModelPrice)
-	for i, item := range items {
+	conflicting := make(map[string]bool)
+	for i, item := range response.Data {
 		modelID := models[i].ID
-		if modelID == "" {
+		if modelID == "" || conflicting[modelID] {
 			continue
 		}
 
-		priceItems, ok := extractModelPriceItems(item)
+		priceItems, ok := extractModelPriceItems(item, response.endpointPriceTerms)
 		// Match modelCardToChannelModelPrice: models without any positive cost are not priceable.
 		if !ok {
 			continue
 		}
 
+		// Never let the order of duplicate IDs select a conflicting tariff.
+		if prior := prices[modelID]; prior != nil && !reflect.DeepEqual(prior.Items, priceItems) {
+			delete(prices, modelID)
+			conflicting[modelID] = true
+			continue
+		}
 		prices[modelID] = &objects.ModelPrice{Items: priceItems}
 	}
 
 	return prices
 }
 
-func extractRawModelResponse(body []byte) ([]json.RawMessage, []GeminiModelResponse, error) {
+func extractRawModelResponse(body []byte) (commonModelsResponse, error) {
 	var direct []json.RawMessage
 	if err := json.Unmarshal(body, &direct); err == nil && direct != nil {
-		return direct, nil, nil
+		return commonModelsResponse{Data: direct}, nil
 	}
 
 	var response commonModelsResponse
 	if err := json.Unmarshal(body, &response); err != nil {
 		if err := ExtractJSONArray(body, &response.Data); err != nil {
-			return nil, nil, fmt.Errorf("failed to parse response: %w", err)
+			return commonModelsResponse{}, fmt.Errorf("failed to parse response: %w", err)
 		}
 	}
 
-	return response.Data, response.Models, nil
+	return response, nil
 }
 
-func extractModelPriceItems(item json.RawMessage) ([]objects.ModelPriceItem, bool) {
+// A provider may qualify prices on the list, model or individual price fields.
+// The application stores USD per million tokens. Unsupported terms must not be
+// treated as dollars or silently scaled by a factor of one million.
+type endpointPriceTerms struct {
+	Currency     json.RawMessage `json:"currency"`
+	CurrencyCode json.RawMessage `json:"currency_code"`
+	Unit         json.RawMessage `json:"unit"`
+	PriceUnit    json.RawMessage `json:"price_unit"`
+	PricingUnit  json.RawMessage `json:"pricing_unit"`
+}
+
+type endpointTokenQuote struct {
+	endpointPriceTerms
+	Prompt           json.RawMessage `json:"prompt"`
+	Completion       json.RawMessage `json:"completion"`
+	InputCacheReads  json.RawMessage `json:"input_cache_reads"`
+	InputCacheWrites json.RawMessage `json:"input_cache_writes"`
+}
+
+type endpointMillionQuote struct {
+	endpointPriceTerms
+	InputPerMillion        json.RawMessage `json:"input_per_million"`
+	OutputPerMillion       json.RawMessage `json:"output_per_million"`
+	CachedInputPerMillion  json.RawMessage `json:"cached_input_per_million"`
+	CachedOutputPerMillion json.RawMessage `json:"cached_output_per_million"`
+}
+
+type endpointTextQuote struct {
+	endpointPriceTerms
+	Input struct {
+		endpointPriceTerms
+		Price json.RawMessage `json:"price"`
+		Cache struct {
+			endpointPriceTerms
+			Read  json.RawMessage `json:"read"`
+			Write json.RawMessage `json:"write"`
+		} `json:"cache"`
+	} `json:"input"`
+	Output struct {
+		endpointPriceTerms
+		Price json.RawMessage `json:"price"`
+	} `json:"output"`
+}
+
+func endpointTerm(raw json.RawMessage) string {
+	var value string
+	if err := json.Unmarshal(raw, &value); err != nil {
+		return ""
+	}
+	return strings.ToLower(strings.TrimSpace(value))
+}
+
+// The three known shapes have different defaults. Reject conflicting declarations
+// even when each declaration on its own would be supported.
+func endpointScale(fallback int64, terms ...endpointPriceTerms) int64 {
+	var scale int64
+	for _, term := range terms {
+		for _, currency := range []json.RawMessage{term.Currency, term.CurrencyCode} {
+			if len(currency) > 0 && endpointTerm(currency) != "usd" {
+				return 0
+			}
+		}
+		for _, unit := range []json.RawMessage{term.Unit, term.PriceUnit, term.PricingUnit} {
+			if len(unit) == 0 {
+				continue
+			}
+			var candidate int64
+			switch strings.NewReplacer(" ", "_", "-", "_").Replace(endpointTerm(unit)) {
+			case "per_token", "token", "usd/token":
+				candidate = 1_000_000
+			case "per_million", "per_million_tokens", "per_1m_tokens", "usd/1m_tokens", "usd/million_tokens":
+				candidate = 1
+			default:
+				return 0
+			}
+			if scale != 0 && scale != candidate {
+				return 0
+			}
+			scale = candidate
+		}
+	}
+	if scale == 0 {
+		return fallback
+	}
+	return scale
+}
+
+func extractModelPriceItems(item json.RawMessage, list endpointPriceTerms) ([]objects.ModelPriceItem, bool) {
 	var model struct {
-		Pricing struct {
-			Prompt           json.RawMessage `json:"prompt"`
-			Completion       json.RawMessage `json:"completion"`
-			InputCacheReads  json.RawMessage `json:"input_cache_reads"`
-			InputCacheWrites json.RawMessage `json:"input_cache_writes"`
-		} `json:"pricing"`
+		endpointPriceTerms
+		Pricing  endpointTokenQuote `json:"pricing"`
 		Metadata struct {
-			Pricing struct {
-				InputPerMillion        json.RawMessage `json:"input_per_million"`
-				OutputPerMillion       json.RawMessage `json:"output_per_million"`
-				CachedInputPerMillion  json.RawMessage `json:"cached_input_per_million"`
-				CachedOutputPerMillion json.RawMessage `json:"cached_output_per_million"`
-			} `json:"pricing"`
+			endpointPriceTerms
+			Pricing endpointMillionQuote `json:"pricing"`
 		} `json:"metadata"`
 		Cost struct {
-			Text struct {
-				Input struct {
-					Price json.RawMessage `json:"price"`
-					Cache struct {
-						Read  json.RawMessage `json:"read"`
-						Write json.RawMessage `json:"write"`
-					} `json:"cache"`
-				} `json:"input"`
-				Output struct {
-					Price json.RawMessage `json:"price"`
-				} `json:"output"`
-			} `json:"text"`
+			endpointPriceTerms
+			Text endpointTextQuote `json:"text"`
 		} `json:"cost"`
 	}
 	if err := json.Unmarshal(item, &model); err != nil {
 		return nil, false
 	}
-
-	if items, ok := extractSyntheticPricing(model.Pricing); ok {
-		return items, true
+	if scale := endpointScale(1_000_000, list, model.endpointPriceTerms, model.Pricing.endpointPriceTerms); scale > 0 {
+		if items, ok := extractSyntheticPricing(model.Pricing, scale); ok {
+			return items, true
+		}
 	}
-	if items, ok := extractMetadataPricing(model.Metadata.Pricing); ok {
-		return items, true
+	if endpointScale(1, list, model.endpointPriceTerms, model.Metadata.endpointPriceTerms, model.Metadata.Pricing.endpointPriceTerms) == 1 {
+		if items, ok := extractMetadataPricing(model.Metadata.Pricing); ok {
+			return items, true
+		}
 	}
-
-	return extractCostPricing(model.Cost.Text)
+	text := model.Cost.Text
+	if endpointScale(1, list, model.endpointPriceTerms, model.Cost.endpointPriceTerms, text.endpointPriceTerms,
+		text.Input.endpointPriceTerms, text.Output.endpointPriceTerms, text.Input.Cache.endpointPriceTerms) != 1 {
+		return nil, false
+	}
+	return extractCostPricing(text)
 }
 
-func extractSyntheticPricing(raw struct {
-	Prompt           json.RawMessage `json:"prompt"`
-	Completion       json.RawMessage `json:"completion"`
-	InputCacheReads  json.RawMessage `json:"input_cache_reads"`
-	InputCacheWrites json.RawMessage `json:"input_cache_writes"`
-},
-) ([]objects.ModelPriceItem, bool) {
+func extractSyntheticPricing(raw endpointTokenQuote, scale int64) ([]objects.ModelPriceItem, bool) {
 	items := make([]objects.ModelPriceItem, 0, 4)
 	add := func(code objects.PriceItemCode, raw json.RawMessage) {
-		value, ok := parseEndpointPrice(raw, true)
+		value, ok := parseEndpointPrice(raw, scale == 1_000_000 || bytes.HasPrefix(bytes.TrimSpace(raw), []byte{'"'}))
 		if !ok {
 			return
 		}
-		items = append(items, modelPriceItem(code, value.Mul(decimal.NewFromInt(1_000_000))))
+		items = append(items, modelPriceItem(code, value.Mul(decimal.NewFromInt(scale))))
 	}
 
 	add(objects.PriceItemCodeUsage, raw.Prompt)
@@ -174,13 +253,7 @@ func extractSyntheticPricing(raw struct {
 	return items, len(items) > 0
 }
 
-func extractMetadataPricing(raw struct {
-	InputPerMillion        json.RawMessage `json:"input_per_million"`
-	OutputPerMillion       json.RawMessage `json:"output_per_million"`
-	CachedInputPerMillion  json.RawMessage `json:"cached_input_per_million"`
-	CachedOutputPerMillion json.RawMessage `json:"cached_output_per_million"`
-},
-) ([]objects.ModelPriceItem, bool) {
+func extractMetadataPricing(raw endpointMillionQuote) ([]objects.ModelPriceItem, bool) {
 	items := make([]objects.ModelPriceItem, 0, 4)
 	add := func(code objects.PriceItemCode, raw json.RawMessage) {
 		value, ok := parseEndpointPrice(raw, false)
@@ -198,19 +271,7 @@ func extractMetadataPricing(raw struct {
 	return items, len(items) > 0
 }
 
-func extractCostPricing(raw struct {
-	Input struct {
-		Price json.RawMessage `json:"price"`
-		Cache struct {
-			Read  json.RawMessage `json:"read"`
-			Write json.RawMessage `json:"write"`
-		} `json:"cache"`
-	} `json:"input"`
-	Output struct {
-		Price json.RawMessage `json:"price"`
-	} `json:"output"`
-},
-) ([]objects.ModelPriceItem, bool) {
+func extractCostPricing(raw endpointTextQuote) ([]objects.ModelPriceItem, bool) {
 	items := make([]objects.ModelPriceItem, 0, 4)
 	add := func(code objects.PriceItemCode, raw json.RawMessage) {
 		value, ok := parseEndpointPrice(raw, false)
@@ -313,8 +374,11 @@ func parseEndpointPrice(raw json.RawMessage, allowDollarPrefix bool) (decimal.De
 		return decimal.Zero, false
 	}
 
+	if len(trimmed) > 80 {
+		return decimal.Zero, false
+	}
 	value, err := decimal.NewFromString(trimmed)
-	if err != nil || !value.IsPositive() {
+	if err != nil || !value.IsPositive() || value.Exponent() < -64 || value.Exponent() > 32 {
 		return decimal.Zero, false
 	}
 

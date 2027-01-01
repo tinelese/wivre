@@ -69,7 +69,7 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	keys := entity.Credentials.GetAllAPIKeys()
 	key := ""
 	if in.Kind == "concurrency" {
-		if in.KeyIndex < 0 || in.KeyIndex >= len(keys) || !slices.Contains(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys), keys[in.KeyIndex]) || entity.Credentials.IsOAuth() || entity.Type == channel.TypeGeminiVertex {
+		if in.KeyIndex < 0 || in.KeyIndex >= len(keys) || strings.TrimSpace(keys[in.KeyIndex]) == "" || !slices.Contains(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys), keys[in.KeyIndex]) || entity.Credentials.IsOAuth() || entity.Type == channel.TypeGeminiVertex {
 			return ChannelProbeResult{Reason: "key"}, nil
 		}
 		key = keys[in.KeyIndex]
