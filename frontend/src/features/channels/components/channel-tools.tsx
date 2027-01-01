@@ -38,20 +38,27 @@ const reasonNames = {
 
 // Keep only explicit probe outcomes in this tab. The cache contains no
 // provider payloads or credentials. A changed channel revision invalidates it.
-function useChannelTools(channel: Channel) {
+interface SavedProbes {
+  id: string;
+  updatedAt: string;
+  lastModel?: string;
+  byModel: Record<string, Observations['tools']>;
+}
+
+function useChannelTools(channel: Channel, selection?: string) {
   const { user, hasSystemScope } = usePermissions();
   const canVerify = Boolean(user?.id) && hasSystemScope('read_channels') && hasSystemScope('write_channels');
   const client = useQueryClient();
-  const key = instanceKey('tool-probes:' + user?.id + ':' + channel.id);
+  const key = instanceKey('tool-probes-v2:' + user?.id + ':' + channel.id);
   const queryKey = [key, channel.updatedAt];
-  const { data } = useQuery<Observations>({
+  const { data } = useQuery<SavedProbes>({
     queryKey, enabled: false,
     initialData: () => {
       try {
-        const saved: Observations = JSON.parse(sessionStorage.getItem(key) ?? 'null');
-        if (saved?.id === channel.id && saved.updatedAt === channel.updatedAt) return saved;
+        const saved: SavedProbes = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+        if (saved?.id === channel.id && saved.updatedAt === channel.updatedAt && saved.byModel) return saved;
       } catch { /* Storage is optional. */ }
-      return { id: channel.id, updatedAt: channel.updatedAt, tools: {} };
+      return { id: channel.id, updatedAt: channel.updatedAt, byModel: {} };
     },
   });
   const verify = useMutation({
@@ -59,21 +66,29 @@ function useChannelTools(channel: Channel) {
     onError: () => { /* Show the inline error once, next to the control. */ },
     mutationFn: ({ tool, model }: { tool: ChannelTool; model: string }) => runChannelProbe(channel, tool, model),
     onSuccess(result, { tool, model }) {
-      const next = client.setQueryData<Observations>(queryKey, previous => ({
+      const next = client.setQueryData<SavedProbes>(queryKey, previous => ({
         id: channel.id, updatedAt: channel.updatedAt,
-        tools: {
-          ...previous?.tools,
-          [tool]: {
-            source: 'probe', format: 'openai/' + tool, modelID: model,
-            state: result.success ? 'confirmed' : 'failed',
-            statusCode: result.statusCode ?? null, observedAt: new Date().toISOString(), reason: result.reason,
+        lastModel: model,
+        byModel: {
+          ...previous?.byModel,
+          ['model:' + model]: {
+            ...previous?.byModel['model:' + model],
+            [tool]: {
+              source: 'probe', format: 'openai/' + tool, modelID: model,
+              state: result.success ? 'confirmed' : 'failed',
+              statusCode: result.statusCode ?? null, observedAt: new Date().toISOString(), reason: result.reason,
+            },
           },
         },
       }));
       try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* In-memory display still works. */ }
     },
   });
-  return { tools: describeChannelTools(channel, data, canVerify ? 'unverified' : 'noPermission'), canVerify, verify };
+  const models = channel.supportedModels;
+  const model = [selection, data?.lastModel, channel.defaultTestModel].find(id => id && models.includes(id)) ?? models[0];
+  const row = data && { id: data.id, updatedAt: data.updatedAt, tools: data.byModel['model:' + model] ?? {} };
+  const tools = describeChannelTools(channel, row, canVerify ? 'unverified' : 'noPermission', model);
+  return { tools, canVerify, verify, model, models };
 }
 
 function ToolIcon({ info }: { info: ChannelToolInfo }) {
@@ -89,10 +104,8 @@ function ToolIcon({ info }: { info: ChannelToolInfo }) {
 
 function ChannelToolDetails({ channel }: { channel: Channel }) {
   const { t, i18n } = useTranslation();
-  const { tools, canVerify, verify } = useChannelTools(channel);
-  const models = channel.supportedModels.length ? channel.supportedModels : [channel.defaultTestModel].filter(Boolean);
   const [selection, setSelection] = useState('');
-  const model = models.includes(selection) ? selection : models.includes(channel.defaultTestModel) ? channel.defaultTestModel : models[0];
+  const { tools, canVerify, verify, model, models } = useChannelTools(channel, selection);
   const first = tools[0];
   const sharedReason =
     first.source !== 'probe' && tools.every((info) => info.source !== 'probe' && info.reason === first.reason)
@@ -171,9 +184,9 @@ export function ChannelToolsPanel({ channel }: { channel: Channel }) {
 
 export function ChannelToolsCell({ channel }: { channel: Channel }) {
   const { t } = useTranslation();
-  const { tools } = useChannelTools(channel);
+  const { tools, model } = useChannelTools(channel);
   const uniform = tools.every((tool) => tool.state === tools[0].state) ? tools[0].state : undefined;
-  const label = [channel.name, ...tools.map((info) => t(toolNames[info.tool]) + ' · ' + t(statusNames[info.state]))].join(' / ');
+  const label = [channel.name, ...(model && tools.some(info => info.source === 'probe') ? [model] : []), ...tools.map((info) => t(toolNames[info.tool]) + ' · ' + t(statusNames[info.state]))].join(' / ');
   return (
     <Popover>
       <PopoverTrigger asChild>

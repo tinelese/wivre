@@ -8,15 +8,20 @@ import { runChannelProbe } from '../data/active-probes';
 
 interface Props {
   channel: Channel;
+  clearAutomatic: () => void;
+  currentValue: number | null;
   fill: (count: number, automatic: boolean) => boolean;
 }
 
-export function ConcurrencyCheck({ channel, fill }: Props) {
+export function ConcurrencyCheck({ channel, fill, clearAutomatic, currentValue }: Props) {
   const { t } = useTranslation();
   const credentials = channel.credentials;
-  const keys = credentials?.isOAuth ? [] : [credentials?.apiKey, ...(credentials?.apiKeys ?? [])].filter(Boolean);
+  const keys = credentials?.isOAuth || channel.type === 'gemini_vertex' ? [] : [
+    ...(credentials?.apiKey ? [credentials.apiKey] : []), ...(credentials?.apiKeys ?? []),
+  ];
   const enabled = keys.map((key, index) => ({ key, index })).filter(({ key }) =>
-    !channel.disabledAPIKeys?.some(item => item.key === key));
+    key?.trim() && !channel.disabledAPIKeys?.some(item =>
+      item.key === key && !(item.expiresAt && Date.parse(item.expiresAt) < Date.now())));
   const [slot, setSlot] = useState(enabled[0]?.index ?? 0);
   const [model, setModel] = useState(channel.supportedModels.includes(channel.defaultTestModel)
     ? channel.defaultTestModel : channel.supportedModels[0]);
@@ -34,15 +39,16 @@ export function ConcurrencyCheck({ channel, fill }: Props) {
       <div className='flex flex-wrap items-center gap-2'>
         <select className='min-h-11 min-w-0 max-w-full rounded-lg border bg-background px-2'
           aria-label={t('wivre.accessKey')} value={slot} disabled={probe.isPending}
-          onChange={event => { setSlot(Number(event.target.value)); probe.reset(); setFilled(false); }}>
+          onChange={event => { setSlot(Number(event.target.value)); clearAutomatic(); probe.reset(); setFilled(false); }}>
           {enabled.map(({ index }) => <option key={index} value={index}>{t('probe.slot', { index: index + 1 })}</option>)}
         </select>
         <select className='min-h-11 min-w-0 max-w-full flex-1 truncate rounded-lg border bg-background px-2'
           aria-label={t('probe.model')} value={model} disabled={probe.isPending}
-          onChange={event => { setModel(event.target.value); probe.reset(); setFilled(false); }}>
+          onChange={event => { setModel(event.target.value); clearAutomatic(); probe.reset(); setFilled(false); }}>
           {channel.supportedModels.map(id => <option key={id} value={id}>{id}</option>)}
         </select>
         <Button type='button' variant='outline' disabled={probe.isPending} onClick={() => {
+          clearAutomatic();
           setFilled(false);
           probe.mutate(undefined, {
             onSuccess: data => {
@@ -61,7 +67,7 @@ export function ConcurrencyCheck({ channel, fill }: Props) {
           {result.declared && <p>{t('probe.declared', { count: result.declared })}</p>}
           {result.observed && <p>{t('probe.observed', { count: result.observed })}</p>}
           {result.reason && <p>{t('probe.' + result.reason)} {result.statusCode && 'HTTP ' + result.statusCode}</p>}
-          {filled ? <p>{t('probe.filled')}</p> : suggested && result.success && (
+          {filled && currentValue === suggested ? <p>{t('probe.filled')}</p> : suggested && result.success && (
             <Button type='button' variant='outline' onClick={() => setFilled(fill(suggested, false))}>
               {t('probe.apply', { count: suggested })}
             </Button>

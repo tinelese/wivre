@@ -36,6 +36,9 @@ function states(tools, overrides) {
 
 test('only a matching, explicit probe verifies a tool', () => {
   const success = { ...sample, format: search };
+  const row = { id: channel.id, updatedAt: revision, tools: { search: success } };
+  assert.equal(describeChannelTools(channel, row, 'unverified', 'other-model')[0].state, 'unknown');
+  assert.equal(describeChannelTools(channel, row, 'unverified', 'sample')[0].state, 'confirmed');
   assert.deepEqual(states({ search: success }), ['confirmed', 'unknown', 'unknown', 'unknown']);
   assert.equal(describe({ search: { ...success, source: 'execution' } })[0].state, 'unknown');
   assert.equal(describe({ search: { ...success, format: alpha } })[0].state, 'unknown');

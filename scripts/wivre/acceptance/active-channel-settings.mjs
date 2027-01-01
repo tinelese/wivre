@@ -43,6 +43,10 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   assert.equal(fixed.requests, 1);
   await expect(field).toHaveValue('6');
   assert.ok(!(await getSettings()).settings?.rateLimit?.maxConcurrent);
+  await panel.getByRole('combobox', {name:'Model to check'}).selectOption('probe-open');
+  await expect(field).toHaveValue('');
+  await probe('probe-fixed');
+  await expect(field).toHaveValue('6');
   await page.screenshot({ path:join(dest,'probe-concurrency.png'), animations:'disabled' });
   await dialog.getByRole('button', {name:'Save', exact:true}).click();
   await expect(dialog).toBeHidden();
@@ -66,7 +70,7 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   await expect(field).toHaveValue('4');
   await dialog.getByRole('button', {name:'Cancel', exact:true}).click();
   assert.equal((await getSettings()).settings.rateLimit.maxConcurrent, 6);
-  assert.deepEqual(fixture.chats, ['probe-fixed', 'probe-fixed', ...Array(7).fill('probe-open'), 'probe-limited']);
+  assert.deepEqual(fixture.chats, ['probe-fixed', 'probe-fixed', 'probe-fixed', ...Array(7).fill('probe-open'), 'probe-limited']);
   console.log('PASS concurrency declaration, overlapping calls, rejected request, draft preservation and readback');
 
   await open('Model Price');

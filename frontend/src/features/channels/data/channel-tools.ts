@@ -78,7 +78,8 @@ export interface Observations {
 export function describeChannelTools(
   channel: ToolChannel,
   row: Observations | undefined,
-  unknown: UnknownReason
+  unknown: UnknownReason,
+  model?: string,
 ): ChannelToolInfo[] {
   const defaults = new Set((channel.defaultEndpoints ?? []).map((ep) => ep.apiFormat));
   const overrides = new Set((channel.endpoints ?? []).map((ep) => ep.apiFormat));
@@ -96,7 +97,7 @@ export function describeChannelTools(
       return { ...info, state: 'unknown', source: 'none', reason: 'configChanged' };
     }
     const observation = row?.tools?.[tool];
-    if (observation?.source === 'probe' && observation.format === 'openai/' + tool && observation.modelID &&
+    if (observation?.source === 'probe' && observation.format === 'openai/' + tool && observation.modelID && (!model || observation.modelID === model) &&
       Number.isFinite(Date.parse(observation.observedAt)) && ['confirmed', 'failed'].includes(observation.state)) {
       return { ...info, ...observation };
     }
