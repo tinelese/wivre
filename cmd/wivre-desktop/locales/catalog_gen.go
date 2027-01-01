@@ -1858,6 +1858,16 @@ func (msgs Messages) ShellUpdateFailed() string {
 	return Catalog.Format(msgs.locale, "shell_update_failed", nil)
 }
 
+// ShellUpdateRecovery says "The local gateway did not start. The previous executable was kept. Check the database before restoring the matching b…"
+// in the language the app shows.
+func ShellUpdateRecovery() string { return In(i18n.Locale()).ShellUpdateRecovery() }
+
+// ShellUpdateRecovery says "The local gateway did not start. The previous executable was kept. Check the database before restoring the matching b…"
+// in the language of msgs.
+func (msgs Messages) ShellUpdateRecovery() string {
+	return Catalog.Format(msgs.locale, "shell_update_recovery", nil)
+}
+
 // ShellUpdateRestarting says "Installing and restarting…"
 // in the language the app shows.
 func ShellUpdateRestarting() string { return In(i18n.Locale()).ShellUpdateRestarting() }
