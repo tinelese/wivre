@@ -169,6 +169,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     await page.setViewportSize({ width, height: 844 });
     await button(images).click();
     await expect(details).toBeVisible();
+    await expect(page.locator('.channel-tool-popover')).toBeFocused();
     await expect.poll(() => details.evaluate(root => {
       const popover = root.closest('[data-slot="popover-content"]');
       const bounds = popover.getBoundingClientRect();
@@ -180,6 +181,11 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     await expect(details).toBeHidden();
   }
   await page.setViewportSize(original);
+  await button(images).focus();
+  await page.keyboard.press('Enter');
+  await expect(details.getByTestId('tool-detail-toggle')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(button(images)).toBeFocused();
   await send(base, key, '/v1/images/generations',{model:'gpt-image-1',prompt:'fixture-unavailable'},400);
   await visit('/channels');
   await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','confirmed');

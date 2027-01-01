@@ -252,13 +252,15 @@ export function ChannelToolsPanel({ channel }: { channel: Channel }) {
 export function ChannelToolsCell({ channel }: { channel: Channel }) {
   const { t } = useTranslation();
   const userID = useToolAccess();
+  const openedByPointer = useRef(false);
   const { tools, model } = useChannelTools(channel, userID);
   const uniform = tools.every((tool) => tool.state === tools[0].state) ? tools[0].state : undefined;
   const label = [channel.name, ...(model && tools.some(info => info.source === 'probe') ? [model] : []), ...tools.map((info) => t(toolNames[info.tool]) + ' · ' + t(statusNames[info.state]))].join(' / ');
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <button type='button' className='channel-tool-trigger' data-testid='channel-row-tools' aria-label={label} title={label}>
+        <button type='button' className='channel-tool-trigger' data-testid='channel-row-tools' aria-label={label} title={label}
+          onClick={event => { openedByPointer.current = event.detail > 0; }}>
           {uniform === 'unknown' || uniform === 'disabled' ? (
             <span data-tool-summary={uniform} className='inline-flex items-center gap-1.5 text-xs text-muted-foreground'>
               {uniform === 'unknown' ? <CircleHelp size={15} aria-hidden /> : <Ban size={15} aria-hidden />}
@@ -267,7 +269,16 @@ export function ChannelToolsCell({ channel }: { channel: Channel }) {
           ) : tools.map((info) => <ToolIcon key={info.tool} info={info} />)}
         </button>
       </PopoverTrigger>
-      <PopoverContent className='channel-tool-popover' aria-label={t('channels.standaloneTools.title')}>
+      <PopoverContent
+        className='channel-tool-popover'
+        aria-label={t('channels.standaloneTools.title')}
+        onOpenAutoFocus={event => {
+          // Keep focus inside for Escape and Tab without highlighting Details on a tap.
+          if (!openedByPointer.current || !(event.target instanceof HTMLElement)) return;
+          event.preventDefault();
+          event.target.focus({ preventScroll: true });
+        }}
+      >
         <ChannelToolsPanel channel={channel} />
       </PopoverContent>
     </Popover>
