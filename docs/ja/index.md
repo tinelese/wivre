@@ -1,10 +1,8 @@
-**[Wivre](../../README.ja-JP.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
+**[Wivre](../../README.ja-JP.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · **日本語** · [한국어](../ko/index.md) · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Wivre ガイド
-
-Beta 29 はリリース候補です。一般公開のダウンロード、Docker の例、サーバーのインストールコマンドはリリース済みの Beta 28 を使います。新しい操作には Beta 29 が必要です。
 
 Wivre は、普段使っている AI ツールを選択したプロバイダーに接続します。接続先を一度設定すれば、クライアントごとにキーを発行し、リクエストの経路や所要時間、記録された費用を確認できます。
 

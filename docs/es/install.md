@@ -4,8 +4,6 @@
 
 # Escritorio y Android
 
-Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Docker y los comandos de instalación del servidor siguen usando Beta 28. Los nuevos controles requieren Beta 29.
-
 Descarga el archivo para tu sistema desde [GitHub Releases](https://github.com/tinelese/wivre/releases). Si el equipo no tiene entorno gráfico, usa la [Línea de comandos](cli.md). La aplicación de escritorio y la CLI pueden iniciar cada una su propia instancia.
 
 ## Elige el paquete

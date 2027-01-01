@@ -4,8 +4,6 @@
 
 # Desktop and Android
 
-Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
-
 Download the file for your system from [GitHub Releases](https://github.com/tinelese/wivre/releases). For a headless machine, use the [Command line](cli.md) package. The desktop launcher and CLI each start their own gateway.
 
 ## Choose a package

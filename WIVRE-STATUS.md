@@ -2,15 +2,15 @@
 
 [Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](.github/workflows/) · [Reproduce a check](BUILDING.md) · [简体中文指南](docs/zh/index.md)
 
-## Beta 29 candidate
+## Beta 29
 
-[Seven-language screenshots](https://github.com/tinelese/wivre/actions/runs/53097624289) · [Settings and provider checks](https://github.com/tinelese/wivre/actions/runs/53095954560) · [Shared listener tests](https://github.com/tinelese/wivre/actions/runs/53095855461) · [Channel walkthrough](docs/en/gateway.md) · [Windows installer languages](https://github.com/tinelese/wivre/actions/runs/53095421070)
+[Seven-language screenshots](https://github.com/tinelese/wivre/actions/runs/53097624289) · [Settings and provider checks](https://github.com/tinelese/wivre/actions/runs/53099718925) · [Shared listener tests](https://github.com/tinelese/wivre/actions/runs/53095855461) · [Channel walkthrough](docs/en/gateway.md) · [Windows installer languages](https://github.com/tinelese/wivre/actions/runs/53095421070)
 
 The screenshots use the selected UI language and a loopback provider. The Traditional Chinese guide uses the Simplified Chinese controls. Accounting examples contain three requests, two usage records and 120 tokens. Tool checks deliberately run separately. Only an explicit check with a usable result marks a tool as verified. Ordinary requests do not change the indicator.
 
 One simulated key declared six concurrent requests. A second scenario completed four overlapping requests without declaring a maximum. A third returned HTTP 429. The tests distinguish these cases, preserve an edited limit and read saved settings back from the gateway. Provider catalog prices use the model ID and input/output units. A live provider can charge for verification and may withhold its limits or prices.
 
-[Local sharing](docs/en/install.md) starts off. Tests cover API routes, authentication and disconnection. Firewall approval, Wi-Fi isolation and device policy depend on the network and operating system. The [market guide](docs/en/publishing.md) covers independent signing keys and custom catalog URLs. The public Docker examples stay pinned to the published version until the candidate is released.
+[Local sharing](docs/en/install.md) starts off. The [Android emulator](https://github.com/tinelese/wivre/actions/runs/53098291674) verifies the confirmation dialog, project-key access, management isolation and immediate disconnection. The [desktop tests](https://github.com/tinelese/wivre/actions/runs/53098797945) exercise legacy loopback migration and check the scope of the Windows firewall arguments. These tests do not change a personal firewall. Firewall approval, Wi-Fi isolation and device policy depend on the network and operating system. The [market guide](docs/en/publishing.md) covers independent signing keys and custom catalog URLs. The [Docker examples](docs/en/deploy.md) use the same version in the direct command, Compose defaults and Helm chart. The portable Windows archive contains a single Wivre.exe with embedded icons.
 
 ## Beta 28
 

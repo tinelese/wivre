@@ -40,8 +40,6 @@
 
 控制台支持简体中文、英文、韩语、日语、西班牙语、俄语和法语。截图使用演示数据。
 
-Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命令仍指向已发布的 Beta 28。下文新增的操作需要 Beta 29。
-
 ## 选择运行环境
 
 | 平台 | 从这里开始 |
@@ -51,9 +49,9 @@ Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命�
 | **终端** | [Linux、macOS 和 Windows 版 CLI](docs/zh/cli.md) · 启动服务，或从脚本查询网关。 |
 | **服务器** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [安装包与 SHA-256](https://github.com/tinelese/wivre/releases) · [更新记录](CHANGELOG.md) · [验证范围](WIVRE-STATUS.md)
+**Beta 29** · [安装包与 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [更新记录](CHANGELOG.md) · [验证范围](WIVRE-STATUS.md)
 
-离线阅读时，完整解压候选版手册 `wivre-manual-1.0.0-beta29.zip`，再打开 `index.html`。
+离线阅读时，完整解压手册 `wivre-manual-1.0.0-beta29.zip`，再打开 `index.html`。
 
 > **安装前请核对版本和校验值。** 本页适用于 `v1.0.0-beta29`。请用同一版本的 `SHA256SUMS` 校验下载文件。桌面端和 CLI 尚无正式的发布者签名，macOS 应用尚未通过 Apple 公证。Android 使用调试证书，每个测试版都有独立的数据目录。
 
@@ -88,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta28
+  ghcr.io/tinelese/wivre:1.0.0-beta29
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

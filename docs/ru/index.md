@@ -1,10 +1,8 @@
-**[Wivre](../../README.ru-RU.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
+**[Wivre](../../README.ru-RU.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · **Русский**
 
 # Руководство по Wivre
-
-Beta 29 — кандидат на выпуск. Для общедоступных загрузок, примеров Docker и команд установки сервера используется выпущенная версия Beta 28. Новые элементы управления требуют Beta 29.
 
 Wivre связывает ваши инструменты ИИ с выбранными провайдерами. Настройте провайдера один раз, выдайте каждому клиенту отдельный ключ и отслеживайте путь запроса, время ответа и учтённые расходы.
 

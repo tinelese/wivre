@@ -4,8 +4,6 @@
 
 # Docker and Kubernetes
 
-Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
-
 Wivre images are published to [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre) for `linux/amd64` and `linux/arm64`. Use a version tag for evaluation and pin the index digest for reproducible deployments. A beta never moves `latest`.
 
 ## Start with SQLite
@@ -35,18 +33,18 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta28
+  ghcr.io/tinelese/wivre:1.0.0-beta29
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 
-When the status changes from `starting` to `healthy`, run `docker exec wivre wivre doctor --json` to check the gateway.
+If the status is `starting`, wait a few seconds and repeat the last command. When it reads `healthy`, run `docker exec wivre wivre doctor --json` to check the gateway.
 
 ## Offline installation
 
 If the host cannot reach GHCR, download `compose.yaml`, `SHA256SUMS` and the matching container archive from the [same release](https://github.com/tinelese/wivre/releases). Verify the archive and Compose file before transferring them. Replace `ARCH` with `amd64` or `arm64` for the Docker host. For a fresh SQLite deployment, run these commands in the directory containing both files.
 
 ```sh
-docker load -i wivre-container-1.0.0-beta28-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta29-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -69,7 +67,7 @@ Set `WIVRE_SERVER_BASE_PATH=/studio` for a deployment under `/studio`. Keep the 
 ## Pin and upgrade
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta28
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta29
 ```
 
 In the Compose project’s `.env` file, set `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`. Replace `DIGEST` with the entire top-level `Digest`, including `sha256:` once. Back up the instance. In the same Compose project, pull and recreate the gateway, then check owner login, models and one historical request. Keep the previous digest with the pre-upgrade snapshot. See [Backup and recovery](operations.md).

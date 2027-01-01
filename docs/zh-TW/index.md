@@ -1,10 +1,8 @@
-**[Wivre](../../README.zh-TW.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
+**[Wivre](../../README.zh-TW.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · **繁體中文** · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Wivre 使用指南
-
-Beta 29 目前為候選版。公開下載、Docker 範例及伺服器安裝指令仍使用已發布的 Beta 28。以下新增的操作需要 Beta 29。
 
 Wivre 讓你把常用的 AI 工具連到選定的供應商。設定好上游服務後，即可為每個用戶端核發獨立金鑰，查看每次請求走過哪些管道、花了多少時間，以及系統記錄的費用。
 

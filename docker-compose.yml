@@ -33,7 +33,7 @@ services:
       retries: 5
 
   wivre:
-    image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta28}
+    image: ${WIVRE_IMAGE:-ghcr.io/tinelese/wivre:1.0.0-beta29}
     environment:
       # The host may supply an optional code for first-owner setup.
       WIVRE_SETUP_CODE:

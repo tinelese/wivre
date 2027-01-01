@@ -4,8 +4,6 @@
 
 # 데스크톱과 Android
 
-Beta 29는 출시 후보입니다. 공개 다운로드, Docker 예제, 서버 설치 명령은 배포된 Beta 28을 사용합니다. 아래의 새 기능을 사용하려면 Beta 29가 필요합니다.
-
 [GitHub Releases](https://github.com/tinelese/wivre/releases)에서 운영체제에 맞는 파일을 받으세요. 그래픽 환경이 없는 서버에는 [명령줄](cli.md) 패키지를 사용하세요. 데스크톱 앱과 CLI는 각각 별도의 게이트웨이를 시작합니다.
 
 ## 패키지 선택

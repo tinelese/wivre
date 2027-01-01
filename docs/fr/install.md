@@ -4,8 +4,6 @@
 
 # Ordinateur et Android
 
-Beta 29 est une version candidate. Les téléchargements publics, les exemples Docker et les commandes d’installation du serveur utilisent toujours Beta 28. Les nouvelles commandes de l’interface nécessitent Beta 29.
-
 Téléchargez le fichier adapté à votre système sur [GitHub Releases](https://github.com/tinelese/wivre/releases). Sur un serveur sans interface graphique, utilisez la [Ligne de commande](cli.md). L’application de bureau et la CLI démarrent chacune leur propre passerelle.
 
 ## Choisir le bon fichier

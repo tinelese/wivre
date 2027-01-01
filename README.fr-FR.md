@@ -40,8 +40,6 @@ Accédez aux API d’OpenAI, d’Anthropic et de Gemini depuis une seule passere
 
 La console est disponible en français, anglais, chinois simplifié, coréen, japonais, espagnol et russe. Les captures utilisent des données de démonstration.
 
-Beta 29 est une version candidate. Les téléchargements publics, les exemples Docker et les commandes d’installation du serveur utilisent toujours Beta 28. Les nouvelles commandes de l’interface nécessitent Beta 29.
-
 ## Où exécuter Wivre ?
 
 | Plateforme | Premiers pas |
@@ -51,9 +49,9 @@ Beta 29 est une version candidate. Les téléchargements publics, les exemples D
 | **Terminal** | [CLI pour Linux, macOS et Windows](docs/fr/cli.md) · Démarrez le service ou interrogez une passerelle depuis un script. |
 | **Serveur** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
+**Beta 29** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
 
-Pour lire le guide hors ligne, extrayez intégralement l’archive de la version candidate `wivre-manual-1.0.0-beta29.zip`, puis ouvrez `index.html`.
+Pour lire le guide hors ligne, extrayez intégralement l’archive `wivre-manual-1.0.0-beta29.zip`, puis ouvrez `index.html`.
 
 > **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta29`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
 
@@ -88,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta28
+  ghcr.io/tinelese/wivre:1.0.0-beta29
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

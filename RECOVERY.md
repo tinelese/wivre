@@ -17,7 +17,7 @@
 | macOS Desktop | `~/Library/Application Support/Wivre` |
 | Linux Desktop | `~/.config/wivre-desktop` |
 | CLI | Service working directory, `--config`, environment overrides and actual database DSN |
-| Docker | Existing Compose project, `wivre_data`, optional `postgres_data`, mounted files and external storage |
+| Docker | Existing Compose project, `wivre_data`, optional `postgres_data`, mounted files and external storage. A direct Docker CLI installation uses `wivre_standalone` by default. |
 | Android | Retain the original app profile. Export selected categories to a trusted location and test a restore before clearing data. |
 
 The owner’s **Backup & restore** export is useful for moving selected categories. It may contain credentials. Extension installations, KV data, the JWT secret and storage bindings require a full instance backup. A successful file download alone cannot confirm that a replacement gateway works.
@@ -33,6 +33,8 @@ The owner’s **Backup & restore** export is useful for moving selected categori
 ## Roll back
 
 Stop the new process and preserve its data. Restore the old binary or image and a new copy of the matching **pre-upgrade** snapshot. Verify the same request and permissions before reopening traffic. Reconcile later writes separately. Never point an old executable at an upgraded database.
+
+Local sharing starts off on a new launch. After a restore, verify the management listener on loopback before re-enabling the local API. A Windows private network rule persists until removed.
 
 For a signed extension, preserve its catalog ID, URL, verification key and matching package bytes. Switching package versions cannot undo a database migration. [Rehearse a catalog rollback](docs/en/publishing.md) before relying on it.
 

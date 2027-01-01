@@ -40,8 +40,6 @@ Connect your tools to OpenAI, Anthropic and Gemini APIs through one gateway. Con
 
 The console supports English, Simplified Chinese, Korean, Japanese, Spanish, Russian and French. The screenshots use sample data.
 
-Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
-
 ## Choose where to run Wivre
 
 | Platform | Get started |
@@ -51,9 +49,9 @@ Beta 29 is a preview build. The public downloads, Docker examples and server ins
 | **Terminal** | [CLI for Linux, macOS and Windows](docs/en/cli.md) · Start a service or query a gateway from a script. |
 | **Server** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
+**Beta 29** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
 
-For offline reading, extract the entire candidate archive `wivre-manual-1.0.0-beta29.zip` and open `index.html`.
+For offline reading, extract the entire archive `wivre-manual-1.0.0-beta29.zip` and open `index.html`.
 
 > **Before installing.** This guide targets `v1.0.0-beta29`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
 
@@ -88,11 +86,11 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta28
+  ghcr.io/tinelese/wivre:1.0.0-beta29
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 
-When the status changes from `starting` to `healthy`, run `docker exec wivre wivre doctor --json` to check the gateway.
+If the status is `starting`, wait a few seconds and repeat the last command. When it reads `healthy`, run `docker exec wivre wivre doctor --json` to check the gateway.
 
 ### Command line
 
