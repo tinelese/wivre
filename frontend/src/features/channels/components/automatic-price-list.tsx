@@ -4,10 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { type PriceLink, useAutomaticPrices } from '../data/automatic-prices';
 
-export function AutomaticPriceList({ channel, overrides, currency, onCustomize }: {
+export function AutomaticPriceList({ channel, overrides, currency, onQuote, checking, onCustomize }: {
   channel: string;
   overrides: Set<string>;
   currency?: string;
+  onQuote: (models: string[]) => void;
+  checking: boolean;
   onCustomize: (link: PriceLink) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -28,6 +30,16 @@ export function AutomaticPriceList({ channel, overrides, currency, onCustomize }
     <section className='min-h-0 flex-1 overflow-y-auto pr-1' data-testid='price-links' aria-label={t('price.auto.title')}>
       <p className='text-sm font-medium'>{t('price.auto.summary', { linked, pending })}</p>
       <p className='mt-1 mb-3 text-sm text-muted-foreground'>{t('price.auto.help')}</p>
+      <div className='mb-3 flex flex-wrap items-center gap-2 rounded-xl border p-3'>
+        <p className='text-muted-foreground min-w-0 flex-1 basis-60 text-xs'>
+          {t(currency === 'USD' ? 'probe.priceHint' : 'probe.priceCurrency')}
+        </p>
+        <Button type='button' variant='outline' data-testid='probe-price'
+          disabled={checking || currency !== 'USD' || !visible.some(link => !overrides.has(link.modelID))}
+          onClick={() => onQuote(visible.map(link => link.modelID))}>
+          {t(checking ? 'sources.checking' : 'probe.price')}
+        </Button>
+      </div>
       {links.length > 8 && <Input type='search' value={query} onChange={event => setQuery(event.target.value)}
         placeholder={t('price.find')} aria-label={t('price.find')} className='mb-2' />}
       {visible.length === 0 && <p role='status' className='py-4 text-sm text-muted-foreground'>{t(filter ? 'price.noResult' : 'price.noModels')}</p>}
@@ -67,6 +79,10 @@ export function AutomaticPriceList({ channel, overrides, currency, onCustomize }
                   </p>}
                 </div>
               )}
+              {!custom && currency === 'USD' && <Button type='button' variant='ghost' size='sm' className='min-h-10'
+                disabled={checking} aria-label={t('probe.price') + ' · ' + link.modelID} onClick={() => onQuote([link.modelID])}>
+                {t('probe.price')}
+              </Button>}
               {!custom && <Button type='button' variant='outline' size='sm' className='min-h-10'
                 aria-label={t('price.auto.customize') + ' · ' + link.modelID} onClick={() => onCustomize(link)}>
                 {t('price.auto.customize')}

@@ -1,24 +1,13 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
-import { queryOptions, useQueries } from '@tanstack/react-query';
-import { Ban, Check, CircleHelp, Globe, Image as ImageIcon, ImagePlus, RefreshCw, Search, X } from 'lucide-react';
+import { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Ban, Check, CircleHelp, Globe, Image as ImageIcon, ImagePlus, LoaderCircle, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { GraphQLRequestError, graphqlRequest } from '@/gql/graphql';
+import { instanceKey } from '@/lib/app-path';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import {
-  CHANNEL_TOOL_HISTORY_QUERY,
-  TOOL_HISTORY_DAYS,
-  channelToolBatches,
-  collectToolObservations,
-  describeChannelTools,
-  toolHistoryVariables,
-  type ChannelTool,
-  type ChannelToolInfo,
-  type Observations,
-  type ToolHistoryResponse,
-  type UnknownReason,
-} from '../data/channel-tools';
+import { runChannelProbe } from '../data/active-probes';
+import { describeChannelTools, type ChannelTool, type ChannelToolInfo, type Observations } from '../data/channel-tools';
 import type { Channel } from '../data/schema';
 import './channel-tools.css';
 
@@ -44,85 +33,46 @@ const reasonNames = {
   dedicated: 'channels.standaloneTools.dedicated',
   unverified: 'channels.standaloneTools.unverified',
   noPermission: 'channels.standaloneTools.noPermission',
-  loading: 'channels.standaloneTools.loading',
-  historyUnavailable: 'channels.standaloneTools.historyUnavailable',
   configChanged: 'channels.standaloneTools.configChanged',
 };
 
-interface ToolHistory {
-  row?: Observations;
-  asOf: number;
-  reason: UnknownReason;
-  refresh?: () => void;
-  refreshing?: boolean;
-}
-const ToolHistoryContext = createContext<ReadonlyMap<string, ToolHistory>>(new Map());
-const refreshMs = 2 * 60_000;
-
-// Do not inherit project-scoped permissions on the admin page. An empty query
-// set unsubscribes from the cache when access is revoked or the column hidden.
-export function ChannelToolsProvider({
-  channels,
-  enabled = true,
-  children,
-}: {
-  channels: readonly Channel[];
-  enabled?: boolean;
-  children: ReactNode;
-}) {
-  const { user, hasSystemScope } = usePermissions();
-  const canRead = Boolean(user?.id) && hasSystemScope('read_channels') && hasSystemScope('read_requests');
-  const batches = useMemo(() => (enabled && canRead ? channelToolBatches(channels) : []), [channels, enabled, canRead]);
-  const queries = useQueries({
-    queries: batches.map(({ ids, revisions }) =>
-      queryOptions<Map<string, Observations>>({
-        queryKey: ['channel-tool-history', user?.id, ids, revisions],
-        gcTime: 0,
-        staleTime: refreshMs,
-        retry: false,
-        refetchInterval: (query) => (query.state.status === 'error' ? false : refreshMs),
-        refetchIntervalInBackground: false,
-        refetchOnWindowFocus: true,
-        queryFn: async ({ signal }) => {
-          const result = await graphqlRequest<ToolHistoryResponse>(
-            CHANNEL_TOOL_HISTORY_QUERY,
-            toolHistoryVariables(ids, Date.now()),
-            undefined,
-            { signal }
-          );
-          return collectToolObservations(result, Date.now());
-        },
-      })
-    ),
-  });
-
-  const history = new Map<string, ToolHistory>();
-  batches.forEach(({ ids }, index) => {
-    const query = queries[index];
-    const forbidden = query.error instanceof GraphQLRequestError && query.error.status === 403;
-    const refresh = () => {
-      if (!query.isFetching) void query.refetch({ cancelRefetch: false });
-    };
-    for (const id of ids) {
-      // Never re-display retained successes on a failed or paused refetch.
-      const row = query.isSuccess && !query.isPaused && !query.isStale ? query.data.get(id) : undefined;
-      const reason = forbidden ? 'noPermission' : row ? 'unverified' : query.isFetching ? 'loading' : 'historyUnavailable';
-      history.set(id, {
-        row,
-        reason,
-        asOf: query.dataUpdatedAt,
-        refreshing: query.isFetching,
-        refresh: forbidden ? undefined : refresh,
-      });
-    }
-  });
-  return <ToolHistoryContext.Provider value={history}>{children}</ToolHistoryContext.Provider>;
-}
-
+// Keep only explicit probe outcomes in this tab. The cache contains no
+// provider payloads or credentials. A changed channel revision invalidates it.
 function useChannelTools(channel: Channel) {
-  const history = useContext(ToolHistoryContext).get(channel.id);
-  const tools = describeChannelTools(channel, history?.row, history?.reason ?? 'noPermission', history?.asOf ?? 0);
-  return { tools, history };
+  const { user, hasSystemScope } = usePermissions();
+  const canVerify = Boolean(user?.id) && hasSystemScope('read_channels') && hasSystemScope('write_channels');
+  const client = useQueryClient();
+  const key = instanceKey('tool-probes:' + user?.id + ':' + channel.id);
+  const queryKey = [key, channel.updatedAt];
+  const { data } = useQuery<Observations>({
+    queryKey, enabled: false,
+    initialData: () => {
+      try {
+        const saved: Observations = JSON.parse(sessionStorage.getItem(key) ?? 'null');
+        if (saved?.id === channel.id && saved.updatedAt === channel.updatedAt) return saved;
+      } catch { /* Storage is optional. */ }
+      return { id: channel.id, updatedAt: channel.updatedAt, tools: {} };
+    },
+  });
+  const verify = useMutation({
+    retry: false,
+    mutationFn: ({ tool, model }: { tool: ChannelTool; model: string }) => runChannelProbe(channel, tool, model),
+    onSuccess(result, { tool, model }) {
+      const next = client.setQueryData<Observations>(queryKey, previous => ({
+        id: channel.id, updatedAt: channel.updatedAt,
+        tools: {
+          ...previous?.tools,
+          [tool]: {
+            source: 'probe', format: 'openai/' + tool, modelID: model,
+            state: result.success ? 'confirmed' : 'failed',
+            statusCode: result.statusCode ?? null, observedAt: new Date().toISOString(), reason: result.reason,
+          },
+        },
+      }));
+      try { sessionStorage.setItem(key, JSON.stringify(next)); } catch { /* In-memory display still works. */ }
+    },
+  });
+  return { tools: describeChannelTools(channel, data, canVerify ? 'unverified' : 'noPermission'), canVerify, verify };
 }
 
 function ToolIcon({ info }: { info: ChannelToolInfo }) {
@@ -138,26 +88,31 @@ function ToolIcon({ info }: { info: ChannelToolInfo }) {
 
 function ChannelToolDetails({ channel }: { channel: Channel }) {
   const { t, i18n } = useTranslation();
-  const { tools, history } = useChannelTools(channel);
+  const { tools, canVerify, verify } = useChannelTools(channel);
+  const models = channel.supportedModels.length ? channel.supportedModels : [channel.defaultTestModel].filter(Boolean);
+  const [selection, setSelection] = useState('');
+  const model = models.includes(selection) ? selection : models.includes(channel.defaultTestModel) ? channel.defaultTestModel : models[0];
   const first = tools[0];
   const sharedReason =
-    first.source !== 'execution' && tools.every((info) => info.source !== 'execution' && info.reason === first.reason)
+    first.source !== 'probe' && tools.every((info) => info.source !== 'probe' && info.reason === first.reason)
       ? first.reason
       : undefined;
   return (
     <section className='channel-tool-details' data-testid='channel-tool-details' aria-label={t('channels.standaloneTools.title')}>
       <div className='channel-tool-heading'>
         <h3>{t('channels.standaloneTools.title')}</h3>
-        {history?.refresh && (
-          <Button type='button' variant='ghost' size='sm' onClick={history.refresh} disabled={history.refreshing}>
-            <RefreshCw className={history.refreshing ? 'animate-spin' : undefined} aria-hidden />
-            {t('channels.standaloneTools.refresh')}
-          </Button>
+        {canVerify && models.length > 0 && (
+          <select className='min-h-10 max-w-full truncate rounded-lg border bg-background px-2 text-sm'
+            data-testid='tool-model' aria-label={t('probe.model')} value={model}
+            disabled={verify.isPending} onChange={event => { setSelection(event.target.value); verify.reset(); }}>
+            {models.map(id => <option key={id} value={id}>{id}</option>)}
+          </select>
         )}
       </div>
-      <p>{t('channels.standaloneTools.description', { days: TOOL_HISTORY_DAYS })}</p>
+      {canVerify && <p>{t('channels.standaloneTools.description')}</p>}
+      {verify.isError && <p role='alert'>{t('probe.error')}</p>}
       {sharedReason && <p role='status'>{t(reasonNames[sharedReason])}</p>}
-      <ul aria-live='polite' aria-busy={history?.refreshing}>
+      <ul aria-live='polite' aria-busy={verify.isPending}>
         {tools.map((info) => (
           <li key={info.tool} data-tool={info.tool} data-tool-state={info.state} data-source={info.source}>
             <ToolIcon info={info} />
@@ -166,7 +121,7 @@ function ChannelToolDetails({ channel }: { channel: Channel }) {
                 <span>{t(toolNames[info.tool])}</span>
                 <strong>{t(statusNames[info.state])}</strong>
               </div>
-              {info.source === 'execution' ? (
+              {info.source === 'probe' ? (
                 <p>
                   {t('channels.standaloneTools.observed', { model: info.modelID })}
                   {' · '}
@@ -175,10 +130,20 @@ function ChannelToolDetails({ channel }: { channel: Channel }) {
                   </time>
                   {!info.configuredFormats.includes(info.format) && !info.customFormats.includes(info.format) && <code> · {info.format}</code>}
                   {info.statusCode !== null && <code> · HTTP {info.statusCode}</code>}
+                  {info.reason && <span> · {t('probe.' + info.reason)}</span>}
                 </p>
               ) : !sharedReason ? (
                 <p>{t(reasonNames[info.reason])}</p>
               ) : null}
+              {canVerify && info.state !== 'disabled' && (
+                <Button type='button' size='sm' variant='outline' className='mt-2 min-h-10'
+                  aria-label={t('probe.verifyTool', { tool: t(toolNames[info.tool]) })}
+                  data-testid={'verify-' + info.tool} disabled={!model || verify.isPending}
+                  onClick={() => verify.mutate({ tool: info.tool, model })}>
+                  {verify.isPending && verify.variables.tool === info.tool && <LoaderCircle className='animate-spin' aria-hidden />}
+                  {t('probe.verify')}
+                </Button>
+              )}
               {info.configuredFormats.length > 0 && (
                 <p className='channel-tool-formats'>
                   <span>{t('channels.standaloneTools.configuredFormats')}</span>
@@ -200,11 +165,7 @@ function ChannelToolDetails({ channel }: { channel: Channel }) {
 }
 
 export function ChannelToolsPanel({ channel }: { channel: Channel }) {
-  return (
-    <ChannelToolsProvider channels={[channel]}>
-      <ChannelToolDetails channel={channel} />
-    </ChannelToolsProvider>
-  );
+  return <ChannelToolDetails key={channel.updatedAt} channel={channel} />;
 }
 
 export function ChannelToolsCell({ channel }: { channel: Channel }) {
@@ -226,7 +187,7 @@ export function ChannelToolsCell({ channel }: { channel: Channel }) {
       </PopoverTrigger>
       <PopoverContent className='channel-tool-popover' aria-label={t('channels.standaloneTools.title')}>
         <h2>{channel.name}</h2>
-        <ChannelToolDetails channel={channel} />
+        <ChannelToolsPanel channel={channel} />
       </PopoverContent>
     </Popover>
   );

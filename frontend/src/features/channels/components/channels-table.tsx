@@ -41,7 +41,6 @@ import { ChannelExpandedRow } from './channel-expanded-row';
 import { DataTableToolbar } from './data-table-toolbar';
 import { ChannelListEdits } from './channel-inline-cell';
 import { channelColumnOrder, channelListLayout, type ChannelListField } from './channel-list-layout';
-import { ChannelToolsProvider } from './channel-tools';
 
 declare module '@tanstack/react-table' {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -433,7 +432,6 @@ export function ChannelsTable({
       />
       {hasErrors && <p role='status' className='py-2 text-sm text-[var(--wivre-alert)]'>{t('channels.filters.errorHelp')}</p>}
       <div className='wivre-channel-results relative min-w-0 min-h-48 flex-1 overflow-auto' data-view='full'>
-        <ChannelToolsProvider channels={data} enabled={!loading && visible.has('tools')}>
           <div
             ref={list}
             className='wivre-channel-cards'
@@ -536,7 +534,6 @@ export function ChannelsTable({
               )}
             </ChannelListEdits>
           </div>
-        </ChannelToolsProvider>
       </div>
       {(data.length > 0 || pageInfo?.hasPreviousPage || pageInfo?.hasNextPage) && <div className='mt-2 sm:mt-4 flex-shrink-0'>
         <ServerSidePagination

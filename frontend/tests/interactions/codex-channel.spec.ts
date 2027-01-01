@@ -131,7 +131,7 @@ for (const width of [1280, 768, 390]) {
     await expect(modelSelect).toContainText('gpt-6.3-astra');
     const imageToggle = page.getByTestId('codex-image-only-toggle');
     await imageToggle.click();
-    await page.getByTestId('channel-focus-models').click();
+    await expect(page.getByTestId('channel-focus-models')).toHaveCount(0);
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('channel-side-panel')).toBeVisible();
     expect((await page.getByTestId('channel-side-panel').boundingBox())!.width).toBeGreaterThan(280);
@@ -243,7 +243,7 @@ for (const width of [1280, 768, 390]) {
     await speed.click();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-speed-zh-light.png') });
     await page.keyboard.press('Escape');
-    await page.getByTestId('channel-focus-models').click();
+    await expect(page.getByTestId('channel-focus-models')).toHaveCount(0);
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('channel-side-panel')).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-fetched-models-zh-light.png') });
