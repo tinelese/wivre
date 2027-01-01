@@ -89,8 +89,10 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
   ghcr.io/tinelese/wivre:1.0.0-beta28
-docker exec wivre wivre doctor --json
+docker inspect -f '{{.State.Health.Status}}' wivre
 ```
+
+When the status changes from `starting` to `healthy`, run `docker exec wivre wivre doctor --json` to check the gateway.
 
 ### Command line
 

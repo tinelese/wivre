@@ -34,6 +34,8 @@ docker run --rm --read-only --network none "$image" build-info --json |
     jq -e --arg sha "$GITHUB_SHA" --arg v "$version" --arg p "linux/$arch" \
     '.version==$v and .commit==$sha and .platform==$p' >/dev/null
 
+bash scripts/wivre/acceptance/standalone-container.sh "$image"
+
 cp deploy/compose.yaml "$scratch/sqlite.yml"
 cp docker-compose.yml "$scratch/postgres.yml"
 printf 'server:\n  host: 127.0.0.1\n  name: wivre-compose\n  base_path: /gateway\n' > "$scratch/config.yml"
@@ -165,5 +167,5 @@ PY
 done
 docker image inspect --format '{{.Size}}' "$image" | python3 -c 'import sys,json,os
 print(json.dumps(dict(revision=os.environ["GITHUB_SHA"],imageBytes=int(sys.stdin.read()),platform=sys.argv[1],
-    composeValid=True,sqlite=True,postgres=True,readOnlyRoot=True,unprivileged=True,metadataVersion=1,embeddedWeb=True,
+    dockerCLI=True,composeValid=True,sqlite=True,postgres=True,readOnlyRoot=True,unprivileged=True,metadataVersion=1,embeddedWeb=True,
     health=True,basePath=True,envOverridesFile=True,embeddedScript=True,proxyMetadata=True,ownerLoginAfterRecreation=True,recreatedWithSameIdentity=True),indent=2))' "linux/$arch" > "$out/container.json"

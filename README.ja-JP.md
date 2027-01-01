@@ -89,8 +89,10 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
   ghcr.io/tinelese/wivre:1.0.0-beta28
-docker exec wivre wivre doctor --json
+docker inspect -f '{{.State.Health.Status}}' wivre
 ```
+
+状態が `starting` の間は、少し待って最後のコマンドを再実行します。`healthy` になったら `docker exec wivre wivre doctor --json` でゲートウェイを確認します。
 
 ### コマンドライン
 

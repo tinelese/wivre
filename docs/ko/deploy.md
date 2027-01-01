@@ -36,8 +36,10 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
   ghcr.io/tinelese/wivre:1.0.0-beta28
-docker exec wivre wivre doctor --json
+docker inspect -f '{{.State.Health.Status}}' wivre
 ```
+
+상태가 `starting`이면 잠시 후 마지막 명령을 다시 실행하세요. `healthy`로 바뀌면 `docker exec wivre wivre doctor --json`으로 게이트웨이를 확인하세요.
 
 ## 오프라인 설치
 
