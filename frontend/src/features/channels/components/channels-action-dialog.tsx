@@ -69,7 +69,6 @@ import {
   useProxyPresets,
   useQuotaRoutingSettings,
   useRetryPolicy,
-  useSaveProxyPreset,
   useUserAgentPassThroughSettings,
 } from '@/features/system/data/system';
 import { isSuggestedModel } from '../../models/data/model-suggestions';
@@ -115,11 +114,12 @@ import {
   getApiFormatsForProvider,
   getChannelTypeForApiFormat,
 } from '../data/config_providers';
+import { editorCapabilities, pinnedSocketCount } from '../data/editor-capabilities';
 import {
-  buildCodexResponsesEndpoints,
   getCodexResponsesWebSocketState,
-  getCodexResponsesWebSocketURL,
-  hasCodexResponsesWebSocketOverrideReplacement,
+  getEffectiveResponsesFormats,
+  responsesSocketPreview,
+  setResponsesTransport as withResponsesTransport,
   getInitialApiFormatForChannel,
   getModelProtocolsForApiFormat,
   toHttpBaseURL,
@@ -152,6 +152,12 @@ import { ProxyType } from './channels-proxy-dialog';
 import { CopilotDeviceFlow } from './copilot-device-flow';
 import { ManualModelBadge } from './manual-model-badge';
 import { getChannelBaseURLInputValue, getModelFetchBaseURL, getRealtimeClientEventsPerSecondInputValue, getRealtimeHandshakeTimeoutInputValue, getRealtimeQuickModels, isRealtimeProtocol, isRealtimeQuickModel, realtimeForSelection, withoutRealtimeModelProtocols } from '../data/channel-realtime';
+import { aliasPreviewSettings, createExtras, extrasDirty, extrasPatch } from '../data/channel-editor-extras';
+import { createLimits, limitsPatch, withMaxConcurrent } from '../data/channel-editor-limits';
+import { EditorAliases, EditorTransforms } from './channel-editor-extras';
+import { EditorAffinity, EditorLimits } from './channel-editor-limits';
+import { EditorChecks, EditorLinks, EditorPage, EditorTabs, editorTabFor, type EditorDestination, type EditorTab } from './channel-editor-tabs';
+import { ChannelsRoutingDialog } from './channels-routing-dialog';
 
 interface Props {
   currentRow?: Channel;
@@ -159,8 +165,8 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   showModelsPanel?: boolean;
-  onOpenModelMapping?: () => void;
-  onOpenEndpoints?: () => void;
+  startChecks?: boolean;
+  onOpenSettings?: (destination: EditorDestination, channel: Channel) => void;
 }
 
 const MAX_MODELS_DISPLAY = 4;
@@ -624,7 +630,8 @@ function editorPageForError(field: string): ChannelEditorSectionName {
   if (['supportedModels', 'manualModels', 'autoSyncSupportedModels', 'autoSyncModelPattern', 'defaultTestModel'].includes(field)) {
     return 'models';
   }
-  if (field === 'policies' || field === 'settings.providerQuota') return 'routing';
+  if (field === 'policies') return 'routing';
+  if (field === 'settings.providerQuota') return 'quota';
   return 'connection';
 }
 
@@ -781,8 +788,8 @@ function ChannelEditor({
   open,
   onOpenChange,
   showModelsPanel = false,
-  onOpenModelMapping,
-  onOpenEndpoints,
+  startChecks = false,
+  onOpenSettings,
 }: Props) {
   const { t } = useTranslation();
   const isEdit = !!currentRow;
@@ -804,13 +811,12 @@ function ChannelEditor({
   const { data: allChannelNames = [], isSuccess: allChannelNamesLoaded } = useAllChannelNames({ enabled: open && isDuplicate });
   const { data: allTags = [], isLoading: isLoadingTags } = useAllChannelTags();
   const { data: proxyPresets = [] } = useProxyPresets();
-  const saveProxyPreset = useSaveProxyPreset();
   const { data: quotaRoutingSettings } = useQuotaRoutingSettings();
   const { data: quotaCollection } = useProviderQuotaCollectionSettings();
   const canReadSystemSettings = hasSystemScope('read_settings');
   const { data: userAgentPassThroughSettings } = useUserAgentPassThroughSettings({ enabled: canReadSystemSettings });
   const { data: passThroughSettings } = usePassThroughSettings({ enabled: canReadSystemSettings });
-  const { data: globalRetryPolicy } = useRetryPolicy({ enabled: canReadSystemSettings });
+  const { data: globalRetryPolicy, isLoading: loadingPolicy, isError: policyError } = useRetryPolicy({ enabled: canReadSystemSettings });
   const [supportedModels, setSupportedModels] = useState<string[]>(() => initialRow?.supportedModels || []);
   const [manualModels, setManualModels] = useState<string[]>(() => initialRow?.manualModels || []);
   const [newModel, setNewModel] = useState('');
@@ -841,8 +847,12 @@ function ChannelEditor({
   const [pendingProvider, setPendingProvider] = useState<string>();
   const [selectedPreset, setSelectedPreset] = useState<{ key: string; name: string }>();
   const presetName = selectedPreset?.name ?? '';
-  const [advanced, setAdvanced] = useState(false);
-  const [leaveFor, setLeaveFor] = useState<'close' | 'mapping' | 'endpoints' | null>(null);
+  const [activeTab, setActiveTab] = useState<EditorTab>(startChecks ? 'checks' : 'connect');
+  const [systemRouting, setSystemRouting] = useState(false);
+  const [extras, setExtras] = useState(() => createExtras(initialRow?.settings));
+  const [limits, setLimits] = useState(() => createLimits(initialRow?.settings));
+  const [leaveFor, setLeaveFor] = useState<'close' | EditorDestination | null>(null);
+  const [replacementDestination, setReplacementDestination] = useState<EditorDestination>();
   const [confirmSync, setConfirmSync] = useState(false);
   const [replaceKeys, setReplaceKeys] = useState(false);
   const [removedKeys, setRemovedKeys] = useState(new Set<number>());
@@ -860,7 +870,7 @@ function ChannelEditor({
 
   const showFields = useCallback((page: ChannelEditorSectionName, invalid = false, targetId?: string) => {
     setProviderPicker(false);
-    if (page !== 'connection' && page !== 'models') setAdvanced(true);
+    setActiveTab(editorTabFor(page));
     if (invalid) {
       setShowApiKey(false);
       setShowFetchedModelsPanel(false);
@@ -906,7 +916,8 @@ function ChannelEditor({
   // Expandable panel states
   const [showFetchedModelsPanel, setShowFetchedModelsPanel] = useState(false);
   const [showSupportedModelsPanel, setShowSupportedModelsPanel] = useState(showModelsPanel && !!initialRow?.supportedModels.length);
-  const modelPreview = useChannelModelPreview(supportedModels, initialRow?.settings, open && showSupportedModelsPanel);
+  const previewSettings = useMemo(() => aliasPreviewSettings(extras), [extras]);
+  const modelPreview = useChannelModelPreview(supportedModels, previewSettings, open && showSupportedModelsPanel);
   const [fetchedModelsSearch, setFetchedModelsSearch] = useState('');
   const [supportedModelsSearch, setSupportedModelsSearch] = useState('');
   const [selectedFetchedModels, setSelectedFetchedModels] = useState<string[]>([]);
@@ -1134,10 +1145,9 @@ function ChannelEditor({
   const [realtimeClientEventsPerSecond, setRealtimeClientEventsPerSecond] = useState(getRealtimeClientEventsPerSecondInputValue(initialRow?.settings?.realtime?.clientEventsPerSecond));
   const [responsesTransport, setResponsesTransport] = useState<ResponsesTransport>(() => getResponsesTransportFromChannel(initialRow));
   const initialCodexResponses = useMemo(() => getCodexResponsesWebSocketState(initialRow), [initialRow]);
-  const [codexResponsesWebSocket, setCodexResponsesWebSocket] = useState(initialCodexResponses.enabled);
-  const [preferResponsesWebSocket, setPreferResponsesWebSocket] = useState<boolean>();
-  // A WebSocket API key and Codex OAuth may target different upstreams.
-  // An opt-in on one path must not silently enable the other.
+  // Scope a choice to its adapter. Switching from OAuth to a key-backed
+  // gateway must never enable the other connection's transport.
+  const [socketChoice, setSocketChoice] = useState<{ type: ChannelType; value: 'http' | 'available' | 'prefer' }>();
   const [nativeWebSocketPreference, setNativeWebSocketPreference] = useState<boolean>();
   const [useGeminiVertex, setUseGeminiVertex] = useState(() => {
     if (initialRow) {
@@ -1328,8 +1338,7 @@ function ChannelEditor({
     realtimeTimeout,
     realtimeClientEventsPerSecond,
     responsesTransport,
-    codexResponsesWebSocket,
-    preferResponsesWebSocket,
+    socketChoice,
     nativeWebSocketPreference,
     useGeminiVertex,
     useAnthropicAws,
@@ -1397,7 +1406,6 @@ function ChannelEditor({
   const isNativeResponsesWS = activeChannelType === 'openai_responses' && selectedApiFormatOption === OPENAI_RESPONSES_WEBSOCKET;
   const sameTransportType = initialRow?.type === activeChannelType;
   const savedPreference = sameTransportType && initialRow?.settings?.preferResponsesWebSocket === true;
-  const codexPreferred = preferResponsesWebSocket ?? savedPreference;
   const isAntigravityType = activeChannelType === 'antigravity';
   const isClineType = activeChannelType === 'cline';
   const isClaudeCodeType = activeChannelType === 'claudecode';
@@ -1491,6 +1499,31 @@ function ChannelEditor({
   const usingFlatKeys = !isGeminiVertex && activeChannelType !== 'anthropic_gcp' &&
     !alwaysOAuthProviderKeys.includes(activeChannelType) &&
     (!(isCodexType || isClaudeCodeType) || authMode === 'third-party');
+  const savedConnection = sameTarget ? initialRow : undefined;
+  const capabilities = editorCapabilities({
+    type: activeChannelType,
+    primary: selectedApiFormatOption,
+    saved: savedConnection,
+    account: !usingFlatKeys,
+    realtime: isRealtimeProtocol(selectedApiFormat),
+    models: supportedModels,
+    protocols: savedConnection?.settings?.modelProtocols,
+  });
+  const showTransport = capabilities.transport && !isNativeResponsesWS;
+  const selectedSocket = showTransport && socketChoice?.type === activeChannelType ? socketChoice.value : undefined;
+  const storedFormats = savedConnection ? getEffectiveResponsesFormats(savedConnection) : [];
+  const savedSocket = isCodexType
+    ? (savedConnection ? initialCodexResponses.enabled : authMode !== 'third-party')
+    : storedFormats.includes(OPENAI_RESPONSES_WEBSOCKET);
+  const onlySocket = !!savedConnection && (isCodexType
+    ? initialCodexResponses.webSocketOnly
+    : savedSocket && !storedFormats.includes(OPENAI_RESPONSES));
+  const socketMode = selectedSocket ?? (onlySocket ? 'socket' : !savedSocket ? 'http' : savedPreference && sameTarget ? 'prefer' : 'available');
+  const socketEnabled = socketMode !== 'http';
+  const translatedProtocols = savedConnection
+    ? translateLegacyCodexModelProtocols(savedConnection, savedConnection.settings?.modelProtocols)
+    : undefined;
+  const lockedSockets = pinnedSocketCount(translatedProtocols ?? savedConnection?.settings?.modelProtocols);
   const usingAccount = !usingFlatKeys && !isGeminiVertex && activeChannelType !== 'anthropic_gcp';
   // Removal indices and whole-list replacement belong to the original
   // destination. Never restore destructive choices after switching away.
@@ -1557,10 +1590,9 @@ function ChannelEditor({
     return () => { catalogGeneration.current++; };
   }, [activeChannelType, authMode, selectedApiFormat, responsesTransport, watchedBaseURL, realtimeHost, currentRow?.id,
       proxyType, proxyConfig, disableConnectionReuse, open, resetFetchedCatalog]);
-  const codexResponsesWebSocketURL =
-    isCodexType && codexResponsesWebSocket
-      ? getCodexResponsesWebSocketURL(watchedBaseURL, changedDestination ? undefined : initialRow?.endpoints)
-      : undefined;
+  const socketURL = showTransport && socketEnabled
+    ? responsesSocketPreview(watchedBaseURL, savedConnection?.endpoints)
+    : undefined;
 
   function hasPresetCredentials(credentials: z.input<typeof formSchema>['credentials']) {
     return Boolean(
@@ -1585,6 +1617,7 @@ function ChannelEditor({
     if (!type) return;
 
     setShowDirectory(false);
+    selectTab('connect');
     setCustomGateway(false);
     setSelectedPreset({ key, name: provider.name });
     setIssue(null);
@@ -2028,10 +2061,12 @@ function ChannelEditor({
   const { credentials: dirtyCredentials, ...otherFields } = dirtyFields;
   const hasFormChanges = hasCredentialEdits(otherFields) || replaceKeys || removedKeys.size > 0 ||
     (usingFlatKeys ? keyPlan.changed || keyPlan.invalid || staleDraft || !!credentialValues?.managementApiKey?.trim() : hasCredentialEdits(dirtyCredentials));
-  const hasDraftChanges = hasFormChanges || localSettingsSnapshot !== initialLocalSettings.current;
+  const hasUpstreamChanges = hasFormChanges || localSettingsSnapshot !== initialLocalSettings.current || extrasDirty(extras);
+  const hasDraftChanges = hasUpstreamChanges || JSON.stringify(limits.initial) !== JSON.stringify(limits.values);
   const replaceSavedSet = hasSavedKeys && (replacing || !sameTarget || !usingFlatKeys || !keyPlan.retained.length);
 
-  const onSubmit = async (values: z.infer<typeof formSchema>) => {
+  const onSubmit = async (values: z.infer<typeof formSchema>, destination?: EditorDestination) => {
+    let saved: Channel;
     setIssue(null);
     if (isSubmitting || updatingKeyStatus || !channelPermissions.canWrite) return;
     if (!values.name?.trim()) {
@@ -2040,7 +2075,7 @@ function ChannelEditor({
       return;
     }
     if (supportedModels.length === 0) {
-      showFields('models', true);
+      reportIssue('models', 'channel-model-entry', t('channels.editor.needModel'));
       return;
     }
     if (inheritedProjectSecret) {
@@ -2067,7 +2102,7 @@ function ChannelEditor({
       return;
     }
     if (proxyType === ProxyType.URL && !proxyUrl.trim()) {
-      reportIssue('runtime', 'channel-proxy-url', t('channels.editor.proxyRequired'));
+      reportIssue('connection', 'channel-proxy-url', t('channels.editor.proxyRequired'));
       return;
     }
     if (values.autoSyncSupportedModels && patternError) {
@@ -2076,11 +2111,11 @@ function ChannelEditor({
     }
     try {
       if (quotaReserve && !canConfigureReserve && !preserveLegacyReserve) {
-        reportIssue('routing', 'quota-reserve-enabled', t('channels.editor.disableReserve'));
+        reportIssue('quota', 'quota-reserve-enabled', t('channels.editor.disableReserve'));
         return;
       }
       if (quotaReserve && quotaReserve.fiveHourPercent == null && quotaReserve.sevenDayPercent == null) {
-        reportIssue('routing', canConfigureReserve ? 'quota-reserve-fiveHourPercent' : 'quota-reserve-enabled',
+        reportIssue('quota', canConfigureReserve ? 'quota-reserve-fiveHourPercent' : 'quota-reserve-enabled',
           t('channels.dialogs.fields.quotaReserve.empty'));
         return;
       }
@@ -2088,12 +2123,25 @@ function ChannelEditor({
         [quotaReserve.fiveHourPercent, quotaReserve.sevenDayPercent].some((percent) => percent != null && (!Number.isInteger(percent) || percent < 1 || percent > 100))) {
         const fiveHour = quotaReserve.fiveHourPercent;
         const invalidFiveHour = fiveHour != null && (!Number.isInteger(fiveHour) || fiveHour < 1 || fiveHour > 100);
-        reportIssue('routing', invalidFiveHour ? 'quota-reserve-fiveHourPercent' : 'quota-reserve-sevenDayPercent',
+        reportIssue('quota', invalidFiveHour ? 'quota-reserve-fiveHourPercent' : 'quota-reserve-sevenDayPercent',
           t('channels.dialogs.fields.quotaReserve.validation'));
         return;
       }
 
       const retryableStatusCodes = parseRetryableStatusCodesInput(retryableStatusCodesText);
+      const extraChanges = extrasPatch(extras, supportedModels);
+      if (extraChanges.error) {
+        const { page, id, message } = extraChanges.error;
+        reportIssue(page, id, t(message));
+        return;
+      }
+      const limitChanges = limitsPatch(limits);
+      if (limitChanges.error) {
+        const { id, message } = limitChanges.error;
+        reportIssue('limits', id, t(message));
+        return;
+      }
+
       if (retryableStatusCodes === null) {
         reportIssue('reliability', 'channel-retry-status', t('channels.dialogs.retryableStatusCodes.validation'));
         return;
@@ -2237,21 +2285,27 @@ function ChannelEditor({
           : credentials,
       };
       const effectiveChannelType = dataWithModels.type ?? currentRow?.type ?? derivedChannelType;
-      const remoteCompactionPolicy = effectiveChannelType === 'codex' ? (dataWithModels.policies?.remoteCompaction ?? 'auto') : 'auto';
-      const webSearchPolicy = effectiveChannelType === 'codex' ? (dataWithModels.policies?.webSearch ?? 'native') : 'native';
-      const codexIdentityPolicy =
-        effectiveChannelType === 'codex' && authMode !== 'third-party' ? (dataWithModels.policies?.codexIdentity ?? 'off') : 'off';
+      const policies = dataWithModels.policies;
+      const samePolicy = effectiveChannelType === initialRow?.type && !changedDestination;
+      const useMemory = capabilities.memory || samePolicy;
+      const remoteCompactionPolicy = capabilities.remoteCompaction || samePolicy ? (policies?.remoteCompaction ?? 'auto') : 'auto';
+      const webSearchPolicy = capabilities.search && (isCodexType || policies?.webSearch !== 'mcp_only')
+        ? (policies?.webSearch ?? 'native') : (samePolicy ? initialRow?.policies?.webSearch ?? 'native' : 'native');
+      const requestedSpeed = policies?.codexSpeed ?? 'auto';
+      const speed = capabilities.speedAliases ? requestedSpeed
+        : capabilities.speedTier ? (requestedSpeed === 'ultrafast' ? 'fast' : requestedSpeed)
+        : samePolicy ? initialRow?.policies?.codexSpeed ?? 'auto' : 'auto';
       dataWithModels.policies = {
-        ...dataWithModels.policies,
-        routingTier: dataWithModels.policies?.routingTier ?? 'standard',
+        ...policies,
+        routingTier: policies?.routingTier ?? 'standard',
         remoteCompaction: remoteCompactionPolicy,
         supportsRemoteCompaction: remoteCompactionPolicy === 'native',
         webSearch: webSearchPolicy,
-        imageGeneration: dataWithModels.policies?.imageGeneration ?? 'native',
-        codexSpeed: dataWithModels.policies?.codexSpeed ?? 'auto',
-        codexMemory: dataWithModels.policies?.codexMemory ?? 'normal',
+        imageGeneration: capabilities.images || samePolicy ? (policies?.imageGeneration ?? 'native') : 'native',
+        codexSpeed: speed,
+        codexMemory: useMemory ? (policies?.codexMemory ?? 'normal') : 'normal',
         supportsWebSearch: webSearchPolicy === 'native',
-        codexIdentity: codexIdentityPolicy,
+        codexIdentity: capabilities.identity ? (policies?.codexIdentity ?? 'off') : 'off',
       };
       // The Command Code / Ollama quota cookie is a browser-session credential
       // that only belongs on its own channel type. Never let a
@@ -2295,26 +2349,39 @@ function ChannelEditor({
         return;
       }
 
-      if (isCodexType) {
-        dataWithModels.endpoints = changedDestination
-          ? buildCodexResponsesEndpoints(undefined, codexResponsesWebSocket)
-          : buildCodexResponsesEndpoints(initialRow?.endpoints, codexResponsesWebSocket);
+      const transportChanged = !!selectedSocket && (socketEnabled !== savedSocket || onlySocket);
+      const configureTransport = showTransport && (
+        transportChanged || (!savedConnection && (isCodexType || socketEnabled))
+      );
+      if (configureTransport) {
+        if (!socketEnabled && lockedSockets > 0) {
+          reportIssue('connection', 'channel-transport', t('channels.endpoints.removeEndpointBlockedDescription', {
+            count: lockedSockets, apiFormat: OPENAI_RESPONSES_WEBSOCKET,
+          }));
+          return;
+        }
+        dataWithModels.endpoints = withResponsesTransport(savedConnection?.endpoints, savedConnection?.baseURL, socketEnabled);
       } else if (changedDestination) {
-        // Omitted endpoints would otherwise keep the previous service's
-        // overrides on both update and duplicate.
+        // Do not inherit endpoint overrides from another service.
         dataWithModels.endpoints = [];
+      } else if (savedConnection) {
+        if (isDuplicate) dataWithModels.endpoints = savedConnection.endpoints ?? [];
+        // The form displays an HTTP(S) address. An edit to a name, limit or
+        // speed does not authorize a transport upgrade of a legacy WS route.
+        if (isCodexType && /^wss?:/i.test(savedConnection.baseURL) && watchedBaseURL === getInitialBaseURL(savedConnection)) {
+          dataWithModels.baseURL = savedConnection.baseURL;
+        }
       }
-      const preferenceDraft = isCodexType ? preferResponsesWebSocket : nativeWebSocketPreference;
-      const webSocketPreferencePatch = isCodexType || isNativeResponsesWS
-        ? { preferResponsesWebSocket: preferenceDraft ?? (sameTransportType ? undefined : false) }
-        : {};
-      const codexModelProtocols =
-        isCodexType && initialRow ? translateLegacyCodexModelProtocols(initialRow, initialRow.settings?.modelProtocols) : undefined;
+      const preferenceDraft = selectedSocket ? selectedSocket === 'prefer'
+        : isNativeResponsesWS ? nativeWebSocketPreference : undefined;
+      const webSocketPreferencePatch = preferenceDraft !== undefined || changedDestination
+        ? { preferResponsesWebSocket: preferenceDraft ?? false } : {};
+      const codexModelProtocols = configureTransport ? translatedProtocols : undefined;
 
       if (isEdit && currentRow) {
-        const upgradeTransport = isCodexType && (initialCodexResponses.webSocketOnly || hasCodexResponsesWebSocketOverrideReplacement(currentRow));
-        if (!hasDraftChanges && !upgradeTransport && keepSavedCredentials) {
-          onOpenChange(false);
+        if (!hasDraftChanges && keepSavedCredentials) {
+          if (destination && onOpenSettings) onOpenSettings(destination, currentRow);
+          else onOpenChange(false);
           return;
         }
         const existingModelProtocols = currentRow.settings?.modelProtocols;
@@ -2322,6 +2389,8 @@ function ChannelEditor({
           selectedApiFormat === 'zenmux/video' ||
           existingModelProtocols?.some((protocol) => protocol.apiFormats.includes('zenmux/video')) === true;
         const settingsPatch: Partial<ChannelSettings> = {
+          ...extraChanges.patch,
+          ...limitChanges.patch,
           ...(proxyChanged ? { proxy: proxyDraft } : {}),
           realtime,
           passThroughUserAgent,
@@ -2344,7 +2413,7 @@ function ChannelEditor({
           quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
-          codexPreserveSpeedModel: false,
+          ...(changedDestination ? { codexPreserveSpeedModel: false } : {}),
           codexImageModel: isCodexType ? codexImageModel : '',
           codexSearchModel: isCodexType ? codexSearchModel : '',
           ...(shouldUpdateModelProtocols
@@ -2390,10 +2459,11 @@ function ChannelEditor({
         // replace the entire key list, even when the key input is hidden.
         if (((updateInput.credentials && replaceSavedSet) || resetsEndpoints) && !confirmReplacement) {
           concealSecrets();
+          setReplacementDestination(destination);
           setConfirmReplacement(true);
           return;
         }
-        await updateChannelSettings.mutateAsync({
+        saved = await updateChannelSettings.mutateAsync({
           id: currentRow.id,
           expectedUpdatedAt: currentRow.updatedAt,
           input: updateInput,
@@ -2402,6 +2472,8 @@ function ChannelEditor({
         toast.success(t('channels.messages.updateSuccess'));
       } else {
         const nextSettings = mergeChannelSettingsForUpdate(settingsForSubmit, {
+          ...extraChanges.patch,
+          ...limitChanges.patch,
           realtime,
           proxy: proxyDraft,
           passThroughUserAgent,
@@ -2417,7 +2489,7 @@ function ChannelEditor({
           quotaReserve,
           codexSearchOnly: isCodexType ? codexSearchOnly : false,
           codexImageOnly: isCodexType ? codexImageOnly : false,
-          codexPreserveSpeedModel: false,
+          ...(changedDestination ? { codexPreserveSpeedModel: false } : {}),
           codexImageModel: isCodexType ? codexImageModel : '',
           codexSearchModel: isCodexType ? codexSearchModel : '',
           apiKeyStrategy,
@@ -2440,26 +2512,19 @@ function ChannelEditor({
         if (currentRealtime && !matchingRealtime && createInput.settings) createInput.settings.modelProtocols = withoutRealtimeModelProtocols(createInput.settings.modelProtocols);
 
         if (isDuplicate && duplicateFromRow) {
-          await duplicateChannel.mutateAsync({
+          saved = await duplicateChannel.mutateAsync({
             sourceID: duplicateFromRow.id,
             input: createInput,
           });
         } else {
-          await createChannel.mutateAsync(createInput);
+          saved = await createChannel.mutateAsync(createInput);
         }
       }
 
-      if ((!isEdit || proxyChanged) && hasSystemScope('write_settings') && proxyType === ProxyType.URL && proxyUrl) {
-        const existingPreset = proxyPresets.find((p) => p.url === proxyUrl);
-        saveProxyPreset.mutate({
-          name: existingPreset?.name,
-          url: proxyUrl,
-          username: proxyUsername || undefined,
-          password: proxyPassword || undefined,
-        });
-      }
-
-      onOpenChange(false);
+      // A channel proxy belongs to this channel. Reusable system presets
+      // have a separate, explicit save action.
+      if (destination && onOpenSettings) onOpenSettings(destination, saved);
+      else onOpenChange(false);
     } catch (error) {
       // Request failures are already handled by their mutation hooks.
       if (error instanceof z.ZodError) toast.error(t('channels.editor.saveFailed'));
@@ -2523,7 +2588,11 @@ function ChannelEditor({
     setRecentlyAdded([]);
   };
 
-  const blockedFetch = (proxyType === ProxyType.URL && !proxyUrl.trim()) || inheritedProjectSecret ||
+  const proxyExposesSavedKey = !!initialRow && proxyType === ProxyType.URL && !!proxyUrl.trim()
+    && (initialRow.settings?.proxy?.type !== ProxyType.URL || initialRow.settings.proxy.url !== proxyUrl)
+    && /^(?:http|ws):/i.test(fetchAddress ?? '');
+  const proxyRequiresKey = proxyExposesSavedKey && !typedKey && usingFlatKeys;
+  const blockedFetch = proxyRequiresKey || (proxyType === ProxyType.URL && !proxyUrl.trim()) || inheritedProjectSecret ||
     (usingFlatKeys && (needsFreshKey || !activeTarget || keyPlan.invalid || ((keyPlan.changed || apiKeysCount > 0) && !hasEnabledKey))) ||
     (!!initialRow && !sameTarget && !usingFlatKeys && !hasCredentialEdits(dirtyFields.credentials));
   const handleFetchModels = useCallback(async () => {
@@ -2838,19 +2907,19 @@ function ChannelEditor({
     overscan: 5,
   });
 
-  function finishEditing(destination: 'close' | 'mapping' | 'endpoints') {
-    if (destination === 'mapping') onOpenModelMapping?.();
-    else if (destination === 'endpoints') onOpenEndpoints?.();
-    else onOpenChange(false);
-  }
+  const busy = isSubmitting || updatingKeyStatus || syncChannelModels.isPending || (showApiKeysPanel && isFetchingDisabledKeys);
 
-  function leaveEditor(destination: 'close' | 'mapping' | 'endpoints') {
-    if (isSubmitting || updatingKeyStatus || syncChannelModels.isPending) return;
-    if (hasDraftChanges || newModel.trim() || pendingModels) {
+  function leaveEditor(destination: 'close' | EditorDestination) {
+    if (busy) return;
+    if (destination === 'checks') {
+      selectTab('checks');
+    } else if (hasDraftChanges || pendingInput || (destination !== 'close' && !currentRow)) {
       concealSecrets();
       setLeaveFor(destination);
-    } else {
-      finishEditing(destination);
+    } else if (destination === 'close') {
+      onOpenChange(false);
+    } else if (currentRow) {
+      onOpenSettings?.(destination, currentRow);
     }
   }
 
@@ -2879,6 +2948,7 @@ function ChannelEditor({
       return;
     }
     setShowDirectory(false);
+    selectTab('connect');
     setIssue(null);
     setShowApiKey(false);
     setShowAllSuggestions(false);
@@ -3073,6 +3143,7 @@ function ChannelEditor({
     (!!dirtyFields.credentials?.apiKey || (initialRow?.type === activeChannelType && getSavedAuthMode(initialRow) !== 'third-party'))
   ));
   const pendingModels = catalogChange.add.length + catalogChange.remove.length > 0;
+  const pendingInput = !!newModel.trim() || pendingModels;
   const undoCount = recentlyAdded.filter((id) => supportedSet.has(id)).length;
   const undoButton = undoCount > 0 && (
     <button type='button' className='wivre-editor-disclosure' onClick={undoAddition}
@@ -3122,17 +3193,35 @@ function ChannelEditor({
     setShowOllamaAuthCookie(false);
   }
 
-  function toggleAdvanced() {
+  function selectTab(next: EditorTab) {
+    if (next === activeTab && !hasSidePanel) return;
     concealSecrets();
-    if (advanced) {
-      setAdvanced(false);
-      fieldsRef.current?.scrollTo({ top: 0 });
-    } else {
-      showFields('routing');
-    }
+    if (hasSidePanel) closePanel();
+    setProviderPicker(false);
+    setActiveTab(next);
+    if (fieldsRef.current) fieldsRef.current.scrollTop = 0;
   }
 
-  const submitForm = form.handleSubmit(onSubmit, (errors) => {
+  function saveEditor(destination?: EditorDestination) {
+    if (showDirectory || providerPicker || busy) return;
+    if (newModel.trim() && !supportedModels.includes(newModel.trim())) {
+      reportIssue('models', 'channel-model-entry', t('channels.editor.modelInputPending'));
+      return;
+    }
+    if (pendingModels) {
+      selectTab('connect');
+      setShowFetchedModelsPanel(true);
+      toast.error(t('channels.messages.modelsNotConfirmed'));
+      return;
+    }
+    if (authMode === 'auth-json' && codexAuthJSONText.trim()) {
+      reportIssue('connection', 'channel-auth-json', t('channels.editor.confirmImport'));
+      return;
+    }
+    void submitForm(destination)();
+  }
+
+  const submitForm = (destination?: EditorDestination) => form.handleSubmit(values => onSubmit(values, destination), (errors) => {
     setIssue(null);
     if (errors.name) form.setError('name', { type: 'required', message: t('channels.editor.nameRequired') });
     if (errors.baseURL) {
@@ -3246,33 +3335,16 @@ function ChannelEditor({
           </DialogHeader>
 
           {showDirectory && <div className='wivre-provider-start' data-testid='channel-provider-directory'>{directory}</div>}
+          {!showDirectory && !hasSidePanel && <EditorTabs value={activeTab} onChange={selectTab} />}
           <div className='wivre-editor-layout' hidden={showDirectory}>
             <Form {...form}>
               <form
                 id='channel-form'
                 noValidate
                 className='wivre-editor-form'
-                onSubmit={(event) => {
-                  if (showDirectory || providerPicker || isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || syncChannelModels.isPending) {
-                    event.preventDefault();
-                    return;
-                  }
-                  if (newModel.trim() && !supportedModels.includes(newModel.trim())) {
-                    event.preventDefault();
-                    reportIssue('models', 'channel-model-entry', t('channels.editor.modelInputPending'));
-                    return;
-                  }
-                  if (pendingModels) {
-                    event.preventDefault();
-                    toast.error(t('channels.messages.modelsNotConfirmed'));
-                    return;
-                  }
-                  if (authMode === 'auth-json' && codexAuthJSONText.trim()) {
-                    event.preventDefault();
-                    reportIssue('connection', 'channel-auth-json', t('channels.editor.confirmImport'));
-                    return;
-                  }
-                  void submitForm(event);
+                onSubmit={event => {
+                  event.preventDefault();
+                  saveEditor();
                 }}
                 onInput={(event) => {
                   if (issue && event.target instanceof HTMLElement && event.target.id === issue.target) setIssue(null);
@@ -3282,7 +3354,7 @@ function ChannelEditor({
                   <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
 
                   <div ref={fieldsRef} className='wivre-editor-fields'>
-                    <div className='wivre-editor-main'>
+                    <EditorPage name='connect' active={activeTab}>
                     <div id='channel-panel-connection'>
                       <ChannelEditorSection
                         name='connection'
@@ -3446,7 +3518,7 @@ function ChannelEditor({
                                   <FormLabel {...(isRealtimeProtocol(selectedApiFormat) ? { htmlFor: 'channel-realtime-url' } : {})}>
                                     {t('channels.dialogs.fields.baseURL.label')}
                                   </FormLabel>
-                                  {isEdit && onOpenEndpoints && activeChannelType !== 'xai_subscription' && channelPermissions.canWrite && (
+                                  {onOpenSettings && activeChannelType !== 'xai_subscription' && channelPermissions.canWrite && (
                                     <button type='button' className='wivre-editor-endpoints wivre-editor-disclosure'
                                       data-testid='channel-open-endpoints' onClick={() => leaveEditor('endpoints')}>
                                       {t('channels.endpoints.title')} <ChevronRight aria-hidden />
@@ -3512,51 +3584,140 @@ function ChannelEditor({
                             <p id='native-image-history-help' className='text-xs break-words text-muted-foreground'>{t('channels.editor.wsImages')}</p>
                           </div>
                         )}
-                        {selectedProvider === 'codex' && (
-                          <div className='min-w-0'>
+                        {showTransport && (
+                          <div className='min-w-0 wivre-editor-transport'>
                             <div className='grid gap-2 text-sm font-medium'>
-                              <label htmlFor='codex-transport'>{getApiFormatLabel(OPENAI_RESPONSES)}</label>
-                              <Select
-                                value={!codexResponsesWebSocket ? 'http' : codexPreferred ? 'prefer' : 'available'}
-                                onValueChange={(value) => {
-                                  setCodexResponsesWebSocket(value !== 'http');
-                                  setPreferResponsesWebSocket(value === 'prefer');
-                                }}
-                              >
-                                <SelectTrigger id='codex-transport' data-testid='codex-transport' aria-label={t('channels.dialogs.transport')}>
+                              <label htmlFor='channel-transport'>{getApiFormatLabel(OPENAI_RESPONSES)}</label>
+                              <Select value={socketMode} onValueChange={value => {
+                                if (value !== 'http' && value !== 'available' && value !== 'prefer') return;
+                                setSocketChoice({ type: activeChannelType, value });
+                                if (issue?.target === 'channel-transport') setIssue(null);
+                              }}>
+                                <SelectTrigger {...inputProps('channel-transport')}
+                                  data-testid={isCodexType ? 'codex-transport' : 'responses-transport'} aria-label={t('channels.dialogs.transport')}>
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                  <SelectItem value='http' data-transport='http'>{t('wivre.httpOnly')}</SelectItem>
+                                  {onlySocket && <SelectItem value='socket' disabled>WebSocket</SelectItem>}
+                                  <SelectItem value='http' disabled={lockedSockets > 0} data-transport='http'>{t('wivre.httpOnly')}</SelectItem>
                                   <SelectItem value='available' data-transport='available'>{t('channels.editor.httpFirst')}</SelectItem>
-                                  <SelectItem value='prefer' data-transport='prefer'>{t('channels.editor.wsFirst')}</SelectItem>
+                                  <SelectItem value='prefer' data-transport='prefer' disabled={capabilities.allPinned}>{t('channels.editor.wsFirst')}</SelectItem>
                                 </SelectContent>
                               </Select>
                             </div>
-                            {codexResponsesWebSocket && codexPreferred && (
+                            {fieldError('channel-transport')}
+                            {capabilities.allPinned ? (
+                              <p className='mt-1.5 text-xs text-muted-foreground'>{t('channels.editor.transportPinned')}</p>
+                            ) : socketMode === 'prefer' && (
                               <p className='mt-1.5 text-xs text-muted-foreground'>{t('channels.editor.wsImages')}</p>
                             )}
-                            {codexResponsesWebSocketURL && (
+                            {lockedSockets > 0 && <p className='mt-1.5 text-xs text-muted-foreground'>
+                              {t('channels.endpoints.removeEndpointBlockedDescription', { count: lockedSockets, apiFormat: OPENAI_RESPONSES_WEBSOCKET })}
+                            </p>}
+                            {socketURL && (
                               <details className='wivre-disclosure text-muted-foreground text-xs'>
                                 <summary className='cursor-pointer py-3'>{t('channels.editor.webSocketURL')}</summary>
-                                <code className='break-all' data-testid='codex-responses-websocket-url'>{codexResponsesWebSocketURL}</code>
+                                <code className='break-all' data-testid='codex-responses-websocket-url'>{socketURL}</code>
                               </details>
                             )}
-                            {codexResponsesWebSocket &&
-                              (initialCodexResponses.webSocketOnly || hasCodexResponsesWebSocketOverrideReplacement(initialRow)) && (
-                                <p
-                                  className='text-xs text-amber-600 dark:text-amber-400'
-                                  data-testid='codex-responses-websocket-upgrade-note'
-                                >
-                                  {t(
-                                    initialCodexResponses.webSocketOnly
-                                      ? 'channels.dialogs.fields.apiFormat.codexWebSocket.legacyUpgrade'
-                                      : 'channels.dialogs.fields.apiFormat.codexWebSocket.overrideReplacement'
-                                  )}
-                                </p>
-                              )}
                           </div>
                         )}
+                          <div className='wivre-editor-pair wivre-editor-proxy' data-custom={proxyType === ProxyType.URL}>
+                            <FormItem>
+                              <FormLabel htmlFor='channel-proxy-mode'>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
+                              <Select value={proxyType} onValueChange={(value) => setProxyType(value as ProxyType)}>
+                                <FormControl>
+                                  <SelectTrigger id='channel-proxy-mode' data-testid='channel-proxy-mode'>
+                                    <SelectValue placeholder={t('channels.dialogs.proxy.fields.type.placeholder')} />
+                                  </SelectTrigger>
+                                </FormControl>
+                                <SelectContent>
+                                  <SelectItem value={ProxyType.DISABLED}>{t('channels.dialogs.proxy.types.disabled')}</SelectItem>
+                                  <SelectItem value={ProxyType.ENVIRONMENT}>{t('channels.dialogs.proxy.types.environment')}</SelectItem>
+                                  <SelectItem value={ProxyType.URL}>{t('channels.dialogs.proxy.types.url')}</SelectItem>
+                                </SelectContent>
+                              </Select>
+                            </FormItem>
+                            {proxyType === ProxyType.URL && proxyPresets.length > 0 && (
+                              <FormItem>
+                                <FormLabel className='text-sm'>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
+                                <Select onValueChange={handleProxyPresetSelect}>
+                                  <FormControl>
+                                    <SelectTrigger>
+                                      <SelectValue placeholder={t('channels.dialogs.proxy.presets.placeholder')} />
+                                    </SelectTrigger>
+                                  </FormControl>
+                                  <SelectContent>
+                                    {proxyPresets.map((preset) => (
+                                      <SelectItem key={preset.url} value={preset.url}>
+                                        {preset.name || preset.url}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </FormItem>
+                            )}
+                            {proxyType === ProxyType.URL && (
+                              <>
+                                <FormItem className='col-span-full'>
+                                  <FormLabel htmlFor='channel-proxy-url'>{t('channels.dialogs.proxy.fields.url.label')}</FormLabel>
+                                  <Input
+                                    {...inputProps('channel-proxy-url')}
+                                data-testid='channel-proxy-url'
+                                    type='url'
+                                    autoComplete='off'
+                                    placeholder={t('channels.dialogs.proxy.fields.url.placeholder')}
+                                    value={proxyUrl}
+                                    onChange={(event) => setProxyUrl(event.target.value)}
+                                  />
+                                  {fieldError('channel-proxy-url')}
+                                </FormItem>
+                                <FormItem>
+                                  <FormLabel htmlFor='channel-proxy-username'>{t('channels.dialogs.proxy.fields.username.label')}</FormLabel>
+                                  <Input
+                                    id='channel-proxy-username'
+                                    autoComplete='off'
+                                    placeholder={t('channels.dialogs.proxy.fields.username.placeholder')}
+                                    value={proxyUsername}
+                                    onChange={(event) => setProxyUsername(event.target.value)}
+                                  />
+                                </FormItem>
+                                <FormItem>
+                                  <FormLabel htmlFor='channel-proxy-password'>{t('channels.dialogs.proxy.fields.password.label')}</FormLabel>
+                                  <Input
+                                    id='channel-proxy-password'
+                                    type='password'
+                                    autoComplete='off'
+                                    data-bwignore='true'
+                                    data-1p-ignore='true'
+                                    data-lpignore='true'
+                                    data-form-type='other'
+                                    placeholder={t('channels.dialogs.proxy.fields.password.placeholder')}
+                                    value={proxyPassword}
+                                    onChange={(event) => setProxyPassword(event.target.value)}
+                                  />
+                                </FormItem>
+                              </>
+                            )}
+                          </div>
+                          {proxyType === ProxyType.URL && (
+                            <label className='flex items-center gap-2'>
+                              <Checkbox checked={disableConnectionReuse} onCheckedChange={(checked) => setDisableConnectionReuse(checked === true)} />
+                              {t('channels.dialogs.proxy.fields.disableConnectionReuse.label')}
+                            </label>
+                          )}
+                          {proxyType === ProxyType.URL && (
+                          <p className='text-muted-foreground' data-testid='channel-proxy-help'>
+                            {t(proxyRequiresKey ? 'channels.editor.proxyRequiresKey' : 'channels.editor.proxyPreview')}
+                          </p>
+                        )}
+                        {currentRow && proxyType === ProxyType.URL && (
+                            <Button type='button' variant='outline' size='sm' data-testid='channel-test-proxy'
+                              disabled={testChannel.isPending || !proxyUrl.trim() || proxyExposesSavedKey || changedDestination}
+                              onClick={() => testChannel.mutate({ channelID: currentRow.id, modelID: currentRow.defaultTestModel, proxy: proxyDraft })}>
+                              <Play aria-hidden />{t(testChannel.isPending ? 'channels.dialogs.proxy.testing' : 'channels.editor.testSavedProxy')}
+                            </Button>
+                          )}
                       </ChannelEditorSection>
 
                       <ChannelEditorSection
@@ -4280,7 +4441,7 @@ function ChannelEditor({
                         <p id='channel-model-help' className={supportedModels.length ? 'sr-only' : 'text-muted-foreground'}>
                           {t('channels.editor.modelEntry')}
                         </p>
-                        {newModel.trim() && fieldError('channel-model-entry')}
+                        {fieldError('channel-model-entry')}
                         {supportedModels.length === 0 ? (
                           <p className='sr-only' role='status'>{t('channels.dialogs.fields.supportedModels.required')}</p>
                         ) : (
@@ -4499,8 +4660,9 @@ function ChannelEditor({
                       </ChannelEditorSection>
                     </div>
 
-                    </div>
-                    <div id='channel-advanced-fields' className='wivre-editor-advanced' hidden={!advanced}>
+                    </EditorPage>
+
+                    <EditorPage name='routing' active={activeTab}>
                     <div id='channel-panel-routing'>
                       <ChannelEditorSection name='routing' title={t('channels.editor.routingRules')}>
                         <div className='wivre-editor-pair'>
@@ -4570,140 +4732,154 @@ function ChannelEditor({
                           />
                         </div>
                         <div className='wivre-editor-policies' data-testid='codex-policy-settings'>
-                          {isCodexType && (
-                            <>
-                              <FormField
-                                control={form.control}
-                                name='policies.remoteCompaction'
-                                render={({ field }) => (
-                                  <FormItem className='min-w-0'>
-                                    <PolicyFieldHeader
-                                      label={t('channels.dialogs.fields.remoteCompactionPolicy.label')}
-                                      description={t('channels.dialogs.fields.remoteCompactionPolicy.description')}
-                                      testId='remote-compaction-policy-tip'
-                                    />
-                                    <FormControl>
-                                      <CompactPolicyMenu
-                                        value={field.value ?? 'auto'}
-                                        onValueChange={field.onChange}
-                                        options={REMOTE_COMPACTION_POLICY_OPTIONS}
-                                        translationPrefix='channels.dialogs.fields.remoteCompactionPolicy.options'
-                                        testId='remote-compaction-policy'
-                                      />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={form.control}
-                                name='policies.webSearch'
-                                render={({ field }) => (
-                                  <FormItem className='min-w-0'>
-                                    <PolicyFieldHeader
-                                      label={t('channels.dialogs.fields.webSearchPolicy.label')}
-                                      description={t('channels.dialogs.fields.webSearchPolicy.description')}
-                                      testId='web-search-policy-tip'
-                                    />
-                                    <FormControl>
-                                      <CompactPolicyMenu
-                                        value={field.value === 'other_channels' || field.value === 'mcp_only' ? field.value : 'native'}
-                                        onValueChange={(value) => {
-                                          field.onChange(value);
-                                          if (value === 'other_channels') setCodexSearchOnly(false);
-                                        }}
-                                        options={WEB_SEARCH_POLICY_OPTIONS}
-                                        translationPrefix='channels.dialogs.fields.webSearchPolicy.options'
-                                        testId='web-search-policy'
-                                      />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={form.control}
-                                name='policies.imageGeneration'
-                                render={({ field }) => (
-                                  <FormItem className='min-w-0'>
-                                    <PolicyFieldHeader label={t('channels.dialogs.fields.imageGenerationPolicy.label')} description={t('channels.dialogs.fields.imageGenerationPolicy.description')} testId='image-generation-policy-tip' />
-                                    <FormControl>
-                                      <CompactPolicyMenu value={field.value ?? 'native'} onValueChange={(value) => {
-                                        field.onChange(value);
-                                        if (value === 'other_channels') setCodexImageOnly(false);
-                                      }} options={[{ value: 'native' }, { value: 'other_channels' }]} translationPrefix='channels.dialogs.fields.imageGenerationPolicy.options' testId='image-generation-policy' />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              <FormField
-                                control={form.control}
-                                name='policies.codexSpeed'
-                                render={({ field }) => (
-                                  <FormItem className='min-w-0'>
-                                    <PolicyFieldHeader label={t('channels.dialogs.fields.codexSpeedPolicy.label')} description={t('channels.dialogs.fields.codexSpeedPolicy.description')} testId='codex-speed-policy-tip' />
-                                    <FormControl>
-                                      <CompactPolicyMenu value={field.value ?? 'auto'} onValueChange={field.onChange} options={[{ value: 'auto' }, { value: 'standard' }, { value: 'fast' }, { value: 'ultrafast' }]} translationPrefix='channels.dialogs.fields.codexSpeedPolicy.options' testId='codex-speed-policy' />
-                                    </FormControl>
-                                    <FormMessage />
-                                  </FormItem>
-                                )}
-                              />
-                              {authMode !== 'third-party' && (
-                                <FormField
-                                  control={form.control}
-                                  name='policies.codexIdentity'
-                                  render={({ field }) => (
-                                    <FormItem className='min-w-0'>
-                                      <PolicyFieldHeader
-                                        label={t('channels.dialogs.fields.codexIdentityPolicy.label')}
-                                        description={t('channels.dialogs.fields.codexIdentityPolicy.description')}
-                                        testId='codex-identity-policy-tip'
-                                      />
-                                      <FormControl>
-                                        <CompactPolicyMenu
-                                          value={field.value ?? 'off'}
-                                          onValueChange={field.onChange}
-                                          options={CODEX_IDENTITY_POLICY_OPTIONS}
-                                          translationPrefix='channels.dialogs.fields.codexIdentityPolicy.options'
-                                          testId='codex-identity-policy'
-                                        />
-                                      </FormControl>
-                                      <FormMessage />
-                                    </FormItem>
-                                  )}
-                                />
-                              )}
-                            </>
-                          )}
-                          <FormField
-                            control={form.control}
-                            name='policies.codexMemory'
-                            render={({ field }) => (
-                              <FormItem className='min-w-0' data-testid='codex-memory-policy-setting'>
-                                <PolicyFieldHeader
-                                  label={t('channels.dialogs.fields.codexMemoryPolicy.label')}
-                                  description={t('channels.dialogs.fields.codexMemoryPolicy.description')}
-                                  testId='codex-memory-policy-tip'
-                                />
-                                <FormControl>
-                                  <CompactPolicyMenu
-                                    value={field.value ?? 'normal'}
-                                    onValueChange={(value) => {
-                                      field.onChange(value);
-                                    }}
-                                    options={[{ value: 'normal' }, { value: 'exclude' }, { value: 'only' }]}
-                                    translationPrefix='channels.dialogs.fields.codexMemoryPolicy.options'
-                                    testId='codex-memory-policy'
+                          {capabilities.remoteCompaction && (
+                            <FormField
+                              control={form.control}
+                              name='policies.remoteCompaction'
+                              render={({ field }) => (
+                                <FormItem className='min-w-0'>
+                                  <PolicyFieldHeader
+                                    label={t('channels.dialogs.fields.remoteCompactionPolicy.label')}
+                                    description={t('channels.dialogs.fields.remoteCompactionPolicy.description')}
+                                    testId='remote-compaction-policy-tip'
                                   />
-                                </FormControl>
-                                <FormMessage />
-                              </FormItem>
-                            )}
-                          />
+                                  <FormControl>
+                                    <CompactPolicyMenu
+                                      value={field.value ?? 'auto'}
+                                      onValueChange={field.onChange}
+                                      options={REMOTE_COMPACTION_POLICY_OPTIONS}
+                                      translationPrefix='channels.dialogs.fields.remoteCompactionPolicy.options'
+                                      testId='remote-compaction-policy'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          {capabilities.search && (
+                            <FormField
+                              control={form.control}
+                              name='policies.webSearch'
+                              render={({ field }) => (
+                                <FormItem className='min-w-0'>
+                                  <PolicyFieldHeader
+                                    label={t('channels.dialogs.fields.webSearchPolicy.label')}
+                                    description={t(isCodexType ? 'channels.dialogs.fields.webSearchPolicy.description' : 'channels.editor.searchRouting')}
+                                    testId='web-search-policy-tip'
+                                  />
+                                  <FormControl>
+                                    <CompactPolicyMenu
+                                      value={field.value === 'other_channels' || (isCodexType && field.value === 'mcp_only') ? field.value : 'native'}
+                                      onValueChange={(value) => {
+                                        field.onChange(value);
+                                        if (value === 'other_channels') setCodexSearchOnly(false);
+                                      }}
+                                      options={isCodexType ? WEB_SEARCH_POLICY_OPTIONS : WEB_SEARCH_POLICY_OPTIONS.filter(entry => entry.value !== 'mcp_only')}
+                                      translationPrefix='channels.dialogs.fields.webSearchPolicy.options'
+                                      testId='web-search-policy'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          {capabilities.images && (
+                            <FormField
+                              control={form.control}
+                              name='policies.imageGeneration'
+                              render={({ field }) => (
+                                <FormItem className='min-w-0'>
+                                  <PolicyFieldHeader label={t('channels.dialogs.fields.imageGenerationPolicy.label')} description={t('channels.dialogs.fields.imageGenerationPolicy.description')} testId='image-generation-policy-tip' />
+                                  <FormControl>
+                                    <CompactPolicyMenu value={field.value ?? 'native'} onValueChange={(value) => {
+                                      field.onChange(value);
+                                      if (value === 'other_channels') setCodexImageOnly(false);
+                                    }} options={[{ value: 'native' }, { value: 'other_channels' }]} translationPrefix='channels.dialogs.fields.imageGenerationPolicy.options' testId='image-generation-policy' />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          {(capabilities.speedAliases || capabilities.speedTier) && (
+                            <FormField
+                              control={form.control}
+                              name='policies.codexSpeed'
+                              render={({ field }) => (
+                                <FormItem className='min-w-0'>
+                                  <PolicyFieldHeader label={t('channels.dialogs.fields.codexSpeedPolicy.label')} description={t(capabilities.speedTier ? 'channels.editor.tierRouting' : 'channels.dialogs.fields.codexSpeedPolicy.description')} testId='codex-speed-policy-tip' />
+                                  <FormControl>
+                                    <CompactPolicyMenu
+                                      value={capabilities.speedTier && field.value === 'ultrafast' ? 'fast' : field.value ?? 'auto'}
+                                      onValueChange={field.onChange}
+                                      options={capabilities.speedAliases
+                                        ? [{ value: 'auto' }, { value: 'standard' }, { value: 'fast' }, { value: 'ultrafast' }]
+                                        : [{ value: 'auto' }, { value: 'standard' }, { value: 'fast' }]}
+                                      translationPrefix='channels.dialogs.fields.codexSpeedPolicy.options'
+                                      testId='codex-speed-policy'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          {capabilities.identity && (
+                            <FormField
+                              control={form.control}
+                              name='policies.codexIdentity'
+                              render={({ field }) => (
+                                <FormItem className='min-w-0'>
+                                  <PolicyFieldHeader
+                                    label={t('channels.dialogs.fields.codexIdentityPolicy.label')}
+                                    description={t('channels.dialogs.fields.codexIdentityPolicy.description')}
+                                    testId='codex-identity-policy-tip'
+                                  />
+                                  <FormControl>
+                                    <CompactPolicyMenu
+                                      value={field.value ?? 'off'}
+                                      onValueChange={field.onChange}
+                                      options={CODEX_IDENTITY_POLICY_OPTIONS}
+                                      translationPrefix='channels.dialogs.fields.codexIdentityPolicy.options'
+                                      testId='codex-identity-policy'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
+                          {capabilities.memory && (
+                            <FormField
+                              control={form.control}
+                              name='policies.codexMemory'
+                              render={({ field }) => (
+                                <FormItem className='min-w-0' data-testid='codex-memory-policy-setting'>
+                                  <PolicyFieldHeader
+                                    label={t('channels.dialogs.fields.codexMemoryPolicy.label')}
+                                    description={t('channels.dialogs.fields.codexMemoryPolicy.description')}
+                                    testId='codex-memory-policy-tip'
+                                  />
+                                  <FormControl>
+                                    <CompactPolicyMenu
+                                      value={field.value ?? 'normal'}
+                                      onValueChange={(value) => {
+                                        field.onChange(value);
+                                      }}
+                                      options={[{ value: 'normal' }, { value: 'exclude' }, { value: 'only' }]}
+                                      translationPrefix='channels.dialogs.fields.codexMemoryPolicy.options'
+                                      testId='codex-memory-policy'
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          )}
                         </div>
-                        {isCodexType && (
+                        {capabilities.dedicatedTools && (
                           <CodexToolSettings
                             searchOnly={codexSearchOnly}
                             imageOnly={codexImageOnly}
@@ -4729,7 +4905,10 @@ function ChannelEditor({
                           />
                         )}
                       </ChannelEditorSection>
-
+                      <EditorAffinity canRead={canReadSystemSettings} mode={globalRetryPolicy?.traceStickyMode}
+                        loading={loadingPolicy} failed={policyError} onRouting={() => setSystemRouting(true)} />
+                    </div>
+                    <div id='channel-panel-quota'>
                       <ChannelEditorSection name='quota' title={t('channels.editor.providerQuota')}>
                         <FormItem className='min-w-0'>
                           <FormLabel htmlFor='channel-quota-routing'>
@@ -4892,8 +5071,25 @@ function ChannelEditor({
                           </div>
                         ) : null}
                       </ChannelEditorSection>
+                      <div id='channel-panel-limits'>
+                        <EditorLimits draft={limits} onChange={setLimits} />
+                      </div>
                     </div>
+                    </EditorPage>
 
+                    <EditorPage name='models' active={activeTab}>
+                      <div id='channel-panel-aliases'>
+                        <EditorAliases models={supportedModels} draft={extras} onChange={setExtras} dialogContent={dialogContent} />
+                        {onOpenSettings && <EditorLinks destinations={['price']} onOpen={leaveEditor} />}
+                      </div>
+                      <div id='channel-panel-transforms'>
+                        <EditorTransforms draft={extras} onChange={setExtras} dialogContent={dialogContent}
+                          defaultMaxImages={!isEdit && (activeChannelType === 'mistral_vibe' || activeChannelType === 'mistral_studio') ? 20 : undefined} />
+                        {onOpenSettings && <EditorLinks destinations={['overrides']} onOpen={leaveEditor} />}
+                      </div>
+                    </EditorPage>
+
+                    <EditorPage name='transport' active={activeTab}>
                     <div id='channel-panel-runtime'>
                       <ChannelEditorSection name='runtime' title={t('channels.dialogs.httpTransport.label')}>
                         <div className='wivre-editor-pair'>
@@ -4937,96 +5133,6 @@ function ChannelEditor({
                           </div>
                         </div>
                         <p className='text-muted-foreground'>{t('channels.dialogs.httpTransport.description')}</p>
-                          <div className='wivre-editor-pair'>
-                            <FormItem>
-                              <FormLabel>{t('channels.dialogs.proxy.fields.type.label')}</FormLabel>
-                              <Select value={proxyType} onValueChange={(value) => setProxyType(value as ProxyType)}>
-                                <FormControl>
-                                  <SelectTrigger>
-                                    <SelectValue placeholder={t('channels.dialogs.proxy.fields.type.placeholder')} />
-                                  </SelectTrigger>
-                                </FormControl>
-                                <SelectContent>
-                                  <SelectItem value={ProxyType.DISABLED}>{t('channels.dialogs.proxy.types.disabled')}</SelectItem>
-                                  <SelectItem value={ProxyType.ENVIRONMENT}>{t('channels.dialogs.proxy.types.environment')}</SelectItem>
-                                  <SelectItem value={ProxyType.URL}>{t('channels.dialogs.proxy.types.url')}</SelectItem>
-                                </SelectContent>
-                              </Select>
-                            </FormItem>
-                            {proxyType === ProxyType.URL && proxyPresets.length > 0 && (
-                              <FormItem>
-                                <FormLabel className='text-sm'>{t('channels.dialogs.proxy.presets.label')}</FormLabel>
-                                <Select onValueChange={handleProxyPresetSelect}>
-                                  <FormControl>
-                                    <SelectTrigger>
-                                      <SelectValue placeholder={t('channels.dialogs.proxy.presets.placeholder')} />
-                                    </SelectTrigger>
-                                  </FormControl>
-                                  <SelectContent>
-                                    {proxyPresets.map((preset) => (
-                                      <SelectItem key={preset.url} value={preset.url}>
-                                        {preset.name || preset.url}
-                                      </SelectItem>
-                                    ))}
-                                  </SelectContent>
-                                </Select>
-                              </FormItem>
-                            )}
-                            {proxyType === ProxyType.URL && (
-                              <>
-                                <FormItem className='col-span-full'>
-                                  <FormLabel htmlFor='channel-proxy-url'>{t('channels.dialogs.proxy.fields.url.label')}</FormLabel>
-                                  <Input
-                                    {...inputProps('channel-proxy-url')}
-                                    type='url'
-                                    autoComplete='off'
-                                    placeholder={t('channels.dialogs.proxy.fields.url.placeholder')}
-                                    value={proxyUrl}
-                                    onChange={(event) => setProxyUrl(event.target.value)}
-                                  />
-                                  {fieldError('channel-proxy-url')}
-                                </FormItem>
-                                <FormItem>
-                                  <FormLabel htmlFor='channel-proxy-username'>{t('channels.dialogs.proxy.fields.username.label')}</FormLabel>
-                                  <Input
-                                    id='channel-proxy-username'
-                                    autoComplete='off'
-                                    placeholder={t('channels.dialogs.proxy.fields.username.placeholder')}
-                                    value={proxyUsername}
-                                    onChange={(event) => setProxyUsername(event.target.value)}
-                                  />
-                                </FormItem>
-                                <FormItem>
-                                  <FormLabel htmlFor='channel-proxy-password'>{t('channels.dialogs.proxy.fields.password.label')}</FormLabel>
-                                  <Input
-                                    id='channel-proxy-password'
-                                    type='password'
-                                    autoComplete='off'
-                                    data-bwignore='true'
-                                    data-1p-ignore='true'
-                                    data-lpignore='true'
-                                    data-form-type='other'
-                                    placeholder={t('channels.dialogs.proxy.fields.password.placeholder')}
-                                    value={proxyPassword}
-                                    onChange={(event) => setProxyPassword(event.target.value)}
-                                  />
-                                </FormItem>
-                              </>
-                            )}
-                          </div>
-                          {proxyType === ProxyType.URL && (
-                            <label className='flex items-center gap-2'>
-                              <Checkbox checked={disableConnectionReuse} onCheckedChange={(checked) => setDisableConnectionReuse(checked === true)} />
-                              {t('channels.dialogs.proxy.fields.disableConnectionReuse.label')}
-                            </label>
-                          )}
-                          {currentRow && (
-                            <Button type='button' variant='outline' size='sm' data-testid='channel-test-proxy'
-                              disabled={testChannel.isPending || (proxyType === ProxyType.URL && !proxyUrl.trim())}
-                              onClick={() => testChannel.mutate({ channelID: currentRow.id, modelID: currentRow.defaultTestModel, proxy: proxyDraft })}>
-                              <Play aria-hidden />{t(testChannel.isPending ? 'channels.dialogs.proxy.testing' : 'channels.editor.testSavedProxy')}
-                            </Button>
-                          )}
                       </ChannelEditorSection>
 
                       <ChannelEditorSection name='forwarding' title={t('channels.editor.forwarding')}>
@@ -5323,8 +5429,18 @@ function ChannelEditor({
                           {fieldError('channel-retry-patterns')}
                         </FormItem>
                       </ChannelEditorSection>
+                      {onOpenSettings && <EditorLinks destinations={['availability']} onOpen={leaveEditor} />}
                     </div>
-                    </div>
+                    </EditorPage>
+
+                    <EditorPage name='checks' active={activeTab}>
+                      {activeTab === 'checks' && (
+                        <EditorChecks channel={currentRow} changed={hasUpstreamChanges || pendingInput} saving={busy}
+                          onConnect={() => selectTab('connect')} onOpen={leaveEditor} onSave={() => saveEditor('checks')}
+                          limit={Number(limits.values.maxConcurrent) || null}
+                          onFill={value => setLimits(previous => withMaxConcurrent(previous, value))} />
+                      )}
+                    </EditorPage>
                   </div>
                 </div>
               </form>
@@ -5620,13 +5736,13 @@ function ChannelEditor({
                   />
                 </div>
 
-                {isEdit && onOpenModelMapping && channelPermissions.canWrite && (
+                {channelPermissions.canWrite && (
                   <Button
                     type='button'
                     variant='outline'
                     size='sm'
                     className='mb-3 shrink-0'
-                    onClick={() => leaveEditor('mapping')}
+                    onClick={() => showFields('aliases', true)}
                   >
                     {t('channels.modelPreview.openSettings')}
                   </Button>
@@ -5687,18 +5803,9 @@ function ChannelEditor({
           </div>
 
           {!showDirectory && <DialogFooter layout='inline' pinned>
-            {!hasSidePanel && (
-              <button type='button' className='wivre-editor-disclosure wivre-advanced-toggle'
-                data-testid='channel-advanced-toggle' aria-controls='channel-advanced-fields'
-                aria-expanded={advanced} onClick={toggleAdvanced}>
-                <ChevronDown aria-hidden />
-                {t('channels.editor.advanced')}
-                <span>{t('channels.editor.advancedTopics')}</span>
-              </button>
-            )}
-            {hasSidePanel && (
-              <span className='wivre-editor-count' role='status'>{t('channels.editor.modelCount', { count: supportedModels.length })}</span>
-            )}
+              <span className='wivre-editor-count' role='status'>
+                {t('channels.editor.modelCount', { count: supportedModels.length })}
+              </span>
             <Button type='button' variant='outline' onClick={() => leaveEditor('close')} disabled={isSubmitting}>
               {t('common.buttons.cancel')}
             </Button>
@@ -5711,16 +5818,25 @@ function ChannelEditor({
           </DialogFooter>}
         </DialogContent>
       </Dialog>
-      <ConfirmDialog
-        open={!!leaveFor}
-        onOpenChange={(next) => { if (!next) setLeaveFor(null); }}
-        title={t('channels.editor.discardTitle')}
-        desc={t('channels.editor.discardDetail')}
-        cancelBtnText={t('common.buttons.cancel')}
-        confirmText={t('channels.editor.discard')}
-        destructive
-        handleConfirm={() => { if (leaveFor) finishEditing(leaveFor); }}
-      />
+        {systemRouting && canReadSystemSettings && (
+          <ChannelsRoutingDialog readOnly={!hasSystemScope('write_settings')}
+            onClose={() => setSystemRouting(false)}
+            restoreFocus={() => fieldsRef.current?.querySelector<HTMLElement>('[data-testid=editor-affinity-routing]')?.focus()} />
+        )}
+        <ConfirmDialog
+          open={!!leaveFor}
+          onOpenChange={next => { if (!next) setLeaveFor(null); }}
+          title={t(leaveFor === 'close' ? 'channels.editor.discardTitle' : 'channels.editor.continueTitle')}
+          desc={t(leaveFor === 'close' ? 'channels.editor.discardDetail' : currentRow ? 'channels.editor.continueEdit' : 'channels.editor.continueNew')}
+          cancelBtnText={t('common.buttons.cancel')}
+          confirmText={t(leaveFor === 'close' ? 'channels.editor.discard' : 'channels.editor.saveContinue')}
+          destructive={leaveFor === 'close'}
+          handleConfirm={() => {
+            setLeaveFor(null);
+            if (leaveFor === 'close') onOpenChange(false);
+            else if (leaveFor) saveEditor(leaveFor);
+          }}
+        />
       <ConfirmDialog
         open={!!pendingProvider}
         onOpenChange={(next) => { if (!next) setPendingProvider(undefined); }}
@@ -5748,7 +5864,7 @@ function ChannelEditor({
         destructive
         handleConfirm={() => {
           setConfirmReplacement(false);
-          void submitForm();
+            void submitForm(replacementDestination)();
         }}
       />
       <ConfirmDialog

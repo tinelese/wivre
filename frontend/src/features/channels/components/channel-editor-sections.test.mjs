@@ -44,24 +44,39 @@ test('channel field errors open the task that owns the field', () => {
   for (const field of ['supportedModels', 'manualModels', 'autoSyncSupportedModels', 'autoSyncModelPattern', 'defaultTestModel']) {
     assert.equal(editorPageForError(field), 'models');
   }
-  for (const field of ['policies', 'settings.providerQuota']) assert.equal(editorPageForError(field), 'routing');
+  assert.equal(editorPageForError('policies'), 'routing');
+  assert.equal(editorPageForError('settings.providerQuota'), 'quota');
   assert.match(dialog, /showFields\(page, true, target\)/);
   assert.match(dialog, /reportIssue\('reliability', 'channel-retry-count'/);
   assert.match(dialog, /inputProps\('channel-retry-count'\)/);
 });
 
-test('one form shows connection and models together, with shared advanced settings and a persistent footer', () => {
+test('one form pairs connection with models and gives every task a keyboard-accessible page with persistent actions', () => {
   assert.deepEqual(ast.parseDiagnostics.map((diagnostic) => diagnostic.messageText), []);
   assert.doesNotMatch(dialog, /channel-jump-|ChannelEditorNavigation|add-selected-models-button/);
-  assert.match(dialog, /id='channel-advanced-fields'[^>]*hidden=\{!advanced\}/);
-  assert.match(dialog, /data-testid='channel-advanced-toggle'[^>]*aria-controls='channel-advanced-fields'/);
+  const navigation = read('./channel-editor-tabs.tsx');
+  assert.doesNotMatch(dialog, /channel-advanced-fields|channel-advanced-toggle/);
+  assert.match(dialog, /<EditorTabs value=\{activeTab\} onChange=\{selectTab\}/);
+  assert.match(navigation, /role='tablist'/);
+  assert.match(navigation, /role='tab'/);
+  assert.match(navigation, /role='tabpanel'/);
+  assert.match(navigation, /hidden=\{name !== active\}/);
+  for (const key of ['ArrowRight', 'ArrowLeft', 'Home', 'End']) assert.ok(navigation.includes("case '" + key + "'"));
+  assert.deepEqual([...dialog.matchAll(/<EditorPage name='([^']+)'/g)].map(match => match[1]), ['connect','routing','models','transport','checks']);
+  assert.match(dialog, /<EditorChecks channel=\{currentRow\} changed=\{hasUpstreamChanges \|\| pendingInput\}/);
+  assert.match(dialog, /onSave=\{\(\) => saveEditor\('checks'\)\}/);
+  assert.doesNotMatch(dialog, /saveProxyPreset/, 'private proxy credentials must stay scoped to the channel');
   assert.match(dialog, /<DialogFooter layout='inline' pinned>[\s\S]*form='channel-form'[\s\S]*data-testid='channel-submit-button'/);
   assert.doesNotMatch(editorStyles, /data-new=|data-page=|dialog-footer[^{}]*\{[^}]*display: none/);
   const expectedControls = {
-    connection: ['channel-name-input', 'channel-base-url-input', 'channel-api-key-input', 'api-format-select', 'codex-transport', 'channel-key-strategy', 'channel-open-endpoints'],
+    connection: ['channel-name-input', 'channel-base-url-input', 'channel-api-key-input', 'api-format-select', 'codex-transport', 'channel-key-strategy', 'channel-open-endpoints', 'channel-proxy-mode', 'channel-proxy-url', 'channel-test-proxy'],
     models: ['channel-fetch-models', 'channel-add-model', 'default-test-model-select', 'auto-sync-supported-models-checkbox'],
-    routing: ['routing-tier', 'channel-stream-policy-select', 'channel-quota-routing', 'codex-memory-policy'],
-    runtime: ['channel-http-protocol-select', 'channel-http2-shards-select', 'channel-test-proxy'],
+    routing: ['routing-tier', 'channel-stream-policy-select', 'codex-memory-policy', '<EditorAffinity'],
+    quota: ['channel-quota-routing'],
+    limits: ['<EditorLimits'],
+    aliases: ['<EditorAliases'],
+    transforms: ['<EditorTransforms'],
+    runtime: ['channel-http-protocol-select', 'channel-http2-shards-select'],
     reliability: ['response-timeout-mode', 'channel-realtime-timeout', 'channel-realtime-client-events-per-second'],
   };
   const panels = new Map();
@@ -80,13 +95,13 @@ test('one form shows connection and models together, with shared advanced settin
   for (const page of Object.keys(expectedControls)) {
     const panel = panels.get(page);
     assert.ok(panel, page + ' must stay reachable');
-    for (const control of expectedControls[page]) assert.ok(panel.includes("'" + control + "'"), page + ' should contain ' + control);
+    for (const control of expectedControls[page]) assert.ok(panel.includes(control.startsWith('<') ? control : "'" + control + "'"), page + ' should contain ' + control);
   }
 });
 
 test('all locales cover editor actions, messages and navigation', () => {
   const used = new Set([...dialog.matchAll(/'channels\.editor\.(\w+)'/g)].map((match) => match[1]));
-  for (const source of [dialogs, picker, keyFields, read('./channels-api-key-management-dialog.tsx'), read('../data/channels.ts')]) {
+  for (const source of [dialogs, picker, keyFields, read('./channel-editor-tabs.tsx'), read('./channels-api-key-management-dialog.tsx'), read('../data/channels.ts')]) {
     for (const match of source.matchAll(/'channels\.editor\.(\w+)'/g)) used.add(match[1]);
   }
   for (const locale of ['en', 'zh-CN', 'ja', 'ko', 'fr', 'es', 'ru']) {
@@ -167,7 +182,7 @@ test('saved keys stay out of the input even when revealed and replacements requi
   assert.match(dialog, /replaceSavedSet = hasSavedKeys && \(replacing \|\| !sameTarget \|\| !usingFlatKeys \|\| !keyPlan.retained.length\)/);
   assert.match(dialog, /updateInput.credentials && replaceSavedSet\) \|\| resetsEndpoints\) && !confirmReplacement/);
   assert.match(dialog, /expectedUpdatedAt: currentRow.updatedAt/);
-  assert.match(dialog, /if \(!hasDraftChanges && !upgradeTransport && keepSavedCredentials\)/);
+  assert.match(dialog, /if \(!hasDraftChanges && keepSavedCredentials\)/);
   assert.match(dialog, /if \(!props.open\) return null;/);
   assert.match(dialog, /channelPermissions.canWrite && \(!row \|\| row.credentials\)/);
 });

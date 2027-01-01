@@ -1,0 +1,40 @@
+.wivre-editor-affinity,
+.wivre-editor-limits {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: .35rem;
+  overflow-wrap: anywhere;
+}
+.wivre-editor-affinity .wivre-editor-disclosure {
+  max-width: 100%;
+  text-align: start;
+  color: var(--primary);
+}
+.wivre-editor-limits {
+  container: channel-limits / inline-size;
+  gap: .55rem;
+}
+.wivre-limit-inputs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  align-items: end;
+  gap: .65rem;
+}
+.wivre-limit-field {
+  grid-column: span 2;
+  display: grid;
+  min-width: 0;
+  gap: .32rem;
+  font-variant-numeric: tabular-nums;
+}
+.wivre-limit-field:is([data-limit='rpm'], [data-limit='tpm']) {
+  grid-column: span 3;
+}
+@container channel-limits (max-width: 25rem) {
+  .wivre-limit-field { grid-column: span 3; }
+  .wivre-limit-field[data-limit='maxConcurrent'] { grid-column: 1 / -1; }
+}
+@container channel-limits (max-width: 17rem) {
+  .wivre-limit-inputs > .wivre-limit-field[data-limit] { grid-column: 1 / -1; }
+}

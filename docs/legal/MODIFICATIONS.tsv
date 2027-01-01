@@ -1217,9 +1217,14 @@ edited	frontend/src/features/auth/sign-up/components/sign-up-form.tsx	frontend/s
 edited	frontend/src/features/auth/sign-up/index.tsx	frontend/src/features/auth/sign-up/index.tsx
 added	-	frontend/src/features/channels/components/automatic-price-list.tsx
 edited	frontend/src/features/channels/components/channel-api-key-strategy.tsx	frontend/src/features/channels/components/channel-api-key-strategy.tsx
+added	-	frontend/src/features/channels/components/channel-editor-extras.css
+added	-	frontend/src/features/channels/components/channel-editor-extras.tsx
+added	-	frontend/src/features/channels/components/channel-editor-limits.css
+added	-	frontend/src/features/channels/components/channel-editor-limits.tsx
 added	-	frontend/src/features/channels/components/channel-editor-sections.test.mjs
 added	-	frontend/src/features/channels/components/channel-editor-sections.tsx
 added	-	frontend/src/features/channels/components/channel-editor-state.ts
+added	-	frontend/src/features/channels/components/channel-editor-tabs.tsx
 added	-	frontend/src/features/channels/components/channel-editor.css
 edited	frontend/src/features/channels/components/channel-expanded-row.tsx	frontend/src/features/channels/components/channel-expanded-row.tsx
 edited	frontend/src/features/channels/components/channel-health-cell.tsx	frontend/src/features/channels/components/channel-health-cell.tsx
@@ -1266,6 +1271,10 @@ added	-	frontend/src/features/channels/data/active-probes.ts
 edited	frontend/src/features/channels/data/auto-disable.test.mjs	frontend/src/features/channels/data/auto-disable.test.mjs
 added	-	frontend/src/features/channels/data/automatic-prices.ts
 edited	frontend/src/features/channels/data/channel-config.test.mjs	frontend/src/features/channels/data/channel-config.test.mjs
+added	-	frontend/src/features/channels/data/channel-editor-extras.test.mjs
+added	-	frontend/src/features/channels/data/channel-editor-extras.ts
+added	-	frontend/src/features/channels/data/channel-editor-limits.test.mjs
+added	-	frontend/src/features/channels/data/channel-editor-limits.ts
 added	-	frontend/src/features/channels/data/channel-import.test.mjs
 added	-	frontend/src/features/channels/data/channel-import.ts
 added	-	frontend/src/features/channels/data/channel-key-edits.test.mjs
@@ -1277,8 +1286,12 @@ edited	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs	f
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
+added	-	frontend/src/features/channels/data/editor-capabilities.test.mjs
+added	-	frontend/src/features/channels/data/editor-capabilities.ts
 added	-	frontend/src/features/channels/data/probe-jobs.test.mjs
 added	-	frontend/src/features/channels/data/probe-jobs.ts
+edited	frontend/src/features/channels/data/protocol-options.test.mjs	frontend/src/features/channels/data/protocol-options.test.mjs
+edited	frontend/src/features/channels/data/protocol-options.ts	frontend/src/features/channels/data/protocol-options.ts
 added	-	frontend/src/features/channels/data/provider-prices.test.mjs
 added	-	frontend/src/features/channels/data/provider-prices.ts
 edited	frontend/src/features/channels/data/relay-protocols.ts	frontend/src/features/channels/data/relay-protocols.ts
@@ -4274,6 +4287,7 @@ added	-	scripts/wivre/acceptance/container.sh
 added	-	scripts/wivre/acceptance/deployment_version.py
 added	-	scripts/wivre/acceptance/desktop_restore.py
 added	-	scripts/wivre/acceptance/distribution.py
+added	-	scripts/wivre/acceptance/editor-proxy.mjs
 added	-	scripts/wivre/acceptance/engines/storage_test.go
 added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py

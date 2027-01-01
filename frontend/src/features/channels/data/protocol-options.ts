@@ -168,6 +168,7 @@ const OPENAI_RESPONSES_FORMAT = 'openai/responses';
 const OPENAI_RESPONSES_WEBSOCKET_FORMAT = 'openai/responses-ws';
 
 type CodexResponsesChannel = {
+  readonly defaultEndpoints?: readonly ChannelEndpoint[] | null;
   readonly baseURL?: string | null;
   readonly endpoints?: readonly ChannelEndpoint[] | null;
 };
@@ -205,9 +206,8 @@ function getSharedResponsesOverrides(endpoints: readonly ChannelEndpoint[] | nul
 }
 
 /**
- * Projects a Codex channel's persisted Responses endpoints onto the form's
- * WebSocket checkbox. New channels default to HTTP + WebSocket. A WebSocket-only
- * channel reads as checked; saving the form upgrades it to HTTP + WebSocket.
+ * Codex defaults depend on the upstream. Prefer the defaults resolved by the
+ * gateway when a saved channel does not provide its own Responses endpoints.
  */
 export function getCodexResponsesWebSocketState(channel?: CodexResponsesChannel | null): { enabled: boolean; webSocketOnly: boolean } {
   if (!channel) return { enabled: true, webSocketOnly: false };
@@ -218,9 +218,14 @@ export function getCodexResponsesWebSocketState(channel?: CodexResponsesChannel 
       .map((endpoint) => resolveResponsesFormat(endpoint, channel.baseURL))
   );
   if (formats.size === 0) {
-    // Without family entries the backend defaults to HTTP + WebSocket, or to
-    // WebSocket only for a legacy WS(S) channel Base URL.
-    return { enabled: true, webSocketOnly: isWebSocketURL(channel.baseURL) };
+    for (const endpoint of channel.defaultEndpoints ?? []) {
+      if (isResponsesFamilyFormat(endpoint.apiFormat)) formats.add(endpoint.apiFormat);
+    }
+    if (formats.size === 0) {
+      const webSocketOnly = isWebSocketURL(channel.baseURL);
+      const official = /^https:\/\/chatgpt\.com(?::443)?\/backend-api\/codex(?:[/#?]|$)/i.test(channel.baseURL?.trim() ?? '');
+      return { enabled: webSocketOnly || official, webSocketOnly };
+    }
   }
 
   const webSocket = formats.has(OPENAI_RESPONSES_WEBSOCKET_FORMAT);
@@ -352,4 +357,53 @@ export function translateLegacyCodexModelProtocols(
       new Set(protocol.apiFormats.map((format) => (format === OPENAI_RESPONSES_FORMAT ? OPENAI_RESPONSES_WEBSOCKET_FORMAT : format)))
     ),
   }));
+}
+
+/**
+ * Update a chosen transport without replacing an operator's path, timeout
+ * or independent WebSocket address. Explicit HTTP keeps the primary on HTTP
+ * when a new WebSocket entry is added to a key-backed Responses channel.
+ */
+export function setResponsesTransport(
+  endpoints: readonly ChannelEndpoint[] | null | undefined,
+  baseURL: string | null | undefined,
+  enableSocket: boolean
+): ChannelEndpoint[] {
+  const source = endpoints ?? [];
+  const http = source.find(ep => resolveResponsesFormat(ep, baseURL) === OPENAI_RESPONSES_FORMAT);
+  const socket = source.find(ep => resolveResponsesFormat(ep, baseURL) === OPENAI_RESPONSES_WEBSOCKET_FORMAT);
+  const pair = buildCodexResponsesEndpoints(http ? [http] : [], enableSocket);
+  if (http) pair[0] = { ...http };
+  if (enableSocket && socket) {
+    const next: ChannelEndpoint = { ...socket, apiFormat: OPENAI_RESPONSES_WEBSOCKET_FORMAT };
+    delete next.transport;
+    pair[1] = next;
+  }
+  let inserted = false;
+  const updated = source.flatMap(entry => {
+    if (!isResponsesFamilyFormat(entry.apiFormat)) return [entry];
+    if (inserted) return [];
+    inserted = true;
+    return pair;
+  });
+  return inserted ? updated : [...updated, ...pair];
+}
+
+// Show the saved address for distinct WebSocket overrides. Never include
+// URL credentials or query parameters in the preview.
+export function responsesSocketPreview(
+  baseURL: string | null | undefined,
+  endpoints?: readonly ChannelEndpoint[] | null
+): string | undefined {
+  const socket = endpoints?.find(ep => resolveResponsesFormat(ep, baseURL) === OPENAI_RESPONSES_WEBSOCKET_FORMAT);
+  const resolved = toHttpBaseURL(socket?.baseURL || baseURL || '');
+  const url = socket
+    ? getCodexResponsesWebSocketURL(resolved, [{ apiFormat: OPENAI_RESPONSES_FORMAT, path: socket.path }])
+    : getCodexResponsesWebSocketURL(resolved, endpoints);
+  if (!url) return;
+  const preview = new URL(url);
+  preview.username = '';
+  preview.password = '';
+  preview.search = '';
+  return preview.toString();
 }

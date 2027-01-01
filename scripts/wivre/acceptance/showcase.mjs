@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyEditorProxy } from './editor-proxy.mjs';
 import { verifyActiveSettings, verifyMarketSources } from './active-channel-settings.mjs';
 import { probeTools, verifyStandaloneTools } from './standalone-tools.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -163,6 +164,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
   // Run additional channel experiments only after the documented three-request example.
   if (current !== 'en') await switchLanguage(names[current], names.en);
   await verifyActiveSettings({page, visit, gql, localProvider, mockKey, dest, fixture:probeFixture});
+  await verifyEditorProxy({ page, visit, gql, dest, mockKey });
   await verifyMarketSources({page, visit, dest});
   await page.setViewportSize({width:1440, height:920});
   await verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls });

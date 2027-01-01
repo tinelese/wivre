@@ -239,7 +239,8 @@ async function editorLayout(page, mode) {
   await expect(dialog).toHaveAttribute('data-mode', mode);
   await expect(dialog.getByTestId('channel-api-key-input')).toHaveValue('');
   await expect(dialog.getByTestId('channel-saved-key')).toHaveCount(0);
-  await expect(dialog.getByTestId('channel-advanced-toggle')).toHaveAttribute('aria-expanded', 'false');
+  await expect(dialog.getByTestId('channel-editor-connect')).toHaveAttribute('aria-selected', 'true');
+  await expect(dialog.getByRole('tablist').getByRole('tab')).toHaveCount(5);
   await expect(dialog.getByTestId('channel-submit-button')).toBeInViewport({ratio:.97});
   await expect(dialog.locator('[data-editor-section]:visible')).toHaveCount(4);
   const [connection, models] = await Promise.all(
@@ -290,15 +291,15 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   await name.fill('设计工作室');
   const pages = ['connection', 'models', 'routing', 'runtime', 'reliability'];
   const sizes = [];
-  const advanced = control('advanced-toggle');
+  const tab = key => control('editor-' + key);
   const jump = async key => {
-    const more = !['connection', 'models'].includes(key);
-    if ((await advanced.getAttribute('aria-expanded') === 'true') !== more) await advanced.click();
-    await expect(advanced).toHaveAttribute('aria-expanded', String(more));
+    const name = ['connection', 'models'].includes(key) ? 'connect' : key === 'routing' ? 'routing' : 'transport';
+    if (await tab(name).getAttribute('aria-selected') !== 'true') await tab(name).click();
+    await expect(tab(name)).toHaveAttribute('aria-selected', 'true');
     await expect(control('focus-models')).toHaveCount(0);
     const group = editor.locator('#channel-panel-' + key);
-    await expect(group.locator('[data-editor-section]:visible')).toHaveCount(2);
-    await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(more ? 10 : 4);
+    await expect(group.locator('[data-editor-section]:visible')).toHaveCount(key === 'routing' ? 1 : 2);
+    await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(key === 'routing' ? 2 : 4);
     const title = group.locator('h3').first();
     if (key !== 'routing') {
       await title.evaluate((el, key) => {
@@ -373,7 +374,7 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
   await jump('connection');
   await expect(name).toHaveValue('设计工作室');
   await control('submit-button').click();
-  await expect(advanced).toHaveAttribute('aria-expanded','true');
+  await expect(tab('transport')).toHaveAttribute('aria-selected','true');
   await expect(retries).toBeFocused();
   await expect(retries).toHaveAttribute('aria-invalid','true');
   await expect(retries).toBeInViewport({ratio: .98});
@@ -407,7 +408,9 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
     await expect(credential).toHaveValue('');
   };
   await openExisting();
+  await jump('routing');
   await expect(control('routing-weight')).toHaveValue('65');
+  await jump('connection');
   await credential.fill('fixture-append-28\nfixture-append-28');
   await control('submit-button').click();
   await expect(editor).not.toBeVisible();

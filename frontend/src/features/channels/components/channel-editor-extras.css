@@ -1,0 +1,131 @@
+/* The editor can share its width with the model panel. Size each section
+   from the space it actually receives, including in a wide desktop dialog. */
+.wivre-editor-extras {
+  container: editor-extras / inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: .85rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wivre-extra-mappings, .wivre-extra-preview, .wivre-extra-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  gap: .4rem;
+}
+.wivre-extra-note, .wivre-extra-disclosure > p { color: var(--muted-foreground); }
+.wivre-extra-error { color: var(--destructive); }
+.wivre-extra-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1.15fr) 2.25rem;
+  align-items: end;
+  gap: .34rem;
+}
+.wivre-extra-row > p { grid-column: 1 / -1; }
+.wivre-extra-row + .wivre-extra-row label { display: none; }
+.wivre-extra-direction { align-self: end; margin-bottom: .88rem; color: var(--muted-foreground); }
+.wivre-extra-source { position: relative; min-width: 0; }
+.wivre-extra-source:has(.wivre-extra-suggest) input { padding-inline-end: 2.25rem; }
+.wivre-extra-suggest, .wivre-extra-remove {
+  display: grid;
+  place-items: center;
+  color: var(--muted-foreground);
+  min-height: 2.75rem;
+  border-radius: .6rem;
+}
+.wivre-extra-suggest {
+  position: absolute;
+  inset-inline-end: 0;
+  top: 0;
+  width: 2.15rem;
+  color: var(--primary);
+}
+.wivre-extra-remove:hover { color: var(--destructive); background: var(--muted); }
+.wivre-extra-suggest:hover { background: var(--accent); }
+.wivre-extra-field [cmdk-root] { overflow: visible; }
+.wivre-extra-field input { text-overflow: ellipsis; }
+.wivre-extra-field [data-tags-input-container] > div { max-width: 100%; min-width: 0; }
+.wivre-extra-field [data-tags-input-container] > div span { min-width: 0; overflow-wrap: anywhere; }
+.wivre-extra-field [data-tags-input-container] > div button { flex: none; padding: .2rem; }
+.wivre-extra-field legend {
+  padding-bottom: .4rem;
+  font-size: .885rem;
+  line-height: 1.4;
+  font-weight: 540;
+}
+.wivre-extra-rule, .wivre-extra-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem .9rem;
+}
+.wivre-extra-rule { align-items: start; }
+.wivre-extra-rule > :only-child { grid-column: 1 / -1; }
+.wivre-extra-rule + .wivre-extra-toggles, .wivre-extra-mappings + .wivre-extra-rule {
+  border-block-start: 1px solid var(--border);
+  padding-block-start: .7rem;
+}
+.wivre-extra-toggles { gap: .1rem .9rem; }
+.wivre-extra-toggle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: .55rem;
+  min-height: 2.3rem;
+  cursor: pointer;
+  padding-block: .25rem;
+}
+.wivre-extra-actions { display: flex; gap: .2rem .85rem; flex-wrap: wrap; }
+.wivre-extra-actions button, .wivre-extra-disclosure > summary {
+  display: inline-flex;
+  gap: .35rem;
+  min-height: 2rem;
+  align-items: center;
+  color: var(--primary);
+  text-align: start;
+  font-size: .84rem;
+  font-weight: 550;
+  line-height: 1.35;
+}
+.wivre-extra-disclosure > summary { list-style: none; }
+.wivre-extra-disclosure > summary::-webkit-details-marker { display: none; }
+.wivre-extra-disclosure:not([open]) > summary svg { transform: rotate(-90deg); }
+.wivre-extra-disclosure > p { margin-block: .4rem; }
+.wivre-extra-results {
+  min-width: 0;
+  max-height: min(32dvh, 18rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.wivre-extra-results:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
+.wivre-extra-results > div + div { border-block-start: 1px solid var(--border); }
+.wivre-extra-results strong {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: .86rem;
+  font-weight: 550;
+  margin-block: .45rem .2rem;
+}
+@container editor-extras (max-width: 32rem) {
+  .wivre-extra-rule { grid-template-columns: minmax(0, 1fr); }
+  .wivre-extra-mappings .wivre-editor-section-header h3 { font-size: .97rem; }
+}
+@container editor-extras (max-width: 23.5rem) {
+  .wivre-extra-toggles { grid-template-columns: minmax(0, 1fr); }
+  .wivre-extra-row { grid-template-columns: minmax(0, 1fr) 2.75rem; gap: .45rem .25rem; }
+  .wivre-extra-row .wivre-extra-field { grid-column: 1; }
+  .wivre-extra-row .wivre-extra-remove { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+  .wivre-extra-direction { display: none; }
+  .wivre-extra-row + .wivre-extra-row label { display: block; }
+  .wivre-extra-row + .wivre-extra-row { padding-top: .65rem; border-block-start: 1px solid var(--border); }
+}
+@media (pointer: coarse) {
+  .wivre-extra-toggle, .wivre-extra-actions button, .wivre-extra-disclosure > summary { min-height: 2.75rem; }
+  .wivre-extra-suggest, .wivre-extra-remove { min-width: 2.75rem; }
+  .wivre-extra-source:has(.wivre-extra-suggest) input { padding-inline-end: 2.8rem; }
+  .wivre-extra-row { grid-template-columns: minmax(0, 1fr) 1rem minmax(0, 1.15fr) 2.75rem; }
+  @container editor-extras (max-width: 23.5rem) {
+    .wivre-extra-row { grid-template-columns: minmax(0, 1fr) 2.75rem; }
+  }
+}

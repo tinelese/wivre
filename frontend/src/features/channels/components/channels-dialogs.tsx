@@ -4,6 +4,8 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { useChannels } from '../context/channels-context';
+import type { EditorDestination } from './channel-editor-tabs';
+import type { Channel } from '../data/schema';
 import { useChannelDetails } from '../data/channels';
 import { ChannelsActionDialog } from './channels-action-dialog';
 import { ChannelsAPIKeyManagementDialog } from './channels-api-key-management-dialog';
@@ -40,13 +42,26 @@ export function ChannelsDialogs() {
   const { open, setOpen, currentRow: partialCurrentRow, setCurrentRow, selectedChannels } = useChannels();
   const { t } = useTranslation();
   const { channelPermissions } = usePermissions();
-  const editing = open === 'edit' || open === 'duplicate' || open === 'viewModels';
+  const editing = open === 'edit' || open === 'checks' || open === 'duplicate' || open === 'viewModels';
   const keepSnapshot = editing || open === 'keyManagement';
-  const denied = !channelPermissions.canWrite && (open === 'edit' || open === 'duplicate' || open === 'add' || open === 'keyManagement');
+  const denied = !channelPermissions.canWrite && (open === 'edit' || open === 'checks' || open === 'duplicate' || open === 'add' || open === 'keyManagement');
   const [snapshot, setSnapshot] = useState<typeof partialCurrentRow>(null);
   const detailsQuery = useChannelDetails(partialCurrentRow?.id, {
     enabled: Boolean(partialCurrentRow && open && !denied),
   });
+
+  // Create and update mutations omit credentials. Only open the next task
+  // after the authorized detail projection has been read back from the server.
+  const [refreshing, setRefreshing] = useState(false);
+  function openAfterEdit(destination: EditorDestination, channel: Channel) {
+    setSnapshot(null);
+    if (!channel.credentials && partialCurrentRow?.id === channel.id) {
+      setRefreshing(true);
+      void detailsQuery.refetch().finally(() => setRefreshing(false));
+    }
+    setCurrentRow(channel);
+    if (open !== destination) setOpen(destination);
+  }
 
   useEffect(() => {
     if (denied) setOpen(null);
@@ -55,18 +70,18 @@ export function ChannelsDialogs() {
   // Keep the snapshot stable while editing. An immediate key operation or a
   // background refetch must not unmount the form and discard local changes.
   useEffect(() => {
-    if (!keepSnapshot || !partialCurrentRow || denied) {
+    if (!keepSnapshot || !partialCurrentRow || denied || refreshing) {
       setSnapshot(null);
     } else if (!detailsQuery.isFetching && !detailsQuery.isError && detailsQuery.data?.id === partialCurrentRow.id) {
       setSnapshot((previous) => previous?.id === partialCurrentRow.id ? previous : detailsQuery.data ?? null);
     }
-  }, [keepSnapshot, denied, partialCurrentRow, detailsQuery.isFetching, detailsQuery.isError, detailsQuery.data]);
+  }, [keepSnapshot, denied, refreshing, partialCurrentRow, detailsQuery.isFetching, detailsQuery.isError, detailsQuery.data]);
 
   useEffect(() => {
-    if (detailsQuery.data && partialCurrentRow?.id === detailsQuery.data.id && partialCurrentRow !== detailsQuery.data) {
+    if (!refreshing && detailsQuery.data && partialCurrentRow?.id === detailsQuery.data.id && partialCurrentRow !== detailsQuery.data) {
       setCurrentRow(detailsQuery.data);
     }
-  }, [detailsQuery.data, partialCurrentRow, setCurrentRow]);
+  }, [refreshing, detailsQuery.data, partialCurrentRow, setCurrentRow]);
 
   useEffect(() => {
     if (open || !partialCurrentRow) return;
@@ -79,7 +94,7 @@ export function ChannelsDialogs() {
   // Delay row-scoped dialogs until the full snapshot has been loaded so hiding
   // a column never removes data from edit/configuration dialogs.
   if (denied) return null;
-  const currentRow = keepSnapshot
+  const currentRow = refreshing ? null : keepSnapshot
     ? (snapshot?.id === partialCurrentRow?.id ? snapshot : null)
     : (partialCurrentRow && (!open || detailsQuery.data === partialCurrentRow) ? partialCurrentRow : null);
   const detailsUnavailable = !!partialCurrentRow && !!open && open !== 'add' && !currentRow && detailsQuery.isError;
@@ -99,7 +114,7 @@ export function ChannelsDialogs() {
 
       <ChannelsTemplateManagerDialog open={open === 'templates'} onOpenChange={(isOpen) => setOpen(isOpen ? 'templates' : null)} />
 
-      <ChannelsActionDialog key='channel-add' open={open === 'add'} onOpenChange={(isOpen) => setOpen(isOpen ? 'add' : null)} />
+      <ChannelsActionDialog key='channel-add' onOpenSettings={openAfterEdit} open={open === 'add'} onOpenChange={(isOpen) => setOpen(isOpen ? 'add' : null)} />
 
       <ChannelsBulkArchiveDialog />
 
@@ -141,8 +156,8 @@ export function ChannelsDialogs() {
               currentRow={open === 'duplicate' ? undefined : currentRow}
               duplicateFromRow={open === 'duplicate' ? currentRow : undefined}
               showModelsPanel={open === 'viewModels'}
-              onOpenModelMapping={() => setOpen('modelMapping')}
-              onOpenEndpoints={() => setOpen('endpoints')}
+              startChecks={open === 'checks'}
+              onOpenSettings={openAfterEdit}
             />
           )}
 

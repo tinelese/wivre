@@ -88,7 +88,7 @@ const DETECTION_REASON_KEYS: Record<string, string> = {
   invalid_request: 'channels.endpoints.detect.reasons.invalidRequest',
 };
 
-function DetectionResultCard({ result }: { result: DetectedChannelEndpoint }) {
+export function DetectionResultCard({ result }: { result: DetectedChannelEndpoint }) {
   const { t } = useTranslation();
 
   if (!isRelayProtocol(result.apiFormat)) {

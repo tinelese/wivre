@@ -976,8 +976,9 @@ try {
       for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1180, 820], [844, 390]]) {
         await page.setViewportSize({ width, height });
         await expect(page.getByTestId('channel-submit-button')).toBeInViewport({ ratio: 0.96 });
-        const advanced = page.getByTestId('channel-advanced-toggle');
-        await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+        const tab = key => editor.getByTestId('channel-editor-' + key);
+        await expect(tab('connect')).toHaveAttribute('aria-selected', 'true');
+        await expect(editor.getByRole('tablist').getByRole('tab')).toHaveCount(5);
         await expect(editor.locator('#channel-panel-connection')).toBeVisible();
         await expect(editor.locator('#channel-panel-models')).toBeVisible();
         await expect(editor.locator('#channel-panel-runtime')).toBeHidden();
@@ -999,16 +1000,28 @@ try {
         await page.keyboard.press('Escape');
         await expect(menu).toBeHidden();
         await expect(selector).toBeFocused();
-        await advanced.click();
-        await expect(advanced).toHaveAttribute('aria-expanded', 'true');
+        await tab('connect').press('ArrowRight');
+        await expect(tab('routing')).toBeFocused();
+        await expect(tab('routing')).toHaveAttribute('aria-selected', 'true');
         await expect(editor.locator('[data-slot=dialog-title]')).toBeInViewport({ ratio: 0.98 });
         await expect(editor.locator('[data-slot=dialog-close]').first()).toBeInViewport({ ratio: 0.96 });
-        for (const key of ['routing', 'runtime', 'reliability']) {
+        await expect(editor.locator('#channel-panel-routing')).toBeVisible();
+        await expect(editor.getByTestId('editor-affinity')).toBeVisible();
+        await expect(editor.getByTestId('editor-limits')).toBeVisible();
+        await tab('models').click();
+        await expect(editor.getByTestId('editor-aliases')).toBeVisible();
+        await expect(editor.getByTestId('editor-transforms')).toBeVisible();
+        await tab('transport').click();
+        for (const key of ['runtime', 'reliability']) {
           const panel = editor.locator('#channel-panel-' + key);
           await expect(panel.locator('[data-editor-section]:visible')).toHaveCount(2);
         }
-        await advanced.click();
-        await expect(advanced).toHaveAttribute('aria-expanded', 'false');
+        await tab('transport').press('End');
+        await expect(tab('checks')).toBeFocused();
+        await expect(editor.getByTestId('editor-save-first')).toBeVisible();
+        await tab('checks').press('Home');
+        await expect(tab('connect')).toBeFocused();
+        await expect(tab('connect')).toHaveAttribute('aria-selected', 'true');
         const name = page.getByTestId('channel-name-input');
         await expect(name).toHaveValue('DeepSeek');
         await name.scrollIntoViewIfNeeded();

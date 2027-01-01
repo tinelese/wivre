@@ -9,6 +9,7 @@ type ChannelsDialogType =
   | 'add'
   | 'duplicate'
   | 'edit'
+  | 'checks'
   | 'delete'
   | 'settings'
   | 'channelSettings'

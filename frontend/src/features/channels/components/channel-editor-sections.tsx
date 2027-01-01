@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-// Field ownership is used for validation and focus, not for mounting pages.
-export type ChannelEditorSectionName = 'connection' | 'models' | 'routing' | 'runtime' | 'reliability';
+// Validation uses a more precise destination than the five editor tabs.
+export type ChannelEditorSectionName = 'connection' | 'models' | 'routing' | 'runtime' | 'reliability' | 'quota' | 'limits' | 'aliases' | 'transforms';
 
 export function ChannelEditorSection({
   name,

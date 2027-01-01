@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   buildCodexResponsesEndpoints,
+  setResponsesTransport,
+  responsesSocketPreview,
   getApiFormatsForProvider,
   getAvailableProtocolFormats,
   getModelProtocolValidationFormats,
@@ -436,4 +438,33 @@ test('resolves the effective Responses formats a channel exposes for display', (
   for (const [name, channel, expected] of cases) {
     assert.deepEqual(getEffectiveResponsesFormats(channel), expected, name);
   }
+});
+
+test('a third-party Codex relay follows the endpoint set returned by the gateway', () => {
+  const relay = { baseURL: 'https://relay.test/api', endpoints: [] };
+  assert.equal(getCodexResponsesWebSocketState(relay).enabled, false);
+  assert.equal(getCodexResponsesWebSocketState({ ...relay, defaultEndpoints: [{ apiFormat: H }] }).enabled, false);
+  assert.equal(getCodexResponsesWebSocketState({ ...relay, defaultEndpoints: [{ apiFormat: H }, { apiFormat: W }] }).enabled, true);
+  assert.equal(getCodexResponsesWebSocketState({ baseURL: CODEX_BASE, defaultEndpoints: [{ apiFormat: H }] }).enabled, false);
+});
+
+test('key-backed Responses can explicitly retain HTTP beside WebSocket', () => {
+  const unrelated = { apiFormat: 'openai/search', path: '/find' };
+  const http = { apiFormat: H, path: '/respond', baseURL: 'https://relay.test/base#', handshakeTimeoutMs: 6000 };
+  const both = setResponsesTransport([unrelated, http], CODEX_BASE, true);
+  assert.deepEqual(both, [unrelated, http, { apiFormat: W, path: '/respond', baseURL: http.baseURL }]);
+  assert.deepEqual(setResponsesTransport(both, CODEX_BASE, false), [unrelated, http]);
+  assert.deepEqual(setResponsesTransport(undefined, CODEX_BASE, true), [{ apiFormat: H }, { apiFormat: W }]);
+});
+
+test('a distinct WebSocket address and timeout survive a preference change', () => {
+  const ws = { apiFormat: W, baseURL: 'wss://edge.test#', path: '/custom/path', handshakeTimeoutMs: 15000 };
+  const both = setResponsesTransport([ws], CODEX_BASE, true);
+  assert.deepEqual(both, [{ apiFormat: H }, ws]);
+  assert.deepEqual(setResponsesTransport(both, CODEX_BASE, true), both);
+  assert.equal(responsesSocketPreview(CODEX_BASE, both), 'wss://edge.test/custom/path');
+  const legacy = { ...ws, apiFormat: H, transport: 'websocket' };
+  assert.deepEqual(setResponsesTransport([legacy], CODEX_BASE, true), both);
+  assert.equal(legacy.transport, 'websocket');
+  assert.equal(responsesSocketPreview('https://user:pass@edge.test#'), 'wss://edge.test/responses');
 });
