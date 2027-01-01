@@ -3950,6 +3950,7 @@ edited	scripts/realtime-smoke/main.go	scripts/realtime-smoke/main.go
 edited	scripts/release-download-notes.py	scripts/release-download-notes.py
 omitted	scripts/sync/.github_faq_state.json	-
 edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
+added	-	scripts/wivre/acceptance/active-channel-settings.mjs
 added	-	scripts/wivre/acceptance/android-https.py
 added	-	scripts/wivre/acceptance/android-release-update.py
 added	-	scripts/wivre/acceptance/android-smoke.py
