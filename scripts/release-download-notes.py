@@ -98,11 +98,14 @@ def download_section(repo, tag, names, public_image=False, digest=None):
         "## Start a gateway",
         f"Extract the [CLI]({guide}/cli.md) for your platform. With `wivre` on `PATH` in a new, private directory, run",
         "```sh\nwivre init\nwivre config validate\nwivre serve\n```",
-        "Open <http://127.0.0.1:8090/> to create the owner. Add a channel. In a second terminal, "
+        "Open the printed address (default <http://127.0.0.1:8090/>) to create the owner. Add a channel. In a second terminal, "
         "set `WIVRE_API_KEY` to a project key. Run `wivre models`, replace `MODEL_ID` in "
         "`wivre ask --model MODEL_ID` and inspect `wivre usage --json`. A prompt may incur charges. "
         f"[Connect a client]({guide}/clients.md) · [Develop an extension]({guide}/extensions.md)",
     ]
+    if beta and int(beta[1]) >= 31:
+        body.append("If the default port is busy, enter a free port for this launch or type `q` to cancel. "
+                    "Pass the new address with `--url` or `WIVRE_URL`. Avoid opening the same database twice.")
     if "compose.yaml" in linked:
         image = "ghcr.io/" + repo.lower()
         offline = any(name.startswith("wivre-container-") for name in linked)
@@ -122,6 +125,11 @@ def download_section(repo, tag, names, public_image=False, digest=None):
     if "-beta" in tag:
         body.append("Choose **Settings → Version & updates → Include beta releases** for previews. "
                     "On an earlier build, use the download table above if the update feed is unavailable.")
+        if beta and int(beta[1]) >= 31:
+            body.append("**Windows** · Install this release manually when upgrading from Beta 30 or earlier. "
+                        "Keep the program in a writable folder with its `data` directory. "
+                        "For later releases, choose **Update Wivre** locally, back up your data and select "
+                        f"**Install and restart**. [Windows data and recovery]({guide}/operations.md)")
     return "\n\n".join(body)
 
 

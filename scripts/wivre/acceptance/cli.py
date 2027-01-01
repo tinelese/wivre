@@ -82,6 +82,80 @@ def lifecycle(args, first):
             assert process.returncode == 0, f"gateway exit {process.returncode}"
 
 
+def occupied_default(folder, config):
+    """Drive the unpacked CLI through a real terminal with a busy listener."""
+    import pty
+    import select
+
+    terminal_env = {k: v for k, v in env.items() if k != "WIVRE_SERVER_PORT"}
+    terminal_env.update(HOME=str(folder), USERPROFILE=str(folder))
+    starter = folder / "config.yml"
+    starter.write_bytes(config)
+    starter.chmod(0o600)
+    prompt = b"q to cancel"
+    with socket.socket() as busy, socket.socket() as other:
+        busy.bind(("127.0.0.1", 8090))
+        busy.listen()
+        other.bind(("127.0.0.1", 0))
+        other.listen()
+        taken = other.getsockname()[1]
+        for args in ([], ["serve"]):
+            master, slave = pty.openpty()
+            try:
+                child = subprocess.Popen([BINARY, *args], cwd=folder, env=terminal_env,
+                                         stdin=slave, stdout=slave, stderr=slave)
+                try:
+                    def expect_line(needle):
+                        # Never include terminal contents in the runner logs.
+                        end = time.monotonic() + 40
+                        received = b""
+                        while needle not in received:
+                            if time.monotonic() > end:
+                                raise TimeoutError("Timed out waiting for the interactive CLI")
+                            if select.select([master], [], [], .25)[0]:
+                                received = received[-8192:] + os.read(master, 8192)
+                            elif child.poll() is not None:
+                                raise RuntimeError("Interactive CLI exited early")
+                        return received
+
+                    assert b"8090 is already in use" in expect_line(prompt)
+                    if not args:
+                        os.write(master, b"q\n")
+                        expect_line(b"startup canceled")
+                        assert child.wait(timeout=15) == 1
+                        assert not list(folder.glob("*.db*"))
+                    else:
+                        os.write(master, b"65536\n")
+                        assert b"whole number" in expect_line(prompt)
+                        os.write(master, f"{taken}\n".encode())
+                        assert f"{taken} is already in use".encode() in expect_line(prompt)
+                        with socket.socket() as free:
+                            free.bind(("127.0.0.1", 0))
+                            chosen = free.getsockname()[1]
+                        url = f"http://127.0.0.1:{chosen}/studio"
+                        os.write(master, f"{chosen}\n".encode())
+                        message = expect_line(f'wivre status --url "{url}"'.encode())
+                        assert b"Configuration unchanged" in message
+                        state = call("status", "--url", url, "--json")
+                        assert state["status"] == "healthy" and state["url"] == url
+                finally:
+                    if child.poll() is None:
+                        child.terminate()
+                        try:
+                            child.wait(timeout=40)
+                        except subprocess.TimeoutExpired:
+                            child.kill()
+                            child.wait()
+                            raise
+            finally:
+                os.close(master)
+                os.close(slave)
+            if args:
+                assert child.returncode == 0
+            assert starter.read_bytes() == config
+    print("PASS interactive 8090 collision, cancel, invalid input, busy retry, temporary URL and unchanged config")
+
+
 with tempfile.TemporaryDirectory(prefix="wivre-cli-") as folder:
     root = Path(folder)
     env = {k: v for k, v in os.environ.items() if k.upper() in {
@@ -108,11 +182,15 @@ with tempfile.TemporaryDirectory(prefix="wivre-cli-") as folder:
     assert call("config", "preview", "--json")["db"]["dsn"] == "[redacted]"
     call("config", "validate", expected=1, WIVRE_SERVER_PORT="65539")
     assert not list(root.glob("*.db*"))
+    env["WIVRE_SERVER_BASE_PATH"] = "/studio"
+    if os.name == "posix":
+        with tempfile.TemporaryDirectory(dir=folder) as scratch:
+            occupied_default(Path(scratch), before)
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
     origin = f"http://127.0.0.1:{port}/studio"
-    env.update(WIVRE_SERVER_PORT=str(port), WIVRE_SERVER_BASE_PATH="/studio")
+    env["WIVRE_SERVER_PORT"] = str(port)
     assert lifecycle(["serve", "--config", "config.yml"], True) == lifecycle([], False)
     assert (root / "wivre.db").is_file()
     print(f"PASS {VERSION} on {build['platform']}. Initialization, script compatibility, base path, owner, stop and reopen.")

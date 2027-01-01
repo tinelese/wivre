@@ -99,9 +99,11 @@ Back up an existing instance before starting a new version.
 {run} serve
 ```
 
-Open <http://127.0.0.1:8090/> on this machine. In a second terminal in the same directory, run
-`{run} doctor`. Use Ctrl+C to stop. For subsequent starts, run `{run} serve` from the original
-working directory. Keep `config.yml` and `wivre.db` together.
+Open the address printed in the terminal. The default is <http://127.0.0.1:8090/>. If port
+8090 is busy, choose another port for this run or type `q` to cancel. Stop if another instance
+is using the same database. In a second terminal in the same directory, run
+`{run} doctor` with `--url URL` if you chose another port. Use Ctrl+C to stop. For subsequent
+starts, run `{run} serve` from the original working directory. Keep `config.yml` and `wivre.db` together.
 
 [Command reference]({url}/docs/en/cli.md) · [Extension guide]({url}/docs/en/extensions.md) · [Recovery]({url}/docs/operations/RECOVERY.md)
 

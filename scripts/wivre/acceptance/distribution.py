@@ -86,6 +86,8 @@ def check_notes():
             require({unquote(name) for name in links} == asset_names(), "Unlinked download")
             require("release-unsigned" not in body and "recovery/" not in body, "Wrong distribution")
         require(f"{IMAGE}:{VERSION}" in public and f"{IMAGE}@{sha}" in public, "Image pin missing")
+        if BETA >= 31:
+            require("Install and restart" in public and "WIVRE_URL" in public, "Missing upgrade or port guidance")
     print("Checked", len(asset_names()), "links, private and public image instructions and repeated edits")
 
 
