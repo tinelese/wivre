@@ -218,3 +218,33 @@ func findModelPriceItem(t *testing.T, price *objects.ModelPrice, code objects.Pr
 	t.Fatalf("price item %s not found", code)
 	return nil
 }
+
+func TestEndpointQuotesRespectTermsAndAmbiguity(t *testing.T) {
+	body := []byte(`{"currency":"USD","data":[
+  {"id":"token","pricing":{"unit":"per token","prompt":"0.00000123","completion":"0.000006"}},
+  {"id":"million","pricing":{"currency":"usd","unit":"per_million","prompt":1.23,"completion":"6"}},
+  {"id":"yuan","pricing":{"currency":"CNY","prompt":"0.000005"}},
+  {"id":"credits","currency_code":"credits","metadata":{"pricing":{"input_per_million":2}}},
+  {"id":"euro","metadata":{"pricing":{"currency":"EUR","input_per_million":2}}},
+  {"id":"yen","cost":{"text":{"input":{"currency":"JPY","price":4},"output":{"price":6}}}},
+  {"id":"mixed","unit":"per_token","pricing":{"unit":"per_million","prompt":"2"}},
+  {"id":"invalid","pricing":{"unit":{},"prompt":"0.000006"}},
+  {"id":"badexp","pricing":{"prompt":"1e120000000","completion":"9e-150000000"}},
+  {"id":"percall","pricing":{"unit":"per_request","prompt":"1.23"}},
+  {"id":"ambiguous","pricing":{"prompt":"0.000007"}},
+  {"id":"ambiguous","pricing":{"prompt":"0.000008"}},
+  {"id":"ambiguous","pricing":{"prompt":"0.000007"}}
+ ]}`)
+	prices, err := ExtractModelPricing(channel.TypeOpenai, body)
+	require.NoError(t, err)
+	require.Len(t, prices, 2)
+	for _, id := range []string{"token", "million"} {
+		require.NotNil(t, prices[id])
+		require.Equal(t, "1.23", findModelPriceItem(t, prices[id], objects.PriceItemCodeUsage).Pricing.UsagePerUnit.String())
+		require.Equal(t, "6", findModelPriceItem(t, prices[id], objects.PriceItemCodeCompletion).Pricing.UsagePerUnit.String())
+	}
+	models, err := (&ModelFetcher{}).parseModelsResponse(channel.TypeOpenai, []byte(`{"currency":"EUR","data":[{"id":"sample","pricing":{"prompt":"0.000001","completion":"0.000003"}}]}`))
+	require.NoError(t, err)
+	require.Len(t, models, 1)
+	require.Nil(t, models[0].Pricing)
+}

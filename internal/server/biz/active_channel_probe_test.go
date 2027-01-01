@@ -93,6 +93,35 @@ func TestActiveChannelProbe(t *testing.T) {
 	_, err = svc.ProbeChannel(ctx, ch.ID, input)
 	require.ErrorIs(t, err, ErrChannelUpdatedConcurrently)
 	require.Equal(t, int32(5), calls.Load())
+
+	// The selected slot is the index before disabled keys are removed.
+	_, err = db.Channel.UpdateOneID(ch.ID).
+		SetCredentials(objects.ChannelCredentials{APIKeys: []string{"first", "second", "third"}}).
+		SetDisabledAPIKeys([]objects.DisabledAPIKey{{Key: "first", DisabledAt: time.Now()}}).Save(ctx)
+	require.NoError(t, err)
+	ch, err = db.Channel.Get(ctx, ch.ID)
+	require.NoError(t, err)
+	input.Revision = ch.UpdatedAt
+	input.KeyIndex = 0
+	result, err = svc.ProbeChannel(ctx, ch.ID, input)
+	require.NoError(t, err)
+	require.Equal(t, "key", result.Reason)
+	require.Equal(t, int32(5), calls.Load())
+	input.KeyIndex = 1
+	result, err = svc.ProbeChannel(ctx, ch.ID, input)
+	require.NoError(t, err)
+	require.True(t, result.Success)
+	require.Equal(t, 6, result.Declared)
+	require.Equal(t, int32(6), calls.Load())
+}
+
+func TestCancelledProbeDoesNotSuggestConcurrency(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	result := probeConcurrency(ctx, nil, "fixture")
+	require.False(t, result.Success)
+	require.Zero(t, result.Requests)
+	require.Equal(t, "stopped", result.Reason)
 }
 
 func TestConcurrentLimitHeaders(t *testing.T) {

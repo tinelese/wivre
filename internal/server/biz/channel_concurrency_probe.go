@@ -80,7 +80,8 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string) ChannelPro
 	var result ChannelProbeResult
 	for _, width := range []int{1, 2, 4} {
 		if ctx.Err() != nil {
-			break
+			result.Reason = "stopped"
+			return result
 		}
 		wave := make([]concurrencyAttempt, width)
 		var wg sync.WaitGroup
@@ -98,6 +99,10 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string) ChannelPro
 		}
 		wg.Wait()
 		result.Requests += width
+		if ctx.Err() != nil {
+			result.Reason = "stopped"
+			return result
+		}
 		var last, first int64
 		for i := range wave {
 			attempt := &wave[i]

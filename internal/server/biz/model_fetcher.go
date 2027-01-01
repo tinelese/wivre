@@ -1021,6 +1021,7 @@ type GeminiModelResponse struct {
 }
 
 type commonModelsResponse struct {
+	endpointPriceTerms
 	Data   []json.RawMessage     `json:"data"`
 	Models []GeminiModelResponse `json:"models"`
 }
@@ -1045,11 +1046,12 @@ func ExtractJSONArray(body []byte, target any) error {
 
 // parseModelsResponse parses the models response from the provider API.
 func (f *ModelFetcher) parseModelsResponse(channelType channel.Type, body []byte) ([]ModelIdentify, error) {
-	rawItems, geminiModels, err := extractRawModelResponse(body)
+	response, err := extractRawModelResponse(body)
 	if err != nil {
 		return nil, err
 	}
 
+	rawItems, geminiModels := response.Data, response.Models
 	models := make([]ModelIdentify, 0, len(rawItems)+len(geminiModels))
 	for _, rawItem := range rawItems {
 		var model struct {
@@ -1067,7 +1069,7 @@ func (f *ModelFetcher) parseModelsResponse(channelType channel.Type, body []byte
 	}
 
 	if supportsEndpointPricing(channelType) {
-		prices := extractModelPricingFromRawItems(rawItems, models[:len(rawItems)])
+		prices := extractModelPricingFromRawItems(response, models[:len(rawItems)])
 		for i := range models {
 			models[i].Pricing = prices[models[i].ID]
 		}
