@@ -1828,6 +1828,46 @@ func (msgs Messages) ShellNoPublicReleaseOnThisTrack() string {
 	return Catalog.Format(msgs.locale, "shell_no_public_release_on_this_track", nil)
 }
 
+// ShellUpdateDownloading says "Downloading and verifying…"
+// in the language the app shows.
+func ShellUpdateDownloading() string { return In(i18n.Locale()).ShellUpdateDownloading() }
+
+// ShellUpdateDownloading says "Downloading and verifying…"
+// in the language of msgs.
+func (msgs Messages) ShellUpdateDownloading() string {
+	return Catalog.Format(msgs.locale, "shell_update_downloading", nil)
+}
+
+// ShellUpdateInstallRestart says "Install and restart"
+// in the language the app shows.
+func ShellUpdateInstallRestart() string { return In(i18n.Locale()).ShellUpdateInstallRestart() }
+
+// ShellUpdateInstallRestart says "Install and restart"
+// in the language of msgs.
+func (msgs Messages) ShellUpdateInstallRestart() string {
+	return Catalog.Format(msgs.locale, "shell_update_install_restart", nil)
+}
+
+// ShellUpdateFailed says "Update failed. Check your connection, disk space and folder permissions, then try again."
+// in the language the app shows.
+func ShellUpdateFailed() string { return In(i18n.Locale()).ShellUpdateFailed() }
+
+// ShellUpdateFailed says "Update failed. Check your connection, disk space and folder permissions, then try again."
+// in the language of msgs.
+func (msgs Messages) ShellUpdateFailed() string {
+	return Catalog.Format(msgs.locale, "shell_update_failed", nil)
+}
+
+// ShellUpdateRestarting says "Installing and restarting…"
+// in the language the app shows.
+func ShellUpdateRestarting() string { return In(i18n.Locale()).ShellUpdateRestarting() }
+
+// ShellUpdateRestarting says "Installing and restarting…"
+// in the language of msgs.
+func (msgs Messages) ShellUpdateRestarting() string {
+	return Catalog.Format(msgs.locale, "shell_update_restarting", nil)
+}
+
 // ShellUpdateAvailable says "Update available  "
 // in the language the app shows.
 func ShellUpdateAvailable() string { return In(i18n.Locale()).ShellUpdateAvailable() }

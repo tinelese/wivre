@@ -1,9 +1,9 @@
 'use client';
 
-import { ExternalLink, RefreshCw } from 'lucide-react';
+import { Download, ExternalLink, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useExperience } from '@/stores/experience';
-import { repository, releases, releasePage, releaseTarget } from '@/lib/releases';
+import { desktopUpdateLink, repository, releases, releasePage, releaseTarget } from '@/lib/releases';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -33,6 +33,7 @@ export function AboutSettings() {
   const target = releaseTarget();
   const lang = i18n.language.split('-')[0];
   const latest = update.data?.latestVersion;
+  const nativeLink = isOwner && update.data?.hasUpdate ? desktopUpdateLink(includeBeta) : undefined;
   const links = [
     ['GitHub', repository],
     [t('system.about.links.releases'), releases],
@@ -58,9 +59,11 @@ export function AboutSettings() {
             ? <p>{t(includeBeta ? 'system.about.updateCheck.empty' : 'system.about.updateCheck.noStable')}</p>
             : <>
               <p>{t(update.data.hasUpdate ? 'system.about.updateCheck.newVersionAvailable' : 'system.about.updateCheck.upToDate')}</p>
-              <a href={releasePage(latest)} target={target} rel='noopener noreferrer'
+              <a href={nativeLink ?? releasePage(latest)} target={target} rel='noopener noreferrer'
                 className='inline-flex min-h-11 flex-wrap items-center gap-1 text-primary underline underline-offset-4'>
-                {latest} · {t('system.about.updateCheck.viewRelease')} <ExternalLink className='size-4' />
+                {latest} · {nativeLink
+                  ? <>{t('system.about.updateCheck.updateDesktop')} <Download className='size-4' /></>
+                  : <>{t('system.about.updateCheck.viewRelease')} <ExternalLink className='size-4' /></>}
               </a>
             </>}
         </div>}

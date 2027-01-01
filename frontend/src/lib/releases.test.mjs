@@ -6,7 +6,7 @@ import ts from 'typescript';
 const transpile = file => ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 } }).outputText;
 const src = transpile('./browser-renderer.ts') + '\n' + transpile('./releases.ts').replace(/^import .*;/m, '');
-const { releasePage, releases, releaseTarget } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+const { releasePage, releases, releaseTarget, desktopUpdateLink } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 
 test('remote workspaces cannot supply arbitrary release destinations', () => {
   assert.equal(releases, 'https://github.com/tinelese/wivre/releases');
@@ -32,4 +32,16 @@ test('desktop and Android shells keep prompted navigation, browser tabs stay ope
   delete window.__WIVRE_LOCALE__;
   mobile.userAgent='Mozilla/5.0 (Linux; Android 15; phone; wv) Chrome/127.0 Mobile';
   assert.equal(releaseTarget(),'_self');
+});
+
+test('only an embedded local desktop with an updater uses the native action', () => {
+  const desktop = { __WIVRE_VIEW__: true, __WIVRE_LOCALE__: 'en', __WIVRE_UPDATE__: true,
+    location: { hostname: '127.0.0.1', protocol: 'http:' } };
+  assert.equal(desktopUpdateLink(true, desktop), '/device-update-beta');
+  assert.equal(desktopUpdateLink(false, desktop), '/device-update');
+  for (const change of [
+    { __WIVRE_VIEW__: false }, { __WIVRE_UPDATE__: undefined }, { __WIVRE_LOCALE__: undefined },
+    { location: { hostname: 'example.com', protocol: 'https:' } },
+    { location: { hostname: '127.0.0.1.remote', protocol: 'http:' } },
+  ]) assert.equal(desktopUpdateLink(true, { ...desktop, ...change }), undefined);
 });

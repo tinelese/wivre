@@ -13,58 +13,36 @@ import (
 )
 
 const (
-	desktopHost     = "127.0.0.1"
-	desktopLANHost  = "0.0.0.0"
-	desktopPort     = 18090
-	sqliteDSNParams = "?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
-	ownerSecretName = "owner.secret"
+	desktopHost       = "127.0.0.1"
+	desktopLANHost    = "0.0.0.0"
+	desktopPort       = 18090
+	sqliteDSNParams   = "?cache=shared&_fk=1&_pragma=journal_mode(WAL)"
+	ownerSecretName   = "owner.secret"
+	desktopDataDirEnv = "WIVRE_DESKTOP_DATA_DIR"
 )
 
-// desktopDataDir is the private directory for this desktop install.
-// Wivre stores its account material in platform-specific application data.
-// Never touch another application’s profile. Import explicitly from a backup.
-func desktopDataDir(goos, home, appData string) (string, error) {
-	switch goos {
-	case "darwin":
-		if home == "" {
-			return "", errors.New("home directory is not set")
+// Windows desktop installations are self-contained. The working directory
+// of a shortcut or an installer is not necessarily the executable directory.
+func desktopDataDir(goos, home, executable string) (string, error) {
+	if goos == "windows" {
+		if !filepath.IsAbs(executable) {
+			return "", errors.New("an absolute path to Wivre.exe is required")
 		}
+		return filepath.Join(filepath.Dir(executable), "data"), nil
+	}
+	if home == "" {
+		return "", errors.New("home directory is not set")
+	}
+	if goos == "darwin" {
 		return filepath.Join(home, "Library", "Application Support", "Wivre"), nil
-	case "windows":
-		if appData == "" {
-			return "", errors.New("AppData is not set")
-		}
-		return filepath.Join(appData, "Wivre"), nil
-	default:
-		if home == "" {
-			return "", errors.New("home directory is not set")
-		}
-		return filepath.Join(home, ".config", "wivre-desktop"), nil
 	}
-}
-
-func ensureDataDir() (string, error) {
-	home, homeErr := os.UserHomeDir()
-	appData := os.Getenv("AppData")
-	if runtime.GOOS != "windows" && homeErr != nil {
-		return "", fmt.Errorf("resolve home directory: %w", homeErr)
-	}
-
-	dir, err := desktopDataDir(runtime.GOOS, home, appData)
-	if err != nil {
-		return "", err
-	}
-	logs := filepath.Join(dir, "logs")
-	if err := os.MkdirAll(logs, 0o700); err != nil {
-		return "", fmt.Errorf("create desktop data directory: %w", err)
-	}
-	if err := os.Chmod(dir, 0o700); err != nil {
-		return "", fmt.Errorf("restrict desktop data directory: %w", err)
-	}
-	return dir, nil
+	return filepath.Join(home, ".config", "wivre-desktop"), nil
 }
 
 func sqliteDSN(dbPath string) string {
+	if runtime.GOOS == "windows" {
+		return sqliteFileURI(dbPath) + sqliteDSNParams
+	}
 	return "file:" + filepath.ToSlash(dbPath) + sqliteDSNParams
 }
 

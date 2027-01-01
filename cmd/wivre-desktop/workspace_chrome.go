@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/egoist/mygo"
@@ -128,4 +129,18 @@ func (s *shell) publishLanguage() {
 		defer recoverLog("publish workspace language")
 		_, _ = page.Eval(script)
 	}()
+}
+
+// Only the local control plane can ask the host to open its own updater.
+// Download selection, verification and final consent all stay in native code.
+func allowUpdatePanel(origin, current, target string, gesture bool) bool {
+	if !gesture || (target != origin+"/device-update" && target != origin+"/device-update-beta") || !workspaceDocument(origin, current) {
+		return false
+	}
+	u, err := url.Parse(origin)
+	if err != nil || u.Scheme != "http" || u.User != nil || !loopbackHost(u.Hostname()) || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+		return false
+	}
+	page, err := url.Parse(current)
+	return err == nil && !strings.HasPrefix(page.Path, "/admin/") && !strings.HasPrefix(page.Path, "/plugins-ui/")
 }

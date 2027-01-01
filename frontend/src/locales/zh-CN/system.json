@@ -1,4 +1,5 @@
 {
+  "system.about.updateCheck.updateDesktop": "更新 Wivre",
   "system.proxy.channels": "前往上游渠道",
   "system.about.runtime": "构建与运行环境",
   "system.about.updateCheck.empty": "目前还没有公开发布的版本。",

@@ -72,3 +72,30 @@ func TestWorkspaceAccountLinks(t *testing.T) {
 		}
 	}
 }
+
+func TestUpdatePanelRequiresLocalGesture(t *testing.T) {
+	const origin = "http://127.0.0.1:8090"
+	for _, suffix := range []string{"/device-update", "/device-update-beta"} {
+		target := origin + suffix
+		if !allowUpdatePanel(origin, origin+"/settings", target, true) {
+			t.Fatal("user action in local settings was rejected")
+		}
+		for _, trial := range []struct {
+			origin, source, dest string
+			gesture              bool
+		}{
+			{origin, origin + "/", target, false},
+			{origin, origin + "/admin/desktop-login?ticket=test", target, true},
+			{origin, origin + "/plugins-ui/example", target, true},
+			{origin, origin + ".example/", target, true},
+			{origin, "https://remote.invalid/", target, true},
+			{origin, origin + "/", target + "?url=anything", true},
+			{origin, origin + "/", target + "#foo", true},
+			{"http://10.0.0.1", "http://10.0.0.1/", "http://10.0.0.1" + suffix, true},
+		} {
+			if allowUpdatePanel(trial.origin, trial.source, trial.dest, trial.gesture) {
+				t.Errorf("unexpected acceptance of %+v", trial)
+			}
+		}
+	}
+}

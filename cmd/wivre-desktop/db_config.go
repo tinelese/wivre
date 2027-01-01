@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -137,10 +138,14 @@ func writeDesktopFile(path string, port int, cfg dbConfig) error {
 	mappingValue(section, "dialect", yaml.ScalarNode).SetString(cfg.Dialect)
 	mappingValue(section, "dsn", yaml.ScalarNode).SetString(cfg.DSN)
 
+	return replaceDesktopConfig(path, &doc)
+}
+
+func replaceDesktopConfig(path string, doc *yaml.Node) error {
 	var out bytes.Buffer
 	enc := yaml.NewEncoder(&out)
 	enc.SetIndent(2)
-	if err := enc.Encode(&doc); err != nil {
+	if err := enc.Encode(doc); err != nil {
 		return fmt.Errorf("encode desktop config: %w", err)
 	}
 	if err := enc.Close(); err != nil {
@@ -159,6 +164,10 @@ func writeDesktopFile(path string, port int, cfg dbConfig) error {
 	if err := tmp.Chmod(0o600); err != nil {
 		tmp.Close()
 		return fmt.Errorf("write desktop config: %w", err)
+	}
+	if err := tmp.Sync(); err != nil {
+		tmp.Close()
+		return fmt.Errorf("sync desktop config: %w", err)
 	}
 	if err := tmp.Close(); err != nil {
 		return fmt.Errorf("write desktop config: %w", err)
@@ -277,6 +286,13 @@ func validateDesktopDSN(cfg dbConfig) error {
 	case 0:
 		if postgres || mysql {
 			return errors.New(formSQLiteDSN)
+		}
+		// Relative Windows DSNs can select a different database when a
+		// shortcut changes the working directory or the app is moved.
+		if runtime.GOOS == "windows" {
+			if _, _, err := sqliteFilePath(strings.TrimSpace(cfg.DSN)); err != nil {
+				return errors.New(formSQLiteDSN)
+			}
 		}
 	case 1:
 		if sqlite || postgres || strings.HasPrefix(value, "mysql://") {

@@ -1,4 +1,5 @@
 {
+  "system.about.updateCheck.updateDesktop": "Mettre à jour Wivre",
   "system.proxy.channels": "Fournisseurs ouverts",
   "system.about.runtime": "Build et runtime",
   "system.about.updateCheck.empty": "Aucune publication pour le moment.",

@@ -15,6 +15,7 @@ import urllib.request
 import uuid
 import zipfile
 
+from desktop_restore import config_paths, fingerprint, fixture, rehearse, windows_install, windows_portable_data
 from fetch_candidate import digest, require
 
 WINDOWS = sys.platform == "win32"
@@ -74,12 +75,23 @@ def capture_installer(process, view):
         require(path.is_file() and path.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"), "Invalid panel PNG")
 
 
-def desktop_environment(home, profile):
+def desktop_environment(home, data_dir=None):
     env = {k: v for k, v in os.environ.items()
            if not k.upper().startswith(("GH_", "GITHUB_", "ACTIONS_", "RUNNER_"))}
     env["HOME"] = str(home)
     if WINDOWS:
-        env["APPDATA"] = str(profile.parent)
+        # Keep both legacy roots fixed across an in-place upgrade. Neither
+        # the expected path nor the working directory selects the profile.
+        env = {k: v for k, v in env.items()
+               if not k.upper().startswith(("WIVRE_", "WEBVIEW2_", "MYGO_"))}
+        for key, name in (("APPDATA", "Roaming"), ("LOCALAPPDATA", "Local")):
+            folder = home / name
+            folder.mkdir(exist_ok=True)
+            env[key] = str(folder)
+        env["USERPROFILE"] = str(home)
+        if data_dir is not None:
+            require(data_dir.is_absolute(), "Windows override must be absolute")
+            env["WIVRE_DESKTOP_DATA_DIR"] = str(data_dir)
     elif sys.platform == "linux":
         env.update(
             XDG_CONFIG_HOME=str(home / ".config"), XDG_DATA_HOME=str(home / ".local/share"),
@@ -90,11 +102,20 @@ def desktop_environment(home, profile):
     return env
 
 
-def run_launcher(app, home, profile):
+def check_windows_location(app, home, profile, data_dir):
+    require(profile == (data_dir or app.parent / "data"), "Unexpected Windows test location")
+    saved = (profile / ".wivre-location").read_text(encoding="utf-8")
+    require(Path(saved) == profile, "The desktop selected a different data directory")
+    require((profile / "logs").is_dir() and (profile / "cache" / "WebView2").is_dir(),
+            "Desktop cache and logs must be under the selected workspace")
+    require(not (home / "data").exists(), "The working directory acquired a workspace")
+
+
+def run_launcher(app, home, profile, *, data_dir=None):
     """Show the actual first-launch window without starting the gateway."""
     profile.parent.mkdir(parents=True, exist_ok=True)
     process = subprocess.Popen(
-        [str(app)], cwd=home, env=desktop_environment(home, profile),
+        [str(app)], cwd=home, env=desktop_environment(home, data_dir),
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
@@ -108,11 +129,15 @@ def run_launcher(app, home, profile):
             check.settimeout(1)
             require(check.connect_ex(("127.0.0.1", PORT)) != 0, "The chooser started a listener")
         require(not (profile / "wivre.db").exists(), "Chooser created a gateway database")
+        if WINDOWS and profile != home / "Roaming" / "Wivre":
+            check_windows_location(app, home, profile, data_dir)
+            require(not (profile / "owner.secret").exists() and not (profile / "config.yml").exists(),
+                    "Chooser initialized a local identity")
     finally:
         stop(process)
 
 
-def run_app(app, home, profile, *, capture=False):
+def run_app(app, home, profile, *, capture=False, data_dir=None):
     with socket.socket() as probe:
         # The gateway can restart while its previous connections are in
         # TIME_WAIT. Match the server's Unix reuse behavior and still refuse
@@ -122,7 +147,7 @@ def run_app(app, home, profile, *, capture=False):
         probe.bind(("127.0.0.1", PORT))
         probe.listen(1)
     process = subprocess.Popen(
-        [str(app), "--local"], cwd=home, env=desktop_environment(home, profile),
+        [str(app), "--local"], cwd=home, env=desktop_environment(home, data_dir),
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
     )
 
@@ -146,11 +171,137 @@ def run_app(app, home, profile, *, capture=False):
             require(all(f.stat().st_mode & 0o077 == 0 for f in files[:2]), "Profile permissions")
         time.sleep(8)
         require(running(), "Gateway failed once the desktop had loaded")
+        if WINDOWS and profile != home / "Roaming" / "Wivre":
+            check_windows_location(app, home, profile, data_dir)
+            config_paths(profile)
+            view = profile / "cache" / "WebView2"
+            # An empty pre-created folder is insufficient evidence of cache use.
+            wait_until(lambda: any(view.rglob("Local State")) or any(view.rglob("Preferences")),
+                       35, "WebView2 did not write a profile beneath data/cache")
         if capture:
             capture_windows(process, "workspace")
         return instance
     finally:
         stop(process)
+
+
+def extract_windows_portable(kit, directory):
+    directory.mkdir()
+    app = directory / "Wivre.exe"
+    with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as archive:
+        require(archive.namelist() == ["Wivre.exe"], "Unexpected portable files")
+        with archive.open("Wivre.exe") as src, app.open("xb") as dest:
+            shutil.copyfileobj(src, dest)
+    return app
+
+
+def cancel_uninstall(app, temp, passed):
+    # NSIS _?= keeps this confirmation window in the process we own.
+    uninstall = app.with_name("Uninstall.exe")
+    data = app.parent / "data"
+    before = fingerprint(data / name for name in ("config.yml", "owner.secret", "wivre.db")) if data.is_dir() else {}
+    command = subprocess.list2cmdline([str(uninstall)]) + " _?=" + str(app.parent)
+    preview = subprocess.Popen(command, cwd=temp, stdin=subprocess.DEVNULL)
+    try:
+        capture_installer(preview, "uninstall")
+        preview.wait(timeout=25)
+        require(app.is_file() and uninstall.is_file(), "Cancel removed installation files")
+        require(fingerprint(before) == before, "Cancel changed the installed profile")
+        passed("Localized uninstall preview cancelled with application and uninstaller intact")
+    finally:
+        stop(preview)
+
+
+def move_stopped_profile(source, target):
+    # The WebView process can outlive the host briefly after termination.
+    # Rename on the same volume preserves the private Windows ACL.
+    def move():
+        require(not target.exists(), "Refuse to overlay another Windows workspace")
+        try:
+            source.rename(target)
+        except PermissionError:
+            return False
+        return True
+
+    wait_until(move, 45, "WebView2 did not release the stopped profile")
+
+
+def windows_lifecycle(kit, app, home, identity, portable, passed, legacy_files=None):
+    target = app.parent
+    data = target / "data"
+    require(digest(portable) == digest(app), "Installed executable differs from the portable edition")
+    payload = {app, target / "Uninstall.exe", target / ".mygo-files"}
+    payload.update(target / name for name in ("icon.png", "tray.png", "tray-template.png")
+                   if (target / name).exists())
+    require(all(p.is_file() for p in payload), "Missing application files")
+    guards = [target / "user notes.txt", target / "Other folder" / "Wivre.exe.backup",
+              data / "user-file.txt", data / "cache" / "WebView2" / "wivre-retention-check"]
+    for guard in guards:
+        guard.parent.mkdir(parents=True, exist_ok=True)
+        with guard.open("x", encoding="utf-8") as f:
+            f.write("keep " + guard.name)
+    protected = fingerprint([*guards, data / "owner.secret"])
+    state = [*protected, data / "config.yml", data / "wivre.db", data / ".wivre-location"]
+    fixture(data, None, "Retained installation")
+    before = fingerprint(state)
+    require(windows_install(kit, target) == app and fingerprint(state) == before,
+            "Same-directory setup replaced user files")
+    require(run_app(app, home, data) == identity, "Setup replaced the existing gateway")
+    fixture(data, "Retained installation")
+    require(fingerprint(protected) == protected, "Setup replaced owner or user files")
+    passed("Same-directory setup reopened the same gateway, owner, browser cache and project")
+
+    before = fingerprint(state)
+    # Even an edited updater manifest must not extend the uninstaller's
+    # compiled list of files. These are all disposable fixture objects.
+    with (target / ".mygo-files").open("a", encoding="utf-8") as manifest:
+        manifest.write("\nuser notes.txt\nOther folder\ndata\n")
+    subprocess.run([str(target / "Uninstall.exe"), "/S"], timeout=120, check=True)
+    wait_until(lambda: all(not file.exists() for file in payload), 60, "Uninstall left application files")
+    require(fingerprint(state) == before, "Uninstall changed workspace or unrelated files")
+    passed("Silent uninstall removed the packaged files and retained data and unrelated files")
+
+    carried = portable.parent / "data"
+    move_stopped_profile(data, carried)
+    try:
+        require(run_app(portable, home, carried) == identity, "Moving data to portable lost the gateway")
+        require(digest(carried / "owner.secret") == protected[data / "owner.secret"], "Portable replaced the owner")
+        fixture(carried, "Retained installation", "Moved to portable")
+        config_paths(carried)
+    finally:
+        move_stopped_profile(carried, data)
+    passed("The single-file portable executable reopened the moved workspace and relocated SQLite and logs")
+
+    before = fingerprint(state)
+    require(windows_install(kit, target) == app and fingerprint(state) == before, "Reinstall replaced user files")
+    require(run_app(app, home, data) == identity, "Reinstall created a different gateway")
+    fixture(data, "Moved to portable")
+    require(fingerprint(protected) == protected, "Reinstall changed owner or unrelated files")
+    passed("Reinstall retained the original identity, owner, browser cache and portable edits")
+
+    # With an AppData backup, use a separate disposable user so the clean
+    # portable launch will not intentionally import that backup a second time.
+    fresh = home
+    if legacy_files:
+        require(fingerprint(legacy_files) == legacy_files, "Reinstallation touched the old profile")
+        fresh = portable.parent / "Temporary user"
+        fresh.mkdir()
+    else:
+        require(not (home / "Roaming" / "Wivre" / "wivre.db").exists(),
+                "Setup created a second database in the roaming profile")
+    before = fingerprint(state)
+    other = run_app(portable, fresh, carried)
+    require(other != identity and digest(carried / "owner.secret") != protected[data / "owner.secret"],
+            "A clean portable launch reused the installed workspace")
+    fixture(carried, None, "Independent portable")
+    require(run_app(portable, fresh, carried) == other, "Portable failed to retain its own gateway identity")
+    fixture(carried, "Independent portable")
+    require(fingerprint(state) == before, "Portable writes changed the installed workspace")
+    require(not (fresh / "Roaming" / "Wivre" / "wivre.db").exists(), "Portable created a roaming database")
+    legacy_view = fresh / "Local" / "Wivre" / "WebView2"
+    require(not any(legacy_view.rglob("Local State")) and not any(legacy_view.rglob("Preferences")),
+            "Portable wrote a second browser profile under LocalAppData")
+    passed("A fresh portable copy remained independent after a write and restart")
 
 
 def main():
@@ -198,22 +349,15 @@ def main():
             passed("Windows UI Automation names, focus order and live system contrast in the installer and chooser")
     previous = temp / "wivre-previous"
     if previous.is_dir() or sys.platform == "linux":
-        from desktop_restore import rehearse
         if previous.is_dir():
             shutil.copyfile(previous / "candidate.json", result / "previous.json")
-        installed = rehearse(temp, kit, previous if previous.is_dir() else None, report, passed, run_app, run_launcher)
+        installed, home, first, legacy_files = rehearse(
+            temp, kit, previous if previous.is_dir() else None, report, passed, run_app, run_launcher)
         if WINDOWS and beta and int(beta[1]) >= 21:
-            # NSIS _?= keeps this confirmation window in the process we own.
-            uninstall = installed.with_name("Uninstall.exe")
-            command = subprocess.list2cmdline([str(uninstall)]) + " _?=" + str(installed.parent)
-            preview = subprocess.Popen(command, cwd=temp, stdin=subprocess.DEVNULL)
-            try:
-                capture_installer(preview, "uninstall")
-                preview.wait(timeout=25)
-                require(installed.is_file() and uninstall.is_file(), "Cancel removed installation files")
-                passed("Localized uninstall preview cancelled with application and uninstaller intact")
-            finally:
-                stop(preview)
+            cancel_uninstall(installed, temp, passed)
+        if windows_portable_data(kit):
+            second = extract_windows_portable(kit, temp / "Independent portable")
+            windows_lifecycle(kit, installed, home, first, second, passed, legacy_files)
         return
 
     root = temp / "wivre-native-test"
@@ -223,25 +367,15 @@ def main():
     apps = root / "Applications"
     apps.mkdir()
     if WINDOWS:
-        profile = home / "Roaming" / "Wivre"
-        profile.parent.mkdir()
-        installer = next(kit.glob("*.exe"))
-        target = apps / "Wivre"
-        app = target / "Wivre.exe"
-        with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as archive:
-            portable = root / "Portable"
-            portable.mkdir()
-            require(archive.namelist() == ["Wivre.exe"], "Unexpected portable files")
-            with archive.open("Wivre.exe") as src, (portable / "Wivre.exe").open("xb") as dest:
-                shutil.copyfileobj(src, dest)
+        # After uninstall only the retained workspace identifies a custom
+        # location to a new installer. Exercise a non-default folder name.
+        target = apps / ("Personal gateway" if windows_portable_data(kit) else "Wivre")
         require(not target.exists(), "Installation directory must be new")
-        # NSIS requires an unquoted /D= argument at the very end.
-        command = subprocess.list2cmdline([str(installer), "/S"]) + " /D=" + str(target)
-        subprocess.run(command, check=True, timeout=130)
-        require((target / "Uninstall.exe").is_file(), "Missing uninstaller")
-        require(digest(portable / "Wivre.exe") == digest(app), "Installer executable mismatch")
+        second = extract_windows_portable(kit, root / "Portable")
+        app = windows_install(kit, target)
+        profile = target / "data" if windows_portable_data(kit) else home / "Roaming" / "Wivre"
+        require(digest(second) == digest(app), "Installer executable mismatch")
         passed("Per-user NSIS installation matches the single-file portable executable")
-        second = portable / "Wivre.exe"
     else:
         profile = home / "Library" / "Application Support" / "Wivre"
         archive = next(kit.glob("*universal.zip"))
@@ -258,6 +392,10 @@ def main():
     passed("First launch shows the Wivre gateway chooser without starting a listener")
     first = run_app(app, home, profile, capture=True)
     passed("Local gateway, v1 identity, embedded HTML, new SQLite profile and live desktop process")
+    if windows_portable_data(kit):
+        cancel_uninstall(app, temp, passed)
+        windows_lifecycle(kit, app, home, first, second, passed)
+        return
     if WINDOWS:
         subprocess.run([str(target / "Uninstall.exe"), "/S"], timeout=120, check=True)
         wait_until(lambda: not target.exists(), 60, "Uninstall left application files")

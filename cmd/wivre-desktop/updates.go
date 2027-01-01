@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"runtime"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
 	"github.com/tinelese/wivre/internal/build"
+	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/release"
 )
 
@@ -86,6 +88,9 @@ func (s *shell) trayMenu() *mygo.Menu {
 	if !s.interactive && !s.offline {
 		items = slices.Insert(items, 1, &mygo.MenuItem{Label: browserActionLabel(), Click: func(*mygo.MenuItem, *mygo.Window) { s.openBrowser() }})
 	}
+	if u := s.updateCheck; u.ready != nil && !u.installing {
+		items = append(items, &mygo.MenuItem{Label: locales.UpdateReady(u.ready.Tag), Click: func(*mygo.MenuItem, *mygo.Window) { s.openDesktopUpdates(u.includeBeta) }})
+	}
 	items = append(items, &mygo.MenuItem{Label: locales.Quit(), Role: mygo.RoleQuit})
 	return mygo.NewMenu(items)
 }
@@ -128,17 +133,30 @@ func (s *shell) watchChrome() {
 	})
 }
 
-// Desktop checks remain local even while a remote workspace is active.
-// Only the UI goroutine reads or updates this state.
+// Only the UI goroutine owns this state. The web workspace controls the
+// frequency of passive checks. A local click asks us to check the selected
+// channel again without accepting a version, URL or path from the page.
 type desktopUpdate struct {
-	checking   bool
-	failed     bool
-	openFailed bool
-	result     *release.Result
+	checking, failed, openFailed            bool
+	downloading, downloadFailed, installing bool
+	includeBeta                             bool
+	result                                  *release.Result
+	ready                                   *release.WindowsDesktopUpdate
+	cancel                                  context.CancelFunc
 }
+
+func (u desktopUpdate) busy() bool { return u.checking || u.downloading || u.installing }
 
 func (u desktopUpdate) message() string {
 	switch {
+	case u.installing:
+		return desktopText("shell_update_restarting")
+	case u.downloading:
+		return desktopText("shell_update_downloading") + "  " + u.result.LatestVersion
+	case u.downloadFailed:
+		return desktopText("shell_update_failed")
+	case u.ready != nil:
+		return locales.UpdateReady(u.ready.Tag)
 	case u.openFailed:
 		return locales.CouldntOpenBrowser()
 	case u.checking:
@@ -156,21 +174,132 @@ func (u desktopUpdate) message() string {
 	}
 }
 
-func (s *shell) checkDesktopRelease() {
-	if s.quitting || s.win == nil || s.updateCheck.checking {
+func (s *shell) openDesktopUpdates(includeBeta bool) {
+	if !desktopInPlaceUpdate || s.quitting || s.win == nil {
 		return
 	}
-	s.updateCheck = desktopUpdate{checking: true}
+	s.lanOpen = false
+	if s.page != pageSettings {
+		s.openSettings()
+	}
+	s.show()
+	u := s.updateCheck
+	if u.installing || u.includeBeta == includeBeta && (u.busy() || u.ready != nil) {
+		return
+	}
+	s.cancelDesktopUpdate()
+	s.checkDesktopTrack(includeBeta)
+}
+
+func (s *shell) cancelDesktopUpdate() {
+	u := s.updateCheck
+	if u.cancel != nil {
+		u.cancel()
+	}
+	if u.ready != nil && !u.installing {
+		_ = os.Remove(u.ready.Path)
+	}
+	s.updateCheck = desktopUpdate{}
+}
+
+func (s *shell) checkDesktopRelease() {
+	s.checkDesktopTrack(release.IsBeta(appVersion()))
+}
+
+func (s *shell) checkDesktopTrack(includeBeta bool) {
+	if s.quitting || s.win == nil || s.updateCheck.busy() || s.updateCheck.ready != nil {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	s.updateCheck = desktopUpdate{checking: true, includeBeta: includeBeta, cancel: cancel}
 	version := appVersion()
+	win := s.win
 	go func() {
 		defer recoverLog("desktop version check")
-		ctx, cancel := context.WithTimeout(context.Background(), 6*time.Second)
-		defer cancel()
-		result, err := release.Check(ctx, version, release.IsBeta(version))
-		s.win.Update(func() {
-			if !s.quitting {
-				s.updateCheck = desktopUpdate{failed: err != nil, result: result}
+		result, err := release.Check(ctx, version, includeBeta)
+		win.Update(func() {
+			if s.quitting || ctx.Err() != nil {
+				return
 			}
+			s.updateCheck = desktopUpdate{result: result, failed: err != nil, includeBeta: includeBeta}
+			cancel()
+			if err == nil && result.HasUpdate && desktopInPlaceUpdate {
+				s.downloadDesktopRelease()
+			}
+		})
+	}()
+}
+
+func (s *shell) downloadDesktopRelease() {
+	u := &s.updateCheck
+	if s.quitting || s.win == nil || u.busy() || u.ready != nil || u.result == nil || !u.result.HasUpdate || !desktopInPlaceUpdate {
+		return
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	u.downloading, u.downloadFailed, u.openFailed, u.cancel = true, false, false, cancel
+	version, tag, beta, win := appVersion(), u.result.LatestVersion, u.includeBeta, s.win
+	go func() {
+		defer recoverLog("desktop update download")
+		target, err := desktopUpdateTarget()
+		var staged *release.WindowsDesktopUpdate
+		if err == nil {
+			staged, err = release.DownloadWindowsDesktop(ctx, version, tag, beta, filepath.Dir(target))
+		}
+		if err != nil && ctx.Err() == nil {
+			log.Warn(context.Background(), "desktop download failed", log.Cause(err))
+		}
+		win.Update(func() {
+			if s.quitting || ctx.Err() != nil {
+				if staged != nil {
+					_ = os.Remove(staged.Path)
+				}
+				return
+			}
+			cancel()
+			u.cancel = nil
+			u.downloading, u.downloadFailed, u.ready = false, err != nil, staged
+		})
+	}()
+}
+
+func (s *shell) installDesktopRelease() {
+	u := &s.updateCheck
+	if s.quitting || s.win == nil || s.form.busy || u.busy() || u.ready == nil || !desktopInPlaceUpdate {
+		return
+	}
+	// Preparation is reversible. Only a positive acknowledgement from the
+	// verified helper allows a normal quit and the existing server shutdown.
+	ctx, cancel := context.WithCancel(context.Background())
+	u.installing, u.cancel = true, cancel
+	ready, win := u.ready, s.win
+	go func() {
+		defer recoverLog("desktop update handoff")
+		commit, err := prepareDesktopUpdate(ctx, ready)
+		win.Update(func() {
+			if s.quitting || ctx.Err() != nil {
+				if commit != nil {
+					_ = commit(false)
+				}
+				_ = os.Remove(ready.Path)
+				return
+			}
+			if err == nil && !s.form.busy {
+				err = commit(true)
+				if err == nil {
+					u.cancel = nil
+					cancel()
+					mygo.App.Quit()
+					return
+				}
+			} else if commit != nil {
+				_ = commit(false)
+			}
+			cancel()
+			if err != nil {
+				log.Warn(context.Background(), "desktop update preparation failed", log.Cause(err))
+			}
+			_ = os.Remove(ready.Path)
+			u.installing, u.downloadFailed, u.ready, u.cancel = false, true, nil, nil
 		})
 	}()
 }
@@ -178,16 +307,52 @@ func (s *shell) checkDesktopRelease() {
 func (s *shell) updatesCard(c *ui.Context, p panelPalette) {
 	card(c, p).Padding(12).Gap(8).Children(func() {
 		ui.Text(c, "Wivre Desktop  ·  "+locales.CurrentVersion(appVersion())).FontSize(12).TextColor(p.soft).SingleLine()
-		if text := s.updateCheck.message(); text != "" {
-			ui.Text(c, text).FontSize(12).TextColor(p.soft).MaxLines(3)
+		u := s.updateCheck
+		if text := u.message(); text != "" {
+			ink := p.soft
+			if u.failed || u.downloadFailed || u.openFailed {
+				ink = p.dangerText
+			}
+			ui.Text(c, text).FontSize(12).TextColor(ink).MaxLines(4)
+		}
+		if desktopInPlaceUpdate {
+			ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
+				switch {
+				case u.installing:
+					return
+				case u.downloading || u.checking:
+					if textButton(c, p, locales.Cancel(), p.raised, p.text).Clicked() {
+						s.cancelDesktopUpdate()
+					}
+				case u.ready != nil:
+					if textButton(c, p, desktopText("shell_update_install_restart"), p.primary, p.onPrimary).Disabled(s.form.busy).Clicked() {
+						s.installDesktopRelease()
+					} else if textButton(c, p, locales.Cancel(), ui.Transparent, p.soft).Clicked() {
+						s.cancelDesktopUpdate()
+					}
+				case u.downloadFailed:
+					if textButton(c, p, locales.RetryNow(), p.raised, p.text).Clicked() {
+						s.checkDesktopTrack(u.includeBeta)
+					}
+				default:
+					if textButton(c, p, locales.CheckForUpdates(), p.raised, p.text).Clicked() {
+						if u.result != nil || u.failed {
+							s.checkDesktopTrack(u.includeBeta)
+						} else {
+							s.checkDesktopRelease()
+						}
+					}
+				}
+			})
+			return
 		}
 		ui.Row(c).Gap(6).AlignItems(ui.Center).Children(func() {
-			if textButton(c, p, locales.CheckForUpdates(), p.raised, p.text).Disabled(s.updateCheck.checking).Clicked() {
+			if textButton(c, p, locales.CheckForUpdates(), p.raised, p.text).Disabled(u.checking).Clicked() {
 				s.checkDesktopRelease()
 			}
 			if textButton(c, p, desktopText("shell_releases"), ui.Transparent, p.soft).Clicked() {
 				dest := release.ReleasesURL
-				if found := s.updateCheck.result; found != nil && found.HasUpdate {
+				if found := u.result; found != nil && found.HasUpdate {
 					dest = found.ReleaseURL
 				}
 				s.updateCheck.openFailed = mygo.Shell.OpenExternal(dest) != nil

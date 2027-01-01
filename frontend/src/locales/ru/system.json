@@ -1,4 +1,5 @@
 {
+  "system.about.updateCheck.updateDesktop": "Обновить Wivre",
   "system.proxy.channels": "Открытые поставщики услуг",
   "system.about.runtime": "Компиляция и время выполнения",
   "system.about.updateCheck.empty": "Публичных релизов пока нет.",

@@ -103,13 +103,13 @@ static const WCHAR *tr(enum SetupText key) {
             L"Désinstaller Wivre Desktop ?"
         },
         [SETUP_REMOVE_NOTE] = {
-            L"Remove the application files from this folder.",
-            L"将从以下目录移除应用程序文件。",
-            L"이 폴더에서 앱 파일을 제거합니다.",
-            L"次のフォルダーからアプリのファイルを削除します。",
-            L"Se eliminarán los archivos de la aplicación de esta carpeta.",
-            L"Файлы приложения будут удалены из этой папки.",
-            L"Les fichiers de l’application seront supprimés de ce dossier."
+            L"Remove Wivre. Keep data and your other files.",
+            L"仅移除 Wivre，保留 data 目录和其他文件。",
+            L"Wivre만 제거하고 data 폴더와 다른 파일은 유지합니다.",
+            L"Wivre のみを削除し、data と他のファイルは残します。",
+            L"Se conserva la carpeta data y los demás archivos.",
+            L"Папка data и остальные файлы сохранятся.",
+            L"Le dossier data et vos autres fichiers seront conservés."
         },
         [SETUP_RUNNING] = {
             L"Wivre is still running",

@@ -121,8 +121,14 @@ added	-	cmd/wivre-desktop/browser.go
 added	-	cmd/wivre-desktop/browser_acceptance_test.go
 added	-	cmd/wivre-desktop/browser_test.go
 moved and edited	cmd/<upstream>-desktop/data.go	cmd/wivre-desktop/data.go
+added	-	cmd/wivre-desktop/data_other.go
+added	-	cmd/wivre-desktop/data_portable.go
+added	-	cmd/wivre-desktop/data_portable_test.go
 moved and edited	cmd/<upstream>-desktop/data_test.go	cmd/wivre-desktop/data_test.go
+added	-	cmd/wivre-desktop/data_windows.go
+added	-	cmd/wivre-desktop/data_windows_test.go
 moved and edited	cmd/<upstream>-desktop/db_config.go	cmd/wivre-desktop/db_config.go
+added	-	cmd/wivre-desktop/db_config_portable.go
 moved and edited	cmd/<upstream>-desktop/db_config_test.go	cmd/wivre-desktop/db_config_test.go
 added	-	cmd/wivre-desktop/gateways.go
 added	-	cmd/wivre-desktop/gateways_test.go
@@ -180,6 +186,9 @@ moved and edited	cmd/<upstream>-desktop/session_test.go	cmd/wivre-desktop/sessio
 moved and edited	cmd/<upstream>-desktop/startup_test.go	cmd/wivre-desktop/startup_test.go
 added	-	cmd/wivre-desktop/tray_acceptance_test.go
 added	-	cmd/wivre-desktop/tray_engines_test.go
+added	-	cmd/wivre-desktop/update_other.go
+added	-	cmd/wivre-desktop/update_windows.go
+added	-	cmd/wivre-desktop/update_windows_test.go
 moved and edited	cmd/<upstream>-desktop/updates.go	cmd/wivre-desktop/updates.go
 moved and edited	cmd/<upstream>-desktop/updates_test.go	cmd/wivre-desktop/updates_test.go
 added	-	cmd/wivre-desktop/workspace.go
@@ -193,6 +202,11 @@ moved and edited	cmd/<upstream>/agent_recovery_test.go	cmd/wivre/agent_recovery_
 added	-	cmd/wivre/cli.go
 added	-	cmd/wivre/cli_config.go
 added	-	cmd/wivre/cli_gateway.go
+added	-	cmd/wivre/cli_port.go
+added	-	cmd/wivre/cli_port_linux_test.go
+added	-	cmd/wivre/cli_port_test.go
+added	-	cmd/wivre/cli_port_unix.go
+added	-	cmd/wivre/cli_port_windows.go
 added	-	cmd/wivre/cli_test.go
 moved and edited	cmd/<upstream>/config_reload_unix.go	cmd/wivre/config_reload_unix.go
 moved and edited	cmd/<upstream>/config_reload_unix_test.go	cmd/wivre/config_reload_unix_test.go
@@ -2166,6 +2180,10 @@ edited	internal/pkg/xtest/cmp.go	internal/pkg/xtest/cmp.go
 edited	internal/pkg/xtest/stream.go	internal/pkg/xtest/stream.go
 added	-	internal/release/check.go
 added	-	internal/release/check_test.go
+added	-	internal/release/desktop.go
+added	-	internal/release/desktop_other.go
+added	-	internal/release/desktop_test.go
+added	-	internal/release/desktop_windows.go
 added	-	internal/release/version.go
 added	-	internal/release/version_test.go
 edited	internal/scopes/delegated_user.go	internal/scopes/delegated_user.go

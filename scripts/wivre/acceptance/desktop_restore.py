@@ -5,11 +5,13 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import sqlite3
 import subprocess
 import sys
 import tarfile
+from urllib.parse import unquote
 import zipfile
 
 from fetch_candidate import digest, require
@@ -31,19 +33,31 @@ def stream_digest(src):
     return h.hexdigest()
 
 
+def windows_portable_data(kit):
+    if sys.platform != "win32":
+        return False
+    version = json.loads((kit / "candidate.json").read_text())["version"]
+    beta = re.fullmatch(r"1[.]0[.]0-beta([0-9]+)", version)
+    return not beta or int(beta[1]) >= 31
+
+
+def windows_install(kit, directory):
+    setup = next(kit.glob("*.exe"))
+    # NSIS needs the destination as its final, unquoted argument.
+    cmd = subprocess.list2cmdline([str(setup), "/S"]) + " /D=" + str(directory)
+    subprocess.run(cmd, check=True, timeout=150)
+    require((directory / "Uninstall.exe").is_file(), "Missing NSIS uninstaller")
+    app = directory / "Wivre.exe"
+    with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as z:
+        # Older kits also contain sidecar icons.
+        with z.open("Wivre.exe") as src:
+            require(digest(app) == stream_digest(src), "Installed file differs from portable package")
+    return app
+
+
 def install(kit, apps, home, label):
     if sys.platform == "win32":
-        directory = apps / "Wivre"
-        setup = next(kit.glob("*.exe"))
-        # NSIS needs the destination as its final, unquoted argument.
-        cmd = subprocess.list2cmdline([str(setup), "/S"]) + " /D=" + str(directory)
-        subprocess.run(cmd, check=True, timeout=150)
-        require((directory / "Uninstall.exe").is_file(), "Missing NSIS uninstaller")
-        app = directory / "Wivre.exe"
-        with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as z:
-            # Older kits also contain sidecar icons.
-            with z.open("Wivre.exe") as src:
-                require(digest(app) == stream_digest(src), "Installed file differs from portable package")
+        app = windows_install(kit, apps / "Wivre")
     elif sys.platform == "darwin":
         incoming = apps / label
         incoming.mkdir()
@@ -70,10 +84,13 @@ def install(kit, apps, home, label):
 
 
 def config_paths(data):
-    lines = (data / "config.yml").read_text().splitlines()
+    lines = (data / "config.yml").read_text(encoding="utf-8").splitlines()
     dsn, = [json.loads(line.split(": ", 1)[1]) for line in lines if line.startswith("  dsn: ")]
     log, = [json.loads(line.split(": ", 1)[1]) for line in lines if line.startswith("    path: ")]
-    require(dsn.partition("?")[0] == "file:" + (data / "wivre.db").as_posix(), "Wrong database location")
+    database = dsn.partition("?")[0]
+    if sys.platform == "win32":
+        database = unquote(database)
+    require(database == "file:" + (data / "wivre.db").as_posix(), "Wrong database location")
     require(Path(log) == data / "logs" / "wivre.log", "Wrong log location")
 
 
@@ -106,6 +123,11 @@ def backup(data, snapshot):
     (snapshot / "wivre.db").chmod(0o600)
 
 
+def fingerprint(paths):
+    # File digests stay in memory. Never include workspace contents in evidence.
+    return {path: digest(path) for path in paths}
+
+
 def rehearse(temp, kit, previous, report, passed, launch, show_launcher):
     root = temp / "wivre-profile-recovery"
     root.mkdir(mode=0o700)
@@ -115,12 +137,13 @@ def rehearse(temp, kit, previous, report, passed, launch, show_launcher):
     snapshot = root / "Consistent backup"
     for path in (home, restored_home, apps):
         path.mkdir(mode=0o700)
-    original, restored = profile(home), profile(restored_home)
-    require(not original.exists() and not restored.exists(), "Only use disposable empty profiles")
-    if sys.platform == "win32":
-        for path in (original, restored):
-            path.parent.mkdir()
+    portable = windows_portable_data(kit)
+    was_portable = windows_portable_data(previous or kit)
+    require(portable or not was_portable, "Cannot roll back to a shared Windows profile")
     app = install(previous or kit, apps, home, "First")
+    original = app.parent / "data" if was_portable else profile(home)
+    restored = restored_home / "Selected workspace" if portable else profile(restored_home)
+    require(not original.exists() and not restored.exists(), "Only use disposable empty profiles")
     initial_hash = digest(app)
     identity = launch(app, home, original)
     config_paths(original)
@@ -128,17 +151,53 @@ def rehearse(temp, kit, previous, report, passed, launch, show_launcher):
     backup(original, snapshot)
     snapshot_hash = digest(snapshot / "wivre.db")
     passed("Created a local gateway, set a synthetic project description and made a consistent SQLite backup")
+    legacy_files = {}
+    markers = {}
+    if portable and not was_portable:
+        # Both legacy roots belong to the temporary user. Seed recognizable
+        # markers after the old executable exits, never in the runner profile.
+        browser = home / "Local" / "Wivre" / "WebView2"
+        require(browser.is_dir(), "The old browser profile was not isolated")
+        bookmark = {"address": "https://migration.invalid/", "instanceId": "7b4f98fe-9a3b-4b5f-9de7-e7e6534d12af"}
+        markers = {
+            original / "gateways.json": ("gateways.json", json.dumps([bookmark])),
+            browser / "wivre-migration-check": ("cache/WebView2/wivre-migration-check", "old browser"),
+        }
+        for path, (_, body) in markers.items():
+            with path.open("x", encoding="utf-8") as output:
+                output.write(body)
+        legacy_files = fingerprint([*markers, *(original / name for name in ("config.yml", "owner.secret", "wivre.db"))])
+        require(not (app.parent / "data").exists(), "The old package unexpectedly used the new profile")
+    protected = fingerprint(original / name for name in ("config.yml", "owner.secret", "wivre.db"))
     if previous:
         updated = install(kit, apps, home, "Next")
         require(updated == app and digest(updated) != initial_hash, "Expected a different build in the same location")
+        require(fingerprint(protected) == protected, "Installing a new executable changed workspace files")
         report["previousExecutableSHA256"] = initial_hash
     report["executableSHA256"] = digest(app)
-    if sys.platform == "win32":
+    restore_args = {}
+    if portable:
+        # The new chooser prepares its profile before creating any windows.
+        # Give it an explicit, empty destination so it cannot preempt the
+        # real first launch and migration of the installed application.
+        original = app.parent / "data"
+        restore_args = {"data_dir": restored}
+        show_launcher(app, restored_home, restored, **restore_args)
+        require(fingerprint(protected) == protected, "The isolated chooser touched the original")
+        require(original.exists() == was_portable, "The chooser initialized the installed workspace")
+        passed("Rendered the updated chooser in a separate Windows data directory without starting a gateway")
+    elif sys.platform == "win32":
         chooser = root / "Empty launcher profile"
         chooser.mkdir(mode=0o700)
         show_launcher(app, chooser, profile(chooser))
         passed("Rendered both actions in the updated chooser without starting the gateway")
     require(launch(app, home, original, capture=True) == identity, "Gateway identity changed on reopening")
+    if legacy_files:
+        require(fingerprint(legacy_files) == legacy_files, "Migration modified the original Windows profile")
+        for source, (name, _) in markers.items():
+            require(digest(original / name) == legacy_files[source], "Lost a gateway bookmark or WebView profile")
+        report["windowsLegacyProfileMigrated"] = True
+        passed("Migrated the stopped roaming profile and WebView2 into data while keeping both originals unchanged")
     config_paths(original)
     require(filecmp.cmp(snapshot / "owner.secret", original / "owner.secret", shallow=False), "Owner file changed")
     fixture(original, "Before update", "After update")
@@ -148,24 +207,27 @@ def rehearse(temp, kit, previous, report, passed, launch, show_launcher):
 
     # The original default config has absolute paths. Retain it in the
     # snapshot and allow Wivre to create a fresh default in the new home.
-    restored.mkdir(parents=True, mode=0o700)
+    if not portable:
+        restored.mkdir(parents=True, mode=0o700)
     for name in ("owner.secret", "wivre.db"):
+        require(not (restored / name).exists(), "Restore target is not empty")
         shutil.copy2(snapshot / name, restored / name)
     require(not (restored / "config.yml").exists(), "Do not use absolute paths from the original profile")
     if sys.platform == "linux":
         app = install(kit, apps, restored_home, "Restored")
         require(digest(app) == report["executableSHA256"], "Wrong binary under the new home")
-    require(launch(app, restored_home, restored) == identity, "Backup lost its original instance ID")
+    require(launch(app, restored_home, restored, **restore_args) == identity, "Backup lost its original instance ID")
     config_paths(restored)
     require(filecmp.cmp(snapshot / "owner.secret", restored / "owner.secret", shallow=False), "Owner file was replaced")
     fixture(restored, "Before update", "Restored copy")
     passed("Opened the pre-update backup in another home with independent SQLite and log paths")
-    require(launch(app, restored_home, restored) == identity, "Restored instance changed after restart")
+    require(launch(app, restored_home, restored, **restore_args) == identity, "Restored instance changed after restart")
     fixture(restored, "Restored copy")
     require(digest(original / "wivre.db") == original_hash, "Recovery modified the original main file")
     require(digest(snapshot / "wivre.db") == snapshot_hash, "Recovery modified the backup")
     fixture(original, "After update")
+    require(fingerprint(legacy_files) == legacy_files, "Recovery modified the original legacy files")
     report["restored"] = True
     report["differentBuild"] = bool(previous)
     passed("Restarted the restored copy, verified separate writes and preserved original and backup file digests")
-    return app
+    return app, home, identity, legacy_files

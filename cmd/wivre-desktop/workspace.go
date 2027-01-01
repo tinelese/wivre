@@ -213,6 +213,10 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 	if local != nil {
 		page.PreloadScript += "window.__WIVRE_LOCALE__ = " + strconv.Quote(nativeSystemLanguage()) +
 			";window.__WIVRE_PREFERRED__ = " + strconv.Quote(workspaceChoice(local.prefs.Language)) + ";"
+		if desktopInPlaceUpdate {
+			// A capability hint only. Web content cannot pass a URL or an executable.
+			page.PreloadScript += fmt.Sprintf("if(window.top===window && location.href.startsWith(%q))window.__WIVRE_UPDATE__=true;", base)
+		}
 		if local.canShare() {
 			page.PreloadScript += fmt.Sprintf("if(location.href.startsWith(%q))window.__WIVRE_LAN__=%t;", base, local.lanBaseURL() != "")
 		}
@@ -264,6 +268,20 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 		return nil
 	})
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
+		if local != nil && (e.URL == local.origin+"/device-update" || e.URL == local.origin+"/device-update-beta") {
+			e.PreventDefault()
+			target := e.URL
+			if desktopInPlaceUpdate && local.workspace == w && local.win != nil &&
+				allowUpdatePanel(local.origin, w.Page().URL(), target, e.UserInitiated) {
+				local.win.Update(func() {
+					if local.workspace == w && !w.IsDestroyed() && !local.quitting && !local.offline &&
+						allowUpdatePanel(local.origin, w.Page().URL(), target, true) {
+						local.openDesktopUpdates(target == local.origin+"/device-update-beta")
+					}
+				})
+			}
+			return
+		}
 		if local != nil && e.URL == local.origin+"/device-lan" {
 			e.PreventDefault()
 			if local.workspace == w && local.win != nil && local.allowSharingPanel(w.Page().URL(), e.URL, e.UserInitiated) {

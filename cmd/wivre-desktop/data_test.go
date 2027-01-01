@@ -11,16 +11,17 @@ import (
 )
 
 func TestDesktopDataDir(t *testing.T) {
+	install := filepath.Join(t.TempDir(), "我的 Wivre")
 	tests := []struct {
-		goos, home, appData, want string
+		goos, home, executable, want string
 	}{
 		{goos: "darwin", home: filepath.Join(string(filepath.Separator), "Users", "ada"), want: filepath.Join(string(filepath.Separator), "Users", "ada", "Library", "Application Support", "Wivre")},
-		{goos: "windows", appData: filepath.Join("C:", "Users", "ada", "AppData", "Roaming"), want: filepath.Join("C:", "Users", "ada", "AppData", "Roaming", "Wivre")},
+		{goos: "windows", executable: filepath.Join(install, "Wivre.exe"), want: filepath.Join(install, "data")},
 		{goos: "linux", home: filepath.Join(string(filepath.Separator), "home", "ada"), want: filepath.Join(string(filepath.Separator), "home", "ada", ".config", "wivre-desktop")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.goos, func(t *testing.T) {
-			got, err := desktopDataDir(tt.goos, tt.home, tt.appData)
+			got, err := desktopDataDir(tt.goos, tt.home, tt.executable)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -33,7 +34,7 @@ func TestDesktopDataDir(t *testing.T) {
 		t.Fatal("darwin without a home directory should fail")
 	}
 	if _, err := desktopDataDir("windows", "", ""); err == nil {
-		t.Fatal("windows without AppData should fail")
+		t.Fatal("windows without an executable path should fail")
 	}
 }
 

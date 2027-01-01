@@ -56,5 +56,6 @@ Section
   Sleep 30000
 SectionEnd
 Section "Uninstall"
+  ; The preview owns no installed files. Never touch the chosen directory.
   Nop
 SectionEnd

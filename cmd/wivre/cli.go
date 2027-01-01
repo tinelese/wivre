@@ -153,8 +153,7 @@ func (c *commandLine) execute(ctx context.Context, args []string) error {
 		if opt.config != "" {
 			conf.SetConfigFile(opt.config)
 		}
-		startServer()
-		return nil
+		return c.startServer(ctx, opt.config != "")
 	case "init":
 		return c.initConfig(opt.config)
 	case "version":
@@ -237,7 +236,7 @@ Use wivre help COMMAND for options. Client commands accept --json.
 
 func (c commandLine) commandHelp(cmd string) error {
 	hint := map[string]string{
-		"serve":          "wivre serve [--config FILE]\nRun the gateway in the foreground. Stop with Ctrl+C.",
+		"serve":          "wivre serve [--config FILE]\nRun the gateway in the foreground. Stop with Ctrl+C.\nIf port 8090 is busy, an interactive terminal can choose a port for this run.\nSet --config or WIVRE_SERVER_PORT to require the configured port.",
 		"init":           "wivre init [--config FILE] [--json]\nCreate config.yml for 127.0.0.1:8090 without overwriting a file.",
 		"reload":         "wivre reload [--config FILE] [--json]\nSignal a running Unix gateway to reread IP access rules. Requires server.pid_file.",
 		"version":        "wivre version [--check [--beta | --stable]] [--json]\nWithout --check, print the local version without network access.",

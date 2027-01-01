@@ -18,7 +18,6 @@ import (
 	sdk "go.opentelemetry.io/otel/sdk/metric"
 
 	"github.com/tinelese/wivre/conf"
-	"github.com/tinelese/wivre/internal/build"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/metrics"
@@ -54,14 +53,27 @@ func recoverBackground(name string) {
 	}
 }
 
-func startServer() {
+func (c commandLine) startServer(ctx context.Context, explicitConfig bool) error {
+	cfg, loader, err := conf.NewLoader()
+	if err != nil {
+		return fmt.Errorf("failed to start server: %w", err)
+	}
+	prompt := c.serverPortPrompt(cfg.APIServer, explicitConfig)
+	if prompt != nil {
+		if err := prompt.probe(ctx, &cfg.APIServer); err != nil {
+			return err
+		}
+	}
+
 	server.Run(
 		fx.StartTimeout(60*time.Second),
 		fx.StopTimeout(30*time.Second),
 		fx.WithLogger(func() fxevent.Logger {
-			return &logger{stderr: os.Stderr}
+			return &logger{stderr: c.stderr}
 		}),
-		conf.Module,
+		// Supply this exact snapshot and loader so all consumers see the
+		// selected port without changing the config file or the environment.
+		fx.Provide(func() (conf.Config, *conf.Loader) { return cfg, loader }),
 		fx.Provide(metrics.NewProvider),
 		fx.Invoke(func(lc fx.Lifecycle, cfg server.Config) {
 			lc.Append(fx.Hook{
@@ -106,6 +118,16 @@ func startServer() {
 			})
 			lc.Append(fx.Hook{
 				OnStart: func(ctx context.Context) error {
+					if err := prompt.listen(ctx, &server.Config, func() error {
+						return server.Start(ctx, func(err error) {
+							log.Error(context.Background(), "server run error", log.Cause(err))
+							os.Exit(1)
+						})
+					}); err != nil {
+						return err
+					}
+					c.showServerAddress(server.Config, prompt != nil && server.Config.Port != defaultHTTPPort)
+
 					// Run cleanup asynchronously with timeout to avoid blocking startup
 					go func() {
 						defer recoverBackground("startup cleanup")
@@ -117,15 +139,6 @@ func startServer() {
 						}
 					}()
 
-					if err := server.Start(ctx, func(err error) {
-						log.Error(context.Background(), "server run error", log.Cause(err))
-						os.Exit(1)
-					}); err != nil {
-						return err
-					}
-					if root, err := localGatewayURL(server.Config); err == nil {
-						fmt.Fprintf(os.Stderr, "\n  Wivre  %s   ·   Web console   %s/\n\n", build.Version, root)
-					}
 					go func() {
 						defer recoverBackground("provider version")
 						antigravity.InitVersion(context.Background()) //nolint:gosec // intentional detached context
@@ -155,6 +168,7 @@ func startServer() {
 			registerManagedShutdown(lc, shutdown, cfg.PidFile != "")
 		}),
 	)
+	return nil
 }
 
 func writePidFile(path string) error {

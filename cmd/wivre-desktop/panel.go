@@ -544,6 +544,7 @@ func (s *shell) ready() {
 			s.serverStop.stop()
 		}
 	})
+	s.desktopUpdateStarted()
 }
 
 // trayTemplate is the synapse mark, black on transparent, so macOS can tint it.

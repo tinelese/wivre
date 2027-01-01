@@ -1,5 +1,5 @@
-// Package release checks the official public feed. It never downloads or
-// applies an update. Desktop, CLI and gateway all compare the same versions.
+// Package release checks the official public feed. Desktop, CLI and gateway
+// compare the same versions. Only the desktop can request a staged download.
 package release
 
 import (

@@ -5,7 +5,7 @@ import { graphqlRequest } from '@/gql/graphql';
 import { useAuthStore } from '@/stores/authStore';
 import { useExperience } from '@/stores/experience';
 import { instanceKey } from '@/lib/app-path';
-import { releasePage, releaseTarget } from '@/lib/releases';
+import { desktopUpdateLink, releasePage, releaseTarget } from '@/lib/releases';
 import i18n from '@/lib/i18n';
 import { CHECK_FOR_UPDATE_QUERY, type VersionCheck } from '@/features/system/data/system';
 
@@ -50,17 +50,18 @@ export function useVersionCheck() {
   useEffect(() => {
     if (!active || !data?.hasUpdate || !data.latestVersion || read(dismissed) === data.latestVersion) return;
     const tag = data.latestVersion;
+    const nativeLink = desktopUpdateLink(entryTrack);
     toast.info(i18n.t('system.about.updateCheck.newVersionAvailable'), {
       id: key + ':' + tag,
       description: tag,
       duration: 10000,
       action: createElement('a', {
-        href: releasePage(tag),
+        href: nativeLink ?? releasePage(tag),
         target: releaseTarget(),
         rel: 'noopener noreferrer',
         className: 'inline-flex min-h-11 items-center underline underline-offset-4',
-      }, i18n.t('system.about.updateCheck.viewRelease')),
+      }, i18n.t(nativeLink ? 'system.about.updateCheck.updateDesktop' : 'system.about.updateCheck.viewRelease')),
     });
     remember(dismissed, tag);
-  }, [active, data, dismissed, key]);
+  }, [active, data, dismissed, entryTrack, key]);
 }

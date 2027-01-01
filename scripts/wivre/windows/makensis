@@ -16,6 +16,54 @@ for locale in ("English", "SimpChinese", "Korean", "Japanese", "Spanish", "Russi
 anchor = '!include "MUI2.nsh"'
 if script.name != "installer.nsi" or source.count(anchor) != 1 or "Wivre" not in source:
     raise SystemExit("Unexpected mygo installer template")
+
+# The workspace and unrelated user files may live next to this installation.
+# Only delete the reviewed, literal filenames shipped in this exact package.
+# Never use an on-disk manifest as a deletion list.
+preview = "!define WIVRE_FIXTURE\n" in source
+if source.count('Section "Uninstall"\n') != 1:
+    raise SystemExit("Unexpected uninstall section")
+if not preview:
+    allowed = {"Wivre.exe", ".mygo-files", "icon.png", "tray.png", "tray-template.png"}
+    payload = []
+    for command in re.findall(r"(?im)^[ \t]*File[ \t]+(.+)$", source):
+        match = re.fullmatch(r'"([^"\r\n]+)"', command)
+        name = re.split(r"[\\/]", match[1])[-1] if match else ""
+        if name not in allowed or name in payload:
+            raise SystemExit("Review the changed Windows package before generating its uninstaller")
+        payload.append(name)
+    if not {"Wivre.exe", ".mygo-files"}.issubset(payload) or source.count('WriteUninstaller "$INSTDIR\\Uninstall.exe"') != 1:
+        raise SystemExit("Missing Windows package files")
+
+    # After uninstall the registry entry is gone. Reinstalling into a
+    # custom-named directory with our workspace must not nest another Wivre.
+    state = '  ${DirState} $INSTDIR $0'
+    if source.count(state) != 1 or source.count("Function OwnFolder\n") != 1:
+        raise SystemExit("Unexpected installer destination selection")
+    source = source.replace(state, r'  IfFileExists "$INSTDIR\data\.wivre-location" done' + "\n" + state)
+    cleanup = [
+        "  ; Preserve the local workspace and all files outside this package.",
+        '  SetOutPath "$TEMP"',
+        *(f'  Delete "$INSTDIR\\{name}"' for name in [*payload, "Uninstall.exe"]),
+        '  RMDir "$INSTDIR"',
+        "  ClearErrors",  # A non-empty directory is the normal case.
+    ]
+    start, section, uninstall = source.partition('Section "Uninstall"\n')
+    uninstall, count = re.subn(
+        r'(?m)^(?:  ; Last,[^\n]*\n  ;[^\n]*\n)?  RMDir /r "\$INSTDIR"(?=\nSectionEnd$)',
+        lambda _: "\n".join(cleanup), uninstall,
+    )
+    if count != 1:
+        raise SystemExit("Review the changed MyGo uninstall template")
+    source = start + section + uninstall
+
+# Fail closed on template changes, including the no-op preview used by CI.
+removals = [line.strip() for line in source.splitlines()
+            if re.match(r"(?i)^\s*(?:\S+:\s*)?(?:RMDir|Delete)\b", line)]
+expected = [] if preview else ["Delete $0", *(line.strip() for line in cleanup[2:-1])]
+if removals != expected or (not preview and source.count("Function un.DeleteShortcut\n") != 1):
+    raise SystemExit("Unexpected file deletion in Windows installer")
+
 logo = Image.open(Path(__file__).resolve().parents[3] / "frontend/public/wivre-mark.png").convert("RGBA")
 logo.save(script.parent / "mark.ico", sizes=[(n,n) for n in (40,50,60,80,100,120)])
 (script.parent / "art.rc").write_text('''#include <windows.h>

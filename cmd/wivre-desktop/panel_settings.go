@@ -236,6 +236,7 @@ func (s *shell) settingsView(c *ui.Context, p panelPalette) {
 		if s.offline {
 			s.startBanner(c, p)
 		}
+		s.updatesCard(c, p)
 		s.languageCard(c, p)
 		s.appearanceCard(c, p)
 		if !s.offline {
@@ -243,7 +244,6 @@ func (s *shell) settingsView(c *ui.Context, p panelPalette) {
 		}
 		s.serverCard(c, p)
 		s.databaseCard(c, p)
-		s.updatesCard(c, p)
 	})
 
 	ui.Row(c).Shrink(0).Padding(8, 0, 0, 0).Gap(8).AlignItems(ui.Center).
@@ -256,7 +256,7 @@ func (s *shell) settingsView(c *ui.Context, p panelPalette) {
 			s.closeSettings()
 		}
 		ui.Spacer(c)
-		save := textButton(c, p, locales.SaveRestart(), p.primary, p.onPrimary).FontWeight(600).Disabled(s.form.busy)
+		save := textButton(c, p, locales.SaveRestart(), p.primary, p.onPrimary).FontWeight(600).Disabled(s.form.busy || s.updateCheck.installing)
 		if save.Clicked() {
 			s.testDatabase(true)
 		}
