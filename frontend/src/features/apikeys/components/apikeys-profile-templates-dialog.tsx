@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { format } from 'date-fns';
 import { IconCopy, IconLoader2, IconPencil, IconPlus, IconTemplate, IconTrash, IconUpload } from '@tabler/icons-react';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { useTranslation } from 'react-i18next';
 import { useSelectedProjectId } from '@/stores/projectStore';
 import {
@@ -43,7 +43,7 @@ function TemplateItem({
   onCopy: (template: ApiKeyProfileTemplate) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language?.startsWith('zh') ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   const createdDate = format(new Date(template.createdAt), 'PP', { locale });
   const mappingCount = template.profile?.modelMappings?.length ?? 0;
 

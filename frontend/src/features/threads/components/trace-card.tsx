@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { useTranslation } from 'react-i18next';
 import { ArrowUpRight, User, Bot, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,7 +15,7 @@ interface TraceCardProps {
 
 export function TraceCard({ trace, onViewTrace, index }: TraceCardProps) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'zh' ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   const createdAtLabel = format(trace.createdAt, 'yyyy-MM-dd HH:mm:ss', { locale });
   const isArchived = trace.status === 'archived';
 

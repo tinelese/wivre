@@ -1,11 +1,15 @@
 import * as React from 'react';
 import { DayPicker } from 'react-day-picker';
+import { useTranslation } from 'react-i18next';
+import { dateLocale } from '@/lib/date-locale';
 import { cn } from '@/lib/utils';
 import { buttonVariants } from '@/components/ui/button';
 
 function Calendar({ className, classNames, showOutsideDays = true, ...props }: React.ComponentProps<typeof DayPicker>) {
+  const { i18n } = useTranslation();
   return (
     <DayPicker
+      locale={dateLocale(i18n.language)}
       showOutsideDays={showOutsideDays}
       className={cn('p-3', className)}
       mode='single'

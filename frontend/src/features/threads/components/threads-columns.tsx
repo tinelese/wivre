@@ -3,7 +3,7 @@
 import { useCallback } from 'react';
 import { format } from 'date-fns';
 import { ColumnDef } from '@tanstack/react-table';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { extractNumberID } from '@/lib/utils';
@@ -80,7 +80,7 @@ function ThreadActionButtons({ thread }: { thread: Thread }) {
 
 export function useThreadsColumns(): ColumnDef<Thread>[] {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'zh' ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   const { navigateWithSearch } = usePaginationSearch({ defaultPageSize: 20 });
 
   const columns: ColumnDef<Thread>[] = [

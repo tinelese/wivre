@@ -1103,6 +1103,7 @@ edited	frontend/src/features/apikeys/components/apikeys-create-dialog.tsx	fronte
 edited	frontend/src/features/apikeys/components/apikeys-create-template-dialog.tsx	frontend/src/features/apikeys/components/apikeys-create-template-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-dialogs.tsx	frontend/src/features/apikeys/components/apikeys-dialogs.tsx
 edited	frontend/src/features/apikeys/components/apikeys-edit-template-dialog.tsx	frontend/src/features/apikeys/components/apikeys-edit-template-dialog.tsx
+edited	frontend/src/features/apikeys/components/apikeys-load-template-popover.tsx	frontend/src/features/apikeys/components/apikeys-load-template-popover.tsx
 edited	frontend/src/features/apikeys/components/apikeys-profile-templates-dialog.tsx	frontend/src/features/apikeys/components/apikeys-profile-templates-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-profiles-dialog.tsx	frontend/src/features/apikeys/components/apikeys-profiles-dialog.tsx
 edited	frontend/src/features/apikeys/components/apikeys-save-template-dialog.tsx	frontend/src/features/apikeys/components/apikeys-save-template-dialog.tsx
@@ -1161,6 +1162,7 @@ edited	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx
 edited	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx
 edited	frontend/src/features/channels/components/channels-columns.tsx	frontend/src/features/channels/components/channels-columns.tsx
 edited	frontend/src/features/channels/components/channels-dialogs.tsx	frontend/src/features/channels/components/channels-dialogs.tsx
+edited	frontend/src/features/channels/components/channels-disabled-api-keys-dialog.tsx	frontend/src/features/channels/components/channels-disabled-api-keys-dialog.tsx
 edited	frontend/src/features/channels/components/channels-endpoints-dialog.tsx	frontend/src/features/channels/components/channels-endpoints-dialog.tsx
 edited	frontend/src/features/channels/components/channels-model-price-dialog.tsx	frontend/src/features/channels/components/channels-model-price-dialog.tsx
 edited	frontend/src/features/channels/components/channels-primary-buttons.tsx	frontend/src/features/channels/components/channels-primary-buttons.tsx
@@ -1375,6 +1377,7 @@ edited	frontend/src/features/threads/components/index.ts	frontend/src/features/t
 edited	frontend/src/features/threads/components/thread-detail-page.tsx	frontend/src/features/threads/components/thread-detail-page.tsx
 edited	frontend/src/features/threads/components/threads-columns.tsx	frontend/src/features/threads/components/threads-columns.tsx
 edited	frontend/src/features/threads/components/threads-table.tsx	frontend/src/features/threads/components/threads-table.tsx
+edited	frontend/src/features/threads/components/trace-card.tsx	frontend/src/features/threads/components/trace-card.tsx
 edited	frontend/src/features/threads/data/threads.ts	frontend/src/features/threads/data/threads.ts
 omitted	frontend/src/features/traces/components/data-table-toolbar.tsx	-
 edited	frontend/src/features/traces/components/data-table-view-options.tsx	frontend/src/features/traces/components/data-table-view-options.tsx
@@ -1410,6 +1413,7 @@ edited	frontend/src/lib/app-path.ts	frontend/src/lib/app-path.ts
 edited	frontend/src/lib/auth-redirect.ts	frontend/src/lib/auth-redirect.ts
 added	-	frontend/src/lib/browser-renderer.test.mjs
 added	-	frontend/src/lib/browser-renderer.ts
+added	-	frontend/src/lib/date-locale.ts
 added	-	frontend/src/lib/device-language.test.mjs
 added	-	frontend/src/lib/device-language.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts

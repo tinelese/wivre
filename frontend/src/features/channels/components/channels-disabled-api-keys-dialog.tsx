@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { format, formatDistanceToNow } from 'date-fns';
 import { IconRefresh, IconRefreshOff, IconKey, IconAlertTriangle, IconTrash } from '@tabler/icons-react';
-import { enUS, zhCN } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -27,7 +27,7 @@ interface ChannelsDisabledAPIKeysDialogProps {
 function formatDuration(expiresAt: Date, language: string): string {
   return formatDistanceToNow(expiresAt, {
     addSuffix: false,
-    locale: language.startsWith('zh') ? zhCN : enUS,
+    locale: dateLocale(language),
   });
 }
 

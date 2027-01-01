@@ -2,7 +2,7 @@ import { RecordedCost } from '@/components/recorded-cost';
 import { useMemo, useState, useEffect } from 'react';
 import { format } from 'date-fns';
 import { useParams, useNavigate } from '@tanstack/react-router';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { ArrowLeft, FileText, Activity, List, GitBranch, Waypoints, Maximize2, X, Wrench, MessageSquare, ChevronDown } from 'lucide-react';
 import { IconArchive, IconPin, IconRotate } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -40,7 +40,7 @@ export default function TraceDetailPage() {
   const { t, i18n } = useTranslation();
   const { traceId } = useParams({ from: '/_authenticated/project/traces/$traceId' });
   const navigate = useNavigate();
-  const locale = i18n.language === 'zh' ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   const [selectedTrace, setSelectedTrace] = useState<Segment | null>(null);
   const [selectedSpan, setSelectedSpan] = useState<Span | null>(null);
   const [selectedSpanType, setSelectedSpanType] = useState<'request' | 'response' | null>(null);

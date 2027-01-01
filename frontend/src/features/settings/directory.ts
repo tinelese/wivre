@@ -44,14 +44,15 @@ function normalize(value: string) {
 }
 
 export function useSettingsDirectory(query = '') {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { isOwner } = usePermissions();
   const { checkRouteAccess } = useRoutePermissions();
   const search = normalize(query);
+  const languages = [...new Set([i18n.language, 'en', 'zh-CN'])];
   return definitions.flatMap(([group, key, icon, secondary]) => {
     if (group !== 'personal' && !checkRouteAccess('/system').hasAccess) return [];
     if (['backup', 'diagnostics'].includes(key) && !isOwner) return [];
-    const matches = (target: string) => ['en', 'zh-CN'].some(lng =>
+    const matches = (target: string) => languages.some(lng =>
       ['wivre.setting.' + group, 'wivre.setting.' + target, 'wivre.find.' + target, 'system.lookup.' + target]
         .some(name => normalize(t(name, { lng, defaultValue: '' })).includes(search)));
     const sub = search && secondary && matches(secondary) ? secondary : null;

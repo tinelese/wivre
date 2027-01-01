@@ -2,7 +2,7 @@ import { RecordedCost } from '@/components/recorded-cost';
 import { useMemo, useState } from 'react';
 import { format } from 'date-fns';
 import { useParams, useNavigate } from '@tanstack/react-router';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { ArrowLeft, Activity, RefreshCw, FileText, Eye, EyeOff } from 'lucide-react';
 import { IconArchive, IconPin, IconRotate } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +43,7 @@ export default function ThreadDetailPage() {
   const { threadId } = useParams({ from: '/_authenticated/project/threads/$threadId' });
   const navigate = useNavigate();
   const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'zh' ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   
   // 合并 Drawer 相关状态
   const [drawerState, setDrawerState] = useState<{

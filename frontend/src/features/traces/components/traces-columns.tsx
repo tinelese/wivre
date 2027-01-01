@@ -4,7 +4,7 @@ import { useCallback } from 'react';
 import { format } from 'date-fns';
 import { ColumnDef, VisibilityState } from '@tanstack/react-table';
 import { z } from 'zod';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { FileText } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { extractNumberID } from '@/lib/utils';
@@ -90,7 +90,7 @@ export function parseTracesColumnVisibility(value: unknown): VisibilityState {
 
 export function useTracesColumns(): ColumnDef<Trace>[] {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language === 'zh' ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   const { navigateWithSearch } = usePaginationSearch({ defaultPageSize: 20 });
 
   const columns: ColumnDef<Trace>[] = [
