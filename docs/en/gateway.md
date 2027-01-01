@@ -19,6 +19,8 @@ A **channel** holds the provider address, credentials and available models. A **
 
 When editing or copying a channel, open the provider menu in the upper left to search and switch in place. Esc closes it without losing your draft. Authorized accounts keep their provider.
 
+[Provider directory · desktop](../assets/zh-editor-directory-1320.png) · [Directory · phone](../assets/zh-editor-directory-390.png) · [Custom gateway](../assets/zh-editor-gateway.png)
+
 Provider menu · [Desktop](../assets/zh-editor-providers-1320.png) · [Phone](../assets/zh-editor-providers-390.png)
 
 2. Check the destination before fetching models. Existing keys stay masked and new keys are appended, one per line. You can undo a removal before saving. Replacing the entire set requires confirmation. Enter fresh credentials if the destination changes.
@@ -34,6 +36,8 @@ In a browser, download the template, then choose a UTF-8 file or paste the data.
 To move from AxonHub, the owner installs the [channel exporter](../../plugins/migration/axonhub-channels/README.md) on the **source AxonHub** instance. Grant `read_channels`, enable the plugin, then open **Export to Wivre**, review channels and download a `.wivchannels` file. Only non-sensitive settings such as URLs, models, tags and weights transfer. Credentials, routing, billing and logs stay behind. Review the plaintext export for internal addresses and private names before sharing.
 
 Preview the import. Resolve duplicate names, including archived channels, and check every destination before adding keys. Wivre only creates new channels. All start **disabled** regardless of the source status. If interrupted, check which channels were created before retrying. Finish authentication and test each channel before enabling it.
+
+[Import preview](../assets/channel-import.png)
 
 ## Reading the channel list
 
@@ -58,11 +62,13 @@ Wivre skips conflicting group rates, time-based prices and tiers. If there is no
 
 [Tool check](../assets/channel-tool-observations.png) · [Concurrency suggestion](../assets/probe-concurrency.png) · [Model prices](../assets/probe-prices.png)
 
-*Older versions show separate verification buttons. Each sends one potentially billable request for the selected tool.*
+[Tool checks on a phone](../assets/channel-tools-320.png) · [Model plaza unavailable](../assets/probe-plaza-disabled.png)
 
 ## How Wivre picks a channel
 
 On the channel list, open **Channel tools → System load balancing**. On a phone, start in **More**. The dialog shows the default strategy and whether to reuse the previous channel. If you can edit system settings, save your changes there. Cancelling leaves the settings unchanged. Your list filters and page stay in place.
+
+[Load balancing · desktop](../assets/channel-routing-1440.png) · [Load balancing · phone](../assets/channel-routing-320.png)
 
 Wivre checks access, model compatibility, capabilities and quota first. Among equally available channels it tries **Preferred**, **Standard** and **Fallback**, in that order. Reuse stays in the highest available tier. Otherwise, lower association priority numbers go first. A weight cannot move a channel into a higher tier.
 

@@ -2,6 +2,18 @@
 
 [Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](.github/workflows/) · [Reproduce a check](BUILDING.md) · [简体中文指南](docs/zh/index.md)
 
+## Beta 30
+
+[Channel walkthrough](docs/en/gateway.md) · [Desktop and mobile controls](https://github.com/tinelese/wivre/actions/runs/53133854464) · [Tool runs and catalog prices](https://github.com/tinelese/wivre/actions/runs/53132494088) · [Plugin and import checks](https://github.com/tinelese/wivre/actions/runs/53132242840)
+
+The browser checks run against disposable gateways. They read back disabled channels after import, test cancelling and saving routing changes, and compare the selected model’s four tool results with requests received by a simulated provider. The phone screenshots cover 320 and 390 CSS pixels. Pricing examples include New API ratios, Sub2API token rates, conflicting groups and a disabled model plaza. The gateway preserves custom rates. Only the provider can confirm account-specific charges.
+
+The [Windows desktop run](https://github.com/tinelese/wivre/actions/runs/53131389540) and [Android API 35](https://github.com/tinelese/wivre/actions/runs/53131381572) and [API 37 emulators](https://github.com/tinelese/wivre/actions/runs/53131385643) cover device controls. Open [LAN access](docs/en/install.md) from the local workspace on a trusted network. Firewall consent and Wi-Fi reachability depend on the actual device and network.
+
+The [public catalog](https://github.com/tinelese/wivre-plugins) has four current packages. The signed offline index also retains older versions for rollback. The [migration plugin](plugins/migration/axonhub-channels/README.md) uses the AxonHub ZIP format. Its browser fixture exercises the legacy frame contract with synthetic data. Verify support on your source instance before moving channels.
+
+The following sections describe earlier builds and their original verification scope.
+
 ## Beta 29
 
 [Seven-language screenshots](https://github.com/tinelese/wivre/actions/runs/53097624289) · [Settings and provider checks](https://github.com/tinelese/wivre/actions/runs/53099718925) · [Shared listener tests](https://github.com/tinelese/wivre/actions/runs/53095855461) · [Channel walkthrough](docs/en/gateway.md) · [Windows installer languages](https://github.com/tinelese/wivre/actions/runs/53095421070)

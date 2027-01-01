@@ -51,6 +51,8 @@
 
 **Beta 30** · [패키지와 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [변경 내역](CHANGELOG.md) · [검증 범위](WIVRE-STATUS.md)
 
+[AxonHub 채널 이전](plugins/migration/axonhub-channels/README.md) · [공개 플러그인과 개발 가이드](https://github.com/tinelese/wivre-plugins/blob/main/README.ko-KR.md)
+
 오프라인에서 읽으려면 `wivre-manual-1.0.0-beta30.zip`을 모두 압축 해제한 후 `index.html`을 여세요.
 
 > **설치 전 확인 사항** 이 가이드는 `v1.0.0-beta30` 기준입니다. 같은 릴리스의 `SHA256SUMS`로 다운로드한 파일을 검증하세요. 데스크톱과 CLI 패키지에는 정식 배포자 서명이 없으며 macOS 앱은 Apple 공증을 받지 않았습니다. Android 앱은 디버그 인증서를 사용하며 베타 버전마다 별도 프로필을 만듭니다.
@@ -117,7 +119,7 @@ wivre serve
 
 <p align="center">
   채널은 공급자 계정과 해당 계정에서 사용할 수 있는 모델을 연결합니다. 공급자 인증 정보는 채널에만 보관하세요.<br>
-  초록색 체크 표시 두 개는 모의 공급자에서 이미지 생성과 편집이 모두 성공했다는 뜻입니다.<br>
+  녹색 체크 표시 네 개는 모의 공급자에서 웹 검색, Alpha 검색, 이미지 생성과 편집을 모두 검증했다는 뜻입니다.<br>
   <a href="docs/assets/showcase-ko-channels-light.png">밝은 테마 원본 보기</a> · <a href="docs/assets/showcase-ko-channels-dark.png">어두운 테마 원본 보기</a>
 </p>
 

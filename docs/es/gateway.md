@@ -19,6 +19,8 @@ Un **canal** guarda la dirección, las credenciales y los modelos del proveedor.
 
 Al editar o copiar un canal, abre el menú de proveedores arriba a la izquierda para buscar y cambiar de proveedor sin salir del editor. Esc cierra el menú y conserva el borrador. Las cuentas ya autorizadas mantienen su proveedor.
 
+[Proveedores en escritorio](../assets/zh-editor-directory-1320.png) · [Catálogo en móvil](../assets/zh-editor-directory-390.png) · [Puerta de enlace personalizada](../assets/zh-editor-gateway.png)
+
 Menú de proveedores · [Escritorio](../assets/zh-editor-providers-1320.png) · [Móvil](../assets/zh-editor-providers-390.png)
 
 2. Comprueba el destino antes de cargar los modelos. Las claves guardadas aparecen ocultas. Escribe las nuevas, una por línea, para añadirlas a la lista. Puedes deshacer una eliminación antes de guardar. Para sustituir todas las claves tendrás que confirmarlo. Si cambias el destino, introduce las credenciales correspondientes.
@@ -34,6 +36,8 @@ En el navegador, descarga la plantilla y elige un archivo UTF-8 o pega los datos
 Para migrar desde AxonHub, el propietario instala el [complemento de exportación](../../plugins/migration/axonhub-channels/README.md) en la **instancia de origen de AxonHub**, concede `read_channels` y lo activa. En **Export to Wivre**, revisa y selecciona los canales y descarga el archivo `.wivchannels`. Solo se transfieren ajustes no sensibles, como URL, modelos, etiquetas y pesos. Se excluyen credenciales, enrutamiento, facturación y registros. El archivo es de texto sin cifrar. Revisa los nombres y las direcciones internas antes de compartirlo.
 
 En la vista previa, resuelve los nombres duplicados, incluidos los de canales archivados, y comprueba cada destino antes de añadir claves. La importación solo crea canales nuevos, todos **desactivados**, independientemente del estado original. Si se interrumpe, comprueba cuáles se han creado antes de reintentarlo. Completa la autenticación y prueba cada canal antes de activarlo.
+
+[Vista previa de la importación](../assets/channel-import.png)
 
 ## Cómo leer la lista de canales
 
@@ -58,11 +62,13 @@ Wivre omite los modelos con tarifas distintas por grupo, horario o tramo. Si fal
 
 [Verificación de herramientas](../assets/channel-tool-observations.png) · [Concurrencia sugerida](../assets/probe-concurrency.png) · [Precios de modelos](../assets/probe-prices.png)
 
-*En versiones anteriores hay un botón por herramienta. Cada pulsación envía una solicitud que puede tener coste.*
+[Verificación en el móvil](../assets/channel-tools-320.png) · [Catálogo de modelos desactivado](../assets/probe-plaza-disabled.png)
 
 ## Cómo se elige el canal
 
 En la lista de canales, abre **Herramientas → Equilibrio de carga del sistema**. En el móvil, empieza en **Más**. El cuadro de diálogo muestra la estrategia predeterminada y si se reutiliza el canal anterior. Puedes guardar los cambios si tienes permiso para editar la configuración del sistema. Cancelar deja los ajustes intactos. Se conservan los filtros y la página de la lista.
+
+[Balanceo de carga en escritorio](../assets/channel-routing-1440.png) · [Balanceo de carga en móvil](../assets/channel-routing-320.png)
 
 Primero se comprueban los permisos, el modelo, las funciones y la cuota. En igualdad de disponibilidad, el orden es **Preferente**, **Estándar** y **Reserva**. Solo se reutiliza un canal del nivel más alto disponible. Para el resto, tienen preferencia las asociaciones con el número de prioridad más bajo. El peso no cambia el nivel.
 

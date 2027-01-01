@@ -30,7 +30,9 @@ LOCALES = tuple(READMES)
 ENGLISH_MIRROR = "README.en-US.md"
 SHOWCASE = ("overview", "channels", "usage")
 CHANNEL_IMAGES = ("zh-editor-providers-1320", "zh-editor-providers-390", "channel-tool-observations",
-                  "probe-concurrency", "probe-prices")
+                  "probe-concurrency", "probe-prices", "probe-plaza-disabled", "channel-tools-320",
+                  "zh-editor-directory-1320", "zh-editor-directory-390", "zh-editor-gateway",
+                  "channel-import", "channel-routing-1440", "channel-routing-320")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
 TOP = (*READMES.values(), ENGLISH_MIRROR, "SECURITY.md", "BUILDING.md",
@@ -144,6 +146,9 @@ def verify_readmes(primary):
             for link in LINK.findall(section):
                 link = re.sub(r"^docs/(en|zh)/advanced\.md$", "docs/advanced.md", link)
                 link = link.replace(f"docs/{lang}/", "docs/").replace(f"showcase-{lang}-", "showcase-")
+                plugin_readme = READMES["zh" if lang == "zh-TW" else lang]
+                if link == PROJECT + "-plugins/blob/main/" + plugin_readme:
+                    link = PROJECT + "-plugins"
                 targets.append(link.split("#")[0])
             structure.append((Counter(targets), Counter(INLINE.findall(section)),
                               len(re.split(r"\n\s*\n", section.strip())),
@@ -308,7 +313,8 @@ def offline_files():
     pages = guides() | {Path(p) for p in TOP} | {EXAMPLES / "README.md"} | set(EXAMPLES.glob("*/README.md"))
     migration = Path("plugins/migration/axonhub-channels")
     pages.add(migration / "README.md")
-    files = pages | set(readme_assets()) | {migration / "example.wivchannels"}
+    files = pages | set(readme_assets()) | {migration / "example.wivchannels",
+                                           Path("internal/server/plugin/uisdk/bridge.d.ts")}
     files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
                                     "deploy/compose.yaml", "docker-compose.yml",
                                     "deploy/nginx.conf", "deploy/wivre-loopback.service", "config.example.yml",

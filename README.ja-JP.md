@@ -51,6 +51,8 @@
 
 **Beta 30** · [パッケージと SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [変更履歴](CHANGELOG.md) · [検証範囲](WIVRE-STATUS.md)
 
+[AxonHub からチャンネルを移行](plugins/migration/axonhub-channels/README.md) · [公開プラグインと開発ガイド](https://github.com/tinelese/wivre-plugins/blob/main/README.ja-JP.md)
+
 オフラインで読むには、`wivre-manual-1.0.0-beta30.zip` をすべて展開し、`index.html` を開きます。
 
 > **インストール前の確認**　このガイドは `v1.0.0-beta30` 向けです。同じリリースの `SHA256SUMS` でダウンロードしたファイルを検証してください。デスクトップ版と CLI に正式な発行元署名はなく、macOS 版は Apple の公証を受けていません。Android 版はデバッグ証明書を使用し、ベータ版ごとに別のプロファイルを作成します。
@@ -117,7 +119,7 @@ wivre serve
 
 <p align="center">
   チャンネルは、プロバイダーのアカウントと、そのアカウントで利用できるモデルを結び付けます。プロバイダーの認証情報はチャンネルにだけ保存してください。<br>
-  緑色のチェックマークは、テスト用のプロバイダーで画像の生成と編集に成功したことを示します。<br>
+  4 つの緑のチェックは、テスト用プロバイダーでウェブ検索、Alpha 検索、画像生成、画像編集のすべてに成功したことを示します。<br>
   <a href="docs/assets/showcase-ja-channels-light.png">原寸表示 · ライト</a> · <a href="docs/assets/showcase-ja-channels-dark.png">原寸表示 · ダーク</a>
 </p>
 

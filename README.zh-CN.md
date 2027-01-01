@@ -51,6 +51,8 @@
 
 **Beta 30** · [安装包与 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [更新记录](CHANGELOG.md) · [验证范围](WIVRE-STATUS.md)
 
+[从 AxonHub 迁移渠道](plugins/migration/axonhub-channels/README.md) · [公开插件与开发指南](https://github.com/tinelese/wivre-plugins/blob/main/README.zh-CN.md)
+
 离线阅读时，完整解压手册 `wivre-manual-1.0.0-beta30.zip`，再打开 `index.html`。
 
 > **安装前请核对版本和校验值。** 本页适用于 `v1.0.0-beta30`。请用同一版本的 `SHA256SUMS` 校验下载文件。桌面端和 CLI 尚无正式的发布者签名，macOS 应用尚未通过 Apple 公证。Android 使用调试证书，每个测试版都有独立的数据目录。
@@ -117,7 +119,7 @@ wivre serve
 
 <p align="center">
   渠道把供应商账号和该账号可用的模型关联起来。请把供应商凭据留在渠道中。<br>
-  两个绿色对勾表示模拟供应商已成功完成图像生成和编辑。<br>
+  四个绿色对勾表示模拟供应商的联网搜索、Alpha 搜索、图像生成和编辑均已通过验证。<br>
   <a href="docs/assets/showcase-zh-channels-light.png">查看浅色原图</a> · <a href="docs/assets/showcase-zh-channels-dark.png">查看深色原图</a>
 </p>
 

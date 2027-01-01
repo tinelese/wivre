@@ -9,7 +9,7 @@
   </picture>
 </p>
 
-The [browser fixture](https://github.com/tinelese/wivre/actions/runs/53099718925) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show two separate checks for image generation and editing. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
+The [browser fixture](https://github.com/tinelese/wivre/actions/runs/53132494088) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show the results of a single verification run across four tools. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
 
 | Task | Where to begin |
 |---|---|
@@ -20,20 +20,28 @@ The [browser fixture](https://github.com/tinelese/wivre/actions/runs/53099718925
 
 ## Channels
 
-Search for a provider from the upper-left corner of the editor. Selecting a provider updates the current form. Esc closes the list and returns focus to the provider button. The model section shows its own count and full list.
+Start a channel in the [provider directory](docs/assets/zh-editor-directory-1320.png). On a [phone](docs/assets/zh-editor-directory-390.png), type a name or host to reduce the list. For New API and Sub2API, choose [Custom gateway](docs/assets/zh-editor-gateway.png) and enter the base URL and request format. Paste several model IDs with commas or line breaks. You can undo the last group.
 
-[View the desktop dropdown](docs/assets/zh-editor-providers-1320.png) · [View the phone dropdown](docs/assets/zh-editor-providers-390.png) · [Keyboard and layout checks](https://github.com/tinelese/wivre/actions/runs/53097298922)
+When editing a channel, open the provider list at the top left. Esc closes the list and returns focus to the provider button. Check the destination before entering credentials. Switching to another address requires its own credentials.
 
-Edit a weight or remark with a double-click or the pencil button. Open **Columns** to show or move fields. **Endpoints** lists protocol formats. In **Tools**, choose a model and verify an individual operation. Each click sends a real request and may incur charges. The [detail panel](docs/assets/channel-tool-observations.png) shows two successful image checks and two unverified search operations. Results belong to the selected model and saved channel settings in this tab.
+[View the desktop dropdown](docs/assets/zh-editor-providers-1320.png) · [View the phone dropdown](docs/assets/zh-editor-providers-390.png) · [Keyboard and layout checks](https://github.com/tinelese/wivre/actions/runs/53133854464)
+
+Edit a weight or remark with a double-click or the pencil button. Open **Columns** to show or move fields. **Endpoints** lists protocol formats. In **Tools**, select a model and click **Verify all**. Wivre makes up to four requests. Each may incur charges. The [compact results](docs/assets/channel-tool-observations.png) fit on a [320-pixel-wide phone](docs/assets/channel-tools-320.png). Open **Details** for timestamps and formats. Closing the panel or cancelling stops the remaining work. Results belong to the selected model and saved channel settings in this tab.
+
+Open [System load balancing](docs/assets/channel-routing-1440.png) from **Channel tools** without leaving the list. Use **Bulk import** to [preview channels](docs/assets/channel-import.png) from a Wivre file or CSV. Check each address before adding credentials. Imported channels start disabled.
 
 **Rate Limit** can [read a declared limit](docs/assets/probe-concurrency.png) or show how many requests overlapped successfully. **Model Price** can [fill missing prices](docs/assets/probe-prices.png) from a provider catalog. Review the drafts before saving. See the [walkthrough](docs/en/gateway.md) for units and exceptions.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-en-channels-dark.png">
-    <img src="docs/assets/showcase-en-channels-light.png" alt="A channel with two verified tools and an editable remark" width="100%">
+    <img src="docs/assets/showcase-en-channels-light.png" alt="A channel with four verified tools and an editable remark" width="100%">
   </picture>
 </p>
+
+## Sharing the local API
+
+In the local desktop or Android workspace, open **LAN access** on Home. The desktop tray also opens the sharing panel. The [setup guide](docs/en/install.md) covers project keys and private-network access. Remote workspaces and ordinary browser tabs have no device controls.
 
 ## Windows setup
 
