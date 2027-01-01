@@ -35,7 +35,7 @@ SHOWCASE = ("overview", "channels", "usage")
 CHANNEL_IMAGES = ("zh-editor-providers-1320", "zh-editor-providers-390", "channel-tool-observations",
                   "probe-concurrency", "probe-prices", "probe-plaza-disabled", "channel-tools-320",
                   "zh-editor-directory-1320", "zh-editor-directory-390", "zh-editor-gateway",
-                  "channel-import", "channel-routing-1440", "channel-routing-320")
+                  "channel-import", "channel-transfer", "channel-routing-1440", "channel-routing-320")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
 TOP = (*READMES.values(), ENGLISH_MIRROR, "SECURITY.md", "BUILDING.md",

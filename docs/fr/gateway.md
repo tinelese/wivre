@@ -37,7 +37,7 @@ Pour transférer les identifiants, choisissez le fichier `.wivchannels` chiffré
 
 L’import chiffré préserve les états actif, inactif et archivé. Un doublon, même dans les archives, bloque tout le fichier. L’import en clair conserve les archives et désactive les autres canaux. Après une interruption, vérifiez la liste avant de réessayer. Protégez la sauvegarde initiale. Si les deux instances renouvellent la même session OAuth, reconnectez-vous sur la cible si nécessaire.
 
-[Aperçu de l’importation](../assets/channel-import.png)
+[Aperçu de l’importation](../assets/channel-import.png) · [Import chiffré par état](../assets/channel-transfer.png)
 
 ## Lire et modifier la liste des canaux
 

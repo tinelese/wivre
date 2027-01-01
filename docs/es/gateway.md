@@ -37,7 +37,7 @@ Para trasladar credenciales, elige el archivo `.wivchannels` cifrado e introduce
 
 La importación cifrada conserva los canales activos, inactivos y archivados. Un nombre repetido, incluso en el archivo, bloquea toda la operación. La importación sin cifrar conserva los archivados y desactiva los demás. Si se interrumpe, revisa la lista antes de reintentar. Protege la copia original. Si ambas instancias renuevan la misma sesión de OAuth, puede que tengas que volver a iniciar sesión en el destino.
 
-[Vista previa de la importación](../assets/channel-import.png)
+[Vista previa de la importación](../assets/channel-import.png) · [Importación cifrada por estado](../assets/channel-transfer.png)
 
 ## Cómo leer la lista de canales
 

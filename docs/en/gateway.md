@@ -37,7 +37,7 @@ For credentials, choose an encrypted `.wivchannels` file and enter its separate 
 
 Encrypted imports preserve enabled, disabled and archived states. A name conflict, including an archived name, stops the whole file. Plain imports preserve archives and create all other channels disabled. After an interruption, check the list before retrying. Keep the original backup private. If both gateways refresh the same OAuth session, sign in again on the target if required.
 
-[Import preview](../assets/channel-import.png)
+[Import preview](../assets/channel-import.png) · [Encrypted import by status](../assets/channel-transfer.png)
 
 ## Reading the channel list
 
