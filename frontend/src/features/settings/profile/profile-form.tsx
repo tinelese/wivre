@@ -24,7 +24,7 @@ type ProfileFormValues = {
 
 export default function ProfileForm() {
   const { t, i18n } = useTranslation();
-  const fields = i18n.language.startsWith('zh') ? (['lastName', 'firstName'] as const) : (['firstName', 'lastName'] as const);
+  const fields = ['ko', 'ja', 'zh'].includes(i18n.language.split('-')[0]) ? (['lastName', 'firstName'] as const) : (['firstName', 'lastName'] as const);
   const [reading, setReading] = useState(false);
   const auth = useAuthStore((state) => state.auth);
   const queryClient = useQueryClient();

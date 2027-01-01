@@ -234,7 +234,6 @@ async function switchLanguage(from, to) {
   await page.keyboard.press('Escape');
 }
 const selectChinese = () => switchLanguage('English', '中文');
-const selectEnglish = () => switchLanguage('中文', 'English');
 async function visit(route) {
   await page.goto(base + route, { waitUntil: 'domcontentloaded', timeout: 40000 });
   await page.locator('#content').waitFor({ timeout: 20000 });
@@ -709,7 +708,7 @@ try {
   }
   if (process.argv.includes('--showcase')) {
     const { captureShowcase } = await import('./acceptance/showcase.mjs');
-    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, selectEnglish, standaloneCalls });
+    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, switchLanguage, standaloneCalls });
     assert.deepEqual(errors, []);
   } else if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);

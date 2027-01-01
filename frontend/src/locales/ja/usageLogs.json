@@ -1,0 +1,12 @@
+{
+  "usageLogs.columns.totalTokens": "トークン総数",
+  "usageLogs.columns.inputLabel": "入力:",
+  "usageLogs.columns.outputLabel": "出力:",
+  "usageLogs.columns.promptCachedTokens": "入力キャッシュトークン",
+  "usageLogs.columns.writeCacheTokens": "キャッシュトークンを書き込む",
+  "usageLogs.columns.totalCost": "合計費用",
+  "usageLogs.modelLibraryPriceHint": "モデルライブラリの価格から差し引かれるコストです。（このチャンネルでは、このモデルに対して価格が設定されていません。）",
+  "usageLogs.source.api": "API",
+  "usageLogs.source.playground": "プレイグラウンド",
+  "usageLogs.source.test": "テスト"
+}

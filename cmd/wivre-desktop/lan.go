@@ -72,7 +72,7 @@ func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 			} else {
 				s.refreshLAN()
 				if s.lanServer.StartLAN(s.lanChoice) != nil {
-					s.lanMessage = localized("无法共享，请检查局域网连接和端口。", "Check the local network and port.")
+					s.lanMessage = desktopText("shell_check_the_local_network_and_port")
 				}
 			}
 		}
@@ -88,12 +88,12 @@ func (s *shell) sharingControls(c *ui.Context, p panelPalette) {
 		ui.Select(c.Key("lan-address"), &s.lanChoice, s.lanOptions).Label(locales.LanUrl()).Width(220)
 	}
 	if runtime.GOOS == "windows" {
-		ui.Text(c, localized("若连接受阻，可授权 Windows 仅在专用网络放行本程序的当前端口。规则会保留，直到手动移除。", "If blocked, allow this app and port on private networks. The Windows rule stays until removed.")).FontSize(11).TextColor(p.muted)
+		ui.Text(c, desktopText("shell_if_blocked_allow_this_app_and")).FontSize(11).TextColor(p.muted)
 		ui.Row(c).Gap(6).Children(func() {
-			if on && textButton(c, p, localized("允许专用网络", "Allow private network"), p.raised, p.text).Disabled(s.firewallBusy).Clicked() {
+			if on && textButton(c, p, desktopText("shell_allow_private_network"), p.raised, p.text).Disabled(s.firewallBusy).Clicked() {
 				s.firewall(true)
 			}
-			if textButton(c, p, localized("移除规则", "Remove rule"), p.raised, p.text).Disabled(s.firewallBusy).Clicked() {
+			if textButton(c, p, desktopText("shell_remove_rule"), p.raised, p.text).Disabled(s.firewallBusy).Clicked() {
 				s.firewall(false)
 			}
 		})
@@ -113,11 +113,11 @@ func (s *shell) firewall(enable bool) {
 		s.win.Update(func() {
 			s.firewallBusy = false
 			if err != nil {
-				s.lanMessage = localized("Windows 未完成操作，请检查管理员授权。", "Windows could not complete the change. Check administrator approval.")
+				s.lanMessage = desktopText("shell_windows_could_not_complete_the_change")
 			} else if enable {
-				s.lanMessage = localized("已添加专用网络规则，请从另一台设备验证连接。", "Private network rule added. Check the connection from another device.")
+				s.lanMessage = desktopText("shell_private_network_rule_added_check_the")
 			} else {
-				s.lanMessage = localized("已移除本程序的规则。", "The app rule was removed.")
+				s.lanMessage = desktopText("shell_the_app_rule_was_removed")
 			}
 		})
 	}()

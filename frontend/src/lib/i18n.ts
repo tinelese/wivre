@@ -1,5 +1,5 @@
-import i18n from 'i18next';
-import { bindDesktopLanguage, startupLanguage } from './device-language';
+import i18n, { type BackendModule } from 'i18next';
+import { bindDesktopLanguage, languageNames, normalizeLanguage, startupLanguage } from './device-language';
 import { initReactI18next } from 'react-i18next';
 
 function mergeTranslations(...translations: Array<Record<string, unknown>>) {
@@ -35,13 +35,28 @@ const resources = {
   },
 };
 
+// Each additional language is one local, code-split bundle. No translation
+// service, external assets or network permission is required on a device.
+const catalogs = import.meta.glob<{ default: Record<string, string> }>('../locales/*/translation.ts');
+const bundledLanguages: BackendModule = {
+  type: 'backend',
+  init() {},
+  read(language, _namespace, callback) {
+    const load = catalogs['../locales/' + language + '/translation.ts'];
+    if (!load) return callback(null, {});
+    load().then(bundle => callback(null, bundle.default), error => callback(error, false));
+  },
+};
+
 i18n
+  .use(bundledLanguages)
   .use(initReactI18next)
   .init({
     resources,
     fallbackLng: 'en',
     debug: false,
-    supportedLngs: ['en', 'zh', 'zh-CN'],
+    partialBundledLanguages: true,
+    supportedLngs: [...Object.keys(languageNames), 'zh-CN'],
 
     interpolation: {
       escapeValue: false, // React 已经默认转义了
@@ -52,7 +67,7 @@ i18n
 
 if (typeof document !== 'undefined') {
   const setDocumentLanguage = (code: string) => {
-    document.documentElement.lang = code.startsWith('zh') ? 'zh-CN' : 'en';
+    document.documentElement.lang = code.startsWith('zh') ? 'zh-CN' : normalizeLanguage(code) ?? 'en';
   };
   bindDesktopLanguage((code) => {
     if (i18n.language !== code) void i18n.changeLanguage(code);

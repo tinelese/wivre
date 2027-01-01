@@ -18,19 +18,17 @@ import (
 	"github.com/egoist/mygo/i18n"
 	"github.com/egoist/mygo/ui"
 	"github.com/google/uuid"
+	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
 	"github.com/tinelese/wivre/internal/server/api"
 )
 
 var desktopMark, _ = ui.DecodeImage(trayColor)
 
-func localized(zh, en string) string {
-	// Read the same catalog locale as locales.*. mygo.App.Locale dispatches
-	// onto the native event loop and blocks before the first window opens.
-	if normalizeDesktopLanguage(i18n.Locale()) == "zh" {
-		return zh
-	}
-	return en
+func desktopText(key string) string {
+	// The native event loop might not have started yet.
+	return locales.Catalog.Format(i18n.Locale(), key, nil)
 }
+
 func remoteBase(raw string) (string, error) {
 	raw = strings.TrimSpace(raw)
 	if !strings.Contains(raw, "://") {
@@ -96,12 +94,12 @@ type dragBounds struct {
 
 type workspaceWindow struct {
 	*mygo.Window
-	web     *mygo.WebView
-	mu      sync.Mutex
-	bar     ui.TitleBar
-	drag    *dragBounds
-	timer   *time.Timer
-	retries int
+	web       *mygo.WebView
+	mu        sync.Mutex
+	bar       ui.TitleBar
+	drag      *dragBounds
+	timer     *time.Timer
+	retries   int
 	observing bool
 }
 
@@ -256,7 +254,7 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 		if !e.UserInitiated || err != nil || dest.Scheme != "https" || dest.Hostname() == "" || dest.User != nil {
 			return
 		}
-		ans, err := mygo.Dialog.Message(mygo.MessageOptions{Parent: w.Window, Title: "Wivre", Message: localized("在浏览器打开外部链接？", "Open external link in your browser?"), Detail: dest.Host, Buttons: []string{localized("取消", "Cancel"), localized("打开", "Open")}})
+		ans, err := mygo.Dialog.Message(mygo.MessageOptions{Parent: w.Window, Title: "Wivre", Message: desktopText("shell_open_external_link_in_your_browser"), Detail: dest.Host, Buttons: []string{desktopText("cancel"), desktopText("shell_open")}})
 		if err == nil && ans.Button == 1 {
 			_ = mygo.Shell.OpenExternal(dest.String())
 		}
@@ -275,21 +273,21 @@ func showLauncher() {
 		chosen = address
 	}
 	if loadErr != nil {
-		notice = localized("已保存的地址无法读取，新连接仅本次有效。", "Saved gateways unavailable. New connections will not be saved.")
+		notice = desktopText("shell_saved_gateways_unavailable_new_connections_will")
 	}
 	startLocal := func() {
 		if pending != idle {
 			return
 		}
 		pending = launchingLocal
-		notice = localized("正在启动本机网关…", "Starting your gateway…")
+		notice = desktopText("shell_starting_your_gateway")
 		go func() {
 			defer recoverLog("start local workspace")
 			err := startDesktop()
 			w.Update(func() {
 				pending = idle
 				if err != nil {
-					notice = localized("无法启动，请检查数据目录。", "Check the data directory and retry.")
+					notice = desktopText("shell_check_the_data_directory_and_retry")
 					return
 				}
 				w.Destroy()
@@ -302,11 +300,11 @@ func showLauncher() {
 		}
 		base, err := remoteBase(address)
 		if err != nil {
-			notice = localized("请输入有效的 HTTPS 管理地址。", "Enter an HTTPS management URL.")
+			notice = desktopText("shell_enter_an_https_management_url")
 			return
 		}
 		pending = checkingRemote
-		notice = localized("正在验证网关…", "Verifying gateway…")
+		notice = desktopText("shell_verifying_gateway")
 		go func() {
 			defer recoverLog("check remote workspace")
 			id, err := probeRemote(context.Background(), base)
@@ -314,14 +312,14 @@ func showLauncher() {
 				pending = idle
 				notice = ""
 				if err != nil {
-					notice = localized("无法验证，请检查地址、网络和 HTTPS 证书。", "Check the address, connection and certificate.")
+					notice = desktopText("shell_check_the_address_connection_and_certificate")
 					return
 				}
-				title := localized("连接到此 Wivre 网关？", "Connect to this Wivre gateway?")
+				title := desktopText("shell_connect_to_this_wivre_gateway")
 				if oldID := book.identity(base); oldID != "" && oldID != id {
-					title = localized("实例标识已变更，请核对新网关。", "Gateway identity changed. Verify before continuing.")
+					title = desktopText("shell_gateway_identity_changed_verify_before_continuing")
 				}
-				answer, e := mygo.Dialog.Message(mygo.MessageOptions{Parent: w, Title: "Wivre", Message: title, Detail: base + "\n" + id, Buttons: []string{localized("取消", "Cancel"), localized("连接", "Connect")}})
+				answer, e := mygo.Dialog.Message(mygo.MessageOptions{Parent: w, Title: "Wivre", Message: title, Detail: base + "\n" + id, Buttons: []string{desktopText("cancel"), desktopText("shell_connect")}})
 				if e != nil || answer.Button != 1 {
 					return
 				}
@@ -331,7 +329,7 @@ func showLauncher() {
 					chosen = base
 					address = base
 				} else {
-					notice = localized("连接已建立，但无法保存地址。", "Connected, but the address could not be saved.")
+					notice = desktopText("shell_connected_but_the_address_could_not")
 				}
 				remote := managementWindow(base, base, fmt.Sprintf("%x", sha256.Sum256([]byte(base+id))), nil)
 				w.Hide()
@@ -342,7 +340,7 @@ func showLauncher() {
 	forget := func() {
 		next := book.update(chosen, "")
 		if err := next.save(dir); err != nil {
-			notice = localized("未能移除地址。", "Could not forget this address.")
+			notice = desktopText("shell_could_not_forget_this_address")
 			return
 		}
 		book = next

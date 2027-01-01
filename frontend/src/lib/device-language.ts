@@ -1,10 +1,20 @@
 import { instanceKey } from './app-path';
 
-export type InterfaceLanguage = 'zh' | 'en';
+export const languageNames = {
+  en: 'English',
+  zh: '中文',
+  ko: '한국어',
+  ja: '日本語',
+  es: 'Español',
+  ru: 'Русский',
+  fr: 'Français',
+} as const;
+
+export type InterfaceLanguage = keyof typeof languageNames;
 
 export function normalizeLanguage(language?: string | null): InterfaceLanguage | undefined {
   const base = language?.trim().toLowerCase().split(/[-_.]/)[0];
-  return base === 'zh' || base === 'en' ? base : undefined;
+  return base && Object.prototype.hasOwnProperty.call(languageNames, base) ? base as InterfaceLanguage : undefined;
 }
 
 type Choice = InterfaceLanguage | 'system';
@@ -83,7 +93,7 @@ export function bindDesktopLanguage(change: (code: InterfaceLanguage) => void) {
   saveLanguagePreference(languageChoice());
   window.addEventListener('wivre:language', (event) => {
     const { choice, system } = (event as CustomEvent).detail ?? {};
-    if (choice !== 'system' && choice !== 'zh' && choice !== 'en') return;
+    if (typeof choice !== 'string' || (choice !== 'system' && normalizeLanguage(choice) !== choice)) return;
     desktop.__WIVRE_LOCALE__ = normalizeLanguage(system);
     saveLanguagePreference(choice);
     change(choice === 'system' ? systemLanguage() : choice);

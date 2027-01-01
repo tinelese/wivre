@@ -29,7 +29,7 @@ const assignments = {
   ru: ['Обновления', 'Интерфейс', 'Иллюстрации', 'Слоганы'],
 };
 
-export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, selectChinese, selectEnglish, standaloneCalls }) {
+export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, switchLanguage, standaloneCalls }) {
   const dest = resolve(output, '../evidence');
   mkdirSync(dest, { recursive: true });
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
@@ -66,13 +66,17 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
   }
 
   const report = [];
+  const names = { en:'English', zh:'中文', ko:'한국어', ja:'日本語', es:'Español', ru:'Русский', fr:'Français' };
+  let current = 'en';
   // Capture all accounting pages first. Independent, real tool calls
   // for the channel examples must never inflate the documented 3 requests.
   for (const tools of [false, true]) {
-    if (tools) await selectEnglish();
     for (const [lang, project, ...labels] of studios) {
-      if (lang === 'zh') await selectChinese();
-      const ui = lang.startsWith('zh') ? 'zh' : 'en';
+      const ui = lang.startsWith('zh') ? 'zh' : lang;
+      if (ui !== current) {
+        await switchLanguage(names[current], names[ui]);
+        current = ui;
+      }
       await gql('mutation($id:ID!,$name:String!){updateProject(id:$id,input:{name:$name}){name}}', {id:projectID, name:project});
       for (const [i,id] of channels.entries()) {
         const name = ['Claude', 'Gemini', 'OpenAI', 'DeepSeek'][i] + ' · ' + labels[i];

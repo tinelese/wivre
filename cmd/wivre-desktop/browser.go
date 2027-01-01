@@ -12,7 +12,7 @@ import (
 )
 
 func browserActionLabel() string {
-	return localized("登录浏览器", "Sign in to browser")
+	return desktopText("shell_sign_in_to_browser")
 }
 
 // Only an explicit click in the trusted native tray/panel can initiate this.

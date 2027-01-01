@@ -66,7 +66,7 @@ export function GeneralSettings() {
 
   // Keep the same instant while comparing time zones. Older WebViews may
   // lack a recent IANA alias, so the raw zone is always shown as well.
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
   let amount = currencyCode;
   let localTime = timezone;
   try {

@@ -457,7 +457,7 @@ export function RequestDetailContent({ requestId, projectId, previewRequest, isP
             t('currencies.format', {
               val,
               currency: settings?.currencyCode ?? 'USD',
-              locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
+              locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
               minimumFractionDigits: 6,
             });
 

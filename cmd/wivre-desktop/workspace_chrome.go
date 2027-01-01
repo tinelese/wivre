@@ -21,7 +21,7 @@ func workspaceChoice(language string) string {
 
 func panelChoice(choice string) (string, bool) {
 	switch choice {
-	case "en", "zh":
+	case "en", "zh", "ko", "ja", "es", "ru", "fr":
 		return parseLanguage(choice), true
 	case "system":
 		return "", true

@@ -31,7 +31,7 @@ export function AboutSettings() {
     ['uptime', version.uptime?.replace(/\.\d+s$/, 's')],
   ];
   const target = releaseTarget();
-  const lang = i18n.language.startsWith('zh') ? 'zh' : 'en';
+  const lang = i18n.language.split('-')[0];
   const latest = update.data?.latestVersion;
   const links = [
     ['GitHub', repository],

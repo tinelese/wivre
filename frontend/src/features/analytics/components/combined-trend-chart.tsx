@@ -17,7 +17,7 @@ export function CombinedTrendChart({ data, isLoading, currencyCode, metric, comp
   currencyCode?: string;
 }) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
   const fmt = (val: number) => val.toLocaleString(locale);
   const currency = amountFormatter(t, locale, currencyCode);
   const currencyAxis = new Intl.NumberFormat(locale, {

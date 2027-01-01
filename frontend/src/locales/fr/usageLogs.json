@@ -1,0 +1,12 @@
+{
+  "usageLogs.columns.totalTokens": "Total de Tokens",
+  "usageLogs.columns.inputLabel": "Entrée :",
+  "usageLogs.columns.outputLabel": "Résultat :",
+  "usageLogs.columns.promptCachedTokens": "Input Cached Tokens",
+  "usageLogs.columns.writeCacheTokens": "Écrire des tokens de cache",
+  "usageLogs.columns.totalCost": "Coût total",
+  "usageLogs.modelLibraryPriceHint": "Coût récupéré de la bibliothèque de modèles (ce canal n’a pas de prix configuré pour ce modèle).",
+  "usageLogs.source.api": "API",
+  "usageLogs.source.playground": "Bac à sable",
+  "usageLogs.source.test": "Tester"
+}

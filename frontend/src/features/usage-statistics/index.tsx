@@ -31,7 +31,7 @@ export default function UsageStatisticsPage() {
   const { data: generalSettings, isLoading: isSettingsLoading } = useGeneralSettings();
 
   const currencyCode = generalSettings?.currencyCode || 'USD';
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
 
   const formatCurrency = (val: number) =>
     t('currencies.format', {

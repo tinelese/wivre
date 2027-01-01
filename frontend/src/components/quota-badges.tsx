@@ -954,7 +954,7 @@ function MistralKeyDetails({
     t('currencies.format', {
       val,
       currency,
-      locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
+      locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -1073,7 +1073,7 @@ function MistralQuotaList({
     t('currencies.format', {
       val,
       currency,
-      locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
+      locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -1211,7 +1211,7 @@ function PeriodQuotaEstimate({ limits, currency }: { limits: ProviderQuotaLimit[
     t('currencies.format', {
       val,
       currency: currency || generalSettings?.currencyCode || 'USD',
-      locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
+      locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     });
@@ -1388,7 +1388,7 @@ function QuotaRow({
     return t('currencies.format', {
       val: units / scale,
       currency: 'USD',
-      locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+      locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
       minimumFractionDigits: 6,
     });
   };
@@ -2024,14 +2024,14 @@ function QuotaRow({
                             {t('currencies.format', {
                               val: monthly.used_usd ?? 0,
                               currency: 'USD',
-                              locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                              locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                               minimumFractionDigits: 2,
                             })}
                             {' / '}
                             {t('currencies.format', {
                               val: monthly.limit_usd,
                               currency: 'USD',
-                              locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                              locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                               minimumFractionDigits: 2,
                             })}
                             )
@@ -2388,7 +2388,7 @@ function QuotaRow({
                     {t('currencies.format', {
                       val: purchased,
                       currency: 'USD',
-                      locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                      locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                       minimumFractionDigits: 2,
                     })}
                   </span>
@@ -2411,7 +2411,7 @@ function QuotaRow({
               t('currencies.format', {
                 val: val ?? 0,
                 currency: 'USD',
-                locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                 minimumFractionDigits: 2,
               });
 
@@ -2608,7 +2608,7 @@ function QuotaRow({
                         {t('currencies.format', {
                           val: wallet.balanceCents / 100,
                           currency: wallet.currency,
-                          locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                          locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                           minimumFractionDigits: 2,
                         })}
                       </span>
@@ -2620,7 +2620,7 @@ function QuotaRow({
                           {t('currencies.format', {
                             val: wallet.monthlyUsedCents / 100,
                             currency: wallet.currency,
-                            locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                            locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                             minimumFractionDigits: 2,
                           })}
                           {' / '}
@@ -2628,7 +2628,7 @@ function QuotaRow({
                             ? t('currencies.format', {
                                 val: wallet.monthlyChargeLimitCents / 100,
                                 currency: wallet.currency,
-                                locale: i18n.language === 'zh' ? 'zh-CN' : 'en-US',
+                                locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
                                 minimumFractionDigits: 2,
                               })
                             : t('quota.label.unlimited')}

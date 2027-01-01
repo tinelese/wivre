@@ -1,0 +1,12 @@
+{
+  "usageLogs.columns.totalTokens": "Всего токенов",
+  "usageLogs.columns.inputLabel": "Ввод:",
+  "usageLogs.columns.outputLabel": "Результат:",
+  "usageLogs.columns.promptCachedTokens": "Входные кэшированные токены",
+  "usageLogs.columns.writeCacheTokens": "Токены кэша записи",
+  "usageLogs.columns.totalCost": "Общая стоимость",
+  "usageLogs.modelLibraryPriceHint": "Стоимость взимается из стоимости моделей, доступных в библиотеке моделей (для этой модели в этом канале не установлена никакая цена).",
+  "usageLogs.source.api": "API",
+  "usageLogs.source.playground": "Песочница",
+  "usageLogs.source.test": "Проверить"
+}

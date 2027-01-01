@@ -55,8 +55,8 @@ func appVersion() string {
 // languageChoices are the settings picker: follow the system, or a language
 // the catalogs ship. chosen is the one SetLocale kept, or follow the system.
 func languageChoices(current string) (codes, names []string, chosen string) {
-	codes = []string{"", "en", "zh-Hans"}
-	names = []string{locales.FollowSystem(), i18n.Autonym("en"), i18n.Autonym("zh-Hans")}
+	codes = []string{"", "en", "zh-Hans", "ko", "ja", "es", "ru", "fr"}
+	names = []string{locales.FollowSystem(), i18n.Autonym("en"), i18n.Autonym("zh-Hans"), "한국어", "日本語", "Español", "Русский", "Français"}
 	chosen = names[0]
 	for i, code := range codes {
 		if code != "" && code == current {
@@ -142,17 +142,17 @@ func (u desktopUpdate) message() string {
 	case u.openFailed:
 		return locales.CouldntOpenBrowser()
 	case u.checking:
-		return localized("正在查询 GitHub…", "Checking GitHub…")
+		return desktopText("shell_checking_github")
 	case u.failed:
-		return localized("无法查询 GitHub，请稍后重试。", "Could not reach GitHub. Try again later.")
+		return desktopText("shell_could_not_reach_github_try_again")
 	case u.result == nil:
 		return ""
 	case u.result.LatestVersion == "":
-		return localized("尚无对应的公开版本。", "No public release on this track yet.")
+		return desktopText("shell_no_public_release_on_this_track")
 	case u.result.HasUpdate:
-		return localized("发现新版本 ", "Update available  ") + u.result.LatestVersion
+		return desktopText("shell_update_available") + u.result.LatestVersion
 	default:
-		return localized("暂无更新。", "No newer release available.")
+		return desktopText("shell_no_newer_release_available")
 	}
 }
 
@@ -185,7 +185,7 @@ func (s *shell) updatesCard(c *ui.Context, p panelPalette) {
 			if textButton(c, p, locales.CheckForUpdates(), p.raised, p.text).Disabled(s.updateCheck.checking).Clicked() {
 				s.checkDesktopRelease()
 			}
-			if textButton(c, p, localized("发布页", "Releases"), ui.Transparent, p.soft).Clicked() {
+			if textButton(c, p, desktopText("shell_releases"), ui.Transparent, p.soft).Clicked() {
 				dest := release.ReleasesURL
 				if found := s.updateCheck.result; found != nil && found.HasUpdate {
 					dest = found.ReleaseURL

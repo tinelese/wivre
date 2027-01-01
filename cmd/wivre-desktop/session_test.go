@@ -328,6 +328,7 @@ func TestDesktopPreferredLanguage(t *testing.T) {
 		{system: "zh-CN", want: "zh"},
 		{system: "zh-Hans-CN", want: "zh"},
 		{system: "en-US", want: "en"},
+		{system: "ja-JP", want: "ja"}, {system: "ru_RU.UTF-8", want: "ru"}, {configured: "ko", system: "es", want: "ko"},
 		{configured: "en", system: "zh-CN", want: "en"},
 		{configured: "zh-Hans", system: "en-US", want: "zh"},
 		{want: "en"},

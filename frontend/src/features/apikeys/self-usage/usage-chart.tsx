@@ -20,7 +20,7 @@ interface UsageChartProps {
 
 export function APIKeyUsageChart({ usage }: UsageChartProps) {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US';
+  const locale = i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language;
   const formatCost = (value: number | string) => new Intl.NumberFormat(locale, { maximumFractionDigits: 6 }).format(Number(value));
   const formatBucketTime = (timestamp: string, includeTime: boolean) =>
     new Date(timestamp).toLocaleString(locale, {

@@ -749,7 +749,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
             {t('currencies.format', {
               val: cost,
               currency: settings?.currencyCode ?? 'USD',
-              locale: i18n.language.startsWith('zh') ? 'zh-CN' : 'en-US',
+              locale: i18n.language === 'zh' ? 'zh-CN' : i18n.language === 'en' ? 'en-US' : i18n.language,
               minimumFractionDigits: 6,
             })}
             {isModelLibraryPrice && (
