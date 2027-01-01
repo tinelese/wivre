@@ -23,6 +23,7 @@ import { PluginDetailSheet } from './components/plugin-detail-sheet';
 import { PluginGrantDialog } from './components/plugin-grant-dialog';
 import { PluginInstallDialog } from './components/plugin-install-dialog';
 import { PluginMarket } from './components/plugin-market';
+import { MarketSources } from './components/market-sources';
 import { examplePluginText, matchesPluginSearch, PluginEmptyState, PluginGrid, PluginGridSkeleton } from './components/plugin-visuals';
 import { useDeletePlugin, useDisablePlugin, usePluginMarket, usePlugins, type Plugin } from './data/plugins';
 import './plugins.css';
@@ -217,6 +218,7 @@ export default function PluginsManagement({ tab, onTabChange }: PluginsManagemen
             )}
           </TabsContent>
           <TabsContent value='market'>
+            {isOwner && <div className='mb-3 flex justify-end'><MarketSources /></div>}
             <PluginMarket
               search={search}
               availability={availability}

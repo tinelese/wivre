@@ -37,7 +37,7 @@ const (
 //go:embed catalog/*
 var bundledCatalog embed.FS
 
-// MarketEntry is one compatible plugin from the official index.
+// MarketEntry is one compatible plugin from a signed index.
 // Only the highest compatible version is offered. UpdateFrom is the installed
 // version when that version is older than the offer, or when it is not valid
 // semver and differs from the offer. Equal versions and newer installs leave
@@ -120,6 +120,10 @@ func marketSources() ([]MarketSource, error) {
 			return nil, fmt.Errorf("WIVRE_PLUGIN_MARKETS: %w", err)
 		}
 	}
+	return validateSources(sources)
+}
+
+func validateSources(sources []MarketSource) ([]MarketSource, error) {
 	if len(sources) > 16 {
 		return nil, errors.New("at most 16 registries are supported")
 	}
@@ -148,7 +152,11 @@ func (m *Manager) MarketCatalog(ctx context.Context) ([]*MarketEntry, error) {
 	}
 	out := make([]*MarketEntry, 0)
 	var failures []error
-	for _, source := range m.marketSources {
+	sources, err := m.activeSources(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for _, source := range sources {
 		index, err := m.readMarketIndex(ctx, source)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("%s: %w", source.ID, err))
@@ -185,10 +193,14 @@ func (m *Manager) InstallFromRegistry(ctx context.Context, registryID, pluginID,
 }
 
 func (m *Manager) InstallPinned(ctx context.Context, registryID, pluginID, version, digest string, submitted, submittedNetwork *[]string) (*InstallResult, []byte, error) {
-	if registryID == "" && len(m.marketSources) > 1 {
+	sources, err := m.activeSources(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if registryID == "" && len(sources) > 1 {
 		return nil, nil, errors.New("select a plugin registry")
 	}
-	source, ok := lo.Find(m.marketSources, func(src MarketSource) bool { return registryID == "" || src.ID == registryID })
+	source, ok := lo.Find(sources, func(src MarketSource) bool { return registryID == "" || src.ID == registryID })
 	if !ok {
 		return nil, nil, fmt.Errorf("unknown plugin registry %q", registryID)
 	}
@@ -257,6 +269,9 @@ func (m *Manager) readMarketIndex(ctx context.Context, source MarketSource) (*ma
 		return nil, err
 	}
 	m.marketMu.Lock()
+	if len(m.marketCache) >= 32 {
+		clear(m.marketCache)
+	}
 	m.marketCache[source] = &marketIndexCache{fetchedAt: now, body: body}
 	m.marketMu.Unlock()
 	return index, nil

@@ -157,5 +157,22 @@
   "plugins.toggle": "启用 {{name}}",
   "plugins.market.registry": "来源标识",
   "plugins.market.api": "兼容版本",
-  "plugins.market.provenance": "来源与校验"
+  "plugins.market.provenance": "来源与校验",
+  "sources.title": "管理来源",
+  "sources.help": "最多可添加 16 个签名目录。请通过独立渠道核对公钥。更改 ID、地址或公钥会改变安装来源。",
+  "sources.id": "来源 ID",
+  "sources.name": "名称",
+  "sources.indexURL": "索引地址",
+  "sources.verificationKey": "Ed25519 公钥（Base64）",
+  "sources.loading": "正在加载来源…",
+  "sources.managed": "来源由服务器的 WIVRE_PLUGIN_MARKETS 管理。",
+  "sources.bundled": "包含 Wivre 离线目录",
+  "sources.add": "添加来源",
+  "sources.off": "不选择任何来源将关闭市场，已安装的插件会保留。",
+  "sources.save": "验证并保存",
+  "sources.checking": "正在验证…",
+  "sources.invalid": "请检查 HTTPS 地址、公钥和来源 ID。ID 须以小写字母开头，且不能重复。",
+  "sources.verify": "无法验证索引，请核对地址、公钥和有效期。",
+  "sources.conflict": "来源已在其他位置更改，请重新加载后再编辑。",
+  "sources.error": "保存失败，请重新打开以核对已保存的来源。"
 }
