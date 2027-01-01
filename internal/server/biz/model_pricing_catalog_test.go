@@ -20,6 +20,53 @@ import (
 	"github.com/tinelese/wivre/llm/httpclient"
 )
 
+func TestRelayPriceGroupSelection(t *testing.T) {
+	newAPI := []byte(`{
+		"success":true, "group_ratio":{"basic":1,"vip":0.25,"bad\nname":0.5,"free":0},
+		"data":[
+			{"model_name":"multi","enable_groups":["basic","vip"],"model_ratio":2,"completion_ratio":3,"quota_type":0},
+			{"model_name":"all","enable_group":["all"],"model_ratio":1,"completion_ratio":2,"quota_type":0},
+			{"model_name":"onlyBasic","enable_groups":["basic"],"model_ratio":1,"completion_ratio":2,"quota_type":0},
+			{"model_name":"fixed","enable_groups":["vip"],"model_ratio":2,"completion_ratio":2,"quota_type":1,"model_price":5},
+			{"model_name":"same","enable_groups":["vip"],"model_ratio":2,"completion_ratio":2,"quota_type":0},
+			{"model_name":"same","enable_groups":["vip"],"model_ratio":3,"completion_ratio":2,"quota_type":0}
+		]}`)
+	preview := parseNewAPIPricing(newAPI)
+	require.Equal(t, "ambiguous", preview.entries["multi"].reason)
+	require.Equal(t, []ChannelPriceGroup{
+		{ID: "new_api:basic", Name: "basic", Rate: "1"},
+		{ID: "new_api:vip", Name: "vip", Rate: "0.25"},
+	}, preview.groups)
+	vip := parseNewAPIGroup(newAPI, "new_api:vip")
+	require.NotNil(t, vip.entries["multi"].price)
+	require.Equal(t, "1", findModelPriceItem(t, vip.entries["multi"].price, objects.PriceItemCodeUsage).Pricing.UsagePerUnit.String())
+	require.Equal(t, "3", findModelPriceItem(t, vip.entries["multi"].price, objects.PriceItemCodeCompletion).Pricing.UsagePerUnit.String())
+	require.NotNil(t, vip.entries["all"].price)
+	require.NotContains(t, vip.entries, "onlyBasic")
+	require.Equal(t, "unsupported", vip.entries["fixed"].reason)
+	require.Equal(t, "ambiguous", vip.entries["same"].reason)
+	for _, id := range []string{"new_api:missing", "new_api:all", "new_api:free", "sub2api:7"} {
+		require.Empty(t, parseNewAPIGroup(newAPI, id).entries)
+	}
+
+	plaza := []byte(`{"code":0,"data":{"groups":[
+		{"id":4,"name":"Studio","rate_multiplier":1,"models":[
+			{"name":"multi","pricing":{"billing_mode":"token","input_price":1e-6,"output_price":2e-6}}]},
+		{"id":7,"name":"Studio","rate_multiplier":2,"user_rate_multiplier":0.5,"models":[
+			{"name":"multi","pricing":{"billing_mode":"token","input_price":1e-6,"output_price":4e-6}}]},
+		{"id":8,"name":"Peak","peak_rate_enabled":true,"rate_multiplier":1,"models":[]}
+	]}}`)
+	require.Equal(t, "ambiguous", parseSub2APIPricing(plaza).entries["multi"].reason)
+	chosen := parseSub2APIGroup(plaza, "sub2api:7")
+	require.Len(t, chosen.groups, 2)
+	require.Equal(t, "0.5", chosen.groups[1].Rate)
+	require.NotNil(t, chosen.entries["multi"].price)
+	require.Equal(t, "2", findModelPriceItem(t, chosen.entries["multi"].price, objects.PriceItemCodeCompletion).Pricing.UsagePerUnit.String())
+	require.Empty(t, parseSub2APIGroup(plaza, "sub2api:8").entries)
+	reused := strings.Replace(string(plaza), `"id":4`, `"id":7`, 1)
+	require.Empty(t, parseSub2APIGroup([]byte(reused), "sub2api:7").entries)
+}
+
 func TestNewAPICatalogQuotesOnlyUnambiguousModelRates(t *testing.T) {
 	catalog := parseNewAPIPricing([]byte(`{
 		"success":true, "group_ratio":{"basic":0.4,"equal":"0.40","vip":0.25,"free":0},

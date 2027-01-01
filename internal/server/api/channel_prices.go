@@ -24,10 +24,11 @@ func ChannelPrices(svc *biz.ChannelService) gin.HandlerFunc {
 			ChannelID string    `json:"channelID"`
 			Revision  time.Time `json:"revision"`
 			Models    []string  `json:"models"`
+			Group     string    `json:"group"`
 		}
 		dec := json.NewDecoder(http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20))
 		dec.DisallowUnknownFields()
-		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || input.Revision.IsZero() {
+		if dec.Decode(&input) != nil || dec.Decode(new(any)) != io.EOF || input.Revision.IsZero() || len(input.Group) > 160 {
 			c.AbortWithStatus(http.StatusBadRequest)
 			return
 		}
@@ -39,7 +40,7 @@ func ChannelPrices(svc *biz.ChannelService) gin.HandlerFunc {
 
 		ctx, cancel := context.WithTimeout(c.Request.Context(), 20*time.Second)
 		defer cancel()
-		result, err := svc.QuoteChannelPrices(ctx, id.ID, input.Revision, input.Models)
+		result, err := svc.QuoteChannelGroupPrices(ctx, id.ID, input.Revision, input.Models, input.Group)
 		coded, _ := xerrors.IsCodedError(err)
 		switch {
 		case coded != nil && coded.Code == xerrors.ErrCodeForbidden:

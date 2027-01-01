@@ -27,6 +27,7 @@ type ChannelPriceQuote struct {
 	Source string               `json:"source"`
 	Reason string               `json:"reason,omitempty"`
 	Models []ChannelQuotedModel `json:"models"`
+	Groups []ChannelPriceGroup  `json:"groups,omitempty"`
 }
 
 type ChannelQuotedModel struct {
@@ -36,6 +37,12 @@ type ChannelQuotedModel struct {
 
 // QuoteChannelPrices uses only the saved channel's identity and model IDs.
 func (svc *ChannelService) QuoteChannelPrices(ctx context.Context, id int, revision time.Time, models []string) (ChannelPriceQuote, error) {
+	return svc.QuoteChannelGroupPrices(ctx, id, revision, models, "")
+}
+
+// QuoteChannelGroupPrices rechecks the live public price table on a manual
+// selection. Missing groups must never fall back to an unrelated rate.
+func (svc *ChannelService) QuoteChannelGroupPrices(ctx context.Context, id int, revision time.Time, models []string, group string) (ChannelPriceQuote, error) {
 	if authz.RequireDirectUser(ctx) != nil ||
 		authz.RequireSystemUserScope(ctx, scopes.ScopeReadChannels) != nil ||
 		authz.RequireSystemUserScope(ctx, scopes.ScopeWriteChannels) != nil {
@@ -65,7 +72,7 @@ func (svc *ChannelService) QuoteChannelPrices(ctx context.Context, id int, revis
 			return ChannelPriceQuote{}, errors.New("price preview requires at least one model")
 		}
 
-		result := svc.previewProviderPrices(ctx, ch, ids)
+		result := svc.previewProviderPrices(ctx, ch, ids, group)
 		// A quote from a channel that changed during the HTTP requests cannot
 		// safely be applied to the new provider or credentials.
 		current, err := db.Channel.Query().Where(channel.ID(id)).Select(channel.FieldUpdatedAt).Only(ctx)
@@ -79,7 +86,7 @@ func (svc *ChannelService) QuoteChannelPrices(ctx context.Context, id int, revis
 	})
 }
 
-func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Channel, ids []string) ChannelPriceQuote {
+func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Channel, ids []string, group string) ChannelPriceQuote {
 	result := ChannelPriceQuote{Source: "none", Models: []ChannelQuotedModel{}}
 	if ch.Credentials.IsOAuth() || (!supportsEndpointPricing(ch.Type) && ch.Type != channel.TypeCodex && ch.Type != channel.TypeAnthropic) {
 		result.Reason = "unsupported"
@@ -94,13 +101,13 @@ func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Ch
 		if client != svc.httpClient {
 			defer client.GetNativeClient().CloseIdleConnections()
 		}
-		public = fetchPublicPrices(ctx, client, base, ch.Type)
+		public = fetchPublicPrices(ctx, client, base, ch.Type, group)
 	}
 
 	inline := make(map[string]*objects.ModelPrice)
 	// A directory explicitly reporting multiple prices or a variable tariff
 	// must not be flattened by a less expressive model listing.
-	if lo.SomeBy(ids, func(id string) bool {
+	if group == "" && lo.SomeBy(ids, func(id string) bool {
 		_, exists := public.entries[id]
 		return !exists
 	}) {
@@ -149,6 +156,9 @@ func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Ch
 		result.Models = append(result.Models, ChannelQuotedModel{
 			ModelIdentify: ModelIdentify{ID: id, Pricing: price}, Source: source,
 		})
+	}
+	if result.Reason == "ambiguous" || (group != "" && len(result.Models) == 0) {
+		result.Groups = public.groups
 	}
 	return result
 }
@@ -277,7 +287,7 @@ func validPriceCatalog(body []byte) bool {
 		(status.Success == nil || *status.Success) && !presentPrice(status.Error)
 }
 
-func fetchPublicPrices(ctx context.Context, client *httpclient.HttpClient, base string, typ channel.Type) providerPriceCatalog {
+func fetchPublicPrices(ctx context.Context, client *httpclient.HttpClient, base string, typ channel.Type, group string) providerPriceCatalog {
 	const (
 		newAPI = "/api/pricing"
 		plaza  = "/api/v1/model-plaza"
@@ -285,6 +295,16 @@ func fetchPublicPrices(ctx context.Context, client *httpclient.HttpClient, base 
 	paths := []string{newAPI, plaza}
 	if typ == channel.TypeCodex {
 		paths = []string{plaza, newAPI}
+	}
+	if group != "" {
+		switch {
+		case strings.HasPrefix(group, "sub2api:"):
+			paths = []string{plaza}
+		case strings.HasPrefix(group, "new_api:"):
+			paths = []string{newAPI}
+		default:
+			return providerPriceCatalog{reason: "ambiguous"}
+		}
 	}
 	var fallback providerPriceCatalog
 	for _, path := range paths {
@@ -310,9 +330,9 @@ func fetchPublicPrices(ctx context.Context, client *httpclient.HttpClient, base 
 		}
 		var catalog providerPriceCatalog
 		if path == plaza {
-			catalog = parseSub2APIPricing(resp.Body)
+			catalog = parseSub2APIGroup(resp.Body, group)
 		} else {
-			catalog = parseNewAPIPricing(resp.Body)
+			catalog = parseNewAPIGroup(resp.Body, group)
 		}
 		if catalog.entries != nil {
 			return catalog

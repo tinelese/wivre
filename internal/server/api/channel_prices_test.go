@@ -78,4 +78,16 @@ func TestChannelPricesOnlyUsesSavedChannel(t *testing.T) {
 		{"itemCode":"completion_tokens","pricing":{"mode":"usage_per_unit","usagePerUnit":"10"}}
 	]}}]}`, answer.Body.String())
 	require.Equal(t, int32(1), requests.Load())
+	group := func(key string) *httptest.ResponseRecorder {
+		return call(strings.Replace(body, `"models"`, `"group":"`+key+`","models"`, 1), read, write)
+	}
+	require.JSONEq(t, answer.Body.String(), group("new_api:public").Body.String())
+	staleGroup := group("new_api:gone")
+	require.Equal(t, http.StatusOK, staleGroup.Code)
+	require.Contains(t, staleGroup.Body.String(), `"reason":"ambiguous"`)
+	require.Contains(t, staleGroup.Body.String(), `"models":[]`)
+	require.Contains(t, staleGroup.Body.String(), `"id":"new_api:public"`)
+	require.Equal(t, int32(3), requests.Load())
+	require.Equal(t, http.StatusBadRequest, group(strings.Repeat("a", 161)).Code)
+	require.Equal(t, int32(3), requests.Load())
 }

@@ -2,7 +2,10 @@ package biz
 
 import (
 	"encoding/json"
+	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/samber/lo"
 	"github.com/shopspring/decimal"
@@ -14,6 +17,41 @@ type providerPriceCatalog struct {
 	source  string
 	reason  string
 	entries map[string]providerPriceEntry
+	groups  []ChannelPriceGroup
+}
+
+// ChannelPriceGroup is a public catalog entry. A choice only filters the
+// downloaded catalog. It is never a header, upstream path or account claim.
+type ChannelPriceGroup struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	Rate string `json:"rate"`
+}
+
+func validPriceGroup(name string) bool {
+	if name == "" || len(name) > 128 || strings.TrimSpace(name) != name {
+		return false
+	}
+	for _, r := range name {
+		if !unicode.IsPrint(r) {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *providerPriceCatalog) recordGroup(id, name string, rate decimal.Decimal) {
+	if !validPriceGroup(name) || !rate.IsPositive() || len(c.groups) >= 256 {
+		return
+	}
+	value := rate.String()
+	if len(value) <= 48 {
+		c.groups = append(c.groups, ChannelPriceGroup{ID: id, Name: name, Rate: value})
+	}
+}
+
+func (c providerPriceCatalog) hasGroup(id string) bool {
+	return slices.ContainsFunc(c.groups, func(g ChannelPriceGroup) bool { return g.ID == id })
 }
 
 type providerPriceEntry struct {
@@ -103,6 +141,10 @@ type newAPIPrice struct {
 }
 
 func parseNewAPIPricing(body []byte) providerPriceCatalog {
+	return parseNewAPIGroup(body, "")
+}
+
+func parseNewAPIGroup(body []byte, selected string) providerPriceCatalog {
 	var payload struct {
 		endpointPriceTerms
 		Success bool                       `json:"success"`
@@ -118,18 +160,36 @@ func parseNewAPIPricing(body []byte) providerPriceCatalog {
 	for name, raw := range payload.Ratios {
 		rates[name], _ = parseEndpointPrice(raw, false)
 	}
+	names := lo.Keys(rates)
+	slices.Sort(names)
+	for _, name := range names {
+		if name != "all" {
+			catalog.recordGroup("new_api:"+name, name, rates[name])
+		}
+	}
+	if selected != "" && !catalog.hasGroup(selected) {
+		catalog.reason = "ambiguous"
+		return catalog
+	}
 	// Compute "all" once. A catalog can contain thousands of models and
 	// every one of them can target the entire set of groups.
 	rates["all"], _ = commonGroupRate(lo.Union(lo.Keys(rates), lo.Keys(payload.Usable)), rates)
 	for _, item := range payload.Data {
+		groups := item.Enabled
+		if groups == nil {
+			groups = item.LegacyEnabled
+		}
+		if selected != "" {
+			name := strings.TrimPrefix(selected, "new_api:")
+			if !slices.Contains(groups, "all") && !slices.Contains(groups, name) {
+				continue
+			}
+			groups = []string{name}
+		}
 		if item.QuotaType == nil || *item.QuotaType != 0 || item.FixedPrice != 0 || (item.Mode != "" && item.Mode != "ratio") ||
 			item.Expression != "" || len(item.Variants) > 0 || endpointScale(1, payload.endpointPriceTerms, item.endpointPriceTerms) != 1 {
 			catalog.add(item.Name, providerPriceEntry{reason: "unsupported"})
 			continue
-		}
-		groups := item.Enabled
-		if groups == nil {
-			groups = item.LegacyEnabled
 		}
 		group, ok := commonGroupRate(groups, rates)
 		if !ok || (item.Enabled != nil && item.LegacyEnabled != nil) {
@@ -183,6 +243,8 @@ type plazaModel struct {
 
 type plazaGroup struct {
 	endpointPriceTerms
+	ID       int64           `json:"id"`
+	Name     string          `json:"name"`
 	Rate     json.RawMessage `json:"rate_multiplier"`
 	UserRate json.RawMessage `json:"user_rate_multiplier"`
 	Peak     bool            `json:"peak_rate_enabled"`
@@ -190,6 +252,10 @@ type plazaGroup struct {
 }
 
 func parseSub2APIPricing(body []byte) providerPriceCatalog {
+	return parseSub2APIGroup(body, "")
+}
+
+func parseSub2APIGroup(body []byte, selected string) providerPriceCatalog {
 	var payload struct {
 		endpointPriceTerms
 		Code *int `json:"code"`
@@ -202,12 +268,24 @@ func parseSub2APIPricing(body []byte) providerPriceCatalog {
 		return providerPriceCatalog{}
 	}
 	catalog := providerPriceCatalog{source: "sub2api", entries: make(map[string]providerPriceEntry)}
+	// Do not disambiguate two different groups with a reused identifier.
+	idCounts := make(map[int64]int, len(payload.Data.Groups))
+	for _, group := range payload.Data.Groups {
+		idCounts[group.ID]++
+	}
 	for _, group := range payload.Data.Groups {
 		rate := group.Rate
 		if presentPrice(group.UserRate) {
 			rate = group.UserRate
 		}
 		multiplier, ok := parseEndpointPrice(rate, false)
+		id := "sub2api:" + strconv.FormatInt(group.ID, 10)
+		if ok && group.ID > 0 && idCounts[group.ID] == 1 && !group.Peak && validPriceGroup(group.Name) {
+			catalog.recordGroup(id, group.Name, multiplier)
+		}
+		if selected != "" && (selected != id || !catalog.hasGroup(selected)) {
+			continue
+		}
 		basis := multiplier.Mul(decimal.NewFromInt(1_000_000))
 		for _, model := range group.Models {
 			if !ok {
@@ -226,6 +304,9 @@ func parseSub2APIPricing(body []byte) providerPriceCatalog {
 			input, _ := parseEndpointPrice(price.Input, false)
 			catalog.add(model.Name, tokenCatalogEntry(input.Mul(basis), basis, price.Output, price.CacheRead, price.CacheWrite, price.WriteHour))
 		}
+	}
+	if selected != "" && !catalog.hasGroup(selected) {
+		catalog.reason = "ambiguous"
 	}
 	return catalog
 }
