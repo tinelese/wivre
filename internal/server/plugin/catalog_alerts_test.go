@@ -45,7 +45,7 @@ func TestWivreCatalogFailoverAlerts(t *testing.T) {
 	notifier := biz.NewWebhookNotifier(channels.SystemService, httpclient.NewHttpClient())
 	channels.WebhookNotifier = notifier
 	manager := newEventManager(t, client, xcache.Config{Mode: xcache.ModeMemory}, bus, channels, notifier)
-	raw, err := bundledCatalog.ReadFile("catalog/wivre.alerts-1.0.1.wivplug")
+	raw, err := bundledCatalog.ReadFile("catalog/wivre.alerts-2.0.0.wivplug")
 	require.NoError(t, err)
 	result, err := manager.Install(pluginCtx(), raw, nil, nil)
 	require.NoError(t, err)
