@@ -146,13 +146,26 @@ for (const width of [1280, 768, 390]) {
     await page.getByRole('option', { name: 'gpt-image-2.6-sunburst', exact: true }).click();
     await expect(imageModel).toContainText('gpt-image-2.6-sunburst');
     for (const tool of ['search', 'image']) {
-      await page.getByTestId(`codex-${tool}-only-label`).hover();
-      await page.waitForTimeout(800);
-      await expect(page.getByRole('tooltip')).toHaveCount(0);
-      await page.getByTestId(`codex-${tool}-only-tip`).hover();
-      await expect(page.getByRole('tooltip')).toBeVisible();
-      await page.mouse.move(0, 0, { steps: 12 });
-      await expect(page.getByRole('tooltip')).toHaveCount(0);
+      const label = page.getByTestId(`codex-${tool}-only-label`);
+      const tip = page.getByTestId(`codex-${tool}-only-tip`);
+      const tooltip = page.getByRole('tooltip');
+      const minimum = width < 768 ? 32 : 24;
+      await label.hover();
+      await expect(tooltip).toHaveCount(0);
+      await tip.hover();
+      await expect(tooltip).toBeVisible();
+      await expect(tooltip).toHaveText((await tip.getAttribute('aria-label'))!);
+      const box = await tip.boundingBox();
+      expect(Math.min(box!.width, box!.height)).toBeGreaterThanOrEqual(minimum);
+      // Moving diagonally to the viewport origin can cross the hoverable
+      // explanation or another help button. Return to the adjacent label.
+      await label.hover();
+      await expect(tooltip).toHaveCount(0);
+      await tip.focus();
+      await expect(tooltip).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(page.getByTestId(`codex-${tool}-only-toggle`)).toBeFocused();
+      await expect(tooltip).toHaveCount(0);
       const row = page.getByTestId(`codex-${tool}-only-setting`);
       expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
     }

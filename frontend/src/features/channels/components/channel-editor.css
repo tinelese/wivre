@@ -642,7 +642,7 @@
   .wivre-editor .wivre-editor-fields [data-slot='button']:has(> svg:only-child),
   .wivre-editor .wivre-editor-side [data-slot='button']:has(> svg:only-child),
   .wivre-editor-key-actions button[aria-label], .wivre-editor-model button { min-width: max(44px, 2.75rem); }
-  .wivre-editor-fields [data-slot='tooltip-trigger']:is(button) { min-width: 2rem; min-height: 2rem; }
+  .wivre-editor .wivre-editor-fields [data-slot='tooltip-trigger']:is(button):not([data-slot='button']) { min-width: 2rem; min-height: 2rem; }
 }
 @media (max-height: 530px) {
   .wivre-editor [data-slot='dialog-header'] { min-height: 3rem; padding-block: .1rem; }
