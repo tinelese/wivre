@@ -23,3 +23,18 @@ func TestCatalogSpeaksChinese(t *testing.T) {
 		t.Fatalf("zh-Hans UpdateTo() = %q", got)
 	}
 }
+
+func TestDesktopLanguageControls(t *testing.T) {
+	for code, expected := range map[string][3]string{
+		"ja": {"設定", "キー", "LAN アクセスを許可"},
+		"ko": {"설정", "키", "LAN 접근 허용"},
+		"es": {"Ajustes", "Claves", "Permitir acceso por LAN"},
+		"ru": {"Настройки", "Ключи", "Доступ по локальной сети"},
+		"fr": {"Paramètres", "Clés", "Autoriser l’accès au réseau local"},
+	} {
+		catalog := In(code)
+		if controls := [3]string{catalog.Settings(), catalog.TabKeys(), catalog.LanAccess()}; controls != expected {
+			t.Errorf("%s: got %v, want %v", code, controls, expected)
+		}
+	}
+}

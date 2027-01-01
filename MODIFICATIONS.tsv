@@ -134,7 +134,7 @@ added	-	cmd/wivre-desktop/lan_windows.go
 added	-	cmd/wivre-desktop/lan_windows_test.go
 added	-	cmd/wivre-desktop/launcher.go
 moved and edited	cmd/axonhub-desktop/locales/catalog_gen.go	cmd/wivre-desktop/locales/catalog_gen.go
-moved	cmd/axonhub-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go
+moved and edited	cmd/axonhub-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go
 moved and edited	cmd/axonhub-desktop/locales/en.json	cmd/wivre-desktop/locales/en.json
 added	-	cmd/wivre-desktop/locales/es.json
 added	-	cmd/wivre-desktop/locales/fr.json

@@ -121,7 +121,7 @@
   "alert_channel_down": "Channel auto-disabled",
   "alert_quota": "Quota exhausted",
   "lan_access": "Allow LAN access",
-  "lan_note": "Share the HTTP API with this subnet until exit. Use a trusted network and a dedicated project key. Administration stays local.",
+  "lan_note": "Share the HTTP API with this subnet until exit. Requests and keys travel unencrypted. Use a trusted network and a dedicated project key. Administration stays local.",
   "lan_url": "LAN URL",
   "server": "Server",
   "channel_count": "{n} channels",
