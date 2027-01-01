@@ -16,7 +16,7 @@
   "roles.dialogs.bulkDelete.description": "¿Está seguro de que desea eliminar los {{count}} roles seleccionados? Esta acción no puede ser deshecha.",
   "roles.dialogs.fields.name.label": "Nombre del rol",
   "roles.dialogs.fields.name.placeholder": "Administrador",
-  "roles.dialogs.fields.name.description": "Nombre de rol fácil de usar",
+  "roles.dialogs.fields.name.description": "Nombres de roles amigables para el usuario",
   "roles.dialogs.fields.scopes.label": "Ámbitos de permisos",
   "roles.dialogs.fields.scopes.description": "Seleccione los permisos que tiene esta función",
   "roles.validation.nameRequired": "El nombre del rol es requerido",

@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number';
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight, Check, ChevronRight, Copy, PlugZap, RefreshCw } from 'lucide-react';
@@ -123,7 +124,7 @@ function RecentMetrics({ request }: { request: Request }) {
   const elapsed = request.metricsLatencyMs;
   if (first == null && elapsed == null && total == null) return null;
   const hit = prompt && prompt > 0 && cached != null && cached >= 0 && cached <= prompt
-    ? (cached / prompt * 100).toFixed(1) : null;
+    ? formatDecimal(cached / prompt * 100, i18n.language) : null;
   return (
     <span className='wivre-recent-metrics' data-testid='recent-metrics'>
       {first != null && <span>{t('requests.duration.firstToken', { duration: formatDuration(first) })}</span>}

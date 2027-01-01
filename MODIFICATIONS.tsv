@@ -98,6 +98,7 @@ added	-	android/app/src/main/res/values/colors.xml
 added	-	android/app/src/main/res/values/strings.xml
 added	-	android/app/src/main/res/values/styles.xml
 added	-	android/app/src/main/res/xml/data_extraction_rules.xml
+added	-	android/app/src/main/res/xml/locales_config.xml
 added	-	android/app/src/main/res/xml/network_security_config.xml
 added	-	android/app/src/test/java/io/github/tinelese/wivre/BackupStreamTest.java
 added	-	android/app/src/test/java/io/github/tinelese/wivre/GatewayUrlTest.java
@@ -1596,6 +1597,7 @@ added	-	frontend/src/stores/experience.ts
 edited	frontend/src/stores/projectStore.ts	frontend/src/stores/projectStore.ts
 edited	frontend/src/stores/sidebarPrefsStore.ts	frontend/src/stores/sidebarPrefsStore.ts
 added	-	frontend/src/stores/workspaceModeStore.ts
+edited	frontend/src/utils/format-number.ts	frontend/src/utils/format-number.ts
 added	-	frontend/src/utils/recorded-cost.test.mjs
 added	-	frontend/src/utils/recorded-cost.ts
 edited	frontend/tests/auth.utils.ts	frontend/tests/auth.utils.ts

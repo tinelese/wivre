@@ -21,7 +21,7 @@
   "projects.dialogs.delete.confirmButton": "Eliminar proyecto",
   "projects.dialogs.delete.deletingButton": "Me gusta Cargando…",
   "projects.dialogs.fields.name.label": "Nombre del proyecto",
-  "projects.dialogs.fields.name.placeholder": "Mi Proyecto en Español",
+  "projects.dialogs.fields.name.placeholder": "Mi Proyecto",
   "projects.dialogs.fields.name.description": "Nombre para mostrar del proyecto",
   "projects.dialogs.fields.description.label": "Descripción del proyecto",
   "projects.dialogs.fields.description.placeholder": "Ingrese la descripción del proyecto",

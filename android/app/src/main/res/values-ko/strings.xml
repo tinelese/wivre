@@ -40,7 +40,7 @@
     <string name="home">게이트웨이로 돌아가기</string>
     <string name="retry">다시 시도</string>
     <string name="unsupported">어떤 앱도 이 링크를 열 수 없습니다.</string>
-    <string name="invalid_address">자격증, 쿼리 매개변수, 또는 다른 정보 없이, 유효한 HTTPS 게이트웨이 주소를 입력해 주세요.</string>
+    <string name="invalid_address">유효한 HTTPS 게이트웨이 주소를 입력해 주세요. 인증 정보나 쿼리 매개변수, 또는 섹션은 포함하지 마세요.</string>
     <string name="remove_title">%1$s을(를) 삭제할까요?</string>
     <string name="device_label">이 기기에서 실행</string>
     <string name="device_running">실행 중 · 127.0.0.1:18090</string>

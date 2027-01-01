@@ -1,3 +1,4 @@
+import { formatRate } from '@/utils/format-number';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -19,7 +20,7 @@ export function ChannelSuccessRate() {
             <strong>{row.channelName || '—'}</strong>
             <span>{t('dashboard.stats.completedCount', { value: row.successCount.toLocaleString(i18n.language) })}</span>
             <span>{t('dashboard.stats.failedCount', { value: row.failedCount.toLocaleString(i18n.language) })}</span>
-            <b>{rate == null ? '—' : rate.toFixed(1) + '%'}</b>
+            <b>{rate == null ? '—' : formatRate(rate, i18n.language)}</b>
           </li>
         );
       })}

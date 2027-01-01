@@ -1,6 +1,6 @@
 {
   "dataStorages.title": "Stockage des données",
-  "dataStorages.description": "Déterminez où les données de grande taille, comme les corps des requêtes et les données transmises en flux continu, doivent être stockées : dans une base de données, dans un système de fichiers, ou dans un stockage compatible avec S3.",
+  "dataStorages.description": "Déterminer l’emplacement du stockage des textes longs contenus dans les requêtes/réponses : base de données, système de fichiers ou stockage compatible avec S3.",
   "dataStorages.columns.primary": "Primaire",
   "dataStorages.columns.type": "Type",
   "dataStorages.columns.settings": "Paramètres",
@@ -31,7 +31,7 @@
   "dataStorages.validation.s3AccessKeyRequired": "Une clé d'accès S3 est requise",
   "dataStorages.validation.s3SecretKeyRequired": "La clé secrète S3 est requise",
   "dataStorages.validation.gcsBucketRequired": "Le nom du compartiment GCS est requis",
-  "dataStorages.validation.gcsCredentialRequired": "Le fichier JSON contenant l’accès utilisateur GCS est nécessaire",
+  "dataStorages.validation.gcsCredentialRequired": "Compte de service GCS JSON est requis",
   "dataStorages.validation.gcsCredentialInvalid": "La certification GCS doit être un objet JSON valide.",
   "dataStorages.validation.webdavURLRequired": "URL WebDAV est requise",
   "dataStorages.validation.webdavPasswordRequired": "Le mot de passe WebDAV est requis",
@@ -50,9 +50,9 @@
   "dataStorages.fields.webdavURL": "WebDAV URL",
   "dataStorages.fields.webdavUsername": "Nom d’utilisateur",
   "dataStorages.fields.webdavPassword": "Mot de passe",
-  "dataStorages.fields.webdavPath": "Chemin/route",
+  "dataStorages.fields.webdavPath": "Chemin",
   "dataStorages.fields.webdavInsecureSkipTLS": "Insécurisé Skip TLS",
   "dataStorages.buttons.create": "Créer un stockage de données",
   "dataStorages.buttons.openStorageSettings": "Paramètres de stockage",
-  "dataStorages.llmStorageHint": "Il peut être utilisé pour configurer la stockage des corps de demandes et de réponses du LLM."
+  "dataStorages.llmStorageHint": "Utilisable pour configurer les corps de requête et de réponse du LLM de stockage"
 }

@@ -1,3 +1,4 @@
+import { formatRate } from '@/utils/format-number';
 import { useState, useMemo, useEffect } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 import { useChannelSuccessRates, useTokensByChannel, type TokensByChannel } from '../data/dashboard';
@@ -18,7 +19,7 @@ type SortOrder = 'asc' | 'desc';
 const PAGE_SIZE = 20;
 
 export default function DashboardChannelSuccessRates() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
 
   const [timeWindow, setTimeWindow] = useState<string>('day');
@@ -120,7 +121,7 @@ export default function DashboardChannelSuccessRates() {
   }
 
   function formatNumber(num: number): string {
-    return num.toLocaleString();
+    return num.toLocaleString(i18n.language);
   }
 
   if (error) {
@@ -268,7 +269,7 @@ export default function DashboardChannelSuccessRates() {
                     <div>
                       <div className="mb-1 flex items-baseline justify-between">
                         <span className={`text-2xl font-bold ${rate == null ? 'text-muted-foreground' : getSuccessRateColor(rate)}`}>
-                          {rate == null ? '—' : rate.toFixed(1) + '%'}
+                          {rate == null ? '—' : formatRate(rate, i18n.language)}
                         </span>
                         <span className="text-xs text-muted-foreground">{t('analytics.executionCount', { total: formatNumber(channel.totalCount) })}</span>
                       </div>

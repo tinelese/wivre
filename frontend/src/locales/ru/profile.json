@@ -44,10 +44,10 @@
   "security.oidc.description": "Управляйте поставщиками OIDC. Подключайте или отключайте их для настройки входа через SSO.",
   "security.oidc.link": "Ссылка",
   "security.oidc.unlink": "Развязка",
-  "security.oidc.linkSuccess": "Провайдер успешно связан!",
+  "security.oidc.linkSuccess": "Подключение поставщика прошло успешно!",
   "security.oidc.linkError": "Не удалось начать процесс связи между элементами: {{error}}",
   "security.oidc.unlinkSuccess": "Поставщик успешно развязан.",
-  "security.oidc.unlinkError": "Не удалось отсоединить провайдера: {{error}}",
+  "security.oidc.unlinkError": "Не удалось развязать поставщика: {{error}}",
   "security.oidc.confirmUnlinkTitle": "Развязать поставщика",
-  "security.oidc.confirmUnlink": "Вы действительно хотите отсоединить этот провайдер от системы?"
+  "security.oidc.confirmUnlink": "Вы действительно хотите разорвать связь с этим поставщиком?"
 }

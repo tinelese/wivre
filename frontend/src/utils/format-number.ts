@@ -30,3 +30,17 @@ export function formatNumber(value: number | null | undefined, options?: { digit
     minimumFractionDigits: 0
   });
 }
+
+// A rate from the dashboard API is already scaled to 0–100. Keep the
+// unformatted value for bar widths and sort keys.
+export function formatRate(points: number, locale: string) {
+  return (points / 100).toLocaleString(locale, {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+}
+
+export function formatDecimal(value: number, locale: string, digits = 1) {
+  return value.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}

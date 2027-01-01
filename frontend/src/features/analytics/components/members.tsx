@@ -1,3 +1,4 @@
+import { formatRate } from '@/utils/format-number';
 import { useMemo } from 'react';
 import { Link } from '@tanstack/react-router';
 import { ArrowUpRight } from 'lucide-react';
@@ -44,11 +45,11 @@ export default function Members({ currencyCode }: { currencyCode?: string }) {
             <li key={item.userId}>
               <strong>{index + 1}. {item.userName}</strong>
               <div>
-                <span>{fmt(item.totalTokens)} Token{tokens > 0 && ' · ' + (item.totalTokens / tokens * 100).toFixed(1) + '%'}</span>
+                <span>{t('home.recentTokens', { count: item.totalTokens, value: fmt(item.totalTokens) })}{tokens > 0 && ' · ' + formatRate(item.totalTokens / tokens * 100, i18n.language)}</span>
                 <span>{fmt(item.requestCount)} {t('analytics.chart.requestCount')}</span>
                 <span>
                   {displayCost(item.totalCost, item.pricedRecords, item.requestCount, currency, t)}
-                  {item.pricedRecords > 0 && cost > 0 && ' · ' + (item.totalCost / cost * 100).toFixed(1) + '%'}
+                  {item.pricedRecords > 0 && cost > 0 && ' · ' + formatRate(item.totalCost / cost * 100, i18n.language)}
                 </span>
                 <small>{t('usageCost.coverage', { priced: fmt(item.pricedRecords), total: fmt(item.requestCount) })}</small>
               </div>

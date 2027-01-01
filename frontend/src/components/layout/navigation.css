@@ -40,7 +40,7 @@
 .wivre-shell .wivre-switch-mode:enabled:active {scale:none!important;background:var(--accent)}
 .wivre-find {margin-inline-end:.25rem}
 .wivre-find kbd::after {content:attr(data-shortcut)}
-.wivre-find kbd {font-size:.7rem;display:none;align-items:center;border:1px solid var(--border);padding:.13rem .35rem;border-radius:.38rem;color:var(--muted-foreground)}
+.wivre-find kbd {white-space:nowrap;flex-shrink:0;font-size:.7rem;display:none;align-items:center;border:1px solid var(--border);padding:.13rem .35rem;border-radius:.38rem;color:var(--muted-foreground)}
 .wivre-shell :is(.wivre-find,.wivre-switch-mode):hover {border-color:color-mix(in srgb,var(--primary) 42%,var(--border));background:var(--accent)}
 @media (min-width:1280px) {
   .wivre-find kbd {display:inline-flex;margin-inline-start:auto}

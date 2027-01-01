@@ -15,7 +15,7 @@
   "projects.dialogs.activate.description": "Уверены ли вы, что хотите активировать проект “{{name}}”? Активированные проекты снова появятся в списке активных проектов.",
   "projects.dialogs.delete.title": "Удалить проект",
   "projects.dialogs.delete.warning": "Предупреждение",
-  "projects.dialogs.delete.warningTitle": "Эту действие нельзя отменить. Роли участников проекта, отношения между ними, а также связанные с этим данные будут автоматически удалены.",
+  "projects.dialogs.delete.warningTitle": "Это действие нельзя отменить. Роли проекта, взаимоотношения пользователей и связанные с ними данные будут автоматически удалены.",
   "projects.dialogs.delete.confirmLabel": "Пожалуйста, введите название проекта",
   "projects.dialogs.delete.confirmLabelSuffix": "для подтверждения удаления:",
   "projects.dialogs.delete.confirmButton": "Удалить проект",

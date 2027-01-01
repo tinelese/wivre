@@ -86,7 +86,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
       }
       await page.evaluate(() => localStorage.setItem('wivre:/studio:channels-table-column-visibility',
         JSON.stringify({tags:false,proxy:false,createdAt:false,provider:false,tools:true,remark:true,health:true,orderingWeight:true,supportedModels:true,endpointProtocols:true})));
-      const views = tools ? [['channels', '/channels', 816]] : [['overview', '/', 772], ['usage', '/analytics', 860]];
+      const views = tools ? [['channels', '/channels', 904]] : [['overview', '/', 772], ['usage', '/analytics', 916]];
       for (const [view, path, height] of views) {
         await page.setViewportSize({ width: 1440, height });
         await visit(path);
@@ -95,6 +95,9 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
         if (view === 'overview') {
           await expect(page.getByTestId('dashboard-total')).toHaveText('3');
           await expect(page.getByTestId('dashboard-failed')).toHaveText('1');
+          await expect(page.getByTestId('dashboard-success')).toHaveText(
+            (2 / 3).toLocaleString(ui, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+          );
           await expect(page.getByTestId('recent-preview')).toHaveCount(3);
         } else if (view === 'channels') {
           await expect(page.getByTestId('channel-cards').locator('article')).toHaveCount(4);

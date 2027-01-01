@@ -4,7 +4,7 @@ import type { TimePeriod } from '@/components/time-period-selector';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { displayCost, knownCost } from '@/utils/recorded-cost';
-import { formatNumber } from '@/utils/format-number';
+import { formatNumber, formatRate } from '@/utils/format-number';
 import { amountFormatter } from '@/features/analytics/utils/format-currency';
 import { ReportWindow, useReportWindow } from './components/report-window';
 import {
@@ -29,10 +29,6 @@ function nameOf(row: RecordRow | TokenRow) {
   return row.apiKeyName;
 }
 
-function share(n: number, total: number) {
-  return total > 0 ? ' · ' + (n / total * 100).toFixed(1) + '%' : '';
-}
-
 // The gateway returns separate top tens, ranked by record count and by
 // input + output. Their populations need not coincide with each other.
 function Comparison({ records, tokens, currencyCode, recordsPeriod, tokensPeriod, setRecordsPeriod, setTokensPeriod }: ComparisonProps & {
@@ -40,6 +36,7 @@ function Comparison({ records, tokens, currencyCode, recordsPeriod, tokensPeriod
   tokens: WindowQuery<TokenRow>;
 }) {
   const { t, i18n } = useTranslation();
+  const share = (n: number, total: number) => total > 0 ? ' · ' + formatRate(n / total * 100, i18n.language) : '';
   const fmt = (n: number) => n.toLocaleString(i18n.language);
   const currency = amountFormatter(t, i18n.language, currencyCode);
   const counts = (records.data ?? []).map((row, i) => ({
@@ -67,7 +64,7 @@ function Comparison({ records, tokens, currencyCode, recordsPeriod, tokensPeriod
   }
   function tokenInfo(row: typeof parts[number]) {
     return <>
-      <span>{fmt(row.totalTokens)} Token{share(row.totalTokens, tokenCount)}</span>
+      <span>{t('home.recentTokens', { count: row.totalTokens, value: fmt(row.totalTokens) })}{share(row.totalTokens, tokenCount)}</span>
       <small>{t('analytics.periodTokens', { input: fmt(row.inputTokens), output: fmt(row.outputTokens),
         cached: fmt(row.cachedTokens), reasoning: fmt(row.reasoningTokens) })}</small>
     </>;

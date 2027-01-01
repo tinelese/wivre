@@ -6,11 +6,11 @@
   "promptProtectionRules.actions.reject": "拒否",
   "promptProtectionRules.filters.filterByName": "名前でフィルタ…",
   "promptProtectionRules.columns.pattern": "パターン",
-  "promptProtectionRules.columns.action": "アクション",
+  "promptProtectionRules.columns.action": "操作",
   "promptProtectionRules.columns.scopes": "スコープ",
   "promptProtectionRules.fields.name": "名前",
   "promptProtectionRules.fields.pattern": "パターン",
-  "promptProtectionRules.fields.action": "アクション",
+  "promptProtectionRules.fields.action": "操作",
   "promptProtectionRules.fields.replacement": "代わりになる人/物",
   "promptProtectionRules.fields.scopes": "スコープ",
   "promptProtectionRules.validation.nameRequired": "名前が必要です",
@@ -46,7 +46,7 @@
   "promptProtectionRules.test.title": "テストプレビュー",
   "promptProtectionRules.test.testInput": "テスト入力",
   "promptProtectionRules.test.previewResult": "結果のプレビュー",
-  "promptProtectionRules.test.noMatch": "一致しません",
+  "promptProtectionRules.test.noMatch": "該当なし",
   "promptProtectionRules.test.invalidPattern": "不正な正則表現パターン",
   "promptProtectionRules.test.placeholder": "正規表現による置換結果を確認するために、テストテキストを入力してください。"
 }
