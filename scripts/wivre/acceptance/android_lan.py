@@ -1,6 +1,7 @@
 """Check the app's native controls on a disposable Android emulator."""
 
 from ipaddress import IPv4Address
+import os
 import re
 import subprocess
 import time
@@ -60,15 +61,32 @@ def exercise_sharing(device, key, model):
     addresses = device.shell("ip", "-4", "addr", "show")
     assert "inet " + str(address) + "/" in addresses
     device.screenshot("lan-running")
+    copy = "复制 · " + shown.group(0)
+    assert device.matches(data, copy)
+    device.click(data, copy)
+    device.wait_for(stop)
 
     def request(path, authorized=False):
         headers = f"Host: {address}:18090\r\nConnection: close\r\n"
         if authorized:
             headers += "Authorization: Bearer " + key + "\r\n"
         payload = ("GET " + path + " HTTP/1.1\r\n" + headers + "\r\n").encode()
-        response = subprocess.run(
-            [*device.adb, "shell", "-T", "toybox", "nc", "-w", "4", str(address), "18090"],
-            input=payload, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=12)
+        # Keep the write side open until the HTTP server sends Connection: close.
+        # Immediate EOF causes nc to half-close the socket while the Go handler
+        # is still loading the model list, cancelling its request context.
+        read_end, write_end = os.pipe()
+        try:
+            assert os.write(write_end, payload) == len(payload)
+            response = subprocess.run(
+                [*device.adb, "shell", "-T", "toybox", "nc", "-w", "4", str(address), "18090"],
+                stdin=read_end, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=12)
+        finally:
+            os.close(write_end)
+            os.close(read_end)
+        status = re.match(rb"HTTP/1[.]1 ([0-9]{3}) ", response.stdout)
+        print("Fixture LAN", path, "auth" if authorized else "anonymous",
+              status[1].decode() if status else "closed", "bytes", len(response.stdout),
+              "client", response.returncode, flush=True)
         return response.stdout
 
     assert request("/v1/models").startswith(b"HTTP/1.1 401"), "Shared API requires authentication"

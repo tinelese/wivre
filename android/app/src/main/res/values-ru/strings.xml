@@ -62,6 +62,8 @@
     <string name="choose_gateway">Выбор шлюза</string>
     <string name="remote_label">Удалённый шлюз</string>
     <string name="remote_help">Подключитесь по HTTPS к своему шлюзу Wivre или шлюзу команды.</string>
+    <string name="lan_copy">Копировать · %1$s</string>
+    <string name="lan_copied">Адрес в локальной сети скопирован</string>
     <string name="lan_enable">Включить доступ по локальной сети</string>
     <string name="lan_disable">Отключить доступ по локальной сети</string>
     <string name="lan_title">Открыть доступ к API в этой сети?</string>

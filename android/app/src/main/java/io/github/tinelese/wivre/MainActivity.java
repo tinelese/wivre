@@ -1,6 +1,8 @@
 package io.github.tinelese.wivre;
 
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.ServiceConnection;
@@ -102,6 +104,7 @@ public final class MainActivity extends ComponentActivity {
     private Button stopCardButton;
     private Button notifyButton;
     private Button lanButton;
+    private Button copyLANButton;
     private String sharedURL;
     private boolean changingLAN;
     private final androidx.activity.result.ActivityResultLauncher<String> localPermission =
@@ -195,7 +198,9 @@ public final class MainActivity extends ComponentActivity {
         if (gatewayButton == null) return;
         boolean running = state == GatewayService.RUNNING;
         gatewayInfo.setText(running ? R.string.device_running : R.string.device_help);
-        if (running && sharedURL != null) gatewayInfo.append("\n" + sharedURL);
+        copyLANButton.setVisibility(running && sharedURL != null ? View.VISIBLE : View.GONE);
+        copyLANButton.setEnabled(!changingLAN);
+        copyLANButton.setText(sharedURL == null ? "" : getString(R.string.lan_copy, sharedURL));
         lanButton.setVisibility(running ? View.VISIBLE : View.GONE);
         lanButton.setEnabled(!changingLAN);
         lanButton.setText(changingLAN ? R.string.lan_changing : sharedURL == null ? R.string.lan_enable : R.string.lan_disable);
@@ -245,13 +250,29 @@ public final class MainActivity extends ComponentActivity {
         gatewayInfo.setPadding(0, dp(8), 0, dp(14));
         card.addView(gatewayInfo, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        copyLANButton = actionButton("", false);
+        copyLANButton.setTextSize(13);
+        copyLANButton.setTextColor(colorAccent);
+        copyLANButton.setOnClickListener(view -> {
+            if (sharedURL == null || changingLAN) return;
+            ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+            if (clipboard == null) return;
+            clipboard.setPrimaryClip(ClipData.newPlainText("Wivre API", sharedURL));
+            // Android 13 and later show their own clipboard confirmation.
+            if (Build.VERSION.SDK_INT < 33) {
+                Toast.makeText(this, R.string.lan_copied, Toast.LENGTH_SHORT).show();
+            }
+        });
+        card.addView(copyLANButton, cardParams());
         gatewayButton = actionButton("", true);
         gatewayButton.setOnClickListener(view -> startGateway());
         card.addView(gatewayButton, matchWrap());
         gatewayInfo.setTextIsSelectable(true);
         lanButton = actionButton("", false);
         lanButton.setOnClickListener(view -> requestSharing());
-        card.addView(lanButton, cardParams());
+        LinearLayout.LayoutParams sharingLayout = cardParams();
+        sharingLayout.topMargin = dp(12);
+        card.addView(lanButton, sharingLayout);
         stopCardButton = actionButton(getString(R.string.device_stop), false);
         stopCardButton.setOnClickListener(view -> stopGateway());
         card.addView(stopCardButton, cardParams());

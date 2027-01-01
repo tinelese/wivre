@@ -62,6 +62,8 @@
     <string name="choose_gateway">게이트웨이 선택</string>
     <string name="remote_label">원격 게이트웨이</string>
     <string name="remote_help">나 또는 팀의 Wivre 게이트웨이에 HTTPS로 연결합니다.</string>
+    <string name="lan_copy">복사 · %1$s</string>
+    <string name="lan_copied">LAN 주소를 복사했습니다</string>
     <string name="lan_enable">LAN 접근 켜기</string>
     <string name="lan_disable">LAN 접근 끄기</string>
     <string name="lan_title">이 네트워크에서 API를 공유할까요?</string>
