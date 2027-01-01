@@ -262,8 +262,7 @@ test('channel proxy connection reuse setting is submitted, echoed, and localized
     /const proxyConfig[\s\S]*disableConnectionReuse:\s*values\.disableConnectionReuse/,
     'channel test payload should send disableConnectionReuse'
   );
-  const presetPayload = submitSection.match(/saveProxyPreset\.mutate\(\{[\s\S]*?\}\);/)?.[0] ?? '';
-  assert.doesNotMatch(presetPayload, /disableConnectionReuse/, 'proxy presets should remain address and credential only');
+  assert.doesNotMatch(proxyDialog, /useSaveProxyPreset|saveProxyPreset/, 'saving a channel must not publish its private proxy credentials');
   assert.match(
     proxyDialog,
     /channels\.dialogs\.proxy\.fields\.disableConnectionReuse\.description/,

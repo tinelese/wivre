@@ -8,6 +8,7 @@ import (
 	"net/url"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/samber/lo"
 	"github.com/stretchr/testify/assert"
@@ -20,6 +21,75 @@ import (
 	"github.com/tinelese/wivre/llm/httpclient"
 	"github.com/tinelese/wivre/llm/transformer/antigravity"
 )
+
+func TestSavedCatalogKeepsExactTenantPathForWebSocketRelays(t *testing.T) {
+	ctx := authz.WithTestBypass(t.Context())
+	db := enttest.NewEntClient(t, "sqlite3", "file:catalog_socket_path?mode=memory&_fk=0")
+	defer db.Close()
+	ch := db.Channel.Create().SetName("websocket-test").SetType(channel.TypeCodex).
+		SetBaseURL("wss://relay.invalid/team/v1/").SetCredentials(objects.ChannelCredentials{APIKey: "fixture"}).
+		SetDefaultTestModel("test").SetSupportedModels([]string{"test"}).SaveX(ctx)
+	check := func(url string) bool {
+		return fetchModelsInputMatchesChannel(FetchModelsInput{ChannelType: ch.Type.String(), BaseURL: url}, ch)
+	}
+	require.True(t, check("https://relay.invalid/team/v1"))
+	require.True(t, check(ch.BaseURL))
+	require.False(t, check("https://relay.invalid/other/v1"))
+	require.False(t, check("http://relay.invalid/team/v1"))
+}
+
+func TestFetchModelsUsesRetainedKeyFromSameRevision(t *testing.T) {
+	ctx := authz.WithTestBypass(t.Context())
+	db := enttest.NewEntClient(t, "sqlite3", "file:catalog_retained_key?mode=memory&_fk=0")
+	defer db.Close()
+	var calls atomic.Int32
+	host := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		assert.Equal(t, "Bearer retained-key", r.Header.Get("Authorization"))
+		assert.Equal(t, "/tenant/v1/models", r.URL.Path)
+		_, _ = fmt.Fprint(w, `{"data":[{"id":"retained-model"}]}`)
+	}))
+	defer host.Close()
+	ch := db.Channel.Create().SetName("retained-key-test").SetType(channel.TypeOpenai).
+		SetBaseURL(host.URL + "/tenant/v1").SetCredentials(objects.ChannelCredentials{
+		APIKey: "previous-key", APIKeys: []string{"unavailable-key", "retained-key"},
+	}).SetDisabledAPIKeys([]objects.DisabledAPIKey{{Key: "unavailable-key", DisabledAt: time.Now()}}).
+		SetDefaultTestModel("old").SetSupportedModels([]string{"old"}).SaveX(ctx)
+	ch = db.Channel.GetX(ctx, ch.ID)
+	fetcher := NewModelFetcher(httpclient.NewHttpClient(), &ChannelService{AbstractService: &AbstractService{db: db}})
+	input := FetchModelsInput{
+		ChannelID: &ch.ID, ChannelType: ch.Type.String(), BaseURL: ch.BaseURL + "/",
+		SavedKeyIndex: lo.ToPtr(2), ExpectedUpdatedAt: &ch.UpdatedAt,
+	}
+	result, err := fetcher.FetchModels(ctx, input)
+	require.NoError(t, err)
+	require.Nil(t, result.Error)
+	require.Len(t, result.Models, 1)
+	require.Equal(t, "retained-model", result.Models[0].ID)
+	require.Equal(t, int32(1), calls.Load())
+
+	for _, change := range []func(*FetchModelsInput){
+		func(in *FetchModelsInput) { in.ExpectedUpdatedAt = nil },
+		func(in *FetchModelsInput) { in.ExpectedUpdatedAt = lo.ToPtr(ch.UpdatedAt.Add(-time.Second)) },
+		func(in *FetchModelsInput) { in.ChannelID = nil },
+		func(in *FetchModelsInput) { in.SavedKeyIndex = lo.ToPtr(-1) },
+		func(in *FetchModelsInput) { in.SavedKeyIndex = lo.ToPtr(1) },
+		func(in *FetchModelsInput) { in.SavedKeyIndex = lo.ToPtr(3) },
+		func(in *FetchModelsInput) { in.APIKey = lo.ToPtr("mixed-source") },
+		func(in *FetchModelsInput) { in.BaseURL = host.URL + "/another/v1" },
+		func(in *FetchModelsInput) {
+			in.Proxy = &httpclient.ProxyConfig{Type: httpclient.ProxyTypeURL, URL: host.URL}
+		},
+	} {
+		bad := input
+		change(&bad)
+		result, err := fetcher.FetchModels(ctx, bad)
+		require.NoError(t, err)
+		require.NotNil(t, result.Error)
+		require.Empty(t, result.Models)
+		require.Equal(t, int32(1), calls.Load(), "invalid saved slot caused a request")
+	}
+}
 
 func TestFetchModelsDraftProxyOverridesSavedRoute(t *testing.T) {
 	ctx := authz.WithTestBypass(t.Context())

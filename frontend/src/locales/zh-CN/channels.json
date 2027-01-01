@@ -1635,5 +1635,8 @@
   "probe.requestGroup": "获取分组报价",
   "probe.agreedOnly": "只填入无冲突的价格（{{count}}）",
   "channels.editor.socketOnly": "此渠道仅使用 WebSocket。更改传输方式后才会启用 HTTP。",
-  "probe.addToolHint": "下列工具已验证通过。点选端点加入草稿，保存后生效。"
+  "probe.addToolHint": "下列工具已验证通过。点选端点加入草稿，保存后生效。",
+  "channels.editor.fetchPath": "模型地址的路径已更改。请为新路径填写密钥，或核对并保存新地址后再获取。",
+  "channels.editor.fetchFailed": "未能获取模型。请检查地址、代理和凭据。",
+  "channels.editor.fetchHttp": "获取模型时，供应商返回了 HTTP {{status}}。"
 }

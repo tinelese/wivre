@@ -34,7 +34,7 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import './channel-editor.css';
 import { ChannelSavedKeys } from './channel-key-fields';
 import { parseOrderingWeightInput } from '../utils/ordering-weight';
-import { channelKeys, hasEnabledCredential, isAccountChannel, planChannelKeys } from '../data/channel-key-edits';
+import { catalogKeySlot, channelKeys, hasEnabledCredential, isAccountChannel, planChannelKeys } from '../data/channel-key-edits';
 import { ChannelEditorSection, type ChannelEditorSectionName } from './channel-editor-sections';
 import {
   applyModelChange, credentialTarget, gatewayAdapter, matchingModelIDs, modelChange, parseModelIDs, providerHost, supportsQuotaReserve, type ModelChange,
@@ -833,6 +833,7 @@ function ChannelEditor({
     fallbackReason: ModelCatalogFallbackReason | null;
   }>();
   const catalogGeneration = useRef(0);
+  const mayOpenCatalog = useRef(false);
   const [fetchedModelPrices, setFetchedModelPrices] = useState<Record<string, ModelPrice>>({});
   const [useFetchedModels, setUseFetchedModels] = useState(false);
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
@@ -1034,28 +1035,18 @@ function ChannelEditor({
   const formatGlobalTimeoutPlaceholder = (seconds: number | undefined): string =>
     t('channels.dialogs.responseTimeout.inheritWithValue', { value: formatGlobalTimeoutSeconds(seconds) });
 
-  // Memoized proxy config for OAuth exchange
-  const proxyConfig: ProxyConfig | undefined = useMemo(() => {
-    if (proxyType === ProxyType.URL && proxyUrl) {
-      return {
-        type: proxyType,
-        url: proxyUrl,
-        ...(proxyUsername && { username: proxyUsername }),
-        ...(proxyPassword && { password: proxyPassword }),
-      };
-    }
-    return undefined;
-  }, [proxyType, proxyUrl, proxyUsername, proxyPassword]);
-
-  const proxyDraft = {
+  // Use one draft for saving, listing models and exchanging credentials.
+  const proxyConfig = useMemo<ProxyConfig>(() => ({
     type: proxyType,
     ...(proxyType === ProxyType.URL && {
-      url: proxyUrl,
+      url: proxyUrl.trim(),
       username: proxyUsername || undefined,
       password: proxyPassword || undefined,
       disableConnectionReuse,
     }),
-  };
+  }), [proxyType, proxyUrl, proxyUsername, proxyPassword, disableConnectionReuse]);
+  const proxyDraft = proxyConfig;
+  const missingProxy = proxyType === ProxyType.URL && !proxyConfig.url;
   const proxyChanged = proxyType !== (initialRow?.settings?.proxy?.type ?? ProxyType.ENVIRONMENT)
     || proxyUrl !== (initialRow?.settings?.proxy?.url ?? '')
     || proxyUsername !== (initialRow?.settings?.proxy?.username ?? '')
@@ -1985,7 +1976,7 @@ function ChannelEditor({
                 className='min-h-[80px] resize-y font-mono text-xs' />
             </label>
             <Button type='button' onClick={oauth.exchange}
-              disabled={oauth.isExchanging || oauth.isStarting || !oauth.sessionId || !oauth.callbackUrl.trim()}>
+              disabled={missingProxy || oauth.isExchanging || oauth.isStarting || !oauth.sessionId || !oauth.callbackUrl.trim()}>
               {oauth.isExchanging
                 ? t('channels.dialogs.oauth.buttons.exchanging')
                 : t('channels.dialogs.oauth.buttons.exchangeAndFillApiKey')}
@@ -1995,11 +1986,15 @@ function ChannelEditor({
         )}
       </section>
     ),
-    [t]
+    [missingProxy, t]
   );
 
   const applyXAISSO = useCallback(async () => {
     const generation = catalogGeneration.current;
+    if (missingProxy) {
+      toast.error(t('channels.editor.proxyRequired'));
+      return;
+    }
     const token = xaiSSOToken.trim();
     if (!token) {
       toast.error(t('channels.dialogs.xaiSso.errors.required'));
@@ -2010,7 +2005,7 @@ function ChannelEditor({
     try {
       const result = await xaiDecodeSSO({
         sso_token: token,
-        ...(proxyConfig ? { proxy: proxyConfig } : {}),
+        proxy: proxyConfig,
       });
       if (generation !== catalogGeneration.current) return;
       setIssue(null);
@@ -2027,7 +2022,7 @@ function ChannelEditor({
     } finally {
       setIsImportingXAISSO(false);
     }
-  }, [form, proxyConfig, t, xaiSSOToken]);
+  }, [form, missingProxy, proxyConfig, t, xaiSSOToken]);
 
   const applyCodexAuthJSON = useCallback(async () => {
     try {
@@ -2101,7 +2096,7 @@ function ChannelEditor({
       reportIssue('routing', 'channel-routing-weight', t('channels.dialogs.bulkOrdering.errors.invalidWeight', { min: 0, max: 100 }));
       return;
     }
-    if (proxyType === ProxyType.URL && !proxyUrl.trim()) {
+    if (missingProxy) {
       reportIssue('connection', 'channel-proxy-url', t('channels.editor.proxyRequired'));
       return;
     }
@@ -2591,8 +2586,18 @@ function ChannelEditor({
   const proxyExposesSavedKey = !!initialRow && proxyType === ProxyType.URL && !!proxyUrl.trim()
     && (initialRow.settings?.proxy?.type !== ProxyType.URL || initialRow.settings.proxy.url !== proxyUrl)
     && /^(?:http|ws):/i.test(fetchAddress ?? '');
-  const proxyRequiresKey = proxyExposesSavedKey && !typedKey && usingFlatKeys;
-  const blockedFetch = proxyRequiresKey || (proxyType === ProxyType.URL && !proxyUrl.trim()) || inheritedProjectSecret ||
+  const retainedSlot = sameTarget && initialRow && usingFlatKeys
+    ? catalogKeySlot(initialRow, keyPlan.retained, disabledKeySet)
+    : undefined;
+  const freshCatalogKey = usingFlatKeys && typedKey && keyPlan.added.some(key => !disabledKeySet.has(key));
+  const proxyRequiresKey = proxyExposesSavedKey && !freshCatalogKey && usingFlatKeys;
+  const savedCatalogURL = initialRow && originalFormat
+    ? getModelFetchBaseURL(originalFormat, getInitialBaseURL(initialRow), initialRow.settings?.realtime?.baseURL ?? undefined)
+    : undefined;
+  const changedCatalogPath = sameTarget && !!savedCatalogURL && !!fetchAddress &&
+    savedCatalogURL.replace(/\/+$/, '') !== fetchAddress.replace(/\/+$/, '');
+  const pathRequiresKey = changedCatalogPath && (usingFlatKeys ? !freshCatalogKey : !hasCredentialEdits(dirtyFields.credentials));
+  const blockedFetch = pathRequiresKey || proxyRequiresKey || missingProxy || inheritedProjectSecret ||
     (usingFlatKeys && (needsFreshKey || !activeTarget || keyPlan.invalid || ((keyPlan.changed || apiKeysCount > 0) && !hasEnabledKey))) ||
     (!!initialRow && !sameTarget && !usingFlatKeys && !hasCredentialEdits(dirtyFields.credentials));
   const handleFetchModels = useCallback(async () => {
@@ -2623,21 +2628,30 @@ function ChannelEditor({
       });
       const claudeOAuth = channelType === 'claudecode' && authMode === 'official';
       const includeChannelID = sameTarget && !firstApiKey && (!usingAccount || hasSavedAccount);
+      const savedKeyIndex = includeChannelID ? retainedSlot : undefined;
+      if (includeChannelID && usingFlatKeys && keyPlan.changed && savedKeyIndex === undefined) {
+        toast.error(t('probe.changed'));
+        return;
+      }
       const result = await fetchModels.mutateAsync({
         channelType,
         baseURL,
         apiKey: firstApiKey || undefined,
         // Match the connection that will be saved, including an explicit
         // direct connection that overrides an existing channel proxy.
-        proxy: { type: proxyType, ...proxyConfig, disableConnectionReuse },
+        proxy: proxyConfig,
         projectID: selectedVertexCredential?.projectID.trim() || undefined,
         region: selectedVertexCredential?.region?.trim() || undefined,
         channelID: includeChannelID ? initialRow?.id : undefined,
+        savedKeyIndex,
+        expectedUpdatedAt: savedKeyIndex === undefined ? undefined : initialRow?.updatedAt,
       });
 
       if (generation !== catalogGeneration.current) return;
       if (result.error) {
-        toast.error(t('common.errors.internalServerError'));
+        const http = /^failed to fetch models: HTTP (\d{3})$/.exec(result.error);
+        toast.error(result.error === 'channel_preview_changed' ? t('probe.changed')
+          : http ? t('channels.editor.fetchHttp', { status: http[1] }) : t('channels.editor.fetchFailed'));
         return;
       }
       if (!result.fallback) {
@@ -2671,18 +2685,20 @@ function ChannelEditor({
       setFetchedModels(models);
       setFetchedModelPrices(nextFetchedModelPrices);
       setUseFetchedModels(true);
-      setShowFetchedModelsPanel(true);
-      setShowSupportedModelsPanel(false);
-      setShowApiKeysPanel(false);
+      if (mayOpenCatalog.current) {
+        setShowFetchedModelsPanel(true);
+        setShowSupportedModelsPanel(false);
+        setShowApiKeysPanel(false);
+      }
       setSelectedFetchedModels([]);
       setFetchedModelsSearch('');
       setShowNotAddedModelsOnly(false);
       setApplyPatternFilter(false);
     } catch {
-      if (generation === catalogGeneration.current) toast.error(t('common.errors.internalServerError'));
+      if (generation === catalogGeneration.current) toast.error(t('channels.editor.fetchFailed'));
     }
-  }, [t, fetchModels, form, authMode, selectedApiFormat, realtimeHost, proxyConfig, proxyType, blockedFetch,
-    sameTarget, typedKey, usingFlatKeys, usingAccount, disableConnectionReuse, keyPlan, disabledKeySet, initialRow, hasSavedAccount]);
+  }, [t, fetchModels, form, authMode, selectedApiFormat, realtimeHost, proxyConfig, blockedFetch,
+    sameTarget, retainedSlot, typedKey, usingFlatKeys, usingAccount, keyPlan, disabledKeySet, initialRow, hasSavedAccount]);
 
   const handleSyncNow = useCallback(async () => {
     if (!currentRow) return [];
@@ -3112,6 +3128,11 @@ function ChannelEditor({
     }
   }
   const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
+  useLayoutEffect(() => {
+    // A response arriving after navigation populates the catalog without
+    // opening a side panel or moving keyboard focus.
+    mayOpenCatalog.current = open && activeTab === 'connect' && !hasSidePanel && !providerPicker && !showDirectory && !leaveFor;
+  }, [open, activeTab, hasSidePanel, providerPicker, showDirectory, leaveFor]);
   const ProviderIcon = customGateway ? Network : availableProviders.find(({ key }) => key === activeChoice)?.icon;
   const hasCredentials = hasPresetCredentials(form.watch('credentials'));
   const providerLocked = isOAuthChannel || (!!presetName && hasCredentials);
@@ -3713,12 +3734,12 @@ function ChannelEditor({
                           )}
                           {proxyType === ProxyType.URL && (
                           <p className='text-muted-foreground' data-testid='channel-proxy-help'>
-                            {t(proxyRequiresKey ? 'channels.editor.proxyRequiresKey' : 'channels.editor.proxyPreview')}
+                            {t(missingProxy ? 'channels.editor.proxyRequired' : proxyRequiresKey ? 'channels.editor.proxyRequiresKey' : 'channels.editor.proxyPreview')}
                           </p>
                         )}
                         {currentRow && proxyType === ProxyType.URL && (
                             <Button type='button' variant='outline' size='sm' data-testid='channel-test-proxy'
-                              disabled={testChannel.isPending || !proxyUrl.trim() || proxyExposesSavedKey || changedDestination}
+                              disabled={testChannel.isPending || missingProxy || proxyExposesSavedKey || changedDestination}
                               onClick={() => testChannel.mutate({ channelID: currentRow.id, modelID: currentRow.defaultTestModel, proxy: proxyDraft })}>
                               <Play aria-hidden />{t(testChannel.isPending ? 'channels.dialogs.proxy.testing' : 'channels.editor.testSavedProxy')}
                             </Button>
@@ -3843,6 +3864,7 @@ function ChannelEditor({
                         {isCopilotType && (
                           <div className='space-y-4'>
                             <CopilotDeviceFlow
+                              proxyConfig={proxyConfig}
                               existingCredentials={form.watch('credentials.apiKey') || (sameTarget && hasSavedAccount ? initialRow?.credentials?.apiKey ?? undefined : undefined)}
                               onSuccess={(token) => {
                                 // Store as OAuth JSON format expected by backend
@@ -3882,7 +3904,7 @@ function ChannelEditor({
                                 type='button'
                                 variant='secondary'
                                 onClick={applyXAISSO}
-                                disabled={isImportingXAISSO || !xaiSSOToken.trim()}
+                                disabled={missingProxy || isImportingXAISSO || !xaiSSOToken.trim()}
                               >
                                 {isImportingXAISSO
                                   ? t('channels.dialogs.xaiSso.buttons.importing')
@@ -4405,6 +4427,9 @@ function ChannelEditor({
                           </Button>
                         }
                       >
+                        {pathRequiresKey && (
+                          <p className='text-sm text-muted-foreground' data-testid='catalog-path-hint'>{t('channels.editor.fetchPath')}</p>
+                        )}
                         <div className='wivre-editor-model-entry' id='channel-model-entry' tabIndex={-1}
                           onInput={() => { if (issue?.target === 'channel-model-entry') setIssue(null); }}>
                           <Input
@@ -5439,12 +5464,10 @@ function ChannelEditor({
                     </EditorPage>
 
                     <EditorPage name='checks' active={activeTab}>
-                      {activeTab === 'checks' && (
-                        <EditorChecks channel={currentRow} changed={hasUpstreamChanges || pendingInput} saving={busy}
-                          onConnect={() => selectTab('connect')} onOpen={leaveEditor} onSave={() => saveEditor('checks')}
-                          limit={Number(limits.values.maxConcurrent) || null}
-                          onFill={value => setLimits(previous => withMaxConcurrent(previous, value))} />
-                      )}
+                      <EditorChecks channel={currentRow} changed={hasUpstreamChanges || pendingInput} saving={busy}
+                        onConnect={() => selectTab('connect')} onOpen={leaveEditor} onSave={() => saveEditor('checks')}
+                        limit={Number(limits.values.maxConcurrent) || null}
+                        onFill={value => setLimits(previous => withMaxConcurrent(previous, value))} />
                     </EditorPage>
                   </div>
                 </div>

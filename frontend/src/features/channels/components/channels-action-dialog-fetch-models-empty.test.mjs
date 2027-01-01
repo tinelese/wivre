@@ -41,7 +41,7 @@ const SETTER_NAMES = [
 
 // Executes the extracted block against `state`, binding every setter the block
 // calls to a useState-style setter on the container.
-function runBlock(state, result) {
+function runBlock(state, result, current = true) {
   const set = (variableName) => (value) => {
     state[variableName] = value;
   };
@@ -50,7 +50,7 @@ function runBlock(state, result) {
   const { outputText } = ts.transpileModule(blockSource, {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 },
   });
-  const runBlock = new Function(...SETTER_NAMES, 'result', outputText);
+  const runBlock = new Function(...SETTER_NAMES, 'result', 'mayOpenCatalog', outputText);
   runBlock(
     set('fetchedModels'),
     set('fetchedModelPrices'),
@@ -62,7 +62,7 @@ function runBlock(state, result) {
     set('fetchedModelsSearch'),
     set('showNotAddedModelsOnly'),
     set('applyPatternFilter'),
-    result
+    result, { current }
   );
 }
 
@@ -82,6 +82,14 @@ function makePriorState() {
     applyPatternFilter: true,
   };
 }
+
+test('a later response keeps the selected editor page and other panels intact', () => {
+  const state = makePriorState();
+  runBlock(state, { models: [{ id: 'arrived-later' }] }, false);
+  assert.deepEqual(state.fetchedModels, ['arrived-later']);
+  assert.equal(state.showFetchedModelsPanel, false);
+  assert.equal(state.showSupportedModelsPanel, true);
+});
 
 test('a successful empty fetch clears the previously fetched models and prices and shows the empty state', () => {
   const state = makePriorState();

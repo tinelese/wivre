@@ -1635,5 +1635,8 @@
   "probe.requestGroup": "Consultar tarifas",
   "probe.agreedOnly": "Usar solo precios coincidentes ({{count}})",
   "channels.editor.socketOnly": "Este canal solo usa WebSocket. Cambia el modo de transporte para activar HTTP.",
-  "probe.addToolHint": "Herramientas verificadas. Selecciona los puntos de conexión que quieras añadir y guarda."
+  "probe.addToolHint": "Herramientas verificadas. Selecciona los puntos de conexión que quieras añadir y guarda.",
+  "channels.editor.fetchPath": "Cambió la ruta de los modelos. Introduce una clave para esa ruta o verifica y guarda la dirección antes de consultar.",
+  "channels.editor.fetchFailed": "No se pudieron obtener los modelos. Revisa la dirección, el proxy y las credenciales.",
+  "channels.editor.fetchHttp": "El proveedor respondió con HTTP {{status}} al consultar los modelos."
 }

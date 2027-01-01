@@ -197,9 +197,9 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked }:
   const primary = tools.slice(0, CHANNEL_TOOLS.length);
   const extra = tools.slice(CHANNEL_TOOLS.length);
   const visible = more || protocols || current && extra.some(info => info.tool === current) ? tools : primary;
-  const total = tools.filter(info => info.state !== 'disabled').length;
-  const completed = tools.filter(info => info.source === 'probe').length;
-  const verified = tools.filter(info => info.state === 'confirmed').length;
+  const total = visible.filter(info => info.state !== 'disabled').length;
+  const completed = visible.filter(info => info.source === 'probe').length;
+  const verified = visible.filter(info => info.state === 'confirmed').length;
   const first = tools[0];
   const sharedPolicy = first.source === 'policy' && tools.every(info => info.source === 'policy' && info.reason === first.reason)
     ? first.reason : undefined;

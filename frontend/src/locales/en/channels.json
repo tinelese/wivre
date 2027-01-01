@@ -1635,5 +1635,8 @@
   "probe.requestGroup": "Get group prices",
   "probe.agreedOnly": "Only use matching rates ({{count}})",
   "channels.editor.socketOnly": "This channel uses WebSocket only. Choose a different transport to enable HTTP.",
-  "probe.addToolHint": "These tools passed verification. Select an endpoint to add it to the draft, then save."
+  "probe.addToolHint": "These tools passed verification. Select an endpoint to add it to the draft, then save.",
+  "channels.editor.fetchPath": "The model URL changed. Enter a key for this path or check and save the new address before fetching.",
+  "channels.editor.fetchFailed": "Couldn’t fetch models. Check the address, proxy and credentials.",
+  "channels.editor.fetchHttp": "The provider returned HTTP {{status}} when listing models."
 }

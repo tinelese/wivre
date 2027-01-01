@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -165,10 +166,12 @@ type FetchModelsInput struct {
 	ChannelType string
 	BaseURL     string
 	//nolint:gosec // G117: Field name contains "APIKey" but this is input data, not a hardcoded secret
-	APIKey    *string
-	ProjectID *string
-	Region    *string
-	ChannelID *int
+	APIKey            *string
+	ProjectID         *string
+	Region            *string
+	ChannelID         *int
+	SavedKeyIndex     *int
+	ExpectedUpdatedAt *time.Time
 }
 
 // FetchModelsResult represents the result of fetching models.
@@ -376,8 +379,21 @@ func fetchModelsInputMatchesChannel(input FetchModelsInput, ch *ent.Channel) boo
 		return false
 	}
 
-	return input.ChannelType == ch.Type.String() &&
-		strings.TrimRight(input.BaseURL, "/") == strings.TrimRight(ch.BaseURL, "/")
+	if input.ChannelType != ch.Type.String() {
+		return false
+	}
+	saved := ch.BaseURL
+	// The Codex editor presents historical WebSocket URLs as HTTP(S)
+	// while the stored socket transport remains independently configured.
+	if ch.Type == channel.TypeCodex {
+		if strings.HasPrefix(saved, "wss://") {
+			saved = "https://" + strings.TrimPrefix(saved, "wss://")
+		} else if strings.HasPrefix(saved, "ws://") {
+			saved = "http://" + strings.TrimPrefix(saved, "ws://")
+		}
+	}
+	address := strings.TrimRight(input.BaseURL, "/")
+	return address == strings.TrimRight(ch.BaseURL, "/") || address == strings.TrimRight(saved, "/")
 }
 
 // 仅显式保存的 OpenAI Realtime 地址可授权复用密钥，连接默认值不参与匹配。
@@ -403,7 +419,20 @@ const (
 )
 
 func (f *ModelFetcher) FetchModels(ctx context.Context, input FetchModelsInput) (*FetchModelsResult, error) {
-	return f.fetchModels(ctx, input, previewModels)
+	result, err := f.fetchModels(ctx, input, previewModels)
+	if err != nil || input.ChannelID == nil || input.ExpectedUpdatedAt == nil || result == nil || result.Error != nil {
+		return result, err
+	}
+	// The channel may have changed while the provider returned the list.
+	current, err := f.channelService.entFromContext(ctx).Channel.Get(ctx, *input.ChannelID)
+	if err != nil || !input.ExpectedUpdatedAt.Equal(current.UpdatedAt) {
+		return staleCatalogPreview(), nil
+	}
+	return result, nil
+}
+
+func staleCatalogPreview() *FetchModelsResult {
+	return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr("channel_preview_changed")}
 }
 
 //nolint:maintidx // Handles every channel type in one pass and is hard to split.
@@ -419,6 +448,29 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 			return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr("failed to get channel")}, nil
 		}
 		savedChannel = ch
+	}
+
+	var selectedKey string
+	if input.ExpectedUpdatedAt != nil && (savedChannel == nil || !input.ExpectedUpdatedAt.Equal(savedChannel.UpdatedAt)) {
+		return staleCatalogPreview(), nil
+	}
+	if input.SavedKeyIndex != nil {
+		// A slot is meaningful only in the exact saved revision. Never
+		// substitute the first key when the selected one is unavailable.
+		if mode != previewModels || input.ExpectedUpdatedAt == nil || savedChannel == nil ||
+			input.APIKey != nil || savedChannel.Credentials.IsOAuth() || savedChannel.Type == channel.TypeGeminiVertex {
+			return staleCatalogPreview(), nil
+		}
+		slots := savedChannel.Credentials.GetAllAPIKeys()
+		index := *input.SavedKeyIndex
+		if index < 0 || index >= len(slots) || strings.TrimSpace(slots[index]) == "" ||
+			!slices.Contains(savedChannel.Credentials.GetEnabledAPIKeys(savedChannel.DisabledAPIKeys), slots[index]) {
+			return staleCatalogPreview(), nil
+		}
+		if _, bound := savedChannel.Credentials.VertexAPIKey(slots[index]); bound {
+			return staleCatalogPreview(), nil
+		}
+		selectedKey = slots[index]
 	}
 
 	proxy, err := modelCatalogProxy(input.Proxy, savedChannel)
@@ -485,7 +537,9 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 		}
 
 		if apiKey == "" {
-			if ch.Credentials.IsOAuth() {
+			if selectedKey != "" {
+				apiKey = selectedKey
+			} else if ch.Credentials.IsOAuth() {
 				apiKey = ch.Credentials.APIKey
 			} else {
 				// Never use a disabled key for a saved channel's catalog.

@@ -865,6 +865,9 @@ input FetchModelsInput {
   projectID: String
   region: String
   channelID: ID
+  """Original zero-based slot of a retained key. Requires the matching saved revision."""
+  savedKeyIndex: Int
+  expectedUpdatedAt: Time
 }
 
 type FetchModelsPayload {

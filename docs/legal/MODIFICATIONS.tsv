@@ -1242,6 +1242,7 @@ added	-	frontend/src/features/channels/components/channel-tools.css
 added	-	frontend/src/features/channels/components/channel-tools.tsx
 added	-	frontend/src/features/channels/components/channel-transfer.tsx
 edited	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs
+edited	frontend/src/features/channels/components/channels-action-dialog-fetch-models-empty.test.mjs	frontend/src/features/channels/components/channels-action-dialog-fetch-models-empty.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog-max-retries.test.mjs	frontend/src/features/channels/components/channels-action-dialog-max-retries.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog-quota-routing.test.mjs	frontend/src/features/channels/components/channels-action-dialog-quota-routing.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog.tsx	frontend/src/features/channels/components/channels-action-dialog.tsx
@@ -1266,6 +1267,7 @@ edited	frontend/src/features/channels/components/channels-test-dialog.tsx	fronte
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
 edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend/src/features/channels/components/channels-type-tabs.tsx
 added	-	frontend/src/features/channels/components/concurrency-check.tsx
+edited	frontend/src/features/channels/components/copilot-device-flow.tsx	frontend/src/features/channels/components/copilot-device-flow.tsx
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx
 edited	frontend/src/features/channels/components/data-table-view-options.tsx	frontend/src/features/channels/components/data-table-view-options.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
@@ -1288,6 +1290,7 @@ edited	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs	f
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
+edited	frontend/src/features/channels/data/copilot.ts	frontend/src/features/channels/data/copilot.ts
 added	-	frontend/src/features/channels/data/editor-capabilities.test.mjs
 added	-	frontend/src/features/channels/data/editor-capabilities.ts
 added	-	frontend/src/features/channels/data/probe-jobs.test.mjs
@@ -1301,6 +1304,7 @@ edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/chann
 added	-	frontend/src/features/channels/data/system-routing.test.mjs
 added	-	frontend/src/features/channels/data/system-routing.ts
 added	-	frontend/src/features/channels/data/use-probe-job.ts
+edited	frontend/src/features/channels/hooks/use-device-flow.ts	frontend/src/features/channels/hooks/use-device-flow.ts
 edited	frontend/src/features/channels/hooks/use-oauth-flow.ts	frontend/src/features/channels/hooks/use-oauth-flow.ts
 edited	frontend/src/features/channels/index.tsx	frontend/src/features/channels/index.tsx
 edited	frontend/src/features/channels/utils/error-formatter.tsx	frontend/src/features/channels/utils/error-formatter.tsx
@@ -2272,6 +2276,8 @@ edited	internal/server/api/jina.go	internal/server/api/jina.go
 edited	internal/server/api/llm_timeout.go	internal/server/api/llm_timeout.go
 edited	internal/server/api/llm_timeout_test.go	internal/server/api/llm_timeout_test.go
 added	-	internal/server/api/market_settings.go
+added	-	internal/server/api/oauth_proxy.go
+added	-	internal/server/api/oauth_proxy_test.go
 edited	internal/server/api/oidc.go	internal/server/api/oidc.go
 edited	internal/server/api/oidc_test.go	internal/server/api/oidc_test.go
 edited	internal/server/api/openai.go	internal/server/api/openai.go
@@ -3508,6 +3514,7 @@ edited	llm/httpclient/client.go	llm/httpclient/client.go
 edited	llm/httpclient/client_test.go	llm/httpclient/client_test.go
 edited	llm/httpclient/context_stream_test.go	llm/httpclient/context_stream_test.go
 edited	llm/httpclient/model.go	llm/httpclient/model.go
+edited	llm/httpclient/proxy.go	llm/httpclient/proxy.go
 edited	llm/httpclient/response_headers.go	llm/httpclient/response_headers.go
 edited	llm/httpclient/stream_idle.go	llm/httpclient/stream_idle.go
 edited	llm/httpclient/utils.go	llm/httpclient/utils.go

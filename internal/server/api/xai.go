@@ -130,6 +130,15 @@ func (handler *XAIHandlers) Exchange(c *gin.Context) {
 		return
 	}
 
+	client, err := oauthRequestClient(handler.httpClient, request.Proxy)
+	if err != nil {
+		JSONError(c, http.StatusBadRequest, err)
+		return
+	}
+	if client != handler.httpClient {
+		defer client.CloseIdleConnections()
+	}
+
 	state, err := handler.stateCache.Get(ctx, xaiOAuthCacheKey(request.SessionID))
 	if err != nil {
 		JSONError(c, http.StatusBadRequest, errors.New("invalid or expired oauth session"))
@@ -157,10 +166,6 @@ func (handler *XAIHandlers) Exchange(c *gin.Context) {
 		log.Warn(ctx, "failed to delete used xAI oauth state", log.String("session_id", request.SessionID), log.Cause(err))
 	}
 
-	client := handler.httpClient
-	if request.Proxy != nil && request.Proxy.Type == httpclient.ProxyTypeURL && request.Proxy.URL != "" {
-		client = client.WithProxy(request.Proxy)
-	}
 	credentials, err := subscription.NewTokenProvider(subscription.TokenProviderParams{HTTPClient: client}).Exchange(ctx, oauth.ExchangeParams{
 		Code: code, CodeVerifier: state.CodeVerifier, ClientID: subscription.ClientID, RedirectURI: subscription.RedirectURI,
 	})
@@ -185,9 +190,13 @@ func (handler *XAIHandlers) DecodeSSO(c *gin.Context) {
 		return
 	}
 
-	client := handler.httpClient
-	if request.Proxy != nil && request.Proxy.Type == httpclient.ProxyTypeURL && request.Proxy.URL != "" {
-		client = client.WithProxy(request.Proxy)
+	client, err := oauthRequestClient(handler.httpClient, request.Proxy)
+	if err != nil {
+		JSONError(c, http.StatusBadRequest, err)
+		return
+	}
+	if client != handler.httpClient {
+		defer client.CloseIdleConnections()
 	}
 	credentials, err := subscription.ConvertSSOToBuild(ctx, request.SSOToken, subscription.SSODeviceOptions{HTTPClient: client.GetNativeClient()})
 	if err != nil {

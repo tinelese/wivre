@@ -7,8 +7,10 @@ import {
   DeviceFlowStartResult,
   DeviceFlowPollResult,
 } from '../data/copilot';
+import type { ProxyConfig } from './use-oauth-flow';
 
 export interface UseDeviceFlowOptions {
+  proxyConfig?: ProxyConfig;
   /**
    * Callback when access token is successfully obtained
    */
@@ -62,7 +64,7 @@ export interface UseDeviceFlowActions {
 export function useDeviceFlow(
   options: UseDeviceFlowOptions = {}
 ): UseDeviceFlowState & UseDeviceFlowActions {
-  const { onSuccess } = options;
+  const { onSuccess, proxyConfig } = options;
   const { t } = useTranslation();
 
   const [userCode, setUserCode] = useState<string | null>(null);
@@ -77,48 +79,22 @@ export function useDeviceFlow(
   const pollingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentIntervalRef = useRef<number>(5);
   const onSuccessRef = useRef(onSuccess);
+  const generation = useRef(0);
 
   useEffect(() => {
     return () => {
-      if (pollingTimeoutRef.current) {
-        clearTimeout(pollingTimeoutRef.current);
-      }
+      generation.current++;
+      if (pollingTimeoutRef.current) clearTimeout(pollingTimeoutRef.current);
     };
-  }, []);
+  }, [proxyConfig]);
 
   useEffect(() => {
     onSuccessRef.current = onSuccess;
   }, [onSuccess]);
 
-  const start = useCallback(async () => {
-    if (pollingTimeoutRef.current) {
-      clearTimeout(pollingTimeoutRef.current);
-      pollingTimeoutRef.current = null;
-    }
-
-    setIsPolling(true);
-    setError(null);
-
-    try {
-      const result: DeviceFlowStartResult = await copilotOAuthStart();
-
-      setUserCode(result.user_code);
-      setVerificationUri(result.verification_uri);
-      setSessionId(result.session_id);
-      setExpiresAt(Date.now() + result.expires_in * 1000);
-      setInterval(result.interval);
-      currentIntervalRef.current = result.interval;
-
-      poll(result.session_id, Date.now() + result.expires_in * 1000);
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : String(err);
-      setError(errorMessage);
-      setIsPolling(false);
-    }
-  }, [t]);
-
   const poll = useCallback(
-    async (sessionId: string, expiry: number) => {
+    async function poll(sessionId: string, expiry: number, current: number) {
+      if (generation.current !== current) return;
       if (Date.now() >= expiry) {
         setIsPolling(false);
         setError(t('channels.dialogs.oauth.errors.deviceFlowExpired'));
@@ -126,9 +102,8 @@ export function useDeviceFlow(
       }
 
       try {
-        const result: DeviceFlowPollResult = await copilotOAuthPoll(
-          { session_id: sessionId }
-        );
+        const result: DeviceFlowPollResult = await copilotOAuthPoll({ session_id: sessionId, proxy: proxyConfig });
+        if (generation.current !== current) return;
 
         if (result.access_token) {
           setIsPolling(false);
@@ -142,7 +117,7 @@ export function useDeviceFlow(
         } else if (result.status) {
           if (result.status === 'pending') {
             pollingTimeoutRef.current = window.setTimeout(() => {
-              poll(sessionId, expiry);
+              void poll(sessionId, expiry, current);
             }, currentIntervalRef.current * 1000);
           } else if (result.status === 'slow_down') {
             const newInterval = currentIntervalRef.current * 2;
@@ -150,7 +125,7 @@ export function useDeviceFlow(
             setInterval(newInterval);
 
             pollingTimeoutRef.current = window.setTimeout(() => {
-              poll(sessionId, expiry);
+              void poll(sessionId, expiry, current);
             }, newInterval * 1000);
           } else {
             setIsPolling(false);
@@ -158,15 +133,51 @@ export function useDeviceFlow(
           }
         }
       } catch (err) {
+        if (generation.current !== current) return;
         const errorMessage = err instanceof Error ? err.message : String(err);
         setIsPolling(false);
         setError(errorMessage);
       }
     },
-    [t, onSuccessRef]
+    [t, onSuccessRef, proxyConfig]
   );
 
+  const start = useCallback(async () => {
+    if (proxyConfig?.type === 'url' && !proxyConfig.url?.trim()) {
+      setError(t('channels.editor.proxyRequired'));
+      return;
+    }
+    const current = ++generation.current;
+    if (pollingTimeoutRef.current) {
+      clearTimeout(pollingTimeoutRef.current);
+      pollingTimeoutRef.current = null;
+    }
+
+    setIsPolling(true);
+    setError(null);
+
+    try {
+      const result: DeviceFlowStartResult = await copilotOAuthStart(undefined, proxyConfig);
+      if (generation.current !== current) return;
+
+      setUserCode(result.user_code);
+      setVerificationUri(result.verification_uri);
+      setSessionId(result.session_id);
+      setExpiresAt(Date.now() + result.expires_in * 1000);
+      setInterval(result.interval);
+      currentIntervalRef.current = result.interval;
+
+      void poll(result.session_id, Date.now() + result.expires_in * 1000, current);
+    } catch (err) {
+      if (generation.current !== current) return;
+      const errorMessage = err instanceof Error ? err.message : String(err);
+      setError(errorMessage);
+      setIsPolling(false);
+    }
+  }, [t, proxyConfig, poll]);
+
   const reset = useCallback(() => {
+    generation.current++;
     if (pollingTimeoutRef.current) {
       clearTimeout(pollingTimeoutRef.current);
       pollingTimeoutRef.current = null;
@@ -181,6 +192,10 @@ export function useDeviceFlow(
     setError(null);
     setIsComplete(false);
   }, []);
+
+  // A pending code belongs to the route that created it. Changing proxy
+  // invalidates the old poll without mutating credentials already saved.
+  useEffect(() => { reset(); }, [proxyConfig, reset]);
 
   return {
     userCode,

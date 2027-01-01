@@ -3,10 +3,20 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import ts from 'typescript';
 import { replaceEqualDeep } from '@tanstack/react-query';
-import { channelKeys, hasEnabledCredential, keyDestination, maskChannelKey, planChannelKeys, sameKeySource } from './channel-key-edits.ts';
+import { catalogKeySlot, channelKeys, hasEnabledCredential, keyDestination, maskChannelKey, planChannelKeys, sameKeySource } from './channel-key-edits.ts';
 
 const source = { id: 'channel-1', type: 'openai', baseURL: 'https://service.invalid/v1' };
 const saved = ['first-synthetic-key', 'second-synthetic-key'];
+
+test('model preview uses the original slot of the first retained, enabled key', () => {
+  const row = { ...source, credentials: { apiKey: saved[0], apiKeys: [...saved, 'third'] } };
+  const plan = planChannelKeys(channelKeys(row), [], new Set([0]));
+  assert.equal(catalogKeySlot(row, plan.retained, new Set()), 2);
+  assert.equal(catalogKeySlot(row, plan.retained, new Set([saved[1]])), 3);
+  assert.equal(catalogKeySlot(row, [], new Set()), undefined);
+  assert.equal(catalogKeySlot(row, ['unsaved'], new Set()), undefined);
+  assert.equal(catalogKeySlot({ ...row, type: 'gemini_vertex' }, plan.retained, new Set()), undefined);
+});
 
 test('ordinary API keys are appended in order without mutating the saved array', () => {
   for (const originals of [[saved[0]], saved]) {

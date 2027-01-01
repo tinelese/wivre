@@ -131,6 +131,13 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
     await expect(item('start-billing')).toBeDisabled();
     await charge.getByRole('combobox', { name: 'Billing source' }).selectOption('newapi');
     await expect(item('start-billing')).toBeEnabled();
+    const width = capacity.getByRole('combobox', { name: 'Parallel requests' });
+    await width.selectOption('1');
+    await selectTab('routing');
+    await selectTab('checks');
+    await expect(width).toHaveValue('1');
+    await expect(charge.getByRole('combobox', { name: 'Billing source' })).toHaveValue('newapi');
+    await width.selectOption('5');
     await expect(item('cancel-tools')).toHaveCount(0);
     await expect(item('measured-charge')).toHaveCount(0);
     passive();

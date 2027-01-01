@@ -1,4 +1,5 @@
 import { apiRequest } from '@/lib/api-client'
+import type { ProxyConfig } from '../hooks/use-oauth-flow'
 
 export interface DeviceFlowStartResult {
   session_id: string
@@ -17,13 +18,14 @@ export interface DeviceFlowPollResult {
 }
 
 export interface DeviceFlowPollInput {
+  proxy?: ProxyConfig
   session_id: string
 }
 
-export async function copilotOAuthStart(headers?: Record<string, string>): Promise<DeviceFlowStartResult> {
+export async function copilotOAuthStart(headers?: Record<string, string>, proxy?: ProxyConfig): Promise<DeviceFlowStartResult> {
   return apiRequest('/admin/copilot/oauth/start', {
     method: 'POST',
-    body: {},
+    body: { proxy },
     headers,
     requireAuth: true,
   })

@@ -861,7 +861,37 @@ try {
       console.log('PASS catalog selection, checksum, cancel version change and installed filters');
     }
     await visit('/channels');
-    await page.getByTestId('add-channel-button').click();
+    if (extras) {
+      const initial = page.viewportSize();
+      const first = page.getByTestId('first-channel');
+      for (const width of [1440, 320]) {
+        await page.setViewportSize({ width, height: width > 600 ? 940 : 844 });
+        await expect(first).toBeVisible();
+        await expect(first.getByRole('button')).toBeEnabled();
+        await expect(first.getByRole('link')).toBeVisible();
+        await page.evaluate(() => document.fonts.ready);
+        await expect.poll(() => first.evaluate(element => {
+          const list = element.closest('.wivre-channel-results');
+          const outer = list.getBoundingClientRect();
+          const inner = element.getBoundingClientRect();
+          const centerX = outer.x + list.clientLeft + list.clientWidth / 2;
+          const centerY = outer.y + list.clientTop + list.clientHeight / 2;
+          const options = [...element.querySelectorAll('button, a')];
+          return Math.abs(inner.x + inner.width / 2 - centerX) <= 2 &&
+            (list.scrollHeight > list.clientHeight + 2 || Math.abs(inner.y + inner.height / 2 - centerY) <= 2) &&
+            getComputedStyle(element.querySelector('h2')).textAlign === 'center' &&
+            list.scrollWidth <= list.clientWidth + 1 && options.every(button => {
+              const area = button.getBoundingClientRect();
+              return area.height >= 40 && area.x >= outer.x && area.right <= outer.right + 1;
+            });
+        })).toBe(true);
+        await shot('channel-first-' + width);
+      }
+      await page.setViewportSize(initial);
+      await first.getByRole('button').click();
+    } else {
+      await page.getByTestId('add-channel-button').click();
+    }
     const editor = page.getByTestId('channel-editor');
     const selector = page.getByTestId('choose-provider');
     const providerDirectory = editor.getByTestId('channel-provider-directory');

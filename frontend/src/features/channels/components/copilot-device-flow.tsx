@@ -8,17 +8,21 @@ import { copyTextToClipboard } from '@/lib/clipboard';
 import { Button } from '@/components/ui/button';
 import { FormLabel } from '@/components/ui/form';
 import { useDeviceFlow } from '../hooks/use-device-flow';
+import type { ProxyConfig } from '../hooks/use-oauth-flow';
 
 interface CopilotDeviceFlowProps {
+  proxyConfig?: ProxyConfig;
   onSuccess: (credentials: string) => void;
   onError?: (error: string) => void;
   existingCredentials?: string;
 }
 
-export function CopilotDeviceFlow({ onSuccess, onError, existingCredentials }: CopilotDeviceFlowProps) {
+export function CopilotDeviceFlow({ proxyConfig, onSuccess, onError, existingCredentials }: CopilotDeviceFlowProps) {
   const { t } = useTranslation();
   const hasExistingCredentials = existingCredentials && existingCredentials.trim().length > 0;
+  const missingProxy = proxyConfig?.type === 'url' && !proxyConfig.url?.trim();
   const deviceFlow = useDeviceFlow({
+    proxyConfig,
     onSuccess,
   });
   useEffect(() => {
@@ -70,6 +74,7 @@ export function CopilotDeviceFlow({ onSuccess, onError, existingCredentials }: C
           <Button
             type='button'
             onClick={handleReconnect}
+            disabled={missingProxy}
             variant='outline'
             size='sm'
             className='mt-2'
@@ -209,7 +214,7 @@ export function CopilotDeviceFlow({ onSuccess, onError, existingCredentials }: C
           type='button'
           variant='secondary'
           onClick={deviceFlow.start}
-          disabled={deviceFlow.isPolling}
+          disabled={missingProxy || deviceFlow.isPolling}
         >
           {deviceFlow.isPolling
             ? t('channels.dialogs.oauth.buttons.starting')

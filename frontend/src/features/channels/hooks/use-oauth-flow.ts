@@ -1,13 +1,14 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
-import { ProxyType } from '../components/channels-proxy-dialog';
+import type { ProxyType } from '../components/channels-proxy-dialog';
 
 export interface ProxyConfig {
   type: ProxyType;
   url?: string;
   username?: string;
   password?: string;
+  disableConnectionReuse?: boolean;
 }
 
 export interface OAuthStartResult {
@@ -131,15 +132,8 @@ export function useOAuthFlow(options: OAuthFlowOptions): OAuthFlowState & OAuthF
         callback_url: callbackUrl.trim(),
       };
 
-      // Add proxy config if provided and type is not disabled/environment
-      if (proxyConfig && proxyConfig.type === ProxyType.URL) {
-        exchangeInput.proxy = {
-          type: proxyConfig.type,
-          url: proxyConfig.url,
-          ...(proxyConfig.username && { username: proxyConfig.username }),
-          ...(proxyConfig.password && { password: proxyConfig.password }),
-        };
-      }
+      // An explicit direct connection must override any environment proxy.
+      if (proxyConfig) exchangeInput.proxy = proxyConfig;
 
       const result = await exchangeFn(exchangeInput);
       if (current !== revision.current) return;

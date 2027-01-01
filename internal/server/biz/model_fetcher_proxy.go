@@ -18,30 +18,7 @@ func modelCatalogProxy(draft *httpclient.ProxyConfig, saved *ent.Channel) (*http
 	if draft == nil && saved != nil && saved.Settings != nil {
 		draft = saved.Settings.Proxy
 	}
-	if draft == nil {
-		return nil, nil
-	}
-
-	proxy := *draft
-	// GraphQL enum literals are uppercase, stored settings use lowercase.
-	proxy.Type = httpclient.ProxyType(strings.ToLower(string(proxy.Type)))
-	switch proxy.Type {
-	case httpclient.ProxyTypeEnvironment, httpclient.ProxyTypeDisabled:
-		return &httpclient.ProxyConfig{Type: proxy.Type}, nil
-	case httpclient.ProxyTypeURL:
-		u, err := url.Parse(proxy.URL)
-		if err != nil || u.Hostname() == "" {
-			return nil, errors.New("invalid model catalog proxy URL")
-		}
-		switch u.Scheme {
-		case "http", "https", "socks5", "socks5h":
-			return &proxy, nil
-		default:
-			return nil, errors.New("unsupported model catalog proxy scheme")
-		}
-	default:
-		return nil, errors.New("invalid model catalog proxy type")
-	}
+	return httpclient.DraftProxy(draft)
 }
 
 func catalogProxyExposesSavedHeaders(input FetchModelsInput, proxy *httpclient.ProxyConfig, ch *ent.Channel) bool {

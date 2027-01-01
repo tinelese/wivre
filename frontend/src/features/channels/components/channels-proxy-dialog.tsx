@@ -19,8 +19,7 @@ import { useUpdateChannel, useTestChannel } from '../data/channels';
 import { Channel } from '../data/schema';
 import { mergeChannelSettingsForUpdate } from '../utils/merge';
 import { ErrorDisplay } from '../utils/error-formatter';
-import { useProxyPresets, useSaveProxyPreset } from '@/features/system/data/system';
-import { usePermissions } from '@/hooks/usePermissions';
+import { useProxyPresets } from '@/features/system/data/system';
 
 interface Props {
   open: boolean;
@@ -66,8 +65,7 @@ export function ChannelsProxyDialog({ open, onOpenChange, currentRow }: Props) {
   const testChannel = useTestChannel();
   const [isTesting, setIsTesting] = useState(false);
   const { data: proxyPresets = [] } = useProxyPresets();
-  const saveProxyPreset = useSaveProxyPreset();
-  const { hasSystemScope } = usePermissions();
+
   const [testResult, setTestResult] = useState<{ success: boolean; message?: string | null; latency?: number } | null>(null);
 
   const form = useForm<ProxyConfig>({
@@ -117,16 +115,7 @@ export function ChannelsProxyDialog({ open, onOpenChange, currentRow }: Props) {
         },
       });
       toast.success(t('channels.messages.updateSuccess'));
-      // Auto-save to proxy presets (preserve existing name if available)
-      if (hasSystemScope('write_settings') && values.type === ProxyType.URL && values.url) {
-        const existingPreset = proxyPresets.find((p) => p.url === values.url);
-        saveProxyPreset.mutate({
-          name: existingPreset?.name,
-          url: values.url,
-          username: values.username || undefined,
-          password: values.password || undefined,
-        });
-      }
+      // The channel owns these credentials. Shared presets are managed explicitly.
       onOpenChange(false);
     } catch (_error) {
       toast.error(t('common.errors.internalServerError'));

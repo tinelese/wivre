@@ -1,4 +1,4 @@
-import type { KeyboardEvent, ReactNode } from 'react';
+import { useEffect, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { ArrowRight, Cable, ChevronRight, ListChecks, Network, Route, Shapes } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -74,11 +74,15 @@ export function EditorTabs({ value, onChange }: EditorTabsProps) {
 }
 
 export function EditorPage({ name, active, children }: { name: EditorTab; active: EditorTab; children: ReactNode }) {
+  const [keepChecks, setKeepChecks] = useState(false);
+  useEffect(() => {
+    if (name === 'checks' && active === name) setKeepChecks(true);
+  }, [name, active]);
   return (
     <div role='tabpanel' id={'editor-page-' + name} aria-labelledby={'editor-tab-' + name}
       className='wivre-editor-main' hidden={name !== active}>
-      {/* Keep the credential flow mounted. Other pages own no form state. */}
-      {(name === 'connect' || name === active) && children}
+      {/* Mount checks on first visit and keep the user's selected request count and key. */}
+      {(name === 'connect' || name === active || keepChecks) && children}
     </div>
   );
 }

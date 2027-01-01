@@ -128,6 +128,8 @@ test('the service binding ignores paths, distinguishes host, scheme, port and cl
   assert.match(preview, /includeChannelID = sameTarget && !firstApiKey && \(!usingAccount \|\| hasSavedAccount\)/);
   assert.match(preview, /channelID: includeChannelID \? initialRow\?\.id : undefined/);
   assert.doesNotMatch(preview, /keyPlan\.retained|initialRow\?\.credentials\?\.apiKey\b/);
+  assert.match(preview, /const savedKeyIndex = includeChannelID \? retainedSlot : undefined/);
+  assert.match(preview, /expectedUpdatedAt: savedKeyIndex === undefined \? undefined : initialRow\?\.updatedAt/);
   assert.match(dialog, /if \(generation !== catalogGeneration.current\) return;/);
 });
 

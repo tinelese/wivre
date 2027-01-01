@@ -28,6 +28,16 @@ export function channelKeys(row?: KeySource | null) {
   return [...new Set([apiKey ?? '', ...(apiKeys ?? [])].filter((key) => key.trim() && !bound.has(key)))];
 }
 
+// Removal indices refer to the displayed, deduplicated list. The API
+// expects the original slot before disabled or duplicate keys were filtered.
+export function catalogKeySlot(row: KeySource, retained: readonly string[], disabled: ReadonlySet<string>) {
+  const key = retained.find(value => !!value.trim() && !disabled.has(value));
+  if (!key || isAccountChannel(row) || row.type === 'gemini_vertex') return;
+  const { apiKey, apiKeys } = row.credentials ?? {};
+  const index = [...(apiKey ? [apiKey] : []), ...(apiKeys ?? [])].indexOf(key);
+  return index < 0 ? undefined : index;
+}
+
 export function maskChannelKey(key: string) {
   if (key.length <= 8) return '••••';
   const visible = key.length < 14 ? 2 : 4;

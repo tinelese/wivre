@@ -14,16 +14,19 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
   assert.ok(/^sk-qa-[a-f0-9]{32}$/.test(mockKey), 'expected a generated showcase fixture');
   const endpoint = origin.origin + '/studio/admin/graphql';
   const draftKey = 'sk-qa-' + randomBytes(16).toString('hex');
+  const retained = 'sk-qa-' + randomBytes(16).toString('hex');
   const username = 'editor-fixture';
   const password = randomBytes(16).toString('hex');
   const basic = Buffer.from(username + ':' + password).toString('base64');
   const privateError = 'fixture-detail-' + randomBytes(8).toString('hex');
-  const sensitive = [mockKey, draftKey, password, basic, privateError];
+  const sensitive = [mockKey, draftKey, retained, password, basic, privateError];
   const leaked = text => sensitive.some(value => text.includes(value));
   const addresses = {};
   const servers = [];
   const hits = [];
   let baseURL;
+  let holdNext = false;
+  let delayed;
   let savedID;
   let forbidden = false;
   let logged = false;
@@ -34,7 +37,8 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
     const server = createServer((req, res) => {
       const expected = route === 'direct' ? '/v1/models' : baseURL + '/models';
       const key = req.headers.authorization === 'Bearer ' + mockKey ? 'saved'
-        : req.headers.authorization === 'Bearer ' + draftKey ? 'draft' : 'unknown';
+        : req.headers.authorization === 'Bearer ' + retained ? 'retained'
+          : req.headers.authorization === 'Bearer ' + draftKey ? 'draft' : 'unknown';
       const auth = req.headers['proxy-authorization'];
       const proxyAuth = auth === undefined ? 'none' : auth === 'Basic ' + basic ? 'fixture' : 'unexpected';
       const valid = req.socket.remoteAddress === '127.0.0.1' && req.method === 'GET' && req.url === expected;
@@ -68,6 +72,11 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
         proxy?.type === 'url' && [addresses.saved, addresses.draft, addresses.reject].includes(proxy.url);
       if (input?.channelType === 'openai' && input.baseURL === baseURL && knownRoute &&
         (!input.channelID || input.channelID === savedID) && (!input.apiKey || input.apiKey === draftKey)) {
+        if (holdNext) {
+          holdNext = false;
+          delayed = route;
+          return;
+        }
         return route.fallback();
       }
     } else if (!/\b(?:createChannel|updateChannel|updateChannelSettings|saveProxyPreset|syncChannelModels)\s*\(/.test(query)) {
@@ -135,7 +144,10 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
     const input = response.request().postDataJSON().variables.input;
     assert.equal(input.proxy.type, route === 'direct' ? 'disabled' : 'url');
     assert.equal(input.proxy.url, route === 'direct' ? undefined : addresses[route]);
-    if (key === 'saved') {
+    if (key === 'saved' || key === 'retained') {
+      assert.equal(input.savedKeyIndex, key === 'saved' ? 0 : 1);
+      assert.ok(Date.parse(input.expectedUpdatedAt));
+      assert.ok(!response.request().postData().includes(retained));
       assert.ok(input.channelID === savedID && !input.apiKey && !response.request().postData().includes(mockKey));
     } else {
       assert.ok(!input.channelID && input.apiKey === draftKey);
@@ -199,7 +211,7 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
 
     step = 'prepare isolated edit fixture';
     const { createChannel } = await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}', {
-      input: { type: 'openai', name: savedName, baseURL, credentials: { apiKeys: [mockKey] },
+      input: { type: 'openai', name: savedName, baseURL, credentials: { apiKeys: [mockKey, retained] },
         settings: { proxy: { type: 'url', url: addresses.saved } }, autoSyncSupportedModels: false,
         supportedModels: ['stored-model'], defaultTestModel: 'stored-model' },
     });
@@ -216,6 +228,44 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
     step = 'override saved proxy with direct connection';
     await choose(/^Disabled/i);
     await preview('direct', 'saved');
+
+    step = 'same host and different tenant must request a new key';
+    await control('base-url-input').fill(addresses.direct + '/other/v1');
+    await expect(editor.getByTestId('catalog-path-hint')).toBeVisible();
+    await expect(button).toBeDisabled();
+    await control('base-url-input').fill(baseURL);
+    await expect(editor.getByTestId('catalog-path-hint')).toHaveCount(0);
+    step = 'a retained key is resolved using the original slot';
+    await control('manage-keys').click();
+    const firstKey = editor.locator('#channel-key-panel').getByTestId('channel-key-row').first();
+    await firstKey.getByTestId('channel-remove-key').click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Confirm', exact: true }).click();
+    await expect(firstKey.getByTestId('channel-undo-key')).toBeVisible();
+    await editor.getByTestId('close-channel-keys').click();
+    await preview('direct', 'retained');
+
+    step = 'a slow catalog never takes focus from another tab';
+    holdNext = true;
+    await button.click();
+    await expect.poll(() => Boolean(delayed)).toBe(true);
+    await control('editor-routing').click();
+    await control('routing-weight').fill('47');
+    await control('routing-weight').focus();
+    const received = page.waitForResponse(r => r.url() === endpoint && /\bfetchModels\s*\(/.test(r.request().postData() || ''));
+    await delayed.fallback();
+    delayed = undefined;
+    await received;
+    expectedHits.push({ route: 'direct', key: 'retained', proxyAuth: 'none', valid: true, closed: false });
+    await expect(control('reopen-catalog')).toHaveCount(1);
+    await expect(control('editor-routing')).toHaveAttribute('aria-selected', 'true');
+    await expect(control('routing-weight')).toBeFocused();
+    await expect(control('routing-weight')).toHaveValue('47');
+    await expect(catalog).toBeHidden();
+    await control('editor-connect').click();
+    await control('reopen-catalog').click();
+    await expect(catalog).toContainText('catalog-direct');
+    await editor.getByTestId('close-fetched-models').click();
+    assert.deepEqual(hits, expectedHits);
 
     step = 'protect stored key on a changed HTTP proxy';
     await choose(/^Custom URL/i);
@@ -253,6 +303,7 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
     throw Error('Editor proxy acceptance failed during ' + step + (line ? ' at line ' + line : ''));
   } finally {
     page.off('console', watch);
+    if (delayed) await delayed.abort().catch(() => {});
     await page.unroute(endpoint, guard).catch(() => {});
     for (const server of servers) {
       server.close();

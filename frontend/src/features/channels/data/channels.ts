@@ -2817,6 +2817,8 @@ export function useFetchModels() {
       apiKey?: string;
       projectID?: string;
       region?: string;
+      savedKeyIndex?: number;
+      expectedUpdatedAt?: string;
       channelID?: string;
     }) => {
       const data = await graphqlRequest<{

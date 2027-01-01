@@ -1635,5 +1635,8 @@
   "probe.requestGroup": "Charger les tarifs",
   "probe.agreedOnly": "Appliquer les tarifs identiques ({{count}})",
   "channels.editor.socketOnly": "Ce canal utilise uniquement WebSocket. Changez le transport pour activer HTTP.",
-  "probe.addToolHint": "Ces outils ont été vérifiés. Sélectionnez les points de terminaison à ajouter, puis enregistrez."
+  "probe.addToolHint": "Ces outils ont été vérifiés. Sélectionnez les points de terminaison à ajouter, puis enregistrez.",
+  "channels.editor.fetchPath": "Le chemin des modèles a changé. Saisissez une clé pour ce chemin ou vérifiez et enregistrez la nouvelle adresse avant de continuer.",
+  "channels.editor.fetchFailed": "Impossible de charger les modèles. Vérifiez l’adresse, le proxy et les identifiants.",
+  "channels.editor.fetchHttp": "Le fournisseur a répondu HTTP {{status}} lors du chargement des modèles."
 }

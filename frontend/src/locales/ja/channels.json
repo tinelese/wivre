@@ -1635,5 +1635,8 @@
   "probe.requestGroup": "グループ料金を取得",
   "probe.agreedOnly": "一致した料金だけ使用（{{count}}）",
   "channels.editor.socketOnly": "現在は WebSocket のみです。HTTP を使うには通信方式を変更してください。",
-  "probe.addToolHint": "検証に成功したツールです。追加するエンドポイントを選び、保存してください。"
+  "probe.addToolHint": "検証に成功したツールです。追加するエンドポイントを選び、保存してください。",
+  "channels.editor.fetchPath": "モデル一覧のパスが変わりました。新しいパス用のキーを入力するか、接続先を確認して保存してから取得してください。",
+  "channels.editor.fetchFailed": "モデルを取得できませんでした。アドレス、プロキシ、認証情報を確認してください。",
+  "channels.editor.fetchHttp": "モデル一覧の取得時にプロバイダーが HTTP {{status}} を返しました。"
 }
