@@ -19,8 +19,8 @@ wivre-plugin keygen ../catalog-keys
 Сохраните пакет `1.0.0` из предыдущего примера. В `sample/manifest.json` измените `version` на `1.1.0` и добавьте `example-model-2` в `models`. Оставьте первую модель и ID расширения без изменений.
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` создаёт локальные копии пакетов, `registry.pub`, `registry.json` и `registry.json.sig`. Сначала загрузите пакеты, затем одновременно замените индекс и подпись, сохранив исходное форматирование. Обновите индекс до даты `expires`, наступающей через три календарных месяца после создания.
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · Настройка шлюза
 
 Владелец шлюза может добавить доверенный HTTPS-индекс в разделе **Плагины → Каталог плагинов → Управление источниками**. Введите уникальный ID строчными буквами, название, URL индекса и открытый ключ Ed25519 в Base64 без заполнения. Нажмите **Проверить и сохранить**. После проверки подписи и срока действия изменения вступят в силу сразу. Автономный каталог можно оставить или заменить. При отключении всех источников установленные плагины сохранятся. Если на сервере задана переменная `WIVRE_PLUGIN_MARKETS`, её список имеет приоритет, а экран доступен только для чтения.
+
+В [официальном репозитории плагинов Wivre](https://github.com/tinelese/wivre-plugins) ведётся отдельный подписанный каталог `packages/registry.json`. Когда он доступен, укажите прямой адрес файла ниже и сверьте `registry.pub` по независимому доверенному каналу. Встроенный автономный каталог можно сохранить. Для публичных пакетов `.wivplug` пароль не нужен. Обновление каталога не меняет установленные версии. Владелец сам выбирает и подтверждает обновления.
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 Задайте этот массив JSON в переменной окружения шлюза `WIVRE_PLUGIN_MARKETS`. Замените URL, вставьте проверенный открытый ключ в Base64 без заполнения и перезапустите шлюз. Массив заменяет встроенный автономный каталог и допускает до 16 источников. Пустой массив `[]` отключает магазин.
 

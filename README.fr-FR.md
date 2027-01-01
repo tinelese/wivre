@@ -49,11 +49,11 @@ La console est disponible en français, anglais, chinois simplifié, coréen, ja
 | **Terminal** | [CLI pour Linux, macOS et Windows](docs/fr/cli.md) · Démarrez le service ou interrogez une passerelle depuis un script. |
 | **Serveur** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
+**Beta 30** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
 
-Pour lire le guide hors ligne, extrayez intégralement l’archive `wivre-manual-1.0.0-beta29.zip`, puis ouvrez `index.html`.
+Pour lire le guide hors ligne, extrayez intégralement l’archive `wivre-manual-1.0.0-beta30.zip`, puis ouvrez `index.html`.
 
-> **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta29`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
+> **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta30`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
 
 > **Avant toute mise à jour, [sauvegardez l’application et ses données](docs/fr/operations.md).** L’ouverture d’une base de données d’une ancienne version de Wivre peut entraîner sa mise à niveau. Pour une nouvelle installation, utilisez un profil vierge. Wivre refuse les bases de données AxonHub.
 
@@ -86,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta29
+  ghcr.io/tinelese/wivre:1.0.0-beta30
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

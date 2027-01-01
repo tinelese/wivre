@@ -8,9 +8,9 @@ From the repository root / 在仓库根目录打包：
 
 ```bash
 wivre-plugin validate ./plugins/examples/toolbar-notes
-wivre-plugin pack ./plugins/examples/toolbar-notes ./plugins/examples/toolbar-notes.axplugin
+wivre-plugin pack ./plugins/examples/toolbar-notes ./plugins/examples/toolbar-notes.wivplug
 ```
 
-Upload `plugins/examples/toolbar-notes.axplugin` in plugin management and enable it. The puzzle icon appears in the top-right toolbar (or its overflow menu). No permissions need to be granted to read this plugin's own KV.
+Upload `plugins/examples/toolbar-notes.wivplug` in plugin management and enable it. The puzzle icon appears in the top-right toolbar (or its overflow menu). No permissions need to be granted to read this plugin's own KV.
 
-在插件管理上传 `plugins/examples/toolbar-notes.axplugin` 后启用，右上角工具栏或其更多菜单中出现「随手记」。读取本插件 KV 不需要额外插件授权。
+在插件管理上传 `plugins/examples/toolbar-notes.wivplug` 后启用，右上角工具栏或其更多菜单中出现「随手记」。读取本插件 KV 不需要额外插件授权。

@@ -19,8 +19,8 @@ Desde el directorio del paquete, sustituye la URL base HTTPS por la tuya. Usa un
 Conserva el paquete `1.0.0` del ejercicio anterior. En `sample/manifest.json`, cambia `version` a `1.1.0` y añade `example-model-2` a `models`. Mantén el primer modelo y el ID de la extensión.
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` escribe los paquetes, `registry.pub`, `registry.json` y `registry.json.sig` en el equipo local. Sube primero los paquetes y luego sustituye juntos el índice y la firma, sin cambiar el formato. Renueva el índice antes de `expires`, tres meses naturales después de generarlo.
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · Configurar la pasarela
 
 El propietario puede añadir un índice HTTPS de confianza en **Complementos → Mercado de complementos → Gestionar fuentes**. Introduce un ID único en minúsculas, un nombre, la URL del índice y la clave pública Ed25519 en Base64 sin relleno. **Verificar y guardar** comprueba la firma y la caducidad y aplica los cambios de inmediato. Puedes combinar o sustituir el catálogo sin conexión o desactivar todas las fuentes. Se conservan los complementos instalados. Si el servidor define `WIVRE_PLUGIN_MARKETS`, esa lista tiene prioridad y la pantalla es de solo lectura.
+
+El [repositorio oficial de complementos de Wivre](https://github.com/tinelese/wivre-plugins) mantiene un catálogo firmado independiente en `packages/registry.json`. Cuando esté disponible, usa la URL del archivo que aparece debajo y comprueba `registry.pub` por otra vía de confianza. Puedes conservar el catálogo local. Los paquetes públicos `.wivplug` no necesitan contraseña. Al actualizar el catálogo se mantienen las versiones instaladas. El propietario elige y confirma cada actualización.
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 Asigna esta lista JSON a la variable de entorno `WIVRE_PLUGIN_MARKETS` de la pasarela. Cambia la URL y pega la clave pública verificada en Base64 sin relleno. Reinicia la pasarela. La lista sustituye al catálogo local incluido y admite hasta 16 fuentes. La lista vacía `[]` desactiva el mercado.
 

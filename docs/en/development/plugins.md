@@ -7,8 +7,9 @@ See [Build an extension](../extensions.md) for a first package, [Provider quotas
 - **Events.** Export `onEvent` and list any of the supported events in `events`.
 - **Request hooks.** `onRequest` runs once per request, before quota enforcement, model permission checks, model mapping, and routing. `onAttempt` receives the target protocol JSON body on each matching attempt, after protocol conversion, pass-through, and body adaptation, before channel overrides. A change from `onAttempt` applies only to that attempt.
 - **Server middleware.** `server.middleware` handles gateway HTTP requests after API key authentication and before thread and trace resolution.
-- **Pages.** Each `ui.pages` entry is a sidebar item and a full-page iframe.
-- **Plugin KV.** `ctx.kv` and the page GraphQL KV fields read and write the same rows. Keys belong to this installation.
+- **Pages and actions** use `ui.pages` for sidebar entries and `ui.actions` for toolbar dialogs. The [page SDK](#page-bridge-api) supports capability checks, theme and visibility updates, translated text, local exports and dialog dismissal.
+- **Plugin storage** shares installation KV between `ctx.kv` and `window.wivre.kv`. Use [managed tables](#managed-tables) for structured data.
+- **Scheduled tasks** can run background checks and set badges on page and toolbar entries.
 - **Host-proxied fetch.** `ctx.fetch` in `plugin.js` and `axonhub.fetch` in a page send HTTP through the host. The URL must match a granted `network` rule.
 
 `onRequest` may change `model`. The model permission check and model mapping that follow use the new model. Both request hooks leave `stream` equal to the input. `onAttempt` also leaves `model` equal to the input for that attempt.
@@ -104,7 +105,7 @@ These names are rejected or absent. They have no author API in this version:
 
 ## Package layout
 
-A `.axplugin` file is a zip:
+A `.wivplug` package uses the Wivre v1 container. It stores or compresses each file individually and checks a SHA-256 digest of the container contents. Signed catalogs bind the complete package digest to the publisher. The same source layout works for legacy `.axplugin` ZIPs.
 
 ```text
 manifest.json
@@ -122,8 +123,10 @@ See the [Wivre plugin SDK](../../../plugins/README.md) for a signed catalog walk
 
 ```bash
 go run ./cmd/wivre-plugin validate plugins/wivre/deepseek
-go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.axplugin
+go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
 ```
+
+For older hosts, `wivre-plugin pack-legacy DIRECTORY FILE.axplugin` creates a ZIP. Check the APIs your plugin uses separately. For [private offline transfer](../extensions.md), seal the package locally with `wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE`. Use `unseal` with the same argument order before installation or publication. Keep the passphrase file separate. Public catalogs use ordinary packages.
 
 ## manifest.json
 
@@ -151,7 +154,7 @@ Fields use camelCase. A field that is not open is rejected at install and is not
 | `ui.pages` | no | Sidebar pages, described below |
 | `ui.actions` | no | Global toolbar actions that open plugin dialogs |
 
-Open permissions: `read_channels`, `read_requests`, `read_dashboard`, `read_api_keys`, `read_projects`, `read_settings`, `write_channels`, `webhook`, `sql`. Outbound URLs go in `network`. `read_plugins` and `write_plugins` are user scopes, not plugin permissions. KV is not a permission.
+Plugins can request `read_channels`, `read_requests`, `read_dashboard`, `read_api_keys`, `read_projects`, `read_settings`, `write_channels`, `webhook`, `tables` and `sql`. Outbound URLs go in `network`. The user scopes `read_plugins` and `write_plugins` belong to the signed-in account. KV requires no manifest permission.
 
 A `network` entry is either an exact `https` URL or `{ "regex": "^https://api\\.example\\.com/v1/items/[0-9]+$" }`. An exact URL includes a path and no userinfo, query, or fragment, and it matches that path only. A regex is a full match, at most 256 characters, against the URL with query and fragment removed. The request may still carry a query. Redirects are not followed: statuses 301, 302, 303, 307, and 308 reject both `ctx.fetch` and `axonhub.fetch` Promises with `INVALID_STATE`.
 
@@ -419,7 +422,9 @@ Use the `ctx` argument of the current call. Saving `ctx` or its methods on a mod
 | --- | --- |
 | `ctx.config` | Saved config for this plugin. Read-only |
 | `ctx.log.info` / `warn` / `error` | Plugin log. The second argument is a JSON object. Leave secrets and full request bodies out |
-| `ctx.kv.get` / `set` / `delete` / `list` | This installation's KV. Values are UTF-8 strings of at most 256 KiB. A namespace or key matches `^[A-Za-z0-9_.:-]{1,128}$`; namespace defaults to `default`. One call may write 10 times, and one plugin may write 60 times per minute. `get` returns `null` when the key is missing or expired. `ttlSeconds` of `0` or omitted does not expire. Upgrade keeps the rows; installing the same id again after delete starts empty |
+| `ctx.kv.get` / `set` / `delete` / `list` | Installation KV holds UTF-8 strings up to 256 KiB. A namespace or key matches `^[A-Za-z0-9_.:-]{1,128}$`. The namespace defaults to `default`. Missing and expired keys return `null`. Set `ttlSeconds` to 0 or omit it for no expiry. The maximum is 90 days. Upgrades keep the rows. A fresh install after deletion starts empty |
+| `ctx.tables.open(name)` | Managed tables declared by this plugin, subject to the `tables` grant |
+| `ctx.graphql` and `ctx.ui.setBadge` | Scheduled tasks only, using the plugin installation's permissions |
 | `ctx.fetch(url, init)` | Host-proxied HTTPS. Returns a promise of `{ status, headers, body }`. Ordinary non-2xx responses resolve; the script reads `status`. Redirect statuses 301/302/303/307/308 reject with `INVALID_STATE` and are not followed. There is no global `fetch` |
 | `ctx.request` | Request metadata, above |
 | `ctx.requestContext` | Committed server middleware metadata, when present |
@@ -429,11 +434,13 @@ Use the `ctx` argument of the current call. Saving `ctx` or its methods on a mod
 
 `ctx.state` starts as `{}`. The LLM request and attempt hooks commit it when the hook returns successfully, including `undefined`. A throw, a timeout, an illegal return, or `ctx.reject` drops this call's state edits. A KV write stays written.
 
-These three are present only on `onEvent`:
+The following APIs are exclusive to `onEvent`.
 
 - `ctx.counter.add(key, windowSeconds)` increments by one and returns the window count. `ctx.counter.get` reads it. The same plugin, key, and window are one counter. With a memory cache the count is per instance; with Redis the instances share it.
 - `ctx.webhook.send(targetName, payload)` sends to an existing webhook target name. It does not take a URL. This requires the `webhook` grant. A string `payload.message` fills the template message.
-- `ctx.axonhub.channels.disable(id, options)` disables that channel. This requires the `write_channels` grant. Disabling a channel that is already disabled succeeds.
+- `ctx.axonhub.channels.get(id)` returns `{ id, name, type, baseUrl, status }` or `null`. `channels.list({ limit, afterId })` returns `{ items, nextAfterId }` in ascending ID order. Omit `afterId` for the first page and stop at `nextAfterId: null`. The limit defaults to 100 and accepts 1–100. Both methods require `read_channels`.
+- `ctx.axonhub.requests.get(id)` requires `read_requests` and returns `{ id, projectId, apiKeyId, channelId, model, apiFormat, status, createdAt }` or `null`. The API key and channel IDs can be null. Bodies are excluded.
+- `ctx.axonhub.channels.enable(id, options?)` and `disable(id, options?)` change channel status. `enableCredential(id, fingerprint, options?)` and `disableCredential(id, fingerprint, options?)` use a unique event fingerprint. The special `oauth` fingerprint is unsupported. These four methods require `write_channels`. Use `options.reason` for an audit note without sensitive data. Credential disable also accepts a future RFC 3339 `options.expiresAt`.
 
 Module-level variables survive VM reuse, and a VM can also be discarded after a timeout. Use them for constants and caches you can rebuild. Per-request data goes in `ctx.state`. Data that must survive a restart goes in `ctx.kv`.
 
@@ -514,13 +521,15 @@ Each page is an iframe in the authenticated layout. The sidebar entry is under *
 
 Write asset URLs relative to the file that contains them. A path that starts with `/` drops the plugin resource token. The host serves `bridge.js`; do not put it in the package. From `ui/notes/index.html` the script URL is `../../_axonhub/bridge.js`. From `ui/index.html` it is `../_axonhub/bridge.js`. CSS `url(...)` is relative to the CSS file. Ship built files with relative URLs (`base: './'` in Vite).
 
-The page talks to `window.axonhub`. Call `axonhub.ready()` once, then `axonhub.graphql(query, variables)` and `axonhub.fetch(url, init)`. The host proxies both. GraphQL uses the intersection of the plugin grant and the signed-in user's permissions. `axonhub.fetch` uses the same granted `network` rules as `ctx.fetch`. The page CSP keeps `connect-src 'none'`, so the browser does not connect to an external URL. `axonhub.navigate` accepts a single-slash site path. `axonhub.toast` shows a text notice.
+Use `window.wivre` in Wivre pages. The compatible `window.axonhub` name points to the same bridge, with one v1 session. Keep the relative `_axonhub/bridge.js` path. For editor completion, include [bridge.d.ts](../../../internal/server/plugin/uisdk/bridge.d.ts) in your TypeScript project outside the package.
+
+The host proxies `graphql` using the intersection of the plugin grant and the signed-in user's permissions. The `fetch` method uses the granted `network` rules shared with `ctx.fetch`. Browser connections remain blocked by `connect-src 'none'`.
 
 Page KV uses the plugin GraphQL fields `pluginKV`, `pluginKVList`, `setPluginKV`, and `deletePluginKV`. They address the same rows as `ctx.kv`. Anyone who can open the page can read. Writing requires the signed-in user to have `write_plugins`. `init.config` follows the settings form: schema defaults are filled in, and a stored secret is `******`.
 
 ### Page bridge API
 
-Use `window.axonhub` after loading the host-provided `bridge.js`. `ready()` returns the initialization snapshot; `onInit` receives the same shape, while `onTheme` receives only the theme portion:
+Call `await sdk.ready()` once after loading `bridge.js`. The initialization snapshot contains the original theme and the negotiated APIs for this frame.
 
 ```ts
 type ThemeSnapshot = {
@@ -528,7 +537,15 @@ type ThemeSnapshot = {
   colorScheme: string;
   tokens: Record<string, string>;
 };
+type Capabilities = {
+  protocolVersion: 1;
+  features: Record<string, number | undefined>;
+  canWriteKV: boolean;
+  limits: { fileBytes: number; kvValueBytes: number; kvTTLSeconds: number; kvPageSize: number };
+};
 type InitSnapshot = ThemeSnapshot & {
+  pluginId: string | null;
+  capabilities: Capabilities;
   locale: string;
   projectId: number | null;
   page: string | null;
@@ -548,14 +565,95 @@ type InitSnapshot = ThemeSnapshot & {
 | `ready()` | `Promise<InitSnapshot>`; starts the handshake; repeated calls return the same Promise |
 | `onInit(handler)` | Handler receives `InitSnapshot`; returns an unsubscribe function `() => void` |
 | `onTheme(handler)` | Handler receives `ThemeSnapshot`; returns an unsubscribe function `() => void` |
+| `getCapabilities()` | `Promise<Capabilities>` with the same frozen object as `init.capabilities` |
+| `supports(name, minimumVersion = 1)` | Synchronous boolean, false before initialization or after disposal |
+| `getContext()` | Promise of the latest frame context |
+| `onContext(handler)` | Initial context plus theme or tab visibility changes. Returns an unsubscribe function |
+| `onDispose(handler)` | Runs once during teardown for synchronous cleanup. Returns an unsubscribe function |
+| `closeDialog()` | `Promise<void>` requesting dismissal of the current toolbar dialog |
+| `kv` and `tables.open(name)` | Installation KV and [managed tables](#managed-tables), each accessed through plugin GraphQL |
+| `i18n` and `files` | Local translation, formatting and user-initiated downloads |
 | `graphql(query, variables?, options?)` | A `Promise` of the complete GraphQL response `{ data?, errors?, extensions? }`, not just data |
-| `navigate(path)` | `Promise<null>`; path is a single-slash site path with no `//`, backslashes, or control characters |
-| `toast(message, options?)` | `Promise<null>`; message is non-empty plain text; options is `{ kind?: "info" / "success" / "warning" / "error" }`, default info |
+| `navigate(path)` | `Promise<void>` for a single-slash site path without `//`, backslashes or control characters |
+| `toast(message, options?)` | `Promise<void>` for non-empty plain text. Set `options.kind` to `info` (default), `success`, `warning` or `error` |
 | `fetch(url, init?)` | `Promise<{ status: number, headers: Record<string, string>, body: string }>`; not a browser Response object |
 
 `onInit` runs once after a successful handshake. Subscribing after initialization delivers the initialization snapshot in the next microtask. `onTheme` delivers an initial theme and runs again on theme updates; subscribing after initialization also asynchronously delivers the current theme. Neither callback runs after it is unsubscribed. Registering a listener alone does not start the handshake; call `ready()` or another asynchronous method. Synchronous callback exceptions are reported as plugin page errors without stopping other listeners; asynchronous work started by a callback must handle its own rejections.
 
-For `graphql`, query must be a non-empty string and variables a JSON object, defaulting to `{}`. Options is `{ operationName?: string }`; a query containing multiple operations requires a non-empty operationName. There is no direct `axonhub.kv` API; see the KV query example below.
+#### Version checks and frame lifecycle
+
+`features` lists the highest mutually supported version of each API. All current entries use version 1. Check `graphql`, `fetch`, `navigate`, `toast`, `kv`, `tables`, `theme`, `context`, `lifecycle`, `i18n`, `files` and `closeDialog` independently. If an older v1 host omits its list, the bridge assumes the four original host methods (`graphql`, `fetch`, `navigate` and `toast`). For installations with an older bridge script, check `sdk.supports?.("kv", 1)` and retain your GraphQL fallback.
+
+Feature versions describe API availability. The host still verifies grants for every operation. Check `canWriteKV` before enabling edits and handle denials if permissions change. Save before `closeDialog()` because teardown may cancel pending work, including the reply to dismissal. Ordinary pages cannot dismiss dialogs.
+
+`getContext()` and `onContext` expose only `pluginId` (null on older hosts), `page`, `action`, `slot`, `projectId`, `locale`, `canWriteKV`, `visible` and the current `ThemeSnapshot` fields. Pause polling when `visible` is false. The context excludes configuration, credentials and host URLs. A language change starts a new frame. Changing projects recreates a page while global dialogs keep `projectId: null`. Use `onDispose` to stop timers or remove listeners.
+
+#### KV, translated UI and local export
+
+| Method | Resolved value |
+| --- | --- |
+| `kv.get(key, options?)` | String or `null` for a missing or expired key |
+| `kv.getEntry(key, options?)` | Complete `KVEntry` including timestamps, or `null` |
+| `kv.set(key, value, options?)` | Stored `KVEntry`. The value must be a UTF-8 string up to 256 KiB |
+| `kv.delete(key, options?)` | Boolean indicating whether a live key was deleted |
+| `kv.list(options?)` | `{ entries, nextCursor }` with a null cursor on the last page |
+
+All KV methods return Promises. Use `options.namespace` to override `default`. Keys and namespaces match `^[A-Za-z0-9_.:-]{1,128}$`. On set, `ttlSeconds` accepts integers from 0 (no expiry) to 7,776,000 (90 days). On list, pass `prefix`, `first` (1–100, default 100) and the preceding `nextCursor` as `after`. Use a small page for large values because the GraphQL response limit is 2 MiB. KV and table helpers reject GraphQL errors, including partial responses.
+
+After initialization, `i18n.create(messages)` returns `t(key, values?)`. Each key tries the exact locale, its base language, the matching regional bundle (`en-US`, `zh-CN`, `ko-KR`, `ja-JP`, `fr-FR`, `es-ES` or `ru-RU`), then English and finally the key. Use named placeholders like `{count}` with strings or finite numbers. Set `textContent` for plain text. `i18n.formatNumber(value, options?)` and `i18n.formatDate(value, options?)` use the UI locale and browser `Intl` options. Dates accept a `Date`, Unix milliseconds or an ISO timestamp.
+
+Call `files.saveText("notes.txt", text)` or `files.saveJSON("notes.json", value)` directly from a user action in a visible frame. Prepare the data before the click. Use a simple filename starting with a letter or digit, at most 96 characters before the required lowercase suffix. The limit is 5 MiB of UTF-8 after serialization. The SDK creates a temporary Blob URL inside the iframe and sends no file content to the host. Resolution means the download was requested. Browser policy or the user may still cancel it.
+
+The following `ui/index.html` edits one **shared installation note**. The export button saves only the visible text. The save button dismisses the dialog after a successful write when used as a toolbar action.
+
+```html
+<textarea id="note" aria-label="Note" disabled></textarea>
+<button id="save" disabled>Save</button>
+<button id="export" hidden>Export</button>
+<output id="status"></output>
+<script src="../_axonhub/bridge.js"></script>
+<script type="module">
+const sdk = window.wivre ?? window.axonhub;
+const note = document.querySelector("#note");
+const save = document.querySelector("#save");
+const download = document.querySelector("#export");
+const status = document.querySelector("#status");
+const report = error => { status.textContent = error.code || "Error"; };
+async function start() {
+  const init = await sdk.ready();
+  if (!sdk.supports?.("kv") || !sdk.supports("i18n")) {
+    status.textContent = "Requires the Wivre page SDK";
+    return;
+  }
+  const t = sdk.i18n.create({
+    en: { save: "Save", export: "Export", saved: "Saved" },
+    "zh-CN": { save: "保存", export: "导出", saved: "已保存" }
+  });
+  note.value = await sdk.kv.get("note") ?? "";
+  note.disabled = false;
+  note.readOnly = !init.canWriteKV;
+  save.textContent = t("save");
+  save.disabled = !init.canWriteKV;
+  download.textContent = t("export");
+  download.hidden = !sdk.supports("files");
+  download.onclick = () => sdk.files.saveText("notes.txt", note.value).catch(report);
+  save.onclick = async () => {
+    save.disabled = true;
+    try {
+      await sdk.kv.set("note", note.value);
+      status.textContent = t("saved");
+      if (sdk.supports("closeDialog")) await sdk.closeDialog();
+    } catch (error) { report(error); }
+    finally { save.disabled = !init.canWriteKV; }
+  };
+}
+start().catch(report);
+</script>
+```
+
+#### GraphQL and network requests
+
+For `graphql`, pass a non-empty query and a JSON object for variables (default `{}`). Use `{ operationName: "Name" }` to select one operation in a multi-operation document. The example below also works on older bridge scripts.
 
 For `fetch`, init is `{ method?, headers?, body? }`: method must be uppercase `GET`, `POST`, `PUT`, `PATCH`, or `DELETE`, defaulting to GET; headers is an object of string values, and body is a string. Response header names are lowercase and body is UTF-8 text; parse JSON yourself with `JSON.parse(result.body)`. Ordinary HTTP errors such as 404 and 500 still return a result; check result.status. **301, 302, 303, 307, and 308 are exceptions: the host neither follows the redirect nor returns that response, and rejects the Promise with `INVALID_STATE`.** The same redirect rule applies to `ctx.fetch`.
 
@@ -569,6 +667,8 @@ A bridge failure rejects the Promise with an `Error` named `AxonhubBridgeError`,
 | --- | --- |
 | `INVALID_ARGUMENT` | Bridge argument validation failed |
 | `NOT_READY` | No usable handshake session |
+| `UNSUPPORTED` | The current SDK, browser or host frame does not offer this API |
+| `CONFLICT` | A managed table operation conflicted with an existing row |
 | `UNAUTHENTICATED` / `FORBIDDEN` / `NOT_FOUND` / `RATE_LIMITED` | Host endpoint returned 401 / 403 / 404 / 429 respectively |
 | `TIMEOUT` | Handshake, call, or proxied request timed out |
 | `NETWORK_ERROR` | Network or proxy transport failure |
@@ -717,7 +817,7 @@ The bundled signed catalog works offline until its stated expiry. Configure `WIV
 
 Authors run into these limits first:
 
-- The zip is at most 5 MiB.
+- Packages are limited to 5 MiB, 200 files and 20 MiB after decompression.
 - `plugin.js` is at most 1 MiB.
 - An `onEvent`, `onRequest`, or `onAttempt` call times out after 10 seconds, including an awaited `ctx.fetch`.
 - A script error fails open. The previous request is kept and the HTTP status stays unchanged. The event delivery is dropped.

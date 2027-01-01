@@ -2,6 +2,14 @@
 
 [Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](RECOVERY.md) · [简体中文](docs/zh/index.md)
 
+## 1.0.0-beta30
+
+- Search providers by name, alias or host. Choose a direct service, relay, subscription or custom gateway. Edit system routing in place. Verify all available standalone tools with a single action. Each provider call may be billed.
+- Review model pricing from New API and Sub2API catalogs when available. Missing, ambiguous or restricted prices stay unset. Reference prices are labeled separately.
+- Preview Wivre channel files or CSV and configure imported channels before enabling them. The [AxonHub exporter](plugins/migration/axonhub-channels/README.md) leaves credentials on the source gateway.
+- Open LAN controls from the local workspace home. Sharing starts off. New view transitions respect reduced motion.
+- Use [Wivre plugin packages](docs/en/extensions.md), opt into sealed offline transfers and build localized pages with the extended SDK. Existing ZIP plugins remain readable.
+
 ## 1.0.0-beta29
 
 - Owners can verify and save custom signed catalogs alongside the bundled market or replace it. See [publishing](docs/en/publishing.md).

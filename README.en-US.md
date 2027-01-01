@@ -49,11 +49,11 @@ The console supports English, Simplified Chinese, Korean, Japanese, Spanish, Rus
 | **Terminal** | [CLI for Linux, macOS and Windows](docs/en/cli.md) · Start a service or query a gateway from a script. |
 | **Server** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
+**Beta 30** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
 
-For offline reading, extract the entire archive `wivre-manual-1.0.0-beta29.zip` and open `index.html`.
+For offline reading, extract the entire archive `wivre-manual-1.0.0-beta30.zip` and open `index.html`.
 
-> **Before installing.** This guide targets `v1.0.0-beta29`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
+> **Before installing.** This guide targets `v1.0.0-beta30`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
 
 > **Before upgrading.** [Back up the application and its data](docs/en/operations.md). Opening an older Wivre database can upgrade it. Use an empty profile for a fresh installation. Wivre rejects AxonHub databases.
 
@@ -86,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta29
+  ghcr.io/tinelese/wivre:1.0.0-beta30
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

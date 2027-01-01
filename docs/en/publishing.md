@@ -19,8 +19,8 @@ From the directory containing the package, substitute your HTTPS base URL. Each 
 Keep the `1.0.0` archive from the previous exercise. In `sample/manifest.json`, change `version` to `1.1.0` and append `example-model-2` to `models`. Leave the first model and the extension ID unchanged.
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` writes the packages, `registry.pub`, `registry.json` and `registry.json.sig` locally. Upload the packages first, then switch the index and signature together without reformatting. Renew the index before `expires`, set three calendar months after generation.
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · Configure the gateway
 
 The gateway owner can open **Plugins → Plugin market → Manage sources** and add a trusted HTTPS index. Enter a unique lowercase ID, display name, index URL and the Ed25519 public key in unpadded Base64. Choose **Verify and save** to check the signature and expiry before saving. Changes take effect immediately. Keep the offline catalog, replace it or disable every source. Installed extensions remain available. When the server sets `WIVRE_PLUGIN_MARKETS`, its list takes precedence and this screen is read-only.
+
+The [official Wivre extensions repository](https://github.com/tinelese/wivre-plugins) maintains a separate signed catalog at `packages/registry.json`. To add it when available, use the raw URL below and check `registry.pub` through an independent trusted channel. You can keep the bundled offline catalog. Public `.wivplug` packages require no passphrase. Refreshing the catalog leaves installed versions unchanged. The owner chooses and confirms upgrades.
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 Set `WIVRE_PLUGIN_MARKETS` in the gateway’s environment to this JSON array. Replace the URL and paste the verified public key as unpadded Base64. Restart the gateway. An explicit array replaces the bundled offline catalog, with up to 16 sources. An empty array `[]` disables the marketplace.
 

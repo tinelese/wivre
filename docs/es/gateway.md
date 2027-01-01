@@ -8,7 +8,7 @@ Un **canal** guarda la dirección, las credenciales y los modelos del proveedor.
 
 ## Añadir o editar un canal
 
-1. En **Proveedores**, elige el proveedor y un método de acceso disponible. **Formato API** determina el protocolo. Para OAuth, selecciona la cuenta correspondiente. Importa `auth.json` solo desde tu propia instalación de confianza de Codex.
+1. Crea un canal en **Proveedores**. Explora las categorías de API, pasarelas, acceso con cuenta y preajustes de complementos o busca por nombre, alias o dominio. Para New API o Sub2API, elige **Pasarela personalizada** e introduce su URL base. **Formato API** determina el protocolo. Para OAuth, selecciona la cuenta correspondiente. Importa `auth.json` solo desde tu propia instalación de confianza de Codex.
 
 | | OAuth |
 |---|---|
@@ -17,13 +17,23 @@ Un **canal** guarda la dirección, las credenciales y los modelos del proveedor.
 | Google | Gemini OAuth |
 | xAI | Grok OAuth |
 
-Selecciona el proveedor arriba a la izquierda para buscar y cambiar sin salir del editor. Pulsa Esc para cerrar la lista y seguir editando.
+Al editar o copiar un canal, abre el menú de proveedores arriba a la izquierda para buscar y cambiar de proveedor sin salir del editor. Esc cierra el menú y conserva el borrador. Las cuentas ya autorizadas mantienen su proveedor.
 
 Menú de proveedores · [Escritorio](../assets/zh-editor-providers-1320.png) · [Móvil](../assets/zh-editor-providers-390.png)
 
-2. Busca el proveedor por nombre y comprueba la URL base antes de cargar los modelos. Las claves guardadas aparecen ocultas. Escribe las nuevas, una por línea, para añadirlas a la lista. Puedes deshacer una eliminación antes de guardar. Para sustituir todas las claves tendrás que confirmarlo. Si cambias el destino, introduce las credenciales correspondientes.
+2. Comprueba el destino antes de cargar los modelos. Las claves guardadas aparecen ocultas. Escribe las nuevas, una por línea, para añadirlas a la lista. Puedes deshacer una eliminación antes de guardar. Para sustituir todas las claves tendrás que confirmarlo. Si cambias el destino, introduce las credenciales correspondientes.
 
-3. Confirma la selección de modelos. Ajusta el enrutamiento, el transporte o los reintentos si hace falta. Guarda y revisa los intentos de la primera solicitud para ver el canal y el modelo utilizados. **Sincronizar ahora** actualiza la lista guardada de inmediato. Cancelar la edición no deshace la sincronización.
+3. Puedes pegar varios ID de modelo separados por comas o saltos de línea. Confirma la selección de modelos. Ajusta el enrutamiento, el transporte o los reintentos si hace falta. Guarda y revisa los intentos de la primera solicitud para ver el canal y el modelo utilizados. **Sincronizar ahora** actualiza la lista guardada de inmediato. Cancelar la edición no deshace la sincronización.
+
+## Importar canales
+
+Abre **Importación por lotes** en la lista de canales o desde **Más** en el móvil. Empieza con la plantilla `.wivchannels` de Wivre. Este formato rechaza las credenciales. Si ya tienes un CSV, cambia a su plantilla, separa los modelos con `|` y deja vacía la columna de la clave para añadirla después.
+
+En el navegador, descarga la plantilla y elige un archivo UTF-8 o pega los datos. En la aplicación de Android, copia la plantilla y pega el texto completado. El límite es de 1000 canales y 5 MiB por operación.
+
+Para migrar desde AxonHub, el propietario instala el [complemento de exportación](../../plugins/migration/axonhub-channels/README.md) en la **instancia de origen de AxonHub**, concede `read_channels` y lo activa. En **Export to Wivre**, revisa y selecciona los canales y descarga el archivo `.wivchannels`. Solo se transfieren ajustes no sensibles, como URL, modelos, etiquetas y pesos. Se excluyen credenciales, enrutamiento, facturación y registros. El archivo es de texto sin cifrar. Revisa los nombres y las direcciones internas antes de compartirlo.
+
+En la vista previa, resuelve los nombres duplicados, incluidos los de canales archivados, y comprueba cada destino antes de añadir claves. La importación solo crea canales nuevos, todos **desactivados**, independientemente del estado original. Si se interrumpe, comprueba cuáles se han creado antes de reintentarlo. Completa la autenticación y prueba cada canal antes de activarlo.
 
 ## Cómo leer la lista de canales
 
@@ -38,15 +48,21 @@ Elige las columnas y su orden desde el menú de la tabla. Haz doble clic en el p
 
 **Endpoints** muestra los protocolos. **Verificar protocolos** envía solicitudes reales que pueden generar cargos. Solo los resultados satisfactorios con HTTP 2xx se añaden al borrador. Revísalos antes de guardar.
 
-En **Herramientas independientes** puedes comprobar por separado la búsqueda web, Alpha Search y la generación y edición de imágenes. Elige un modelo y verifica la herramienta. Cada clic envía una solicitud real al proveedor guardado y puede tener coste. Solo se marca como correcta si hay un resultado utilizable. El modelo, la hora y el resultado permanecen en esta pestaña hasta que cambie el canal. El tráfico normal no modifica la verificación.
+La verificación requiere un canal activo y permisos de lectura y edición de canales. En **Herramientas independientes**, elige un modelo y pulsa **Verificar todo**. Wivre comprueba en serie las herramientas permitidas de búsqueda web, Alpha Search, generación y edición de imágenes, con hasta cuatro solicitudes reales. Cancelar, cambiar de modelo o cerrar el panel detiene las solicitudes pendientes. **El proveedor puede cobrar las ya enviadas.** Solo se valida una herramienta si devuelve un resultado utilizable. La pestaña conserva los resultados por modelo hasta que cambie el canal. Repetir la verificación sustituye los de ese modelo. El tráfico normal no afecta al estado.
 
 En el menú del canal, abre **Límite de solicitudes → Comprobar concurrencia de la clave** y elige una clave guardada y un modelo de texto. Se envían hasta 7 solicitudes breves en tandas de 1, 2 y 4, con posible coste. Si hay una sola clave activa y el proveedor declara un límite, se rellena el campo vacío. En otros casos puedes aplicar la cifra observada. El proveedor puede poner solicitudes en cola y un HTTP 429 por sí solo no indica el máximo. Al guardar, el límite se aplica a todo el canal.
 
-En **Precio del modelo → Consultar precios del proveedor**, consulta un modelo o la lista filtrada. Wivre completa los precios pendientes cuando el ID coincide exactamente y el catálogo del proveedor incluye tarifas de entrada y salida. Si no usas USD, introduce el valor de un dólar en tu moneda. Revisa el precio por millón de tokens y guarda. Se conservan los precios personalizados. Si falta una tarifa, consulta la biblioteca o introduce un precio verificado.
+En el menú del canal, abre **Precio del modelo → Los enlaces automáticos → Consultar precios del proveedor** para un modelo o la lista filtrada. Wivre consulta bajo demanda los precios públicos de New API o la plaza de modelos de Sub2API del canal guardado. Si la plaza está desactivada o falta un modelo, puede usar tarifas explícitas de la lista de modelos del proveedor. Solo rellena huecos del borrador si el ID coincide exactamente y hay tarifas de entrada y salida en USD. Se respetan los precios personalizados.
+
+Wivre omite los modelos con tarifas distintas por grupo, horario o tramo. Si falta una tarifa válida, usa una referencia de la biblioteca o introduce el precio confirmado para tu grupo. Para otra moneda, indica el valor de un dólar estadounidense. Comprueba el origen, los descuentos y el precio por millón de tokens antes de guardar.
 
 [Verificación de herramientas](../assets/channel-tool-observations.png) · [Concurrencia sugerida](../assets/probe-concurrency.png) · [Precios de modelos](../assets/probe-prices.png)
 
+*En versiones anteriores hay un botón por herramienta. Cada pulsación envía una solicitud que puede tener coste.*
+
 ## Cómo se elige el canal
+
+En la lista de canales, abre **Herramientas → Equilibrio de carga del sistema**. En el móvil, empieza en **Más**. El cuadro de diálogo muestra la estrategia predeterminada y si se reutiliza el canal anterior. Puedes guardar los cambios si tienes permiso para editar la configuración del sistema. Cancelar deja los ajustes intactos. Se conservan los filtros y la página de la lista.
 
 Primero se comprueban los permisos, el modelo, las funciones y la cuota. En igualdad de disponibilidad, el orden es **Preferente**, **Estándar** y **Reserva**. Solo se reutiliza un canal del nivel más alto disponible. Para el resto, tienen preferencia las asociaciones con el número de prioridad más bajo. El peso no cambia el nivel.
 

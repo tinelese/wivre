@@ -41,14 +41,14 @@ HTML、CSS、JS 都使用相对路径。不要写 `/assets/...` 这种站点根�
 
 ```bash
 wivre-plugin validate ./plugins/examples/notes
-wivre-plugin pack ./plugins/examples/notes ./plugins/examples/notes.axplugin
+wivre-plugin pack ./plugins/examples/notes ./plugins/examples/notes.wivplug
 ```
 
-脚本打包 `manifest.json`、`ui/`，以及根目录 `plugin.js` 和它的包内相对 import。这个例子没有后端脚本，所以包里只有页面文件。根目录的 `README.md` 不会进包。默认产物是 `plugins/examples/notes.axplugin`，这个文件已被 Git 忽略。也可以用 `-o` 指定输出路径。
+此示例没有后端脚本，包内包含 `manifest.json` 和 `ui/` 下的页面资源。根目录的 `README.md` 不会进包。上述命令将包写到 `plugins/examples/notes.wivplug`。请指定尚不存在的输出文件。
 
 ## 安装
 
-1. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `notes.axplugin`。
+1. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `notes.wivplug`。
 2. 在授权对话框里勾选 `read_channels`，然后启用。不勾选时页面仍可使用，渠道列表会显示权限说明。
 3. 侧栏「插件」分组会出现 Notes。直接地址是 `/plugins/example.notes/pages/notes`。
 4. 在同一设置页修改 Heading、Maximum notes 或 Categories 后，重新打开该页面才会看到新配置。

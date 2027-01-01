@@ -6,7 +6,7 @@ Use the matching [CLI archive](../../docs/en/cli.md) and a disposable Wivre gate
 
 ```sh
 wivre-plugin validate ./plugins/examples/temperature-cap
-wivre-plugin pack ./plugins/examples/temperature-cap ./temperature-cap.axplugin
+wivre-plugin pack ./plugins/examples/temperature-cap ./temperature-cap.wivplug
 ```
 
 Review the manifest, upload the new file under **Plugins** and enable it for one test. Disable it when done. Changes to channels, shared data or external systems can persist. Use a new ID when distributing your own extension.

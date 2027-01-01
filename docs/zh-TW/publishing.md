@@ -19,8 +19,8 @@ wivre-plugin keygen ../catalog-keys
 保留上次練習建立的 `1.0.0` 套件。在 `sample/manifest.json` 中將 `version` 改為 `1.1.0`，並在 `models` 末尾加上 `example-model-2`，保留第一個模型與擴充功能 ID。
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` 只會在本機寫出套件、`registry.pub`、`registry.json` 與 `registry.json.sig`。先上傳套件，再同時切換索引與簽章，保留原始格式。`expires` 為產生索引後三個月，請在到期前重新簽署。
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · 設定閘道
 
 閘道擁有者可在「插件 → 插件市场 → 管理来源」新增可信任的 HTTPS 目錄。請輸入唯一的小寫 ID、顯示名稱、索引網址，以及採用無填補 Base64 格式的 Ed25519 公開金鑰。點選「验证并保存」檢查簽章和有效期限，通過後立即生效。可以保留或取代離線目錄，也可以停用所有來源。已安裝的外掛會保留。伺服器若設定了 `WIVRE_PLUGIN_MARKETS`，則以該清單為準，此頁僅供檢視。
+
+[Wivre 官方外掛儲存庫](https://github.com/tinelese/wivre-plugins)另行維護簽署過的目錄 `packages/registry.json`。目錄可供存取時，請使用下方原始檔案網址，並透過獨立可信的管道核對 `registry.pub`。可保留內建離線目錄。公開的 `.wivplug` 套件無需通關密語。重新整理目錄不會自動更新已安裝的外掛，升級時由擁有者選取版本並確認。
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 將以下 JSON 陣列設為閘道環境變數 `WIVRE_PLUGIN_MARKETS`。替換網址，填入已核對、無填補字元的 Base64 公開金鑰，再重新啟動閘道。指定陣列會取代內建的離線目錄，最多可設 16 個來源。空陣列 `[]` 會關閉市集。
 

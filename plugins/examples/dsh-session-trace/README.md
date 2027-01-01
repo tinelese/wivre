@@ -6,10 +6,10 @@ Run these commands at the Wivre repository root.
 
 ```sh
 wivre-plugin validate ./plugins/examples/dsh-session-trace
-wivre-plugin pack ./plugins/examples/dsh-session-trace ./plugins/examples/dsh-session-trace.axplugin
+wivre-plugin pack ./plugins/examples/dsh-session-trace ./plugins/examples/dsh-session-trace.wivplug
 ```
 
-Upload `plugins/examples/dsh-session-trace.axplugin` under **Plugins** and enable it. The plugin takes effect on new gateway requests after the plugin manager refreshes.
+Upload `plugins/examples/dsh-session-trace.wivplug` under **Plugins** and enable it. The plugin takes effect on new gateway requests after the plugin manager refreshes.
 
 ## 使用说明
 

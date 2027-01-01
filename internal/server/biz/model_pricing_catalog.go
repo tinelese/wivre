@@ -100,7 +100,7 @@ func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Ch
 	inline := make(map[string]*objects.ModelPrice)
 	// A directory explicitly reporting multiple prices or a variable tariff
 	// must not be flattened by a less expressive model listing.
-	if lo.SomeBy(ids, func(id string, _ int) bool {
+	if lo.SomeBy(ids, func(id string) bool {
 		_, exists := public.entries[id]
 		return !exists
 	}) {

@@ -49,11 +49,11 @@
 | **終端機** | [Linux、macOS 與 Windows 版 CLI](docs/zh-TW/cli.md) · 啟動服務，或從指令碼查詢閘道。 |
 | **伺服器** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [安裝套件與 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [版本變更](CHANGELOG.md) · [驗證範圍](WIVRE-STATUS.md)
+**Beta 30** · [安裝套件與 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [版本變更](CHANGELOG.md) · [驗證範圍](WIVRE-STATUS.md)
 
-離線閱讀時，請完整解壓縮手冊 `wivre-manual-1.0.0-beta29.zip`，再開啟 `index.html`。
+離線閱讀時，請完整解壓縮手冊 `wivre-manual-1.0.0-beta30.zip`，再開啟 `index.html`。
 
-> **安裝前請核對版本與校驗值。** 本頁適用於 `v1.0.0-beta29`。請使用同一版本的 `SHA256SUMS` 驗證下載的檔案。桌面版與 CLI 尚無正式的發行者簽章，macOS 應用程式尚未通過 Apple 公證。Android 使用偵錯憑證，每個測試版各有獨立的資料目錄。
+> **安裝前請核對版本與校驗值。** 本頁適用於 `v1.0.0-beta30`。請使用同一版本的 `SHA256SUMS` 驗證下載的檔案。桌面版與 CLI 尚無正式的發行者簽章，macOS 應用程式尚未通過 Apple 公證。Android 使用偵錯憑證，每個測試版各有獨立的資料目錄。
 
 > **升級前請先[備份程式與資料](docs/zh-TW/operations.md)。** 開啟舊版 Wivre 資料庫時，程式可能會升級資料庫。全新安裝時，請使用空白的資料目錄。Wivre 會拒絕開啟 AxonHub 資料庫。
 
@@ -86,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta29
+  ghcr.io/tinelese/wivre:1.0.0-beta30
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

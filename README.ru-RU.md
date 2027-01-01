@@ -49,11 +49,11 @@
 | **Терминал** | [CLI для Linux, macOS и Windows](docs/ru/cli.md) · Запустите службу или обращайтесь к шлюзу из скрипта. |
 | **Сервер** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [Пакеты и SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [История изменений](CHANGELOG.md) · [Объём проверок](WIVRE-STATUS.md)
+**Beta 30** · [Пакеты и SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [История изменений](CHANGELOG.md) · [Объём проверок](WIVRE-STATUS.md)
 
-Чтобы читать руководство без интернета, полностью распакуйте архив `wivre-manual-1.0.0-beta29.zip` и откройте `index.html`.
+Чтобы читать руководство без интернета, полностью распакуйте архив `wivre-manual-1.0.0-beta30.zip` и откройте `index.html`.
 
-> **Перед установкой.** Руководство относится к версии `v1.0.0-beta29`. Сверьте загруженные файлы с `SHA256SUMS` из того же выпуска. Пакеты для компьютера и CLI не имеют официальной подписи издателя. Приложение для macOS не прошло процедуру нотаризации Apple. В Android используется отладочный сертификат и отдельный профиль для каждой бета-версии.
+> **Перед установкой.** Руководство относится к версии `v1.0.0-beta30`. Сверьте загруженные файлы с `SHA256SUMS` из того же выпуска. Пакеты для компьютера и CLI не имеют официальной подписи издателя. Приложение для macOS не прошло процедуру нотаризации Apple. В Android используется отладочный сертификат и отдельный профиль для каждой бета-версии.
 
 > **Перед обновлением [создайте резервную копию приложения и данных](docs/ru/operations.md).** При открытии базы данных предыдущей версии Wivre её формат может обновиться. Для новой установки используйте пустой профиль. Wivre не открывает базы данных AxonHub.
 
@@ -86,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta29
+  ghcr.io/tinelese/wivre:1.0.0-beta30
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

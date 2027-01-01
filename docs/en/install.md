@@ -8,7 +8,7 @@ Download the file for your system from [GitHub Releases](https://github.com/tine
 
 ## Choose a package
 
-**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta29-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
+**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta30-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
 
 **Browse** opens the Windows folder picker. Select a parent directory and Wivre adds a single `Wivre` subfolder. Selecting an existing folder of that name keeps the path. Cancel leaves the field unchanged.
 
@@ -16,7 +16,7 @@ Download the file for your system from [GitHub Releases](https://github.com/tine
 
 **Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
 
-**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta29 uses `io.github.tinelese.wivre.debug.beta29` with its own data. Stop the previous gateway from its notification before starting the new one.
+**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta30 uses `io.github.tinelese.wivre.debug.beta30` with its own data. Stop the previous gateway from its notification before starting the new one.
 
 ## Verify the download
 
@@ -34,9 +34,17 @@ Compare the result with the exact filename in `SHA256SUMS` from the same release
 
 **Local** · Desktop and Android default to `127.0.0.1:18090` on their respective devices. On desktop, use the tray menu to open the local console in your browser. Android runs the gateway as a foreground service with a stop action in its notification.
 
+After you select the local gateway, the desktop and Android apps show startup status while opening the workspace. The transition follows the system’s reduced motion setting.
+
 **Remote** · Enter the trusted HTTPS root, including the port and any prefix, such as `https://gateway.example.org/studio`. Leave off `/v1`. Check the instance identity before signing in. On a phone, `127.0.0.1` points to the phone itself.
 
-**LAN access is off at startup.** Start the local gateway. On desktop, open the tray panel, choose Settings and enable LAN access on the intended private IPv4 network. On Android, use the LAN button on the running gateway card and grant local network access if prompted. Copy the displayed address to a client on the same subnet. Use a dedicated project key. Only share on trusted networks because HTTP sends keys and content in clear text. Administration stays on the device.
+## Share the local API
+
+**LAN access is off at startup.** In the desktop or Android app, the owner can select **LAN access · Off** on the local workspace home page in either personal or team view. The shortcut is hidden in a browser or a remote workspace.
+
+On desktop, choose a private IPv4 network and turn on sharing in the panel. You can also open it from the tray. The switch requires authentication and a local HTTP gateway. On Android, confirm sharing and grant local network access if prompted. Tap the shortcut again to copy the address or stop sharing. The running gateway card offers the same controls.
+
+Copy the displayed `/v1` address to a client on the same subnet and use a dedicated project key. Share only on trusted networks because HTTP sends keys and content in clear text. Administration stays on the device.
 
 If Windows blocks access, the private network button requests administrator approval for this app, TCP port and local subnet. Turn off sharing to disconnect clients immediately. The firewall rule remains until you remove it with the separate button. Other systems may ask you to approve incoming connections. Stop sharing before changing networks. Android also stops sharing when the network changes.
 

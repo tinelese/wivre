@@ -33,12 +33,12 @@ plugin.js        命名导出 onRequest
 
 ```bash
 wivre-plugin validate ./plugins/examples/temperature-cap
-wivre-plugin pack ./plugins/examples/temperature-cap ./plugins/examples/temperature-cap.axplugin
+wivre-plugin pack ./plugins/examples/temperature-cap ./plugins/examples/temperature-cap.wivplug
 ```
 
-脚本会打进 `manifest.json` 和根目录 `plugin.js`。根目录 `README.md` 不会进包。默认产物是 `plugins/examples/temperature-cap.axplugin`，这个文件已被 Git 忽略。
+脚本会打进 `manifest.json` 和根目录 `plugin.js`。根目录 `README.md` 不会进包。上述命令将包写到 `plugins/examples/temperature-cap.wivplug`。请指定尚不存在的输出文件。
 
 ## 安装
 
-1. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `temperature-cap.axplugin` 并启用。这个例子不申请权限。
+1. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `temperature-cap.wivplug` 并启用。这个例子不申请权限。
 2. 在同一页设置 Max temperature。保存后的值会在下一次请求里进入 `ctx.config`。还没保存时，钩子使用 `0.2`。

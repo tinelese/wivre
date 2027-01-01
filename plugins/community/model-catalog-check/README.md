@@ -16,5 +16,5 @@ The task only writes its summary and header badge. All signed-in members can see
 
 ```sh
 wivre-plugin validate ./plugins/community/model-catalog-check
-wivre-plugin pack ./plugins/community/model-catalog-check ./model-catalog-check.axplugin
+wivre-plugin pack ./plugins/community/model-catalog-check ./model-catalog-check.wivplug
 ```

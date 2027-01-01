@@ -8,7 +8,7 @@ Un **canal** regroupe l’adresse, les identifiants et les modèles du fournisse
 
 ## Ajouter ou modifier un canal
 
-1. Dans **Fournisseurs**, sélectionnez le fournisseur et un mode d’authentification disponible. **Format d’API** définit le protocole. Pour OAuth, choisissez la connexion au compte correspondant. Importez `auth.json` uniquement depuis votre propre installation de confiance de Codex.
+1. Créez un canal dans **Fournisseurs**. Parcourez les API, les passerelles, les connexions par compte et les préréglages d’extensions par catégorie ou recherchez un nom, un alias ou un domaine. Pour New API ou Sub2API, choisissez **Passerelle personnalisée** et saisissez son URL de base. **Format d’API** définit le protocole. Pour OAuth, choisissez la connexion au compte correspondant. Importez `auth.json` uniquement depuis votre propre installation de confiance de Codex.
 
 | | OAuth |
 |---|---|
@@ -17,13 +17,23 @@ Un **canal** regroupe l’adresse, les identifiants et les modèles du fournisse
 | Google | Gemini OAuth |
 | xAI | Grok OAuth |
 
-Sélectionnez le fournisseur en haut à gauche pour rechercher et changer de fournisseur dans l’éditeur. Appuyez sur Échap pour fermer la liste et continuer.
+Lors de la modification ou de la copie, ouvrez le menu en haut à gauche pour rechercher et changer de fournisseur dans l’éditeur. Échap ferme la liste et conserve le brouillon. Les comptes déjà autorisés gardent leur fournisseur.
 
 Menu des fournisseurs · [Ordinateur](../assets/zh-editor-providers-1320.png) · [Téléphone](../assets/zh-editor-providers-390.png)
 
-2. Recherchez le fournisseur par son nom et vérifiez l’URL de base avant de charger les modèles. Les clés enregistrées sont masquées. Saisissez les nouvelles à raison d’une par ligne pour les ajouter à la liste. Vous pouvez annuler une suppression avant d’enregistrer. Le remplacement de toutes les clés demande confirmation. Si vous changez de destination, saisissez les identifiants correspondants.
+2. Vérifiez la destination avant de charger les modèles. Les clés enregistrées sont masquées. Saisissez les nouvelles à raison d’une par ligne pour les ajouter à la liste. Vous pouvez annuler une suppression avant d’enregistrer. Le remplacement de toutes les clés demande confirmation. Si vous changez de destination, saisissez les identifiants correspondants.
 
-3. Confirmez les modèles sélectionnés. Ajustez au besoin le routage, le transport ou les nouvelles tentatives. Enregistrez et consultez les tentatives de la première requête pour identifier le canal et le modèle utilisés. **Synchroniser** actualise immédiatement la liste enregistrée. Annuler la modification n’annule pas la synchronisation.
+3. Vous pouvez coller plusieurs identifiants de modèles séparés par des virgules ou des retours à la ligne. Confirmez les modèles sélectionnés. Ajustez au besoin le routage, le transport ou les nouvelles tentatives. Enregistrez et consultez les tentatives de la première requête pour identifier le canal et le modèle utilisés. **Synchroniser** actualise immédiatement la liste enregistrée. Annuler la modification n’annule pas la synchronisation.
+
+## Importer des canaux
+
+Dans la liste des canaux, ouvrez **Import groupé**, sous **Plus** sur mobile. Commencez par le modèle `.wivchannels` de Wivre. Ce format refuse les identifiants d’accès. Si vous avez déjà un CSV, passez au modèle CSV. Séparez les modèles par `|` et laissez la colonne de la clé vide pour la renseigner plus tard.
+
+Dans le navigateur, téléchargez le modèle et sélectionnez un fichier UTF-8 ou collez les données. Dans l’application Android, copiez le modèle et collez le texte rempli. Chaque import accepte jusqu’à 1 000 canaux et 5 Mio.
+
+Pour migrer depuis AxonHub, le propriétaire installe [l’extension d’export](../../plugins/migration/axonhub-channels/README.md) sur **l’instance AxonHub d’origine**, lui accorde `read_channels` et l’active. Dans **Export to Wivre**, vérifiez et sélectionnez les canaux, puis téléchargez le fichier `.wivchannels`. Seuls les paramètres non sensibles, comme les URL, les modèles, les étiquettes et les poids, sont transférés. Les identifiants d’accès, le routage, la facturation et les journaux sont exclus. Le fichier est en clair. Vérifiez les noms et les adresses internes avant de le partager.
+
+Dans l’aperçu, corrigez les doublons de noms, y compris ceux des canaux archivés, puis vérifiez chaque destination avant de saisir les clés. L’import crée uniquement de nouveaux canaux, tous **désactivés** quel que soit leur état d’origine. En cas d’interruption, vérifiez les canaux déjà créés avant de réessayer. Configurez l’authentification et testez chaque canal avant de l’activer.
 
 ## Lire et modifier la liste des canaux
 
@@ -38,15 +48,21 @@ Le menu des colonnes permet de choisir les champs visibles et leur ordre. Double
 
 La colonne **Points d’accès** indique les protocoles. **Vérifier les protocoles** envoie des requêtes réelles qui peuvent être facturées. Seuls les résultats positifs avec un code HTTP 2xx rejoignent le brouillon. Vérifiez-les avant d’enregistrer.
 
-Dans **Outils autonomes**, vérifiez séparément la recherche web, Alpha Search, la génération et la retouche d’images. Choisissez un modèle et vérifiez l’outil voulu. Chaque clic envoie une requête réelle au fournisseur enregistré et peut être facturé. Seul un résultat exploitable valide l’outil. Le modèle, l’heure et le résultat restent dans cet onglet jusqu’à la modification du canal. Le trafic courant ne change pas le statut.
+La vérification nécessite un canal actif et les droits de lecture et de modification des canaux. Dans **Outils autonomes**, sélectionnez un modèle et cliquez sur **Tout vérifier**. Wivre vérifie successivement les outils autorisés de recherche sur le Web, Alpha Search, génération et retouche d’images, avec un maximum de quatre requêtes réelles. L’annulation, le changement de modèle ou la fermeture du panneau interrompt les envois restants. **Les requêtes déjà envoyées peuvent être facturées.** Seul un résultat exploitable valide l’outil. Cet onglet conserve les résultats par modèle jusqu’à la modification du canal. Une nouvelle vérification remplace ceux du modèle choisi. Le trafic courant ne modifie pas leur statut.
 
 Dans le menu du canal, ouvrez **Limite de débit → Vérifier la simultanéité par clé** et choisissez une clé enregistrée et un modèle de texte. Jusqu’à 7 requêtes courtes sont envoyées par lots de 1, 2 et 4. Elles peuvent être facturées. Si une seule clé est active et que le fournisseur indique un plafond, le champ vide est rempli. Sinon, vous pouvez appliquer la valeur observée. Le fournisseur peut mettre les requêtes en attente. Un code HTTP 429 seul ne permet pas de déduire le plafond. La limite enregistrée vaut pour tout le canal.
 
-Dans **Tarif du modèle → Obtenir les tarifs du fournisseur**, consultez un modèle ou la liste filtrée. Wivre complète les tarifs manquants si l’ID correspond exactement et que le catalogue du fournisseur indique les tarifs d’entrée et de sortie. Pour une devise autre que l’USD, saisissez la valeur d’un dollar dans cette devise. Vérifiez les prix par million de tokens, puis enregistrez. Les tarifs personnalisés restent intacts. Sans tarif explicite, consultez la bibliothèque ou entrez un prix vérifié.
+Dans le menu du canal, ouvrez **Tarif du modèle → Les liens automatiques → Obtenir les tarifs du fournisseur** pour un modèle ou la liste filtrée. Wivre consulte à la demande les tarifs publics de New API ou la place de marché des modèles Sub2API du canal enregistré. Si celle-ci est désactivée ou si un modèle manque, la liste des modèles du fournisseur peut encore fournir un tarif explicite. Wivre complète le brouillon uniquement si l’ID correspond exactement et si les tarifs d’entrée et de sortie en USD sont disponibles. Les tarifs personnalisés sont conservés.
+
+Wivre ignore les modèles dont les tarifs varient selon le groupe, l’heure ou le palier. Sans tarif exploitable, utilisez une référence de la bibliothèque ou saisissez le tarif confirmé pour votre groupe. Pour une autre devise, indiquez la valeur d’un dollar américain. Vérifiez la source, les remises et les prix par million de tokens avant d’enregistrer.
 
 [Vérification des outils](../assets/channel-tool-observations.png) · [Limite de requêtes simultanées proposée](../assets/probe-concurrency.png) · [Tarifs des modèles](../assets/probe-prices.png)
 
+*Les anciennes versions affichent un bouton par outil. Chaque clic envoie une requête qui peut être facturée.*
+
 ## Comment Wivre choisit un canal
+
+Dans la liste des canaux, ouvrez **Outils → Équilibrage de la charge du système**. Sur mobile, passez par **Plus**. La boîte de dialogue affiche la stratégie par défaut et l’option de réutilisation du canal précédent. Vous pouvez enregistrer si vous avez le droit de modifier les paramètres système. Annuler ne change aucun réglage. La liste conserve ses filtres et sa page.
 
 Wivre vérifie d’abord les autorisations, le modèle, les fonctionnalités et le quota. À disponibilité égale, il suit l’ordre **Prioritaire**, **Standard**, puis **Secours**. La réutilisation se limite au niveau disponible le plus élevé. Pour les autres canaux, le plus petit numéro de priorité de l’association passe en premier. Le poids ne modifie pas le niveau.
 
