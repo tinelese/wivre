@@ -527,7 +527,9 @@ export async function localizedControls({ page, output, base, visit, gql, select
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   await size(390);
   await visit('/channels');
-  await page.getByTestId('add-channel-button').click();
+  const setup = page.getByTestId('first-channel');
+  await expect(page.getByTestId('channel-setup-import')).toBeVisible();
+  await setup.getByRole('button').click();
   const providerDirectory = await checkProviderDirectory({page, capture});
   await size(390);
   let layout;

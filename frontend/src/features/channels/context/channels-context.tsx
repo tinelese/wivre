@@ -55,6 +55,8 @@ interface ChannelsContextType {
   setSkipStatusConfirmation: React.Dispatch<React.SetStateAction<boolean>>;
   showTypeTabs: boolean;
   setShowTypeTabs: React.Dispatch<React.SetStateAction<boolean>>;
+  setupVisible: boolean;
+  setSetupVisible: React.Dispatch<React.SetStateAction<boolean>>;
 }
 
 const ChannelsContext = React.createContext<ChannelsContextType | null>(null);
@@ -69,6 +71,7 @@ export default function ChannelsProvider({ children }: Props) {
   const [open, setOpen] = useDialogState<ChannelsDialogType>(create && channelPermissions.canCreate ? 'add' : null);
   const [currentRow, setCurrentRow] = useState<Channel | null>(null);
   const [selectedChannels, setSelectedChannels] = useState<Channel[]>([]);
+  const [setupVisible, setSetupVisible] = useState(false);
   const [showTypeTabs, setShowTypeTabs] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem(instanceKey('channels-show-type-tabs'));
@@ -124,6 +127,8 @@ export default function ChannelsProvider({ children }: Props) {
         setSkipStatusConfirmation,
         showTypeTabs,
         setShowTypeTabs,
+        setupVisible,
+        setSetupVisible,
       }}
     >
       {children}

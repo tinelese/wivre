@@ -55,6 +55,12 @@ function ChannelSetup({ add, viewArchived }: { add: () => void; viewArchived: ()
   // Only the unfiltered, empty list needs an archive lookup. Reuse the
   // per-type counts so this screen never loads channel keys or model lists.
   const { data: archives, isPending, isError } = useChannelTypes(['archived']);
+  const { setSetupVisible } = useChannels();
+  useLayoutEffect(() => {
+    if (isPending) return;
+    setSetupVisible(true);
+    return () => setSetupVisible(false);
+  }, [isPending, setSetupVisible]);
   if (isPending) return <span role='status'>{t('common.loading')}</span>;
   if (archives?.some(channel => channel.count > 0)) {
     return (

@@ -15,7 +15,7 @@ interface ChannelsPrimaryButtonsProps {
 
 export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrimaryButtonsProps) {
   const { t } = useTranslation();
-  const { setOpen } = useChannels();
+  const { setOpen, setupVisible } = useChannels();
   const [tools, setTools] = useState(false);
 
   const isMobile = useIsMobile();
@@ -24,9 +24,16 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
     return (
       <div className='flex w-full min-w-0 gap-2' data-testid='channel-actions'>
         <PermissionGuard requiredSystemScope='write_channels'>
-          <Button className='h-11 min-w-0 flex-1' onClick={() => setOpen('add')} data-testid='add-channel-button'>
-            <IconPlus size={18} /> {t('channels.addChannel')}
-          </Button>
+          {setupVisible ? (
+            <Button className='h-auto min-h-11 min-w-0 flex-1 whitespace-normal' variant='outline'
+              onClick={() => setOpen('bulkImport')} data-testid='channel-setup-import'>
+              <IconUpload size={18} aria-hidden /> <span className='min-w-0 break-words'>{t('channels.importChannels')}</span>
+            </Button>
+          ) : (
+            <Button className='h-11 min-w-0 flex-1' onClick={() => setOpen('add')} data-testid='add-channel-button'>
+              <IconPlus size={18} aria-hidden /> {t('channels.addChannel')}
+            </Button>
+          )}
         </PermissionGuard>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
@@ -37,9 +44,11 @@ export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrim
           <DropdownMenuContent align='end' className='max-w-[calc(100vw-2rem)] [&_[role=menuitem]]:min-h-11'>
             <PermissionGuard requiredSystemScope='write_channels'>
               <>
-                <DropdownMenuItem onSelect={() => setOpen('bulkImport')}>
-                  <IconUpload /> {t('channels.importChannels')}
-                </DropdownMenuItem>
+                {!setupVisible && (
+                  <DropdownMenuItem onSelect={() => setOpen('bulkImport')}>
+                    <IconUpload /> {t('channels.importChannels')}
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem onSelect={() => setOpen('bulkOrdering')}>
                   <IconArrowsSort /> {t('channels.orderChannels')}
                 </DropdownMenuItem>

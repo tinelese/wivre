@@ -887,6 +887,13 @@ try {
             });
         })).toBe(true);
         await shot('channel-first-' + width);
+        if (width === 320) {
+          await expect(page.getByRole('button', { name: 'Add Channel', exact: true })).toHaveCount(1);
+          await page.getByTestId('channel-setup-import').click();
+          await expect(page.getByTestId('channel-import-format-wivchannels')).toHaveAttribute('aria-pressed', 'true');
+          await page.getByTestId('channel-import-cancel').click();
+          await expect(page.getByTestId('channel-import')).toBeHidden();
+        }
       }
       const archivedTitle = 'Archived setup fixture';
       const { createChannel: archivedSetup } = await gql(
@@ -903,6 +910,8 @@ try {
         await expect(first).toHaveCount(0);
         await page.getByTestId('view-archived-channels').click();
         await expect(page.getByTestId('channel-cards').getByRole('article', { name: archivedTitle })).toBeVisible();
+        await expect(page.getByTestId('channel-setup-import')).toHaveCount(0);
+        await expect(page.getByTestId('add-channel-button')).toBeVisible();
         const { node } = await gql('query($id:ID!){node(id:$id){... on Channel{status}}}', { id: archivedSetup.id });
         assert.equal(node.status, 'archived');
       } finally {
