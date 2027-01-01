@@ -26,13 +26,17 @@ const (
 )
 
 func newLocalCompactionCipher(secret string) (cipher.AEAD, error) {
+	return recordCipher(secret, "wivre")
+}
+
+func recordCipher(secret, domain string) (cipher.AEAD, error) {
 	if secret == "" {
 		return nil, errors.New("local compaction encryption key is unavailable")
 	}
 	// Derive a separate key from the installation secret; never use the JWT key
 	// directly as an encryption key or expose it in a client reference.
 	key := hmac.New(sha256.New, []byte(secret))
-	_, _ = key.Write([]byte("wivre/local-compaction/v2"))
+	_, _ = key.Write([]byte(domain + "/local-compaction/v2"))
 	block, err := aes.NewCipher(key.Sum(nil))
 	if err != nil {
 		return nil, err
@@ -41,11 +45,15 @@ func newLocalCompactionCipher(secret string) (cipher.AEAD, error) {
 }
 
 func (a *remoteCompactionAdapter) localCompactionCipher(ctx context.Context) (cipher.AEAD, error) {
+	return a.storedRecordCipher(ctx, "wivre")
+}
+
+func (a *remoteCompactionAdapter) storedRecordCipher(ctx context.Context, domain string) (cipher.AEAD, error) {
 	secret, err := a.systemService.SecretKey(authz.WithSystemBypass(ctx, "local-compaction-encryption-key"))
 	if err != nil {
 		return nil, fmt.Errorf("load local compaction encryption key: %w", err)
 	}
-	return newLocalCompactionCipher(secret)
+	return recordCipher(secret, domain)
 }
 
 func localCompactionAssociatedData(ref *remoteCompactionReference, state *PersistenceState) ([]byte, error) {

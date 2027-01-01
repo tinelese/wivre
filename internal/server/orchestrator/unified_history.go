@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/klauspost/compress/zstd"
@@ -28,7 +29,8 @@ import (
 
 const (
 	historyBlockBytes = 64 << 10
-	historyOwnerScope = "wivre/unified-history/v1:%d:%d:"
+	historyOwnerPath  = "/unified-history/v1:%d:%d:"
+	historyOwnerScope = "wivre" + historyOwnerPath
 )
 
 // The provider body may be a compiled summary view. Keep its archival source
@@ -138,11 +140,14 @@ func (a *remoteCompactionAdapter) sealHistoryRecord(ctx context.Context, key str
 // may contain thousands of small items. Each encrypted record still has
 // its own authenticated key, decompression limit and content digest.
 type historyRecordReader struct {
-	owner   string
-	aead    cipher.AEAD
-	decoder *zstd.Decoder
-	limit   int
-	scratch nativeSourceBuffer
+	owner        string
+	aead         cipher.AEAD
+	decoder      *zstd.Decoder
+	limit        int
+	scratch      nativeSourceBuffer
+	storedDomain string
+	storedAEAD   cipher.AEAD
+	resolve      func(string) (cipher.AEAD, error)
 }
 
 func (a *remoteCompactionAdapter) historyReader(ctx context.Context, limit int) (*historyRecordReader, error) {
@@ -161,13 +166,41 @@ func (a *remoteCompactionAdapter) historyReader(ctx context.Context, limit int) 
 	return &historyRecordReader{
 		owner:   fmt.Sprintf(historyOwnerScope, state.APIKey.ProjectID, state.APIKey.ID),
 		aead:    aead,
+		resolve: func(domain string) (cipher.AEAD, error) { return a.storedRecordCipher(ctx, domain) },
 		decoder: z,
 		limit:   limit,
 	}, nil
 }
 
+// The v1 record's domain is authenticated in its key, owner scope and
+// binary prefix. Read the stored domain without rewriting the record.
+// Only database reads use this path. Client references remain Wivre-only.
+func (r *historyRecordReader) openRecord(key, sealed string) ([]byte, error) {
+	if strings.HasPrefix(sealed, nativeCompactionBinaryPrefix) || strings.HasPrefix(sealed, localCompactionSealedReferencePrefix) {
+		return r.scratch.open(r.aead, []byte(r.owner+key), sealed)
+	}
+	domain, _, ok := strings.Cut(sealed[:min(len(sealed), 32)], "-")
+	if !ok || domain == "" || !strings.HasPrefix(sealed, domain+nativeRecordSuffix) || r.resolve == nil {
+		return nil, invalidLocalCompactionReference()
+	}
+	for i := range len(domain) {
+		if domain[i] < 'a' || domain[i] > 'z' {
+			return nil, invalidLocalCompactionReference()
+		}
+	}
+	if r.storedDomain != domain {
+		previous, err := r.resolve(domain)
+		if err != nil {
+			return nil, err
+		}
+		r.storedDomain, r.storedAEAD = domain, previous
+	}
+	scope := domain + strings.TrimPrefix(r.owner, "wivre")
+	return r.scratch.openBinary(r.storedAEAD, []byte(scope+key), sealed, domain+nativeRecordSuffix)
+}
+
 func (r *historyRecordReader) read(key, sealed string) ([]byte, error) {
-	compressed, err := r.scratch.open(r.aead, []byte(r.owner+key), sealed)
+	compressed, err := r.openRecord(key, sealed)
 	if err != nil {
 		return nil, err
 	}

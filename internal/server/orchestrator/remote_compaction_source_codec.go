@@ -11,12 +11,17 @@ import (
 // Stored native sources contain compressed binary data. A separate versioned
 // envelope avoids base64-encoding the plaintext before encrypting it. Client
 // compaction references and their existing text envelope are unchanged.
-const nativeCompactionBinaryPrefix = "wivre-native-source-v1."
+const nativeRecordSuffix = "-native-source-v1."
+const nativeCompactionBinaryPrefix = "wivre" + nativeRecordSuffix
 
 func nativeCompactionBinaryAAD(aad []byte) []byte {
-	bound := make([]byte, 0, len(aad)+len(nativeCompactionBinaryPrefix))
+	return binaryRecordAAD(aad, nativeCompactionBinaryPrefix)
+}
+
+func binaryRecordAAD(aad []byte, prefix string) []byte {
+	bound := make([]byte, 0, len(aad)+len(prefix))
 	bound = append(bound, aad...)
-	return append(bound, nativeCompactionBinaryPrefix...)
+	return append(bound, prefix...)
 }
 
 func sealNativeCompactionSource(aead cipher.AEAD, aad, compressed []byte) (string, error) {
@@ -51,10 +56,14 @@ func (b *nativeSourceBuffer) open(aead cipher.AEAD, aad []byte, sealed string) (
 		}
 		return base64.RawStdEncoding.DecodeString(text)
 	}
-	if aead == nil || len(aad) == 0 {
+	return b.openBinary(aead, aad, sealed, nativeCompactionBinaryPrefix)
+}
+
+func (b *nativeSourceBuffer) openBinary(aead cipher.AEAD, aad []byte, sealed, prefix string) ([]byte, error) {
+	encoded, ok := strings.CutPrefix(sealed, prefix)
+	if !ok || aead == nil || len(aad) == 0 || prefix == "" {
 		return nil, invalidLocalCompactionReference()
 	}
-	encoded := strings.TrimPrefix(sealed, nativeCompactionBinaryPrefix)
 	limit := nativeCompactionMaxCheckpointBytes + aead.NonceSize() + aead.Overhead()
 	if len(encoded) > base64.RawURLEncoding.EncodedLen(limit) {
 		return nil, invalidLocalCompactionReference()
@@ -67,7 +76,7 @@ func (b *nativeSourceBuffer) open(aead cipher.AEAD, aad []byte, sealed string) (
 	nonce, ciphertext := payload[:aead.NonceSize()], payload[aead.NonceSize():]
 	// AEAD.Open permits exact overlap with the ciphertext, excluding
 	// the nonce and associated data. Never expose output on failure.
-	compressed, err := aead.Open(ciphertext[:0], nonce, ciphertext, nativeCompactionBinaryAAD(aad))
+	compressed, err := aead.Open(ciphertext[:0], nonce, ciphertext, binaryRecordAAD(aad, prefix))
 	if err != nil || len(compressed) == 0 || len(compressed) > nativeCompactionMaxCheckpointBytes {
 		return nil, invalidLocalCompactionReference()
 	}
