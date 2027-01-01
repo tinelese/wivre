@@ -132,3 +132,74 @@ export function channelFile(selected) {
   if (file.size > MAX_BYTES) throw new RangeError("size");
   return file;
 }
+
+// A credential-bearing transfer starts only from an owner-selected native
+// backup. The page bridge never requests a credential, even for an owner.
+// Project keys, settings, logs, overrides and account configuration never
+// enter a transfer. Keep the channel backup's credential object opaque.
+const object = value => value && typeof value === "object" && !Array.isArray(value);
+export const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
+
+export function backupBatch(data, offset = 0) {
+  if (!object(data) || !/^1\.[0-4]$/.test(data.version) || typeof data.timestamp !== "string" ||
+      !Number.isFinite(Date.parse(data.timestamp)) || !Array.isArray(data.channels) || !data.channels.length ||
+      Object.keys(data).some(key => !["channels", "timestamp", "version"].includes(key) &&
+        data[key] != null && !(Array.isArray(data[key]) && data[key].length === 0))) {
+    throw new Error("channel backup required");
+  }
+  const rows = data.channels.slice(offset, offset + MAX_CHANNELS).map(record => {
+    if (!object(record) || !object(record.credentials)) return { reason: "backupRow" };
+    const result = inspectChannel({
+      name: record.name, type: record.type, status: record.status, baseURL: record.base_url,
+      tags: record.tags, supportedModels: record.supported_models, defaultTestModel: record.default_test_model,
+      orderingWeight: record.ordering_weight ?? 0,
+    });
+    if (result.reason) return result;
+    // Never place the original payload on the public preview object.
+    return { ...result, backup: record.credentials };
+  });
+  const total = data.channels.length;
+  return { rows, total, offset, next: offset + rows.length < total ? offset + rows.length : null };
+}
+
+function base64url(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 8192) {
+    text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  }
+  return btoa(text).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
+}
+
+// Each selection gets a new random 256-bit code, kept out of the file.
+// Wivre opens this package only in its native, authenticated restore path.
+export async function sealBackup(selection) {
+  if (!selection.length || selection.length > MAX_CHANNELS || selection.some(row => !object(row.backup))) {
+    throw new Error("invalid selection");
+  }
+  const channels = selection.map(({channel, backup}) => {
+    const checked = inspectChannel(channel);
+    if (!checked.channel) throw new Error("invalid preview");
+    return { ...checked.channel, credentials: backup };
+  });
+  if (duplicateNames(channels)) throw new Error("duplicate");
+  const encoder = new TextEncoder();
+  const bytes = encoder.encode(JSON.stringify({ channels }));
+  const code = crypto.getRandomValues(new Uint8Array(32));
+  const nonce = crypto.getRandomValues(new Uint8Array(12));
+  try {
+    if (bytes.length > MAX_BYTES) throw new RangeError("size");
+    const key = await crypto.subtle.importKey("raw", code, "AES-GCM", false, ["encrypt"]);
+    const ciphertext = await crypto.subtle.encrypt({
+      name: "AES-GCM", iv: nonce, additionalData: encoder.encode("wivre.channels:2"), tagLength: 128,
+    }, key, bytes);
+    const file = new Blob([JSON.stringify({
+      format: "wivre.channels", version: 2,
+      nonce: base64url(nonce), sealed: base64url(new Uint8Array(ciphertext)),
+    })], { type: "application/json;charset=utf-8" });
+    if (file.size > MAX_BYTES) throw new RangeError("size");
+    return { file, code: base64url(code) };
+  } finally {
+    bytes.fill(0);
+    code.fill(0);
+  }
+}

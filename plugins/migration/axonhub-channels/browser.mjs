@@ -83,13 +83,51 @@ try {
   const download = page.waitForEvent("download", { timeout: 15000 });
   await frame.getByRole("button", { name: "下载 .wivchannels" }).click();
   const file = await download;
-  assert.equal(file.suggestedFilename(), "axonhub-channels.wivchannels");
+  assert.equal(file.suggestedFilename(), "wivre-mixed.wivchannels");
   assert.deepEqual(JSON.parse(await readFile(await file.path(), "utf8")), example);
   await review.click();
   await expect(frame.locator("#progress")).toContainText("read_channels");
   await expect(frame.locator("#preview")).toBeHidden();
   await expect(frame.locator("#json")).toHaveValue("");
   await expect(frame.locator("body")).not.toContainText("hidden-diagnostic");
+  assert.deepEqual(await page.evaluate(() => window.calls), ["graphql", "graphql"]);
+  const fixture = {
+    version:"1.4",timestamp:"2027-01-01T00:00:00Z",models:[],
+    channels:["enabled","disabled","archived"].map(status => ({
+      name: "Test "+status, type:"openai",base_url:"https://api.example.test/v1",status,
+      supported_models:["test"],credentials:{apiKeys:["test-synthetic-only"]},
+    })),
+  };
+  const choose = content => frame.locator("#backup").setInputFiles({
+    name:"channels.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(content)),
+  });
+  await choose({...fixture,system_configs:[{key:"foo"}]});
+  await expect(frame.locator("#preview")).toBeHidden();
+  await expect(frame.locator("#progress")).toContainText("只勾选");
+  await choose(fixture);
+  await expect(frame.locator("#count")).toContainText("已选 3 条");
+  await frame.locator('[data-group=archived]').click();
+  await expect(frame.locator("#count")).toContainText("已选 1 条");
+  await expect(frame.locator("#rows")).toContainText("Test archived");
+  await expect(frame.locator("#inspect")).toBeHidden();
+  await expect(frame.locator("body")).not.toContainText("test-synthetic-only");
+  await frame.locator("#save").click();
+  await expect(frame.locator("#code")).toBeVisible();
+  await expect(frame.locator("#save")).toBeDisabled();
+  const code = await frame.locator("#code").inputValue();
+  assert.equal(code.length,43);
+  await frame.locator("#confirm").check();
+  const pending = page.waitForEvent("download", {timeout:15000});
+  await frame.locator("#save").click();
+  const sealed = await pending;
+  assert.equal(sealed.suggestedFilename(),"wivre-archived-sealed.wivchannels");
+  const ciphertext = await readFile(await sealed.path(), "utf8");
+  assert.equal(JSON.parse(ciphertext).version,2);
+  assert.ok(!ciphertext.includes(code) && !ciphertext.includes("test-synthetic-only"));
+  await frame.locator('[data-group=enabled]').click();
+  await expect(frame.locator("#code")).toHaveValue("");
+  await expect(frame.locator("#transfer")).toBeHidden();
+  await expect(frame.locator("#rows")).not.toContainText("Test archived");
   assert.deepEqual(await page.evaluate(() => window.calls), ["graphql", "graphql"]);
   assert.deepEqual(errors, []);
   console.log("Channel export passed the AxonHub v1 browser fixture.");

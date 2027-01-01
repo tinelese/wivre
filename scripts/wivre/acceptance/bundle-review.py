@@ -233,7 +233,7 @@ for pkg in sorted((root / "packages").glob("*.axplugin")):
     copy(pkg, info / "catalog/legacy")
 for pkg in sorted(catalog.glob("*.wivplug")):
     copy(pkg, info / "catalog")
-exporter = "wivre.axonhub-channels-1.0.0.axplugin"
+exporter = "wivre.axonhub-channels-1.1.0.axplugin"
 copy(root / exporter, kit)
 copy(root / exporter, info / "plugins/migration")
 linux = root / "linux-amd64"

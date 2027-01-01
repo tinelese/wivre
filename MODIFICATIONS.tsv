@@ -4014,6 +4014,7 @@ added	-	plugins/migration/axonhub-channels/README.md
 added	-	plugins/migration/axonhub-channels/browser.mjs
 added	-	plugins/migration/axonhub-channels/example.wivchannels
 added	-	plugins/migration/axonhub-channels/export.test.mjs
+added	-	plugins/migration/axonhub-channels/fixture.mjs
 added	-	plugins/migration/axonhub-channels/manifest.json
 added	-	plugins/migration/axonhub-channels/ui/app.js
 added	-	plugins/migration/axonhub-channels/ui/export.js

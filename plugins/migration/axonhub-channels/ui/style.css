@@ -36,3 +36,9 @@ li > div { flex: 1; min-width: 0; }
 li label { font-weight: 600; }
 li p, details { margin: .25rem 0 0; font-size: .875rem; }
 summary { cursor: pointer; }
+[hidden] { display: none !important; }
+#groups button[aria-pressed=true] { background: var(--accent, Highlight); color: var(--accent-foreground, HighlightText); }
+#transfer { border-top: 1px solid var(--border,GrayText); padding-top: .85rem; margin-top: 1rem; }
+.code { display:flex; flex-wrap:wrap; gap:.625rem; margin:.5rem 0; }
+#code { flex:1; min-width:0; max-width:100%; font-size:1rem; font-family:monospace; border-radius:.5rem; padding:.5rem; }
+#groups button { font-size:.92rem; min-height:2.65rem; }

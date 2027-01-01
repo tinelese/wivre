@@ -15,17 +15,28 @@
         <p data-label="privacy"></p>
       </header>
       <div class="tools">
+        <button id="choose" class="primary" data-label="choose" disabled></button>
+        <input type="file" accept=".json,application/json" id="backup" hidden>
         <button id="read" data-label="read" disabled>Review channels</button>
         <button id="next" data-label="next" hidden></button>
         <span id="progress" role="status">Connecting to AxonHub… / 正在连接 AxonHub…</span>
       </div>
       <section id="preview" hidden>
+        <div id="groups" class="tools" role="group" aria-label="Status"></div>
         <div class="tools">
           <label><input id="all" type="checkbox"> <span data-label="all"></span></label>
           <span id="count" aria-live="polite"></span>
           <button id="inspect" data-label="inspect" disabled></button>
           <button class="primary" id="save" data-label="save" disabled></button>
         </div>
+        <section id="transfer" hidden>
+          <label for="code" data-label="code"></label>
+          <div class="code">
+            <input readonly type="password" id="code" autocomplete="off" spellcheck="false">
+            <button id="reveal" data-label="reveal"></button>
+          </div>
+          <label><input id="confirm" type="checkbox"> <span data-label="confirm"></span></label>
+        </section>
         <p id="result" role="status"></p>
         <label id="source" hidden>
           <span data-label="fallback"></span>

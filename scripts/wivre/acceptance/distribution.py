@@ -37,7 +37,7 @@ def groups():
         "windows": [f"wivre-desktop-{VERSION}-windows-amd64-portable.zip",
                     f"wivre-desktop-setup-{VERSION}-amd64.exe"],
         "macos": [f"wivre-desktop-{VERSION}-macos-universal.zip"],
-        "review": [f"wivre-review-{VERSION}.zip", "wivre.axonhub-channels-1.0.0.axplugin"],
+        "review": [f"wivre-review-{VERSION}.zip", "wivre.axonhub-channels-1.1.0.axplugin"],
         **{"android-" + abi: [f"wivre-{VERSION}-{abi}-debug.apk"] for abi in ABIS},
     }.items():
         yield "candidate", f"Wivre-beta{BETA}-{key}", files

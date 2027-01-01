@@ -125,3 +125,37 @@ test("each file enforces selection, normalized names and the UTF-8 byte limit", 
   const rows = Array.from({ length: MAX_CHANNELS }, (_, i) => ({ ...demo, name: String(i), supportedModels }));
   assert.throws(() => channelFile(rows), /size/);
 });
+
+test("the owner supplies a channels-only backup, never a live secret query", async () => {
+  const { backupBatch, sealBackup } = await import("./ui/export.js");
+  const snapshot = { version: "1.4", timestamp: "2027-01-01T00:00:00Z", models: null,
+    channels: ["enabled", "archived", "disabled"].map((status, index) => ({
+      type: "openai", name: "CI-" + status, base_url: "https://api.example.test/v1", status,
+      supported_models: ["ci-model"], default_test_model: "ci-model",
+      credentials: { apiKeys: ["synthetic-only-" + index] }, remark: "omit-this-field",
+    })) };
+  assert.throws(() => backupBatch({ ...snapshot, api_keys: [{ name: "forbidden" }] }));
+  assert.throws(() => backupBatch({ ...snapshot, projects: [{}] }));
+  assert.throws(() => backupBatch({ ...snapshot, version: "2.2" }));
+  const {rows} = backupBatch(snapshot);
+  assert.deepEqual(rows.map(r => r.channel.status), ["enabled", "archived", "disabled"]);
+  assert.equal(rows[1].channel.orderingWeight, 0);
+  assert.equal(backupBatch({ ...snapshot, channels: [{}] }).rows[0].reason, "backupRow");
+  const { file, code } = await sealBackup(rows);
+  const sealed = JSON.parse(await file.text());
+  assert.deepEqual(Object.keys(sealed), ["format","version","nonce","sealed"]);
+  assert.equal(sealed.version, 2);
+  assert.doesNotMatch(await file.text(), /synthetic-only|omit-this-field/);
+  assert.ok(!(await file.text()).includes(code));
+  assert.notEqual(code, (await sealBackup(rows)).code);
+  const key = await crypto.subtle.importKey("raw", Buffer.from(code, "base64url"), "AES-GCM", false, ["decrypt"]);
+  const open = data => crypto.subtle.decrypt({
+    name: "AES-GCM", iv: Buffer.from(sealed.nonce,"base64url"), additionalData: Buffer.from("wivre.channels:2")
+  }, key, data);
+  const bytes = Buffer.from(sealed.sealed,"base64url");
+  const decoded = JSON.parse(new TextDecoder().decode(await open(bytes)));
+  assert.deepEqual(decoded.channels.map(c => c.credentials), snapshot.channels.map(c => c.credentials));
+  assert.equal(decoded.channels[0].remark, undefined);
+  bytes[0] ^= 1;
+  await assert.rejects(open(bytes));
+});
