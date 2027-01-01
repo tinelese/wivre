@@ -101,7 +101,7 @@ func (fs profileFiles) prepareConfig(work, previous, dest string, importing bool
 	path := filepath.Join(work, "config.yml")
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return fs.checkDatabase(work, "wivre.db", false)
+		return fs.checkDatabase(work, filepath.Join(work, "wivre.db"), false)
 	}
 	if err != nil {
 		return err
@@ -139,10 +139,10 @@ func (fs profileFiles) prepareConfig(work, previous, dest string, importing bool
 			update(dsn, sqliteFileURI(db)+options)
 		}
 		if rel, ok := relativeProfilePath(dest, db); ok {
-			if err := fs.checkDatabase(work, rel, importing || changed); err != nil {
+			if err := fs.checkDatabase(work, filepath.Join(work, rel), importing || changed); err != nil {
 				return err
 			}
-		} else if err := fs.checkDatabase(filepath.Dir(db), filepath.Base(db), importing); err != nil {
+		} else if err := fs.checkDatabase(work, db, importing); err != nil {
 			return err
 		}
 	}
@@ -163,14 +163,13 @@ func (fs profileFiles) prepareConfig(work, previous, dest string, importing bool
 // Never let a missing main file turn an existing local identity or a
 // stranded journal into a fresh gateway. A running SQLite process must
 // release its file even when no -wal or -shm happens to be visible.
-func (fs profileFiles) checkDatabase(dir, name string, required bool) error {
-	path := filepath.Join(dir, name)
+func (fs profileFiles) checkDatabase(profile, path string, required bool) error {
 	if err := fs.checkPath(path); err != nil {
 		return err
 	}
 	f, err := fs.openStopped(path)
 	if errors.Is(err, os.ErrNotExist) && !required {
-		for _, file := range []string{ownerSecretPath(dir), path + "-wal", path + "-shm", path + "-journal"} {
+		for _, file := range []string{ownerSecretPath(profile), path + "-wal", path + "-shm", path + "-journal"} {
 			if _, err := os.Lstat(file); !errors.Is(err, os.ErrNotExist) {
 				return errMissingDatabase
 			}

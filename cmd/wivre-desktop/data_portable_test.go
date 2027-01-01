@@ -210,6 +210,30 @@ func TestPortableMigrationPreservesExternalConnections(t *testing.T) {
 	}
 }
 
+func TestPortableMissingExternalDatabaseKeepsWorkspaceIdentity(t *testing.T) {
+	fs, p := portableFixture(t)
+	external := filepath.Join(p.legacy+"-other", "custom.db")
+	config := "db:\n  dialect: sqlite3\n  dsn: " + sqliteDSN(external) + "\n"
+	writePortableFile(t, external, "original database")
+	writePortableFile(t, filepath.Join(p.dir, "config.yml"), config)
+	writePortableFile(t, ownerSecretPath(p.dir), "workspace owner")
+	if err := fs.prepare(p); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(external); err != nil {
+		t.Fatal(err)
+	}
+	if err := fs.prepare(p); !errors.Is(err, errMissingDatabase) {
+		t.Fatalf("missing external database accepted: %v", err)
+	}
+	if readPortableFile(t, ownerSecretPath(p.dir)) != "workspace owner" || readPortableFile(t, filepath.Join(p.dir, "config.yml")) != config {
+		t.Fatal("existing identity or settings changed")
+	}
+	if _, err := os.Stat(external); !errors.Is(err, os.ErrNotExist) {
+		t.Fatal("unexpected replacement database")
+	}
+}
+
 func TestPortableMigrationFailureLeavesOriginalAndNoPartialWorkspace(t *testing.T) {
 	for _, scenario := range []string{"busy-db", "busy-webview", "missing-db", "orphan-wal", "broken-config", "unwritable", "unsafe", "publish"} {
 		t.Run(scenario, func(t *testing.T) {

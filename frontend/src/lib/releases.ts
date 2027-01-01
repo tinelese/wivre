@@ -1,3 +1,4 @@
+import { appPath } from './app-path';
 import { isAndroidWebView } from './browser-renderer';
 
 export const repository = 'https://github.com/tinelese/wivre';
@@ -28,5 +29,5 @@ export function desktopUpdateLink(includeBeta: boolean, host: DesktopUpdateHost 
   if (host.__WIVRE_UPDATE__ !== true || !host.__WIVRE_VIEW__ || !host.__WIVRE_LOCALE__) return;
   const { hostname, protocol } = host.location;
   if (protocol !== 'http:' || !(hostname === 'localhost' || hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(hostname))) return;
-  return includeBeta ? '/device-update-beta' : '/device-update';
+  return appPath(includeBeta ? '/device-update-beta' : '/device-update');
 }

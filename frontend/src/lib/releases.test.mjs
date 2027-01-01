@@ -5,7 +5,8 @@ import ts from 'typescript';
 
 const transpile = file => ts.transpileModule(readFileSync(new URL(file, import.meta.url), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2023 } }).outputText;
-const src = transpile('./browser-renderer.ts') + '\n' + transpile('./releases.ts').replace(/^import .*;/m, '');
+const src = [transpile('./app-path.ts'), transpile('./browser-renderer.ts'),
+  transpile('./releases.ts').replace(/^import .*;/gm, '')].join('\n');
 const { releasePage, releases, releaseTarget, desktopUpdateLink } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
 
 test('remote workspaces cannot supply arbitrary release destinations', () => {
@@ -39,6 +40,17 @@ test('only an embedded local desktop with an updater uses the native action', ()
     location: { hostname: '127.0.0.1', protocol: 'http:' } };
   assert.equal(desktopUpdateLink(true, desktop), '/device-update-beta');
   assert.equal(desktopUpdateLink(false, desktop), '/device-update');
+  const saved = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  try {
+    Object.defineProperty(globalThis, 'document', { configurable: true, value: {
+      querySelector: selector => selector === 'meta[name="wivre-base-path"]' ? { content: '/team/studio' } : null,
+    } });
+    assert.equal(desktopUpdateLink(true, desktop), '/team/studio/device-update-beta');
+    assert.equal(desktopUpdateLink(false, desktop), '/team/studio/device-update');
+  } finally {
+    if (saved) Object.defineProperty(globalThis, 'document', saved);
+    else delete globalThis.document;
+  }
   for (const change of [
     { __WIVRE_VIEW__: false }, { __WIVRE_UPDATE__: undefined }, { __WIVRE_LOCALE__: undefined },
     { location: { hostname: 'example.com', protocol: 'https:' } },

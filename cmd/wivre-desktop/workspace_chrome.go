@@ -138,9 +138,14 @@ func allowUpdatePanel(origin, current, target string, gesture bool) bool {
 		return false
 	}
 	u, err := url.Parse(origin)
-	if err != nil || u.Scheme != "http" || u.User != nil || !loopbackHost(u.Hostname()) || u.Path != "" || u.RawQuery != "" || u.Fragment != "" {
+	if err != nil || u.Scheme != "http" || u.User != nil || !loopbackHost(u.Hostname()) || !cleanPath(u) ||
+		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
 		return false
 	}
 	page, err := url.Parse(current)
-	return err == nil && !strings.HasPrefix(page.Path, "/admin/") && !strings.HasPrefix(page.Path, "/plugins-ui/")
+	if err != nil {
+		return false
+	}
+	route, ok := strings.CutPrefix(page.Path, u.Path+"/")
+	return ok && route != "admin" && !strings.HasPrefix(route, "admin/") && route != "plugins-ui" && !strings.HasPrefix(route, "plugins-ui/")
 }

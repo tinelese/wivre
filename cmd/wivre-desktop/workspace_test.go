@@ -73,6 +73,24 @@ func TestWorkspaceAccountLinks(t *testing.T) {
 	}
 }
 
+func TestUpdatePanelUnderGatewayPrefix(t *testing.T) {
+	const root = "http://127.0.0.1:18090"
+	const prefix = root + "/team/studio"
+	for _, suffix := range []string{"/device-update", "/device-update-beta"} {
+		if !allowUpdatePanel(prefix, prefix+"/settings?tab=version", prefix+suffix, true) {
+			t.Fatal("prefixed local control was rejected")
+		}
+		for _, source := range []string{root + "/", prefix + "2/", prefix + "/plugins-ui/notes", prefix + "/admin/desktop-login", prefix + "/admin/settings"} {
+			if allowUpdatePanel(prefix, source, prefix+suffix, true) {
+				t.Fatal(source)
+			}
+		}
+		if allowUpdatePanel(prefix, prefix+"/", root+suffix, true) {
+			t.Fatal("ignored deployment prefix")
+		}
+	}
+}
+
 func TestUpdatePanelRequiresLocalGesture(t *testing.T) {
 	const origin = "http://127.0.0.1:8090"
 	for _, suffix := range []string{"/device-update", "/device-update-beta"} {
