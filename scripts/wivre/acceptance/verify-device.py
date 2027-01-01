@@ -32,7 +32,13 @@ tile_pixels = None
 if tablet:
     expected.update({"debug/tablet-editor-wide.png",
                      "debug/tablet-workspace.png", "debug/tablet-workspace-wide.png"})
+required_steps = set()
+if sdk in {"35", "37"} and not tablet:
+    expected.update({"debug/lan-running.png", "debug/lan-notice.png"})
+    required_steps.add("LAN default off, cancel, enable, local API with project key, local-only management, explicit disconnect")
 if sdk == "35" and not tablet:
+    expected.update(f"debug/launcher-{lang}.png" for lang in ("ko", "ja", "es", "ru", "fr"))
+    required_steps.add("localized native launcher in Japanese, Korean, Spanish, Russian and French")
     expected.update({"debug/launcher-grid.png", "debug/device-restore-file.png", "debug/device-restore-complete.png"})
     bounds = json.loads((root / "debug/launcher-bounds.json").read_text())["bounds"]
     with Image.open(root / "debug/launcher-grid.png") as screen:
@@ -65,6 +71,8 @@ for path, variant, minimum in [("debug", "debug", 17 if large_font else (14 if l
     }[variant]
     if log["sdk"] != sdk or log["package"] != expected_package:
         raise ValueError("Unexpected emulator or application for " + variant)
+    if path == "debug" and not required_steps.issubset(log["passed"]):
+        raise ValueError("Missing sharing or language check")
     if len(set(log["passed"])) < minimum:
         raise ValueError("Incomplete test scenarios for " + variant)
     summary[variant] = len(log["passed"])
