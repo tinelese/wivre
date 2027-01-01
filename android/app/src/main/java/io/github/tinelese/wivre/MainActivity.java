@@ -101,6 +101,14 @@ public final class MainActivity extends ComponentActivity {
     private Button gatewayButton;
     private Button stopCardButton;
     private Button notifyButton;
+    private Button lanButton;
+    private String sharedURL;
+    private boolean changingLAN;
+    private final androidx.activity.result.ActivityResultLauncher<String> localPermission =
+            registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
+                if (granted && gatewayState == GatewayService.RUNNING) setSharing(true);
+                else if (!granted) Toast.makeText(this, R.string.lan_permission, Toast.LENGTH_LONG).show();
+            });
     private TextView gatewayInfo;
     private final Messenger replies = new Messenger(new Handler(Looper.getMainLooper(), this::onGatewayMessage));
     private final ServiceConnection connection = new ServiceConnection() {
@@ -121,7 +129,11 @@ public final class MainActivity extends ComponentActivity {
 
     private boolean onGatewayMessage(Message message) {
         if (isFinishing() || isDestroyed()) return true;
-        if (message.what == GatewayService.STATE) {
+        if (message.what == GatewayService.SHARE_FAILED) {
+            Toast.makeText(this, R.string.lan_failed, Toast.LENGTH_LONG).show();
+        } else if (message.what == GatewayService.STATE) {
+            sharedURL = message.getData().getString("result");
+            changingLAN = false;
             updateGateway(message.arg1);
         } else if (message.what == GatewayService.ENTRY && message.arg1 == generation) {
             String entry = message.getData().getString("result");
@@ -146,7 +158,7 @@ public final class MainActivity extends ComponentActivity {
         Intent open = new Intent(this, GatewayService.class).setAction(GatewayService.OPEN)
                 .putExtra("reply", replies)
                 .putExtra("request", ++generation)
-                .putExtra("chinese", "zh".equals(getResources().getConfiguration().getLocales().get(0).getLanguage()));
+                .putExtra("language", getResources().getConfiguration().getLocales().get(0).getLanguage());
         try {
             ContextCompat.startForegroundService(this, open);
         } catch (IllegalStateException | SecurityException error) {
@@ -172,6 +184,10 @@ public final class MainActivity extends ComponentActivity {
 
     private void updateGateway(int state) {
         gatewayState = state;
+        if (state == GatewayService.OFF) {
+            sharedURL = null;
+            changingLAN = false;
+        }
         if (state == GatewayService.OFF && usingDevice()) {
             showInstances(false);
             return;
@@ -179,6 +195,10 @@ public final class MainActivity extends ComponentActivity {
         if (gatewayButton == null) return;
         boolean running = state == GatewayService.RUNNING;
         gatewayInfo.setText(running ? R.string.device_running : R.string.device_help);
+        if (running && sharedURL != null) gatewayInfo.append("\n" + sharedURL);
+        lanButton.setVisibility(running ? View.VISIBLE : View.GONE);
+        lanButton.setEnabled(!changingLAN);
+        lanButton.setText(changingLAN ? R.string.lan_changing : sharedURL == null ? R.string.lan_enable : R.string.lan_disable);
         gatewayButton.setText(running ? R.string.device_open : state == GatewayService.STARTING ?
                 R.string.device_starting : state == GatewayService.STOPPING ? R.string.device_stopping : R.string.device_start);
         gatewayButton.setEnabled(running || state == GatewayService.OFF);
@@ -186,6 +206,35 @@ public final class MainActivity extends ComponentActivity {
         notifyButton.setVisibility(running && Build.VERSION.SDK_INT >= 33 &&
                 checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ?
                 View.VISIBLE : View.GONE);
+    }
+
+    private void setSharing(boolean enable) {
+        if (gatewayState != GatewayService.RUNNING || changingLAN) return;
+        changingLAN = true;
+        updateGateway(gatewayState);
+        try {
+            startService(new Intent(this, GatewayService.class).setAction(GatewayService.SHARE)
+                    .putExtra("enabled", enable).putExtra("reply", replies));
+        } catch (RuntimeException unavailable) {
+            changingLAN = false;
+            updateGateway(gatewayState);
+            Toast.makeText(this, R.string.lan_failed, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void requestSharing() {
+        if (sharedURL != null) {
+            setSharing(false);
+            return;
+        }
+        showGlassDialog(new AlertDialog.Builder(this).setTitle(R.string.lan_title).setMessage(R.string.lan_note)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.lan_enable, (dialog, which) -> {
+                    if (Build.VERSION.SDK_INT >= 37 &&
+                            checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK) != PackageManager.PERMISSION_GRANTED) {
+                        localPermission.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK);
+                    } else setSharing(true);
+                }).create());
     }
 
     private LinearLayout deviceCard() {
@@ -199,6 +248,10 @@ public final class MainActivity extends ComponentActivity {
         gatewayButton = actionButton("", true);
         gatewayButton.setOnClickListener(view -> startGateway());
         card.addView(gatewayButton, matchWrap());
+        gatewayInfo.setTextIsSelectable(true);
+        lanButton = actionButton("", false);
+        lanButton.setOnClickListener(view -> requestSharing());
+        card.addView(lanButton, cardParams());
         stopCardButton = actionButton(getString(R.string.device_stop), false);
         stopCardButton.setOnClickListener(view -> stopGateway());
         card.addView(stopCardButton, cardParams());

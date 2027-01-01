@@ -27,11 +27,11 @@ const (
 // back through the window. seq only increases, including across visits, so
 // a ping from an earlier form cannot match the one on screen.
 type settingsForm struct {
-	kind    int
-	dsn     string
-	drafts  map[int]string
-	port    string
-	lan     bool
+	kind   int
+	dsn    string
+	drafts map[int]string
+	port   string
+
 	showDSN bool
 	busy    bool
 	status  string
@@ -74,7 +74,7 @@ func (s *shell) openSettings() {
 		s.form.kind = dbKindIndex(cfg.DB.Dialect)
 		s.form.dsn = cfg.DB.DSN
 		s.form.port = strconv.Itoa(cfg.Port)
-		s.form.lan = cfg.LAN
+		s.refreshLAN()
 	} else {
 		s.form.status, s.form.tone = err.Error(), toneDanger
 	}
@@ -132,7 +132,7 @@ func (s *shell) testDatabase(save bool) {
 		s.form.status, s.form.tone = err.Error(), toneDanger
 		return
 	}
-	lan := s.form.lan
+
 	s.form.seq++
 	seq := s.form.seq
 	s.form.busy = true
@@ -141,7 +141,7 @@ func (s *shell) testDatabase(save bool) {
 		defer recoverLog("desktop settings ping")
 		err := pingDB(context.Background(), cfg)
 		s.win.Update(func() {
-			if s.finishDatabaseTest(seq, save, desktopSettings{Port: port, LAN: lan, DB: cfg}, err) {
+			if s.finishDatabaseTest(seq, save, desktopSettings{Port: port, DB: cfg}, err) {
 				mygo.App.Relaunch()
 			}
 		})
@@ -350,15 +350,9 @@ func (s *shell) serverCard(c *ui.Context, p panelPalette) {
 			}
 			ui.Text(c, locales.PortHint()).FontSize(11).TextColor(p.muted).MaxLines(3)
 		})
-		ui.Row(c).Gap(10).AlignItems(ui.Center).Children(func() {
-			ui.Column(c).Grow(1).MinWidth(0).Gap(2).Children(func() {
-				ui.Text(c, locales.LanAccess()).FontSize(12.5).FontWeight(500)
-				ui.Text(c, locales.LanNote()).FontSize(11).TextColor(p.muted)
-			})
-			if ui.Switch(c.Key("lan"), &s.form.lan).Label(locales.LanAccess()).Changed() {
-				s.formEdited()
-			}
-		})
+		if !s.offline && s.lanServer != nil {
+			s.sharingControls(c, p)
+		}
 	})
 }
 

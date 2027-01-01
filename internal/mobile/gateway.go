@@ -110,7 +110,9 @@ func (g *Gateway) initialize(ctx context.Context, language string) error {
 		if err := os.WriteFile(filepath.Join(g.directory, "owner.secret"), []byte(secret), 0600); err != nil {
 			return err
 		}
-		if language != "zh" {
+		switch language {
+		case "en", "zh", "ko", "ja", "es", "ru", "fr":
+		default:
 			language = "en"
 		}
 		if err := g.system.Initialize(ctx, &biz.InitializeSystemParams{
@@ -177,4 +179,17 @@ func (g *Gateway) Close() error {
 	drain, release := context.WithTimeout(stop, 7*time.Second)
 	defer release()
 	return errors.Join(g.http.Shutdown(drain), g.app.Stop(stop), g.db.Close())
+}
+
+// SetLAN runs only in the app-private foreground service. The OS supplies the
+// active Wi-Fi/Ethernet link address. An empty address always stops sharing.
+func (g *Gateway) SetLAN(cidr string) string {
+	g.http.DeviceLAN.Stop()
+	if cidr == "" {
+		return ""
+	}
+	if g.failed.Load() || g.auth.AllowNoAuth || g.http.StartLAN(cidr) != nil {
+		return "failed"
+	}
+	return "http://" + g.http.DeviceLAN.Address() + "/v1"
 }

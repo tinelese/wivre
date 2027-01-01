@@ -121,6 +121,10 @@ added	-	cmd/wivre-desktop/gateways.go
 added	-	cmd/wivre-desktop/gateways_test.go
 moved and edited	cmd/axonhub-desktop/go.mod	cmd/wivre-desktop/go.mod
 moved	cmd/axonhub-desktop/go.sum	cmd/wivre-desktop/go.sum
+added	-	cmd/wivre-desktop/lan.go
+added	-	cmd/wivre-desktop/lan_other.go
+added	-	cmd/wivre-desktop/lan_windows.go
+added	-	cmd/wivre-desktop/lan_windows_test.go
 added	-	cmd/wivre-desktop/launcher.go
 moved and edited	cmd/axonhub-desktop/locales/catalog_gen.go	cmd/wivre-desktop/locales/catalog_gen.go
 moved	cmd/axonhub-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go
@@ -2490,6 +2494,8 @@ edited	internal/server/dependencies/executors.go	internal/server/dependencies/ex
 edited	internal/server/dependencies/fx_module.go	internal/server/dependencies/fx_module.go
 edited	internal/server/desktop_login.go	internal/server/desktop_login.go
 edited	internal/server/desktop_login_test.go	internal/server/desktop_login_test.go
+added	-	internal/server/device_lan.go
+added	-	internal/server/device_lan_test.go
 edited	internal/server/dynamic_config.go	internal/server/dynamic_config.go
 edited	internal/server/events/bus.go	internal/server/events/bus.go
 edited	internal/server/events/event.go	internal/server/events/event.go

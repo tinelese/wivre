@@ -43,7 +43,7 @@ func result(env *C.JNIEnv, value string) C.jstring {
 }
 
 //export Java_io_github_tinelese_wivre_GatewayService_nativeOpen
-func Java_io_github_tinelese_wivre_GatewayService_nativeOpen(env *C.JNIEnv, _ C.jclass, directory C.jstring, port C.jint, chinese C.jboolean) (out C.jstring) {
+func Java_io_github_tinelese_wivre_GatewayService_nativeOpen(env *C.JNIEnv, _ C.jclass, directory C.jstring, port C.jint, locale C.jstring) (out C.jstring) {
 	lock.Lock()
 	defer lock.Unlock()
 	defer func() {
@@ -63,8 +63,9 @@ func Java_io_github_tinelese_wivre_GatewayService_nativeOpen(env *C.JNIEnv, _ C.
 		}
 		debug.SetMemoryLimit(240 << 20)
 		language := "en"
-		if chinese != 0 {
-			language = "zh"
+		if rawLanguage := C.read_string(env, locale); rawLanguage != nil {
+			language = C.GoString(rawLanguage)
+			C.release_string(env, locale, rawLanguage)
 		}
 		var err error
 		gate, err = mobile.New(dir, int(port), language)
@@ -94,4 +95,24 @@ func Java_io_github_tinelese_wivre_GatewayService_nativeStop(env *C.JNIEnv, _ C.
 		_ = gate.Close()
 		gate = nil
 	}
+}
+
+//export Java_io_github_tinelese_wivre_GatewayService_nativeShare
+func Java_io_github_tinelese_wivre_GatewayService_nativeShare(env *C.JNIEnv, _ C.jclass, address C.jstring) (out C.jstring) {
+	lock.Lock()
+	defer lock.Unlock()
+	defer func() {
+		if recover() != nil {
+			out = result(env, "failed")
+		}
+	}()
+	if gate == nil {
+		return result(env, "failed")
+	}
+	raw := C.read_string(env, address)
+	if raw == nil {
+		return result(env, "failed")
+	}
+	defer C.release_string(env, address, raw)
+	return result(env, gate.SetLAN(C.GoString(raw)))
 }
