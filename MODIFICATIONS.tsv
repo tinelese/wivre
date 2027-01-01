@@ -3973,6 +3973,7 @@ added	-	scripts/wivre/acceptance/compare-media.py
 added	-	scripts/wivre/acceptance/compare-storage.py
 added	-	scripts/wivre/acceptance/container-archive.sh
 added	-	scripts/wivre/acceptance/container.sh
+added	-	scripts/wivre/acceptance/deployment_version.py
 added	-	scripts/wivre/acceptance/desktop_restore.py
 added	-	scripts/wivre/acceptance/distribution.py
 added	-	scripts/wivre/acceptance/engines/storage_test.go

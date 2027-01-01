@@ -1,8 +1,10 @@
-**[Wivre](../../README.md)**  /  [v1.0.0-beta28](https://github.com/tinelese/wivre/releases)
+**[Wivre](../../README.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
 
 **English** · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Wivre guide
+
+Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
 
 Wivre connects your AI tools to the providers you choose. Set up a provider once, issue a separate key to each client and follow a request from its first attempt to its recorded cost.
 
@@ -32,7 +34,7 @@ Wivre connects your AI tools to the providers you choose. Set up a provider once
 
 [Build an extension](extensions.md) · [Hooks, pages and permissions](sdk.md) · [Query provider quotas](quota.md) · [Sign and distribute extensions](publishing.md) · [Contributing to Wivre](development.md)
 
-The interface currently offers English and Simplified Chinese. The guides preserve the exact names of commands, protocols and fields so you can use them across languages.
+The console supports English, Simplified Chinese, Korean, Japanese, Spanish, Russian and French. The screenshots use sample data.
 
 ---
 

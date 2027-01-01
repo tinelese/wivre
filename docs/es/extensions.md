@@ -56,7 +56,7 @@ wivre-plugin verify ./example.provider-1.0.0.axplugin SHA256
 
 ## 3 · Comprobar el resultado en Wivre
 
-Como propietario de una pasarela de prueba, abre **Plugins → Upload package**, selecciona el `.axplugin` y revisa los permisos. Actívalo en **Installed**. Empieza a crear un canal y, antes de introducir las credenciales, elige **My provider**. Verifica la URL, el protocolo y el modelo. Cancela antes de enviar datos a la dirección de ejemplo.
+Como propietario de una pasarela de prueba, abre **Plugins → Upload package**, selecciona el `.axplugin` y revisa los permisos. Actívalo en **Instalados**. Empieza a crear un canal y, antes de introducir las credenciales, elige **My provider**. Verifica la URL, el protocolo y el modelo. Cancela antes de enviar datos a la dirección de ejemplo.
 
 Desactiva la extensión y abre de nuevo el selector. El preajuste debería desaparecer. Los canales creados conservan los valores guardados. Continúa con [Consultar el saldo del proveedor](quota.md), [Hooks, páginas y permisos](sdk.md) o [Firmar y distribuir extensiones](publishing.md).
 

@@ -4,6 +4,8 @@
 
 # Docker 与 Kubernetes 部署
 
+Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命令仍指向已发布的 Beta 28。下文新增的操作需要 Beta 29。
+
 Wivre 镜像发布到 [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre)，支持 `linux/amd64` 和 `linux/arm64`。试用时可指定版本标签。需要部署结果可复现时，请锁定多架构索引摘要。Beta 不会改动 `latest`。
 
 ## 用 SQLite 快速部署

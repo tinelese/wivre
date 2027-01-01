@@ -17,6 +17,8 @@ A **channel** holds the provider address, credentials and available models. A **
 | Google | Gemini OAuth |
 | xAI | Grok OAuth |
 
+Select the provider in the upper-left corner to search and switch within the editor. Press Esc to close the list and keep editing.
+
 2. Search by provider name, then check the base URL before fetching models. Existing keys stay masked and new keys are appended, one per line. You can undo a removal before saving. Replacing the entire set requires confirmation. Enter fresh credentials if the destination changes.
 
 3. Confirm the selected models. Change routing, transport or retries only if needed. Save and inspect the first request. The attempt list shows which channel and upstream model actually handled it. **Sync Now** updates the saved model list immediately, even if you later cancel the edit.
@@ -34,7 +36,11 @@ Use the column menu to show or reorder fields. Double-click a weight or remark t
 
 **Endpoints** lists protocols. **Check protocols** sends real requests that may incur charges. Only successful HTTP 2xx results qualify for the draft. Review the changes before saving.
 
-**Standalone tools** tracks search, Alpha Search, image generation and image editing separately. Wivre checks the latest matching call from the last seven days after the last channel update. It sends no test prompts. An unverified tool may still work. A failed call describes that attempt alone. Tools inside a chat do not count.
+**Standalone tools** checks web search, Alpha Search, image generation and image editing separately. Choose a model and verify the tool you need. Each click sends one request to the saved provider and may incur charges. A successful check needs a usable result. The tab keeps the model, time and result until the channel changes. Ordinary traffic never marks a tool as verified.
+
+In the channel menu, open **Rate Limit → Check key concurrency**. Select a saved key and a text model. The check sends up to seven short, potentially billable requests in groups of 1, 2 and 4. A provider-declared maximum can fill an empty field for a single active key. Otherwise you may apply an observed value yourself. Overlapping requests can be queued upstream. HTTP 429 alone cannot establish a maximum. Save only after reviewing the limit for the entire channel.
+
+Use **Model Price → Get provider prices** for one model or the filtered list. Wivre reads the provider catalog and fills missing rates for exact model IDs with complete input and output prices. For non-USD billing, enter the value of one US dollar in your currency. Review the per-million token rates and save. Existing custom rates stay intact. Without an explicit quote, use a library reference or enter a verified rate.
 
 ## How Wivre picks a channel
 

@@ -4,11 +4,13 @@
 
 # Ordinateur et Android
 
+Beta 29 est une version candidate. Les téléchargements publics, les exemples Docker et les commandes d’installation du serveur utilisent toujours Beta 28. Les nouvelles commandes de l’interface nécessitent Beta 29.
+
 Téléchargez le fichier adapté à votre système sur [GitHub Releases](https://github.com/tinelese/wivre/releases). Sur un serveur sans interface graphique, utilisez la [Ligne de commande](cli.md). L’application de bureau et la CLI démarrent chacune leur propre passerelle.
 
 ## Choisir le bon fichier
 
-**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta28-amd64.exe` pour installer Wivre dans votre compte. Pour la version portable, extrayez tout le contenu de l’archive dont le nom se termine par `windows-amd64-portable.zip` et ouvrez `Wivre.exe` sans déplacer les autres fichiers.
+**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta29-amd64.exe` pour installer Wivre pour l’utilisateur actuel. Pour la version portable, extrayez le seul fichier `Wivre.exe` de l’archive se terminant par `windows-amd64-portable.zip`. Les icônes sont intégrées.
 
 **Browse** ouvre le sélecteur de dossiers de Windows. Si vous choisissez un dossier parent, le programme ajoute `Wivre` à la fin du chemin. Si le dossier porte déjà ce nom, il est utilisé tel quel. L’annulation conserve le chemin initial.
 
@@ -16,7 +18,7 @@ Téléchargez le fichier adapté à votre système sur [GitHub Releases](https:/
 
 **Linux x64** · Installez le paquet de bureau `.deb` ou `.rpm` avec le gestionnaire de paquets du système, ou décompressez l’archive `wivre-desktop`. Lancez l’application depuis le menu ou avec la commande `wivre-desktop`.
 
-**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta28 utilise `io.github.tinelese.wivre.debug.beta28` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
+**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta29 utilise `io.github.tinelese.wivre.debug.beta29` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
 
 ## Vérifier le téléchargement
 
@@ -36,9 +38,13 @@ Remplacez `FILE` par le chemin du fichier téléchargé. Exécutez la commande a
 
 **À distance** · Saisissez l’adresse HTTPS de confiance avec le port et le préfixe éventuels, par exemple `https://gateway.example.org/studio`. Omettez `/v1`. Vérifiez l’identité de l’instance avant de vous connecter. Sur un téléphone, `127.0.0.1` désigne le téléphone lui-même.
 
+**L’accès au réseau local est désactivé au démarrage.** Démarrez la passerelle locale. Sur ordinateur, ouvrez les paramètres du panneau de notification, choisissez le réseau IPv4 privé et autorisez l’accès local. Sur Android, utilisez le bouton de la passerelle en cours et accordez l’autorisation si nécessaire. Copiez l’adresse affichée sur un client du même sous-réseau et utilisez une clé de projet dédiée. HTTP transmet les clés et le contenu en clair. Limitez le partage aux réseaux de confiance. La console reste sur l’appareil.
+
+Si Windows bloque l’accès, le bouton du réseau privé demande une autorisation administrateur limitée à cette application, au port TCP et au sous-réseau local. L’arrêt du partage déconnecte immédiatement les clients. La règle du pare-feu reste en place jusqu’à sa suppression avec le bouton dédié. Les autres systèmes peuvent demander une autorisation de connexion entrante. Coupez le partage avant de changer de réseau. Android le coupe aussi automatiquement au changement de réseau.
+
 ## Rechercher les mises à jour
 
-Ouvrez **Settings → Version & updates** pour vérifier la passerelle connectée. Activez **Include beta releases** pour inclure les préversions. La vérification automatique s’effectue à l’ouverture de Wivre, au plus une fois par jour. Même en connexion distante, le panneau de bureau vérifie la version de l’application locale. Consultez les notes et sauvegardez vos données avant l’installation.
+Ouvrez **Settings → Version & updates** pour vérifier la passerelle connectée. Activez **Inclure les versions bêta** pour inclure les préversions. La vérification automatique s’effectue à l’ouverture de Wivre, au plus une fois par jour. Même en connexion distante, le panneau de bureau vérifie la version de l’application locale. Consultez les notes et sauvegardez vos données avant l’installation.
 
 ---
 

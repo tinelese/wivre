@@ -1,8 +1,10 @@
-**[Wivre](../../README.zh-TW.md)**  /  [v1.0.0-beta28](https://github.com/tinelese/wivre/releases)
+**[Wivre](../../README.zh-TW.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · **繁體中文** · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Wivre 使用指南
+
+Beta 29 目前為候選版。公開下載、Docker 範例及伺服器安裝指令仍使用已發布的 Beta 28。以下新增的操作需要 Beta 29。
 
 Wivre 讓你把常用的 AI 工具連到選定的供應商。設定好上游服務後，即可為每個用戶端核發獨立金鑰，查看每次請求走過哪些管道、花了多少時間，以及系統記錄的費用。
 
@@ -32,7 +34,7 @@ Wivre 讓你把常用的 AI 工具連到選定的供應商。設定好上游服�
 
 [開發擴充功能](extensions.md) · [掛鉤、頁面與權限](sdk.md) · [查詢供應商額度](quota.md) · [簽署與發佈擴充功能](publishing.md) · [參與開發](development.md)
 
-介面目前提供英文與簡體中文。引號內沿用簡體中文介面的原始標籤，方便對照。指令、通訊協定與欄位名稱皆保留原文。
+主控台提供簡體中文、英文、韓文、日文、西班牙文、俄文和法文介面。截圖使用範例資料，操作說明沿用簡體中文介面的標籤。
 
 ---
 

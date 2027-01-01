@@ -27,6 +27,8 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 
 ## 2 · 配置网关
 
+网关所有者打开「插件 → 插件市场 → 管理来源」，即可添加可信的 HTTPS 目录。填写唯一的小写 ID、显示名称、索引地址和不带填充的 Base64 格式 Ed25519 公钥。点击「验证并保存」，签名和有效期通过检查后立即生效。可以同时使用离线目录，也可以替换或关闭所有来源。已安装插件会保留。服务器设置了 `WIVRE_PLUGIN_MARKETS` 时，以环境变量为准，界面只读。
+
 将下面的 JSON 数组作为网关环境变量 `WIVRE_PLUGIN_MARKETS` 的值。替换地址，填入核实过的无填充 Base64 公钥，再重启网关。显式数组会替换内置离线目录，最多 16 个来源。空数组 `[]` 关闭市场。
 
 ```json

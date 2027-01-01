@@ -56,7 +56,7 @@ wivre-plugin verify ./example.provider-1.0.0.axplugin SHA256
 
 ## 3 · Wivre에서 결과 확인
 
-테스트 게이트웨이 소유자로 로그인해 **Plugins → Upload package**에서 `.axplugin`을 선택하고 권한을 검토하세요. **Installed**에서 활성화한 뒤 새 채널의 인증 정보를 입력하기 전에 **My provider**를 선택하세요. 주소, 프로토콜과 모델을 확인한 후 예제 주소로 요청을 보내기 전에 취소하세요.
+테스트 게이트웨이 소유자로 로그인해 **Plugins → Upload package**에서 `.axplugin`을 선택하고 권한을 검토하세요. **설치됨**에서 활성화한 뒤 새 채널의 인증 정보를 입력하기 전에 **My provider**를 선택하세요. 주소, 프로토콜과 모델을 확인한 후 예제 주소로 요청을 보내기 전에 취소하세요.
 
 확장을 끄고 선택기를 다시 열면 프리셋이 사라집니다. 기존 채널은 저장 당시 값을 유지합니다. 이어서 [공급자 잔여 한도 조회](quota.md), [훅, 페이지 및 권한](sdk.md), [확장 기능 서명 및 배포](publishing.md)를 살펴보세요.
 

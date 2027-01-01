@@ -27,6 +27,8 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 
 ## 2 · Configurar la pasarela
 
+El propietario puede añadir un índice HTTPS de confianza en **Complementos → Mercado de complementos → Gestionar fuentes**. Introduce un ID único en minúsculas, un nombre, la URL del índice y la clave pública Ed25519 en Base64 sin relleno. **Verificar y guardar** comprueba la firma y la caducidad y aplica los cambios de inmediato. Puedes combinar o sustituir el catálogo sin conexión o desactivar todas las fuentes. Se conservan los complementos instalados. Si el servidor define `WIVRE_PLUGIN_MARKETS`, esa lista tiene prioridad y la pantalla es de solo lectura.
+
 Asigna esta lista JSON a la variable de entorno `WIVRE_PLUGIN_MARKETS` de la pasarela. Cambia la URL y pega la clave pública verificada en Base64 sin relleno. Reinicia la pasarela. La lista sustituye al catálogo local incluido y admite hasta 16 fuentes. La lista vacía `[]` desactiva el mercado.
 
 ```json

@@ -43,7 +43,7 @@ El resultado es **71,25 créditos**. Cero también es válido. Usa rutas distint
 
 2. [Instala y activa](extensions.md) la extensión. Activa un canal con la misma URL base HTTPS, incluidos el puerto y la ruta. La barra final es opcional. El protocolo debe coincidir con el preajuste, `openai` (Chat Completions o Responses) o `anthropic`.
 
-3. En **Settings → Provider quotas → Provider extensions**, revisa el canal, el número de cuenta y el destino. Para ver la lista, inicia sesión con `read_settings`, `read_channels` y `read_plugins`. **Check balance** requiere además `write_channels`. Actualiza la lista si cambias el canal o la extensión.
+3. En **Settings → Provider quotas → Provider extensions**, revisa el canal, el número de cuenta y el destino. Para ver la lista, inicia sesión con `read_settings`, `read_channels` y `read_plugins`. **Comprobar el saldo** requiere además `write_channels`. Actualiza la lista si cambias el canal o la extensión.
 
 Cada clic envía un `GET`. La ruta absoluta sustituye a la ruta base y conserva el host y el puerto HTTPS. Se excluyen parámetros de consulta, fragmentos y redirecciones. Los límites son 8 s y 64 KiB. La pasarela gestiona las credenciales y procesa la respuesta sin entregárselas a la extensión. Si falla la consulta, el saldo queda sin determinar.
 

@@ -38,7 +38,9 @@
 
 通过一个网关就能接入 OpenAI、Anthropic 和 Gemini API。配置好供应商后，你可以为每个工具单独发放项目密钥。请求失败时，还能查到网关依次尝试了哪些渠道。[查看示例](docs/zh/gateway.md)。
 
-控制台支持简体中文和英文。本页截图使用简体中文界面，数据均为演示数据。
+控制台支持简体中文、英文、韩语、日语、西班牙语、俄语和法语。截图使用演示数据。
+
+Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命令仍指向已发布的 Beta 28。下文新增的操作需要 Beta 29。
 
 ## 选择运行环境
 
@@ -49,17 +51,17 @@
 | **终端** | [Linux、macOS 和 Windows 版 CLI](docs/zh/cli.md) · 启动服务，或从脚本查询网关。 |
 | **服务器** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 28** · [安装包与 SHA-256](https://github.com/tinelese/wivre/releases) · [更新记录](CHANGELOG.md) · [验证范围](WIVRE-STATUS.md)
+**Beta 29** · [安装包与 SHA-256](https://github.com/tinelese/wivre/releases) · [更新记录](CHANGELOG.md) · [验证范围](WIVRE-STATUS.md)
 
-离线阅读时，请从同一版本的发布页下载 `wivre-manual-1.0.0-beta28.zip`，完整解压后打开 `index.html`。
+离线阅读时，完整解压候选版手册 `wivre-manual-1.0.0-beta29.zip`，再打开 `index.html`。
 
-> **安装前请核对版本和校验值。** 本页适用于 `v1.0.0-beta28`。请用同一版本的 `SHA256SUMS` 校验下载文件。桌面端和 CLI 尚无正式的发布者签名，macOS 应用尚未通过 Apple 公证。Android 使用调试证书，每个测试版都有独立的数据目录。
+> **安装前请核对版本和校验值。** 本页适用于 `v1.0.0-beta29`。请用同一版本的 `SHA256SUMS` 校验下载文件。桌面端和 CLI 尚无正式的发布者签名，macOS 应用尚未通过 Apple 公证。Android 使用调试证书，每个测试版都有独立的数据目录。
 
 > **升级前请[备份程序和数据](docs/zh/operations.md)。** 打开旧版 Wivre 数据库时，程序可能会升级数据库。全新安装请使用空白的数据目录。Wivre 会拒绝打开 AxonHub 数据库。
 
 ## 在本机启动网关
 
-以下两种方式都使用 8090 端口，任选一种即可。启动后打开 <http://127.0.0.1:8090/>，先创建所有者账号，再向其他用户开放网关。桌面端和 Android 默认使用各自设备上的 `127.0.0.1:18090`。
+以下三种方式都使用 8090 端口，任选一种即可。启动后打开 <http://127.0.0.1:8090/>，先创建所有者账号，再向其他用户开放网关。桌面端和 Android 默认使用各自设备上的 `127.0.0.1:18090`。
 
 ### Docker Compose
 

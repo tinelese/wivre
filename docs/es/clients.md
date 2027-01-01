@@ -4,7 +4,7 @@
 
 # Conectar un cliente
 
-Abre **Connect a client** en la página de inicio y copia la dirección del servidor. Crea una clave de proyecto de Wivre para cada herramienta. La clave del proveedor se guarda en el canal. Los ejemplos usan el servidor local de la CLI y una clave de proyecto en `WIVRE_API_KEY`.
+Abre **Conectar un cliente** en la página de inicio y copia la dirección del servidor. Crea una clave de proyecto de Wivre para cada herramienta. La clave del proveedor se guarda en el canal. Los ejemplos usan el servidor local de la CLI y una clave de proyecto en `WIVRE_API_KEY`.
 
 | | URL |
 |---|---|

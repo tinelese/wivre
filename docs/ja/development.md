@@ -34,7 +34,7 @@ make build
 
 ## 読み手に合わせて翻訳する
 
-8 言語のガイドで手順、例、リンクを揃え、文章は各言語で自然に書きます。製品名、パス、フラグ、モデル ID、API フィールド、画面上のラベルは原文のままにします。例えば `axonhubVersion` と `window.axonhub` は拡張機能 API の一部です。UI の英語と簡体字中国語は同時に更新します。
+8 言語のガイドで手順、例、リンクをそろえ、操作名は各画面の表示に合わせます。製品名、コマンド、パス、モデル ID、`axonhubVersion` や `window.axonhub` などの API フィールドは変更しません。画面の文言は 7 言語を同時に更新します。
 
 [Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
 

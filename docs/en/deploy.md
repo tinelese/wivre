@@ -4,6 +4,8 @@
 
 # Docker and Kubernetes
 
+Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
+
 Wivre images are published to [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre) for `linux/amd64` and `linux/arm64`. Use a version tag for evaluation and pin the index digest for reproducible deployments. A beta never moves `latest`.
 
 ## Start with SQLite

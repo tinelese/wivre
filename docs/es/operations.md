@@ -18,7 +18,7 @@ En **escritorio**, sal también de la aplicación desde la bandeja. Copia el per
 
 **Android** · Conserva la aplicación anterior y sus datos. Cada beta de depuración tiene un perfil propio. Guarda la copia fuera de la aplicación y prueba la restauración antes de borrar datos o desinstalar. Si no aparece el selector, conserva los originales y usa una copia externa verificada. En modo remoto, haz la copia en el servidor.
 
-**Backup & restore** exporta las categorías seleccionadas y puede incluir credenciales. Omite las instalaciones de extensiones, el KV y el secreto JWT de la instancia. Guarda aparte la base de datos completa, los objetos externos y tus claves de firma. Cifra y verifica cada copia.
+**Copia de seguridad y restauración** exporta las categorías seleccionadas y puede incluir credenciales. Omite las instalaciones de extensiones, el KV y el secreto JWT de la instancia. Guarda aparte la base de datos completa, los objetos externos y tus claves de firma. Cifra y verifica cada copia.
 
 ## Probar la restauración
 
@@ -30,7 +30,7 @@ En **escritorio**, sal también de la aplicación desde la bandeja. Copia el per
 
 ## Almacenamiento y diagnóstico
 
-**Storage & cleanup** · Empieza con Balanced. La captura, la retención y la compresión son independientes. Cambiar la compresión afecta a las escrituras nuevas. Revisa la estimación antes de limpiar. Las páginas reutilizables de SQLite ya cuentan en el tamaño del archivo y pueden seguir ocupando espacio.
+**Almacenamiento y limpieza** · Empieza con Balanced. La captura, la retención y la compresión son independientes. Cambiar la compresión afecta a las escrituras nuevas. Revisa la estimación antes de limpiar. Las páginas reutilizables de SQLite ya cuentan en el tamaño del archivo y pueden seguir ocupando espacio.
 
 **Error `30000`** · Localiza la solicitud por el ID de traza y la hora. Antes de reintentar, revisa el intento fallido, el formato de la API, el modelo y los campos. El código por sí solo no identifica la causa. Envía pasos de reproducción sin datos sensibles, versión y plataforma a [Issues](https://github.com/tinelese/wivre/issues/new/choose). Informa de problemas de seguridad [en privado](../../SECURITY.md).
 

@@ -34,7 +34,7 @@ make build
 
 ## 독자를 위한 번역
 
-8개 언어 가이드의 작업, 예제, 링크를 맞추고 문장은 각 언어에 맞게 다듬으세요. 제품명, 경로, 플래그, 모델 ID, API 필드, 실제 UI 레이블은 그대로 유지하세요. 예를 들어 `axonhubVersion`과 `window.axonhub`는 확장 API의 일부입니다. 영어와 중국어 간체 UI 문구는 함께 수정하세요.
+8개 언어의 가이드에 동일한 작업, 예제, 링크를 제공하세요. 메뉴 이름은 해당 화면에 맞추고 제품명, 명령어, 경로, 모델 ID, `axonhubVersion` 및 `window.axonhub` 같은 API 필드는 원문을 유지하세요. 7개 언어의 인터페이스 문구를 함께 업데이트하세요.
 
 [Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
 

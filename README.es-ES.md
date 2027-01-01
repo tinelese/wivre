@@ -4,7 +4,7 @@
 
 <h1 align="center">Wivre</h1>
 
-<p align="center">Una puerta de enlace de IA que puedes alojar en tu propia infraestructura y compartir con tu equipo.</p>
+<p align="center">Una pasarela de IA que puedes alojar en tu propia infraestructura y compartir con tu equipo.</p>
 
 <p align="center" class="languages">
   <a href="README.md" lang="en">English</a>&nbsp;·
@@ -36,41 +36,43 @@
   <a href="docs/assets/showcase-es-overview-light.png">Ver original en modo claro</a> · <a href="docs/assets/showcase-es-overview-dark.png">Ver original en modo oscuro</a>
 </p>
 
-Accede a las API de OpenAI, Anthropic y Gemini desde una misma puerta de enlace. Configura cada proveedor una sola vez y asigna una clave de proyecto a cada herramienta. Si falla una solicitud, puedes ver qué canales probó Wivre y en qué orden. [Explora el ejemplo](docs/es/gateway.md).
+Accede a las API de OpenAI, Anthropic y Gemini desde una misma pasarela. Configura cada proveedor una sola vez y asigna una clave de proyecto a cada herramienta. Si falla una solicitud, puedes ver qué canales probó Wivre y en qué orden. [Explora el ejemplo](docs/es/gateway.md).
 
-La consola está disponible en inglés y chino simplificado. Las capturas muestran la interfaz en inglés con datos de ejemplo.
+La consola está disponible en español, inglés, chino simplificado, coreano, japonés, ruso y francés. Las capturas muestran datos de ejemplo.
+
+Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Docker y los comandos de instalación del servidor siguen usando Beta 28. Los nuevos controles requieren Beta 29.
 
 ## Dónde ejecutar Wivre
 
 | Plataforma | Primeros pasos |
 |---|---|
-| **Escritorio** | [Windows x64, macOS universal y Linux x64](docs/es/install.md) · Ejecuta Wivre en local o administra una puerta de enlace remota por HTTPS. |
-| **Android** | [Elige un APK](docs/es/install.md) para Android 7.0 o posterior. Ejecuta Wivre en el teléfono o administra una puerta de enlace remota. |
-| **Terminal** | [CLI para Linux, macOS y Windows](docs/es/cli.md) · Inicia el servicio o consulta una puerta de enlace desde un script. |
+| **Escritorio** | [Windows x64, macOS universal y Linux x64](docs/es/install.md) · Ejecuta Wivre en local o administra una pasarela remota por HTTPS. |
+| **Android** | [Elige un APK](docs/es/install.md) para Android 7.0 o posterior. Ejecuta Wivre en el teléfono o administra una pasarela remota. |
+| **Terminal** | [CLI para Linux, macOS y Windows](docs/es/cli.md) · Inicia el servicio o consulta una pasarela desde un script. |
 | **Servidor** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 28** · [Paquetes y SHA-256](https://github.com/tinelese/wivre/releases) · [Cambios](CHANGELOG.md) · [Alcance de las pruebas](WIVRE-STATUS.md)
+**Beta 29** · [Paquetes y SHA-256](https://github.com/tinelese/wivre/releases) · [Cambios](CHANGELOG.md) · [Alcance de las pruebas](WIVRE-STATUS.md)
 
-Para leer el manual sin conexión, descarga `wivre-manual-1.0.0-beta28.zip` de la misma versión, extrae todo el contenido y abre `index.html`.
+Para leer sin conexión, extrae todo el archivo de la versión candidata `wivre-manual-1.0.0-beta29.zip` y abre `index.html`.
 
-> **Antes de instalar.** Esta guía corresponde a `v1.0.0-beta28`. Comprueba las descargas con el archivo `SHA256SUMS` de la misma versión. Los paquetes de escritorio y de la CLI no llevan la firma de producción del editor. La aplicación para macOS no está notarizada por Apple. En Android se usa un certificado de depuración y un perfil independiente para cada beta.
+> **Antes de instalar.** Esta guía corresponde a `v1.0.0-beta29`. Comprueba las descargas con el archivo `SHA256SUMS` de la misma versión. Los paquetes de escritorio y de la CLI no llevan la firma de producción del editor. La aplicación para macOS no está notarizada por Apple. En Android se usa un certificado de depuración y un perfil independiente para cada beta.
 
 > **Antes de actualizar, [haz una copia de seguridad de la aplicación y sus datos](docs/es/operations.md).** Al abrir una base de datos de una versión anterior de Wivre, el programa puede actualizarla. Para una instalación nueva, usa un perfil vacío. Wivre rechaza las bases de datos de AxonHub.
 
-## Inicia la puerta de enlace en local
+## Inicia la pasarela en local
 
-Elige una de las dos opciones. Ambas usan el puerto 8090. Tras el arranque, abre <http://127.0.0.1:8090/> y crea la cuenta del propietario antes de dar acceso a otros usuarios. Las aplicaciones de escritorio y Android usan de forma predeterminada `127.0.0.1:18090` en cada dispositivo.
+Elige una de las tres opciones. Todas usan el puerto 8090. Tras el arranque, abre <http://127.0.0.1:8090/> y crea la cuenta del propietario antes de dar acceso a otros usuarios. Las aplicaciones de escritorio y Android usan de forma predeterminada `127.0.0.1:18090` en cada dispositivo.
 
 ### Docker Compose
 
-Guarda [compose.yaml](deploy/compose.yaml) en un directorio exclusivo para Wivre. Una vez instalados Docker y Compose v2, inicia la puerta de enlace desde ese directorio y comprueba su estado.
+Guarda [compose.yaml](deploy/compose.yaml) en un directorio exclusivo para Wivre. Una vez instalados Docker y Compose v2, inicia la pasarela desde ese directorio y comprueba su estado.
 
 ```sh
 docker compose up -d --wait
 docker compose exec wivre wivre doctor --json
 ```
 
-Hasta que crees la cuenta del propietario, `isInitialized` puede indicar `false` aunque la puerta de enlace funcione correctamente.
+Hasta que crees la cuenta del propietario, `isInitialized` puede indicar `false` aunque la pasarela funcione correctamente.
 
 SQLite guarda los datos en el volumen `wivre_data`. Mantén el mismo nombre de proyecto de Compose y deja que una sola instancia escriba en la base de datos. Usa `docker compose down` para detener el servicio y conservar el volumen.
 
@@ -100,11 +102,11 @@ wivre config validate
 wivre serve
 ```
 
-La próxima vez, ejecuta `wivre serve` en el mismo directorio. Si ya tienes una puerta de enlace, omite la inicialización y asigna a `WIVRE_URL` su URL raíz sin `/v1`. Usa HTTPS para las conexiones remotas.
+La próxima vez, ejecuta `wivre serve` en el mismo directorio. Si ya tienes una pasarela, omite la inicialización y asigna a `WIVRE_URL` su URL raíz sin `/v1`. Usa HTTPS para las conexiones remotas.
 
 ## Conecta un proveedor y crea una clave
 
-Abre **Providers**, añade una cuenta y elige un método de autenticación compatible con el proveedor. Selecciona un modelo disponible para esa cuenta, guarda el canal y actívalo.
+Abre **Proveedores**, añade una cuenta y elige un método de autenticación compatible con el proveedor. Selecciona un modelo disponible para esa cuenta, guarda el canal y actívalo.
 
 <p align="center">
   <picture>
@@ -119,7 +121,7 @@ Abre **Providers**, añade una cuenta y elige un método de autenticación compa
   <a href="docs/assets/showcase-es-channels-light.png">Ver original en modo claro</a> · <a href="docs/assets/showcase-es-channels-dark.png">Ver original en modo oscuro</a>
 </p>
 
-Cambia al proyecto que vas a usar. En **API Keys**, crea una clave de proyecto para cada cliente y entrega a cada uno únicamente su propia clave.
+Cambia al proyecto que vas a usar. En **Claves API**, crea una clave de proyecto para cada cliente y entrega a cada uno únicamente su propia clave.
 
 ## Envía tu primera solicitud
 
@@ -133,9 +135,9 @@ wivre ask --model MODEL_ID
 wivre usage --json
 ```
 
-Abre **Connect a client** en la vista general para copiar la configuración. Si la puerta de enlace se aloja en una subruta, conserva ese prefijo en la URL. [Ejemplos de configuración por cliente](docs/es/clients.md).
+Abre **Conectar un cliente** en la vista general para copiar la configuración. Si la pasarela se aloja en una subruta, conserva ese prefijo en la URL. [Ejemplos de configuración por cliente](docs/es/clients.md).
 
-| Cliente | URL base de la puerta de enlace local |
+| Cliente | URL base de la pasarela local |
 |---|---|
 | Wivre CLI · Claude Code | `http://127.0.0.1:8090` |
 | Codex · OpenAI SDK · Cursor | `http://127.0.0.1:8090/v1` |
@@ -143,12 +145,12 @@ Abre **Connect a client** en la vista general para copiar la configuración. Si 
 
 ## Sigue una solicitud y comprueba el consumo
 
-En **Requests**, abre una solicitud para ver qué canales probó Wivre, cuánto duró cada intento y qué respuesta se guardó, si la hay. En **Gateway usage**, selecciona el mismo proyecto y periodo para comparar las solicitudes con los registros de consumo.
+En **Solicitudes**, abre una solicitud para ver qué canales probó Wivre, cuánto duró cada intento y qué respuesta se guardó, si la hay. En **Uso de la pasarela**, selecciona el mismo proyecto y periodo para comparar las solicitudes con los registros de consumo.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-es-usage-dark.png">
-    <img src="docs/assets/showcase-es-usage-light.png" alt="Consumo de la puerta de enlace para tres solicitudes, dos respuestas correctas y dos registros que suman 120 tokens." width="100%">
+    <img src="docs/assets/showcase-es-usage-light.png" alt="Consumo de la pasarela para tres solicitudes, dos respuestas correctas y dos registros que suman 120 tokens." width="100%">
   </picture>
 </p>
 
@@ -163,7 +165,7 @@ En **Requests**, abre una solicitud para ver qué canales probó Wivre, cuánto 
 
 | Tarea | Recursos |
 |---|---|
-| Administrar la puerta de enlace | [Enrutamiento y precios](docs/es/gateway.md) · [Almacenamiento](STORAGE.md) · [Recuperación](RECOVERY.md) |
+| Administrar la pasarela | [Enrutamiento y precios](docs/es/gateway.md) · [Almacenamiento](STORAGE.md) · [Recuperación](RECOVERY.md) |
 | Ampliar las funciones de un proveedor | [Primer paquete](docs/es/extensions.md) · [Cuotas del proveedor](docs/es/quota.md) · [Hooks y páginas](docs/es/sdk.md) · [Firma y publicación](docs/es/publishing.md) |
 | Conectar un cliente | [Rutas de la API](docs/es/reference.md) · [Guías detalladas en inglés](docs/en/advanced.md) |
 | Contribuir | [Guía del código fuente](docs/es/development.md) · [Compilación](BUILDING.md) · [Android](android/README.md) · [Informar de un problema](https://github.com/tinelese/wivre/issues/new/choose) · [Comunicar un problema de seguridad en privado](SECURITY.md) |

@@ -1,12 +1,14 @@
-**[Wivre](../../README.es-ES.md)**  /  [v1.0.0-beta28](https://github.com/tinelese/wivre/releases)
+**[Wivre](../../README.es-ES.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · **Español** · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Guía de Wivre
 
+Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Docker y los comandos de instalación del servidor siguen usando Beta 28. Los nuevos controles requieren Beta 29.
+
 Wivre conecta tus herramientas de IA con los proveedores que elijas. Configura cada proveedor una vez, crea una clave por cliente y sigue el recorrido de cada solicitud hasta conocer su duración y el coste registrado.
 
-## Elige dónde ejecutar la puerta de enlace
+## Elige dónde ejecutar la pasarela
 
 | Objetivo | Guía |
 |---|---|
@@ -18,11 +20,11 @@ Wivre conecta tus herramientas de IA con los proveedores que elijas. Configura c
 
 ## Envía tu primera solicitud
 
-1. En **Providers**, añade un proveedor y selecciona un método de autenticación compatible. Elige un modelo disponible para tu cuenta, guarda el canal y actívalo. La prueba puede generar cargos.
+1. En **Proveedores**, añade un proveedor y selecciona un método de autenticación compatible. Elige un modelo disponible para tu cuenta, guarda el canal y actívalo. La prueba puede generar cargos.
 
-2. Cambia al proyecto que vas a usar y crea una clave en **API Keys**. Guarda la credencial del proveedor solo en el canal. Abre **Connect a client** en la vista general y copia la dirección.
+2. Cambia al proyecto que vas a usar y crea una clave en **Claves API**. Guarda la credencial del proveedor solo en el canal. Abre **Conectar un cliente** en la vista general y copia la dirección.
 
-3. Envía un mensaje breve desde el cliente. Comprueba el canal, la respuesta y los tiempos en **Requests**. Consulta los tokens y el coste en **Gateway usage**.
+3. Envía un mensaje breve desde el cliente. Comprueba el canal, la respuesta y los tiempos en **Solicitudes**. Consulta los tokens y el coste en **Uso de la pasarela**.
 
 ## Guías por tarea
 
@@ -32,7 +34,7 @@ Wivre conecta tus herramientas de IA con los proveedores que elijas. Configura c
 
 [Crear una extensión](extensions.md) · [Hooks, páginas y permisos](sdk.md) · [Consultar el saldo del proveedor](quota.md) · [Firmar y distribuir extensiones](publishing.md) · [Contribuir a Wivre](development.md)
 
-La interfaz está disponible en inglés y chino simplificado. Esta guía conserva las etiquetas en inglés y los nombres exactos de comandos, protocolos y campos.
+La consola está disponible en español, inglés, chino simplificado, coreano, japonés, ruso y francés. Las capturas muestran datos de ejemplo.
 
 ---
 

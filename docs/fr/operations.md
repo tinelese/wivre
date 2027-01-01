@@ -18,7 +18,7 @@ Sur **ordinateur**, quittez aussi l’application depuis la zone de notification
 
 **Android** · Conservez l’ancienne application et ses données. Chaque bêta de débogage utilise un profil distinct. Enregistrez la copie hors de l’application et testez sa restauration avant tout effacement ou désinstallation. Si le sélecteur ne s’ouvre pas, conservez les originaux et utilisez une sauvegarde externe vérifiée. En mode distant, sauvegardez le serveur.
 
-**Backup & restore** exporte les catégories choisies et peut inclure des identifiants. Les installations d’extensions, le KV et le secret JWT de l’instance en sont exclus. Sauvegardez séparément la base complète, les objets externes et vos clés de signature. Chiffrez et vérifiez chaque copie.
+**Sauvegarde et restauration** exporte les catégories choisies et peut inclure des identifiants. Les installations d’extensions, le KV et le secret JWT de l’instance en sont exclus. Sauvegardez séparément la base complète, les objets externes et vos clés de signature. Chiffrez et vérifiez chaque copie.
 
 ## Tester la restauration
 
@@ -30,7 +30,7 @@ Sur **ordinateur**, quittez aussi l’application depuis la zone de notification
 
 ## Stockage et dépannage
 
-**Storage & cleanup** · Commencez par Balanced. La collecte, la rétention et la compression se règlent séparément. Le changement de compression concerne les nouvelles écritures. Vérifiez l’estimation avant le nettoyage. Les pages réutilisables de SQLite comptent déjà dans le fichier, dont la taille peut rester inchangée.
+**Stockage et nettoyage** · Commencez par Balanced. La collecte, la rétention et la compression se règlent séparément. Le changement de compression concerne les nouvelles écritures. Vérifiez l’estimation avant le nettoyage. Les pages réutilisables de SQLite comptent déjà dans le fichier, dont la taille peut rester inchangée.
 
 **Erreur `30000`** · Retrouvez la requête à partir de l’identifiant de trace et de l’heure. Vérifiez la tentative en échec, le format d’API, le modèle et les champs avant de réessayer. Le code seul ne suffit pas à déterminer la cause. Déposez dans [Issues](https://github.com/tinelese/wivre/issues/new/choose) des étapes de reproduction expurgées, la version et la plateforme. Signalez les problèmes de sécurité [en privé](../../SECURITY.md).
 
