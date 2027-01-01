@@ -110,6 +110,7 @@ export async function verifyMarketSources({ page, visit, dest }) {
   }
   await save(400);
   await expect(dialog.getByRole('alert')).toBeVisible();
+  await expect(page.locator('[data-sonner-toast][data-type=error]')).toHaveCount(0);
   await expect(dialog.getByTestId('source-id')).toHaveValue('studio');
   assert.ok(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
   await page.screenshot({path:join(dest,'plugin-custom-market.png'), animations:'disabled'});

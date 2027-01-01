@@ -95,7 +95,7 @@ export function describeChannelTools(
     if (row && (row.id !== channel.id || row.updatedAt !== channel.updatedAt)) {
       return { ...info, state: 'unknown', source: 'none', reason: 'configChanged' };
     }
-    const observation = row?.tools[tool];
+    const observation = row?.tools?.[tool];
     if (observation?.source === 'probe' && observation.format === 'openai/' + tool && observation.modelID &&
       Number.isFinite(Date.parse(observation.observedAt)) && ['confirmed', 'failed'].includes(observation.state)) {
       return { ...info, ...observation };

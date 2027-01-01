@@ -1449,7 +1449,8 @@
   "probe.filled": "Filled in the concurrency field. Save to apply.",
   "probe.price": "Get provider prices",
   "probe.priceHint": "Fetch the current model catalog and fill in missing USD rates for matching model IDs. Review the draft before saving.",
-  "probe.priceCurrency": "The provider quotes USD. Check the exchange rate before setting prices in another currency.",
+  "probe.priceCurrency": "Enter the value of 1 USD in your system currency. Only missing prices for exact model IDs will be added to the draft.",
   "probe.priceNone": "No complete new input and output prices were found. Existing rates are unchanged.",
-  "probe.priceSuccess": "Added {{count}} model prices to the draft. Review and save."
+  "probe.priceSuccess": "Model prices added to the draft ({{count}}). Review and save.",
+  "probe.currencyUnknown": "The system currency is unavailable. Prices cannot be converted."
 }

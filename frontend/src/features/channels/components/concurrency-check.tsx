@@ -23,6 +23,7 @@ export function ConcurrencyCheck({ channel, fill }: Props) {
   const [filled, setFilled] = useState(false);
   const probe = useMutation({
     retry: false,
+    onError: () => { /* Show the inline error once, next to the control. */ },
     mutationFn: () => runChannelProbe(channel, 'concurrency', model, slot),
   });
   if (!enabled.length || !model || channel.status !== 'enabled' || channel.settings?.realtime?.enabled) return null;

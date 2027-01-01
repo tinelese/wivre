@@ -2,19 +2,25 @@ import { useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { validQuoteRate } from '../data/provider-prices';
 import { type PriceLink, useAutomaticPrices } from '../data/automatic-prices';
 
 export function AutomaticPriceList({ channel, overrides, currency, onQuote, checking, onCustomize }: {
   channel: string;
   overrides: Set<string>;
   currency?: string;
-  onQuote: (models: string[]) => void;
+  onQuote: (models: string[], exchange: string) => void;
   checking: boolean;
   onCustomize: (link: PriceLink) => void;
 }) {
   const { t, i18n } = useTranslation();
   const references = useAutomaticPrices(channel);
   const [query, setQuery] = useState('');
+  const [rate, setRate] = useState({ currency, value: '' });
+  const needsConversion = Boolean(currency && currency !== 'USD');
+  const normalizeRate = (raw: string) => ['fr', 'es', 'ru'].includes(i18n.language) ? raw.replace(',', '.') : raw;
+  const exchange = currency === 'USD' ? '1' : rate.currency === currency ? normalizeRate(rate.value) : '';
+  const canQuote = !checking && !!currency && validQuoteRate(exchange);
   if (references.isPending) return <p role='status'>{t('common.loading')}</p>;
   if (references.isError) return <div role='alert'>
     {t('price.auto.failed')} <Button type='button' variant='outline' onClick={() => void references.refetch()}>{t('common.buttons.retry')}</Button>
@@ -32,11 +38,21 @@ export function AutomaticPriceList({ channel, overrides, currency, onQuote, chec
       <p className='mt-1 mb-3 text-sm text-muted-foreground'>{t('price.auto.help')}</p>
       <div className='mb-3 flex flex-wrap items-center gap-2 rounded-xl border p-3'>
         <p className='text-muted-foreground min-w-0 flex-1 basis-60 text-xs'>
-          {t(currency === 'USD' ? 'probe.priceHint' : 'probe.priceCurrency')}
+          {t(!currency ? 'probe.currencyUnknown' : currency === 'USD' ? 'probe.priceHint' : 'probe.priceCurrency')}
         </p>
+        {needsConversion && (
+          <label className='inline-flex min-w-0 items-center gap-2 text-sm'>
+            <span>1 USD =</span>
+            <Input type='text' inputMode='decimal' autoComplete='off' maxLength={32} disabled={checking}
+              className='w-28' aria-label={t('price.apply.exchangeRate')} data-testid='quote-exchange-rate'
+              value={rate.currency === currency ? rate.value : ''}
+              onChange={event => setRate({ currency, value: event.target.value.trim() })} />
+            <span>{currency}</span>
+          </label>
+        )}
         <Button type='button' variant='outline' data-testid='probe-price'
-          disabled={checking || currency !== 'USD' || !visible.some(link => !overrides.has(link.modelID))}
-          onClick={() => onQuote(visible.map(link => link.modelID))}>
+          disabled={!canQuote || !visible.some(link => !overrides.has(link.modelID))}
+          onClick={() => onQuote(visible.map(link => link.modelID), exchange)}>
           {t(checking ? 'sources.checking' : 'probe.price')}
         </Button>
       </div>
@@ -79,8 +95,8 @@ export function AutomaticPriceList({ channel, overrides, currency, onQuote, chec
                   </p>}
                 </div>
               )}
-              {!custom && currency === 'USD' && <Button type='button' variant='ghost' size='sm' className='min-h-10'
-                disabled={checking} aria-label={t('probe.price') + ' · ' + link.modelID} onClick={() => onQuote([link.modelID])}>
+              {!custom && currency && <Button type='button' variant='ghost' size='sm' className='min-h-10'
+                disabled={!canQuote} aria-label={t('probe.price') + ' · ' + link.modelID} onClick={() => onQuote([link.modelID], exchange)}>
                 {t('probe.price')}
               </Button>}
               {!custom && <Button type='button' variant='outline' size='sm' className='min-h-10'
