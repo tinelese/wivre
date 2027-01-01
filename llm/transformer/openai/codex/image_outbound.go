@@ -94,7 +94,7 @@ func (t *imageOutbound) TransformRequest(ctx context.Context, req *llm.Request) 
 	if req.RawRequest != nil {
 		raw = req.RawRequest.Headers
 	}
-	hreq.Headers.Set("Originator", AxonHubOriginator)
+	hreq.Headers.Set("Originator", WivreOriginator)
 	for _, header := range append([]string{"Originator", "User-Agent"}, PassthroughHeaders...) {
 		if value := raw.Get(header); value != "" {
 			hreq.Headers.Set(header, value)

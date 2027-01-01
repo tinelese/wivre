@@ -18,13 +18,13 @@ import (
 )
 
 const (
-	// MaxPluginIDLength is the manifest id limit and the plugins.plugin_id column width.
-	MaxPluginIDLength = 64
-	// MaxPluginNameLength, MaxPluginVersionLength, and MaxPluginDescriptionLength
+	// PluginIDLengthLimit is the manifest id limit and the plugins.plugin_id column width.
+	PluginIDLengthLimit = 64
+	// PluginNameLengthLimit, PluginVersionLengthLimit, and PluginDescriptionLengthLimit
 	// match the plugins table string columns. They are not indexed.
-	MaxPluginNameLength        = 1024
-	MaxPluginVersionLength     = 128
-	MaxPluginDescriptionLength = 4096
+	PluginNameLengthLimit        = 1024
+	PluginVersionLengthLimit     = 128
+	PluginDescriptionLengthLimit = 4096
 
 	ConfigTypeString   = "string"
 	ConfigTypeInteger  = "integer"
@@ -33,10 +33,10 @@ const (
 	ConfigTypeArray    = "array"
 	ConfigFormatSecret = "secret"
 
-	// MaxPluginNetworkRules is the manifest.network limit.
-	MaxPluginNetworkRules = 32
-	// MaxPluginNetworkRegex is the maximum regex source length.
-	MaxPluginNetworkRegex = 256
+	// PluginNetworkRulesLimit is the manifest.network limit.
+	PluginNetworkRulesLimit = 32
+	// PluginNetworkRegexLimit is the maximum regex source length.
+	PluginNetworkRegexLimit = 256
 )
 
 var (
@@ -287,26 +287,26 @@ func (m *PluginManifest) Validate() error {
 	if m.ID == "" {
 		return errors.New("id is required")
 	}
-	if len(m.ID) > MaxPluginIDLength || !pluginIDPattern.MatchString(m.ID) {
-		return fmt.Errorf("id %q must match %s and be at most %d characters", m.ID, pluginIDPattern.String(), MaxPluginIDLength)
+	if len(m.ID) > PluginIDLengthLimit || !pluginIDPattern.MatchString(m.ID) {
+		return fmt.Errorf("id %q must match %s and be at most %d characters", m.ID, pluginIDPattern.String(), PluginIDLengthLimit)
 	}
 	if m.Name == "" {
 		return errors.New("name is required")
 	}
-	if len(m.Name) > MaxPluginNameLength {
-		return fmt.Errorf("name must be at most %d characters", MaxPluginNameLength)
+	if len(m.Name) > PluginNameLengthLimit {
+		return fmt.Errorf("name must be at most %d characters", PluginNameLengthLimit)
 	}
 	if m.Version == "" {
 		return errors.New("version is required")
 	}
-	if len(m.Version) > MaxPluginVersionLength {
-		return fmt.Errorf("version must be at most %d characters", MaxPluginVersionLength)
+	if len(m.Version) > PluginVersionLengthLimit {
+		return fmt.Errorf("version must be at most %d characters", PluginVersionLengthLimit)
 	}
 	if _, err := semver.NewVersion(m.Version); err != nil {
 		return fmt.Errorf("version %q is not valid semver: %w", m.Version, err)
 	}
-	if len(m.Description) > MaxPluginDescriptionLength {
-		return fmt.Errorf("description must be at most %d characters", MaxPluginDescriptionLength)
+	if len(m.Description) > PluginDescriptionLengthLimit {
+		return fmt.Errorf("description must be at most %d characters", PluginDescriptionLengthLimit)
 	}
 	if strings.TrimSpace(m.WivreVersion) == "" {
 		return errors.New("wivreVersion is required")
@@ -364,8 +364,8 @@ func (m *PluginManifest) validateNetwork() error {
 	if m == nil || len(m.Network) == 0 {
 		return nil
 	}
-	if len(m.Network) > MaxPluginNetworkRules {
-		return fmt.Errorf("network must have at most %d rules", MaxPluginNetworkRules)
+	if len(m.Network) > PluginNetworkRulesLimit {
+		return fmt.Errorf("network must have at most %d rules", PluginNetworkRulesLimit)
 	}
 	seen := make(map[string]struct{}, len(m.Network))
 	for i, rule := range m.Network {
@@ -404,8 +404,8 @@ func validateExactNetworkURL(raw string) error {
 }
 
 func validateNetworkRegex(source string) error {
-	if len(source) > MaxPluginNetworkRegex {
-		return fmt.Errorf("regex must be at most %d characters", MaxPluginNetworkRegex)
+	if len(source) > PluginNetworkRegexLimit {
+		return fmt.Errorf("regex must be at most %d characters", PluginNetworkRegexLimit)
 	}
 	if !strings.HasPrefix(source, "^") || !strings.HasSuffix(source, "$") {
 		return errors.New("regex must start with ^ and end with $")

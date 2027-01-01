@@ -214,14 +214,14 @@ func TestRequestBodyPayloadReplayInputDelta(t *testing.T) {
 }
 
 func TestRequestBodyPayloadReplayFile(t *testing.T) {
-	path := os.Getenv("AXONHUB_TEST_PAYLOAD_REPLAY_FILE")
+	path := os.Getenv("WIVRE_TEST_PAYLOAD_REPLAY_FILE")
 	if path == "" {
-		t.Skip("AXONHUB_TEST_PAYLOAD_REPLAY_FILE is not configured")
+		t.Skip("WIVRE_TEST_PAYLOAD_REPLAY_FILE is not configured")
 	}
 	file, err := os.Open(path)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = file.Close() })
-	runPayloadReplay(t, file, "explicit_jsonl", os.Getenv("AXONHUB_TEST_PAYLOAD_PG_DSN"))
+	runPayloadReplay(t, file, "explicit_jsonl", os.Getenv("WIVRE_TEST_PAYLOAD_PG_DSN"))
 }
 
 func runPayloadReplay(t *testing.T, input io.Reader, source, pgDSN string) payloadReplayMetrics {
@@ -385,13 +385,13 @@ func newPayloadReplayDatabase(t *testing.T, pgDSN string) (*ent.Client, *sql.DB,
 	endpoint, err := url.Parse(pgDSN)
 	require.True(t, err == nil, "invalid test PostgreSQL DSN")
 	require.Contains(t, []string{"127.0.0.1", "localhost", "::1"}, endpoint.Hostname())
-	require.Equal(t, "/axonhub_payload_test", endpoint.Path, "restricted to the dedicated local test database")
+	require.Equal(t, "/wivre_payload_test", endpoint.Path, "restricted to the dedicated local test database")
 	bootstrap, err := sql.Open("pgx", pgDSN)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = bootstrap.Close() })
 	var database string
 	require.NoError(t, bootstrap.QueryRowContext(t.Context(), "SELECT current_database()").Scan(&database))
-	require.Equal(t, "axonhub_payload_test", database)
+	require.Equal(t, "wivre_payload_test", database)
 	schemaName := fmt.Sprintf("payload_replay_%d", time.Now().UnixNano())
 	_, err = bootstrap.ExecContext(t.Context(), `CREATE SCHEMA "`+schemaName+`"`)
 	require.NoError(t, err)

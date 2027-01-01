@@ -171,7 +171,7 @@ func TestPackedIndexRewritesPrefixBeforeCompression(t *testing.T) {
 			}
 			require.Contains(t, string(body), `src="`+prefix+`/assets/app-Ab12cd_9.js"`)
 			if prefix != "" {
-				require.Contains(t, string(body), `name="axonhub-base-path" content="/hub"`)
+				require.Contains(t, string(body), `name="wivre-base-path" content="/hub"`)
 			}
 		}
 	}

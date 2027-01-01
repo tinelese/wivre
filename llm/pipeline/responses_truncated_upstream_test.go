@@ -22,7 +22,7 @@ import (
 // streams a full Responses event sequence (response.created ... response.completed)
 // and then the chunked response body is truncated (connection closed mid-chunk,
 // no terminating 0\r\n\r\n). This is the exact "unexpected EOF" shape observed
-// with pi behind axonhub.
+// with pi behind wivre.
 //
 // Expected client-visible behavior: once response.completed is delivered, the
 // stream ends cleanly without a conflicting response.failed or bare error event.

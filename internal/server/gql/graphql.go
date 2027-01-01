@@ -114,7 +114,7 @@ type GraphqlHandler struct {
 //
 // Restores that approach this cap may take longer than the default 30s
 // server.request_timeout, which /admin and therefore this endpoint run under;
-// raise AXONHUB_SERVER_REQUEST_TIMEOUT (or the config file value) before
+// raise WIVRE_SERVER_REQUEST_TIMEOUT (or the config file value) before
 // uploading one.
 const maxBackupUploadSize = 128 << 20 // 128 MiB
 

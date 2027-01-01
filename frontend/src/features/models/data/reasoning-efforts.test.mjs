@@ -29,7 +29,7 @@ function catalogOptions(modelID) {
   return match.reasoning_options;
 }
 
-test('reasoning efforts use the unified AxonHub vocabulary', () => {
+test('reasoning efforts use the unified Wivre vocabulary', () => {
   assert.deepEqual([...REASONING_EFFORTS], ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'ultra']);
 });
 
@@ -61,7 +61,7 @@ test('catalog entries without a level enumeration stay unknown', () => {
   assert.equal(deriveReasoningEfforts(undefined), undefined);
   assert.equal(deriveReasoningEfforts([]), undefined);
 
-  // An effort option whose values AxonHub does not know carries no usable metadata.
+  // An effort option whose values Wivre does not know carries no usable metadata.
   assert.equal(deriveReasoningEfforts([{ type: 'effort', values: ['bogus'] }]), undefined);
   assert.equal(deriveReasoningEfforts([{ type: 'effort', values: [] }]), undefined);
 });

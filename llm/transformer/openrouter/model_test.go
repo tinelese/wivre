@@ -98,7 +98,7 @@ func TestResponse_ToOpenAIResponse(t *testing.T) {
 									Type: "function",
 									Function: llm.FunctionCall{
 										Name:      "Read",
-										Arguments: "{\"file_path\": \"/axonhub/internal/server/middleware/trace_test.go\"}",
+										Arguments: "{\"file_path\": \"/wivre/internal/server/middleware/trace_test.go\"}",
 									},
 								},
 							},
@@ -136,7 +136,7 @@ func TestResponse_ToOpenAIResponse(t *testing.T) {
 									Type: "function",
 									Function: llm.FunctionCall{
 										Name:      "Read",
-										Arguments: "{\"file_path\": \"/axonhub/internal/llm/transformer/openrouter/outbound.go\"}",
+										Arguments: "{\"file_path\": \"/wivre/internal/llm/transformer/openrouter/outbound.go\"}",
 									},
 								},
 							},

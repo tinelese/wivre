@@ -148,7 +148,7 @@ func GetResponseHeaders(stream streams.Stream[*StreamEvent]) http.Header {
 }
 
 // MergeForwardResponseHeaders copies the small, explicit set of upstream
-// headers that are safe and meaningful at AxonHub's client boundary.
+// headers that are safe and meaningful at Wivre's client boundary.
 func MergeForwardResponseHeaders(dst, src http.Header) http.Header {
 	forward := hasOnlyTrueHeaderValues(src, ReasoningIncludedHeader)
 	if dst != nil {

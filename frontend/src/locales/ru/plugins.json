@@ -8,7 +8,7 @@
   "plugins.examples.wivre.quota.name": "Обзор квот",
   "plugins.examples.wivre.quota.description": "Просмотр сообщений о доступности поставщика и времени сброса без извлечения ключей API.",
   "plugins.upload.title": "Загрузить пакет",
-  "plugins.upload.description": "Выберите пакет .wivplug или файл старого формата .axplugin. Сначала расшифруйте закрытый пакет с помощью wivre-plugin.",
+  "plugins.upload.description": "Выберите пакет .wivplug. Сначала расшифруйте закрытый пакет с помощью wivre-plugin.",
   "plugins.upload.button": "Загрузить",
   "plugins.upload.uploading": "Загрузка…",
   "plugins.upload.success": "Пакет плагинов сохранен",

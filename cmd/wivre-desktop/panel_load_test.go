@@ -48,7 +48,7 @@ func TestMapPanelSnapshot(t *testing.T) {
 		Requests: []panelRequest{
 			{
 				ID:               "key",
-				ProjectID:        "gid://axonhub/Project/4",
+				ProjectID:        "gid://wivre/Project/4",
 				Caller:           "desktop",
 				Channel:          "newest",
 				ModelID:          "gpt-4.1",
@@ -196,7 +196,7 @@ func TestPanelTodayFollowsServerTimezone(t *testing.T) {
 func TestLoadPanelReadsProjectGraphQL(t *testing.T) {
 	const (
 		token     = "desktop-token"
-		projectID = "gid://axonhub/Project/7"
+		projectID = "gid://wivre/Project/7"
 	)
 	now := time.Date(2026, 11, 10, 20, 0, 0, 0, time.UTC)
 	server, calls := servePanel(t, panelHTTPBody("Asia/Shanghai"), `{"data":{"requests":{"totalCount":4}}}`)
@@ -215,8 +215,8 @@ func TestLoadPanelReadsProjectGraphQL(t *testing.T) {
 		Failures:      4,
 		DesktopKey:    panelDesktopKey,
 		Requests: []panelRequest{{
-			ID:               "gid://axonhub/Request/1",
-			ProjectID:        "gid://axonhub/Project/9",
+			ID:               "gid://wivre/Request/1",
+			ProjectID:        "gid://wivre/Project/9",
 			Caller:           "key",
 			Channel:          "openai",
 			ModelID:          "m",
@@ -242,7 +242,7 @@ func TestLoadPanelReadsProjectGraphQL(t *testing.T) {
 func TestShellLoadPanelUsesStoredSession(t *testing.T) {
 	const (
 		token     = "stored-token"
-		projectID = "gid://axonhub/Project/3"
+		projectID = "gid://wivre/Project/3"
 	)
 	server, calls := servePanel(t, panelHTTPBody("UTC"), `{"data":{"requests":{"totalCount":1}}}`)
 	shell := newShell(server.URL+"/", desktopSession{Token: token, ProjectID: projectID})
@@ -274,7 +274,7 @@ func TestShellLoadPanelUsesStoredSession(t *testing.T) {
 func TestLoadPanelUnknownTimezoneUsesUTC(t *testing.T) {
 	now := time.Date(2026, 11, 10, 20, 0, 0, 0, time.UTC)
 	server, calls := servePanel(t, panelHTTPBody("Not/AZone"), `{"data":{"requests":{}}}`)
-	_, err := loadPanelSnapshot(t.Context(), server.URL, desktopSession{Token: "desktop-token", ProjectID: "gid://axonhub/Project/7"}, server.Client(), now)
+	_, err := loadPanelSnapshot(t.Context(), server.URL, desktopSession{Token: "desktop-token", ProjectID: "gid://wivre/Project/7"}, server.Client(), now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestLoadPanelUnknownTimezoneUsesUTC(t *testing.T) {
 
 func TestLoadPanelReportsGraphQLAndHTTPErrors(t *testing.T) {
 	const token = "desktop-token"
-	session := desktopSession{Token: token, ProjectID: "gid://axonhub/Project/7"}
+	session := desktopSession{Token: token, ProjectID: "gid://wivre/Project/7"}
 
 	errorServer, errorCalls := servePanel(t, `{"errors":[{"message":"nope"}]}`, `{"data":{"requests":{"totalCount":1}}}`)
 	if _, err := loadPanelSnapshot(t.Context(), errorServer.URL, session, errorServer.Client(), time.Now()); err == nil || !strings.Contains(err.Error(), "nope") {
@@ -323,7 +323,7 @@ func utcMidnight(at time.Time) time.Time {
 
 func TestLoadPanelAbsentFailureCountStaysZero(t *testing.T) {
 	server, _ := servePanel(t, `{"data":{"dashboardOverview":{"requestStats":{}},"tokenStats":{},"systemGeneralSettings":{"timezone":"UTC"},"requests":{"edges":[]}}}`, `{"data":{"requests":{}}}`)
-	got, err := loadPanelSnapshot(t.Context(), server.URL, desktopSession{Token: "desktop-token", ProjectID: "gid://axonhub/Project/7"}, server.Client(), time.Now())
+	got, err := loadPanelSnapshot(t.Context(), server.URL, desktopSession{Token: "desktop-token", ProjectID: "gid://wivre/Project/7"}, server.Client(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -550,7 +550,7 @@ func desktopKeyHTTPBody() string {
 	      "edges": [
 	        {
 	          "node": {
-	            "id": "gid://axonhub/APIKey/1",
+	            "id": "gid://wivre/APIKey/1",
 	            "name": "Wivre Desktop",
 	            "status": "enabled",
 	            "key": "` + panelDesktopKey + `"
@@ -579,8 +579,8 @@ func panelHTTPBody(timezone string) string {
 	      "edges": [
 	        {
 	          "node": {
-	            "id": "gid://axonhub/Request/1",
-	            "projectID": "gid://axonhub/Project/9",
+	            "id": "gid://wivre/Request/1",
+	            "projectID": "gid://wivre/Project/9",
 	            "modelID": "m",
 	            "status": "completed",
 	            "userAgent": "ua",
@@ -611,7 +611,7 @@ const panelSnapshotFixture = `{
       {
         "node": {
 	          "id": "key",
-	          "projectID": "gid://axonhub/Project/4",
+	          "projectID": "gid://wivre/Project/4",
 	          "modelID": "gpt-4.1",
           "status": "completed",
           "userAgent": "curl/8.0",

@@ -37,7 +37,7 @@ func TestCDCUpgrade(t *testing.T) {
 	u, err := url.Parse(os.Getenv("CDC_BENCH_PG_DSN"))
 	require.NoError(t, err)
 	require.Equal(t, "127.0.0.1", u.Hostname())
-	require.Equal(t, "/axonhub_payload_test", u.Path)
+	require.Equal(t, "/wivre_payload_test", u.Path)
 	schema := os.Getenv("CDC_SCHEMA")
 	require.Regexp(t, `^cdc_upgrade_[0-9]+$`, schema)
 	q := u.Query()

@@ -138,11 +138,11 @@ func TestMarshalStreamEventForStorageLoneSurrogate(t *testing.T) {
 }
 
 // TestSanitizeJSONForStoragePostgresJSONB 是可选的本地验收：显式配置
-// AXONHUB_TEST_PAYLOAD_PG_DSN 时才连接本机测试库，默认跳过。
+// WIVRE_TEST_PAYLOAD_PG_DSN 时才连接本机测试库，默认跳过。
 func TestSanitizeJSONForStoragePostgresJSONB(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PAYLOAD_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PAYLOAD_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PAYLOAD_PG_DSN is not configured")
+		t.Skip("WIVRE_TEST_PAYLOAD_PG_DSN is not configured")
 	}
 
 	endpoint, err := url.Parse(dsn)

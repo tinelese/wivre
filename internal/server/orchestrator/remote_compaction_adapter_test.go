@@ -144,7 +144,7 @@ func TestShouldAdaptRemoteCompactionReference(t *testing.T) {
 	automatic := newCandidate(channel.TypeCodex, objects.RemoteCompactionPolicyAuto)
 	nonCodex := newCandidate(channel.TypeOpenaiResponses, objects.RemoteCompactionPolicyNative)
 	localRef := &remoteCompactionReference{
-		ID:               "cmp_axonhub_local",
+		ID:               "cmp_wivre_local",
 		EncryptedContent: localCompactionReferencePrefix + "opaque",
 	}
 	remoteRef := &remoteCompactionReference{ID: "cmp_remote", EncryptedContent: "gAAAA-opaque"}
@@ -262,7 +262,7 @@ func TestCompactionResponseAndSummaryExtraction(t *testing.T) {
 
 func TestStoredRemoteCompactionHeaderLookupIsCaseInsensitive(t *testing.T) {
 	headers := []byte(`{
-		"x-axonhub-remote-compaction-cache":["cache-key"],
+		"x-wivre-remote-compaction-cache":["cache-key"],
 		"thread-id":["thread-1"]
 	}`)
 

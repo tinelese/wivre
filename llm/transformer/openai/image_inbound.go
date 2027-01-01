@@ -36,7 +36,7 @@ var (
 )
 
 func initMaxImageFileSize() int {
-	if v := os.Getenv("AXONHUB_MAX_IMAGE_FILE_SIZE"); v != "" {
+	if v := os.Getenv("WIVRE_MAX_IMAGE_FILE_SIZE"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n > 0 {
 			return n
 		}

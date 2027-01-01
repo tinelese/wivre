@@ -34,7 +34,7 @@ func (r *Resolver) resolveTemplate(ctx context.Context, id *objects.GUID, name *
 }
 
 // guidID validates that the GUID, when present, carries the expected ent type
-// and extracts its numeric id. UnmarshalGQL accepts any gid://axonhub/<type>/<id>,
+// and extracts its numeric id. UnmarshalGQL accepts any gid://wivre/<type>/<id>,
 // so resolvers must reject GUIDs of the wrong type before any DB lookup. A nil
 // GUID passes through as a nil id so callers can feed the result straight into
 // the exactly-one-of validation in the biz GetForRead helpers.

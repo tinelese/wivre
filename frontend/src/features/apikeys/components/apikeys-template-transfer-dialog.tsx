@@ -32,7 +32,7 @@ const TEMPLATE_EXPORT_TYPE = 'wivre-api-key-profile-template';
 
 const templateExportSchema = z.object({
   version: z.literal(1),
-  type: z.enum([TEMPLATE_EXPORT_TYPE, 'axonhub-api-key-profile-template']),
+  type: z.enum([TEMPLATE_EXPORT_TYPE, 'wivre-api-key-profile-template']),
   exportedAt: z.string().optional(),
   sourceProjectID: z.string().optional().nullable(),
   template: z.object({

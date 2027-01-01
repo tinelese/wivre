@@ -28,7 +28,7 @@ import (
 func TestClaudeCodeWebSearchLive(t *testing.T) {
 	base := os.Getenv("AXON_SEARCH_LIVE_URL")
 	if base == "" {
-		t.Skip("live Claude Code / AxonHub test is opt-in")
+		t.Skip("live Claude Code / Wivre test is opt-in")
 	}
 	model := os.Getenv("AXON_SEARCH_LIVE_MODEL")
 	require.NotEmpty(t, model, "AXON_SEARCH_LIVE_MODEL must select a search-capable model")

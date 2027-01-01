@@ -324,7 +324,7 @@ func applyBodySet(
 ) ([]byte, error) {
 	renderedValue := renderOverrideValue(ctx, op.Value, renderCtx)
 
-	if renderedValue == "__AXONHUB_CLEAR__" {
+	if renderedValue == "__WIVRE_CLEAR__" {
 		return sjson.DeleteBytes(body, op.Path)
 	}
 
@@ -828,8 +828,8 @@ func applyOverrideOperationToHeaders(
 	switch op.Op {
 	case objects.OverrideOpSet:
 		renderedValue := renderTemplate(ctx, op.Value, renderCtx)
-		// For backward compatibility, we still support "__AXONHUB_CLEAR__" to clear the header.
-		if renderedValue == "__AXONHUB_CLEAR__" {
+		// For backward compatibility, we still support "__WIVRE_CLEAR__" to clear the header.
+		if renderedValue == "__WIVRE_CLEAR__" {
 			headers.Del(op.Path)
 			return
 		}

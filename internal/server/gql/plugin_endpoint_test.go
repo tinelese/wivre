@@ -72,7 +72,7 @@ func TestPluginGraphql(t *testing.T) {
 	require.Equal(t, "seeded channel", node["name"])
 	require.Nil(t, node["credentials"])
 
-	deleteQuery := fmt.Sprintf(`mutation { deleteChannel(id: "gid://axonhub/Channel/%d") }`, fx.channelID)
+	deleteQuery := fmt.Sprintf(`mutation { deleteChannel(id: "gid://wivre/Channel/%d") }`, fx.channelID)
 	code, payload, raw = fx.postPlugin(fx.writerToken, pluginPagesID, deleteQuery)
 	require.Equal(t, http.StatusOK, code, raw)
 	require.Equal(t, "FORBIDDEN", graphqlErrorCode(t, payload), raw)
@@ -114,10 +114,10 @@ func TestPluginGraphql(t *testing.T) {
 		`query { pluginQuotaSources { sourceID } }`,
 		`mutation { updateMe(input: {firstName: "Hacked"}) { id } }`,
 		`mutation { updateMyPassword(input: {newPassword: "another-password"}) }`,
-		`mutation { unlinkOIDCIdentity(id: "gid://axonhub/OIDCIdentity/1") }`,
+		`mutation { unlinkOIDCIdentity(id: "gid://wivre/OIDCIdentity/1") }`,
 		`mutation { createChannelOverrideTemplate(input: {name: "from-plugin"}) { id } }`,
-		`mutation { updateChannelOverrideTemplate(id: "gid://axonhub/ChannelOverrideTemplate/1", input: {}) { id } }`,
-		`mutation { deleteChannelOverrideTemplate(id: "gid://axonhub/ChannelOverrideTemplate/1") }`,
+		`mutation { updateChannelOverrideTemplate(id: "gid://wivre/ChannelOverrideTemplate/1", input: {}) { id } }`,
+		`mutation { deleteChannelOverrideTemplate(id: "gid://wivre/ChannelOverrideTemplate/1") }`,
 	}
 	for _, query := range selfService {
 		code, payload, raw = fx.postPlugin(fx.readerToken, pluginPagesID, query)

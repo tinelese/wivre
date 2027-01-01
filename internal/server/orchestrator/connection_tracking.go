@@ -33,7 +33,7 @@ func withChannelLimiter(
 
 // channelLimiterMiddleware acquires a slot before forwarding the request to the
 // upstream provider and returns it when the request ends (or the attempt fails).
-// Keeping the slot until request finalization keeps AxonHub admission aligned
+// Keeping the slot until request finalization keeps Wivre admission aligned
 // with upstreams that release their own concurrency accounting after the
 // response completes.
 //

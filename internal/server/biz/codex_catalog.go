@@ -163,7 +163,7 @@ func (svc *ChannelService) FetchCodexCatalog(ctx context.Context, channelID int,
 // callers using the same source and version must not share an in-flight result.
 func (svc *ChannelService) FetchCodexCatalogForOriginator(ctx context.Context, channelID int, version, originator string) (*CodexCatalog, error) {
 	if originator == "" {
-		originator = codex.AxonHubOriginator
+		originator = codex.WivreOriginator
 	}
 	version = normalizeCodexClientVersion(version)
 	flightVersion := version

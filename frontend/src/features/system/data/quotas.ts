@@ -560,7 +560,7 @@ export type ProviderOllamaQuotaData = ProviderQuotaDataCommon & {
  * A single limit window as normalized by the backend and stashed under
  * `quotaData._limits`. `periodCost` is the money the window has spent, and
  * `periodQuota` is the money value the whole window is worth: the backend may
- * derive both from AxonHub usage logs, or the provider may report them itself
+ * derive both from Wivre usage logs, or the provider may report them itself
  * (Synthetic's weekly credits); both are absent when no figure exists.
  */
 export type ProviderQuotaLimit = {

@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	nativeCompactionMigrationHeader   = "X-Axonhub-Native-Compaction-Migration"
+	nativeCompactionMigrationHeader   = "X-Wivre-Native-Compaction-Migration"
 	nativeCompactionMigrationMaxBytes = 512 << 10
 )
 
@@ -44,7 +44,7 @@ type nativeCompactionMigrationResult struct {
 
 func nativeCompactionMigrationAAD(key responsesCompactionRecoveryKey) []byte {
 	digest := key.digest()
-	return []byte("axonhub/native-compaction-migration/v1:" + hex.EncodeToString(digest[:]))
+	return []byte("wivre/native-compaction-migration/v1:" + hex.EncodeToString(digest[:]))
 }
 
 func (a *remoteCompactionAdapter) loadNativeMigration(ctx context.Context, key responsesCompactionRecoveryKey) (nativeCompactionMigration, error) {

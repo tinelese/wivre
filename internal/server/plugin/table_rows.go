@@ -32,7 +32,7 @@ import (
 	"github.com/tinelese/wivre/internal/objects"
 )
 
-const maxPluginTableRowBytes = 64 << 10
+const pluginTableRowBytesLimit = 64 << 10
 
 type pluginTableRows struct {
 	tx      *sql.Tx

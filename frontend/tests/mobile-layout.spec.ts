@@ -150,7 +150,7 @@ test.describe('Mobile Header Layout', () => {
     const teamOnlyLabel = (await teamOnlyLink.innerText()).trim();
     await page.keyboard.press('Escape');
 
-    const basePath = await page.locator('meta[name="axonhub-base-path"]').getAttribute('content');
+    const basePath = await page.locator('meta[name="wivre-base-path"]').getAttribute('content');
     await page.evaluate((base) => localStorage.removeItem('wivre:' + (base ?? '') + ':workspace_mode'), basePath);
     await page.reload({ waitUntil: 'domcontentloaded' });
 

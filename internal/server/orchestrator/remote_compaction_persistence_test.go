@@ -35,7 +35,7 @@ func TestRemoteCompactionRestoresWebSocketSnapshotAfterRestartAndModelSwitch(t *
 	service := createTestRequestService(t, client)
 	systemService := biz.NewSystemService(biz.SystemServiceParams{Ent: client})
 	require.NoError(t, systemService.SetSecretKey(ctx, "test-compaction-installation-secret"))
-	ref := &remoteCompactionReference{ID: "cmp_axonhub_retained", EncryptedContent: "axonhub-local-v1.retained"}
+	ref := &remoteCompactionReference{ID: "cmp_wivre_retained", EncryptedContent: "wivre-local-v1.retained"}
 	cacheKey := remoteCompactionCacheKey(ref)
 	stored, err := client.Request.Create().
 		SetProjectID(apiKey.ProjectID).
@@ -45,9 +45,9 @@ func TestRemoteCompactionRestoresWebSocketSnapshotAfterRestartAndModelSwitch(t *
 		SetStatus(request.StatusCompleted).
 		SetStream(true).
 		SetCreatedAt(time.Now().Add(-48 * time.Hour)).
-		SetRequestHeaders(objects.JSONRawMessage(`{"Thread-Id":["thread-before-restart"],"X-Axonhub-Remote-Compaction-Cache":["` + cacheKey + `"]}`)).
+		SetRequestHeaders(objects.JSONRawMessage(`{"Thread-Id":["thread-before-restart"],"X-Wivre-Remote-Compaction-Cache":["` + cacheKey + `"]}`)).
 		SetRequestBody(objects.JSONRawMessage(`{"model":"gpt-5.6-sol","input":[{"role":"user","content":"source history"}]}`)).
-		SetResponseBody(objects.JSONRawMessage(`{"id":"resp_compaction","status":"completed","output":[{"type":"compaction","id":"cmp_axonhub_retained"}]}`)).
+		SetResponseBody(objects.JSONRawMessage(`{"id":"resp_compaction","status":"completed","output":[{"type":"compaction","id":"cmp_wivre_retained"}]}`)).
 		Save(ctx)
 	require.NoError(t, err)
 	for _, status := range []requestexecution.Status{requestexecution.StatusCompleted, requestexecution.StatusFailed} {

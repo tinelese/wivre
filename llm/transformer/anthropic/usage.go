@@ -28,7 +28,7 @@ type Usage struct {
 	// For moonshot anthropic endpoint, it uses cached tokens instead of cache read input tokens.
 	CachedTokens int64 `json:"cached_tokens,omitempty"`
 
-	// Cost is the request cost calculated by AxonHub from channel model prices.
+	// Cost is the request cost calculated by Wivre from channel model prices.
 	Cost *float64 `json:"cost,omitempty"`
 }
 

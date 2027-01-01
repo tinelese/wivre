@@ -27,7 +27,7 @@ func TestCodex162RetryFixture(t *testing.T) {
 	require.Equal(t, "response.failed", event.Type)
 	require.Equal(t, "3", gjson.GetBytes(event.Data, "response.error.headers.retry-after").String())
 	require.NotContains(t, string(event.Data), "must-not-escape")
-	if path := os.Getenv("AXONHUB_CODEX_RETRY_FIXTURE"); path != "" {
+	if path := os.Getenv("WIVRE_CODEX_RETRY_FIXTURE"); path != "" {
 		require.NoError(t, os.WriteFile(path, []byte(fmt.Sprintf("event: %s\ndata: %s\n\n", event.Type, event.Data)), 0o600))
 	}
 }
@@ -42,7 +42,7 @@ func TestCodex172SpendLimitFixture(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "api_key_spend_limit_exceeded", gjson.GetBytes(event.Data, "response.error.code").String())
 	require.False(t, gjson.GetBytes(event.Data, "response.error.headers.retry-after").Exists())
-	if path := os.Getenv("AXONHUB_CODEX_SPEND_FIXTURE"); path != "" {
+	if path := os.Getenv("WIVRE_CODEX_SPEND_FIXTURE"); path != "" {
 		require.NoError(t, os.WriteFile(path, []byte(fmt.Sprintf("event: %s\ndata: %s\n\n", event.Type, event.Data)), 0o600))
 	}
 }

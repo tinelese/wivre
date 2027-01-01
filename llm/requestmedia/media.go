@@ -18,7 +18,7 @@ import (
 	"github.com/tidwall/gjson"
 )
 
-const Marker = "[AxonHub: Base64 media discarded]"
+const Marker = "[Wivre: Base64 media discarded]"
 
 type replacement struct {
 	start, end int

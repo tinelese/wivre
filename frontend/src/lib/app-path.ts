@@ -10,7 +10,7 @@
 export function getBasePath(): string {
   return typeof document === 'undefined'
     ? ''
-    : (document.querySelector<HTMLMetaElement>('meta[name="axonhub-base-path"]')?.content ?? '');
+    : (document.querySelector<HTMLMetaElement>('meta[name="wivre-base-path"]')?.content ?? '');
 }
 
 export function appPath(path: string): string {

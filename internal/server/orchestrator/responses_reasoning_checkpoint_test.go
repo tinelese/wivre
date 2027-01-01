@@ -99,12 +99,12 @@ func TestResponsesRejectedReasoningNativeCheckpointGuards(t *testing.T) {
 	_, ok = responsesRejectedReasoningRule(body, "input[9].encrypted_content")
 	require.False(t, ok, "checkpoint errors must use checkpoint recovery")
 	for _, change := range []struct {
-		path string
+		path  string
 		value any
 	}{
 		{"previous_response_id", "resp_external"},
 		{"conversation", "conv_external"},
-		{"input.9.id", "cmp_axonhub_unknown"},
+		{"input.9.id", "cmp_wivre_unknown"},
 		{"input.9.id", ""},
 		{"input.9.encrypted_content", ""},
 		{"input.10", map[string]any{"type": "compaction", "id": "cmp_second", "encrypted_content": "other"}},

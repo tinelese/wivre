@@ -40,7 +40,7 @@ class CleanupGuard(unittest.TestCase):
         return file
 
     def test_no_implicit_target(self):
-        files = [self.fixture(name) for name in ["axonhub.db", "wivre.db"]]
+        files = [self.fixture(name) for name in ["other.db", "wivre.db"]]
         before = [hashlib.sha256(f.read_bytes()).digest() for f in files]
         result = self.run_script()
         self.assertNotEqual(result.returncode, 0)

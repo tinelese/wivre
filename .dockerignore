@@ -5,9 +5,6 @@ node_modules
 frontend/node_modules
 frontend/dist
 frontend/.tanstack
-.axonhub
-axonhub
-axonhub.db
 .DS_Store
 *.log
 coverage

@@ -20,7 +20,7 @@ import (
 
 const starter = `# Wivre · local gateway
 # Paths are relative to the working directory.
-# Environment overrides apply in order of precedence: WIVRE_*, then legacy AXONHUB_*.
+# WIVRE_* environment variables override matching settings.
 server:
   host: 127.0.0.1
   port: 8090
@@ -60,7 +60,7 @@ func (c commandLine) initConfig(name string) error {
 		}
 	}
 	return c.output(map[string]string{"file": name, "host": "127.0.0.1", "port": "8090"},
-		fmt.Sprintf("Wivre  ·  Created %s\n\n  1  %s\n  2  Open http://127.0.0.1:8090/ to set up the owner.\n\nWIVRE_* and legacy AXONHUB_* variables can override this file.", terminalText(name), command))
+		fmt.Sprintf("Wivre  ·  Created %s\n\n  1  %s\n  2  Open http://127.0.0.1:8090/ to set up the owner.\n\nWIVRE_* variables can override this file.", terminalText(name), command))
 }
 
 func inspectConfig(path string) (conf.Config, string, error) {

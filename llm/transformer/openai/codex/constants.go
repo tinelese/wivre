@@ -92,7 +92,7 @@ func SpeedModel(model string) (base, tier string, ok bool) {
 }
 
 const (
-	AxonHubOriginator  = "axonhub"
+	WivreOriginator    = "wivre"
 	CodexCLIOriginator = "codex_cli_rs"
 	AuthorizeURL       = "https://auth.openai.com/oauth/authorize"
 	//nolint:gosec // false alert.

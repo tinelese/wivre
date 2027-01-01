@@ -8,7 +8,7 @@
   "plugins.examples.wivre.quota.name": "Resumen de cuotas",
   "plugins.examples.wivre.quota.description": "Consulte la disponibilidad del proveedor y los horarios de reajuste, sin necesidad de recuperar las claves API.",
   "plugins.upload.title": "Subir paquete",
-  "plugins.upload.description": "Selecciona un paquete .wivplug o un archivo .axplugin anterior. Descifra primero los paquetes privados con wivre-plugin.",
+  "plugins.upload.description": "Selecciona un paquete .wivplug. Descifra primero los paquetes privados con wivre-plugin.",
   "plugins.upload.button": "Subir",
   "plugins.upload.uploading": "Me gusta Cargando…",
   "plugins.upload.success": "Paquete de plugin guardado",

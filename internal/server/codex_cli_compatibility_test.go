@@ -48,7 +48,7 @@ func TestCodexCLICompatibility(t *testing.T) {
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/models"):
 			catalogs.Add(1)
-			_, _ = fmt.Fprintf(w, `{"models":[{"slug":%q,"display_name":%q,"default_reasoning_level":"low","supported_reasoning_levels":[{"effort":"low","description":"Low"},{"effort":"ultra","description":"Ultra"},{"effort":"persistent","description":"Persistent"}],"shell_type":"disabled","visibility":"list","supported_in_api":true,"priority":0,"base_instructions":"Use the provided tools.","support_verbosity":true,"supports_reasoning_summaries":true,"truncation_policy":{"mode":"tokens","limit":12000},"experimental_supported_tools":["clock"],"additional_speed_tiers":["fast"],"input_modalities":["text","image","audio"],"service_tiers":[{"id":"priority","name":"Fast","description":"Fast mode"}],"tool_mode":"direct","defer_skill_tools":true,"short_skill_tool_descriptions":false,"defer_environment_context":false,"model_messages":{"persistent_turn_budget":{"instructions":"Gateway turn budget fixture.","deadline_template":"Finish by {{ deadline }}.","budget_seconds":1800,"refresh_interval_seconds":900}}}]}`, model, "AxonHub catalog "+model)
+			_, _ = fmt.Fprintf(w, `{"models":[{"slug":%q,"display_name":%q,"default_reasoning_level":"low","supported_reasoning_levels":[{"effort":"low","description":"Low"},{"effort":"ultra","description":"Ultra"},{"effort":"persistent","description":"Persistent"}],"shell_type":"disabled","visibility":"list","supported_in_api":true,"priority":0,"base_instructions":"Use the provided tools.","support_verbosity":true,"supports_reasoning_summaries":true,"truncation_policy":{"mode":"tokens","limit":12000},"experimental_supported_tools":["clock"],"additional_speed_tiers":["fast"],"input_modalities":["text","image","audio"],"service_tiers":[{"id":"priority","name":"Fast","description":"Fast mode"}],"tool_mode":"direct","defer_skill_tools":true,"short_skill_tool_descriptions":false,"defer_environment_context":false,"model_messages":{"persistent_turn_budget":{"instructions":"Gateway turn budget fixture.","deadline_template":"Finish by {{ deadline }}.","budget_seconds":1800,"refresh_interval_seconds":900}}}]}`, model, "Wivre catalog "+model)
 		case strings.HasSuffix(r.URL.Path, "/alpha/search"):
 			searches.Add(1)
 			body, err := io.ReadAll(r.Body)
@@ -179,18 +179,18 @@ func TestCodexCLICompatibility(t *testing.T) {
 		}
 		cmd.Dir = cwd
 		cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + home, "CODEX_HOME=" + home, "CODEX_AUTHAPI_BASE_URL=" + base, "NO_PROXY=127.0.0.1,localhost", "HTTPS_PROXY=http://127.0.0.1:1", "HTTP_PROXY=http://127.0.0.1:1"}
-		cmd.Env = append(cmd.Env, "CODEX_CA_CERTIFICATE="+certFile, "AXONHUB_FIXTURE_KEY="+h.key.Key)
+		cmd.Env = append(cmd.Env, "CODEX_CA_CERTIFICATE="+certFile, "WIVRE_FIXTURE_KEY="+h.key.Key)
 		out, err := cmd.CombinedOutput()
 		require.NoError(t, err, string(out))
 		return string(out)
 	}
 	run := func(args ...string) string { return runWithInput("", args...) }
 	gatewayConfig := strings.Replace(config, `model_provider="openai"`, `model_provider="gateway"`, 1) +
-		fmt.Sprintf("\n[model_providers.gateway]\nname=\"AxonHub\"\nbase_url=%q\nenv_key=\"AXONHUB_FIXTURE_KEY\"\n", base)
+		fmt.Sprintf("\n[model_providers.gateway]\nname=\"Wivre\"\nbase_url=%q\nenv_key=\"WIVRE_FIXTURE_KEY\"\n", base)
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(gatewayConfig), 0o600))
 	catalog := run("debug", "models")
 	require.NoError(t, os.WriteFile(filepath.Join(home, "config.toml"), []byte(config), 0o600))
-	require.Contains(t, catalog, "AxonHub catalog "+model)
+	require.Contains(t, catalog, "Wivre catalog "+model)
 	require.Contains(t, catalog, "Gateway turn budget fixture.")
 	require.Positive(t, catalogs.Load())
 	first := run("exec", "--effort", "low", "--verbosity", "high", "--reasoning-summary", "detailed", "--service-tier", "fast", "--skip-git-repo-check", "--json", "search-gateway-fixture")

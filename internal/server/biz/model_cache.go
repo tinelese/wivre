@@ -59,7 +59,7 @@ func NewModelCacheService(params ModelCacheServiceParams) *ModelCacheService {
 	}
 	notifier, err := watcher.NewWatcherFromConfig[live.CacheEvent[string]](watcher.Config{
 		Mode: mode, Redis: params.CacheConfig.Redis,
-	}, watcher.WatcherFromConfigOptions{RedisChannel: "axonhub:cache:models:indexed:v1", Buffer: 32})
+	}, watcher.WatcherFromConfigOptions{RedisChannel: "wivre:cache:models:indexed:v1", Buffer: 32})
 	if err != nil {
 		panic(fmt.Errorf("model watcher init failed: %w", err))
 	}
@@ -117,7 +117,7 @@ func (s *ModelCacheService) initCache(options live.IndexedOptions[string, *ent.M
 
 func (s *ModelCacheService) options(ttl time.Duration) live.IndexedOptions[string, *ent.Model] {
 	return live.IndexedOptions[string, *ent.Model]{
-		Name: "axonhub:models:indexed:v1", TTL: ttl, RefreshInterval: 30 * time.Second,
+		Name: "wivre:models:indexed:v1", TTL: ttl, RefreshInterval: 30 * time.Second,
 		DebounceDelay: 500 * time.Millisecond,
 		KeyFunc:       func(m *ent.Model) string { return m.ModelID },
 		DeletedFunc:   func(m *ent.Model) bool { return m.DeletedAt != 0 },

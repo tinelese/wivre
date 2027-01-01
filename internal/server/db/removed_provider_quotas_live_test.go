@@ -26,9 +26,9 @@ import (
 //
 // The tests are opt-in and skip when the DSN env vars are unset (e.g. in CI):
 //
-//	AXONHUB_TEST_MYSQL_DSN="root:root@tcp(localhost:3306)/axonhub?parseTime=true" \
-//	AXONHUB_TEST_TIDB_DSN="root@tcp(localhost:4000)/axonhub?parseTime=true" \
-//	AXONHUB_TEST_PG_DSN="postgres://postgres:postgres@localhost:55432/axonhub?sslmode=disable" \
+//	WIVRE_TEST_MYSQL_DSN="root:root@tcp(localhost:3306)/wivre?parseTime=true" \
+//	WIVRE_TEST_TIDB_DSN="root@tcp(localhost:4000)/wivre?parseTime=true" \
+//	WIVRE_TEST_PG_DSN="postgres://postgres:postgres@localhost:55432/wivre?sslmode=disable" \
 //	  go test ./internal/server/db/ -run TestCleanupRemovedProviderQuotaTypes -v -count=1
 //
 // The MySQL/TiDB connection must be allowed to CREATE/DROP DATABASE
@@ -39,8 +39,8 @@ var quotaPurgeDialects = []struct {
 	dialect string
 	envVar  string
 }{
-	{name: "mysql", dialect: "mysql", envVar: "AXONHUB_TEST_MYSQL_DSN"},
-	{name: "tidb", dialect: "tidb", envVar: "AXONHUB_TEST_TIDB_DSN"},
+	{name: "mysql", dialect: "mysql", envVar: "WIVRE_TEST_MYSQL_DSN"},
+	{name: "tidb", dialect: "tidb", envVar: "WIVRE_TEST_TIDB_DSN"},
 }
 
 // legacyQuotaPurgeTableDDLMySQL creates provider_quota_status the way an
@@ -84,7 +84,7 @@ func TestCleanupRemovedProviderQuotaTypes_MySQLTiDB(t *testing.T) {
 	}
 
 	if ran == 0 {
-		t.Skip("set AXONHUB_TEST_MYSQL_DSN and/or AXONHUB_TEST_TIDB_DSN to run the live MySQL/TiDB purge test")
+		t.Skip("set WIVRE_TEST_MYSQL_DSN and/or WIVRE_TEST_TIDB_DSN to run the live MySQL/TiDB purge test")
 	}
 }
 
@@ -185,9 +185,9 @@ const legacyQuotaPurgeTableDDLPostgres = `CREATE TABLE provider_quota_status (
 // schema — so the existence check's current_schemas(false) scoping is
 // genuinely exercised.
 func TestCleanupRemovedProviderQuotaTypes_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping real-Postgres quota purge")
+		t.Skip("WIVRE_TEST_PG_DSN not set; skipping real-Postgres quota purge")
 	}
 	runQuotaPurgePostgres(t, dsn)
 }

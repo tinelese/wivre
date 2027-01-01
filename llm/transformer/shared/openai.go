@@ -34,7 +34,7 @@ func DecodeOpenAIEncryptedContent(content *string) *string {
 // maxGeneratedPromptCacheKeyLength is measured in characters (JSON Schema maxLength semantics).
 const maxGeneratedPromptCacheKeyLength = 64
 
-// ClampGeneratedPromptCacheKey keeps AxonHub-generated OpenAI fallback keys within the provider limit.
+// ClampGeneratedPromptCacheKey keeps Wivre-generated OpenAI fallback keys within the provider limit.
 // Client-supplied keys should not be passed to this function.
 func ClampGeneratedPromptCacheKey(key string) string {
 	if utf8.RuneCountInString(key) <= maxGeneratedPromptCacheKeyLength {

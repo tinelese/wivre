@@ -75,7 +75,7 @@ func newCodexRouteHarness(t *testing.T) *codexRouteHarness {
 	router.Use(middleware.WithEntClient(db))
 	router.NoRoute(static.Handler(""))
 	timeout := time.Second
-	if os.Getenv("AXONHUB_CODEX_LIVE_QA") == "1" {
+	if os.Getenv("WIVRE_CODEX_LIVE_QA") == "1" {
 		timeout = 90 * time.Second
 	}
 	registerCodexRoutes(&Server{Engine: router, Config: Config{LLMRequestTimeout: timeout, LLMStreamRequestTimeout: 2 * timeout}}, Handlers{CodexCompatibility: compatibility, OpenAI: openAI}, Services{AuthService: auth, SystemService: system, RequestService: requests})
@@ -176,7 +176,7 @@ func TestCodexRoutes_AccountsCheckUsesWhoamiIdentity(t *testing.T) {
 	require.NoError(t, json.Unmarshal(result.Body.Bytes(), &response))
 	require.Len(t, response.Accounts, 1)
 	account := response.Accounts[0]
-	require.Equal(t, "axonhub-key-"+strconv.Itoa(h.key.ID), account.ID)
+	require.Equal(t, "wivre-key-"+strconv.Itoa(h.key.ID), account.ID)
 	require.Equal(t, "promax", account.PlanType)
 	require.Equal(t, "NO_CONSTRAINT", account.WorkspaceBackendOrigin)
 	require.Equal(t, "NO_CONSTRAINT", account.AccountRoutingOverride)

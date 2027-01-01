@@ -74,7 +74,7 @@ func currentClaudeCodeUserAgent() string {
 }
 
 func configuredClaudeCodeVersion() string {
-	version := strings.TrimSpace(os.Getenv("AXONHUB_CLAUDE_CODE_VERSION"))
+	version := strings.TrimSpace(os.Getenv("WIVRE_CLAUDE_CODE_VERSION"))
 	if _, valid := parseStableClaudeCodeVersion(version); valid {
 		return version
 	}
@@ -107,7 +107,7 @@ func fetchLatestClaudeCodeVersion(ctx context.Context, client *http.Client, endp
 		return "", fmt.Errorf("create Claude Code release request: %w", err)
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "AxonHub-Claude-Code-Version-Checker")
+	request.Header.Set("User-Agent", "Wivre-Claude-Code-Version-Checker")
 
 	response, err := client.Do(request)
 	if err != nil {

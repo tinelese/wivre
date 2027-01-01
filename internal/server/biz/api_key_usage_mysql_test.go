@@ -35,8 +35,8 @@ func TestAPIKeyUsageSeriesMySQLNonUTCSession(t *testing.T) {
 		name   string
 		envVar string
 	}{
-		{name: "mysql", envVar: "AXONHUB_TEST_USAGE_MYSQL_DSN"},
-		{name: "tidb", envVar: "AXONHUB_TEST_USAGE_TIDB_DSN"},
+		{name: "mysql", envVar: "WIVRE_TEST_USAGE_MYSQL_DSN"},
+		{name: "tidb", envVar: "WIVRE_TEST_USAGE_TIDB_DSN"},
 	} {
 		dsn := os.Getenv(tt.envVar)
 		if dsn == "" {
@@ -48,7 +48,7 @@ func TestAPIKeyUsageSeriesMySQLNonUTCSession(t *testing.T) {
 		})
 	}
 	if ran == 0 {
-		t.Skip("set AXONHUB_TEST_USAGE_MYSQL_DSN and/or AXONHUB_TEST_USAGE_TIDB_DSN to run the live non-UTC bucket test")
+		t.Skip("set WIVRE_TEST_USAGE_MYSQL_DSN and/or WIVRE_TEST_USAGE_TIDB_DSN to run the live non-UTC bucket test")
 	}
 }
 
@@ -62,7 +62,7 @@ func runAPIKeyUsageSeriesMySQLNonUTCSession(t *testing.T, dsn string) {
 	require.NoError(t, err)
 	require.NoError(t, admin.PingContext(ctx))
 
-	database := fmt.Sprintf("axonhub_usage_buckets_%d", time.Now().UnixNano())
+	database := fmt.Sprintf("wivre_usage_buckets_%d", time.Now().UnixNano())
 	_, err = admin.ExecContext(ctx, "CREATE DATABASE `"+database+"`")
 	require.NoError(t, err)
 

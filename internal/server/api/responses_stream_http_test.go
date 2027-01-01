@@ -142,7 +142,7 @@ func TestResponsesStream_HTTPReset_when_ContentDelivered(t *testing.T) {
 				require.NoError(t, decoder.Err())
 				require.NoError(t, decoder.Close())
 				t.Logf("wire %s:\n%s", name, body)
-				if dir := os.Getenv("AXONHUB_RESPONSES_QA_DIR"); dir != "" {
+				if dir := os.Getenv("WIVRE_RESPONSES_QA_DIR"); dir != "" {
 					require.NoError(t, os.WriteFile(filepath.Join(dir, fmt.Sprintf("conversion_%t_heartbeat_%t.sse", conversion, heartbeat)), body, 0o600))
 				}
 			})

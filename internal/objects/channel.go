@@ -95,7 +95,7 @@ func HeaderEntriesToOverrideOperations(headers []HeaderEntry) []OverrideOperatio
 
 	ops := make([]OverrideOperation, 0, len(headers))
 	for _, header := range headers {
-		if header.Value == "__AXONHUB_CLEAR__" {
+		if header.Value == "__WIVRE_CLEAR__" {
 			ops = append(ops, OverrideOperation{Op: OverrideOpDelete, Path: header.Key})
 			continue
 		}
@@ -232,7 +232,7 @@ type ChannelSettings struct {
 	BodyOverrideOperations []OverrideOperation `json:"bodyOverrideOperations,omitempty"`
 
 	// OverrideHeaders sets the channel override the request headers.
-	// e.g. [{"key": "User-Agent", "value": "AxonHub"}]
+	// e.g. [{"key": "User-Agent", "value": "Wivre"}]
 	// Supported ops: set (default), delete, rename, copy.
 	// Deprecated Use headerOverrideOperations instead.
 	OverrideHeaders []HeaderEntry `json:"overrideHeaders"`
@@ -779,7 +779,7 @@ const (
 	// Codex remote compaction protocol without adaptation.
 	RemoteCompactionPolicyNative RemoteCompactionPolicy = "native"
 	// RemoteCompactionPolicyLocalBridge converts remote compaction generation
-	// into a regular Responses summary request. AxonHub returns an opaque local
+	// into a regular Responses summary request. Wivre returns an opaque local
 	// compaction reference and expands it back to the summary on continuation.
 	RemoteCompactionPolicyLocalBridge RemoteCompactionPolicy = "local_bridge"
 )
@@ -1022,7 +1022,7 @@ func ParseOverrideOperations(raw string) ([]OverrideOperation, error) {
 
 	ops := make([]OverrideOperation, 0, len(legacy))
 	for key, value := range legacy {
-		if strVal, ok := value.(string); ok && strVal == "__AXONHUB_CLEAR__" {
+		if strVal, ok := value.(string); ok && strVal == "__WIVRE_CLEAR__" {
 			ops = append(ops, OverrideOperation{Op: OverrideOpDelete, Path: key})
 		} else {
 			// Convert value to string

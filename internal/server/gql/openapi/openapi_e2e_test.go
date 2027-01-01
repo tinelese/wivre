@@ -206,7 +206,7 @@ func gqlPost(t *testing.T, url, bearer string, vars map[string]any) (int, []byte
 func TestE2E_APIKeyQuotaUsages_FullStack(t *testing.T) {
 	env := setupE2E(t)
 
-	guid := fmt.Sprintf("gid://axonhub/APIKey/%d", env.targetID)
+	guid := fmt.Sprintf("gid://wivre/APIKey/%d", env.targetID)
 
 	t.Run("by apiKeyId returns seeded usage", func(t *testing.T) {
 		code, body := gqlPost(t, env.server.URL, env.saKey, map[string]any{"id": guid})
@@ -238,7 +238,7 @@ func TestE2E_APIKeyQuotaUsages_FullStack(t *testing.T) {
 	})
 
 	t.Run("cross-project key id is denied (graphql error, null data)", func(t *testing.T) {
-		fguid := fmt.Sprintf("gid://axonhub/APIKey/%d", env.foreignID)
+		fguid := fmt.Sprintf("gid://wivre/APIKey/%d", env.foreignID)
 		code, body := gqlPost(t, env.server.URL, env.saKey, map[string]any{"id": fguid})
 		t.Logf("cross-project HTTP %d body: %s", code, body)
 		require.Equal(t, http.StatusOK, code)

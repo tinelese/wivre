@@ -136,7 +136,7 @@ func TestInvalidPaths(t *testing.T) {
 
 func TestLimits(t *testing.T) {
 	for name, data := range map[string][]byte{
-		"plugin.js":    make([]byte, MaxPluginJSBytes+1),
+		"plugin.js":    make([]byte, PluginJSBytesLimit+1),
 		"ui/plugin.js": make([]byte, MaxPackageFileBytes+1),
 	} {
 		if _, err := Encode(map[string][]byte{name: data}); err == nil {
@@ -194,7 +194,7 @@ func FuzzWivreRoundTrip(f *testing.F) {
 	f.Add(bytes.Repeat([]byte("abc"), 129))
 	f.Add(bytes.Repeat([]byte{0xff}, 1<<16+5))
 	f.Fuzz(func(t *testing.T, raw []byte) {
-		if len(raw) > MaxPluginJSBytes {
+		if len(raw) > PluginJSBytesLimit {
 			t.Skip()
 		}
 		data, err := Encode(map[string][]byte{"ui/file": raw})

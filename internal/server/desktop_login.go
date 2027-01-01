@@ -44,7 +44,7 @@ var (
 // protocol-relative (a leading //), a scheme, a host, or userinfo (@), and
 // must not contain a backslash, a control character, or a space. "//" later
 // in the path is allowed, so an encoded request id is a valid next path.
-// cmd/axonhub-desktop opens the handoff on the loopback URL with its configured
+// cmd/wivre-desktop opens the handoff on the loopback URL with its configured
 // base path. The redeem handler resolves nextPath relative to that base path.
 func MintDesktopLogin(token, projectID, nextPath string) (string, error) {
 	if token == "" || projectID == "" {

@@ -116,7 +116,7 @@ test('invalid self-service key does not clear an existing user JWT or redirect',
     await route.fulfill({ status: 401, json: { errors: [{ message: 'expired account session' }] } });
   });
   await page.route('**/v1/usage?*', (route) => route.fulfill({ status: 401, json: { error: { message: 'Invalid API key' } } }));
-  await page.addInitScript(() => localStorage.setItem('axonhub_access_token', 'existing-user-jwt'));
+  await page.addInitScript(() => localStorage.setItem('wivre_access_token', 'existing-user-jwt'));
   await page.goto('/api-key-usage');
 
   await page.getByTestId('api-key-usage-key-input').fill(secret);
@@ -124,8 +124,8 @@ test('invalid self-service key does not clear an existing user JWT or redirect',
 
   await expect(page.getByTestId('api-key-usage-error')).toBeVisible();
   await expect(page).toHaveURL(/\/api-key-usage$/);
-  expect(await page.evaluate(() => localStorage.getItem('axonhub_access_token'))).toBe('existing-user-jwt');
-  expect(await page.evaluate(() => sessionStorage.getItem('axonhub_access_token'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('wivre_access_token'))).toBe('existing-user-jwt');
+  expect(await page.evaluate(() => sessionStorage.getItem('wivre_access_token'))).toBeNull();
   expect(adminCalls).toEqual([]);
 });
 

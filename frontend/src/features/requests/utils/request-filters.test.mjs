@@ -15,17 +15,17 @@ test('buildRequestChannelWhereClause returns undefined when no channels are sele
 });
 
 test('buildRequestChannelWhereClause matches both final channel and retried execution channels', () => {
-  assert.deepEqual(buildRequestChannelWhereClause(['gid://axonhub/Channel/1']), {
+  assert.deepEqual(buildRequestChannelWhereClause(['gid://wivre/Channel/1']), {
     or: [
-      { channelIDIn: ['gid://axonhub/Channel/1'] },
-      { hasExecutionsWith: [{ channelIDIn: ['gid://axonhub/Channel/1'] }] },
+      { channelIDIn: ['gid://wivre/Channel/1'] },
+      { hasExecutionsWith: [{ channelIDIn: ['gid://wivre/Channel/1'] }] },
     ],
   });
 
-  assert.deepEqual(buildRequestChannelWhereClause(['gid://axonhub/Channel/1', 'gid://axonhub/Channel/2']), {
+  assert.deepEqual(buildRequestChannelWhereClause(['gid://wivre/Channel/1', 'gid://wivre/Channel/2']), {
     or: [
-      { channelIDIn: ['gid://axonhub/Channel/1', 'gid://axonhub/Channel/2'] },
-      { hasExecutionsWith: [{ channelIDIn: ['gid://axonhub/Channel/1', 'gid://axonhub/Channel/2'] }] },
+      { channelIDIn: ['gid://wivre/Channel/1', 'gid://wivre/Channel/2'] },
+      { hasExecutionsWith: [{ channelIDIn: ['gid://wivre/Channel/1', 'gid://wivre/Channel/2'] }] },
     ],
   });
 });
@@ -44,9 +44,9 @@ test('splitRequestStatusFilter separates virtual retried filter from request sta
 });
 
 test('matchesRequestChannelFilter matches final, retried, in-flight, and execution-less requests', () => {
-  const chA = 'gid://axonhub/Channel/1';
-  const chB = 'gid://axonhub/Channel/2';
-  const chC = 'gid://axonhub/Channel/3';
+  const chA = 'gid://wivre/Channel/1';
+  const chB = 'gid://wivre/Channel/2';
+  const chC = 'gid://wivre/Channel/3';
 
   const retriedRequest = {
     channel: { id: chB },

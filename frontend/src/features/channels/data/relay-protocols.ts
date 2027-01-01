@@ -1,7 +1,7 @@
 import type { ChannelEndpoint } from './schema';
 
 /**
- * The relay protocols AxonHub can transparently pass through. A channel
+ * The relay protocols Wivre can transparently pass through. A channel
  * that speaks all of them can serve virtually every client protocol without
  * lossy transformation.
  */

@@ -214,7 +214,7 @@ func TestQuotaCheckerCoverageMatrix(t *testing.T) {
 		})
 	}
 
-	if os.Getenv("AXONHUB_WRITE_QUOTA_EVIDENCE") != "1" {
+	if os.Getenv("WIVRE_WRITE_QUOTA_EVIDENCE") != "1" {
 		return
 	}
 	evidenceDir := filepath.Join("..", "..", "..", "..", ".omo", "evidence", "quota-display-protocols")

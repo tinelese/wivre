@@ -1,4 +1,4 @@
-change	AxonHub source	Wivre source
+change	Upstream source	Wivre source
 edited	.agent/rules/ent-graphql.md	.agent/rules/ent-graphql.md
 edited	.air.toml	.air.toml
 edited	.dockerignore	.dockerignore
@@ -127,99 +127,99 @@ edited	cmd/pack-plugin/main_test.go	cmd/pack-plugin/main_test.go
 edited	cmd/schema/go.mod	cmd/schema/go.mod
 edited	cmd/schema/main.go	cmd/schema/main.go
 added	-	cmd/wivre-android/main_android.go
-moved and edited	cmd/axonhub-desktop/account.go	cmd/wivre-desktop/account.go
-moved and edited	cmd/axonhub-desktop/account_test.go	cmd/wivre-desktop/account_test.go
+moved and edited	cmd/<upstream>-desktop/account.go	cmd/wivre-desktop/account.go
+moved and edited	cmd/<upstream>-desktop/account_test.go	cmd/wivre-desktop/account_test.go
 added	-	cmd/wivre-desktop/browser.go
 added	-	cmd/wivre-desktop/browser_acceptance_test.go
 added	-	cmd/wivre-desktop/browser_test.go
-moved and edited	cmd/axonhub-desktop/data.go	cmd/wivre-desktop/data.go
-moved and edited	cmd/axonhub-desktop/data_test.go	cmd/wivre-desktop/data_test.go
-moved and edited	cmd/axonhub-desktop/db_config.go	cmd/wivre-desktop/db_config.go
-moved and edited	cmd/axonhub-desktop/db_config_test.go	cmd/wivre-desktop/db_config_test.go
+moved and edited	cmd/<upstream>-desktop/data.go	cmd/wivre-desktop/data.go
+moved and edited	cmd/<upstream>-desktop/data_test.go	cmd/wivre-desktop/data_test.go
+moved and edited	cmd/<upstream>-desktop/db_config.go	cmd/wivre-desktop/db_config.go
+moved and edited	cmd/<upstream>-desktop/db_config_test.go	cmd/wivre-desktop/db_config_test.go
 added	-	cmd/wivre-desktop/gateways.go
 added	-	cmd/wivre-desktop/gateways_test.go
-moved and edited	cmd/axonhub-desktop/go.mod	cmd/wivre-desktop/go.mod
-moved	cmd/axonhub-desktop/go.sum	cmd/wivre-desktop/go.sum
+moved and edited	cmd/<upstream>-desktop/go.mod	cmd/wivre-desktop/go.mod
+moved	cmd/<upstream>-desktop/go.sum	cmd/wivre-desktop/go.sum
 added	-	cmd/wivre-desktop/lan.go
 added	-	cmd/wivre-desktop/lan_other.go
 added	-	cmd/wivre-desktop/lan_test.go
 added	-	cmd/wivre-desktop/lan_windows.go
 added	-	cmd/wivre-desktop/lan_windows_test.go
 added	-	cmd/wivre-desktop/launcher.go
-moved and edited	cmd/axonhub-desktop/locales/catalog_gen.go	cmd/wivre-desktop/locales/catalog_gen.go
-moved and edited	cmd/axonhub-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go
-moved and edited	cmd/axonhub-desktop/locales/en.json	cmd/wivre-desktop/locales/en.json
+moved and edited	cmd/<upstream>-desktop/locales/catalog_gen.go	cmd/wivre-desktop/locales/catalog_gen.go
+moved and edited	cmd/<upstream>-desktop/locales/catalog_test.go	cmd/wivre-desktop/locales/catalog_test.go
+moved and edited	cmd/<upstream>-desktop/locales/en.json	cmd/wivre-desktop/locales/en.json
 added	-	cmd/wivre-desktop/locales/es.json
 added	-	cmd/wivre-desktop/locales/fr.json
 added	-	cmd/wivre-desktop/locales/ja.json
 added	-	cmd/wivre-desktop/locales/ko.json
 added	-	cmd/wivre-desktop/locales/ru.json
-moved and edited	cmd/axonhub-desktop/locales/zh-Hans.json	cmd/wivre-desktop/locales/zh-Hans.json
-moved and edited	cmd/axonhub-desktop/main.go	cmd/wivre-desktop/main.go
-moved and edited	cmd/axonhub-desktop/mygo.config.ts	cmd/wivre-desktop/mygo.config.ts
-moved and edited	cmd/axonhub-desktop/panel.go	cmd/wivre-desktop/panel.go
-moved and edited	cmd/axonhub-desktop/panel_channels.go	cmd/wivre-desktop/panel_channels.go
-moved and edited	cmd/axonhub-desktop/panel_channels_test.go	cmd/wivre-desktop/panel_channels_test.go
-moved and edited	cmd/axonhub-desktop/panel_channels_view.go	cmd/wivre-desktop/panel_channels_view.go
-moved and edited	cmd/axonhub-desktop/panel_flow.go	cmd/wivre-desktop/panel_flow.go
-moved and edited	cmd/axonhub-desktop/panel_flow_test.go	cmd/wivre-desktop/panel_flow_test.go
-moved and edited	cmd/axonhub-desktop/panel_key.go	cmd/wivre-desktop/panel_key.go
-moved and edited	cmd/axonhub-desktop/panel_key_service_test.go	cmd/wivre-desktop/panel_key_service_test.go
-moved	cmd/axonhub-desktop/panel_key_test.go	cmd/wivre-desktop/panel_key_test.go
-moved and edited	cmd/axonhub-desktop/panel_keys.go	cmd/wivre-desktop/panel_keys.go
-moved and edited	cmd/axonhub-desktop/panel_keys_test.go	cmd/wivre-desktop/panel_keys_test.go
-moved and edited	cmd/axonhub-desktop/panel_keys_view.go	cmd/wivre-desktop/panel_keys_view.go
-moved	cmd/axonhub-desktop/panel_load.go	cmd/wivre-desktop/panel_load.go
-moved and edited	cmd/axonhub-desktop/panel_load_test.go	cmd/wivre-desktop/panel_load_test.go
-moved and edited	cmd/axonhub-desktop/panel_models.go	cmd/wivre-desktop/panel_models.go
-moved and edited	cmd/axonhub-desktop/panel_models_test.go	cmd/wivre-desktop/panel_models_test.go
-moved and edited	cmd/axonhub-desktop/panel_prefs.go	cmd/wivre-desktop/panel_prefs.go
-moved and edited	cmd/axonhub-desktop/panel_present.go	cmd/wivre-desktop/panel_present.go
-moved and edited	cmd/axonhub-desktop/panel_present_test.go	cmd/wivre-desktop/panel_present_test.go
-moved and edited	cmd/axonhub-desktop/panel_settings.go	cmd/wivre-desktop/panel_settings.go
-moved and edited	cmd/axonhub-desktop/panel_settings_test.go	cmd/wivre-desktop/panel_settings_test.go
-moved and edited	cmd/axonhub-desktop/panel_test.go	cmd/wivre-desktop/panel_test.go
-moved and edited	cmd/axonhub-desktop/panel_theme.go	cmd/wivre-desktop/panel_theme.go
-moved and edited	cmd/axonhub-desktop/panel_theme_test.go	cmd/wivre-desktop/panel_theme_test.go
-moved and edited	cmd/axonhub-desktop/panel_view.go	cmd/wivre-desktop/panel_view.go
-moved and edited	cmd/axonhub-desktop/panel_watch.go	cmd/wivre-desktop/panel_watch.go
-moved and edited	cmd/axonhub-desktop/panel_watch_test.go	cmd/wivre-desktop/panel_watch_test.go
-moved and edited	cmd/axonhub-desktop/resources/icon.png	cmd/wivre-desktop/resources/icon.png
-moved and edited	cmd/axonhub-desktop/resources/tray-template.png	cmd/wivre-desktop/resources/tray-template.png
-moved and edited	cmd/axonhub-desktop/resources/tray.png	cmd/wivre-desktop/resources/tray.png
-moved and edited	cmd/axonhub-desktop/session.go	cmd/wivre-desktop/session.go
-moved and edited	cmd/axonhub-desktop/session_test.go	cmd/wivre-desktop/session_test.go
-moved and edited	cmd/axonhub-desktop/startup_test.go	cmd/wivre-desktop/startup_test.go
+moved and edited	cmd/<upstream>-desktop/locales/zh-Hans.json	cmd/wivre-desktop/locales/zh-Hans.json
+moved and edited	cmd/<upstream>-desktop/main.go	cmd/wivre-desktop/main.go
+moved and edited	cmd/<upstream>-desktop/mygo.config.ts	cmd/wivre-desktop/mygo.config.ts
+moved and edited	cmd/<upstream>-desktop/panel.go	cmd/wivre-desktop/panel.go
+moved and edited	cmd/<upstream>-desktop/panel_channels.go	cmd/wivre-desktop/panel_channels.go
+moved and edited	cmd/<upstream>-desktop/panel_channels_test.go	cmd/wivre-desktop/panel_channels_test.go
+moved and edited	cmd/<upstream>-desktop/panel_channels_view.go	cmd/wivre-desktop/panel_channels_view.go
+moved and edited	cmd/<upstream>-desktop/panel_flow.go	cmd/wivre-desktop/panel_flow.go
+moved and edited	cmd/<upstream>-desktop/panel_flow_test.go	cmd/wivre-desktop/panel_flow_test.go
+moved and edited	cmd/<upstream>-desktop/panel_key.go	cmd/wivre-desktop/panel_key.go
+moved and edited	cmd/<upstream>-desktop/panel_key_service_test.go	cmd/wivre-desktop/panel_key_service_test.go
+moved and edited	cmd/<upstream>-desktop/panel_key_test.go	cmd/wivre-desktop/panel_key_test.go
+moved and edited	cmd/<upstream>-desktop/panel_keys.go	cmd/wivre-desktop/panel_keys.go
+moved and edited	cmd/<upstream>-desktop/panel_keys_test.go	cmd/wivre-desktop/panel_keys_test.go
+moved and edited	cmd/<upstream>-desktop/panel_keys_view.go	cmd/wivre-desktop/panel_keys_view.go
+moved	cmd/<upstream>-desktop/panel_load.go	cmd/wivre-desktop/panel_load.go
+moved and edited	cmd/<upstream>-desktop/panel_load_test.go	cmd/wivre-desktop/panel_load_test.go
+moved and edited	cmd/<upstream>-desktop/panel_models.go	cmd/wivre-desktop/panel_models.go
+moved and edited	cmd/<upstream>-desktop/panel_models_test.go	cmd/wivre-desktop/panel_models_test.go
+moved and edited	cmd/<upstream>-desktop/panel_prefs.go	cmd/wivre-desktop/panel_prefs.go
+moved and edited	cmd/<upstream>-desktop/panel_present.go	cmd/wivre-desktop/panel_present.go
+moved and edited	cmd/<upstream>-desktop/panel_present_test.go	cmd/wivre-desktop/panel_present_test.go
+moved and edited	cmd/<upstream>-desktop/panel_settings.go	cmd/wivre-desktop/panel_settings.go
+moved and edited	cmd/<upstream>-desktop/panel_settings_test.go	cmd/wivre-desktop/panel_settings_test.go
+moved and edited	cmd/<upstream>-desktop/panel_test.go	cmd/wivre-desktop/panel_test.go
+moved and edited	cmd/<upstream>-desktop/panel_theme.go	cmd/wivre-desktop/panel_theme.go
+moved and edited	cmd/<upstream>-desktop/panel_theme_test.go	cmd/wivre-desktop/panel_theme_test.go
+moved and edited	cmd/<upstream>-desktop/panel_view.go	cmd/wivre-desktop/panel_view.go
+moved and edited	cmd/<upstream>-desktop/panel_watch.go	cmd/wivre-desktop/panel_watch.go
+moved and edited	cmd/<upstream>-desktop/panel_watch_test.go	cmd/wivre-desktop/panel_watch_test.go
+moved and edited	cmd/<upstream>-desktop/resources/icon.png	cmd/wivre-desktop/resources/icon.png
+moved and edited	cmd/<upstream>-desktop/resources/tray-template.png	cmd/wivre-desktop/resources/tray-template.png
+moved and edited	cmd/<upstream>-desktop/resources/tray.png	cmd/wivre-desktop/resources/tray.png
+moved and edited	cmd/<upstream>-desktop/session.go	cmd/wivre-desktop/session.go
+moved and edited	cmd/<upstream>-desktop/session_test.go	cmd/wivre-desktop/session_test.go
+moved and edited	cmd/<upstream>-desktop/startup_test.go	cmd/wivre-desktop/startup_test.go
 added	-	cmd/wivre-desktop/tray_acceptance_test.go
 added	-	cmd/wivre-desktop/tray_engines_test.go
-moved and edited	cmd/axonhub-desktop/updates.go	cmd/wivre-desktop/updates.go
-moved and edited	cmd/axonhub-desktop/updates_test.go	cmd/wivre-desktop/updates_test.go
+moved and edited	cmd/<upstream>-desktop/updates.go	cmd/wivre-desktop/updates.go
+moved and edited	cmd/<upstream>-desktop/updates_test.go	cmd/wivre-desktop/updates_test.go
 added	-	cmd/wivre-desktop/workspace.go
 added	-	cmd/wivre-desktop/workspace_chrome.go
 added	-	cmd/wivre-desktop/workspace_test.go
 added	-	cmd/wivre-plugin/main.go
 added	-	cmd/wivre-plugin/main_test.go
 added	-	cmd/wivre-plugin/transfer.go
-moved and edited	cmd/axonhub/agent_recovery.go	cmd/wivre/agent_recovery.go
-moved and edited	cmd/axonhub/agent_recovery_test.go	cmd/wivre/agent_recovery_test.go
+moved and edited	cmd/<upstream>/agent_recovery.go	cmd/wivre/agent_recovery.go
+moved and edited	cmd/<upstream>/agent_recovery_test.go	cmd/wivre/agent_recovery_test.go
 added	-	cmd/wivre/cli.go
 added	-	cmd/wivre/cli_config.go
 added	-	cmd/wivre/cli_gateway.go
 added	-	cmd/wivre/cli_test.go
-moved and edited	cmd/axonhub/config_reload_unix.go	cmd/wivre/config_reload_unix.go
-moved and edited	cmd/axonhub/config_reload_unix_test.go	cmd/wivre/config_reload_unix_test.go
-moved and edited	cmd/axonhub/config_reload_windows.go	cmd/wivre/config_reload_windows.go
-moved	cmd/axonhub/fx_logger_test.go	cmd/wivre/fx_logger_test.go
-moved and edited	cmd/axonhub/main.go	cmd/wivre/main.go
+moved and edited	cmd/<upstream>/config_reload_unix.go	cmd/wivre/config_reload_unix.go
+moved and edited	cmd/<upstream>/config_reload_unix_test.go	cmd/wivre/config_reload_unix_test.go
+moved and edited	cmd/<upstream>/config_reload_windows.go	cmd/wivre/config_reload_windows.go
+moved and edited	cmd/<upstream>/fx_logger_test.go	cmd/wivre/fx_logger_test.go
+moved and edited	cmd/<upstream>/main.go	cmd/wivre/main.go
 added	-	cmd/wivre/managed_unix.go
 added	-	cmd/wivre/managed_windows.go
-moved and edited	cmd/axonhub/reload_unix.go	cmd/wivre/reload_unix.go
-moved and edited	cmd/axonhub/reload_windows.go	cmd/wivre/reload_windows.go
+moved and edited	cmd/<upstream>/reload_unix.go	cmd/wivre/reload_unix.go
+moved and edited	cmd/<upstream>/reload_windows.go	cmd/wivre/reload_windows.go
 edited	conf/conf.go	conf/conf.go
 edited	conf/conf_test.go	conf/conf_test.go
 edited	config.example.yml	config.example.yml
 added	-	deploy/VPS-LOOPBACK.md
-omitted	deploy/axonhub.service	-
+omitted	deploy/<upstream>.service	-
 added	-	deploy/compose.yaml
 edited	deploy/helm/Chart.yaml	deploy/helm/Chart.yaml
 added	-	deploy/helm/README.md
@@ -1014,6 +1014,7 @@ added	-	docs/zh/publishing.md
 added	-	docs/zh/quota.md
 added	-	docs/zh/reference.md
 added	-	docs/zh/sdk.md
+edited	examples/openapi/main.go	examples/openapi/main.go
 omitted	frontend/.env.development	-
 added	-	frontend/THIRD-PARTY-NOTICES.md
 edited	frontend/index.html	frontend/index.html
@@ -1032,7 +1033,7 @@ edited	frontend/src/components/ai-elements/prompt-input.tsx	frontend/src/compone
 edited	frontend/src/components/ai-elements/reasoning.tsx	frontend/src/components/ai-elements/reasoning.tsx
 edited	frontend/src/components/auth-guard.tsx	frontend/src/components/auth-guard.tsx
 edited	frontend/src/components/auto-complete-select.tsx	frontend/src/components/auto-complete-select.tsx
-omitted	frontend/src/components/axonhub-logo.tsx	-
+omitted	frontend/src/components/<upstream>-logo.tsx	-
 edited	frontend/src/components/command-menu.tsx	frontend/src/components/command-menu.tsx
 edited	frontend/src/components/data-table-column-header.tsx	frontend/src/components/data-table-column-header.tsx
 edited	frontend/src/components/data-table-pagination.tsx	frontend/src/components/data-table-pagination.tsx
@@ -1196,6 +1197,7 @@ edited	frontend/src/features/channels/components/channels-action-dialog-quota-ro
 edited	frontend/src/features/channels/components/channels-action-dialog.tsx	frontend/src/features/channels/components/channels-action-dialog.tsx
 edited	frontend/src/features/channels/components/channels-api-key-management-dialog.test.mjs	frontend/src/features/channels/components/channels-api-key-management-dialog.test.mjs
 edited	frontend/src/features/channels/components/channels-api-key-management-dialog.tsx	frontend/src/features/channels/components/channels-api-key-management-dialog.tsx
+edited	frontend/src/features/channels/components/channels-availability-dialog-cron-picker.test.mjs	frontend/src/features/channels/components/channels-availability-dialog-cron-picker.test.mjs
 edited	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx	frontend/src/features/channels/components/channels-bulk-import-dialog.tsx
 edited	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx	frontend/src/features/channels/components/channels-bulk-ordering-dialog.tsx
 edited	frontend/src/features/channels/components/channels-columns.tsx	frontend/src/features/channels/components/channels-columns.tsx
@@ -1227,11 +1229,13 @@ added	-	frontend/src/features/channels/data/channel-key-edits.ts
 added	-	frontend/src/features/channels/data/channel-price-quote.ts
 added	-	frontend/src/features/channels/data/channel-tools.test.mjs
 added	-	frontend/src/features/channels/data/channel-tools.ts
+edited	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs	frontend/src/features/channels/data/channel-vertex-credentials.test.mjs
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
 added	-	frontend/src/features/channels/data/provider-prices.test.mjs
 added	-	frontend/src/features/channels/data/provider-prices.ts
+edited	frontend/src/features/channels/data/relay-protocols.ts	frontend/src/features/channels/data/relay-protocols.ts
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts
 added	-	frontend/src/features/channels/data/system-routing.test.mjs
 added	-	frontend/src/features/channels/data/system-routing.ts
@@ -1310,6 +1314,8 @@ edited	frontend/src/features/models/components/models-unassociated-dialog.tsx	fr
 edited	frontend/src/features/models/data/model-suggestions.test.mjs	frontend/src/features/models/data/model-suggestions.test.mjs
 edited	frontend/src/features/models/data/models.ts	frontend/src/features/models/data/models.ts
 edited	frontend/src/features/models/data/providers.ts	frontend/src/features/models/data/providers.ts
+edited	frontend/src/features/models/data/reasoning-efforts.test.mjs	frontend/src/features/models/data/reasoning-efforts.test.mjs
+edited	frontend/src/features/models/data/reasoning-efforts.ts	frontend/src/features/models/data/reasoning-efforts.ts
 added	-	frontend/src/features/models/data/routing-preview.ts
 edited	frontend/src/features/models/data/schema.ts	frontend/src/features/models/data/schema.ts
 edited	frontend/src/features/models/index.tsx	frontend/src/features/models/index.tsx
@@ -1374,9 +1380,12 @@ edited	frontend/src/features/requests/components/requests-columns.tsx	frontend/s
 edited	frontend/src/features/requests/components/requests-table.tsx	frontend/src/features/requests/components/requests-table.tsx
 edited	frontend/src/features/requests/data/requests.ts	frontend/src/features/requests/data/requests.ts
 edited	frontend/src/features/requests/index.tsx	frontend/src/features/requests/index.tsx
+edited	frontend/src/features/requests/utils/curl-generator.test.mjs	frontend/src/features/requests/utils/curl-generator.test.mjs
 edited	frontend/src/features/requests/utils/metric-colors.test.mjs	frontend/src/features/requests/utils/metric-colors.test.mjs
 edited	frontend/src/features/requests/utils/metric-colors.ts	frontend/src/features/requests/utils/metric-colors.ts
 edited	frontend/src/features/requests/utils/request-conversation.ts	frontend/src/features/requests/utils/request-conversation.ts
+edited	frontend/src/features/requests/utils/request-filters.test.mjs	frontend/src/features/requests/utils/request-filters.test.mjs
+edited	frontend/src/features/requests/utils/response-parser.ts	frontend/src/features/requests/utils/response-parser.ts
 omitted	frontend/src/features/roles/components/data-table-toolbar.tsx	-
 edited	frontend/src/features/roles/components/roles-action-dialog.tsx	frontend/src/features/roles/components/roles-action-dialog.tsx
 edited	frontend/src/features/roles/components/roles-columns.tsx	frontend/src/features/roles/components/roles-columns.tsx
@@ -1455,6 +1464,7 @@ omitted	frontend/src/features/users/components/users-table.tsx	-
 edited	frontend/src/features/users/context/users-context.tsx	frontend/src/features/users/context/users-context.tsx
 edited	frontend/src/features/users/data/schema.ts	frontend/src/features/users/data/schema.ts
 edited	frontend/src/features/users/index.tsx	frontend/src/features/users/index.tsx
+edited	frontend/src/gql/graphql.test.mjs	frontend/src/gql/graphql.test.mjs
 edited	frontend/src/gql/users.ts	frontend/src/gql/users.ts
 edited	frontend/src/hooks/use-copy-to-clipboard.ts	frontend/src/hooks/use-copy-to-clipboard.ts
 edited	frontend/src/hooks/use-error-handler.ts	frontend/src/hooks/use-error-handler.ts
@@ -1465,12 +1475,15 @@ edited	frontend/src/hooks/usePermissions.ts	frontend/src/hooks/usePermissions.ts
 edited	frontend/src/index.css	frontend/src/index.css
 edited	frontend/src/lib/api-client.ts	frontend/src/lib/api-client.ts
 edited	frontend/src/lib/app-path.ts	frontend/src/lib/app-path.ts
+edited	frontend/src/lib/auth-redirect.test.mjs	frontend/src/lib/auth-redirect.test.mjs
 edited	frontend/src/lib/auth-redirect.ts	frontend/src/lib/auth-redirect.ts
+edited	frontend/src/lib/auth-session.test.mjs	frontend/src/lib/auth-session.test.mjs
 added	-	frontend/src/lib/browser-renderer.test.mjs
 added	-	frontend/src/lib/browser-renderer.ts
 added	-	frontend/src/lib/date-locale.ts
 added	-	frontend/src/lib/device-language.test.mjs
 added	-	frontend/src/lib/device-language.ts
+edited	frontend/src/lib/discarded-media.ts	frontend/src/lib/discarded-media.ts
 edited	frontend/src/lib/i18n.ts	frontend/src/lib/i18n.ts
 added	-	frontend/src/lib/interface-locales.test.mjs
 added	-	frontend/src/lib/releases.test.mjs
@@ -1478,6 +1491,7 @@ added	-	frontend/src/lib/releases.ts
 added	-	frontend/src/lib/save-backup.test.mjs
 added	-	frontend/src/lib/save-backup.ts
 edited	frontend/src/lib/stale-chunk-recovery.ts	frontend/src/lib/stale-chunk-recovery.ts
+edited	frontend/src/lib/utils.ts	frontend/src/lib/utils.ts
 edited	frontend/src/locales/README.md	frontend/src/locales/README.md
 added	-	frontend/src/locales/en/access.json
 edited	frontend/src/locales/en/analytics.json	frontend/src/locales/en/analytics.json
@@ -1661,6 +1675,7 @@ added	-	frontend/src/stores/workspaceModeStore.ts
 edited	frontend/src/utils/format-number.ts	frontend/src/utils/format-number.ts
 added	-	frontend/src/utils/recorded-cost.test.mjs
 added	-	frontend/src/utils/recorded-cost.ts
+edited	frontend/tests/api-key-usage.spec.ts	frontend/tests/api-key-usage.spec.ts
 edited	frontend/tests/auth.utils.ts	frontend/tests/auth.utils.ts
 edited	frontend/tests/channels-price-schedule.spec.ts	frontend/tests/channels-price-schedule.spec.ts
 edited	frontend/tests/channels-template-manager.spec.ts	frontend/tests/channels-template-manager.spec.ts
@@ -1677,15 +1692,18 @@ edited	frontend/tests/plugin-actions/browser.test.mjs	frontend/tests/plugin-acti
 edited	frontend/tests/plugin-actions/harness.tsx	frontend/tests/plugin-actions/harness.tsx
 edited	frontend/tests/responsive-page-header.spec.ts	frontend/tests/responsive-page-header.spec.ts
 edited	frontend/tests/setup.spec.ts	frontend/tests/setup.spec.ts
+edited	frontend/tests/system-claude-code.spec.ts	frontend/tests/system-claude-code.spec.ts
 added	-	frontend/tests/wivre-devices.json
 edited	frontend/tsconfig.app.json	frontend/tsconfig.app.json
 edited	frontend/tsconfig.json	frontend/tsconfig.json
 edited	frontend/vite.config.ts	frontend/vite.config.ts
 edited	go.mod	go.mod
 edited	go.sum	go.sum
+edited	integration_test/anthropic/Makefile	integration_test/anthropic/Makefile
 edited	integration_test/anthropic/conversation/conversation_test.go	integration_test/anthropic/conversation/conversation_test.go
 edited	integration_test/anthropic/disable_trace_thread_test.go	integration_test/anthropic/disable_trace_thread_test.go
 edited	integration_test/anthropic/go.mod	integration_test/anthropic/go.mod
+edited	integration_test/anthropic/internal/testutil/config.go	integration_test/anthropic/internal/testutil/config.go
 edited	integration_test/anthropic/qa_simple/qa_simple_test.go	integration_test/anthropic/qa_simple/qa_simple_test.go
 edited	integration_test/anthropic/streaming/streaming_test.go	integration_test/anthropic/streaming/streaming_test.go
 edited	integration_test/anthropic/thinking/multi_round_test.go	integration_test/anthropic/thinking/multi_round_test.go
@@ -1696,9 +1714,12 @@ edited	integration_test/anthropic/tool_multiple/tool_multiple_test.go	integratio
 edited	integration_test/anthropic/tool_single/tool_single_test.go	integration_test/anthropic/tool_single/tool_single_test.go
 edited	integration_test/anthropic/tool_single/web_search_test.go	integration_test/anthropic/tool_single/web_search_test.go
 edited	integration_test/anthropic/trace_multiple_requests/trace_test.go	integration_test/anthropic/trace_multiple_requests/trace_test.go
+edited	integration_test/gemini/Makefile	integration_test/gemini/Makefile
 edited	integration_test/gemini/conversation/conversation_test.go	integration_test/gemini/conversation/conversation_test.go
 edited	integration_test/gemini/disable_trace_thread_test.go	integration_test/gemini/disable_trace_thread_test.go
 edited	integration_test/gemini/go.mod	integration_test/gemini/go.mod
+edited	integration_test/gemini/internal/testutil/config.go	integration_test/gemini/internal/testutil/config.go
+edited	integration_test/gemini/node/config.js	integration_test/gemini/node/config.js
 edited	integration_test/gemini/qa_simple/qa_simple_test.go	integration_test/gemini/qa_simple/qa_simple_test.go
 edited	integration_test/gemini/streaming/streaming_test.go	integration_test/gemini/streaming/streaming_test.go
 edited	integration_test/gemini/thinking/thinking_test.go	integration_test/gemini/thinking/thinking_test.go
@@ -1709,6 +1730,7 @@ edited	integration_test/gemini/tool_single/tool_single_test.go	integration_test/
 edited	integration_test/gemini/trace_multiple_requests/trace_test.go	integration_test/gemini/trace_multiple_requests/trace_test.go
 edited	integration_test/openai/chat/conversation/conversation_test.go	integration_test/openai/chat/conversation/conversation_test.go
 edited	integration_test/openai/chat/extra_body/extra_body_test.go	integration_test/openai/chat/extra_body/extra_body_test.go
+edited	integration_test/openai/chat/load_balance/Makefile	integration_test/openai/chat/load_balance/Makefile
 edited	integration_test/openai/chat/load_balance/advanced_test.go	integration_test/openai/chat/load_balance/advanced_test.go
 edited	integration_test/openai/chat/load_balance/load_balance_test.go	integration_test/openai/chat/load_balance/load_balance_test.go
 edited	integration_test/openai/chat/qa_simple/qa_simple_test.go	integration_test/openai/chat/qa_simple/qa_simple_test.go
@@ -1719,6 +1741,8 @@ edited	integration_test/openai/chat/tool_single/tool_single_test.go	integration_
 edited	integration_test/openai/chat/trace_multiple_requests/trace_test.go	integration_test/openai/chat/trace_multiple_requests/trace_test.go
 edited	integration_test/openai/disable_trace_thread_test.go	integration_test/openai/disable_trace_thread_test.go
 edited	integration_test/openai/go.mod	integration_test/openai/go.mod
+edited	integration_test/openai/internal/testutil/config.go	integration_test/openai/internal/testutil/config.go
+edited	integration_test/openai/models/models_test.go	integration_test/openai/models/models_test.go
 edited	integration_test/openai/responses/conversation/conversation_stateless_test.go	integration_test/openai/responses/conversation/conversation_stateless_test.go
 edited	integration_test/openai/responses/conversation/conversation_test.go	integration_test/openai/responses/conversation/conversation_test.go
 edited	integration_test/openai/responses/images/images_test.go	integration_test/openai/responses/images/images_test.go
@@ -2053,15 +2077,22 @@ edited	internal/ent/userrole_create.go	internal/ent/userrole_create.go
 edited	internal/ent/userrole_delete.go	internal/ent/userrole_delete.go
 edited	internal/ent/userrole_query.go	internal/ent/userrole_query.go
 edited	internal/ent/userrole_update.go	internal/ent/userrole_update.go
+edited	internal/log/global.go	internal/log/global.go
+edited	internal/log/logger.go	internal/log/logger.go
+edited	internal/metrics/metrics.go	internal/metrics/metrics.go
 edited	internal/metrics/metrics_test.go	internal/metrics/metrics_test.go
+edited	internal/metrics/provider.go	internal/metrics/provider.go
 edited	internal/metrics/realtime.go	internal/metrics/realtime.go
 added	-	internal/mobile/gateway.go
 added	-	internal/mobile/gateway_test.go
+edited	internal/objects/GUID.go	internal/objects/GUID.go
+edited	internal/objects/GUID_test.go	internal/objects/GUID_test.go
 edited	internal/objects/channel.go	internal/objects/channel.go
 edited	internal/objects/channel_quota_reserve.go	internal/objects/channel_quota_reserve.go
 edited	internal/objects/channel_quota_reserve_test.go	internal/objects/channel_quota_reserve_test.go
 edited	internal/objects/channel_realtime.go	internal/objects/channel_realtime.go
 edited	internal/objects/condition.go	internal/objects/condition.go
+edited	internal/objects/condition_test.go	internal/objects/condition_test.go
 edited	internal/objects/plugin.go	internal/objects/plugin.go
 edited	internal/objects/plugin_hooks.go	internal/objects/plugin_hooks.go
 edited	internal/objects/plugin_hooks_test.go	internal/objects/plugin_hooks_test.go
@@ -2079,6 +2110,7 @@ edited	internal/pkg/xcache/live/cache.go	internal/pkg/xcache/live/cache.go
 edited	internal/pkg/xcache/live/cache_test.go	internal/pkg/xcache/live/cache_test.go
 edited	internal/pkg/xcache/live/indexed.go	internal/pkg/xcache/live/indexed.go
 edited	internal/pkg/xcache/live/indexed_test.go	internal/pkg/xcache/live/indexed_test.go
+edited	internal/pkg/xcache/redis/redis.go	internal/pkg/xcache/redis/redis.go
 edited	internal/pkg/xfile/path_test.go	internal/pkg/xfile/path_test.go
 added	-	internal/pkg/xfile/private.go
 added	-	internal/pkg/xfile/private_test.go
@@ -2087,6 +2119,7 @@ added	-	internal/pkg/xfile/private_windows.go
 added	-	internal/pkg/xfile/private_windows_test.go
 edited	internal/pkg/xjson/constants.go	internal/pkg/xjson/constants.go
 edited	internal/pkg/xjson/json.go	internal/pkg/xjson/json.go
+edited	internal/pkg/xredis/client_test.go	internal/pkg/xredis/client_test.go
 edited	internal/pkg/xtest/cmp.go	internal/pkg/xtest/cmp.go
 edited	internal/pkg/xtest/stream.go	internal/pkg/xtest/stream.go
 added	-	internal/release/check.go
@@ -2150,6 +2183,7 @@ edited	internal/server/api/doubao.go	internal/server/api/doubao.go
 edited	internal/server/api/error.go	internal/server/api/error.go
 edited	internal/server/api/gemini.go	internal/server/api/gemini.go
 edited	internal/server/api/handlers.go	internal/server/api/handlers.go
+edited	internal/server/api/integration_test/image_generation.http	internal/server/api/integration_test/image_generation.http
 edited	internal/server/api/interactions.go	internal/server/api/interactions.go
 edited	internal/server/api/interactions_integration_test.go	internal/server/api/interactions_integration_test.go
 edited	internal/server/api/interactions_test.go	internal/server/api/interactions_test.go
@@ -2479,6 +2513,7 @@ edited	internal/server/biz/oidc_providers_test.go	internal/server/biz/oidc_provi
 edited	internal/server/biz/oidc_userinfo_test.go	internal/server/biz/oidc_userinfo_test.go
 edited	internal/server/biz/payload_codec.go	internal/server/biz/payload_codec.go
 edited	internal/server/biz/payload_migration.go	internal/server/biz/payload_migration.go
+edited	internal/server/biz/payload_nul_test.go	internal/server/biz/payload_nul_test.go
 edited	internal/server/biz/payload_read_benchmark_test.go	internal/server/biz/payload_read_benchmark_test.go
 edited	internal/server/biz/permission_validator.go	internal/server/biz/permission_validator.go
 edited	internal/server/biz/permission_validator_test.go	internal/server/biz/permission_validator_test.go
@@ -2575,6 +2610,7 @@ edited	internal/server/biz/quota_routing_migration_postgres_test.go	internal/ser
 edited	internal/server/biz/quota_routing_migration_test.go	internal/server/biz/quota_routing_migration_test.go
 edited	internal/server/biz/quota_test.go	internal/server/biz/quota_test.go
 edited	internal/server/biz/racetest/api_key_race_test.go	internal/server/biz/racetest/api_key_race_test.go
+edited	internal/server/biz/racetest/doc.go	internal/server/biz/racetest/doc.go
 edited	internal/server/biz/realtime_accounting.go	internal/server/biz/realtime_accounting.go
 edited	internal/server/biz/realtime_accounting_test.go	internal/server/biz/realtime_accounting_test.go
 edited	internal/server/biz/realtime_billing.go	internal/server/biz/realtime_billing.go
@@ -2703,8 +2739,10 @@ edited	internal/server/codex_routes_test.go	internal/server/codex_routes_test.go
 edited	internal/server/codex_standalone_routes_test.go	internal/server/codex_standalone_routes_test.go
 edited	internal/server/config.go	internal/server/config.go
 edited	internal/server/db/ent.go	internal/server/db/ent.go
+edited	internal/server/db/ent_test.go	internal/server/db/ent_test.go
 edited	internal/server/db/ping.go	internal/server/db/ping.go
 edited	internal/server/db/removed_provider_quotas.go	internal/server/db/removed_provider_quotas.go
+edited	internal/server/db/removed_provider_quotas_live_test.go	internal/server/db/removed_provider_quotas_live_test.go
 edited	internal/server/db/removed_provider_quotas_test.go	internal/server/db/removed_provider_quotas_test.go
 edited	internal/server/db/schema_default_filter.go	internal/server/db/schema_default_filter.go
 edited	internal/server/db/schema_default_filter_test.go	internal/server/db/schema_default_filter_test.go
@@ -2742,9 +2780,9 @@ edited	internal/server/gql/analytics_performance_postgres_test.go	internal/serve
 edited	internal/server/gql/analytics_performance_test.go	internal/server/gql/analytics_performance_test.go
 edited	internal/server/gql/analytics_time_range_test.go	internal/server/gql/analytics_time_range_test.go
 edited	internal/server/gql/apikey_profile_template_resolvers_test.go	internal/server/gql/apikey_profile_template_resolvers_test.go
-omitted	internal/server/gql/axonhub.graphql	-
-omitted	internal/server/gql/axonhub.resolvers.go	-
-omitted	internal/server/gql/axonhub_resolvers_test.go	-
+omitted	internal/server/gql/<upstream>.graphql	-
+omitted	internal/server/gql/<upstream>.resolvers.go	-
+omitted	internal/server/gql/<upstream>_resolvers_test.go	-
 edited	internal/server/gql/backup.resolvers.go	internal/server/gql/backup.resolvers.go
 edited	internal/server/gql/backup_upload_test.go	internal/server/gql/backup_upload_test.go
 edited	internal/server/gql/catalog_helpers.go	internal/server/gql/catalog_helpers.go
@@ -2807,6 +2845,7 @@ edited	internal/server/gql/plugin_catalog_example_test.go	internal/server/gql/pl
 edited	internal/server/gql/plugin_endpoint_test.go	internal/server/gql/plugin_endpoint_test.go
 edited	internal/server/gql/plugin_fetch.go	internal/server/gql/plugin_fetch.go
 edited	internal/server/gql/plugin_fetch_test.go	internal/server/gql/plugin_fetch_test.go
+edited	internal/server/gql/plugin_principal_test.go	internal/server/gql/plugin_principal_test.go
 added	-	internal/server/gql/plugin_quota.go
 edited	internal/server/gql/plugin_quota_test.go	internal/server/gql/plugin_quota_test.go
 edited	internal/server/gql/plugin_resolver_test.go	internal/server/gql/plugin_resolver_test.go
@@ -2821,7 +2860,9 @@ edited	internal/server/gql/price.graphql	internal/server/gql/price.graphql
 edited	internal/server/gql/price.resolvers.go	internal/server/gql/price.resolvers.go
 edited	internal/server/gql/prompt.resolvers.go	internal/server/gql/prompt.resolvers.go
 edited	internal/server/gql/prompt_protection_rule.resolvers.go	internal/server/gql/prompt_protection_rule.resolvers.go
+edited	internal/server/gql/qb/throughput.go	internal/server/gql/qb/throughput.go
 edited	internal/server/gql/qb/throughput_daily.go	internal/server/gql/qb/throughput_daily.go
+edited	internal/server/gql/qb/throughput_postgres_test.go	internal/server/gql/qb/throughput_postgres_test.go
 edited	internal/server/gql/quota_reset_dispatch_test.go	internal/server/gql/quota_reset_dispatch_test.go
 edited	internal/server/gql/request_body_chunks_test.go	internal/server/gql/request_body_chunks_test.go
 edited	internal/server/gql/request_channel_api_key_index_schema_test.go	internal/server/gql/request_channel_api_key_index_schema_test.go
@@ -3341,6 +3382,8 @@ added	-	internal/server/plugin/wivplug/seal_test.go
 added	-	internal/server/plugin/wivplug_test.go
 added	-	internal/server/plugin/wivre_quota_manifest_test.go
 edited	internal/server/pprof.go	internal/server/pprof.go
+edited	internal/server/realtime/admission.go	internal/server/realtime/admission.go
+edited	internal/server/realtime/admission_test.go	internal/server/realtime/admission_test.go
 edited	internal/server/realtime/dial.go	internal/server/realtime/dial.go
 edited	internal/server/realtime/session.go	internal/server/realtime/session.go
 edited	internal/server/realtime/session_close.go	internal/server/realtime/session_close.go
@@ -3352,6 +3395,7 @@ edited	internal/server/scheduler/scheduler.go	internal/server/scheduler/schedule
 edited	internal/server/server.go	internal/server/server.go
 edited	internal/server/static/embed.go	internal/server/static/embed.go
 edited	internal/server/static/embed_test.go	internal/server/static/embed_test.go
+edited	internal/server/static/precompressed_test.go	internal/server/static/precompressed_test.go
 edited	internal/server/video_storage/fx_module.go	internal/server/video_storage/fx_module.go
 edited	internal/server/video_storage/worker.go	internal/server/video_storage/worker.go
 edited	internal/server/video_storage/worker_test.go	internal/server/video_storage/worker_test.go
@@ -3360,11 +3404,14 @@ edited	internal/tracing/log_test.go	internal/tracing/log_test.go
 edited	internal/tracing/tracing.go	internal/tracing/tracing.go
 added	-	llm/COPYING
 edited	llm/README.md	llm/README.md
+edited	llm/alpha_search.go	llm/alpha_search.go
 edited	llm/bedrock/register.go	llm/bedrock/register.go
 edited	llm/bedrock/stream.go	llm/bedrock/stream.go
 edited	llm/bedrock/stream_test.go	llm/bedrock/stream_test.go
+edited	llm/decisions.go	llm/decisions.go
 edited	llm/go.mod	llm/go.mod
 edited	llm/httpclient/client.go	llm/httpclient/client.go
+edited	llm/httpclient/client_test.go	llm/httpclient/client_test.go
 edited	llm/httpclient/context_stream_test.go	llm/httpclient/context_stream_test.go
 edited	llm/httpclient/model.go	llm/httpclient/model.go
 edited	llm/httpclient/response_headers.go	llm/httpclient/response_headers.go
@@ -3437,6 +3484,8 @@ edited	llm/pipeline/stream_capabilities.go	llm/pipeline/stream_capabilities.go
 edited	llm/pipeline/streaming_integration_test.go	llm/pipeline/streaming_integration_test.go
 edited	llm/realtime/adapter.go	llm/realtime/adapter.go
 edited	llm/realtime/endpoint.go	llm/realtime/endpoint.go
+edited	llm/requestmedia/media.go	llm/requestmedia/media.go
+edited	llm/search.go	llm/search.go
 edited	llm/simulator/simulator.go	llm/simulator/simulator.go
 edited	llm/tools/main.go	llm/tools/main.go
 edited	llm/tools_test.go	llm/tools_test.go
@@ -3464,6 +3513,8 @@ edited	llm/transformer/anthropic/claudecode/token_provider.go	llm/transformer/an
 edited	llm/transformer/anthropic/claudecode/userid.go	llm/transformer/anthropic/claudecode/userid.go
 edited	llm/transformer/anthropic/claudecode/userid_test.go	llm/transformer/anthropic/claudecode/userid_test.go
 edited	llm/transformer/anthropic/claudecode/utils.go	llm/transformer/anthropic/claudecode/utils.go
+edited	llm/transformer/anthropic/claudecode/version.go	llm/transformer/anthropic/claudecode/version.go
+edited	llm/transformer/anthropic/claudecode/version_test.go	llm/transformer/anthropic/claudecode/version_test.go
 edited	llm/transformer/anthropic/config_test.go	llm/transformer/anthropic/config_test.go
 edited	llm/transformer/anthropic/context_overflow_test.go	llm/transformer/anthropic/context_overflow_test.go
 edited	llm/transformer/anthropic/document.go	llm/transformer/anthropic/document.go
@@ -3485,6 +3536,7 @@ edited	llm/transformer/anthropic/inbound_tool_stop_reason_test.go	llm/transforme
 edited	llm/transformer/anthropic/inbound_whitespace_thinking_test.go	llm/transformer/anthropic/inbound_whitespace_thinking_test.go
 edited	llm/transformer/anthropic/inline_tool_result.go	llm/transformer/anthropic/inline_tool_result.go
 edited	llm/transformer/anthropic/integration_test.go	llm/transformer/anthropic/integration_test.go
+edited	llm/transformer/anthropic/model.go	llm/transformer/anthropic/model.go
 edited	llm/transformer/anthropic/native_options_test.go	llm/transformer/anthropic/native_options_test.go
 edited	llm/transformer/anthropic/opus55_effort_test.go	llm/transformer/anthropic/opus55_effort_test.go
 edited	llm/transformer/anthropic/outbound.go	llm/transformer/anthropic/outbound.go
@@ -3510,6 +3562,11 @@ edited	llm/transformer/anthropic/server_tool_use_stream_roundtrip_test.go	llm/tr
 edited	llm/transformer/anthropic/strict_test.go	llm/transformer/anthropic/strict_test.go
 edited	llm/transformer/anthropic/structured_output.go	llm/transformer/anthropic/structured_output.go
 edited	llm/transformer/anthropic/structured_output_test.go	llm/transformer/anthropic/structured_output_test.go
+edited	llm/transformer/anthropic/testdata/anthropic-cache-control-inbound.request.json	llm/transformer/anthropic/testdata/anthropic-cache-control-inbound.request.json
+edited	llm/transformer/anthropic/testdata/anthropic-claude-code.request.json	llm/transformer/anthropic/testdata/anthropic-claude-code.request.json
+edited	llm/transformer/anthropic/testdata/anthropic-claude-code2.request.json	llm/transformer/anthropic/testdata/anthropic-claude-code2.request.json
+edited	llm/transformer/anthropic/testdata/anthropic-or-tool.stream.jsonl	llm/transformer/anthropic/testdata/anthropic-or-tool.stream.jsonl
+edited	llm/transformer/anthropic/testdata/or-tool.stream.jsonl	llm/transformer/anthropic/testdata/or-tool.stream.jsonl
 edited	llm/transformer/anthropic/thinking.go	llm/transformer/anthropic/thinking.go
 edited	llm/transformer/anthropic/thinking_capabilities.go	llm/transformer/anthropic/thinking_capabilities.go
 edited	llm/transformer/anthropic/thinking_capabilities_test.go	llm/transformer/anthropic/thinking_capabilities_test.go
@@ -3602,6 +3659,7 @@ edited	llm/transformer/gemini/inbound_stream_test.go	llm/transformer/gemini/inbo
 edited	llm/transformer/gemini/integraion_test.go	llm/transformer/gemini/integraion_test.go
 edited	llm/transformer/gemini/malformed_tool_test.go	llm/transformer/gemini/malformed_tool_test.go
 edited	llm/transformer/gemini/mixed_tools_test.go	llm/transformer/gemini/mixed_tools_test.go
+edited	llm/transformer/gemini/model.go	llm/transformer/gemini/model.go
 edited	llm/transformer/gemini/openai/outbound.go	llm/transformer/gemini/openai/outbound.go
 edited	llm/transformer/gemini/openai/outbound_test.go	llm/transformer/gemini/openai/outbound_test.go
 edited	llm/transformer/gemini/openai/stream_test.go	llm/transformer/gemini/openai/stream_test.go
@@ -3711,6 +3769,7 @@ edited	llm/transformer/openai/codex/alpha_search.go	llm/transformer/openai/codex
 edited	llm/transformer/openai/codex/alpha_search_test.go	llm/transformer/openai/codex/alpha_search_test.go
 edited	llm/transformer/openai/codex/cache_key_policy_test.go	llm/transformer/openai/codex/cache_key_policy_test.go
 edited	llm/transformer/openai/codex/codex_simulator_test.go	llm/transformer/openai/codex/codex_simulator_test.go
+edited	llm/transformer/openai/codex/constants.go	llm/transformer/openai/codex/constants.go
 edited	llm/transformer/openai/codex/exclude_header_test.go	llm/transformer/openai/codex/exclude_header_test.go
 edited	llm/transformer/openai/codex/fast_model.go	llm/transformer/openai/codex/fast_model.go
 edited	llm/transformer/openai/codex/fast_model_test.go	llm/transformer/openai/codex/fast_model_test.go
@@ -3740,6 +3799,8 @@ edited	llm/transformer/openai/codex/tool_call_ids.go	llm/transformer/openai/code
 edited	llm/transformer/openai/codex/tool_call_ids_test.go	llm/transformer/openai/codex/tool_call_ids_test.go
 edited	llm/transformer/openai/codex/tool_numeric_bounds.go	llm/transformer/openai/codex/tool_numeric_bounds.go
 edited	llm/transformer/openai/codex/tool_numeric_bounds_test.go	llm/transformer/openai/codex/tool_numeric_bounds_test.go
+edited	llm/transformer/openai/codex/version.go	llm/transformer/openai/codex/version.go
+edited	llm/transformer/openai/codex/version_test.go	llm/transformer/openai/codex/version_test.go
 edited	llm/transformer/openai/codex/web_search_history.go	llm/transformer/openai/codex/web_search_history.go
 edited	llm/transformer/openai/codex/web_search_history_test.go	llm/transformer/openai/codex/web_search_history_test.go
 edited	llm/transformer/openai/codex/websocket_compression_test.go	llm/transformer/openai/codex/websocket_compression_test.go
@@ -3900,6 +3961,10 @@ edited	llm/transformer/openai/responses/search.go	llm/transformer/openai/respons
 edited	llm/transformer/openai/responses/search_test.go	llm/transformer/openai/responses/search_test.go
 edited	llm/transformer/openai/responses/stream_event_test.go	llm/transformer/openai/responses/stream_event_test.go
 edited	llm/transformer/openai/responses/stream_options_roundtrip_test.go	llm/transformer/openai/responses/stream_options_roundtrip_test.go
+edited	llm/transformer/openai/responses/testdata/compact.response.json	llm/transformer/openai/responses/testdata/compact.response.json
+edited	llm/transformer/openai/responses/testdata/llm-reasoning.request.json	llm/transformer/openai/responses/testdata/llm-reasoning.request.json
+edited	llm/transformer/openai/responses/testdata/reasoning.request.expected.json	llm/transformer/openai/responses/testdata/reasoning.request.expected.json
+edited	llm/transformer/openai/responses/testdata/reasoning.request.json	llm/transformer/openai/responses/testdata/reasoning.request.json
 edited	llm/transformer/openai/responses/tool_choice_bridge_test.go	llm/transformer/openai/responses/tool_choice_bridge_test.go
 edited	llm/transformer/openai/responses/tool_output_identity_test.go	llm/transformer/openai/responses/tool_output_identity_test.go
 edited	llm/transformer/openai/responses/tool_output_status_test.go	llm/transformer/openai/responses/tool_output_status_test.go
@@ -3952,6 +4017,8 @@ edited	llm/transformer/openrouter/image_test.go	llm/transformer/openrouter/image
 edited	llm/transformer/openrouter/model.go	llm/transformer/openrouter/model.go
 edited	llm/transformer/openrouter/model_test.go	llm/transformer/openrouter/model_test.go
 edited	llm/transformer/openrouter/outbound.go	llm/transformer/openrouter/outbound.go
+edited	llm/transformer/openrouter/testdata/or-tool.chunk.json	llm/transformer/openrouter/testdata/or-tool.chunk.json
+edited	llm/transformer/openrouter/testdata/or-tool.json	llm/transformer/openrouter/testdata/or-tool.json
 edited	llm/transformer/responses_anthropic_names_test.go	llm/transformer/responses_anthropic_names_test.go
 edited	llm/transformer/responses_long_names_test.go	llm/transformer/responses_long_names_test.go
 edited	llm/transformer/shared/chat_tool_names.go	llm/transformer/shared/chat_tool_names.go
@@ -3962,6 +4029,7 @@ edited	llm/transformer/shared/function_allowlist_test.go	llm/transformer/shared/
 edited	llm/transformer/shared/gpt6.go	llm/transformer/shared/gpt6.go
 edited	llm/transformer/shared/messages.go	llm/transformer/shared/messages.go
 edited	llm/transformer/shared/messages_test.go	llm/transformer/shared/messages_test.go
+edited	llm/transformer/shared/openai.go	llm/transformer/shared/openai.go
 edited	llm/transformer/shared/responses_continuation.go	llm/transformer/shared/responses_continuation.go
 edited	llm/transformer/shared/responses_effort.go	llm/transformer/shared/responses_effort.go
 edited	llm/transformer/shared/responses_effort_test.go	llm/transformer/shared/responses_effort_test.go
@@ -4076,6 +4144,8 @@ edited	plugins/examples/toolbar-notes/ui/notes.js	plugins/examples/toolbar-notes
 omitted	plugins/registry.json	-
 omitted	render.yaml	-
 edited	scripts/README.md	scripts/README.md
+edited	scripts/cdc/run.sh	scripts/cdc/run.sh
+edited	scripts/cdc/testdata/bench.sh	scripts/cdc/testdata/bench.sh
 edited	scripts/cdc/testdata/biz_cdc_bench_test.go	scripts/cdc/testdata/biz_cdc_bench_test.go
 edited	scripts/cdc/testdata/prototype_codec.go	scripts/cdc/testdata/prototype_codec.go
 edited	scripts/cdc/testdata/upgrade_test.go	scripts/cdc/testdata/upgrade_test.go
@@ -4089,10 +4159,13 @@ edited	scripts/migration/MIGRATION_TEST.md	scripts/migration/MIGRATION_TEST.md
 edited	scripts/migration/migration-test-all.sh	scripts/migration/migration-test-all.sh
 edited	scripts/migration/migration-test.sh	scripts/migration/migration-test.sh
 edited	scripts/migration/test-migration-all-dbs.sh	scripts/migration/test-migration-all-dbs.sh
+edited	scripts/pack-frontend.test.mjs	scripts/pack-frontend.test.mjs
+edited	scripts/realtime-proxy-check/main.go	scripts/realtime-proxy-check/main.go
 edited	scripts/realtime-smoke/main.go	scripts/realtime-smoke/main.go
 edited	scripts/release-download-notes.py	scripts/release-download-notes.py
 omitted	scripts/sync/.github_faq_state.json	-
 edited	scripts/sync/sync-github-faq.js	scripts/sync/sync-github-faq.js
+edited	scripts/verify-go-sse-dependency-test.sh	scripts/verify-go-sse-dependency-test.sh
 added	-	scripts/wivre/acceptance/active-channel-settings.mjs
 added	-	scripts/wivre/acceptance/android-https.py
 added	-	scripts/wivre/acceptance/android-release-update.py

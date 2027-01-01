@@ -49,7 +49,7 @@ func main() {
 // settings page with the error, so the DSN can be fixed there.
 func startDesktop(launcher *mygo.Window) error {
 	// Environment variables can override config.yml. Desktop settings edit
-	// that file, so WIVRE_* and legacy AXONHUB_* overrides are removed first.
+	// that file, so WIVRE_* overrides are removed first.
 	clearWivreEnv()
 
 	dir, err := ensureDataDir()
@@ -285,13 +285,13 @@ func (s *serverStop) stop() {
 	}
 }
 
-// clearWivreEnv removes WIVRE_* and legacy AXONHUB_* overrides. Viper treats
+// clearWivreEnv removes WIVRE_* overrides. Viper treats
 // those names as overrides of config.yml, which would ignore desktop settings.
 func clearWivreEnv() {
 	for _, entry := range os.Environ() {
 		key, _, ok := strings.Cut(entry, "=")
 		upper := strings.ToUpper(key)
-		if !ok || upper == "WIVRE_PLUGIN_MARKETS" || !strings.HasPrefix(upper, "AXONHUB_") && !strings.HasPrefix(upper, "WIVRE_") {
+		if !ok || upper == "WIVRE_PLUGIN_MARKETS" || !strings.HasPrefix(upper, "WIVRE_") {
 			continue
 		}
 		_ = os.Unsetenv(key)

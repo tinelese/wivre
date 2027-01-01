@@ -11,7 +11,7 @@ import (
 // Stored native sources contain compressed binary data. A separate versioned
 // envelope avoids base64-encoding the plaintext before encrypting it. Client
 // compaction references and their existing text envelope are unchanged.
-const nativeCompactionBinaryPrefix = "axonhub-native-source-v1."
+const nativeCompactionBinaryPrefix = "wivre-native-source-v1."
 
 func nativeCompactionBinaryAAD(aad []byte) []byte {
 	bound := make([]byte, 0, len(aad)+len(nativeCompactionBinaryPrefix))

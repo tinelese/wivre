@@ -16,7 +16,7 @@ import (
 
 // This synthetic envelope was independently generated with Python AESGCM.
 // It exercises import interoperability, including native Windows file URIs.
-const agentRecoveryCLIFixture = `{"version":1,"project_id":1,"api_key_id":1,"records":[{"digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","sealed":"axonhub-agent-v1.AAECAwQFBgcICQoLTcwC7HEh_7Pm3GmzetkhF6_VoY7I1-mm34c_vU00v2XLXaCCmmn46FqdtQU"}]}`
+const agentRecoveryCLIFixture = `{"version":1,"project_id":1,"api_key_id":1,"records":[{"digest":"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc","sealed":"wivre-agent-v1.AAECAwQFBgcICQoLlPw7mOAqu4A7-iTmRjgDsTgyzmrk2JopfvplD-0-XmEnfHievMAxECv8KQPIKw"}]}`
 
 func TestAgentRecoveryCLI(t *testing.T) {
 	database := filepath.Join(t.TempDir(), "history with spaces.db")

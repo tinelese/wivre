@@ -9,9 +9,9 @@ import (
 )
 
 func TestClaudeCodeVersionOverrideIsValidated(t *testing.T) {
-	t.Setenv("AXONHUB_CLAUDE_CODE_VERSION", " 2.1.263 ")
+	t.Setenv("WIVRE_CLAUDE_CODE_VERSION", " 2.1.263 ")
 	require.Equal(t, "claude-cli/2.1.263 (external, cli)", currentClaudeCodeUserAgent())
-	t.Setenv("AXONHUB_CLAUDE_CODE_VERSION", "2.1.263\r\nAuthorization: injected")
+	t.Setenv("WIVRE_CLAUDE_CODE_VERSION", "2.1.263\r\nAuthorization: injected")
 	require.Empty(t, configuredClaudeCodeVersion())
 }
 
@@ -42,5 +42,5 @@ func TestClaudeCodeVersionFromUserAgent(t *testing.T) {
 	t.Parallel()
 
 	require.Equal(t, "2.1.232", claudeCodeVersionFromUserAgent("claude-cli/2.1.232 (external, cli)"))
-	require.Equal(t, claudeCodeDefaultVersion, claudeCodeVersionFromUserAgent("axonhub/1.0"))
+	require.Equal(t, claudeCodeDefaultVersion, claudeCodeVersionFromUserAgent("wivre/1.0"))
 }

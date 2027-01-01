@@ -59,7 +59,7 @@ func TestAdmissionReconnectHandoffLocalAndShared(t *testing.T) {
 			require.NoError(t, r.err)
 			r.release()
 			if shared {
-				n, e := client.ZCard(t.Context(), "axonhub:{realtime}:rate:1").Result()
+				n, e := client.ZCard(t.Context(), "wivre:{realtime}:rate:1").Result()
 				require.NoError(t, e)
 				require.Equal(t, int64(2), n, "only admitted handshakes consume rate slots")
 			}

@@ -41,20 +41,10 @@ log:
 	}
 }
 
-func TestLegacyAxonHubEnvironmentFallbackAndWivrePrecedence(t *testing.T) {
-	configFile := writeTestConfig(t, "server:\\n  port: 18090\\n")
-	t.Setenv("AXONHUB_SERVER_PORT", "19001")
-	t.Setenv("WIVRE_SERVER_PORT", "")
-	cfg, _, err := loadConfig(configFile)
-	if err != nil {
-		t.Fatalf("load legacy environment: %v", err)
-	}
-	if cfg.APIServer.Port != 19001 {
-		t.Fatalf("legacy port = %d, want 19001", cfg.APIServer.Port)
-	}
-
+func TestWivreEnvironmentPrecedence(t *testing.T) {
+	configFile := writeTestConfig(t, "server:\n  port: 18090\n")
 	t.Setenv("WIVRE_SERVER_PORT", "19002")
-	cfg, _, err = loadConfig(configFile)
+	cfg, _, err := loadConfig(configFile)
 	if err != nil {
 		t.Fatalf("load Wivre environment: %v", err)
 	}
@@ -401,9 +391,9 @@ func TestLLMTimeoutConfigFromEnvironment(t *testing.T) {
 }
 
 func TestServerBasePathConfig(t *testing.T) {
-	configFile := writeTestConfig(t, "server:\n  base_path: /tools/axonhub/\n")
+	configFile := writeTestConfig(t, "server:\n  base_path: /tools/wivre/\n")
 	cfg, _, err := loadConfig(configFile)
-	if err != nil || cfg.APIServer.BasePath != "/tools/axonhub" {
+	if err != nil || cfg.APIServer.BasePath != "/tools/wivre" {
 		t.Fatalf("YAML base_path = %q, error = %v", cfg.APIServer.BasePath, err)
 	}
 

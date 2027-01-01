@@ -114,7 +114,7 @@ func fetchLatestCodexVersion(ctx context.Context, client *http.Client, endpoint 
 		return "", fmt.Errorf("create Codex release request: %w", err)
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
-	request.Header.Set("User-Agent", "AxonHub-Codex-Version-Checker")
+	request.Header.Set("User-Agent", "Wivre-Codex-Version-Checker")
 
 	response, err := client.Do(request)
 	if err != nil {

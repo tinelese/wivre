@@ -19,7 +19,7 @@ func TestAdminGraphQLProtectsCredentialsAndRoleAssignments(t *testing.T) {
 	readerKey := fx.db.APIKey.Create().SetName("Metadata reader").SetKey("test-reader-credential").
 		SetUserID(fx.readerID).SetProjectID(projectKey.ProjectID).SetType(apikey.TypeServiceAccount).
 		SetScopes([]string{"read_api_keys"}).SaveX(fx.setupCtx)
-	keyID := fmt.Sprintf("gid://axonhub/APIKey/%d", projectKey.ID)
+	keyID := fmt.Sprintf("gid://wivre/APIKey/%d", projectKey.ID)
 	query := fmt.Sprintf(`{ node(id: %q) { ... on APIKey { name key } } }`, keyID)
 
 	_, payload, raw := fx.postAdmin(readerKey.Key, query)
@@ -32,7 +32,7 @@ func TestAdminGraphQLProtectsCredentialsAndRoleAssignments(t *testing.T) {
 
 	systemRole := fx.db.Role.Create().SetName("System role").SetLevel(role.LevelSystem).SetProjectID(0).SaveX(fx.setupCtx)
 	assignment := fx.db.UserRole.Create().SetUserID(projectKey.UserID).SetRoleID(systemRole.ID).SaveX(fx.setupCtx)
-	roleID := fmt.Sprintf("gid://axonhub/UserRole/%d", assignment.ID)
+	roleID := fmt.Sprintf("gid://wivre/UserRole/%d", assignment.ID)
 	query = fmt.Sprintf(`{ node(id: %q) { ... on UserRole { userID roleID } } }`, roleID)
 	_, payload, raw = fx.postAdmin(fx.readerToken, query)
 	require.Contains(t, payload, "errors", raw)
@@ -64,12 +64,12 @@ func TestSystemSettingsAreNotExposedAsGraphQLEntities(t *testing.T) {
 			_, payload, raw := endpoint.post(`{ systems { totalCount } }`)
 			require.Contains(t, graphqlError(t, payload)["message"], `Cannot query field "systems"`, raw)
 
-			id := fmt.Sprintf("gid://axonhub/System/%d", secret.ID)
+			id := fmt.Sprintf("gid://wivre/System/%d", secret.ID)
 			_, payload, raw = endpoint.post(fmt.Sprintf(`{ node(id: %q) { ... on System { value } } }`, id))
 			require.Contains(t, graphqlError(t, payload)["message"], `Unknown type "System"`)
 			require.NotContains(t, raw, secret.Value)
 
-			id = fmt.Sprintf("gid://axonhub/System/%d", brand.ID)
+			id = fmt.Sprintf("gid://wivre/System/%d", brand.ID)
 			_, payload, _ = endpoint.post(fmt.Sprintf(`{ node(id: %q) { id } }`, id))
 			require.Contains(t, graphqlError(t, payload)["message"], "unknown node type: System")
 

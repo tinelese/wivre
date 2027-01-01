@@ -12,13 +12,13 @@ import (
 )
 
 func TestRequestAdminPathUsesGlobalDetailAndEscapesGID(t *testing.T) {
-	const id = "gid://axonhub/Request/1"
+	const id = "gid://wivre/Request/1"
 	got := requestAdminPath(id)
 	want := "/requests/" + url.PathEscape(id)
 	if got != want {
 		t.Fatalf("requestAdminPath() = %q, want %q", got, want)
 	}
-	if got != "/requests/gid:%2F%2Faxonhub%2FRequest%2F1" {
+	if got != "/requests/gid:%2F%2Fwivre%2FRequest%2F1" {
 		t.Fatalf("requestAdminPath() = %q", got)
 	}
 	if strings.Contains(got, "://") {

@@ -34,7 +34,7 @@ func TestBrowserLoginUsesNativeOwnerAndSubpath(t *testing.T) {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
-			_, _ = io.WriteString(w, `{"data":{"myProjects":[{"id":"gid://axonhub/Project/7","name":"Wivre Desktop"}]}}`)
+			_, _ = io.WriteString(w, `{"data":{"myProjects":[{"id":"gid://wivre/Project/7","name":"Wivre Desktop"}]}}`)
 		default:
 			t.Error("unexpected action on an existing desktop")
 			w.WriteHeader(http.StatusNotFound)

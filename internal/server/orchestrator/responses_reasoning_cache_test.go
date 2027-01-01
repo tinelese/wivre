@@ -144,7 +144,9 @@ func TestResponsesRejectedReasoningCacheScopeAndExpiry(t *testing.T) {
 		{"channel", func(s *responsesReasoningRecoveryScope) { s.provider.channelID++ }},
 		{"endpoint", func(s *responsesReasoningRecoveryScope) { s.provider.url += "/compact" }},
 		{"model", func(s *responsesReasoningRecoveryScope) { s.provider.model = "different-model" }},
-		{"credential", func(s *responsesReasoningRecoveryScope) { s.provider.credential = sha256.Sum256([]byte("different-credential")) }},
+		{"credential", func(s *responsesReasoningRecoveryScope) {
+			s.provider.credential = sha256.Sum256([]byte("different-credential"))
+		}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			changed := scope
@@ -174,7 +176,7 @@ func TestResponsesRejectedReasoningCachedRecoveryStillRequiresExplicitHistory(t 
 		value any
 	}{
 		{"previous_response_id", "resp_unresolved"},
-		{"input.9", map[string]any{"type": "compaction", "id": "cmp_axonhub_unknown", "encrypted_content": "opaque"}},
+		{"input.9", map[string]any{"type": "compaction", "id": "cmp_wivre_unknown", "encrypted_content": "opaque"}},
 		{"input.3.call_id", "missing_call"},
 		{"input.2.encrypted_function_args", "opaque"},
 		{"input.9", map[string]any{"type": "future_opaque_state"}},

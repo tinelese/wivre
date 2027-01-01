@@ -193,7 +193,7 @@ func TestParsePackage(t *testing.T) {
 	t.Run("plugin.js exceeds 1 MiB", func(t *testing.T) {
 		_, err := wivplug.Encode(map[string][]byte{
 			"manifest.json": []byte(manifestWithoutUI(t)),
-			"plugin.js":     bytes.Repeat([]byte{' '}, MaxPluginJSBytes+1),
+			"plugin.js":     bytes.Repeat([]byte{' '}, PluginJSBytesLimit+1),
 		})
 		require.ErrorContains(t, err, "1 MiB")
 	})

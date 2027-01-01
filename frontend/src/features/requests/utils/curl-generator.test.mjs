@@ -27,7 +27,7 @@ test('shell-escapes model-derived URLs in generated cURL', () => {
   );
 });
 
-const discarded = '[AxonHub: Base64 media discarded]';
+const discarded = '[Wivre: Base64 media discarded]';
 
 test('identifies discarded media in nested request bodies', () => {
   const body = { contents: [{ parts: [{ text: 'Describe the image' }, { inlineData: { mimeType: 'image/png', data: discarded } }] }] };

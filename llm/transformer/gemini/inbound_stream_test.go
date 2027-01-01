@@ -531,7 +531,7 @@ func TestInboundTransformer_TransformStream_KeepsCitationOnlyChunks(t *testing.T
 	transformer := NewInboundTransformer()
 
 	grounding := &GroundingMetadata{
-		WebSearchQueries: []string{"axonhub"},
+		WebSearchQueries: []string{"wivre"},
 		GroundingChunks: []*GroundingChunk{
 			{Web: &GroundingChunkWeb{URI: "https://example.com/a", Title: "example.com"}},
 		},
@@ -609,7 +609,7 @@ func TestInboundTransformer_TransformStream_KeepsCitationOnlyChunks(t *testing.T
 	groundingResp := results[1]
 	require.Len(t, groundingResp.Candidates, 1)
 	require.NotNil(t, groundingResp.Candidates[0].GroundingMetadata)
-	require.Equal(t, []string{"axonhub"}, groundingResp.Candidates[0].GroundingMetadata.WebSearchQueries)
+	require.Equal(t, []string{"wivre"}, groundingResp.Candidates[0].GroundingMetadata.WebSearchQueries)
 	require.Len(t, groundingResp.Candidates[0].GroundingMetadata.GroundingChunks, 1)
 	require.Equal(t, "https://example.com/a", groundingResp.Candidates[0].GroundingMetadata.GroundingChunks[0].Web.URI)
 

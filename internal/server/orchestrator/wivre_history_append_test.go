@@ -180,7 +180,7 @@ func TestWivreHistoryAppendNormalFormAndBudget(t *testing.T) {
 	header := json.RawMessage(`{"model":"synthetic"}`)
 	for _, raw := range []string{
 		`{"text": "<ok>"}`, `{"text":"\u00a0"}`, `{"type":"compaction"}`,
-		`{"image_url":"[AxonHub: Base64 media discarded]"}`, `{"broken"`,
+		`{"image_url":"[Wivre: Base64 media discarded]"}`, `{"broken"`,
 	} {
 		items := historyAppendItems{blocks: map[string][]byte{id: []byte(raw)}, sizes: map[string]int{}}
 		_, _, err := items.measure(header, "input", [][]string{{id}})

@@ -98,7 +98,7 @@ func legacyCompactionContinuationFixture(t *testing.T) ([]byte, []byte, string) 
 		"client_metadata":{"thread_id":"thread-retained","x-codex-turn-metadata":"{\"context_window_id\":\"window-retained\"}"},
 		"input":[
 			{"type":"additional_tools","tools":[{"type":"function","name":"inspect","parameters":{"type":"object"}}]},
-			{"type":"compaction","id":"cmp_axonhub_legacy","encrypted_content":"axonhub-local-v1.legacy"},
+			{"type":"compaction","id":"cmp_wivre_legacy","encrypted_content":"wivre-local-v1.legacy"},
 			{"type":"reasoning","id":"rs_retained","summary":[],"content":null,"encrypted_content":"unchanged-reasoning"},
 			{"type":"function_call","id":"fc_retained","call_id":"call_retained","name":"inspect","arguments":"{}"},
 			{"type":"function_call_output","call_id":"call_retained","output":"verified tool result","internal_chat_message_metadata_passthrough":{"turn_id":"new-client"}},

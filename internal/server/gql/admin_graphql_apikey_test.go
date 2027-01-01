@@ -136,7 +136,7 @@ func TestAdminGraphqlServiceAccount(t *testing.T) {
 
 	t.Run("mutation is refused", func(t *testing.T) {
 		code, body := adminGraphqlPost(t, server.URL, readKey,
-			fmt.Sprintf(`mutation { deleteChannel(id: "gid://axonhub/Channel/%d") }`, ch.ID))
+			fmt.Sprintf(`mutation { deleteChannel(id: "gid://wivre/Channel/%d") }`, ch.ID))
 		require.Equal(t, http.StatusOK, code, "body: %s", body)
 		require.Contains(t, string(body), "read-only", "body: %s", body)
 	})

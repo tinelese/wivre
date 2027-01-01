@@ -22,7 +22,7 @@ func TestGUID_MarshalGQL(t *testing.T) {
 				Type: "type",
 				UUID: 1,
 			},
-			wantW: `"gid://axonhub/type/1"`,
+			wantW: `"gid://wivre/type/1"`,
 		},
 	}
 	for _, tt := range tests {
@@ -64,7 +64,7 @@ func TestGUID_UnmarshalGQL(t *testing.T) {
 				ID:   1,
 			},
 			args: args{
-				v: "gid://axonhub/type/1",
+				v: "gid://wivre/type/1",
 			},
 		},
 		{
@@ -85,7 +85,7 @@ func TestGUID_UnmarshalGQL(t *testing.T) {
 				ID:   0,
 			},
 			args: args{
-				v: "gid://axonhub/type/invalid",
+				v: "gid://wivre/type/invalid",
 			},
 			wantErr: true,
 		},
@@ -112,7 +112,7 @@ func TestGUID_UnmarshalGQL(t *testing.T) {
 			wantErr: true,
 		},
 		{
-			name: "missing axonhub namespace",
+			name: "missing wivre namespace",
 			fields: fields{
 				Type: "type",
 				ID:   0,

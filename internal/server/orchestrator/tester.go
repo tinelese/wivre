@@ -38,8 +38,8 @@ import (
 const (
 	testChannelAPIKeysMaxConcurrency            = 8
 	channelTestMaxCompletionTokens              = int64(64)
-	channelTestRequestMetadataKey               = "axonhub.channel_test"
-	channelTestRemoteCompactionProbeMetadataKey = "axonhub.channel_test.remote_compaction"
+	channelTestRequestMetadataKey               = "wivre.channel_test"
+	channelTestRemoteCompactionProbeMetadataKey = "wivre.channel_test.remote_compaction"
 	channelTestOriginator                       = codex.CodexCLIOriginator
 	channelTestModeRemoteCompaction             = "remote_compaction"
 	responsesWebSocketTestPrompt                = "ping"

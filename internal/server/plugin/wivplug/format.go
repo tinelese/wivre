@@ -24,7 +24,7 @@ const (
 	MaxUncompressedBytes = 20 << 20
 	MaxPackageFiles      = 200
 	MaxPackageFileBytes  = 5 << 20
-	MaxPluginJSBytes     = 1 << 20
+	PluginJSBytesLimit   = 1 << 20
 	maxPathBytes         = 4096
 
 	magic        = "WIVPLUG"
@@ -228,7 +228,7 @@ func (b *bounds) add(name string, size int) error {
 	if size > MaxPackageFileBytes {
 		return fmt.Errorf("file %q exceeds 5 MiB", name)
 	}
-	if name == "plugin.js" && size > MaxPluginJSBytes {
+	if name == "plugin.js" && size > PluginJSBytesLimit {
 		return errors.New("plugin.js exceeds 1 MiB")
 	}
 	if size > MaxUncompressedBytes-b.total {

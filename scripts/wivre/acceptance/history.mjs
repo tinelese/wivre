@@ -135,7 +135,7 @@ async function verifyFirstStart(options, old, expected, original, check) {
           if (chunked) {
             assert.equal(descriptor.v ?? descriptor.version, version);
           } else if (version === 2) {
-            assert.equal(Object.hasOwn(descriptor, '_axonhub_payload'), false);
+            assert.equal(Object.keys(descriptor).some(key => /^_.+_payload$/.test(key)), false);
           }
           return { ...identity, chunked };
         });

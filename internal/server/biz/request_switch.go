@@ -7,7 +7,7 @@ import (
 )
 
 // RequestSwitchRegistry maps persisted request IDs to controls for requests
-// currently executing on this AxonHub instance.
+// currently executing on this Wivre instance.
 type RequestSwitchRegistry struct {
 	controls sync.Map // map[int]*pipeline.ManualSwitchControl
 }

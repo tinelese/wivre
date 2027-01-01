@@ -2933,7 +2933,7 @@ func TestApplyPassThroughRequestHeaders(t *testing.T) {
 	}
 	request := &httpclient.Request{Headers: http.Header{
 		"Authorization": {"Bearer provider-secret"},
-		"Originator":    {"axonhub"},
+		"Originator":    {"wivre"},
 	}}
 
 	processed, err := applyPassThroughRequestHeaders(outbound).OnOutboundRawRequest(context.Background(), request)
@@ -3288,7 +3288,7 @@ func TestApplyUserAgentPassThrough(t *testing.T) {
 			channelUASetting: new(false),
 			globalUAEnabled:  true,
 			clientUA:         "Client/1.0",
-			wantUAHeader:     "axonhub/1.0", // Pass-through disabled: middleware sets default UA
+			wantUAHeader:     "wivre/1.0", // Pass-through disabled: middleware sets default UA
 		},
 		{
 			name:             "channel_enabled_ignores_global",
@@ -3302,7 +3302,7 @@ func TestApplyUserAgentPassThrough(t *testing.T) {
 			channelUASetting: nil,
 			globalUAEnabled:  false,
 			clientUA:         "Client/1.0",
-			wantUAHeader:     "axonhub/1.0", // Pass-through disabled: middleware sets default UA
+			wantUAHeader:     "wivre/1.0", // Pass-through disabled: middleware sets default UA
 		},
 		{
 			name:             "channel_nil_inherits_global_enabled",
@@ -3330,7 +3330,7 @@ func TestApplyUserAgentPassThrough(t *testing.T) {
 			// Issue #2303: provider-required UA set by the outbound transformer
 			// (e.g. GitHubCopilotChat for Copilot channels) must survive when
 			// pass-through is disabled; otherwise real upstream calls go out
-			// with the axonhub default while channel checks use the correct UA.
+			// with the wivre default while channel checks use the correct UA.
 			name:             "disabled_preserves_transformer_set_ua",
 			channelUASetting: nil,
 			globalUAEnabled:  false,

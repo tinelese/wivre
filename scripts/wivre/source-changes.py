@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the Wivre change register from pinned AxonHub metadata and the Git index."""
+"""Reproduce the Wivre change register from pinned upstream metadata and the Git index."""
 import argparse
 import hashlib
 import json
@@ -13,6 +13,7 @@ BASELINE = "6a11623f8f9b77339b3a3f7154dc701bec9448fe"
 TREE_SHA256 = "7c9df0da41c1daa40b7ca34cac9077da72e545428c71b686322eddfcf9ce55a6"
 ROOT = Path(__file__).resolve().parents[2]
 REGISTER = "MODIFICATIONS.tsv"
+UPSTREAM = (ROOT / "NOTICE").read_text().splitlines()[0].lower()
 EXCLUDED = (".agent/summary/", "scripts/codex-probes/")
 
 
@@ -45,8 +46,8 @@ def read_tree(data, *, index):
 
 def destination(name):
     for before, after in (
-        ("cmd/axonhub-desktop/", "cmd/wivre-desktop/"),
-        ("cmd/axonhub/", "cmd/wivre/"),
+        (f"cmd/{UPSTREAM}-desktop/", "cmd/wivre-desktop/"),
+        (f"cmd/{UPSTREAM}/", "cmd/wivre/"),
     ):
         if name.startswith(before):
             return after + name[len(before):]
@@ -57,7 +58,7 @@ def generate(original, staged):
     names = {destination(name): name for name in original}
     if len(names) != len(original):
         raise ValueError("Overlapping paths in the baseline")
-    lines = ["change\tAxonHub source\tWivre source\n"]
+    lines = ["change\tUpstream source\tWivre source\n"]
     counts = Counter()
     for new in sorted(set(names) | set(staged) | {REGISTER}):
         old = names.get(new)
@@ -72,14 +73,15 @@ def generate(original, staged):
         else:
             kind = "edited" if old == new else "moved and edited"
         counts[kind] += 1
-        lines.append(f"{kind}\t{old or '-'}\t{'-' if kind == 'omitted' else new}\n")
+        source = (old or "-").replace(UPSTREAM, "<upstream>")
+        lines.append(f"{kind}\t{source}\t{'-' if kind == 'omitted' else new}\n")
     return "".join(lines).encode(), counts
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
-    source.add_argument("--baseline", type=Path, help="Git repository containing the fixed AxonHub commit")
+    source.add_argument("--baseline", type=Path, help="Git repository containing the fixed upstream commit")
     source.add_argument("--tree-list", type=Path, help="Saved binary output of git ls-tree -rz --full-tree at that commit")
     parser.add_argument("--write", action="store_true", help="Regenerate the working copy. By default check the staged copy.")
     args = parser.parse_args()

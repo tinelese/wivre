@@ -220,7 +220,7 @@ require (
 // Replace gqlgen with looplj/gqlgen to add type conversion between GUID and int.
 replace github.com/99designs/gqlgen => github.com/looplj/gqlgen v0.0.0-20251206072334-03e453169896
 
-// Replace go-sse with the AxonHub fork that provides Stream and idempotent EOF handling.
+// Replace go-sse with the pinned fork that provides Stream and idempotent EOF handling.
 replace github.com/tmaxmax/go-sse => github.com/wtj-0527/go-sse v0.0.0-20260811060543-0bb36b8ea0cd
 
 // Replace gin-contrib/sse with looplj/sse to add space after data: to improve compatibility.

@@ -16,7 +16,7 @@ type GUID struct {
 }
 
 func (guid GUID) MarshalGQL(w io.Writer) {
-	_, _ = io.WriteString(w, strconv.Quote(fmt.Sprintf("gid://axonhub/%s/%d", guid.Type, guid.ID)))
+	_, _ = io.WriteString(w, strconv.Quote(fmt.Sprintf("gid://wivre/%s/%d", guid.Type, guid.ID)))
 }
 
 func (guid *GUID) UnmarshalGQL(v any) error {
@@ -29,11 +29,10 @@ func (guid *GUID) UnmarshalGQL(v any) error {
 		return errors.New("guid is empty")
 	}
 
-	if !strings.HasPrefix(str, "gid://axonhub/") {
-		return errors.New("guid must start with gid://axonhub/")
+	str, ok = strings.CutPrefix(str, "gid://wivre/")
+	if !ok {
+		return errors.New("guid must start with gid://wivre/")
 	}
-
-	str = str[14:] // Remove "gid://axonhub/" prefix
 
 	before, after, ok0 := strings.Cut(str, "/")
 	if !ok0 {

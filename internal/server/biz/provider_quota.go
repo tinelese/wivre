@@ -234,7 +234,7 @@ func (s *QuotaChannelStatus) EffectiveStatus(limitType provider_quota.QuotaLimit
 //    an incremental regeneration tick rather than a window boundary — see the
 //    synthetic checker for that case.
 //
-//    Counters for capabilities AxonHub does not route (e.g. search requests)
+//    Counters for capabilities Wivre does not route (e.g. search requests)
 //    are listed with a QuotaLimitType that no request modality maps to, are
 //    registered in displayOnlyLimitTypes, and carry no AvailabilityGroup, so
 //    they never gate routing or the channel status — only their own table row

@@ -30,7 +30,7 @@ import (
 )
 
 const (
-	responsesAgentMessagePrefix   = "axonhub-agent-v1."
+	responsesAgentMessagePrefix   = "wivre-agent-v1."
 	responsesAgentMessageMaxBytes = 1024 * 1024
 )
 
@@ -39,7 +39,7 @@ func newResponsesAgentMessageCipher(secret string) (cipher.AEAD, error) {
 		return nil, errors.New("agent message encryption key is unavailable")
 	}
 	key := hmac.New(sha256.New, []byte(secret))
-	_, _ = key.Write([]byte("axonhub/agent-message/v1"))
+	_, _ = key.Write([]byte("wivre/agent-message/v1"))
 	block, err := aes.NewCipher(key.Sum(nil))
 	if err != nil {
 		return nil, err
@@ -51,7 +51,7 @@ func responsesAgentMessageAAD(state *PersistenceState, recovery string) ([]byte,
 	if state == nil || state.APIKey == nil || state.APIKey.ID <= 0 || state.APIKey.ProjectID <= 0 {
 		return nil, errors.New("agent message recovery requires an authenticated API key and project")
 	}
-	return fmt.Appendf(nil, "axonhub/agent-message/v1:%d:%d:%s", state.APIKey.ProjectID, state.APIKey.ID, recovery), nil
+	return fmt.Appendf(nil, "wivre/agent-message/v1:%d:%d:%s", state.APIKey.ProjectID, state.APIKey.ID, recovery), nil
 }
 
 func sealResponsesAgentMessage(aead cipher.AEAD, aad []byte, plaintext string) (string, error) {

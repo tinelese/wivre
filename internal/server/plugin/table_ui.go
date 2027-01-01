@@ -40,7 +40,7 @@ func (m *Manager) RunUITableOperation(ctx context.Context, table, operation stri
 	}
 	input := make([][]byte, len(args))
 	for i, arg := range args {
-		if len(arg) > maxPluginTableRowBytes {
+		if len(arg) > pluginTableRowBytesLimit {
 			return nil, xerrors.ValidationError("table arguments exceed 64 KiB")
 		}
 		input[i] = arg

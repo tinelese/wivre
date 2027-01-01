@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -107,7 +106,6 @@ func loadConfig(configFile string) (Config, string, error) {
 	v.AutomaticEnv()
 	v.SetEnvPrefix("WIVRE")
 	v.SetEnvKeyReplacer(strings.NewReplacer(".", "_"))
-	applyLegacyAxonHubEnvironment(v)
 
 	if configFile != "" {
 		v.SetConfigFile(configFile)
@@ -142,20 +140,6 @@ func loadConfig(configFile string) (Config, string, error) {
 	}
 
 	return cfg, configFile, nil
-}
-
-// applyLegacyAxonHubEnvironment keeps existing installations working during the
-// product rename. Explicit WIVRE_* values always take precedence.
-func applyLegacyAxonHubEnvironment(v *viper.Viper) {
-	for _, key := range v.AllKeys() {
-		suffix := strings.ToUpper(strings.ReplaceAll(key, ".", "_"))
-		if value, ok := os.LookupEnv("WIVRE_" + suffix); ok && value != "" {
-			continue
-		}
-		if value, ok := os.LookupEnv("AXONHUB_" + suffix); ok {
-			v.Set(key, value)
-		}
-	}
 }
 
 // unmarshal parses a full Config from the given Viper instance using the
@@ -397,7 +381,7 @@ func setDefaults(v *viper.Viper) {
 	// Metrics defaults
 	v.SetDefault("metrics.enabled", false)
 	// Register exporter keys so Viper's AutomaticEnv includes their
-	// AXONHUB_METRICS_EXPORTER_* environment variable overrides even when no
+	// WIVRE_METRICS_EXPORTER_* environment variable overrides even when no
 	// config file is present.
 	v.SetDefault("metrics.exporter.type", "")
 	v.SetDefault("metrics.exporter.endpoint", "")

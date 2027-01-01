@@ -68,7 +68,7 @@ type heldCatalog struct {
 	release *time.Timer
 }
 
-// CatalogService fetches the public model catalog on demand, applies AxonHub
+// CatalogService fetches the public model catalog on demand, applies Wivre
 // developer filters for the filtered variant, and serves it through GraphQL.
 // Each variant is held for holdTTL after a fetch and then released.
 type CatalogService struct {

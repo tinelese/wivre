@@ -48,12 +48,12 @@ test('background requests do not renew a session', async (t) => {
 });
 
 test('active concurrent requests share renewal and persist the new token', async (t) => {
-  const session = await setup(t, makeToken(86400), '/apps/axonhub');
+  const session = await setup(t, makeToken(86400), '/apps/wivre');
   session.activate();
   let resolve;
   let calls = 0;
   globalThis.fetch = (url, options) => {
-    assert.equal(url, '/apps/axonhub/admin/auth/refresh');
+    assert.equal(url, '/apps/wivre/admin/auth/refresh');
     assert.equal(options.headers.Authorization, `Bearer ${session.token}`);
     calls++;
     return new Promise((done) => {

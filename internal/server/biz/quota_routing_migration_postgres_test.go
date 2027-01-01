@@ -23,9 +23,9 @@ import (
 // SQLite accepts ON CONFLICT DO UPDATE without a conflict target, PostgreSQL does not,
 // so the migration claim must be exercised against a real PostgreSQL server.
 func TestQuotaRoutingMigration_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping real-Postgres quota routing migration")
+		t.Skip("WIVRE_TEST_PG_DSN not set; skipping real-Postgres quota routing migration")
 	}
 
 	t.Run("absent legacy settings write the marker", func(t *testing.T) {

@@ -75,7 +75,7 @@ func cdcBenchDB(t *testing.T, dsn string, wire *cdcBenchWire) *sql.DB {
 	t.Helper()
 	cfg, err := pgx.ParseConfig(dsn)
 	require.True(t, err == nil, "invalid PostgreSQL connection configuration")
-	require.Equal(t, "axonhub_payload_test", cfg.Database)
+	require.Equal(t, "wivre_payload_test", cfg.Database)
 	loopback := []string{"127.0.0.1", "localhost", "::1"}
 	require.Contains(t, loopback, cfg.Host)
 	for _, fallback := range cfg.Fallbacks {
@@ -225,7 +225,7 @@ func TestCDCBizMatrix(t *testing.T) {
 	endpoint, err := url.Parse(dsn)
 	require.True(t, err == nil, "invalid PostgreSQL URL")
 	require.Contains(t, []string{"127.0.0.1", "localhost", "::1"}, endpoint.Hostname())
-	require.Equal(t, "/axonhub_payload_test", endpoint.Path)
+	require.Equal(t, "/wivre_payload_test", endpoint.Path)
 	bootstrap := cdcBenchDB(t, dsn, nil)
 	defer bootstrap.Close()
 	var serverVersion, synchronousCommit, walCompression, fullPageWrites string

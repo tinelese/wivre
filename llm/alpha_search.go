@@ -1,7 +1,7 @@
 package llm
 
 // AlphaSearchRequest carries the original Codex/CPA alpha search JSON body.
-// The protocol is intentionally kept opaque so AxonHub can proxy new search
+// The protocol is intentionally kept opaque so Wivre can proxy new search
 // fields without repeatedly changing the unified model.
 type AlphaSearchRequest struct {
 	Body []byte `json:"-"`

@@ -75,7 +75,7 @@ func TestS3NoTrailingChecksumOverTLS(t *testing.T) {
 	server, requests := newPutObjectCaptureServer(t)
 
 	cfg := &objects.S3{
-		BucketName: "axonhub-test",
+		BucketName: "wivre-test",
 		Endpoint:   server.URL,
 		Region:     "us-east-1",
 		AccessKey:  "test-access-key",

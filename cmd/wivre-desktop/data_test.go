@@ -37,10 +37,10 @@ func TestDesktopDataDir(t *testing.T) {
 	}
 }
 
-func TestWivreLeavesAxonHubProfileUntouched(t *testing.T) {
+func TestWivreLeavesOtherProfileUntouched(t *testing.T) {
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
-	legacy := filepath.Join(home, ".config", "axonhub-desktop")
+	legacy := filepath.Join(home, ".config", "another-desktop")
 	if err := os.MkdirAll(legacy, 0o700); err != nil {
 		t.Fatal(err)
 	}

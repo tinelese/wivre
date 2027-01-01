@@ -74,7 +74,7 @@ test('gateway model survives with access and falls back without access', () => {
 test('isolates accounts in the same project and ignores ownerless legacy state', () => {
   const values = storage();
   const selected = { modelSource: 'channel', selectedChannel: 'private', model: 'model-a' };
-  values.set('axonhub_playground_selection_project-a', JSON.stringify(selected));
+  values.set('wivre_playground_selection_project-a', JSON.stringify(selected));
   assert.deepEqual(readSelection('project-a', 'user-b'), defaultSelection);
   writeSelection('project-a', selected, 'user-a');
   assert.deepEqual(readSelection('project-a', 'user-b'), defaultSelection);

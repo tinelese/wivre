@@ -449,7 +449,7 @@ func (s *OIDCService) GetProviders(ctx context.Context) []ProviderInfo {
 
 		if id, ok := linkedIdentities[p.issuer()]; ok {
 			info.IsLinked = true
-			info.LinkedIdentityID = fmt.Sprintf("gid://axonhub/OIDCIdentity/%d", id.ID)
+			info.LinkedIdentityID = fmt.Sprintf("gid://wivre/OIDCIdentity/%d", id.ID)
 			info.LinkedEmail = id.Email
 		}
 

@@ -8,6 +8,8 @@ AxonHub Licensing Overview:
 4. General: All other parts of this project are licensed under the Apache License, Version 2.0, unless otherwise specified. See `LICENSE` for the full license text.
 
 Wivre modifications, 2026
+Source snapshot repository: StarTrai1/axonhub
+In the change register, <upstream> stands for the original axonhub path component.
 Based on the AxonHub snapshot at 6a11623f8f9b77339b3a3f7154dc701bec9448fe.
 See MODIFICATIONS.md for the Wivre change register.
 Changes include the project namespace, branding, administration interface,

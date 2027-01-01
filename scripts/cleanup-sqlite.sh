@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 # Wivre SQLite Database Cleanup Script
-# Issue: https://github.com/looplj/axonhub/issues/1905
 #
 # Usage:
 #   ./scripts/cleanup-sqlite.sh DB_PATH [RETENTION_DAYS]

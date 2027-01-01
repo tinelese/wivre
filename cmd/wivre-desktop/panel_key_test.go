@@ -16,7 +16,7 @@ import (
 func TestLoadPanelReusesDesktopKey(t *testing.T) {
 	const (
 		token     = "desktop-token"
-		projectID = "gid://axonhub/Project/1"
+		projectID = "gid://wivre/Project/1"
 		enabled   = "sk-enabled-desktop-key"
 		disabled  = "sk-disabled-desktop-key"
 	)
@@ -29,22 +29,22 @@ func TestLoadPanelReusesDesktopKey(t *testing.T) {
 			name:   "enabled",
 			secret: enabled,
 			nodes: []desktopKeyNode{{
-				ID: "gid://axonhub/APIKey/1", Name: desktopKeyName, Status: statusKeyEnabled, Secret: enabled,
+				ID: "gid://wivre/APIKey/1", Name: desktopKeyName, Status: statusKeyEnabled, Secret: enabled,
 			}},
 		},
 		{
 			name:   "disabled only",
 			secret: disabled,
 			nodes: []desktopKeyNode{{
-				ID: "gid://axonhub/APIKey/2", Name: desktopKeyName, Status: statusKeyDisabled, Secret: disabled,
+				ID: "gid://wivre/APIKey/2", Name: desktopKeyName, Status: statusKeyDisabled, Secret: disabled,
 			}},
 		},
 		{
 			name:   "enabled ahead of disabled",
 			secret: enabled,
 			nodes: []desktopKeyNode{
-				{ID: "gid://axonhub/APIKey/2", Name: desktopKeyName, Status: statusKeyDisabled, Secret: disabled},
-				{ID: "gid://axonhub/APIKey/1", Name: desktopKeyName, Status: statusKeyEnabled, Secret: enabled},
+				{ID: "gid://wivre/APIKey/2", Name: desktopKeyName, Status: statusKeyDisabled, Secret: disabled},
+				{ID: "gid://wivre/APIKey/1", Name: desktopKeyName, Status: statusKeyEnabled, Secret: enabled},
 			},
 		},
 	}
@@ -77,7 +77,7 @@ func TestLoadPanelReusesDesktopKey(t *testing.T) {
 func TestLoadPanelCreatesDesktopKey(t *testing.T) {
 	const (
 		token     = "desktop-token"
-		projectID = "gid://axonhub/Project/7"
+		projectID = "gid://wivre/Project/7"
 		secret    = "sk-created-desktop-key"
 	)
 	tests := []struct {
@@ -110,9 +110,9 @@ func TestLoadPanelCreatesDesktopKey(t *testing.T) {
 func TestLoadPanelRestoresArchivedDesktopKey(t *testing.T) {
 	const (
 		token     = "desktop-token"
-		projectID = "gid://axonhub/Project/3"
+		projectID = "gid://wivre/Project/3"
 		secret    = "sk-archived-desktop-key"
-		keyID     = "gid://axonhub/APIKey/3"
+		keyID     = "gid://wivre/APIKey/3"
 	)
 	server, calls := serveDesktopPanel(t,
 		desktopKeyListBody(t, []desktopKeyNode{{
@@ -142,7 +142,7 @@ func TestLoadPanelRestoresArchivedDesktopKey(t *testing.T) {
 
 func TestDesktopKeyErrorOmitsSecret(t *testing.T) {
 	const secret = "sk-super-secret-desktop-key"
-	session := desktopSession{Token: "desktop-token", ProjectID: "gid://axonhub/Project/1"}
+	session := desktopSession{Token: "desktop-token", ProjectID: "gid://wivre/Project/1"}
 	tests := []struct {
 		name       string
 		keyStatus  int
@@ -196,7 +196,7 @@ func TestDesktopKeyErrorOmitsSecret(t *testing.T) {
 }
 
 func TestFailedRefreshKeepsDesktopKey(t *testing.T) {
-	shell := newShell("http://127.0.0.1:9", desktopSession{Token: "desktop-token", ProjectID: "gid://axonhub/Project/1"})
+	shell := newShell("http://127.0.0.1:9", desktopSession{Token: "desktop-token", ProjectID: "gid://wivre/Project/1"})
 	shell.snapshot = panelSnapshot{RequestsToday: 4, DesktopKey: "previous-desktop-key"}
 	shell.loadSeq.Store(1)
 	shell.applySnapshot(1, panelSnapshot{RequestsToday: 9, DesktopKey: "next-desktop-key"}, errors.New("load desktop api key"))
@@ -303,7 +303,7 @@ func createdDesktopKeyBody(t *testing.T, secret string) string {
 	t.Helper()
 	return mustGraphQLData(t, map[string]any{
 		"createAPIKey": map[string]string{
-			"id":     "gid://axonhub/APIKey/9",
+			"id":     "gid://wivre/APIKey/9",
 			"name":   desktopKeyName,
 			"status": statusKeyEnabled,
 			"key":    secret,

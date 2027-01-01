@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	localCompactionSealedReferencePrefix = "axonhub-local-v2."
+	localCompactionSealedReferencePrefix = "wivre-local-v2."
 	localCompactionMaxSummaryBytes       = 4 * 1024 * 1024
 )
 
@@ -32,7 +32,7 @@ func newLocalCompactionCipher(secret string) (cipher.AEAD, error) {
 	// Derive a separate key from the installation secret; never use the JWT key
 	// directly as an encryption key or expose it in a client reference.
 	key := hmac.New(sha256.New, []byte(secret))
-	_, _ = key.Write([]byte("axonhub/local-compaction/v2"))
+	_, _ = key.Write([]byte("wivre/local-compaction/v2"))
 	block, err := aes.NewCipher(key.Sum(nil))
 	if err != nil {
 		return nil, err
@@ -52,7 +52,7 @@ func localCompactionAssociatedData(ref *remoteCompactionReference, state *Persis
 	if ref == nil || ref.ID == "" || state == nil || state.APIKey == nil || state.APIKey.ID <= 0 || state.APIKey.ProjectID <= 0 {
 		return nil, errors.New("request history is unavailable without an authenticated API key and project")
 	}
-	return fmt.Appendf(nil, "axonhub/local-compaction/v2:%d:%d:%s", state.APIKey.ProjectID, state.APIKey.ID, ref.ID), nil
+	return fmt.Appendf(nil, "wivre/local-compaction/v2:%d:%d:%s", state.APIKey.ProjectID, state.APIKey.ID, ref.ID), nil
 }
 
 func sealLocalCompactionSummary(aead cipher.AEAD, associatedData []byte, summary string) (string, error) {

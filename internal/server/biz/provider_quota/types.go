@@ -74,7 +74,7 @@ const (
 	QuotaLimitTypeImage             QuotaLimitType = "image"
 	QuotaLimitTypeToken             QuotaLimitType = "token"
 	QuotaLimitTypeSubscriptionCycle QuotaLimitType = "subscription_cycle"
-	// QuotaLimitTypeSearch marks counters for capabilities AxonHub does not
+	// QuotaLimitTypeSearch marks counters for capabilities Wivre does not
 	// route (Synthetic's hourly search requests). No request modality maps to
 	// it, so EvaluateQuotaRouting/EffectiveStatus already ignore it, and
 	// normalization.go keeps it out of the channel status and channel reset:
@@ -122,7 +122,7 @@ type QuotaLimitStatus struct {
 	PeriodStart *time.Time `json:"period_start,omitempty"`
 
 	// PeriodCost is the money spent in the period on this channel: either the
-	// cost accumulated in [PeriodStart, now) according to AxonHub usage logs
+	// cost accumulated in [PeriodStart, now) according to Wivre usage logs
 	// (filled by the quota service) or the provider's own figure for the
 	// period (Synthetic's weekly credits), set by the checker.
 	PeriodCost *float64 `json:"period_cost,omitempty"`

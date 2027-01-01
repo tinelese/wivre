@@ -13,7 +13,7 @@ import (
 )
 
 // fillPeriodQuotas prices each limit period of a channel: it sums what the
-// channel cost according to AxonHub usage logs since the period started, and
+// channel cost according to Wivre usage logs since the period started, and
 // derives the period's total money quota from the usage ratio the provider
 // reported (see provider_quota.EstimatePeriodQuota).
 //

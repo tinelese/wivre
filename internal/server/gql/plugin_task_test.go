@@ -49,7 +49,7 @@ func TestPluginTaskGraphqlFullSQLGrant(t *testing.T) {
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, installed.Plugin.ID, []string{"sql"}, nil))
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, fx.pages.ID, nil, nil))
 
-	id := fmt.Sprintf("gid://axonhub/Plugin/%d", installed.Plugin.ID)
+	id := fmt.Sprintf("gid://wivre/Plugin/%d", installed.Plugin.ID)
 	run := fmt.Sprintf(`mutation Manual { ...Run }
 fragment Run on Mutation { ... on Mutation { runPluginTask(id:%q, key:"report") { id status } } }`, id)
 
@@ -121,13 +121,13 @@ func TestPluginTaskGraphQLAndBadges(t *testing.T) {
   } catch (error) {
     if (error.code !== "NOT_FOUND") throw error;
   }
-}`, fmt.Sprintf("gid://axonhub/Channel/%d", fx.channelID), fetchModels),
+}`, fmt.Sprintf("gid://wivre/Channel/%d", fx.channelID), fetchModels),
 	})
 	installed, err := fx.manager.Install(fx.setupCtx, pack, nil, nil)
 	require.NoError(t, err)
 	id := installed.Plugin.ID
 	manifestID := installed.Plugin.PluginID
-	run := fmt.Sprintf(`mutation { runPluginTask(id:"gid://axonhub/Plugin/%d", key:"report") {status} }`, id)
+	run := fmt.Sprintf(`mutation { runPluginTask(id:"gid://wivre/Plugin/%d", key:"report") {status} }`, id)
 
 	check := func(grants []string) map[string]json.RawMessage {
 		t.Helper()

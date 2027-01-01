@@ -143,7 +143,7 @@ func NewChannelService(params ChannelServiceParams) *ChannelService {
 		Mode:  watcherMode,
 		Redis: params.CacheConfig.Redis,
 	}, watcher.WatcherFromConfigOptions{
-		RedisChannel: "axonhub:cache:channels",
+		RedisChannel: "wivre:cache:channels",
 		Buffer:       32,
 	})
 	if err != nil {
@@ -160,7 +160,7 @@ func NewChannelService(params ChannelServiceParams) *ChannelService {
 	}
 
 	svc.enabledChannelsCache = live.NewCache(live.Options[[]*Channel]{
-		Name:            "axonhub:enabled_channels",
+		Name:            "wivre:enabled_channels",
 		InitialValue:    []*Channel{},
 		RefreshInterval: time.Minute,
 		RefreshFunc:     svc.onCacheRefreshed,

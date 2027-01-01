@@ -119,7 +119,7 @@ function renderDialog(scheduledDisable) {
       open: true,
       onOpenChange: () => {},
       currentRow: {
-        id: 'gid://axonhub/Channel/1',
+        id: 'gid://wivre/Channel/1',
         name: 'test-channel',
         policies: { scheduledDisable },
       },

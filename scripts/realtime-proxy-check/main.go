@@ -53,7 +53,7 @@ func run() error {
 		}
 	}))
 	defer upstream.Close()
-	root, err := os.MkdirTemp("/var/tmp", "axonhub-realtime-proxy-")
+	root, err := os.MkdirTemp("/var/tmp", "wivre-realtime-proxy-")
 	if err != nil {
 		return err
 	}
@@ -73,7 +73,7 @@ func run() error {
 		return fmt.Errorf("Nginx syntax check failed: %s", output)
 	}
 	fmt.Println("PASS Nginx configuration syntax")
-	name := fmt.Sprintf("axonhub-realtime-proxy-%d", os.Getpid())
+	name := fmt.Sprintf("wivre-realtime-proxy-%d", os.Getpid())
 	start := exec.CommandContext(ctx, "docker", "run", "--rm", "-d", "--name", name, "--network", "host", "-v", mount, "nginx:alpine")
 	if output, err := start.CombinedOutput(); err != nil {
 		return fmt.Errorf("Nginx start failed: %s", output)

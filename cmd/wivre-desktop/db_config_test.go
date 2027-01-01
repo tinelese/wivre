@@ -28,7 +28,7 @@ func TestDBConfigRoundTripKeepsOtherKeys(t *testing.T) {
 		t.Fatalf("generated db config = %+v", cfg)
 	}
 
-	mysql := dbConfig{Dialect: "mysql", DSN: "root:p@ss#1@tcp(127.0.0.1:3306)/axonhub?parseTime=True"}
+	mysql := dbConfig{Dialect: "mysql", DSN: "root:p@ss#1@tcp(127.0.0.1:3306)/wivre?parseTime=True"}
 	if err := writeDBConfig(path, mysql); err != nil {
 		t.Fatal(err)
 	}
@@ -78,7 +78,7 @@ func TestWriteDesktopSettingsUpdatesPort(t *testing.T) {
 	}
 	want := desktopSettings{
 		Port: 19090,
-		DB:   dbConfig{Dialect: "postgres", DSN: "postgres://u:p@h/axonhub"},
+		DB:   dbConfig{Dialect: "postgres", DSN: "postgres://u:p@h/wivre"},
 	}
 	if err := writeDesktopSettings(path, want); err != nil {
 		t.Fatal(err)
@@ -149,7 +149,7 @@ func TestWriteDBConfigAddsMissingSection(t *testing.T) {
 	if err := os.WriteFile(path, []byte("# mine\nserver:\n  port: 1\ndb: off\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	want := dbConfig{Dialect: "postgres", DSN: "postgres://u:p@h/axonhub"}
+	want := dbConfig{Dialect: "postgres", DSN: "postgres://u:p@h/wivre"}
 	if err := writeDBConfig(path, want); err != nil {
 		t.Fatal(err)
 	}

@@ -38,7 +38,7 @@ func TestOwnerProfilePassesInitializeBinding(t *testing.T) {
 
 func TestOpenDesktopSessionInitializesOnce(t *testing.T) {
 	secretPath := filepath.Join(t.TempDir(), ownerSecretName)
-	projectID := "gid://axonhub/Project/7"
+	projectID := "gid://wivre/Project/7"
 	var initialized bool
 	var savedPassword string
 
@@ -82,7 +82,7 @@ func TestOpenDesktopSessionInitializesOnce(t *testing.T) {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
-			_, _ = w.Write([]byte(`{"data":{"myProjects":[{"id":"` + projectID + `","name":"Wivre Desktop"},{"id":"gid://axonhub/Project/8","name":"Default"}]}}`))
+			_, _ = w.Write([]byte(`{"data":{"myProjects":[{"id":"` + projectID + `","name":"Wivre Desktop"},{"id":"gid://wivre/Project/8","name":"Default"}]}}`))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}
@@ -149,13 +149,13 @@ func TestOpenDesktopSessionRequiresOriginalSecret(t *testing.T) {
 
 func TestDefaultProjectIDUsesGraphQLString(t *testing.T) {
 	id, err := defaultProjectID([]projectRef{
-		{ID: "gid://axonhub/Project/2", Name: "Other"},
-		{ID: "gid://axonhub/Project/4", Name: desktopProjectName},
+		{ID: "gid://wivre/Project/2", Name: "Other"},
+		{ID: "gid://wivre/Project/4", Name: desktopProjectName},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if id != "gid://axonhub/Project/4" {
+	if id != "gid://wivre/Project/4" {
 		t.Fatalf("project id = %q", id)
 	}
 	if _, err := defaultProjectID([]projectRef{{ID: "4", Name: desktopProjectName}}); err == nil {
@@ -169,7 +169,7 @@ func TestDefaultProjectIDUsesGraphQLString(t *testing.T) {
 func TestSessionPreloadScriptSetsUIStorageKeys(t *testing.T) {
 	script, err := sessionPreloadScript(desktopSession{
 		Token:     `tok"en`,
-		ProjectID: "gid://axonhub/Project/4",
+		ProjectID: "gid://wivre/Project/4",
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -177,7 +177,7 @@ func TestSessionPreloadScriptSetsUIStorageKeys(t *testing.T) {
 	if !strings.Contains(script, `sessionStorage.setItem("wivre::access_token", "tok\"en")`) {
 		t.Fatalf("token was not stored as a JavaScript string: %s", script)
 	}
-	if !strings.Contains(script, `sessionStorage.setItem("wivre::selected_project_id", "gid://axonhub/Project/4")`) {
+	if !strings.Contains(script, `sessionStorage.setItem("wivre::selected_project_id", "gid://wivre/Project/4")`) {
 		t.Fatalf("project id was not stored: %s", script)
 	}
 }
@@ -199,7 +199,7 @@ func testJWT(exp time.Time) string {
 
 func TestRenewDesktopSession(t *testing.T) {
 	now := time.Date(2026, 11, 10, 0, 0, 0, 0, time.UTC)
-	projectID := "gid://axonhub/Project/4"
+	projectID := "gid://wivre/Project/4"
 	secretPath := filepath.Join(t.TempDir(), ownerSecretName)
 	if err := os.WriteFile(secretPath, []byte("desktop-secret\n"), 0o600); err != nil {
 		t.Fatal(err)

@@ -4,7 +4,7 @@
 //	internal/server/biz/request_body_chunks.go
 //	internal/ent/schema/request_body_chunk.go
 //
-// 注意事项: 仅接受显式配置的本机 axonhub_payload_test 数据库；每次使用独立数据库。
+// 注意事项: 仅接受显式配置的本机 wivre_payload_test 数据库；每次使用独立数据库。
 
 package biz
 
@@ -34,9 +34,9 @@ import (
 )
 
 func TestChunkedRequestBodyMySQLConcurrentSnapshot(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PAYLOAD_MYSQL_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PAYLOAD_MYSQL_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PAYLOAD_MYSQL_DSN is not configured")
+		t.Skip("WIVRE_TEST_PAYLOAD_MYSQL_DSN is not configured")
 	}
 	config, err := mysql.ParseDSN(dsn)
 	require.NoError(t, err)
@@ -44,11 +44,11 @@ func TestChunkedRequestBodyMySQLConcurrentSnapshot(t *testing.T) {
 	host, _, err := net.SplitHostPort(config.Addr)
 	require.NoError(t, err)
 	require.Contains(t, []string{"127.0.0.1", "localhost", "::1"}, host)
-	require.Equal(t, "axonhub_payload_test", config.DBName)
+	require.Equal(t, "wivre_payload_test", config.DBName)
 	bootstrap, err := sql.Open("mysql", dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = bootstrap.Close() })
-	database := fmt.Sprintf("axonhub_payload_test_%d", time.Now().UnixNano())
+	database := fmt.Sprintf("wivre_payload_test_%d", time.Now().UnixNano())
 	_, err = bootstrap.ExecContext(t.Context(), "CREATE DATABASE `"+database+"`")
 	require.NoError(t, err)
 	t.Cleanup(func() {

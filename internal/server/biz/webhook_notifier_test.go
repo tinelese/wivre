@@ -55,7 +55,7 @@ func TestWebhookNotifier_NotifyChannelAutoDisabled(t *testing.T) {
 		require.NoError(t, err)
 
 		receivedBody = string(body)
-		receivedHeader = r.Header.Get("X-Axonhub-Event")
+		receivedHeader = r.Header.Get("X-Wivre-Event")
 
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write([]byte("ok"))
@@ -70,7 +70,7 @@ func TestWebhookNotifier_NotifyChannelAutoDisabled(t *testing.T) {
 				URL:       server.URL,
 				TimeoutMs: 1000,
 				Headers: []objects.HeaderEntry{
-					{Key: "X-AxonHub-Event", Value: "{{.Event}}"},
+					{Key: "X-Wivre-Event", Value: "{{.Event}}"},
 				},
 				Body: `{"event":"{{.Event}}","channel":"{{.Channel.Name}}","status_code":{{.Trigger.StatusCode}},"threshold":{{.Trigger.Threshold}},"actual_count":{{.Trigger.ActualCount}}}`,
 			},

@@ -14,7 +14,7 @@ function setup(t, basePath) {
   const previousDocument = globalThis.document;
   globalThis.document = { querySelector: () => (basePath ? { content: basePath } : null) };
   globalThis.window = {
-    location: { origin: 'https://axonhub.example' },
+    location: { origin: 'https://wivre.example' },
     sessionStorage: {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),
@@ -64,20 +64,20 @@ test('OIDC retains the return path across navigation and consumes it only once',
 });
 
 test('only returns to paths in the current deployment', (t) => {
-  setup(t, '/apps/axonhub');
-  const redirect = '/apps/axonhub/project/requests?status=error#details';
+  setup(t, '/apps/wivre');
+  const redirect = '/apps/wivre/project/requests?status=error#details';
   assert.equal(getSafeRedirect(redirect), redirect);
-  assert.equal(getSafeRedirect('/apps/axonhub'), '/apps/axonhub');
-  assert.equal(getSafeRedirect('/apps/axonhub/'), '/apps/axonhub/');
+  assert.equal(getSafeRedirect('/apps/wivre'), '/apps/wivre');
+  assert.equal(getSafeRedirect('/apps/wivre/'), '/apps/wivre/');
 
-  for (const path of ['/project/requests', '/apps/axonhub2/settings', '/apps/axonhub/../settings', '/apps/axonhub/%73ign-in']) {
+  for (const path of ['/project/requests', '/apps/wivre2/settings', '/apps/wivre/../settings', '/apps/wivre/%73ign-in']) {
     assert.equal(getSafeRedirect(path), undefined, path);
   }
 
   storeOIDCRedirect(redirect);
   assert.equal(consumeOIDCRedirect(), redirect);
-  assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/axonhub/oauth/oidc/idp-callback'), false);
-  assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/axonhub/project/requests'), true);
+  assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/wivre/oauth/oidc/idp-callback'), false);
+  assert.equal(shouldRedirectUnauthorizedToSignIn('session-token', '/apps/wivre/project/requests'), true);
 });
 
 test('a new OIDC login without a valid return path clears an earlier destination', (t) => {

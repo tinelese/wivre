@@ -1,7 +1,7 @@
 // 职责: 验证请求列表 GraphQL 渠道筛选与重试状态筛选（QueryRequests），包括最终渠道与历史重试渠道、有无重试过滤、分页、项目隔离与 Schema 校验。
 // 关联文件:
 //   internal/server/gql/wivre.graphql
-//   internal/server/gql/axonhub.resolvers.go
+//   internal/server/gql/wivre.resolvers.go
 //   internal/server/biz/request_query.go
 //   frontend/src/features/requests/utils/request-filters.ts
 // 遵循的 Rules:
@@ -241,11 +241,11 @@ func TestQueryRequestsResolver_ChannelAndRetryFilters(t *testing.T) {
 
 	buildInput := func(projectID int, channelIDs []int, statusIn []string, hasRetries *bool, first int, after *entgql.Cursor[int]) biz.QueryRequestsInput {
 		whereMap := map[string]any{
-			"projectID": fmt.Sprintf("gid://axonhub/Project/%d", projectID),
+			"projectID": fmt.Sprintf("gid://wivre/Project/%d", projectID),
 		}
 		if len(channelIDs) > 0 {
 			channelGUIDs := lo.Map(channelIDs, func(id int, _ int) any {
-				return fmt.Sprintf("gid://axonhub/Channel/%d", id)
+				return fmt.Sprintf("gid://wivre/Channel/%d", id)
 			})
 			whereMap["or"] = []any{
 				map[string]any{"channelIDIn": channelGUIDs},

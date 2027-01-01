@@ -244,7 +244,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 	}
 
 	// Read-only snapshots must not create conversation/thread records.
-	probeQuotaGroup := server.Group("/v1/axonhub", middleware.WithTimeout(server.Config.RequestTimeout),
+	probeQuotaGroup := server.Group("/v1/wivre", middleware.WithTimeout(server.Config.RequestTimeout),
 		middleware.WithIPBlocklist(services.SystemService), middleware.WithAPIKeyAuth(services.AuthService))
 	probeQuotaGroup.GET("/quota-windows", handlers.ProbeQuota.Get)
 
@@ -381,7 +381,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 
 func registerGeminiRoutes(group *gin.RouterGroup, handlers *api.GeminiHandlers) {
 	group.POST("/interactions", handlers.Interactions)
-	// Pi uses the literal RPC suffix. Keep AxonHub authentication, quota
+	// Pi uses the literal RPC suffix. Keep Wivre authentication, quota
 	// checks and the configured upstream endpoint identical on both routes.
 	group.POST(`/interactions\:createPerUserQuota`, handlers.Interactions)
 	group.GET("/interactions/:id", handlers.GetInteraction)

@@ -118,7 +118,7 @@ test('an ordinary channel still requires its own API key', () => {
 
 test('an update rejects an emptied Vertex binding list', () => {
   const result = updateChannelInputSchema.safeParse({
-    id: 'gid://axonhub/Channel/1',
+    id: 'gid://wivre/Channel/1',
     type: 'gemini_vertex',
     credentials: { vertexApiKeys: [] },
   });
@@ -132,7 +132,7 @@ test('an update rejects an emptied Vertex binding list', () => {
 
 test('an update accepts a credential-only payload without Vertex rows', () => {
   const result = updateChannelInputSchema.safeParse({
-    id: 'gid://axonhub/Channel/1',
+    id: 'gid://wivre/Channel/1',
     credentials: { apiKeys: ['sk-test'] },
   });
 

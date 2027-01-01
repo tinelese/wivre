@@ -62,7 +62,7 @@ func TestResponsesProtocolEncryptedAgentCompactionContinuation(t *testing.T) {
 func responsesProtocolSealedAgentMessage(t *testing.T, projectID, apiKeyID int) string {
 	t.Helper()
 	key := hmac.New(sha256.New, []byte("synthetic-iceberg-secret"))
-	_, err := key.Write([]byte("axonhub/agent-message/v1"))
+	_, err := key.Write([]byte("wivre/agent-message/v1"))
 	require.NoError(t, err)
 	block, err := aes.NewCipher(key.Sum(nil))
 	require.NoError(t, err)
@@ -70,9 +70,9 @@ func responsesProtocolSealedAgentMessage(t *testing.T, projectID, apiKeyID int) 
 	require.NoError(t, err)
 	// A fixed nonce is only used for this synthetic, fixed-plaintext fixture.
 	nonce := make([]byte, aead.NonceSize())
-	aad := fmt.Appendf(nil, "axonhub/agent-message/v1:%d:%d:", projectID, apiKeyID)
+	aad := fmt.Appendf(nil, "wivre/agent-message/v1:%d:%d:", projectID, apiKeyID)
 	sealed := aead.Seal(nonce, nonce, []byte("exact-agent-instructions-canary"), aad)
-	return "axonhub-agent-v1." + base64.RawURLEncoding.EncodeToString(sealed)
+	return "wivre-agent-v1." + base64.RawURLEncoding.EncodeToString(sealed)
 }
 
 func testResponsesProtocolEncryptionContinuation(t *testing.T, rejectionMessage, rejectionCode, reasoningMessage string, encryptedAgents bool, models ...string) {
@@ -178,7 +178,7 @@ func testResponsesProtocolEncryptionContinuation(t *testing.T, rejectionMessage,
 						wantAttempts++
 						for _, badMessage := range []string{
 							responsesProtocolSealedAgentMessage(t, project.ID, 102),
-							"axonhub-agent-v1.invalid",
+							"wivre-agent-v1.invalid",
 							"unresolved-foreign-ciphertext",
 						} {
 							arguments, err := json.Marshal(map[string]string{"message": badMessage})
@@ -223,7 +223,7 @@ func testResponsesProtocolEncryptionContinuation(t *testing.T, rejectionMessage,
 							require.Equal(t, "exact-agent-instructions-canary", gjson.GetBytes(body, `input.#(id=="am_worker").content.1.text`).String())
 							require.Contains(t, string(body), "agent-delivery-prefix-canary")
 							require.Contains(t, string(body), "worker-started-canary")
-							require.NotContains(t, string(body), "axonhub-agent-v1.")
+							require.NotContains(t, string(body), "wivre-agent-v1.")
 						}
 					}
 					require.Contains(t, string(attempts[5]), "next-turn-canary")

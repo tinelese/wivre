@@ -49,7 +49,7 @@ func TestQuotaResetGraphQLDispatchPreservesSelectedCredit(t *testing.T) {
 			graphqlClient := client.New(server)
 			var response struct{ ResetChannelQuotaNow bool }
 			err := graphqlClient.Post(`mutation {
-				resetChannelQuotaNow(channelID: "gid://axonhub/Channel/39" `+tt.selection+`)
+				resetChannelQuotaNow(channelID: "gid://wivre/Channel/39" `+tt.selection+`)
 			}`, &response)
 			require.NoError(t, err)
 			require.True(t, response.ResetChannelQuotaNow)
@@ -67,7 +67,7 @@ func TestQuotaResetGraphQLDispatchAcceptsFrontendVariables(t *testing.T) {
 	var response struct{ ResetChannelQuotaNow bool }
 	err := graphqlClient.Post(`mutation ResetChannelQuotaNow($channelID: ID!, $creditID: String) {
 		resetChannelQuotaNow(channelID: $channelID, creditID: $creditID)
-	}`, &response, client.Var("channelID", "gid://axonhub/Channel/73"), client.Var("creditID", "credit-specific"))
+	}`, &response, client.Var("channelID", "gid://wivre/Channel/73"), client.Var("creditID", "credit-specific"))
 	require.NoError(t, err)
 	require.Equal(t, 1, recorder.calls)
 	require.Equal(t, objects.GUID{Type: "Channel", ID: 73}, recorder.channelID)

@@ -17,10 +17,10 @@ import (
 )
 
 func TestCodexCatalog_RealSources(t *testing.T) {
-	if os.Getenv("AXONHUB_CODEX_LIVE_QA") != "1" {
+	if os.Getenv("WIVRE_CODEX_LIVE_QA") != "1" {
 		t.Skip("requires authorized external credentials")
 	}
-	const home = "/root/.local/share/axonhub-codex-testing/"
+	const home = "/root/.local/share/wivre-codex-testing/"
 	authPath := home + "codex-home/auth.json"
 	raw, err := os.ReadFile(authPath)
 	require.NoError(t, err)

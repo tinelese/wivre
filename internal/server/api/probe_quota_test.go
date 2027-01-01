@@ -56,7 +56,7 @@ func TestProbeQuotaOnlyReturnsPinnedResetTimes(t *testing.T) {
 		recorder := httptest.NewRecorder()
 		c, _ := gin.CreateTestContext(recorder)
 		// No administrator/system bypass supplied to the real handler.
-		c.Request = httptest.NewRequest(http.MethodGet, "/v1/axonhub/quota-windows", nil).
+		c.Request = httptest.NewRequest(http.MethodGet, "/v1/wivre/quota-windows", nil).
 			WithContext(contexts.WithAPIKey(t.Context(), key))
 		handler.Get(c)
 		return recorder

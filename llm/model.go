@@ -31,7 +31,7 @@ var (
 	ErrEmptyResponse = errors.New("empty response detected")
 )
 
-// Request is the unified llm request model for AxonHub, to keep compatibility with major app and framework.
+// Request is the unified llm request model for Wivre, to keep compatibility with major app and framework.
 // It choose to base on the OpenAI chat completion request, but add some extra fields to support more features.
 // All the fields except `Embedding`, `Rerank`, and other helper fields is for chat type request.
 //
@@ -980,14 +980,14 @@ type Usage struct {
 	// For gemini models only.
 	CompletionModalityTokenDetails []ModalityTokenCount `json:"completion_modality_token_details,omitempty"`
 
-	// Cost is the request cost calculated by AxonHub from channel model prices.
+	// Cost is the request cost calculated by Wivre from channel model prices.
 	// Omitted when no matching price is configured or usage-cost injection is disabled.
 	Cost *float64 `json:"cost,omitempty"`
 }
 
 // UnmarshalJSON tolerates both numeric and structured (object) cost values.
 // Some OpenAI-compatible providers (e.g. Mogick) return usage.cost as
-// {"currency":"CNY","amount":"0.001"} while AxonHub's unified Usage.Cost is a
+// {"currency":"CNY","amount":"0.001"} while Wivre's unified Usage.Cost is a
 // plain number. Parse the amount when present and ignore unknown shapes.
 func (u *Usage) UnmarshalJSON(data []byte) error {
 	type usageAlias Usage

@@ -1,7 +1,6 @@
 package plugin
 
 import (
-	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -25,9 +24,9 @@ const (
 	MaxUncompressedBytes = wivplug.MaxUncompressedBytes
 	MaxPackageFiles      = wivplug.MaxPackageFiles
 	MaxPackageFileBytes  = wivplug.MaxPackageFileBytes
-	// MaxPluginJSBytes is the maximum size of the root plugin.js entry.
+	// PluginJSBytesLimit is the maximum size of the root plugin.js entry.
 	// Other files, including ui/plugin.js, keep MaxPackageFileBytes.
-	MaxPluginJSBytes = wivplug.MaxPluginJSBytes
+	PluginJSBytesLimit = wivplug.PluginJSBytesLimit
 )
 
 var windowsDrivePattern = regexp.MustCompile(`^[A-Za-z]:`)

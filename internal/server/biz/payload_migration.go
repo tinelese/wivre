@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	entsql "entgo.io/ent/dialect/sql"
 	"github.com/tidwall/gjson"
@@ -19,7 +20,32 @@ import (
 	"github.com/tinelese/wivre/internal/objects"
 )
 
-const previousTag = "_axonhub_payload"
+// The Beta 23 wire format pairs _<namespace>_payload with a value in
+// that same namespace. This reader only runs for a confirmed Wivre profile.
+// Never infer a descriptor from version or data fields alone.
+func beta23Descriptor(value []byte) string {
+	if !bytes.Contains(value, []byte(`_payload"`)) {
+		return ""
+	}
+	var kind string
+	root := gjson.ParseBytes(value)
+	if !root.IsObject() || root.Get("version").Int() != 1 {
+		return ""
+	}
+	root.ForEach(func(k, v gjson.Result) bool {
+		name, ok := strings.CutSuffix(k.String(), "_payload")
+		if !ok || !strings.HasPrefix(name, "_") || len(name) <= 1 || v.Type != gjson.String {
+			return true
+		}
+		suffix, ok := strings.CutPrefix(v.String(), name[1:]+".")
+		if ok && (suffix == "payload" || suffix == "request_body_ref") {
+			kind = suffix
+			return false
+		}
+		return true
+	})
+	return kind
+}
 
 // convertBeta23Value converts only descriptors made by Wivre Beta23. Return a
 // nil value to leave ordinary JSON, external references and new frames alone.
@@ -42,11 +68,8 @@ func convertBeta23Value(value []byte, chunked bool) (objects.JSONRawMessage, err
 		}
 		return json.Marshal(requestBodyManifest{Version: 2, Size: old.Size, Chunks: old.Chunks, SHA256: old.SHA256})
 	}
-	if !bytes.Contains(value, []byte(previousTag)) {
-		return nil, nil
-	}
-	switch gjson.GetBytes(value, previousTag).String() {
-	case "axonhub.payload":
+	switch beta23Descriptor(value) {
+	case "payload":
 		var record databasePayloadEnvelope
 		if err := json.Unmarshal(value, &record); err != nil || record.Version != 1 {
 			return nil, errors.New("invalid Wivre Beta23 inline record")
@@ -60,7 +83,7 @@ func convertBeta23Value(value []byte, chunked bool) (objects.JSONRawMessage, err
 			return nil, fmt.Errorf("verify Wivre Beta23 payload: %w", err)
 		}
 		return current, nil
-	case "axonhub.request_body_ref":
+	case "request_body_ref":
 		var record databaseRequestBodyReferenceEnvelope
 		if err := json.Unmarshal(value, &record); err != nil || record.Version != 1 ||
 			record.RequestID < 1 || !isSHA256Hex(record.SHA256) || record.RawBytes < 0 {

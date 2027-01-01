@@ -58,7 +58,7 @@ func resolveCodexIdentityValues(
 		return nil
 	}
 
-	seed := fmt.Sprintf("axonhub:codex-identity:v1:%d", channelID)
+	seed := fmt.Sprintf("wivre:codex-identity:v1:%d", channelID)
 	if accountID != "" {
 		seed += ":" + accountID
 	}

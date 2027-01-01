@@ -13,7 +13,7 @@ import { PluginHeaderActions } from '@/features/plugins/components/plugin-header
 const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 // UI entries load only for a signed-in user. All admin calls are intercepted by the fixture.
 useAuthStore.getState().auth.setAccessToken('plugin-ui-fixture');
-useProjectStore.getState().setSelectedProjectId('gid://axonhub/Project/17');
+useProjectStore.getState().setSelectedProjectId('gid://wivre/Project/17');
 const mobile = new URLSearchParams(location.search).has('mobile');
 const withPage = new URLSearchParams(location.search).has('withPage');
 function TestRoot() {
@@ -28,7 +28,7 @@ const router = createRouter({ routeTree: rootRoute, history: undefined });
 window.__pluginTest = {
   remove: () => client.setQueryData(['pluginUIEntries'], { pluginUIEntries: { pages: [], actions: [] } }),
   locale: () => i18n.changeLanguage('zh'),
-  project: () => useProjectStore.getState().setSelectedProjectId('gid://axonhub/Project/99'),
+  project: () => useProjectStore.getState().setSelectedProjectId('gid://wivre/Project/99'),
 };
 createRoot(document.getElementById('root')!).render(
   <QueryClientProvider client={client}><I18nextProvider i18n={i18n}><ThemeProvider><RouterProvider router={router} /></ThemeProvider></I18nextProvider></QueryClientProvider>

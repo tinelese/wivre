@@ -147,7 +147,7 @@ func TestRealtimeUsageExportsImageAndParsedTextTokensSeparately(t *testing.T) {
 
 	var data metricdata.ResourceMetrics
 	require.NoError(t, reader.Collect(context.Background(), &data))
-	tokens := sumInt64(t, collectMetricsByName(t, data), "axonhub_realtime_tokens_total")
+	tokens := sumInt64(t, collectMetricsByName(t, data), "wivre_realtime_tokens_total")
 	require.Equal(t, int64(130), tokens.total)
 	require.Equal(t, int64(40), tokens.byLabel["modality=input_text"])
 	require.Equal(t, int64(50), tokens.byLabel["modality=input_audio"])

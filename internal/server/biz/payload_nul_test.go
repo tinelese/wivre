@@ -40,9 +40,9 @@ func TestStoredPayloadPreservesNul(t *testing.T) {
 }
 
 func TestStoredPayloadNul_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set")
+		t.Skip("WIVRE_TEST_PG_DSN not set")
 	}
 	db, err := sql.Open("pgx", dsn)
 	require.NoError(t, err)

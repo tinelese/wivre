@@ -192,11 +192,19 @@ jobs:
           ref: 16acfb3e8a9f76be271c3177e6ad7a89abee5f83
           persist-credentials: false
           path: .baseline-checkout
+      - name: Read the attributed source repository
+        id: attribution
+        if: inputs.phase == 'snapshot'
+        run: |
+          set -euo pipefail
+          origin=$(awk '/^Source snapshot repository: / {print $4}' NOTICE)
+          [[ "$origin" =~ ^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$ ]]
+          echo "origin=$origin" >> "$GITHUB_OUTPUT"
       - name: Load the original tree for the change register
         if: inputs.phase == 'snapshot'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: StarTrai1/axonhub
+          repository: ${{ steps.attribution.outputs.origin }}
           ref: 6a11623f8f9b77339b3a3f7154dc701bec9448fe
           path: .baseline-checkout
           sparse-checkout: /NOTICE

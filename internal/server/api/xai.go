@@ -113,7 +113,7 @@ func (handler *XAIHandlers) StartOAuth(c *gin.Context) {
 	query.Set("code_challenge", oauth.GenerateCodeChallenge(verifier))
 	query.Set("code_challenge_method", "S256")
 	query.Set("plan", "generic")
-	query.Set("referrer", "axonhub")
+	query.Set("referrer", "wivre")
 
 	c.JSON(http.StatusOK, StartXAIOAuthResponse{
 		SessionID: state,

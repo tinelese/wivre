@@ -25,8 +25,8 @@ type PluginTableStorage struct{ ent.Schema }
 
 func (PluginTableStorage) Fields() []ent.Field {
 	return []ent.Field{
-		field.String("plugin_id").Immutable().MaxLen(objects.MaxPluginIDLength).NotEmpty(),
-		field.String("active_plugin_id").Optional().Nillable().MaxLen(objects.MaxPluginIDLength).Unique().StorageKey("active_plugin_id"),
+		field.String("plugin_id").Immutable().MaxLen(objects.PluginIDLengthLimit).NotEmpty(),
+		field.String("active_plugin_id").Optional().Nillable().MaxLen(objects.PluginIDLengthLimit).Unique().StorageKey("active_plugin_id"),
 		field.JSON("tables", map[string]objects.PluginTableSpec{}).Default(map[string]objects.PluginTableSpec{}),
 		field.JSON("names", map[string]string{}).Default(map[string]string{}),
 		field.Int("revision").Default(0),

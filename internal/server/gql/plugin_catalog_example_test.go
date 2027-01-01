@@ -51,7 +51,7 @@ func TestModelCatalogCheckExample(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, installed.Plugin.ID, []string{"read_channels"}, nil))
 
-	run := fmt.Sprintf(`mutation { runPluginTask(id:"gid://axonhub/Plugin/%d", key:"check") {status} }`, installed.Plugin.ID)
+	run := fmt.Sprintf(`mutation { runPluginTask(id:"gid://wivre/Plugin/%d", key:"check") {status} }`, installed.Plugin.ID)
 	check := func(status string) {
 		t.Helper()
 		_, body, raw := fx.postAdmin(fx.ownerToken, run)

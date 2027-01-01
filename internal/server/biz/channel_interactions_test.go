@@ -25,8 +25,8 @@ import (
 // This smoke test uses the production credential resolver, including its OAuth
 // token cache, rather than the SDK token source used by the LLM module tests.
 func TestInteractionsLiveChannel(t *testing.T) {
-	if os.Getenv("AXONHUB_INTERACTIONS_LIVE") != "1" {
-		t.Skip("set AXONHUB_INTERACTIONS_LIVE=1 to run billable integration tests")
+	if os.Getenv("WIVRE_INTERACTIONS_LIVE") != "1" {
+		t.Skip("set WIVRE_INTERACTIONS_LIVE=1 to run billable integration tests")
 	}
 	for _, kind := range []channel.Type{channel.TypeGemini, channel.TypeGeminiVertex} {
 		t.Run(string(kind), func(t *testing.T) {
@@ -37,11 +37,11 @@ func TestInteractionsLiveChannel(t *testing.T) {
 			var credentials objects.ChannelCredentials
 			if kind == channel.TypeGeminiVertex {
 				base = "https://aiplatform.googleapis.com/v1"
-				data, err := os.ReadFile(os.Getenv("AXONHUB_VERTEX_SA_FILE"))
+				data, err := os.ReadFile(os.Getenv("WIVRE_VERTEX_SA_FILE"))
 				require.NoError(t, err)
-				credentials.VertexServiceAccounts = []objects.GCPCredential{{JSONData: string(data), ProjectID: os.Getenv("AXONHUB_VERTEX_PROJECT"), Region: "global"}}
+				credentials.VertexServiceAccounts = []objects.GCPCredential{{JSONData: string(data), ProjectID: os.Getenv("WIVRE_VERTEX_PROJECT"), Region: "global"}}
 			} else {
-				data, err := os.ReadFile(os.Getenv("AXONHUB_GEMINI_API_KEY_FILE"))
+				data, err := os.ReadFile(os.Getenv("WIVRE_GEMINI_API_KEY_FILE"))
 				require.NoError(t, err)
 				credentials.APIKey = strings.TrimSpace(string(data))
 			}

@@ -94,7 +94,7 @@ type Usage struct {
 	// Mistral legacy cache-read count; already included in prompt_tokens.
 	NumCachedTokens int64 `json:"num_cached_tokens,omitempty"`
 
-	// Cost is the request cost calculated by AxonHub from channel model prices.
+	// Cost is the request cost calculated by Wivre from channel model prices.
 	// Omitted when no matching price is configured.
 	Cost *float64 `json:"cost,omitempty"`
 }

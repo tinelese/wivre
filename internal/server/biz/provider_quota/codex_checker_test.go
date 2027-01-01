@@ -20,7 +20,7 @@ func TestCodexQuotaChecker_UsesOfficialUsageHeaders(t *testing.T) {
 	accessToken := buildCodexQuotaTestJWT(t, "acct_test")
 	httpClient := newCodexQuotaTestHTTPClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
 		require.Equal(t, "/backend-api/wham/usage", req.URL.Path)
-		require.Equal(t, "axonhub/1.0", req.Header.Get("User-Agent"))
+		require.Equal(t, "wivre/1.0", req.Header.Get("User-Agent"))
 		require.Empty(t, req.Header.Get("Originator"))
 		require.Equal(t, "acct_test", req.Header.Get("Chatgpt-Account-Id"))
 		require.Equal(t, "Bearer "+accessToken, req.Header.Get("Authorization"))

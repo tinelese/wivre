@@ -473,7 +473,7 @@ func isMistralHTTPStatus(err error, statusCode int) bool {
 }
 
 func mistralBudgetGroup(customerID, budgetPool string) string {
-	sum := sha256.Sum256([]byte("axonhub:mistral_budget:" + customerID + ":" + strings.ToLower(budgetPool)))
+	sum := sha256.Sum256([]byte("wivre:mistral_budget:" + customerID + ":" + strings.ToLower(budgetPool)))
 	return hex.EncodeToString(sum[:8])
 }
 

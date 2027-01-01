@@ -124,7 +124,7 @@ const (
 	//nolint:gosec // Not a secret.
 	SystemKeyPassThrough = "system_pass_through"
 
-	// SystemKeyInjectUsageCost is the key used to store whether AxonHub injects
+	// SystemKeyInjectUsageCost is the key used to store whether Wivre injects
 	// calculated cost onto client-facing usage.cost. Default is false.
 	SystemKeyInjectUsageCost = "system_inject_usage_cost"
 
@@ -469,7 +469,7 @@ type WebhookSubscription struct {
 // SystemModelSettings represents model-related configuration settings.
 type SystemModelSettings struct {
 	// FallbackToChannelsOnModelNotFound controls whether to fall back to legacy channel
-	// selection when the requested model is not found in AxonHub Model associations.
+	// selection when the requested model is not found in Wivre Model associations.
 	// When true, if a model has no associations or doesn't exist, the system will
 	// attempt to find enabled channels that support the requested model directly.
 	// When false, such requests will return an error instead of falling back.
@@ -2067,7 +2067,7 @@ func (s *SystemService) SetPassThrough(ctx context.Context, enabled bool) error 
 	return s.setSystemValue(ctx, SystemKeyPassThrough, strValue)
 }
 
-// InjectUsageCostEnabled reports whether AxonHub should write calculated cost
+// InjectUsageCostEnabled reports whether Wivre should write calculated cost
 // onto client-facing usage.cost. Missing values default to false.
 func (s *SystemService) InjectUsageCostEnabled(ctx context.Context) (bool, error) {
 	value, err := s.getSystemValue(ctx, SystemKeyInjectUsageCost)
@@ -2082,7 +2082,7 @@ func (s *SystemService) InjectUsageCostEnabled(ctx context.Context) (bool, error
 	return value == "true", nil
 }
 
-// SetInjectUsageCostEnabled sets whether AxonHub injects calculated cost onto
+// SetInjectUsageCostEnabled sets whether Wivre injects calculated cost onto
 // client-facing usage.cost.
 func (s *SystemService) SetInjectUsageCostEnabled(ctx context.Context, enabled bool) error {
 	strValue := "false"

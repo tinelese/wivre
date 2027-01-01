@@ -158,7 +158,7 @@ func (m *responsesSessionBindingMiddleware) OnOutboundRawRequest(ctx context.Con
 	if wireAlias == "" {
 		// Namespace the transport session from its first request. An unchanged
 		// route/model/caller reuses this deterministic ID without a database write.
-		wireAlias = deriveCodexIdentityUUID("axonhub-upstream-session-v1:", fmt.Sprintf("%x", scope))
+		wireAlias = deriveCodexIdentityUUID("wivre-upstream-session-v1:", fmt.Sprintf("%x", scope))
 	}
 	// A server-only previous response cannot be replayed on a new binding.
 	// The normal continuation layer must authenticate and materialize it first.

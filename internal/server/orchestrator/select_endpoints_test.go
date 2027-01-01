@@ -549,10 +549,10 @@ func TestPopulateAPIFormat_AppliesModelProtocols(t *testing.T) {
 	t.Run("override matches the mapped actual model name", func(t *testing.T) {
 		candidates := []*ChannelModelsCandidate{{
 			Channel: ch,
-			Models:  []biz.ChannelModelEntry{{RequestModel: "axonhub/glm", ActualModel: "glm-5.3-flash"}},
+			Models:  []biz.ChannelModelEntry{{RequestModel: "wivre/glm", ActualModel: "glm-5.3-flash"}},
 		}}
 		req := &llm.Request{
-			Model:       "axonhub/glm",
+			Model:       "wivre/glm",
 			RequestType: llm.RequestTypeChat,
 			APIFormat:   llm.APIFormatOpenAIChatCompletion,
 		}

@@ -143,7 +143,7 @@ func (a *Admission) Acquire(ctx context.Context, key, project, channel int, sess
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	prefix := "axonhub:{realtime}:"
+	prefix := "wivre:{realtime}:"
 	keys := []string{prefix + "global", prefix + "project:" + strconv.Itoa(project), prefix + "key:" + strconv.Itoa(key), prefix + "channel:" + strconv.Itoa(channel), prefix + "rate:" + strconv.Itoa(key)}
 	caps := []int{a.limits.Global, a.limits.Project, a.limits.APIKey, a.limits.Channel, a.limits.ConnectionsPerMinute}
 	token := uuid.NewString()
@@ -259,10 +259,10 @@ func (a *Admission) IsActive(ctx context.Context, sessionID string) (bool, error
 		return false, nil
 	}
 	if a.client != nil {
-		value, err := a.client.Eval(ctx, `local t=redis.call('TIME'); local n=t[1]*1000+math.floor(t[2]/1000); local s=redis.call('ZSCORE',KEYS[1],ARGV[1]); if s and tonumber(s)>n then return 1 end return 0`, []string{"axonhub:{realtime}:global"}, sessionID).Int()
+		value, err := a.client.Eval(ctx, `local t=redis.call('TIME'); local n=t[1]*1000+math.floor(t[2]/1000); local s=redis.call('ZSCORE',KEYS[1],ARGV[1]); if s and tonumber(s)>n then return 1 end return 0`, []string{"wivre:{realtime}:global"}, sessionID).Int()
 		return value == 1, err
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	return a.entries["axonhub:{realtime}:global"][sessionID] > time.Now().UnixMilli(), nil
+	return a.entries["wivre:{realtime}:global"][sessionID] > time.Now().UnixMilli(), nil
 }

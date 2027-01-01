@@ -37,7 +37,7 @@ func init() {
 	// when SetupMetrics has not run, for example in tests or when metrics are
 	// disabled. No-op meters never fail instrument creation, so the error
 	// below is unreachable in practice.
-	m, err := newMetrics(noop.NewMeterProvider().Meter("axonhub"))
+	m, err := newMetrics(noop.NewMeterProvider().Meter("wivre"))
 	if err != nil {
 		panic(err)
 	}

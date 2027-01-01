@@ -12,17 +12,17 @@ import (
 )
 
 func TestClearWivreEnvKeepsConfigFile(t *testing.T) {
-	restore := snapshotEnvPrefix("AXONHUB_")
+	restore := snapshotEnvPrefix("WIVRE_")
 	t.Cleanup(restore)
 	t.Cleanup(func() { os.Unsetenv("OTHER_APP_TOKEN") })
 
-	if err := os.Setenv("AXONHUB_DB_DSN", "postgres://env/axonhub"); err != nil {
+	if err := os.Setenv("WIVRE_DB_DSN", "postgres://env/wivre"); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Setenv("AXONHUB_DB_DIALECT", "postgres"); err != nil {
+	if err := os.Setenv("WIVRE_DB_DIALECT", "postgres"); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Setenv("axonhub_server_port", "1"); err != nil {
+	if err := os.Setenv("wivre_server_port", "1"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Setenv("OTHER_APP_TOKEN", "keep"); err != nil {
@@ -30,7 +30,7 @@ func TestClearWivreEnvKeepsConfigFile(t *testing.T) {
 	}
 
 	clearWivreEnv()
-	for _, key := range []string{"AXONHUB_DB_DSN", "AXONHUB_DB_DIALECT", "axonhub_server_port"} {
+	for _, key := range []string{"WIVRE_DB_DSN", "WIVRE_DB_DIALECT", "wivre_server_port"} {
 		if os.Getenv(key) != "" {
 			t.Fatalf("%s is still set", key)
 		}

@@ -188,7 +188,7 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Equal(t, true, data["pluginCountersArePerInstance"])
 	require.Empty(t, data["plugins"])
 
-	fakeID := "gid://axonhub/Plugin/1"
+	fakeID := "gid://wivre/Plugin/1"
 	current = reader
 	denied, _ = post(enablePluginMutation, map[string]any{"id": fakeID, "grantedPermissions": []string{}})
 	require.Contains(t, errorText(denied), "owner access required")

@@ -1182,7 +1182,7 @@ function periodMoneyIsProviderReported(limit: Pick<ProviderQuotaLimit, 'periodSt
 }
 
 // PeriodQuotaEstimate prices each limit window: the backend sums what the
-// channel cost during the window from AxonHub usage logs and divides by the
+// channel cost during the window from Wivre usage logs and divides by the
 // usage ratio the provider reported, which yields what the whole window is
 // worth — or the provider reports the window's money itself (Synthetic's
 // weekly credits), in which case those figures are shown directly. Windows

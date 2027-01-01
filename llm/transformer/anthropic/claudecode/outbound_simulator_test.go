@@ -201,7 +201,7 @@ func TestClaudeCodeTransformer_WithSimulator_InboundHeadersPassthrough(t *testin
 	}{
 		{
 			name:            "non-claude UA passthrough headers override defaults",
-			inboundUA:       "axonhub-test/0.0.1",
+			inboundUA:       "wivre-test/0.0.1",
 			wantFinalUA:     "",
 			wantFinalBeta:   "injected",
 			wantFinalXApp:   "web",

@@ -1,4 +1,4 @@
-// 职责: 通过已配置的 AxonHub Gateway 验证实时文本、PCM 音频、多轮与工具调用。
+// 职责: 通过已配置的 Wivre Gateway 验证实时文本、PCM 音频、多轮与工具调用。
 // 关联文件:
 //
 //	internal/server/api/realtime.go
@@ -7,7 +7,7 @@
 //
 // 注意事项:
 //
-//	凭证仅从 AXONHUB_API_KEY 环境读取；只输出事件类型和计量，不输出媒体、对话或密钥。
+//	凭证仅从 WIVRE_API_KEY 环境读取；只输出事件类型和计量，不输出媒体、对话或密钥。
 package main
 
 import (
@@ -44,9 +44,9 @@ func main() {
 
 //nolint:maintidx // Keep this standalone smoke flow in its observed protocol order.
 func run() error {
-	key := os.Getenv("AXONHUB_API_KEY")
+	key := os.Getenv("WIVRE_API_KEY")
 	if key == "" {
-		return errors.New("AXONHUB_API_KEY is required; no live checks executed")
+		return errors.New("WIVRE_API_KEY is required; no live checks executed")
 	}
 	audio, err := os.ReadFile(*audioFile)
 	if err != nil || len(audio) == 0 || len(audio)%2 != 0 {

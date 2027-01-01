@@ -10,7 +10,7 @@ import { gunzipSync } from 'node:zlib';
 import { packFrontend } from './pack-frontend.mjs';
 
 test('embedded assets are deterministic, lossless and leave Vite output intact', async (t) => {
-  const root = await mkdtemp(path.join(tmpdir(), 'axonhub-assets-'));
+  const root = await mkdtemp(path.join(tmpdir(), 'wivre-assets-'));
   t.after(async () => {
     const { rm } = await import('node:fs/promises');
     await rm(root, { recursive: true, force: true });

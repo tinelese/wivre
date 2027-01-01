@@ -47,7 +47,7 @@ test('Claude Code safeguards can edit, save, reload, validate, and reset', async
         await route.fulfill({ json: { data: { me: user } } });
         break;
       case 'BrandSettings':
-        await route.fulfill({ json: { data: { brandSettings: { brandName: 'AxonHub', brandLogo: '', title: 'AxonHub' } } } });
+        await route.fulfill({ json: { data: { brandSettings: { brandName: 'Wivre', brandLogo: '', title: 'Wivre' } } } });
         break;
       case 'CheckForUpdate':
         await route.fulfill({ json: { data: { checkForUpdate: { hasUpdate: false } } } });

@@ -19,14 +19,14 @@ import (
 
 func TestNormalizeBasePath(t *testing.T) {
 	for input, want := range map[string]string{
-		"": "", "/": "", "/axonhub": "/axonhub", "/tools/axon_hub/": "/tools/axon_hub",
+		"": "", "/": "", "/wivre": "/wivre", "/tools/axon_hub/": "/tools/axon_hub",
 	} {
 		got, err := NormalizeBasePath(input)
 		require.NoError(t, err)
 		require.Equal(t, want, got)
 	}
 
-	for _, input := range []string{"axonhub", "//axonhub", "/axonhub//", "https://example.com", "/a/../b", "/a?b", "/a#b", "/a%2fb", "/a b"} {
+	for _, input := range []string{"wivre", "//wivre", "/wivre//", "https://example.com", "/a/../b", "/a?b", "/a#b", "/a%2fb", "/a b"} {
 		_, err := NormalizeBasePath(input)
 		require.ErrorContains(t, err, "server.base_path", input)
 	}
@@ -86,9 +86,9 @@ func TestMountBasePathPreservesWebSocketUpgrade(t *testing.T) {
 			_ = conn.Write(c.Request.Context(), websocket.MessageText, []byte("connected"))
 		}
 	})
-	server := httptest.NewServer(mountBasePath("/axonhub", router))
+	server := httptest.NewServer(mountBasePath("/wivre", router))
 	defer server.Close()
-	conn, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(server.URL, "http")+"/axonhub/v1/responses", nil)
+	conn, _, err := websocket.Dial(t.Context(), "ws"+strings.TrimPrefix(server.URL, "http")+"/wivre/v1/responses", nil)
 	require.NoError(t, err)
 	defer conn.CloseNow()
 	conn.SetReadLimit(-1)

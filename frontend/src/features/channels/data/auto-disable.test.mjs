@@ -191,7 +191,7 @@ test('auto-disable mode and recommended-rule copy exist in both locales', () => 
 });
 
 test('bulk write_rules payload refuses empty rules and inherit/off omit rules', () => {
-  const channelIDs = ['gid://axonhub/Channel/1'];
+  const channelIDs = ['gid://wivre/Channel/1'];
   const empty = buildBulkAutoDisableInput({ channelIDs, action: 'write_rules', rules: [] });
   assert.equal(empty.ok, false);
   if (!empty.ok) {

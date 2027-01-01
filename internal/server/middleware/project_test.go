@@ -38,8 +38,8 @@ func TestWithProjectID_APIKeyIsPinnedToItsProject(t *testing.T) {
 		wantStatus int
 	}{
 		{"no header keeps the key project", "", http.StatusOK},
-		{"matching header accepted", "gid://axonhub/Project/3", http.StatusOK},
-		{"other project rejected", "gid://axonhub/Project/4", http.StatusForbidden},
+		{"matching header accepted", "gid://wivre/Project/3", http.StatusOK},
+		{"other project rejected", "gid://wivre/Project/4", http.StatusForbidden},
 	}
 
 	for _, tc := range tests {
@@ -73,7 +73,7 @@ func TestWithProjectID_UserSelectsProject(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/admin/graphql", nil)
-	req.Header.Set("X-Project-Id", "gid://axonhub/Project/9")
+	req.Header.Set("X-Project-Id", "gid://wivre/Project/9")
 
 	recorder := httptest.NewRecorder()
 	engine.ServeHTTP(recorder, req)

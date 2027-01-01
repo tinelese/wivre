@@ -78,7 +78,7 @@ func TestCodexCatalog_ConcurrentOriginatorsRemainIsolated(t *testing.T) {
 
 func TestCodexCatalog_AbsentOriginatorKeepsDefault(t *testing.T) {
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		require.Equal(t, codex.AxonHubOriginator, r.Header.Get("Originator"))
+		require.Equal(t, codex.WivreOriginator, r.Header.Get("Originator"))
 		_, _ = w.Write([]byte(`{"models":[]}`))
 	}))
 	defer upstream.Close()

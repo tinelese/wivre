@@ -32,19 +32,19 @@ type realtimeMetrics struct {
 func newRealtimeMetrics(meter metric.Meter) (*realtimeMetrics, error) {
 	r := &realtimeMetrics{}
 	var err error
-	if r.active, err = meter.Int64UpDownCounter("axonhub_realtime_active_sessions"); err != nil {
+	if r.active, err = meter.Int64UpDownCounter("wivre_realtime_active_sessions"); err != nil {
 		return nil, err
 	}
-	if r.events, err = meter.Int64Counter("axonhub_realtime_events_total"); err != nil {
+	if r.events, err = meter.Int64Counter("wivre_realtime_events_total"); err != nil {
 		return nil, err
 	}
-	if r.duration, err = meter.Float64Histogram("axonhub_realtime_session_duration_seconds"); err != nil {
+	if r.duration, err = meter.Float64Histogram("wivre_realtime_session_duration_seconds"); err != nil {
 		return nil, err
 	}
-	if r.firstOutput, err = meter.Float64Histogram("axonhub_realtime_first_output_seconds"); err != nil {
+	if r.firstOutput, err = meter.Float64Histogram("wivre_realtime_first_output_seconds"); err != nil {
 		return nil, err
 	}
-	if r.tokens, err = meter.Int64Counter("axonhub_realtime_tokens_total"); err != nil {
+	if r.tokens, err = meter.Int64Counter("wivre_realtime_tokens_total"); err != nil {
 		return nil, err
 	}
 	return r, nil

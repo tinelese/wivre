@@ -8,7 +8,7 @@ usage() {
   printf '%s\n' 'bench.sh archive EMPTY_DIRECTORY' \
     'bench.sh build raw|prototype|candidate SOURCE_CHECKOUT OUTPUT_BINARY' \
     'bench.sh run BINARY [additional flags]' \
-    'run requires CDC_BENCH_PG_DSN with a loopback /axonhub_payload_test URL.' \
+    'run requires CDC_BENCH_PG_DSN with a loopback /wivre_payload_test URL.' \
     'Use an isolated PostgreSQL cluster with --label test, shared_preload_libraries=pg_stat_statements, and CREATE EXTENSION pg_stat_statements.' \
     'Use a superuser in the test cluster. The matrix checkpoints between cases and reads cluster WAL and its backend CPU counters.' >&2
   exit 2
@@ -26,7 +26,7 @@ case ${1:-} in
     variant=$2
     source_dir=$(cd -- "$3" && pwd)
     binary=$(realpath -m -- "$4")
-    scratch=$(mktemp -d "${TMPDIR:-/tmp}/axonhub-cdc-overlay.XXXXXX")
+    scratch=$(mktemp -d "${TMPDIR:-/tmp}/wivre-cdc-overlay.XXXXXX")
     trap 'rm -rf -- "$scratch"' EXIT
     biz="$source_dir/internal/server/biz"
     overlay="$scratch/overlay.json"

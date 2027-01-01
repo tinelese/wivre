@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/tinelese/wivre/llm"
 	"github.com/stretchr/testify/require"
+	"github.com/tinelese/wivre/llm"
 
 	"github.com/tinelese/wivre/llm/httpclient"
 	"github.com/tinelese/wivre/llm/transformer/openai"
@@ -96,7 +96,7 @@ func TestImageMIMEType_leavesUnknownURLTypesEmpty(t *testing.T) {
 		url  string
 	}{
 		{name: "extensionless", url: "https://assets.example.com/images/input"},
-		{name: "unknown extension", url: "https://assets.example.com/images/input.axonhubtest"},
+		{name: "unknown extension", url: "https://assets.example.com/images/input.wivretest"},
 		{name: "document extension", url: "https://assets.example.com/images/input.pdf"},
 		{name: "video extension", url: "https://assets.example.com/images/input.mp4"},
 	}

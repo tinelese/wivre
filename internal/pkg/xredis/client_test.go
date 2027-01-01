@@ -294,7 +294,7 @@ func TestParseUniversalURL(t *testing.T) {
 	t.Run("parse the full URL", func(t *testing.T) {
 		opts, err := ParseUniversalURL(
 			"rediss://user:pass@127.0.0.1:6379/1?" + strings.Join([]string{
-				"client_name=axonhub_client", "db=2", "protocol=2",
+				"client_name=wivre_client", "db=2", "protocol=2",
 				"username=user1", "password=pass1",
 				"sentinel_username=sentinel_user", "sentinel_password=sentinel_pass",
 				"max_retries=3", "min_retry_backoff=8ms", "max_retry_backoff=512ms",
@@ -304,13 +304,13 @@ func TestParseUniversalURL(t *testing.T) {
 				"min_idle_conns=5", "max_idle_conns=10", "max_active_conns=30",
 				"conn_max_lifetime=5m", "conn_max_idle_time=30s",
 				"max_redirects=8", "read_only=false", "route_by_latency=true", "route_randomly=false",
-				"master_name=mymaster", "disable_identity=false", "identity_suffix=axonhub",
+				"master_name=mymaster", "disable_identity=false", "identity_suffix=wivre",
 				"failing_timeout_seconds=15", "unstable_resp3=false", "is_cluster_mode=true",
 				"addrs=127.0.0.1:7001", "addrs=127.0.0.1:7002", "addrs=127.0.0.1:7003",
 				"tls_insecure_skip_verify=true",
 			}, "&"))
 		assert.NoError(t, err)
-		assert.Equal(t, "axonhub_client", opts.ClientName)
+		assert.Equal(t, "wivre_client", opts.ClientName)
 		assert.Equal(t, 2, opts.DB)
 		assert.Equal(t, 2, opts.Protocol)
 		assert.Equal(t, "user1", opts.Username)
@@ -340,7 +340,7 @@ func TestParseUniversalURL(t *testing.T) {
 		assert.False(t, opts.RouteRandomly)
 		assert.Equal(t, "mymaster", opts.MasterName)
 		assert.False(t, opts.DisableIdentity)
-		assert.Equal(t, "axonhub", opts.IdentitySuffix)
+		assert.Equal(t, "wivre", opts.IdentitySuffix)
 		assert.Equal(t, 15, opts.FailingTimeoutSeconds)
 		assert.False(t, opts.UnstableResp3)
 		assert.True(t, opts.IsClusterMode)

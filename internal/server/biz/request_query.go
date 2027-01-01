@@ -2,7 +2,7 @@
 // 关联文件:
 //   internal/server/biz/request.go
 //   internal/server/gql/wivre.graphql
-//   internal/server/gql/axonhub.resolvers.go
+//   internal/server/gql/wivre.resolvers.go
 // 遵循的 Rules:
 //   .agents/rules/ent-graphql.md
 //   .agents/rules/biz-services.md

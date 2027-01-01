@@ -22,7 +22,7 @@ const (
 
 // desktopDataDir is the private directory for this desktop install.
 // Wivre stores its account material in platform-specific application data.
-// Never touch the original AxonHub profile. Import explicitly from a backup.
+// Never touch another application’s profile. Import explicitly from a backup.
 func desktopDataDir(goos, home, appData string) (string, error) {
 	switch goos {
 	case "darwin":

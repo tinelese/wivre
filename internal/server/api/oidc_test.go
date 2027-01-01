@@ -27,21 +27,21 @@ func TestOIDCHandlersGetBaseURLRequiresConfiguredPublicURL(t *testing.T) {
 }
 
 func TestOIDCHandlersGetBaseURLDoesNotUseRequestHost(t *testing.T) {
-	h := &OIDCHandlers{publicURL: "https://axonhub.example.com/"}
+	h := &OIDCHandlers{publicURL: "https://wivre.example.com/"}
 
 	got, err := h.getBaseURL(context.Background())
 
 	require.NoError(t, err)
-	require.Equal(t, "https://axonhub.example.com", got)
+	require.Equal(t, "https://wivre.example.com", got)
 }
 
 func TestOIDCHandlersGetBaseURLWithBasePath(t *testing.T) {
-	ctx := contexts.WithBasePath(context.Background(), "/services/axonhub")
+	ctx := contexts.WithBasePath(context.Background(), "/services/wivre")
 	for publicURL, want := range map[string]string{
-		"https://axonhub.example.com":                   "https://axonhub.example.com/services/axonhub",
-		"https://axonhub.example.com/":                  "https://axonhub.example.com/services/axonhub",
-		"https://axonhub.example.com/services/axonhub/": "https://axonhub.example.com/services/axonhub",
-		"https://axonhub.example.com/public/":           "https://axonhub.example.com/public",
+		"https://wivre.example.com":                 "https://wivre.example.com/services/wivre",
+		"https://wivre.example.com/":                "https://wivre.example.com/services/wivre",
+		"https://wivre.example.com/services/wivre/": "https://wivre.example.com/services/wivre",
+		"https://wivre.example.com/public/":         "https://wivre.example.com/public",
 	} {
 		t.Run(publicURL, func(t *testing.T) {
 			h := &OIDCHandlers{publicURL: publicURL}
@@ -53,8 +53,8 @@ func TestOIDCHandlersGetBaseURLWithBasePath(t *testing.T) {
 }
 
 func TestOIDCRedirectsWithBasePath(t *testing.T) {
-	const publicURL = "https://axonhub.example.com"
-	const basePath = "/services/axonhub"
+	const publicURL = "https://wivre.example.com"
+	const basePath = "/services/wivre"
 	const callbackPath = "/oauth/oidc/callback"
 	gin.SetMode(gin.TestMode)
 
@@ -111,7 +111,7 @@ func TestOIDCRedirectsWithBasePath(t *testing.T) {
 			require.Equal(t, http.StatusFound, response.Code)
 			location, err := url.Parse(response.Header().Get("Location"))
 			require.NoError(t, err)
-			require.Equal(t, "axonhub.example.com", location.Host)
+			require.Equal(t, "wivre.example.com", location.Host)
 			require.Equal(t, basePath+"/oauth/oidc/idp-callback", location.Path)
 			require.Equal(t, "auth_failed", location.Query().Get("error"))
 			require.Contains(t, location.Query().Get("error_description"), "invalid grant")
@@ -122,10 +122,10 @@ func TestOIDCRedirectsWithBasePath(t *testing.T) {
 func TestOIDCHandlersGetBaseURLRejectsUnsafeConfiguration(t *testing.T) {
 	for _, publicURL := range []string{
 		"//attacker.example.com",
-		"https://axonhub.example.com/callback?next=attacker",
-		"https://user:secret@axonhub.example.com",
+		"https://wivre.example.com/callback?next=attacker",
+		"https://user:secret@wivre.example.com",
 		"https://:443",
-		"ftp://axonhub.example.com",
+		"ftp://wivre.example.com",
 	} {
 		t.Run(publicURL, func(t *testing.T) {
 			h := &OIDCHandlers{publicURL: publicURL}

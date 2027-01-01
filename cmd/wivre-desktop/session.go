@@ -35,7 +35,7 @@ const (
 
 // desktopSession is the UI session injected before the desktop page runs.
 // ProjectID is the GraphQL id string the project store persists, such as
-// gid://axonhub/Project/1.
+// gid://wivre/Project/1.
 type desktopSession struct {
 	Token     string
 	ProjectID string

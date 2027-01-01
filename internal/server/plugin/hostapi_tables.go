@@ -99,7 +99,7 @@ func (h *hostCall) pluginTableMethod(name, method string, write bool) moejs.Nati
 			if err != nil {
 				return moejs.Undefined(), err
 			}
-			if len(raw) > maxPluginTableRowBytes {
+			if len(raw) > pluginTableRowBytesLimit {
 				return moejs.Undefined(), h.fail(hostLimitExceeded, "table arguments exceed 64 KiB")
 			}
 			input[i] = raw

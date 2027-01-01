@@ -13,6 +13,14 @@ import (
 	"github.com/tinelese/wivre/internal/ent/requestexecution"
 )
 
+func TestBeta23DoesNotClaimUnrelatedObjects(t *testing.T) {
+	for _, raw := range []string{`{"_sample_payload":"other.payload","version":1}`, `{"_sample_payload":"sample.payload","version":2}`, `{"payload":"sample.payload","version":1}`, `{"data":"sample.request_body_ref","version":1}`} {
+		converted, err := convertBeta23Value([]byte(raw), false)
+		require.NoError(t, err)
+		require.Nil(t, converted)
+	}
+}
+
 func TestWivreBeta23StorageUpgrade(t *testing.T) {
 	client, ctx, project := newChunkTestClient(t)
 	raw := chunkTestBody()
@@ -22,7 +30,7 @@ func TestWivreBeta23StorageUpgrade(t *testing.T) {
 	row := saveChunkPlan(t, client, ctx, project, &ChunkedRequestBody{Manifest: oldManifest, chunks: blocks})
 	reply := append([]byte(`{"answer":"`), bytes.Repeat([]byte("A"), 120000)...)
 	reply = append(reply, '"', '}')
-	oldReply := []byte(fmt.Sprintf(`{"_axonhub_payload":"axonhub.payload","version":1,"codec":"zstd","raw_bytes":%d,"sha256":"%s","data":"%s"}`,
+	oldReply := []byte(fmt.Sprintf(`{"_v1_payload":"v1.payload","version":1,"codec":"zstd","raw_bytes":%d,"sha256":"%s","data":"%s"}`,
 		len(reply), requestBodyHash(reply), base64.RawStdEncoding.EncodeToString(wivreEncoder().EncodeAll(reply, nil))))
 	before := client.Request.UpdateOneID(row.ID).SetResponseBody(oldReply).SaveX(ctx)
 	execution := client.RequestExecution.Create().SetProjectID(project).SetRequestID(row.ID).

@@ -18,7 +18,7 @@ func TestPromptTokensDetailsCacheWriteTokensJSONCompatibility(t *testing.T) {
 		want int64
 	}{
 		{name: "official", body: `{"cache_write_tokens":11}`, want: 11},
-		{name: "legacy AxonHub", body: `{"write_cached_tokens":12}`, want: 12},
+		{name: "legacy Wivre", body: `{"write_cached_tokens":12}`, want: 12},
 		{name: "cache creation alias", body: `{"cache_creation_tokens":13}`, want: 13},
 		{name: "cached creation alias", body: `{"cached_creation_tokens":14}`, want: 14},
 		{name: "cache creation input alias", body: `{"cache_creation_input_tokens":16}`, want: 16},

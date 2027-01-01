@@ -13,13 +13,13 @@ func TestPluginPrincipalPrivateResources(t *testing.T) {
 	fx := newPluginEndpointFixture(t, "plugin_principal_private")
 	template := fx.db.ChannelOverrideTemplate.Create().SetUserID(fx.readerID).SetName("private-template-secret").SaveX(fx.setupCtx)
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, fx.pages.ID, []string{"read_channels", "write_channels"}, nil))
-	id := fmt.Sprintf("gid://axonhub/ChannelOverrideTemplate/%d", template.ID)
+	id := fmt.Sprintf("gid://wivre/ChannelOverrideTemplate/%d", template.ID)
 	queries := []string{
 		`{ channelOverrideTemplates(first: 5) { edges { node { id name } } } }`,
 		fmt.Sprintf(`{ node(id: %q) { ... on ChannelOverrideTemplate { name } } }`, id),
 		fmt.Sprintf(`{ nodes(ids: [%q]) { ... on ChannelOverrideTemplate { name } } }`, id),
 		fmt.Sprintf(`query { aliased: node(id: %q) { ... PrivateTemplate } } fragment PrivateTemplate on ChannelOverrideTemplate { name }`, id),
-		fmt.Sprintf(`{ node(id: "gid://axonhub/User/%d") { ... on User { channelOverrideTemplates(first: 5) { edges { node { name } } } } } }`, fx.readerID),
+		fmt.Sprintf(`{ node(id: "gid://wivre/User/%d") { ... on User { channelOverrideTemplates(first: 5) { edges { node { name } } } } } }`, fx.readerID),
 	}
 	for _, token := range []string{fx.ownerToken, fx.readerToken} {
 		for _, query := range queries {

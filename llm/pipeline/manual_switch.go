@@ -14,7 +14,7 @@ var (
 	// abandons the current upstream attempt in favor of another channel.
 	ErrManualChannelSwitch = errors.New("current upstream attempt canceled for a manual channel switch")
 	// ErrManualSwitchClosed indicates that the request is not active on this instance.
-	ErrManualSwitchClosed = errors.New("request is no longer active on this AxonHub instance")
+	ErrManualSwitchClosed = errors.New("request is no longer active on this Wivre instance")
 	// ErrManualSwitchNotReady indicates that the upstream attempt is between switchable phases.
 	ErrManualSwitchNotReady = errors.New("request is not ready to switch channels")
 	// ErrManualSwitchCommitted prevents a second response after downstream output starts.

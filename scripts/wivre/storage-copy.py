@@ -210,13 +210,14 @@ FRAME_MAX = 256 << 20
 
 def response_envelope(raw, codec, level, binary):
     # Same versioned envelope as internal/server/biz/payload_codec.go.
-    if b'"_axonhub_payload"' in raw or b'"_wivre"' in raw:
+    if b'"_wivre"' in raw:
         return None
     try:
         payload = json.loads(raw.decode("utf8"))
     except (UnicodeError, ValueError, RecursionError):
         return None
-    if not isinstance(payload, (dict, list)) or (isinstance(payload, dict) and "_axonhub_payload" in payload):
+    if not isinstance(payload, (dict, list)) or (isinstance(payload, dict) and any(
+            key == "_wivre" or key.startswith("_") and key.endswith("_payload") for key in payload)):
         return None
     packed = codec.convert(raw, level)
     if binary:

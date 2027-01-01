@@ -1,7 +1,7 @@
 // 职责: 验证 fx 启动失败时，实际错误会被写到 stderr。
 // 关联文件:
 //
-//	cmd/axonhub/main.go
+//	cmd/wivre/main.go
 package main
 
 import (

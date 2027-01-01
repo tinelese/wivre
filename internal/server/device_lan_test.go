@@ -33,7 +33,7 @@ func TestDeviceLANIsLimitedToLocalInference(t *testing.T) {
 		{"192.168.1.33", "/v1/messages?key=example", false, 401},
 		{"192.168.1.33", "/v1beta/models/demo:generateContent?key=example", false, 202},
 		{"192.168.1.33", "/v1/usage", true, 404},
-		{"192.168.1.33", "/v1/axonhub/quota-windows", true, 404},
+		{"192.168.1.33", "/v1/wivre/quota-windows", true, 404},
 		{"192.168.1.33", "/v1/unknown", true, 404},
 		{"192.168.1.33", "/codex/v1/user-auth-credential/whoami", true, 404},
 		{"192.168.1.33", "/codex/responses", true, 202},

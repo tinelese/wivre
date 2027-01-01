@@ -27,9 +27,9 @@ func TestUnifiedHistoryStorageTransactionAndRetention(t *testing.T) {
 }
 
 func TestUnifiedHistoryStorage_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set")
+		t.Skip("WIVRE_TEST_PG_DSN not set")
 	}
 	testUnifiedHistoryStorage(t, newPostgresQuotaRoutingMigrationClient(t, dsn))
 }
@@ -86,9 +86,9 @@ func testUnifiedHistoryStorage(t *testing.T, client *ent.Client) {
 }
 
 func TestUnifiedHistoryPublicationRace_Postgres(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set")
+		t.Skip("WIVRE_TEST_PG_DSN not set")
 	}
 	client := newPostgresQuotaRoutingMigrationClient(t, dsn)
 	service := NewSystemService(SystemServiceParams{Ent: client})

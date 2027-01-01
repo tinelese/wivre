@@ -63,7 +63,7 @@ func newRequestIdentityCache(client *ent.Client, cfg xcache.Config) *requestIden
 	// Memory deployments need no background worker. Redis deployments publish
 	// invalidations across processes; the cache payload itself stays local.
 	if cfg.Mode == xcache.ModeRedis || cfg.Mode == xcache.ModeTwoLevel {
-		n, err := watcher.NewWatcherFromConfig[string](watcher.Config{Mode: watcher.ModeRedis, Redis: cfg.Redis}, watcher.WatcherFromConfigOptions{RedisChannel: "axonhub:cache:request_identity:v1", Buffer: 32})
+		n, err := watcher.NewWatcherFromConfig[string](watcher.Config{Mode: watcher.ModeRedis, Redis: cfg.Redis}, watcher.WatcherFromConfigOptions{RedisChannel: "wivre:cache:request_identity:v1", Buffer: 32})
 		if err != nil {
 			panic(fmt.Errorf("request identity watcher: %w", err))
 		}

@@ -5,7 +5,7 @@
 //   frontend/src/features/traces/components/span-section.tsx
 // 注意事项:
 //   追踪格式转换可能为丢弃后的裸 Base64 字段重新拼接 data URL 前缀。
-const DISCARDED_MEDIA = '[AxonHub: Base64 media discarded]';
+const DISCARDED_MEDIA = '[Wivre: Base64 media discarded]';
 const MIME_TYPE = /^[a-z0-9!#$&^_.+-]+\/[a-z0-9!#$&^_.+-]+$/i;
 
 function hasMarker(value: string, start: number): boolean {

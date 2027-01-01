@@ -68,7 +68,7 @@ func channelHeaderOverrideOperations(ch *ent.Channel) []objects.OverrideOperatio
 	return objects.HeaderEntriesToOverrideOperations(ch.Settings.OverrideHeaders)
 }
 
-const ClearHeaderDirective = "__AXONHUB_CLEAR__"
+const ClearHeaderDirective = "__WIVRE_CLEAR__"
 
 // MergeOverrideHeaders merges existing header operations with a template.
 // - For set/delete ops, matching is by Path (case-insensitive). Template overrides existing.
@@ -302,7 +302,7 @@ func deepMergeMap(base, override map[string]any) map[string]any {
 // placeholder ("{{") are skipped. Unconditional literal operations use the same semantics as
 // the chat/completion path (applyOverrideOperationToHeaders in
 // internal/server/orchestrator/override.go): set, delete, rename, copy. The legacy
-// "__AXONHUB_CLEAR__" value deletes the header.
+// "__WIVRE_CLEAR__" value deletes the header.
 func ApplyModelFetchHeaderOverrides(headers http.Header, ops []objects.OverrideOperation) {
 	if headers == nil || len(ops) == 0 {
 		return

@@ -15,7 +15,7 @@ async function setup(t) {
   const previousWindow = globalThis.window;
   const values = new Map();
   globalThis.window = {
-    location: { origin: 'https://axonhub.example', href: 'https://axonhub.example/sign-in' },
+    location: { origin: 'https://wivre.example', href: 'https://wivre.example/sign-in' },
     sessionStorage: {
       getItem: (key) => values.get(key) ?? null,
       setItem: (key, value) => values.set(key, value),

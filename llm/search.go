@@ -8,7 +8,7 @@ type SearchRequest struct {
 }
 
 // SearchResponse preserves the standalone OpenAI search response body so
-// clients receive new result fields without waiting for AxonHub schema updates.
+// clients receive new result fields without waiting for Wivre schema updates.
 type SearchResponse struct {
 	Raw []byte `json:"-"`
 }

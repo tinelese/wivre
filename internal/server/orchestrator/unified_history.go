@@ -28,7 +28,7 @@ import (
 
 const (
 	historyBlockBytes = 64 << 10
-	historyOwnerScope = "axonhub/unified-history/v1:%d:%d:"
+	historyOwnerScope = "wivre/unified-history/v1:%d:%d:"
 )
 
 // The provider body may be a compiled summary view. Keep its archival source

@@ -77,10 +77,6 @@ func TestCommandDispatchDoesNotBootServer(t *testing.T) {
 func TestConfigurationAndEnvironment(t *testing.T) {
 	t.Chdir(t.TempDir())
 	t.Setenv("WIVRE_SERVER_PORT", "")
-	t.Setenv("AXONHUB_SERVER_PORT", "")
-	if err := os.Unsetenv("AXONHUB_SERVER_PORT"); err != nil {
-		t.Fatal(err)
-	}
 	t.Setenv("WIVRE_URL", "https://gateway.invalid/proxy/")
 	callCLI(t, 0, "", "init", "--json")
 	st, err := os.Stat("config.yml")
@@ -104,10 +100,6 @@ func TestConfigurationAndEnvironment(t *testing.T) {
 		if s, err := destination(opt); err != nil || s != want {
 			t.Errorf("destination %q expected %q, %v", s, want, err)
 		}
-	}
-	t.Setenv("AXONHUB_SERVER_PORT", "8007")
-	if out, _ := callCLI(t, 0, "", "config", "get", "server.port"); out != "8007\n" {
-		t.Fatalf("legacy env %q", out)
 	}
 	t.Setenv("WIVRE_SERVER_PORT", "8988")
 	if out, _ := callCLI(t, 0, "", "config", "get", "--config", "config.yml", "server.port"); out != "8988\n" {

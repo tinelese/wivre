@@ -203,7 +203,7 @@ type LoadBalancer struct {
 // metricsProvider may be nil when no strategy reads channel metrics; the load
 // balancer then skips the per-candidate metrics fetch entirely.
 func NewLoadBalancer(metricsProvider ChannelMetricsProvider, selectionTracker ChannelSelectionTracker, strategies ...LoadBalanceStrategy) *LoadBalancer {
-	debug := strings.EqualFold(os.Getenv("AXONHUB_DEBUG_LOAD_BALANCER_ENABLED"), "true")
+	debug := strings.EqualFold(os.Getenv("WIVRE_DEBUG_LOAD_BALANCER_ENABLED"), "true")
 
 	_, adaptiveWeights := lo.Find(strategies, func(strategy LoadBalanceStrategy) bool {
 		_, ok := strategy.(*WeightRoundRobinStrategy)

@@ -38,7 +38,7 @@ func TestChannelLimiterMetrics_GaugeCallbackEmitsLimiterStats(t *testing.T) {
 	provider := metric.NewMeterProvider(metric.WithReader(reader))
 	t.Cleanup(func() { _ = provider.Shutdown(context.Background()) })
 
-	meter := provider.Meter("axonhub-test")
+	meter := provider.Meter("wivre-test")
 	mgr := NewChannelLimiterManager()
 
 	_, err := NewChannelLimiterMetrics(meter, mgr)
@@ -64,11 +64,11 @@ func TestChannelLimiterMetrics_GaugeCallbackEmitsLimiterStats(t *testing.T) {
 	rm := metricdata.ResourceMetrics{}
 	require.NoError(t, reader.Collect(context.Background(), &rm))
 
-	inflight := findGauge(t, rm, "axonhub_channel_inflight")
+	inflight := findGauge(t, rm, "wivre_channel_inflight")
 	require.Len(t, inflight.DataPoints, 1)
 	assert.Equal(t, int64(2), inflight.DataPoints[0].Value)
 
-	waiting := findGauge(t, rm, "axonhub_channel_queue_waiting")
+	waiting := findGauge(t, rm, "wivre_channel_queue_waiting")
 	require.Len(t, waiting.DataPoints, 1)
 	assert.Equal(t, int64(0), waiting.DataPoints[0].Value)
 
@@ -83,7 +83,7 @@ func TestChannelLimiterMetrics_CountersAndHistogram(t *testing.T) {
 	provider := metric.NewMeterProvider(metric.WithReader(reader))
 	t.Cleanup(func() { _ = provider.Shutdown(context.Background()) })
 
-	meter := provider.Meter("axonhub-test")
+	meter := provider.Meter("wivre-test")
 	m, err := NewChannelLimiterMetrics(meter, nil)
 	require.NoError(t, err)
 
@@ -96,15 +96,15 @@ func TestChannelLimiterMetrics_CountersAndHistogram(t *testing.T) {
 	rm := metricdata.ResourceMetrics{}
 	require.NoError(t, reader.Collect(context.Background(), &rm))
 
-	full := findCounter(t, rm, "axonhub_channel_queue_full_total")
+	full := findCounter(t, rm, "wivre_channel_queue_full_total")
 	require.Len(t, full.DataPoints, 1)
 	assert.Equal(t, int64(2), full.DataPoints[0].Value)
 
-	timeout := findCounter(t, rm, "axonhub_channel_queue_timeout_total")
+	timeout := findCounter(t, rm, "wivre_channel_queue_timeout_total")
 	require.Len(t, timeout.DataPoints, 1)
 	assert.Equal(t, int64(1), timeout.DataPoints[0].Value)
 
-	wait := findHistogram(t, rm, "axonhub_channel_queue_wait_seconds")
+	wait := findHistogram(t, rm, "wivre_channel_queue_wait_seconds")
 	require.Len(t, wait.DataPoints, 1)
 	assert.Equal(t, uint64(1), wait.DataPoints[0].Count)
 }

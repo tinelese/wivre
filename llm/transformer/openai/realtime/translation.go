@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/tinelese/wivre/llm/internal/pkg/xurl"
 	"github.com/tidwall/gjson"
 	"github.com/tidwall/sjson"
+	"github.com/tinelese/wivre/llm/internal/pkg/xurl"
 )
 
 const (
@@ -95,7 +95,7 @@ func (t *Translation) Client(data []byte) ([]byte, error) {
 		}
 		eventID := id.String()
 		if eventID == "" {
-			eventID = "evt_axonhub_" + uuid.NewString()
+			eventID = "evt_wivre_" + uuid.NewString()
 			wire, err := sjson.SetBytes(data, "event_id", eventID)
 			if err != nil {
 				return nil, err

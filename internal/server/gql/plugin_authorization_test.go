@@ -41,7 +41,7 @@ func TestPluginPersonalOperationsUseBusinessAuthorization(t *testing.T) {
 	queries := []string{
 		`mutation { alias: updateMe(input: { firstName: "denied" }) { id } }`,
 		`mutation { ...Fields } fragment Fields on Mutation { updateMyPassword(input: { newPassword: "denied" }) }`,
-		`mutation { ... on Mutation { unlinkOIDCIdentity(id: "gid://axonhub/OIDCIdentity/1") } }`,
+		`mutation { ... on Mutation { unlinkOIDCIdentity(id: "gid://wivre/OIDCIdentity/1") } }`,
 	}
 	for _, query := range queries {
 		_, payload, raw := fx.postPlugin(fx.ownerToken, pluginPagesID, query)
@@ -56,7 +56,7 @@ func TestPluginPersonalOperationsUseBusinessAuthorization(t *testing.T) {
 func TestPluginChannelTestsReturnForbidden(t *testing.T) {
 	fx := newPluginEndpointFixture(t, "plugin_channel_tests_denied")
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, fx.pages.ID, []string{"read_channels", "write_channels"}, nil))
-	id := fmt.Sprintf("gid://axonhub/Channel/%d", fx.channelID)
+	id := fmt.Sprintf("gid://wivre/Channel/%d", fx.channelID)
 	for _, query := range []string{
 		fmt.Sprintf(`mutation { alias: testChannel(input: {channelID: %q}) { success } }`, id),
 		fmt.Sprintf(`mutation { testChannelAPIKeys(channelID: %q) { total } }`, id),

@@ -484,7 +484,7 @@ try {
     ? readFileSync(new URL('index.html', assets), 'utf8')
         .replaceAll('="/assets/', '="/studio/assets/')
         .replace('href="/favicon"', 'href="/studio/favicon"')
-        .replace('<head>', '<head><meta name="axonhub-base-path" content="/studio">')
+        .replace('<head>', '<head><meta name="wivre-base-path" content="/studio">')
     : '';
   const routeFixture = (r) => {
     const url = r.request().url();
@@ -626,7 +626,7 @@ try {
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   }
   await page.evaluate(() => {
-    localStorage.setItem('axonhub_access_token', 'legacy-fixture');
+    localStorage.setItem('unrelated_access_token', 'legacy-fixture');
     sessionStorage.setItem('wivre:/other:access_token', 'other-fixture');
   });
   await page.reload();
@@ -694,7 +694,7 @@ try {
       () =>
         !!sessionStorage.getItem('wivre:/studio:access_token') &&
         sessionStorage.getItem('wivre:/other:access_token') === 'other-fixture' &&
-        localStorage.getItem('axonhub_access_token') === 'legacy-fixture',
+        localStorage.getItem('unrelated_access_token') === 'legacy-fixture',
     ),
   );
   const other = await context.newPage();

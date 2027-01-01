@@ -29,9 +29,9 @@ const { graphqlRequest, isUnauthorizedGraphQLError } = await import(moduleUrl);
 test('sends GraphQL requests to the current deployment', async (t) => {
   const previousDocument = globalThis.document;
   const previousFetch = globalThis.fetch;
-  globalThis.document = { querySelector: () => ({ content: '/apps/axonhub' }) };
+  globalThis.document = { querySelector: () => ({ content: '/apps/wivre' }) };
   globalThis.fetch = async (url) => {
-    assert.equal(url, '/apps/axonhub/admin/graphql');
+    assert.equal(url, '/apps/wivre/admin/graphql');
     return Response.json({ data: { version: 'test' } });
   };
   t.after(() => {

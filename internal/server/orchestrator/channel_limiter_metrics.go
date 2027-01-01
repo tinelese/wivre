@@ -15,11 +15,11 @@ import (
 // admission control system.
 //
 // Five instruments:
-//   - axonhub_channel_inflight             (observable gauge) — current in-flight count
-//   - axonhub_channel_queue_waiting        (observable gauge) — current queue depth
-//   - axonhub_channel_queue_full_total     (counter)          — cumulative queue-full rejections
-//   - axonhub_channel_queue_timeout_total  (counter)          — cumulative wait-timeout exits
-//   - axonhub_channel_queue_wait_seconds   (histogram)        — wait time on successful acquires
+//   - wivre_channel_inflight             (observable gauge) — current in-flight count
+//   - wivre_channel_queue_waiting        (observable gauge) — current queue depth
+//   - wivre_channel_queue_full_total     (counter)          — cumulative queue-full rejections
+//   - wivre_channel_queue_timeout_total  (counter)          — cumulative wait-timeout exits
+//   - wivre_channel_queue_wait_seconds   (histogram)        — wait time on successful acquires
 //
 // The gauges read live state from ChannelLimiterManager.Snapshot() at scrape
 // time; counters/histogram are pushed by middleware on each event.
@@ -38,48 +38,48 @@ func NewChannelLimiterMetrics(meter metric.Meter, manager *ChannelLimiterManager
 	}
 
 	inFlight, err := meter.Int64ObservableGauge(
-		"axonhub_channel_inflight",
+		"wivre_channel_inflight",
 		metric.WithDescription("In-flight requests currently holding a channel-limiter slot"),
 		metric.WithUnit("requests"),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create axonhub_channel_inflight gauge: %w", err)
+		return nil, fmt.Errorf("create wivre_channel_inflight gauge: %w", err)
 	}
 
 	waiting, err := meter.Int64ObservableGauge(
-		"axonhub_channel_queue_waiting",
+		"wivre_channel_queue_waiting",
 		metric.WithDescription("Requests currently waiting in the channel-limiter FIFO queue"),
 		metric.WithUnit("requests"),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create axonhub_channel_queue_waiting gauge: %w", err)
+		return nil, fmt.Errorf("create wivre_channel_queue_waiting gauge: %w", err)
 	}
 
 	queueFull, err := meter.Int64Counter(
-		"axonhub_channel_queue_full_total",
+		"wivre_channel_queue_full_total",
 		metric.WithDescription("Total requests rejected because the channel queue was full"),
 		metric.WithUnit("requests"),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create axonhub_channel_queue_full_total counter: %w", err)
+		return nil, fmt.Errorf("create wivre_channel_queue_full_total counter: %w", err)
 	}
 
 	queueTimeout, err := meter.Int64Counter(
-		"axonhub_channel_queue_timeout_total",
+		"wivre_channel_queue_timeout_total",
 		metric.WithDescription("Total requests that exited the channel queue via per-channel wait timeout"),
 		metric.WithUnit("requests"),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create axonhub_channel_queue_timeout_total counter: %w", err)
+		return nil, fmt.Errorf("create wivre_channel_queue_timeout_total counter: %w", err)
 	}
 
 	queueWait, err := meter.Float64Histogram(
-		"axonhub_channel_queue_wait_seconds",
+		"wivre_channel_queue_wait_seconds",
 		metric.WithDescription("Wait time from channel-limiter Acquire entry to slot grant, on successful acquisitions"),
 		metric.WithUnit("s"),
 	)
 	if err != nil {
-		return nil, fmt.Errorf("create axonhub_channel_queue_wait_seconds histogram: %w", err)
+		return nil, fmt.Errorf("create wivre_channel_queue_wait_seconds histogram: %w", err)
 	}
 
 	if manager != nil {

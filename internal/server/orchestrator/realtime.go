@@ -235,7 +235,7 @@ func (s *RealtimeService) prepare(ctx context.Context, model string, native, tra
 		if candidate.Channel.Settings != nil && candidate.Channel.Settings.Realtime != nil && candidate.Channel.Settings.Realtime.ClientEventsPerSecond != nil {
 			clientEventsPerSecond = int(*candidate.Channel.Settings.Realtime.ClientEventsPerSecond)
 		}
-		identifier := sha256.Sum256([]byte("axonhub-realtime-v1:" + key.Key + ":" + strconv.Itoa(key.UserID) + ":" + strconv.Itoa(key.ProjectID)))
+		identifier := sha256.Sum256([]byte("wivre-realtime-v1:" + key.Key + ":" + strconv.Itoa(key.UserID) + ":" + strconv.Itoa(key.ProjectID)))
 		return &RealtimeTarget{
 			HandshakeTimeout:      realtimeHandshakeTimeout(route.endpoint),
 			ClientEventsPerSecond: clientEventsPerSecond,
@@ -842,7 +842,7 @@ func (c *RealtimeConversation) Client(data []byte) ([]byte, error) {
 	if kind == "session.update" || kind == "response.create" || kind == "input_audio_buffer.clear" || kind == "input_audio_buffer.commit" {
 		eventID = gjson.GetBytes(data, "event_id").String()
 		if eventID == "" {
-			eventID = "evt_axonhub_" + uuid.NewString()
+			eventID = "evt_wivre_" + uuid.NewString()
 			var err error
 			data, err = sjson.SetBytes(data, "event_id", eventID)
 			if err != nil {
@@ -1228,7 +1228,7 @@ func (c *RealtimeConversation) ServerFollowup(data []byte) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	return sjson.SetBytes(done, "event_id", "evt_axonhub_"+uuid.NewString())
+	return sjson.SetBytes(done, "event_id", "evt_wivre_"+uuid.NewString())
 }
 
 // confirmAudioClear finalizes the audio reserved before the clear was sent.

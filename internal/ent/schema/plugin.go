@@ -38,23 +38,23 @@ func (Plugin) Fields() []ent.Field {
 	return []ent.Field{
 		field.String("plugin_id").
 			Immutable().
-			MaxLen(objects.MaxPluginIDLength).
+			MaxLen(objects.PluginIDLengthLimit).
 			NotEmpty().
 			Comment("Manifest id. Unique among rows with deleted_at = 0."),
 		field.String("name").
 			Optional().
 			Default("").
-			MaxLen(objects.MaxPluginNameLength).
+			MaxLen(objects.PluginNameLengthLimit).
 			Comment("Empty for builtin plugins. Uploaded packages require a name in the manifest."),
 		field.String("version").
 			Optional().
 			Default("").
-			MaxLen(objects.MaxPluginVersionLength).
+			MaxLen(objects.PluginVersionLengthLimit).
 			Comment("Empty for builtin plugins. Uploaded packages store a semver."),
 		field.String("description").
 			Optional().
 			Default("").
-			MaxLen(objects.MaxPluginDescriptionLength).
+			MaxLen(objects.PluginDescriptionLengthLimit).
 			Comment("Empty for builtin plugins."),
 		field.JSON("manifest", objects.PluginManifest{}).
 			Optional().
@@ -65,7 +65,7 @@ func (Plugin) Fields() []ent.Field {
 			SchemaType(map[string]string{
 				dialect.MySQL: "longblob",
 			}).
-			Comment("Original .axplugin ZIP bytes. Empty for builtin plugins. SQLite uses blob and PostgreSQL uses bytea."),
+			Comment("Original .wivplug bytes. Empty for builtin plugins. SQLite uses blob and PostgreSQL uses bytea."),
 		field.String("registry_identity").
 			Optional().
 			MaxLen(64).

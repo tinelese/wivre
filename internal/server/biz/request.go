@@ -2389,11 +2389,11 @@ func (s *RequestService) deletePreviousChannelIfMatches(ctx context.Context, cac
 }
 
 func buildPreviousTraceChannelCacheKey(traceID int) string {
-	return fmt.Sprintf("axonhub:routing:previous-channel:v1:trace:%d", traceID)
+	return fmt.Sprintf("wivre:routing:previous-channel:v1:trace:%d", traceID)
 }
 
 func buildPreviousThreadChannelCacheKey(threadID int) string {
-	return fmt.Sprintf("axonhub:routing:previous-channel:v1:thread:%d", threadID)
+	return fmt.Sprintf("wivre:routing:previous-channel:v1:thread:%d", threadID)
 }
 
 // RecentCompletedRequestMetadata contains only the fields needed to identify a
@@ -2463,7 +2463,7 @@ func (s *RequestService) FindCompletedResponsesRequestByCompactionKey(
 		request.StatusEQ(request.StatusCompleted),
 		request.FormatIn(llm.APIFormatOpenAIResponse.String(), llm.APIFormatOpenAIResponseWebSocket.String()),
 		func(selector *sql.Selector) {
-			selector.Where(sqljson.ValueContains(request.FieldRequestHeaders, cacheKey, sqljson.Path("X-Axonhub-Remote-Compaction-Cache")))
+			selector.Where(sqljson.ValueContains(request.FieldRequestHeaders, cacheKey, sqljson.Path("X-Wivre-Remote-Compaction-Cache")))
 		},
 	).Order(ent.Desc(request.FieldID)).First(ctx)
 	if ent.IsNotFound(err) {

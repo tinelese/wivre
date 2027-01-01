@@ -19,7 +19,7 @@ func TestDesktopLoginFirstRedeemSetsSession(t *testing.T) {
 	engine := newDesktopLoginEngine(t)
 	const (
 		token     = `tok"en`
-		projectID = "gid://axonhub/Project/4"
+		projectID = "gid://wivre/Project/4"
 		nextPath  = "/settings/models"
 	)
 
@@ -54,7 +54,7 @@ func TestDesktopLoginFirstRedeemSetsSession(t *testing.T) {
 func TestDesktopLoginReuseFails(t *testing.T) {
 	engine := newDesktopLoginEngine(t)
 	const token = "owner-jwt-secret-value"
-	path := mintDesktopLogin(t, token, "gid://axonhub/Project/4", "/channels")
+	path := mintDesktopLogin(t, token, "gid://wivre/Project/4", "/channels")
 
 	first := redeemDesktopLogin(engine, path, "127.0.0.1:12345")
 	if first.Code != http.StatusOK {
@@ -75,7 +75,7 @@ func TestDesktopLoginExpiryFails(t *testing.T) {
 	start := time.Unix(1_700_000_000, 0).UTC()
 	desktopLogins.setClock(func() time.Time { return start })
 	const token = "owner-jwt-secret-value"
-	path := mintDesktopLogin(t, token, "gid://axonhub/Project/4", "/")
+	path := mintDesktopLogin(t, token, "gid://wivre/Project/4", "/")
 
 	desktopLogins.setClock(func() time.Time { return start.Add(desktopLoginTTL) })
 	rec := redeemDesktopLogin(engine, path, "127.0.0.1:12345")
@@ -90,7 +90,7 @@ func TestDesktopLoginExpiryFails(t *testing.T) {
 func TestDesktopLoginRejectsNonLoopback(t *testing.T) {
 	engine := newDesktopLoginEngine(t)
 	const token = "owner-jwt-secret-value"
-	path := mintDesktopLogin(t, token, "gid://axonhub/Project/4", "/desktop")
+	path := mintDesktopLogin(t, token, "gid://wivre/Project/4", "/desktop")
 
 	for _, remote := range []string{"192.168.1.9:50000", "192.0.2.1:1234", ""} {
 		rec := redeemDesktopLogin(engine, path, remote)
@@ -116,8 +116,8 @@ func TestMintDesktopLoginAcceptsRequestDetailPath(t *testing.T) {
 	engine := newDesktopLoginEngine(t)
 	const (
 		token     = "owner-jwt-secret-value"
-		projectID = "gid://axonhub/Project/4"
-		nextPath  = "/project/requests/gid:%2F%2Faxonhub%2FRequest%2F1"
+		projectID = "gid://wivre/Project/4"
+		nextPath  = "/project/requests/gid:%2F%2Fwivre%2FRequest%2F1"
 	)
 
 	path := mintDesktopLogin(t, token, projectID, nextPath)
@@ -133,9 +133,9 @@ func TestMintDesktopLoginAcceptsRequestDetailPath(t *testing.T) {
 
 func TestDesktopLoginRedirectsUnderBasePath(t *testing.T) {
 	engine := newDesktopLoginEngine(t)
-	const basePath = "/services/axonhub"
-	const nextPath = "/project/requests/gid:%2F%2Faxonhub%2FRequest%2F1?view=detail"
-	path := mintDesktopLogin(t, "token", "gid://axonhub/Project/4", nextPath)
+	const basePath = "/services/wivre"
+	const nextPath = "/project/requests/gid:%2F%2Fwivre%2FRequest%2F1?view=detail"
+	path := mintDesktopLogin(t, "token", "gid://wivre/Project/4", nextPath)
 	req := httptest.NewRequest(http.MethodGet, path, nil)
 	req.RemoteAddr = "127.0.0.1:12345"
 	req = req.WithContext(contexts.WithBasePath(req.Context(), basePath))
@@ -158,7 +158,7 @@ func TestMintDesktopLoginRejectsOpenRedirect(t *testing.T) {
 	resetDesktopLogins(t)
 	const (
 		token     = "owner-jwt-secret-value"
-		projectID = "gid://axonhub/Project/4"
+		projectID = "gid://wivre/Project/4"
 	)
 	for _, nextPath := range []string{
 		"https://evil.example/phish",

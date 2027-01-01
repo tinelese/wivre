@@ -30,11 +30,11 @@ import (
 	"github.com/tinelese/wivre/llm/transformer/openai"
 )
 
-// Run explicitly with AXONHUB_INTERACTIONS_LIVE=1 and all three credential/project
+// Run explicitly with WIVRE_INTERACTIONS_LIVE=1 and all three credential/project
 // variables below. These tests create billable chat, image and video generations.
 func TestInteractionsLive(t *testing.T) {
-	if os.Getenv("AXONHUB_INTERACTIONS_LIVE") != "1" {
-		t.Skip("set AXONHUB_INTERACTIONS_LIVE=1 to run billable integration tests")
+	if os.Getenv("WIVRE_INTERACTIONS_LIVE") != "1" {
+		t.Skip("set WIVRE_INTERACTIONS_LIVE=1 to run billable integration tests")
 	}
 	for _, surface := range []string{"developer", "vertex"} {
 		t.Run(surface, func(t *testing.T) {
@@ -43,18 +43,18 @@ func TestInteractionsLive(t *testing.T) {
 			cfg := interactions.Config{BaseURL: "https://generativelanguage.googleapis.com"}
 			gc := gemini.Config{BaseURL: cfg.BaseURL}
 			if surface == "developer" {
-				key := strings.TrimSpace(string(liveCredential(t, "AXONHUB_GEMINI_API_KEY_FILE")))
+				key := strings.TrimSpace(string(liveCredential(t, "WIVRE_GEMINI_API_KEY_FILE")))
 				if key == "" {
 					t.Fatal("empty developer API key file")
 				}
 				cfg.APIKeyProvider = auth.NewStaticKeyProvider(key)
 				gc.APIKeyProvider = cfg.APIKeyProvider
 			} else {
-				project := os.Getenv("AXONHUB_VERTEX_PROJECT")
+				project := os.Getenv("WIVRE_VERTEX_PROJECT")
 				if project == "" || strings.ContainsAny(project, "/?#") {
-					t.Fatal("set a valid AXONHUB_VERTEX_PROJECT")
+					t.Fatal("set a valid WIVRE_VERTEX_PROJECT")
 				}
-				jwt, err := google.JWTConfigFromJSON(liveCredential(t, "AXONHUB_VERTEX_SA_FILE"), "https://www.googleapis.com/auth/cloud-platform")
+				jwt, err := google.JWTConfigFromJSON(liveCredential(t, "WIVRE_VERTEX_SA_FILE"), "https://www.googleapis.com/auth/cloud-platform")
 				liveCheck(t, "parse service account", err)
 				source := jwt.TokenSource(ctx)
 				root := "https://aiplatform.googleapis.com/v1beta1/projects/" + project + "/locations/global"
@@ -170,7 +170,7 @@ func TestInteractionsLive(t *testing.T) {
 				}
 			})
 			t.Run("generateContentImage", func(t *testing.T) {
-				model := os.Getenv("AXONHUB_INTERACTIONS_IMAGE_MODEL")
+				model := os.Getenv("WIVRE_INTERACTIONS_IMAGE_MODEL")
 				if model == "" {
 					model = "gemini-nano-banana-3"
 				}
@@ -197,7 +197,7 @@ func TestInteractionsLive(t *testing.T) {
 				}
 			})
 			t.Run("image", func(t *testing.T) {
-				model := os.Getenv("AXONHUB_INTERACTIONS_IMAGE_MODEL")
+				model := os.Getenv("WIVRE_INTERACTIONS_IMAGE_MODEL")
 				if model == "" {
 					model = "gemini-nano-banana-3"
 				}

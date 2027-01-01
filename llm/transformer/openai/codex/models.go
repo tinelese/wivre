@@ -55,7 +55,7 @@ func ModelsRequest(ctx context.Context, tokens oauth.TokenGetter, baseURL string
 	headers.Set("Accept", "application/json")
 	headers.Set("Version", clientVersion)
 	headers.Set("User-Agent", codexUserAgent(clientVersion))
-	headers.Set("Originator", AxonHubOriginator)
+	headers.Set("Originator", WivreOriginator)
 	headers.Set(BetaFeaturesHeader, fabricatedBetaFeatures)
 	if accountID := ExtractChatGPTAccountIDFromJWT(creds.AccessToken); accountID != "" {
 		headers.Set("Chatgpt-Account-Id", accountID)

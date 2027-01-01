@@ -21,12 +21,12 @@ func settingsShell(t *testing.T) *shell {
 
 func TestOpenSettingsReadsConfig(t *testing.T) {
 	s := settingsShell(t)
-	if err := writeDBConfig(s.configPath, dbConfig{Dialect: "tidb", DSN: "root@tcp(db:4000)/axonhub"}); err != nil {
+	if err := writeDBConfig(s.configPath, dbConfig{Dialect: "tidb", DSN: "root@tcp(db:4000)/wivre"}); err != nil {
 		t.Fatal(err)
 	}
 	s.form.seq = 4
 	s.openSettings()
-	if s.page != pageSettings || s.form.kind != 1 || s.form.dsn != "root@tcp(db:4000)/axonhub" || s.form.port != strconv.Itoa(desktopPort) || s.form.status != "" || s.form.seq != 5 {
+	if s.page != pageSettings || s.form.kind != 1 || s.form.dsn != "root@tcp(db:4000)/wivre" || s.form.port != strconv.Itoa(desktopPort) || s.form.status != "" || s.form.seq != 5 {
 		t.Fatalf("form = %+v, page = %v", s.form, s.page)
 	}
 	s.closeSettings()
@@ -41,8 +41,8 @@ func TestOpenSettingsReadsConfig(t *testing.T) {
 
 func TestFormConfig(t *testing.T) {
 	s := settingsShell(t)
-	s.form = settingsForm{kind: 1, dsn: "  u:p@tcp(h:3306)/axonhub  "}
-	if got := s.formConfig(); got != (dbConfig{Dialect: "mysql", DSN: "u:p@tcp(h:3306)/axonhub"}) {
+	s.form = settingsForm{kind: 1, dsn: "  u:p@tcp(h:3306)/wivre  "}
+	if got := s.formConfig(); got != (dbConfig{Dialect: "mysql", DSN: "u:p@tcp(h:3306)/wivre"}) {
 		t.Fatalf("mysql = %+v", got)
 	}
 	s.form = settingsForm{kind: 0}
@@ -66,7 +66,7 @@ func TestStartOfflineStaysOnSettings(t *testing.T) {
 	if s.page != pageSettings {
 		t.Fatal("an offline panel has no overview to go back to")
 	}
-	s.openNext("gid://axonhub/Project/1", adminNextPath)
+	s.openNext("gid://wivre/Project/1", adminNextPath)
 	if s.loadErr != "" {
 		t.Fatalf("an offline panel must not try to open admin, loadErr = %q", s.loadErr)
 	}

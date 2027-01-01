@@ -249,7 +249,7 @@ func readPackFile(dir *os.Root, name string) ([]byte, error) {
 	if len(content) > wivplug.MaxPackageFileBytes {
 		return nil, fmt.Errorf("file %q exceeds 5 MiB", name)
 	}
-	if name == pluginEntry && len(content) > wivplug.MaxPluginJSBytes {
+	if name == pluginEntry && len(content) > wivplug.PluginJSBytesLimit {
 		return nil, errors.New("plugin.js exceeds 1 MiB")
 	}
 	return content, nil

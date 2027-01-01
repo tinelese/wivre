@@ -138,7 +138,7 @@ func loadSPAIndex(basePath string) []byte {
 		html = strings.Replace(html, "<head>", "<head>\n    "+`<meta name="wivre-release-track" content="beta">`, 1)
 	}
 	if basePath != "" {
-		meta := `<meta name="axonhub-base-path" content="` + basePath + `">`
+		meta := `<meta name="wivre-base-path" content="` + basePath + `">`
 		html = strings.Replace(html, "<head>", "<head>\n    "+meta, 1)
 	}
 	return []byte(html)

@@ -567,9 +567,9 @@ func TestCleanupRequestBodies_SkipsFailedDeleteAndContinues(t *testing.T) {
 }
 
 func TestCleanupRequestBodies_PostgresImmutableJSON(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PG_DSN not set; skipping real-Postgres request_body strip")
+		t.Skip("WIVRE_TEST_PG_DSN not set; skipping real-Postgres request_body strip")
 	}
 
 	client := newPostgresBodyCleanupClient(t, dsn)

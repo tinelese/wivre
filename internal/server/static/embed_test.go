@@ -148,7 +148,7 @@ func TestHandlerRendersSPABasePath(t *testing.T) {
 	staticFS = ginstatic.LocalFile(tempDir, false)
 	t.Cleanup(func() { staticFS = originalStaticFS })
 
-	for _, prefix := range []string{"", "/tools/axonhub"} {
+	for _, prefix := range []string{"", "/tools/wivre"} {
 		router := gin.New()
 		router.NoRoute(Handler(prefix))
 		result := httptest.NewRecorder()
@@ -157,9 +157,9 @@ func TestHandlerRendersSPABasePath(t *testing.T) {
 		page := result.Body.String()
 		require.Equal(t, release.IsBeta(build.Version), strings.Contains(page, `name="wivre-release-track" content="beta"`))
 		if prefix != "" {
-			require.Contains(t, page, `<meta name="axonhub-base-path" content="/tools/axonhub">`)
+			require.Contains(t, page, `<meta name="wivre-base-path" content="/tools/wivre">`)
 		} else {
-			require.NotContains(t, page, "axonhub-base-path")
+			require.NotContains(t, page, "wivre-base-path")
 		}
 		require.Contains(t, page, `src="`+prefix+`/assets/main.js"`)
 		require.Contains(t, page, `href="`+prefix+`/assets/shared.js"`)

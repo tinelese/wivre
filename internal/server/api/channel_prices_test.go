@@ -54,7 +54,7 @@ func TestChannelPricesOnlyUsesSavedChannel(t *testing.T) {
 		handler(c)
 		return rec
 	}
-	body := fmt.Sprintf(`{"channelID":"gid://axonhub/Channel/%d","revision":"%s","models":["example"]}`, ch.ID, ch.UpdatedAt.Format(time.RFC3339Nano))
+	body := fmt.Sprintf(`{"channelID":"gid://wivre/Channel/%d","revision":"%s","models":["example"]}`, ch.ID, ch.UpdatedAt.Format(time.RFC3339Nano))
 	read, write := string(scopes.ScopeReadChannels), string(scopes.ScopeWriteChannels)
 	require.Equal(t, http.StatusForbidden, call(body).Code)
 	require.Equal(t, http.StatusForbidden, call(body, read).Code)

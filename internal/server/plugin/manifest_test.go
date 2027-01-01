@@ -82,19 +82,19 @@ func TestManifest(t *testing.T) {
 
 	t.Run("rejects name, version, and description that exceed the column width", func(t *testing.T) {
 		raw := mutateManifest(t, func(_ *testing.T, manifest map[string]any) {
-			manifest["name"] = strings.Repeat("n", objects.MaxPluginNameLength+1)
+			manifest["name"] = strings.Repeat("n", objects.PluginNameLengthLimit+1)
 		})
 		_, err := ParseManifest(raw, "v1.0.0-beta9")
 		require.ErrorContains(t, err, "name must be at most")
 
 		raw = mutateManifest(t, func(_ *testing.T, manifest map[string]any) {
-			manifest["version"] = "1.0.0-" + strings.Repeat("a", objects.MaxPluginVersionLength)
+			manifest["version"] = "1.0.0-" + strings.Repeat("a", objects.PluginVersionLengthLimit)
 		})
 		_, err = ParseManifest(raw, "v1.0.0-beta9")
 		require.ErrorContains(t, err, "version must be at most")
 
 		raw = mutateManifest(t, func(_ *testing.T, manifest map[string]any) {
-			manifest["description"] = strings.Repeat("d", objects.MaxPluginDescriptionLength+1)
+			manifest["description"] = strings.Repeat("d", objects.PluginDescriptionLengthLimit+1)
 		})
 		_, err = ParseManifest(raw, "v1.0.0-beta9")
 		require.ErrorContains(t, err, "description must be at most")
@@ -763,14 +763,14 @@ func TestManifestNetwork(t *testing.T) {
 	_, err = ParseManifest(raw, "v1.0.0-beta9")
 	require.ErrorContains(t, err, "duplicated")
 
-	long := "^" + strings.Repeat("a", objects.MaxPluginNetworkRegex) + "$"
+	long := "^" + strings.Repeat("a", objects.PluginNetworkRegexLimit) + "$"
 	raw = mutateManifest(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["network"] = []any{map[string]any{"regex": long}}
 	})
 	_, err = ParseManifest(raw, "v1.0.0-beta9")
 	require.ErrorContains(t, err, "256")
 
-	rules := make([]any, objects.MaxPluginNetworkRules+1)
+	rules := make([]any, objects.PluginNetworkRulesLimit+1)
 	for i := range rules {
 		rules[i] = fmt.Sprintf("https://example.com/v1/%d", i)
 	}

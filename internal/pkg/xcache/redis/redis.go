@@ -60,7 +60,7 @@ func NewRedisStoreWithPrefix[T any](client RedisClientInterface, prefix string, 
 }
 
 func defaultKeyPrefix[T any]() string {
-	return fmt.Sprintf("axonhub:cache:v1:%s:", typeIdentity(reflect.TypeFor[T]()))
+	return fmt.Sprintf("wivre:cache:v1:%s:", typeIdentity(reflect.TypeFor[T]()))
 }
 
 func typeIdentity(t reflect.Type) string {

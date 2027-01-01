@@ -40,10 +40,10 @@ import (
 const (
 	remoteCompactionHistoryLookupLimit = 1024
 	remoteCompactionMaxSourceDepth     = 16
-	remoteCompactionCacheHeader        = "X-Axonhub-Remote-Compaction-Cache"
+	remoteCompactionCacheHeader        = "X-Wivre-Remote-Compaction-Cache"
 	remoteCompactionCacheExpiration    = 24 * time.Hour
 	remoteCompactionCacheCleanup       = time.Hour
-	localCompactionReferencePrefix     = "axonhub-local-v1."
+	localCompactionReferencePrefix     = "wivre-local-v1."
 
 	localCompactionPrompt = `You are performing a CONTEXT CHECKPOINT COMPACTION. Create a handoff summary for another LLM that will resume the task.
 
@@ -498,7 +498,7 @@ func newLocalCompactionReference() (*remoteCompactionReference, error) {
 	}
 
 	return &remoteCompactionReference{
-		ID:               "cmp_axonhub_" + hex.EncodeToString(random[:12]),
+		ID:               "cmp_wivre_" + hex.EncodeToString(random[:12]),
 		EncryptedContent: localCompactionSealedReferencePrefix,
 	}, nil
 }
@@ -522,7 +522,7 @@ func shouldAdaptRemoteCompactionReference(
 
 func isLocalCompactionReference(ref *remoteCompactionReference) bool {
 	return ref != nil && (isLegacyLocalCompactionReference(ref) || isSealedLocalCompactionReference(ref) ||
-		strings.HasPrefix(ref.ID, "cmp_axonhub_"))
+		strings.HasPrefix(ref.ID, "cmp_wivre_"))
 }
 
 func hasCodexCandidate(candidates []*ChannelModelsCandidate) bool {
@@ -1272,7 +1272,7 @@ func (a *remoteCompactionAdapter) generateCompactionWithCandidate(
 	}
 	rawRequest.Headers.Del(remoteCompactionCacheHeader)
 	rawRequest.Headers.Del(nativeCompactionMigrationHeader)
-	rawRequest.Headers.Del("X-Axonhub-Unified-History-Segment")
+	rawRequest.Headers.Del("X-Wivre-Unified-History-Segment")
 	// Local bridge generation is a gateway-authored summary turn rather than a
 	// continuation of the client's upstream turn. Never replay an opaque state
 	// token minted by the channel that handled the preceding client request.

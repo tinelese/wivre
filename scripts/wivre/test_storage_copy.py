@@ -109,7 +109,7 @@ class StorageCopy(unittest.TestCase):
             "create table requests(id integer primary key,response_body); create table request_executions(id integer primary key,response_body);"
         )
         raw = json.dumps({"message": "Test migration bytes, not actual prompts. " * 500})
-        reserved = json.dumps({"_axonhub_payload": "unknown", "contents": "x" * 8000})
+        reserved = json.dumps({"_test_payload": "unknown", "contents": "x" * 8000})
         for table in ("requests", "request_executions"):
             for idx, value in enumerate(
                 [raw, raw.encode(), reserved, None, "[]", "broken" * 800, raw * 6], start=1

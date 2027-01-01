@@ -11,7 +11,7 @@ let server, browser, cache, origin;
 const frontend = resolve(import.meta.dirname, '../..');
 const bridge = await readFile(resolve(frontend, '../internal/server/plugin/uisdk/bridge.js'), 'utf8');
 before(async () => {
-  cache = await mkdtemp(join(tmpdir(), 'axonhub-actions-test-'));
+  cache = await mkdtemp(join(tmpdir(), 'wivre-actions-test-'));
   server = await createServer({
     configFile: false, root: frontend, cacheDir: cache,
     plugins: [react()], resolve: { alias: { '@': resolve(frontend, 'src') } },
@@ -50,17 +50,17 @@ async function fixture({ mobile = false, withPage = false, noHello = false } = {
     return route.fulfill({ json: route.request().url().endsWith('/fetch') ? { status: 200, headers: {}, body: 'ok' } : { data: { __typename: 'Query' } } });
   });
   await page.route('**/admin/plugin-ui/**', async route => {
-    const isBridge = route.request().url().endsWith('/_axonhub/bridge.js');
+    const isBridge = route.request().url().endsWith('/_wivre/bridge.js');
     return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*', 'Content-Security-Policy': "sandbox allow-scripts allow-forms allow-downloads; default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'none'; form-action 'none'; frame-ancestors 'self'" },
       contentType: isBridge ? 'text/javascript' : 'text/html', body: isBridge ? bridge : silent ? '<html>no handshake</html>' : `<!doctype html><html><body>
       <pre id="init"></pre><span id="theme"></span><button id="query">Query</button><button id="fetch">Fetch</button><button id="navigate">Navigate</button>
       <button data-testid="download">Download</button><button data-testid="save">Save</button><button data-testid="close">Dismiss</button><output id="status"></output>
-      <script src="../_axonhub/bridge.js"></script><script>
-      axonhub.ready().then(init => document.querySelector('#init').textContent = JSON.stringify(init));
-      axonhub.onTheme(theme => document.querySelector('#theme').textContent = theme.theme);
+      <script src="../_wivre/bridge.js"></script><script>
+      wivre.ready().then(init => document.querySelector('#init').textContent = JSON.stringify(init));
+      wivre.onTheme(theme => document.querySelector('#theme').textContent = theme.theme);
       document.querySelector('#query').onclick = () => wivre.graphql('{ __typename }');
-      document.querySelector('#fetch').onclick = () => axonhub.fetch('https://example.com/status');
-      document.querySelector('#navigate').onclick = () => axonhub.navigate('/');
+      document.querySelector('#fetch').onclick = () => wivre.fetch('https://example.com/status');
+      document.querySelector('#navigate').onclick = () => wivre.navigate('/');
       const statusOutput = document.querySelector('#status');
       const onError = (error) => { statusOutput.textContent = error.code; };
       document.querySelector('[data-testid="download"]').onclick = () => wivre.files.saveJSON('notes.json', { note: 'local only' }).catch(onError);

@@ -224,7 +224,7 @@ func TestRealtimeNativeMultipleTurnsAccountingAndFunctionIDs(t *testing.T) {
 			require.NoError(t, realtimeWriteText(client, []byte(`{"type":"response.create"}`)))
 			_, initialCreate, err := realtimeReadWithTimeout(provider, 5*time.Second)
 			require.NoError(t, err)
-			require.Contains(t, string(initialCreate), `"event_id":"evt_axonhub_`)
+			require.Contains(t, string(initialCreate), `"event_id":"evt_wivre_`)
 			require.Contains(t, string(initialCreate), `"type":"response.create"`)
 			for turn := 1; turn <= 2; turn++ {
 				created := fmt.Sprintf(`{"type":"response.created","response":{"id":"r%d","status":"in_progress"}}`, turn)

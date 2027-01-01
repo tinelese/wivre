@@ -260,7 +260,7 @@ var blockedHeaders = map[string]bool{
 	// policy layer runs; explicit pass-through owns client-UA forwarding.
 	"User-Agent": true,
 
-	// AxonHub's internal headers are excluded from default inbound auto-merge.
+	// Wivre's internal headers are excluded from default inbound auto-merge.
 	// Client-defined trace/thread headers using non-Ah prefixes remain eligible for pass-through.
 	"Ah-Trace-Id":  true,
 	"Ah-Thread-Id": true,

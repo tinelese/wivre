@@ -813,10 +813,10 @@ func applyUserAgentPassThrough(outbound *PersistentOutboundTransformer) pipeline
 			// identity coherent when no explicit identity pass-through was requested.
 			request.Headers.Set("User-Agent", "codex_cli_rs/"+request.Headers.Get("Version"))
 		} else if request.Headers.Get("User-Agent") == "" {
-			// Pass-through disabled: use AxonHub's default User-Agent, unless the
+			// Pass-through disabled: use Wivre's default User-Agent, unless the
 			// outbound transformer already set a provider-required one (e.g.
 			// GitHubCopilotChat on Copilot channels).
-			request.Headers.Set("User-Agent", "axonhub/1.0")
+			request.Headers.Set("User-Agent", "wivre/1.0")
 		}
 
 		return request, nil

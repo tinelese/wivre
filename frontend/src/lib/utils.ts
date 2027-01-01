@@ -15,7 +15,7 @@ export const extractNumberIDAsNumber = (id: string) => {
 };
 
 export const buildGUID = (type: string, id: string) => {
-  return `gid://axonhub/${type}/${id}`;
+  return `gid://wivre/${type}/${id}`;
 };
 
 const cjkCharacterPattern = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;

@@ -5,7 +5,7 @@
 //	internal/server/biz/request_body_chunks_test.go
 //	internal/ent/schema/request_body_chunk_ref.go
 //
-// 注意事项: 仅接受显式配置的本机 axonhub_payload_test 数据库，不连接生产。
+// 注意事项: 仅接受显式配置的本机 wivre_payload_test 数据库，不连接生产。
 
 package biz
 
@@ -38,14 +38,14 @@ import (
 )
 
 func TestChunkedRequestBodyPostgresConcurrentGC(t *testing.T) {
-	dsn := os.Getenv("AXONHUB_TEST_PAYLOAD_PG_DSN")
+	dsn := os.Getenv("WIVRE_TEST_PAYLOAD_PG_DSN")
 	if dsn == "" {
-		t.Skip("AXONHUB_TEST_PAYLOAD_PG_DSN is not configured")
+		t.Skip("WIVRE_TEST_PAYLOAD_PG_DSN is not configured")
 	}
 	endpoint, err := url.Parse(dsn)
 	require.NoError(t, err)
 	require.Contains(t, []string{"127.0.0.1", "localhost", "::1"}, endpoint.Hostname())
-	require.Equal(t, "/axonhub_payload_test", endpoint.Path, "this destructive fixture is restricted to its dedicated test database")
+	require.Equal(t, "/wivre_payload_test", endpoint.Path, "this destructive fixture is restricted to its dedicated test database")
 	bootstrap, err := sql.Open("pgx", dsn)
 	require.NoError(t, err)
 	t.Cleanup(func() { _ = bootstrap.Close() })
@@ -70,7 +70,7 @@ func TestChunkedRequestBodyPostgresConcurrentGC(t *testing.T) {
 	defer cancel()
 	var database string
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT current_database()").Scan(&database))
-	require.Equal(t, "axonhub_payload_test", database)
+	require.Equal(t, "wivre_payload_test", database)
 	require.NoError(t, client.Schema.Create(ctx, migrate.WithForeignKeys(false)))
 	var foreignKeys int
 	require.NoError(t, db.QueryRowContext(ctx, "SELECT count(*) FROM pg_constraint WHERE contype='f' AND connamespace=current_schema()::regnamespace").Scan(&foreignKeys))

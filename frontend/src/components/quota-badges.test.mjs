@@ -687,7 +687,7 @@ test('section headers only precede multi-channel categories so rows keep pairing
 });
 
 // Creation order = the GraphQL channel id embeds the auto-increment DB id
-// (gid://axonhub/Channel/<n>); numeric-aware compare restores the pre-pills-pr
+// (gid://wivre/Channel/<n>); numeric-aware compare restores the pre-pills-pr
 // backend default order without a new API field. Preferred order mirrors the
 // operator's channel list (orderingWeight, higher first) as the initial mode.
 // The sort control is a labeled dropdown with radio items: three mutually
@@ -739,21 +739,21 @@ test('sort control is a labeled dropdown cycling preferred, alphabetical, creati
       t
     ).map((channel) => channel.id);
   assert.deepEqual(
-    byCreation(['gid://axonhub/Channel/9', 'gid://axonhub/Channel/10', 'gid://axonhub/Channel/2']),
-    ['gid://axonhub/Channel/2', 'gid://axonhub/Channel/9', 'gid://axonhub/Channel/10'],
+    byCreation(['gid://wivre/Channel/9', 'gid://wivre/Channel/10', 'gid://wivre/Channel/2']),
+    ['gid://wivre/Channel/2', 'gid://wivre/Channel/9', 'gid://wivre/Channel/10'],
     'Numeric compare must not sort ids lexicographically (2 < 10)'
   );
   assert.deepEqual(
     sortQuotaChannels(
       [
-        { id: 'gid://axonhub/Channel/7', orderingWeight: 10 },
-        { id: 'gid://axonhub/Channel/3', orderingWeight: 50 },
-        { id: 'gid://axonhub/Channel/11', orderingWeight: 10 },
+        { id: 'gid://wivre/Channel/7', orderingWeight: 10 },
+        { id: 'gid://wivre/Channel/3', orderingWeight: 50 },
+        { id: 'gid://wivre/Channel/11', orderingWeight: 10 },
       ],
       'preferred',
       t
     ).map((channel) => channel.id),
-    ['gid://axonhub/Channel/3', 'gid://axonhub/Channel/7', 'gid://axonhub/Channel/11'],
+    ['gid://wivre/Channel/3', 'gid://wivre/Channel/7', 'gid://wivre/Channel/11'],
     'Preferred order ranks higher weight first, ties by numeric id'
   );
 });

@@ -25,19 +25,19 @@ EOF
 chmod +x "$tmp/bin/go"
 
 {
-  printf '/tmp/axonhub: go1.25.0\n'
+  printf '/tmp/wivre: go1.25.0\n'
   printf '\tdep\tgithub.com/tmaxmax/go-sse\tv0.11.0\n'
   printf '\t=>\t%s\t%s\th1:valid-checksum\n' "$expected_path" "$expected_version"
 } >"$tmp/valid.txt"
 
 {
-  printf '/tmp/axonhub: go1.25.0\n'
+  printf '/tmp/wivre: go1.25.0\n'
   printf '\tdep\tgithub.com/tmaxmax/go-sse\tv0.11.0\n'
   printf '\tdep\texample.com/unrelated\tv1.0.0\n'
   printf '\t=>\t%s\t%s\th1:spoof-checksum\n' "$expected_path" "$expected_version"
 } >"$tmp/spoof.txt"
 
-binary="$tmp/axonhub"
+binary="$tmp/wivre"
 printf '#!/bin/sh\nexit 0\n' >"$binary"
 chmod +x "$binary"
 

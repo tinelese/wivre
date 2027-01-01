@@ -1484,7 +1484,7 @@ async function adminGraphQL<T>(page: Page, query: string, variables: Record<stri
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${sessionStorage.getItem('wivre:' + (document.querySelector<HTMLMetaElement>('meta[name="axonhub-base-path"]')?.content ?? '') + ':access_token') ?? ''}`,
+          Authorization: `Bearer ${sessionStorage.getItem('wivre:' + (document.querySelector<HTMLMetaElement>('meta[name="wivre-base-path"]')?.content ?? '') + ':access_token') ?? ''}`,
         },
         body: JSON.stringify({ query, variables }),
       })
