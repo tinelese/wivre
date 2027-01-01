@@ -35,15 +35,22 @@ type ChannelProbeInput struct {
 	Kind      string    `json:"kind"`
 	Model     string    `json:"model"`
 	KeyIndex  int       `json:"keyIndex"`
+	Target    int       `json:"target,omitempty"`
+	Provider  string    `json:"provider,omitempty"`
 }
 
 type ChannelProbeResult struct {
-	Success    bool   `json:"success"`
-	StatusCode int    `json:"statusCode,omitempty"`
-	Reason     string `json:"reason,omitempty"`
-	Declared   int    `json:"declared,omitempty"`
-	Observed   int    `json:"observed,omitempty"`
-	Requests   int    `json:"requests,omitempty"`
+	Success    bool                       `json:"success"`
+	StatusCode int                        `json:"statusCode,omitempty"`
+	Reason     string                     `json:"reason,omitempty"`
+	Declared   int                        `json:"declared,omitempty"`
+	Observed   int                        `json:"observed,omitempty"`
+	Requests   int                        `json:"requests,omitempty"`
+	Target     int                        `json:"target,omitempty"`
+	Succeeded  int                        `json:"succeeded,omitempty"`
+	Overlap    int                        `json:"overlap,omitempty"`
+	Limited    int                        `json:"limited,omitempty"`
+	Billing    *ChannelProbeBillingResult `json:"billing,omitempty"`
 }
 
 func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelProbeInput) (ChannelProbeResult, error) {
@@ -60,7 +67,9 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	if !in.Revision.Equal(entity.UpdatedAt) {
 		return ChannelProbeResult{}, ErrChannelUpdatedConcurrently
 	}
-	if entity.Status != channel.StatusEnabled || (entity.Settings != nil && entity.Settings.Realtime != nil && entity.Settings.Realtime.Enabled) {
+	// A saved draft can be checked without putting it into the routing pool.
+	// Never change its status or dispatch through the shared routing path.
+	if (entity.Status != channel.StatusEnabled && entity.Status != channel.StatusDisabled) || (entity.Settings != nil && entity.Settings.Realtime != nil && entity.Settings.Realtime.Enabled) {
 		return ChannelProbeResult{Reason: "disabled"}, nil
 	}
 	if in.Model == "" || !slices.Contains(entity.SupportedModels, in.Model) {
@@ -68,7 +77,10 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	}
 	keys := entity.Credentials.GetAllAPIKeys()
 	key := ""
-	if in.Kind == "concurrency" {
+	if len(keys) > 0 && !entity.Credentials.IsOAuth() && len(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys)) == 0 && len(entity.Credentials.VertexServiceAccounts) == 0 {
+		return ChannelProbeResult{Reason: "key"}, nil
+	}
+	if in.Kind == "concurrency" || in.Kind == "billing" {
 		if in.KeyIndex < 0 || in.KeyIndex >= len(keys) || strings.TrimSpace(keys[in.KeyIndex]) == "" || !slices.Contains(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys), keys[in.KeyIndex]) || entity.Credentials.IsOAuth() || entity.Type == channel.TypeGeminiVertex {
 			return ChannelProbeResult{Reason: "key"}, nil
 		}
@@ -80,15 +92,30 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	}
 	defer svc.cleanupSwappedChannels([]*Channel{ch})
 	if in.Kind == "concurrency" {
-		return probeConcurrency(ctx, ch, in.Model), nil
+		return probeConcurrency(ctx, ch, in.Model, in.Target), nil
+	}
+	if in.Kind == "billing" {
+		return probeBilling(ctx, ch, in.Model, key, in.Provider), nil
 	}
 	probe := newToolProbe(in.Kind, in.Model)
-	if probe == nil || !ch.AllowsWorkload(probe, false) || (in.Kind == "search" && !ch.AllowsStandaloneSearch()) {
+	if probe == nil {
+		return ChannelProbeResult{Reason: "unsupported"}, nil
+	}
+	if !ch.AllowsWorkload(probe, false) || (in.Kind == "search" && !ch.AllowsStandaloneSearch()) {
 		return ChannelProbeResult{Reason: "disabled"}, nil
 	}
 	format := probe.APIFormat.String()
 	out := ch.Outbounds[format]
-	if out == nil && probe.Image != nil {
+	if in.Kind == "video" {
+		// The video adapter builds a fixed /videos path. Do not create jobs
+		// on its default path when the user requested a custom one.
+		for _, e := range entity.Endpoints {
+			if e.APIFormat == format && e.Path != "" && e.Path != "/videos" {
+				return ChannelProbeResult{Reason: "unsupported"}, nil
+			}
+		}
+	}
+	if out == nil && (in.Kind == "image_edit" || in.Kind == "image_generation") {
 		for _, alias := range []string{"modelscope/image_generation", "gemini/contents", "gemini/interactions"} {
 			if ch.Outbounds[alias] != nil {
 				out = ch.Outbounds[alias]
@@ -97,6 +124,11 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 		}
 	}
 	if out == nil {
+		// Discover search and image routes on compatible relays. The other
+		// operations are only tested against explicitly resolved endpoints.
+		if !slices.Contains([]string{"search", "alpha_search", "image_edit", "image_generation"}, in.Kind) {
+			return ChannelProbeResult{Reason: "unsupported"}, nil
+		}
 		out, err = svc.buildNonDefaultEndpointOutbound(entity, ch, objects.ChannelEndpoint{APIFormat: format, Transport: objects.ChannelEndpointTransportHTTP})
 		if err != nil || out == nil {
 			return ChannelProbeResult{Reason: "configuration"}, nil
@@ -109,11 +141,11 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 	if err != nil || req == nil {
 		return ChannelProbeResult{Reason: "configuration"}, nil
 	}
-	resp, err := sendProbe(ctx, ch, req, 24<<20)
+	resp, err := sendProbe(ctx, ch, req, operationProbeResponseLimit(in.Kind))
 	if err != nil {
 		return ChannelProbeResult{Reason: "network"}, nil
 	}
-	result := ChannelProbeResult{StatusCode: resp.StatusCode}
+	result := ChannelProbeResult{StatusCode: resp.StatusCode, Requests: 1}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		result.Reason = "rejected"
 		return result, nil
@@ -127,9 +159,11 @@ func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelP
 			result.Success = answer.AlphaSearch != nil && validSearchResult(answer.AlphaSearch.Body)
 		case "image_generation", "image_edit":
 			result.Success = validProbeImage(answer.Image)
+		default:
+			result.Success, result.Reason = validOperationResponse(in.Kind, answer, resp)
 		}
 	}
-	if !result.Success {
+	if !result.Success && result.Reason == "" {
 		result.Reason = "unexpected"
 	}
 	return result, nil
@@ -162,7 +196,7 @@ func newToolProbe(kind, model string) *llm.Request {
 			req.Image.Images = [][]byte{buf.Bytes()}
 		}
 	default:
-		return nil
+		return newOperationProbe(kind, model)
 	}
 	return req
 }

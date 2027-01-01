@@ -81,10 +81,11 @@ func TestActiveChannelProbe(t *testing.T) {
 		require.True(t, result.Success, "%s: %+v", kind, result)
 		if kind == "concurrency" {
 			require.Equal(t, 6, result.Declared)
-			require.Equal(t, 1, result.Requests)
+			require.Equal(t, 5, result.Requests)
+			require.Equal(t, 5, result.Succeeded)
 		}
 	}
-	require.Equal(t, int32(5), calls.Load())
+	require.Equal(t, int32(9), calls.Load())
 	input.KeyIndex = 1
 	result, err := svc.ProbeChannel(ctx, ch.ID, input)
 	require.NoError(t, err)
@@ -92,7 +93,7 @@ func TestActiveChannelProbe(t *testing.T) {
 	input.Revision = input.Revision.Add(-time.Second)
 	_, err = svc.ProbeChannel(ctx, ch.ID, input)
 	require.ErrorIs(t, err, ErrChannelUpdatedConcurrently)
-	require.Equal(t, int32(5), calls.Load())
+	require.Equal(t, int32(9), calls.Load())
 
 	// The selected slot is the index before disabled keys are removed.
 	_, err = db.Channel.UpdateOneID(ch.ID).
@@ -106,19 +107,43 @@ func TestActiveChannelProbe(t *testing.T) {
 	result, err = svc.ProbeChannel(ctx, ch.ID, input)
 	require.NoError(t, err)
 	require.Equal(t, "key", result.Reason)
-	require.Equal(t, int32(5), calls.Load())
+	require.Equal(t, int32(9), calls.Load())
 	input.KeyIndex = 1
 	result, err = svc.ProbeChannel(ctx, ch.ID, input)
 	require.NoError(t, err)
 	require.True(t, result.Success)
 	require.Equal(t, 6, result.Declared)
-	require.Equal(t, int32(6), calls.Load())
+	require.Equal(t, int32(14), calls.Load())
+
+	// Save first, verify on the real credential and only then opt into routing.
+	for _, status := range []channel.Status{channel.StatusDisabled, channel.StatusArchived} {
+		err = db.Channel.UpdateOneID(ch.ID).SetDisabledAPIKeys([]objects.DisabledAPIKey{{Key: "first", DisabledAt: time.Now()}, {Key: "third", DisabledAt: time.Now()}}).SetStatus(status).Exec(ctx)
+		require.NoError(t, err)
+		draft, err := db.Channel.Get(ctx, ch.ID)
+		require.NoError(t, err)
+		input.Revision, input.Target = draft.UpdatedAt, 1
+		for _, kind := range []string{"concurrency", "alpha_search"} {
+			input.Kind = kind
+			result, err = svc.ProbeChannel(ctx, draft.ID, input)
+			require.NoError(t, err)
+			if status == channel.StatusArchived {
+				require.Equal(t, "disabled", result.Reason)
+			} else {
+				require.True(t, result.Success, "%s: %+v", kind, result)
+			}
+		}
+		after, err := db.Channel.Get(ctx, ch.ID)
+		require.NoError(t, err)
+		require.Equal(t, status, after.Status)
+		require.True(t, after.UpdatedAt.Equal(draft.UpdatedAt))
+		require.Equal(t, int32(16), calls.Load())
+	}
 }
 
 func TestCancelledProbeDoesNotSuggestConcurrency(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	result := probeConcurrency(ctx, nil, "fixture")
+	result := probeConcurrency(ctx, nil, "fixture", 0)
 	require.False(t, result.Success)
 	require.Zero(t, result.Requests)
 	require.Equal(t, "stopped", result.Reason)

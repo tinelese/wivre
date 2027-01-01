@@ -2523,7 +2523,7 @@ function ChannelEditor({
     setRecentlyAdded([]);
   };
 
-  const blockedFetch = inheritedProjectSecret ||
+  const blockedFetch = (proxyType === ProxyType.URL && !proxyUrl.trim()) || inheritedProjectSecret ||
     (usingFlatKeys && (needsFreshKey || !activeTarget || keyPlan.invalid || ((keyPlan.changed || apiKeysCount > 0) && !hasEnabledKey))) ||
     (!!initialRow && !sameTarget && !usingFlatKeys && !hasCredentialEdits(dirtyFields.credentials));
   const handleFetchModels = useCallback(async () => {
@@ -2558,9 +2558,9 @@ function ChannelEditor({
         channelType,
         baseURL,
         apiKey: firstApiKey || undefined,
-        proxy: claudeOAuth
-          ? { type: proxyType, ...proxyConfig, disableConnectionReuse }
-          : undefined,
+        // Match the connection that will be saved, including an explicit
+        // direct connection that overrides an existing channel proxy.
+        proxy: { type: proxyType, ...proxyConfig, disableConnectionReuse },
         projectID: selectedVertexCredential?.projectID.trim() || undefined,
         region: selectedVertexCredential?.region?.trim() || undefined,
         channelID: includeChannelID ? initialRow?.id : undefined,

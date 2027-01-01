@@ -70,13 +70,7 @@ func (f *ModelFetcher) claudeCodeCatalog(ctx context.Context, input FetchModelsI
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
-	client := f.httpClient
-	if input.Proxy != nil {
-		client = client.WithProxy(input.Proxy)
-	} else if saved != nil && saved.Settings != nil && saved.Settings.Proxy != nil {
-		client = client.WithProxy(saved.Settings.Proxy)
-	}
-	client = client.WithRejectRedirects()
+	client := f.httpClient.WithRejectRedirects()
 	var creds *oauth.OAuthCredentials
 	var err error
 
@@ -110,9 +104,10 @@ func (f *ModelFetcher) claudeCodeCatalog(ctx context.Context, input FetchModelsI
 	headers.Set("Accept", "application/json")
 	headers.Set("Anthropic-Version", claudecode.ClaudeCodeVersionHeader)
 	headers.Set("Anthropic-Beta", "oauth-2025-04-20")
-	if saved != nil {
+	if fetchModelsInputMatchesChannel(input, saved) {
 		ApplyModelFetchHeaderOverrides(headers, channelHeaderOverrideOperations(saved))
 	}
+	headers.Del("Proxy-Authorization")
 	// The catalog describes the selected credential, including on an unsaved account change.
 	headers.Del("X-Api-Key")
 	headers.Set("Authorization", "Bearer "+creds.AccessToken)

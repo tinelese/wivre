@@ -72,7 +72,7 @@ func (f *providerConfFetcher) fetch(ctx context.Context, httpClient *httpclient.
 
 	models, err := f.fetchFromSource(ctx, httpClient)
 	if err != nil {
-		slog.Error("failed to fetch models from source", "providerURL", f.providerURL, "error", err)
+		slog.ErrorContext(ctx, "failed to fetch public model catalog", "reason", catalogRequestError(err))
 		// If fetch failed but cache exists, return defensive copy
 		if len(f.modelsCache) > 0 {
 			cached := make([]ModelIdentify, len(f.modelsCache))
@@ -112,7 +112,7 @@ func (f *providerConfFetcher) fetchFromSource(ctx context.Context, httpClient *h
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to fetch models: non-OK status %d: %s", resp.StatusCode, string(resp.Body))
+		return nil, fmt.Errorf("failed to fetch models: non-OK status %d", resp.StatusCode)
 	}
 
 	type providerConfResponse struct {
@@ -319,7 +319,7 @@ func (f *ModelFetcher) fetchClineRecommendedModels(ctx context.Context, httpClie
 
 	resp, err := httpClient.Do(ctx, req)
 	if err != nil {
-		slog.Warn("failed to fetch Cline recommended models", "error", err)
+		slog.WarnContext(ctx, "failed to fetch Cline recommended models", "reason", catalogRequestError(err))
 		return fallback, true
 	}
 	if resp.StatusCode != http.StatusOK {
@@ -329,7 +329,7 @@ func (f *ModelFetcher) fetchClineRecommendedModels(ctx context.Context, httpClie
 
 	var response clineRecommendedModelsResponse
 	if err := json.Unmarshal(resp.Body, &response); err != nil {
-		slog.Warn("failed to parse Cline recommended models", "error", err)
+		slog.WarnContext(ctx, "invalid Cline recommended models response")
 		return fallback, true
 	}
 
@@ -408,35 +408,40 @@ func (f *ModelFetcher) FetchModels(ctx context.Context, input FetchModelsInput) 
 
 //nolint:maintidx // Handles every channel type in one pass and is hard to split.
 func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, mode modelFetchMode) (*FetchModelsResult, error) {
+	if input.ChannelType == channel.TypeVolcengine.String() {
+		return &FetchModelsResult{Models: []ModelIdentify{}}, nil
+	}
+
+	var savedChannel *ent.Channel
+	if input.ChannelID != nil {
+		ch, err := f.channelService.entFromContext(ctx).Channel.Get(ctx, *input.ChannelID)
+		if err != nil {
+			return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr("failed to get channel")}, nil
+		}
+		savedChannel = ch
+	}
+
+	proxy, err := modelCatalogProxy(input.Proxy, savedChannel)
+	if err != nil {
+		return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr(err.Error())}, nil
+	}
+	if proxy != nil {
+		// All catalog branches, including token refresh and provider defaults,
+		// use the same per-request client. Never mutate the shared fetcher.
+		f = f.withCatalogProxy(proxy)
+		defer f.httpClient.CloseIdleConnections()
+	}
+
 	if input.ChannelType == channel.TypeAntigravity.String() {
-		models, err := f.fetchAntigravityModels(ctx, input)
+		models, err := f.fetchAntigravityModels(ctx, input, savedChannel)
 		if err != nil {
 			return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr(err.Error())}, nil
 		}
 		return &FetchModelsResult{Models: models}, nil
 	}
-	if input.ChannelType == channel.TypeVolcengine.String() {
-		return &FetchModelsResult{
-			Models: []ModelIdentify{},
-		}, nil
-	}
 
 	if input.ChannelType == channel.TypeCline.String() {
-		httpClient := f.httpClient
-		if input.ChannelID != nil {
-			ch, err := f.channelService.entFromContext(ctx).Channel.Get(ctx, *input.ChannelID)
-			if err != nil {
-				return &FetchModelsResult{
-					Models: []ModelIdentify{},
-					Error:  lo.ToPtr(fmt.Sprintf("failed to get channel: %v", err)),
-				}, nil
-			}
-			if ch.Settings != nil && ch.Settings.Proxy != nil {
-				httpClient = f.httpClient.WithProxy(ch.Settings.Proxy)
-			}
-		}
-
-		models, fallback := f.fetchClineRecommendedModels(ctx, httpClient)
+		models, fallback := f.fetchClineRecommendedModels(ctx, f.httpClient)
 		return &FetchModelsResult{Models: models, Fallback: fallback}, nil
 	}
 
@@ -446,33 +451,32 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 
 	var (
 		apiKey            string
-		proxyConfig       *httpclient.ProxyConfig
 		headerOverrideOps []objects.OverrideOperation
 		codexChannel      *ent.Channel
-		savedChannel      *ent.Channel
 	)
 
 	if input.APIKey != nil && *input.APIKey != "" {
 		apiKey = *input.APIKey
 	}
 
-	if input.ChannelID != nil {
-		ch, err := f.channelService.entFromContext(ctx).Channel.Get(ctx, *input.ChannelID)
-		if err != nil {
+	if ch := savedChannel; ch != nil {
+		matchesChannel := fetchModelsInputMatchesChannel(input, ch)
+		savedEndpoint := matchesChannel || fetchModelsInputMatchesOpenAIRealtime(input, ch)
+		// An HTTP forward proxy can read the entire request to a cleartext
+		// endpoint. A newly selected proxy may only see fresh draft credentials.
+		exposesHeaders := catalogProxyExposesSavedHeaders(input, proxy, ch)
+		if apiKey == "" && (!savedEndpoint || exposesHeaders) {
 			return &FetchModelsResult{
 				Models: []ModelIdentify{},
-				Error:  lo.ToPtr(fmt.Sprintf("failed to get channel: %v", err)),
+				Error:  lo.ToPtr("API key is required when channel type, base URL or cleartext proxy is changed"),
 			}, nil
 		}
-
-		savedChannel = ch
 		if ch.Type == channel.TypeClaudecode && apiKey == "" &&
-			ch.Credentials.IsOAuth() && fetchModelsInputMatchesChannel(input, ch) {
+			ch.Credentials.IsOAuth() && matchesChannel {
 			return f.claudeCodeCatalog(ctx, input, "", ch, mode), nil
 		}
 
-		if input.ChannelType != channel.TypeClaudecode.String() && ch.Type != channel.TypeClaudecode && ch.Credentials.IsOAuth() && (ch.Type != channel.TypeCodex ||
-			(apiKey == "" && fetchModelsInputMatchesChannel(input, ch))) {
+		if matchesChannel && ch.Type != channel.TypeClaudecode && ch.Credentials.IsOAuth() && (ch.Type != channel.TypeCodex || apiKey == "") {
 			if ch.Type == channel.TypeCodex && codex.SupportsModelCatalog(ch.BaseURL) {
 				codexChannel = ch
 			} else if models := f.getDefaultModelsByType(ctx, ch.Type); models != nil {
@@ -481,14 +485,6 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 		}
 
 		if apiKey == "" {
-			matchesChannel := fetchModelsInputMatchesChannel(input, ch)
-			if !matchesChannel && !fetchModelsInputMatchesOpenAIRealtime(input, ch) {
-				return &FetchModelsResult{
-					Models: []ModelIdentify{},
-					Error:  lo.ToPtr("API key is required when channel type or base URL is changed"),
-				}, nil
-			}
-
 			if ch.Credentials.IsOAuth() {
 				apiKey = ch.Credentials.APIKey
 			} else {
@@ -521,9 +517,9 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 			}
 		}
 
-		if ch.Settings != nil {
-			proxyConfig = ch.Settings.Proxy
-
+		// Header overrides can contain secrets under arbitrary names. A draft
+		// key for a new destination does not authorize copying saved headers.
+		if !exposesHeaders && (mode != previewModels || matchesChannel) {
 			headerOverrideOps = channelHeaderOverrideOperations(ch)
 		}
 	}
@@ -606,16 +602,14 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 		Headers: authHeaders,
 	}
 	httpClient := f.httpClient
-	if proxyConfig != nil {
-		httpClient = httpClient.WithProxy(proxyConfig)
-	}
-	if isCommandCodeChannelType(channelType) || codexChannel != nil || thirdPartyCodexCatalog {
+	if codexChannel != nil || thirdPartyCodexCatalog || len(headerOverrideOps) > 0 {
+		httpClient = httpClient.WithRejectRedirects()
+	} else if isCommandCodeChannelType(channelType) {
 		httpClient = httpClient.WithRejectHTTPSDowngrade()
 	}
 
 	var catalogBaseURL string
 	if thirdPartyCodexCatalog {
-		httpClient = httpClient.WithRejectRedirects()
 		catalogBaseURL = httpModelsBaseURL(input.BaseURL)
 		parsedCatalogURL, err := url.Parse(strings.TrimRight(catalogBaseURL, "/#"))
 		if err != nil || (parsedCatalogURL.Scheme != "http" && parsedCatalogURL.Scheme != "https") || parsedCatalogURL.Host == "" {
@@ -628,7 +622,10 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 
 	var catalogVersion *CodexCatalogVersion
 	if codexChannel != nil || thirdPartyCodexCatalog {
-		if mode != syncModelsPeriodically && mode != previewModelPrices && f.channelService != nil {
+		// The global npm refresh uses the environment transport and updates
+		// shared state. Other routes must use the cached or built-in version.
+		if (proxy == nil || proxy.Type == httpclient.ProxyTypeEnvironment) &&
+			mode != syncModelsPeriodically && mode != previewModelPrices && f.channelService != nil {
 			f.channelService.refreshCodexRelease(ctx)
 		}
 		version := f.channelService.resolveCodexClientVersion(headerOverrideOps)
@@ -653,7 +650,7 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 			return apiKey
 		}), catalogBaseURL, catalogVersion.Version)
 		if err != nil {
-			return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr(fmt.Sprintf("failed to prepare Codex models request: %v", err))}, nil
+			return &FetchModelsResult{Models: []ModelIdentify{}, Error: lo.ToPtr("failed to prepare Codex models request")}, nil
 		}
 		parse = parseThirdPartyCodexModels
 	} else if isCommandCodeChannelType(channelType) {
@@ -673,6 +670,8 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 	// Channel header overrides win over the standard auth headers, matching the
 	// chat/completion path.
 	ApplyModelFetchHeaderOverrides(req.Headers, headerOverrideOps)
+	// The transport alone owns proxy authentication.
+	req.Headers.Del("Proxy-Authorization")
 	if catalogVersion != nil {
 		// Keep the query and version header aligned, including after copy or rename.
 		// A deleted header remains absent.
@@ -686,7 +685,7 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 		if err != nil {
 			return &FetchModelsResult{
 				Models: []ModelIdentify{},
-				Error:  lo.ToPtr(fmt.Sprintf("failed to fetch models: %v", err)),
+				Error:  lo.ToPtr("failed to fetch models: " + catalogRequestError(err)),
 			}, nil
 		}
 
@@ -733,7 +732,7 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 		}
 		return &FetchModelsResult{
 			Models: []ModelIdentify{},
-			Error:  lo.ToPtr(fmt.Sprintf("failed to fetch models: %v", err)),
+			Error:  lo.ToPtr("failed to fetch models: " + catalogRequestError(err)),
 		}, nil
 	}
 

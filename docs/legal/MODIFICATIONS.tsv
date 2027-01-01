@@ -2410,9 +2410,14 @@ edited	internal/server/biz/channel_apikey_test.go	internal/server/biz/channel_ap
 edited	internal/server/biz/channel_auto_disable.go	internal/server/biz/channel_auto_disable.go
 edited	internal/server/biz/channel_auto_disable_test.go	internal/server/biz/channel_auto_disable_test.go
 edited	internal/server/biz/channel_auto_model_price_test.go	internal/server/biz/channel_auto_model_price_test.go
+added	-	internal/server/biz/channel_billing_probe.go
+added	-	internal/server/biz/channel_billing_probe_newapi.go
+added	-	internal/server/biz/channel_billing_probe_sub2api.go
+added	-	internal/server/biz/channel_billing_probe_test.go
 edited	internal/server/biz/channel_bulk.go	internal/server/biz/channel_bulk.go
 edited	internal/server/biz/channel_bulk_test.go	internal/server/biz/channel_bulk_test.go
 added	-	internal/server/biz/channel_concurrency_probe.go
+added	-	internal/server/biz/channel_concurrency_probe_test.go
 edited	internal/server/biz/channel_credential_recovery_test.go	internal/server/biz/channel_credential_recovery_test.go
 edited	internal/server/biz/channel_duplicate.go	internal/server/biz/channel_duplicate.go
 edited	internal/server/biz/channel_endpoint.go	internal/server/biz/channel_endpoint.go
@@ -2465,6 +2470,8 @@ edited	internal/server/biz/channel_model_entry_test.go	internal/server/biz/chann
 edited	internal/server/biz/channel_model_sync.go	internal/server/biz/channel_model_sync.go
 edited	internal/server/biz/channel_model_sync_test.go	internal/server/biz/channel_model_sync_test.go
 edited	internal/server/biz/channel_oauth_conflict_test.go	internal/server/biz/channel_oauth_conflict_test.go
+added	-	internal/server/biz/channel_operation_probe.go
+added	-	internal/server/biz/channel_operation_probe_test.go
 edited	internal/server/biz/channel_override.go	internal/server/biz/channel_override.go
 edited	internal/server/biz/channel_override_concurrency_test.go	internal/server/biz/channel_override_concurrency_test.go
 edited	internal/server/biz/channel_override_template.go	internal/server/biz/channel_override_template.go
@@ -2551,6 +2558,8 @@ edited	internal/server/biz/model_fetcher_antigravity_test.go	internal/server/biz
 edited	internal/server/biz/model_fetcher_claudecode.go	internal/server/biz/model_fetcher_claudecode.go
 edited	internal/server/biz/model_fetcher_claudecode_test.go	internal/server/biz/model_fetcher_claudecode_test.go
 edited	internal/server/biz/model_fetcher_codex_test.go	internal/server/biz/model_fetcher_codex_test.go
+added	-	internal/server/biz/model_fetcher_proxy.go
+added	-	internal/server/biz/model_fetcher_proxy_test.go
 edited	internal/server/biz/model_fetcher_test.go	internal/server/biz/model_fetcher_test.go
 edited	internal/server/biz/model_list_routability_test.go	internal/server/biz/model_list_routability_test.go
 added	-	internal/server/biz/model_pricing_catalog.go

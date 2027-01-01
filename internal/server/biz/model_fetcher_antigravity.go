@@ -16,24 +16,15 @@ import (
 
 // fetchAntigravityModels queries the account catalog rather than a static model list.
 // Like Codex discovery, it reuses saved credentials, proxy settings and token persistence.
-func (f *ModelFetcher) fetchAntigravityModels(ctx context.Context, input FetchModelsInput) ([]ModelIdentify, error) {
-	httpClient := f.httpClient
-	var ch *ent.Channel
+func (f *ModelFetcher) fetchAntigravityModels(ctx context.Context, input FetchModelsInput, ch *ent.Channel) ([]ModelIdentify, error) {
+	httpClient := f.httpClient.WithRejectRedirects()
 	var credentials *oauth.OAuthCredentials
 	var onRefreshed func(context.Context, *oauth.OAuthCredentials) error
 	raw := ""
 	if input.APIKey != nil {
 		raw = strings.TrimSpace(*input.APIKey)
 	}
-	if input.ChannelID != nil {
-		var err error
-		ch, err = f.channelService.entFromContext(ctx).Channel.Get(ctx, *input.ChannelID)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get Antigravity channel: %w", err)
-		}
-		if ch.Settings != nil && ch.Settings.Proxy != nil {
-			httpClient = httpClient.WithProxy(ch.Settings.Proxy)
-		}
+	if ch != nil {
 		if raw == "" {
 			if !fetchModelsInputMatchesChannel(input, ch) {
 				return nil, fmt.Errorf("credentials are required when channel type or base URL is changed")
@@ -60,14 +51,14 @@ func (f *ModelFetcher) fetchAntigravityModels(ctx context.Context, input FetchMo
 	if strings.HasPrefix(strings.TrimSpace(raw), "{") {
 		parsed, err := oauth.ParseCredentialsJSON(raw)
 		if err != nil {
-			return nil, fmt.Errorf("failed to parse Antigravity OAuth credentials: %w", err)
+			return nil, fmt.Errorf("failed to parse Antigravity OAuth credentials")
 		}
 		credentials = parsed
 		var project struct {
 			ProjectID string `json:"project_id"`
 		}
 		if err := json.Unmarshal([]byte(raw), &project); err != nil {
-			return nil, fmt.Errorf("failed to parse Antigravity project: %w", err)
+			return nil, fmt.Errorf("failed to parse Antigravity project")
 		}
 		projectID = project.ProjectID
 		// Legacy Antigravity persistence requires refreshToken|projectID.
@@ -104,7 +95,7 @@ func (f *ModelFetcher) fetchAntigravityModels(ctx context.Context, input FetchMo
 	})
 	refreshed, err := tokens.Get(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to resolve Antigravity OAuth token: %w", err)
+		return nil, fmt.Errorf("failed to resolve Antigravity OAuth token: %s", catalogRequestError(err))
 	}
 	body := map[string]string{}
 	if projectID != "" {
@@ -126,7 +117,7 @@ func (f *ModelFetcher) fetchAntigravityModels(ctx context.Context, input FetchMo
 		Body:    encoded,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to fetch Antigravity model catalog: %w", err)
+		return nil, fmt.Errorf("failed to fetch Antigravity model catalog: %s", catalogRequestError(err))
 	}
 	if response.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("failed to fetch Antigravity model catalog: status %d", response.StatusCode)
@@ -137,7 +128,7 @@ func (f *ModelFetcher) fetchAntigravityModels(ctx context.Context, input FetchMo
 		} `json:"models"`
 	}
 	if err := json.Unmarshal(response.Body, &catalog); err != nil {
-		return nil, fmt.Errorf("failed to parse Antigravity model catalog: %w", err)
+		return nil, fmt.Errorf("failed to parse Antigravity model catalog")
 	}
 	models := make([]ModelIdentify, 0, len(catalog.Models))
 	for id, model := range catalog.Models {
