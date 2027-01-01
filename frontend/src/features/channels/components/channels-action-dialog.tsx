@@ -3614,6 +3614,11 @@ function ChannelEditor({
                             {lockedSockets > 0 && <p className='mt-1.5 text-xs text-muted-foreground'>
                               {t('channels.endpoints.removeEndpointBlockedDescription', { count: lockedSockets, apiFormat: OPENAI_RESPONSES_WEBSOCKET })}
                             </p>}
+                            {socketMode === 'socket' && (
+                              <p className='text-xs text-muted-foreground' data-testid='codex-responses-websocket-upgrade-note'>
+                                {t('channels.editor.socketOnly')}
+                              </p>
+                            )}
                             {socketURL && (
                               <details className='wivre-disclosure text-muted-foreground text-xs'>
                                 <summary className='cursor-pointer py-3'>{t('channels.editor.webSocketURL')}</summary>

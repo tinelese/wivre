@@ -1633,5 +1633,7 @@
   "probe.groupHint": "요금이 다릅니다. 키의 과금 그룹을 선택해 최신 공개 요금을 확인하세요. 개별 할인은 따로 확인해야 합니다.",
   "probe.chooseGroup": "과금 그룹",
   "probe.requestGroup": "그룹 요금 조회",
-  "probe.agreedOnly": "동일한 요금만 사용({{count}})"
+  "probe.agreedOnly": "동일한 요금만 사용({{count}})",
+  "channels.editor.socketOnly": "현재 WebSocket만 사용합니다. HTTP를 활성화하려면 전송 방식을 변경하세요.",
+  "probe.addToolHint": "검증에 성공한 도구입니다. 추가할 엔드포인트를 선택하고 저장하세요."
 }

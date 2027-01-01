@@ -54,7 +54,7 @@ test('edits legacy WebSocket-only Codex restrictions in their WebSocket identity
   assert.deepEqual(getInitialModelProtocols({ type: 'codex', baseURL: 'https://chatgpt.com/backend-api/codex#', endpoints: [], settings: null }), []);
 });
 
-test('Codex shows a fixed Responses label with the shared WebSocket checkbox, derived URL and upgrade note', () => {
+test('Codex shows a fixed Responses label with the shared WebSocket checkbox, derived URL and legacy status', () => {
   const block = between('{isCodexChannel && (', '{/* Default endpoints */}');
   assert.match(block, /t\('channels\.dialogs\.fields\.apiFormat\.formats\.openai\/responses'\)/);
   assert.match(block, /justify-between/);
@@ -70,7 +70,7 @@ test('Codex shows a fixed Responses label with the shared WebSocket checkbox, de
 
 test('Codex projection starts from the persisted endpoints and derives the WebSocket URL from the HTTP endpoint', () => {
   assert.match(source, /getCodexResponsesWebSocketState\(channel\)/);
-  assert.match(source, /getCodexResponsesWebSocketURL\(toHttpBaseURL\(channel\.baseURL\), endpoints\)/);
+  assert.match(source, /responsesSocketPreview\(channel\.baseURL, endpoints\)/);
 });
 
 test('Codex built-in Responses defaults are projected, not listed or validated as plain defaults', () => {
@@ -78,12 +78,14 @@ test('Codex built-in Responses defaults are projected, not listed or validated a
 });
 
 test('both Codex entry points share one serialization routine and the save sends the projected endpoints', () => {
-  assert.match(source, /isCodexChannel \? buildCodexResponsesEndpoints\(endpoints, codexResponsesWebSocket\) : endpoints/);
+  assert.match(source, /setResponsesTransport\(endpoints, channel\.baseURL, codexResponsesWebSocket\)/);
+  assert.match(source, /initialCodexResponses\.webSocketOnly && !transportChanged/);
   const save = between('const handleSave = useCallback', 'const handleKeyDown = useCallback');
   assert.match(save, /const apiFormats = savedEndpoints\.map\(\(ep\) => ep\.apiFormat\)/);
-  assert.match(save, /endpoints: savedEndpoints\.map\(\(ep\) => \(\{/);
-  assert.match(save, /transport: ep\.transport \|\| undefined/, 'non-Codex legacy transport is still sent unchanged');
-  assert.match(save, /isCodexChannel \? toHttpBaseURL\(channel\.baseURL\) : channel\.baseURL/, 'a legacy WS(S) Codex Base URL is saved as HTTP(S)');
+  assert.match(save, /const outgoingEndpoints = transportChanged \? savedEndpoints : endpoints/);
+  assert.match(save, /endpoints: outgoingEndpoints\.map\(\(ep\) => \(\{/);
+  assert.match(save, /transport: ep\.transport \|\| undefined/, 'legacy transport survives an unrelated edit');
+  assert.match(save, /transportChanged \? toHttpBaseURL\(channel\.baseURL\) : channel\.baseURL/);
 });
 
 test('Codex Responses rows are read-only previews while other endpoints stay removable', () => {
@@ -125,5 +127,6 @@ test('WebSocket routing preference is separate from endpoint availability and de
   const toggle = between('{canPreferResponsesWebSocket && (', '{/* Default endpoints */}');
   assert.match(toggle, /checked=\{preferResponsesWebSocket \?\? channel\.settings\?\.preferResponsesWebSocket \?\? false\}/);
   const save = between('const handleSave = useCallback', 'const handleKeyDown = useCallback');
-  assert.match(save, /patch: \{ modelProtocols, preferResponsesWebSocket \}/);
+  assert.match(save, /\.\.\.\(protocolChanges \? \{ modelProtocols \} : \{\}\)/);
+  assert.match(save, /preferResponsesWebSocket: transportChanged && !codexResponsesWebSocket \? false : preferResponsesWebSocket/);
 });

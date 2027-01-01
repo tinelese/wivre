@@ -154,6 +154,22 @@ export async function verifyChannelTools({ tools, model, signal, probe, onProgre
   onProgress({ results });
 }
 
+// Only suggest endpoints after a successful probe. Native image routes on
+// Gemini and ModelScope already cover those operations.
+export function suggestedToolFormats(
+  tools: readonly ChannelToolInfo[],
+  configurable: ReadonlySet<string>,
+  channel: Pick<ToolChannel, 'defaultEndpoints' | 'endpoints'>
+): string[] {
+  const existing = new Set([...(channel.defaultEndpoints ?? []), ...(channel.endpoints ?? [])].map(entry => entry.apiFormat));
+  return tools.flatMap(info => {
+    if (info.source !== 'probe' || info.state !== 'confirmed' || !successfulStatus(info.statusCode) ||
+        !CHANNEL_TOOLS.some(tool => info.tool === tool) || info.format !== 'openai/' + info.tool ||
+        !configurable.has(info.format) || formatsByTool[info.tool].some(format => existing.has(format))) return [];
+    return [info.format];
+  });
+}
+
 export function describeChannelTools(
   channel: ToolChannel,
   row: Observations | undefined,

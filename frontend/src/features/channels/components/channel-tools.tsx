@@ -178,10 +178,11 @@ interface PanelProps {
   channel: Channel;
   // Protocol discovery and paid operations share a single model and task.
   protocols?: (results: DetectedChannelEndpoint[]) => ReactNode;
+  suggestions?: (tools: ChannelToolInfo[]) => ReactNode;
   locked?: boolean;
 }
 
-function ChannelToolDetails({ channel, userID, protocols, locked }: PanelProps & { userID?: string }) {
+function ChannelToolDetails({ channel, userID, protocols, suggestions, locked }: PanelProps & { userID?: string }) {
   const { t } = useTranslation();
   const notice = useId();
   const [expanded, setExpanded] = useState(false);
@@ -305,6 +306,7 @@ function ChannelToolDetails({ channel, userID, protocols, locked }: PanelProps &
             } : undefined} />)}
         </tbody>
       </table>
+      {canDiscover && !task.job && suggestions?.(tools)}
       {extra.length > 0 && !protocols && <button type='button' className='channel-tool-secondary'
         aria-expanded={!!more} disabled={!!task.job} onClick={() => setMore(value => !value)} data-testid='more-tools'>
         {t(more ? 'probe.showCommon' : 'probe.showExtras', { count: extra.length })}

@@ -1252,6 +1252,7 @@ edited	frontend/src/features/channels/components/channels-bulk-ordering-dialog.t
 edited	frontend/src/features/channels/components/channels-columns.tsx	frontend/src/features/channels/components/channels-columns.tsx
 edited	frontend/src/features/channels/components/channels-dialogs.tsx	frontend/src/features/channels/components/channels-dialogs.tsx
 edited	frontend/src/features/channels/components/channels-disabled-api-keys-dialog.tsx	frontend/src/features/channels/components/channels-disabled-api-keys-dialog.tsx
+edited	frontend/src/features/channels/components/channels-endpoints-dialog-codex-responses.test.mjs	frontend/src/features/channels/components/channels-endpoints-dialog-codex-responses.test.mjs
 edited	frontend/src/features/channels/components/channels-endpoints-dialog.tsx	frontend/src/features/channels/components/channels-endpoints-dialog.tsx
 edited	frontend/src/features/channels/components/channels-model-mapping-dialog.tsx	frontend/src/features/channels/components/channels-model-mapping-dialog.tsx
 edited	frontend/src/features/channels/components/channels-model-price-dialog.tsx	frontend/src/features/channels/components/channels-model-price-dialog.tsx

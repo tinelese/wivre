@@ -1191,7 +1191,7 @@ test.describe('Admin Channels Management', () => {
       expect(JSON.stringify(created.variables.input)).not.toMatch(/wss?:\/\//)
     })
 
-    test('Codex legacy WS-only upgrades only on explicit save', async ({ page }) => {
+    test('Codex legacy WS-only upgrades only after the operator chooses a new transport', async ({ page }) => {
       const suffix = uniqueSuffix()
       const name = `pw-codex-legacy-${suffix}`
       const legacyBaseURL = `wss://legacy-${suffix}.example.com:8443/codex#`
@@ -1216,7 +1216,7 @@ test.describe('Admin Channels Management', () => {
       await expect(page.getByText('OpenAI (Responses WebSocket)', { exact: true })).toBeVisible()
 
       const editDialog = await openEditDialog(page, row)
-      await expect(editDialog.getByTestId('codex-transport')).toHaveText(/^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/)
+      await expect(editDialog.getByTestId('codex-transport')).toHaveText('WebSocket')
       await expect(editDialog.getByTestId('codex-responses-websocket-upgrade-note')).toBeVisible()
       await expect(editDialog.getByTestId('channel-base-url-input')).toHaveValue(httpBaseURL)
       await expect(editDialog.getByTestId('codex-responses-websocket-url')).toContainText(
@@ -1236,6 +1236,8 @@ test.describe('Admin Channels Management', () => {
       expect(untouched.endpoints ?? []).toEqual(before.endpoints ?? [])
 
       const saveDialog = await openEditDialog(page, row)
+      await saveDialog.getByTestId('codex-transport').click()
+      await page.getByRole('option', { name: /^(HTTP first, allow WebSocket|优先 HTTP，允许 WebSocket)$/ }).click()
       const updated = await captureGraphQL(page, 'UpdateChannel', () => saveDialog.getByTestId('channel-submit-button').click())
       expect(updated.variables.input.baseURL).toBe(httpBaseURL)
       expect(updated.variables.input.endpoints).toEqual([{ apiFormat: RESPONSES }, { apiFormat: RESPONSES_WS }])

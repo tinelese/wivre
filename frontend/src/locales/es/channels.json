@@ -1633,5 +1633,7 @@
   "probe.groupHint": "Las tarifas varían. Elige el grupo de la clave para consultar sus precios públicos actuales. Comprueba los descuentos privados aparte.",
   "probe.chooseGroup": "Grupo de facturación",
   "probe.requestGroup": "Consultar tarifas",
-  "probe.agreedOnly": "Usar solo precios coincidentes ({{count}})"
+  "probe.agreedOnly": "Usar solo precios coincidentes ({{count}})",
+  "channels.editor.socketOnly": "Este canal solo usa WebSocket. Cambia el modo de transporte para activar HTTP.",
+  "probe.addToolHint": "Herramientas verificadas. Selecciona los puntos de conexión que quieras añadir y guarda."
 }

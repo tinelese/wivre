@@ -1633,5 +1633,7 @@
   "probe.groupHint": "Les tarifs varient. Choisissez le groupe de votre clé pour consulter ses tarifs publics à jour. Vérifiez séparément les remises privées.",
   "probe.chooseGroup": "Groupe de facturation",
   "probe.requestGroup": "Charger les tarifs",
-  "probe.agreedOnly": "Appliquer les tarifs identiques ({{count}})"
+  "probe.agreedOnly": "Appliquer les tarifs identiques ({{count}})",
+  "channels.editor.socketOnly": "Ce canal utilise uniquement WebSocket. Changez le transport pour activer HTTP.",
+  "probe.addToolHint": "Ces outils ont été vérifiés. Sélectionnez les points de terminaison à ajouter, puis enregistrez."
 }

@@ -77,7 +77,8 @@ export function EditorPage({ name, active, children }: { name: EditorTab; active
   return (
     <div role='tabpanel' id={'editor-page-' + name} aria-labelledby={'editor-tab-' + name}
       className='wivre-editor-main' hidden={name !== active}>
-      {children}
+      {/* Keep the credential flow mounted. Other pages own no form state. */}
+      {(name === 'connect' || name === active) && children}
     </div>
   );
 }

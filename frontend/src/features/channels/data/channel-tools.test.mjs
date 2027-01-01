@@ -6,6 +6,7 @@ import {
   describeChannelTools,
   isChannelToolFormat,
   isSuccessfulProtocolProbe,
+  suggestedToolFormats,
   verifyChannelTools,
 } from './channel-tools.ts';
 
@@ -167,6 +168,19 @@ test('conflicts and permission changes invalidate partial results, channel locks
     assert.equal(last.stopped, expected);
     assert.deepEqual(Object.keys(last.results), status === 429 ? ['search'] : []);
   }
+});
+
+test('a successful standalone probe can be staged once without replacing a configured tool', () => {
+  const verified = (tool, code = 200) => ({
+    tool, format: 'openai/' + tool, state: 'confirmed', source: 'probe', statusCode: code,
+  });
+  const choices = new Set([search, alpha, generate, edit]);
+  const observed = [verified('search'), verified('alpha_search', 429), verified('image_generation'), verified('image_edit')];
+  assert.deepEqual(suggestedToolFormats(observed, choices, { endpoints: [{apiFormat: edit}] }), [search, generate]);
+  assert.deepEqual(suggestedToolFormats(observed, choices, { defaultEndpoints: [{apiFormat:'gemini/contents'}] }), [search]);
+  assert.deepEqual(suggestedToolFormats(observed, new Set([alpha]), {}), []);
+  assert.deepEqual(suggestedToolFormats(observed, choices, channel), []);
+  assert.deepEqual(suggestedToolFormats([{ ...verified('image_edit'), state: 'failed' }], choices, {}), []);
 });
 
 test('manual route detection cannot promote rate limits, rejected payloads or absent status codes', () => {

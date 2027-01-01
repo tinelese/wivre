@@ -1633,5 +1633,7 @@
   "probe.groupHint": "同一模型有多组报价。选择密钥所属分组后重新获取公开价，专属折扣请另行核对。",
   "probe.chooseGroup": "密钥所属分组",
   "probe.requestGroup": "获取分组报价",
-  "probe.agreedOnly": "只填入无冲突的价格（{{count}}）"
+  "probe.agreedOnly": "只填入无冲突的价格（{{count}}）",
+  "channels.editor.socketOnly": "此渠道仅使用 WebSocket。更改传输方式后才会启用 HTTP。",
+  "probe.addToolHint": "下列工具已验证通过。点选端点加入草稿，保存后生效。"
 }

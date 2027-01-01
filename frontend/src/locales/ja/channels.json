@@ -1633,5 +1633,7 @@
   "probe.groupHint": "料金が異なります。キーの課金グループを選び、最新の公開料金を取得してください。個別割引は別途ご確認ください。",
   "probe.chooseGroup": "課金グループ",
   "probe.requestGroup": "グループ料金を取得",
-  "probe.agreedOnly": "一致した料金だけ使用（{{count}}）"
+  "probe.agreedOnly": "一致した料金だけ使用（{{count}}）",
+  "channels.editor.socketOnly": "現在は WebSocket のみです。HTTP を使うには通信方式を変更してください。",
+  "probe.addToolHint": "検証に成功したツールです。追加するエンドポイントを選び、保存してください。"
 }

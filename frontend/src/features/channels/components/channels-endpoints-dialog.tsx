@@ -27,16 +27,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { Switch } from '@/components/ui/switch';
 import { AutoCompleteSelect } from '@/components/auto-complete-select';
 import { CHANNEL_CONFIGS } from '../data/config_channels';
-import { isChannelToolFormat, isSuccessfulProtocolProbe } from '../data/channel-tools';
+import { isChannelToolFormat, isSuccessfulProtocolProbe, suggestedToolFormats, type ChannelToolInfo } from '../data/channel-tools';
 import { useProbeJob } from '../data/use-probe-job';
 import { useUpdateChannelSettings } from '../data/channels';
 import {
-  buildCodexResponsesEndpoints,
+  setResponsesTransport,
   getAvailableProtocolFormats,
   getModelProtocolValidationFormats,
   getCodexResponsesWebSocketState,
-  getCodexResponsesWebSocketURL,
-  hasCodexResponsesWebSocketOverrideReplacement,
+  responsesSocketPreview,
   getConfigurableApiFormatsForChannelType,
   isResponsesFamilyFormat,
   toHttpBaseURL,
@@ -356,14 +355,17 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     [usedApiFormats, channel.type, newApiFormat]
   );
 
-  // Codex saves its Responses family from the checkbox through the same routine as
-  // the channel form; every other channel saves the endpoint list as edited.
-  const savedEndpoints = useMemo(
-    () => (isCodexChannel ? buildCodexResponsesEndpoints(endpoints, codexResponsesWebSocket) : endpoints),
-    [codexResponsesWebSocket, endpoints, isCodexChannel]
-  );
-  const codexWebSocketURL =
-    isCodexChannel && codexResponsesWebSocket ? getCodexResponsesWebSocketURL(toHttpBaseURL(channel.baseURL), endpoints) : undefined;
+  // Project effective routes for the table and model rules. Keep the stored
+  // endpoints intact unless the operator explicitly changes the transport.
+  const transportChanged = isCodexChannel && codexResponsesWebSocket !== initialCodexResponses.enabled;
+  const savedEndpoints = useMemo(() => {
+    if (!isCodexChannel) return endpoints;
+    const routes = setResponsesTransport(endpoints, channel.baseURL, codexResponsesWebSocket);
+    return initialCodexResponses.webSocketOnly && !transportChanged
+      ? routes.filter(ep => ep.apiFormat !== OPENAI_RESPONSES) : routes;
+  }, [isCodexChannel, endpoints, channel.baseURL, codexResponsesWebSocket, initialCodexResponses.webSocketOnly, transportChanged]);
+  const codexWebSocketURL = isCodexChannel && codexResponsesWebSocket
+    ? responsesSocketPreview(channel.baseURL, endpoints) : undefined;
 
   const handleNewApiFormatChange = useCallback((format: string) => {
     if (isRealtimeProtocol(format)) { setError(t('channels.realtime.legacyEndpoint')); return; }
@@ -550,6 +552,26 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
   }
 
 
+  function toolSuggestions(tools: ChannelToolInfo[]) {
+    if (!canManage || probing || legacyRealtimeEndpoints || realtimeDefaultEndpoint) return null;
+    const available = new Set<string>(availableApiFormats.filter(format => !usedApiFormats.has(format)));
+    const additions = suggestedToolFormats(tools, available, channel);
+    if (!additions.length) return null;
+    return (
+      <div className='flex min-w-0 flex-wrap items-center gap-2 pt-2' data-testid='tool-suggestions'>
+        <p className='text-muted-foreground basis-full text-xs'>{t('probe.addToolHint')}</p>
+        {additions.map(apiFormat => (
+          <Button key={apiFormat} type='button' size='sm' variant='outline' disabled={updateChannelSettings.isPending}
+            className='h-auto min-h-10 max-w-full whitespace-normal break-all' data-testid={'adopt-tool-' + apiFormat}
+            onClick={() => setEndpoints(previous => previous.some(ep => ep.apiFormat === apiFormat)
+              ? previous : [...previous, channelEndpointSchema.parse({ apiFormat })])}>
+            <Plus aria-hidden size={15} />{apiFormat}
+          </Button>
+        ))}
+      </div>
+    );
+  }
+
   const availableProtocolFormats = useMemo(() => {
     return getAvailableProtocolFormats(defaultEndpoints, savedEndpoints);
   }, [defaultEndpoints, savedEndpoints]);
@@ -683,9 +705,10 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
       return;
     }
 
-    // Canonical Codex Responses endpoints inherit the channel Base URL, so a legacy
-    // WS(S) Base URL is saved as its HTTP(S) equivalent.
-    const baseURL = isCodexChannel ? toHttpBaseURL(channel.baseURL) : channel.baseURL;
+    const baseURL = transportChanged ? toHttpBaseURL(channel.baseURL) : channel.baseURL;
+    const outgoingEndpoints = transportChanged ? savedEndpoints : endpoints;
+    const protocolChanges = transportChanged ||
+      JSON.stringify(modelProtocols) !== JSON.stringify(getInitialModelProtocols(initialChannel));
 
     try {
       // Endpoints and model protocol overrides must be committed together in one
@@ -698,7 +721,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
         expectedUpdatedAt: initialChannel.updatedAt,
         input: {
           ...(baseURL !== channel.baseURL ? { baseURL } : {}),
-          endpoints: savedEndpoints.map((ep) => ({
+          endpoints: outgoingEndpoints.map((ep) => ({
             apiFormat: ep.apiFormat,
             path: ep.path || undefined,
             baseURL: ep.baseURL || undefined,
@@ -706,7 +729,10 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
             handshakeTimeoutMs: ep.handshakeTimeoutMs ?? undefined,
           })),
         },
-        patch: { modelProtocols, preferResponsesWebSocket },
+        patch: {
+          ...(protocolChanges ? { modelProtocols } : {}),
+          preferResponsesWebSocket: transportChanged && !codexResponsesWebSocket ? false : preferResponsesWebSocket,
+        },
       });
 
       toast.success(t('channels.messages.updateSuccess'));
@@ -716,7 +742,10 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
     }
   }, [
     channel,
-    initialChannel.updatedAt,
+    initialChannel,
+    endpoints,
+    transportChanged,
+    codexResponsesWebSocket,
     canManage,
     probing,
     defaultEndpoints,
@@ -787,16 +816,11 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
                       {t('channels.dialogs.fields.apiFormat.codexWebSocket.derivedURL', { url: codexWebSocketURL })}
                     </p>
                   )}
-                  {codexResponsesWebSocket &&
-                    (initialCodexResponses.webSocketOnly || hasCodexResponsesWebSocketOverrideReplacement(channel)) && (
-                      <p className='text-xs text-amber-600 dark:text-amber-400' data-testid='codex-endpoints-websocket-upgrade-note'>
-                        {t(
-                          initialCodexResponses.webSocketOnly
-                            ? 'channels.dialogs.fields.apiFormat.codexWebSocket.legacyUpgrade'
-                            : 'channels.dialogs.fields.apiFormat.codexWebSocket.overrideReplacement'
-                        )}
-                      </p>
-                    )}
+                  {initialCodexResponses.webSocketOnly && !transportChanged && (
+                    <p className='text-muted-foreground text-xs' data-testid='codex-endpoints-websocket-upgrade-note'>
+                      {t('channels.editor.socketOnly')}
+                    </p>
+                  )}
                 </div>
               </div>
             )}
@@ -830,7 +854,7 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
             )}
 
             {open && <ChannelToolsPanel channel={channel} locked={updateChannelSettings.isPending || initialChannel.updatedAt !== channel.updatedAt}
-                protocols={protocolResults} />}
+                protocols={protocolResults} suggestions={toolSuggestions} />}
 
             {/* Current configured endpoints */}
             <div className='space-y-3'>
