@@ -1,0 +1,107 @@
+package biz
+
+import (
+	"context"
+	"encoding/base64"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"github.com/tinelese/wivre/internal/authz"
+	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/channel"
+	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/llm"
+	"github.com/tinelese/wivre/llm/httpclient"
+)
+
+func TestActiveToolResults(t *testing.T) {
+	for _, body := range []string{`{}`, `{"choices":[{}]}`, `{"results":[]}`, `{"error":"bad","results":[{"url":"a"}]}`, `{"output":[{"type":"web_search_call","status":"failed"}]}`, "<html>login</html>"} {
+		require.False(t, validSearchResult([]byte(body)))
+	}
+	for _, body := range []string{`{"results":[{"title":"example"}]}`, `{"output":[{"type":"web_search_call","status":"completed"}]}`} {
+		require.True(t, validSearchResult([]byte(body)))
+	}
+	require.False(t, validProbeImage(&llm.ImageResponse{Data: []llm.ImageData{{B64JSON: "junk"}}}))
+	require.Nil(t, newToolProbe("chat", "a"))
+}
+
+func TestActiveChannelProbe(t *testing.T) {
+	svc, db := setupTestChannelService(t)
+	defer db.Close()
+	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), db))
+	var calls atomic.Int32
+	pngBody := base64.StdEncoding.EncodeToString(newToolProbe("image_edit", "x").Image.Images[0])
+	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls.Add(1)
+		if r.Header.Get("Authorization") != "Bearer second" {
+			w.WriteHeader(403)
+			return
+		}
+		body, _ := io.ReadAll(r.Body)
+		w.Header().Set("Content-Type", "application/json")
+		switch r.URL.Path {
+		case "/v1/alpha/search":
+			if !strings.Contains(string(body), "search_query") {
+				w.WriteHeader(400)
+				return
+			}
+			fmt.Fprint(w, `{"results":[{"title":"example"}]}`)
+		case "/v1/images/generations", "/v1/images/edits":
+			if strings.HasSuffix(r.URL.Path, "edits") && !strings.Contains(string(body), "image/png") {
+				w.WriteHeader(400)
+				return
+			}
+			fmt.Fprintf(w, `{"created":1,"data":[{"b64_json":"%s"}]}`, pngBody)
+		case "/v1/chat/completions":
+			w.Header().Set("X-RateLimit-Limit-Requests", "500")
+			w.Header().Set("X-Concurrency-Limit", "6")
+			fmt.Fprint(w, `{"id":"a","model":"sample","choices":[{"index":0,"message":{"role":"assistant","content":"ok"},"finish_reason":"stop"}]}`)
+		default:
+			w.WriteHeader(404)
+		}
+	}))
+	defer upstream.Close()
+	svc.httpClient = httpclient.NewHttpClientWithClient(upstream.Client())
+	ch, err := db.Channel.Create().SetType(channel.TypeOpenai).SetStatus(channel.StatusEnabled).SetName("sample").SetBaseURL(upstream.URL + "/v1").SetCredentials(objects.ChannelCredentials{APIKeys: []string{"second"}}).SetSupportedModels([]string{"sample"}).SetDefaultTestModel("sample").Save(ctx)
+	require.NoError(t, err)
+	ch, err = db.Channel.Get(ctx, ch.ID)
+	require.NoError(t, err)
+	input := ChannelProbeInput{Model: "sample", Revision: ch.UpdatedAt}
+	for _, kind := range []string{"search", "alpha_search", "image_generation", "image_edit", "concurrency"} {
+		input.Kind = kind
+		result, err := svc.ProbeChannel(ctx, ch.ID, input)
+		require.NoError(t, err)
+		require.True(t, result.Success, "%s: %+v", kind, result)
+		if kind == "concurrency" {
+			require.Equal(t, 6, result.Declared)
+			require.Equal(t, 1, result.Requests)
+		}
+	}
+	require.Equal(t, int32(5), calls.Load())
+	input.KeyIndex = 1
+	result, err := svc.ProbeChannel(ctx, ch.ID, input)
+	require.NoError(t, err)
+	require.Equal(t, "key", result.Reason)
+	input.Revision = input.Revision.Add(-time.Second)
+	_, err = svc.ProbeChannel(ctx, ch.ID, input)
+	require.ErrorIs(t, err, ErrChannelUpdatedConcurrently)
+	require.Equal(t, int32(5), calls.Load())
+}
+
+func TestConcurrentLimitHeaders(t *testing.T) {
+	for _, headers := range []http.Header{
+		{"X-Ratelimit-Limit-Requests": {"600"}, "X-Ratelimit-Limit-Tokens": {"10000"}},
+		{"X-Concurrency-Limit": {"-1"}},
+		{"X-Concurrency-Limit": {"16", "2"}},
+		{"X-Concurrency-Limit": {"1000000000"}},
+	} {
+		require.Zero(t, declaredConcurrency(headers))
+	}
+}
