@@ -134,6 +134,7 @@ const extras = publicOnly || flows || process.argv.includes('--features') || pro
 let browser, page, token, projectID, testKey;
 const mockKey = 'sk-qa-' + randomBytes(16).toString('hex');
 const standaloneCalls = [];
+const probeFixture = { chats: [], catalog: 0 };
 let calls = 0;
 const upstream = serve(async (req, res) => {
   const chunks = [];
@@ -151,12 +152,32 @@ const upstream = serve(async (req, res) => {
     res.end(JSON.stringify(reject ? { error: { type: 'invalid_request_error', message: 'Fixture unavailable' } } : result));
     return;
   }
+  if (process.argv.includes('--showcase') && req.method === 'GET' && req.url === '/v1/models' && req.headers.authorization === 'Bearer ' + mockKey) {
+    probeFixture.catalog++;
+    const pricing = { prompt:'0.00000125', completion:'0.0000035', input_cache_reads:'0.0000001' };
+    res.writeHead(200, { 'Content-Type':'application/json' });
+    res.end(JSON.stringify({object:'list',data:[
+      {id:'probe-fixed',pricing},{id:'probe-open',pricing:{prompt:'0.01'}},{id:'probe-limited'}, {id:'not-selected',pricing},
+    ]}));
+    return;
+  }
   if (req.url != '/v1/chat/completions' || req.headers.authorization !== 'Bearer ' + mockKey) {
     res.writeHead(404);
     res.end();
     return;
   }
   const { model, messages } = JSON.parse(Buffer.concat(chunks));
+  if (process.argv.includes('--showcase') && model?.startsWith('probe-')) {
+    probeFixture.chats.push(model);
+    if (model === 'probe-fixed') res.setHeader('X-Concurrency-Limit', '6');
+    res.setHeader('X-RateLimit-Limit-Requests', '100');
+    if (model === 'probe-limited') {
+      res.writeHead(429, {'Content-Type':'application/json'});
+      res.end(JSON.stringify({error:{message:'Fixture request limit'}}));
+      return;
+    }
+    if (model === 'probe-open') await new Promise(resolve => setTimeout(resolve, 250));
+  }
   if (messages?.some((m) => m.content === 'fixture-unavailable')) {
     res.writeHead(400, { 'Content-Type': 'application/json' });
     res.end(
@@ -708,7 +729,7 @@ try {
   }
   if (process.argv.includes('--showcase')) {
     const { captureShowcase } = await import('./acceptance/showcase.mjs');
-    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, switchLanguage, standaloneCalls });
+    await captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, switchLanguage, standaloneCalls, probeFixture });
     assert.deepEqual(errors, []);
   } else if (publicOnly || process.argv.includes('--workspace') || process.argv.includes('--touch')) {
     assert.deepEqual(errors, []);

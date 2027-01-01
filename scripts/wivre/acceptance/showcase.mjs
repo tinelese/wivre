@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { verifyActiveSettings, verifyMarketSources } from './active-channel-settings.mjs';
 import { probeTools, verifyStandaloneTools } from './standalone-tools.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -29,7 +30,7 @@ const assignments = {
   ru: ['Обновления', 'Интерфейс', 'Иллюстрации', 'Слоганы'],
 };
 
-export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, switchLanguage, standaloneCalls }) {
+export async function captureShowcase({ page, base, output, visit, gql, mockKey, localProvider, switchLanguage, standaloneCalls, probeFixture }) {
   const dest = resolve(output, '../evidence');
   mkdirSync(dest, { recursive: true });
   const projectID = (await gql('{projects(first:1){edges{node{id}}}}')).projects.edges[0].node.id;
@@ -149,5 +150,9 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
     requests:3,successful:2,tokens:120, separateChannelExamples: {imageGeneration:studios.length, imageEdit:studios.length},report,
   },null,2));
   // Run additional channel experiments only after the documented three-request example.
+  if (current !== 'en') await switchLanguage(names[current], names.en);
+  await verifyActiveSettings({page, visit, gql, localProvider, mockKey, dest, fixture:probeFixture});
+  await verifyMarketSources({page, visit, dest});
+  await page.setViewportSize({width:1440, height:920});
   await verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls });
 }
