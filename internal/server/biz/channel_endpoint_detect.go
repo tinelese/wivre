@@ -12,10 +12,12 @@ import (
 	"github.com/samber/lo"
 
 	"github.com/tinelese/wivre/internal/ent"
+	"github.com/tinelese/wivre/internal/ent/channel"
 	"github.com/tinelese/wivre/internal/log"
 	"github.com/tinelese/wivre/internal/objects"
 	"github.com/tinelese/wivre/llm"
 	"github.com/tinelese/wivre/llm/httpclient"
+	"github.com/tinelese/wivre/llm/transformer/openai/codex"
 )
 
 // detectableEndpointAPIFormats is the ordered set of protocol surfaces the
@@ -78,6 +80,10 @@ func (svc *ChannelService) DetectChannelEndpoints(
 		return nil, fmt.Errorf("channel not found: %w", err)
 	}
 
+	if entity.Status == channel.StatusArchived || entity.Settings != nil && entity.Settings.Realtime != nil && entity.Settings.Realtime.Enabled {
+		return nil, errors.New("this channel cannot run HTTP protocol checks")
+	}
+
 	ch, err := svc.buildChannelWithOutbounds(entity)
 	if err != nil {
 		// A malformed custom endpoint must not abort detection: fall back to the
@@ -94,6 +100,7 @@ func (svc *ChannelService) DetectChannelEndpoints(
 		ch.Outbounds = nil
 	}
 
+	defer svc.cleanupSwappedChannels([]*Channel{ch})
 	model := resolveEndpointDetectModel(entity, input.Model)
 
 	results := make([]DetectedChannelEndpoint, len(detectableEndpointAPIFormats))
@@ -161,7 +168,16 @@ func (svc *ChannelService) detectChannelEndpoint(
 	probeCtx, cancel := context.WithTimeout(ctx, endpointDetectTimeout)
 	defer cancel()
 
-	httpReq, err := outbound.TransformRequest(probeCtx, buildEndpointDetectRequest(model))
+	_, relay := outbound.(*codex.OutboundTransformer)
+	if outbound.APIFormat() == llm.APIFormatOpenAIResponseWebSocket || relay && entity.Credentials.IsOAuth() {
+		result.Reason = endpointDetectReasonInvalid
+		return result
+	}
+	probe := buildEndpointDetectRequest(model)
+	if apiFormat == llm.APIFormatOpenAIResponse.String() {
+		probe = measurementRequest(model, llm.APIFormatOpenAIResponse)
+	}
+	httpReq, err := outbound.TransformRequest(probeCtx, probe)
 	if err != nil {
 		log.Debug(ctx, "endpoint detection: cannot build request",
 			log.String("channel", entity.Name),
@@ -172,7 +188,14 @@ func (svc *ChannelService) detectChannelEndpoint(
 		return result
 	}
 
-	resp, err := ch.HTTPClient.Do(probeCtx, httpReq)
+	if relay {
+		httpReq = boundedRelayRequest(probeCtx, ch, httpReq, model)
+		if httpReq == nil || !validBillingProbePayload(httpReq.Body, llm.APIFormatOpenAIResponse, model) {
+			result.Reason = endpointDetectReasonInvalid
+			return result
+		}
+	}
+	resp, err := ch.HTTPClient.WithRejectRedirects().Do(probeCtx, httpReq)
 	if err == nil {
 		result.Supported = true
 		result.StatusCode = resp.StatusCode

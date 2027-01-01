@@ -2482,6 +2482,8 @@ edited	internal/server/biz/channel_llm_vertex_test.go	internal/server/biz/channe
 edited	internal/server/biz/channel_llm_xai_test.go	internal/server/biz/channel_llm_xai_test.go
 edited	internal/server/biz/channel_llm_zenmux_test.go	internal/server/biz/channel_llm_zenmux_test.go
 edited	internal/server/biz/channel_max_single_channel_retries_test.go	internal/server/biz/channel_max_single_channel_retries_test.go
+added	-	internal/server/biz/channel_measurement.go
+added	-	internal/server/biz/channel_measurement_test.go
 edited	internal/server/biz/channel_merge_test.go	internal/server/biz/channel_merge_test.go
 edited	internal/server/biz/channel_metrics.go	internal/server/biz/channel_metrics.go
 edited	internal/server/biz/channel_metrics_test.go	internal/server/biz/channel_metrics_test.go

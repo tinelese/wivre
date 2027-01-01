@@ -59,31 +59,26 @@ func probeBilling(ctx context.Context, ch *Channel, model, key, provider string)
 	if (provider != "newapi" && provider != "sub2api") || ch == nil || ch.Channel == nil || ch.Outbound == nil || key == "" || key != ch.apiKeyOverride || strings.ContainsAny(key, " \t\r\n") {
 		return ChannelProbeResult{Reason: "configuration"}
 	}
-	out := ch.Outbound
-	if configured := ch.Outbounds[out.APIFormat().String()]; configured != nil {
-		out = configured
+	out := measurementOutbound(ch)
+	if out == nil {
+		return ChannelProbeResult{Reason: "unsupported"}
 	}
-	req := buildEndpointDetectRequest(model)
-	req.RequestType, req.APIFormat = llm.RequestTypeChat, out.APIFormat()
-	if !ch.AllowsWorkload(req, false) {
-		return ChannelProbeResult{Reason: "disabled"}
-	}
-	root, target := billingProbeURLs(ch.BaseURL, req.APIFormat, model)
+	format := out.APIFormat()
+	root, target := billingProbeURLs(ch.BaseURL, format, model)
 	if root == "" {
 		return ChannelProbeResult{Reason: "configuration"}
 	}
-	if req.APIFormat == llm.APIFormatOpenAIResponse {
-		// Responses endpoints can reject smaller output budgets.
-		req.MaxCompletionTokens = lo.ToPtr(int64(16))
+	raw, reason := boundedMeasurement(ctx, ch, out, model)
+	if reason != "" {
+		return ChannelProbeResult{Reason: reason}
 	}
-	raw, err := out.TransformRequest(ctx, req)
-	if err != nil || raw == nil || raw.URL != target || raw.Method != http.MethodPost || len(raw.Query) != 0 || raw.Auth == nil || raw.Auth.APIKey != key || !validBillingProbePayload(raw.Body, req.APIFormat, model) {
+	if raw.URL != target || len(raw.Query) != 0 || raw.Auth == nil || raw.Auth.APIKey != key {
 		return ChannelProbeResult{Reason: "configuration"}
 	}
 	// No custom header overrides, forwarded credentials or account metadata.
 	raw.Headers = http.Header{"Accept": {"application/json"}, "Content-Type": {"application/json"}}
 	raw.Auth = &httpclient.AuthConfig{Type: httpclient.AuthTypeBearer, APIKey: key}
-	switch req.APIFormat { //nolint:exhaustive // Other supported formats use Bearer.
+	switch format { //nolint:exhaustive // Other supported formats use Bearer.
 	case llm.APIFormatAnthropicMessage:
 		raw.Headers.Set("Anthropic-Version", "2023-06-01")
 		raw.Auth.Type, raw.Auth.HeaderKey = httpclient.AuthTypeAPIKey, "X-API-Key"
@@ -126,6 +121,10 @@ func probeBilling(ctx context.Context, ch *Channel, model, key, provider string)
 	result.StatusCode = resp.StatusCode
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		result.Reason = "rejected"
+		return result
+	}
+	if streamedMeasurement(resp) {
+		result.Reason = "unsupported"
 		return result
 	}
 	answer, err := out.TransformResponse(ctx, resp)

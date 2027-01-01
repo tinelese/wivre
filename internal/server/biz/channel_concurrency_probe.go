@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/tinelese/wivre/internal/log"
-	"github.com/tinelese/wivre/llm"
 	"github.com/tinelese/wivre/llm/httpclient"
+	"github.com/tinelese/wivre/llm/transformer"
 )
 
 // Only explicit, consistent declarations count. Request and token budgets,
@@ -39,13 +39,13 @@ func declaredConcurrency(responses ...http.Header) int {
 }
 
 type concurrencyAttempt struct {
-	ok                           bool
+	ok, streamed                 bool
 	code                         int
 	headers                      http.Header
 	written, firstByte, finished time.Duration
 }
 
-func testParallelRequest(ctx context.Context, ch *Channel, raw *httpclient.Request, start time.Time, result *concurrencyAttempt) {
+func testParallelRequest(ctx context.Context, ch *Channel, out transformer.Outbound, raw *httpclient.Request, start time.Time, result *concurrencyAttempt) {
 	// Trace hooks may run concurrently and after Do returns. Snapshot them
 	// once and never join timestamps across different transport attempts.
 	var written, firstByte atomic.Int64
@@ -72,7 +72,11 @@ func testParallelRequest(ctx context.Context, ch *Channel, raw *httpclient.Reque
 	if ctx.Err() != nil || result.code < 200 || result.code >= 300 {
 		return
 	}
-	answer, err := ch.Outbound.TransformResponse(ctx, response)
+	if streamedMeasurement(response) {
+		result.streamed = true
+		return
+	}
+	answer, err := out.TransformResponse(ctx, response)
 	if err != nil || answer == nil || answer.Error != nil {
 		return
 	}
@@ -81,7 +85,7 @@ func testParallelRequest(ctx context.Context, ch *Channel, raw *httpclient.Reque
 		if msg == nil || (choice.FinishReason != nil && *choice.FinishReason == "error") {
 			continue
 		}
-		// A one-token cap can end a reasoning response before visible text.
+		// A short output cap can end a reasoning response before visible text.
 		truncated := msg.Role == "assistant" && choice.FinishReason != nil && *choice.FinishReason == "length"
 		if truncated || msg.Content.Content != nil || len(msg.Content.MultipleContent) > 0 || msg.ReasoningContent != nil || msg.Reasoning != nil {
 			result.ok = true
@@ -96,8 +100,9 @@ func testParallelRequest(ctx context.Context, ch *Channel, raw *httpclient.Reque
 func summarizeConcurrency(wave []concurrencyAttempt, stopped bool) ChannelProbeResult {
 	result := ChannelProbeResult{Target: len(wave)}
 	var headers []http.Header
-	missingTiming := false
+	missingTiming, streamed := false, false
 	for _, attempt := range wave {
+		streamed = streamed || attempt.streamed
 		if attempt.written != 0 || attempt.code != 0 {
 			result.Requests++
 		}
@@ -138,6 +143,8 @@ func summarizeConcurrency(wave []concurrencyAttempt, stopped bool) ChannelProbeR
 	}
 	result.Declared = declaredConcurrency(headers...)
 	switch {
+	case streamed:
+		result.Reason = "unsupported"
 	case stopped || result.Succeeded != result.Target || result.Target == 0:
 		result.Reason = "stopped"
 	case result.Declared == 0 && (missingTiming || result.Observed < result.Target):
@@ -148,7 +155,7 @@ func summarizeConcurrency(wave []concurrencyAttempt, stopped bool) ChannelProbeR
 	return result
 }
 
-// Send one bounded batch of one-token requests on the selected channel and
+// Send one bounded batch of short requests on the selected channel and
 // key. Both peaks are client observations. An upstream may queue internally.
 func probeConcurrency(ctx context.Context, ch *Channel, model string, target int) ChannelProbeResult {
 	if target == 0 {
@@ -157,10 +164,24 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string, target int
 	if target < 1 || target > 10 {
 		return ChannelProbeResult{Reason: "target"}
 	}
-	ctx, cancel := context.WithTimeout(ctx, 35*time.Second)
+	ctx, cancel := context.WithTimeout(billingProbeContext{ctx}, 35*time.Second)
 	defer cancel()
 	if ctx.Err() != nil {
 		return ChannelProbeResult{Target: target, Reason: "stopped"}
+	}
+	out := measurementOutbound(ch)
+	if out == nil {
+		return ChannelProbeResult{Target: target, Reason: "unsupported"}
+	}
+	// Check every serialized payload before any request is handed to HTTP.
+	// Adapters may drop token limits, add tools or force streaming.
+	batch := make([]*httpclient.Request, target)
+	for i := range batch {
+		raw, reason := boundedMeasurement(ctx, ch, out, model)
+		if reason != "" {
+			return ChannelProbeResult{Target: target, Reason: reason}
+		}
+		batch[i] = raw
 	}
 	wave := make([]concurrencyAttempt, target)
 	start := time.Now()
@@ -176,26 +197,10 @@ func probeConcurrency(ctx context.Context, ch *Channel, model string, target int
 					log.Error(ctx, "channel probe worker failed", log.Int("channel_id", ch.ID))
 				}
 			}()
-			// Prepare independent requests before releasing the whole batch.
-			raw := func() *httpclient.Request {
-				defer ready.Done()
-				req := buildEndpointDetectRequest(model)
-				req.RequestType = llm.RequestTypeChat
-				if !ch.AllowsWorkload(req, false) {
-					cancel()
-					return nil
-				}
-				req.APIFormat = ch.Outbound.APIFormat()
-				raw, err := ch.Outbound.TransformRequest(ctx, req)
-				if err != nil || raw == nil {
-					cancel()
-					return nil
-				}
-				return raw
-			}()
+			ready.Done()
 			ready.Wait()
-			if ctx.Err() == nil && raw != nil {
-				testParallelRequest(ctx, ch, raw, start, &wave[i])
+			if ctx.Err() == nil {
+				testParallelRequest(ctx, ch, out, batch[i], start, &wave[i])
 			}
 		}()
 	}
