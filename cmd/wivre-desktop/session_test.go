@@ -283,6 +283,7 @@ func TestDesktopOwnsConfiguredListener(t *testing.T) {
 	if err := reserved.Close(); err != nil {
 		t.Fatal(err)
 	}
+	cfg.Host = desktopLANHost // simulate a pre-upgrade file
 	srv := server.New(cfg)
 	srv.GET("/ready", func(c *gin.Context) { c.String(http.StatusOK, "Wivre") })
 	addr, err := bindDesktopServer(t.Context(), srv, fail)
@@ -290,8 +291,8 @@ func TestDesktopOwnsConfiguredListener(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer srv.Shutdown(context.Background())
-	if addr != want {
-		t.Fatalf("address %q, want %q", addr, want)
+	if addr != want || srv.Config.Host != desktopHost {
+		t.Fatalf("address %q, host %q, want %q", addr, srv.Config.Host, want)
 	}
 	httpClient := &http.Client{Timeout: 5 * time.Second}
 	resp, err := httpClient.Get("http://" + addr + "/studio/ready")

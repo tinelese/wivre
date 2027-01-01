@@ -102,6 +102,7 @@ type shell struct {
 	models         modelsState
 	watch          watchState
 	lanServer      *server.Server
+	lanWatchCancel context.CancelFunc
 	lanOptions     []string
 	lanChoice      string
 	lanMessage     string
