@@ -69,6 +69,7 @@ func New(config Config) *Server {
 }
 
 type Server struct {
+	DeviceLAN DeviceLAN
 	*gin.Engine
 
 	Config   Config
@@ -146,6 +147,7 @@ func listenAddr(host string, port int) string {
 }
 
 func (srv *Server) Shutdown(ctx context.Context) error {
+	srv.DeviceLAN.shutdown()
 	if srv.lifetime != nil {
 		srv.lifetime.Shutdown(context.Cause(ctx))
 	}

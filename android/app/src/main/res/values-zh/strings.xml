@@ -62,4 +62,12 @@
     <string name="choose_gateway">选择网关</string>
     <string name="remote_label">远程网关</string>
     <string name="remote_help">使用 HTTPS 地址连接已部署的个人或团队网关。</string>
+    <string name="lan_enable">开启局域网访问</string>
+    <string name="lan_disable">关闭局域网访问</string>
+    <string name="lan_title">在当前网络共享 API？</string>
+    <string name="lan_note">请只在可信的 Wi-Fi 或以太网中使用。HTTP 请求和项目密钥会以明文传输。管理页仅限本机访问，切换网络或停止网关会结束共享。</string>
+    <string name="lan_failed">无法开启共享，请检查局域网权限、Wi-Fi 连接和端口。</string>
+    <string name="lan_running">已开启局域网访问</string>
+    <string name="lan_changing">正在切换局域网访问…</string>
+    <string name="lan_permission">请在“附近的设备”权限中允许局域网访问后再开启共享。</string>
 </resources>

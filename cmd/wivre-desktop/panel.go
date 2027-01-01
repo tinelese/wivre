@@ -4,9 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"fmt"
-	"net"
 	"runtime"
-	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -87,26 +85,27 @@ type shell struct {
 	tray       *mygo.Tray
 	quitting   bool
 
-	snapshot    panelSnapshot
-	selectedID  string
-	expandedID  string
-	loadErr     string
-	hasSnapshot bool
-	copied      string
-	copySeq     uint64
-	prefs       panelPrefs
-	prefsPath   string
-	configPath  string
-	page        panelPage
-	tab         panelTab
-	keys        keysState
-	channels    channelsState
-	models      modelsState
-	watch       watchState
-	// lanPort is the listen port while LAN access is on, else 0. lanIP is
-	// this machine's LAN address as of the last time the panel opened.
-	lanPort        int
-	lanIP          string
+	snapshot       panelSnapshot
+	selectedID     string
+	expandedID     string
+	loadErr        string
+	hasSnapshot    bool
+	copied         string
+	copySeq        uint64
+	prefs          panelPrefs
+	prefsPath      string
+	configPath     string
+	page           panelPage
+	tab            panelTab
+	keys           keysState
+	channels       channelsState
+	models         modelsState
+	watch          watchState
+	lanServer      *server.Server
+	lanOptions     []string
+	lanChoice      string
+	lanMessage     string
+	firewallBusy   bool
 	form           settingsForm
 	updateCheck    desktopUpdate
 	offline        bool
@@ -301,27 +300,6 @@ func (s *shell) copyBaseURL() {
 func (s *shell) copyText(text, what string) {
 	mygo.Clipboard.WriteText(text)
 	s.flashCopied(what)
-}
-
-// refreshLAN reads this machine's LAN address again, since the network
-// can change between two openings of the panel.
-func (s *shell) refreshLAN() {
-	s.lanIP = ""
-	if s.lanPort == 0 {
-		return
-	}
-	if addrs, err := net.InterfaceAddrs(); err == nil {
-		s.lanIP = lanAddress(addrs)
-	}
-}
-
-// lanBaseURL is the base URL another device uses, or "" while LAN access
-// is off or the machine has no LAN address.
-func (s *shell) lanBaseURL() string {
-	if s.lanPort == 0 || s.lanIP == "" {
-		return ""
-	}
-	return openAIBaseURL("http://" + net.JoinHostPort(s.lanIP, strconv.Itoa(s.lanPort)) + s.basePath)
 }
 
 // openTab shows a page and loads it.

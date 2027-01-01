@@ -62,4 +62,12 @@
     <string name="choose_gateway">Choose a gateway</string>
     <string name="remote_label">Remote gateway</string>
     <string name="remote_help">Connect to your own or your team’s Wivre gateway over HTTPS.</string>
+    <string name="lan_enable">Enable LAN access</string>
+    <string name="lan_disable">Stop LAN access</string>
+    <string name="lan_title">Share the API on this network?</string>
+    <string name="lan_note">Use only on a trusted Wi-Fi or Ethernet network. HTTP traffic and project keys are not encrypted. The admin console stays on this device. Sharing stops when you switch networks or stop the gateway.</string>
+    <string name="lan_failed">Could not start sharing. Check the local network permission, Wi-Fi connection and port.</string>
+    <string name="lan_running">LAN access is on</string>
+    <string name="lan_changing">Changing LAN access…</string>
+    <string name="lan_permission">Allow LAN access in Nearby devices to share this gateway.</string>
 </resources>

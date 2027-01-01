@@ -121,7 +121,7 @@
   "alert_channel_down": "渠道被自动停用",
   "alert_quota": "配额耗尽",
   "lan_access": "允许局域网访问",
-  "lan_note": "局域网内的其他设备可以用 API 密钥访问 Wivre，管理后台的登录页也会随之可达。保存后会重启 Wivre。",
+  "lan_note": "仅向当前子网开放 HTTP API，退出后关闭。请在可信网络中使用专用项目密钥。管理页仅限本机。",
   "lan_url": "局域网地址",
   "server": "服务",
   "channel_count": "{n} 个渠道"

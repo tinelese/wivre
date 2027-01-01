@@ -6,7 +6,13 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.net.ConnectivityManager;
+import android.net.LinkAddress;
+import android.net.LinkProperties;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.os.Build;
+import java.net.Inet4Address;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -24,6 +30,8 @@ import java.util.concurrent.Executors;
  * The WebView and native runtime never share a working directory or UI thread.
  */
 public final class GatewayService extends Service {
+    static final String SHARE = "wivre.share";
+    static final int SHARE_FAILED = 4;
     static final String OPEN = "wivre.open";
     static final String STOP = "wivre.stop";
     static final int WATCH = 1;
@@ -36,7 +44,8 @@ public final class GatewayService extends Service {
     private static final String CHANNEL = "device-gateway";
     private static final int NOTIFICATION = 18090;
 
-    private static native String nativeOpen(String home, int port, boolean chinese);
+    private static native String nativeOpen(String home, int port, String language);
+    private static native String nativeShare(String cidr);
     private static native void nativeStop();
 
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
@@ -44,10 +53,15 @@ public final class GatewayService extends Service {
     private Messenger watcher;
     private int state = OFF;
     private boolean loaded;
+    private String sharing;
+    private String sharedNetwork;
+    private String sharedLink;
+    private ConnectivityManager.NetworkCallback observer;
+    private int sharingVersion;
     private final Messenger binder = new Messenger(new Handler(Looper.getMainLooper(), message -> {
         if (message.what != WATCH) return false;
         watcher = message.replyTo;
-        report(watcher, STATE, state, null);
+        report(watcher, STATE, state, sharing);
         return true;
     }));
 
@@ -68,7 +82,7 @@ public final class GatewayService extends Service {
 
     private void update(int next) {
         state = next;
-        report(watcher, STATE, state, null);
+        report(watcher, STATE, state, sharing);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
@@ -76,8 +90,14 @@ public final class GatewayService extends Service {
         // before startService. Retain the explicit caller for stop events too.
         final Messenger reply = intent == null ? null : intent.getParcelableExtra("reply");
         if (reply != null) watcher = reply;
+        if (intent != null && SHARE.equals(intent.getAction())) {
+            if (state == RUNNING) changeSharing(intent.getBooleanExtra("enabled", false));
+            else if (state == OFF) stopSelfResult(startId);
+            return START_NOT_STICKY;
+        }
         if (intent == null || !OPEN.equals(intent.getAction())) {
             if (intent != null && STOP.equals(intent.getAction())) {
+                forgetSharing();
                 update(STOPPING);
                 worker.execute(() -> {
                     closeGateway();
@@ -90,7 +110,7 @@ public final class GatewayService extends Service {
         }
 
         final int request = intent.getIntExtra("request", 0);
-        final boolean chinese = intent.getBooleanExtra("chinese", false);
+        final String language = intent.getStringExtra("language");
         final String home = getNoBackupFilesDir().getAbsolutePath();
         update(STARTING);
         startForeground(NOTIFICATION, notification(R.string.device_starting));
@@ -101,7 +121,7 @@ public final class GatewayService extends Service {
                     System.loadLibrary("wivre");
                     loaded = true;
                 }
-                entry = nativeOpen(home, GatewayUrl.DEVICE_PORT, chinese);
+                entry = nativeOpen(home, GatewayUrl.DEVICE_PORT, language == null ? "en" : language);
             } catch (LinkageError e) {
                 entry = "runtime";
             } catch (RuntimeException e) {
@@ -114,7 +134,7 @@ public final class GatewayService extends Service {
                 if (state == STOPPING) return;
                 if (valid) {
                     update(RUNNING);
-                    startForeground(NOTIFICATION, notification(R.string.device_running));
+                    startForeground(NOTIFICATION, notification(sharing == null ? R.string.device_running : R.string.lan_running));
                 } else {
                     finish(startId);
                 }
@@ -124,11 +144,94 @@ public final class GatewayService extends Service {
         return START_NOT_STICKY;
     }
 
+    private static String localAddress(ConnectivityManager cm, Network network) {
+        if (network == null) return null;
+        NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+        LinkProperties links = cm.getLinkProperties(network);
+        if (caps == null || links == null || caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+                || !(caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                || caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET))) return null;
+        for (LinkAddress link : links.getLinkAddresses()) {
+            if (link.getAddress() instanceof Inet4Address && link.getAddress().isSiteLocalAddress()
+                    && link.getPrefixLength() >= 8 && link.getPrefixLength() <= 30) {
+                return link.getAddress().getHostAddress() + "/" + link.getPrefixLength();
+            }
+        }
+        return null;
+    }
+
+    private void forgetSharing() {
+        sharingVersion++;
+        if (observer != null) {
+            try {
+                getSystemService(ConnectivityManager.class).unregisterNetworkCallback(observer);
+            } catch (RuntimeException ignored) { }
+            observer = null;
+        }
+        sharing = null;
+        sharedLink = null;
+        sharedNetwork = null;
+    }
+
+    private void checkNetwork() {
+        if (observer == null) return;
+        try {
+            ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+            Network current = cm.getActiveNetwork();
+            if (current != null && current.toString().equals(sharedNetwork)
+                    && sharedLink.equals(localAddress(cm, current))) return;
+        } catch (RuntimeException ignored) { }
+        changeSharing(false);
+    }
+
+    private void changeSharing(boolean enable) {
+        forgetSharing();
+        if (enable) {
+            try {
+                ConnectivityManager cm = getSystemService(ConnectivityManager.class);
+                Network network = cm.getActiveNetwork();
+                sharedLink = localAddress(cm, network);
+                if (sharedLink != null && network != null) {
+                    sharedNetwork = network.toString();
+                    observer = new ConnectivityManager.NetworkCallback() {
+                        @Override public void onLost(Network network) { ui.post(GatewayService.this::checkNetwork); }
+                        @Override public void onAvailable(Network network) { ui.post(GatewayService.this::checkNetwork); }
+                        @Override public void onLinkPropertiesChanged(Network network, LinkProperties link) {
+                            ui.post(GatewayService.this::checkNetwork);
+                        }
+                    };
+                    cm.registerDefaultNetworkCallback(observer);
+                }
+            } catch (RuntimeException unavailable) {
+                forgetSharing();
+            }
+        }
+        int version = sharingVersion;
+        String cidr = sharedLink == null ? "" : sharedLink;
+        worker.execute(() -> {
+            String result = nativeShare(cidr);
+            ui.post(() -> {
+                if (version != sharingVersion || state == STOPPING) return;
+                if (enable && result != null && result.startsWith("http://")) {
+                    sharing = result;
+                } else {
+                    forgetSharing();
+                    if (enable) report(watcher, SHARE_FAILED, 0, null);
+                }
+                if (state == RUNNING) {
+                    update(RUNNING);
+                    startForeground(NOTIFICATION, notification(sharing == null ? R.string.device_running : R.string.lan_running));
+                }
+            });
+        });
+    }
+
     private void closeGateway() {
         if (loaded) nativeStop();
     }
 
     private void finish(int startId) {
+        forgetSharing();
         if (stopSelfResult(startId)) {
             update(OFF);
             stopForeground(STOP_FOREGROUND_REMOVE);
@@ -136,6 +239,7 @@ public final class GatewayService extends Service {
     }
 
     @Override public void onDestroy() {
+        forgetSharing();
         worker.execute(this::closeGateway);
         worker.shutdown();
         super.onDestroy();

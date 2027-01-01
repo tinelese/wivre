@@ -115,9 +115,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 	}
 	shell.origin = strings.TrimRight(started.baseURL, "/")
 	shell.basePath = started.basePath
-	if settings, err := readDesktopSettings(configPath); err == nil && settings.LAN {
-		shell.lanPort = settings.Port
-	}
+	shell.lanServer = started.lanServer
 	shell.session = session
 	if !shell.interactive {
 		started.systemHandlers.EnableDesktopBrowser()
@@ -128,6 +126,7 @@ func openDesktop(shell *shell, dir, configPath string) error {
 // desktopServer is the running server: where it listens, and the services
 // that make the desktop account ready in its database.
 type desktopServer struct {
+	lanServer      *server.Server
 	systemHandlers *api.SystemHandlers
 	baseURL        string
 	basePath       string
@@ -154,7 +153,7 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 			}),
 			conf.Module,
 			fx.Provide(metrics.NewProvider),
-			fx.Invoke(func(lc fx.Lifecycle, srv *server.Server, provider *sdk.MeterProvider, client *ent.Client, requestSvc *biz.RequestService, projectSvc *biz.ProjectService, system *biz.SystemService, handlers *api.SystemHandlers) {
+			fx.Invoke(func(lc fx.Lifecycle, srv *server.Server, provider *sdk.MeterProvider, client *ent.Client, requestSvc *biz.RequestService, projectSvc *biz.ProjectService, system *biz.SystemService, handlers *api.SystemHandlers, auth *biz.AuthService) {
 				lc.Append(fx.Hook{
 					OnStart: func(ctx context.Context) error {
 						// Returning an error from OnStart makes fx exit the
@@ -186,6 +185,13 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 							started <- desktopStart{err: err}
 							return nil
 						}
+						// Older desktop configs used a wildcard to share the entire server.
+						// Never bind management or login to a LAN interface.
+						srv.Config.Host = panelHost(srv.Config.Host)
+						var shareable *server.Server
+						if !auth.AllowNoAuth && !srv.Config.HTTPS.Enabled {
+							shareable = srv
+						}
 						addr, err := bindDesktopServer(ctx, srv, func(err error) {
 							log.Error(context.Background(), "desktop HTTP server stopped unexpectedly", log.Cause(err))
 							go stop.stop()
@@ -200,6 +206,7 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 						}()
 						started <- desktopStart{
 							server: desktopServer{
+								lanServer:      shareable,
 								systemHandlers: handlers,
 								baseURL:        "http://" + addr + srv.Config.BasePath,
 								basePath:       srv.Config.BasePath,
