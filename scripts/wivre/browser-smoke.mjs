@@ -1093,7 +1093,9 @@ try {
     if (extras) {
       await visit('/plugins/wivre.diagnostics/pages/log');
       const diagnostics = page.frameLocator('[data-testid=plugin-frame]');
-      await expect(diagnostics.locator('#events')).toContainText('request.completed', { timeout: 14000 });
+      const completed = diagnostics.locator('#events li').filter({ hasText: 'deepseek-chat' }).first();
+      await expect(completed.locator('strong')).toHaveText('Request completed', { timeout: 14000 });
+      await expect(completed.locator('time')).toHaveAttribute('datetime', /.+/);
       await shot('diagnostics');
       await visit('/settings/display');
       await page.getByTestId('area-toolbar').click();
