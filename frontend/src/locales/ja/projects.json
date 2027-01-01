@@ -9,7 +9,7 @@
   "projects.dialogs.create.description": "新しいプロジェクトを作成します。",
   "projects.dialogs.edit.title": "プロジェクトを編集",
   "projects.dialogs.edit.description": "プロジェクト情報を修正します。",
-  "projects.dialogs.archive.title": "アーカイブ",
+  "projects.dialogs.archive.title": "アーカイブプロジェクト",
   "projects.dialogs.archive.description": "「{{name}}」というプロジェクトをアーカイブすることを確実にしたいですか？アーカイブされたプロジェクトは、もうアクティブなリストに表示されなくなります。",
   "projects.dialogs.activate.title": "プロジェクトをアクティブ化",
   "projects.dialogs.activate.description": "「{{name}}」というプロジェクトを実行することを確実にしたいですか？実行されたプロジェクトは、再びアクティブリストに表示されます。",

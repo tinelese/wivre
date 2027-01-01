@@ -1,8 +1,8 @@
 {
-  "usageLogs.columns.totalTokens": "총 토큰",
+  "usageLogs.columns.totalTokens": "전체 토큰",
   "usageLogs.columns.inputLabel": "입력:",
   "usageLogs.columns.outputLabel": "출력:",
-  "usageLogs.columns.promptCachedTokens": "입력 캐시된 토큰",
+  "usageLogs.columns.promptCachedTokens": "캐시된 입력 토큰",
   "usageLogs.columns.writeCacheTokens": "캐시 토큰 쓰기",
   "usageLogs.columns.totalCost": "총비용",
   "usageLogs.modelLibraryPriceHint": "모델 라이브러리의 가격에서 차감된 금액입니다. 이 채널에서는 해당 모델에 대한 가격이 설정되어 있지 않습니다.",

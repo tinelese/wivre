@@ -6,11 +6,11 @@
   "promptProtectionRules.actions.reject": "Отклонить",
   "promptProtectionRules.filters.filterByName": "Фильтровать по имени…",
   "promptProtectionRules.columns.pattern": "Паттерн",
-  "promptProtectionRules.columns.action": "Действия",
+  "promptProtectionRules.columns.action": "Действие",
   "promptProtectionRules.columns.scopes": "Области доступа",
   "promptProtectionRules.fields.name": "Название",
   "promptProtectionRules.fields.pattern": "Паттерн",
-  "promptProtectionRules.fields.action": "Действия",
+  "promptProtectionRules.fields.action": "Действие",
   "promptProtectionRules.fields.replacement": "Замена",
   "promptProtectionRules.fields.scopes": "Области доступа",
   "promptProtectionRules.validation.nameRequired": "Имя является обязательным",
@@ -46,7 +46,7 @@
   "promptProtectionRules.test.title": "Тестовый предварительный просмотр",
   "promptProtectionRules.test.testInput": "Ввод теста",
   "promptProtectionRules.test.previewResult": "Предварительный результат",
-  "promptProtectionRules.test.noMatch": "Соответствия нет",
+  "promptProtectionRules.test.noMatch": "Нет совпадений",
   "promptProtectionRules.test.invalidPattern": "Неверный шаблон регулярного выражения",
   "promptProtectionRules.test.placeholder": "Введите тестовый текст, чтобы просмотреть результаты замены с помощью регулярных выражений"
 }

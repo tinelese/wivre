@@ -18,7 +18,7 @@ function compare(source, target, label) {
     assert.ok(typeof actual === 'string' && (actual.trim() || !value.trim()), context);
     assert.deepEqual(vars(actual), vars(value), context);
     if (literal.test(key)) assert.equal(actual, value, context);
-    for (const term of value.match(/\b(?:Wivre|Codex|OpenAI|Gemini|Claude|Anthropic|Realtime|WIVRE_PLUGIN_MARKETS|client_version|reasoning_effort|supportedModels|defaultTestModel)\b/g) ?? []) {
+    for (const term of value.match(/\b(?:Wivre|Codex|OpenAI|Gemini|Claude|Anthropic|Realtime|WIVRE_PLUGIN_MARKETS|client_version|reasoning_effort|supportedModels|defaultTestModel|WIVRE_API_KEY|TPM|RPM|TTFT|GCP|HTTP|HTTPS|WebSocket|OAuth|usage\.cost)\b/g) ?? []) {
       assert.ok(actual.includes(term), context + ' should include ' + term);
     }
   }

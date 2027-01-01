@@ -1,3 +1,4 @@
+import { formatRate } from '@/utils/format-number';
 import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Activity, ChevronDown } from 'lucide-react';
@@ -40,7 +41,7 @@ function RequestStatus({ volume }: { volume: AnalyticsOverview['requestVolume'] 
         <span className='usage-status-outcomes'>
           <span>{t('analytics.overview.outcomes', {
             completed: number(completed), failed: number(failed),
-            rate: rate == null ? '—' : rate.toFixed(1) + '%',
+            rate: rate == null ? '—' : formatRate(rate, i18n.language),
           })}</span>
           <span data-testid='analysis-request-other'>{t('analytics.overview.otherCount', { value: number(other) })}</span>
         </span>
@@ -56,7 +57,7 @@ function RequestStatus({ volume }: { volume: AnalyticsOverview['requestVolume'] 
                 <dt>{t('analytics.overview.' + status)}</dt>
                 <dd>
                   <strong>{number(value)}</strong>
-                  <span>{percent == null ? '—' : percent.toFixed(1) + '%'}</span>
+                  <span>{percent == null ? '—' : formatRate(percent, i18n.language)}</span>
                   <div className='usage-rank-track' aria-hidden><div style={{ width: (percent ?? 0) + '%' }} /></div>
                 </dd>
               </div>
@@ -80,7 +81,7 @@ export function OverviewCards({ overview, isLoading, metric, inspect, currencyCo
   if (!overview) return <p role='alert'>{t('analytics.overview.unavailable')}</p>;
 
   const cached = overview.totalInputTokens
-    ? ((overview.totalCachedInputTokens / overview.totalInputTokens) * 100).toFixed(1) + '%'
+    ? formatRate(overview.totalCachedInputTokens / overview.totalInputTokens * 100, locale)
     : '—';
   const rows = overview.totalRequests;
   const priced = overview.pricedRecords;

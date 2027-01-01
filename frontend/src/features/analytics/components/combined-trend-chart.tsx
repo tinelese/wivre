@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { ChartNoAxesCombined } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatNumber } from '@/utils/format-number';
+import { formatNumber, formatRate } from '@/utils/format-number';
 import { displayCost, knownCost } from '@/utils/recorded-cost';
 import type { AnalyticsDailyStat, Measure } from '../data/analytics';
 import { amountFormatter } from '../utils/format-currency';
@@ -98,7 +98,7 @@ export function CombinedTrendChart({ data, isLoading, currencyCode, metric, comp
                   <Tooltip cursor={{ fill: 'var(--muted)' }} filterNull={false} content={({ active, payload }) => {
                     const raw = payload?.[0]?.payload as typeof chartData[number] | undefined;
                     if (!active || !raw) return null;
-                    const hit = raw.inputTokens ? (100 * raw.cachedInputTokens / raw.inputTokens).toFixed(1) + '%' : '—';
+                    const hit = raw.inputTokens ? formatRate(100 * raw.cachedInputTokens / raw.inputTokens, locale) : '—';
                     return (
                       <div className='wivre-trend-tooltip'>
                         <strong>{raw.date}</strong>

@@ -1,6 +1,6 @@
 {
   "threads.title": "Fils de discussion",
-  "threads.description": "Naviguez entre les différents sujets de conversation et leurs données associées.",
+  "threads.description": "Parcourir les fils de conversation et leurs traces associées.",
   "threads.filters.filterThreadId": "Filtrer par ID du sujet…",
   "threads.columns.threadId": "ID de la tranche",
   "threads.columns.project": "Projet",

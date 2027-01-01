@@ -4,7 +4,7 @@
   "prompts.columns.role": "ロール",
   "prompts.columns.actionType": "アクションタイプ",
   "prompts.columns.conditions": "条件",
-  "prompts.actionTypes.prepend": "プレペンド",
+  "prompts.actionTypes.prepend": "先頭に追加",
   "prompts.actionTypes.append": "追加",
   "prompts.conditionTypes.model_id": "モデル ID",
   "prompts.conditionTypes.model_pattern": "モデルパターン",

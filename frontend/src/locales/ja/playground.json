@@ -13,7 +13,7 @@
   "playground.settings.temperature": "温度",
   "playground.settings.sendTemperature": "温度を送信",
   "playground.settings.temperatureOmitted": "温度は省略されています。このモデルでは、デフォルトの値が使用されます。",
-  "playground.settings.maxTokens": "マックス・トークン",
+  "playground.settings.maxTokens": "最大トークン数",
   "playground.settings.systemPrompt": "システムプロンプト",
   "playground.settings.defaultSystemPrompt": "あなたは役に立つ助手です。",
   "playground.chat.generating": "生成中…",

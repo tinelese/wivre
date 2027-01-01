@@ -46,7 +46,7 @@
   "promptProtectionRules.test.title": "Vista previa de prueba",
   "promptProtectionRules.test.testInput": "Entrada de prueba",
   "promptProtectionRules.test.previewResult": "Vista previa del resultado",
-  "promptProtectionRules.test.noMatch": "No hay coincidencia",
+  "promptProtectionRules.test.noMatch": "Sin coincidencias",
   "promptProtectionRules.test.invalidPattern": "Patrón de regex no válido",
   "promptProtectionRules.test.placeholder": "Introduzca el texto de prueba para previsualizar el reemplazo de regex"
 }

@@ -1,5 +1,5 @@
 {
-  "playground.library.title": "프로젝트 메시지",
+  "playground.library.title": "프로젝트 프롬프트",
   "playground.library.help": "현재 시스템 지침에 추가하기 전에, 해당 프롬프트를 미리 확인해 보세요. 이미 적용된 게이트웨이 규칙들이 있을 수도 있습니다.",
   "playground.library.append": "지침에 추가",
   "playground.title": "플레이그라운드",
@@ -13,7 +13,7 @@
   "playground.settings.temperature": "온도",
   "playground.settings.sendTemperature": "온도 보내기",
   "playground.settings.temperatureOmitted": "온도는 생략되었습니다. 모델은 기본 설정을 사용합니다.",
-  "playground.settings.maxTokens": "최대 토큰",
+  "playground.settings.maxTokens": "최대 토큰 수",
   "playground.settings.systemPrompt": "시스템 프롬프트",
   "playground.settings.defaultSystemPrompt": "당신은 도움이 조수입니다.",
   "playground.chat.generating": "생성 중…",
@@ -42,6 +42,6 @@
   "playground.examples.explain.label": "개념 설명하기",
   "playground.examples.explain.prompt": "일상적인 예를 통해 스트리밍 응답을 설명해 보세요.",
   "playground.examples.language.label": "번역",
-  "playground.examples.language.prompt": "게이트가 준비되었습니다.",
+  "playground.examples.language.prompt": "중국어로 번역 — 게이트웨이가 준비되었습니다.",
   "playground.settings.invalidLimit": "토큰의 제한값은 양의 정수여야 합니다."
 }

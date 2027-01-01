@@ -1,3 +1,4 @@
+import { formatDecimal, formatRate } from '@/utils/format-number';
 import { Fragment, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -40,8 +41,8 @@ export function DimensionDetailTable({ data, records, dimension, currencyCode, m
   const visible = focus == null ? ranking.rows.slice(0, limit) : ranking.rows.filter(item => item.row.id === focus);
   const extra = focus != null || expanded;
   const fields: [string, (row: AnalyticsDimensionStat) => string][] = [
-    ['cacheHitRate', row => row.inputTokens ? (row.cachedInputTokens / row.inputTokens * 100).toFixed(1) + '%' : '—'],
-    ['tokensPerSecond', row => row.tokensPerSecond == null ? '—' : row.tokensPerSecond.toFixed(2)],
+    ['cacheHitRate', row => row.inputTokens ? formatRate(row.cachedInputTokens / row.inputTokens * 100, i18n.language) : '—'],
+    ['tokensPerSecond', row => row.tokensPerSecond == null ? '—' : formatDecimal(row.tokensPerSecond, i18n.language, 2)],
     ['ttft', row => row.ttftMs == null ? '—' : number(Math.round(row.ttftMs))],
   ];
   const tokenFields: [string, (row: AnalyticsDimensionStat) => string][] = [
@@ -103,7 +104,7 @@ export function DimensionDetailTable({ data, records, dimension, currencyCode, m
             {measures.map(id => (
               <th scope='col' key={id} data-current={id === metric} aria-sort={id !== metric ? 'none' : ascending ? 'ascending' : 'descending'}>
                 <button type='button' onClick={() => changeSort(id)} data-testid={'analysis-sort-' + id}>
-                  {id === 'totalTokens' ? 'Token' : t('analytics.chart.' + id)}
+                  {id === 'totalTokens' ? t('dashboard.stats.totalTokens') : t('analytics.chart.' + id)}
                   {id === metric && (ascending ? <ArrowUp aria-hidden /> : <ArrowDown aria-hidden />)}
                 </button>
               </th>
@@ -123,7 +124,7 @@ export function DimensionDetailTable({ data, records, dimension, currencyCode, m
                       aria-label={focus == null ? t('analytics.inspectDimension', { name: row.name }) : t('analytics.showAll')}
                       onClick={() => focus == null ? setFocus(row.id) : clearFocus()}>
                       <span>{row.name}</span>
-                      <small>{share == null ? '—' : share.toFixed(1) + '%'}</small>
+                      <small>{share == null ? '—' : formatRate(share, i18n.language)}</small>
                       <ChevronRight aria-hidden className={focus != null ? 'rotate-90' : ''} />
                     </button>
                     {share != null && <div aria-hidden className='usage-rank-track'>

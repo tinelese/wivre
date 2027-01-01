@@ -44,10 +44,10 @@
   "security.oidc.description": "以下で OIDC プロバイダーを管理できます。SSO ログイン用のプロバイダーを連携または解除します。",
   "security.oidc.link": "リンク",
   "security.oidc.unlink": "リンクを解除",
-  "security.oidc.linkSuccess": "プロバイダを成功的にリンクしました!",
+  "security.oidc.linkSuccess": "プロバイダーを成功的にリンクしました!",
   "security.oidc.linkError": "リンクを作成することができませんでした：{{error}}",
-  "security.oidc.unlinkSuccess": "プロバイダを解除しました。",
+  "security.oidc.unlinkSuccess": "プロバイダーを解除しました。",
   "security.oidc.unlinkError": "プロバイダーとのリンクを解除できませんでした：{{error}}",
-  "security.oidc.confirmUnlinkTitle": "プロバイダをアンリンク",
+  "security.oidc.confirmUnlinkTitle": "プロバイダーをアンリンク",
   "security.oidc.confirmUnlink": "このプロバイダーを解除したいですか？"
 }

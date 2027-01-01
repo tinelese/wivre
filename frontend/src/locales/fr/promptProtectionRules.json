@@ -46,7 +46,7 @@
   "promptProtectionRules.test.title": "Aperçu du test",
   "promptProtectionRules.test.testInput": "Entrée de test",
   "promptProtectionRules.test.previewResult": "Prévisualiser le résultat",
-  "promptProtectionRules.test.noMatch": "Aucun match trouvé",
+  "promptProtectionRules.test.noMatch": "Aucun résultat",
   "promptProtectionRules.test.invalidPattern": "Modèle de regex invalide",
   "promptProtectionRules.test.placeholder": "Saisissez le texte à tester pour visualiser le résultat de la substitution par le réseau."
 }

@@ -44,10 +44,10 @@
   "security.oidc.description": "아래에서 OIDC 공급업체를 관리하세요. SSO 로그인을 위해 공급업체를 연결하거나 연결 해제할 수 있습니다.",
   "security.oidc.link": "링크",
   "security.oidc.unlink": "연결 해제",
-  "security.oidc.linkSuccess": "성공적으로 연결된 공급업체!",
+  "security.oidc.linkSuccess": "성공적으로 연결된 공급업체입니다!",
   "security.oidc.linkError": "링크를 생성하는 데 실패했습니다: {{error}}",
-  "security.oidc.unlinkSuccess": "공급업체가 성공적으로 연결 해제되었습니다.",
+  "security.oidc.unlinkSuccess": "성공적으로 공급업체와의 연결을 끊었습니다.",
   "security.oidc.unlinkError": "프로바이더를 분리하는 데 실패했습니다: {{error}}",
-  "security.oidc.confirmUnlinkTitle": "공급업체 연결 해제",
-  "security.oidc.confirmUnlink": "이 제공자를 분리하려고 하는 건 정말 확신하시나요?"
+  "security.oidc.confirmUnlinkTitle": "공급업체와의 연계 해제",
+  "security.oidc.confirmUnlink": "이 공급업체를 분리하려고 하는 건 정말 확신하시나요?"
 }

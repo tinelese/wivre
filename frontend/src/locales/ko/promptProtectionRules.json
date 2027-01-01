@@ -6,11 +6,11 @@
   "promptProtectionRules.actions.reject": "거부",
   "promptProtectionRules.filters.filterByName": "이름으로 필터링…",
   "promptProtectionRules.columns.pattern": "패턴",
-  "promptProtectionRules.columns.action": "동작",
+  "promptProtectionRules.columns.action": "작업",
   "promptProtectionRules.columns.scopes": "권한 범위",
   "promptProtectionRules.fields.name": "이름",
   "promptProtectionRules.fields.pattern": "패턴",
-  "promptProtectionRules.fields.action": "동작",
+  "promptProtectionRules.fields.action": "작업",
   "promptProtectionRules.fields.replacement": "대체품/교체품",
   "promptProtectionRules.fields.scopes": "권한 범위",
   "promptProtectionRules.validation.nameRequired": "이름이 필요합니다",
@@ -46,7 +46,7 @@
   "promptProtectionRules.test.title": "테스트 미리 보기",
   "promptProtectionRules.test.testInput": "테스트 입력",
   "promptProtectionRules.test.previewResult": "결과 미리 보기",
-  "promptProtectionRules.test.noMatch": "일치하지 않음",
+  "promptProtectionRules.test.noMatch": "일치 항목 없음",
   "promptProtectionRules.test.invalidPattern": "잘못된 정규 표현식 패턴",
   "promptProtectionRules.test.placeholder": "정규표현식을 사용하여 텍스트를 대체할 내용을 입력하세요."
 }

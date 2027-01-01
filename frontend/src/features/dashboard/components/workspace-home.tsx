@@ -9,7 +9,7 @@ import { useMyProjects } from '@/features/projects/data/projects';
 import { usePermissions } from '@/hooks/usePermissions';
 import { useRoutePermissions } from '@/hooks/useRoutePermissions';
 import { useProjectStore, useSelectedProjectId } from '@/stores/projectStore';
-import { formatNumber } from '@/utils/format-number';
+import { formatNumber, formatDecimal, formatRate } from '@/utils/format-number';
 import { useTopProjects, type DashboardStats } from '../data/dashboard';
 import { terminalSuccessRate } from '../data/terminal-success-rate';
 import { getBasePath } from '@/lib/app-path';
@@ -125,7 +125,7 @@ function Endpoint() {
 // Only the success ratio excludes requests that have no final status. The
 // request totals and the gateway's reporting period come directly from the API.
 function GatewaySummary({ stats }: { stats: DashboardStats }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
   const projectId = useSelectedProjectId();
   const { requestVolume, completedRequests, failedRequests, totalRequests } = stats;
@@ -141,13 +141,13 @@ function GatewaySummary({ stats }: { stats: DashboardStats }) {
         <p>
           <span>{t('dashboard.stats.thisWeek')} {formatNumber(requestVolume.requestsThisWeek)}</span>
           <span>{t('home.month', { value: formatNumber(requestVolume.requestsThisMonth) })}</span>
-          {growth !== null && <span>{t('home.change', { value: (growth > 0 ? '+' : '') + growth.toFixed(1) })}</span>}
+          {growth !== null && <span>{t('home.change', { value: (growth > 0 ? '+' : '') + formatDecimal(growth, i18n.language) })}</span>}
         </p>
       </div>
       <div className='wivre-tallies'>
         <div>
           <span>{t('dashboard.stats.terminalSuccess')}</span>
-          <strong data-testid='dashboard-success'>{rate === null ? '—' : rate.toFixed(1) + '%'}</strong>
+          <strong data-testid='dashboard-success'>{rate === null ? '—' : formatRate(rate, i18n.language)}</strong>
           <div className='wivre-completion-track' aria-hidden='true' data-available={rate !== null}>
             {rate !== null && <div style={{ width: rate + '%' }} />}
           </div>

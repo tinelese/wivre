@@ -1,3 +1,4 @@
+import { formatDecimal } from '@/utils/format-number';
 import { useTranslation } from 'react-i18next';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -55,7 +56,7 @@ export function FastestPerformersCard<T extends ThroughputData>({
                 </div>
                 <small>
                   {t('analytics.speedDetails', { requests: fmt(item.requestCount), tokens: fmt(item.tokensCount), ms: fmt(item.latencyMs) })}
-                  {totalSpeed > 0 && ' · ' + t('analytics.speedShare', { percent: (item.throughput / totalSpeed * 100).toFixed(1) })}
+                  {totalSpeed > 0 && ' · ' + t('analytics.speedShare', { percent: formatDecimal(item.throughput / totalSpeed * 100, i18n.language) })}
                 </small>
               </li>
             ))}

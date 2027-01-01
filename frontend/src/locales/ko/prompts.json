@@ -4,7 +4,7 @@
   "prompts.columns.role": "역할",
   "prompts.columns.actionType": "동작 종류",
   "prompts.columns.conditions": "조건/환경",
-  "prompts.actionTypes.prepend": "프리펜드",
+  "prompts.actionTypes.prepend": "맨 앞에 추가",
   "prompts.actionTypes.append": "추가",
   "prompts.conditionTypes.model_id": "모델 ID",
   "prompts.conditionTypes.model_pattern": "모델 패턴",
