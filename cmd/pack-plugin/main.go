@@ -24,10 +24,10 @@ func run(args []string, stdout io.Writer) error {
 	flags := flag.NewFlagSet("pack-plugin", flag.ContinueOnError)
 	flags.SetOutput(stdout)
 	var output string
-	flags.StringVar(&output, "o", "", "output path (default: <parent>/<directory-name>.axplugin)")
+	flags.StringVar(&output, "o", "", "output path (default: <parent>/<directory-name>.wivplug)")
 	flags.StringVar(&output, "output", "", "output path")
 	flags.Usage = func() {
-		fmt.Fprintln(stdout, "Usage: pack-plugin <plugin-directory> [-o output.axplugin]")
+		fmt.Fprintln(stdout, "Usage: pack-plugin <plugin-directory> [-o output.wivplug]")
 		flags.PrintDefaults()
 	}
 	// Accept the directory before flags, as in the previous Python command.
@@ -49,7 +49,7 @@ func run(args []string, stdout io.Writer) error {
 		return err
 	}
 	if output == "" {
-		output = filepath.Join(filepath.Dir(root), filepath.Base(root)+".axplugin")
+		output = filepath.Join(filepath.Dir(root), filepath.Base(root)+".wivplug")
 	}
 	output, err = filepath.Abs(output)
 	if err != nil {
@@ -69,6 +69,9 @@ func run(args []string, stdout io.Writer) error {
 	}
 	if rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return errors.New("output must be outside the plugin directory")
+	}
+	if filepath.Ext(output) != ".wivplug" {
+		return errors.New("expected a .wivplug output path (use wivre-plugin pack-legacy for .axplugin)")
 	}
 	data, skipped, err := packDirectory(root)
 	if err != nil {

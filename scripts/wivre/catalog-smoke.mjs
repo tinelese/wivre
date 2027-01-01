@@ -56,7 +56,7 @@ try {
     const info = JSON.parse(readFileSync(join(path, 'manifest.json'), 'utf8'));
     const name = info.id + '-' + info.version + '.axplugin';
     const output = join(dir, name);
-    run('pack', path, output);
+    run('pack-legacy', path, output);
     assert.equal(digest(output), packages.get(name), 'different package bytes for ' + name);
     packages.delete(name);
   }
@@ -81,7 +81,7 @@ try {
   const exited = once(watch, 'exit');
   watch.kill('SIGTERM');
   await exited;
-  const file = join(dir, 'demo.provider-1.0.0.axplugin');
+  const file = join(dir, 'demo.provider-1.0.0.wivplug');
   run('pack', sample, file);
   run('verify', file, digest(file));
   run('publish', out, 'https://plugins.example.org/sample', join(keys, 'registry.key'), file);

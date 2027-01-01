@@ -1,13 +1,14 @@
 package main
 
 import (
-	"archive/zip"
 	"bytes"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 func TestRun(t *testing.T) {
@@ -34,7 +35,7 @@ func TestRun(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".github", "workflows", "ci.yml"), []byte("name: ci\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.axplugin\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("*.wivplug\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "format.test.mjs"), []byte("test\n"), 0o644); err != nil {
@@ -58,26 +59,26 @@ func TestRun(t *testing.T) {
 			t.Fatalf("stdout %q does not contain %q", stdout.String(), want)
 		}
 	}
-	packed, err := os.ReadFile(filepath.Join(parent, "example.axplugin"))
+	packed, err := os.ReadFile(filepath.Join(parent, "example.wivplug"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	reader, err := zip.NewReader(bytes.NewReader(packed), int64(len(packed)))
+	files, err := wivplug.Open(packed)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(reader.File) != 1 || reader.File[0].Name != "manifest.json" {
-		t.Fatalf("zip files = %#v", reader.File)
+	if len(files) != 1 || files[0].Name != "manifest.json" {
+		t.Fatalf("Wivre files = %#v", files)
 	}
 
-	output := filepath.Join(parent, "out", "custom.axplugin")
+	output := filepath.Join(parent, "out", "custom.wivplug")
 	if err := run([]string{root, "-o", output}, &stdout); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(output); err != nil {
 		t.Fatal(err)
 	}
-	if err := run([]string{root, "--output", filepath.Join(root, "bad.axplugin")}, &stdout); err == nil || !strings.Contains(err.Error(), "outside") {
+	if err := run([]string{root, "--output", filepath.Join(root, "bad.wivplug")}, &stdout); err == nil || !strings.Contains(err.Error(), "outside") {
 		t.Fatalf("inside output error = %v", err)
 	}
 
@@ -156,13 +157,10 @@ func TestPackDirectoryDoesNotWalkUnusedDirectories(t *testing.T) {
 	if !slices.Equal(skipped, want) {
 		t.Fatalf("skipped = %v, want %v", skipped, want)
 	}
-	contents, err := readPackage(packed)
-	if err != nil {
-		t.Fatal(err)
-	}
+	names := packedNames(t, packed)
 	want = []string{"manifest.json", "node_modules/used/index.js", "node_modules/used/nested.js", "plugin.js"}
-	if !slices.Equal(contents.files, want) {
-		t.Fatalf("files = %v, want %v", contents.files, want)
+	if !slices.Equal(names, want) {
+		t.Fatalf("files = %v, want %v", names, want)
 	}
 }
 
@@ -184,12 +182,9 @@ func TestPackDirectoryImportsFromHiddenDirectory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	contents, err := readPackage(packed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !slices.Contains(contents.files, ".git/lib/helper.js") {
-		t.Fatalf("missing imported file: %v", contents.files)
+	names := packedNames(t, packed)
+	if !slices.Contains(names, ".git/lib/helper.js") {
+		t.Fatalf("missing imported file: %v", names)
 	}
 	if err := os.Symlink("lib", filepath.Join(root, ".git", "linked")); err != nil {
 		t.Fatal(err)
@@ -200,4 +195,17 @@ func TestPackDirectoryImportsFromHiddenDirectory(t *testing.T) {
 	if _, _, err := packDirectory(root); err == nil || !strings.Contains(err.Error(), "symlink") {
 		t.Fatalf("expected imported ancestor symlink rejection, got %v", err)
 	}
+}
+
+func packedNames(t *testing.T, packed []byte) []string {
+	t.Helper()
+	files, err := wivplug.Open(packed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names []string
+	for _, file := range files {
+		names = append(names, file.Name)
+	}
+	return names
 }

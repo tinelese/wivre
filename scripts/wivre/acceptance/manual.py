@@ -268,7 +268,7 @@ def verify_examples(tool, primary):
     with tempfile.TemporaryDirectory() as temp:
         for name in SAMPLES:
             folder = EXAMPLES / name
-            target = Path(temp) / (name + ".axplugin")
+            target = Path(temp) / (name + ".wivplug")
             subprocess.run([tool, "test", folder], check=True)
             subprocess.run([tool, "pack", folder, target], check=True)
             subprocess.run([tool, "verify", target, hashlib.sha256(target.read_bytes()).hexdigest()], check=True)
@@ -290,7 +290,7 @@ def verify_examples(tool, primary):
                 model["version"] = version
                 model["providers"][0]["models"].append("example-model-2")
                 path.write_text(json.dumps(model))
-            name = f"./example.provider-{version}.axplugin"
+            name = f"./example.provider-{version}.wivplug"
             archives.append(name)
             run("pack", "./sample", name)
             run("verify", name, hashlib.sha256((body / name).read_bytes()).hexdigest())

@@ -19,19 +19,33 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Masterminds/semver/v3"
+
 	"github.com/tinelese/wivre/internal/build"
 	"github.com/tinelese/wivre/internal/pkg/xfile"
 	"github.com/tinelese/wivre/internal/server/plugin"
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 const help = `wivre-plugin keygen NEW-KEY-DIRECTORY
 wivre-plugin init DIRECTORY PLUGIN-ID
 wivre-plugin validate|test DIRECTORY
 wivre-plugin dev DIRECTORY
-wivre-plugin pack DIRECTORY FILE.axplugin
-wivre-plugin verify FILE.axplugin EXPECTED-SHA256
-wivre-plugin publish NEW-DIRECTORY HTTPS-BASE PRIVATE-KEY PACKAGE.axplugin...
-publish creates a local, signed release candidate. No network or git operations.`
+wivre-plugin pack DIRECTORY FILE.wivplug
+wivre-plugin pack-legacy DIRECTORY FILE.axplugin
+wivre-plugin passgen NEW-PASSPHRASE-FILE
+wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE
+wivre-plugin unseal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE
+wivre-plugin verify FILE EXPECTED-SHA256 [PASSPHRASE-FILE]
+wivre-plugin publish NEW-DIRECTORY HTTPS-BASE PRIVATE-KEY PACKAGE...
+
+passgen writes a random passphrase to a new owner-only file. Keep it separate
+from the package and signing key. A supplied passphrase must be one line of
+12–4096 bytes in an owner-only file.
+seal and unseal preserve the exact package bytes without running plugin code.
+verify checks the SHA-256 of the supplied file before parsing the plugin.
+Private packages must be unsealed locally before installation or publication.
+publish signs a local catalog. It never uploads files or contacts a registry.`
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -39,6 +53,7 @@ func main() {
 		os.Exit(1)
 	}
 }
+
 func run(args []string) error {
 	if len(args) == 0 || args[0] == "--help" {
 		fmt.Println(help)
@@ -78,22 +93,34 @@ func run(args []string) error {
 			return err
 		}
 		return os.WriteFile(filepath.Join(args[1], "manifest.json"), append(b, '\n'), 0644)
-	case "validate", "test", "pack", "dev":
-		if (args[0] == "pack" && len(args) != 3) || (args[0] != "pack" && len(args) != 2) {
+	case "validate", "test", "pack", "pack-legacy", "dev":
+		packing := args[0] == "pack" || args[0] == "pack-legacy"
+		if (packing && len(args) != 3) || (!packing && len(args) != 2) {
 			return errors.New(help)
+		}
+		buildPackage := archive
+		if args[0] == "pack-legacy" {
+			if filepath.Ext(args[2]) != ".axplugin" {
+				return errors.New("expected a .axplugin output path")
+			}
+			buildPackage = archiveLegacy
+		} else if packing && filepath.Ext(args[2]) != wivplug.Extension {
+			return errors.New("expected a .wivplug output path (use pack-legacy for .axplugin)")
 		}
 		last := ""
 		for {
-			data, err := archive(args[1])
+			data, err := buildPackage(args[1])
 			if err == nil {
 				var pkg *plugin.Package
 				pkg, err = plugin.ParsePackage(data)
 				if err == nil && last != pkg.SHA256 {
+					if packing {
+						if err := writeNew(args[2], data); err != nil {
+							return err
+						}
+					}
 					fmt.Println(pkg.Manifest.ID, pkg.Manifest.Version, pkg.SHA256)
 					last = pkg.SHA256
-					if args[0] == "pack" {
-						return writeNew(args[2], data)
-					}
 				}
 			}
 			if args[0] != "dev" {
@@ -105,8 +132,18 @@ func run(args []string) error {
 			}
 			time.Sleep(time.Second)
 		}
+	case "passgen":
+		if len(args) != 2 {
+			return errors.New(help)
+		}
+		return createPassphrase(args[1])
+	case "seal", "unseal":
+		if len(args) != 4 {
+			return errors.New(help)
+		}
+		return transfer(args[0], args[1], args[2], args[3])
 	case "verify":
-		if len(args) != 3 {
+		if len(args) != 3 && len(args) != 4 {
 			return errors.New(help)
 		}
 		data, err := readPackage(args[1])
@@ -114,14 +151,22 @@ func run(args []string) error {
 			return err
 		}
 		// Verify archive bytes before compiling any declared plugin modules.
-		if fmt.Sprintf("%x", sha256.Sum256(data)) != args[2] {
+		digest := fmt.Sprintf("%x", sha256.Sum256(data))
+		if !strings.EqualFold(digest, args[2]) {
 			return errors.New("package digest mismatch")
+		}
+		if len(args) == 4 {
+			data, err = withPassphrase(data, args[3], wivplug.Unseal)
+			if err != nil {
+				return err
+			}
+			defer clear(data)
 		}
 		pkg, err := plugin.ParsePackage(data)
 		if err != nil {
 			return err
 		}
-		fmt.Println(pkg.Manifest.ID, pkg.Manifest.Version, pkg.SHA256)
+		fmt.Println(pkg.Manifest.ID, pkg.Manifest.Version, digest)
 		return nil
 	case "publish":
 		if len(args) < 5 {
@@ -144,15 +189,45 @@ func writeNew(path string, b []byte) error {
 	}
 	return f.Close()
 }
+
 func readPackage(path string) ([]byte, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil, err
 	}
 	defer f.Close()
-	return io.ReadAll(io.LimitReader(f, plugin.MaxPackageBytes+1))
+	data, err := io.ReadAll(io.LimitReader(f, int64(wivplug.MaxSealedBytes)+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > wivplug.MaxSealedBytes {
+		return nil, errors.New("plugin package exceeds the transfer size limit")
+	}
+	return data, nil
 }
+
 func archive(root string) ([]byte, error) {
+	data, _, err := plugin.PackDirectory(root)
+	if err != nil {
+		return nil, err
+	}
+	files, err := wivplug.Open(data)
+	if err != nil {
+		return nil, err
+	}
+	for _, file := range files {
+		for part := range strings.SplitSeq(file.Name, "/") {
+			if strings.HasPrefix(part, ".") || part == "node_modules" {
+				return nil, fmt.Errorf("hidden resource %s", file.Name)
+			}
+		}
+	}
+	return data, nil
+}
+
+// archiveLegacy retains the original ZIP layout and ordering for explicit
+// compatibility exports and reproducible recovery of signed releases.
+func archiveLegacy(root string) ([]byte, error) {
 	var buf bytes.Buffer
 	w := zip.NewWriter(&buf)
 	count, total := 0, int64(0)
@@ -230,6 +305,9 @@ func publish(out, base, keyFile string, paths []string) error {
 	}
 	files := map[string][]byte{}
 	items := map[string]*entry{}
+	releases := map[[2]string]bool{}
+	versions := map[string]*semver.Version{}
+	latest := map[string]*semver.Version{}
 	var ids []string
 	for _, path := range paths {
 		data, err := readPackage(path)
@@ -241,23 +319,48 @@ func publish(out, base, keyFile string, paths []string) error {
 			return err
 		}
 		m := pkg.Manifest
-		name := m.ID + "-" + m.Version + ".axplugin"
+		extension := ".axplugin"
+		if wivplug.HasMagic(data) {
+			extension = wivplug.Extension
+		}
+		name := m.ID + "-" + m.Version + extension
 		if filepath.Base(name) != name || strings.ContainsAny(name, "\\?#") {
 			return errors.New("invalid package filename")
 		}
-		if _, found := files[name]; found {
+		key := [2]string{m.ID, m.Version}
+		if _, found := files[name]; found || releases[key] {
 			return fmt.Errorf("duplicate release %q", name)
 		}
+		releases[key] = true
 		files[name] = data
+		version, err := semver.NewVersion(m.Version)
+		if err != nil {
+			return fmt.Errorf("invalid release version: %w", err)
+		}
+		versions[m.Version] = version
 		if items[m.ID] == nil {
-			items[m.ID] = &entry{ID: m.ID, Name: m.Name, Description: m.Description}
+			items[m.ID] = &entry{ID: m.ID}
 			ids = append(ids, m.ID)
+		}
+		if current := latest[m.ID]; current == nil || version.GreaterThan(current) ||
+			(version.Equal(current) && m.Version > current.Original()) {
+			latest[m.ID] = version
+			items[m.ID].Name = m.Name
+			items[m.ID].Description = m.Description
 		}
 		items[m.ID].Versions = append(items[m.ID].Versions, map[string]string{"version": m.Version, "url": strings.TrimRight(base, "/") + "/" + url.PathEscape(name), "sha256": pkg.SHA256, "axonhubVersion": m.AxonhubVersion})
 	}
 	sort.Strings(ids)
 	var listing []*entry
 	for _, id := range ids {
+		releases := items[id].Versions
+		sort.Slice(releases, func(i, j int) bool {
+			a, b := releases[i]["version"], releases[j]["version"]
+			if versions[a].Equal(versions[b]) {
+				return a < b
+			}
+			return versions[a].LessThan(versions[b])
+		})
 		listing = append(listing, items[id])
 	}
 	now := time.Now().UTC().Truncate(time.Second)
@@ -273,7 +376,9 @@ func publish(out, base, keyFile string, paths []string) error {
 	if err != nil {
 		return err
 	}
+	defer clear(raw)
 	key, err := base64.RawStdEncoding.DecodeString(strings.TrimSpace(string(raw)))
+	defer clear(key)
 	if err != nil || len(key) != ed25519.PrivateKeySize {
 		return errors.New("invalid Ed25519 signing key")
 	}

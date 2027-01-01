@@ -24,7 +24,7 @@ for manifest in sorted(Path("plugins/wivre").glob("*/manifest.json")):
     if name not in expected:
         raise ValueError(f"New or repeated version {name}. Keep the original release immutable.")
     binary = destination / name
-    subprocess.run([cli, "pack", manifest.parent, binary], check=True)
+    subprocess.run([cli, "pack-legacy", manifest.parent, binary], check=True)
     digest = sha256(binary.read_bytes()).hexdigest()
     if digest != expected.pop(name):
         raise ValueError(f"Recovered bytes differ for {name}. Do not sign or redistribute these files.")

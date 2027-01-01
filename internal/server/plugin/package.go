@@ -17,31 +17,32 @@ import (
 
 	"github.com/tinelese/wivre/internal/build"
 	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 const (
-	// MaxPackageBytes is the maximum size of an uploaded ZIP archive.
-	MaxPackageBytes      = 5 << 20
-	MaxUncompressedBytes = 20 << 20
-	MaxPackageFiles      = 200
-	MaxPackageFileBytes  = 5 << 20
+	// MaxPackageBytes is the maximum size of an installable package.
+	MaxPackageBytes      = wivplug.MaxPackageBytes
+	MaxUncompressedBytes = wivplug.MaxUncompressedBytes
+	MaxPackageFiles      = wivplug.MaxPackageFiles
+	MaxPackageFileBytes  = wivplug.MaxPackageFileBytes
 	// MaxPluginJSBytes is the maximum size of the root plugin.js entry.
 	// Other files, including ui/plugin.js, keep MaxPackageFileBytes.
-	MaxPluginJSBytes = 1 << 20
+	MaxPluginJSBytes = wivplug.MaxPluginJSBytes
 )
 
 var windowsDrivePattern = regexp.MustCompile(`^[A-Za-z]:`)
 
-// Package is a validated .axplugin archive. ParsePackage does not write the database.
+// Package is a validated .wivplug or legacy .axplugin archive.
 type Package struct {
 	Manifest objects.PluginManifest
 	SHA256   string
 	Files    []string
 }
 
-// ParsePackage reads a ZIP, validates manifest.json, and returns the sha256 of
-// the original bytes. When root plugin.js is present it compiles, links, and
-// runs that module, then checks named exports. It does not write the database.
+// ParsePackage detects the container by content, validates manifest.json, and
+// returns the SHA-256 of the original bytes. If present, the root plugin.js
+// module is compiled, linked and run to check its named exports.
 func ParsePackage(data []byte) (*Package, error) {
 	contents, err := readPackage(data)
 	if err != nil {
@@ -127,10 +128,10 @@ func inspectZipEntry(file *zip.File) (string, bool, error) {
 	return cleaned, isDir, nil
 }
 
-func readZipEntry(file *zip.File, keep bool) ([]byte, int, error) {
+func readPackageEntry(file packageEntry, name string, keep bool) ([]byte, int, error) {
 	reader, err := file.Open()
 	if err != nil {
-		return nil, 0, fmt.Errorf("read file %q: %w", file.Name, err)
+		return nil, 0, fmt.Errorf("read file %q: %w", name, err)
 	}
 	defer reader.Close()
 
@@ -138,20 +139,20 @@ func readZipEntry(file *zip.File, keep bool) ([]byte, int, error) {
 	if !keep {
 		n, err := io.Copy(io.Discard, limited)
 		if err != nil {
-			return nil, 0, fmt.Errorf("read file %q: %w", file.Name, err)
+			return nil, 0, fmt.Errorf("read file %q: %w", name, err)
 		}
 		return nil, int(n), nil
 	}
 	var buf bytes.Buffer
 	n, err := io.Copy(&buf, limited)
 	if err != nil {
-		return nil, 0, fmt.Errorf("read file %q: %w", file.Name, err)
+		return nil, 0, fmt.Errorf("read file %q: %w", name, err)
 	}
-	return append([]byte(nil), buf.Bytes()...), int(n), nil
+	return buf.Bytes(), int(n), nil
 }
 
 // ExtractPackageUI streams ui/ files from a package into dest.
-// Each file is copied with io.Copy, fsynced, and closed. File bytes are not retained.
+// Files are expanded individually and closed before opening the next one.
 // Root plugin.js is checked as the backend entry and is not written.
 // ui/plugin.js is a UI asset and is written. The same path and size checks as ParsePackage apply.
 func ExtractPackageUI(data []byte, dest string) ([]string, error) {
@@ -162,13 +163,13 @@ func ExtractPackageUI(data []byte, dest string) ([]string, error) {
 	if _, err := compileContents(contents); err != nil {
 		return nil, err
 	}
-	return writePreparedUI(data, dest, contents.uiFiles, contents.dirs)
+	return contents.writeUI(dest)
 }
 
-// packageContents is one validated ZIP before allow-list and manifest checks.
+// packageContents is one validated container before allow-list and manifest checks.
 // sources keeps non-UI file bytes. UI bytes are read only when plugin.js imports them.
 type packageContents struct {
-	data    []byte
+	assets  map[string]packageEntry
 	sources map[string][]byte
 	files   []string
 	uiFiles []string
@@ -183,8 +184,12 @@ func (c *packageContents) hasPluginJS() bool {
 	return ok
 }
 
-// lookupSource returns the bytes of a package file. UI files are read from the
-// ZIP only when plugin.js imports them, and are cached for this compile.
+// packageEntry is implemented by *zip.File and wivplug.File.
+type packageEntry interface {
+	Open() (io.ReadCloser, error)
+}
+
+// UI files are expanded and cached only if plugin.js imports them.
 func (c *packageContents) lookupSource(name string) ([]byte, bool, error) {
 	if c == nil {
 		return nil, false, nil
@@ -192,10 +197,11 @@ func (c *packageContents) lookupSource(name string) ([]byte, bool, error) {
 	if content, ok := c.sources[name]; ok {
 		return content, true, nil
 	}
-	if c.data == nil || !slices.Contains(c.uiFiles, name) {
+	file, ok := c.assets[name]
+	if !ok {
 		return nil, false, nil
 	}
-	content, err := readNamedZipEntry(c.data, name)
+	content, _, err := readPackageEntry(file, name, true)
 	if err != nil {
 		return nil, false, err
 	}
@@ -203,36 +209,42 @@ func (c *packageContents) lookupSource(name string) ([]byte, bool, error) {
 	return content, true, nil
 }
 
-func readNamedZipEntry(data []byte, name string) ([]byte, error) {
-	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+func readWivrePackage(data []byte) (*packageContents, error) {
+	files, err := wivplug.Open(data)
 	if err != nil {
-		return nil, fmt.Errorf("plugin package is not a valid zip: %w", err)
+		return nil, err
 	}
-	for _, file := range reader.File {
-		cleaned, isDir, err := inspectZipEntry(file)
-		if err != nil {
-			return nil, err
-		}
-		if isDir || cleaned != name {
+	contents := &packageContents{sources: map[string][]byte{}, assets: map[string]packageEntry{}}
+	for _, file := range files {
+		contents.files = append(contents.files, file.Name)
+		if strings.HasPrefix(file.Name, "ui/") {
+			contents.uiFiles = append(contents.uiFiles, file.Name)
+			contents.assets[file.Name] = file
 			continue
 		}
-		content, _, err := readZipEntry(file, true)
+		content, err := file.Bytes()
 		if err != nil {
 			return nil, err
 		}
-		return content, nil
+		contents.sources[file.Name] = content
 	}
-	return nil, fmt.Errorf("import %q does not exist in the package", name)
+	return contents, nil
 }
 
 func readPackage(data []byte) (*packageContents, error) {
 	if len(data) == 0 {
 		return nil, errors.New("plugin package is empty")
 	}
+	if wivplug.HasMagic(data) {
+		return readWivrePackage(data)
+	}
 	if len(data) > MaxPackageBytes {
 		return nil, errors.New("plugin package exceeds 5 MiB")
 	}
 
+	if !bytes.HasPrefix(data, []byte("PK")) {
+		return nil, errors.New("expected a Wivre plugin package or legacy ZIP")
+	}
 	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
 		return nil, fmt.Errorf("plugin package is not a valid zip: %w", err)
@@ -242,7 +254,7 @@ func readPackage(data []byte) (*packageContents, error) {
 	}
 
 	seen := make(map[string]struct{}, len(reader.File))
-	contents := &packageContents{data: data, sources: map[string][]byte{}}
+	contents := &packageContents{sources: map[string][]byte{}, assets: map[string]packageEntry{}}
 	var uncompressed uint64
 	for _, file := range reader.File {
 		cleaned, isDir, err := inspectZipEntry(file)
@@ -268,7 +280,7 @@ func readPackage(data []byte) (*packageContents, error) {
 		}
 
 		keep := !strings.HasPrefix(cleaned, "ui/")
-		content, readBytes, err := readZipEntry(file, keep)
+		content, readBytes, err := readPackageEntry(file, cleaned, keep)
 		if err != nil {
 			return nil, err
 		}
@@ -288,6 +300,7 @@ func readPackage(data []byte) (*packageContents, error) {
 		contents.files = append(contents.files, cleaned)
 		if strings.HasPrefix(cleaned, "ui/") {
 			contents.uiFiles = append(contents.uiFiles, cleaned)
+			contents.assets[cleaned] = file
 			continue
 		}
 		contents.sources[cleaned] = content
@@ -334,50 +347,36 @@ func dirAllowed(dir string, allowed map[string]struct{}) bool {
 	return false
 }
 
-func writePreparedUI(data []byte, dest string, uiFiles, dirs []string) ([]string, error) {
+func (c *packageContents) writeUI(dest string) ([]string, error) {
 	if err := os.MkdirAll(dest, 0o700); err != nil {
 		return nil, fmt.Errorf("create plugin directory: %w", err)
 	}
-	if err := os.Chmod(dest, 0o700); err != nil {
-		return nil, fmt.Errorf("create plugin directory: %w", err)
-	}
-	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	root, err := os.OpenRoot(dest)
 	if err != nil {
-		return nil, fmt.Errorf("plugin package is not a valid zip: %w", err)
+		return nil, fmt.Errorf("open plugin directory: %w", err)
 	}
-	byName := make(map[string]*zip.File, len(reader.File))
-	for _, file := range reader.File {
-		cleaned, isDir, err := inspectZipEntry(file)
-		if err != nil {
-			return nil, err
-		}
-		if isDir {
-			continue
-		}
-		byName[cleaned] = file
+	defer root.Close()
+	if err := root.Chmod(".", 0o700); err != nil {
+		return nil, fmt.Errorf("set plugin directory permissions: %w", err)
 	}
-	for _, dir := range dirs {
+	for _, dir := range c.dirs {
 		if dir != "ui" && !strings.HasPrefix(dir, "ui/") {
 			continue
 		}
-		target, err := safeJoin(dest, dir)
-		if err != nil {
+		if err := root.MkdirAll(dir, 0o700); err != nil {
 			return nil, err
 		}
-		if err := os.MkdirAll(target, 0o700); err != nil {
-			return nil, err
-		}
-		if err := os.Chmod(target, 0o700); err != nil {
+		if err := root.Chmod(dir, 0o700); err != nil {
 			return nil, err
 		}
 	}
-	written := make([]string, 0, len(uiFiles))
-	for _, name := range uiFiles {
-		file := byName[name]
+	written := make([]string, 0, len(c.uiFiles))
+	for _, name := range c.uiFiles {
+		file := c.assets[name]
 		if file == nil {
 			return nil, fmt.Errorf("file %q is not in the plugin package", name)
 		}
-		if _, err := writeZipFile(dest, file, name); err != nil {
+		if err := writeUIFile(root, file, name); err != nil {
 			return nil, err
 		}
 		written = append(written, name)
@@ -386,47 +385,32 @@ func writePreparedUI(data []byte, dest string, uiFiles, dirs []string) ([]string
 	return written, nil
 }
 
-func writeZipFile(dest string, file *zip.File, cleaned string) (int, error) {
-	target, err := safeJoin(dest, cleaned)
-	if err != nil {
-		return 0, err
+func writeUIFile(root *os.Root, file packageEntry, name string) error {
+	parent := path.Dir(name)
+	if err := root.MkdirAll(parent, 0o700); err != nil {
+		return fmt.Errorf("create directory for %q: %w", name, err)
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o700); err != nil {
-		return 0, fmt.Errorf("create directory for %q: %w", cleaned, err)
+	if err := root.Chmod(parent, 0o700); err != nil {
+		return fmt.Errorf("set directory permissions for %q: %w", name, err)
 	}
-	if err := os.Chmod(filepath.Dir(target), 0o700); err != nil {
-		return 0, fmt.Errorf("create directory for %q: %w", cleaned, err)
-	}
-
 	reader, err := file.Open()
 	if err != nil {
-		return 0, fmt.Errorf("read file %q: %w", file.Name, err)
+		return fmt.Errorf("read file %q: %w", name, err)
 	}
 	defer reader.Close()
-
-	out, err := os.OpenFile(target, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
+	out, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_EXCL, 0o600)
 	if err != nil {
-		return 0, fmt.Errorf("write file %q: %w", cleaned, err)
+		return fmt.Errorf("write file %q: %w", name, err)
 	}
-	closed := false
-	defer func() {
-		if !closed {
-			_ = out.Close()
-		}
-	}()
-
 	n, err := io.Copy(out, io.LimitReader(reader, MaxPackageFileBytes+1))
-	if err != nil {
-		return int(n), fmt.Errorf("write file %q: %w", cleaned, err)
+	if n > MaxPackageFileBytes {
+		err = errors.New("file exceeds 5 MiB")
 	}
-	if err := out.Close(); err != nil {
-		return int(n), fmt.Errorf("write file %q: %w", cleaned, err)
+	if err = errors.Join(err, out.Close()); err != nil {
+		_ = root.Remove(name)
+		return fmt.Errorf("write file %q: %w", name, err)
 	}
-	closed = true
-	if err := os.Chmod(target, 0o600); err != nil {
-		return int(n), fmt.Errorf("write file %q: %w", cleaned, err)
-	}
-	return int(n), nil
+	return nil
 }
 
 func safeJoin(root, name string) (string, error) {

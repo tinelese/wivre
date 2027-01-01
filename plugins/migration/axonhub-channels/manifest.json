@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "wivre.axonhub-channels",
+  "name": "Export channels to Wivre",
+  "version": "1.0.0",
+  "description": "Review and download channel settings as a local .wivchannels file. Requires read_channels only. No credentials or outbound access.",
+  "axonhubVersion": "^1.0.0",
+  "pluginApiVersion": 1,
+  "permissions": ["read_channels"],
+  "ui": {
+    "pages": [
+      {
+        "key": "export",
+        "entry": "ui/index.html",
+        "title": { "en": "Export to Wivre", "zh-CN": "导出到 Wivre" }
+      }
+    ]
+  }
+}
