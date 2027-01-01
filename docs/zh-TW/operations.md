@@ -10,11 +10,13 @@
 
 | Wivre Desktop | SQLite |
 |---|---|
-| Windows | `%APPDATA%\Wivre` |
+| Windows | `Wivre.exe` → `data` |
 | macOS | `~/Library/Application Support/Wivre` |
 | Linux | `~/.config/wivre-desktop` |
 
 **桌面版**除了關閉視窗，還要從系統匣結束程式。請複製完整的個人資料目錄，包含 `config.yml`、`owner.secret` 和實際使用的資料庫。檢查 DSN 是否指向自訂路徑或外部伺服器。請比照密碼保護副本。換機時先調整副本中的絕對路徑再啟動。
+
+**Windows** · 預設資料夾為空時，首次啟動會複製可辨識的 `%APPDATA%\Wivre` 資料和預設的 `%LOCALAPPDATA%\Wivre\WebView2` 快取，保留原件，不合併工作區。若要隔離還原，將 `WIVRE_DESKTOP_DATA_DIR` 設為本機磁碟上的私人可寫入絕對路徑，即可略過舊資料匯入。另請檢查 `WEBVIEW2_USER_DATA_FOLDER` 設定。
 
 **Android** · 請保留舊版應用程式與資料。各 Beta 偵錯版使用獨立的設定檔。先將備份儲存到應用程式以外的位置，確認能還原後再考慮清除資料或解除安裝。若檔案選擇器未開啟，請保留原始資料並使用已驗證的外部備份。遠端模式請在伺服器上備份。
 

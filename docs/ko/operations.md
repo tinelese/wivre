@@ -10,11 +10,13 @@
 
 | Wivre Desktop | SQLite |
 |---|---|
-| Windows | `%APPDATA%\Wivre` |
+| Windows | `Wivre.exe` → `data` |
 | macOS | `~/Library/Application Support/Wivre` |
 | Linux | `~/.config/wivre-desktop` |
 
 **데스크톱**은 창과 트레이 앱을 모두 종료하세요. `config.yml`, `owner.secret`과 실제 데이터베이스를 포함한 프로필 전체를 복사합니다. DSN에서 별도 경로나 외부 서버를 사용하는지 확인하세요. 사본은 암호처럼 보호하고 다른 기기에서 시작하기 전에 사본의 절대 경로를 수정하세요.
+
+**Windows** · 기본 폴더가 비어 있으면 처음 시작할 때 인식된 `%APPDATA%\Wivre` 프로필과 기본 `%LOCALAPPDATA%\Wivre\WebView2` 캐시를 복사합니다. 원본은 유지되며 기존 프로필과 합치지 않습니다. 별도 복원 시 `WIVRE_DESKTOP_DATA_DIR`에 본인만 읽고 쓸 수 있는 로컬 디스크의 절대 경로를 지정하면 이전 자료를 가져오지 않습니다. `WEBVIEW2_USER_DATA_FOLDER` 설정도 확인하세요.
 
 **Android** · 기존 앱과 데이터를 유지하세요. 각 베타 디버그 빌드는 별도 프로필을 사용합니다. 앱 외부에 파일을 저장하고 복원할 수 있는지 확인한 뒤에만 데이터 삭제나 제거를 진행하세요. 파일 선택기가 열리지 않으면 원본을 보관하고 검증된 외부 백업을 사용하세요. 원격 모드에서는 서버를 백업하세요.
 

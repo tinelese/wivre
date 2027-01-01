@@ -10,11 +10,13 @@
 
 | Wivre Desktop | SQLite |
 |---|---|
-| Windows | `%APPDATA%\Wivre` |
+| Windows | `Wivre.exe` → `data` |
 | macOS | `~/Library/Application Support/Wivre` |
 | Linux | `~/.config/wivre-desktop` |
 
 For **Desktop**, exit the tray app as well as the window. Copy the entire profile, including `config.yml`, `owner.secret` and the actual database. Check the DSN for a custom path or a separate server. Protect this copy like a password. On another machine, adjust absolute paths in the copy before starting.
+
+**Windows** · At first launch with an empty default folder, Wivre copies a recognized `%APPDATA%\Wivre` profile and the default `%LOCALAPPDATA%\Wivre\WebView2` cache. It leaves the originals intact and never merges profiles. For an isolated restore, set `WIVRE_DESKTOP_DATA_DIR` to a private, writable absolute path on a local disk. This skips the import. Check any `WEBVIEW2_USER_DATA_FOLDER` override separately.
 
 **Android** · Keep the old app and its data. Each beta debug build has a separate profile. Save the export outside the app and rehearse a restore before clearing data or uninstalling. If no picker opens, keep the originals and use a verified external backup. In remote mode, back up the server.
 

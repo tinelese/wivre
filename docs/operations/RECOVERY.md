@@ -13,7 +13,7 @@
 
 | Runtime | Check these locations |
 |---|---|
-| Windows Desktop | `%APPDATA%\Wivre`, shared by setup and portable editions |
+| Windows Desktop | `data` beside `Wivre.exe` or the local path set by `WIVRE_DESKTOP_DATA_DIR`. Check any `WEBVIEW2_USER_DATA_FOLDER` override as well. |
 | macOS Desktop | `~/Library/Application Support/Wivre` |
 | Linux Desktop | `~/.config/wivre-desktop` |
 | CLI | Service working directory, `--config`, environment overrides and actual database DSN |
@@ -24,7 +24,7 @@ The owner’s **Backup & restore** export is useful for moving selected categori
 
 ## Restore without writing to the original
 
-1. Use a new OS user, directory, port or database. Keep the copy isolated from production clients, scheduled jobs and outbound integrations.
+1. Use a new OS user, directory, port or database. Keep the copy isolated from production clients, scheduled jobs and outbound integrations. On Windows, set `WIVRE_DESKTOP_DATA_DIR` to a private, writable, absolute local path before opening a test copy to skip automatic profile import.
 2. **Inspect `db.dsn` and `log.file.path` in the copy before startup.** Desktop configurations can contain absolute paths to the old profile. With default SQLite settings you can place a consistent `wivre.db` and matching `owner.secret` in an empty target profile and let Desktop regenerate defaults. Reapply custom settings separately. For an external database point to an isolated database copy.
 3. Start the original version on the copy. Confirm identity, owner access, projects, key permissions, channels, installed extensions, usage totals and one stored response. Test a write to a disposable project and check that it appears only in the copy.
 4. Test the new version on another copy. Earlier Wivre histories can be upgraded on first open. Direct opening of another gateway’s database is unsupported. If Wivre refuses the file, retain it and start with an empty Wivre profile.
@@ -52,9 +52,13 @@ Review `wivre help agent-recovery` before applying any changes. This operation c
 
 A public [tagged source snapshot](https://github.com/tinelese/wivre/releases) includes the signed offline [catalog](../../internal/server/plugin/catalog/registry.json). No private repository or signing key is needed to rebuild. Follow [BUILDING.md](../development/BUILDING.md) and [MODIFICATIONS.md](../legal/MODIFICATIONS.md). Source archives contain no instance data. The names in [PREVIEW.json](../releases/PREVIEW.json) identify historical artifacts only.
 
-## Beta 31 source preview
+## Upgrading to Beta 31
 
-Keep the complete Beta 30 program and its data together until verification is complete. A sealed channel transfer is a selective import, not a full database backup.
+Retain the Beta 30 program and its matching data. A sealed channel transfer only moves selected channels. Keep a separate full backup.
+
+On Windows, quit the old app from the tray. With an empty default `data` directory, first launch copies a recognized `%APPDATA%\Wivre` profile and the default `%LOCALAPPDATA%\Wivre\WebView2` cache, leaving the sources intact. Setup and portable copies in separate folders then use independent workspaces. Moving an existing installation requires both `Wivre.exe` and `data`. Uninstalling leaves the data folder in place. Back up any external database separately.
+
+To move from Beta 30, install Beta 31 manually after making the backup. For later Windows updates, use **Update Wivre** in your local workspace or check for updates in the tray settings. Review the version and select **Install and restart**. If the replacement fails to start, the updater attempts to restore the old executable. That step does not reverse database changes.
 
 1. Stop new traffic and finish live responses, remote compaction and agent runs. Resume new sessions on the new gateway. Session-bound encrypted references and recovery envelopes from earlier versions use a different context.
 2. Use a separate Wivre profile. Supply overrides as `WIVRE_*` and refresh GraphQL IDs from a new query. Update dashboards and integrations that read metric names or send gateway-specific headers. Do not run a mixed-version cluster against one database.

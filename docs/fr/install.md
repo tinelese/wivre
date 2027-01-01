@@ -12,6 +12,8 @@ Téléchargez le fichier adapté à votre système sur [GitHub Releases](https:/
 
 **Browse** ouvre le sélecteur de dossiers de Windows. Si vous choisissez un dossier parent, le programme ajoute `Wivre` à la fin du chemin. Si le dossier porte déjà ce nom, il est utilisé tel quel. L’annulation conserve le chemin initial.
 
+Les deux éditions enregistrent la base locale, les journaux et le cache du navigateur dans `data` à côté de `Wivre.exe`. Choisissez un dossier privé accessible en écriture. Avant la mise à niveau, quittez l’ancienne version depuis la zone de notification et [sauvegardez le profil](operations.md). Déplacez ensuite le dossier entier si nécessaire.
+
 **macOS** · Décompressez l’archive dont le nom se termine par `macos-universal.zip` et déplacez `Wivre.app` dans Applications. Le même paquet convient aux Mac Intel et aux Mac avec puce Apple.
 
 **Linux x64** · Installez le paquet de bureau `.deb` ou `.rpm` avec le gestionnaire de paquets du système, ou décompressez l’archive `wivre-desktop`. Lancez l’application depuis le menu ou avec la commande `wivre-desktop`.
@@ -50,7 +52,9 @@ Si Windows bloque l’accès, le bouton du réseau privé demande une autorisati
 
 ## Rechercher les mises à jour
 
-Ouvrez **Settings → Version & updates** pour vérifier la passerelle connectée. Activez **Inclure les versions bêta** pour inclure les préversions. La vérification automatique s’effectue à l’ouverture de Wivre, au plus une fois par jour. Même en connexion distante, le panneau de bureau vérifie la version de l’application locale. Consultez les notes et sauvegardez vos données avant l’installation.
+Dans les paramètres de version et de mise à jour, vérifiez la passerelle connectée. Activez les versions bêta pour les inclure. La vérification automatique a lieu à l’ouverture de l’espace de travail, au maximum une fois par jour.
+
+**Windows** · Si vous utilisez la Beta 30, installez la Beta 31 manuellement une fois. Ensuite, choisissez **Mettre à jour Wivre** dans l’espace local ou recherchez les mises à jour depuis la zone de notification. Wivre télécharge et vérifie la nouvelle version. Sauvegardez vos données puis choisissez **Installer et redémarrer** pour remplacer `Wivre.exe` au même emplacement. Vous pouvez annuler avant l’installation. Pour les passerelles distantes, les navigateurs et les autres plateformes, utilisez la page des versions.
 
 ---
 

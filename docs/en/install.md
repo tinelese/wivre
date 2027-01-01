@@ -12,6 +12,8 @@ Download the file for your system from [GitHub Releases](https://github.com/tine
 
 **Browse** opens the Windows folder picker. Select a parent directory and Wivre adds a single `Wivre` subfolder. Selecting an existing folder of that name keeps the path. Cancel leaves the field unchanged.
 
+Both editions use `data` beside `Wivre.exe` for the local database, logs and browser cache. Choose a private, writable folder. Exit the previous version from the tray and [back up the profile](operations.md) before upgrading. Move the whole folder if you relocate Wivre.
+
 **macOS** · Unzip `macos-universal.zip` and move `Wivre.app` to Applications. The same package runs on Intel and Apple silicon.
 
 **Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
@@ -50,7 +52,9 @@ If Windows blocks access, the private network button requests administrator appr
 
 ## Check for updates
 
-Open **Settings → Version & updates** to check the connected gateway. Enable **Include beta releases** for previews. An optional check runs on opening Wivre at most once a day. The desktop panel checks the local app even while you manage a remote gateway. Open the release notes and install the matching package after a backup.
+Use **Settings → Version & updates** for the connected gateway. Turn on **Include beta releases** for betas. With automatic checks enabled, opening the workspace checks at most once a day.
+
+**Windows** · Install Beta 31 manually once when coming from Beta 30. For subsequent updates, choose **Update Wivre** in the local workspace or check in the tray settings. Wivre downloads and verifies the new version. Back up your data, then choose **Install and restart** to replace `Wivre.exe` in place. You can cancel before installation. Remote gateways, web browsers and other platforms still use the release page.
 
 ---
 

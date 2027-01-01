@@ -10,11 +10,13 @@
 
 | Wivre Desktop | SQLite |
 |---|---|
-| Windows | `%APPDATA%\Wivre` |
+| Windows | `Wivre.exe` → `data` |
 | macOS | `~/Library/Application Support/Wivre` |
 | Linux | `~/.config/wivre-desktop` |
 
 En **escritorio**, sal también de la aplicación desde la bandeja. Copia el perfil completo, incluidos `config.yml`, `owner.secret` y la base real. Comprueba en el DSN si se usa otra ruta o un servidor aparte. Protege la copia como una contraseña. En otro equipo, ajusta las rutas absolutas de la copia antes de iniciar.
+
+**Windows** · En el primer inicio, si el destino predeterminado está vacío, Wivre copia el perfil reconocido de `%APPDATA%\Wivre` y la caché predeterminada de `%LOCALAPPDATA%\Wivre\WebView2`. Conserva los originales sin fusionar perfiles. Para restaurar por separado sin importar datos, asigna a `WIVRE_DESKTOP_DATA_DIR` una ruta local absoluta, privada y con permiso de escritura. Comprueba también si definiste `WEBVIEW2_USER_DATA_FOLDER`.
 
 **Android** · Conserva la aplicación anterior y sus datos. Cada beta de depuración tiene un perfil propio. Guarda la copia fuera de la aplicación y prueba la restauración antes de borrar datos o desinstalar. Si no aparece el selector, conserva los originales y usa una copia externa verificada. En modo remoto, haz la copia en el servidor.
 

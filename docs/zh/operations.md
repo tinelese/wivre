@@ -10,11 +10,13 @@
 
 | Wivre Desktop | SQLite |
 |---|---|
-| Windows | `%APPDATA%\Wivre` |
+| Windows | `Wivre.exe` → `data` |
 | macOS | `~/Library/Application Support/Wivre` |
 | Linux | `~/.config/wivre-desktop` |
 
 **桌面端**先退出托盘程序，关闭窗口还不够。复制整个资料目录，包括 `config.yml`、`owner.secret` 和实际使用的数据库。查看 DSN，确认是否使用自定义路径或独立数据库服务。像保护密码一样保护副本。换机时先在副本中调整绝对路径，再启动。
+
+**Windows** · 默认数据目录为空时，首次启动会复制可识别的 `%APPDATA%\Wivre` 资料和默认的 `%LOCALAPPDATA%\Wivre\WebView2` 缓存，保留原件，不合并工作区。隔离恢复时，将 `WIVRE_DESKTOP_DATA_DIR` 设为本地磁盘上的私有、可写绝对路径，可跳过旧目录导入。单独检查是否设置了 `WEBVIEW2_USER_DATA_FOLDER`。
 
 **Android** · 请保留旧应用和数据。每个 Beta 调试版使用独立资料目录。先将备份保存到应用外，验证能恢复后再考虑清除数据或卸载。若没有出现文件选择器，请保留原件，使用已验证的外部备份。远程模式请在服务器上备份。
 

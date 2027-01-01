@@ -12,6 +12,8 @@ Descarga el archivo para tu sistema desde [GitHub Releases](https://github.com/t
 
 **Browse** abre el selector de carpetas de Windows. Si eliges la carpeta principal, el instalador añade `Wivre` al final de la ruta. Si ya has elegido una carpeta con ese nombre, la usa tal cual. Al cancelar se conserva la ruta anterior.
 
+Ambas ediciones guardan la base de datos local, los registros y la caché del navegador en `data` junto a `Wivre.exe`. Elige una carpeta privada con permiso de escritura. Antes de actualizar, cierra la versión anterior desde la bandeja y haz una [copia de seguridad](operations.md). Para cambiar de ubicación, mueve la carpeta completa.
+
 **macOS** · Descomprime el archivo terminado en `macos-universal.zip` y mueve `Wivre.app` a Aplicaciones. El mismo paquete sirve para Intel y los chips de Apple.
 
 **Linux x64** · Instala el paquete de escritorio `.deb` o `.rpm` con el gestor de paquetes del sistema, o extrae el archivo comprimido de `wivre-desktop`. Inicia Wivre desde el menú de aplicaciones o con `wivre-desktop`.
@@ -50,7 +52,9 @@ Si Windows bloquea el acceso, el botón de red privada solicita autorización de
 
 ## Buscar actualizaciones
 
-Abre **Settings → Version & updates** para comprobar el servidor conectado. Activa **Incluir versiones beta** para ver versiones preliminares. La comprobación automática se ejecuta al abrir Wivre, como máximo una vez al día. El panel de escritorio comprueba la aplicación local incluso durante una conexión remota. Lee las notas y haz una copia antes de actualizar.
+En los ajustes de versión y actualizaciones, comprueba la pasarela conectada. Activa la opción de incluir versiones beta para recibirlas. La comprobación automática se ejecuta al abrir el espacio de trabajo, como máximo una vez al día.
+
+**Windows** · Si usas Beta 30, instala Beta 31 manualmente una vez. Después, elige **Actualizar Wivre** en el espacio local o busca actualizaciones desde la bandeja. Wivre descarga y verifica la nueva versión. Haz una copia de seguridad y elige **Instalar y reiniciar** para reemplazar `Wivre.exe` en la misma ruta. Puedes cancelar antes de instalar. Para pasarelas remotas, navegadores y otras plataformas, usa la página de versiones.
 
 ---
 
