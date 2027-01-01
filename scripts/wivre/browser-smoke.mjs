@@ -892,7 +892,7 @@ try {
       const { createChannel: archivedSetup } = await gql(
         'mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}',
         { input: { name: archivedTitle, type: 'openai', baseURL: localProvider,
-          credentials: { apiKeys: [mockKey] }, supportedModels: ['first-archived'] } },
+          credentials: { apiKeys: [mockKey] }, supportedModels: ['first-archived'], defaultTestModel: 'first-archived' } },
       );
       try {
         const { updateChannelStatus } = await gql(
