@@ -16,6 +16,7 @@ import tomllib
 import zipfile
 from urllib.parse import unquote, urlsplit
 
+from deployment_version import IMAGE_VERSION
 from wivre_version import BETA, VERSION
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -121,9 +122,9 @@ def verify_readmes(primary):
         assert picker and LINK.findall(picker[1]) == list(READMES.values()), f"{name} language switch"
         code = "zh-CN" if lang == "zh" else lang
         assert f'href="{name}" lang="{code}" aria-current="true"' in picker[1], name
-        # Use real console labels, including in guides whose language the UI does not offer.
+        # The Traditional Chinese guide quotes the Simplified Chinese controls.
         chinese = lang in ("zh", "zh-TW")
-        locale = Path("frontend/src/locales") / ("zh-CN" if chinese else "en")
+        locale = Path("frontend/src/locales") / ("zh-CN" if chinese else lang)
         controls = json.loads((locale / "wivre.json").read_text(encoding="utf-8"))
         labels = [controls["wivre." + key] for key in ("upstream", "connect", "requests", "gatewayUsage")]
         labels.append(json.loads((locale / "apikeys.json").read_text(encoding="utf-8"))["apikeys.title"])
@@ -151,7 +152,7 @@ def verify_readmes(primary):
         assert len(notices) == 3, f"{name} missing installation, upgrade or billing warning"
         signature, debug, backup, billing = terms[lang]
         assert "render.com/deploy" not in body and 'class="deploy"' not in body, name
-        assert "-p 127.0.0.1:8090:8090" in body and f"ghcr.io/tinelese/wivre:{VERSION}" in body, name
+        assert "-p 127.0.0.1:8090:8090" in body and f"ghcr.io/tinelese/wivre:{IMAGE_VERSION}" in body, name
         assert all(s in notices[0].casefold() for s in (signature, debug, "macos", "android", "sha256sums")), name
         assert backup in notices[1].casefold() and "AxonHub" in notices[1], name
         assert billing in notices[2].casefold(), name
@@ -222,7 +223,7 @@ def verify_manual():
                 errors.append(f"{file} heading hierarchy differs")
             if name == "install" and f"wivre-desktop-setup-{VERSION}-amd64.exe" not in body:
                 errors.append(f"{file} outdated Windows installer")
-            if name == "deploy" and f"ghcr.io/tinelese/wivre:{VERSION}" not in body:
+            if name == "deploy" and f"ghcr.io/tinelese/wivre:{IMAGE_VERSION}" not in body:
                 errors.append(f"{file} outdated GHCR image")
 
     if errors:
@@ -241,7 +242,7 @@ def verify_manual():
         assert len(fingerprints) == 2, f"{image} repeats the same image in both themes"
     for file in ["deploy/compose.yaml", "docker-compose.yml"]:
         text = Path(file).read_text()
-        assert f"ghcr.io/tinelese/wivre:{VERSION}" in text and "WIVRE_PLUGIN_MARKETS" in text
+        assert f"ghcr.io/tinelese/wivre:{IMAGE_VERSION}" in text and "WIVRE_PLUGIN_MARKETS" in text
     assert set(p.relative_to("docs/en") for p in Path("docs/en").rglob("*.md")) == set(
         p.relative_to("docs/zh") for p in Path("docs/zh").rglob("*.md"))
     print(f"Verified {len(LOCALES)*len(CHAPTERS)} guide pages and {len(pages)} manual files. Examples {dict(totals)}")

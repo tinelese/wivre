@@ -38,7 +38,9 @@
 
 Connect your tools to OpenAI, Anthropic and Gemini APIs through one gateway. Configure each provider once, issue a separate project key to each tool and trace a failed request through every channel Wivre tried. [Explore this example](docs/en/gateway.md).
 
-The console supports English and Simplified Chinese. These screenshots use English controls and sample data.
+The console supports English, Simplified Chinese, Korean, Japanese, Spanish, Russian and French. The screenshots use sample data.
+
+Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
 
 ## Choose where to run Wivre
 
@@ -49,17 +51,17 @@ The console supports English and Simplified Chinese. These screenshots use Engli
 | **Terminal** | [CLI for Linux, macOS and Windows](docs/en/cli.md) · Start a service or query a gateway from a script. |
 | **Server** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 28** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
+**Beta 29** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
 
-To read offline, extract the entire `wivre-manual-1.0.0-beta28.zip` archive from the release and open `index.html`.
+For offline reading, extract the entire candidate archive `wivre-manual-1.0.0-beta29.zip` and open `index.html`.
 
-> **Before installing.** This guide targets `v1.0.0-beta28`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
+> **Before installing.** This guide targets `v1.0.0-beta29`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
 
 > **Before upgrading.** [Back up the application and its data](docs/en/operations.md). Opening an older Wivre database can upgrade it. Use an empty profile for a fresh installation. Wivre rejects AxonHub databases.
 
 ## Start a local gateway
 
-Choose one option below. Both use port 8090. After startup, open <http://127.0.0.1:8090/> and create the owner account before exposing the gateway to other users. Desktop and Android use `127.0.0.1:18090` on their own devices by default.
+Choose one of the three methods below. All use port 8090. After startup, open <http://127.0.0.1:8090/> and create the owner account before exposing the gateway to other users. Desktop and Android use `127.0.0.1:18090` on their own devices by default.
 
 ### Docker Compose
 

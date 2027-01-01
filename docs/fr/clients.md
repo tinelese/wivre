@@ -4,7 +4,7 @@
 
 # Connecter un client
 
-Sur la page d’accueil, ouvrez **Connect a client** et copiez l’adresse de la passerelle. Créez une clé de projet Wivre par outil. La clé du fournisseur reste dans le canal. Les exemples utilisent le serveur local de la CLI et une clé de projet fournie par `WIVRE_API_KEY`.
+Sur la page d’accueil, ouvrez **Connecter un client** et copiez l’adresse de la passerelle. Créez une clé de projet Wivre par outil. La clé du fournisseur reste dans le canal. Les exemples utilisent le serveur local de la CLI et une clé de projet fournie par `WIVRE_API_KEY`.
 
 | | URL |
 |---|---|

@@ -27,6 +27,8 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 
 ## 2 · Configurer la passerelle
 
+Le propriétaire peut ajouter un index HTTPS de confiance dans **Extensions → Catalogue d’extensions → Gérer les sources**. Saisissez un ID unique en minuscules, un nom, l’URL de l’index et la clé publique Ed25519 en Base64 sans remplissage. **Vérifier et enregistrer** contrôle la signature et la date d’expiration, puis applique les modifications immédiatement. Vous pouvez conserver ou remplacer le catalogue hors ligne, ou désactiver toutes les sources. Les extensions installées restent disponibles. Si le serveur définit `WIVRE_PLUGIN_MARKETS`, cette liste prévaut et l’écran est en lecture seule.
+
 Définissez la variable d’environnement `WIVRE_PLUGIN_MARKETS` de la passerelle avec ce tableau JSON. Adaptez l’URL, collez la clé publique vérifiée en Base64 sans remplissage et redémarrez la passerelle. Ce tableau remplace le catalogue hors ligne fourni et accepte jusqu’à 16 sources. Un tableau vide `[]` désactive la place de marché.
 
 ```json

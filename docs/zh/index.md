@@ -1,8 +1,10 @@
-**[Wivre](../../README.zh-CN.md)**  /  [v1.0.0-beta28](https://github.com/tinelese/wivre/releases)
+**[Wivre](../../README.zh-CN.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
 
 [English](../en/index.md) · **简体中文** · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Wivre 使用指南
+
+Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命令仍指向已发布的 Beta 28。下文新增的操作需要 Beta 29。
 
 Wivre 把常用的 AI 工具接到你选择的供应商。配置好上游后，可以给每个客户端单独发放密钥，查看一次请求尝试过哪些渠道、花了多久、记了多少费用。
 
@@ -32,7 +34,7 @@ Wivre 把常用的 AI 工具接到你选择的供应商。配置好上游后，�
 
 [开发扩展](extensions.md) · [钩子、页面与权限](sdk.md) · [查询供应商配额](quota.md) · [扩展签名与分发](publishing.md) · [参与开发](development.md)
 
-界面目前提供简体中文和英文。各语言版本均保留命令、协议和字段原名，可直接对照。
+控制台支持简体中文、英文、韩语、日语、西班牙语、俄语和法语。截图使用演示数据。
 
 ---
 

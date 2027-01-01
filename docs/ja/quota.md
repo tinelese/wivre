@@ -39,11 +39,11 @@
 
 ## アカウントを照合する
 
-1. パッケージ化する前に `manifest.json` の `providers[].quota.auth` を設定します。有効なキーには `bearer`（既定）か `x-api-key` を選びます。`oauth` はチャネルに有効な OAuth アクセストークンがあるときだけ使えます。照会によるログインはできません。
+1. パッケージ化する前に `manifest.json` の `providers[].quota.auth` を設定します。有効なキーには `bearer`（既定）か `x-api-key` を選びます。`oauth` はチャンネルに有効な OAuth アクセストークンがあるときだけ使えます。照会によるログインはできません。
 
-2. 拡張機能を[インストールして有効化](extensions.md)します。ポートとパスまで同じ HTTPS ベース URL のチャネルを有効にします。末尾のスラッシュは省略できます。プリセットとチャネルで `openai`（Chat Completions または Responses）か `anthropic` のプロトコルを一致させます。
+2. 拡張機能を[インストールして有効化](extensions.md)します。ポートとパスまで同じ HTTPS ベース URL のチャンネルを有効にします。末尾のスラッシュは省略できます。プリセットとチャンネルで `openai`（Chat Completions または Responses）か `anthropic` のプロトコルを一致させます。
 
-3. **Settings → Provider quotas → Provider extensions** でチャネル、アカウント番号、送信先を確認します。一覧の表示にはログインと `read_settings`、`read_channels`、`read_plugins` が必要です。**Check balance** にはさらに `write_channels` が必要です。チャネルや拡張機能を変更したら再読み込みします。
+3. **Settings → Provider quotas → Provider extensions** でチャンネル、アカウント番号、送信先を確認します。一覧の表示にはログインと `read_settings`、`read_channels`、`read_plugins` が必要です。**チェックバランス** にはさらに `write_channels` が必要です。チャンネルや拡張機能を変更したら再読み込みします。
 
 クリックごとに `GET` を 1 回送信します。同じ HTTPS ホストとポートのまま、ベースパスを絶対パスで置き換えます。クエリ文字列、フラグメント、リダイレクトは使用できません。上限は 8 秒、64 KiB です。認証情報と応答の原文はゲートウェイ内で処理されます。照会失敗時の残量は不明です。
 

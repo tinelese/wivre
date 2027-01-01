@@ -2,6 +2,15 @@
 
 [Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](RECOVERY.md) · [简体中文](docs/zh/index.md)
 
+## 1.0.0-beta29 · candidate
+
+- Owners can verify and save custom signed catalogs alongside the bundled market or replace it. See [publishing](docs/en/publishing.md).
+- Korean, Japanese, Spanish, Russian and French join English and Simplified Chinese in the console, desktop and Android apps.
+- The channel editor opens an upper-left provider list in place. The model-count shortcut has been removed. Standalone tools now use [explicit provider checks](docs/en/gateway.md).
+- Select a saved key and model to measure request overlap or read a declared concurrency limit. Fetch catalog quotes for selected models and review missing prices before saving.
+- Desktop and Android can share authenticated inference on a private subnet until stopped. Sharing starts off. The Windows portable ZIP contains only the executable.
+- The [Docker guide](docs/en/deploy.md) includes both Compose and direct container commands. The hosted deployment shortcut has been removed.
+
 ## 1.0.0-beta28
 
 - The channel editor searches providers and shows saved keys with their values masked. New keys append by default. Replacement requires confirmation, and saved changes are checked for conflicting edits. Edit weights and remarks directly in the channel list. Drag columns or use the arrow buttons to save a preferred order.

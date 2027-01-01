@@ -4,11 +4,13 @@
 
 # 桌面端与 Android
 
+Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命令仍指向已发布的 Beta 28。下文新增的操作需要 Beta 29。
+
 前往 [GitHub Releases](https://github.com/tinelese/wivre/releases) 按系统下载。无桌面环境的服务器请选[命令行](cli.md)包。桌面启动器和 CLI 都可以独立启动网关。
 
 ## 选哪个包
 
-**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta28-amd64.exe`，只为当前用户安装。免安装请完整解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，保留同目录资源，再启动 `Wivre.exe`。
+**Windows x64** · 运行 `wivre-desktop-setup-1.0.0-beta29-amd64.exe` 为当前用户安装。便携版只需解压文件名以 `windows-amd64-portable.zip` 结尾的压缩包，运行其中唯一的 `Wivre.exe`。图标已内嵌。
 
 点击**浏览**打开 Windows 原生目录选择器。选择父目录后，安装器会补上一个 `Wivre` 子目录。若已选中同名目录，则沿用原路径。取消选择会保留输入框中的内容。
 
@@ -16,7 +18,7 @@
 
 **Linux x64** · 用系统包管理器安装桌面版 `.deb` 或 `.rpm`，也可以解压 `wivre-desktop` 压缩包。通过应用菜单或 `wivre-desktop` 命令启动。
 
-**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `debug.apk`。Beta28 的包名为 `io.github.tinelese.wivre.debug.beta28`，数据独立。启动前先在旧版通知中停止网关。
+**Android 7.0 及以上** · 按设备 ABI 选择。多数新手机使用 `arm64-v8a`，另有 `armeabi-v7a`、`x86_64` 和 `x86`。安装对应的 `debug.apk`。Beta29 的包名为 `io.github.tinelese.wivre.debug.beta29`，数据独立。启动前先在旧版通知中停止网关。
 
 ## 核对下载文件
 
@@ -35,6 +37,10 @@
 **本机** · 桌面端与 Android 默认各自使用本机的 `127.0.0.1:18090`。桌面端可从托盘菜单在浏览器登录本机控制台。Android 以前台服务运行网关，可从通知中停止。
 
 **远程** · 填写可信的 HTTPS 管理根地址，保留端口和子路径，例如 `https://gateway.example.org/studio`，末尾不要加 `/v1`。登录前核对实例身份。手机上的 `127.0.0.1` 只指向手机自己。
+
+**局域网访问默认关闭。** 先启动本机网关。桌面端在托盘面板的设置中选择对应的私有 IPv4 网络，开启「允许局域网访问」。Android 在运行中的本机网关卡片上开启，按系统提示允许访问本地网络。将显示的地址复制给同一子网的客户端，并为它创建专用项目密钥。HTTP 明文传输密钥和请求内容，仅在可信网络使用。管理界面仍仅限本机。
+
+若 Windows 拦截连接，点击「允许专用网络」并确认管理员提示，只为当前程序、TCP 端口和本地子网放行。关闭共享会立即断开客户端，防火墙规则需另点「移除规则」删除。其他系统可能提示允许传入连接。切换网络前请关闭共享，Android 更换网络时也会自动关闭。
 
 ## 检查更新
 

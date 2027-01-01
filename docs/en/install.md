@@ -4,11 +4,13 @@
 
 # Desktop and Android
 
+Beta 29 is a preview build. The public downloads, Docker examples and server install commands use Beta 28 until the next release. The new controls below require Beta 29.
+
 Download the file for your system from [GitHub Releases](https://github.com/tinelese/wivre/releases). For a headless machine, use the [Command line](cli.md) package. The desktop launcher and CLI each start their own gateway.
 
 ## Choose a package
 
-**Windows x64** · Use `wivre-desktop-setup-1.0.0-beta28-amd64.exe` to install for the current user. To run without installing, extract the entire `windows-amd64-portable.zip` archive and start `Wivre.exe`. Keep its adjacent assets.
+**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta29-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
 
 **Browse** opens the Windows folder picker. Select a parent directory and Wivre adds a single `Wivre` subfolder. Selecting an existing folder of that name keeps the path. Cancel leaves the field unchanged.
 
@@ -16,7 +18,7 @@ Download the file for your system from [GitHub Releases](https://github.com/tine
 
 **Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
 
-**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta28 uses `io.github.tinelese.wivre.debug.beta28` with its own data. Stop the previous gateway from its notification before starting the new one.
+**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta29 uses `io.github.tinelese.wivre.debug.beta29` with its own data. Stop the previous gateway from its notification before starting the new one.
 
 ## Verify the download
 
@@ -35,6 +37,10 @@ Compare the result with the exact filename in `SHA256SUMS` from the same release
 **Local** · Desktop and Android default to `127.0.0.1:18090` on their respective devices. On desktop, use the tray menu to open the local console in your browser. Android runs the gateway as a foreground service with a stop action in its notification.
 
 **Remote** · Enter the trusted HTTPS root, including the port and any prefix, such as `https://gateway.example.org/studio`. Leave off `/v1`. Check the instance identity before signing in. On a phone, `127.0.0.1` points to the phone itself.
+
+**LAN access is off at startup.** Start the local gateway. On desktop, open the tray panel, choose Settings and enable LAN access on the intended private IPv4 network. On Android, use the LAN button on the running gateway card and grant local network access if prompted. Copy the displayed address to a client on the same subnet. Use a dedicated project key. Only share on trusted networks because HTTP sends keys and content in clear text. Administration stays on the device.
+
+If Windows blocks access, the private network button requests administrator approval for this app, TCP port and local subnet. Turn off sharing to disconnect clients immediately. The firewall rule remains until you remove it with the separate button. Other systems may ask you to approve incoming connections. Stop sharing before changing networks. Android also stops sharing when the network changes.
 
 ## Check for updates
 

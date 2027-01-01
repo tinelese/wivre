@@ -11,7 +11,7 @@ for variant in bundled production sqlite; do
     if [[ $variant != bundled ]]; then options=(-f "$chart/values-$variant.yaml"); fi
     helm lint --strict "$chart" "${options[@]}"
     helm template example "$chart" "${options[@]}" > "$out/$variant.yaml"
-    grep -Fq "ghcr.io/tinelese/wivre:$(python3 -B scripts/wivre/acceptance/wivre_version.py)" "$out/$variant.yaml"
+    grep -Fq "ghcr.io/tinelese/wivre:$(python3 -B scripts/wivre/acceptance/deployment_version.py)" "$out/$variant.yaml"
     grep -Fq 'readOnlyRootFilesystem: true' "$out/$variant.yaml"
     grep -Fq 'mountPath: /data' "$out/$variant.yaml"
     if grep -Eq 'CHANGE_ME|your_db_password|wivre_password|:latest|image: "?tinelese/' "$out/$variant.yaml"; then exit 1; fi

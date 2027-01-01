@@ -4,6 +4,8 @@
 
 # Despliegue con Docker y Kubernetes
 
+Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Docker y los comandos de instalación del servidor siguen usando Beta 28. Los nuevos controles requieren Beta 29.
+
 Las imágenes de Wivre para `linux/amd64` y `linux/arm64` se publican en [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre). Para probarlas, usa una etiqueta de versión. Para reproducir el despliegue, fija el digest del índice multiplataforma. Las betas dejan `latest` intacta.
 
 ## Empezar con SQLite

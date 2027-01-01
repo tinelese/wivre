@@ -43,7 +43,7 @@
 
 2. 확장 기능을 [설치하고 활성화](extensions.md)하세요. 포트와 경로를 포함해 HTTPS 기본 URL이 같은 채널을 활성화하세요. 마지막 슬래시는 생략할 수 있습니다. 프리셋과 채널의 프로토콜은 `openai`(Chat Completions 또는 Responses)나 `anthropic`으로 일치해야 합니다.
 
-3. **Settings → Provider quotas → Provider extensions**에서 채널, 계정 번호, 대상 주소를 확인하세요. 로그인한 사용자가 목록을 보려면 `read_settings`, `read_channels`, `read_plugins`가 필요합니다. **Check balance**에는 `write_channels`도 필요합니다. 채널이나 확장 기능을 변경하면 새로 고치세요.
+3. **Settings → Provider quotas → Provider extensions**에서 채널, 계정 번호, 대상 주소를 확인하세요. 로그인한 사용자가 목록을 보려면 `read_settings`, `read_channels`, `read_plugins`가 필요합니다. **균형 확인**에는 `write_channels`도 필요합니다. 채널이나 확장 기능을 변경하면 새로 고치세요.
 
 클릭할 때마다 `GET`을 한 번 보냅니다. HTTPS 호스트와 포트는 그대로 두고 기본 경로를 절대 경로로 바꿉니다. 쿼리 문자열, 프래그먼트, 리디렉션은 허용되지 않습니다. 한도는 8초, 64 KiB입니다. 인증 정보와 원본 응답은 게이트웨이에서만 처리합니다. 조회에 실패하면 잔액은 알 수 없는 상태가 됩니다.
 

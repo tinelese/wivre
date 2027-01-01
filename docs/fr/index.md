@@ -1,8 +1,10 @@
-**[Wivre](../../README.fr-FR.md)**  /  [v1.0.0-beta28](https://github.com/tinelese/wivre/releases)
+**[Wivre](../../README.fr-FR.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · [Español](../es/index.md) · [繁體中文](../zh-TW/index.md) · **Français** · [Русский](../ru/index.md)
 
 # Guide de Wivre
+
+Beta 29 est une version candidate. Les téléchargements publics, les exemples Docker et les commandes d’installation du serveur utilisent toujours Beta 28. Les nouvelles commandes de l’interface nécessitent Beta 29.
 
 Wivre relie vos outils d’IA aux fournisseurs de votre choix. Configurez chaque fournisseur une seule fois, attribuez une clé à chaque client et suivez le parcours d’une requête, des premières tentatives au coût enregistré.
 
@@ -18,11 +20,11 @@ Wivre relie vos outils d’IA aux fournisseurs de votre choix. Configurez chaque
 
 ## Envoyer une première requête
 
-1. Dans **Providers**, ajoutez un fournisseur et choisissez un mode d’authentification pris en charge. Sélectionnez un modèle accessible à votre compte, enregistrez le canal et activez-le. Le test peut être facturé.
+1. Dans **Fournisseurs**, ajoutez un fournisseur et choisissez un mode d’authentification pris en charge. Sélectionnez un modèle accessible à votre compte, enregistrez le canal et activez-le. Le test peut être facturé.
 
-2. Sélectionnez le projet voulu et créez sa clé dans **API Keys**. Conservez les identifiants du fournisseur dans le canal. Dans la vue d’ensemble, ouvrez **Connect a client** et copiez l’adresse.
+2. Sélectionnez le projet voulu et créez sa clé dans **Clés API**. Conservez les identifiants du fournisseur dans le canal. Dans la vue d’ensemble, ouvrez **Connecter un client** et copiez l’adresse.
 
-3. Envoyez un court message depuis le client. Dans **Requests**, vérifiez le canal retenu, la réponse et les délais. Consultez **Gateway usage** pour contrôler les tokens et les coûts.
+3. Envoyez un court message depuis le client. Dans **Requêtes**, vérifiez le canal retenu, la réponse et les délais. Consultez **Usage de la passerelle** pour contrôler les tokens et les coûts.
 
 ## Guides pratiques
 
@@ -32,7 +34,7 @@ Wivre relie vos outils d’IA aux fournisseurs de votre choix. Configurez chaque
 
 [Créer une extension](extensions.md) · [Hooks, pages et autorisations](sdk.md) · [Consulter le solde du fournisseur](quota.md) · [Signer et distribuer des extensions](publishing.md) · [Contribuer à Wivre](development.md)
 
-L’interface est disponible en anglais et en chinois simplifié. Les guides reprennent les libellés anglais ainsi que les noms exacts des commandes, protocoles et champs.
+La console est disponible en français, anglais, chinois simplifié, coréen, japonais, espagnol et russe. Les captures utilisent des données de démonstration.
 
 ---
 

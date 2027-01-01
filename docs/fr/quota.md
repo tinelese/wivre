@@ -43,7 +43,7 @@ Le solde est de **71,25 crédits**. Zéro est une valeur valide. Utilisez des ch
 
 2. [Installez et activez](extensions.md) l’extension. Activez un canal avec la même URL de base HTTPS, port et chemin compris. La barre oblique finale est facultative. Le protocole doit correspondre au préréglage, `openai` (Chat Completions ou Responses) ou `anthropic`.
 
-3. Dans **Settings → Provider quotas → Provider extensions**, vérifiez le canal, le numéro de compte et la destination. Pour afficher la liste, connectez-vous avec `read_settings`, `read_channels` et `read_plugins`. **Check balance** exige aussi `write_channels`. Actualisez la liste après toute modification du canal ou de l’extension.
+3. Dans **Settings → Provider quotas → Provider extensions**, vérifiez le canal, le numéro de compte et la destination. Pour afficher la liste, connectez-vous avec `read_settings`, `read_channels` et `read_plugins`. **Vérifier le solde** exige aussi `write_channels`. Actualisez la liste après toute modification du canal ou de l’extension.
 
 Chaque clic envoie une requête `GET`. Le chemin absolu remplace le chemin de base sur le même hôte et le même port HTTPS. Les paramètres de requête, fragments et redirections sont interdits. Les limites sont de 8 s et 64 Kio. Seule la passerelle traite les identifiants et la réponse brute. En cas d’échec, le solde reste inconnu.
 

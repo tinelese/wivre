@@ -38,7 +38,9 @@
 
 Accédez aux API d’OpenAI, d’Anthropic et de Gemini depuis une seule passerelle. Configurez chaque fournisseur une fois et attribuez une clé de projet à chaque outil. Si une requête échoue, vous pouvez voir quels canaux Wivre a essayés et dans quel ordre. [Découvrir cet exemple](docs/fr/gateway.md).
 
-La console est disponible en anglais et en chinois simplifié. Les captures d’écran montrent l’interface en anglais avec des données d’exemple.
+La console est disponible en français, anglais, chinois simplifié, coréen, japonais, espagnol et russe. Les captures utilisent des données de démonstration.
+
+Beta 29 est une version candidate. Les téléchargements publics, les exemples Docker et les commandes d’installation du serveur utilisent toujours Beta 28. Les nouvelles commandes de l’interface nécessitent Beta 29.
 
 ## Où exécuter Wivre ?
 
@@ -49,17 +51,17 @@ La console est disponible en anglais et en chinois simplifié. Les captures d’
 | **Terminal** | [CLI pour Linux, macOS et Windows](docs/fr/cli.md) · Démarrez le service ou interrogez une passerelle depuis un script. |
 | **Serveur** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 28** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
+**Beta 29** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
 
-Pour lire le manuel hors ligne, téléchargez l’archive `wivre-manual-1.0.0-beta28.zip` de la même version, extrayez tout son contenu et ouvrez `index.html`.
+Pour lire le guide hors ligne, extrayez intégralement l’archive de la version candidate `wivre-manual-1.0.0-beta29.zip`, puis ouvrez `index.html`.
 
-> **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta28`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
+> **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta29`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
 
 > **Avant toute mise à jour, [sauvegardez l’application et ses données](docs/fr/operations.md).** L’ouverture d’une base de données d’une ancienne version de Wivre peut entraîner sa mise à niveau. Pour une nouvelle installation, utilisez un profil vierge. Wivre refuse les bases de données AxonHub.
 
 ## Démarrer la passerelle en local
 
-Choisissez l’une des deux méthodes ci-dessous. Toutes deux utilisent le port 8090. Après le démarrage, ouvrez <http://127.0.0.1:8090/> et créez le compte propriétaire avant d’ouvrir l’accès à d’autres utilisateurs. Les applications de bureau et Android utilisent par défaut `127.0.0.1:18090` sur leurs appareils respectifs.
+Choisissez l’une des trois méthodes ci-dessous. Elles utilisent toutes le port 8090. Après le démarrage, ouvrez <http://127.0.0.1:8090/> et créez le compte propriétaire avant d’ouvrir l’accès à d’autres utilisateurs. Les applications de bureau et Android utilisent par défaut `127.0.0.1:18090` sur leurs appareils respectifs.
 
 ### Docker Compose
 
@@ -104,7 +106,7 @@ Pour les démarrages suivants, exécutez `wivre serve` dans le même répertoire
 
 ## Connecter un fournisseur et créer une clé
 
-Dans **Providers**, ajoutez un compte et choisissez un mode d’authentification pris en charge par le fournisseur. Sélectionnez un modèle accessible à ce compte, enregistrez le canal et activez-le.
+Dans **Fournisseurs**, ajoutez un compte et choisissez un mode d’authentification pris en charge par le fournisseur. Sélectionnez un modèle accessible à ce compte, enregistrez le canal et activez-le.
 
 <p align="center">
   <picture>
@@ -119,7 +121,7 @@ Dans **Providers**, ajoutez un compte et choisissez un mode d’authentification
   <a href="docs/assets/showcase-fr-channels-light.png">Taille réelle · Thème clair</a> · <a href="docs/assets/showcase-fr-channels-dark.png">Taille réelle · Thème sombre</a>
 </p>
 
-Sélectionnez le projet voulu. Dans **API Keys**, créez une clé de projet par client et ne communiquez à chacun que sa propre clé.
+Sélectionnez le projet voulu. Dans **Clés API**, créez une clé de projet par client et ne communiquez à chacun que sa propre clé.
 
 ## Envoyer votre première requête
 
@@ -133,7 +135,7 @@ wivre ask --model MODEL_ID
 wivre usage --json
 ```
 
-Dans la vue d’ensemble, ouvrez **Connect a client** pour copier la configuration. Si la passerelle est déployée sous un préfixe de chemin, conservez ce préfixe dans l’URL. [Exemples de configuration par client](docs/fr/clients.md).
+Dans la vue d’ensemble, ouvrez **Connecter un client** pour copier la configuration. Si la passerelle est déployée sous un préfixe de chemin, conservez ce préfixe dans l’URL. [Exemples de configuration par client](docs/fr/clients.md).
 
 | Client | URL de base de la passerelle locale |
 |---|---|
@@ -143,7 +145,7 @@ Dans la vue d’ensemble, ouvrez **Connect a client** pour copier la configurati
 
 ## Suivre une requête et vérifier la consommation
 
-Dans **Requests**, ouvrez une requête pour examiner les canaux essayés, la durée de chaque tentative et la réponse éventuelle, si elle a été enregistrée. Dans **Gateway usage**, choisissez le même projet et la même période pour comparer les requêtes aux relevés de consommation.
+Dans **Requêtes**, ouvrez une requête pour examiner les canaux essayés, la durée de chaque tentative et la réponse éventuelle, si elle a été enregistrée. Dans **Usage de la passerelle**, choisissez le même projet et la même période pour comparer les requêtes aux relevés de consommation.
 
 <p align="center">
   <picture>

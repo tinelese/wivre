@@ -2,13 +2,23 @@
 
 [Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](.github/workflows/) · [Reproduce a check](BUILDING.md) · [简体中文指南](docs/zh/index.md)
 
+## Beta 29 candidate
+
+[Seven-language screenshots](https://github.com/tinelese/wivre/actions/runs/53092684733) · [Settings and provider checks](https://github.com/tinelese/wivre/actions/runs/53093165519) · [Shared listener tests](https://github.com/tinelese/wivre/actions/runs/53091771038) · [Channel walkthrough](docs/en/gateway.md)
+
+The screenshots use the selected UI language and a loopback provider. The Traditional Chinese guide uses the Simplified Chinese controls. Accounting examples contain three requests, two usage records and 120 tokens. Tool checks deliberately run separately. Only an explicit check with a usable result marks a tool as verified. Ordinary requests do not change the indicator.
+
+One simulated key declared six concurrent requests. A second scenario completed four overlapping requests without declaring a maximum. A third returned HTTP 429. The tests distinguish these cases, preserve an edited limit and read saved settings back from the gateway. Provider catalog prices use the model ID and input/output units. A live provider can charge for verification and may withhold its limits or prices.
+
+[Local sharing](docs/en/install.md) starts off. Tests cover API routes, authentication and disconnection. Firewall approval, Wi-Fi isolation and device policy depend on the network and operating system. The [market guide](docs/en/publishing.md) covers independent signing keys and custom catalog URLs. The public Docker examples stay pinned to the published version until the candidate is released.
+
 ## Beta 28
 
 [Channel and usage walkthrough](docs/en/gateway.md) · [Screenshot run](https://github.com/tinelese/wivre/actions/runs/52994256109) · [Earlier Beta 27](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta27)
 
 The overview and usage pages show three requests to a loopback provider. Two returned usage, for a total of 120 tokens. Only one has a known price. The channel screenshots use separate image generation and editing calls with a test image. The console offers English and Simplified Chinese. Examples in other languages use localized project and channel names with real console labels. Tool states report recent standalone calls. A channel without matching history remains unverified.
 
-Quota checks use simulated provider responses, including a change in remaining capacity while a request waits for a slot. Concurrent requests, tool exceptions and delays in reporting can consume reserved capacity. The optional setup code is exercised with a local PostgreSQL container. The Render button opens a deployment for review. No hosted Render service or database is provisioned by the test.
+Quota checks use simulated provider responses, including a change in remaining capacity while a request waits for a slot. Concurrent requests, tool exceptions and delays in reporting can consume reserved capacity. The optional setup code is exercised with a local PostgreSQL container. The earlier deployment preview did not provision a hosted service or database.
 
 The [Windows installer preview](https://github.com/tinelese/wivre/actions/runs/52994400595) checks the native folder picker and compares all four corners over two background colors. The Windows Server desktop showed transmission without blur. A separate test renders known stripes through the same Composition clip and Gaussian effect. A physical Windows 11 desktop remains unverified.
 
@@ -20,7 +30,7 @@ Use the release notes and checksums for the published commit. Run links below de
 | [CLI](.github/workflows/cli.yml) | Linux, Windows and macOS on x64 and ARM64, packaging, configuration and restart | No production publisher signatures |
 | [Desktop](.github/workflows/native.yml) | Installation, profiles, local and HTTPS workspaces, updates and rollback | Windows Server cannot establish physical Windows 11 wallpaper blur. No Apple notarization. |
 | [Android](.github/workflows/device.yml) | Emulator profiles, ABI packages and temporary signing rehearsals | Debug identity differs per beta. No OEM power-management or production signing guarantee. |
-| [Manual](.github/workflows/manual.yml) | Eight languages, runnable extension examples and offline rendering | Guides use actual English or Simplified Chinese control names. |
+| [Manual](.github/workflows/manual.yml) | Eight languages, runnable extension examples and offline rendering | Eight guides use the seven supported interfaces. |
 | [Containers](.github/workflows/ghcr.yml) | Linux amd64 and arm64, health, persistence, reverse proxy and Helm rendering | Helm rendering alone does not exercise a live Kubernetes cluster. |
 
 The [Beta 26 report](docs/beta26/verification.json) and [measurements](STORAGE.md) are separate historical evidence. Provider availability, first output time, cache hits and billable cost depend on real accounts and traffic.

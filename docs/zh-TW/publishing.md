@@ -27,6 +27,8 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 
 ## 2 · 設定閘道
 
+閘道擁有者可在「插件 → 插件市场 → 管理来源」新增可信任的 HTTPS 目錄。請輸入唯一的小寫 ID、顯示名稱、索引網址，以及採用無填補 Base64 格式的 Ed25519 公開金鑰。點選「验证并保存」檢查簽章和有效期限，通過後立即生效。可以保留或取代離線目錄，也可以停用所有來源。已安裝的外掛會保留。伺服器若設定了 `WIVRE_PLUGIN_MARKETS`，則以該清單為準，此頁僅供檢視。
+
 將以下 JSON 陣列設為閘道環境變數 `WIVRE_PLUGIN_MARKETS`。替換網址，填入已核對、無填補字元的 Base64 公開金鑰，再重新啟動閘道。指定陣列會取代內建的離線目錄，最多可設 16 個來源。空陣列 `[]` 會關閉市集。
 
 ```json

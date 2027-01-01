@@ -34,7 +34,7 @@ La racine, `llm/` et `cmd/wivre-desktop/` sont des modules Go distincts. Exécut
 
 ## Traduire pour le lectorat
 
-Conservez les mêmes tâches, exemples et liens dans les huit langues. Adaptez la rédaction. Gardez tels quels les noms de produits, chemins, options, ID de modèles, champs d’API et libellés affichés. Par exemple, `axonhubVersion` et `window.axonhub` font partie de l’API des extensions. Mettez à jour ensemble les textes de l’interface en anglais et en chinois simplifié.
+Gardez les mêmes tâches, exemples et liens dans les huit guides. Utilisez les libellés de chaque interface. Conservez les noms de produits, commandes, chemins, ID de modèles et champs d’API tels que `axonhubVersion` et `window.axonhub`. Mettez à jour les sept langues de l’interface ensemble.
 
 [Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
 

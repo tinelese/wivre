@@ -58,9 +58,11 @@ jobs:
           set -euo pipefail
           version=$(python3 -B scripts/wivre/acceptance/wivre_version.py)
           [[ "$version" =~ ^1\.0\.0-beta[1-9][0-9]{0,2}$ ]]
-          for file in deploy/compose.yaml docker-compose.yml; do
-            grep -Fq "$REGISTRY_IMAGE:$version}" "$file"
-          done
+          deployed=$(python3 -B scripts/wivre/acceptance/deployment_version.py)
+          if [[ -n "$CANDIDATE" && "$deployed" != "$version" ]]; then
+            echo "::error::Align the Helm, Compose and guide image pins with the release before publishing."
+            exit 1
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           VERSION="$version" bash scripts/wivre/ghcr.sh check
           if [[ -z "$CANDIDATE" ]]; then exit 0; fi

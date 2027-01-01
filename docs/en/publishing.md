@@ -27,6 +27,8 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 
 ## 2 · Configure the gateway
 
+The gateway owner can open **Plugins → Plugin market → Manage sources** and add a trusted HTTPS index. Enter a unique lowercase ID, display name, index URL and the Ed25519 public key in unpadded Base64. Choose **Verify and save** to check the signature and expiry before saving. Changes take effect immediately. Keep the offline catalog, replace it or disable every source. Installed extensions remain available. When the server sets `WIVRE_PLUGIN_MARKETS`, its list takes precedence and this screen is read-only.
+
 Set `WIVRE_PLUGIN_MARKETS` in the gateway’s environment to this JSON array. Replace the URL and paste the verified public key as unpadded Base64. Restart the gateway. An explicit array replaces the bundled offline catalog, with up to 16 sources. An empty array `[]` disables the marketplace.
 
 ```json

@@ -4,6 +4,8 @@
 
 # Docker 및 Kubernetes 배포
 
+Beta 29는 출시 후보입니다. 공개 다운로드, Docker 예제, 서버 설치 명령은 배포된 Beta 28을 사용합니다. 아래의 새 기능을 사용하려면 Beta 29가 필요합니다.
+
 Wivre 이미지는 [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre)에서 `linux/amd64`와 `linux/arm64`용으로 제공합니다. 평가할 때는 버전 태그를 사용하고 같은 배포를 재현하려면 멀티 아키텍처 인덱스의 다이제스트를 고정하세요. 베타 버전은 `latest`를 변경하지 않습니다.
 
 ## SQLite로 시작하기
