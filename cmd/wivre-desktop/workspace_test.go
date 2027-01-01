@@ -32,6 +32,20 @@ func TestWorkspaceTitleBarMeasurement(t *testing.T) {
 	}
 }
 
+func TestLauncherSkipsTheLoginDocument(t *testing.T) {
+	const origin = "http://127.0.0.1:18090/local"
+	for _, raw := range []string{"about:blank", "https://remote.example/", origin + "/admin/desktop-login?code=fixture"} {
+		if workspaceDocument(origin, raw) {
+			t.Errorf("launcher revealed an intermediate document %s", raw)
+		}
+	}
+	for _, raw := range []string{origin + "/", origin + "/sign-in"} {
+		if !workspaceDocument(origin, raw) {
+			t.Errorf("launcher covered a ready document %s", raw)
+		}
+	}
+}
+
 func TestTrayAndWorkspaceUseTheSameLanguageChoice(t *testing.T) {
 	for choice, want := range map[string]string{"en": "en", "zh": "zh-Hans", "ko": "ko", "ja": "ja", "es": "es", "ru": "ru", "fr": "fr", "system": ""} {
 		got, ok := panelChoice(choice)

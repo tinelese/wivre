@@ -88,7 +88,15 @@ export async function exerciseTouch(browser, base, token, output, routeFixture) 
             destinations ??= urls;
             assert.ok(urls.length > 10 && urls.includes('/project/users'), stage + ' team routes');
             assert.deepEqual(urls, destinations, stage + ' lost feature');
-            await page.keyboard.press('Escape');
+            if (name === 'phone-360-3x') {
+              const close = directory.locator('[data-slot=dialog-close]');
+              const target = await close.boundingBox();
+              assert.ok(target && target.width >= 44 && target.height >= 44, stage + ' close target');
+              await expect(close).toHaveCSS('-webkit-tap-highlight-color', 'rgba(0, 0, 0, 0)');
+              await close.tap();
+            } else {
+              await page.keyboard.press('Escape');
+            }
             await directory.waitFor({ state: 'hidden' });
             await page.goto(base + '/settings/display');
             await page.getByTestId('workspace-mode').tap();

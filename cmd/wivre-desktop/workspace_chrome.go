@@ -2,11 +2,43 @@ package main
 
 import (
 	"fmt"
+	"net/url"
 	"time"
 
 	"github.com/egoist/mygo"
 	"github.com/egoist/mygo/i18n"
 )
+
+// A link can only reveal the native panel. No URL, gesture or script can
+// flip the switch, select an adapter or request a firewall change.
+func (s *shell) allowSharingPanel(current, target string, gesture bool) bool {
+	if !gesture || !s.canShare() || target != s.origin+"/device-lan" || !workspaceDocument(s.origin, current) {
+		return false
+	}
+	u, err := url.Parse(s.origin)
+	return err == nil && u.Scheme == "http" && u.User == nil && loopbackHost(u.Hostname())
+}
+
+// Publish only the current on/off state. The LAN address stays native.
+// Revisions keep a delayed evaluation from undoing a newer notification.
+func (s *shell) publishLAN() {
+	w := s.workspace
+	if !s.canShare() || w == nil || w.IsDestroyed() || !workspaceDocument(s.origin, w.Page().URL()) {
+		return
+	}
+	w.lanUpdate++
+	page := w.Page()
+	script := fmt.Sprintf(`(() => {
+		if (window.top !== window || !location.href.startsWith(%q) || (window.__WIVRE_LAN_REV__ || 0) >= %d) return;
+		window.__WIVRE_LAN_REV__ = %d;
+		window.__WIVRE_LAN__ = %t;
+		window.dispatchEvent(new Event('wivre:lan'));
+	})()`, s.origin+"/", w.lanUpdate, w.lanUpdate, s.lanBaseURL() != "")
+	go func() {
+		defer recoverLog("publish workspace LAN state")
+		_, _ = page.Eval(script)
+	}()
+}
 
 func nativeSystemLanguage() string {
 	return normalizeDesktopLanguage(i18n.Match(mygo.App.PreferredLanguages(), mygo.App.Languages()))

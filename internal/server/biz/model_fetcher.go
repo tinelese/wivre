@@ -399,6 +399,7 @@ const (
 	previewModels modelFetchMode = iota
 	syncModelsNow
 	syncModelsPeriodically
+	previewModelPrices
 )
 
 func (f *ModelFetcher) FetchModels(ctx context.Context, input FetchModelsInput) (*FetchModelsResult, error) {
@@ -627,7 +628,7 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 
 	var catalogVersion *CodexCatalogVersion
 	if codexChannel != nil || thirdPartyCodexCatalog {
-		if mode != syncModelsPeriodically && f.channelService != nil {
+		if mode != syncModelsPeriodically && mode != previewModelPrices && f.channelService != nil {
 			f.channelService.refreshCodexRelease(ctx)
 		}
 		version := f.channelService.resolveCodexClientVersion(headerOverrideOps)
@@ -695,14 +696,27 @@ func (f *ModelFetcher) fetchModels(ctx context.Context, input FetchModelsInput, 
 		}, nil
 	}
 
-	execute := httpClient.Do
+	do := httpClient.Do
+	if mode == previewModelPrices {
+		if channelType.UsesAnthropicModelAPI() {
+			// Compatible relays can publish the same price fields in their
+			// Anthropic data array. This is only used for manual previews.
+			parse = func(body []byte) ([]ModelIdentify, error) {
+				return f.parseModelsResponse(channel.TypeOpenai, body)
+			}
+		}
+		do = func(ctx context.Context, req *httpclient.Request) (*httpclient.Response, error) {
+			return readPriceCatalog(ctx, httpClient, req)
+		}
+	}
+	execute := do
 	if channelType.UsesAnthropicModelAPI() && !isCommandCodeChannelType(channelType) {
 		execute = func(ctx context.Context, req *httpclient.Request) (*httpclient.Response, error) {
-			resp, err := httpClient.Do(ctx, req)
+			resp, err := do(ctx, req)
 			if err != nil || resp.StatusCode != http.StatusOK {
 				req.Headers.Del("X-Api-Key")
 				req.Headers.Set("Authorization", "Bearer "+apiKey)
-				return httpClient.Do(ctx, req)
+				return do(ctx, req)
 			}
 			return resp, nil
 		}
@@ -779,7 +793,10 @@ func parseThirdPartyCodexModels(body []byte) ([]ModelIdentify, error) {
 	if err != nil {
 		return nil, err
 	}
-	return lo.Map(ids, func(id string, _ int) ModelIdentify { return ModelIdentify{ID: id} }), nil
+	prices := thirdPartyCodexPrices(body)
+	return lo.Map(ids, func(id string, _ int) ModelIdentify {
+		return ModelIdentify{ID: id, Pricing: prices[id]}
+	}), nil
 }
 
 type geminiListModelsResponse struct {

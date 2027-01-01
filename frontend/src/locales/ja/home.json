@@ -39,5 +39,7 @@
   "home.recentTokens": "{{value}} トークン",
   "home.recentTokens_one": "{{value}} トークン",
   "home.recentTokens_other": "{{value}} トークン",
-  "home.recentCache": "キャッシュ命中率 {{value}}%"
+  "home.recentCache": "キャッシュ命中率 {{value}}%",
+  "home.lanOn": "LAN アクセス · オン",
+  "home.lanOff": "LAN アクセス · オフ"
 }

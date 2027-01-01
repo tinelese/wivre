@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
 
@@ -75,10 +77,27 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
 
   await open('Model Price');
   const prices = page.getByTestId('channel-price-dialog');
+  const requestQuote = async (channelID, models, button = prices.getByTestId('probe-price')) => {
+    const ready = page.waitForResponse(r => r.url().endsWith('/admin/channel-prices') && r.request().method() === 'POST');
+    await button.click();
+    const response = await ready;
+    assert.equal(response.status(), 200);
+    const request = response.request().postDataJSON();
+    assert.deepEqual(Object.keys(request).sort(), ['channelID', 'models', 'revision']);
+    assert.equal(request.channelID, channelID);
+    assert.ok(Number.isFinite(Date.parse(request.revision)));
+    assert.deepEqual(request.models.toSorted(), models.toSorted());
+    assert.equal((await response.text()).includes(mockKey), false);
+    return response.json();
+  };
   await expect(prices.getByTestId('probe-price')).toBeEnabled();
   const before = fixture.catalog;
-  await prices.getByTestId('probe-price').click();
+  const inline = await requestQuote(row.id, supportedModels);
+  assert.equal(inline.source, 'models');
+  assert.deepEqual(inline.models.map(model => model.id), ['probe-fixed']);
   await expect(prices.getByTestId('price-custom')).toHaveAttribute('aria-pressed', 'true');
+  await expect(prices.getByTestId('quote-source')).toHaveAttribute('data-source', 'models');
+  await expect(prices.getByTestId('quote-skipped')).toHaveAttribute('data-reason', 'no_match');
   assert.equal(fixture.catalog, before + 1);
   assert.deepEqual((await getSettings()).channelModelPrices ?? [], []);
   const priceChoices = prices.locator('[data-price-choice] [data-slot="select-value"]');
@@ -97,8 +116,142 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   await open('Model Price');
   await expect(prices.getByTestId('price-links').locator('li[data-source=override]')).toContainText('probe-fixed');
   await expect(prices.getByRole('button', {name:'Get provider prices · probe-fixed'})).toHaveCount(0);
+  const none = await requestQuote(row.id, ['probe-open', 'probe-limited']);
+  assert.equal(none.source, 'none');
+  await expect(prices.getByTestId('quote-status')).toHaveAttribute('data-reason', 'no_match');
+  await expect(prices.getByTestId('price-automatic')).toHaveAttribute('aria-pressed', 'true');
+  assert.deepEqual((await getSettings()).channelModelPrices, saved);
   await page.keyboard.press('Escape');
   console.log('PASS provider quotes and exact per-million units, no partial, unrelated or existing override writes');
+  await verifyRelayQuotes({page, visit, gql, mockKey, prices, requestQuote, dest});
+}
+
+// Exercise the real saved-channel API against a relay with an ID-only model list.
+// The public price directories must never receive the saved model credential.
+async function verifyRelayQuotes({page, visit, gql, mockKey, prices, requestQuote, dest}) {
+  const name = 'Relay catalog';
+  const ids = ['gpt-4o-mini', 'local-tariff'];
+  let mode = 'plaza_disabled';
+  let sentPrivateHeaders = false;
+  let signedList = false;
+  const relay = createServer((req, res) => {
+    const reply = (status, body) => {
+      res.writeHead(status, {'Content-Type':'application/json'});
+      res.end(JSON.stringify(body));
+    };
+    if (req.url === '/v1/models') {
+      signedList ||= req.headers.authorization === 'Bearer ' + mockKey;
+      return reply(200, {object:'list', data:ids.map(id => ({id}))});
+    }
+    sentPrivateHeaders ||= Boolean(req.headers.authorization || req.headers.cookie || req.headers['x-api-key']);
+    if (mode === 'auth_required') return reply(403, {});
+    if (req.url === '/api/v1/model-plaza') {
+      if (mode === 'plaza_disabled') return reply(404, {code:404, message:'Model plaza is not enabled'});
+      if (mode === 'sub2api') return reply(200, {code:0, data:{groups:[{
+        rate_multiplier:0.5,
+        models:[{name:ids[0], pricing:{billing_mode:'token', input_price:'0.000001', output_price:'0.000004'}}],
+      }]}});
+    }
+    if (req.url === '/api/pricing' && ['ambiguous','new_api'].includes(mode)) {
+      return reply(200, {success:true, group_ratio:{basic:0.4, vip:0.25}, data:[{
+        model_name:ids[1], enable_groups: mode === 'ambiguous' ? ['basic','vip'] : ['basic'],
+        model_ratio:1.25, completion_ratio:6, quota_type:0,
+      }]});
+    }
+    return reply(404, {});
+  });
+  relay.listen(0, '127.0.0.1');
+  await once(relay, 'listening');
+  try {
+    const {createChannel: row} = await gql('mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}', {
+      input:{name, type:'openai', baseURL:'http://127.0.0.1:' + relay.address().port + '/v1',
+        credentials:{apiKeys:[mockKey]}, supportedModels:ids, defaultTestModel:ids[0]},
+    });
+    if (row.status !== 'enabled') {
+      await gql('mutation($id:ID!){updateChannelStatus(id:$id,status:enabled){id}}', {id:row.id});
+    }
+    const open = async () => {
+      await visit('/channels');
+      await page.getByTestId('channel-cards').getByRole('article', {name, exact:true}).getByTestId('row-actions').click();
+      await page.getByRole('menuitem', {name:'Model Price', exact:true}).click();
+    };
+    await open();
+    const single = prices.getByRole('button', {name:'Get provider prices · local-tariff', exact:true});
+    for (const reason of ['plaza_disabled','auth_required','ambiguous']) {
+      mode = reason;
+      const quote = mode === 'ambiguous' ? await requestQuote(row.id, [ids[1]], single) : await requestQuote(row.id, ids);
+      assert.equal(quote.reason, reason);
+      assert.deepEqual(quote.models, []);
+      const status = prices.getByTestId('quote-status');
+      await expect(status).toHaveAttribute('data-reason', reason);
+      await expect(status).not.toContainText('probe.');
+      await expect(prices.getByTestId('price-automatic')).toHaveAttribute('aria-pressed', 'true');
+      if (mode === 'plaza_disabled') {
+        await expect(status).toContainText('Sub2API');
+        await expect(prices.getByTestId('quote-reference')).toBeVisible();
+        await page.screenshot({path:join(dest,'probe-plaza-disabled.png'), animations:'disabled'});
+      }
+    }
+    assert.ok(signedList);
+    await prices.getByTestId('quote-reference').click();
+    await expect(prices.getByTestId('quote-source')).toHaveAttribute('data-source', 'reference');
+    await prices.getByTestId('price-automatic').click();
+    await prices.getByTestId('quote-manual').click();
+    await expect(prices.getByTestId('price-per-unit-prompt_tokens').last()).toHaveValue('');
+    await expect(prices.getByTestId('price-per-unit-completion_tokens').last()).toHaveValue('');
+    await prices.getByRole('button', {name:'Cancel', exact:true}).click();
+    await open();
+    mode = 'new_api';
+    assert.equal((await requestQuote(row.id, [ids[1]], single)).source, mode);
+    await expect(prices.getByTestId('quote-source')).toHaveAttribute('data-source', mode);
+    await expect(prices.getByTestId('price-per-unit-prompt_tokens')).toHaveValue('1');
+    await expect(prices.getByTestId('price-per-unit-completion_tokens')).toHaveValue('6');
+    await prices.getByTestId('price-per-unit-prompt_tokens').fill('9.25');
+    await prices.getByTestId('price-automatic').click();
+    mode = 'sub2api';
+    assert.equal((await requestQuote(row.id, [ids[0]])).source, mode);
+    await expect(prices.getByTestId('quote-source').last()).toHaveAttribute('data-source', mode);
+    await expect(prices.getByTestId('price-per-unit-prompt_tokens').first()).toHaveValue('9.25');
+    await expect(prices.getByTestId('price-per-unit-prompt_tokens').last()).toHaveValue('0.5');
+    await expect(prices.getByTestId('price-per-unit-completion_tokens').last()).toHaveValue('2');
+    await prices.getByRole('button', {name:'Cancel', exact:true}).click();
+    const settings = (await gql('{systemGeneralSettings{currencyCode timezone}}')).systemGeneralSettings;
+    const setCurrency = currencyCode => gql('mutation($input:UpdateSystemGeneralSettingsInput!){updateSystemGeneralSettings(input:$input)}',
+      {input:{...settings, currencyCode}});
+    try {
+      await setCurrency('CNY');
+      await open();
+      const rate = prices.getByTestId('quote-exchange-rate');
+      await expect(rate).toHaveValue('');
+      await expect(single).toBeDisabled();
+      await rate.fill('0');
+      await expect(prices.getByTestId('probe-price')).toBeDisabled();
+      await rate.fill('7.125');
+      mode = 'new_api';
+      await requestQuote(row.id, [ids[1]], single);
+      await expect(prices.getByTestId('price-per-unit-prompt_tokens')).toHaveValue('7.125');
+      await expect(prices.getByTestId('price-per-unit-completion_tokens')).toHaveValue('42.75');
+      await expect(prices.getByTestId('price-exchange-rate')).toHaveValue('7.125');
+      await prices.getByTestId('price-automatic').click();
+      await expect(rate).toHaveValue('7.125');
+      await gql('mutation($id:ID!){updateChannel(id:$id,input:{remark:"Changed during review"}){id}}', {id:row.id});
+      const stale = page.waitForResponse(r => r.url().endsWith('/admin/channel-prices'));
+      await prices.getByTestId('probe-price').click();
+      assert.equal((await stale).status(), 409);
+      await expect(prices.getByTestId('quote-status')).toHaveAttribute('data-reason', 'changed');
+      await prices.getByTestId('price-custom').click();
+      await expect(prices.getByTestId('price-per-unit-prompt_tokens')).toHaveValue('7.125');
+      await prices.getByRole('button', {name:'Cancel', exact:true}).click();
+    } finally {
+      await setCurrency(settings.currencyCode);
+    }
+    assert.equal(sentPrivateHeaders, false);
+    const readback = await gql('query($id:ID!){node(id:$id){... on Channel{channelModelPrices{modelID}}}}', {id:row.id});
+    assert.deepEqual(readback.node.channelModelPrices ?? [], []);
+    console.log('PASS public New API and Sub2API quotes, pricing restrictions, explicit references, manual drafts, conversion and stale revision rejection');
+  } finally {
+    await new Promise(resolve => relay.close(resolve));
+  }
 }
 
 export async function verifyMarketSources({ page, visit, dest }) {

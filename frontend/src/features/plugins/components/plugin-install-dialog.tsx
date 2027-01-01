@@ -78,13 +78,13 @@ export function PluginInstallDialog({ open, onOpenChange, file, onFileChange, pe
             ) : (
               <div className='space-y-0.5'>
                 <p className='text-sm font-medium'>{t('plugins.upload.dropHint')}</p>
-                <p className='text-muted-foreground text-xs'>.axplugin</p>
+                <p className='text-muted-foreground text-xs'>.wivplug · .axplugin</p>
               </div>
             )}
             <input
               id='plugin-package'
               type='file'
-              accept='.axplugin,application/zip'
+              accept='.wivplug,.axplugin'
               className='sr-only'
               disabled={pending}
               onChange={(event) => onFileChange(event.target.files?.[0] ?? null)}

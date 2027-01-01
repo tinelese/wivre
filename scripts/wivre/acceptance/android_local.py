@@ -168,6 +168,14 @@ def exercise(device):
             device.click(data, "用本机身份继续")
             device.wait_for("个人网关", attempts=20)
             time.sleep(5)
+            lan_link = "局域网访问 · 已关闭"
+            device.click(device.wait_for(lan_link), lan_link)
+            confirm = device.wait_for("在当前网络共享 API？")
+            assert device.matches(confirm, "开启局域网访问")
+            device.shell("input", "keyevent", "KEYCODE_BACK")
+            home = device.wait_for(lan_link)
+            assert device.matches(home, "个人网关") and not device.matches(home, "局域网访问 · 已开启")
+            device.pass_check("local workspace opens native LAN confirmation and cancel keeps sharing off")
             # A tablet has another portrait capture of the API tab after
             # switching back. Capture cURL here to check two distinct scenes.
             if tablet:

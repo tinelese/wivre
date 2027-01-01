@@ -19,6 +19,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/tinelese/wivre/cmd/wivre-desktop/locales"
+	gateway "github.com/tinelese/wivre/internal/server"
 )
 
 func TestMain(m *testing.M) {
@@ -62,6 +63,7 @@ func TestNativeChromeAndTray(t *testing.T) {
 	}))
 	defer server.Close()
 	local := newShell(server.URL, desktopSession{})
+	local.lanServer = &gateway.Server{}
 	local.prefsPath = panelPrefsPath(t.TempDir())
 	local.prefs.Language = "en"
 	var trayErr error
@@ -131,6 +133,12 @@ func TestNativeChromeAndTray(t *testing.T) {
 	}
 	waitFor("English status-item menu", func() bool { return menuMatches("en", "Open admin") })
 	t.Log("PASS WebView changed the native tray to English")
+	waitFor("LAN sharing defaults to off in the local workspace", func() bool {
+		value, err := mygo.EvalAs[bool](view.Page(), "window.__WIVRE_LAN__ === false")
+		return err == nil && value
+	})
+	t.Run("LAN shortcut", exerciseSharingPanel)
+	t.Run("local launch animation", exerciseLocalLaunch)
 	t.Run("database inputs", exerciseDatabasePanel)
 	mygo.RunOnMain(func() { local.setLanguage("zh-Hans") })
 	waitFor("language update back to WebView", func() bool {
@@ -146,6 +154,43 @@ func TestNativeChromeAndTray(t *testing.T) {
 	}
 	waitFor("follow-system menu", func() bool { return menuMatches("", want) })
 	t.Log("PASS two-way locale and follow-system preference")
+}
+
+func exerciseSharingPanel(t *testing.T) {
+	s := newShell("http://127.0.0.1:18090", desktopSession{})
+	s.lanServer = &gateway.Server{}
+	s.hasSnapshot = true
+	tray := ui.NewTester(s.view, panelWidth, panelHeight)
+	if err := tray.Click(locales.LanAccess()); err != nil {
+		t.Fatal(err)
+	}
+	tray.Advance(300 * time.Millisecond)
+	if !s.lanOpen || !tray.HasText(locales.LanNote()) || s.lanBaseURL() != "" || s.lanWatchCancel != nil {
+		t.Fatal("the overview link should reveal the native warning and leave sharing off")
+	}
+	tray.Key(0, ui.KeyEscape)
+	if s.lanOpen || !tray.HasText(locales.LanAccess()) {
+		t.Fatal("Escape did not return to the tray overview")
+	}
+}
+
+func exerciseLocalLaunch(t *testing.T) {
+	var chosen, address, notice string
+	v := launcherView{chosen: &chosen, address: &address, notice: &notice}
+	v.start = func() { v.pending = launchingLocal }
+	win := ui.NewTester(func(c *ui.Context) { drawLauncher(c, &v) }, 748, 534)
+	if err := win.Click(desktopText("shell_start_local_gateway")); err != nil {
+		t.Fatal(err)
+	}
+	win.Advance(400 * time.Millisecond)
+	label := desktopText("shell_starting_your_gateway")
+	if !win.HasText(label) || !win.FramePending() {
+		t.Fatal("starting the local gateway did not display a moving progress indicator")
+	}
+	win.SetPreferences(ui.Preferences{ReduceMotion: true, TextScale: 1})
+	if !win.HasText(label) || win.FramePending() {
+		t.Fatal("reduced motion should retain the status and stop requesting frames")
+	}
 }
 
 // Drive the same controls as the tray, including deferred input handling

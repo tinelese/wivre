@@ -21,6 +21,7 @@ import {
   pluginFetchResult,
   pluginHTTPBridgeError,
   pluginProjectId,
+  pluginUIFeatures,
   readPluginUITokens,
   resolvePluginTheme,
   type PluginBridgeMatch,
@@ -40,7 +41,7 @@ type PluginFrameProps = {
   pluginId: string;
   entry: string;
   title?: string;
-  onNavigate?: () => void;
+  onClose?: () => void;
 } & ({ pageKey: string; actionKey?: never } | { pageKey?: never; actionKey: string });
 
 interface FrameSession {
@@ -68,7 +69,7 @@ function PluginFrameAttempt({
   actionKey,
   entry,
   title,
-  onNavigate,
+  onClose,
   onRetry,
 }: PluginFrameProps & { onRetry: () => void }) {
   const { t, i18n } = useTranslation();
@@ -126,6 +127,8 @@ function PluginFrameAttempt({
     const data = sessionDataRef.current;
     return {
       ...themePayload(),
+      pluginId,
+      features: pluginUIFeatures(actionKey, Boolean(onClose)),
       locale: localeRef.current,
       projectId: pluginProjectId(projectRef.current),
       page: pageKeyRef.current ?? null,
@@ -216,12 +219,21 @@ function PluginFrameAttempt({
       reply({ ok: false, error: bridgeError('NOT_READY') });
       return;
     }
-    if (call.method !== 'graphql' && call.method !== 'navigate' && call.method !== 'toast' && call.method !== 'fetch') {
+    if (!Object.hasOwn(pluginUIFeatures(actionKey, Boolean(onClose)), call.method)) {
       reply({ ok: false, error: bridgeError('INVALID_ARGUMENT') });
       return;
     }
     if (!call.params) {
       reply({ ok: false, error: bridgeError('INVALID_ARGUMENT') });
+      return;
+    }
+    if (call.method === 'closeDialog') {
+      if (Object.keys(call.params).length !== 0) {
+        reply({ ok: false, error: bridgeError('INVALID_ARGUMENT') });
+        return;
+      }
+      reply({ ok: true, result: null });
+      onClose?.();
       return;
     }
     if (call.method === 'navigate') {
@@ -237,7 +249,7 @@ function PluginFrameAttempt({
         return;
       }
       reply({ ok: true, result: null });
-      onNavigate?.();
+      onClose?.();
       return;
     }
     if (call.method === 'toast') {

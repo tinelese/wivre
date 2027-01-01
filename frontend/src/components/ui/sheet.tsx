@@ -25,7 +25,7 @@ function SheetOverlay({ className, ...props }: React.ComponentProps<typeof Sheet
     <SheetPrimitive.Overlay
       data-slot='sheet-overlay'
       className={cn(
-        'data-[state=open]:animate-in data-[state=open]:fade-in-0 fixed inset-0 z-50 bg-black/50',
+        'data-[state=open]:animate-dialog-in fixed inset-0 z-50 bg-black/50',
         className
       )}
       {...props}
@@ -48,7 +48,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot='sheet-content'
         className={cn(
-          'bg-background data-[state=open]:animate-in fixed z-50 flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=open]:duration-500',
+          'bg-background data-[state=open]:animate-in fixed z-50 flex flex-col gap-4 shadow-lg data-[state=open]:duration-200',
           side === 'right' &&
             'data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm',
           side === 'left' &&
@@ -61,10 +61,10 @@ function SheetContent({
         {...props}
       >
         {children}
-        <SheetPrimitive.Close className='ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-[max(.4rem,env(safe-area-inset-top))] right-2 inline-flex size-11 items-center justify-center rounded-xl opacity-85 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none'>
-          <XIcon className='size-4' />
+        <SheetClose className='wivre-dismiss absolute top-[max(.4rem,env(safe-area-inset-top))] right-2'>
+          <XIcon className='pointer-events-none size-4' aria-hidden />
           <span className='sr-only'>{t('common.close')}</span>
-        </SheetPrimitive.Close>
+        </SheetClose>
       </SheetPrimitive.Content>
     </SheetPortal>
   );

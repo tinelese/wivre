@@ -8,7 +8,7 @@
   "plugins.examples.wivre.quota.name": "Aperçu des quotas",
   "plugins.examples.wivre.quota.description": "Affichez la disponibilité des fournisseurs et les temps de réinitialisation sans récupérer les clés API.",
   "plugins.upload.title": "Importer un paquet",
-  "plugins.upload.description": "Importez un paquet .axplugin.",
+  "plugins.upload.description": "Choisissez un paquet .wivplug ou un ancien fichier .axplugin. Déchiffrez les paquets privés au préalable avec wivre-plugin.",
   "plugins.upload.button": "Importer",
   "plugins.upload.uploading": "En cours de chargement…",
   "plugins.upload.success": "Plugin package enregistré",

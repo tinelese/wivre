@@ -8,7 +8,7 @@
   "plugins.examples.wivre.quota.name": "利用枠の概要",
   "plugins.examples.wivre.quota.description": "報告されたプロバイダーの利用可能時間やリセット時刻を、APIキーを取得することなく確認できます。",
   "plugins.upload.title": "パッケージをアップロード",
-  "plugins.upload.description": ".axplugin パッケージをアップロードします。",
+  "plugins.upload.description": ".wivplug または従来の .axplugin を選択します。暗号化されたパッケージは先に wivre-plugin で復号してください。",
   "plugins.upload.button": "アップロード",
   "plugins.upload.uploading": "アップロード中…",
   "plugins.upload.success": "プラグインパッケージが保存されました",

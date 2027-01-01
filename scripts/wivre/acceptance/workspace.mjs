@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
+import { exerciseMotion } from './motion.mjs';
 
 // The separate Go lifecycle test verifies the single-use exchange. Here the
 // browser receives the same session keys in a fresh, isolated profile. This
@@ -439,8 +440,10 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     for (const key of ['profile','appearance','display','notifications']) {
       await page.goto(base+'/settings/'+key);
       await expect(page.locator('#preference-title')).toBeVisible();
+      await expect(page.locator('.wivre-preference-heading > :not(h1)')).toHaveCount(0);
       await record('preferences-'+key,true);
       await expect(page.locator('.wivre-swatches,.wivre-font-setting')).toHaveCount(0);
+      if (key === 'appearance') await exerciseMotion(page, base);
       if (key === 'profile') {
         const profile = page.locator('.wivre-profile');
         const first = profile.locator('input[autocomplete=given-name]');
@@ -467,6 +470,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
       const key = parsed.searchParams.get('tab') ?? parsed.pathname.split('/').at(-1) ?? 'general';
       await page.goto(route);
       await expect(page.locator('#system-title')).toBeVisible();
+      await expect(page.locator('.wivre-settings-pane > header > :not(h1,nav)')).toHaveCount(0);
       await record('settings-' + key + '-desktop', true);
       await page.setViewportSize({width: 390, height: 844});
       await record('settings-' + key + '-phone', true);

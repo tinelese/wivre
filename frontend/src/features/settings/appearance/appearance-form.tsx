@@ -18,7 +18,7 @@ export function AppearanceForm() {
         {(['opaque', 'reduce'] as const).map((key) => (
           <label key={key} className='flex min-h-14 cursor-pointer items-center justify-between gap-4 py-2 text-sm'>
             {t('wivre.' + key)}
-            <Switch checked={prefs[key]} onCheckedChange={(value) => prefs.update({ [key]: value })} />
+            <Switch data-testid={'appearance-' + key} checked={prefs[key]} onCheckedChange={(value) => prefs.update({ [key]: value })} />
           </label>
         ))}
       </div>

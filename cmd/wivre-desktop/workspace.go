@@ -101,6 +101,7 @@ type workspaceWindow struct {
 	timer     *time.Timer
 	retries   int
 	observing bool
+	lanUpdate uint64
 }
 
 func (w *workspaceWindow) Page() *mygo.Page {
@@ -207,19 +208,26 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 	useAccessoryPolicy()
 	page := mygo.PageOptions{Session: mygo.NewSession("wivre-" + profile), Untrusted: true, DevTools: mygo.DevToolsDisabled}
 	page.PreloadScript = "window.__WIVRE_VIEW__ = true;"
+	hidden := local != nil && local.launcher != nil
+	background := "light-dark(#f8f6f4, #100f12)"
 	if local != nil {
 		page.PreloadScript += "window.__WIVRE_LOCALE__ = " + strconv.Quote(nativeSystemLanguage()) +
 			";window.__WIVRE_PREFERRED__ = " + strconv.Quote(workspaceChoice(local.prefs.Language)) + ";"
+		if local.canShare() {
+			page.PreloadScript += fmt.Sprintf("if(location.href.startsWith(%q))window.__WIVRE_LAN__=%t;", base, local.lanBaseURL() != "")
+		}
 	}
 	w := &workspaceWindow{}
 	w.Window = mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850,
+		Hidden: hidden, BackgroundColor: background,
 		MinWidth: 600, MinHeight: 480, TitleBarStyle: mygo.TitleBarHidden, TitleBarHeight: 56, Content: ui.View(w.draw)})
-	view, err := w.Window.NewWebView(mygo.WebViewOptions{URL: entry, Page: page})
+	view, err := w.Window.NewWebView(mygo.WebViewOptions{URL: entry, Page: page, BackgroundColor: background})
 	if err != nil {
 		// A runtime without embedded WebViews still has a normal, movable
 		// system window. Never fall back to a privileged browsing context.
 		first := w.Window
-		w.Window = mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850, MinWidth: 600, MinHeight: 480, URL: entry, Page: page})
+		w.Window = mygo.NewWindow(mygo.WindowOptions{Title: "Wivre", Width: 1320, Height: 850, MinWidth: 600, MinHeight: 480, URL: entry, Page: page,
+			Hidden: hidden, BackgroundColor: background})
 		first.Close()
 	} else {
 		w.web = view
@@ -234,6 +242,16 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 	observe := func() { w.startChromeObserver(local) }
 	w.Page().OnDOMReady(observe)
 	w.Page().OnDidFinishLoad(observe)
+	if local != nil {
+		w.Page().OnDidFinishLoad(func() {
+			if local.workspace == w {
+				local.publishLAN()
+			}
+		})
+		if hidden {
+			local.revealWhenReady(w)
+		}
+	}
 	time.AfterFunc(time.Second, observe)
 	w.Page().SetWindowOpenHandler(func(e mygo.WindowOpenRequest) *mygo.WindowOptions {
 		if e.UserInitiated && accountConsentURL(e.URL) {
@@ -246,6 +264,17 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 		return nil
 	})
 	w.Page().OnWillNavigate(func(e *mygo.NavigateEvent) {
+		if local != nil && e.URL == local.origin+"/device-lan" {
+			e.PreventDefault()
+			if local.workspace == w && local.win != nil && local.allowSharingPanel(w.Page().URL(), e.URL, e.UserInitiated) {
+				local.win.Update(func() {
+					if local.workspace == w && !w.IsDestroyed() && local.canShare() {
+						local.openSharingPanel()
+					}
+				})
+			}
+			return
+		}
 		if insideWorkspace(base, e.URL) {
 			return
 		}
@@ -261,7 +290,67 @@ func managementWindow(base, entry, profile string, local *shell) *workspaceWindo
 	})
 	return w
 }
-func showLauncher() {
+
+// Keep the native chooser alive through login. The intermediate handoff
+// document redirects immediately and must never be the scene we reveal.
+func (s *shell) revealWhenReady(w *workspaceWindow) {
+	var timeout *time.Timer
+	reveal := func() {
+		if s.launcher == nil || s.workspace != w || w.IsDestroyed() || s.quitting {
+			return
+		}
+		timeout.Stop()
+		w.Show()
+		w.Focus()
+		s.finishLaunch()
+	}
+	// Some WebViews defer rendering until the window is visible. Always
+	// release the launcher if no page event arrives or the renderer fails.
+	timeout = time.AfterFunc(4*time.Second, func() { w.Update(reveal) })
+	w.Page().OnDidFinishLoad(func() {
+		if s.launcher == nil || !workspaceDocument(s.origin, w.Page().URL()) {
+			return
+		}
+		page := w.Page()
+		go func() {
+			defer recoverLog("wait for local workspace")
+			ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+			defer cancel()
+			ready, err := page.EvalContext(ctx, fmt.Sprintf(`new Promise(resolve => {
+				const root = document.getElementById('root');
+				if (!root) return resolve(false);
+				const observer = new MutationObserver(check);
+				function check() {
+					if (!root.childElementCount) return;
+					observer.disconnect();
+					if (!%t && root.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+						root.animate([{opacity:.72}, {opacity:1}], {duration:210, easing:'ease-out'});
+					}
+					resolve(true);
+				}
+				observer.observe(root, {childList:true});
+				check();
+				setTimeout(() => {observer.disconnect(); resolve(false)}, 1500);
+			})`, mygo.Theme.Preferences().ReduceMotion))
+			if err == nil && ready == true {
+				w.Update(reveal)
+			}
+		}()
+	})
+}
+
+func workspaceDocument(origin, raw string) bool {
+	return insideWorkspace(origin+"/", raw) && !strings.HasPrefix(raw, origin+"/admin/desktop-login?")
+}
+
+func (s *shell) finishLaunch() {
+	if s.launcher != nil {
+		s.launcher.Destroy()
+		s.launcher = nil
+	}
+}
+
+func showLauncher(startImmediately bool) {
 	hideNativeApplicationMenu()
 	var w *mygo.Window
 	var address, notice, chosen string
@@ -280,18 +369,15 @@ func showLauncher() {
 			return
 		}
 		pending = launchingLocal
-		notice = desktopText("shell_starting_your_gateway")
+		notice = ""
 		go func() {
 			defer recoverLog("start local workspace")
-			err := startDesktop()
-			w.Update(func() {
-				pending = idle
-				if err != nil {
+			if err := startDesktop(w); err != nil {
+				w.Update(func() {
+					pending = idle
 					notice = desktopText("shell_check_the_data_directory_and_retry")
-					return
-				}
-				w.Destroy()
-			})
+				})
+			}
 		}()
 	}
 	connect := func() {
@@ -367,4 +453,8 @@ func showLauncher() {
 			e.PreventDefault()
 		}
 	})
+	if startImmediately {
+		startLocal()
+		w.Invalidate()
+	}
 }

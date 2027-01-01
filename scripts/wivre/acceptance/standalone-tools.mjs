@@ -17,20 +17,98 @@ async function send(base, key, path, body, expected = 200) {
   }
 }
 
-export async function probeTools(page, button, model, tools) {
-  await button.click();
-  const details = page.getByTestId('channel-tool-details');
-  await details.getByTestId('tool-model').selectOption(model);
-  for (const tool of tools) {
-    const response = page.waitForResponse(res => res.url().endsWith('/admin/channel-probes'));
-    await details.getByTestId('verify-' + tool).click();
-    const result = await response;
-    assert.equal(result.status(), 200, tool);
-    assert.equal((await result.json()).success, true, tool);
-    await expect(details.locator('li[data-tool="' + tool + '"]')).toHaveAttribute('data-tool-state', 'confirmed');
+const allTools = ['search', 'alpha_search', 'image_generation', 'image_edit'];
+const isProbe = response => response.url().endsWith('/admin/channel-probes');
+
+export async function probeTools(page, button, model, tools = allTools) {
+  const responses = [];
+  const collect = response => { if (isProbe(response)) responses.push(response); };
+  page.on('response', collect);
+  try {
+    await button.click();
+    const details = page.getByTestId('channel-tool-details');
+    await details.getByTestId('tool-model').selectOption(model);
+    await expect(details.getByRole('button')).toHaveCount(1);
+    await expect(details.locator('tbody button')).toHaveCount(0);
+    await expect(details.getByTestId('tool-cost-notice')).toContainText(String(tools.length));
+    await expect(details.locator('tr[data-tool-state="disabled"]')).toHaveCount(4 - tools.length);
+    assert.equal(responses.length, 0, 'opening and selecting must not start checks');
+    await details.getByTestId('verify-all-tools').click();
+    await expect(details.locator('tr[data-tool-state="confirmed"]')).toHaveCount(tools.length, { timeout: 18000 });
+    await expect(details.getByRole('table')).toHaveAttribute('aria-busy', 'false');
+    assert.deepEqual(responses.map(r => r.request().postDataJSON().kind), tools);
+    for (const response of responses) {
+      const { kind, model: selected } = response.request().postDataJSON();
+      assert.equal(selected, model);
+      assert.equal(response.status(), 200, kind);
+      assert.equal((await response.json()).success, true, kind);
+      await expect(details.locator('tr[data-tool="' + kind + '"]')).toHaveAttribute('data-tool-state', 'confirmed');
+    }
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+  } finally {
+    page.off('response', collect);
   }
-  await page.keyboard.press('Escape');
-  await expect(details).toBeHidden();
+}
+
+// Hold one request in the disposable browser to exercise cancellation
+// deterministically, without holding a real provider request open.
+async function verifyInterruptions(page, base, details) {
+  const path = base + '/admin/channel-probes';
+  const model = 'another-image-model';
+  const select = details.getByTestId('tool-model');
+  const start = details.getByTestId('verify-all-tools');
+  const row = tool => details.locator('tr[data-tool="' + tool + '"]');
+  const calls = [];
+  let held;
+  let pause = false;
+  const fixture = async route => {
+    const { kind, model: selected } = route.request().postDataJSON();
+    calls.push([selected, kind]);
+    if (pause && kind === 'alpha_search') {
+      held = route;
+      return;
+    }
+    const json = kind === 'alpha_search'
+      ? { success: false, reason: 'rejected', statusCode: 429 }
+      : { success: true, statusCode: 200 };
+    await route.fulfill({ json });
+  };
+  await page.route(path, fixture);
+  try {
+    await select.selectOption(model);
+    await start.click();
+    await expect(row('image_edit')).toHaveAttribute('data-tool-state', 'confirmed');
+    await expect(row('alpha_search')).toHaveAttribute('data-tool-state', 'failed');
+    await expect(row('alpha_search')).toContainText('HTTP 429');
+    assert.deepEqual(calls.splice(0), allTools.map(tool => [model, tool]));
+
+    for (const action of ['cancel', 'switch']) {
+      pause = true;
+      await start.click();
+      await expect.poll(() => Boolean(held)).toBe(true);
+      await expect(row('alpha_search')).toHaveAttribute('data-tool-state', 'checking');
+      await expect(row('image_edit')).toHaveAttribute('data-tool-state', 'unknown');
+      if (action === 'cancel') {
+        await details.getByTestId('cancel-tools').click();
+        await expect(details).toContainText('Cancelled');
+      } else {
+        await select.selectOption('gpt-image-1');
+        await expect(details.locator('tr[data-tool-state="confirmed"]')).toHaveCount(4);
+      }
+      await held.fulfill({ json: { success: true, statusCode: 200 } });
+      held = undefined;
+      if (action === 'switch') await select.selectOption(model);
+      await expect(start).toBeVisible();
+      await expect(row('search')).toHaveAttribute('data-tool-state', 'confirmed');
+      await expect(details.locator('tr[data-tool-state="unknown"]')).toHaveCount(3);
+      assert.deepEqual(calls.splice(0), [[model, 'search'], [model, 'alpha_search']]);
+    }
+    await select.selectOption('gpt-image-1');
+  } finally {
+    if (held) await held.abort();
+    await page.unroute(path, fixture);
+  }
 }
 
 export async function verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls }) {
@@ -44,6 +122,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     const { createChannel: channel } = await gql(
       'mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}', {
         input: { name, type, baseURL: localProvider, credentials: { apiKeys: [mockKey] },
+          ...(name === search ? { policies: { imageGeneration: 'other_channels' } } : {}),
           supportedModels: name === images ? [model, 'another-image-model'] : [model], defaultTestModel: model },
       });
     ids.push(channel.id);
@@ -52,36 +131,64 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   }
   const button = (name) => page.getByTestId('channel-cards').getByRole('article', {name, exact: true}).getByTestId('channel-row-tools');
   const state = (name, tool) => button(name).locator('[data-tool="'+tool+'"]');
+  const details = page.getByTestId('channel-tool-details');
   await visit('/channels');
   await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
   await button(images).click();
-  await expect(page.getByTestId('channel-tool-details').locator('li[data-tool-state="unknown"]')).toHaveCount(4);
+  await expect(details.locator('tr[data-tool-state="unknown"]')).toHaveCount(4);
+  await expect(details.getByTestId('tool-cost-notice')).toContainText('charge');
+  await details.getByTestId('tool-model').selectOption('another-image-model');
   await page.keyboard.press('Escape');
   assert.deepEqual(standaloneCalls.slice(start), []);
   // Ordinary activity is deliberately not used as verification evidence.
   await send(base, key, '/v1/images/generations', {model:'gpt-image-1',prompt:'local sample',n:1});
   await visit('/channels');
   await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
-  await probeTools(page, button(search), 'search-fixture', ['search']);
-  await expect(state(search,'alpha_search')).toHaveAttribute('data-tool-state','unknown');
-  await probeTools(page, button(search), 'search-fixture', ['alpha_search']);
-  await probeTools(page, button(images), 'gpt-image-1', ['image_generation', 'image_edit']);
-  await expect(state(images,'search')).toHaveAttribute('data-tool-state','unknown');
+  await probeTools(page, button(search), 'search-fixture', ['search', 'alpha_search']);
+  await expect(state(search,'image_generation')).toHaveAttribute('data-tool-state','disabled');
+  await probeTools(page, button(images), 'gpt-image-1');
   await button(images).click();
-  await expect(page.getByTestId('channel-tool-details').locator('li[data-source="probe"]')).toHaveCount(2);
-  await page.getByTestId('tool-model').selectOption('another-image-model');
-  await expect(page.getByTestId('channel-tool-details').locator('li[data-tool-state="unknown"]')).toHaveCount(4);
-  await page.getByTestId('tool-model').selectOption('gpt-image-1');
-  await expect(page.getByTestId('channel-tool-details').locator('li[data-source="probe"]')).toHaveCount(2);
+  await expect(details.locator('tr[data-source="probe"]')).toHaveCount(4);
+  await details.getByTestId('tool-model').selectOption('another-image-model');
+  await expect(details.locator('tr[data-tool-state="unknown"]')).toHaveCount(4);
+  await details.getByTestId('tool-model').selectOption('gpt-image-1');
+  await expect(details.locator('tr[data-source="probe"]')).toHaveCount(4);
   await page.screenshot({ path:join(dest,'channel-tool-observations.png'), animations:'disabled' });
   await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
+
+  const original = page.viewportSize();
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await button(images).click();
+    await expect(details).toBeVisible();
+    await expect.poll(() => details.evaluate(root => {
+      const popover = root.closest('[data-slot="popover-content"]');
+      const bounds = popover.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth + 1 &&
+        [popover, root, ...root.querySelectorAll('th,td,button')].every(el => el.scrollWidth <= el.clientWidth + 1);
+    })).toBe(true);
+    await page.screenshot({ path:join(dest, 'channel-tools-' + width + '.png'), animations:'disabled' });
+    await page.keyboard.press('Escape');
+    await expect(details).toBeHidden();
+  }
+  await page.setViewportSize(original);
   await send(base, key, '/v1/images/generations',{model:'gpt-image-1',prompt:'fixture-unavailable'},400);
   await visit('/channels');
   await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','confirmed');
+  await button(images).click();
+  await verifyInterruptions(page, base, details);
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
   await gql('mutation($id:ID!){updateChannel(id:$id,input:{remark:"revised"}){id}}',{id:ids[1]});
   await visit('/channels');
   await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
   await expect(state(search,'search')).toHaveAttribute('data-tool-state','confirmed');
-  assert.deepEqual(standaloneCalls.slice(start),['/v1/images/generations','/v1/alpha/search','/v1/alpha/search','/v1/images/generations','/v1/images/edits','/v1/images/generations']);
-  console.log('PASS explicit tool probes, isolated model and channel, no history dependence, reset after edits');
+  assert.deepEqual(standaloneCalls.slice(start), [
+    '/v1/images/generations',
+    '/v1/alpha/search', '/v1/alpha/search',
+    '/v1/alpha/search', '/v1/alpha/search', '/v1/images/generations', '/v1/images/edits',
+    '/v1/images/generations',
+  ]);
+  console.log('PASS one-click tool checks, policy skips, partial failure, cancel, model switch, narrow screens, revision reset');
 }

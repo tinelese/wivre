@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
+import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+// Run the embedded SDK tests alongside the host protocol suite in frontend CI.
+import '../../../../internal/server/plugin/uisdk/bridge.test.mjs';
 
 const dir = import.meta.dirname;
 const transpiled = ts.transpileModule(readFileSync(join(dir, 'plugin-ui.ts'), 'utf8'), {
@@ -11,6 +14,32 @@ const transpiled = ts.transpileModule(readFileSync(join(dir, 'plugin-ui.ts'), 'u
 const ui = await import(`data:text/javascript;base64,${Buffer.from(transpiled).toString('base64')}`);
 
 const origin = 'http://localhost:5173';
+
+test('only an action with a host close handler advertises dialog dismissal', () => {
+  const base = { graphql: 1, fetch: 1, navigate: 1, toast: 1 };
+  assert.deepEqual(ui.pluginUIFeatures(undefined, false), base);
+  assert.deepEqual(ui.pluginUIFeatures(undefined, true), base);
+  assert.deepEqual(ui.pluginUIFeatures('notes', false), base);
+  assert.deepEqual(ui.pluginUIFeatures('notes', true), { ...base, closeDialog: 1 });
+});
+
+test('the editor declarations expose the same methods as the embedded bridge', () => {
+  const sdk = join(dir, '../../../../internal/server/plugin/uisdk');
+  const declarations = join(sdk, 'bridge.d.ts');
+  const program = ts.createProgram([declarations], {
+    noEmit: true, strict: true, types: [], target: ts.ScriptTarget.ES2022,
+  });
+  const source = program.getSourceFile(declarations);
+  assert.ok(source);
+  const errors = [...program.getSyntacticDiagnostics(source), ...program.getSemanticDiagnostics(source)];
+  assert.deepEqual(errors.map((error) => ts.flattenDiagnosticMessageText(error.messageText, '\n')), []);
+  const window = { addEventListener() {} };
+  runInNewContext(readFileSync(join(sdk, 'bridge.js'), 'utf8'), { window });
+  for (const [name, api] of [['Bridge', window.wivre], ['KV', window.wivre.kv], ['Table', window.wivre.tables.open('notes')]]) {
+    const shape = source.statements.find((node) => ts.isInterfaceDeclaration(node) && node.name.text === name);
+    assert.deepEqual(shape.members.map((member) => member.name.text).sort(), Object.keys(api).sort());
+  }
+});
 
 test('string titles stay unchanged and object titles follow language, en, then key', () => {
   assert.equal(ui.resolvePluginTitle('Overview', 'zh', 'main'), 'Overview');
@@ -21,6 +50,7 @@ test('string titles stay unchanged and object titles follow language, en, then k
   assert.equal(ui.resolvePluginTitle(title, 'fr', 'stats'), 'Stats');
   assert.equal(ui.resolvePluginTitle({ fr: 'Statistiques' }, 'de', 'stats'), 'stats');
   assert.equal(ui.resolvePluginTitle({ fr: 'Statistiques' }, 'fr', 'stats'), 'Statistiques');
+  assert.equal(ui.resolvePluginTitle({ 'en-US': 'Statistics' }, 'fr', 'stats'), 'Statistics');
   for (const [language, region] of Object.entries({ja:'ja-JP', ko:'ko-KR', es:'es-ES', ru:'ru-RU', fr:'fr-FR'})) {
     assert.equal(ui.resolvePluginTitle({en:'default', [region]:'regional'},language,'main'), 'regional');
     assert.equal(ui.resolvePluginTitle({en:'default', [language]:'base'},region,'main'), 'base');

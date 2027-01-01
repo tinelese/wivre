@@ -69,6 +69,24 @@ public final class GatewayUrlTest {
         }
     }
 
+    @Test public void sharingRequiresLocalWorkspaceAndMainFrameGesture() {
+        String base = GatewayUrl.DEVICE_URL;
+        String target = GatewayUrl.DEVICE_LAN;
+        assertEquals(true, GatewayUrl.canShowSharing(base, base, target, true, true, false));
+        assertEquals(false, GatewayUrl.canShowSharing(base, base, target, false, true, false));
+        assertEquals(false, GatewayUrl.canShowSharing(base, base, target, true, false, false));
+        assertEquals(false, GatewayUrl.canShowSharing(base, base, target, true, true, true));
+        assertEquals(false, GatewayUrl.canShowSharing("https://example.org/", base, target, true, true, false));
+        for (String current : new String[]{null, "about:blank", "https://example.org/", base + "admin/desktop-login?code=abc",
+                base + "%2F", "http://127.0.0.1:18091/"}) {
+            assertEquals(false, GatewayUrl.canShowSharing(base, current, target, true, true, false));
+        }
+        for (String link : new String[]{null, target + "?enabled=true", target + "#stop",
+                "https://example.org/device-lan", base + "device-home"}) {
+            assertEquals(false, GatewayUrl.canShowSharing(base, base, link, true, true, false));
+        }
+    }
+
     private static void assertRejected(String value) {
         try {
             GatewayUrl.normalize(value);

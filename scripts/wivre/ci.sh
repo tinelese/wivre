@@ -428,6 +428,11 @@ native_tests() {
 integration() {
     check cli python3 -B scripts/wivre/acceptance/cli.py "$OUT/wivre" || :
     catalog_checks || failed=1
+    check sdk-bridge node --test internal/server/plugin/uisdk/bridge.test.mjs || :
+    check sdk-browser env PLAYWRIGHT_CHANNEL=chrome node --test frontend/tests/plugin-actions/browser.test.mjs || :
+    check export-unit node --test plugins/migration/axonhub-channels/export.test.mjs || :
+    check export-pack "$OUT/wivre-plugin" pack-legacy plugins/migration/axonhub-channels "$OUT/axonhub-channels.axplugin" || :
+    check export-browser node plugins/migration/axonhub-channels/browser.mjs "$OUT/axonhub-channels.axplugin" || :
     mkdir -p "$OUT/evidence"
     check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields --verify-ui="$OUT/evidence" || :
     check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :

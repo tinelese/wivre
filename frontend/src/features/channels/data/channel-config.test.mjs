@@ -222,11 +222,13 @@ test('ZenMux quota schema accepts all channel variants without row grouping', ()
 
 test('fetched models still allow custom input inside the channel dialog', () => {
   const source = read('features/channels/components/channels-action-dialog.tsx');
-  const autocomplete = read('components/auto-complete.tsx');
   assert.match(source, /<DialogContent\s+ref=\{setDialogContent\}/);
-  assert.match(source, /<AutoComplete[\s\S]*searchValue=\{newModel\}[\s\S]*onSearchValueChange=\{setNewModel\}/);
-  assert.match(source, /<AutoComplete[\s\S]*onKeyDown=\{handleKeyDown\}[\s\S]*portalContainer=\{dialogContent\}/);
-  assert.match(autocomplete, /onKeyDown\?\.\(e\)/);
+  assert.match(source, /if \(hasCatalog\) return fetchedModels\.filter\(isSuggestedModel\)/);
+  assert.match(source, /matchingModelIDs\(quickModels, supportedModels, newModel\)/);
+  const input = source.slice(source.indexOf("id='channel-model-entry'"), source.indexOf("data-testid='channel-add-model'"));
+  assert.match(input, /<Input[\s\S]*value=\{newModel\}[\s\S]*onKeyDown=\{handleKeyDown\}/);
+  assert.match(input, /onPaste=[\s\S]*parseModelIDs\(data\)/);
+  assert.match(source, /data-testid='channel-reopen-catalog'/);
 });
 
 test('channel proxy connection reuse setting is submitted, echoed, and localized', () => {

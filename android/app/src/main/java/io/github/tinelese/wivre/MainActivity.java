@@ -97,6 +97,8 @@ public final class MainActivity extends ComponentActivity {
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     private WebView webView;
+    private FrameLayout launchCover;
+    private final Runnable revealWorkspace = () -> endLaunch(true);
     private final BackupDocuments backups = new BackupDocuments(this);
     private int gatewayState = GatewayService.OFF;
     private boolean watching;
@@ -107,6 +109,7 @@ public final class MainActivity extends ComponentActivity {
     private Button copyLANButton;
     private String sharedURL;
     private boolean changingLAN;
+    private AlertDialog sharingDialog;
     private final androidx.activity.result.ActivityResultLauncher<String> localPermission =
             registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), granted -> {
                 if (granted && gatewayState == GatewayService.RUNNING) setSharing(true);
@@ -135,9 +138,13 @@ public final class MainActivity extends ComponentActivity {
         if (message.what == GatewayService.SHARE_FAILED) {
             Toast.makeText(this, R.string.lan_failed, Toast.LENGTH_LONG).show();
         } else if (message.what == GatewayService.STATE) {
+            boolean requested = changingLAN;
             sharedURL = message.getData().getString("result");
             changingLAN = false;
             updateGateway(message.arg1);
+            if (requested && sharedURL != null && usingDevice() && hasWindowFocus()) {
+                showActiveSharing();
+            }
         } else if (message.what == GatewayService.ENTRY && message.arg1 == generation) {
             String entry = message.getData().getString("result");
             if (GatewayUrl.isDeviceEntry(entry)) {
@@ -157,6 +164,8 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void startGateway() {
+        if (launchCover != null) return;
+        beginLaunch();
         updateGateway(GatewayService.STARTING);
         Intent open = new Intent(this, GatewayService.class).setAction(GatewayService.OPEN)
                 .putExtra("reply", replies)
@@ -185,8 +194,67 @@ public final class MainActivity extends ComponentActivity {
         return activeInstance != null && GatewayUrl.DEVICE_URL.equals(activeInstance.url);
     }
 
+    private static boolean animateLaunch() {
+        return Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled();
+    }
+
+    // Keep the same native surface through service startup and the single-use
+    // login redirect. The first visible workspace frame fades in underneath.
+    private void beginLaunch() {
+        FrameLayout cover = new FrameLayout(this);
+        cover.setBackgroundColor(colorBackground);
+        cover.setClickable(true);
+        cover.setFocusableInTouchMode(true);
+        cover.addView(new GatewayLayout.Ridge(this));
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setGravity(Gravity.CENTER);
+        content.setPadding(dp(24), dp(12), dp(24), dp(12));
+        ImageView mark = new ImageView(this);
+        mark.setImageResource(R.drawable.wivre_foreground);
+        content.addView(mark, new LinearLayout.LayoutParams(dp(68), dp(68)));
+        TextView status = label(getString(R.string.device_starting), 17, colorForeground, true);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(0, dp(18), 0, dp(14));
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        content.addView(status, matchWrap());
+        cover.addView(content);
+        launchCover = cover;
+        workspaceBack.setEnabled(true);
+        addContentView(cover, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        cover.requestFocus();
+        if (animateLaunch()) {
+            ProgressBar bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setIndeterminate(true);
+            bar.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(colorAccent));
+            content.addView(bar, new LinearLayout.LayoutParams(dp(180), dp(6)));
+            cover.setAlpha(0f);
+            cover.animate().alpha(1f).setDuration(180).start();
+            content.setTranslationY(dp(10));
+            content.animate().translationY(0).setDuration(230)
+                    .setInterpolator(new android.view.animation.DecelerateInterpolator()).start();
+        }
+    }
+
+    private void endLaunch(boolean fade) {
+        mainHandler.removeCallbacks(revealWorkspace);
+        FrameLayout cover = launchCover;
+        if (cover == null) return;
+        launchCover = null;
+        workspaceBack.setEnabled(webView != null);
+        cover.animate().cancel();
+        Runnable remove = () -> {
+            if (cover.getParent() instanceof ViewGroup) ((ViewGroup) cover.getParent()).removeView(cover);
+        };
+        if (fade && animateLaunch()) {
+            cover.animate().alpha(0f).setDuration(200).withEndAction(remove).start();
+        } else remove.run();
+    }
+
     private void updateGateway(int state) {
         gatewayState = state;
+        if (state == GatewayService.OFF || state == GatewayService.STOPPING) endLaunch(false);
         if (state == GatewayService.OFF) {
             sharedURL = null;
             changingLAN = false;
@@ -195,6 +263,8 @@ public final class MainActivity extends ComponentActivity {
             showInstances(false);
             return;
         }
+        if (sharedURL == null || state != GatewayService.RUNNING) dismissSharing();
+        publishSharing();
         if (gatewayButton == null) return;
         boolean running = state == GatewayService.RUNNING;
         gatewayInfo.setText(running ? R.string.device_running : R.string.device_help);
@@ -228,6 +298,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void requestSharing() {
+        if (gatewayState != GatewayService.RUNNING || changingLAN) return;
         if (sharedURL != null) {
             setSharing(false);
             return;
@@ -242,6 +313,44 @@ public final class MainActivity extends ComponentActivity {
                 }).create());
     }
 
+    // Status only. The page gets no device address, method binding or API
+    // for changing the listener. A tap opens a native confirmation dialog.
+    private void publishSharing() {
+        if (!usingDevice() || webView == null || !GatewayUrl.isDeviceWorkspace(webView.getUrl())) return;
+        webView.evaluateJavascript("if (window.top === window && location.origin === 'http://127.0.0.1:18090') {"
+                + "window.__WIVRE_LAN__ = " + (sharedURL != null) + ";"
+                + "window.dispatchEvent(new Event('wivre:lan'));}", null);
+    }
+
+    private void copyLANAddress() {
+        if (sharedURL == null || changingLAN || gatewayState != GatewayService.RUNNING) return;
+        ClipboardManager clipboard = getSystemService(ClipboardManager.class);
+        if (clipboard == null) return;
+        clipboard.setPrimaryClip(ClipData.newPlainText("Wivre API", sharedURL));
+        // Android 13 and later show their own clipboard confirmation.
+        if (Build.VERSION.SDK_INT < 33) {
+            Toast.makeText(this, R.string.lan_copied, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void dismissSharing() {
+        if (sharingDialog != null) sharingDialog.dismiss();
+        sharingDialog = null;
+    }
+
+    private void showActiveSharing() {
+        if (sharedURL == null || gatewayState != GatewayService.RUNNING || changingLAN) return;
+        dismissSharing();
+        sharingDialog = new AlertDialog.Builder(this)
+                .setTitle(R.string.lan_running)
+                .setMessage(sharedURL + "\n\n" + getString(R.string.lan_note))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setNeutralButton(android.R.string.copy, (dialog, which) -> copyLANAddress())
+                .setPositiveButton(R.string.lan_disable, (dialog, which) -> setSharing(false))
+                .create();
+        showGlassDialog(sharingDialog);
+    }
+
     private LinearLayout deviceCard() {
         LinearLayout card = glassCard();
         card.addView(choiceTitle(R.drawable.gateway_device, R.string.device_label), matchWrap());
@@ -253,16 +362,7 @@ public final class MainActivity extends ComponentActivity {
         copyLANButton = actionButton("", false);
         copyLANButton.setTextSize(13);
         copyLANButton.setTextColor(colorAccent);
-        copyLANButton.setOnClickListener(view -> {
-            if (sharedURL == null || changingLAN) return;
-            ClipboardManager clipboard = getSystemService(ClipboardManager.class);
-            if (clipboard == null) return;
-            clipboard.setPrimaryClip(ClipData.newPlainText("Wivre API", sharedURL));
-            // Android 13 and later show their own clipboard confirmation.
-            if (Build.VERSION.SDK_INT < 33) {
-                Toast.makeText(this, R.string.lan_copied, Toast.LENGTH_SHORT).show();
-            }
-        });
+        copyLANButton.setOnClickListener(view -> copyLANAddress());
         card.addView(copyLANButton, cardParams());
         gatewayButton = actionButton("", true);
         gatewayButton.setOnClickListener(view -> startGateway());
@@ -336,6 +436,7 @@ public final class MainActivity extends ComponentActivity {
     @Override
     protected void onDestroy() {
         generation++;
+        endLaunch(false);
         if (watching) unbindService(connection);
         probes.shutdownNow();
         mainHandler.removeCallbacksAndMessages(null);
@@ -344,7 +445,8 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void navigateBack() {
-        if (webView != null && webView.canGoBack()) webView.goBack();
+        if (launchCover != null) showInstances(false);
+        else if (webView != null && webView.canGoBack()) webView.goBack();
         else showInstances();
     }
 
@@ -499,6 +601,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void showInstances(boolean checkGateways) {
+        endLaunch(false);
         destroyWebView();
         generation++;
         activeInstance = null;
@@ -900,6 +1003,7 @@ public final class MainActivity extends ComponentActivity {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)
                 && lastLegacyProfileID != null && !lastLegacyProfileID.equals(instance.id)) {
             if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
+                endLaunch(false);
                 showGlassDialog(new AlertDialog.Builder(this).setTitle(getString(R.string.device_profile_title))
                     .setMessage(getString(R.string.device_profile_message))
                     .setNegativeButton(getString(R.string.cancel), null)
@@ -1008,8 +1112,15 @@ public final class MainActivity extends ComponentActivity {
         configureWebView(webView, instance, progress);
         column.addView(webView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1));
+        if (usingDevice() && launchCover != null && launchCover.getParent() instanceof ViewGroup) {
+            ((ViewGroup) launchCover.getParent()).removeView(launchCover);
+        }
         setContentView(frame);
-        if (Build.VERSION.SDK_INT >= 26 && android.animation.ValueAnimator.areAnimatorsEnabled()) {
+        if (usingDevice() && launchCover != null) {
+            frame.addView(launchCover);
+            // Keep Back and retry available even on a stalled or old WebView.
+            mainHandler.postDelayed(revealWorkspace, 4000);
+        } else if (animateLaunch()) {
             column.setAlpha(0f);
             column.setTranslationY(dp(10));
             column.animate().alpha(1f).translationY(0).setDuration(220)
@@ -1073,9 +1184,33 @@ public final class MainActivity extends ComponentActivity {
             }
 
             @Override
+            public void onPageFinished(WebView target, String url) {
+                if (target != webView || !usingDevice() || !GatewayUrl.isDeviceWorkspace(url)) return;
+                publishSharing();
+                if (launchCover == null) return;
+                target.postVisualStateCallback(generation, new WebView.VisualStateCallback() {
+                    @Override public void onComplete(long requestId) {
+                        if (target == webView && requestId == generation) endLaunch(true);
+                    }
+                });
+            }
+
+            @Override
             public boolean shouldOverrideUrlLoading(WebView target, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+                if (GatewayUrl.DEVICE_LAN.equals(uri.toString())) {
+                    if (target == webView && GatewayUrl.canShowSharing(instance.url, target.getUrl(), uri.toString(),
+                            request.isForMainFrame(), request.hasGesture(), request.isRedirect())) {
+                        mainHandler.post(() -> {
+                            if (target != webView || !usingDevice() || !GatewayUrl.isDeviceWorkspace(target.getUrl())
+                                    || isFinishing() || isDestroyed()) return;
+                            if (sharedURL == null) requestSharing();
+                            else showActiveSharing();
+                        });
+                    }
+                    return true;
+                }
                 if (!request.isForMainFrame()) return false;
                 if (GatewayUrl.DEVICE_URL.equals(instance.url)) {
                     if (uri.toString().equals(GatewayUrl.DEVICE_URL + "device-home") && request.hasGesture()) {
@@ -1148,6 +1283,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void showConnectionError(GatewayInstance instance) {
+        endLaunch(false);
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setTitle(getString(R.string.offline))
                 .setMessage(getString(R.string.check))
@@ -1170,6 +1306,7 @@ public final class MainActivity extends ComponentActivity {
     }
 
     private void destroyWebView() {
+        dismissSharing();
         workspaceBack.setEnabled(false);
         if (webView == null) return;
         backups.detach();

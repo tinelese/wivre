@@ -111,7 +111,7 @@ export function RequestBodyDrawer({
     }
 
     setCanRenderBody(false);
-    const timeoutId = setTimeout(() => setCanRenderBody(true), window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : OPEN_ANIMATION_DELAY_MS);
+    const timeoutId = setTimeout(() => setCanRenderBody(true), document.documentElement.classList.contains('wivre-still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : OPEN_ANIMATION_DELAY_MS);
 
     return () => {
       clearTimeout(timeoutId);

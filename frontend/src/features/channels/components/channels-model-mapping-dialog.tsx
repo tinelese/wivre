@@ -649,7 +649,7 @@ export function ChannelsModelMappingDialog({ open, onOpenChange, currentRow }: P
                                 ) : (
                                   <div className='flex items-center justify-between'>
                                     <div
-                                      className='focus-within:outline-ring flex flex-1 cursor-pointer items-center gap-2 rounded p-1 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2'
+                                      className='focus-visible:outline-ring flex flex-1 cursor-pointer items-center gap-2 rounded p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2'
                                       onDoubleClick={() => startEditing(index)}
                                       onKeyDown={(e) => {
                                         if (e.key === 'Enter' || e.key === ' ') {

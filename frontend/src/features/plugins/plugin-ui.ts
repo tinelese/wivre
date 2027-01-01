@@ -1,6 +1,14 @@
 export const PLUGIN_UI_PROTOCOL = 'axonhub.plugin-ui';
 export const PLUGIN_UI_VERSION = 1;
 
+// Only advertise methods the current frame can dispatch. These versions
+// describe available APIs. The server checks grants on every request.
+export function pluginUIFeatures(actionKey: string | undefined, canClose: boolean): Record<string, number> {
+  const features: Record<string, number> = { graphql: 1, fetch: 1, navigate: 1, toast: 1 };
+  if (actionKey && canClose) features.closeDialog = 1;
+  return features;
+}
+
 const BRIDGE_MESSAGES = {
   INVALID_ARGUMENT: 'Invalid argument',
   NOT_READY: 'Not ready',
@@ -62,17 +70,14 @@ export function resolvePluginTitle(title: unknown, language: string, pageKey: st
   };
   push(language);
   const normalized = language.toLowerCase();
-  if (normalized === 'zh' || normalized.startsWith('zh-')) {
-    push('zh-CN');
-    push('zh');
-  }
   const base = normalized.split('-')[0];
-  const regional: Record<string, string> = { ko: 'ko-KR', ja: 'ja-JP', fr: 'fr-FR', es: 'es-ES', ru: 'ru-RU' };
+  const regional: Record<string, string> = { en: 'en-US', zh: 'zh-CN', ko: 'ko-KR', ja: 'ja-JP', fr: 'fr-FR', es: 'es-ES', ru: 'ru-RU' };
   if (regional[base]) {
     push(base);
     push(regional[base]);
   }
   push('en');
+  push('en-US');
   for (const key of candidates) {
     const value = title[key];
     if (typeof value === 'string' && value.trim() !== '') {

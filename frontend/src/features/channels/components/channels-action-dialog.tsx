@@ -17,6 +17,7 @@ import {
   KeyRound,
   List,
   LockKeyhole,
+  Network,
   Tags,
   Plus,
   Trash2,
@@ -35,7 +36,10 @@ import { ChannelSavedKeys } from './channel-key-fields';
 import { parseOrderingWeightInput } from '../utils/ordering-weight';
 import { channelKeys, hasEnabledCredential, isAccountChannel, planChannelKeys } from '../data/channel-key-edits';
 import { ChannelEditorSection, type ChannelEditorSectionName } from './channel-editor-sections';
-import { applyModelChange, credentialTarget, matchesProvider, modelChange, supportsQuotaReserve, type ModelChange } from './channel-editor-state';
+import {
+  applyModelChange, credentialTarget, gatewayAdapter, matchingModelIDs, modelChange, parseModelIDs, providerHost, supportsQuotaReserve, type ModelChange,
+} from './channel-editor-state';
+import { ChannelProviderPicker, providerTitle } from './channel-provider-picker';
 import { usePlugins, type PluginProvider } from '@/features/plugins/data/plugins';
 import { usePermissions } from '@/hooks/usePermissions';
 import { Badge } from '@/components/ui/badge';
@@ -53,12 +57,10 @@ import {
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TagsAutocompleteInput } from '@/components/ui/tags-autocomplete-input';
 import { Textarea } from '@/components/ui/textarea';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { AutoComplete } from '@/components/auto-complete';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { SelectDropdown } from '@/components/select-dropdown';
 import {
@@ -104,6 +106,7 @@ import {
   CHANNEL_CONFIGS,
   OPENAI_CHAT_COMPLETIONS,
   OPENAI_RESPONSES,
+  ANTHROPIC_MESSAGES,
   GEMINI_CONTENTS,
 } from '../data/config_channels';
 import {
@@ -161,7 +164,7 @@ interface Props {
 }
 
 const MAX_MODELS_DISPLAY = 4;
-const MAX_QUICK_MODELS = 8;
+const MAX_QUICK_MODELS = 6;
 
 const duplicateNameRegex = /^(.*) \((\d+)\)$/;
 
@@ -569,7 +572,6 @@ function getNextDuplicateName(name: string, existingNames: Set<string>) {
 }
 
 // Protocols and account sign-in methods are independent of the brand picker.
-const brands = ['openai', 'anthropic', 'gemini', 'xai', 'deepseek', 'minimax', 'zai', 'xiaomi'];
 const variants: Record<string, string> = {
   openai: 'codex', anthropic: 'claudecode', gemini: 'antigravity', xai: 'xai_subscription',
 };
@@ -577,7 +579,7 @@ const oauthNames: Record<string, string> = {
   codex: 'Codex OAuth', claudecode: 'Claude Code OAuth', antigravity: 'Gemini OAuth', xai_subscription: 'Grok OAuth',
 };
 function brandFor(key: string) {
-  return brands.find(brand => variants[brand] === key) ?? key;
+  return Object.keys(variants).find((brand) => variants[brand] === key) ?? key;
 }
 
 const alwaysOAuthProviderKeys = ['antigravity', 'github_copilot', 'xai_subscription'];
@@ -828,11 +830,15 @@ function ChannelEditor({
   const [fetchedModelPrices, setFetchedModelPrices] = useState<Record<string, ModelPrice>>({});
   const [useFetchedModels, setUseFetchedModels] = useState(false);
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
-  const providerRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const providerListRef = useRef<HTMLDivElement | null>(null);
-
-  const [providerSearch, setProviderSearch] = useState('');
+  const [showDirectory, setShowDirectory] = useState(!initialRow);
+  const [customGateway, setCustomGateway] = useState(() => {
+    if (!initialRow || initialRow.settings?.realtime?.enabled || isAccountChannel(initialRow)) return false;
+    const host = providerHost(initialRow.baseURL);
+    const format = CHANNEL_CONFIGS[initialRow.type]?.apiFormat;
+    return !!host && gatewayAdapter(format)?.type === initialRow.type && host !== providerHost(getDefaultBaseURL(initialRow.type));
+  });
   const [providerPicker, setProviderPicker] = useState(false);
+  const [pendingProvider, setPendingProvider] = useState<string>();
   const [selectedPreset, setSelectedPreset] = useState<{ key: string; name: string }>();
   const presetName = selectedPreset?.name ?? '';
   const [advanced, setAdvanced] = useState(false);
@@ -848,14 +854,12 @@ function ChannelEditor({
   const panelTrigger = useRef<HTMLElement | null>(null);
   const hadSidePanel = useRef(false);
   const providerButton = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
   const [editMetadata, setEditMetadata] = useState(false);
   const [showAllSuggestions, setShowAllSuggestions] = useState(false);
   const [issue, setIssue] = useState<{ target: string; message: string } | null>(null);
 
   const showFields = useCallback((page: ChannelEditorSectionName, invalid = false, targetId?: string) => {
     setProviderPicker(false);
-    setProviderSearch('');
     if (page !== 'connection' && page !== 'models') setAdvanced(true);
     if (invalid) {
       setShowApiKey(false);
@@ -1166,20 +1170,6 @@ function ChannelEditor({
     setModelConfirmation(null);
   }, []);
 
-  useEffect(() => {
-    if (!open || !providerPicker) return;
-
-    const timer = setTimeout(() => {
-      const target = providerRefs.current[selectedPreset?.key ?? brandFor(selectedProvider)];
-      const container = providerListRef.current;
-      if (target && container) {
-        const top = target.getBoundingClientRect().top - container.getBoundingClientRect().top;
-        container.scrollTop = Math.max(0, container.scrollTop + top - (container.clientHeight - target.clientHeight) / 2);
-      }
-    }, 80);
-    return () => clearTimeout(timer);
-  }, [open, selectedPreset, selectedProvider, providerPicker]);
-
   // Get available providers (excluding fake types)
   const availableProviders = useMemo(
     () =>
@@ -1204,6 +1194,7 @@ function ChannelEditor({
   }, [formatProvider]);
 
   const availableApiFormatOptions = useMemo<ApiFormatOption[]>(() => {
+    if (customGateway) return [OPENAI_CHAT_COMPLETIONS, OPENAI_RESPONSES, OPENAI_RESPONSES_WEBSOCKET, ANTHROPIC_MESSAGES, GEMINI_CONTENTS];
     if (formatProvider !== 'openai') return availableApiFormats;
 
     const options: ApiFormatOption[] = [];
@@ -1214,7 +1205,7 @@ function ChannelEditor({
       }
     }
     return options;
-  }, [availableApiFormats, formatProvider]);
+  }, [availableApiFormats, formatProvider, customGateway]);
 
   const selectedApiFormatOption: ApiFormatOption =
     selectedApiFormat === OPENAI_RESPONSES && responsesTransport === 'websocket' ? OPENAI_RESPONSES_WEBSOCKET : selectedApiFormat;
@@ -1445,6 +1436,11 @@ function ChannelEditor({
   );
 
   const baseURLPlaceholder = useMemo(() => {
+    if (customGateway) {
+      if (responsesTransport === 'websocket') return 'wss://gateway.example/v1';
+      if (selectedApiFormat === ANTHROPIC_MESSAGES) return 'https://gateway.example';
+      return selectedApiFormat === GEMINI_CONTENTS ? 'https://gateway.example/v1beta' : 'https://gateway.example/v1';
+    }
     const currentType = selectedType || derivedChannelType;
     if (selectedApiFormat === OPENAI_RESPONSES && responsesTransport === 'websocket') {
       const websocketBaseURL = getResponsesWebSocketBaseURL(currentType);
@@ -1457,7 +1453,7 @@ function ChannelEditor({
       return defaultURL;
     }
     return t('channels.dialogs.fields.baseURL.placeholder');
-  }, [selectedType, derivedChannelType, selectedApiFormat, responsesTransport, t]);
+  }, [selectedType, derivedChannelType, selectedApiFormat, responsesTransport, customGateway, t]);
 
   const watchedBaseURL = form.watch('baseURL');
   const flatMode = authMode === 'third-party' ? 'third-party' : 'api-key';
@@ -1588,6 +1584,8 @@ function ChannelEditor({
     const type = getChannelTypeForApiFormat(provider.protocol, format);
     if (!type) return;
 
+    setShowDirectory(false);
+    setCustomGateway(false);
     setSelectedPreset({ key, name: provider.name });
     setIssue(null);
     setShowAllSuggestions(false);
@@ -2469,51 +2467,16 @@ function ChannelEditor({
   };
 
   const addModel = () => {
-    if (/[,，]/.test(newModel)) {
-      batchAddModels();
-      return;
+    if (pendingModels) return;
+    const change = modelChange(supportedModels, parseModelIDs(newModel));
+    if (change.add.length) {
+      setSupportedModels([...supportedModels, ...change.add]);
+      setManualModels([...new Set([...manualModels, ...change.add])]);
+      setRecentlyAdded(change.add);
     }
-    if (supportedModels.includes(newModel.trim())) {
-      setNewModel('');
-      return;
-    }
-    if (newModel.trim()) {
-      setSupportedModels([...supportedModels, newModel.trim()]);
-      setManualModels([...manualModels, newModel.trim()]);
-      setRecentlyAdded([newModel.trim()]);
-      setNewModel('');
-    }
-  };
-
-  const batchAddModels = useCallback(() => {
-    const raw = newModel.trim();
-    if (!raw) return;
-
-    const models = raw
-      .split(/[,，]+/)
-      .map((m) => m.trim())
-      .filter((m) => m.length > 0);
-
-    if (models.length === 0) {
-      setNewModel('');
-      return;
-    }
-
-    setRecentlyAdded([...new Set(models.filter((model) => !supportedModels.includes(model)))]);
-    setSupportedModels((prev) => {
-      const combinedModels = new Set([...prev, ...models]);
-      if (combinedModels.size === prev.length) return prev;
-      return [...combinedModels];
-    });
-    setManualModels((prev) => {
-      // Only add models that are NOT already in supportedModels
-      const newModels = models.filter((m) => !supportedModels.includes(m));
-      const combinedModels = new Set([...prev, ...newModels]);
-      if (combinedModels.size === prev.length) return prev;
-      return [...combinedModels];
-    });
     setNewModel('');
-  }, [newModel, supportedModels]);
+    if (issue?.target === 'channel-model-entry') setIssue(null);
+  };
 
   const removeModel = (model: string) => {
     requestModelChange(modelChange(supportedModels, [], [model]));
@@ -2524,7 +2487,7 @@ function ChannelEditor({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.nativeEvent.isComposing && !e.metaKey && !e.ctrlKey) {
+    if (e.key === 'Enter' && !e.nativeEvent.isComposing && e.nativeEvent.keyCode !== 229 && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
       addModel();
     }
@@ -2708,21 +2671,30 @@ function ChannelEditor({
 
     return !!baseURL && (isGeminiVertex ? hasVertexCredential : hasApiKey);
   };
-  // Memoize quick models to avoid re-evaluating on every render
-  const currentType = form.watch('type');
+  // Fallback catalogs keep the explanation shown in the full panel. Do
+  // not present their preset IDs as a catalog read from this account.
+  const hasCatalog = useFetchedModels && fetchedModels.length > 0 && !modelCatalog?.fallback;
+  const supportedSet = useMemo(() => new Set(supportedModels), [supportedModels]);
   const quickModels = useMemo(() => {
+    if (hasCatalog) return fetchedModels.filter(isSuggestedModel);
     const realtimeModels = getRealtimeQuickModels(selectedApiFormat);
     if (realtimeModels) return realtimeModels;
-    if (!currentType || (useFetchedModels && fetchedModels.length > 0)) return [];
-    return getDefaultModels(currentType);
-  }, [currentType, selectedApiFormat, useFetchedModels, fetchedModels.length]);
-  const visibleSuggestions = showAllSuggestions ? quickModels : quickModels.slice(0, MAX_QUICK_MODELS);
+    if (customGateway || selectedPreset || modelCatalog?.fallback) return [];
+    return getDefaultModels(activeChannelType);
+  }, [activeChannelType, selectedApiFormat, customGateway, selectedPreset, hasCatalog, fetchedModels, modelCatalog?.fallback]);
+  const suggestions = useMemo(
+    () => matchingModelIDs(quickModels, supportedModels, newModel),
+    [quickModels, supportedModels, newModel]
+  );
+  // Large fetched catalogs use the virtualized panel. Never expand thousands
+  // of entries in the form or request a second copy just to browse the list.
+  const visibleSuggestions = showAllSuggestions && !hasCatalog ? suggestions : suggestions.slice(0, MAX_QUICK_MODELS);
 
   // Filter suggestions only; the complete fetched list still drives sync and deprecation checks.
   const filteredFetchedModels = useMemo(() => {
     let models = fetchedModels.filter(isSuggestedModel);
     if (showNotAddedModelsOnly) {
-      models = models.filter((model) => !supportedModels.includes(model));
+      models = models.filter((model) => !supportedSet.has(model));
     }
     if (applyPatternFilter && watchedAutoSyncPattern && !patternError) {
       models = models.filter((model) => matchesModelPattern(model, watchedAutoSyncPattern));
@@ -2736,7 +2708,7 @@ function ChannelEditor({
     fetchedModels,
     debouncedFetchedModelsSearch,
     showNotAddedModelsOnly,
-    supportedModels,
+    supportedSet,
     applyPatternFilter,
     watchedAutoSyncPattern,
     patternError,
@@ -2756,7 +2728,8 @@ function ChannelEditor({
   }
 
   function selectAllFilteredModels() {
-    setSelectedFetchedModels(filteredFetchedModels.filter((model) => !supportedModels.includes(model)));
+    const additions = filteredFetchedModels.filter((model) => !supportedSet.has(model));
+    setSelectedFetchedModels((previous) => [...new Set([...previous, ...additions])]);
   }
 
   function deselectAllFetchedModels() {
@@ -2833,8 +2806,9 @@ function ChannelEditor({
     if (supportedModels.length <= MAX_MODELS_DISPLAY) {
       return supportedModels;
     }
-    return supportedModels.slice(0, MAX_MODELS_DISPLAY);
-  }, [supportedModels]);
+    const newest = recentlyAdded.filter((model) => supportedSet.has(model)).slice(-MAX_MODELS_DISPLAY);
+    return [...supportedModels.filter((model) => !newest.includes(model)).slice(0, MAX_MODELS_DISPLAY - newest.length), ...newest];
+  }, [supportedModels, supportedSet, recentlyAdded]);
 
   const modelGroups = useMemo(
     () => groupChannelModelEntries(supportedModels, modelPreview.data ?? []),
@@ -2880,34 +2854,35 @@ function ChannelEditor({
     }
   }
 
-  // The picker filters only the already loaded options. Keep the visible
-  // results in sync with Enter, including immediately after a paste.
-  const names: Record<string, string> = { anthropic: 'Claude', xai: 'Grok', openai: 'OpenAI', gemini: 'Gemini' };
   const activeBrand = brandFor(selectedProvider);
-  const originalBrand = initialRow && brandFor(getProviderFromChannelType(initialRow.type) || 'openai');
   const variant = variants[activeBrand];
-  const providers = availableProviders
-    .filter(({ key, label }) => {
-      if (brandFor(key) !== key) return false;
-      if (!brands.includes(key) && key !== originalBrand) return false;
-      return matchesProvider(providerSearch, [
-        key, label, names[key], variants[key], oauthNames[variants[key]],
-        key === 'gemini' ? 'Google' : '',
-        key === 'xiaomi' ? 'xiaomi mimo 小米' : '',
-      ]);
-    })
-    .sort((a, b) => (brands.indexOf(a.key) + 1 || 99) - (brands.indexOf(b.key) + 1 || 99));
-  const matchingPresets = presets.filter(({ key, plugin, provider }) =>
-    matchesProvider(providerSearch, [key, plugin, provider.name, provider.protocol])
-  );
   const currentProvider = availableProviders.find(({ key }) => key === selectedProvider);
-  const providerName = presetName || names[activeBrand] || currentProvider?.label || activeBrand;
-  function chooseBrand(key: string) {
+  const accountSelected = authMode !== 'third-party' && (selectedProvider === variant || isCopilotType);
+  const activeChoice = customGateway ? 'custom' : accountSelected ? selectedProvider : activeBrand;
+  const providerName = presetName || (customGateway
+    ? t('channels.editor.customGateway')
+    : providerTitle(activeChoice, currentProvider?.label));
+
+  function chooseBrand(key: string, discardDraft = false) {
     if (providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(key))) return;
+    if (!showDirectory && !presetName && key === activeChoice) {
+      closeProviderPicker();
+      return;
+    }
+    // A provider change clears newly entered account and key material.
+    // Masked keys in the saved snapshot do not require this draft prompt.
+    if (!discardDraft && (codexAuthJSONText.trim() || xaiSSOToken.trim() ||
+      credentialValues?.apiKey?.trim() || credentialValues?.managementApiKey?.trim() ||
+      credentialValues?.apiKeys?.some((value) => value.trim()))) {
+      setProviderPicker(false);
+      setPendingProvider(key);
+      return;
+    }
+    setShowDirectory(false);
     setIssue(null);
     setShowApiKey(false);
     setShowAllSuggestions(false);
-    if (presetName || key !== activeBrand) {
+    if (presetName || key !== activeChoice) {
       keyDraft.current = null;
       form.clearErrors('credentials');
       form.setValue('credentials.apiKey', undefined, { shouldDirty: true });
@@ -2915,13 +2890,29 @@ function ChannelEditor({
       form.setValue('credentials.managementApiKey', undefined, { shouldDirty: true });
       setKeyTarget(null);
       setCodexAuthJSONText('');
+      setXaiSSOToken('');
       setResponsesTransport('http');
-      handleProviderChange(key);
-      // A newly chosen brand must start at its own service, including on
-      // edit and duplicate. Keeping the previous relay URL would send a
-      // new provider's key to the wrong service.
-      const nextType = form.getValues('type');
-      form.setValue('baseURL', nextType ? getDefaultBaseURL(nextType) ?? '' : '', { shouldDirty: true });
+      const gateway = key === 'custom';
+      setCustomGateway(gateway);
+      const provider = gateway ? 'openai' : key;
+      setSelectedPreset(undefined);
+      setSelectedProvider(provider);
+      setAuthMode('official');
+      setRealtimeHost(undefined);
+      setRealtimeTimeout(getRealtimeHandshakeTimeoutInputValue(undefined));
+      setRealtimeClientEventsPerSecond(getRealtimeClientEventsPerSecondInputValue(undefined));
+      // A directory selection must agree with the advertised service. Do
+      // not inherit an old client's variant, protocol or relay address.
+      const format = gateway ? OPENAI_CHAT_COMPLETIONS : getApiFormatsForProvider(provider)[0];
+      const type = format && getChannelTypeForApiFormat(provider, format);
+      if (type) {
+        setUseAnthropicAws(false);
+        setUseGeminiVertex(false);
+        setUseKimiCoding(false);
+        setSelectedApiFormat(format);
+        form.setValue('type', type);
+        form.setValue('baseURL', gateway ? '' : getDefaultBaseURL(type), { shouldDirty: true });
+      }
     }
     showFields('connection');
   }
@@ -3027,6 +3018,19 @@ function ChannelEditor({
     if (!value || isOAuthChannel) return;
     if (value === 'existing-client') return;
     const format = value as ApiFormatOption;
+    if (customGateway) {
+      const websocket = format === OPENAI_RESPONSES_WEBSOCKET;
+      const protocol = websocket ? OPENAI_RESPONSES : format;
+      const adapter = gatewayAdapter(protocol);
+      if (!adapter) return;
+      setSelectedProvider(adapter.provider);
+      setSelectedApiFormat(protocol);
+      setResponsesTransport(websocket ? 'websocket' : 'http');
+      form.setValue('type', adapter.type, { shouldDirty: true });
+      // Do not derive or rewrite an operator-supplied gateway address.
+      // An incompatible transport is reported on the URL field at save.
+      return;
+    }
     if (!compatible) return handleApiFormatChange(format);
     const url = form.getValues('baseURL') ?? '';
     if (isCodexType) codexThirdPartyBaseURLRef.current = url;
@@ -3038,9 +3042,22 @@ function ChannelEditor({
     }
   }
   const hasSidePanel = showFetchedModelsPanel || showSupportedModelsPanel || showApiKeysPanel;
-  const ProviderIcon = availableProviders.find(({ key }) => key === activeBrand)?.icon;
+  const ProviderIcon = customGateway ? Network : availableProviders.find(({ key }) => key === activeChoice)?.icon;
   const hasCredentials = hasPresetCredentials(form.watch('credentials'));
   const providerLocked = isOAuthChannel || (!!presetName && hasCredentials);
+  const directory = (
+    <ChannelProviderPicker
+      providers={availableProviders}
+      presets={presets}
+      current={showDirectory ? undefined : selectedPreset?.key ?? activeChoice}
+      editing={isEdit}
+      hasCredentials={hasCredentials}
+      onSelect={chooseBrand}
+      onPreset={applyProviderPreset}
+    />
+  );
+  const showAccessOptions = !!variant && !presetName && !customGateway && (!isOAuthChannel || isCodexType) &&
+    !(isEdit && alwaysOAuthProviderKeys.includes(variant));
   const showKeyInput = apiKeyMode && usingFlatKeys;
   const credentialTitle = () => {
     if (showKeyInput) return t('wivre.accessKey');
@@ -3056,7 +3073,7 @@ function ChannelEditor({
     (!!dirtyFields.credentials?.apiKey || (initialRow?.type === activeChannelType && getSavedAuthMode(initialRow) !== 'third-party'))
   ));
   const pendingModels = catalogChange.add.length + catalogChange.remove.length > 0;
-  const undoCount = recentlyAdded.filter((id) => supportedModels.includes(id)).length;
+  const undoCount = recentlyAdded.filter((id) => supportedSet.has(id)).length;
   const undoButton = undoCount > 0 && (
     <button type='button' className='wivre-editor-disclosure' onClick={undoAddition}
       disabled={pendingModels} data-testid='channel-undo-models'>
@@ -3072,7 +3089,6 @@ function ChannelEditor({
 
   function closeProviderPicker() {
     setProviderPicker(false);
-    setProviderSearch('');
     requestAnimationFrame(() => providerButton.current?.focus());
   }
 
@@ -3153,12 +3169,13 @@ function ChannelEditor({
           ref={setDialogContent}
           data-testid='channel-editor'
           data-panel={hasSidePanel}
+          data-directory={showDirectory}
           data-view={showApiKeysPanel ? 'keys' : hasSidePanel ? 'models' : 'main'}
           data-mode={isEdit ? 'edit' : isDuplicate ? 'duplicate' : 'create'}
           className='wivre-editor'
           onKeyDown={(event) => {
             if (event.key !== 'Enter' || (!event.metaKey && !event.ctrlKey) || event.nativeEvent.isComposing) return;
-            if (providerPicker || event.defaultPrevented || event.currentTarget.querySelector('[aria-expanded=true][role=combobox]')) return;
+            if (showDirectory || providerPicker || event.defaultPrevented || event.currentTarget.querySelector('[aria-expanded=true][role=combobox]')) return;
             if (!event.currentTarget.contains(event.target as Node)) return;
             event.preventDefault();
             event.currentTarget.querySelector<HTMLButtonElement>('[data-testid=channel-submit-button]')?.click();
@@ -3172,183 +3189,71 @@ function ChannelEditor({
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const target = hasSidePanel ? '[data-editor-view]:not([hidden]) [data-editor-back]'
-              : !initialRow && !window.matchMedia('(pointer: coarse)').matches ? '[data-testid=channel-name-input]' : '[data-slot=dialog-title]';
+              : showDirectory && !window.matchMedia('(pointer: coarse)').matches ? '[data-testid=provider-search]' : '[data-slot=dialog-title]';
             if (event.currentTarget instanceof HTMLElement) event.currentTarget.querySelector<HTMLElement>(target)?.focus({ preventScroll: true });
           }}
         >
           <DialogHeader>
-            <Popover open={providerPicker} onOpenChange={(next) => {
-              if (next) concealSecrets();
-              else setProviderSearch('');
-              setProviderPicker(next);
-            }}>
-              <PopoverTrigger asChild>
-                <button
-                  type='button'
-                  ref={providerButton}
-                  className='wivre-provider-choice'
-                  data-testid='choose-provider'
-                  title={providerName}
-                  disabled={providerLocked}
-                >
-                  {ProviderIcon && !presetName && <ProviderIcon size={18} />}
-                  <span className='sr-only'>{t('channels.dialogs.fields.provider.label')}</span>
-                  <strong>{providerName}</strong>
-                  {providerLocked ? <LockKeyhole aria-hidden /> : <ChevronDown aria-hidden />}
-                </button>
-              </PopoverTrigger>
-              <PopoverContent
-                container={dialogContent}
-                align='start'
-                sideOffset={6}
-                className='wivre-providers'
-                aria-label={t('channels.dialogs.fields.provider.label')}
-                onOpenAutoFocus={(event) => {
-                  event.preventDefault();
-                  const selected = providerListRef.current?.querySelector<HTMLElement>('[role=radio][aria-checked=true]');
-                  const target = selected && window.matchMedia('(pointer: coarse)').matches ? selected : searchRef.current;
-                  target?.focus({ preventScroll: true });
-                }}
-              >
-                <div className='wivre-provider-search'>
-                  <Search aria-hidden />
-                  <Input
-                    ref={searchRef}
-                    type='search'
-                    value={providerSearch}
-                    data-testid='provider-search'
-                    placeholder={t('channels.editor.search')}
-                    aria-label={t('channels.editor.search')}
-                    onKeyDown={(event) => {
-                      if (event.nativeEvent.isComposing) return;
-                      if (event.key === 'Enter') {
-                        event.preventDefault();
-                        if (providers.length + matchingPresets.length !== 1) return;
-                        if (providers.length) chooseBrand(providers[0].key);
-                        else applyProviderPreset(matchingPresets[0]);
-                      }
-                      if (event.key === 'ArrowDown') {
-                        event.preventDefault();
-                        providerListRef.current?.querySelector<HTMLElement>('[role=radio]:not(:disabled)')?.focus();
-                      }
-                    }}
-                    onChange={(event) => {
-                      setProviderSearch(event.target.value);
-                      if (providerListRef.current) providerListRef.current.scrollTop = 0;
-                    }}
-                  />
-                </div>
-                <div ref={providerListRef} className='wivre-provider-list'>
-                  {!providers.length && !matchingPresets.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
-                  <RadioGroup
-                    value={selectedPreset?.key ?? activeBrand}
+            {!showDirectory && (
+              <Popover open={providerPicker} onOpenChange={(next) => {
+                if (next) concealSecrets();
+                setProviderPicker(next);
+              }}>
+                <PopoverTrigger asChild>
+                  <button
+                    type='button'
+                    ref={providerButton}
+                    className='wivre-provider-choice'
+                    data-testid='choose-provider'
+                    title={providerName}
                     disabled={providerLocked}
-                    aria-label={t('channels.dialogs.fields.provider.label')}
-                    className='wivre-provider-groups'
-                    onKeyDownCapture={(event) => {
-                      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-                      const choices = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
-                      if (!choices.length) return;
-                      event.stopPropagation();
-                      event.preventDefault();
-                      const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
-                      choices[(choices.indexOf(event.target as HTMLElement) + step + choices.length) % choices.length].focus();
-                    }}
                   >
-                    {!!providers.length && (
-                      <div role='group' aria-label={t('channels.editor.builtInProviders')}>
-                        <h4>{t('channels.editor.builtInProviders')}</h4>
-                        <div className='wivre-provider-options'>
-                          {providers.map((provider) => {
-                            const Icon = provider.icon;
-                            const disabled = providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(provider.key));
-                            return (
-                              <div
-                                key={provider.key}
-                                ref={(el) => { providerRefs.current[provider.key] = el; }}
-                                className='wivre-provider-option'
-                              >
-                                <RadioGroupItem
-                                  value={provider.key}
-                                  id={`provider-${provider.key}`}
-                                  disabled={disabled}
-                                  data-testid={`provider-${provider.key}`}
-                                  onClick={() => chooseBrand(provider.key)}
-                                  onKeyDown={(event) => {
-                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                                      event.preventDefault();
-                                      chooseBrand(provider.key);
-                                    }
-                                  }}
-                                />
-                                {Icon && <Icon size={20} className='shrink-0' />}
-                                <label htmlFor={`provider-${provider.key}`}>
-                                  {names[provider.key] || provider.label}
-                                </label>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-                    {!!matchingPresets.length && (
-                      <div role='group' aria-label={t('channels.pluginProvider.label')}>
-                        <h4>{t('channels.pluginProvider.label')}</h4>
-                        <p className='text-muted-foreground mb-2 text-xs'>{t('channels.pluginProvider.hint')}</p>
-                        <div className='wivre-provider-presets'>
-                          {matchingPresets.map((preset) => (
-                            <div
-                              key={preset.key}
-                              ref={(el) => { providerRefs.current[preset.key] = el; }}
-                              className='wivre-provider-option'
-                            >
-                              <RadioGroupItem
-                                value={preset.key}
-                                id={'channel-preset-' + preset.key}
-                                data-preset={preset.key}
-                                disabled={hasCredentials}
-                                onClick={() => applyProviderPreset(preset)}
-                                onKeyDown={(event) => {
-                                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                                    event.preventDefault();
-                                    applyProviderPreset(preset);
-                                  }
-                                }}
-                              />
-                              <label htmlFor={'channel-preset-' + preset.key}>
-                                {preset.provider.name}
-                                <span className='text-muted-foreground block text-xs font-normal'>
-                                  {preset.plugin} · {preset.provider.protocol}
-                                </span>
-                              </label>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </RadioGroup>
-                </div>
-              </PopoverContent>
-            </Popover>
+                    {ProviderIcon && !presetName && <ProviderIcon size={19} />}
+                    <span className='sr-only'>{t('channels.dialogs.fields.provider.label')}</span>
+                    <strong>{providerName}</strong>
+                    {providerLocked ? <LockKeyhole aria-hidden /> : <ChevronDown aria-hidden />}
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent
+                  container={dialogContent}
+                  align='start'
+                  sideOffset={6}
+                  className='wivre-providers'
+                  aria-label={t('channels.dialogs.fields.provider.label')}
+                  onOpenAutoFocus={(event) => {
+                    event.preventDefault();
+                    if (!(event.currentTarget instanceof HTMLElement)) return;
+                    const selected = event.currentTarget.querySelector<HTMLElement>('[role=option][aria-selected=true]');
+                    const target = selected && window.matchMedia('(pointer: coarse)').matches
+                      ? selected : event.currentTarget.querySelector<HTMLElement>('[data-testid=provider-search]');
+                    target?.focus({ preventScroll: true });
+                  }}
+                >
+                  {directory}
+                </PopoverContent>
+              </Popover>
+            )}
             <div className='wivre-editor-title'>
               <DialogTitle tabIndex={-1}>
                 {isEdit ? t('channels.dialogs.edit.title') : isDuplicate ? t('channels.editor.duplicate') : t('channels.dialogs.create.title')}
               </DialogTitle>
               {initialRow && <span title={initialRow.name}>{initialRow.name}</span>}
+              {showDirectory && <span>{t('channels.editor.chooseProvider')}</span>}
             </div>
             <DialogDescription className='sr-only'>
               {isEdit ? t('channels.dialogs.edit.description') : t('channels.dialogs.create.description')}
             </DialogDescription>
           </DialogHeader>
 
-          <div className='wivre-editor-layout'>
+          {showDirectory && <div className='wivre-provider-start' data-testid='channel-provider-directory'>{directory}</div>}
+          <div className='wivre-editor-layout' hidden={showDirectory}>
             <Form {...form}>
               <form
                 id='channel-form'
                 noValidate
                 className='wivre-editor-form'
                 onSubmit={(event) => {
-                  if (providerPicker || isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || syncChannelModels.isPending) {
+                  if (showDirectory || providerPicker || isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || syncChannelModels.isPending) {
                     event.preventDefault();
                     return;
                   }
@@ -3381,7 +3286,7 @@ function ChannelEditor({
                     <div id='channel-panel-connection'>
                       <ChannelEditorSection
                         name='connection'
-                        title={t('channels.dialogs.sections.connection.title')}
+                        title={t('channels.editor.connection')}
                         action={
                           <button
                             type='button'
@@ -3443,23 +3348,7 @@ function ChannelEditor({
                             {t('channels.pluginProvider.compatibility', { name: presetName, protocol: currentProvider.label })}
                           </p>
                         )}
-                        {variant && !presetName && (!isOAuthChannel || isCodexType) && !(isEdit && alwaysOAuthProviderKeys.includes(variant)) && (
-                          <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
-                            {choices.filter(choice => !isOAuthChannel || choice.key === 'codex').map(({ key, mode, label }) => (
-                              <button
-                                key={key + mode}
-                                type='button'
-                                data-testid={'access-' + (mode === 'official' ? key : mode)}
-                                aria-pressed={key === activeBrand ? apiKeyMode : selectedProvider === key && (!clientAuth || authMode === mode)}
-                                disabled={hasCredentials && !initialRow}
-                                onClick={() => chooseCredential(key, mode)}
-                              >
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        <div className='wivre-editor-pair'>
+                        <div className='wivre-editor-pair wivre-editor-identity'>
                           <FormField
                             control={form.control}
                             name='name'
@@ -3495,7 +3384,7 @@ function ChannelEditor({
                                     isControlled={true}
                                     items={formatItems}
                                   />
-                                  {selectedApiFormat === 'gemini/contents' && (
+                                  {!customGateway && selectedProvider === 'gemini' && selectedApiFormat === 'gemini/contents' && (
                                     <div className='mt-3'>
                                       <label
                                         className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
@@ -3509,7 +3398,7 @@ function ChannelEditor({
                                       </label>
                                     </div>
                                   )}
-                                  {selectedApiFormat === 'anthropic/messages' && selectedProvider === 'anthropic' && (
+                                  {!customGateway && selectedApiFormat === 'anthropic/messages' && selectedProvider === 'anthropic' && (
                                     <div className='mt-3 space-y-2'>
                                       <label
                                         className={`flex items-center gap-2 text-sm ${isOAuthChannel ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
@@ -3553,9 +3442,17 @@ function ChannelEditor({
 
                             return (
                               <FormItem className='min-w-0'>
-                                <FormLabel {...(isRealtimeProtocol(selectedApiFormat) ? { htmlFor: 'channel-realtime-url' } : {})}>
-                                  {t('channels.dialogs.fields.baseURL.label')}
-                                </FormLabel>
+                                <div className='wivre-editor-line wivre-editor-url-label'>
+                                  <FormLabel {...(isRealtimeProtocol(selectedApiFormat) ? { htmlFor: 'channel-realtime-url' } : {})}>
+                                    {t('channels.dialogs.fields.baseURL.label')}
+                                  </FormLabel>
+                                  {isEdit && onOpenEndpoints && activeChannelType !== 'xai_subscription' && channelPermissions.canWrite && (
+                                    <button type='button' className='wivre-editor-endpoints wivre-editor-disclosure'
+                                      data-testid='channel-open-endpoints' onClick={() => leaveEditor('endpoints')}>
+                                      {t('channels.endpoints.title')} <ChevronRight aria-hidden />
+                                    </button>
+                                  )}
+                                </div>
                                 {selectedProvider === 'antigravity' ? (
                                   <SelectDropdown
                                     defaultValue={field.value || getDefaultBaseURL('antigravity')}
@@ -3594,16 +3491,13 @@ function ChannelEditor({
                                 )}
                                 <FormMessage />
                                 {fieldError('channel-realtime-url')}
+                                {customGateway && !activeTarget && !fieldState.error && (
+                                  <FormDescription>{t('channels.editor.gatewayAddress')}</FormDescription>
+                                )}
                               </FormItem>
                             );
                           }}
                         />
-                        {isEdit && onOpenEndpoints && activeChannelType !== 'xai_subscription' && channelPermissions.canWrite && (
-                          <button type='button' className='wivre-editor-endpoints wivre-editor-disclosure'
-                            data-testid='channel-open-endpoints' onClick={() => leaveEditor('endpoints')}>
-                            {t('channels.endpoints.title')} <ChevronRight aria-hidden />
-                          </button>
-                        )}
                         {isNativeResponsesWS && (
                           <div className='min-w-0 space-y-1.5'>
                             <label className='flex cursor-pointer items-center justify-between gap-3 text-sm font-medium'>
@@ -3667,7 +3561,7 @@ function ChannelEditor({
 
                       <ChannelEditorSection
                         name='credentials'
-                        title={credentialTitle()}
+                        title={showAccessOptions ? t('channels.editor.access') : credentialTitle()}
                         action={showKeyInput && canKeepKeys && channelPermissions.canWrite && (
                           <div className='wivre-editor-key-actions'>
                             {isEdit && (
@@ -3714,6 +3608,22 @@ function ChannelEditor({
                           </div>
                         )}
                       >
+                        {showAccessOptions && (
+                          <div role='group' aria-label={t('channels.editor.access')} className='wivre-editor-access'>
+                            {choices.filter(choice => !isOAuthChannel || choice.key === 'codex').map(({ key, mode, label }) => (
+                              <button
+                                key={key + mode}
+                                type='button'
+                                data-testid={'access-' + (mode === 'official' ? key : mode)}
+                                aria-pressed={key === activeBrand ? apiKeyMode : selectedProvider === key && (!clientAuth || authMode === mode)}
+                                disabled={hasCredentials && !initialRow}
+                                onClick={() => chooseCredential(key, mode)}
+                              >
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
                         {resetsEndpoints && (
                           <p role='status' className='text-muted-foreground'>{t('channels.editor.resetEndpoints')}</p>
                         )}
@@ -4246,6 +4156,7 @@ function ChannelEditor({
                                     data-lpignore='true'
                                     data-form-type='other'
                                     spellCheck={false}
+                                    disabled={customGateway && !activeTarget}
                                     data-testid='channel-api-key-input'
                                   />
                                 </FormControl>
@@ -4309,7 +4220,8 @@ function ChannelEditor({
                     <div id='channel-panel-models'>
                       <ChannelEditorSection
                         name='models'
-                        title={t('channels.dialogs.fields.supportedModels.label') + ' · ' + supportedModels.length}
+                        title={t('channels.editor.models')}
+                        count={supportedModels.length}
                         action={
                           <Button
                             type='button'
@@ -4329,33 +4241,34 @@ function ChannelEditor({
                       >
                         <div className='wivre-editor-model-entry' id='channel-model-entry' tabIndex={-1}
                           onInput={() => { if (issue?.target === 'channel-model-entry') setIssue(null); }}>
-                          <div className='min-w-0'>
-                            {useFetchedModels && fetchedModels.length > 20 ? (
-                              <AutoComplete
-                                items={fetchedModels.filter(isSuggestedModel).map((model) => ({ value: model, label: model }))}
-                                selectedValue={newModel}
-                                onSelectedValueChange={setNewModel}
-                                searchValue={newModel}
-                                onSearchValueChange={setNewModel}
-                                onKeyDown={handleKeyDown}
-                                portalContainer={dialogContent}
-                                placeholder={t('channels.dialogs.fields.supportedModels.description')}
-                              />
-                            ) : (
-                              <Input
-                                placeholder={t('channels.dialogs.fields.supportedModels.description')}
-                                value={newModel}
-                                onChange={(e) => setNewModel(e.target.value)}
-                                onKeyDown={handleKeyDown}
-                                aria-label={t('channels.dialogs.fields.supportedModels.description')}
-                                data-testid='channel-model-input'
-                              />
-                            )}
-                          </div>
+                          <Input
+                            placeholder={t('channels.dialogs.fields.supportedModels.description')}
+                            value={newModel}
+                            disabled={pendingModels}
+                            autoComplete='off'
+                            spellCheck={false}
+                            onChange={(event) => setNewModel(event.target.value)}
+                            onPaste={(event) => {
+                              const data = event.clipboardData.getData('text/plain');
+                              if (!/[\n\r\t]/.test(data)) return;
+                              // Single-line inputs strip line breaks. Preserve the
+                              // list boundaries and any unselected input text.
+                              event.preventDefault();
+                              const input = event.currentTarget;
+                              const left = input.value.slice(0, input.selectionStart ?? input.value.length);
+                              const right = input.value.slice(input.selectionEnd ?? input.value.length);
+                              setNewModel(left + parseModelIDs(data).join(', ') + right);
+                              if (issue?.target === 'channel-model-entry') setIssue(null);
+                            }}
+                            onKeyDown={handleKeyDown}
+                            aria-label={t('channels.dialogs.fields.supportedModels.description')}
+                            aria-describedby='channel-model-help'
+                            data-testid='channel-model-input'
+                          />
                           <Tooltip>
                             <TooltipTrigger asChild>
                               <Button type='button' onClick={addModel} variant='secondary'
-                                disabled={!newModel.trim()} data-testid='channel-add-model'>
+                                disabled={pendingModels || !parseModelIDs(newModel).length} data-testid='channel-add-model'>
                                 <Plus aria-hidden />
                                 {t(/[,，]/.test(newModel) ? 'channels.dialogs.buttons.batchAdd' : 'channels.dialogs.buttons.add')}
                               </Button>
@@ -4364,72 +4277,73 @@ function ChannelEditor({
                           </Tooltip>
                         </div>
 
+                        <p id='channel-model-help' className={supportedModels.length ? 'sr-only' : 'text-muted-foreground'}>
+                          {t('channels.editor.modelEntry')}
+                        </p>
                         {newModel.trim() && fieldError('channel-model-entry')}
                         {supportedModels.length === 0 ? (
-                          <p className='text-muted-foreground' role='status'>{t('channels.dialogs.fields.supportedModels.required')}</p>
+                          <p className='sr-only' role='status'>{t('channels.dialogs.fields.supportedModels.required')}</p>
                         ) : (
-                          <div className='wivre-editor-models' data-testid='channel-selected-models'>
-                            {displayedSupportedModels.map((model) => (
-                              <span className='wivre-editor-model' key={model}>
-                                <span>{model}</span>
-                                <ManualModelBadge isManual={isModelManual(model)} />
-                                <button type='button' aria-label={t('channels.editor.removeModel', { model })}
-                                  disabled={pendingModels || (showFetchedModelsPanel && !!modelCatalog?.fallback)}
-                                  onClick={() => removeModel(model)}>
-                                  <X aria-hidden />
-                                </button>
-                              </span>
-                            ))}
-                            <button
-                              type='button'
-                              className='wivre-editor-disclosure'
-                              data-testid='channel-manage-models'
-                              aria-expanded={showSupportedModelsPanel}
-                              aria-controls='channel-model-panel'
-                              onClick={(event) => {
-                                if (showSupportedModelsPanel) {
-                                  closeSupportedModelsPanel();
-                                  return;
-                                }
-                                panelTrigger.current = event.currentTarget;
-                                setShowSupportedModelsPanel(true);
-                                setShowFetchedModelsPanel(false);
-                                setShowApiKeysPanel(false);
-                              }}
-                              disabled={pendingModels}
-                            >
-                              <List aria-hidden />
-                              {t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
-                              <ChevronRight aria-hidden />
-                            </button>
-                            {!hasSidePanel && undoButton}
+                          <div className='wivre-editor-selection' data-testid='channel-selected-models'>
+                            <div className='wivre-editor-models'>
+                              {displayedSupportedModels.map((model) => (
+                                <span className='wivre-editor-model' key={model}>
+                                  <span>{model}</span>
+                                  <ManualModelBadge isManual={isModelManual(model)} />
+                                  <button type='button' aria-label={t('channels.editor.removeModel', { model })}
+                                    disabled={pendingModels || (showFetchedModelsPanel && !!modelCatalog?.fallback)}
+                                    onClick={() => removeModel(model)}>
+                                    <X aria-hidden />
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                            <div className='wivre-editor-line'>
+                              <button
+                                type='button'
+                                className='wivre-editor-disclosure'
+                                data-testid='channel-manage-models'
+                                aria-expanded={showSupportedModelsPanel}
+                                aria-controls='channel-model-panel'
+                                onClick={(event) => {
+                                  if (showSupportedModelsPanel) {
+                                    closeSupportedModelsPanel();
+                                    return;
+                                  }
+                                  panelTrigger.current = event.currentTarget;
+                                  setShowSupportedModelsPanel(true);
+                                  setShowFetchedModelsPanel(false);
+                                  setShowApiKeysPanel(false);
+                                }}
+                                disabled={pendingModels}
+                              >
+                                <List aria-hidden />
+                                {t('channels.dialogs.fields.supportedModels.allModels', { count: supportedModels.length })}
+                                <ChevronRight aria-hidden />
+                              </button>
+                              {!hasSidePanel && undoButton}
+                            </div>
                           </div>
                         )}
 
-                        {quickModels.length > 0 && (
-                          <div className='grid min-w-0 gap-2'>
+                        {(!!visibleSuggestions.length || hasCatalog) && (
+                          <div className='wivre-editor-suggestions' hidden={showFetchedModelsPanel}>
                             <div className='wivre-editor-line'>
-                              <h4>{t('channels.dialogs.fields.supportedModels.defaultModelsLabel')}</h4>
-                            </div>
-                            <div className='wivre-editor-models' id='channel-suggestions'>
-                              {visibleSuggestions.map((model) => {
-                                const added = supportedModels.includes(model);
-                                return (
-                                  <button
-                                    type='button'
-                                    key={model}
-                                    className='wivre-editor-suggestion'
-                                    aria-pressed={added}
-                                    disabled={added}
-                                    onClick={() => addSuggestedModel(model)}
-                                    data-testid={`quick-model-${model}`}
-                                  >
-                                    {added ? <Check aria-hidden /> : <Plus aria-hidden />}
-                                    {model}
-                                  </button>
-                                );
-                              })}
-                              {quickModels.length > MAX_QUICK_MODELS && (
+                              <h4>{t(hasCatalog
+                                ? 'channels.dialogs.fields.supportedModels.fetchedModelsLabel'
+                                : 'channels.dialogs.fields.supportedModels.defaultModelsLabel')}</h4>
+                              {hasCatalog ? (
+                                <button type='button' className='wivre-editor-disclosure'
+                                  data-testid='channel-reopen-catalog'
+                                  onClick={(event) => {
+                                    panelTrigger.current = event.currentTarget;
+                                    setShowSupportedModelsPanel(false);
+                                    setShowFetchedModelsPanel(true);
+                                  }}>
+                                  {t('channels.dialogs.fields.supportedModels.allModels', { count: fetchedModels.length })}
+                                  <ChevronRight aria-hidden />
+                                </button>
+                              ) : suggestions.length > MAX_QUICK_MODELS && (
                                 <button
                                   type='button'
                                   aria-expanded={showAllSuggestions}
@@ -4439,10 +4353,26 @@ function ChannelEditor({
                                 >
                                   {showAllSuggestions
                                     ? t('channels.editor.less')
-                                    : t('channels.dialogs.fields.supportedModels.showMore', { count: quickModels.length - MAX_QUICK_MODELS })}
+                                    : t('channels.dialogs.fields.supportedModels.showMore', { count: suggestions.length - MAX_QUICK_MODELS })}
                                   <ChevronDown aria-hidden />
                                 </button>
                               )}
+                            </div>
+                            <div className='wivre-editor-models' id='channel-suggestions' hidden={!visibleSuggestions.length}>
+                              {visibleSuggestions.map((model) => (
+                                <button
+                                  type='button'
+                                  key={model}
+                                  className='wivre-editor-suggestion'
+                                  onClick={() => {
+                                    addSuggestedModel(model);
+                                    setNewModel('');
+                                  }}
+                                  data-testid={`quick-model-${model}`}
+                                >
+                                  <Plus aria-hidden />{model}
+                                </button>
+                              ))}
                             </div>
                           </div>
                         )}
@@ -5501,7 +5431,7 @@ function ChannelEditor({
                   >
                     {fetchedModelsVirtualizer.getVirtualItems().map((virtualItem) => {
                       const model = filteredFetchedModels[virtualItem.index];
-                      const isAdded = supportedModels.includes(model);
+                      const isAdded = supportedSet.has(model);
                       const isSelected = selectedFetchedModels.includes(model) || catalogRemovals.includes(model);
                       const pricing = fetchedModelPrices[model];
                       const perMillionLabel = t('channels.dialogs.fetchModels.perMillion');
@@ -5756,7 +5686,7 @@ function ChannelEditor({
             </div>
           </div>
 
-          <DialogFooter layout='inline' pinned>
+          {!showDirectory && <DialogFooter layout='inline' pinned>
             {!hasSidePanel && (
               <button type='button' className='wivre-editor-disclosure wivre-advanced-toggle'
                 data-testid='channel-advanced-toggle' aria-controls='channel-advanced-fields'
@@ -5778,7 +5708,7 @@ function ChannelEditor({
               {isSubmitting ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
                 : isEdit ? t('common.buttons.saveChanges') : t('common.buttons.create')}
             </Button>
-          </DialogFooter>
+          </DialogFooter>}
         </DialogContent>
       </Dialog>
       <ConfirmDialog
@@ -5790,6 +5720,19 @@ function ChannelEditor({
         confirmText={t('channels.editor.discard')}
         destructive
         handleConfirm={() => { if (leaveFor) finishEditing(leaveFor); }}
+      />
+      <ConfirmDialog
+        open={!!pendingProvider}
+        onOpenChange={(next) => { if (!next) setPendingProvider(undefined); }}
+        title={t('channels.editor.switchProvider')}
+        desc={t('channels.editor.clearNewCredentials')}
+        cancelBtnText={t('common.buttons.cancel')}
+        confirmText={t('common.buttons.confirm')}
+        destructive
+        handleConfirm={() => {
+          setPendingProvider(undefined);
+          if (pendingProvider) chooseBrand(pendingProvider, true);
+        }}
       />
       <ConfirmDialog
         open={confirmReplacement}

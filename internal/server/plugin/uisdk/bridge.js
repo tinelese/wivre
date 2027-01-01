@@ -5,9 +5,15 @@
   var VERSION = 1;
   var READY_TIMEOUT_MS = 10000;
   var CALL_TIMEOUT_MS = 15000;
+  var FILE_MAX_BYTES = 5 * 1024 * 1024;
+  var KV_MAX_BYTES = 256 * 1024;
+  var KV_MAX_TTL = 90 * 24 * 60 * 60;
+  var KV_MAX_PAGE = 100;
+  var BASE_METHODS = { graphql: 1, fetch: 1, navigate: 1, toast: 1 };
   var MESSAGES = {
     INVALID_ARGUMENT: "Invalid argument",
     NOT_READY: "Not ready",
+    UNSUPPORTED: "Unsupported feature",
     UNAUTHENTICATED: "Unauthenticated",
     FORBIDDEN: "Forbidden",
     CONFLICT: "Conflict",
@@ -33,8 +39,12 @@
   var disposed = false;
   var callSeq = 0;
   var pending = new Map();
-  var initListeners = new Set();
-  var themeListeners = new Set();
+  var initListeners = new Map();
+  var themeListeners = new Map();
+  var contextListeners = new Map();
+  var disposeListeners = new Map();
+  var currentContext = null;
+  var downloads = new Map();
   // Keep this list identical to PLUGIN_UI_TOKEN_NAMES in frontend/src/features/plugins/plugin-ui.ts.
   var TOKEN_NAMES = [
     "--background",
@@ -116,7 +126,7 @@
     return proto !== null && Object.getPrototypeOf(proto) === null;
   }
 
-  function isJSONValue(value) {
+  function isJSONValue(value, ancestors) {
     if (value === null) {
       return true;
     }
@@ -127,23 +137,17 @@
     if (kind === "number") {
       return Number.isFinite(value);
     }
-    if (Array.isArray(value)) {
-      for (var i = 0; i < value.length; i++) {
-        if (!isJSONValue(value[i])) {
-          return false;
-        }
-      }
-      return true;
+    var array = Array.isArray(value);
+    if (!array && !isPlainObject(value)) return false;
+    if (!ancestors) ancestors = new Set();
+    if (ancestors.has(value)) return false;
+    ancestors.add(value);
+    var keys = array ? null : Object.keys(value);
+    var count = array ? value.length : keys.length;
+    for (var i = 0; i < count; i++) {
+      if (!isJSONValue(value[array ? i : keys[i]], ancestors)) return false;
     }
-    if (!isPlainObject(value)) {
-      return false;
-    }
-    var keys = Object.keys(value);
-    for (var j = 0; j < keys.length; j++) {
-      if (!isJSONValue(value[keys[j]])) {
-        return false;
-      }
-    }
+    ancestors.delete(value);
     return true;
   }
 
@@ -235,6 +239,85 @@
     });
   }
 
+  // The original v1 host predates feature advertisements. Its four methods
+  // are the only remote calls we can assume when the field is absent.
+  function negotiate(payload) {
+    var offered = payload.features === undefined ? BASE_METHODS : payload.features;
+    var features = { context: 1, lifecycle: 1, theme: 1, i18n: 1 };
+    function accepts(method) {
+      return isPlainObject(offered) && Object.prototype.hasOwnProperty.call(offered, method) &&
+        Number.isSafeInteger(offered[method]) && offered[method] >= 1;
+    }
+    Object.keys(BASE_METHODS).forEach(function (method) {
+      if (accepts(method)) features[method] = 1;
+    });
+    if (features.graphql) {
+      features.kv = 1;
+      features.tables = 1;
+    }
+    if (payload.action && !payload.page && payload.slot === "app.header.actions" && accepts("closeDialog")) {
+      features.closeDialog = 1;
+    }
+    if (typeof document !== "undefined" && typeof document.createElement === "function" &&
+      typeof Blob === "function" && typeof URL.createObjectURL === "function" &&
+      typeof URL.revokeObjectURL === "function" && window.navigator && window.navigator.userActivation &&
+      typeof window.navigator.userActivation.isActive === "boolean") {
+      features.files = 1;
+    }
+    return {
+      protocolVersion: VERSION,
+      features: features,
+      canWriteKV: payload.canWriteKV === true,
+      limits: { fileBytes: FILE_MAX_BYTES, kvValueBytes: KV_MAX_BYTES, kvTTLSeconds: KV_MAX_TTL, kvPageSize: KV_MAX_PAGE }
+    };
+  }
+
+  function supports(name, minimum) {
+    if (minimum === undefined) minimum = 1;
+    if (disposed || !initPayload || typeof name !== "string" || !Number.isSafeInteger(minimum) || minimum < 1) {
+      return false;
+    }
+    var features = initPayload.capabilities.features;
+    return Object.prototype.hasOwnProperty.call(features, name) && features[name] >= minimum;
+  }
+
+  function requireSession() {
+    if (disposed) throw bridgeError("DISPOSED");
+    if (!initPayload) throw bridgeError("NOT_READY");
+  }
+
+  async function getCapabilities() {
+    await ready();
+    requireSession();
+    return initPayload.capabilities;
+  }
+
+  async function getContext() {
+    await ready();
+    requireSession();
+    return currentContext;
+  }
+
+  function refreshContext() {
+    if (disposed || !initPayload) return;
+    var visible = typeof document === "undefined" || !document.hidden;
+    if (currentContext && currentContext.visible === visible && currentContext.tokens === currentTheme.tokens) return;
+    currentContext = freezeDeep({
+      pluginId: initPayload.pluginId,
+      page: initPayload.page,
+      action: initPayload.action,
+      slot: initPayload.slot,
+      projectId: initPayload.projectId,
+      locale: initPayload.locale,
+      theme: currentTheme.theme,
+      colorScheme: currentTheme.colorScheme,
+      tokens: currentTheme.tokens,
+      visible: visible,
+      canWriteKV: initPayload.capabilities.canWriteKV
+    });
+    notify(contextListeners, currentContext);
+  }
+
   function ensureOrigin() {
     if (parentOrigin) {
       return parentOrigin;
@@ -308,17 +391,11 @@
     }
   }
 
-  function notifyInit(snapshot) {
-    var handlers = Array.from(initListeners);
+  function notify(listeners, snapshot) {
+    var handlers = Array.from(listeners.keys());
     for (var i = 0; i < handlers.length; i++) {
-      safeCall(handlers[i], snapshot);
-    }
-  }
-
-  function notifyTheme() {
-    var snapshot = themeSnapshot();
-    var handlers = Array.from(themeListeners);
-    for (var i = 0; i < handlers.length; i++) {
+      if (!listeners.has(handlers[i])) continue;
+      listeners.set(handlers[i], true);
       safeCall(handlers[i], snapshot);
     }
   }
@@ -336,6 +413,15 @@
     sessionId = data.sessionId;
     var payload = cloneJSON(data.payload);
     payload.tokens = sanitizeTokens(payload.tokens);
+    payload.capabilities = negotiate(payload);
+    delete payload.features;
+    payload.pluginId = typeof payload.pluginId === "string" ? payload.pluginId : null;
+    payload.canWriteKV = payload.capabilities.canWriteKV;
+    payload.page = payload.page || null;
+    payload.action = payload.action || null;
+    payload.slot = payload.slot || null;
+    payload.panel = payload.panel || null;
+    payload.context = payload.context || {};
     initPayload = freezeDeep(payload);
     currentTheme = {
       theme: initPayload.theme,
@@ -343,13 +429,17 @@
       tokens: initPayload.tokens
     };
     applyThemeStyle();
+    if (typeof document !== "undefined" && document.documentElement && !document.documentElement.lang) {
+      document.documentElement.lang = initPayload.locale;
+    }
     readySettled = true;
     clearReadyTimer();
     if (readyResolve) {
       readyResolve(initPayload);
     }
-    notifyInit(initPayload);
-    notifyTheme();
+    refreshContext();
+    notify(initListeners, initPayload);
+    notify(themeListeners, themeSnapshot());
   }
 
   function acceptReply(data) {
@@ -391,7 +481,8 @@
       tokens: tokens
     };
     applyThemeStyle();
-    notifyTheme();
+    refreshContext();
+    notify(themeListeners, themeSnapshot());
   }
 
   function onMessage(event) {
@@ -441,6 +532,9 @@
     window.removeEventListener("message", onMessage);
     window.removeEventListener("error", onError);
     window.removeEventListener("unhandledrejection", onRejection);
+    if (typeof document !== "undefined" && document.removeEventListener) {
+      document.removeEventListener("visibilitychange", refreshContext);
+    }
     clearReadyTimer();
     if (!readySettled && readyReject) {
       readySettled = true;
@@ -451,8 +545,16 @@
       item.reject(bridgeError("DISPOSED"));
     });
     pending.clear();
+    downloads.forEach(function (timer, url) {
+      window.clearTimeout(timer);
+      URL.revokeObjectURL(url);
+    });
+    downloads.clear();
     initListeners.clear();
     themeListeners.clear();
+    contextListeners.clear();
+    notify(disposeListeners);
+    disposeListeners.clear();
   }
 
   function ready() {
@@ -487,41 +589,39 @@
     return readyPromise;
   }
 
-  function onInit(handler) {
-    if (typeof handler !== "function") {
+  function subscribe(listeners, handler, snapshot) {
+    if (disposed || typeof handler !== "function") {
       return function () {};
     }
-    initListeners.add(handler);
-    if (readySettled && initPayload) {
-      var snapshot = initPayload;
+    // A subscription created by another listener can receive an update before
+    // its initial microtask. Record delivery to avoid emitting it twice.
+    if (!listeners.has(handler)) listeners.set(handler, false);
+    if (initPayload && snapshot) {
       window.queueMicrotask(function () {
-        if (disposed || !initListeners.has(handler)) {
-          return;
-        }
-        safeCall(handler, snapshot);
+        if (disposed || listeners.get(handler) !== false) return;
+        listeners.set(handler, true);
+        safeCall(handler, snapshot());
       });
     }
     return function unsubscribe() {
-      initListeners.delete(handler);
+      listeners.delete(handler);
     };
   }
 
+  function onInit(handler) {
+    return subscribe(initListeners, handler, function () { return initPayload; });
+  }
+
   function onTheme(handler) {
-    if (typeof handler !== "function") {
-      return function () {};
-    }
-    themeListeners.add(handler);
-    if (readySettled && currentTheme) {
-      window.queueMicrotask(function () {
-        if (disposed || !themeListeners.has(handler)) {
-          return;
-        }
-        safeCall(handler, themeSnapshot());
-      });
-    }
-    return function unsubscribe() {
-      themeListeners.delete(handler);
-    };
+    return subscribe(themeListeners, handler, themeSnapshot);
+  }
+
+  function onContext(handler) {
+    return subscribe(contextListeners, handler, function () { return currentContext; });
+  }
+
+  function onDispose(handler) {
+    return subscribe(disposeListeners, handler);
   }
 
   function declaredOperations(query) {
@@ -550,6 +650,7 @@
   }
 
   function sendCall(method, params) {
+    if (!supports(method)) return Promise.reject(bridgeError("UNSUPPORTED"));
     callSeq += 1;
     var id = "c" + callSeq;
     return new Promise(function (resolve, reject) {
@@ -619,6 +720,112 @@
     return call("graphql", params);
   }
 
+  // Higher-level APIs require a complete result. Raw graphql() deliberately
+  // keeps the entire envelope so callers can handle partial data themselves.
+  function fieldResult(result, field) {
+    if (result && result.errors != null && !Array.isArray(result.errors)) throw bridgeError("INTERNAL");
+    if (result && Array.isArray(result.errors) && result.errors.length > 0) {
+      var detail = result.errors[0];
+      var code = detail && detail.extensions && detail.extensions.code;
+      if (code === "INVALID_INPUT" || code === "VALIDATION_FAILED") {
+        code = "INVALID_ARGUMENT";
+      } else if (code === "ALREADY_EXISTS") {
+        code = "CONFLICT";
+      }
+      var error = bridgeError(code);
+      if (field === "pluginTableOperation" && error.code !== "INTERNAL" &&
+        detail && typeof detail.message === "string" && detail.message !== "") {
+        error.message = detail.message;
+      }
+      throw error;
+    }
+    if (!result || !result.data || !Object.prototype.hasOwnProperty.call(result.data, field)) {
+      throw bridgeError("INTERNAL");
+    }
+    return result.data[field];
+  }
+
+  var KV_FIELDS = "{ namespace key value updatedAt expiresAt }";
+  var KV_QUERIES = {
+    pluginKV: "query PluginKV($namespace: String, $key: String!) {" +
+      "pluginKV(namespace: $namespace, key: $key) " + KV_FIELDS + "}",
+    pluginKVList: "query PluginKVList($namespace: String, $prefix: String, $first: Int, $after: String) {" +
+      "pluginKVList(namespace: $namespace, prefix: $prefix, first: $first, after: $after) {" +
+      "entries " + KV_FIELDS + " nextCursor }}",
+    setPluginKV: "mutation SetPluginKV($namespace: String, $key: String!, $value: String!, $ttlSeconds: Int) {" +
+      "setPluginKV(namespace: $namespace, key: $key, value: $value, ttlSeconds: $ttlSeconds) " + KV_FIELDS + "}",
+    deletePluginKV: "mutation DeletePluginKV($namespace: String, $key: String!) {" +
+      "deletePluginKV(namespace: $namespace, key: $key) }"
+  };
+
+  function isKVName(value) {
+    return typeof value === "string" && /^[A-Za-z0-9_.:-]{1,128}$/.test(value);
+  }
+
+  function isKVEntry(entry) {
+    return isPlainObject(entry) && isKVName(entry.namespace) && isKVName(entry.key) &&
+      typeof entry.value === "string" && typeof entry.updatedAt === "string" &&
+      (entry.expiresAt === null || typeof entry.expiresAt === "string");
+  }
+
+  async function kvOperation(field, key, value, options) {
+    var list = field === "pluginKVList";
+    var set = field === "setPluginKV";
+    var allowed = list ? ["namespace", "prefix", "first", "after"] : set ? ["namespace", "ttlSeconds"] : ["namespace"];
+    if (options === undefined) options = {};
+    if (!isPlainObject(options) || Object.keys(options).some(function (name) { return !allowed.includes(name); })) {
+      throw bridgeError("INVALID_ARGUMENT");
+    }
+    var vars = { namespace: options.namespace === undefined ? "default" : options.namespace };
+    if (!isKVName(vars.namespace) || (!list && !isKVName(key))) throw bridgeError("INVALID_ARGUMENT");
+    if (list) {
+      vars.prefix = options.prefix === undefined ? "" : options.prefix;
+      vars.first = options.first === undefined ? KV_MAX_PAGE : options.first;
+      vars.after = options.after == null ? null : options.after;
+      if ((vars.prefix !== "" && !isKVName(vars.prefix)) ||
+        (vars.after !== null && vars.after !== "" && !isKVName(vars.after)) ||
+        !Number.isInteger(vars.first) || vars.first < 1 || vars.first > KV_MAX_PAGE) {
+        throw bridgeError("INVALID_ARGUMENT");
+      }
+    } else {
+      vars.key = key;
+    }
+    if (set) {
+      vars.ttlSeconds = options.ttlSeconds === undefined ? 0 : options.ttlSeconds;
+      if (typeof value !== "string" || value.length > KV_MAX_BYTES || /[\ud800-\udfff]/u.test(value) ||
+        new TextEncoder().encode(value).byteLength > KV_MAX_BYTES ||
+        !Number.isInteger(vars.ttlSeconds) || vars.ttlSeconds < 0 || vars.ttlSeconds > KV_MAX_TTL) {
+        throw bridgeError("INVALID_ARGUMENT");
+      }
+      vars.value = value;
+    }
+    if (!initPayload) await ready();
+    requireSession();
+    if (!supports("kv")) throw bridgeError("UNSUPPORTED");
+    if ((set || field === "deletePluginKV") && !initPayload.capabilities.canWriteKV) throw bridgeError("FORBIDDEN");
+    var result = fieldResult(await graphql(KV_QUERIES[field], vars), field);
+    if (list) {
+      if (isPlainObject(result) && Array.isArray(result.entries) && result.entries.every(isKVEntry) &&
+        (result.nextCursor === null || isKVName(result.nextCursor))) return result;
+    } else if (field === "deletePluginKV") {
+      if (typeof result === "boolean") return result;
+    } else if ((!set && result === null) || isKVEntry(result)) {
+      return result;
+    }
+    throw bridgeError("INTERNAL");
+  }
+
+  var kv = Object.freeze({
+    getEntry: function (key, options) { return kvOperation("pluginKV", key, null, options); },
+    get: async function (key, options) {
+      var entry = await kvOperation("pluginKV", key, null, options);
+      return entry === null ? null : entry.value;
+    },
+    set: function (key, value, options) { return kvOperation("setPluginKV", key, value, options); },
+    delete: function (key, options) { return kvOperation("deletePluginKV", key, null, options); },
+    list: function (options) { return kvOperation("pluginKVList", null, null, options); }
+  });
+
   var TABLE_OPERATION_QUERY =
     "mutation PluginTable($table: String!, $operation: PluginTableCommand!, $args: [JSONRawMessageInput!]!) {" +
     "pluginTableOperation(table: $table, operation: $operation, args: $args)}";
@@ -630,24 +837,7 @@
 
     function run(operation, args) {
       return graphql(TABLE_OPERATION_QUERY, { table: table, operation: operation, args: args }).then(function (result) {
-        if (result && Array.isArray(result.errors) && result.errors.length > 0) {
-          var detail = result.errors[0];
-          var code = detail && detail.extensions && detail.extensions.code;
-          if (code === "INVALID_INPUT" || code === "VALIDATION_FAILED") {
-            code = "INVALID_ARGUMENT";
-          } else if (code === "ALREADY_EXISTS") {
-            code = "CONFLICT";
-          }
-          var error = bridgeError(code);
-          if (error.code !== "INTERNAL" && detail && typeof detail.message === "string" && detail.message !== "") {
-            error.message = detail.message;
-          }
-          throw error;
-        }
-        if (!result || !result.data || !Object.prototype.hasOwnProperty.call(result.data, "pluginTableOperation")) {
-          throw bridgeError("INTERNAL");
-        }
-        return result.data.pluginTableOperation;
+        return fieldResult(result, "pluginTableOperation");
       });
     }
 
@@ -660,6 +850,110 @@
       delete: function (id) { return run("DELETE", [id]); }
     });
   }
+
+  function locale() {
+    requireSession();
+    try {
+      return Intl.getCanonicalLocales(initPayload.locale)[0] || "en";
+    } catch (err) {
+      return "en";
+    }
+  }
+
+  function createTranslator(messages) {
+    if (!isPlainObject(messages)) throw bridgeError("INVALID_ARGUMENT");
+    // Match the manifest title fallbacks, per key, including short app locales.
+    var language = locale();
+    var base = language.split("-")[0];
+    var regions = { en: "en-US", zh: "zh-CN", ko: "ko-KR", ja: "ja-JP", fr: "fr-FR", es: "es-ES", ru: "ru-RU" };
+    var candidates = Array.from(new Set([language, base, regions[base], "en", "en-US"]));
+    var dictionaries = candidates.filter(function (name) {
+      return name && Object.prototype.hasOwnProperty.call(messages, name) && isPlainObject(messages[name]);
+    }).map(function (name) { return messages[name]; });
+    return function translate(key, values) {
+      if (typeof key !== "string" || !key || (values !== undefined && !isPlainObject(values))) {
+        throw bridgeError("INVALID_ARGUMENT");
+      }
+      for (var i = 0; i < dictionaries.length; i++) {
+        var dictionary = dictionaries[i];
+        if (!Object.prototype.hasOwnProperty.call(dictionary, key)) continue;
+        var text = dictionary[key];
+        if (typeof text !== "string" || !text.trim()) continue;
+        return text.replace(/\{([A-Za-z_][A-Za-z0-9_]*)\}/g, function (placeholder, name) {
+          if (!values || !Object.prototype.hasOwnProperty.call(values, name)) return placeholder;
+          var value = values[name];
+          return typeof value === "string" || Number.isFinite(value) ? String(value) : placeholder;
+        });
+      }
+      return key;
+    };
+  }
+
+  var i18n = Object.freeze({
+    create: createTranslator,
+    formatNumber: function (value, options) {
+      if (!Number.isFinite(value)) throw bridgeError("INVALID_ARGUMENT");
+      return new Intl.NumberFormat(locale(), options).format(value);
+    },
+    formatDate: function (value, options) {
+      if (typeof value !== "number" && typeof value !== "string" && Object.prototype.toString.call(value) !== "[object Date]") {
+        throw bridgeError("INVALID_ARGUMENT");
+      }
+      var date = new Date(value);
+      if (!Number.isFinite(date.getTime())) throw bridgeError("INVALID_ARGUMENT");
+      return new Intl.DateTimeFormat(locale(), options).format(date);
+    }
+  });
+
+  // Keep bytes inside the sandbox. Never send the content, a URL or a local
+  // path to the parent. Browsers may still block or cancel the download.
+  async function saveFile(name, value, json) {
+    requireSession();
+    if (!supports("files")) throw bridgeError("UNSUPPORTED");
+    if (!window.navigator.userActivation.isActive || document.hidden) throw bridgeError("FORBIDDEN");
+    var extension = json ? ".json" : ".txt";
+    if (typeof name !== "string" || !name.endsWith(extension) ||
+      !/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_ .-]{0,95}$/u.test(name.slice(0, -extension.length)) ||
+      name.includes("..")) {
+      throw bridgeError("INVALID_ARGUMENT");
+    }
+    var text = value;
+    if (json) {
+      try {
+        text = isJSONValue(value) ? JSON.stringify(value, null, 2) : undefined;
+      } catch (err) {
+        throw bridgeError("INVALID_ARGUMENT");
+      }
+    }
+    if (typeof text !== "string" || text.length > FILE_MAX_BYTES || /[\ud800-\udfff]/u.test(text)) {
+      throw bridgeError("INVALID_ARGUMENT");
+    }
+    var file = new Blob([text], { type: json ? "application/json;charset=utf-8" : "text/plain;charset=utf-8" });
+    if (file.size > FILE_MAX_BYTES) throw bridgeError("INVALID_ARGUMENT");
+    var anchor = document.createElement("a");
+    var url;
+    try {
+      url = URL.createObjectURL(file);
+      anchor.href = url;
+      anchor.download = name;
+      document.body.append(anchor);
+      anchor.click();
+      downloads.set(url, window.setTimeout(function () {
+        downloads.delete(url);
+        URL.revokeObjectURL(url);
+      }, 30000));
+    } catch (err) {
+      if (url) URL.revokeObjectURL(url);
+      throw bridgeError("INVALID_STATE");
+    } finally {
+      anchor.remove();
+    }
+  }
+
+  var files = Object.freeze({
+    saveText: function (name, text) { return saveFile(name, text, false); },
+    saveJSON: function (name, value) { return saveFile(name, value, true); }
+  });
 
   function isSitePath(path) {
     if (typeof path !== "string" || path.length === 0 || path.charAt(0) !== "/") {
@@ -760,13 +1054,25 @@
   window.addEventListener("error", onError);
   window.addEventListener("unhandledrejection", onRejection);
   window.addEventListener("pagehide", dispose);
+  if (typeof document !== "undefined" && document.addEventListener) {
+    document.addEventListener("visibilitychange", refreshContext);
+  }
 
-  window.axonhub = {
+  window.wivre = window.axonhub = {
     ready: ready,
     onInit: onInit,
     onTheme: onTheme,
+    getCapabilities: getCapabilities,
+    supports: supports,
+    getContext: getContext,
+    onContext: onContext,
+    onDispose: onDispose,
+    i18n: i18n,
+    files: files,
     graphql: graphql,
+    kv: kv,
     tables: Object.freeze({ open: openTable }),
+    closeDialog: function () { return call("closeDialog", {}); },
     navigate: navigate,
     toast: toast,
     fetch: fetch

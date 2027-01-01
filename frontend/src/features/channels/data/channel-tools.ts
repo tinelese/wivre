@@ -18,11 +18,14 @@ export function isChannelToolFormat(format: string): boolean {
   return format === 'modelscope/image_generation' || CHANNEL_TOOLS.some((tool) => format === `openai/${tool}`);
 }
 
+function successfulStatus(code: unknown): boolean {
+  return typeof code === 'number' && Number.isInteger(code) && code >= 200 && code < 300;
+}
+
 // The protocol detector also marks some 4xx responses as route existence.
 // Only a successful probe should be offered as a pending configuration change.
 export function isSuccessfulProtocolProbe(result: DetectedChannelEndpoint): boolean {
-  const code = result.statusCode;
-  return result.supported && result.reason === 'supported' && typeof code === 'number' && Number.isInteger(code) && code >= 200 && code < 300;
+  return result.supported && result.reason === 'supported' && successfulStatus(result.statusCode);
 }
 
 type ToolChannel = Pick<Channel, 'id' | 'updatedAt' | 'type' | 'status' | 'settings' | 'policies' | 'defaultEndpoints' | 'endpoints'>;
@@ -75,6 +78,63 @@ export interface Observations {
   tools: Partial<Record<ChannelTool, ToolObservation>>;
 }
 
+export type ToolProgress = {
+  current?: ChannelTool;
+  results: Observations['tools'];
+  stopped?: 'configChanged' | 'noPermission' | 'busy';
+};
+
+type ToolProbeResult = { success: boolean; statusCode?: number; reason?: string };
+const probeReasons = new Set(['network', 'configuration', 'rejected', 'unexpected', 'disabled']);
+
+type ToolCheck = {
+  tools: ChannelToolInfo[];
+  model: string;
+  signal: AbortSignal;
+  probe: (tool: ChannelTool, model: string, signal: AbortSignal) => Promise<ToolProbeResult>;
+  onProgress: (progress: ToolProgress) => void;
+};
+
+// The server accepts only one active probe per channel. Never retry a
+// billable request, or publish a late response to a cancelled run.
+export async function verifyChannelTools({ tools, model, signal, probe, onProgress }: ToolCheck) {
+  if (!model || signal.aborted) return;
+  const enabled = tools.filter((info) => info.state !== 'disabled');
+  if (!enabled.length || enabled.some((info) => info.source === 'none' && info.reason !== 'unverified')) return;
+  let results: Observations['tools'] = {};
+  for (const { tool } of enabled) {
+    if (signal.aborted) return;
+    onProgress({ current: tool, results });
+    let result: ToolProbeResult;
+    try {
+      result = await probe(tool, model, signal);
+    } catch (error) {
+      if (signal.aborted) return;
+      // These responses apply to the entire channel, unlike a rejected
+      // upstream tool call (returned as HTTP 200 with success=false).
+      const status = error instanceof Error && 'status' in error ? error.status : undefined;
+      if (status === 409 || status === 401 || status === 403 || status === 429) {
+        const stopped = status === 409 ? 'configChanged' : status === 429 ? 'busy' : 'noPermission';
+        onProgress({ stopped, results: stopped === 'busy' ? results : {} });
+        return;
+      }
+      result = { success: false };
+    }
+    if (signal.aborted) return;
+    const statusCode = Number.isInteger(result?.statusCode) ? result.statusCode ?? null : null;
+    const confirmed = result?.success === true && successfulStatus(statusCode);
+    const reason = result?.reason && probeReasons.has(result.reason) ? result.reason : 'error';
+    results = {
+      ...results,
+      [tool]: {
+        source: 'probe', format: 'openai/' + tool, modelID: model, observedAt: new Date().toISOString(),
+        state: confirmed ? 'confirmed' : 'failed', statusCode, reason: confirmed ? undefined : reason,
+      } satisfies ToolObservation,
+    };
+  }
+  onProgress({ results });
+}
+
 export function describeChannelTools(
   channel: ToolChannel,
   row: Observations | undefined,
@@ -98,7 +158,8 @@ export function describeChannelTools(
     }
     const observation = row?.tools?.[tool];
     if (observation?.source === 'probe' && observation.format === 'openai/' + tool && observation.modelID && (!model || observation.modelID === model) &&
-      Number.isFinite(Date.parse(observation.observedAt)) && ['confirmed', 'failed'].includes(observation.state)) {
+      Number.isFinite(Date.parse(observation.observedAt)) &&
+      (observation.state === 'failed' || (observation.state === 'confirmed' && successfulStatus(observation.statusCode)))) {
       return { ...info, ...observation };
     }
     return { ...info, state: 'unknown', source: 'none', reason: 'unverified' };

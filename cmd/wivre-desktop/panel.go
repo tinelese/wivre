@@ -81,6 +81,7 @@ type shell struct {
 	sessionMu  sync.Mutex
 	secretPath string
 	win        *mygo.Window
+	launcher   *mygo.Window
 	workspace  *workspaceWindow
 	tray       *mygo.Tray
 	quitting   bool
@@ -102,6 +103,7 @@ type shell struct {
 	models         modelsState
 	watch          watchState
 	lanServer      *server.Server
+	lanOpen        bool
 	lanWatchCancel context.CancelFunc
 	lanOptions     []string
 	lanChoice      string
@@ -207,11 +209,14 @@ func (s *shell) show() {
 	} else {
 		s.win.SetPosition(x, y)
 	}
-	if s.page == pageSettings || s.lanBaseURL() != "" {
+	if s.lanOpen || s.page == pageSettings || s.lanBaseURL() != "" {
 		s.refreshLAN()
 	}
 	s.win.Show()
 	s.win.Focus()
+	if s.lanOpen {
+		return
+	}
 	s.startRefresh()
 	s.reloadTab()
 }
@@ -401,6 +406,10 @@ func (s *shell) applyOpen(path, errMsg string) {
 	}
 	if errMsg != "" {
 		s.loadErr = errMsg
+		if s.launcher != nil {
+			s.show()
+			s.finishLaunch()
+		}
 		return
 	}
 	if s.workspace != nil && !s.workspace.IsDestroyed() {
@@ -516,6 +525,7 @@ func (s *shell) ready() {
 	s.watchChrome()
 	if s.offline {
 		s.show()
+		s.finishLaunch()
 	} else {
 		s.openAdmin()
 	}
@@ -523,6 +533,7 @@ func (s *shell) ready() {
 		s.startWatch()
 	}
 	mygo.App.OnWillQuit(func(*mygo.QuitEvent) {
+		s.stopSharing()
 		s.stopWatch()
 		if s.tray != nil {
 			s.tray.Destroy()

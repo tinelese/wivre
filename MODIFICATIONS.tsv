@@ -1065,6 +1065,7 @@ edited	frontend/src/components/skip-to-main.tsx	frontend/src/components/skip-to-
 added	-	frontend/src/components/theme-switch.css
 edited	frontend/src/components/theme-switch.tsx	frontend/src/components/theme-switch.tsx
 edited	frontend/src/components/time-period-selector.tsx	frontend/src/components/time-period-selector.tsx
+edited	frontend/src/components/ui/alert-dialog.tsx	frontend/src/components/ui/alert-dialog.tsx
 edited	frontend/src/components/ui/button.tsx	frontend/src/components/ui/button.tsx
 edited	frontend/src/components/ui/calendar.tsx	frontend/src/components/ui/calendar.tsx
 edited	frontend/src/components/ui/card.tsx	frontend/src/components/ui/card.tsx
@@ -1076,6 +1077,7 @@ edited	frontend/src/components/ui/select.tsx	frontend/src/components/ui/select.t
 edited	frontend/src/components/ui/sheet.tsx	frontend/src/components/ui/sheet.tsx
 edited	frontend/src/components/ui/sidebar.tsx	frontend/src/components/ui/sidebar.tsx
 edited	frontend/src/components/ui/sonner.tsx	frontend/src/components/ui/sonner.tsx
+edited	frontend/src/components/ui/tabs.tsx	frontend/src/components/ui/tabs.tsx
 edited	frontend/src/components/ui/tags-autocomplete-input.tsx	frontend/src/components/ui/tags-autocomplete-input.tsx
 added	-	frontend/src/components/volcanic-flow.css
 added	-	frontend/src/components/volcanic-flow.tsx
@@ -1159,6 +1161,8 @@ added	-	frontend/src/features/channels/components/channel-inline-edit.ts
 added	-	frontend/src/features/channels/components/channel-key-fields.tsx
 added	-	frontend/src/features/channels/components/channel-list-layout.ts
 added	-	frontend/src/features/channels/components/channel-list.test.mjs
+added	-	frontend/src/features/channels/components/channel-provider-picker.test.mjs
+added	-	frontend/src/features/channels/components/channel-provider-picker.tsx
 edited	frontend/src/features/channels/components/channel-quota-reserve.tsx	frontend/src/features/channels/components/channel-quota-reserve.tsx
 added	-	frontend/src/features/channels/components/channel-tools.css
 added	-	frontend/src/features/channels/components/channel-tools.tsx
@@ -1174,10 +1178,12 @@ edited	frontend/src/features/channels/components/channels-columns.tsx	frontend/s
 edited	frontend/src/features/channels/components/channels-dialogs.tsx	frontend/src/features/channels/components/channels-dialogs.tsx
 edited	frontend/src/features/channels/components/channels-disabled-api-keys-dialog.tsx	frontend/src/features/channels/components/channels-disabled-api-keys-dialog.tsx
 edited	frontend/src/features/channels/components/channels-endpoints-dialog.tsx	frontend/src/features/channels/components/channels-endpoints-dialog.tsx
+edited	frontend/src/features/channels/components/channels-model-mapping-dialog.tsx	frontend/src/features/channels/components/channels-model-mapping-dialog.tsx
 edited	frontend/src/features/channels/components/channels-model-price-dialog.tsx	frontend/src/features/channels/components/channels-model-price-dialog.tsx
 edited	frontend/src/features/channels/components/channels-primary-buttons.tsx	frontend/src/features/channels/components/channels-primary-buttons.tsx
 edited	frontend/src/features/channels/components/channels-proxy-dialog.tsx	frontend/src/features/channels/components/channels-proxy-dialog.tsx
 edited	frontend/src/features/channels/components/channels-rate-limit-dialog.tsx	frontend/src/features/channels/components/channels-rate-limit-dialog.tsx
+added	-	frontend/src/features/channels/components/channels-routing-dialog.tsx
 edited	frontend/src/features/channels/components/channels-table.tsx	frontend/src/features/channels/components/channels-table.tsx
 edited	frontend/src/features/channels/components/channels-test-dialog.tsx	frontend/src/features/channels/components/channels-test-dialog.tsx
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
@@ -1189,8 +1195,12 @@ edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/
 added	-	frontend/src/features/channels/data/active-probes.ts
 edited	frontend/src/features/channels/data/auto-disable.test.mjs	frontend/src/features/channels/data/auto-disable.test.mjs
 added	-	frontend/src/features/channels/data/automatic-prices.ts
+edited	frontend/src/features/channels/data/channel-config.test.mjs	frontend/src/features/channels/data/channel-config.test.mjs
+added	-	frontend/src/features/channels/data/channel-import.test.mjs
+added	-	frontend/src/features/channels/data/channel-import.ts
 added	-	frontend/src/features/channels/data/channel-key-edits.test.mjs
 added	-	frontend/src/features/channels/data/channel-key-edits.ts
+added	-	frontend/src/features/channels/data/channel-price-quote.ts
 added	-	frontend/src/features/channels/data/channel-tools.test.mjs
 added	-	frontend/src/features/channels/data/channel-tools.ts
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
@@ -1199,6 +1209,8 @@ edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/featu
 added	-	frontend/src/features/channels/data/provider-prices.test.mjs
 added	-	frontend/src/features/channels/data/provider-prices.ts
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts
+added	-	frontend/src/features/channels/data/system-routing.test.mjs
+added	-	frontend/src/features/channels/data/system-routing.ts
 edited	frontend/src/features/channels/hooks/use-oauth-flow.ts	frontend/src/features/channels/hooks/use-oauth-flow.ts
 edited	frontend/src/features/channels/index.tsx	frontend/src/features/channels/index.tsx
 edited	frontend/src/features/channels/utils/error-formatter.tsx	frontend/src/features/channels/utils/error-formatter.tsx
@@ -1213,6 +1225,9 @@ edited	frontend/src/features/dashboard/components/channel-performance-stats.tsx	
 edited	frontend/src/features/dashboard/components/channel-success-rate.tsx	frontend/src/features/dashboard/components/channel-success-rate.tsx
 omitted	frontend/src/features/dashboard/components/chart-legend.tsx	-
 omitted	frontend/src/features/dashboard/components/daily-requests-stats.tsx	-
+added	-	frontend/src/features/dashboard/components/device-lan-link.tsx
+added	-	frontend/src/features/dashboard/components/device-lan.test.mjs
+added	-	frontend/src/features/dashboard/components/device-lan.ts
 edited	frontend/src/features/dashboard/components/fastest-channels-card.tsx	frontend/src/features/dashboard/components/fastest-channels-card.tsx
 edited	frontend/src/features/dashboard/components/fastest-models-card.tsx	frontend/src/features/dashboard/components/fastest-models-card.tsx
 edited	frontend/src/features/dashboard/components/fastest-performers-card.tsx	frontend/src/features/dashboard/components/fastest-performers-card.tsx
@@ -1268,6 +1283,7 @@ edited	frontend/src/features/models/components/models-columns.tsx	frontend/src/f
 omitted	frontend/src/features/models/components/models-onboarding-flow.tsx	-
 edited	frontend/src/features/models/components/models-table.tsx	frontend/src/features/models/components/models-table.tsx
 edited	frontend/src/features/models/components/models-unassociated-dialog.tsx	frontend/src/features/models/components/models-unassociated-dialog.tsx
+edited	frontend/src/features/models/data/model-suggestions.test.mjs	frontend/src/features/models/data/model-suggestions.test.mjs
 edited	frontend/src/features/models/data/models.ts	frontend/src/features/models/data/models.ts
 edited	frontend/src/features/models/data/providers.ts	frontend/src/features/models/data/providers.ts
 added	-	frontend/src/features/models/data/routing-preview.ts
@@ -1287,6 +1303,9 @@ edited	frontend/src/features/playground/selection.ts	frontend/src/features/playg
 added	-	frontend/src/features/plugins/components/market-sources.tsx
 edited	frontend/src/features/plugins/components/plugin-card.tsx	frontend/src/features/plugins/components/plugin-card.tsx
 edited	frontend/src/features/plugins/components/plugin-detail-sheet.tsx	frontend/src/features/plugins/components/plugin-detail-sheet.tsx
+edited	frontend/src/features/plugins/components/plugin-frame.tsx	frontend/src/features/plugins/components/plugin-frame.tsx
+edited	frontend/src/features/plugins/components/plugin-header-actions.tsx	frontend/src/features/plugins/components/plugin-header-actions.tsx
+edited	frontend/src/features/plugins/components/plugin-install-dialog.tsx	frontend/src/features/plugins/components/plugin-install-dialog.tsx
 edited	frontend/src/features/plugins/components/plugin-market.tsx	frontend/src/features/plugins/components/plugin-market.tsx
 edited	frontend/src/features/plugins/components/plugin-visuals.tsx	frontend/src/features/plugins/components/plugin-visuals.tsx
 edited	frontend/src/features/plugins/data/plugins.ts	frontend/src/features/plugins/data/plugins.ts
@@ -1374,6 +1393,7 @@ added	-	frontend/src/features/system/components/setting-tasks.tsx
 added	-	frontend/src/features/system/components/settings-finder.tsx
 edited	frontend/src/features/system/components/storage-policy-settings.tsx	frontend/src/features/system/components/storage-policy-settings.tsx
 edited	frontend/src/features/system/components/storage-settings.tsx	frontend/src/features/system/components/storage-settings.tsx
+added	-	frontend/src/features/system/components/system-routing-fields.tsx
 edited	frontend/src/features/system/components/tabs.tsx	frontend/src/features/system/components/tabs.tsx
 added	-	frontend/src/features/system/components/use-setting-draft.ts
 edited	frontend/src/features/system/components/video-storage-settings.tsx	frontend/src/features/system/components/video-storage-settings.tsx
@@ -1628,6 +1648,8 @@ edited	frontend/tests/interactions/codex-channel.spec.ts	frontend/tests/interact
 edited	frontend/tests/interactions/codex-channel.tsx	frontend/tests/interactions/codex-channel.tsx
 edited	frontend/tests/interactions/realtime-channel.spec.ts	frontend/tests/interactions/realtime-channel.spec.ts
 edited	frontend/tests/mobile-layout.spec.ts	frontend/tests/mobile-layout.spec.ts
+edited	frontend/tests/plugin-actions/browser.test.mjs	frontend/tests/plugin-actions/browser.test.mjs
+edited	frontend/tests/plugin-actions/harness.tsx	frontend/tests/plugin-actions/harness.tsx
 edited	frontend/tests/responsive-page-header.spec.ts	frontend/tests/responsive-page-header.spec.ts
 edited	frontend/tests/setup.spec.ts	frontend/tests/setup.spec.ts
 added	-	frontend/tests/wivre-devices.json
@@ -2081,6 +2103,8 @@ edited	internal/server/api/api_key_usage_query.go	internal/server/api/api_key_us
 edited	internal/server/api/api_key_usage_series_test.go	internal/server/api/api_key_usage_series_test.go
 edited	internal/server/api/auth.go	internal/server/api/auth.go
 edited	internal/server/api/auth_test.go	internal/server/api/auth_test.go
+added	-	internal/server/api/channel_prices.go
+added	-	internal/server/api/channel_prices_test.go
 added	-	internal/server/api/channel_probe.go
 edited	internal/server/api/chat.go	internal/server/api/chat.go
 edited	internal/server/api/chat_test.go	internal/server/api/chat_test.go
@@ -2404,8 +2428,11 @@ edited	internal/server/biz/model_fetcher_claudecode_test.go	internal/server/biz/
 edited	internal/server/biz/model_fetcher_codex_test.go	internal/server/biz/model_fetcher_codex_test.go
 edited	internal/server/biz/model_fetcher_test.go	internal/server/biz/model_fetcher_test.go
 edited	internal/server/biz/model_list_routability_test.go	internal/server/biz/model_list_routability_test.go
+added	-	internal/server/biz/model_pricing_catalog.go
+added	-	internal/server/biz/model_pricing_catalog_test.go
 edited	internal/server/biz/model_pricing_extractor.go	internal/server/biz/model_pricing_extractor.go
 edited	internal/server/biz/model_pricing_extractor_test.go	internal/server/biz/model_pricing_extractor_test.go
+added	-	internal/server/biz/model_pricing_relay.go
 edited	internal/server/biz/model_routability.go	internal/server/biz/model_routability.go
 edited	internal/server/biz/model_routability_test.go	internal/server/biz/model_routability_test.go
 edited	internal/server/biz/model_settings_inheritance.go	internal/server/biz/model_settings_inheritance.go
@@ -3255,6 +3282,9 @@ edited	internal/server/plugin/task_manifest.go	internal/server/plugin/task_manif
 edited	internal/server/plugin/tasks.go	internal/server/plugin/tasks.go
 edited	internal/server/plugin/ui_badge.go	internal/server/plugin/ui_badge.go
 edited	internal/server/plugin/ui_catalog.go	internal/server/plugin/ui_catalog.go
+added	-	internal/server/plugin/uisdk/bridge.d.ts
+edited	internal/server/plugin/uisdk/bridge.js	internal/server/plugin/uisdk/bridge.js
+edited	internal/server/plugin/uisdk/bridge.test.mjs	internal/server/plugin/uisdk/bridge.test.mjs
 edited	internal/server/plugin/upgrade_test.go	internal/server/plugin/upgrade_test.go
 edited	internal/server/plugin/view.go	internal/server/plugin/view.go
 edited	internal/server/plugin/view_test.go	internal/server/plugin/view_test.go
@@ -4018,7 +4048,9 @@ added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
 added	-	scripts/wivre/acceptance/catalog-files.sha256
 added	-	scripts/wivre/acceptance/catalog-revision.txt
+added	-	scripts/wivre/acceptance/channel-import.mjs
 added	-	scripts/wivre/acceptance/channel-list.mjs
+added	-	scripts/wivre/acceptance/channel-routing.mjs
 added	-	scripts/wivre/acceptance/cli.py
 added	-	scripts/wivre/acceptance/compare-clients.py
 added	-	scripts/wivre/acceptance/compare-media.py
@@ -4050,6 +4082,7 @@ added	-	scripts/wivre/acceptance/installer-type.ps1
 added	-	scripts/wivre/acceptance/launcher_icon.py
 added	-	scripts/wivre/acceptance/localized-controls.mjs
 added	-	scripts/wivre/acceptance/manual.py
+added	-	scripts/wivre/acceptance/motion.mjs
 added	-	scripts/wivre/acceptance/native-packages.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
 added	-	scripts/wivre/acceptance/plugin-delivery.sh

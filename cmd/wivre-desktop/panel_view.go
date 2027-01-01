@@ -36,7 +36,9 @@ var (
 
 func (s *shell) view(c *ui.Context) {
 	if c.Shortcut(0, ui.KeyEscape) {
-		if s.page == pageSettings && !s.offline {
+		if s.lanOpen {
+			s.closeSharingPanel()
+		} else if s.page == pageSettings && !s.offline {
 			s.closeSettings()
 		} else {
 			s.hide()
@@ -45,11 +47,18 @@ func (s *shell) view(c *ui.Context) {
 	p := panelPaletteFor(s.prefs.Theme.dark(c.Theme().Dark))
 	usePanelTheme(c, p)
 	ui.Column(c).Fill().Padding(12).Gap(8).Background(p.bg).Children(func() {
+		if s.lanOpen {
+			s.sharingPanel(c, p)
+			return
+		}
 		if s.page == pageSettings {
 			s.settingsView(c, p)
 			return
 		}
 		s.header(c, p)
+		if s.canShare() {
+			s.sharingShortcut(c, p)
+		}
 		s.tabBar(c, p)
 		switch s.tab {
 		case tabKeys:

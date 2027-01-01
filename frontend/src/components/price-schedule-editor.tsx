@@ -611,9 +611,9 @@ const HHMMTimePicker = memo(function HHMMTimePicker({
           className={cn(
             'border-input bg-transparent',
             'flex h-8 w-full items-center justify-between rounded-md border px-2.5 text-xs',
-            'focus:ring-ring focus:ring-2 focus:ring-offset-2 focus:outline-none',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
             'disabled:cursor-not-allowed disabled:opacity-50',
-            open && 'ring-ring ring-2 ring-offset-2'
+            open && 'border-primary'
           )}
         >
           <span>{displayValue}</span>
@@ -732,7 +732,7 @@ const WeekdaysEditor = memo(function WeekdaysEditor({
           className={cn(
             'border-input bg-transparent',
             'flex h-8 w-full items-center justify-between rounded-md border px-2.5 text-xs',
-            'focus:ring-ring focus:ring-2 focus:ring-offset-2 focus:outline-none'
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'
           )}
         >
           <span className={cn('truncate', !displayText && 'text-muted-foreground')}>

@@ -126,7 +126,7 @@ export default function DashboardChannelSuccessRates() {
 
   if (error) {
     return (
-      <ContentSection title={t('dashboard.channelSuccessRates.pageTitle')} desc="">
+      <ContentSection title={t('dashboard.channelSuccessRates.pageTitle')}>
         <div role='alert'>{t('common.loadError')} <Button variant='outline' onClick={() => void refetch()}>{t('analytics.retry')}</Button></div>
       </ContentSection>
     );
@@ -137,7 +137,7 @@ export default function DashboardChannelSuccessRates() {
   const total = sortedChannels.length;
 
   return (
-    <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-6 sm:p-8">
+    <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 pt-6 sm:p-8">
       <Header><h1 className='text-2xl font-semibold'>{t('dashboard.channelSuccessRates.pageTitle')}</h1></Header>
       <div className="space-y-4">
         <p className='text-sm text-muted-foreground'>{t('analytics.successBasis')}</p>
@@ -333,6 +333,6 @@ export default function DashboardChannelSuccessRates() {
           </div>
         )}
       </div>
-    </div>
+    </main>
   );
 }

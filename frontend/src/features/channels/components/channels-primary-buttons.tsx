@@ -2,16 +2,19 @@ import { useIsMobile } from '@/hooks/use-mobile';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { IconDots, IconPlus, IconUpload, IconArrowsSort, IconSettings, IconScale, IconTemplate } from '@tabler/icons-react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from '@tanstack/react-router';
 import { Button } from '@/components/ui/button';
 import { PermissionGuard } from '@/components/permission-guard';
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '@/components/ui/dialog';
 import { useChannels } from '../context/channels-context';
 
-export function ChannelsPrimaryButtons() {
+interface ChannelsPrimaryButtonsProps {
+  toolsRef: Ref<HTMLButtonElement>;
+  onOpenRouting: () => void;
+}
+
+export function ChannelsPrimaryButtons({ toolsRef, onOpenRouting }: ChannelsPrimaryButtonsProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const { setOpen } = useChannels();
   const [tools, setTools] = useState(false);
 
@@ -27,7 +30,7 @@ export function ChannelsPrimaryButtons() {
         </PermissionGuard>
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger asChild>
-            <Button variant='outline' className='h-11 px-4' data-testid='channel-more'>
+            <Button ref={toolsRef} variant='outline' className='h-11 px-4' data-testid='channel-more'>
               <IconDots size={18} /> {t('wivre.more')}
             </Button>
           </DropdownMenuTrigger>
@@ -50,7 +53,7 @@ export function ChannelsPrimaryButtons() {
                 <DropdownMenuItem onSelect={() => setOpen('channelSettings')}>
                   <IconSettings /> {t('channels.actions.settings')}
                 </DropdownMenuItem>
-                <DropdownMenuItem onSelect={() => navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' }, hash:'load-balancer-strategy' })}>
+                <DropdownMenuItem data-testid='channel-routing-button' onSelect={onOpenRouting}>
                   <IconScale /> {t('channels.loadBalancingStrategy')}
                 </DropdownMenuItem>
               </>
@@ -65,7 +68,7 @@ export function ChannelsPrimaryButtons() {
     <div className='wivre-channel-actions' data-testid='channel-actions'>
       <Dialog open={tools} onOpenChange={setTools}>
         <DialogTrigger asChild>
-          <Button variant='outline' data-testid='channel-tools'>
+          <Button ref={toolsRef} variant='outline' data-testid='channel-tools'>
             <IconSettings aria-hidden='true' /> {t('channels.tools.title')}
           </Button>
         </DialogTrigger>
@@ -88,10 +91,7 @@ export function ChannelsPrimaryButtons() {
                 <Button variant='outline' onClick={() => { setTools(false); setOpen('channelSettings'); }}>
                   <IconSettings /> {t('channels.actions.settings')}
                 </Button>
-                <Button variant='outline' onClick={() => {
-                  setTools(false);
-                  void navigate({ to: '/system/$section', params: { section: 'requests' }, search: { tab: 'retry' }, hash:'load-balancer-strategy' });
-                }}>
+                <Button variant='outline' data-testid='channel-routing-button' onClick={() => { setTools(false); onOpenRouting(); }}>
                   <IconScale /> {t('channels.loadBalancingStrategy')}
                 </Button>
               </>
