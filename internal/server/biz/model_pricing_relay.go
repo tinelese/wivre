@@ -138,6 +138,8 @@ type newAPIPrice struct {
 	Completion    json.RawMessage   `json:"completion_ratio"`
 	CacheRead     json.RawMessage   `json:"cache_ratio"`
 	CacheWrite    json.RawMessage   `json:"create_cache_ratio"`
+	CreateHour    json.RawMessage   `json:"create_cache_1h_ratio"`
+	Create12Hour  json.RawMessage   `json:"create_cache_12h_ratio"`
 }
 
 func parseNewAPIPricing(body []byte) providerPriceCatalog {
@@ -186,7 +188,7 @@ func parseNewAPIGroup(body []byte, selected string) providerPriceCatalog {
 			}
 			groups = []string{name}
 		}
-		if item.QuotaType == nil || *item.QuotaType != 0 || item.FixedPrice != 0 || (item.Mode != "" && item.Mode != "ratio") ||
+		if item.QuotaType == nil || *item.QuotaType != 0 || item.FixedPrice != 0 || presentPrice(item.Create12Hour) || (item.Mode != "" && item.Mode != "ratio") ||
 			item.Expression != "" || len(item.Variants) > 0 || endpointScale(1, payload.endpointPriceTerms, item.endpointPriceTerms) != 1 {
 			catalog.add(item.Name, providerPriceEntry{reason: "unsupported"})
 			continue
@@ -199,7 +201,17 @@ func parseNewAPIGroup(body []byte, selected string) providerPriceCatalog {
 		// One model-ratio unit costs USD 2 per million input tokens.
 		model, _ := parseEndpointPrice(item.ModelRatio, false)
 		input := model.Mul(group).Mul(decimal.NewFromInt(2))
-		catalog.add(item.Name, tokenCatalogEntry(input, input, item.Completion, item.CacheRead, item.CacheWrite, nil))
+		hour := item.CreateHour
+		if !presentPrice(hour) && presentPrice(item.CacheWrite) {
+			// New API and new2api use 6 / 3.75 times the five-minute
+			// ratio for Claude's one-hour write. Keep the calculation
+			// decimal and avoid inferring a TTL for unrelated names.
+			name := strings.TrimPrefix(strings.ToLower(item.Name), "anthropic/")
+			if ratio, ok := parseEndpointPrice(item.CacheWrite, false); ok && strings.HasPrefix(name, "claude-") {
+				hour = json.RawMessage(ratio.Mul(decimal.New(16, -1)).String())
+			}
+		}
+		catalog.add(item.Name, tokenCatalogEntry(input, input, item.Completion, item.CacheRead, item.CacheWrite, hour))
 	}
 	return catalog
 }

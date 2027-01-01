@@ -81,8 +81,11 @@ func extractModelPricingFromRawItems(response commonModelsResponse, models []Mod
 		}
 
 		priceItems, ok := extractModelPriceItems(item, response.endpointPriceTerms)
-		// Match modelCardToChannelModelPrice: models without any positive cost are not priceable.
+		// An unpriced or unsupported row also makes a duplicate ID
+		// ambiguous, regardless of which row happened to come first.
 		if !ok {
+			delete(prices, modelID)
+			conflicting[modelID] = true
 			continue
 		}
 

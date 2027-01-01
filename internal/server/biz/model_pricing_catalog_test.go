@@ -107,6 +107,28 @@ func TestNewAPICatalogQuotesOnlyUnambiguousModelRates(t *testing.T) {
 	}
 }
 
+func TestNewAPIWriteCacheDurations(t *testing.T) {
+	catalog := parseNewAPIPricing([]byte(`{
+		"success":true,"group_ratio":{"basic":1},"data":[
+			{"model_name":"claude-sonnet","enable_groups":["basic"],"model_ratio":1.5,"completion_ratio":5,"quota_type":0,"create_cache_ratio":1.25},
+			{"model_name":"anthropic/claude-haiku","enable_groups":["basic"],"model_ratio":1.5,"completion_ratio":5,"quota_type":0,"create_cache_ratio":"1.25"},
+			{"model_name":"claude-custom","enable_groups":["basic"],"model_ratio":1.5,"completion_ratio":5,"quota_type":0,"create_cache_ratio":1.25,"create_cache_1h_ratio":2.5},
+			{"model_name":"extended","enable_groups":["basic"],"model_ratio":1.5,"completion_ratio":5,"quota_type":0,"create_cache_ratio":1.25,"create_cache_12h_ratio":2.5}
+		]}`))
+	for id, expected := range map[string]string{"claude-sonnet": "6", "anthropic/claude-haiku": "6", "claude-custom": "7.5"} {
+		price := catalog.entries[id].price
+		require.NotNil(t, price)
+		require.NoError(t, price.Validate())
+		write := findModelPriceItem(t, price, objects.PriceItemCodeWriteCachedTokens)
+		require.Empty(t, write.Pricing.Mode)
+		require.Len(t, write.PromptWriteCacheVariants, 2)
+		require.Equal(t, "3.75", write.PromptWriteCacheVariants[0].Pricing.UsagePerUnit.String())
+		require.Equal(t, expected, write.PromptWriteCacheVariants[1].Pricing.UsagePerUnit.String())
+	}
+	require.Equal(t, "unsupported", catalog.entries["extended"].reason)
+	require.Nil(t, catalog.entries["extended"].price)
+}
+
 func TestSub2APICatalogScalesEffectivePriceAndRejectsVariableTariffs(t *testing.T) {
 	catalog := parseSub2APIPricing([]byte(`{"code":0,"data":{"groups":[
 		{"rate_multiplier":2,"user_rate_multiplier":"0.75","models":[
@@ -141,6 +163,30 @@ func TestSub2APICatalogScalesEffectivePriceAndRejectsVariableTariffs(t *testing.
 	for _, id := range []string{"official", "tiered", "time", "effort", "fee", "units", "ttl", "missing", "extreme", "peak"} {
 		require.Equal(t, "unsupported", catalog.entries[id].reason, id)
 		require.Nil(t, catalog.entries[id].price, id)
+	}
+}
+
+func TestDuplicateModelIDWithMissingOrForeignPrice(t *testing.T) {
+	const usd = `{"id":"same","pricing":{"prompt":"0.000001","completion":"0.000004"}}`
+	for _, other := range []string{
+		`{"id":"same"}`,
+		`{"id":"same","pricing":{"currency":"EUR","prompt":"0.000001","completion":"0.000004"}}`,
+		`{"id":"same","pricing":{"unit":"per_request","prompt":1,"completion":4}}`,
+	} {
+		for _, pair := range []string{usd + "," + other, other + "," + usd} {
+			raw := []byte(`{"data":[` + pair + `]}`)
+			prices, err := ExtractModelPricing(channel.TypeOpenai, raw)
+			require.NoError(t, err)
+			require.Empty(t, prices)
+			require.Empty(t, thirdPartyCodexPrices(raw))
+			models, err := (&ModelFetcher{}).parseModelsResponse(channel.TypeOpenai, raw)
+			require.NoError(t, err)
+			require.NotEmpty(t, models)
+			for _, model := range models {
+				require.Equal(t, "same", model.ID)
+				require.Nil(t, model.Pricing)
+			}
+		}
 	}
 }
 
