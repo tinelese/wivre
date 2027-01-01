@@ -24,13 +24,6 @@
   <a href="docs/ja/extensions.md">拡張機能を作る</a>
 </p>
 
-<p align="center" class="deploy">
-  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="Docker を使って Wivre を Render にデプロイ" height="40"></a>
-  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="ローカルの Docker Compose で使う compose.yaml を開く" height="40"></a>
-</p>
-
-<p align="center"><small>Render はデフォルトブランチの <a href="render.yaml">render.yaml</a> を使います。Web サービスと PostgreSQL のプランを確認してからデプロイを承認してください。料金が発生する場合があります。手元で動かす場合は Docker Compose を使います。 · <a href="docs/ja/deploy.md">セットアップコードの確認方法</a></small></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-ja-overview-dark.png">
@@ -82,6 +75,20 @@ docker compose exec wivre wivre doctor --json
 SQLite のデータは `wivre_data` ボリュームに保存されます。Compose のプロジェクト名は変えず、書き込むインスタンスは 1 つだけにします。`docker compose down` でボリュームを残したまま停止できます。
 
 [GHCR のイメージ](https://github.com/tinelese/wivre/pkgs/container/wivre) は `linux/amd64` と `linux/arm64` に対応しています。[オフラインでインストールする](docs/ja/deploy.md#オフラインでインストールする)場合は、同じリリースのコンテナアーカイブと Compose ファイルを使ってください。
+
+### Docker CLI
+
+Compose を使わずに起動する場合は、代わりに次のコマンドを実行します。データベースは専用のボリューム `wivre_standalone` に保存されます。コンテナは `docker stop wivre` で停止し、`docker start wivre` で再開できます。
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ### コマンドライン
 

@@ -28,7 +28,6 @@ READMES = {"en": "README.md", "zh": "README.zh-CN.md", "ja": "README.ja-JP.md",
 LOCALES = tuple(READMES)
 ENGLISH_MIRROR = "README.en-US.md"
 SHOWCASE = ("overview", "channels", "usage")
-BUTTONS = ("docs/assets/readme-render.svg", "docs/assets/readme-compose.svg")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
 TOP = (*READMES.values(), ENGLISH_MIRROR, "SECURITY.md", "BUILDING.md",
@@ -47,7 +46,6 @@ def readme_assets():
         for topic in SHOWCASE:
             for theme in ("light", "dark"):
                 yield Path(f"docs/assets/showcase-{lang}-{topic}-{theme}.png")
-    yield from map(Path, BUTTONS)
 
 
 def guides():
@@ -82,24 +80,24 @@ def verify_readmes(primary):
     """Keep every landing page complete, including the warnings next to each action."""
     assert Path(ENGLISH_MIRROR).read_bytes() == Path(READMES["en"]).read_bytes(), ENGLISH_MIRROR
     # Review terms in context. Punctuation and word order vary across translations.
-    # Each row covers Render confirmation, possible cost, signature, debug build, backup and prompt billing.
+    # Each row covers signature, debug build, backup and prompt billing.
     terms = {
-        "en": ("approve", "charges", "signature", "debug", "back up", "charges"),
-        "zh": ("确认", "收费", "签名", "调试", "备份", "费用"),
-        "ja": ("承認", "料金", "署名", "デバッグ", "バックアップ", "料金"),
-        "ko": ("승인", "요금", "서명", "디버그", "백업", "요금"),
-        "es": ("aprueba", "cargos", "firma", "depuración", "copia de seguridad", "cargos"),
-        "zh-TW": ("確認", "收費", "簽章", "偵錯", "備份", "費用"),
-        "fr": ("approuvez", "frais", "signature", "débogage", "sauvegardez", "facturés"),
-        "ru": ("подтвердите", "плата", "подписи", "отладочный", "резервную копию", "плата"),
+        "en": ("signature", "debug", "back up", "charges"),
+        "zh": ("签名", "调试", "备份", "费用"),
+        "ja": ("署名", "デバッグ", "バックアップ", "料金"),
+        "ko": ("서명", "디버그", "백업", "요금"),
+        "es": ("firma", "depuración", "copia de seguridad", "cargos"),
+        "zh-TW": ("簽章", "偵錯", "備份", "費用"),
+        "fr": ("signature", "débogage", "sauvegardez", "facturés"),
+        "ru": ("подписи", "отладочный", "резервную копию", "плата"),
     }
     chart = "https://api.star-history.com/chart?repos=tinelese/wivre&type=date"
     history = "https://www.star-history.com/?repos=tinelese%2Fwivre&type=date&legend=top-left"
     # Match complete examples already checked in the guides, independently of chapter order.
     examples = FENCE.findall(Path(READMES["en"]).read_text(encoding="utf-8"))
-    starts = ("docker compose up -d --wait", "wivre init", "wivre models")
+    starts = ("docker compose up -d --wait", "docker run -d --name wivre --restart unless-stopped \\", "wivre init", "wivre models")
     assert tuple(snippet.splitlines()[0] for _, snippet in examples) == starts
-    for example, chapter in zip(examples, ("deploy", "cli", "cli")):
+    for example, chapter in zip(examples, ("deploy", "deploy", "cli", "cli")):
         assert example in FENCE.findall(primary[chapter]), f"README.md differs from {chapter} examples"
     endpoints = (
         "| Wivre CLI · Claude Code | `http://127.0.0.1:8090` |",
@@ -151,15 +149,12 @@ def verify_readmes(primary):
             assert actual == expected, f"{name} section {number} differs in links, identifiers or structure"
         notices = re.findall(r"^> (.+)$", prose, re.M)
         assert len(notices) == 3, f"{name} missing installation, upgrade or billing warning"
-        approve, price, signature, debug, backup, billing = terms[lang]
-        render = re.search(r"<small>(.+?)</small>", sections[0])
-        assert render and '<a href="render.yaml">render.yaml</a>' in render[1], name
-        assert all(s in render[1].casefold() for s in ("render", "postgresql", "docker compose", approve, price)), name
+        signature, debug, backup, billing = terms[lang]
+        assert "render.com/deploy" not in body and 'class="deploy"' not in body, name
+        assert "-p 127.0.0.1:8090:8090" in body and f"ghcr.io/tinelese/wivre:{VERSION}" in body, name
         assert all(s in notices[0].casefold() for s in (signature, debug, "macos", "android", "sha256sums")), name
         assert backup in notices[1].casefold() and "AxonHub" in notices[1], name
         assert billing in notices[2].casefold(), name
-        assert f'href="https://render.com/deploy?repo={PROJECT}"><img src="{BUTTONS[0]}"' in sections[0], name
-        assert f'href="deploy/compose.yaml"><img src="{BUTTONS[1]}"' in sections[0], name
         live = CHART.findall(prose)
         assert len(live) == 1 and not re.sub(r"<[^>]*>", "", live[0]).strip(), name
         assert [unescape(link) for link in LINK.findall(live[0])] == [
@@ -305,7 +300,7 @@ def offline_files():
     pages = guides() | {Path(p) for p in TOP} | {EXAMPLES / "README.md"} | set(EXAMPLES.glob("*/README.md"))
     files = pages | set(readme_assets())
     files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
-                                    "render.yaml", "deploy/compose.yaml", "docker-compose.yml",
+                                    "deploy/compose.yaml", "docker-compose.yml",
                                     "deploy/nginx.conf", "deploy/wivre-loopback.service", "config.example.yml",
                                     "LICENSE", "NOTICE", "llm/LICENSE", "llm/COPYING", "llm/bedrock/NOTICE",
                                     "frontend/NOTICE", "frontend/THIRD-PARTY-NOTICES.md"))

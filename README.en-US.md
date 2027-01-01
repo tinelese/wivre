@@ -24,13 +24,6 @@
   <a href="docs/en/extensions.md">Build an extension</a>
 </p>
 
-<p align="center" class="deploy">
-  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="Deploy Wivre with Docker on Render" height="40"></a>
-  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="Open compose.yaml for local Docker Compose" height="40"></a>
-</p>
-
-<p align="center"><small>Render builds the default branch from <a href="render.yaml">render.yaml</a>. Review the web service and PostgreSQL plans before you approve. Charges may apply. For a local gateway, use Docker Compose. · <a href="docs/en/deploy.md">Get the setup code</a></small></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-en-overview-dark.png">
@@ -82,6 +75,20 @@ Until you create the owner account, a healthy gateway can report `false` for `is
 SQLite data lives in the `wivre_data` volume. Keep the same Compose project name and run a single writer. Stop with `docker compose down` and keep the volume.
 
 The [GHCR image](https://github.com/tinelese/wivre/pkgs/container/wivre) supports `linux/amd64` and `linux/arm64`. For an [offline installation](docs/en/deploy.md#offline-installation), use the container archive and Compose file from the same release.
+
+### Docker CLI
+
+To run without Compose, use the following commands instead. Docker stores the database in a separate volume named `wivre_standalone`. Use `docker stop wivre` and `docker start wivre` to stop and restart this container.
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ### Command line
 

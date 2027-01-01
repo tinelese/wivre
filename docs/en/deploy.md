@@ -6,14 +6,6 @@
 
 Wivre images are published to [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre) for `linux/amd64` and `linux/arm64`. Use a version tag for evaluation and pin the index digest for reproducible deployments. A beta never moves `latest`.
 
-## Deploy on Render
-
-[Open the Render blueprint](https://render.com/deploy?repo=https://github.com/tinelese/wivre), review the web service and PostgreSQL plans, then approve the deployment. Render builds the default branch using [render.yaml](../../render.yaml). Automatic redeployment is off. The database accepts internal connections only.
-
-Open the web service’s **Environment** tab in Render. Copy the generated `WIVRE_SETUP_CODE` and enter it on the Wivre setup page to create the owner. Keep it private. It is separate from the owner password. If you run Compose, this field only appears when you supply the variable.
-
-Treat the [free plan](https://render.com/docs/free) as a trial. The database expires after 30 days. Back up or upgrade before then. The web service can sleep when idle, and local file changes do not survive redeployment.
-
 ## Start with SQLite
 
 Save [compose.yaml](../../deploy/compose.yaml) to a dedicated directory on a host with Docker and Compose v2. Run the following commands there. The file includes the console, health check and a persistent named volume.
@@ -30,6 +22,20 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 ```
 
 The host binds to loopback. Inside the container Wivre listens on `0.0.0.0:8090`, runs as `65532:65532` and writes to `/data`. Keep the same Compose project name so `wivre_data` resolves to the existing volume. Stop with `docker compose down` and keep the volumes. Run a single writer for SQLite.
+
+## Docker CLI
+
+To run without Compose, use the following commands instead. Docker stores the database in a separate volume named `wivre_standalone`. Use `docker stop wivre` and `docker start wivre` to stop and restart this container.
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ## Offline installation
 

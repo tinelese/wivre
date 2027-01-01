@@ -24,13 +24,6 @@
   <a href="docs/ru/extensions.md">Создать расширение</a>
 </p>
 
-<p align="center" class="deploy">
-  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="Развернуть Wivre в Docker на Render" height="40"></a>
-  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="Открыть compose.yaml для локального запуска в Docker Compose" height="40"></a>
-</p>
-
-<p align="center"><small>Render использует файл <a href="render.yaml">render.yaml</a> из ветки по умолчанию. Проверьте тарифы веб-сервиса и PostgreSQL и подтвердите развёртывание. За услуги может взиматься плата. Для локального запуска используйте Docker Compose. · <a href="docs/ru/deploy.md">Где найти код настройки</a></small></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-ru-overview-dark.png">
@@ -82,6 +75,20 @@ docker compose exec wivre wivre doctor --json
 Данные SQLite хранятся в томе `wivre_data`. Сохраняйте имя проекта Compose и разрешайте запись в базу только одному экземпляру шлюза. Команда `docker compose down` останавливает службу и сохраняет том.
 
 [Образ в GHCR](https://github.com/tinelese/wivre/pkgs/container/wivre) поддерживает `linux/amd64` и `linux/arm64`. Для [установки без доступа к сети](docs/ru/deploy.md#установка-без-доступа-к-сети) используйте архив контейнера и файл Compose из одного выпуска.
+
+### Docker CLI
+
+Чтобы запустить Wivre без Compose, выполните вместо предыдущих команд следующие. Docker сохранит базу данных в отдельном томе `wivre_standalone`. Для остановки контейнера выполните `docker stop wivre`, для повторного запуска — `docker start wivre`.
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ### Командная строка
 

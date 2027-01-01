@@ -77,10 +77,6 @@ picture img { border:1px solid var(--line) }
 .readme .languages { display:block; line-height:2; margin:.8rem auto }
 .readme .languages a { display:inline-block; margin-inline:.14rem; padding-block:.1rem }
 .readme .actions a { display:inline-block; margin-inline:.23rem; padding-block:.28rem }
-.readme .deploy { margin-bottom:.6rem }
-.readme .deploy a { display:inline-block; vertical-align:middle }
-.readme .deploy img { margin:0; border-radius:0 }
-.readme .deploy + p { color:var(--muted); margin-top:.45rem; line-height:1.45 }
 .readme p:has(> picture) { margin-bottom:.55rem }
 .readme picture img { margin-bottom:0 }
 .readme p:has(> picture) + p { margin-top:.5rem; color:var(--muted); font-size:.92rem }
@@ -117,7 +113,6 @@ td:first-child { min-width:6.4rem }
   th,td { padding:.65rem .38rem }
   article img { border-radius:.45rem }
   .readme .languages a { padding-block:.38rem }
-  .readme .deploy img { width:min(43vw,154px) }
   .readme .actions a { padding-block:.42rem }
   :is(.directory,.readme) :is(table,tbody) { display:block }
   :is(.directory,.readme) thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }

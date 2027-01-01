@@ -240,8 +240,6 @@ added	-	docs/assets/installer-browse.png
 added	-	docs/assets/installer-progress.png
 added	-	docs/assets/installer-surface-Goldenrod.png
 added	-	docs/assets/installer-surface-SteelBlue.png
-added	-	docs/assets/readme-compose.svg
-added	-	docs/assets/readme-render.svg
 added	-	docs/assets/showcase-en-channels-dark.png
 added	-	docs/assets/showcase-en-channels-light.png
 added	-	docs/assets/showcase-en-overview-dark.png
@@ -3767,7 +3765,7 @@ added	-	plugins/wivre/diagnostics/ui/log/style.css
 added	-	plugins/wivre/quota/manifest.json
 added	-	plugins/wivre/quota/ui/quota.html
 added	-	plugins/wivre/quota/ui/quota.js
-edited	render.yaml	render.yaml
+omitted	render.yaml	-
 edited	scripts/README.md	scripts/README.md
 edited	scripts/cdc/testdata/biz_cdc_bench_test.go	scripts/cdc/testdata/biz_cdc_bench_test.go
 edited	scripts/cdc/testdata/prototype_codec.go	scripts/cdc/testdata/prototype_codec.go

@@ -24,13 +24,6 @@
   <a href="docs/fr/extensions.md">Créer une extension</a>
 </p>
 
-<p align="center" class="deploy">
-  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="Déployer Wivre sur Render avec Docker" height="40"></a>
-  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="Ouvrir compose.yaml pour utiliser Docker Compose en local" height="40"></a>
-</p>
-
-<p align="center"><small>Render utilise le fichier <a href="render.yaml">render.yaml</a> de la branche par défaut. Vérifiez les offres du service web et de PostgreSQL, puis approuvez le déploiement. Des frais peuvent s’appliquer. En local, utilisez Docker Compose. · <a href="docs/fr/deploy.md">Où trouver le code de configuration</a></small></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-fr-overview-dark.png">
@@ -82,6 +75,20 @@ Avant la création du compte propriétaire, `isInitialized` peut valoir `false` 
 SQLite stocke les données dans le volume `wivre_data`. Conservez le même nom de projet Compose et veillez à ce qu’une seule instance écrive dans la base. Arrêtez le service avec `docker compose down` pour conserver le volume.
 
 L’[image GHCR](https://github.com/tinelese/wivre/pkgs/container/wivre) prend en charge `linux/amd64` et `linux/arm64`. Pour une [installation hors ligne](docs/fr/deploy.md#installation-hors-ligne), utilisez l’archive du conteneur et le fichier Compose de la même version.
+
+### Docker CLI
+
+Pour lancer Wivre sans Compose, utilisez plutôt les commandes suivantes. Docker conserve la base de données dans un volume distinct nommé `wivre_standalone`. Arrêtez le conteneur avec `docker stop wivre` et redémarrez-le avec `docker start wivre`.
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ### Ligne de commande
 
