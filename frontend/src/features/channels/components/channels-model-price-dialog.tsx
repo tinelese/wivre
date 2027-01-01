@@ -830,8 +830,8 @@ export function ChannelsModelPriceDialog() {
     importSessionRef.current = { channelId: currentRow?.id ?? '', open: isOpen };
   }, [currentRow, isOpen]);
 
-  const quote = (models: string[]) => {
-    if (!currentRow || !isOpen || providerCatalog.isPending || settings?.currencyCode !== 'USD') return;
+  const quote = (models: string[], exchange: string) => {
+    if (!currentRow || !isOpen || providerCatalog.isPending || !settings?.currencyCode) return;
     const session = importSessionRef.current;
     providerCatalog.mutate({ channelType: currentRow.type, channelID: currentRow.id, baseURL: currentRow.baseURL }, {
       onSuccess: result => {
@@ -841,7 +841,7 @@ export function ChannelsModelPriceDialog() {
           return;
         }
         const overrides = new Set(getValues('prices').map(row => row.modelId));
-        const next = missingProviderPrices(models, result.models, overrides);
+        const next = missingProviderPrices(models, result.models, overrides, exchange);
         if (!next.length) {
           toast.info(t('probe.priceNone'));
           return;

@@ -1449,7 +1449,8 @@
   "probe.filled": "Le champ de simultanéité a été rempli. Enregistrez pour appliquer la valeur.",
   "probe.price": "Obtenir les tarifs du fournisseur",
   "probe.priceHint": "Consultez le catalogue actuel pour compléter les tarifs manquants en USD des modèles de même ID. Vérifiez les modifications avant de les enregistrer.",
-  "probe.priceCurrency": "Le fournisseur indique ses tarifs en USD. Vérifiez le taux de change avant de choisir une autre devise.",
+  "probe.priceCurrency": "Saisissez la valeur de 1 USD dans la devise du système. Seuls les tarifs manquants dont l’ID de modèle correspond exactement seront ajoutés au brouillon.",
   "probe.priceNone": "Aucun nouveau tarif ne précise à la fois le prix d’entrée et de sortie. Les tarifs existants restent inchangés.",
-  "probe.priceSuccess": "Tarifs ajoutés au brouillon : {{count}}. Vérifiez et enregistrez les modifications."
+  "probe.priceSuccess": "Tarifs ajoutés au brouillon : {{count}}. Vérifiez et enregistrez les modifications.",
+  "probe.currencyUnknown": "La devise du système est indisponible. Impossible de convertir les tarifs."
 }

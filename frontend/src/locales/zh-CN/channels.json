@@ -1449,7 +1449,8 @@
   "probe.filled": "已填入并发上限，保存后生效。",
   "probe.price": "获取供应商报价",
   "probe.priceHint": "读取最新模型目录，按完整模型 ID 补齐缺失的美元报价。已有自定义价格会保留，核对后再保存。",
-  "probe.priceCurrency": "供应商以美元报价，使用其他币种时请先核对汇率。",
+  "probe.priceCurrency": "输入 1 美元可兑换的系统货币金额。只为 ID 完全匹配、尚未定价的模型填写草稿。",
   "probe.priceNone": "没有找到可补充的完整输入和输出报价，已保留原价。",
-  "probe.priceSuccess": "已将 {{count}} 个模型的价格填入草稿，请核对并保存。"
+  "probe.priceSuccess": "已将 {{count}} 个模型的价格填入草稿，请核对并保存。",
+  "probe.currencyUnknown": "无法读取系统币种，暂时不能换算报价。"
 }

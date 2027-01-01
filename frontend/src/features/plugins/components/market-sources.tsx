@@ -23,8 +23,8 @@ export function MarketSources() {
           {t('sources.title')}
         </Button>
       </DialogTrigger>
-      <DialogContent className='sm:max-w-xl'>
-        <DialogHeader>
+      <DialogContent className='sm:max-w-xl max-sm:p-4'>
+        <DialogHeader className='pr-7'>
           <DialogTitle>{t('sources.title')}</DialogTitle>
           <DialogDescription>{t('sources.help')}</DialogDescription>
         </DialogHeader>
@@ -54,6 +54,7 @@ function SourceForm({ initial, reload, close }: { initial: Settings; reload: () 
   const client = useQueryClient();
   const [draft, setDraft] = useState(initial);
   const save = useMutation({
+    onError: () => { /* Show the inline error once, next to the control. */ },
     mutationFn: () => apiRequest<Settings>(endpoint, { requireAuth: true, method: 'PUT', body: draft }),
     onSuccess: () => {
       void client.invalidateQueries({ queryKey: ['pluginMarket'] });
@@ -105,7 +106,7 @@ function SourceForm({ initial, reload, close }: { initial: Settings; reload: () 
       </fieldset>
       {total === 0 && <p role='status'>{t('sources.off')}</p>}
       {save.isError && <p role='alert' className='text-destructive'>{t('sources.' + error)}</p>}
-      <DialogFooter>
+      <DialogFooter layout='inline' className='flex-wrap'>
         <Button variant='outline' type='button' onClick={close}>{t('common.close')}</Button>
         {status === 409 ? <Button type='button' onClick={reload}>{t('wivre.reload')}</Button> :
           !initial.managed && <Button type='submit' disabled={save.isPending}>{t(save.isPending ? 'sources.checking' : 'sources.save')}</Button>}

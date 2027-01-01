@@ -1449,7 +1449,8 @@
   "probe.filled": "Se rellenó el campo de concurrencia. Guarda para aplicar el cambio.",
   "probe.price": "Consultar precios del proveedor",
   "probe.priceHint": "Consulta el catálogo actual y completa los precios en USD que faltan para los modelos con el mismo ID. Revisa los cambios antes de guardarlos.",
-  "probe.priceCurrency": "El proveedor indica precios en USD. Comprueba el tipo de cambio antes de usar otra moneda.",
+  "probe.priceCurrency": "Indica el valor de 1 USD en la moneda del sistema. Solo se añadirán al borrador precios pendientes con ID de modelo idénticos.",
   "probe.priceNone": "No se encontraron precios nuevos con tarifas de entrada y salida completas. Se conservan los actuales.",
-  "probe.priceSuccess": "Precios de modelos añadidos al borrador ({{count}}). Revisa los cambios y guarda."
+  "probe.priceSuccess": "Precios de modelos añadidos al borrador ({{count}}). Revisa los cambios y guarda.",
+  "probe.currencyUnknown": "No se puede convertir el precio sin conocer la moneda del sistema."
 }

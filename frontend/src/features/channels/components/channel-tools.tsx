@@ -56,6 +56,7 @@ function useChannelTools(channel: Channel) {
   });
   const verify = useMutation({
     retry: false,
+    onError: () => { /* Show the inline error once, next to the control. */ },
     mutationFn: ({ tool, model }: { tool: ChannelTool; model: string }) => runChannelProbe(channel, tool, model),
     onSuccess(result, { tool, model }) {
       const next = client.setQueryData<Observations>(queryKey, previous => ({
