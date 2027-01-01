@@ -5,11 +5,13 @@
 ### How do I check for a beta?
 Use **Settings → Version & updates → Include beta releases**, or run `wivre version --check --beta`. Older builds may ignore releases published in the past 30 minutes. [Download directly](https://github.com/tinelese/wivre/releases) if your client cannot see a new beta.
 
+On Windows, install Beta 31 manually if you still use Beta 30. For later versions use **Update Wivre** locally or check from the tray. After the download is verified, back up your data and choose **Install and restart**. The executable stays in place. [Windows data and recovery](../operations.md)
+
 ### Why do two versions appear?
 The workspace reports the connected gateway. The desktop panel reports the app on your computer. Remote instances can run an older release.
 
 ### Which address should I give my client?
-Copy **Connect a client**. The starter CLI uses `127.0.0.1:8090` and the local desktop gateway uses `127.0.0.1:18090`. A remote client needs a reachable HTTPS service. Keep the subpath. [Client examples](../clients.md)
+Copy **Connect a client**. The starter CLI uses `127.0.0.1:8090` and the local desktop gateway uses `127.0.0.1:18090`. A remote client needs a reachable HTTPS service. Keep the subpath. [Client examples](../clients.md) If you chose a different port when the CLI started, use that port until the process exits.
 
 ### Which key goes where?
 Provider credentials stay in a channel. Issue one project key per client. For Claude, choose an Anthropic key or the available **Claude Code OAuth** flow in the channel. Use that channel through a project key. [Channel setup](../gateway.md)

@@ -4,7 +4,7 @@
 
 # Connect a client
 
-Open **Connect a client** on the home page. Copy the address from that gateway, then give each tool its own Wivre project key. A provider key belongs in the channel. The examples below use a local CLI server and a project key provided through `WIVRE_API_KEY`.
+Open **Connect a client** on the home page. Copy the address from that gateway, then give each tool its own Wivre project key. A provider key belongs in the channel. The examples below use a local CLI server and a project key provided through `WIVRE_API_KEY`. If you chose a temporary port at startup, replace `8090` throughout with that port.
 
 | | URL |
 |---|---|

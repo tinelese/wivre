@@ -20,6 +20,8 @@ Run these commands in a new, private directory. `init` creates `config.yml` once
 
 > With no arguments, `wivre` starts the server. Without a configuration or overrides the listener is `0.0.0.0:8090`. The starter file restricts it to loopback. Check inherited variables before the first start.
 
+**Port 8090 in use?** In an interactive terminal, `wivre` and `wivre serve` prompt for a port from 1 to 65535. Type `q` to cancel if another instance might be using the same database. The choice lasts for this run. Use the address printed at startup with `--url` or `WIVRE_URL`. Explicit `--config`, `WIVRE_SERVER_PORT`, a PID file, JSON mode and non-interactive runs skip the prompt.
+
 ## Use an existing gateway
 
 ```sh

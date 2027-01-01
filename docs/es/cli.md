@@ -20,6 +20,8 @@ Ejecuta los comandos en un directorio nuevo y privado. `init` crea `config.yml` 
 
 > Ejecutar `wivre` sin argumentos inicia el servidor. Sin configuración ni variables que la sustituyan, escucha en `0.0.0.0:8090`. El archivo inicial limita el acceso al equipo local. Comprueba las variables de entorno antes de arrancar.
 
+**¿Está ocupado el puerto 8090?** En una terminal interactiva, `wivre` y `wivre serve` piden otro puerto entre 1 y 65535. Pulsa `q` para cancelar si otra instancia puede estar usando la misma base de datos. El cambio solo vale para esta ejecución. Usa la dirección que aparece al iniciar con `--url` o `WIVRE_URL`. No se pregunta si se indica `--config`, se define `WIVRE_SERVER_PORT`, se usa un archivo PID, se pide JSON o se ejecuta sin terminal interactiva.
+
 ## Usar un servidor existente
 
 ```sh

@@ -18,7 +18,7 @@ Wivre conecta tus herramientas de IA con los proveedores que elijas. Configura c
 
 ## Envía tu primera solicitud
 
-1. En **Proveedores**, añade un proveedor y selecciona un método de autenticación compatible. Elige un modelo disponible para tu cuenta, guarda el canal y actívalo. La prueba puede generar cargos.
+1. En **Proveedores**, añade un canal, confirma la dirección, introduce tus credenciales y selecciona un modelo. **Guardar y abrir pruebas** deja el canal nuevo desactivado. Ejecuta las pruebas necesarias y actívalo. Las pruebas pueden generar cargos.
 
 2. Cambia al proyecto que vas a usar y crea una clave en **Claves API**. Guarda la credencial del proveedor solo en el canal. Abre **Conectar un cliente** en la vista general y copia la dirección.
 

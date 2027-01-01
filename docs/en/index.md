@@ -18,7 +18,7 @@ Wivre connects your AI tools to the providers you choose. Set up a provider once
 
 ## Send the first request
 
-1. In **Providers**, add a provider and select the authentication method it supports. Choose a model available to your account, save the channel and enable it. A test can incur charges.
+1. In **Providers**, add a channel, check its address and enter credentials. Select a model. **Save and open checks** keeps the new channel disabled. Run only the checks you need, then enable the channel. Checks can incur charges.
 
 2. Switch to the intended project. Create a project key in **API Keys** and keep the provider’s credential in the channel. Open **Connect a client** on the overview to copy the correct address.
 

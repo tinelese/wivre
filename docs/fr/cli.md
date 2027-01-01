@@ -20,6 +20,8 @@ Exécutez ces commandes dans un nouveau répertoire privé. `init` crée `config
 
 > Sans argument, `wivre` démarre le serveur. En l’absence de configuration et de variables d’environnement, il écoute sur `0.0.0.0:8090`. Le fichier initial limite l’écoute à la machine locale. Vérifiez les variables héritées avant le premier démarrage.
 
+**Le port 8090 est occupé ?** Dans un terminal interactif, `wivre` et `wivre serve` demandent un autre port entre 1 et 65535. Saisissez `q` pour annuler si une autre instance risque d’utiliser la même base. Le choix vaut pour ce lancement uniquement. Utilisez l’adresse affichée au démarrage avec `--url` ou `WIVRE_URL`. Il n’y a pas de question avec `--config` explicite, `WIVRE_SERVER_PORT`, un fichier PID, le mode JSON ou une exécution non interactive.
+
 ## Utiliser une passerelle existante
 
 ```sh

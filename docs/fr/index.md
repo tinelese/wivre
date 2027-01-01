@@ -18,7 +18,7 @@ Wivre relie vos outils d’IA aux fournisseurs de votre choix. Configurez chaque
 
 ## Envoyer une première requête
 
-1. Dans **Fournisseurs**, ajoutez un fournisseur et choisissez un mode d’authentification pris en charge. Sélectionnez un modèle accessible à votre compte, enregistrez le canal et activez-le. Le test peut être facturé.
+1. Dans **Fournisseurs**, ajoutez un canal, vérifiez l’adresse, saisissez les identifiants et choisissez un modèle. **Enregistrer et ouvrir les tests** laisse le nouveau canal désactivé. Lancez les tests utiles, puis activez le canal. Les tests peuvent être facturés.
 
 2. Sélectionnez le projet voulu et créez sa clé dans **Clés API**. Conservez les identifiants du fournisseur dans le canal. Dans la vue d’ensemble, ouvrez **Connecter un client** et copiez l’adresse.
 
