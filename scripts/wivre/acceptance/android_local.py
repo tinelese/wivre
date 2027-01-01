@@ -133,10 +133,17 @@ def exercise(device):
                 assert result["choices"][0]["message"]["content"] == "Phone works"
                 assert result["usage"]["total_tokens"] == 10
 
-        def stop():
+        def stop(check_lan=False):
             # All API levels now use the instance list for local lifecycle actions.
             device.shell("input", "keyevent", "KEYCODE_BACK")
             data = device.wait_for(stop_label)
+            if modern:
+                assert device.matches(data, "开启局域网访问")
+                if check_lan and not tablet and device.sdk in ("35", "37"):
+                    from android_lan import exercise_sharing
+                    exercise_sharing(device, key, model)
+                    assert http("/v1/models", key=key)[0] == 200
+                    data = device.wait_for(stop_label)
             expect_running(True)
             device.click(data, stop_label)
             expect_running(False)
@@ -206,7 +213,7 @@ def exercise(device):
         infer(key, True)
         assert calls == [False, True]
         device.pass_check("on-device channel, key, model discovery, normal and streaming inference")
-        stop()
+        stop(check_lan=True)
         device.click(device.wait_for(start_label), start_label)
         expect_running(True)
         assert json.loads(http("/meta/wivre.json")[1])["instanceId"] == meta["instanceId"]
@@ -218,6 +225,9 @@ def exercise(device):
         device.pass_check(("Chinese device language was used to initialize the owner" if modern else "English local bootstrap") +
                           ", explicit stop closes listener and restart preserves identity, channel and key")
         if modern:
+            if not tablet and device.sdk == "35":
+                from android_lan import check_locales
+                check_locales(device)
             device.shell("cmd", "locale", "set-app-locales", device.package, "--locales", "en-US")
             device.shell("am", "force-stop", device.package)
             device.start()
