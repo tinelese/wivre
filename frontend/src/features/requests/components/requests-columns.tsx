@@ -13,7 +13,7 @@ import {
   IconQuestionMark,
   IconRoute,
 } from '@tabler/icons-react';
-import { zhCN, enUS } from 'date-fns/locale';
+import { dateLocale } from '@/lib/date-locale';
 import { Ban, Eye, FileText, LoaderCircle, Shuffle } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -160,7 +160,7 @@ export function useRequestsColumns(options?: UseRequestsColumnsOptions): ColumnD
 
     return base ? cn(base, tone) : tone;
   };
-  const locale = i18n.language.startsWith('zh') ? zhCN : enUS;
+  const locale = dateLocale(i18n.language);
   const permissions = useRequestPermissions();
   const { hasScope, hasSystemScope } = usePermissions();
   const { data: settings } = useGeneralSettings();

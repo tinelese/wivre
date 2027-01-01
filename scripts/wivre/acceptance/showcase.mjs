@@ -141,6 +141,16 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
           report.push({name,project,ui,view,theme:colorScheme,width:1440,height});
         }
       }
+      if (tools) {
+        await visit('/system');
+        const about = page.getByTestId('system-categories').locator('a[data-value="about"]');
+        await expect(about).toBeVisible();
+        const term = (await about.innerText()).trim();
+        assert.ok(term && !term.startsWith('wivre.'));
+        await page.getByTestId('settings-find').fill(term);
+        await expect(page.getByTestId('settings-results').locator('a[data-value="about"]')).toHaveText(term);
+        await page.getByTestId('settings-find').clear();
+      }
       console.log('PASS showcase',lang, tools ? 'channels' : 'accounting');
     }
   }

@@ -1,7 +1,7 @@
 import * as React from 'react'
 import { format, parseISO } from 'date-fns'
 import { useMediaMatch } from '@/hooks/use-mobile'
-import { enUS, zhCN } from 'date-fns/locale'
+import { dateLocale } from '@/lib/date-locale'
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayPicker, type DateRange } from 'react-day-picker'
 import { useTranslation } from 'react-i18next'
@@ -168,7 +168,7 @@ export function DateTimeRangePicker(props: DateTimeRangePickerProps) {
             fixedWeeks
             weekStartsOn={0}
             classNames={dayPickerClassNames}
-            locale={i18n.language.startsWith('zh') ? zhCN : enUS}
+            locale={dateLocale(i18n.language)}
           />
         </div>
       </div>
