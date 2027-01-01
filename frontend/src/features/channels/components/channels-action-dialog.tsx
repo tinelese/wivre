@@ -3098,14 +3098,6 @@ function ChannelEditor({
     hadSidePanel.current = hasSidePanel;
   }, [open, hasSidePanel, showSupportedModelsPanel, showApiKeysPanel]);
 
-  useEffect(() => {
-    if (!providerPicker || !open) return;
-    // Keep the list in view when a touch keyboard would cover it.
-    const radio = providerListRef.current?.querySelector<HTMLElement>('[role=radio][aria-checked=true]');
-    if (radio && window.matchMedia('(pointer: coarse)').matches) radio.focus();
-    else searchRef.current?.focus();
-  }, [providerPicker, open]);
-
   function concealSecrets() {
     setKeyView((view) => view + 1);
     setShowApiKey(false);
@@ -3160,7 +3152,6 @@ function ChannelEditor({
         <DialogContent
           ref={setDialogContent}
           data-testid='channel-editor'
-          data-picker={providerPicker}
           data-panel={hasSidePanel}
           data-view={showApiKeysPanel ? 'keys' : hasSidePanel ? 'models' : 'main'}
           data-mode={isEdit ? 'edit' : isDuplicate ? 'duplicate' : 'create'}
@@ -3186,6 +3177,159 @@ function ChannelEditor({
           }}
         >
           <DialogHeader>
+            <Popover open={providerPicker} onOpenChange={(next) => {
+              if (next) concealSecrets();
+              else setProviderSearch('');
+              setProviderPicker(next);
+            }}>
+              <PopoverTrigger asChild>
+                <button
+                  type='button'
+                  ref={providerButton}
+                  className='wivre-provider-choice'
+                  data-testid='choose-provider'
+                  title={providerName}
+                  disabled={providerLocked}
+                >
+                  {ProviderIcon && !presetName && <ProviderIcon size={18} />}
+                  <span className='sr-only'>{t('channels.dialogs.fields.provider.label')}</span>
+                  <strong>{providerName}</strong>
+                  {providerLocked ? <LockKeyhole aria-hidden /> : <ChevronDown aria-hidden />}
+                </button>
+              </PopoverTrigger>
+              <PopoverContent
+                container={dialogContent}
+                align='start'
+                sideOffset={6}
+                className='wivre-providers'
+                aria-label={t('channels.dialogs.fields.provider.label')}
+                onOpenAutoFocus={(event) => {
+                  event.preventDefault();
+                  const selected = providerListRef.current?.querySelector<HTMLElement>('[role=radio][aria-checked=true]');
+                  const target = selected && window.matchMedia('(pointer: coarse)').matches ? selected : searchRef.current;
+                  target?.focus({ preventScroll: true });
+                }}
+              >
+                <div className='wivre-provider-search'>
+                  <Search aria-hidden />
+                  <Input
+                    ref={searchRef}
+                    type='search'
+                    value={providerSearch}
+                    data-testid='provider-search'
+                    placeholder={t('channels.editor.search')}
+                    aria-label={t('channels.editor.search')}
+                    onKeyDown={(event) => {
+                      if (event.nativeEvent.isComposing) return;
+                      if (event.key === 'Enter') {
+                        event.preventDefault();
+                        if (providers.length + matchingPresets.length !== 1) return;
+                        if (providers.length) chooseBrand(providers[0].key);
+                        else applyProviderPreset(matchingPresets[0]);
+                      }
+                      if (event.key === 'ArrowDown') {
+                        event.preventDefault();
+                        providerListRef.current?.querySelector<HTMLElement>('[role=radio]:not(:disabled)')?.focus();
+                      }
+                    }}
+                    onChange={(event) => {
+                      setProviderSearch(event.target.value);
+                      if (providerListRef.current) providerListRef.current.scrollTop = 0;
+                    }}
+                  />
+                </div>
+                <div ref={providerListRef} className='wivre-provider-list'>
+                  {!providers.length && !matchingPresets.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
+                  <RadioGroup
+                    value={selectedPreset?.key ?? activeBrand}
+                    disabled={providerLocked}
+                    aria-label={t('channels.dialogs.fields.provider.label')}
+                    className='wivre-provider-groups'
+                    onKeyDownCapture={(event) => {
+                      if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+                      const choices = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
+                      if (!choices.length) return;
+                      event.stopPropagation();
+                      event.preventDefault();
+                      const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
+                      choices[(choices.indexOf(event.target as HTMLElement) + step + choices.length) % choices.length].focus();
+                    }}
+                  >
+                    {!!providers.length && (
+                      <div role='group' aria-label={t('channels.editor.builtInProviders')}>
+                        <h4>{t('channels.editor.builtInProviders')}</h4>
+                        <div className='wivre-provider-options'>
+                          {providers.map((provider) => {
+                            const Icon = provider.icon;
+                            const disabled = providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(provider.key));
+                            return (
+                              <div
+                                key={provider.key}
+                                ref={(el) => { providerRefs.current[provider.key] = el; }}
+                                className='wivre-provider-option'
+                              >
+                                <RadioGroupItem
+                                  value={provider.key}
+                                  id={`provider-${provider.key}`}
+                                  disabled={disabled}
+                                  data-testid={`provider-${provider.key}`}
+                                  onClick={() => chooseBrand(provider.key)}
+                                  onKeyDown={(event) => {
+                                    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                      event.preventDefault();
+                                      chooseBrand(provider.key);
+                                    }
+                                  }}
+                                />
+                                {Icon && <Icon size={20} className='shrink-0' />}
+                                <label htmlFor={`provider-${provider.key}`}>
+                                  {names[provider.key] || provider.label}
+                                </label>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    {!!matchingPresets.length && (
+                      <div role='group' aria-label={t('channels.pluginProvider.label')}>
+                        <h4>{t('channels.pluginProvider.label')}</h4>
+                        <p className='text-muted-foreground mb-2 text-xs'>{t('channels.pluginProvider.hint')}</p>
+                        <div className='wivre-provider-presets'>
+                          {matchingPresets.map((preset) => (
+                            <div
+                              key={preset.key}
+                              ref={(el) => { providerRefs.current[preset.key] = el; }}
+                              className='wivre-provider-option'
+                            >
+                              <RadioGroupItem
+                                value={preset.key}
+                                id={'channel-preset-' + preset.key}
+                                data-preset={preset.key}
+                                disabled={hasCredentials}
+                                onClick={() => applyProviderPreset(preset)}
+                                onKeyDown={(event) => {
+                                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                                    event.preventDefault();
+                                    applyProviderPreset(preset);
+                                  }
+                                }}
+                              />
+                              <label htmlFor={'channel-preset-' + preset.key}>
+                                {preset.provider.name}
+                                <span className='text-muted-foreground block text-xs font-normal'>
+                                  {preset.plugin} · {preset.provider.protocol}
+                                </span>
+                              </label>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </RadioGroup>
+                </div>
+              </PopoverContent>
+            </Popover>
             <div className='wivre-editor-title'>
               <DialogTitle tabIndex={-1}>
                 {isEdit ? t('channels.dialogs.edit.title') : isDuplicate ? t('channels.editor.duplicate') : t('channels.dialogs.create.title')}
@@ -3195,32 +3339,6 @@ function ChannelEditor({
             <DialogDescription className='sr-only'>
               {isEdit ? t('channels.dialogs.edit.description') : t('channels.dialogs.create.description')}
             </DialogDescription>
-            <button
-              type='button'
-              ref={providerButton}
-              className='wivre-provider-choice'
-              aria-expanded={providerPicker}
-              aria-controls='wivre-providers'
-              data-testid='choose-provider'
-              title={providerName}
-              disabled={providerLocked}
-              onClick={() => {
-                if (providerPicker) closeProviderPicker();
-                else { concealSecrets(); setProviderPicker(true); }
-              }}
-            >
-              {ProviderIcon && !presetName && <ProviderIcon size={18} />}
-              <span className='sr-only'>{t('channels.dialogs.fields.provider.label')}</span>
-              <strong>{providerName}</strong>
-              {providerLocked ? <LockKeyhole aria-hidden /> : <ChevronDown aria-hidden />}
-            </button>
-            {!providerPicker && !hasSidePanel && (
-              <button type='button' className='wivre-editor-model-jump' data-testid='channel-focus-models'
-                aria-label={t('channels.editor.modelCount', { count: supportedModels.length })}
-                aria-controls='channel-panel-models' onClick={() => { concealSecrets(); showFields('models'); }}>
-                <List aria-hidden />{supportedModels.length}
-              </button>
-            )}
           </DialogHeader>
 
           <div className='wivre-editor-layout'>
@@ -3256,129 +3374,9 @@ function ChannelEditor({
                 }}
               >
                 <div className='wivre-editor-columns'>
-                  <div className='wivre-providers' id='wivre-providers' hidden={!providerPicker}>
-                    <div className='wivre-provider-search'>
-                      <Search aria-hidden />
-                      <Input
-                        ref={searchRef}
-                        type='search'
-                        value={providerSearch}
-                        data-testid='provider-search'
-                        placeholder={t('channels.editor.search')}
-                        aria-label={t('channels.editor.search')}
-                        onKeyDown={(event) => {
-                          if (event.nativeEvent.isComposing) return;
-                          if (event.key === 'Enter') {
-                            event.preventDefault();
-                            if (providers.length + matchingPresets.length !== 1) return;
-                            if (providers.length) chooseBrand(providers[0].key);
-                            else applyProviderPreset(matchingPresets[0]);
-                          }
-                          if (event.key === 'ArrowDown') {
-                            event.preventDefault();
-                            providerListRef.current?.querySelector<HTMLElement>('[role=radio]:not(:disabled)')?.focus();
-                          }
-                        }}
-                        onChange={(event) => {
-                          setProviderSearch(event.target.value);
-                          if (providerListRef.current) providerListRef.current.scrollTop = 0;
-                        }}
-                      />
-                    </div>
-                    <div ref={providerListRef} className='wivre-provider-list'>
-                      {!providers.length && !matchingPresets.length && <p role='status' className='p-3 text-sm text-muted-foreground'>{t('wivre.noMatch')}</p>}
-                      <RadioGroup
-                        value={selectedPreset?.key ?? activeBrand}
-                        disabled={providerLocked}
-                        aria-label={t('channels.dialogs.fields.provider.label')}
-                        className='wivre-provider-groups'
-                        onKeyDownCapture={(event) => {
-                          if (!['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
-                          const choices = [...event.currentTarget.querySelectorAll<HTMLElement>('[role=radio]:not(:disabled)')];
-                          if (!choices.length) return;
-                          event.stopPropagation();
-                          event.preventDefault();
-                          const step = ['ArrowUp', 'ArrowLeft'].includes(event.key) ? -1 : 1;
-                          choices[(choices.indexOf(event.target as HTMLElement) + step + choices.length) % choices.length].focus();
-                        }}
-                      >
-                        {!!providers.length && (
-                          <div role='group' aria-label={t('channels.editor.builtInProviders')}>
-                            <h4>{t('channels.editor.builtInProviders')}</h4>
-                            <div className='wivre-provider-options'>
-                              {providers.map((provider) => {
-                                const Icon = provider.icon;
-                                const disabled = providerLocked || (isEdit && alwaysOAuthProviderKeys.includes(provider.key));
-                                return (
-                                  <div
-                                    key={provider.key}
-                                    ref={(el) => { providerRefs.current[provider.key] = el; }}
-                                    className='wivre-provider-option'
-                                  >
-                                    <RadioGroupItem
-                                      value={provider.key}
-                                      id={`provider-${provider.key}`}
-                                      disabled={disabled}
-                                      data-testid={`provider-${provider.key}`}
-                                      onClick={() => chooseBrand(provider.key)}
-                                      onKeyDown={(event) => {
-                                        if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                                          event.preventDefault();
-                                          chooseBrand(provider.key);
-                                        }
-                                      }}
-                                    />
-                                    {Icon && <Icon size={20} className='shrink-0' />}
-                                    <label htmlFor={`provider-${provider.key}`}>
-                                      {names[provider.key] || provider.label}
-                                    </label>
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                        {!!matchingPresets.length && (
-                          <div role='group' aria-label={t('channels.pluginProvider.label')}>
-                            <h4>{t('channels.pluginProvider.label')}</h4>
-                            <p className='text-muted-foreground mb-2 text-xs'>{t('channels.pluginProvider.hint')}</p>
-                            <div className='wivre-provider-presets'>
-                              {matchingPresets.map((preset) => (
-                                <div
-                                  key={preset.key}
-                                  ref={(el) => { providerRefs.current[preset.key] = el; }}
-                                  className='wivre-provider-option'
-                                >
-                                  <RadioGroupItem
-                                    value={preset.key}
-                                    id={'channel-preset-' + preset.key}
-                                    data-preset={preset.key}
-                                    disabled={hasCredentials}
-                                    onClick={() => applyProviderPreset(preset)}
-                                    onKeyDown={(event) => {
-                                      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                                        event.preventDefault();
-                                        applyProviderPreset(preset);
-                                      }
-                                    }}
-                                  />
-                                  <label htmlFor={'channel-preset-' + preset.key}>
-                                    {preset.provider.name}
-                                    <span className='text-muted-foreground block text-xs font-normal'>
-                                      {preset.plugin} · {preset.provider.protocol}
-                                    </span>
-                                  </label>
-                                </div>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-                      </RadioGroup>
-                    </div>
-                  </div>
                   <FormField control={form.control} name='type' render={() => <input type='hidden' />} />
 
-                  <div ref={fieldsRef} className='wivre-editor-fields' hidden={providerPicker}>
+                  <div ref={fieldsRef} className='wivre-editor-fields'>
                     <div className='wivre-editor-main'>
                     <div id='channel-panel-connection'>
                       <ChannelEditorSection
@@ -4196,7 +4194,7 @@ function ChannelEditor({
                             />
                           </div>
                         )}
-                        {showKeyInput && canKeepKeys && !providerPicker && !hasSidePanel && (
+                        {showKeyInput && canKeepKeys && !hasSidePanel && (
                           <ChannelSavedKeys key={keyView} {...savedKeyFields} />
                         )}
                         {showKeyInput && (
@@ -5759,33 +5757,27 @@ function ChannelEditor({
           </div>
 
           <DialogFooter layout='inline' pinned>
-            {providerPicker ? (
-              <Button type='button' onClick={closeProviderPicker}>{t('channels.editor.continue', { name: providerName })}</Button>
-            ) : (
-              <>
-                {!hasSidePanel && (
-                  <button type='button' className='wivre-editor-disclosure wivre-advanced-toggle'
-                    data-testid='channel-advanced-toggle' aria-controls='channel-advanced-fields'
-                    aria-expanded={advanced} onClick={toggleAdvanced}>
-                    <ChevronDown aria-hidden />
-                    {t('channels.editor.advanced')}
-                    <span>{t('channels.editor.advancedTopics')}</span>
-                  </button>
-                )}
-                {hasSidePanel && (
-                  <span className='wivre-editor-count' role='status'>{t('channels.editor.modelCount', { count: supportedModels.length })}</span>
-                )}
-                <Button type='button' variant='outline' onClick={() => leaveEditor('close')} disabled={isSubmitting}>
-                  {t('common.buttons.cancel')}
-                </Button>
-                <Button type='submit' form='channel-form'
-                  disabled={isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || !supportedModels.length || pendingModels || syncChannelModels.isPending}
-                  data-testid='channel-submit-button'>
-                  {isSubmitting ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
-                    : isEdit ? t('common.buttons.saveChanges') : t('common.buttons.create')}
-                </Button>
-              </>
+            {!hasSidePanel && (
+              <button type='button' className='wivre-editor-disclosure wivre-advanced-toggle'
+                data-testid='channel-advanced-toggle' aria-controls='channel-advanced-fields'
+                aria-expanded={advanced} onClick={toggleAdvanced}>
+                <ChevronDown aria-hidden />
+                {t('channels.editor.advanced')}
+                <span>{t('channels.editor.advancedTopics')}</span>
+              </button>
             )}
+            {hasSidePanel && (
+              <span className='wivre-editor-count' role='status'>{t('channels.editor.modelCount', { count: supportedModels.length })}</span>
+            )}
+            <Button type='button' variant='outline' onClick={() => leaveEditor('close')} disabled={isSubmitting}>
+              {t('common.buttons.cancel')}
+            </Button>
+            <Button type='submit' form='channel-form'
+              disabled={isSubmitting || updatingKeyStatus || (showApiKeysPanel && isFetchingDisabledKeys) || !supportedModels.length || pendingModels || syncChannelModels.isPending}
+              data-testid='channel-submit-button'>
+              {isSubmitting ? isEdit ? t('common.buttons.editing') : t('common.buttons.creating')
+                : isEdit ? t('common.buttons.saveChanges') : t('common.buttons.create')}
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

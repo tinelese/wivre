@@ -926,8 +926,15 @@ try {
         await expect(editor.locator('#channel-panel-connection')).toBeVisible();
         await expect(editor.locator('#channel-panel-models')).toBeVisible();
         await expect(editor.locator('#channel-panel-runtime')).toBeHidden();
-        await page.getByTestId('channel-focus-models').click();
-        await expect(editor.locator('#channel-panel-models h3').first()).toBeFocused();
+        await expect(page.getByTestId('channel-focus-models')).toHaveCount(0);
+        await selector.click();
+        const menu = editor.locator('.wivre-providers');
+        await expect(menu).toBeVisible();
+        await expect(editor.getByTestId('channel-name-input')).toBeVisible();
+        await expect.poll(() => menu.evaluate(el => el.clientHeight <= 440 && el.clientWidth <= 380)).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(selector).toBeFocused();
         await advanced.click();
         await expect(advanced).toHaveAttribute('aria-expanded', 'true');
         await expect(editor.locator('[data-slot=dialog-title]')).toBeInViewport({ ratio: 0.98 });
