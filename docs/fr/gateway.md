@@ -19,6 +19,8 @@ Un **canal** regroupe l’adresse, les identifiants et les modèles du fournisse
 
 Sélectionnez le fournisseur en haut à gauche pour rechercher et changer de fournisseur dans l’éditeur. Appuyez sur Échap pour fermer la liste et continuer.
 
+Menu des fournisseurs · [Ordinateur](../assets/zh-editor-providers-1320.png) · [Téléphone](../assets/zh-editor-providers-390.png)
+
 2. Recherchez le fournisseur par son nom et vérifiez l’URL de base avant de charger les modèles. Les clés enregistrées sont masquées. Saisissez les nouvelles à raison d’une par ligne pour les ajouter à la liste. Vous pouvez annuler une suppression avant d’enregistrer. Le remplacement de toutes les clés demande confirmation. Si vous changez de destination, saisissez les identifiants correspondants.
 
 3. Confirmez les modèles sélectionnés. Ajustez au besoin le routage, le transport ou les nouvelles tentatives. Enregistrez et consultez les tentatives de la première requête pour identifier le canal et le modèle utilisés. **Synchroniser** actualise immédiatement la liste enregistrée. Annuler la modification n’annule pas la synchronisation.
@@ -41,6 +43,8 @@ Dans **Outils autonomes**, vérifiez séparément la recherche web, Alpha Search
 Dans le menu du canal, ouvrez **Limite de débit → Vérifier la simultanéité par clé** et choisissez une clé enregistrée et un modèle de texte. Jusqu’à 7 requêtes courtes sont envoyées par lots de 1, 2 et 4. Elles peuvent être facturées. Si une seule clé est active et que le fournisseur indique un plafond, le champ vide est rempli. Sinon, vous pouvez appliquer la valeur observée. Le fournisseur peut mettre les requêtes en attente. Un code HTTP 429 seul ne permet pas de déduire le plafond. La limite enregistrée vaut pour tout le canal.
 
 Dans **Tarif du modèle → Obtenir les tarifs du fournisseur**, consultez un modèle ou la liste filtrée. Wivre complète les tarifs manquants si l’ID correspond exactement et que le catalogue du fournisseur indique les tarifs d’entrée et de sortie. Pour une devise autre que l’USD, saisissez la valeur d’un dollar dans cette devise. Vérifiez les prix par million de tokens, puis enregistrez. Les tarifs personnalisés restent intacts. Sans tarif explicite, consultez la bibliothèque ou entrez un prix vérifié.
+
+[Vérification des outils](../assets/channel-tool-observations.png) · [Limite de requêtes simultanées proposée](../assets/probe-concurrency.png) · [Tarifs des modèles](../assets/probe-prices.png)
 
 ## Comment Wivre choisit un canal
 

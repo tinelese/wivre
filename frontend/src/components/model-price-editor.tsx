@@ -9,6 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Separator } from '@/components/ui/separator';
 
+// Long translated token categories and billing units must remain distinct
+// even when the form uses the compact three-column layout.
+const priceChoiceClass =
+  'data-[size=sm]:h-auto min-h-11 sm:min-h-8 w-full min-w-0 py-1 whitespace-normal text-left leading-snug ' +
+  '*:data-[slot=select-value]:line-clamp-none *:data-[slot=select-value]:[overflow-wrap:anywhere]';
+
 const priceItemCodes = [
   'prompt_tokens',
   'completion_tokens',
@@ -244,8 +250,8 @@ const PriceItemRow = memo(function PriceItemRow({
               <FormItem>
                 <Select onValueChange={field.onChange} value={field.value as unknown as string | undefined}>
                   <FormControl>
-                    <SelectTrigger size='sm' className='h-8 w-full min-w-0'>
-                      <SelectValue placeholder={t('price.itemCode')} className='truncate' />
+                    <SelectTrigger size='sm' data-price-choice='' className={priceChoiceClass}>
+                      <SelectValue placeholder={t('price.itemCode')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>
@@ -269,8 +275,8 @@ const PriceItemRow = memo(function PriceItemRow({
               <FormItem>
                 <Select onValueChange={field.onChange} value={field.value as unknown as string | undefined}>
                   <FormControl>
-                    <SelectTrigger size='sm' className='h-8 w-full min-w-0'>
-                      <SelectValue placeholder={t('price.mode')} className='truncate' />
+                    <SelectTrigger size='sm' data-price-choice='' className={priceChoiceClass}>
+                      <SelectValue placeholder={t('price.mode')} />
                     </SelectTrigger>
                   </FormControl>
                   <SelectContent>

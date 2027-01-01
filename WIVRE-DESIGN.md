@@ -9,7 +9,7 @@
   </picture>
 </p>
 
-The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52994256109) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show separate calls for image generation and editing. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
+The [browser fixture](https://github.com/tinelese/wivre/actions/runs/53095954560) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show two separate checks for image generation and editing. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
 
 | Task | Where to begin |
 |---|---|
@@ -20,7 +20,13 @@ The [browser fixture](https://github.com/tinelese/wivre/actions/runs/52994256109
 
 ## Channels
 
-Edit a weight or remark with a double-click or the pencil button. Open **Columns** to show or move fields. **Endpoints** lists protocol formats. Open **Tools** to compare the latest standalone calls from the past seven days under the current configuration. In the [sample detail panel](docs/assets/channel-tool-observations.png), image generation and editing have successful results. Neither search tool has a recent result.
+Search for a provider from the upper-left corner of the editor. Selecting a provider updates the current form. Esc closes the list and returns focus to the provider button. The model section shows its own count and full list.
+
+[View the desktop dropdown](docs/assets/zh-editor-providers-1320.png) · [View the phone dropdown](docs/assets/zh-editor-providers-390.png) · [Keyboard and layout checks](https://github.com/tinelese/wivre/actions/runs/53097298922)
+
+Edit a weight or remark with a double-click or the pencil button. Open **Columns** to show or move fields. **Endpoints** lists protocol formats. In **Tools**, choose a model and verify an individual operation. Each click sends a real request and may incur charges. The [detail panel](docs/assets/channel-tool-observations.png) shows two successful image checks and two unverified search operations. Results belong to the selected model and saved channel settings in this tab.
+
+**Rate Limit** can [read a declared limit](docs/assets/probe-concurrency.png) or show how many requests overlapped successfully. **Model Price** can [fill missing prices](docs/assets/probe-prices.png) from a provider catalog. Review the drafts before saving. See the [walkthrough](docs/en/gateway.md) for units and exceptions.
 
 <p align="center">
   <picture>
@@ -31,14 +37,14 @@ Edit a weight or remark with a double-click or the pencil button. Open **Columns
 
 ## Windows setup
 
-Select **Browse** to open the system folder picker. It returns the selected path to the installer and appends a single Wivre folder when needed. The colored foreground and Windows Composition surface have separate clips. The installer never reads desktop pixels.
+Setup and removal follow the Windows display language for English, Simplified Chinese, Korean, Japanese, Spanish, Russian and French. Select **Browse** to open the system folder picker. It returns the selected path to the installer and appends a single Wivre folder when needed. The colored foreground and Windows Composition surface have separate clips. The installer never reads desktop pixels.
 
 <p align="center">
   <img src="docs/assets/installer-browse.png" width="46%" alt="Windows system folder picker in an English Windows session">
   <img src="docs/assets/installer-progress.png" width="46%" alt="Chinese installer preview with the progress indicator and details button">
 </p>
 
-These [Windows Server previews](https://github.com/tinelese/wivre/actions/runs/52994400595) use the installation controls with a small test payload. The operating system supplies the folder picker language. The controlled progress and disk sizes are for the preview only.
+These [Windows Server previews](https://github.com/tinelese/wivre/actions/runs/53095421070) use the installation controls with a small test payload. The operating system supplies the folder picker language. The controlled progress and disk sizes are for the preview only.
 
 <p align="center">
   <img src="docs/assets/installer-surface-SteelBlue.png" width="46%" alt="Installer surface against a steel-blue background">

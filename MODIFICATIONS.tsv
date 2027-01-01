@@ -256,6 +256,8 @@ added	-	docs/assets/installer-browse.png
 added	-	docs/assets/installer-progress.png
 added	-	docs/assets/installer-surface-Goldenrod.png
 added	-	docs/assets/installer-surface-SteelBlue.png
+added	-	docs/assets/probe-concurrency.png
+added	-	docs/assets/probe-prices.png
 added	-	docs/assets/showcase-en-channels-dark.png
 added	-	docs/assets/showcase-en-channels-light.png
 added	-	docs/assets/showcase-en-overview-dark.png
@@ -304,6 +306,8 @@ added	-	docs/assets/showcase-zh-overview-dark.png
 added	-	docs/assets/showcase-zh-overview-light.png
 added	-	docs/assets/showcase-zh-usage-dark.png
 added	-	docs/assets/showcase-zh-usage-light.png
+added	-	docs/assets/zh-editor-providers-1320.png
+added	-	docs/assets/zh-editor-providers-390.png
 added	-	docs/beta13/device-workspace.png
 added	-	docs/beta13/launcher-grid.png
 added	-	docs/beta13/tablet-workspace-wide.png
@@ -1040,6 +1044,7 @@ added	-	frontend/src/components/layout/welcome.css
 added	-	frontend/src/components/layout/workspace-menu.tsx
 added	-	frontend/src/components/layout/workspace-mode-control.tsx
 added	-	frontend/src/components/layout/workspace.css
+edited	frontend/src/components/model-price-editor.tsx	frontend/src/components/model-price-editor.tsx
 edited	frontend/src/components/navigation-progress.tsx	frontend/src/components/navigation-progress.tsx
 edited	frontend/src/components/password-input.tsx	frontend/src/components/password-input.tsx
 edited	frontend/src/components/price-schedule-editor.tsx	frontend/src/components/price-schedule-editor.tsx
@@ -1282,6 +1287,7 @@ edited	frontend/src/features/plugins/components/plugin-visuals.tsx	frontend/src/
 edited	frontend/src/features/plugins/data/plugins.ts	frontend/src/features/plugins/data/plugins.ts
 edited	frontend/src/features/plugins/hooks/use-plugin-grant-flow.ts	frontend/src/features/plugins/hooks/use-plugin-grant-flow.ts
 edited	frontend/src/features/plugins/index.tsx	frontend/src/features/plugins/index.tsx
+edited	frontend/src/features/plugins/plugin-ui.test.mjs	frontend/src/features/plugins/plugin-ui.test.mjs
 edited	frontend/src/features/plugins/plugin-ui.ts	frontend/src/features/plugins/plugin-ui.ts
 added	-	frontend/src/features/plugins/plugins.css
 omitted	frontend/src/features/proejct-users/components/data-table-toolbar.tsx	-
@@ -1423,6 +1429,7 @@ added	-	frontend/src/lib/releases.ts
 added	-	frontend/src/lib/save-backup.test.mjs
 added	-	frontend/src/lib/save-backup.ts
 edited	frontend/src/lib/stale-chunk-recovery.ts	frontend/src/lib/stale-chunk-recovery.ts
+edited	frontend/src/locales/README.md	frontend/src/locales/README.md
 added	-	frontend/src/locales/en/access.json
 edited	frontend/src/locales/en/analytics.json	frontend/src/locales/en/analytics.json
 edited	frontend/src/locales/en/apikeys.json	frontend/src/locales/en/apikeys.json

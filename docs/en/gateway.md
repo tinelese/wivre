@@ -19,6 +19,8 @@ A **channel** holds the provider address, credentials and available models. A **
 
 Select the provider in the upper-left corner to search and switch within the editor. Press Esc to close the list and keep editing.
 
+Provider menu · [Desktop](../assets/zh-editor-providers-1320.png) · [Phone](../assets/zh-editor-providers-390.png)
+
 2. Search by provider name, then check the base URL before fetching models. Existing keys stay masked and new keys are appended, one per line. You can undo a removal before saving. Replacing the entire set requires confirmation. Enter fresh credentials if the destination changes.
 
 3. Confirm the selected models. Change routing, transport or retries only if needed. Save and inspect the first request. The attempt list shows which channel and upstream model actually handled it. **Sync Now** updates the saved model list immediately, even if you later cancel the edit.
@@ -41,6 +43,8 @@ Use the column menu to show or reorder fields. Double-click a weight or remark t
 In the channel menu, open **Rate Limit → Check key concurrency**. Select a saved key and a text model. The check sends up to seven short, potentially billable requests in groups of 1, 2 and 4. A provider-declared maximum can fill an empty field for a single active key. Otherwise you may apply an observed value yourself. Overlapping requests can be queued upstream. HTTP 429 alone cannot establish a maximum. Save only after reviewing the limit for the entire channel.
 
 Use **Model Price → Get provider prices** for one model or the filtered list. Wivre reads the provider catalog and fills missing rates for exact model IDs with complete input and output prices. For non-USD billing, enter the value of one US dollar in your currency. Review the per-million token rates and save. Existing custom rates stay intact. Without an explicit quote, use a library reference or enter a verified rate.
+
+[Tool check](../assets/channel-tool-observations.png) · [Concurrency suggestion](../assets/probe-concurrency.png) · [Model prices](../assets/probe-prices.png)
 
 ## How Wivre picks a channel
 
