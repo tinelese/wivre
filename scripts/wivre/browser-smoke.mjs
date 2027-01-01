@@ -134,11 +134,13 @@ const extras = publicOnly || flows || process.argv.includes('--features') || pro
 let browser, page, token, projectID, testKey;
 const mockKey = 'sk-qa-' + randomBytes(16).toString('hex');
 const standaloneCalls = [];
-const probeFixture = { chats: [], catalog: 0, meter: [] };
+const probeFixture = { chats: [], catalog: 0, meter: [], requests: 0, editorRequests: 0 };
 let calls = 0;
 const upstream = serve(async (req, res) => {
+  probeFixture.requests++;
   const chunks = [];
   for await (const part of req) chunks.push(part);
+  if (Buffer.concat(chunks).includes('probe-editor-roundtrip')) probeFixture.editorRequests++;
   if (process.argv.includes('--showcase') && req.headers.authorization === 'Bearer ' + mockKey &&
       ['/v1/alpha/search', '/v1/images/generations', '/v1/images/edits'].includes(req.url)) {
     standaloneCalls.push(req.url);

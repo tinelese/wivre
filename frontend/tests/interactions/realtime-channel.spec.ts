@@ -26,7 +26,7 @@ for (const width of [390, 1280]) {
     await page.getByTestId('zh-locale').evaluate((element) => (element as HTMLButtonElement).click());
     const timeout = page.getByTestId('channel-realtime-timeout');
     const rate = page.getByTestId('channel-realtime-client-events-per-second');
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-transport').click();
     await timeout.scrollIntoViewIfNeeded();
     await expect(timeout.getByRole('spinbutton')).toHaveValue('12000');
     await expect(rate.getByRole('spinbutton')).toHaveValue('512');
@@ -47,7 +47,7 @@ for (const width of [390, 1280]) {
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-transport').click();
     await timeout.scrollIntoViewIfNeeded();
     await expect(timeout.getByRole('spinbutton')).toHaveValue('15000');
     await expect(rate.getByRole('spinbutton')).toHaveValue('1024');

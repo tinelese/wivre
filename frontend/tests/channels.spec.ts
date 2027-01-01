@@ -240,7 +240,7 @@ test.describe('Admin Channels Management', () => {
 
     // New channels inherit the global timeouts by default; the override inputs
     // only appear after switching to Custom.
-    await createDialog.getByTestId('channel-advanced-toggle').click()
+    await createDialog.getByTestId('channel-editor-transport').click()
     const timeoutMode = createDialog.getByTestId('response-timeout-mode')
     await expect(timeoutMode).toContainText(/Inherit|继承/i)
     await expect(createDialog.getByTestId('response-timeout-stream-first-event')).toHaveCount(0)
@@ -276,7 +276,7 @@ test.describe('Admin Channels Management', () => {
 
     const editDialog = page.getByRole('dialog', { name: /编辑|Edit Channel/i })
     await expect(editDialog).toBeVisible()
-    await editDialog.getByTestId('channel-advanced-toggle').click()
+    await editDialog.getByTestId('channel-editor-transport').click()
     await expect(editDialog.getByTestId('response-timeout-mode')).toContainText(/Custom|自定义/i)
     await expect(editDialog.getByTestId('response-timeout-stream-first-event')).toHaveValue('11')
     await expect(editDialog.getByTestId('response-timeout-non-stream')).toHaveValue('0')
@@ -302,7 +302,7 @@ test.describe('Admin Channels Management', () => {
 
     const reopenedDialog = page.getByRole('dialog', { name: /编辑|Edit Channel/i })
     await expect(reopenedDialog).toBeVisible()
-    await reopenedDialog.getByTestId('channel-advanced-toggle').click()
+    await reopenedDialog.getByTestId('channel-editor-transport').click()
     await expect(reopenedDialog.getByTestId('response-timeout-mode')).toContainText(/Inherit|继承/i)
     await expect(reopenedDialog.getByTestId('response-timeout-stream-first-event')).toHaveCount(0)
   })

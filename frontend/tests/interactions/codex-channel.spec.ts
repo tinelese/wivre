@@ -24,7 +24,7 @@ for (const width of [1280, 768, 390]) {
       }
     });
     await page.goto('/tests/interactions/codex-channel.html');
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     const memory = page.getByTestId('codex-memory-policy');
     const memoryRow = page.getByTestId('codex-memory-policy-setting');
     const search = page.getByTestId('codex-search-only-toggle');
@@ -41,7 +41,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     await memory.scrollIntoViewIfNeeded();
     await expect(memory).toContainText('Memory only');
     await memory.click();
@@ -49,7 +49,7 @@ for (const width of [1280, 768, 390]) {
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     await memory.scrollIntoViewIfNeeded();
     await expect(memory).toContainText('Exclude memory');
     await page.getByTestId('zh-locale').evaluate((element) => (element as HTMLButtonElement).click());
@@ -118,7 +118,7 @@ for (const width of [1280, 768, 390]) {
     await expect(transport).toHaveText('WebSocket first, HTTP fallback');
     await expect(page.getByTestId('channel-editor').locator('[data-slot=dialog-title]')).toBeInViewport({ ratio: 0.98 });
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-websocket-preference.png') });
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     const toggle = page.getByTestId('codex-search-only-toggle');
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
     await toggle.click();
@@ -132,11 +132,14 @@ for (const width of [1280, 768, 390]) {
     const imageToggle = page.getByTestId('codex-image-only-toggle');
     await imageToggle.click();
     await expect(page.getByTestId('channel-focus-models')).toHaveCount(0);
+    await page.getByTestId('channel-editor-connect').click();
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('channel-side-panel')).toBeVisible();
     expect((await page.getByTestId('channel-side-panel').boundingBox())!.width).toBeGreaterThan(280);
     await page.getByTestId('close-fetched-models').click();
-    await expect(page.getByTestId('channel-advanced-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('channel-editor-connect')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('channel-editor-routing').click();
+    await expect(page.getByTestId('channel-editor-routing')).toHaveAttribute('aria-selected', 'true');
     const imageModel = page.getByTestId('codex-image-model-select');
     await imageModel.scrollIntoViewIfNeeded();
     await imageModel.click();
@@ -205,7 +208,7 @@ for (const width of [1280, 768, 390]) {
     expect(saved.supportedModels).toContain('gpt-image-2.6-sunburst');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     await expect(toggle).toHaveAttribute('aria-checked', 'true');
     await expect(modelSelect).toContainText('gpt-6.3-astra');
     await modelSelect.click();
@@ -222,7 +225,7 @@ for (const width of [1280, 768, 390]) {
     expect(saved.supportedModels).toContain('gpt-image-2.6-sunburst');
     await expect(page.getByRole('dialog')).toHaveCount(0);
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     await searchPolicy.scrollIntoViewIfNeeded();
     await expect(searchPolicy).toContainText('Other channels');
     await expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -244,11 +247,14 @@ for (const width of [1280, 768, 390]) {
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-speed-zh-light.png') });
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('channel-focus-models')).toHaveCount(0);
+    await page.getByTestId('channel-editor-connect').click();
     await page.getByTestId('channel-fetch-models').click();
     await expect(page.getByTestId('channel-side-panel')).toBeVisible();
     await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('codex-fetched-models-zh-light.png') });
     await page.getByTestId('close-fetched-models').click();
-    await expect(page.getByTestId('channel-advanced-toggle')).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByTestId('channel-editor-connect')).toHaveAttribute('aria-selected', 'true');
+    await page.getByTestId('channel-editor-routing').click();
+    await expect(page.getByTestId('channel-editor-routing')).toHaveAttribute('aria-selected', 'true');
     await imagePolicy.click();
     await page.getByTestId('image-generation-policy-other_channels').click();
     await expect(imageToggle).toHaveAttribute('aria-checked', 'false');
@@ -277,7 +283,7 @@ for (const width of [1280, 768, 390]) {
       }
     });
     await page.goto('/tests/interactions/codex-channel.html');
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     const section = page.getByTestId('channel-quota-reserve');
     const enabled = page.getByTestId('quota-reserve-enabled');
     await enabled.click();
@@ -297,7 +303,7 @@ for (const width of [1280, 768, 390]) {
     expect((saved.settings as Record<string, unknown>).quotaReserve).toEqual({ fiveHourPercent: 90, sevenDayPercent: 85, allowSearch: true, allowImage: false, allowMemory: true });
     expect((saved.policies as Record<string, unknown>).codexMemory).toBe('normal');
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     await enabled.scrollIntoViewIfNeeded();
     await expect(enabled).toHaveAttribute('aria-checked', 'true');
     await expect(page.getByTestId('quota-reserve-sevenDayPercent')).toHaveValue('85');
@@ -313,7 +319,7 @@ for (const width of [1280, 768, 390]) {
     await expect(page.getByRole('dialog')).toHaveCount(0);
     expect((saved.settings as Record<string, unknown>).quotaReserve).toMatchObject({ sevenDayPercent: null });
     await page.getByTestId('reopen-codex').click();
-    await page.getByTestId('channel-advanced-toggle').click();
+    await page.getByTestId('channel-editor-routing').click();
     await enabled.click();
     await page.getByTestId('channel-submit-button').click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -359,7 +365,8 @@ for (const width of [320, 390, 820, 1320]) {
     await expect(editor.getByTestId('channel-saved-key')).toHaveCount(0);
     await expect(editor.locator('#channel-panel-connection')).toBeVisible();
     await expect(editor.locator('#channel-panel-models')).toBeVisible();
-    await expect(editor.locator('#channel-advanced-fields')).toBeHidden();
+    await expect(editor.locator('#editor-page-routing')).toBeHidden();
+    await expect(editor.getByRole('tab')).toHaveCount(5);
     await expect(save).toBeInViewport({ ratio: .98 });
     await editor.getByTestId('quick-model-gpt-6.3-astra').click();
     await expect(editor.getByTestId('channel-selected-models')).toContainText('gpt-6.3-astra');

@@ -4288,6 +4288,7 @@ added	-	scripts/wivre/acceptance/deployment_version.py
 added	-	scripts/wivre/acceptance/desktop_restore.py
 added	-	scripts/wivre/acceptance/distribution.py
 added	-	scripts/wivre/acceptance/editor-proxy.mjs
+added	-	scripts/wivre/acceptance/editor-roundtrip.mjs
 added	-	scripts/wivre/acceptance/engines/storage_test.go
 added	-	scripts/wivre/acceptance/fetch_candidate.py
 added	-	scripts/wivre/acceptance/gallery.py
