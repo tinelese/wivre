@@ -117,6 +117,18 @@ jobs:
           } finally {
             if (!$app.HasExited) { $app.Kill() }
           }
+          $languages = [ordered]@{ ko=1042; ja=1041; es=1034; ru=1049; fr=1036 }
+          foreach ($code in $languages.Keys) {
+            $env:WIVRE_FIXTURE_LANGUAGE=$code
+            $app = Start-Process "$env:RUNNER_TEMP/TestSetup.exe" -PassThru
+            try {
+              & ./scripts/wivre/acceptance/capture-desktop.ps1 -ApplicationId $app.Id -OutputFile "$env:RUNNER_TEMP/setup-$code.png" -View setup
+              if ([WivreWindow]::GetProp($app.MainWindowHandle,"WivreLang").ToInt32() -ne $languages[$code]) { throw "Wrong $code UI language" }
+              & ./scripts/wivre/acceptance/installer-navigation.ps1 -Window $app.MainWindowHandle -ApplicationId $app.Id -Close
+            } finally {
+              if (!$app.HasExited) { $app.Kill() }
+            }
+          }
           $env:WIVRE_FIXTURE_LANGUAGE='zh'
           & ./scripts/wivre/acceptance/installer-preferences.ps1
           $motion = [WivreMotionPreference]::Get()

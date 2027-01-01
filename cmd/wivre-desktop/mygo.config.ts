@@ -22,7 +22,7 @@ export default {
       WivreReleaseVersion: version,
     },
   },
-  // Catalogs in locales/: en.json is the source, zh-Hans.json the translation.
+  // Catalogs in locales/: en.json is the source. All translated catalogs ship with the app.
   // `mygo generate` writes locales/catalog_gen.go, and the app's languages
   // are those files.
   i18n: {

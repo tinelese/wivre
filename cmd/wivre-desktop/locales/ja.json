@@ -176,5 +176,6 @@
   "shell_no_public_release_on_this_track": "このトラックについては、まだ公開されていません。",
   "shell_update_available": "更新があります  ",
   "shell_no_newer_release_available": "新しいリリースはありません。",
-  "shell_releases": "リリース"
+  "shell_releases": "リリース",
+  "mygo.desktopShortcut": "デスクトップにショートカットを作成"
 }

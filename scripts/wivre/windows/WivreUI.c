@@ -66,11 +66,11 @@ static void ribbon(HWND h,int width,int height,BOOL mainWindow) {
         attachFlow(h,pane);
     }
     if (mainWindow) {
-        HWND minimize=child(h,L"BUTTON",tr(L"Minimize",L"最小化"),WS_TABSTOP|BS_PUSHBUTTON,
+        HWND minimize=child(h,L"BUTTON",tr(SETUP_MINIMIZE),WS_TABSTOP|BS_PUSHBUTTON,
             CAPTION_MIN,width-104,10,40,34,MESSAGE);
         style(minimize,MIN_COMMAND);
     }
-    HWND close=child(h,L"BUTTON",tr(L"Close",L"关闭"),WS_TABSTOP|BS_PUSHBUTTON,
+    HWND close=child(h,L"BUTTON",tr(SETUP_CLOSE),WS_TABSTOP|BS_PUSHBUTTON,
         CAPTION_CLOSE,width-60,10,40,34,MESSAGE);
     style(close,CLOSE_COMMAND);
 }
@@ -82,7 +82,7 @@ static HWND brand(HWND h,BOOL mainWindow) {
 }
 
 ENTRY(Frame) {
-    chinese=(ULONG_PTR)GetPropW(root,L"WivreLang")==2052;
+    selectSetupLanguage((ULONG_PTR)GetPropW(root,L"WivreLang"));
     readAppearance(root);
     flag(root,L"WivreMain",TRUE);
     if (!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
@@ -167,7 +167,7 @@ static void showLog(HWND page,BOOL visible) {
     if (!log || !toggle) return;
     ShowWindow(GetDlgItem(page,1006),visible ? SW_HIDE : SW_SHOWNA);
     ShowWindow(log,visible ? SW_SHOWNA : SW_HIDE);
-    SetWindowTextW(toggle,visible ? tr(L"Hide &details",L"收起详情") : tr(L"Show &details",L"显示详情"));
+    SetWindowTextW(toggle,visible ? tr(SETUP_HIDE_LOG) : tr(SETUP_SHOW_LOG));
     ShowWindow(toggle,SW_SHOWNA);
     if (visible) {
         RECT client;
@@ -203,8 +203,8 @@ ENTRY(Progress) {
     flag(root,L"WivreProgress",TRUE);
     progressCommand(GetDlgItem(root,IDOK),IsWindowEnabled(GetDlgItem(root,IDOK)));
     progressCommand(GetDlgItem(root,IDCANCEL),IsWindowEnabled(GetDlgItem(root,IDCANCEL)));
-    label(page,GetPropW(root,L"WivreUninstall") ? tr(L"Uninstalling Wivre",L"正在卸载 Wivre") :
-        tr(L"Installing Wivre",L"正在安装 Wivre"),4901,0,0,390,40,TITLE_TEXT);
+    label(page,GetPropW(root,L"WivreUninstall") ? tr(SETUP_REMOVING) :
+        tr(SETUP_INSTALLING),4901,0,0,390,40,TITLE_TEXT);
     place(GetDlgItem(page,1006),0,80,CONTENT,24,MESSAGE);
     labelStyle(GetDlgItem(page,1006),STATUS_TEXT);
     HWND gauge=GetDlgItem(page,1004);
@@ -262,8 +262,8 @@ ENTRY(Confirm) {
     // The generated page has a fixed-size static label with no stable ID.
     // Retain its actual NSIS confirmation button and selectable $INSTDIR.
     for (HWND c=GetWindow(page,GW_CHILD);c;c=GetWindow(c,GW_HWNDNEXT)) ShowWindow(c,SW_HIDE);
-    label(page,tr(L"Uninstall Wivre Desktop?",L"卸载 Wivre Desktop？"),4901,0,0,CONTENT,40,TITLE_TEXT);
-    label(page,tr(L"Remove the application files from this folder.",L"将从以下目录移除应用程序文件。"),
+    label(page,tr(SETUP_REMOVE_TITLE),4901,0,0,CONTENT,40,TITLE_TEXT);
+    label(page,tr(SETUP_REMOVE_NOTE),
         4902,0,40,CONTENT,30,MUTED_TEXT);
     HWND location=child(page,L"EDIT",vars+9*size,WS_TABSTOP|ES_READONLY|ES_AUTOHSCROLL,
         4903,0,79,CONTENT,40,MESSAGE);
@@ -281,15 +281,14 @@ static INT_PTR CALLBACK promptProc(HWND dlg,UINT msg,WPARAM w,LPARAM l) {
         refreshFrame(dlg);
         SetWindowTextW(dlg,L"Wivre Desktop");
         brand(dlg,FALSE);
-        label(dlg,tr(L"Wivre is still running",L"Wivre 仍在运行"),4901,PAD,BODY,CONTENT,40,TITLE_TEXT);
+        label(dlg,tr(SETUP_RUNNING),4901,PAD,BODY,CONTENT,40,TITLE_TEXT);
         const WCHAR *details=l ?
-          tr(L"Save your work first. If Wivre hasn't quit after 10 seconds, setup will force it to close.",
-              L"请先保存工作。若 Wivre 在 10 秒内未退出，安装程序将强制关闭它。") :
-          tr(L"Close Wivre manually and try again.",L"请手动退出 Wivre 后重试。");
+          tr(SETUP_FORCE_NOTICE) :
+          tr(SETUP_MANUAL_QUIT);
         label(dlg,details,4902,PAD,BODY+46,CONTENT,86,NORMAL_TEXT);
-        if (l) style(child(dlg,L"BUTTON",tr(L"Cancel",L"取消"),WS_TABSTOP|BS_PUSHBUTTON,
+        if (l) style(child(dlg,L"BUTTON",tr(SETUP_CANCEL),WS_TABSTOP|BS_PUSHBUTTON,
             IDCANCEL,292,ACTION_Y,104,ACTION_HEIGHT,MESSAGE),NEUTRAL);
-        style(child(dlg,L"BUTTON",l ? tr(L"Close and continue",L"关闭并继续"):tr(L"OK",L"知道了"),
+        style(child(dlg,L"BUTTON",l ? tr(SETUP_CONTINUE):tr(SETUP_OK),
             WS_TABSTOP|BS_DEFPUSHBUTTON,IDOK,408,ACTION_Y,168,ACTION_HEIGHT,COMMAND),PRIMARY);
         SetFocus(GetDlgItem(dlg,l ? IDCANCEL:IDOK));
         return FALSE;
@@ -317,8 +316,8 @@ ENTRY(Running) {
         BufferedPaintInit();
         answer=(int)DialogBoxParamW(plugin,MAKEINTRESOURCEW(102),root,promptProc,ask);
         BufferedPaintUnInit();
-    } else answer=MessageBoxW(root,ask ? tr(L"Close Wivre and continue?",L"关闭 Wivre 并继续？"):
-        tr(L"Quit Wivre and try again.",L"请退出 Wivre 后重试。"),L"Wivre Desktop",ask ? MB_OKCANCEL|MB_DEFBUTTON2 : MB_OK);
+    } else answer=MessageBoxW(root,ask ? tr(SETUP_ASK_QUIT):
+        tr(SETUP_TRY_AGAIN),L"Wivre Desktop",ask ? MB_OKCANCEL|MB_DEFBUTTON2 : MB_OK);
     vars[2*size]=answer==IDOK ? L'1':L'0';
     vars[2*size+1]=0;
 }

@@ -1,7 +1,7 @@
 // NSIS keeps the original GDI controls, IME and validation. The entire
 // color layer shares one opacity and one clip, above the composition layer.
 static HMODULE plugin;
-static BOOL chinese, contrastMode, motion;
+static BOOL contrastMode, motion;
 static int dpi;
 static HFONT fonts[4];
 static HICON mark;
@@ -16,7 +16,7 @@ enum {
 };
 enum { MESSAGE, COMMAND, HEADING, BRAND };
 static int px(int n) { return MulDiv(n,dpi,96); }
-static const WCHAR *tr(const WCHAR *en,const WCHAR *zh) { return chinese ? zh : en; }
+#include "setup_text.h"
 
 static void initFonts(HWND root, RECT work) {
     NONCLIENTMETRICSW ui = { .cbSize = sizeof(ui) };

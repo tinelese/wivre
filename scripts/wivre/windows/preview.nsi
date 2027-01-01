@@ -26,8 +26,18 @@ FunctionEnd
 !insertmacro MUI_UNPAGE_INSTFILES
 !insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "SimpChinese"
+!insertmacro MUI_LANGUAGE "Korean"
+!insertmacro MUI_LANGUAGE "Japanese"
+!insertmacro MUI_LANGUAGE "Spanish"
+!insertmacro MUI_LANGUAGE "Russian"
+!insertmacro MUI_LANGUAGE "French"
 LangString MYGO_DESKTOP_SHORTCUT 1033 "Create a desktop shortcut"
 LangString MYGO_DESKTOP_SHORTCUT 2052 "创建桌面快捷方式"
+LangString MYGO_DESKTOP_SHORTCUT 1042 "바탕 화면에 바로 가기 만들기"
+LangString MYGO_DESKTOP_SHORTCUT 1041 "デスクトップにショートカットを作成"
+LangString MYGO_DESKTOP_SHORTCUT 1034 "Crear un acceso directo en el escritorio"
+LangString MYGO_DESKTOP_SHORTCUT 1049 "Создать ярлык на рабочем столе"
+LangString MYGO_DESKTOP_SHORTCUT 1036 "Créer un raccourci sur le bureau"
 Section
   ; Exercise both replies in the real NSIS worker context. Nothing is stopped.
   StrCpy $2 2
