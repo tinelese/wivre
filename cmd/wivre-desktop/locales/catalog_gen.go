@@ -8,14 +8,16 @@ import (
 	"github.com/egoist/mygo/i18n"
 
 	// MyGo's own strings in the app's languages.
+	_ "github.com/egoist/mygo/locales/ja"
 	_ "github.com/egoist/mygo/locales/zh-Hans"
 )
 
 //go:embed *.json
 var files embed.FS
 
-// Catalog holds the messages in en, the source language, and zh-Hans. It is
-// registered with package i18n, which makes its languages the app's.
+// Catalog holds the messages in en, the source language, and es, fr, ja,
+// ko, ru and zh-Hans. It is registered with package i18n, which makes its
+// languages the app's.
 var Catalog *i18n.Catalog
 
 func init() {
@@ -1244,11 +1246,11 @@ func (msgs Messages) LanAccess() string {
 	return Catalog.Format(msgs.locale, "lan_access", nil)
 }
 
-// LanNote says "Other devices on your network can reach Wivre with an API key. The admin sign-in page becomes reachable too. Saving r…"
+// LanNote says "Share the HTTP API with this subnet until exit. Requests and keys travel unencrypted. Use a trusted network and a ded…"
 // in the language the app shows.
 func LanNote() string { return In(i18n.Locale()).LanNote() }
 
-// LanNote says "Other devices on your network can reach Wivre with an API key. The admin sign-in page becomes reachable too. Saving r…"
+// LanNote says "Share the HTTP API with this subnet until exit. Requests and keys travel unencrypted. Use a trusted network and a ded…"
 // in the language of msgs.
 func (msgs Messages) LanNote() string {
 	return Catalog.Format(msgs.locale, "lan_note", nil)
@@ -1282,4 +1284,576 @@ func ChannelCount(n string) string { return In(i18n.Locale()).ChannelCount(n) }
 // in the language of msgs.
 func (msgs Messages) ChannelCount(n string) string {
 	return Catalog.Format(msgs.locale, "channel_count", map[string]any{"n": n})
+}
+
+// ShellChooseAGateway says "Choose a gateway"
+// in the language the app shows.
+func ShellChooseAGateway() string { return In(i18n.Locale()).ShellChooseAGateway() }
+
+// ShellChooseAGateway says "Choose a gateway"
+// in the language of msgs.
+func (msgs Messages) ShellChooseAGateway() string {
+	return Catalog.Format(msgs.locale, "shell_choose_a_gateway", nil)
+}
+
+// ShellRunWivreHereOrConnectTo says "Run Wivre here or connect to an existing instance."
+// in the language the app shows.
+func ShellRunWivreHereOrConnectTo() string { return In(i18n.Locale()).ShellRunWivreHereOrConnectTo() }
+
+// ShellRunWivreHereOrConnectTo says "Run Wivre here or connect to an existing instance."
+// in the language of msgs.
+func (msgs Messages) ShellRunWivreHereOrConnectTo() string {
+	return Catalog.Format(msgs.locale, "shell_run_wivre_here_or_connect_to", nil)
+}
+
+// ShellWivreVerifiesTheRemoteGatewayBefore says "Wivre verifies the remote gateway before connecting."
+// in the language the app shows.
+func ShellWivreVerifiesTheRemoteGatewayBefore() string {
+	return In(i18n.Locale()).ShellWivreVerifiesTheRemoteGatewayBefore()
+}
+
+// ShellWivreVerifiesTheRemoteGatewayBefore says "Wivre verifies the remote gateway before connecting."
+// in the language of msgs.
+func (msgs Messages) ShellWivreVerifiesTheRemoteGatewayBefore() string {
+	return Catalog.Format(msgs.locale, "shell_wivre_verifies_the_remote_gateway_before", nil)
+}
+
+// ShellRemoteGateway says "Remote gateway"
+// in the language the app shows.
+func ShellRemoteGateway() string { return In(i18n.Locale()).ShellRemoteGateway() }
+
+// ShellRemoteGateway says "Remote gateway"
+// in the language of msgs.
+func (msgs Messages) ShellRemoteGateway() string {
+	return Catalog.Format(msgs.locale, "shell_remote_gateway", nil)
+}
+
+// ShellLocalGateway says "Local gateway"
+// in the language the app shows.
+func ShellLocalGateway() string { return In(i18n.Locale()).ShellLocalGateway() }
+
+// ShellLocalGateway says "Local gateway"
+// in the language of msgs.
+func (msgs Messages) ShellLocalGateway() string {
+	return Catalog.Format(msgs.locale, "shell_local_gateway", nil)
+}
+
+// ShellStartImmediatelyWithYourDeviceIdentity says "Start immediately with your device identity."
+// in the language the app shows.
+func ShellStartImmediatelyWithYourDeviceIdentity() string {
+	return In(i18n.Locale()).ShellStartImmediatelyWithYourDeviceIdentity()
+}
+
+// ShellStartImmediatelyWithYourDeviceIdentity says "Start immediately with your device identity."
+// in the language of msgs.
+func (msgs Messages) ShellStartImmediatelyWithYourDeviceIdentity() string {
+	return Catalog.Format(msgs.locale, "shell_start_immediately_with_your_device_identity", nil)
+}
+
+// ShellSettingsKeysAndRequestHistoryAre says "Settings, keys and request history are stored on this device."
+// in the language the app shows.
+func ShellSettingsKeysAndRequestHistoryAre() string {
+	return In(i18n.Locale()).ShellSettingsKeysAndRequestHistoryAre()
+}
+
+// ShellSettingsKeysAndRequestHistoryAre says "Settings, keys and request history are stored on this device."
+// in the language of msgs.
+func (msgs Messages) ShellSettingsKeysAndRequestHistoryAre() string {
+	return Catalog.Format(msgs.locale, "shell_settings_keys_and_request_history_are", nil)
+}
+
+// ShellStartLocalGateway says "Start local gateway"
+// in the language the app shows.
+func ShellStartLocalGateway() string { return In(i18n.Locale()).ShellStartLocalGateway() }
+
+// ShellStartLocalGateway says "Start local gateway"
+// in the language of msgs.
+func (msgs Messages) ShellStartLocalGateway() string {
+	return Catalog.Format(msgs.locale, "shell_start_local_gateway", nil)
+}
+
+// ShellStarting says "Starting…"
+// in the language the app shows.
+func ShellStarting() string { return In(i18n.Locale()).ShellStarting() }
+
+// ShellStarting says "Starting…"
+// in the language of msgs.
+func (msgs Messages) ShellStarting() string {
+	return Catalog.Format(msgs.locale, "shell_starting", nil)
+}
+
+// ShellRecentGateways says "Recent gateways"
+// in the language the app shows.
+func ShellRecentGateways() string { return In(i18n.Locale()).ShellRecentGateways() }
+
+// ShellRecentGateways says "Recent gateways"
+// in the language of msgs.
+func (msgs Messages) ShellRecentGateways() string {
+	return Catalog.Format(msgs.locale, "shell_recent_gateways", nil)
+}
+
+// ShellForget says "Forget"
+// in the language the app shows.
+func ShellForget() string { return In(i18n.Locale()).ShellForget() }
+
+// ShellForget says "Forget"
+// in the language of msgs.
+func (msgs Messages) ShellForget() string {
+	return Catalog.Format(msgs.locale, "shell_forget", nil)
+}
+
+// ShellEnterTheHttpsAddressOfYour says "Enter the HTTPS address of your own or your team’s gateway."
+// in the language the app shows.
+func ShellEnterTheHttpsAddressOfYour() string {
+	return In(i18n.Locale()).ShellEnterTheHttpsAddressOfYour()
+}
+
+// ShellEnterTheHttpsAddressOfYour says "Enter the HTTPS address of your own or your team’s gateway."
+// in the language of msgs.
+func (msgs Messages) ShellEnterTheHttpsAddressOfYour() string {
+	return Catalog.Format(msgs.locale, "shell_enter_the_https_address_of_your", nil)
+}
+
+// ShellGatewayAddress says "Gateway address"
+// in the language the app shows.
+func ShellGatewayAddress() string { return In(i18n.Locale()).ShellGatewayAddress() }
+
+// ShellGatewayAddress says "Gateway address"
+// in the language of msgs.
+func (msgs Messages) ShellGatewayAddress() string {
+	return Catalog.Format(msgs.locale, "shell_gateway_address", nil)
+}
+
+// ShellVerifyAndConnect says "Verify and connect"
+// in the language the app shows.
+func ShellVerifyAndConnect() string { return In(i18n.Locale()).ShellVerifyAndConnect() }
+
+// ShellVerifyAndConnect says "Verify and connect"
+// in the language of msgs.
+func (msgs Messages) ShellVerifyAndConnect() string {
+	return Catalog.Format(msgs.locale, "shell_verify_and_connect", nil)
+}
+
+// ShellVerifying says "Verifying…"
+// in the language the app shows.
+func ShellVerifying() string { return In(i18n.Locale()).ShellVerifying() }
+
+// ShellVerifying says "Verifying…"
+// in the language of msgs.
+func (msgs Messages) ShellVerifying() string {
+	return Catalog.Format(msgs.locale, "shell_verifying", nil)
+}
+
+// ShellSignInToBrowser says "Sign in to browser"
+// in the language the app shows.
+func ShellSignInToBrowser() string { return In(i18n.Locale()).ShellSignInToBrowser() }
+
+// ShellSignInToBrowser says "Sign in to browser"
+// in the language of msgs.
+func (msgs Messages) ShellSignInToBrowser() string {
+	return Catalog.Format(msgs.locale, "shell_sign_in_to_browser", nil)
+}
+
+// ShellOpenExternalLinkInYourBrowser says "Open external link in your browser?"
+// in the language the app shows.
+func ShellOpenExternalLinkInYourBrowser() string {
+	return In(i18n.Locale()).ShellOpenExternalLinkInYourBrowser()
+}
+
+// ShellOpenExternalLinkInYourBrowser says "Open external link in your browser?"
+// in the language of msgs.
+func (msgs Messages) ShellOpenExternalLinkInYourBrowser() string {
+	return Catalog.Format(msgs.locale, "shell_open_external_link_in_your_browser", nil)
+}
+
+// ShellOpen says "Open"
+// in the language the app shows.
+func ShellOpen() string { return In(i18n.Locale()).ShellOpen() }
+
+// ShellOpen says "Open"
+// in the language of msgs.
+func (msgs Messages) ShellOpen() string {
+	return Catalog.Format(msgs.locale, "shell_open", nil)
+}
+
+// ShellSavedGatewaysUnavailableNewConnectionsWill says "Saved gateways unavailable. New connections will not be saved."
+// in the language the app shows.
+func ShellSavedGatewaysUnavailableNewConnectionsWill() string {
+	return In(i18n.Locale()).ShellSavedGatewaysUnavailableNewConnectionsWill()
+}
+
+// ShellSavedGatewaysUnavailableNewConnectionsWill says "Saved gateways unavailable. New connections will not be saved."
+// in the language of msgs.
+func (msgs Messages) ShellSavedGatewaysUnavailableNewConnectionsWill() string {
+	return Catalog.Format(msgs.locale, "shell_saved_gateways_unavailable_new_connections_will", nil)
+}
+
+// ShellStartingYourGateway says "Starting your gateway…"
+// in the language the app shows.
+func ShellStartingYourGateway() string { return In(i18n.Locale()).ShellStartingYourGateway() }
+
+// ShellStartingYourGateway says "Starting your gateway…"
+// in the language of msgs.
+func (msgs Messages) ShellStartingYourGateway() string {
+	return Catalog.Format(msgs.locale, "shell_starting_your_gateway", nil)
+}
+
+// ShellCheckTheDataDirectoryAndRetry says "Check the data directory and retry."
+// in the language the app shows.
+func ShellCheckTheDataDirectoryAndRetry() string {
+	return In(i18n.Locale()).ShellCheckTheDataDirectoryAndRetry()
+}
+
+// ShellCheckTheDataDirectoryAndRetry says "Check the data directory and retry."
+// in the language of msgs.
+func (msgs Messages) ShellCheckTheDataDirectoryAndRetry() string {
+	return Catalog.Format(msgs.locale, "shell_check_the_data_directory_and_retry", nil)
+}
+
+// ShellEnterAnHttpsManagementUrl says "Enter an HTTPS management URL."
+// in the language the app shows.
+func ShellEnterAnHttpsManagementUrl() string {
+	return In(i18n.Locale()).ShellEnterAnHttpsManagementUrl()
+}
+
+// ShellEnterAnHttpsManagementUrl says "Enter an HTTPS management URL."
+// in the language of msgs.
+func (msgs Messages) ShellEnterAnHttpsManagementUrl() string {
+	return Catalog.Format(msgs.locale, "shell_enter_an_https_management_url", nil)
+}
+
+// ShellVerifyingGateway says "Verifying gateway…"
+// in the language the app shows.
+func ShellVerifyingGateway() string { return In(i18n.Locale()).ShellVerifyingGateway() }
+
+// ShellVerifyingGateway says "Verifying gateway…"
+// in the language of msgs.
+func (msgs Messages) ShellVerifyingGateway() string {
+	return Catalog.Format(msgs.locale, "shell_verifying_gateway", nil)
+}
+
+// ShellCheckTheAddressConnectionAndCertificate says "Check the address, connection and certificate."
+// in the language the app shows.
+func ShellCheckTheAddressConnectionAndCertificate() string {
+	return In(i18n.Locale()).ShellCheckTheAddressConnectionAndCertificate()
+}
+
+// ShellCheckTheAddressConnectionAndCertificate says "Check the address, connection and certificate."
+// in the language of msgs.
+func (msgs Messages) ShellCheckTheAddressConnectionAndCertificate() string {
+	return Catalog.Format(msgs.locale, "shell_check_the_address_connection_and_certificate", nil)
+}
+
+// ShellConnectToThisWivreGateway says "Connect to this Wivre gateway?"
+// in the language the app shows.
+func ShellConnectToThisWivreGateway() string {
+	return In(i18n.Locale()).ShellConnectToThisWivreGateway()
+}
+
+// ShellConnectToThisWivreGateway says "Connect to this Wivre gateway?"
+// in the language of msgs.
+func (msgs Messages) ShellConnectToThisWivreGateway() string {
+	return Catalog.Format(msgs.locale, "shell_connect_to_this_wivre_gateway", nil)
+}
+
+// ShellGatewayIdentityChangedVerifyBeforeContinuing says "Gateway identity changed. Verify before continuing."
+// in the language the app shows.
+func ShellGatewayIdentityChangedVerifyBeforeContinuing() string {
+	return In(i18n.Locale()).ShellGatewayIdentityChangedVerifyBeforeContinuing()
+}
+
+// ShellGatewayIdentityChangedVerifyBeforeContinuing says "Gateway identity changed. Verify before continuing."
+// in the language of msgs.
+func (msgs Messages) ShellGatewayIdentityChangedVerifyBeforeContinuing() string {
+	return Catalog.Format(msgs.locale, "shell_gateway_identity_changed_verify_before_continuing", nil)
+}
+
+// ShellConnect says "Connect"
+// in the language the app shows.
+func ShellConnect() string { return In(i18n.Locale()).ShellConnect() }
+
+// ShellConnect says "Connect"
+// in the language of msgs.
+func (msgs Messages) ShellConnect() string {
+	return Catalog.Format(msgs.locale, "shell_connect", nil)
+}
+
+// ShellConnectedButTheAddressCouldNot says "Connected, but the address could not be saved."
+// in the language the app shows.
+func ShellConnectedButTheAddressCouldNot() string {
+	return In(i18n.Locale()).ShellConnectedButTheAddressCouldNot()
+}
+
+// ShellConnectedButTheAddressCouldNot says "Connected, but the address could not be saved."
+// in the language of msgs.
+func (msgs Messages) ShellConnectedButTheAddressCouldNot() string {
+	return Catalog.Format(msgs.locale, "shell_connected_but_the_address_could_not", nil)
+}
+
+// ShellCouldNotForgetThisAddress says "Could not forget this address."
+// in the language the app shows.
+func ShellCouldNotForgetThisAddress() string {
+	return In(i18n.Locale()).ShellCouldNotForgetThisAddress()
+}
+
+// ShellCouldNotForgetThisAddress says "Could not forget this address."
+// in the language of msgs.
+func (msgs Messages) ShellCouldNotForgetThisAddress() string {
+	return Catalog.Format(msgs.locale, "shell_could_not_forget_this_address", nil)
+}
+
+// ShellCheckTheLocalNetworkAndPort says "Check the local network and port."
+// in the language the app shows.
+func ShellCheckTheLocalNetworkAndPort() string {
+	return In(i18n.Locale()).ShellCheckTheLocalNetworkAndPort()
+}
+
+// ShellCheckTheLocalNetworkAndPort says "Check the local network and port."
+// in the language of msgs.
+func (msgs Messages) ShellCheckTheLocalNetworkAndPort() string {
+	return Catalog.Format(msgs.locale, "shell_check_the_local_network_and_port", nil)
+}
+
+// ShellIfBlockedAllowThisAppAnd says "If blocked, allow this app and port on private networks. The Windows rule stays until removed."
+// in the language the app shows.
+func ShellIfBlockedAllowThisAppAnd() string { return In(i18n.Locale()).ShellIfBlockedAllowThisAppAnd() }
+
+// ShellIfBlockedAllowThisAppAnd says "If blocked, allow this app and port on private networks. The Windows rule stays until removed."
+// in the language of msgs.
+func (msgs Messages) ShellIfBlockedAllowThisAppAnd() string {
+	return Catalog.Format(msgs.locale, "shell_if_blocked_allow_this_app_and", nil)
+}
+
+// ShellAllowPrivateNetwork says "Allow private network"
+// in the language the app shows.
+func ShellAllowPrivateNetwork() string { return In(i18n.Locale()).ShellAllowPrivateNetwork() }
+
+// ShellAllowPrivateNetwork says "Allow private network"
+// in the language of msgs.
+func (msgs Messages) ShellAllowPrivateNetwork() string {
+	return Catalog.Format(msgs.locale, "shell_allow_private_network", nil)
+}
+
+// ShellRemoveRule says "Remove rule"
+// in the language the app shows.
+func ShellRemoveRule() string { return In(i18n.Locale()).ShellRemoveRule() }
+
+// ShellRemoveRule says "Remove rule"
+// in the language of msgs.
+func (msgs Messages) ShellRemoveRule() string {
+	return Catalog.Format(msgs.locale, "shell_remove_rule", nil)
+}
+
+// ShellWindowsCouldNotCompleteTheChange says "Windows could not complete the change. Check administrator approval."
+// in the language the app shows.
+func ShellWindowsCouldNotCompleteTheChange() string {
+	return In(i18n.Locale()).ShellWindowsCouldNotCompleteTheChange()
+}
+
+// ShellWindowsCouldNotCompleteTheChange says "Windows could not complete the change. Check administrator approval."
+// in the language of msgs.
+func (msgs Messages) ShellWindowsCouldNotCompleteTheChange() string {
+	return Catalog.Format(msgs.locale, "shell_windows_could_not_complete_the_change", nil)
+}
+
+// ShellPrivateNetworkRuleAddedCheckThe says "Private network rule added. Check the connection from another device."
+// in the language the app shows.
+func ShellPrivateNetworkRuleAddedCheckThe() string {
+	return In(i18n.Locale()).ShellPrivateNetworkRuleAddedCheckThe()
+}
+
+// ShellPrivateNetworkRuleAddedCheckThe says "Private network rule added. Check the connection from another device."
+// in the language of msgs.
+func (msgs Messages) ShellPrivateNetworkRuleAddedCheckThe() string {
+	return Catalog.Format(msgs.locale, "shell_private_network_rule_added_check_the", nil)
+}
+
+// ShellTheAppRuleWasRemoved says "The app rule was removed."
+// in the language the app shows.
+func ShellTheAppRuleWasRemoved() string { return In(i18n.Locale()).ShellTheAppRuleWasRemoved() }
+
+// ShellTheAppRuleWasRemoved says "The app rule was removed."
+// in the language of msgs.
+func (msgs Messages) ShellTheAppRuleWasRemoved() string {
+	return Catalog.Format(msgs.locale, "shell_the_app_rule_was_removed", nil)
+}
+
+// ShellCouldNotOpenSqliteCheckThe says "Could not open SQLite. Check the file path and folder permissions."
+// in the language the app shows.
+func ShellCouldNotOpenSqliteCheckThe() string {
+	return In(i18n.Locale()).ShellCouldNotOpenSqliteCheckThe()
+}
+
+// ShellCouldNotOpenSqliteCheckThe says "Could not open SQLite. Check the file path and folder permissions."
+// in the language of msgs.
+func (msgs Messages) ShellCouldNotOpenSqliteCheckThe() string {
+	return Catalog.Format(msgs.locale, "shell_could_not_open_sqlite_check_the", nil)
+}
+
+// ShellAccessDeniedCheckTheAccountPassword says "Access denied. Check the account, password and database permissions."
+// in the language the app shows.
+func ShellAccessDeniedCheckTheAccountPassword() string {
+	return In(i18n.Locale()).ShellAccessDeniedCheckTheAccountPassword()
+}
+
+// ShellAccessDeniedCheckTheAccountPassword says "Access denied. Check the account, password and database permissions."
+// in the language of msgs.
+func (msgs Messages) ShellAccessDeniedCheckTheAccountPassword() string {
+	return Catalog.Format(msgs.locale, "shell_access_denied_check_the_account_password", nil)
+}
+
+// ShellSelectAnExistingDatabaseCheckThe says "Select an existing database. Check the name in the DSN."
+// in the language the app shows.
+func ShellSelectAnExistingDatabaseCheckThe() string {
+	return In(i18n.Locale()).ShellSelectAnExistingDatabaseCheckThe()
+}
+
+// ShellSelectAnExistingDatabaseCheckThe says "Select an existing database. Check the name in the DSN."
+// in the language of msgs.
+func (msgs Messages) ShellSelectAnExistingDatabaseCheckThe() string {
+	return Catalog.Format(msgs.locale, "shell_select_an_existing_database_check_the", nil)
+}
+
+// ShellServerUnreachableCheckTheHostPort says "Server unreachable. Check the host, port and database service."
+// in the language the app shows.
+func ShellServerUnreachableCheckTheHostPort() string {
+	return In(i18n.Locale()).ShellServerUnreachableCheckTheHostPort()
+}
+
+// ShellServerUnreachableCheckTheHostPort says "Server unreachable. Check the host, port and database service."
+// in the language of msgs.
+func (msgs Messages) ShellServerUnreachableCheckTheHostPort() string {
+	return Catalog.Format(msgs.locale, "shell_server_unreachable_check_the_host_port", nil)
+}
+
+// ShellConnectionTimedOutCheckThatThe says "Connection timed out. Check that the database is available."
+// in the language the app shows.
+func ShellConnectionTimedOutCheckThatThe() string {
+	return In(i18n.Locale()).ShellConnectionTimedOutCheckThatThe()
+}
+
+// ShellConnectionTimedOutCheckThatThe says "Connection timed out. Check that the database is available."
+// in the language of msgs.
+func (msgs Messages) ShellConnectionTimedOutCheckThatThe() string {
+	return Catalog.Format(msgs.locale, "shell_connection_timed_out_check_that_the", nil)
+}
+
+// ShellConnectionFailedCheckTheDsnServer says "Connection failed. Check the DSN, server settings and TLS options."
+// in the language the app shows.
+func ShellConnectionFailedCheckTheDsnServer() string {
+	return In(i18n.Locale()).ShellConnectionFailedCheckTheDsnServer()
+}
+
+// ShellConnectionFailedCheckTheDsnServer says "Connection failed. Check the DSN, server settings and TLS options."
+// in the language of msgs.
+func (msgs Messages) ShellConnectionFailedCheckTheDsnServer() string {
+	return Catalog.Format(msgs.locale, "shell_connection_failed_check_the_dsn_server", nil)
+}
+
+// ShellChooseAnEmptyDatabaseOrAn says "Choose an empty database or an existing Wivre data directory."
+// in the language the app shows.
+func ShellChooseAnEmptyDatabaseOrAn() string {
+	return In(i18n.Locale()).ShellChooseAnEmptyDatabaseOrAn()
+}
+
+// ShellChooseAnEmptyDatabaseOrAn says "Choose an empty database or an existing Wivre data directory."
+// in the language of msgs.
+func (msgs Messages) ShellChooseAnEmptyDatabaseOrAn() string {
+	return Catalog.Format(msgs.locale, "shell_choose_an_empty_database_or_an", nil)
+}
+
+// ShellChooseASqliteFileOrLeave says "Choose a SQLite file or leave the field blank to use the default."
+// in the language the app shows.
+func ShellChooseASqliteFileOrLeave() string { return In(i18n.Locale()).ShellChooseASqliteFileOrLeave() }
+
+// ShellChooseASqliteFileOrLeave says "Choose a SQLite file or leave the field blank to use the default."
+// in the language of msgs.
+func (msgs Messages) ShellChooseASqliteFileOrLeave() string {
+	return Catalog.Format(msgs.locale, "shell_choose_a_sqlite_file_or_leave", nil)
+}
+
+// ShellEnterAMysqlDsnInThe says "Enter a MySQL DSN in the format shown below."
+// in the language the app shows.
+func ShellEnterAMysqlDsnInThe() string { return In(i18n.Locale()).ShellEnterAMysqlDsnInThe() }
+
+// ShellEnterAMysqlDsnInThe says "Enter a MySQL DSN in the format shown below."
+// in the language of msgs.
+func (msgs Messages) ShellEnterAMysqlDsnInThe() string {
+	return Catalog.Format(msgs.locale, "shell_enter_a_mysql_dsn_in_the", nil)
+}
+
+// ShellEnterAPostgresqlUrlOrConnection says "Enter a PostgreSQL URL or connection parameters."
+// in the language the app shows.
+func ShellEnterAPostgresqlUrlOrConnection() string {
+	return In(i18n.Locale()).ShellEnterAPostgresqlUrlOrConnection()
+}
+
+// ShellEnterAPostgresqlUrlOrConnection says "Enter a PostgreSQL URL or connection parameters."
+// in the language of msgs.
+func (msgs Messages) ShellEnterAPostgresqlUrlOrConnection() string {
+	return Catalog.Format(msgs.locale, "shell_enter_a_postgresql_url_or_connection", nil)
+}
+
+// ShellCheckingGithub says "Checking GitHub…"
+// in the language the app shows.
+func ShellCheckingGithub() string { return In(i18n.Locale()).ShellCheckingGithub() }
+
+// ShellCheckingGithub says "Checking GitHub…"
+// in the language of msgs.
+func (msgs Messages) ShellCheckingGithub() string {
+	return Catalog.Format(msgs.locale, "shell_checking_github", nil)
+}
+
+// ShellCouldNotReachGithubTryAgain says "Could not reach GitHub. Try again later."
+// in the language the app shows.
+func ShellCouldNotReachGithubTryAgain() string {
+	return In(i18n.Locale()).ShellCouldNotReachGithubTryAgain()
+}
+
+// ShellCouldNotReachGithubTryAgain says "Could not reach GitHub. Try again later."
+// in the language of msgs.
+func (msgs Messages) ShellCouldNotReachGithubTryAgain() string {
+	return Catalog.Format(msgs.locale, "shell_could_not_reach_github_try_again", nil)
+}
+
+// ShellNoPublicReleaseOnThisTrack says "No public release on this track yet."
+// in the language the app shows.
+func ShellNoPublicReleaseOnThisTrack() string {
+	return In(i18n.Locale()).ShellNoPublicReleaseOnThisTrack()
+}
+
+// ShellNoPublicReleaseOnThisTrack says "No public release on this track yet."
+// in the language of msgs.
+func (msgs Messages) ShellNoPublicReleaseOnThisTrack() string {
+	return Catalog.Format(msgs.locale, "shell_no_public_release_on_this_track", nil)
+}
+
+// ShellUpdateAvailable says "Update available  "
+// in the language the app shows.
+func ShellUpdateAvailable() string { return In(i18n.Locale()).ShellUpdateAvailable() }
+
+// ShellUpdateAvailable says "Update available  "
+// in the language of msgs.
+func (msgs Messages) ShellUpdateAvailable() string {
+	return Catalog.Format(msgs.locale, "shell_update_available", nil)
+}
+
+// ShellNoNewerReleaseAvailable says "No newer release available."
+// in the language the app shows.
+func ShellNoNewerReleaseAvailable() string { return In(i18n.Locale()).ShellNoNewerReleaseAvailable() }
+
+// ShellNoNewerReleaseAvailable says "No newer release available."
+// in the language of msgs.
+func (msgs Messages) ShellNoNewerReleaseAvailable() string {
+	return Catalog.Format(msgs.locale, "shell_no_newer_release_available", nil)
+}
+
+// ShellReleases says "Releases"
+// in the language the app shows.
+func ShellReleases() string { return In(i18n.Locale()).ShellReleases() }
+
+// ShellReleases says "Releases"
+// in the language of msgs.
+func (msgs Messages) ShellReleases() string {
+	return Catalog.Format(msgs.locale, "shell_releases", nil)
 }
