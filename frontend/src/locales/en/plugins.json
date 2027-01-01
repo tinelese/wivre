@@ -157,5 +157,22 @@
   "plugins.toggle": "Enable {{name}}",
   "plugins.market.registry": "Registry ID",
   "plugins.market.api": "Compatible version",
-  "plugins.market.provenance": "Source and checksum"
+  "plugins.market.provenance": "Source and checksum",
+  "sources.title": "Manage sources",
+  "sources.help": "Add up to 16 signed catalogs. Verify each public key independently. Changing an ID, URL or key changes the source of future installs.",
+  "sources.id": "Source ID",
+  "sources.name": "Name",
+  "sources.indexURL": "Index URL",
+  "sources.verificationKey": "Ed25519 public key (Base64)",
+  "sources.loading": "Loading sources…",
+  "sources.managed": "The server sets these sources through WIVRE_PLUGIN_MARKETS.",
+  "sources.bundled": "Include Wivre’s offline catalog",
+  "sources.add": "Add source",
+  "sources.off": "With no sources, the market is disabled. Installed plugins stay in place.",
+  "sources.save": "Verify and save",
+  "sources.checking": "Verifying…",
+  "sources.invalid": "Check the HTTPS URL, public key and unique lowercase ID. Start the ID with a letter.",
+  "sources.verify": "Could not verify the signed index. Check the address, public key and expiry date.",
+  "sources.conflict": "Sources changed elsewhere. Reload before editing again.",
+  "sources.error": "Could not save the sources. Reopen to check the saved list."
 }

@@ -185,13 +185,14 @@ type Manager struct {
 	callNow func() time.Time
 
 	// marketHTTP, when set, fetches the market index and packages.
-	// Nil uses http.DefaultTransport. The index URL stays MarketIndexURL.
+	// Nil uses http.DefaultTransport. Sources can be configured by the operator or owner.
 	marketHTTP *http.Client
 	// marketNow is the clock for the market index cache. Nil means time.Now.
 	marketNow     func() time.Time
 	marketMu      sync.Mutex
 	marketCache   map[MarketSource]*marketIndexCache
 	marketSources []MarketSource
+	marketManaged bool
 
 	execMu sync.Mutex
 	execs  map[int]*pluginExec
@@ -274,6 +275,7 @@ func newManager(params ManagerParams, cfg managerConfig) (*Manager, error) {
 		cacheMode = xcache.ModeMemory
 	}
 	manager := &Manager{
+		marketManaged: os.Getenv("WIVRE_PLUGIN_MARKETS") != "",
 		marketSources: sources, marketCache: make(map[MarketSource]*marketIndexCache),
 		db:              params.Client,
 		tempRoot:        tempRoot,

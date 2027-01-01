@@ -1249,6 +1249,7 @@ added	-	frontend/src/features/playground/playground.css
 added	-	frontend/src/features/playground/prompt-library.tsx
 edited	frontend/src/features/playground/selection.test.mjs	frontend/src/features/playground/selection.test.mjs
 edited	frontend/src/features/playground/selection.ts	frontend/src/features/playground/selection.ts
+added	-	frontend/src/features/plugins/components/market-sources.tsx
 edited	frontend/src/features/plugins/components/plugin-card.tsx	frontend/src/features/plugins/components/plugin-card.tsx
 edited	frontend/src/features/plugins/components/plugin-detail-sheet.tsx	frontend/src/features/plugins/components/plugin-detail-sheet.tsx
 edited	frontend/src/features/plugins/components/plugin-market.tsx	frontend/src/features/plugins/components/plugin-market.tsx
@@ -1931,6 +1932,7 @@ edited	internal/server/api/invitation.go	internal/server/api/invitation.go
 edited	internal/server/api/jina.go	internal/server/api/jina.go
 edited	internal/server/api/llm_timeout.go	internal/server/api/llm_timeout.go
 edited	internal/server/api/llm_timeout_test.go	internal/server/api/llm_timeout_test.go
+added	-	internal/server/api/market_settings.go
 edited	internal/server/api/oidc.go	internal/server/api/oidc.go
 edited	internal/server/api/oidc_test.go	internal/server/api/oidc_test.go
 edited	internal/server/api/openai.go	internal/server/api/openai.go
@@ -3045,6 +3047,8 @@ edited	internal/server/plugin/manifest.go	internal/server/plugin/manifest.go
 edited	internal/server/plugin/manifest_test.go	internal/server/plugin/manifest_test.go
 edited	internal/server/plugin/market.go	internal/server/plugin/market.go
 added	-	internal/server/plugin/market_security_test.go
+added	-	internal/server/plugin/market_settings.go
+added	-	internal/server/plugin/market_settings_test.go
 edited	internal/server/plugin/market_test.go	internal/server/plugin/market_test.go
 edited	internal/server/plugin/outbound.go	internal/server/plugin/outbound.go
 edited	internal/server/plugin/package.go	internal/server/plugin/package.go

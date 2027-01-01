@@ -136,6 +136,8 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 			middleware.WithTimeout(server.Config.RequestTimeout),
 			gin.WrapH(playground.Handler("Wivre", server.Config.BasePath+adminGroupPath+"/graphql")),
 		)
+		adminGroup.GET("/market-sources", api.MarketSources(services.PluginManager))
+		adminGroup.PUT("/market-sources", middleware.WithTimeout(server.Config.RequestTimeout), api.MarketSources(services.PluginManager))
 		adminGroup.POST("/system/storage/cleanup/preview", handlers.System.PreviewStorageCleanup)
 		adminGroup.POST("/system/storage/cleanup/jobs", handlers.System.StartStorageCleanup)
 		adminGroup.GET("/system/storage/cleanup/jobs/current", handlers.System.GetStorageCleanupJob)
