@@ -10,7 +10,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 
 const cli = resolve(process.argv[2]);
-const source = fileURLToPath(new URL('../../plugins/wivre/', import.meta.url));
+const source = fileURLToPath(new URL('../../plugins/catalog/', import.meta.url));
 const catalog = fileURLToPath(new URL('../../internal/server/plugin/catalog/', import.meta.url));
 const independent = process.argv[3] && resolve(process.argv[3]);
 const dir = mkdtempSync(join(tmpdir(), 'wivre-publisher-'));
@@ -34,38 +34,33 @@ try {
   const index = validateSignature(catalog);
   assert.equal(index.plugins.length, 4);
   const online = independent && validateSignature(join(independent, 'packages'));
+  if (online) assert.deepEqual(online, index);
   const packages = new Map();
   for (const entry of index.plugins) {
     for (const v of entry.versions) {
-      const legacy = v.url.endsWith('.axplugin');
-      const name = entry.id + '-' + v.version + (legacy ? '.axplugin' : '.wivplug');
-      const folder = legacy ? 'legacy' : 'packages';
-      const file = join(catalog, legacy ? 'legacy' : '', name);
-      assert.equal(v.url, 'https://raw.githubusercontent.com/tinelese/wivre-plugins/main/' + folder + '/' + name);
+      const name = entry.id + '-' + v.version + '.wivplug';
+      const file = join(catalog, name);
+      assert.equal(v.url, 'https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/' + name);
       assert.equal(digest(file), v.sha256);
       assert.equal(run('verify', file, v.sha256), [entry.id, v.version, v.sha256].join(' '));
-      if (independent) {
-        assert.equal(digest(join(independent,folder,name)), v.sha256);
-        if (!legacy) assert.deepEqual(online.plugins.find(p => p.id === entry.id).versions, [v]);
-      }
+      if (independent) assert.equal(digest(join(independent, 'packages', name)), v.sha256);
+      assert.ok(!packages.has(name));
       packages.set(name, v.sha256);
     }
   }
-  assert.equal(packages.size, 9);
-  for (const [root, legacy] of [[source,true],[join(source,'../catalog'),false]]) {
-    for (const folder of readdirSync(root)) {
-      const path = join(root, folder);
-      if (!statSync(path).isDirectory()) continue;
-      const info = JSON.parse(readFileSync(join(path,'manifest.json'), 'utf8'));
-      const name = info.id + '-' + info.version + (legacy ? '.axplugin' : '.wivplug');
-      const output = join(dir,name);
-      run(legacy ? 'pack-legacy' : 'pack', path, output);
-      assert.equal(digest(output),packages.get(name),'different package bytes for ' + name);
-      packages.delete(name);
-    }
+  assert.equal(packages.size, 5);
+  for (const folder of readdirSync(source)) {
+    const path = join(source, folder);
+    if (!statSync(path).isDirectory()) continue;
+    const info = JSON.parse(readFileSync(join(path, 'manifest.json'), 'utf8'));
+    const name = info.id + '-' + info.version + '.wivplug';
+    const output = join(dir, name);
+    run('pack', path, output);
+    assert.equal(digest(output), packages.get(name), 'different package bytes for ' + name);
+    packages.delete(name);
   }
-  assert.equal(packages.size,0);
-  console.log('PASS four Wivre plugins, five archived versions, SHA-256 and Ed25519');
+  assert.equal(packages.size, 0);
+  console.log('PASS four Wivre plugins, five native versions, SHA-256 and Ed25519');
   const sample = join(dir, 'provider'),
     keys = join(dir, 'keys'),
     out = join(dir, 'out');

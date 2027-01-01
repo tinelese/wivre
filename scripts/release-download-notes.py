@@ -72,9 +72,6 @@ def download_section(repo, tag, names, public_image=False, digest=None):
     rows.append(row("Docker · Linux", items(link("Compose", "compose.yaml"),
                 *(link(f"Offline {cpu}", f"wivre-container-{version}-linux-{arch}.tar.gz")
                   for cpu, arch in (("x64", "amd64"), ("ARM64", "arm64"))))))
-    exporter = link("Export channels from AxonHub", "wivre.axonhub-channels-1.1.0.axplugin")
-    if exporter:
-        rows.append(row("Migration", items(exporter, f"[Instructions]({source}/plugins/migration/axonhub-channels/README.md)")))
     extra = items(link("Offline manual", f"wivre-manual-{version}.zip"),
                   link("Review kit and notices", f"wivre-review-{version}.zip"),
                   link("Build record", "provenance.json"), link("SHA-256", "SHA256SUMS"))
@@ -93,7 +90,7 @@ def download_section(repo, tag, names, public_image=False, digest=None):
         extra,
         "**Back up first.** Keep your previous program and a consistent copy of its data. "
         f"See [recovery]({guide}/operations.md) before opening an earlier Wivre database. "
-        "Wivre rejects AxonHub databases.",
+        "Start with a Wivre database. Import channels from other gateways through the owner console.",
         "Desktop and CLI packages carry no production publisher signature. macOS is not notarized. "
         "Android uses a test certificate with a separate data profile for each beta. "
         "Stop any older local gateway first. Verify each download against `SHA256SUMS`.",

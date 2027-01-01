@@ -35,7 +35,7 @@ type Plugin struct {
 	Description string `json:"description,omitempty"`
 	// Parsed manifest. Empty for builtin plugins.
 	Manifest objects.PluginManifest `json:"manifest,omitempty"`
-	// Original .axplugin ZIP bytes. Empty for builtin plugins. SQLite uses blob and PostgreSQL uses bytea.
+	// Original .wivplug bytes. Empty for builtin plugins. SQLite uses blob and PostgreSQL uses bytea.
 	Package []byte `json:"package,omitempty"`
 	// Fingerprint of the registry ID, URL and publisher key. Local uploads leave this empty.
 	RegistryIdentity string `json:"registry_identity,omitempty"`

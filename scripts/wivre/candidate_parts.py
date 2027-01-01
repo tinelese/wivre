@@ -21,7 +21,7 @@ FILES = {
     "web": ("web-assets/*", "wivre-notices.json", "logs/source-check.log"),
     "linux": ("wivre", "wivre-plugin", "linux-amd64/*.deb", "linux-amd64/*.rpm",
               "linux-amd64/*.tar.gz", "linux-amd64/install.sh", "linux-amd64/wivre-desktop",
-              "packages/*.axplugin", "wivre.axonhub-channels-1.1.0.axplugin", "gallery/**/*", "logs/verify-linux.log"),
+              "packages/*.wivplug", "gallery/**/*", "logs/verify-linux.log"),
     "portable": ("windows-amd64/*.exe", "windows-amd64/*.png", "windows-amd64/.mygo-files",
                  "darwin-universal/Wivre.app/**/*", "slices/Wivre-darwin-*",
                  "logs/verify-macos.log", "logs/verify-windows.log"),

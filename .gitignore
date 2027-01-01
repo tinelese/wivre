@@ -136,7 +136,6 @@ config.yml
 internal/server/static/dist/*
 !internal/server/static/dist/.gitkeep
 *.b64
-*.axplugin
 *.wivplug
 !internal/server/plugin/catalog/*.wivplug
 __pycache__/
@@ -213,7 +212,6 @@ superpowers/**
 *.key
 *.pem
 
-!internal/server/plugin/catalog/legacy/*.axplugin
 
 # Preserve shipped notices and the standalone utility.
 !frontend/NOTICE

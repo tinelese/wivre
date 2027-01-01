@@ -96,7 +96,7 @@ plugin_tools() {
     check plugin-unit go test -mod=readonly -count=1 ./cmd/wivre-plugin || return 1
     check plugin-cli go build -mod=readonly -ldflags='-s -w' -o "$OUT/wivre-plugin" ./cmd/wivre-plugin || return 1
     (cd "$OUT" && sha256sum wivre-plugin > wivre-plugin.sha256)
-    check pack-beta9 python3 -B scripts/wivre/acceptance/pack-beta9.py "$OUT/wivre-plugin" "$OUT/packages" || return 1
+    check pack-catalog python3 -B scripts/wivre/acceptance/pack-catalog.py "$OUT/wivre-plugin" "$OUT/packages" || return 1
 }
 web_deps() {
     check web-deps pnpm --dir frontend install --frozen-lockfile
@@ -109,9 +109,9 @@ catalog_candidate() (
     scratch=$(mktemp -d) || return 1
     trap 'rm -rf -- "$scratch"' EXIT
     "$cli" keygen "$scratch/test-publisher" || return 1
-    "$cli" publish "$scratch/preview" https://raw.githubusercontent.com/tinelese/wivre-plugins/main \
-        "$scratch/test-publisher/registry.key" "$OUT/packages/"*.axplugin || return 1
-    (cd "$scratch/preview" && sha256sum -c "$GITHUB_WORKSPACE/scripts/wivre/acceptance/beta9-packages.sha256") || return 1
+    "$cli" publish "$scratch/preview" https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages \
+        "$scratch/test-publisher/registry.key" "$OUT/packages/"*.wivplug || return 1
+    (cd "$scratch/preview" && grep -F '.wivplug' "$GITHUB_WORKSPACE/scripts/wivre/acceptance/catalog-files.sha256" | sha256sum -c -) || return 1
     cp "$scratch/preview/registry.json" "$OUT/unsigned.json"
 )
 # Reuse only the bundled static files, never node_modules or a signing key.
@@ -441,7 +441,7 @@ integration() {
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
     # Synthetic, pre-consent screenshots only. Never publish login state or full page logs.
     mkdir -p "$OUT/evidence"
-    for image in "$OUT"/screen/{channel-import,channel-routing-*,price-automatic,price-picker-*,channel-oauth-*,channel-quota,manual-*-en-*}.png; do
+    for image in "$OUT"/screen/{channel-import,channel-transfer,channel-routing-*,price-automatic,price-picker-*,channel-oauth-*,channel-quota,manual-*-en-*}.png; do
         if [[ -s "$image" ]]; then cp "$image" "$OUT/evidence/"; fi
     done
     check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit --separate-workspace || :

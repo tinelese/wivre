@@ -2,10 +2,10 @@ import assert from 'node:assert/strict';
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { promisify } from 'node:util';
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { createServer } from 'node:https';
 import { createServer as createTCP } from 'node:net';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -171,9 +171,13 @@ try {
         },
       ],
     };
-    writeFileSync(join(dir, 'manifest.json'), JSON.stringify(manifest));
-    const file = execFileSync('zip', ['-q', '-', 'manifest.json'], { cwd: dir });
-    const path = '/' + version + '.axplugin';
+    const source = join(dir, 'source-' + version);
+    mkdirSync(source, { mode: 0o700 });
+    writeFileSync(join(source, 'manifest.json'), JSON.stringify(manifest));
+    const path = '/' + version + '.wivplug';
+    const dest = join(dir, version + '.wivplug');
+    execFileSync(join(dirname(backend), 'wivre-plugin'), ['pack', source, dest]);
+    const file = readFileSync(dest);
     files.set(path, file);
     return {
       version,

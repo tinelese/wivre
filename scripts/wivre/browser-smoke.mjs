@@ -762,13 +762,13 @@ try {
     const entries = page.getByTestId('plugin-market-entry');
     await expect(entries).toHaveCount(4, { timeout: 12000 });
     const provider = entries.filter({ hasText: 'wivre.deepseek' });
-    await provider.getByRole('combobox').selectOption('1.0.0');
+    await provider.getByRole('combobox').selectOption('2.0.0');
     const install = page.waitForResponse((r) => r.request().postData()?.includes('mutation InstallPluginFromMarket'));
     await provider.getByRole('button', { name: 'Install', exact: true }).click();
     const receipt = await (await install).json();
     if (receipt.errors) throw Error(receipt.errors[0].message.slice(0, 150));
     const plugin = receipt.data.installPluginFromMarket.plugin;
-    assert.equal(plugin.version, '1.0.0');
+    assert.equal(plugin.version, '2.0.0');
     const enabled = await gql(
       'mutation Enable($id:ID!){enablePlugin(id:$id,grantedPermissions:[],grantedNetwork:[]){enabled}}',
       { id: plugin.id },
@@ -818,13 +818,13 @@ try {
       await expect(provider.locator('code')).toHaveText(/^[a-f0-9]{64}$/);
       await provider.getByRole('button', { name: 'Change version' }).click();
       const changeVersion = page.getByRole('alertdialog');
-      await expect(changeVersion).toContainText('1.0.0');
+      await expect(changeVersion).toContainText('2.0.0');
       await expect(changeVersion).toContainText('SHA-256');
       await changeVersion.getByRole('button', { name: 'Cancel' }).click();
       await expect(changeVersion).not.toBeVisible();
       await visit('/plugins');
       await page.getByTestId('plugin-state-active').click();
-      await expect(page.getByTestId('plugin-row').filter({ hasText: 'wivre.deepseek' })).toContainText('1.0.0');
+      await expect(page.getByTestId('plugin-row').filter({ hasText: 'wivre.deepseek' })).toContainText('2.0.0');
       await page.getByTestId('plugin-state-disabled').click();
       await expect(page.getByTestId('plugin-row').filter({ hasText: 'wivre.deepseek' })).toHaveCount(0);
       console.log('PASS catalog selection, checksum, cancel version change and installed filters');

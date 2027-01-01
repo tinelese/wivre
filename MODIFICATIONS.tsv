@@ -4177,7 +4177,6 @@ added	-	scripts/wivre/acceptance/android_layout.py
 added	-	scripts/wivre/acceptance/android_local.py
 added	-	scripts/wivre/acceptance/android_pixels.py
 added	-	scripts/wivre/acceptance/android_regions.py
-added	-	scripts/wivre/acceptance/beta9-packages.sha256
 added	-	scripts/wivre/acceptance/browser-login.mjs
 added	-	scripts/wivre/acceptance/bundle-review.py
 added	-	scripts/wivre/acceptance/capture-desktop.ps1
@@ -4219,7 +4218,7 @@ added	-	scripts/wivre/acceptance/localized-controls.mjs
 added	-	scripts/wivre/acceptance/manual.py
 added	-	scripts/wivre/acceptance/motion.mjs
 added	-	scripts/wivre/acceptance/native-packages.py
-added	-	scripts/wivre/acceptance/pack-beta9.py
+added	-	scripts/wivre/acceptance/pack-catalog.py
 added	-	scripts/wivre/acceptance/plugin-delivery.sh
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/preview.mjs
