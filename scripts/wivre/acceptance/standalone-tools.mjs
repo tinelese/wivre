@@ -28,7 +28,9 @@ export async function probeTools(page, button, model, tools = allTools) {
     await button.click();
     const details = page.getByTestId('channel-tool-details');
     await details.getByTestId('tool-model').selectOption(model);
-    await expect(details.getByRole('button')).toHaveCount(1);
+    await expect(details.getByTestId('verify-all-tools')).toHaveCount(1);
+    await expect(details.getByTestId('tool-detail-toggle')).toHaveAttribute('aria-expanded', 'false');
+    await expect(details.getByRole('button')).toHaveCount(2);
     await expect(details.locator('tbody button')).toHaveCount(0);
     await expect(details.getByTestId('tool-cost-notice')).toContainText(String(tools.length));
     await expect(details.locator('tr[data-tool-state="disabled"]')).toHaveCount(4 - tools.length);
