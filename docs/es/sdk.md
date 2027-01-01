@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## Límites y errores
 
-El ZIP admite 5 MiB, 200 entradas y 20 MiB descomprimido. El archivo `plugin.js` de la raíz admite 1 MiB. Cada hook anterior dispone de 10 s. Un error o tiempo de espera agotado conserva la solicitud previa o descarta el evento. Si un hook de solicitud o intento no consigue una máquina virtual, la pasarela devuelve 429 `plugin_overloaded`. El middleware del servidor comparte un plazo independiente de 25 ms.
+El `.wivplug` admite 5 MiB, 200 entradas y 20 MiB descomprimido. El archivo `plugin.js` de la raíz admite 1 MiB. Cada hook anterior dispone de 10 s. Un error o tiempo de espera agotado conserva la solicitud previa o descarta el evento. Si un hook de solicitud o intento no consigue una máquina virtual, la pasarela devuelve 429 `plugin_overloaded`. El middleware del servidor comparte un plazo independiente de 25 ms.
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 

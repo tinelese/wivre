@@ -163,7 +163,7 @@ async function start(binary, name, origin, oldKey) {
     env: { PATH: process.env.PATH, HOME: dir },
     stdio: 'ignore',
   });
-  const agent = { name, dir, db, base, child, count: 0 };
+  const agent = { name, dir, db, base, child, binary, count: 0 };
   agents.push(agent);
   let ready = false;
   for (let i = 0; i < 200; i++) {
@@ -398,7 +398,13 @@ async function latest(agent, minimal = false) {
       body.includes(answer) || body.includes('get_color'),
       'reply missing on ' + agent.name + ' ' + (node.format ?? 'minimal'),
     );
-    sample.set(node.id, { prompt: node.requestBody, response: node.responseBody });
+    // GraphQL IDs are namespaced by the serving binary. Compare the
+    // durable Request ID and both payloads across the database upgrade.
+    const match = /^gid:\/\/([a-z0-9.-]+)\/Request\/([1-9][0-9]*)$/.exec(node.id);
+    assert.ok(match, 'request global ID is malformed');
+    if (agent.binary === candidate) assert.equal(match[1], 'wivre');
+    assert.ok(!sample.has(match[2]), 'duplicate request ID');
+    sample.set(match[2], { prompt: node.requestBody, response: node.responseBody });
   }
   assert.ok(sample.size >= 7);
   return sample;
@@ -515,6 +521,10 @@ try {
   let message = error.message;
   for (const key of [upstreamKey, login.password, ...agents.map((a) => a.key)])
     if (key) message = message.replaceAll(key, '[redacted]');
+  console.error(
+    'Error: comparison failed at',
+    error.stack?.match(/(?:compare-gateway|history)\.mjs:\d+:\d+/)?.[0] ?? 'unknown location',
+  );
   console.error(
     message.slice(0, 300),
     error.stack?.split('\n').find((s) => s.includes('.mjs:')),

@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## Limits and failures
 
-ZIP ≤ 5 MiB, 200 entries, 20 MiB unpacked. Root `plugin.js` ≤ 1 MiB. Each hook above has 10 s. A script error or timeout retains the previous request or drops the event. If no VM is available for a request or attempt hook, the gateway returns 429 `plugin_overloaded`. Server middleware shares a separate 25 ms budget.
+`.wivplug` ≤ 5 MiB, 200 entries, 20 MiB unpacked. Root `plugin.js` ≤ 1 MiB. Each hook above has 10 s. A script error or timeout retains the previous request or drops the event. If no VM is available for a request or attempt hook, the gateway returns 429 `plugin_overloaded`. Server middleware shares a separate 25 ms budget.
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 

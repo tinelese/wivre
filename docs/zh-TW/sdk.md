@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## 限制與錯誤處理
 
-ZIP 上限為 5 MiB、200 個項目，解壓縮後共 20 MiB。根目錄的 `plugin.js` 上限為 1 MiB。上述掛鉤每次限時 10 秒。指令碼出錯或逾時會保留改寫前的請求或捨棄事件。請求或嘗試掛鉤無法取得虛擬機器時，閘道會傳回 429 `plugin_overloaded`。伺服器中介軟體另共用 25 毫秒。
+`.wivplug` 上限為 5 MiB、200 個項目，解壓縮後共 20 MiB。根目錄的 `plugin.js` 上限為 1 MiB。上述掛鉤每次限時 10 秒。指令碼出錯或逾時會保留改寫前的請求或捨棄事件。請求或嘗試掛鉤無法取得虛擬機器時，閘道會傳回 429 `plugin_overloaded`。伺服器中介軟體另共用 25 毫秒。
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 

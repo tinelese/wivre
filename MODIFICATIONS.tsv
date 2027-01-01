@@ -3403,6 +3403,7 @@ edited	internal/server/plugin/ui_test.go	internal/server/plugin/ui_test.go
 added	-	internal/server/plugin/uisdk/bridge.d.ts
 edited	internal/server/plugin/uisdk/bridge.js	internal/server/plugin/uisdk/bridge.js
 edited	internal/server/plugin/uisdk/bridge.test.mjs	internal/server/plugin/uisdk/bridge.test.mjs
+added	-	internal/server/plugin/upgrade_storage_test.go
 edited	internal/server/plugin/upgrade_test.go	internal/server/plugin/upgrade_test.go
 edited	internal/server/plugin/view.go	internal/server/plugin/view.go
 edited	internal/server/plugin/view_test.go	internal/server/plugin/view_test.go

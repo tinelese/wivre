@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## Limites et erreurs
 
-Le ZIP est limité à 5 Mio, 200 entrées et 20 Mio après décompression. À la racine, `plugin.js` est limité à 1 Mio. Chaque hook ci-dessus dispose de 10 s. En cas d’erreur ou de dépassement, la requête précédente est conservée ou l’événement abandonné. Faute de machine virtuelle pour un hook de requête ou de tentative, la passerelle renvoie 429 `plugin_overloaded`. Les middlewares du serveur se partagent un délai distinct de 25 ms.
+Le `.wivplug` est limité à 5 Mio, 200 entrées et 20 Mio après décompression. À la racine, `plugin.js` est limité à 1 Mio. Chaque hook ci-dessus dispose de 10 s. En cas d’erreur ou de dépassement, la requête précédente est conservée ou l’événement abandonné. Faute de machine virtuelle pour un hook de requête ou de tentative, la passerelle renvoie 429 `plugin_overloaded`. Les middlewares du serveur se partagent un délai distinct de 25 ms.
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 

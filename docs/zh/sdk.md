@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## 限制与失败行为
 
-ZIP 上限 5 MiB、200 项，解压后上限 20 MiB。根目录的 `plugin.js` 上限 1 MiB。上述钩子每次限时 10 秒。脚本出错或超时会保留改写前的请求或丢弃事件。请求或尝试钩子无法取得虚拟机时，网关返回 429 `plugin_overloaded`。服务端中间件另共享 25 毫秒。
+`.wivplug` 上限 5 MiB、200 项，解压后上限 20 MiB。根目录的 `plugin.js` 上限 1 MiB。上述钩子每次限时 10 秒。脚本出错或超时会保留改写前的请求或丢弃事件。请求或尝试钩子无法取得虚拟机时，网关返回 429 `plugin_overloaded`。服务端中间件另共享 25 毫秒。
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 

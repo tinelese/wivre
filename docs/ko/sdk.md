@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## 제한 및 오류 처리
 
-ZIP은 5 MiB, 항목 200개, 압축 해제 후 총 20 MiB까지입니다. 루트의 `plugin.js`는 최대 1 MiB입니다. 위 훅은 호출당 10초까지 실행됩니다. 오류나 시간 초과 시 이전 요청을 유지하거나 이벤트를 버립니다. 요청 또는 시도 훅이 VM을 확보하지 못하면 429 `plugin_overloaded`를 반환합니다. 서버 미들웨어에는 전체 25밀리초가 별도로 주어집니다.
+`.wivplug`은 5 MiB, 항목 200개, 압축 해제 후 총 20 MiB까지입니다. 루트의 `plugin.js`는 최대 1 MiB입니다. 위 훅은 호출당 10초까지 실행됩니다. 오류나 시간 초과 시 이전 요청을 유지하거나 이벤트를 버립니다. 요청 또는 시도 훅이 VM을 확보하지 못하면 429 `plugin_overloaded`를 반환합니다. 서버 미들웨어에는 전체 25밀리초가 별도로 주어집니다.
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 

@@ -44,10 +44,10 @@ The bundled catalog includes these extensions.
 
 | Extension | Behavior |
 |---|---|
-| [DeepSeek](wivre/deepseek/manifest.json) | Prefills channel settings. The user supplies the credential. The [previous version](wivre/deepseek-v1/manifest.json) is included for rollback. |
-| [Quota overview](wivre/quota/manifest.json) | Reads existing channel reports with `read_channels`. For a new upstream query, use the quota preset above. |
-| [Request diagnostics](wivre/diagnostics/) | Keeps a bounded event log in the installation’s KV. Check which fields it stores. |
-| [Failover alerts](wivre/alerts/manifest.json) | Groups channel alerts and uses a configured target with the `webhook` grant. |
+| [DeepSeek](catalog/wivre.deepseek/manifest.json) | Prefills channel settings. The user supplies the credential. The [previous version](catalog/wivre.deepseek-basic/manifest.json) is included for rollback. |
+| [Quota overview](catalog/wivre.quota/manifest.json) | Reads existing channel reports with `read_channels`. For a new upstream query, use the quota preset above. |
+| [Request diagnostics](catalog/wivre.diagnostics/) | Keeps a bounded event log in the installation’s KV. Check which fields it stores. |
+| [Failover alerts](catalog/wivre.alerts/manifest.json) | Groups channel alerts and uses a configured target with the `webhook` grant. |
 
 Files under [community](community/) are inherited examples. They do not enter the catalog automatically.
 
@@ -55,4 +55,4 @@ Files under [community](community/) are inherited examples. They do not enter th
 
 [The integration fixture](../scripts/wivre/provider-e2e.mjs) uses a disposable HTTPS provider and signed catalog. It checks preset installation, a live streaming upgrade, metering, rollback and a subsequent request. It cannot establish that a third-party extension can reverse external actions or migrations.
 
-[The historical comparison](../scripts/wivre/acceptance/pack-beta9.py) repacks four extensions in five original versions. It compares them with [the archived hashes](../scripts/wivre/acceptance/beta9-packages.sha256). Publish new bytes under a new version.
+[The reproducibility check](../scripts/wivre/acceptance/pack-catalog.py) rebuilds all five packages from this tree and compares them with [the signed catalog’s file digests](../scripts/wivre/acceptance/catalog-files.sha256). Give any changed bytes a new version.

@@ -42,7 +42,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 ## 制限とエラー時の動作
 
-ZIP は 5 MiB、200 項目まで、展開後は計 20 MiB までです。ルートの `plugin.js` は 1 MiB まで。上記の各フックは 1 回 10 秒までで、スクリプトエラーやタイムアウト時は変更前のリクエストを維持するか、イベントを破棄します。リクエストまたは試行フックが VM を確保できないと 429 `plugin_overloaded` を返します。サーバーミドルウェアには別途、全体で 25 ミリ秒の制限があります。
+`.wivplug` は 5 MiB、200 項目まで、展開後は計 20 MiB までです。ルートの `plugin.js` は 1 MiB まで。上記の各フックは 1 回 10 秒までで、スクリプトエラーやタイムアウト時は変更前のリクエストを維持するか、イベントを破棄します。リクエストまたは試行フックが VM を確保できないと 429 `plugin_overloaded` を返します。サーバーミドルウェアには別途、全体で 25 ミリ秒の制限があります。
 
 [API · English](../en/development/plugins.md) · [API · 简体中文](../zh/development/plugins.md)
 
