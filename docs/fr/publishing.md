@@ -19,8 +19,8 @@ Depuis le dossier du paquet, remplacez l’URL de base HTTPS par la vôtre. Choi
 Conservez le paquet `1.0.0` de l’exercice précédent. Dans `sample/manifest.json`, passez `version` à `1.1.0` et ajoutez `example-model-2` à `models`. Gardez le premier modèle et l’ID de l’extension.
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` écrit en local les paquets, `registry.pub`, `registry.json` et `registry.json.sig`. Déposez d’abord les paquets, puis remplacez ensemble l’index et sa signature, sans les reformater. Renouvelez l’index avant `expires`, trois mois calendaires après sa génération.
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · Configurer la passerelle
 
 Le propriétaire peut ajouter un index HTTPS de confiance dans **Extensions → Catalogue d’extensions → Gérer les sources**. Saisissez un ID unique en minuscules, un nom, l’URL de l’index et la clé publique Ed25519 en Base64 sans remplissage. **Vérifier et enregistrer** contrôle la signature et la date d’expiration, puis applique les modifications immédiatement. Vous pouvez conserver ou remplacer le catalogue hors ligne, ou désactiver toutes les sources. Les extensions installées restent disponibles. Si le serveur définit `WIVRE_PLUGIN_MARKETS`, cette liste prévaut et l’écran est en lecture seule.
+
+Le [dépôt officiel des extensions Wivre](https://github.com/tinelese/wivre-plugins) gère un catalogue signé distinct dans `packages/registry.json`. Lorsqu’il est accessible, utilisez l’URL du fichier brut ci-dessous et vérifiez `registry.pub` par un autre canal de confiance. Vous pouvez conserver le catalogue hors ligne fourni. Les paquets publics `.wivplug` ne nécessitent aucune phrase secrète. L’actualisation du catalogue laisse les versions installées intactes. Le propriétaire choisit et confirme chaque mise à jour.
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 Définissez la variable d’environnement `WIVRE_PLUGIN_MARKETS` de la passerelle avec ce tableau JSON. Adaptez l’URL, collez la clé publique vérifiée en Base64 sans remplissage et redémarrez la passerelle. Ce tableau remplace le catalogue hors ligne fourni et accepte jusqu’à 16 sources. Un tableau vide `[]` désactive la place de marché.
 

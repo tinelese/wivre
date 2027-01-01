@@ -46,12 +46,12 @@ node --test format.test.mjs
 
 ```sh
 wivre-plugin validate ./plugins/community/reset-watch
-wivre-plugin pack ./plugins/community/reset-watch ./reset-watch.axplugin
+wivre-plugin pack ./plugins/community/reset-watch ./reset-watch.wivplug
 ```
 
 ## 安装
 
-1. Owner 在「插件」›「插件管理」上传 `reset-watch-0.1.0.axplugin`。
+1. Owner 在「插件」›「插件管理」上传 `reset-watch.wivplug`。
 2. 启用时授予这条出站规则：`^https://aihot\.news/api/v1/(codex|antigravity|claude)-resets$`。
 3. 右上角出现「重置监控」。桌面端最多直接显示两个插件按钮，更多的在溢出菜单里。
 

@@ -39,15 +39,15 @@ lib/key.js       包内相对 import，把模型名收成计数器允许的 key
 
 ```bash
 wivre-plugin validate ./plugins/examples/failover-guard
-wivre-plugin pack ./plugins/examples/failover-guard ./plugins/examples/failover-guard.axplugin
+wivre-plugin pack ./plugins/examples/failover-guard ./plugins/examples/failover-guard.wivplug
 ```
 
-脚本会打进 `manifest.json`、根目录 `plugin.js`，以及 `plugin.js` 的包内相对 import。根目录 `README.md` 不会进包。默认产物是 `plugins/examples/failover-guard.axplugin`，这个文件已被 Git 忽略。
+脚本会打进 `manifest.json`、根目录 `plugin.js`，以及 `plugin.js` 的包内相对 import。根目录 `README.md` 不会进包。上述命令将包写到 `plugins/examples/failover-guard.wivplug`。请指定尚不存在的输出文件。
 
 ## 安装
 
 1. 在系统设置里准备好 WebHook 目标。插件只能按目标名称发送，不能自己写 URL。
-2. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `failover-guard.axplugin`。
+2. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `failover-guard.wivplug`。
 3. 授权时勾选 `write_channels` 和 `webhook`，然后启用。少勾选时，对应的宿主调用会抛 `PERMISSION_DENIED`，这次事件不会重试。
 4. 在同一页设置 Threshold、Window seconds 和 Webhook target。保存后的值会在下一次事件里进入 `ctx.config`。
 

@@ -35,28 +35,28 @@
 
 ## 2. 目标
 
-1. **运行时**：Owner 可上传 `.axplugin` 或从市场索引安装 JS 插件。新安装的插件为停用状态，Owner 按 manifest 填好必填配置、授予权限后再启用。变更在 30 秒内生效；`cache.mode=two-level` 时为 2 秒内。
+1. **运行时** 支持 Owner 上传 `.wivplug`、兼容的旧版 `.axplugin` 或从签名目录安装插件。新插件默认停用，Owner 按清单完成配置和授权后启用。变更同步见[安装与同步](#安装与同步)。
 2. **事件、请求、页面**：见各篇目标。
 3. **KV**：JS 插件用 `ctx.kv` 读写只属于自己的键。重启后和多实例之间是同一份数据。
 
 ### 非目标
 
 1. 进程外插件（gRPC 子进程、Bun 宿主、WASM）。
-2. 包签名与发布者校验。市场只校验索引里的 sha256。
+2. 为每位插件作者单独签发证书。市场通过已信任的目录公钥验证索引，再核对包的 SHA-256。
 3. 声明式规则引擎。v1 用 JS 插件加计数器，见 [events.md](events.md)。
 4. 插件选择渠道或实现路由策略。自定义 channel provider 见 [provider.md](provider.md)，不在当前任务表。
 5. 页面的写权限不细分到 mutation，见 [pages.md](pages.md#10-风险与妥协)。
 6. 浏览器直连外部 URL。`plugin.js` 和页面的外部请求都由宿主代发，目标必须匹配已授权的路径或正则，见 [出站请求](plugin.js.md#出站请求)。`ctx.models` 本轮不提供。
 7. 内嵌面板、渠道菜单和系统设置扩展不在首版插槽范围；T-17 只实现全局工具栏操作，见 [slots.md](slots.md)。
-8. Owner 自定义市场源。只用一份索引，地址写在代码里，见 [市场](#市场)。
-9. 宿主按 project、API Key、模型收窄请求钩子。基础钩子按 RequestType / 出站 APIFormat 注册；project、API Key、模型的额外业务范围由插件自行判断，见 [scope.md](scope.md)。
+8. 插件自动升级或自动更换来源。来源管理和版本选择见[市场](#市场)。
+9. 宿主按 project、API Key、模型收窄请求钩子。基础钩子按 RequestType / 出站 APIFormat 注册，额外业务范围由插件自行判断，见 [scope.md](scope.md)。
 
 ### 成功信号
 
 | 信号                                                        | 验证方式                                            |
 | ----------------------------------------------------------- | --------------------------------------------------- |
 | 上传合法包后授权，30 秒内各实例状态为 active                | `go test ./internal/server/plugin/...`              |
-| sha256 不符的市场包不写库；相符的包与本地上传同一包结果相同 | `go test ./internal/server/plugin/ -run TestMarket` |
+| 签名、有效期、来源或包摘要校验失败时拒绝安装 | `go test ./internal/server/plugin/ -run TestMarket` |
 | `ctx.kv.set` 的值重启后仍能 `get`；插件 A 读不到插件 B 的键 | `go test ./internal/server/plugin/ -run TestKV`     |
 | 各扩展点的成功信号                                          | 见各篇                                              |
 
@@ -76,7 +76,7 @@
 | 题目             | 选择                                                                                          | 不选                                                                             |
 | ---------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
 | JS 引擎          | moejs v0.1.0-alpha.11。原生 ESM，`Runtime.Interrupt` 可中断，`DisableDynamicCode` 禁用 `eval` | goja：不支持 ESM。Lua：和页面语言割裂                                            |
-| 市场             | 一个索引，地址写在代码里，指向 `axonhub-plugins` 的 `registry.json`。索引给出包地址和 sha256，校验后安装。示例插件不在其中 | Owner 配置多个源：目前没有第三方索引。把索引编进二进制：改目录就要发新版本 |
+| 市场 | 内置离线目录和可选 HTTPS 来源。核对目录签名、有效期、包摘要与清单，记录安装来源 | 自动更换来源或升级已安装插件 |
 | KV               | 表 `plugin_storages`，按安装 ID（`plugins.id`）隔离；同名重装使用新 ID                        | 只用 Redis：`memory` 模式没有 Redis，重启即丢。复用计数器：计数器没有按键删除    |
 | 事件投递         | 进程内总线                                                                                    | 见 [events.md](events.md)                                                        |
 | 页面读写数据     | 宿主代理 GraphQL，Plugin 主体授权，开放 mutation                                                     | 见 [pages.md](pages.md#4-决策)                                                   |
@@ -96,7 +96,7 @@
 
 | 假设                                          | 如果不成立                               | 应对                                                    |
 | --------------------------------------------- | ---------------------------------------- | ------------------------------------------------------- |
-| 安装插件的是可信的系统 Owner                  | 要开放给不可信第三方                     | 包签名，见妥协 1                                        |
+| 安装插件的是可信的系统 Owner                  | 需要接入外部作者的插件                   | 核对目录签名、包摘要和代码权限，见妥协 1                |
 | moejs 满足 [运行限制](#运行限制) 里的钩子耗时 | 基准超出 [request.md](request.md) 的阈值 | 只开放 `onAttempt` 或推迟请求钩子，事件、页面照常交付   |
 | 多实例要全局阈值时配置了 Redis                | 只有 memory 模式                         | 计数器按实例计数，管理页提示。见 [events.md](events.md) |
 | 管理前端与 `/admin` 同源                      | 前后端跨域                               | v1 不支持。token 与 `frame-ancestors` 要改成配置项      |
@@ -115,6 +115,7 @@ plugin
 - manifest: JSON objects.PluginManifest，内置插件为空
 - package: bytes，内置插件为空。MySQL 用 longblob
 - package_sha256：内置插件为空
+- registry_identity：市场来源 ID、索引 URL 与公钥的指纹。手动上传时为空
 - enabled: 默认 false
 - priority: 默认 100，越小越先执行
 - granted_permissions: []string，默认 []。Owner 实际授予的权限，必须是 manifest.permissions 的子集
@@ -125,7 +126,7 @@ plugin
 ```
 
 - 内置插件的行只存 `plugin_id` 和 `enabled`，其余列为空。注册、默认启用和 WebHook 迁移见 [builtin-plugins.md](builtin-plugins.md)，当前不实现。`axonhub.webhook` 只作为保留 id，上传的包不能使用。
-- 同 `plugin_id` 再上传就是升级。新版本多要了权限、事件、钩子或 UI 入口时，先让 Owner 确认，确认前旧版本照常运行，见 [安装与同步](#安装与同步)。
+- 同一来源同一 `plugin_id` 的版本变更保留安装 ID。市场拒绝用不同内容替换同版本包。已启用的插件新增授权、事件、钩子或 UI 入口时，先由 Owner 确认，确认前旧版本照常运行，见[安装与同步](#安装与同步)。
 - `config` 按 manifest 的 [`configSchema`](manifest.md#configschema) 校验，secret 字段的掩码规则也在那里。
 - Policy：Query 为 `OwnerRule` + `UserReadScopeRule(read_plugins)`；Mutation 为 `OwnerRule` + `UserWriteScopeRule(write_plugins)`，安装、升级、启停、删除、授权在 resolver 里另外要求 Owner。管理器用 `authz.WithSystemBypass(ctx, "plugin-manager")` 读。
 - 新增两个系统级用户 scope（`internal/scopes/scopes.go`）。`read_plugins`：查看插件列表、配置（secret 掩码）和运行状态。`write_plugins`：修改插件配置，以及在插件页面写入本插件的 KV。安装、升级、启停、删除、授权仍只允许 Owner：它们决定插件能拿到哪些权限，非 Owner 做这件事可能授出自己没有的权限。这两个 scope 授予用户，不进入插件的权限词表。
@@ -140,23 +141,43 @@ plugin
 
 ### 包
 
-`.axplugin` 是 ZIP。
+Wivre 使用 `.wivplug` v1。命令 `wivre-plugin pack DIRECTORY FILE.wivplug` 按规范路径排序，逐文件压缩或原样保存，在文件末尾附加前面全部字节的 SHA-256。容器定义见 [format.go](../../../internal/server/plugin/wivplug/format.go)。打包工具、安装解析器和页面资源加载器共用格式检查。
+
+旧版 `.axplugin` ZIP 可继续导入。需要为旧宿主输出 ZIP 时用 `wivre-plugin pack-legacy DIRECTORY FILE.axplugin`，并单独核对目标宿主的 API 支持。改扩展名无法转换格式。两种包都使用 `schemaVersion: 1`、`pluginApiVersion: 1` 和兼容字段 `axonhubVersion`。新建项目可按[开发扩展](../../zh/extensions.md)练习。
 
 ```text
 manifest.json
-plugin.js          只有 UI 的插件可省略
+plugin.js          无后端脚本时可省略
 ui/**              html/js/css/svg/png/woff2
 ```
 
 `plugin.js` 是 ESM。`import` 只允许包内相对路径，解析后仍在包内。裸模块名和 `node:` 拒绝，npm 依赖由作者打进 `plugin.js`。拒绝符号链接、绝对路径、逃出包外的 `..`，以及既不是 `manifest.json`、也不在 import 闭包里、也不在 `ui/` 下的文件。包字节存 `plugins.package`；加载时后端脚本进入内存，UI 文件解压到本实例的临时目录。
 
-`plugins.package` 保存上传或下载的原始 ZIP 字节，不存解压后的文件，也不再套一层压缩；`package_sha256` 对这些原始字节计算。实际压缩率由打包时的 ZIP 压缩方式决定，ZIP 也可以包含未压缩的条目。包大小限制针对原始 ZIP，解压总大小限制另行校验。manifest、config 的 JSON 列和 KV value 不做应用层压缩。
+`plugins.package` 保存安装时的原始包字节。`package_sha256` 对整个文件计算，包含 Wivre 容器自身的尾部校验值。读取时分别限制文件大小、条目数和展开后的大小，见[运行限制](#运行限制)。清单、配置与 KV 值不随包一起压缩。
+
+#### 私有离线传递
+
+公开市场包无需口令。私下传递时，用 `passgen` 在源码和发布目录之外生成仅当前账号可读写的随机口令文件。自备文件也须限制访问，使用单行、非纯空白的 12 至 4096 字节口令。允许末尾一个 LF 或 CRLF，其他空格保留。口令文件与密封包分开传递，签名私钥另行保管。
+
+```sh
+wivre-plugin passgen ../private.pass
+wivre-plugin seal ./sample.wivplug ./private.wivplug ../private.pass
+```
+
+接收方在本机运行以下命令，将 `SHA256` 换成可信发布者给出的密封文件摘要。输出文件必须尚不存在。
+
+```sh
+wivre-plugin verify ./private.wivplug SHA256 ../private.pass
+wivre-plugin unseal ./private.wivplug ./restored.wivplug ../private.pass
+```
+
+`seal` 和 `unseal` 只处理 Wivre 容器，不执行插件代码。解封后逐字节还原原包。`verify` 先比对传入文件的摘要，再按需解封，按宿主安装流程校验清单、资源和脚本导出，可能执行模块顶层代码。只验证可信来源的插件。上传和发布时使用解封后的包，网关不接收口令。
 
 ### 资源加载与释放
 
 - **后端脚本**：启用插件时加载 `plugin.js` 及其包内 import 闭包，完成编译和链接。当前代保留编译结果与创建 VM 必需的模块数据；每个 VM 首次创建时初始化模块并执行顶层，随后复用。钩子调用只借 VM，不重新读库、解压或编译。事件、请求钩子，以及未来的响应钩子共用本插件的 VM 池。只包含 UI 的插件不创建 VM。
 - **UI 文件**：`ui/` 下的 HTML、JS、CSS、图片、字体按文件流式解压到临时目录，Go 堆不保留整份资源内容。浏览器请求资源时，宿主先按 [页面资源契约](pages.md#6-资源与桥接) 鉴权，再从文件流式返回。前端 JS 在浏览器运行，不进入后端 VM；若某个 `ui/` 文件同时属于后端 import 闭包，仅该模块的运行所需数据也保留在内存。
-- **临时目录**：进程启动时用 `os.MkdirTemp` 创建独占根目录，内部按安装 ID 和包 sha256 分版本。目录仅当前进程用户可读写，解压使用路径校验，不接受符号链接；先在暂存目录完成校验、写入，再发布给新 Generation，失败删除暂存目录。数据库是持久来源，不需要共享磁盘；每个实例自行重建缓存。加载完成后释放 ZIP 字节和解压缓冲的引用，不让 Generation 或 Ent 对象长期持有包字节。
+- **临时目录**：进程启动时用 `os.MkdirTemp` 创建独占根目录，内部按安装 ID 和包 sha256 分版本。目录仅当前进程用户可读写，解压使用路径校验，不接受符号链接；先在暂存目录完成校验、写入，再发布给新 Generation，失败删除暂存目录。数据库是持久来源，不需要共享磁盘；每个实例自行重建缓存。加载完成后释放原始包字节和解压缓冲的引用，不让 Generation 或 Ent 对象长期持有包字节。
 - **生命周期**：停用插件只保留管理元数据，不常驻脚本和 UI 文件；启用时按需读包。升级、停用、删除后，旧代不再接收新调用，已有请求、事件调用和 UI 文件传输持有资源引用，最后一个引用释放后清理旧 VM、编译数据和目录。相同安装、相同包可跨配置代共享不可变资源，清理按引用计数执行；进行中的流式请求持有引用直到结束或取消。
 - **恢复与退出**：正常退出等待在途调用释放后删除本进程临时目录。异常退出可能留下目录，第一版交给系统临时目录清理，不扫描删除其他进程的目录。临时目录被外部清理时，资源请求返回可重试错误并通知管理器重建该版本缓存；重建完成前不提供不完整文件。解压失败或磁盘空间不足时该实例的插件状态为 error，记录原因，不回退为整包常驻内存。
 
@@ -191,8 +212,8 @@ ui/**              html/js/css/svg/png/woff2
 | KV value                                            | UTF-8，最大 256 KiB                                                                                                                     |
 | KV TTL                                              | 省略或 0 表示不过期；最长 90 天                                                                                                         |
 | KV list                                             | 按 key 升序游标分页；first 默认 100，范围 1–100；nextCursor 为空表示末页                                                                |
-| 市场索引                                            | 只接受 `https`。`github.com` 与 `githubusercontent.com` 之间的重定向会跟随，其它重定向拒绝。超时 15 s；响应最大 1 MiB；内存缓存 5 分钟。地址是 `axonhub-plugins` 仓库的 `registry.json` |
-| 市场包下载                                          | 同样只接受 `https`，并跟随上述 GitHub 重定向。超时 15 s；大小用包大小上限；sha256 必须与索引一致                                                    |
+| 市场索引 | 在线来源只接受 HTTPS。仅跟随 GitHub 及 githubusercontent.com 域名范围内的 HTTPS 重定向。超时 15 s，响应最大 1 MiB。已验签的索引在内存中缓存 5 分钟，读取缓存时仍检查有效期 |
+| 市场包下载 | 在线包使用索引同主机或 GitHub 的 HTTPS 地址，不含查询参数或片段。超时 15 s，大小适用包上限，SHA-256 必须与签名索引一致 |
 | 出站 `network`                                      | 最多 32 条。精确 URL 含 scheme、host、path；正则全文最长 256 字符，用 Go `regexp` 全匹配                                                |
 | `ctx.fetch` / `axonhub.fetch`                      | 只匹配已授权规则的 scheme、host、port、path；query 不参与匹配。不跟随重定向。请求体 ≤ 1 MiB，响应体 ≤ 2 MiB，均为 UTF-8。时间用所在钩子或 Bridge 调用的剩余预算 |
 
@@ -223,18 +244,20 @@ plugin_storage
 
 ### 市场
 
-AxonHub 默认信任 `plugin.MarketIndexURL` 指向的唯一索引。社区插件索引由 [axonhub-plugins](https://github.com/looplj/axonhub-plugins) 独立发布，包含集中发布和外部仓库维护的插件。Owner 启用插件时授予权限和网络访问。
+Wivre 默认从 `internal/server/plugin/catalog/` 读取随应用分发的签名离线目录和包，安装时无需访问 GitHub。内置来源的 `plugin.MarketIndexURL` 参与来源标识和离线文件定位。[Wivre 官方插件仓库](https://github.com/tinelese/wivre-plugins)另外维护 `packages/registry.json`。在线地址可用时，由所有者按[签名与分发指南](../../zh/publishing.md)核对公钥并添加来源。刷新目录只显示可用版本，升级和回退由所有者选择并确认。
 
-收录插件、发布新版本都改这个文件：
+- 「插件 → 插件市场 → 管理来源」可以保留内置目录、添加 HTTPS 来源或关闭市场。最多启用 16 个来源。服务器显式设置 `WIVRE_PLUGIN_MARKETS` 时，以该数组为准，页面只读。`[]` 关闭市场，已安装的插件仍保留。
+- 使用 `wivre-plugin keygen` 在发布目录之外生成签名密钥。用 `wivre-plugin publish` 从所有需要保留的包生成新的本地发布目录，包含包、`registry.json`、`registry.json.sig` 和 `registry.pub`。该命令不会上传文件。先发布包，再同时替换索引和签名，保持原始字节。新版包内容变化时提升版本号。
+- 网关使用独立核对过的 Ed25519 公钥验证索引原始字节及分离签名，公钥和签名均使用不带填充的 Base64。再检查 `expires` 和兼容范围。发布命令将有效期设为三个自然月。目录续签不会改动已安装的包。
+- 市场安装逐一核对所选版本的 SHA-256、清单 ID 和版本。签名表示目录维护者认可这份索引。安装与升级前仍须审查插件代码和授权。
 
-- `plugins` 数组的顺序就是展示顺序。
-- 包发布在插件作者自己的仓库（例如 GitHub Release），索引只记下载地址和 sha256。
-
-索引：
+下面是索引结构示例。日期和全零摘要只作占位，实际发布使用命令生成的文件。
 
 ```json
 {
   "schemaVersion": 1,
+  "generatedAt": "2027-01-01T00:00:00Z",
+  "expires": "2027-04-01T00:00:00Z",
   "plugins": [
     {
       "id": "acme.failover-guard",
@@ -243,8 +266,8 @@ AxonHub 默认信任 `plugin.MarketIndexURL` 指向的唯一索引。社区插�
       "versions": [
         {
           "version": "1.2.0",
-          "url": "https://github.com/acme/failover-guard/releases/download/v1.2.0/failover-guard-1.2.0.axplugin",
-          "sha256": "64位小写hex",
+          "url": "https://plugins.example.org/catalog/acme.failover-guard-1.2.0.wivplug",
+          "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
           "axonhubVersion": "^1.0.0"
         }
       ]
@@ -253,7 +276,7 @@ AxonHub 默认信任 `plugin.MarketIndexURL` 指向的唯一索引。社区插�
 }
 ```
 
-`axonhubVersion` 按 [版本兼容](manifest.md#版本兼容) 比较。每个插件只展示最新的一个兼容版本；已安装版本更低时条目带 `updateFrom`。sha256 只保证包和这份索引一致，不识别发布者。
+`axonhubVersion` 按[版本兼容](manifest.md#版本兼容)比较。每个来源按插件列出最高兼容版本，另附可选版本 `versions` 与逐项对应的摘要 `versionDigests`。已装版本较低时会给出 `updateFrom`。来源不一致时标记 `sourceConflict`，请核对原始安装方式、目录 ID、索引地址和公钥。先备份，再决定是否迁移。卸载会删除安装实例的 KV，回退版本也无法撤销插件已执行的外部操作。
 
 ### ERD
 
@@ -271,9 +294,9 @@ System(webhook_notifier_config) 仍由现有 WebhookNotifier 读取。内置插�
 
 ```text
 上传：
-1. Owner 在 侧栏「插件」›「插件管理」（`/plugins`）上传 .axplugin
-   → installPlugin(file: Upload!, grantedPermissions: [String!])，复用 backup restore 的 multipart transport
-2. ParsePackage 校验 ZIP → 按 [安装校验](manifest.md#4-安装校验) 校验 manifest；有 plugin.js 时编译、链接包内模块并做导出校验
+1. Owner 在「插件 → 上传插件包」上传未密封的 .wivplug 或兼容的 .axplugin
+   → installPlugin(file: Upload!, grantedPermissions: [String!], grantedNetwork: [String!])
+2. ParsePackage 按内容识别包并校验清单、资源、模块依赖及命名导出，拒绝密封包
 3. 新装：写入 plugins，enabled=false → 通知管理器刷新
    → 授权对话框列出 permissions、network、events、hooks、ui
    → enablePlugin(id, grantedPermissions, grantedNetwork)：两者都是对应声明的子集，然后 enabled=true
@@ -290,13 +313,15 @@ System(webhook_notifier_config) 仍由现有 WebhookNotifier 读取。内置插�
    - 「多出」、授权收敛和配置迁移的定义见 [升级比较](manifest.md#6-升级比较)
 
 市场：
-1. pluginMarket：拉取上面的索引（5 分钟内存缓存），校验 schemaVersion，过滤兼容版本，对比已安装插件。默认得到空列表
-2. installPluginFromMarket(pluginID, version, grantedPermissions)：按条目下载，比对 sha256，交给 ParsePackage
-3. 之后与上传的第 3、4 步相同。升级确认时再调一次，重新下载并比对 sha256
+1. pluginMarket 按来源读签名索引，核对有效期、schemaVersion 和兼容范围，对比已安装版本和来源
+2. installPluginFromMarket(registryID, expectedSHA256, pluginID, version, grantedPermissions, grantedNetwork)
+   → 多个来源时指定 registryID。用预览时所选版本的 expectedSHA256 锁定内容
+   → 按签名索引下载并校验 SHA-256，ParsePackage 通过后核对清单 ID 和版本
+3. 后续授权与本地上传第 3、4 步相同。确认升级时再次检查来源、版本和摘要
 
 失败：
-- 校验失败、sha256 不一致、非 https、重定向、超时、超限：不写库
-- 索引不合法：市场页显示错误，本地上传不受影响
+- 签名无效、索引过期、摘要或清单不符、来源冲突、非 HTTPS、重定向不合规、超时或超限时不写入插件
+- 一个来源失败时仍可显示其他来源的有效条目。没有可显示条目且有来源失败时，市场返回错误。手动上传不受影响
 - plugin_id 与内置插件相同：拒绝
 - 某实例编译或 UI 解压失败：该实例状态 error，其他实例不受影响。状态只反映当前实例，见妥协 3
 ```
@@ -384,10 +409,10 @@ MySQL 的 `max_allowed_packet` 至少要 8 MiB，才能写入 5 MiB 的包。8.0
 | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
 | 功能     | 上传后出现 disabled 行；授权后 30 秒内各实例 active                                                                                                      | manager 测试，两个 Manager 共享同一 DB                    |
 | 功能     | 停用、改配置后刷新不读 `package` 列；启用时按需读包；升级一个已启用插件只读它的包；另一个实例删除插件后 30 秒内本实例卸下                                | manager 测试，两个 Manager 共享同一 DB，统计读包次数      |
-| 资源     | UI 文件落在独占临时目录，加载后资源对象不持有 ZIP 或 UI 完整内容；只有 UI 的插件不创建 VM；连续钩子调用不重复读包、解压和编译                            | plugin 单测，检查资源对象并统计加载、编译及 VM 创建次数   |
+| 资源     | UI 文件落在独占临时目录，加载后资源对象不持有完整包或 UI 完整内容；只有 UI 的插件不创建 VM；连续钩子调用不重复读包、解压和编译                            | plugin 单测，检查资源对象并统计加载、编译及 VM 创建次数   |
 | 资源     | 升级或删除时旧调用仍能完成；引用释放后旧目录清除，新目录不受影响；停用后释放资源，重新启用可恢复；目录丢失后可重建，磁盘写入失败显示 error               | manager/UI 测试，临时目录与受控在途调用，注入文件写入失败 |
 | 功能     | 已启用插件的新版本多要了权限：第一次调用返回预览且不写库，旧版本继续处理事件；带授权再调用后替换，`enabled` 不变                                         | `go test ./internal/server/plugin/ -run TestUpgrade`      |
-| 功能     | 市场 sha256 不符不写库；相符与上传同一包相同                                                                                                             | `go test ./internal/server/plugin/ -run TestMarket`       |
+| 功能     | 市场索引签名、有效期、来源、包摘要或清单不符时拒绝安装。市场和手动上传共用包解析器，保留各自的来源绑定 | `go test ./internal/server/plugin/ -run TestMarket` |
 | 功能     | 删除后插件行的 `deleted_at` 非 0、`package` 为空；同一 `plugin_id` 可以重装，新行不带旧配置和授权                                                        | `go test ./internal/server/plugin/ -run TestDelete`       |
 | 功能     | KV 升级、启停和重启后可读；TTL 到期为空；插件间隔离；无在途写入时删除插件后该安装 KV 行数为 0                                                            | `go test ./internal/server/plugin/ -run TestKV`           |
 | 功能     | 暂停旧安装的 JS 或页面 KV 写入，删除并同名同包重装后恢复旧写入：新安装读不到旧值，同名键不被覆盖；允许旧安装迟到写入残留，新安装与停用安装的数据保持不变 | 同上，两个 Manager 共享 DB，控制调用停点                  |
@@ -408,7 +433,7 @@ MySQL 的 `max_allowed_packet` 至少要 8 MiB，才能写入 5 MiB 的包。8.0
 | 插件内存耗尽       | 构造超大数组                     | 进程 OOM                                                                    | 输入体积上限；妥协 2                                                                    |
 | 请求数据跨请求残留 | 插件把请求数据存进模块级变量     | 后续请求读到别的请求的内容                                                  | VM 按次复用，模块级变量会保留。开发者文档明确禁止；每次调用后宿主释放本次调用的参数引用 |
 | 多实例代际不一致   | memory 缓存                      | 最长 30 秒内各实例跑不同版本；实例间时钟偏差时可能更久                      | 文档说明；多实例建议 two-level；妥协 5                                                  |
-| 官方索引被篡改     | 索引仓库或插件作者的发布账号被盗 | 装上与索引一致的恶意包                                                      | 索引改动走 PR 审核；sha256 只绑定索引；妥协 1                                           |
+| 市场签名密钥泄露   | 签名私钥或分发公钥的渠道失守 | 恶意索引和包可能通过验证 | 分离保存签名私钥，独立核对公钥，暂停可疑来源并审查已安装版本。见妥协 1 |
 | 插件装得很多       | 不限制已安装插件数               | 已启用插件的脚本和 VM 占用内存，UI 文件占用临时磁盘；启动时需加载已启用的包 | UI 按需从文件读取；停用后释放；增量刷新；需要时再加数量上限                             |
 | 临时磁盘不可用     | 磁盘写满、目录无权限或被系统清理 | UI 资源不可读或插件加载失败                                                 | 状态 error 与可读日志；重建损坏缓存；正常退出清理本进程目录；异常退出残留由系统清理     |
 | KV 被写满          | 循环 set 不同的 key              | 数据库膨胀                                                                  | 单值 256 KiB；删除插件时按安装 ID 删除，允许旧调用的迟到写入残留                        |
@@ -417,11 +442,10 @@ MySQL 的 `max_allowed_packet` 至少要 8 MiB，才能写入 5 MiB 的包。8.0
 ## 8. 已知妥协
 
 ```text
-1. 妥协：无包签名与发布者校验
-   - 原因：还没有发布者密钥体系
-   - 影响：市场只能保证包和索引里的 sha256 一致
-   - 升级触发：需要区分多个发布者，或允许第三方索引
-   - 后续方向：Ed25519 签名加发布者白名单
+1. 发布者信任以目录为单位
+   - 目录签名覆盖索引原始字节，索引里的 SHA-256 绑定每个包
+   - 同一目录可以收录多个作者的作品，签名只表明目录维护者签发了这份索引
+   - 手动上传时，应从独立可信渠道取得文件摘要。两种安装方式都要审核代码、权限和出站规则
 
 2. 妥协：moejs 无法限制单个 VM 的内存
    - 原因：引擎不提供内存配额

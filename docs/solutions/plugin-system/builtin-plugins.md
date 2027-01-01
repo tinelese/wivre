@@ -6,7 +6,7 @@
 
 ## 1. 做什么
 
-Go 内置插件没有 `.axplugin`。名称、版本和 manifest 来自代码注册表，随 AxonHub 升级更新，不在启动时同步进库。
+Go 内置插件随 Wivre 升级，无独立的 `.wivplug` 或旧版 `.axplugin` 文件。名称、版本和 manifest 来自代码注册表，不在启动时同步进库。
 
 ```text
 plugin/builtin.Register

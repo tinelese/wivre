@@ -40,12 +40,12 @@
 
 ```sh
 wivre-plugin validate ./plugins/community/day-card
-wivre-plugin pack ./plugins/community/day-card ./day-card.axplugin
+wivre-plugin pack ./plugins/community/day-card ./day-card.wivplug
 ```
 
 ## 安装
 
-用 Owner 账号在「插件」页上传 `.axplugin`，授予上面的权限后启用。侧栏入口是「每日用量卡」，地址是 `/plugins/local.day-card/pages/day`。
+用 Owner 账号在「插件」页上传 `day-card.wivplug`，授予上面的权限后启用。侧栏入口是「每日用量卡」，地址是 `/plugins/local.day-card/pages/day`。
 
 「复制图片」优先把 PNG 写入剪贴板。用 HTTP 访问或浏览器不允许直接写入时，页面会尝试把图片作为富文本复制。如果目标应用粘贴不出图片，请右键点击小票，选择「复制图片」，或点「保存 PNG」。
 

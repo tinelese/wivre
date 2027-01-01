@@ -35,6 +35,9 @@ check() {
     if ((rc)); then
         failed=1
         case "$label" in
+            server-build|mobile-library-compile|main-unit|desktop-build|desktop-unit)
+                grep -E '^[[:alnum:]_./-]+[.]go:[[:digit:]]+:[[:digit:]]+:' "$OUT/logs/$label.log" | head -35 | cut -c1-240 || :
+                ;;&
             desktop-unit)
                 grep -oE 'panic: test timed out after [0-9hms]+|^[[:space:]]*Test[A-Za-z0-9_]+ \([0-9hms]+\)' "$OUT/logs/$label.log" | head -10 || : ;;
             mobile-library|android-build|android-tests|apk-layout|web-build|report-preview)
@@ -65,7 +68,7 @@ check() {
                 grep -oE 'TempDir RemoveAll cleanup:|directory not empty|panic: runtime error|fatal error: concurrent map|testing.go:[0-9]+:|gateway_test.go:[0-9]+:|data race detected' "$OUT/logs/$label.log" | sort | uniq -c | head -12 || :
             fi
             # Keep full logs and runtime data out of public workflow artifacts.
-            grep -E '^(ERROR: |.*failed to solve:|^.*: failed to resolve|bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' "$OUT/logs/$label.log" | head -45 | cut -c1-320 || :
+            grep -v '^go: downloading ' "$OUT/logs/$label.log" | grep -E '^(ERROR: |.*failed to solve:|^.*: failed to resolve|bwrap:|mount:|unshare:|setpriv:|Failed to |Cannot |.*[Aa]ssertionError|[[:space:]]*> Received status code |.*Error: |.*[.]go:[0-9]+:|FAIL[[:space:]]|--- FAIL:|# |[[:alnum:]_./-]+[.]go:[[:digit:]]+|.*error TS[0-9]+:|[A-Za-z]+Error:|[A-Za-z]+Exception:|[[:space:]]*File ".*", line [0-9]+|.*: error: |.*: fatal error: |go: |Error:|make:|No such file|Not found|Traceback|E: )' | head -45 | cut -c1-320 || :
         fi
         echo "::error::$label failed. Consult the job summary."
     else

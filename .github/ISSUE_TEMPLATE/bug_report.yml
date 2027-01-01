@@ -89,7 +89,7 @@ body:
     attributes:
       label: Wivre Version / Wivre 版本
       description: What version of Wivre are you running? / 你正在运行的 Wivre 版本是？
-      placeholder: v1.0.0-beta29
+      placeholder: v1.0.0-beta30
     validations:
       required: true
 

@@ -49,11 +49,11 @@
 | **ターミナル** | [Linux、macOS、Windows 向け CLI](docs/ja/cli.md) · サービスを起動したり、スクリプトからゲートウェイに問い合わせたりできます。 |
 | **サーバー** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [パッケージと SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [変更履歴](CHANGELOG.md) · [検証範囲](WIVRE-STATUS.md)
+**Beta 30** · [パッケージと SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [変更履歴](CHANGELOG.md) · [検証範囲](WIVRE-STATUS.md)
 
-オフラインで読むには、`wivre-manual-1.0.0-beta29.zip` をすべて展開し、`index.html` を開きます。
+オフラインで読むには、`wivre-manual-1.0.0-beta30.zip` をすべて展開し、`index.html` を開きます。
 
-> **インストール前の確認**　このガイドは `v1.0.0-beta29` 向けです。同じリリースの `SHA256SUMS` でダウンロードしたファイルを検証してください。デスクトップ版と CLI に正式な発行元署名はなく、macOS 版は Apple の公証を受けていません。Android 版はデバッグ証明書を使用し、ベータ版ごとに別のプロファイルを作成します。
+> **インストール前の確認**　このガイドは `v1.0.0-beta30` 向けです。同じリリースの `SHA256SUMS` でダウンロードしたファイルを検証してください。デスクトップ版と CLI に正式な発行元署名はなく、macOS 版は Apple の公証を受けていません。Android 版はデバッグ証明書を使用し、ベータ版ごとに別のプロファイルを作成します。
 
 > **更新前の準備**　[アプリとデータをバックアップ](docs/ja/operations.md)してください。以前の Wivre データベースを開くと、そのまま更新される場合があります。新規インストールには空のプロファイルを使います。Wivre は AxonHub のデータベースを開きません。
 
@@ -86,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta29
+  ghcr.io/tinelese/wivre:1.0.0-beta30
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 

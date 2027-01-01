@@ -14,7 +14,7 @@
 - 认证布局在 `frontend/src/routes/_authenticated/route.tsx`。侧栏项来自 `frontend/src/config/nav-items.ts`，再由 `sidebar.ts` 的 `useSidebarData` 按 `config/route-permission.ts` 过滤。动态路由的现成写法是 `routes/_authenticated/project/threads/$threadId.tsx`。
 - `internal/scopes/scopes.go` 没有插件相关的 scope。
 
-插件页面如果做成普通路由组件，就要进前端构建。做成 iframe 后，页面内容跟着 `.axplugin` 走，不改 AxonHub 前端。
+普通路由组件需要参与前端构建。使用 iframe 时，页面资源随 `.wivplug` 一起分发，无须重新构建 Wivre 前端。旧版 `.axplugin` 也按相同的[页面资源规则](#6-资源与桥接)加载。
 
 ## 2. 目标
 

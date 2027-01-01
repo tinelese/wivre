@@ -155,9 +155,9 @@
 
 ```sh
 wivre-plugin validate ./plugins/community/request-live
-wivre-plugin pack ./plugins/community/request-live ./request-live.axplugin
+wivre-plugin pack ./plugins/community/request-live ./request-live.wivplug
 ```
 
 ## 安装
 
-用 Owner 账号在「插件」页上传 `.axplugin` 插件包，勾选上面的三项权限后启用。侧栏入口是「实时请求」，地址是 `/plugins/local.request-live/pages/live`。
+用 Owner 账号在「插件」页上传 `request-live.wivplug` 插件包，勾选上面的三项权限后启用。侧栏入口是「实时请求」，地址是 `/plugins/local.request-live/pages/live`。

@@ -71,7 +71,7 @@ For a managed CLI installation, use the scripts in the extracted archive with a 
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta29` | `.\deploy\install.ps1 v1.0.0-beta29` |
+| `bash ./deploy/install.sh v1.0.0-beta30` | `.\deploy\install.ps1 v1.0.0-beta30` |
 
 For offline use, point `WIVRE_ARTIFACT_DIR` at the folder holding the original CLI archive and its release’s `SHA256SUMS`. Keep the explicit version. Use `start`, `stop` and `restart` from the same script directory. Stop the managed instance and [back up](operations.md) before running `upgrade`. Keep the same directory variables across all steps.
 

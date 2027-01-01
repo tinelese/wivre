@@ -28,7 +28,7 @@ export async function exerciseWorkspace(browser, base, token, output, routeFixtu
     if (feed === 'offline') return route.fulfill({ json: { errors: [{ message: 'GitHub unavailable' }] } });
     const latestVersion = feed === 'empty' ? '' : 'v1.0.0-beta210';
     return route.fulfill({ json: { data: { checkForUpdate: {
-      currentVersion: 'v1.0.0-beta29', latestVersion, hasUpdate: feed === 'new',
+      currentVersion: 'v1.0.0-beta30', latestVersion, hasUpdate: feed === 'new',
       // No remote server can redirect a link outside Wivre.
       releaseUrl: 'https://example.invalid/untrusted',
     } } } });

@@ -19,8 +19,8 @@ wivre-plugin keygen ../catalog-keys
 保留上次练习生成的 `1.0.0` 包。在 `sample/manifest.json` 中将 `version` 改为 `1.1.0`，在 `models` 末尾添加 `example-model-2`，保留第一个模型和扩展 ID。
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` 只在本地写出插件包、`registry.pub`、`registry.json` 和 `registry.json.sig`。先上传包，再一起切换索引与签名，保持文件原样。索引有效期为生成日起三个自然月，请在 `expires` 之前续签。
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · 配置网关
 
 网关所有者打开「插件 → 插件市场 → 管理来源」，即可添加可信的 HTTPS 目录。填写唯一的小写 ID、显示名称、索引地址和不带填充的 Base64 格式 Ed25519 公钥。点击「验证并保存」，签名和有效期通过检查后立即生效。可以同时使用离线目录，也可以替换或关闭所有来源。已安装插件会保留。服务器设置了 `WIVRE_PLUGIN_MARKETS` 时，以环境变量为准，界面只读。
+
+[Wivre 官方插件仓库](https://github.com/tinelese/wivre-plugins)单独维护签名目录 `packages/registry.json`。如需接入，请在目录可访问后使用下方原始文件地址，并通过独立可信的渠道核对 `registry.pub`。可以保留内置离线目录。公开的 `.wivplug` 包无需口令。刷新目录不会自动更新已安装的插件，升级时由所有者选择版本并确认。
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 将下面的 JSON 数组作为网关环境变量 `WIVRE_PLUGIN_MARKETS` 的值。替换地址，填入核实过的无填充 Base64 公钥，再重启网关。显式数组会替换内置离线目录，最多 16 个来源。空数组 `[]` 关闭市场。
 

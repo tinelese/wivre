@@ -7,8 +7,9 @@
 - **事件。** 导出 `onEvent`，并在 `events` 里声明要订阅的事件。
 - **请求钩子。** `onRequest` 每个请求调用一次，位于配额检查、模型权限检查、模型映射和选路之前。`onAttempt` 在每次匹配的上游尝试时接收目标协议的 JSON body，位于协议转换、pass-through 和 body 适配之后，渠道 override 之前。`onAttempt` 的改写只作用于这一次尝试。
 - **服务端中间件。** `server.middleware` 在网关 API Key 鉴权后、解析 thread 和 trace 前执行。
-- **页面。** `ui.pages` 的每一项是侧栏入口，也是一整页 iframe。
-- **插件 KV。** `ctx.kv` 和页面上的 GraphQL KV 字段读写同一批记录。键属于这一次安装。
+- **页面与操作**通过 `ui.pages` 声明侧栏入口，通过 `ui.actions` 声明工具栏弹窗。[页面 SDK](#页面桥接-api) 支持查询能力版本、跟随主题和可见性、显示多语文本、导出本地文件和关闭弹窗。
+- **插件存储**支持 `ctx.kv` 和 `window.wivre.kv` 共享本次安装的记录。结构化数据可使用[托管数据表](#托管数据表)。
+- **定时任务**可以在后台执行检查，并在侧栏入口和工具栏上显示角标。
 - **宿主代发的请求。** `plugin.js` 里用 `ctx.fetch`，页面里用 `axonhub.fetch`。目标必须匹配已授予的 `network` 规则。
 
 `onRequest` 可以修改 `model`。随后的模型权限检查和模型映射按新模型执行。两个请求钩子都保持 `stream` 与输入一致。`onAttempt` 还要保持当次输入的 `model` 不变。
@@ -104,7 +105,7 @@ export function onEvent(ctx, event) {
 
 ## 包结构
 
-`.axplugin` 是 zip：
+`.wivplug` 使用 Wivre v1 包格式，逐个文件压缩或原样保存，并校验容器内容的 SHA-256 摘要。签名目录将整包摘要与发布者关联。旧版 `.axplugin` ZIP 包仍能安装。两种格式使用相同的源文件布局。
 
 ```text
 manifest.json
@@ -122,8 +123,10 @@ Wivre 作者工具和签名目录见 [插件开发与发布](../../../plugins/RE
 
 ```bash
 go run ./cmd/wivre-plugin validate plugins/wivre/deepseek
-go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.axplugin
+go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
 ```
+
+使用 `wivre-plugin pack-legacy DIRECTORY FILE.axplugin` 可为旧宿主生成 ZIP 包，还需单独检查该宿主是否支持插件用到的接口。[离线私下传输](../extensions.md)时可用 `wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE` 在本地封装，安装或发布前用相同参数顺序执行 `unseal`。口令文件应单独保管。公开目录使用普通包。
 
 ## manifest.json
 
@@ -151,7 +154,7 @@ go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.axplugin
 | `ui.pages` | 否 | 侧栏页面，见下文 |
 | `ui.actions` | 否 | 全局工具栏操作，点击打开插件弹窗 |
 
-已开放的权限：`read_channels`、`read_requests`、`read_dashboard`、`read_api_keys`、`read_projects`、`read_settings`、`write_channels`、`webhook`、`sql`。出站 URL 写在 `network`。`read_plugins` 和 `write_plugins` 是用户 scope，不是插件权限。KV 不占用权限。
+插件可以申请 `read_channels`、`read_requests`、`read_dashboard`、`read_api_keys`、`read_projects`、`read_settings`、`write_channels`、`webhook`、`tables` 和 `sql`。出站 URL 写在 `network`。`read_plugins` 和 `write_plugins` 属于当前登录账号的权限。KV 无需在清单中申请权限。
 
 一条 `network` 规则要么是精确的 `https` URL，要么是 `{ "regex": "^https://api\\.example\\.com/v1/items/[0-9]+$" }`。精确 URL 必须带 path，不能有 userinfo、query 或 fragment，并且只匹配这条 path。正则对去掉 query 和 fragment 后的 URL 做全匹配，最长 256 个字符。实际请求仍可以带 query。宿主不跟随重定向；301、302、303、307、308 会使 `ctx.fetch` 和 `axonhub.fetch` 以 `INVALID_STATE` 拒绝 Promise。
 
@@ -413,7 +416,9 @@ export function resolveSessionTrace(ctx, request) {
 | --- | --- |
 | `ctx.config` | 本插件已保存的配置。只读 |
 | `ctx.log.info` / `warn` / `error` | 插件日志。第二个参数是 JSON 对象。不要写入密钥或完整请求体 |
-| `ctx.kv.get` / `set` / `delete` / `list` | 本次安装的 KV。值是 UTF-8 字符串，最大 256 KiB。namespace 和 key 匹配 `^[A-Za-z0-9_.:-]{1,128}$`，namespace 默认 `default`。一次调用最多写 10 次，同一插件每分钟最多写 60 次。键不存在或已过期时 `get` 返回 `null`。`ttlSeconds` 为 `0` 或省略表示不过期。升级保留这些记录；删除后用同一个 id 再安装会从空存储开始 |
+| `ctx.kv.get` / `set` / `delete` / `list` | 本次安装的 KV。值是 UTF-8 字符串，最大 256 KiB。namespace 和 key 匹配 `^[A-Za-z0-9_.:-]{1,128}$`，namespace 默认 `default`。键不存在或已过期时 `get` 返回 `null`。`ttlSeconds` 为 `0` 或省略表示不过期，最多可指定 90 天。升级保留这些记录。删除后用同一个 id 再安装会从空存储开始 |
+| `ctx.tables.open(name)` | 插件声明的托管数据表，需要 `tables` 授权 |
+| `ctx.graphql` 和 `ctx.ui.setBadge` | 仅定时任务可用，使用本次安装的权限 |
 | `ctx.fetch(url, init)` | 宿主代发的 HTTPS。返回 `{ status, headers, body }` 的 Promise。普通非 2xx 响应也会 resolve，由脚本看 `status`；301/302/303/307/308 会以 `INVALID_STATE` reject，不跟随重定向。没有全局 `fetch` |
 | `ctx.request` | 上面的请求元数据 |
 | `ctx.requestContext` | 已提交的服务端中间件元数据，存在时可读 |
@@ -423,11 +428,13 @@ export function resolveSessionTrace(ctx, request) {
 
 `ctx.state` 初始为 `{}`。LLM 请求和尝试钩子成功返回时提交，包括返回 `undefined`。抛错、超时、非法返回或 `ctx.reject` 会丢掉这次对 state 的修改。已经写入的 KV 不会撤回。
 
-下面三项只在 `onEvent` 里提供：
+以下接口仅在 `onEvent` 中提供。
 
 - `ctx.counter.add(key, windowSeconds)` 固定加 1，并返回窗口内的计数。`ctx.counter.get` 只读。同一插件、同一 key、同一窗口是一个计数器。`memory` 缓存下按实例计数；配置了 Redis 时各实例共享。
 - `ctx.webhook.send(targetName, payload)` 按已有 WebHook 目标名发送，不接受 URL。需要已授予 `webhook`。字符串 `payload.message` 会填进模板的 Message。
-- `ctx.axonhub.channels.disable(id, options)` 禁用该渠道。需要已授予 `write_channels`。渠道已经是禁用状态时，这次调用仍然成功。
+- `ctx.axonhub.channels.get(id)` 返回 `{ id, name, type, baseUrl, status }` 或 `null`。`channels.list({ limit, afterId })` 按 ID 升序返回 `{ items, nextAfterId }`。第一页省略 `afterId`，遇到 `nextAfterId: null` 时结束。`limit` 取 1–100，默认 100。两个方法都需要 `read_channels`。
+- `ctx.axonhub.requests.get(id)` 需要 `read_requests`，返回 `{ id, projectId, apiKeyId, channelId, model, apiFormat, status, createdAt }` 或 `null`。API Key ID 和渠道 ID 可能为空，结果不含请求体或响应体。
+- `ctx.axonhub.channels.enable(id, options?)` 和 `disable(id, options?)` 可更改渠道状态。`enableCredential(id, fingerprint, options?)` 和 `disableCredential(id, fingerprint, options?)` 按事件提供的唯一指纹操作凭据，不支持特殊值 `oauth`。四个方法均需 `write_channels`，可通过 `options.reason` 填写不含敏感内容的操作说明。停用凭据时还可用 `options.expiresAt` 指定未来的 RFC 3339 时间。
 
 模块级变量会在 VM 复用后保留，超时后 VM 也可能被丢掉。这里只放常量和可以重建的缓存。一次请求内的数据放 `ctx.state`。重启后还要在的数据放 `ctx.kv`。
 
@@ -508,13 +515,15 @@ export function onEvent(ctx, event) {
 
 资源 URL 相对于引用它的文件。以 `/` 开头的路径会丢掉插件资源 token。`bridge.js` 由宿主提供，不要放进包里。`ui/notes/index.html` 里写成 `../../_axonhub/bridge.js`。`ui/index.html` 里写成 `../_axonhub/bridge.js`。CSS 的 `url(...)` 相对于 CSS 文件。交付的构建产物使用相对 URL（Vite 配置 `base: './'`）。
 
-页面使用 `window.axonhub`。先调用一次 `axonhub.ready()`，再用 `axonhub.graphql(query, variables)` 和 `axonhub.fetch(url, init)`。两者都由宿主代理。GraphQL 的权限是插件授权与当前登录用户权限的交集。`axonhub.fetch` 和 `ctx.fetch` 使用同一份已授予的 `network` 规则。页面 CSP 的 `connect-src` 保持 `'none'`，浏览器不会自己连接外部 URL。`axonhub.navigate` 接受以单个 `/` 开头的站内路径。`axonhub.toast` 显示一条纯文本通知。
+Wivre 页面使用 `window.wivre`，旧名称 `window.axonhub` 指向同一个桥接对象，共享同一个 v1 会话。脚本仍从相对路径 `_axonhub/bridge.js` 加载。需要编辑器补全时，把 [bridge.d.ts](../../../internal/server/plugin/uisdk/bridge.d.ts) 纳入 TypeScript 项目，放在插件打包目录之外。
+
+宿主代理 `graphql` 时取插件授权与当前用户权限的交集。`fetch` 与 `ctx.fetch` 使用相同的 `network` 授权。页面 CSP 保持 `connect-src 'none'`，浏览器不能自行发起外部连接。
 
 页面 KV 使用插件 GraphQL 字段 `pluginKV`、`pluginKVList`、`setPluginKV`、`deletePluginKV`，和 `ctx.kv` 是同一批记录。能打开页面的人都可以读。写入要求当前登录用户有 `write_plugins`。`init.config` 与设置表单一致：补上 schema 默认值，已保存的 secret 显示为 `******`。
 
 ### 页面桥接 API
 
-加载宿主提供的 `bridge.js` 后使用 `window.axonhub`。`ready()` 返回初始化快照；`onInit` 收到相同结构，`onTheme` 只收到主题部分：
+加载 `bridge.js` 后调用一次 `await sdk.ready()`。初始化快照包含初始主题和本次会话协商出的接口版本。
 
 ```ts
 type ThemeSnapshot = {
@@ -522,7 +531,15 @@ type ThemeSnapshot = {
   colorScheme: string;
   tokens: Record<string, string>;
 };
+type Capabilities = {
+  protocolVersion: 1;
+  features: Record<string, number | undefined>;
+  canWriteKV: boolean;
+  limits: { fileBytes: number; kvValueBytes: number; kvTTLSeconds: number; kvPageSize: number };
+};
 type InitSnapshot = ThemeSnapshot & {
+  pluginId: string | null;
+  capabilities: Capabilities;
   locale: string;
   projectId: number | null;
   page: string | null;
@@ -542,14 +559,95 @@ type InitSnapshot = ThemeSnapshot & {
 | `ready()` | `Promise<InitSnapshot>`；开始握手，重复调用返回同一个 Promise |
 | `onInit(handler)` | handler 接收 `InitSnapshot`；返回取消订阅函数 `() => void` |
 | `onTheme(handler)` | handler 接收 `ThemeSnapshot`；返回取消订阅函数 `() => void` |
+| `getCapabilities()` | 返回 `Promise<Capabilities>`，与 `init.capabilities` 指向同一个冻结对象 |
+| `supports(name, minimumVersion = 1)` | 同步返回布尔值，初始化前或销毁后返回 false |
+| `getContext()` | 返回当前页面上下文的 Promise |
+| `onContext(handler)` | 订阅初始上下文及主题、标签页可见性变化。返回取消订阅函数 |
+| `onDispose(handler)` | 销毁时调用一次，适合做同步清理。返回取消订阅函数 |
+| `closeDialog()` | 返回 `Promise<void>`，请求关闭当前工具栏弹窗 |
+| `kv` 和 `tables.open(name)` | 通过插件 GraphQL 访问本次安装的 KV 和[托管数据表](#托管数据表) |
+| `i18n` 和 `files` | 本地翻译、格式化及用户主动触发的下载 |
 | `graphql(query, variables?, options?)` | `Promise`，返回完整 GraphQL 响应 `{ data?, errors?, extensions? }`；不是直接返回 data |
-| `navigate(path)` | `Promise<null>`；path 是单个 `/` 开头的站内路径，不能含 `//`、反斜杠或控制字符 |
-| `toast(message, options?)` | `Promise<null>`；message 为非空纯文本；options 为 `{ kind?: "info" / "success" / "warning" / "error" }`，默认 info |
+| `navigate(path)` | 返回 `Promise<void>`，站内路径以单个 `/` 开头，不能含 `//`、反斜杠或控制字符 |
+| `toast(message, options?)` | 返回 `Promise<void>`，消息为非空纯文本。`options.kind` 可选 `info`（默认）、`success`、`warning` 或 `error` |
 | `fetch(url, init?)` | `Promise<{ status: number, headers: Record<string, string>, body: string }>`；不是浏览器的 Response 对象 |
 
 `onInit` 在握手成功后调用一次；在初始化完成后订阅，会在下一次微任务收到初始化快照。`onTheme` 在初始化时先提供一次主题，之后在收到主题更新时再次调用；初始化后订阅同样会异步收到当前主题。两者取消订阅后都不再调用。仅注册监听器不会启动握手，仍需调用 `ready()` 或其他异步方法。回调中的同步异常会报告为插件页面错误，不会阻断其他监听器；回调里启动的异步工作应自行处理 rejection。
 
-`graphql` 的 query 必须是非空字符串，variables 是 JSON 对象，默认 `{}`；options 为 `{ operationName?: string }`，query 包含多个 operation 时必须指定非空 operationName。页面没有直接的 `axonhub.kv`，KV 查询示例见下方。
+#### 版本协商和页面生命周期
+
+`features` 给出双方共同支持的最高接口版本，目前均为 1。可分别检测 `graphql`、`fetch`、`navigate`、`toast`、`kv`、`tables`、`theme`、`context`、`lifecycle`、`i18n`、`files` 和 `closeDialog`。若旧版 v1 宿主未发送能力列表，SDK 默认支持原有的 `graphql`、`fetch`、`navigate` 和 `toast` 四种宿主调用。若还需兼容旧版桥接脚本，可用 `sdk.supports?.("kv", 1)` 检测，缺少接口时沿用原有 GraphQL 查询。
+
+版本号表示接口可用性。宿主会逐次检查授权。启用编辑功能前检查 `canWriteKV`，并处理权限变更后的拒绝。先保存再调用 `closeDialog()`，关闭时仍在等待的请求可能会被取消，包括关闭操作自己的应答。普通页面无法关闭弹窗。
+
+`getContext()` 和 `onContext` 只提供 `pluginId`（旧宿主为 null）、`page`、`action`、`slot`、`projectId`、`locale`、`canWriteKV`、`visible` 和当前 `ThemeSnapshot` 的字段。`visible` 为 false 时可暂停轮询。上下文不包含配置、凭据或宿主地址。切换界面语言会重建 iframe。切换项目会重建普通页面，全局操作的 `projectId` 始终为 null。可在 `onDispose` 中停止计时器并移除监听器。
+
+#### KV、多语界面和本地导出
+
+| 方法 | Promise 成功时的返回值 |
+| --- | --- |
+| `kv.get(key, options?)` | 字符串，键缺失或已过期时为 `null` |
+| `kv.getEntry(key, options?)` | 含时间戳的完整 `KVEntry`，或 `null` |
+| `kv.set(key, value, options?)` | 保存的 `KVEntry`，值必须是最大 256 KiB 的 UTF-8 字符串 |
+| `kv.delete(key, options?)` | 是否删除了有效记录 |
+| `kv.list(options?)` | `{ entries, nextCursor }`，最后一页的游标为 null |
+
+所有 KV 方法均返回 Promise。`options.namespace` 默认 `default`。键和命名空间均须匹配 `^[A-Za-z0-9_.:-]{1,128}$`。写入时 `ttlSeconds` 接受 0（永不过期）至 7,776,000（90 天）的整数。列举时可传 `prefix`、`first`（1–100，默认 100）以及上一页的 `nextCursor` 作为 `after`。GraphQL 响应上限为 2 MiB，值较大时请减小每页条数。KV 和托管表方法遇到 GraphQL 错误时会拒绝 Promise，即使返回了部分数据也一样。
+
+初始化后调用 `i18n.create(messages)` 获取 `t(key, values?)`。每个文案键依次尝试完整语言标签、基础语言、对应地区语言包（`en-US`、`zh-CN`、`ko-KR`、`ja-JP`、`fr-FR`、`es-ES` 或 `ru-RU`）、英文，最终回退到键名。`{count}` 等命名占位符可插入字符串或有限数值。用 `textContent` 显示纯文本。`i18n.formatNumber(value, options?)` 和 `i18n.formatDate(value, options?)` 使用界面语言及浏览器 `Intl` 选项。日期接受 `Date`、Unix 毫秒时间戳或 ISO 时间字符串。
+
+在用户点击前准备好数据，再从可见页面的点击处理函数中直接调用 `files.saveText("notes.txt", text)` 或 `files.saveJSON("notes.json", value)`。文件名以字母或数字开头，指定的小写后缀之前最多 96 个字符。序列化后的 UTF-8 内容最大 5 MiB。SDK 在 iframe 内创建临时 Blob URL，文件内容不会传给宿主。Promise 成功表示已请求下载，浏览器或用户仍可取消。
+
+下面的 `ui/index.html` 可编辑一条**本次安装共享的笔记**。导出按钮只保存当前可见文本。作为工具栏操作打开时，保存成功后会请求关闭弹窗。
+
+```html
+<textarea id="note" aria-label="Note" disabled></textarea>
+<button id="save" disabled>Save</button>
+<button id="export" hidden>Export</button>
+<output id="status"></output>
+<script src="../_axonhub/bridge.js"></script>
+<script type="module">
+const sdk = window.wivre ?? window.axonhub;
+const note = document.querySelector("#note");
+const save = document.querySelector("#save");
+const download = document.querySelector("#export");
+const status = document.querySelector("#status");
+const report = error => { status.textContent = error.code || "Error"; };
+async function start() {
+  const init = await sdk.ready();
+  if (!sdk.supports?.("kv") || !sdk.supports("i18n")) {
+    status.textContent = "Requires the Wivre page SDK";
+    return;
+  }
+  const t = sdk.i18n.create({
+    en: { save: "Save", export: "Export", saved: "Saved" },
+    "zh-CN": { save: "保存", export: "导出", saved: "已保存" }
+  });
+  note.value = await sdk.kv.get("note") ?? "";
+  note.disabled = false;
+  note.readOnly = !init.canWriteKV;
+  save.textContent = t("save");
+  save.disabled = !init.canWriteKV;
+  download.textContent = t("export");
+  download.hidden = !sdk.supports("files");
+  download.onclick = () => sdk.files.saveText("notes.txt", note.value).catch(report);
+  save.onclick = async () => {
+    save.disabled = true;
+    try {
+      await sdk.kv.set("note", note.value);
+      status.textContent = t("saved");
+      if (sdk.supports("closeDialog")) await sdk.closeDialog();
+    } catch (error) { report(error); }
+    finally { save.disabled = !init.canWriteKV; }
+  };
+}
+start().catch(report);
+</script>
+```
+
+#### GraphQL 和网络请求
+
+`graphql` 需要非空查询和 JSON 对象形式的变量（默认 `{}`）。包含多个操作的查询必须用 `{ operationName: "Name" }` 指定其中一个。下方示例也可用于旧版桥接脚本。
 
 `fetch` 的 init 为 `{ method?, headers?, body? }`：method 只能是大写的 `GET`、`POST`、`PUT`、`PATCH`、`DELETE`，默认 GET；headers 是字符串值的对象，body 是字符串。响应 headers 的名称为小写，body 是 UTF-8 文本；JSON 响应需自行 `JSON.parse(result.body)`。普通 HTTP 错误（例如 404、500）仍返回结果，检查 result.status。**301、302、303、307、308 是例外：宿主不跟随重定向，也不返回该响应，而是以 `INVALID_STATE` 拒绝 Promise。** `ctx.fetch` 也遵循这个重定向规则。
 
@@ -563,6 +661,8 @@ type InitSnapshot = ThemeSnapshot & {
 | --- | --- |
 | `INVALID_ARGUMENT` | 桥接参数校验失败 |
 | `NOT_READY` | 没有可用的握手会话 |
+| `UNSUPPORTED` | 当前 SDK、浏览器或宿主页面未提供此接口 |
+| `CONFLICT` | 托管表操作与已有记录冲突 |
 | `UNAUTHENTICATED` / `FORBIDDEN` / `NOT_FOUND` / `RATE_LIMITED` | 宿主接口分别返回 401 / 403 / 404 / 429 |
 | `TIMEOUT` | 握手、调用或代理请求超时 |
 | `NETWORK_ERROR` | 网络或代理传输失败 |
@@ -711,7 +811,7 @@ Owner 启用插件时，授予的是 `permissions` 的子集和 `network` 的子
 
 作者最先碰到的限制：
 
-- zip 最大 5 MiB。
+- 插件包最大 5 MiB，最多 200 个文件，解压后合计最多 20 MiB。
 - `plugin.js` 最大 1 MiB。
 - `onEvent`、`onRequest`、`onAttempt` 单次调用 10 秒超时，已 `await` 的 `ctx.fetch` 算在里面。
 - 脚本出错时 fail-open：保持上一个请求，HTTP 状态不变。事件投递被丢掉。

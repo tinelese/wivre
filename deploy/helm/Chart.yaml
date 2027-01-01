@@ -1,7 +1,7 @@
 apiVersion: v2
 name: wivre
-version: 0.2.2
-appVersion: "1.0.0-beta29"
+version: 0.2.3
+appVersion: "1.0.0-beta30"
 description: A Helm chart for deploying Wivre on Kubernetes
 type: application
 home: https://github.com/tinelese/wivre

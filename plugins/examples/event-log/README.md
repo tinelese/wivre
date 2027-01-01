@@ -42,14 +42,14 @@ ui/log/style.css
 
 ```bash
 wivre-plugin validate ./plugins/examples/event-log
-wivre-plugin pack ./plugins/examples/event-log ./plugins/examples/event-log.axplugin
+wivre-plugin pack ./plugins/examples/event-log ./plugins/examples/event-log.wivplug
 ```
 
-默认产物是 `plugins/examples/event-log.axplugin`，这个文件已被 Git 忽略。
+上述命令将包写到 `plugins/examples/event-log.wivplug`。请指定尚不存在的输出文件。
 
 ## 安装和验收
 
-1. 用 Owner 打开「插件」›「插件管理」（`/plugins`），上传 `event-log.axplugin` 并启用。这个例子不申请渠道或 WebHook 权限。
+1. 用 Owner 打开「插件」›「插件管理」（`/plugins`），上传 `event-log.wivplug` 并启用。这个例子不申请渠道或 WebHook 权限。
 2. 侧栏出现 Event Log。直接地址是 `/plugins/example.event-log/pages/log`。此时列表为空。
 3. 打开一个有上游 Key 的渠道，停用其中一把凭证。
 4. 回到 Event Log，按「刷新」。应出现一行 `channel.credential_disabled`，渠道名正确，凭证是掩码。

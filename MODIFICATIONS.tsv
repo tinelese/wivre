@@ -913,6 +913,9 @@ added	-	docs/ru/publishing.md
 added	-	docs/ru/quota.md
 added	-	docs/ru/reference.md
 added	-	docs/ru/sdk.md
+edited	docs/solutions/plugin-system/README.md	docs/solutions/plugin-system/README.md
+edited	docs/solutions/plugin-system/builtin-plugins.md	docs/solutions/plugin-system/builtin-plugins.md
+edited	docs/solutions/plugin-system/pages.md	docs/solutions/plugin-system/pages.md
 added	-	docs/workspace/channel-editor-390.png
 added	-	docs/workspace/layout-390.png
 added	-	docs/workspace/navigation-preferences.png

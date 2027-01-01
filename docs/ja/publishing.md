@@ -19,8 +19,8 @@ wivre-plugin keygen ../catalog-keys
 先ほど作成した `1.0.0` のパッケージは残します。`sample/manifest.json` の `version` を `1.1.0` に変更し、`models` に `example-model-2` を追加します。最初のモデルと拡張機能 ID は変更しません。
 
 ```sh
-wivre-plugin pack ./sample ./example.provider-1.1.0.axplugin
-wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.axplugin ./example.provider-1.1.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.1.0.wivplug
+wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-keys/registry.key ./example.provider-1.0.0.wivplug ./example.provider-1.1.0.wivplug
 ```
 
 `publish` はパッケージ、`registry.pub`、`registry.json`、`registry.json.sig` をローカルに書き出します。先にパッケージを配置し、インデックスと署名を整形せずに同時に切り替えます。有効期限 `expires` は生成日の 3 か月後です。期限前に更新してください。
@@ -28,6 +28,12 @@ wivre-plugin publish ./release https://plugins.example.org/catalog ../catalog-ke
 ## 2 · ゲートウェイを設定する
 
 ゲートウェイの所有者は **プラグイン → プラグインマーケット → 配信元を管理** から信頼できる HTTPS インデックスを追加できます。小文字の一意な ID、表示名、インデックス URL、パディングなしの Base64 形式の Ed25519 公開鍵を入力します。**検証して保存** で署名と有効期限を確認し、すぐに反映します。オフラインカタログとの併用、置き換え、すべての配信元の無効化が可能です。インストール済みのプラグインは残ります。サーバーで `WIVRE_PLUGIN_MARKETS` を設定している場合はそちらが優先され、画面は読み取り専用です。
+
+[Wivre 公式プラグインリポジトリ](https://github.com/tinelese/wivre-plugins)では、署名付きカタログ `packages/registry.json` を個別に管理します。アクセスできる場合は以下のファイル URL を使い、信頼できる別の経路で `registry.pub` を照合してください。同梱のオフラインカタログも残せます。公開の `.wivplug` にパスフレーズは不要です。カタログを再読み込みしてもインストール済みのバージョンは変わりません。所有者が更新先を選んで確定します。
+
+```text
+https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/registry.json
+```
 
 ゲートウェイの環境変数 `WIVRE_PLUGIN_MARKETS` に以下の JSON 配列を設定します。URL と検証済みの公開鍵（パディングなしの Base64）を入力し、再起動します。明示した配列は同梱のオフラインカタログを置き換えます。最大 16 件です。空配列 `[]` でマーケットを無効にします。
 

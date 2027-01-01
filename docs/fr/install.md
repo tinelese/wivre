@@ -8,7 +8,7 @@ Téléchargez le fichier adapté à votre système sur [GitHub Releases](https:/
 
 ## Choisir le bon fichier
 
-**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta29-amd64.exe` pour installer Wivre pour l’utilisateur actuel. Pour la version portable, extrayez le seul fichier `Wivre.exe` de l’archive se terminant par `windows-amd64-portable.zip`. Les icônes sont intégrées.
+**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta30-amd64.exe` pour installer Wivre pour l’utilisateur actuel. Pour la version portable, extrayez le seul fichier `Wivre.exe` de l’archive se terminant par `windows-amd64-portable.zip`. Les icônes sont intégrées.
 
 **Browse** ouvre le sélecteur de dossiers de Windows. Si vous choisissez un dossier parent, le programme ajoute `Wivre` à la fin du chemin. Si le dossier porte déjà ce nom, il est utilisé tel quel. L’annulation conserve le chemin initial.
 
@@ -16,7 +16,7 @@ Téléchargez le fichier adapté à votre système sur [GitHub Releases](https:/
 
 **Linux x64** · Installez le paquet de bureau `.deb` ou `.rpm` avec le gestionnaire de paquets du système, ou décompressez l’archive `wivre-desktop`. Lancez l’application depuis le menu ou avec la commande `wivre-desktop`.
 
-**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta29 utilise `io.github.tinelese.wivre.debug.beta29` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
+**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta30 utilise `io.github.tinelese.wivre.debug.beta30` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
 
 ## Vérifier le téléchargement
 
@@ -34,9 +34,17 @@ Remplacez `FILE` par le chemin du fichier téléchargé. Exécutez la commande a
 
 **En local** · Sur ordinateur comme sur Android, chaque appareil utilise sa propre adresse `127.0.0.1:18090`. Ouvrez la console dans le navigateur depuis le menu de la zone de notification. Sur Android, la passerelle fonctionne au premier plan et peut être arrêtée depuis sa notification.
 
+Après la sélection de la passerelle locale, les applications de bureau et Android affichent l’état du démarrage pendant l’ouverture de l’espace de travail. Les transitions respectent le réglage système de réduction des animations.
+
 **À distance** · Saisissez l’adresse HTTPS de confiance avec le port et le préfixe éventuels, par exemple `https://gateway.example.org/studio`. Omettez `/v1`. Vérifiez l’identité de l’instance avant de vous connecter. Sur un téléphone, `127.0.0.1` désigne le téléphone lui-même.
 
-**L’accès au réseau local est désactivé au démarrage.** Démarrez la passerelle locale. Sur ordinateur, ouvrez les paramètres du panneau de notification, choisissez le réseau IPv4 privé et autorisez l’accès local. Sur Android, utilisez le bouton de la passerelle en cours et accordez l’autorisation si nécessaire. Copiez l’adresse affichée sur un client du même sous-réseau et utilisez une clé de projet dédiée. HTTP transmet les clés et le contenu en clair. Limitez le partage aux réseaux de confiance. La console reste sur l’appareil.
+## Partager l’API sur le réseau local
+
+**L’accès au réseau local est désactivé au démarrage.** Dans l’application de bureau ou Android, le propriétaire peut sélectionner **Accès LAN · Désactivé** sur la page d’accueil de l’espace de travail local, en vue personnelle ou d’équipe. Ce raccourci est absent du navigateur et des espaces distants.
+
+Sur ordinateur, vous pouvez aussi ouvrir le panneau depuis la zone de notification. Choisissez un réseau IPv4 privé et activez le partage. Cette option nécessite une passerelle HTTP locale avec authentification. Sur Android, confirmez le partage et accordez l’accès au réseau local si nécessaire. Appuyez de nouveau sur le raccourci pour copier l’adresse ou arrêter le partage. La carte de la passerelle active offre les mêmes commandes.
+
+Copiez l’adresse `/v1` affichée dans un client du même sous-réseau et utilisez une clé de projet dédiée. HTTP transmet les clés et le contenu en clair. Limitez le partage aux réseaux de confiance. La console reste sur l’appareil.
 
 Si Windows bloque l’accès, le bouton du réseau privé demande une autorisation administrateur limitée à cette application, au port TCP et au sous-réseau local. L’arrêt du partage déconnecte immédiatement les clients. La règle du pare-feu reste en place jusqu’à sa suppression avec le bouton dédié. Les autres systèmes peuvent demander une autorisation de connexion entrante. Coupez le partage avant de changer de réseau. Android le coupe aussi automatiquement au changement de réseau.
 

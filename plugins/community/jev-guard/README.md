@@ -55,12 +55,12 @@ ui/guard/
 
 ```sh
 wivre-plugin validate ./plugins/community/jev-guard
-wivre-plugin pack ./plugins/community/jev-guard ./jev-guard.axplugin
+wivre-plugin pack ./plugins/community/jev-guard ./jev-guard.wivplug
 ```
 
 ## 安装
 
-1. Owner 打开「插件」›「插件管理」（`/plugins`），上传 `jev-guard.axplugin`。
+1. Owner 打开「插件」›「插件管理」（`/plugins`），上传 `jev-guard.wivplug`。
 2. 启用时授予 `https://api.typesafe.ai/v1/systemone`。不授予的话，请求发不出去。
 3. 先保存 TypeSafe API Key，再启用。`apiKey` 是必填项，空着时启用会被拒绝。Key 在 [console.typesafe.ai](https://console.typesafe.ai) 创建。停用期间可以先不填；启用后不能把 Key 清空。
 4. 侧栏「插件」分组里的「请求审查」页只列出拦截。可以单条删除，也可以清空。

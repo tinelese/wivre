@@ -41,13 +41,13 @@ HTML、CSS、JS 都使用相对路径。不要写 `/assets/...` 这种站点根�
 
 ```bash
 wivre-plugin validate ./plugins/examples/star-history
-wivre-plugin pack ./plugins/examples/star-history ./plugins/examples/star-history.axplugin
+wivre-plugin pack ./plugins/examples/star-history ./plugins/examples/star-history.wivplug
 ```
 
-脚本打包 `manifest.json` 和 `ui/`。这个例子没有后端脚本，所以包里只有页面文件。根目录的 `README.md` 不会进包。默认产物是 `plugins/examples/star-history.axplugin`，这个文件已被 Git 忽略。也可以用 `-o` 指定输出路径。
+此示例没有后端脚本，包内包含 `manifest.json` 和 `ui/` 下的页面资源。根目录的 `README.md` 不会进包。上述命令将包写到 `plugins/examples/star-history.wivplug`。请指定尚不存在的输出文件。
 
 ## 安装
 
-1. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `star-history.axplugin`。
+1. 用 Owner 打开侧栏「插件」›「插件管理」（`/plugins`），上传 `star-history.wivplug`。
 2. 在授权对话框里勾选两条 network 规则，然后启用。两条都要授予：`https://api.github.com/repos/tinelese/wivre` 和 `https://api.star-history.com/chart`。缺一条时，对应请求会被宿主拒绝，浏览器仍然不会自己去连这些地址。
 3. 打开 `/plugins/example.star-history/pages/stars`。侧栏「插件」分组会出现 Star history。

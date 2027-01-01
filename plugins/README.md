@@ -12,10 +12,20 @@ Use `wivre-plugin` from the matching [CLI archive](https://github.com/tinelese/w
 wivre-plugin init ./sample example.provider
 wivre-plugin validate ./sample
 wivre-plugin test ./sample
-wivre-plugin pack ./sample ./example.provider-1.0.0.axplugin
+wivre-plugin pack ./sample ./example.provider-1.0.0.wivplug
 ```
 
 These commands check the package structure and declared exports. They can load scripts. Only use trusted inputs. Inspect the printed digest. Sign in as the test gateway’s owner, open **Plugins → Upload package**, review permissions and enable the extension. Start a new channel before entering credentials. Choose **My provider** and check the prefilled values. Cancel before sending anything to `example.invalid`.
+
+## Choose a package format
+
+- Use `.wivplug` for Wivre. Public marketplace packages have no passphrase. Verify a downloaded file with `wivre-plugin verify FILE SHA256` using the digest from a trusted publisher.
+- For a [private offline transfer](../docs/en/extensions.md), use `wivre-plugin passgen` to create a private passphrase file, then `seal` the package. Send the passphrase separately. The recipient verifies the sealed file and runs `unseal` locally. Upload or publish only the restored package.
+- Wivre can still install legacy `.axplugin` ZIP files. Use `wivre-plugin pack-legacy DIRECTORY FILE.axplugin` when an older host needs that format. Check its API support separately. The names `axonhubVersion`, `ctx.axonhub` and `window.axonhub` remain part of the API.
+
+To migrate channels, install the [channel exporter](migration/axonhub-channels/README.md) on the source AxonHub instance. Import its `.wivchannels` file in [Wivre](../docs/en/gateway.md), check destinations and add credentials separately. Imported channels start disabled.
+
+## Find an example
 
 | Task | Example | Guide |
 |---|---|---|
@@ -26,9 +36,11 @@ These commands check the package structure and declared exports. They can load s
 | Run a periodic check | [Model catalog check](examples/model-catalog-check/) | [Scheduled tasks](../docs/en/development/plugins.md#scheduled-tasks) |
 | Distribute and roll back a release | [Ten example projects](examples/README.md) | [Sign and publish two versions](../docs/en/publishing.md) |
 
-## Bundled catalog
+## Signed catalogs
 
-The gateway ships with a [signed offline index](../internal/server/plugin/catalog/registry.json). Check `expires` before a new installation or upgrade. Configuration is described in [Publishing](../docs/en/publishing.md). The owner must explicitly install and enable each extension.
+The gateway ships with a [signed offline index](../internal/server/plugin/catalog/registry.json). Check `expires` before a new installation or upgrade. The [official plugin repository](https://github.com/tinelese/wivre-plugins) maintains a separate signed index at `packages/registry.json`. When that source is accessible, verify its public key independently and follow [Publishing](../docs/en/publishing.md) to add it. Refreshing a source never upgrades installed code. The owner chooses the version and reviews grants before enabling the extension.
+
+The bundled catalog includes these extensions.
 
 | Extension | Behavior |
 |---|---|
@@ -37,7 +49,7 @@ The gateway ships with a [signed offline index](../internal/server/plugin/catalo
 | [Request diagnostics](wivre/diagnostics/) | Keeps a bounded event log in the installation’s KV. Check which fields it stores. |
 | [Failover alerts](wivre/alerts/manifest.json) | Groups channel alerts and uses a configured target with the `webhook` grant. |
 
-Files under [community](community/) are inherited examples. They do not enter the catalog automatically. The package extension `.axplugin`, `axonhubVersion`, `ctx.axonhub` and `window.axonhub` are versioned interface names.
+Files under [community](community/) are inherited examples. They do not enter the catalog automatically.
 
 ## Verify compatibility
 
