@@ -190,6 +190,7 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
     await expect(editor).toHaveAttribute('data-mode', 'create');
     await expect(control('editor-connect')).toBeVisible();
     await control('name-input').fill(draftName);
+    await expect(control('proxy-mode')).toHaveText('Gateway environment');
     await control('base-url-input').fill(baseURL);
     await keyInput.fill(draftKey);
     await choose(/^Custom URL/i);
@@ -226,7 +227,7 @@ export async function verifyEditorProxy({ page, visit, gql, dest, mockKey }) {
     await openSaved();
     await preview('saved', 'saved');
     step = 'override saved proxy with direct connection';
-    await choose(/^Disabled/i);
+    await choose(/^Direct connection$/i);
     await preview('direct', 'saved');
 
     step = 'same host and different tenant must request a new key';

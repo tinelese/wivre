@@ -678,9 +678,9 @@
   "channels.dialogs.proxy.fields.password.placeholder": "Ingrese la contraseña del proxy",
   "channels.dialogs.proxy.fields.disableConnectionReuse.label": "Utilice una nueva conexión proxy para cada solicitud.",
   "channels.dialogs.proxy.fields.disableConnectionReuse.description": "Se recomienda activar esta opción para grupos de proxy como Resin, que rotan los nodos según cada conexión. Cada solicitud generará una nueva conexión de proxy, lo que aumenta el costo de operación relacionado con el proceso de conexión y la transmisión de datos TLS.",
-  "channels.dialogs.proxy.types.disabled": "Desactivado - Sin proxy",
-  "channels.dialogs.proxy.types.environment": "Entorno: Utilice la configuración de proxy del sistema",
-  "channels.dialogs.proxy.types.url": "URL personalizada - Usar proxy especificado",
+  "channels.dialogs.proxy.types.disabled": "Conexión directa",
+  "channels.dialogs.proxy.types.environment": "Entorno del servidor",
+  "channels.dialogs.proxy.types.url": "URL personalizada",
   "channels.dialogs.proxy.environmentHint": "El canal utilizará los ajustes de proxy proporcionados por las variables de entorno (HTTP_PROXY, HTTPS_PROXY, NO_PROXY).",
   "channels.dialogs.proxy.disabledHint": "El canal se conectará directamente, sin necesidad de utilizar ningún proxy.",
   "channels.dialogs.proxy.test": "Probar conexión",
@@ -1638,5 +1638,6 @@
   "probe.addToolHint": "Herramientas verificadas. Selecciona los puntos de conexión que quieras añadir y guarda.",
   "channels.editor.fetchPath": "Cambió la ruta de los modelos. Introduce una clave para esa ruta o verifica y guarda la dirección antes de consultar.",
   "channels.editor.fetchFailed": "No se pudieron obtener los modelos. Revisa la dirección, el proxy y las credenciales.",
-  "channels.editor.fetchHttp": "El proveedor respondió con HTTP {{status}} al consultar los modelos."
+  "channels.editor.fetchHttp": "El proveedor respondió con HTTP {{status}} al consultar los modelos.",
+  "channels.editor.responsesTransport": "Transporte de Responses"
 }

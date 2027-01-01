@@ -3608,14 +3608,14 @@ function ChannelEditor({
                         {showTransport && (
                           <div className='min-w-0 wivre-editor-transport'>
                             <div className='grid gap-2 text-sm font-medium'>
-                              <label htmlFor='channel-transport'>{getApiFormatLabel(OPENAI_RESPONSES)}</label>
+                              <label htmlFor='channel-transport'>{t('channels.editor.responsesTransport')} · HTTP / WebSocket</label>
                               <Select value={socketMode} onValueChange={value => {
                                 if (value !== 'http' && value !== 'available' && value !== 'prefer') return;
                                 setSocketChoice({ type: activeChannelType, value });
                                 if (issue?.target === 'channel-transport') setIssue(null);
                               }}>
                                 <SelectTrigger {...inputProps('channel-transport')}
-                                  data-testid={isCodexType ? 'codex-transport' : 'responses-transport'} aria-label={t('channels.dialogs.transport')}>
+                                  data-testid={isCodexType ? 'codex-transport' : 'responses-transport'}>
                                   <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

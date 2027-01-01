@@ -678,9 +678,9 @@
   "channels.dialogs.proxy.fields.password.placeholder": "Enter proxy password",
   "channels.dialogs.proxy.fields.disableConnectionReuse.label": "Use a new proxy connection for every request",
   "channels.dialogs.proxy.fields.disableConnectionReuse.description": "Enable this for proxy pools such as Resin that rotate nodes per connection. Each request will create a new proxy connection, increasing CONNECT and TLS handshake overhead.",
-  "channels.dialogs.proxy.types.disabled": "Disabled - No proxy",
-  "channels.dialogs.proxy.types.environment": "Environment - Use system proxy settings",
-  "channels.dialogs.proxy.types.url": "Custom URL - Use specified proxy",
+  "channels.dialogs.proxy.types.disabled": "Direct connection",
+  "channels.dialogs.proxy.types.environment": "Gateway environment",
+  "channels.dialogs.proxy.types.url": "Custom URL",
   "channels.dialogs.proxy.environmentHint": "The channel will use proxy settings from environment variables (HTTP_PROXY, HTTPS_PROXY, NO_PROXY)",
   "channels.dialogs.proxy.disabledHint": "The channel will connect directly without using any proxy",
   "channels.dialogs.proxy.test": "Test Connection",
@@ -1372,7 +1372,7 @@
   "channels.standaloneTools.probeUnverified": "Unverified",
   "channels.standaloneTools.overrides": "Configured endpoints and overrides",
   "channels.standaloneTools.title": "Standalone tools",
-  "channels.standaloneTools.description": "The provider may charge for up to {{limit}} requests. Closing this panel keeps checks running. Cancelling won’t prevent charges for requests already sent. Video requires separate confirmation.",
+  "channels.standaloneTools.description": "Up to {{limit}} billable requests. Checks continue when you close this panel. Sent requests may cost money even if you cancel. Video requires separate confirmation.",
   "channels.standaloneTools.search": "Web search",
   "channels.standaloneTools.alphaSearch": "Alpha Search",
   "channels.standaloneTools.generate": "Image generation",
@@ -1468,7 +1468,7 @@
   "probe.inFlight": "Peak in flight",
   "probe.beforeByte": "Peak awaiting first byte",
   "probe.credits": "quota units",
-  "probe.chargeHint": "Keep this key idle during the check. One short model request may incur a charge. Billing queries are read-only. This single charge can’t establish input and output rates.",
+  "probe.chargeHint": "Keep this key idle. One short model call may incur a charge. Billing queries are read-only. One charge cannot establish both input and output rates.",
   "probe.newapi_log": "New API matched one billing record by request ID and model.",
   "probe.sub2api_window": "Sub2API showed a stable cost difference over a window with one matching request. The amount is an estimate because no request ID confirms it.",
   "probe.billing_unavailable": "Couldn’t read billing data. Check the provider and this key’s access.",
@@ -1638,5 +1638,6 @@
   "probe.addToolHint": "These tools passed verification. Select an endpoint to add it to the draft, then save.",
   "channels.editor.fetchPath": "The model URL changed. Enter a key for this path or check and save the new address before fetching.",
   "channels.editor.fetchFailed": "Couldn’t fetch models. Check the address, proxy and credentials.",
-  "channels.editor.fetchHttp": "The provider returned HTTP {{status}} when listing models."
+  "channels.editor.fetchHttp": "The provider returned HTTP {{status}} when listing models.",
+  "channels.editor.responsesTransport": "Responses transport"
 }

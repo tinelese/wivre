@@ -675,9 +675,9 @@
   "channels.dialogs.proxy.fields.password.placeholder": "输入代理密码",
   "channels.dialogs.proxy.fields.disableConnectionReuse.label": "每次请求使用新的代理连接",
   "channels.dialogs.proxy.fields.disableConnectionReuse.description": "适用于 Resin 等按连接切换节点的代理池。开启后每个请求都会重新建立代理连接，并增加 CONNECT 与 TLS 握手开销。",
-  "channels.dialogs.proxy.types.disabled": "禁用 - 不使用代理",
-  "channels.dialogs.proxy.types.environment": "环境变量 - 使用系统代理设置",
-  "channels.dialogs.proxy.types.url": "自定义 URL - 使用指定代理",
+  "channels.dialogs.proxy.types.disabled": "直连",
+  "channels.dialogs.proxy.types.environment": "网关环境变量",
+  "channels.dialogs.proxy.types.url": "自定义代理",
   "channels.dialogs.proxy.environmentHint": "渠道将使用环境变量中的代理设置（HTTP_PROXY、HTTPS_PROXY、NO_PROXY）",
   "channels.dialogs.proxy.disabledHint": "渠道将直接连接，不使用任何代理",
   "channels.dialogs.proxy.test": "测试连接",
@@ -1638,5 +1638,6 @@
   "probe.addToolHint": "下列工具已验证通过。点选端点加入草稿，保存后生效。",
   "channels.editor.fetchPath": "模型地址的路径已更改。请为新路径填写密钥，或核对并保存新地址后再获取。",
   "channels.editor.fetchFailed": "未能获取模型。请检查地址、代理和凭据。",
-  "channels.editor.fetchHttp": "获取模型时，供应商返回了 HTTP {{status}}。"
+  "channels.editor.fetchHttp": "获取模型时，供应商返回了 HTTP {{status}}。",
+  "channels.editor.responsesTransport": "Responses 传输"
 }

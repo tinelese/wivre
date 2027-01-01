@@ -172,6 +172,7 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, f
     await page.locator('[role=option][data-transport=prefer]').click();
     await expect(item('responses-transport')).toContainText('WebSocket first');
     await item('channel-model-input').fill(model);
+    await expect(item('responses-transport')).toHaveAccessibleName('Responses transport · HTTP / WebSocket');
     await item('channel-add-model').click();
     await expect(item('default-test-model-select')).toHaveText(model);
     await item('channel-api-key-input').fill(mockKey);

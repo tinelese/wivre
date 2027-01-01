@@ -678,9 +678,9 @@
   "channels.dialogs.proxy.fields.password.placeholder": "Введите пароль прокси",
   "channels.dialogs.proxy.fields.disableConnectionReuse.label": "Для каждого запроса необходимо использовать новую прокси-связь.",
   "channels.dialogs.proxy.fields.disableConnectionReuse.description": "Необходимо включить этот параметр для прокси-пулов, таких как Resin, которые переключают узлы в зависимости от типа соединения. Каждая запрос будет созывать новое прокси-соединение, что увеличивает накладные расходы, связанные с процедурами CONNECT и TLS-",
-  "channels.dialogs.proxy.types.disabled": "Отключено - Прокси отсутствует",
-  "channels.dialogs.proxy.types.environment": "Окружающая среда – используйте настройки системного прокси-сервера",
-  "channels.dialogs.proxy.types.url": "Настраиваемый URL - Использовать указанный прокси",
+  "channels.dialogs.proxy.types.disabled": "Напрямую",
+  "channels.dialogs.proxy.types.environment": "Окружение шлюза",
+  "channels.dialogs.proxy.types.url": "Свой URL",
   "channels.dialogs.proxy.environmentHint": "Канал будет использовать параметры прокси-сервера, зафиксированные в переменных окружения (HTTP_PROXY, HTTPS_PROXY, NO_PROXY).",
   "channels.dialogs.proxy.disabledHint": "Канал будет подключаться напрямую, без использования каких-либо прокси-серверов.",
   "channels.dialogs.proxy.test": "Проверить подключение",
@@ -1638,5 +1638,6 @@
   "probe.addToolHint": "Эти инструменты прошли проверку. Выберите нужные конечные точки и сохраните изменения.",
   "channels.editor.fetchPath": "Путь к моделям изменился. Введите ключ для этого пути или проверьте и сохраните новый адрес перед запросом.",
   "channels.editor.fetchFailed": "Не удалось получить модели. Проверьте адрес, прокси и учётные данные.",
-  "channels.editor.fetchHttp": "При запросе моделей провайдер вернул HTTP {{status}}."
+  "channels.editor.fetchHttp": "При запросе моделей провайдер вернул HTTP {{status}}.",
+  "channels.editor.responsesTransport": "Транспорт Responses"
 }

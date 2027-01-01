@@ -678,9 +678,9 @@
   "channels.dialogs.proxy.fields.password.placeholder": "Entrez le mot de passe proxy",
   "channels.dialogs.proxy.fields.disableConnectionReuse.label": "Utilisez une nouvelle connexion proxy pour chaque requête.",
   "channels.dialogs.proxy.fields.disableConnectionReuse.description": "Activer cette fonctionnalité pour les pools de proxy tels que Resin, qui font rouler les nœuds en fonction des connexions. Chaque requête créera une nouvelle connexion de proxy, ce qui augmentera le coût lié aux étapes de connexion CONNECT et TLS.",
-  "channels.dialogs.proxy.types.disabled": "Désactivé - Pas de proxy",
-  "channels.dialogs.proxy.types.environment": "Environnement : Utilisez les paramètres de proxy du système",
-  "channels.dialogs.proxy.types.url": "URL personnalisée - Utiliser le proxy spécifié",
+  "channels.dialogs.proxy.types.disabled": "Connexion directe",
+  "channels.dialogs.proxy.types.environment": "Environnement du serveur",
+  "channels.dialogs.proxy.types.url": "URL personnalisée",
   "channels.dialogs.proxy.environmentHint": "Le canal utilisera les paramètres de proxy provenant des variables d’environnement (HTTP_PROXY, HTTPS_PROXY, NO_PROXY).",
   "channels.dialogs.proxy.disabledHint": "Le canal sera connecté directement, sans avoir besoin d’utiliser de proxy.",
   "channels.dialogs.proxy.test": "Tester la connexion",
@@ -1638,5 +1638,6 @@
   "probe.addToolHint": "Ces outils ont été vérifiés. Sélectionnez les points de terminaison à ajouter, puis enregistrez.",
   "channels.editor.fetchPath": "Le chemin des modèles a changé. Saisissez une clé pour ce chemin ou vérifiez et enregistrez la nouvelle adresse avant de continuer.",
   "channels.editor.fetchFailed": "Impossible de charger les modèles. Vérifiez l’adresse, le proxy et les identifiants.",
-  "channels.editor.fetchHttp": "Le fournisseur a répondu HTTP {{status}} lors du chargement des modèles."
+  "channels.editor.fetchHttp": "Le fournisseur a répondu HTTP {{status}} lors du chargement des modèles.",
+  "channels.editor.responsesTransport": "Transport Responses"
 }
