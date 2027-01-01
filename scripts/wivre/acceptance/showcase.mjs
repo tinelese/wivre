@@ -165,7 +165,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
   // Run additional channel experiments only after the documented three-request example.
   if (current !== 'en') await switchLanguage(names[current], names.en);
   await verifyActiveSettings({page, visit, gql, localProvider, mockKey, dest, fixture:probeFixture});
-  await verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, localProvider, fixture: probeFixture });
+  await verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, fixture: probeFixture });
   await verifyEditorProxy({ page, visit, gql, dest, mockKey });
   await verifyMarketSources({page, visit, dest});
   await page.setViewportSize({width:1440, height:920});

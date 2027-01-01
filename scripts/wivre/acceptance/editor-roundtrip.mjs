@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { writeFileSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { join } from 'node:path';
 import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
 
@@ -15,12 +16,13 @@ const readChannel = 'query($id:ID!){node(id:$id){... on Channel{' +
   'transformOptions{forceArrayInputs reasoningEffortMapping{from to} maxImages imagePruneBatchSize} ' +
   'rateLimit{rpm tpm maxConcurrent queueSize queueTimeoutMs}}}}}';
 
-// The showcase owns the isolated gateway and local HTTP server. Keep every
-// upstream action passive, including after the editor remounts on Checks.
-export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, localProvider, fixture }) {
+// Use a dedicated loopback listener. Other channels in the showcase share a
+// relay and may poll it independently while the editor is open. Fail on even
+// a TCP connection to this disabled channel, including a WebSocket attempt.
+export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, fixture }) {
   const app = new URL(page.url());
   assert.ok(app.protocol === 'http:' && app.hostname === '127.0.0.1' && app.pathname.startsWith('/studio/'));
-  assert.ok(/^http:\/\/127\.0\.0\.1:\d+\/v1$/.test(localProvider) && /^sk-qa-[a-f0-9]{32}$/.test(mockKey));
+  assert.ok(/^sk-qa-[a-f0-9]{32}$/.test(mockKey));
   const api = app.origin + '/studio/admin/graphql';
   const viewport = page.viewportSize();
   const editor = page.getByTestId('channel-editor');
@@ -28,8 +30,18 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
   const byID = id => editor.locator('#channel-' + id);
   const tab = key => item('channel-editor-' + key);
   const forceArrays = item('editor-transforms').getByRole('checkbox', { name: 'Force Array Inputs', exact: true });
-  const before = { requests: fixture.requests, editorRequests: fixture.editorRequests, catalog: fixture.catalog };
-  assert.ok(Number.isSafeInteger(before.requests) && Number.isSafeInteger(before.editorRequests));
+  const before = fixture.editorRequests;
+  assert.ok(Number.isSafeInteger(before));
+  let connections = 0;
+  const isolated = createServer(socket => {
+    connections += 1;
+    socket.destroy();
+  });
+  await new Promise((resolve, reject) => {
+    isolated.once('error', reject);
+    isolated.listen(0, '127.0.0.1', resolve);
+  });
+  const localProvider = 'http://127.0.0.1:' + isolated.address().port + '/v1';
   const writes = [];
   const images = [];
   let id;
@@ -70,9 +82,8 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
   const watch = message => { if (message.text().includes(mockKey)) violation = true; };
   const passive = () => {
     assert.ok(!violation);
-    assert.equal(fixture.editorRequests, before.editorRequests);
-    assert.equal(fixture.catalog, before.catalog);
-    assert.equal(fixture.requests, before.requests);
+    assert.equal(fixture.editorRequests, before);
+    assert.equal(connections, 0);
   };
   async function selectTab(key) {
     await tab(key).click();
@@ -276,6 +287,7 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
     const category = error?.name === 'TimeoutError' ? 'timeout' : error?.name === 'AssertionError' ? 'assertion' : 'operation';
     throw Error('Editor round trip failed during ' + step + (line ? ' at line ' + line : '') + ' (' + category + ')');
   } finally {
+    await new Promise(resolve => isolated.close(resolve));
     page.off('console', watch);
     await page.unroute('**/*', guard).catch(() => {});
     if (id) {
@@ -284,6 +296,7 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
     }
     if (viewport && !page.isClosed()) await page.setViewportSize(viewport);
   }
+  passive();
   for (const [key, data] of images) writeFileSync(join(dest, 'editor-flow-' + key + '.png'), data);
   console.log('PASS disabled Responses channel, WebSocket preference, passive checks, edit and reload');
 }
