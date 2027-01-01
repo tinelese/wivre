@@ -653,6 +653,10 @@ func (svc *ChannelService) ListModels(ctx context.Context, input ListModelsInput
 // createChannel creates a new channel without triggering a reload.
 // This is useful for batch operations where reload should happen once at the end.
 func (svc *ChannelService) createChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error) {
+	return svc.createChannelInState(ctx, input, channel.DefaultStatus)
+}
+
+func (svc *ChannelService) createChannelInState(ctx context.Context, input ent.CreateChannelInput, state channel.Status) (*ent.Channel, error) {
 	if input.OrderingWeight != nil {
 		if err := validateChannelWeight(*input.OrderingWeight); err != nil {
 			return nil, err
@@ -779,6 +783,7 @@ func (svc *ChannelService) createChannel(ctx context.Context, input ent.CreateCh
 	}
 
 	createBuilder := svc.entFromContext(ctx).Channel.Create().
+		SetStatus(state).
 		SetType(input.Type).
 		SetNillableOrderingWeight(input.OrderingWeight).
 		SetNillableBaseURL(input.BaseURL).
@@ -814,6 +819,16 @@ func (svc *ChannelService) createChannel(ctx context.Context, input ent.CreateCh
 
 // CreateChannel creates a new channel with the provided input.
 func (svc *ChannelService) CreateChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error) {
+	return svc.createSingleChannel(ctx, input, channel.DefaultStatus)
+}
+
+// CreateArchivedChannel preserves an archive marker without briefly exposing
+// the new channel as an active routing target.
+func (svc *ChannelService) CreateArchivedChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error) {
+	return svc.createSingleChannel(ctx, input, channel.StatusArchived)
+}
+
+func (svc *ChannelService) createSingleChannel(ctx context.Context, input ent.CreateChannelInput, state channel.Status) (*ent.Channel, error) {
 	// Check if a channel with the same name already exists
 	existing, err := svc.entFromContext(ctx).Channel.Query().
 		Where(channel.Name(input.Name)).
@@ -828,7 +843,7 @@ func (svc *ChannelService) CreateChannel(ctx context.Context, input ent.CreateCh
 
 	var created *ent.Channel
 	err = svc.RunInTransaction(ctx, func(ctx context.Context) error {
-		channel, err := svc.createChannel(ctx, input)
+		channel, err := svc.createChannelInState(ctx, input, state)
 		if err != nil {
 			return err
 		}

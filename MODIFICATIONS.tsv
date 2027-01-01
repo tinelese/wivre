@@ -2125,6 +2125,8 @@ edited	internal/server/api/auth_test.go	internal/server/api/auth_test.go
 added	-	internal/server/api/channel_prices.go
 added	-	internal/server/api/channel_prices_test.go
 added	-	internal/server/api/channel_probe.go
+added	-	internal/server/api/channel_transfer.go
+added	-	internal/server/api/channel_transfer_test.go
 edited	internal/server/api/chat.go	internal/server/api/chat.go
 edited	internal/server/api/chat_test.go	internal/server/api/chat_test.go
 edited	internal/server/api/claudecode.go	internal/server/api/claudecode.go
@@ -2243,6 +2245,7 @@ edited	internal/server/api/stream_delivery_wrappers_test.go	internal/server/api/
 edited	internal/server/api/stream_lifecycle_test.go	internal/server/api/stream_lifecycle_test.go
 edited	internal/server/api/system.go	internal/server/api/system.go
 edited	internal/server/api/system_storage.go	internal/server/api/system_storage.go
+added	-	internal/server/api/testdata/channel-transfer.json
 edited	internal/server/api/typesafe.go	internal/server/api/typesafe.go
 edited	internal/server/api/upstream_error_policy.go	internal/server/api/upstream_error_policy.go
 added	-	internal/server/api/wivre_ingress_boundary_test.go
@@ -2394,6 +2397,7 @@ edited	internal/server/biz/channel_siliconflow_rerank_test.go	internal/server/bi
 edited	internal/server/biz/channel_test.go	internal/server/biz/channel_test.go
 edited	internal/server/biz/channel_token_refresh.go	internal/server/biz/channel_token_refresh.go
 edited	internal/server/biz/channel_token_refresh_test.go	internal/server/biz/channel_token_refresh_test.go
+added	-	internal/server/biz/channel_transfer.go
 edited	internal/server/biz/channel_transform_options_test.go	internal/server/biz/channel_transform_options_test.go
 edited	internal/server/biz/channel_vertex_concurrent_update_test.go	internal/server/biz/channel_vertex_concurrent_update_test.go
 edited	internal/server/biz/channel_vertex_construction_test.go	internal/server/biz/channel_vertex_construction_test.go

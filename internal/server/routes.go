@@ -138,6 +138,7 @@ func SetupRoutes(server *Server, handlers Handlers, client *ent.Client, services
 			gin.WrapH(playground.Handler("Wivre", server.Config.BasePath+adminGroupPath+"/graphql")),
 		)
 		adminGroup.POST("/channel-probes", api.ChannelProbes(services.ChannelService))
+		adminGroup.POST("/channel-transfer", middleware.WithTimeout(server.Config.RequestTimeout), api.ChannelTransfer(services.ChannelService))
 		adminGroup.POST("/channel-prices", api.ChannelPrices(services.ChannelService))
 		adminGroup.GET("/market-sources", api.MarketSources(services.PluginManager))
 		adminGroup.PUT("/market-sources", middleware.WithTimeout(server.Config.RequestTimeout), api.MarketSources(services.PluginManager))
