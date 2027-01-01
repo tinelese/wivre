@@ -19,7 +19,7 @@ const validManifestJSON = `{
   "name": "Failover Guard",
   "version": "1.0.0",
   "description": "Notify and disable channels on failover storms",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": ["read_channels", "webhook"],
   "hooks": {"request": {"enabled": false}, "attempt": {"enabled": false}},
@@ -286,11 +286,11 @@ func TestManifest(t *testing.T) {
 			want: "description must be a string",
 		},
 		{
-			name: "axonhubVersion invalid range",
+			name: "wivreVersion invalid range",
 			mutate: func(_ *testing.T, manifest map[string]any) {
-				manifest["axonhubVersion"] = ">>>"
+				manifest["wivreVersion"] = ">>>"
 			},
-			want: "axonhubVersion",
+			want: "wivreVersion",
 		},
 		{
 			name:    "caret passes prerelease runtime",

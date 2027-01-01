@@ -14,7 +14,7 @@
 wivre-plugin init ./sample example.provider
 ```
 
-Откройте `sample/manifest.json`. Для примера оставьте `example.provider`. Перед распространением выберите уникальный идентификатор в нижнем регистре с разделителями-точками. Хост сверяет `axonhubVersion` со своей базовой версией. Имя поля закреплено форматом пакета.
+Откройте `sample/manifest.json`. Для примера оставьте `example.provider`. Перед распространением выберите уникальный идентификатор в нижнем регистре с разделителями-точками. Хост сверяет `wivreVersion` со своей базовой версией. Имя поля закреплено форматом пакета.
 
 ```json
 {
@@ -22,7 +22,7 @@ wivre-plugin init ./sample example.provider
   "id": "example.provider",
   "name": "My provider",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

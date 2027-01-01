@@ -448,8 +448,8 @@ test("theme tokens are written onto the document element and unsafe values are d
 test("concurrent calls match replies by id, including a finished id", async () => {
   const env = setup();
   await handshake(env);
-  const first = env.window.axonhub.graphql("query { a }");
-  const second = env.window.axonhub.graphql("query { b }");
+  const first = env.window.wivre.graphql("query { a }");
+  const second = env.window.wivre.graphql("query { b }");
   const sent = calls(env);
   assert.equal(sent.length, 2);
   assert.notEqual(sent[0].data.id, sent[1].data.id);
@@ -494,7 +494,7 @@ test("wrong source, wrong origin, and wrong session are ignored", async () => {
   deliver(env, initMessage());
   assert.equal((await pending).page, "main");
 
-  const call = env.window.axonhub.graphql("query { a }");
+  const call = env.window.wivre.graphql("query { a }");
   const id = calls(env).at(-1).data.id;
   let callSettled = false;
   call.then(() => {
@@ -525,7 +525,7 @@ test("ready and call timeouts reject TIMEOUT and ignore a late reply", async () 
 
   const env = setup();
   await handshake(env);
-  const call = env.window.axonhub.graphql("query { a }");
+  const call = env.window.wivre.graphql("query { a }");
   const id = calls(env).at(-1).data.id;
   const rejected = assert.rejects(call, (error) => {
     assert.equal(error.code, "TIMEOUT");
@@ -542,7 +542,7 @@ test("ready and call timeouts reject TIMEOUT and ignore a late reply", async () 
 test("dispose and pagehide reject pending calls with DISPOSED", async () => {
   const env = setup();
   await handshake(env);
-  const pending = env.window.axonhub.graphql("query { a }");
+  const pending = env.window.wivre.graphql("query { a }");
   const id = calls(env).at(-1).data.id;
   env.window.__axonhubDispose();
   await assert.rejects(pending, (error) => {
@@ -550,11 +550,11 @@ test("dispose and pagehide reject pending calls with DISPOSED", async () => {
     return true;
   });
   deliver(env, reply(id, { ok: true, result: { data: { a: 1 } } }));
-  await assert.rejects(env.window.axonhub.graphql("query { b }"), (error) => error.code === "DISPOSED");
+  await assert.rejects(env.window.wivre.graphql("query { b }"), (error) => error.code === "DISPOSED");
   assert.equal((await env.window.axonhub.ready()).page, "main");
 
   const hidden = setup();
-  const waiting = hidden.window.axonhub.graphql("query { a }");
+  const waiting = hidden.window.wivre.graphql("query { a }");
   hidden.window.dispatchEvent({ type: "pagehide" });
   await assert.rejects(waiting, (error) => error.code === "DISPOSED");
 });
@@ -566,7 +566,7 @@ test("graphql keeps partial data and errors and does not retry", async () => {
     data: { pluginKV: { value: "1" } },
     errors: [{ message: "partial", path: ["pluginKV"] }],
   };
-  const pending = env.window.axonhub.graphql(
+  const pending = env.window.wivre.graphql(
     "query Read($key: String!) { pluginKV(key: $key) { value } }",
     { key: "settings" },
   );
@@ -802,7 +802,7 @@ test("host reply status and code map without exposing server internals", async (
   for (const [hostError, code, status] of cases) {
     const env = setup();
     await handshake(env);
-    const pending = env.window.axonhub.graphql("query { a }");
+    const pending = env.window.wivre.graphql("query { a }");
     deliver(env, reply(calls(env).at(-1).data.id, { ok: false, error: hostError }));
     const error = await pending.then(() => {
       throw new Error("expected rejection");
@@ -909,11 +909,11 @@ test("page errors are reported for the current session without a token", async (
     '{ search(query: "subscription") }',
   ];
   for (const query of documents) {
-    const result = env.window.axonhub.graphql(query);
+    const result = env.window.wivre.graphql(query);
     const id = calls(env).at(-1).data.id;
     deliver(env, reply(id, { ok: true, result: { data: {} } }));
     await result;
   }
-  await assert.rejects(env.window.axonhub.graphql('fragment F on Query { a } query A { ...F } query B { b }'),
+  await assert.rejects(env.window.wivre.graphql('fragment F on Query { a } query A { ...F } query B { b }'),
     (error) => error.code === "INVALID_ARGUMENT");
  });

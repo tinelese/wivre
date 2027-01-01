@@ -349,7 +349,7 @@ func pluginUIPagesZip(t *testing.T) []byte {
 	  "name": "Failover Guard",
 	  "version": "1.0.0",
 	  "description": "UI only",
-	  "axonhubVersion": "^1.0.0",
+	  "wivreVersion": "^1.0.0",
 	  "pluginApiVersion": 1,
 	  "permissions": ["read_channels"],
 	  "configSchema": {

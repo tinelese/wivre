@@ -82,7 +82,7 @@ func run(args []string) error {
 		if len(args) != 3 {
 			return errors.New(help)
 		}
-		b, err := json.MarshalIndent(map[string]any{"schemaVersion": 1, "id": args[2], "name": "My provider", "version": "1.0.0", "axonhubVersion": "^1.0.0", "pluginApiVersion": 1, "providers": []map[string]any{{"id": "default", "protocol": "openai", "name": "My provider", "baseURL": "https://example.invalid/v1", "models": []string{"example-model"}}}}, "", "  ")
+		b, err := json.MarshalIndent(map[string]any{"schemaVersion": 1, "id": args[2], "name": "My provider", "version": "1.0.0", "wivreVersion": "^1.0.0", "pluginApiVersion": 1, "providers": []map[string]any{{"id": "default", "protocol": "openai", "name": "My provider", "baseURL": "https://example.invalid/v1", "models": []string{"example-model"}}}}, "", "  ")
 		if err != nil {
 			return err
 		}
@@ -348,7 +348,7 @@ func publish(out, base, keyFile string, paths []string) error {
 			items[m.ID].Name = m.Name
 			items[m.ID].Description = m.Description
 		}
-		items[m.ID].Versions = append(items[m.ID].Versions, map[string]string{"version": m.Version, "url": strings.TrimRight(base, "/") + "/" + url.PathEscape(name), "sha256": pkg.SHA256, "axonhubVersion": m.AxonhubVersion})
+		items[m.ID].Versions = append(items[m.ID].Versions, map[string]string{"version": m.Version, "url": strings.TrimRight(base, "/") + "/" + url.PathEscape(name), "sha256": pkg.SHA256, "wivreVersion": m.WivreVersion})
 	}
 	sort.Strings(ids)
 	var listing []*entry

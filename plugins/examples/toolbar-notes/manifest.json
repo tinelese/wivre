@@ -4,7 +4,7 @@
   "name": "Toolbar notes",
   "version": "1.0.0",
   "description": "Open a global scratchpad from the toolbar. Stores text in this plugin's KV.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "ui": {
     "actions": [{

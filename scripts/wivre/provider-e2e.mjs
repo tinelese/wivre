@@ -157,7 +157,7 @@ try {
       id: pluginID,
       name: 'Streaming fixture',
       version,
-      axonhubVersion: '^1.0.0',
+      wivreVersion: '^1.0.0',
       pluginApiVersion: 1,
       providers: [
         {
@@ -179,7 +179,7 @@ try {
       version,
       url: origin + path,
       sha256: createHash('sha256').update(file).digest('hex'),
-      axonhubVersion: '^1.0.0',
+      wivreVersion: '^1.0.0',
     };
   });
   const { privateKey, publicKey } = generateKeyPairSync('ed25519');

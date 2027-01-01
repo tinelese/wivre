@@ -4,7 +4,7 @@
   "name": "Failover Guard",
   "version": "1.0.0",
   "description": "Disables a channel and notifies a configured webhook target after repeated request.failover events.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": ["write_channels", "webhook"],
   "events": ["request.failover"],

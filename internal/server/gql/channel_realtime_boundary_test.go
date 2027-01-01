@@ -1,7 +1,7 @@
 // 职责: 通过真实 GraphQL HTTP 请求验证渠道 Realtime 保存与端点协议边界。
 // 关联文件:
 //
-//	internal/server/gql/axonhub.graphql
+//	internal/server/gql/wivre.graphql
 //	internal/server/biz/channel_endpoint.go
 //	internal/server/biz/channel_settings.go
 //

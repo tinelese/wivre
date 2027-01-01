@@ -141,7 +141,7 @@ go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
 | `name` | 是 | 非空字符串 |
 | `version` | 是 | 语义化版本 |
 | `description` | 否 | 字符串 |
-| `axonhubVersion` | 是 | npm 风格的版本范围。建议写 `^1.0.0`。比较前会去掉正在运行的 Wivre 版本的预发布后缀，因此 `v1.0.0-beta9` 满足 `^1.0.0` |
+| `wivreVersion` | 是 | npm 风格的版本范围。建议写 `^1.0.0`。比较前会去掉正在运行的 Wivre 版本的预发布后缀，因此 `v1.0.0-beta9` 满足 `^1.0.0` |
 | `pluginApiVersion` | 是 | `1` |
 | `permissions` | 否 | 取下面的权限名。省略为 `[]` |
 | `network` | 否 | 最多 32 条。省略为 `[]` |
@@ -485,7 +485,7 @@ export function onEvent(ctx, event) {
 }
 ```
 
-页面通过 `axonhub.graphql` 调用 `pluginKVList(namespace, prefix, first, after)`，返回字段也是 `entries` 和 `nextCursor`，但需要在 GraphQL selection 中显式选择。GraphQL 的 `after` 可以传 `null` 表示第一页。`pluginKV` 返回完整条目或 `null`，`setPluginKV` 返回条目，`deletePluginKV` 返回 boolean；与返回字符串的 `ctx.kv.get` 区分。
+页面通过 `wivre.graphql` 调用 `pluginKVList(namespace, prefix, first, after)`，返回字段也是 `entries` 和 `nextCursor`，但需要在 GraphQL selection 中显式选择。GraphQL 的 `after` 可以传 `null` 表示第一页。`pluginKV` 返回完整条目或 `null`，`setPluginKV` 返回条目，`deletePluginKV` 返回 boolean；与返回字符串的 `ctx.kv.get` 区分。
 
 ## 全局工具栏操作
 
@@ -688,7 +688,7 @@ window.addEventListener("pagehide", () => {
 async function readFirstPage() {
   try {
     const init = await axonhub.ready();
-    const result = await axonhub.graphql(`query Notes($after: String) {
+    const result = await wivre.graphql(`query Notes($after: String) {
       pluginKVList(prefix: "note.", first: 20, after: $after) {
         entries { namespace key value updatedAt expiresAt }
         nextCursor

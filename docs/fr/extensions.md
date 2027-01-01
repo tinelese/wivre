@@ -14,7 +14,7 @@ Cet exemple nécessite une passerelle compatible avec `.wivplug`. Vérifiez que 
 wivre-plugin init ./sample example.provider
 ```
 
-Ouvrez `sample/manifest.json`. Pour cet exercice, gardez `example.provider`. Avant diffusion, choisissez un identifiant unique en minuscules, composé de segments séparés par des points. L’hôte compare `axonhubVersion` à sa version de base. Le nom de ce champ fait partie du format du paquet.
+Ouvrez `sample/manifest.json`. Pour cet exercice, gardez `example.provider`. Avant diffusion, choisissez un identifiant unique en minuscules, composé de segments séparés par des points. L’hôte compare `wivreVersion` à sa version de base. Le nom de ce champ fait partie du format du paquet.
 
 ```json
 {
@@ -22,7 +22,7 @@ Ouvrez `sample/manifest.json`. Pour cet exercice, gardez `example.provider`. Ava
   "id": "example.provider",
   "name": "My provider",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

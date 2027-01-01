@@ -4,7 +4,7 @@
   "name": "Request diagnostics",
   "version": "1.0.1",
   "description": "Recent request outcomes and token counts. No prompt or response bodies.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "events": [
     "request.completed"

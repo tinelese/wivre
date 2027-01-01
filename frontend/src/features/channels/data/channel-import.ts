@@ -286,7 +286,8 @@ export function parseChannelImport(text: string, format: ChannelImportFormat, ex
 // An ordinary createChannel transaction validates each provider, creates
 // model prices and defaults to disabled. bulkImportChannels requires a key
 // and cannot carry tags or weights. Only generated indices enter the query.
-// The input projection deliberately omits source status and row numbers.
+// Only an explicit archive marker changes the default. A plaintext file
+// can never place a channel into active routing.
 export const channelImportBatchSize = 20;
 
 export function channelImportBatch(rows: ImportRow[]) {
@@ -294,11 +295,11 @@ export function channelImportBatch(rows: ImportRow[]) {
   const variables: Record<string, unknown> = {};
   const declarations: string[] = [];
   const fields: string[] = [];
-  rows.forEach(({ name, type, baseURL, supportedModels, defaultTestModel, tags, orderingWeight, apiKey }, index) => {
+  rows.forEach(({ name, type, baseURL, supportedModels, defaultTestModel, tags, orderingWeight, status, apiKey }, index) => {
     if (!validImportKey(type, apiKey)) throw new TypeError('Invalid API key');
     const variable = 'input' + index;
     declarations.push('$' + variable + ': CreateChannelInput!');
-    fields.push('row' + index + ': createChannel(input: $' + variable + ') { id name status }');
+    fields.push('row' + index + ': createChannel(input: $' + variable + (status === 'archived' ? ', archived: true' : '') + ') { id name status }');
     variables[variable] = {
       name, type, baseURL, supportedModels, defaultTestModel, tags, orderingWeight,
       credentials: apiKey ? { apiKeys: [apiKey.trim()] } : {},

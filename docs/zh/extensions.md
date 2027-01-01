@@ -14,7 +14,7 @@
 wivre-plugin init ./sample example.provider
 ```
 
-打开 `sample/manifest.json`。演练时保留 `example.provider`。正式分发前，选用独有的、小写字母开头的点分 ID。宿主用基础版本号检查 `axonhubVersion`。这个字段名是包格式的一部分，须保留原样。
+打开 `sample/manifest.json`。演练时保留 `example.provider`。正式分发前，选用独有的、小写字母开头的点分 ID。宿主用基础版本号检查 `wivreVersion`。这个字段名是包格式的一部分，须保留原样。
 
 ```json
 {
@@ -22,7 +22,7 @@ wivre-plugin init ./sample example.provider
   "id": "example.provider",
   "name": "My provider",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

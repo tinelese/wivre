@@ -4,7 +4,7 @@
   "name": "Provider balance",
   "description": "Read the connected provider’s reported balance when an operator requests it.",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

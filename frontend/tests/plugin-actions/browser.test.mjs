@@ -58,7 +58,7 @@ async function fixture({ mobile = false, withPage = false, noHello = false } = {
       <script src="../_axonhub/bridge.js"></script><script>
       axonhub.ready().then(init => document.querySelector('#init').textContent = JSON.stringify(init));
       axonhub.onTheme(theme => document.querySelector('#theme').textContent = theme.theme);
-      document.querySelector('#query').onclick = () => axonhub.graphql('{ __typename }');
+      document.querySelector('#query').onclick = () => wivre.graphql('{ __typename }');
       document.querySelector('#fetch').onclick = () => axonhub.fetch('https://example.com/status');
       document.querySelector('#navigate').onclick = () => axonhub.navigate('/');
       const statusOutput = document.querySelector('#status');

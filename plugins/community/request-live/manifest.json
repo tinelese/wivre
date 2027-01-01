@@ -4,7 +4,7 @@
   "name": "实时请求",
   "version": "0.4.0",
   "description": "实时查看客户端、API 密钥，以及这些请求实际打到的渠道。",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [
     "read_api_keys",

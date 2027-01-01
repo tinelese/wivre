@@ -137,7 +137,7 @@ export function PluginMarket({ search, clearSearch, canManage, busy, onInstall, 
                 </summary>
                 <dl className='space-y-2 pb-2'>
                   <div><dt>{t('plugins.market.registry')}</dt><dd className='wrap-anywhere'>{entry.registryID}</dd></div>
-                  {entry.axonhubVersion && <div><dt>{t('plugins.market.api')}</dt><dd>{entry.axonhubVersion}</dd></div>}
+                  {entry.wivreVersion && <div><dt>{t('plugins.market.api')}</dt><dd>{entry.wivreVersion}</dd></div>}
                   <div><dt>SHA-256</dt><dd><code className='select-all break-all text-xs'>{entry.sha256}</code></dd></div>
                 </dl>
               </details>

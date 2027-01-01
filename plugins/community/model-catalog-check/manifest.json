@@ -4,7 +4,7 @@
   "name": "Model catalog check",
   "version": "0.1.0",
   "description": "Check configured models and followed reference prices. Signed-in users can view the scope and counts.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [
     "read_channels"

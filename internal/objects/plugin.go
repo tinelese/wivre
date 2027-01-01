@@ -49,7 +49,7 @@ var (
 		"name":             {},
 		"version":          {},
 		"description":      {},
-		"axonhubVersion":   {},
+		"wivreVersion":     {},
 		"pluginApiVersion": {},
 		"permissions":      {},
 		"network":          {},
@@ -119,7 +119,7 @@ type PluginManifest struct {
 	Name                string                     `json:"name,omitempty"`
 	Version             string                     `json:"version,omitempty"`
 	Description         string                     `json:"description,omitempty"`
-	AxonhubVersion      string                     `json:"axonhubVersion,omitempty"`
+	WivreVersion        string                     `json:"wivreVersion,omitempty"`
 	PluginAPIVersion    int                        `json:"pluginApiVersion,omitempty"`
 	PluginAPIVersionSet bool                       `json:"-"`
 	Permissions         []string                   `json:"permissions,omitempty"`
@@ -308,8 +308,8 @@ func (m *PluginManifest) Validate() error {
 	if len(m.Description) > MaxPluginDescriptionLength {
 		return fmt.Errorf("description must be at most %d characters", MaxPluginDescriptionLength)
 	}
-	if strings.TrimSpace(m.AxonhubVersion) == "" {
-		return errors.New("axonhubVersion is required")
+	if strings.TrimSpace(m.WivreVersion) == "" {
+		return errors.New("wivreVersion is required")
 	}
 	if !m.PluginAPIVersionSet {
 		return errors.New("pluginApiVersion is required")
@@ -824,12 +824,12 @@ func (m *PluginManifest) UnmarshalJSON(data []byte) error {
 		}
 		m.Description = value
 	}
-	if raw, ok := obj["axonhubVersion"]; ok {
-		value, err := decodeJSONString(raw, "axonhubVersion")
+	if raw, ok := obj["wivreVersion"]; ok {
+		value, err := decodeJSONString(raw, "wivreVersion")
 		if err != nil {
 			return err
 		}
-		m.AxonhubVersion = value
+		m.WivreVersion = value
 	}
 	if raw, ok := obj["pluginApiVersion"]; ok {
 		value, err := decodeJSONInt(raw, "pluginApiVersion")

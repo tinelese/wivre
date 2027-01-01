@@ -167,7 +167,7 @@ async function applyDecision(productId, state, decision) {
 
 async function readKey(key) {
   try {
-    const result = await axonhub.graphql(READ_KV, { key });
+    const result = await wivre.graphql(READ_KV, { key });
     if (result?.errors?.length) return "";
     return result?.data?.pluginKV?.value || "";
   } catch {
@@ -178,7 +178,7 @@ async function readKey(key) {
 async function writeKey(key, value) {
   if (!canWrite) return false;
   try {
-    const result = await axonhub.graphql(WRITE_KV, { key, value });
+    const result = await wivre.graphql(WRITE_KV, { key, value });
     const error = result?.errors?.[0];
     if (!error) return true;
     const code = error.extensions?.code || "";

@@ -19,7 +19,7 @@
       }
     });
 
-    const result = await axonhub.graphql('query { pluginKV(key: "summary") { value } }');
+    const result = await wivre.graphql('query { pluginKV(key: "summary") { value } }');
     if (result.errors?.length) throw new Error(result.errors[0].message);
     if (!result.data?.pluginKV?.value) {
       status.textContent = zh ? "尚无成功检查。Owner 可在插件详情中立即运行检查。" : "No successful check yet. Owners can run the task from plugin details.";

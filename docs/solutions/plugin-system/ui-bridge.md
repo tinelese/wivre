@@ -98,7 +98,7 @@ axonhub.onTheme(({ theme }) => {
 
 async function load() {
   const init = await axonhub.ready();
-  const result = await axonhub.graphql(
+  const result = await wivre.graphql(
     "query ReadSetting($key: String!) { pluginKV(key: $key) { value } }",
     { key: "settings" }
   );

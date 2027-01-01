@@ -128,7 +128,7 @@ func TestMarket(t *testing.T) {
 		require.Equal(t, "Failover Guard", entries[0].Name)
 		require.Equal(t, "Notify and disable channels", entries[0].Description)
 		require.Equal(t, "1.10.0", entries[0].Version)
-		require.Equal(t, "^1.0.0", entries[0].AxonhubVersion)
+		require.Equal(t, "^1.0.0", entries[0].WivreVersion)
 		require.Nil(t, entries[0].InstalledVersion)
 		require.Nil(t, entries[0].UpdateFrom)
 		require.Equal(t, "acme.notes", entries[1].ID)
@@ -587,10 +587,10 @@ func marketPlugin(id, name, description string, versions ...any) map[string]any 
 
 func marketVersionSpec(version, rawURL, sha, axon string) map[string]any {
 	return map[string]any{
-		"version":        version,
-		"url":            rawURL,
-		"sha256":         sha,
-		"axonhubVersion": axon,
+		"version":      version,
+		"url":          rawURL,
+		"sha256":       sha,
+		"wivreVersion": axon,
 	}
 }
 

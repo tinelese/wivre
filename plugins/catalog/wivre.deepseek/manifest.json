@@ -4,7 +4,7 @@
   "name": "DeepSeek",
   "description": "OpenAI-compatible channel preset. Add your own API key in Channels. Verify model IDs with your provider.",
   "version": "1.1.1",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

@@ -1175,7 +1175,7 @@ type DeleteDisabledAPIKeysPayload {
 }
 
 type Mutation {
-  createChannel(input: CreateChannelInput!): Channel!
+  createChannel(input: CreateChannelInput!, archived: Boolean! = false): Channel!
   """Reject a copy when its source has changed since the editor opened."""
   duplicateChannel(sourceID: ID!, input: CreateChannelInput!, expectedSourceUpdatedAt: Time): Channel!
   bulkCreateChannels(input: BulkCreateChannelsInput!): [Channel!]!

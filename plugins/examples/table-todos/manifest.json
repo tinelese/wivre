@@ -4,7 +4,7 @@
   "name": "Table Todos",
   "version": "1.2.0",
   "description": "A small to-do list backed by one plugin-owned table.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [
     "tables"

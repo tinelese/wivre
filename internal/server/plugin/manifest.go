@@ -84,7 +84,7 @@ var ReservedPluginIDs = map[string]struct{}{
 
 // ManifestDiff is the set of permissions, network rules, events, hooks, and
 // UI contributions the new manifest declares and the old one did not. Name, version,
-// description, axonhubVersion, entry, and title changes are not included.
+// description, wivreVersion, entry, and title changes are not included.
 type ManifestDiff struct {
 	Permissions []string
 	Network     []string
@@ -109,21 +109,21 @@ type UpgradePlan struct {
 	Config         map[string]any
 }
 
-// ParseManifest decodes manifest JSON and validates it against axonhubVersion.
-func ParseManifest(data []byte, axonhubVersion string) (*objects.PluginManifest, error) {
+// ParseManifest decodes manifest JSON and validates it against wivreVersion.
+func ParseManifest(data []byte, wivreVersion string) (*objects.PluginManifest, error) {
 	var manifest objects.PluginManifest
 	if err := json.Unmarshal(data, &manifest); err != nil {
 		return nil, err
 	}
-	if err := ValidateManifest(&manifest, axonhubVersion); err != nil {
+	if err := ValidateManifest(&manifest, wivreVersion); err != nil {
 		return nil, err
 	}
 	return &manifest, nil
 }
 
 // ValidateManifest checks closed fields, shape, the reserved id set, plugin API
-// version, axonhubVersion against the injected AxonHub version, and permissions.
-func ValidateManifest(manifest *objects.PluginManifest, axonhubVersion string) error {
+// version, wivreVersion against the injected AxonHub version, and permissions.
+func ValidateManifest(manifest *objects.PluginManifest, wivreVersion string) error {
 	if manifest == nil {
 		return errors.New("manifest is required")
 	}
@@ -139,7 +139,7 @@ func ValidateManifest(manifest *objects.PluginManifest, axonhubVersion string) e
 	if err := checkPluginAPIVersion(manifest.PluginAPIVersion); err != nil {
 		return err
 	}
-	if err := checkAxonhubVersion(manifest.AxonhubVersion, axonhubVersion); err != nil {
+	if err := checkWivreVersion(manifest.WivreVersion, wivreVersion); err != nil {
 		return err
 	}
 	if err := checkPermissions(manifest.Permissions); err != nil {
@@ -398,12 +398,12 @@ func checkPluginAPIVersion(version int) error {
 	return fmt.Errorf("plugin API version %d is not supported", version)
 }
 
-func checkAxonhubVersion(constraint, runtime string) error {
+func checkWivreVersion(constraint, runtime string) error {
 	parsed, err := semver.NewConstraint(constraint)
 	if err != nil {
-		return fmt.Errorf("axonhubVersion %q is not a valid semver range: %w", constraint, err)
+		return fmt.Errorf("wivreVersion %q is not a valid semver range: %w", constraint, err)
 	}
-	runtimeVersion, err := normalizeAxonHubVersion(runtime)
+	runtimeVersion, err := normalizeWivreVersion(runtime)
 	if err != nil {
 		return err
 	}
@@ -413,7 +413,7 @@ func checkAxonhubVersion(constraint, runtime string) error {
 	return nil
 }
 
-func normalizeAxonHubVersion(raw string) (*semver.Version, error) {
+func normalizeWivreVersion(raw string) (*semver.Version, error) {
 	parsed, err := semver.NewVersion(strings.TrimSpace(raw))
 	if err != nil {
 		return nil, fmt.Errorf("invalid AxonHub version %q", raw)

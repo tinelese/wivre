@@ -17,7 +17,7 @@ Go 类型是 `internal/objects/plugin.go` 的 `PluginManifest`。插件能看到
   "name": "Failover Guard",
   "version": "1.0.0",
   "description": "Notify and disable channels on failover storms",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": ["read_channels", "write_channels", "webhook"],
   "events": ["request.failover", "channel.credential_disabled"],
@@ -58,7 +58,7 @@ Go 类型是 `internal/objects/plugin.go` 的 `PluginManifest`。插件能看到
 | `name`                                | 是   | 非空字符串                                                                                                                                               | 管理页、市场                                     | T-01   |
 | `version`                             | 是   | semver，用 `Masterminds/semver/v3` 解析                                                                                                                  | 升级、市场                                       | T-01   |
 | `description`                         | 否   | 字符串                                                                                                                                                   | 管理页、市场                                     | T-01   |
-| `axonhubVersion`                      | 是   | npm 风格的 semver 范围，见 [版本兼容](#版本兼容)                                                                                                         | 运行时、市场                                     | T-01   |
+| `wivreVersion`                      | 是   | npm 风格的 semver 范围，见 [版本兼容](#版本兼容)                                                                                                         | 运行时、市场                                     | T-01   |
 | `pluginApiVersion`                    | 是   | 整数，当前只能是 `1`，见 [版本兼容](#版本兼容)                                                                                                           | 运行时                                           | T-01   |
 | `permissions`                         | 否   | 只能取 [权限词表](#5-权限词表) 中已开放的权限；省略为 `[]`                                                                                               | 授权、宿主 API、页面 GraphQL                     | T-01   |
 | `network`                             | 否   | 最多 32 条。字符串是精确 `https` URL，必须带 path，无 userinfo、query、fragment。对象只能是 `{ "regex": "..." }`，正则全匹配且最长 256 字符。省略为 `[]`。开放前出现：`network is not enabled` | [出站请求](plugin.js.md#出站请求)                 | T-16   |
@@ -98,18 +98,18 @@ Go 类型是 `internal/objects/plugin.go` 的 `PluginManifest`。插件能看到
 
 ### 版本兼容
 
-**`axonhubVersion`** 声明插件能在哪些 AxonHub 版本上运行，写法参考 npm 的 `engines.node`：
+**`wivreVersion`** 声明插件能在哪些 AxonHub 版本上运行，写法参考 npm 的 `engines.node`：
 
 - 范围语法同 node-semver：`^1.0.0`、`~1.2.0`、`>=1.0.0 <2.0.0`、`1.x`、`||`。Go 端用仓库已有的 `Masterminds/semver/v3`，语法基本一致。推荐写 `^`。
 - 不满足时拒绝安装。npm 默认只警告，这里不跟：插件调用当前版本没有的宿主 API，只会在运行时出错。
 - 比较前去掉 AxonHub 版本的预发布后缀，`v1.0.0-beta9` 按 `1.0.0` 比较。semver 默认不让预发布版本满足 `^1.0.0`，不去掉的话现在的 beta 版都装不上插件。版本来自 `internal/build.Version`：发布构建由 goreleaser 写入，其他构建读内嵌的 `internal/build/VERSION`。
-- 市场索引里的 `axonhubVersion` 用同一套比较。
+- 市场索引里的 `wivreVersion` 用同一套比较。
 
 **`pluginApiVersion`** 声明插件按第几代插件接口编写。插件接口指 `ctx` 上的宿主 API、`onEvent` / `onRequest` / `onAttempt` 的参数与返回格式、页面桥接的 `axonhub.*`。
 
 - AxonHub 在代码里声明支持的代，当前只有 `1`。不在支持列表里就拒绝安装，错误为 `plugin API version N is not supported`。
 - 插件接口有不兼容变化时加一代。新增宿主 API、新增可选字段不算不兼容。
-- 单独设这一项，是因为 AxonHub 的版本号跟着网关功能走，插件接口可能在 1.x 的小版本里变化，`axonhubVersion` 挡不住，作者写的不封顶范围更挡不住。
+- 单独设这一项，是因为 AxonHub 的版本号跟着网关功能走，插件接口可能在 1.x 的小版本里变化，`wivreVersion` 挡不住，作者写的不封顶范围更挡不住。
 
 ### hooks
 
@@ -146,7 +146,7 @@ request 对象只允许 enabled、requestTypes；attempt 只允许 enabled、api
 
 1. JSON 能解析为 `PluginManifest`，[字段表](#3-字段) 里已开放字段的规则全部满足。对固定结构逐层校验字段白名单，未知字段拒绝并报告完整字段路径，不能使用 Go JSON 解码默认的静默忽略行为。
 2. 已知但未开放字段按字段表的规则拒绝，优先返回对应的专用错误，不当作普通未知字段。例如 `hooks.requset` 返回未知字段错误，`hooks.response` 返回 `response hooks are not enabled`。
-3. `axonhubVersion`、`pluginApiVersion` 与当前 AxonHub 兼容。
+3. `wivreVersion`、`pluginApiVersion` 与当前 AxonHub 兼容。
 
 固定结构包括 manifest 根对象、hooks、hooks.request、hooks.attempt、ui、pages/actions 条目、action.effect，以及 configSchema 的受支持关键字和每个属性的 schema。`title` 对象的语言键、`configSchema.properties` 中的属性名属于动态映射，按各自的值类型与规则校验，不能套用固定字段名单。actions/effect 已有结构白名单；未来开放 providers 时再增加对应结构，当前不提前定义未开放结构。
 
@@ -187,7 +187,7 @@ request 对象只允许 enabled、requestTypes；attempt 只允许 enabled、api
 | `ui.pages`    | 按 `key` 的集合差                    |
 | `ui.actions`（T-17） | 新增 key，或既有 key 的 slot/effect.type 改变；详见 slots.md |
 
-`name`、`version`、`description`、`axonhubVersion`、`entry`、`title` 的变化不需要确认。`configSchema` 的变化不单独触发确认，但必须通过下面的配置迁移校验。
+`name`、`version`、`description`、`wivreVersion`、`entry`、`title` 的变化不需要确认。`configSchema` 的变化不单独触发确认，但必须通过下面的配置迁移校验。
 
 所有升级路径（已启用、已停用、本地上传、市场安装）都执行以下规则：
 
@@ -210,7 +210,7 @@ request 对象只允许 enabled、requestTypes；attempt 只允许 enabled、api
 ### `internal/server/plugin/manifest.go`
 
 - 字段开放表：字段 → 是否开放、未开放时的错误。开放字段的任务只改这张表和对应规则。
-- `axonhubVersion` 比较、支持的 `pluginApiVersion` 列表、权限词表、事件类型白名单（取自 `internal/server/events`）、升级比较 `DiffManifest(old, new)`；升级授权收敛、secret 降级校验与配置迁移，供所有安装路径共用。
+- `wivreVersion` 比较、支持的 `pluginApiVersion` 列表、权限词表、事件类型白名单（取自 `internal/server/events`）、升级比较 `DiffManifest(old, new)`；升级授权收敛、secret 降级校验与配置迁移，供所有安装路径共用。
 
 ### `internal/server/plugin/jsruntime.go`
 
@@ -224,7 +224,7 @@ request 对象只允许 enabled、requestTypes；attempt 只允许 enabled、api
 | 结构     | 根对象、hooks（含 request/attempt 的 enabled 与范围）、ui、pages/actions 条目、action.effect 和 configSchema 的未知固定字段均拒绝并返回完整路径；合法语言键和自定义配置属性名通过；已知未开放字段仍返回专用错误                             | 同上，包含 `hooks.requset` 与 `hooks.response` 的区分用例 |
 | 标题     | `title` 的字符串与多语言对象均通过且可往返序列化；非法类型、空白值、缺少 `en` 的对象被拒                                                                                    | 同上                                                      |
 | 开放     | 字段表里每个未开放字段各一个用例，错误文本与表中一致；开放任务完成后对应用例改为通过                                                                                        | 同上                                                      |
-| 版本     | `axonhubVersion: "^1.0.0"` 在 `v1.0.0-beta9` 上通过，在 `0.9.0` 和 `2.0.0` 上失败；`pluginApiVersion: 2` 失败                                                               | 同上                                                      |
+| 版本     | `wivreVersion: "^1.0.0"` 在 `v1.0.0-beta9` 上通过，在 `0.9.0` 和 `2.0.0` 上失败；`pluginApiVersion: 2` 失败                                                               | 同上                                                      |
 | 导出     | 缺少导出、顶层 await、声明了 `events` 但没有 `plugin.js`：安装失败。async 钩子可以通过                                                                                         | `go test ./internal/server/plugin/ -run TestParsePackage` |
 | 升级     | 只改 `version` 或兼容的 `configSchema` 时直接替换；多一个权限、出站规则、事件、钩子或页面时返回预览                                                                                   | `go test ./internal/server/plugin/ -run TestUpgrade`      |
 | 升级权限 | 新版移除 `write_channels` 后，持久化授权不再包含它，新代宿主 API 和页面渠道 mutation 被拒；停用插件升级也收敛授权；显式授权超出新声明时不写库                               | 同上，覆盖本地和市场安装                                  |

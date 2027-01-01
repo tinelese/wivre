@@ -265,7 +265,7 @@ interface RequestControl {
   "id": "example.request-policy",
   "name": "Request Policy",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [],
   "events": ["request.failover"],

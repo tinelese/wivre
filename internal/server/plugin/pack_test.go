@@ -18,7 +18,7 @@ func TestPackDirectoryStaticImportClosure(t *testing.T) {
   "id": "example.pack-probe",
   "name": "Pack Probe",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1
 }`), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "lib", "a.js"), []byte("export const a = 1\n"), 0o644))

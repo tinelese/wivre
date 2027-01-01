@@ -367,7 +367,7 @@ func serverMiddlewareManifest(id string, handlers []string, llmHooks bool) strin
 		entries = append(entries, map[string]string{"handler": handler})
 	}
 	manifest := map[string]any{
-		"schemaVersion": 1, "pluginApiVersion": 1, "axonhubVersion": "^1.0.0",
+		"schemaVersion": 1, "pluginApiVersion": 1, "wivreVersion": "^1.0.0",
 		"id": id, "name": id, "version": "1.0.0",
 		"server": map[string]any{"middleware": entries},
 	}

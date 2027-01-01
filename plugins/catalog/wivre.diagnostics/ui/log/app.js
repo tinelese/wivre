@@ -63,7 +63,7 @@ async function refresh() {
   const items = [];
   let after = null;
   do {
-    const result = await axonhub.graphql(LIST_QUERY, { after });
+    const result = await wivre.graphql(LIST_QUERY, { after });
     const message = graphqlMessage(result);
     if (message) {
       throw new Error(message);
@@ -125,7 +125,7 @@ async function clearLog() {
     const items = [];
     let after = null;
     do {
-      const result = await axonhub.graphql(LIST_QUERY, { after });
+      const result = await wivre.graphql(LIST_QUERY, { after });
       const message = graphqlMessage(result);
       if (message) {
         throw new Error(message);
@@ -135,13 +135,13 @@ async function clearLog() {
       after = page?.nextCursor ?? null;
     } while (after);
     for (const item of items) {
-      const result = await axonhub.graphql(DELETE_QUERY, { key: item.key });
+      const result = await wivre.graphql(DELETE_QUERY, { key: item.key });
       const message = graphqlMessage(result);
       if (message) {
         throw new Error(message);
       }
     }
-    const seq = await axonhub.graphql(DELETE_QUERY, { key: "seq" });
+    const seq = await wivre.graphql(DELETE_QUERY, { key: "seq" });
     const seqMessage = graphqlMessage(seq);
     if (seqMessage) {
       throw new Error(seqMessage);

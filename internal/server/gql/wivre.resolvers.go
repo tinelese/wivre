@@ -202,7 +202,10 @@ func (r *channelSettingsResolver) ProviderQuota(ctx context.Context, obj *object
 }
 
 // CreateChannel is the resolver for the createChannel field.
-func (r *mutationResolver) CreateChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error) {
+func (r *mutationResolver) CreateChannel(ctx context.Context, input ent.CreateChannelInput, archived bool) (*ent.Channel, error) {
+	if archived {
+		return r.channelService.CreateArchivedChannel(ctx, input)
+	}
 	return r.channelService.CreateChannel(ctx, input)
 }
 

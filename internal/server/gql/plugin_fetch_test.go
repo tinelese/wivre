@@ -177,7 +177,7 @@ func pluginFetchZip(t *testing.T, id string, network []any) []byte {
   "name": "Fetch Plugin",
   "version": "1.0.0",
   "description": "outbound",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [],
   "network": %s,

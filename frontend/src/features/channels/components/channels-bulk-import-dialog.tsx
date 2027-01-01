@@ -29,6 +29,7 @@ import {
   type ImportRow,
 } from '../data/channel-import';
 import { useAllChannelNames } from '../data/channels';
+import { ChannelTransfer, readEnvelope } from './channel-transfer';
 
 interface ChannelsBulkImportDialogProps {
   isOpen: boolean;
@@ -67,6 +68,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
   const [format, setFormat] = useState<ChannelImportFormat>('wivchannels');
   const [source, setSource] = useState<string | File>('');
   const [reveal, setReveal] = useState(false);
+  const [transfer, setTransfer] = useState<ReturnType<typeof readEnvelope>>();
   const [preview, setPreview] = useState<ChannelPreview>();
   const [busy, setBusy] = useState<'reading' | 'checking' | 'writing'>();
   const [confirmed, setConfirmed] = useState(0);
@@ -116,6 +118,11 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
         setPreview({ rows: [], issues: [raw] });
         return;
       }
+      const envelope = format === 'wivchannels' ? readEnvelope(raw) : undefined;
+      if (envelope) {
+        setTransfer(envelope);
+        return;
+      }
       const parsed = parseChannelImport(raw, format);
       if (parsed.rows.length && !session.current?.signal.aborted) {
         parsed.issues.push(...(await freshIssues(parsed.rows)));
@@ -160,7 +167,7 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
         ).finally(() => clearTimeout(timeout));
         for (const [index, row] of batch.entries()) {
           const saved = data['row' + index];
-          if (!saved?.id || saved.name !== row.name || saved.status !== 'disabled') throw new Error('Unconfirmed import');
+          if (!saved?.id || saved.name !== row.name || saved.status !== (row.status === 'archived' ? 'archived' : 'disabled')) throw new Error('Unconfirmed import');
         }
         created += batch.length;
         setConfirmed(created);
@@ -183,6 +190,8 @@ function ImportSession({ onClose }: Pick<ChannelsBulkImportDialogProps, 'onClose
       }
     }
   };
+
+  if (transfer) return <ChannelTransfer file={transfer} onClose={onClose} onBack={() => setTransfer(undefined)} />;
 
   const writing = busy === 'writing';
   const ready = typeof source === 'string' ? !!source.trim() : true;

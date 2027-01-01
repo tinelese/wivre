@@ -1,7 +1,7 @@
 // 职责: 提供带附加条件（如是否存在重试）的请求分页查询能力。
 // 关联文件:
 //   internal/server/biz/request.go
-//   internal/server/gql/axonhub.graphql
+//   internal/server/gql/wivre.graphql
 //   internal/server/gql/axonhub.resolvers.go
 // 遵循的 Rules:
 //   .agents/rules/ent-graphql.md

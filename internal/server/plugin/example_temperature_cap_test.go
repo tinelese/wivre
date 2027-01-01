@@ -68,7 +68,7 @@ func assertExampleTemperatureCapPackage(t *testing.T, raw []byte) {
 	require.Equal(t, "example.temperature-cap", pkg.Manifest.ID)
 	require.Equal(t, "Temperature Cap", pkg.Manifest.Name)
 	require.Equal(t, "1.0.0", pkg.Manifest.Version)
-	require.Equal(t, "^1.0.0", pkg.Manifest.AxonhubVersion)
+	require.Equal(t, "^1.0.0", pkg.Manifest.WivreVersion)
 	require.Equal(t, 1, pkg.Manifest.PluginAPIVersion)
 	require.Empty(t, pkg.Manifest.Permissions)
 	require.Empty(t, pkg.Manifest.Events)

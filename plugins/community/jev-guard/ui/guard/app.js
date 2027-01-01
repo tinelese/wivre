@@ -156,7 +156,7 @@ async function listRecords() {
   const items = [];
   let after = null;
   do {
-    const result = await axonhub.graphql(LIST_QUERY, { after });
+    const result = await wivre.graphql(LIST_QUERY, { after });
     const message = graphqlMessage(result);
     if (message) {
       throw new Error(message);
@@ -203,7 +203,7 @@ async function clearLog() {
 }
 
 async function deleteKey(key) {
-  const result = await axonhub.graphql(DELETE_QUERY, { key });
+  const result = await wivre.graphql(DELETE_QUERY, { key });
   const message = graphqlMessage(result);
   if (message) {
     throw new Error(message);

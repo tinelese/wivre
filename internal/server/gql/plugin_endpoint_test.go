@@ -640,7 +640,7 @@ func pluginEndpointZip(t *testing.T, id string, permissions []string, withPage b
   "name": "Page Plugin",
   "version": "1.0.0",
   "description": "UI only",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": %s%s%s
 }`, id, encoded, ui, tableFields)

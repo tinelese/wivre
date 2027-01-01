@@ -143,7 +143,7 @@ plugin
 
 Wivre 使用 `.wivplug` v1。命令 `wivre-plugin pack DIRECTORY FILE.wivplug` 按规范路径排序，逐文件压缩或原样保存，在文件末尾附加前面全部字节的 SHA-256。容器定义见 [format.go](../../../internal/server/plugin/wivplug/format.go)。打包工具、安装解析器和页面资源加载器共用格式检查。
 
-旧版 `.axplugin` ZIP 可继续导入。需要为旧宿主输出 ZIP 时用 `wivre-plugin pack-legacy DIRECTORY FILE.axplugin`，并单独核对目标宿主的 API 支持。改扩展名无法转换格式。两种包都使用 `schemaVersion: 1`、`pluginApiVersion: 1` 和兼容字段 `axonhubVersion`。新建项目可按[开发扩展](../../zh/extensions.md)练习。
+旧版 `.axplugin` ZIP 可继续导入。需要为旧宿主输出 ZIP 时用 `wivre-plugin pack-legacy DIRECTORY FILE.axplugin`，并单独核对目标宿主的 API 支持。改扩展名无法转换格式。两种包都使用 `schemaVersion: 1`、`pluginApiVersion: 1` 和兼容字段 `wivreVersion`。新建项目可按[开发扩展](../../zh/extensions.md)练习。
 
 ```text
 manifest.json
@@ -268,7 +268,7 @@ Wivre 默认从 `internal/server/plugin/catalog/` 读取随应用分发的签名
           "version": "1.2.0",
           "url": "https://plugins.example.org/catalog/acme.failover-guard-1.2.0.wivplug",
           "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
-          "axonhubVersion": "^1.0.0"
+          "wivreVersion": "^1.0.0"
         }
       ]
     }
@@ -276,7 +276,7 @@ Wivre 默认从 `internal/server/plugin/catalog/` 读取随应用分发的签名
 }
 ```
 
-`axonhubVersion` 按[版本兼容](manifest.md#版本兼容)比较。每个来源按插件列出最高兼容版本，另附可选版本 `versions` 与逐项对应的摘要 `versionDigests`。已装版本较低时会给出 `updateFrom`。来源不一致时标记 `sourceConflict`，请核对原始安装方式、目录 ID、索引地址和公钥。先备份，再决定是否迁移。卸载会删除安装实例的 KV，回退版本也无法撤销插件已执行的外部操作。
+`wivreVersion` 按[版本兼容](manifest.md#版本兼容)比较。每个来源按插件列出最高兼容版本，另附可选版本 `versions` 与逐项对应的摘要 `versionDigests`。已装版本较低时会给出 `updateFrom`。来源不一致时标记 `sourceConflict`，请核对原始安装方式、目录 ID、索引地址和公钥。先备份，再决定是否迁移。卸载会删除安装实例的 KV，回退版本也无法撤销插件已执行的外部操作。
 
 ### ERD
 

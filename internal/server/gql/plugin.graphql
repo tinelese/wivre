@@ -128,7 +128,7 @@ type PluginMarketEntry {
   name: String!
   description: String!
   version: String!
-  axonhubVersion: String!
+  wivreVersion: String!
   installedVersion: String
   updateFrom: String
 }

@@ -121,7 +121,7 @@ const PLUGIN_MARKET_QUERY = `
       name
       description
       version
-      axonhubVersion
+      wivreVersion
       installedVersion
       updateFrom
     }
@@ -264,7 +264,7 @@ export interface PluginMarketEntry {
   name: string;
   description: string;
   version: string;
-  axonhubVersion: string;
+  wivreVersion: string;
   installedVersion: string | null;
   updateFrom: string | null;
 }

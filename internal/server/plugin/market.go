@@ -53,7 +53,7 @@ type MarketEntry struct {
 	Name             string
 	Description      string
 	Version          string
-	AxonhubVersion   string
+	WivreVersion     string
 	InstalledVersion *string
 	UpdateFrom       *string
 }
@@ -65,10 +65,10 @@ type marketIndexCache struct {
 }
 
 type marketVersion struct {
-	Version        string
-	URL            string
-	SHA256         string
-	AxonhubVersion string
+	Version      string
+	URL          string
+	SHA256       string
+	WivreVersion string
 }
 
 type marketOffer struct {
@@ -163,7 +163,7 @@ func (m *Manager) MarketCatalog(ctx context.Context) ([]*MarketEntry, error) {
 			continue
 		}
 		for _, offer := range index.offers {
-			entry := &MarketEntry{RegistryID: source.ID, RegistryName: source.Name, ID: offer.ID, Name: offer.Name, Description: offer.Description, Version: offer.Best.Version, AxonhubVersion: offer.Best.AxonhubVersion, SHA256: offer.Best.SHA256}
+			entry := &MarketEntry{RegistryID: source.ID, RegistryName: source.Name, ID: offer.ID, Name: offer.Name, Description: offer.Description, Version: offer.Best.Version, WivreVersion: offer.Best.WivreVersion, SHA256: offer.Best.SHA256}
 			for _, v := range index.versions[offer.ID] {
 				if !slices.Contains(entry.Versions, v.Version) {
 					entry.Versions = append(entry.Versions, v.Version)
@@ -555,10 +555,10 @@ func decodeMarketPlugin(raw json.RawMessage) (string, string, string, []json.Raw
 
 func acceptMarketVersion(raw json.RawMessage, runtime, indexURL string) (marketVersion, *semver.Version, bool) {
 	var item struct {
-		Version        string `json:"version"`
-		URL            string `json:"url"`
-		SHA256         string `json:"sha256"`
-		AxonhubVersion string `json:"axonhubVersion"`
+		Version      string `json:"version"`
+		URL          string `json:"url"`
+		SHA256       string `json:"sha256"`
+		WivreVersion string `json:"wivreVersion"`
 	}
 	if err := json.Unmarshal(raw, &item); err != nil {
 		return marketVersion{}, nil, false
@@ -566,8 +566,8 @@ func acceptMarketVersion(raw json.RawMessage, runtime, indexURL string) (marketV
 	item.Version = strings.TrimSpace(item.Version)
 	item.URL = strings.TrimSpace(item.URL)
 	item.SHA256 = strings.TrimSpace(item.SHA256)
-	item.AxonhubVersion = strings.TrimSpace(item.AxonhubVersion)
-	if item.Version == "" || item.URL == "" || item.SHA256 == "" || item.AxonhubVersion == "" {
+	item.WivreVersion = strings.TrimSpace(item.WivreVersion)
+	if item.Version == "" || item.URL == "" || item.SHA256 == "" || item.WivreVersion == "" {
 		return marketVersion{}, nil, false
 	}
 	if !validSHA(item.SHA256) || validateMarketPackageURL(item.URL, indexURL) != nil {
@@ -577,14 +577,14 @@ func acceptMarketVersion(raw json.RawMessage, runtime, indexURL string) (marketV
 	if err != nil {
 		return marketVersion{}, nil, false
 	}
-	if err := checkAxonhubVersion(item.AxonhubVersion, runtime); err != nil {
+	if err := checkWivreVersion(item.WivreVersion, runtime); err != nil {
 		return marketVersion{}, nil, false
 	}
 	return marketVersion{
-		Version:        item.Version,
-		URL:            item.URL,
-		SHA256:         item.SHA256,
-		AxonhubVersion: item.AxonhubVersion,
+		Version:      item.Version,
+		URL:          item.URL,
+		SHA256:       item.SHA256,
+		WivreVersion: item.WivreVersion,
 	}, parsed, true
 }
 

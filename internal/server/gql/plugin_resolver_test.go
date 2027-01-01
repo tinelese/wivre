@@ -341,7 +341,7 @@ func uiPluginZip(t *testing.T, version string, permissions []string, hooks ...ma
 	  "name": "Failover Guard",
 	  "version": %q,
 	  "description": "UI only",
-	  "axonhubVersion": "^1.0.0",
+	  "wivreVersion": "^1.0.0",
 	  "pluginApiVersion": 1,
 	  "permissions": %s,
 	  "configSchema": {
@@ -385,7 +385,7 @@ const pluginMarketQuery = `query PluginMarket {
     name
     description
     version
-    axonhubVersion
+    wivreVersion
     installedVersion
     updateFrom
   }
@@ -428,7 +428,7 @@ func TestPluginMarket(t *testing.T) {
 	      "version": "1.2.0",
 	      "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/failover-guard-1.2.0.axplugin",
 	      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-	      "axonhubVersion": "^1.0.0"
+	      "wivreVersion": "^1.0.0"
 	    }]
 	  }]
 	}`
@@ -509,7 +509,7 @@ func TestPluginMarket(t *testing.T) {
 	require.Equal(t, "Failover Guard", entry["name"])
 	require.Equal(t, "Notify and disable channels on failover storms", entry["description"])
 	require.Equal(t, "1.2.0", entry["version"])
-	require.Equal(t, "^1.0.0", entry["axonhubVersion"])
+	require.Equal(t, "^1.0.0", entry["wivreVersion"])
 	require.Nil(t, entry["installedVersion"])
 	require.Nil(t, entry["updateFrom"])
 	require.Equal(t, 1, hits)

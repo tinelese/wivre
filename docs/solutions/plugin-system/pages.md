@@ -101,7 +101,7 @@ Plugin 主体记录真实用户 ID 用于身份和归属；context 中的用户�
    回 init{theme, colorScheme, tokens, locale, projectId, page, panel: null, action: null, slot: null, context: {}, config, canWriteKV}
    tokens 是宿主已计算的样式变量，规则见 [UI Bridge](ui-bridge.md#1-sdk-契约)
    config 去掉 secret；canWriteKV 是当前用户是否有 write_plugins
-6. axonhub.graphql(query, variables)
+6. wivre.graphql(query, variables)
    → PluginFrame 用自己渲染时的 pluginID POST /admin/plugins/:pluginId/graphql
    带用户 Bearer token 和当前 X-Project-ID
    iframe 消息里的任何插件 ID 都不使用

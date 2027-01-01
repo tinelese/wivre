@@ -34,7 +34,7 @@ The root, `llm/` and `cmd/wivre-desktop/` are separate Go modules. Run Go comman
 
 ## Translate for the reader
 
-Keep the same tasks, examples and links across all eight guides. Use the labels visible in the selected interface. Preserve product names, commands, paths, model IDs and API fields such as `axonhubVersion` and `window.axonhub`. Update all seven interface languages together.
+Keep the same tasks, examples and links across all eight guides. Use the labels visible in the selected interface. Preserve product names, commands, paths, model IDs and API fields such as `wivreVersion` and `window.axonhub`. Update all seven interface languages together.
 
 [Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
 

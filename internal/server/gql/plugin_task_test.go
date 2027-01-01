@@ -33,7 +33,7 @@ func TestPluginTaskGraphqlFullSQLGrant(t *testing.T) {
   "id": "acme.cron",
   "name": "Cron",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": ["sql"],
   "tasks": {"report": {"schedule": {"cron": "0 2 * * *"}}}
@@ -92,7 +92,7 @@ func TestPluginTaskGraphQLAndBadges(t *testing.T) {
 	pack := zipPluginTaskFixture(t, map[string]string{
 		"manifest.json": `{
   "schemaVersion": 1, "id": "acme.host-api", "name": "Host API", "version": "1.0.0",
-  "axonhubVersion": "^1.0.0", "pluginApiVersion": 1, "permissions": ["read_channels", "write_channels"],
+  "wivreVersion": "^1.0.0", "pluginApiVersion": 1, "permissions": ["read_channels", "write_channels"],
   "tasks": {"report": {"schedule": {"cron": "0 2 * * *"}}},
   "ui": {
     "pages": [{"key":"status","entry":"ui/page.html","title":"Status"}],

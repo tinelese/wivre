@@ -119,7 +119,7 @@
     more.disabled = true;
     status.textContent = text.loading;
     try {
-      const result = await window.axonhub.graphql(
+      const result = await window.wivre.graphql(
         "query Quotas($after: Cursor) { channels(first: 30, after: $after) { edges { node { name providerQuotaStatus { status nextResetAt } } } pageInfo { hasNextPage endCursor } } }",
         { after: cursor }
       );

@@ -36,6 +36,7 @@ jobs:
           fi
           go version
           make generate
+          make generate-openapi
           git add -A -- internal/ent internal/server/gql go.mod go.sum
           git diff --cached --stat | tail -20
           git diff --binary --cached > "$RUNNER_TEMP/bindings.patch"

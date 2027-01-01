@@ -14,7 +14,7 @@
 wivre-plugin init ./sample example.provider
 ```
 
-開啟 `sample/manifest.json`，練習時保留 `example.provider`。發佈前請選擇獨有的小寫 ID，並以句點分隔各段。主程式會依基礎版本號檢查 `axonhubVersion`。此欄位名稱是套件格式的一部分，請保留原樣。
+開啟 `sample/manifest.json`，練習時保留 `example.provider`。發佈前請選擇獨有的小寫 ID，並以句點分隔各段。主程式會依基礎版本號檢查 `wivreVersion`。此欄位名稱是套件格式的一部分，請保留原樣。
 
 ```json
 {
@@ -22,7 +22,7 @@ wivre-plugin init ./sample example.provider
   "id": "example.provider",
   "name": "My provider",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

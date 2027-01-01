@@ -1,4 +1,5 @@
 change	AxonHub source	Wivre source
+edited	.agent/rules/ent-graphql.md	.agent/rules/ent-graphql.md
 edited	.air.toml	.air.toml
 edited	.dockerignore	.dockerignore
 added	-	.github/ISSUE_TEMPLATE/01-en.yml
@@ -931,7 +932,10 @@ added	-	docs/ru/reference.md
 added	-	docs/ru/sdk.md
 edited	docs/solutions/plugin-system/README.md	docs/solutions/plugin-system/README.md
 edited	docs/solutions/plugin-system/builtin-plugins.md	docs/solutions/plugin-system/builtin-plugins.md
+edited	docs/solutions/plugin-system/manifest.md	docs/solutions/plugin-system/manifest.md
 edited	docs/solutions/plugin-system/pages.md	docs/solutions/plugin-system/pages.md
+edited	docs/solutions/plugin-system/plugin.js.md	docs/solutions/plugin-system/plugin.js.md
+edited	docs/solutions/plugin-system/ui-bridge.md	docs/solutions/plugin-system/ui-bridge.md
 added	-	docs/workspace/channel-editor-390.png
 added	-	docs/workspace/layout-390.png
 added	-	docs/workspace/navigation-preferences.png
@@ -1185,6 +1189,7 @@ added	-	frontend/src/features/channels/components/channel-provider-picker.tsx
 edited	frontend/src/features/channels/components/channel-quota-reserve.tsx	frontend/src/features/channels/components/channel-quota-reserve.tsx
 added	-	frontend/src/features/channels/components/channel-tools.css
 added	-	frontend/src/features/channels/components/channel-tools.tsx
+added	-	frontend/src/features/channels/components/channel-transfer.tsx
 edited	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs	frontend/src/features/channels/components/channels-action-dialog-codex-responses.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog-max-retries.test.mjs	frontend/src/features/channels/components/channels-action-dialog-max-retries.test.mjs
 edited	frontend/src/features/channels/components/channels-action-dialog-quota-routing.test.mjs	frontend/src/features/channels/components/channels-action-dialog-quota-routing.test.mjs
@@ -1662,6 +1667,7 @@ edited	frontend/tests/channels-template-manager.spec.ts	frontend/tests/channels-
 edited	frontend/tests/channels.spec.ts	frontend/tests/channels.spec.ts
 edited	frontend/tests/claude-code-model-catalog.spec.ts	frontend/tests/claude-code-model-catalog.spec.ts
 edited	frontend/tests/codex-compat.utils.ts	frontend/tests/codex-compat.utils.ts
+added	-	frontend/tests/fixtures/example.wivchannels
 edited	frontend/tests/interactions/claude-catalog.spec.ts	frontend/tests/interactions/claude-catalog.spec.ts
 edited	frontend/tests/interactions/codex-channel.spec.ts	frontend/tests/interactions/codex-channel.spec.ts
 edited	frontend/tests/interactions/codex-channel.tsx	frontend/tests/interactions/codex-channel.tsx
@@ -2054,6 +2060,7 @@ added	-	internal/mobile/gateway_test.go
 edited	internal/objects/channel.go	internal/objects/channel.go
 edited	internal/objects/channel_quota_reserve.go	internal/objects/channel_quota_reserve.go
 edited	internal/objects/channel_quota_reserve_test.go	internal/objects/channel_quota_reserve_test.go
+edited	internal/objects/channel_realtime.go	internal/objects/channel_realtime.go
 edited	internal/objects/condition.go	internal/objects/condition.go
 edited	internal/objects/plugin.go	internal/objects/plugin.go
 edited	internal/objects/plugin_hooks.go	internal/objects/plugin_hooks.go
@@ -2735,9 +2742,9 @@ edited	internal/server/gql/analytics_performance_postgres_test.go	internal/serve
 edited	internal/server/gql/analytics_performance_test.go	internal/server/gql/analytics_performance_test.go
 edited	internal/server/gql/analytics_time_range_test.go	internal/server/gql/analytics_time_range_test.go
 edited	internal/server/gql/apikey_profile_template_resolvers_test.go	internal/server/gql/apikey_profile_template_resolvers_test.go
-edited	internal/server/gql/axonhub.graphql	internal/server/gql/axonhub.graphql
-edited	internal/server/gql/axonhub.resolvers.go	internal/server/gql/axonhub.resolvers.go
-edited	internal/server/gql/axonhub_resolvers_test.go	internal/server/gql/axonhub_resolvers_test.go
+omitted	internal/server/gql/axonhub.graphql	-
+omitted	internal/server/gql/axonhub.resolvers.go	-
+omitted	internal/server/gql/axonhub_resolvers_test.go	-
 edited	internal/server/gql/backup.resolvers.go	internal/server/gql/backup.resolvers.go
 edited	internal/server/gql/backup_upload_test.go	internal/server/gql/backup_upload_test.go
 edited	internal/server/gql/catalog_helpers.go	internal/server/gql/catalog_helpers.go
@@ -2798,6 +2805,7 @@ edited	internal/server/gql/plugin_call.go	internal/server/gql/plugin_call.go
 edited	internal/server/gql/plugin_catalog_example_test.go	internal/server/gql/plugin_catalog_example_test.go
 edited	internal/server/gql/plugin_endpoint_test.go	internal/server/gql/plugin_endpoint_test.go
 edited	internal/server/gql/plugin_fetch.go	internal/server/gql/plugin_fetch.go
+edited	internal/server/gql/plugin_fetch_test.go	internal/server/gql/plugin_fetch_test.go
 added	-	internal/server/gql/plugin_quota.go
 edited	internal/server/gql/plugin_quota_test.go	internal/server/gql/plugin_quota_test.go
 edited	internal/server/gql/plugin_resolver_test.go	internal/server/gql/plugin_resolver_test.go
@@ -2831,6 +2839,9 @@ edited	internal/server/gql/system_codex_test.go	internal/server/gql/system_codex
 edited	internal/server/gql/system_model_settings_compat_test.go	internal/server/gql/system_model_settings_compat_test.go
 edited	internal/server/gql/tracer.go	internal/server/gql/tracer.go
 edited	internal/server/gql/traces_order_test.go	internal/server/gql/traces_order_test.go
+added	-	internal/server/gql/wivre.graphql
+added	-	internal/server/gql/wivre.resolvers.go
+added	-	internal/server/gql/wivre_resolvers_test.go
 edited	internal/server/middleware/access_log.go	internal/server/middleware/access_log.go
 edited	internal/server/middleware/api_key_refresh.go	internal/server/middleware/api_key_refresh.go
 edited	internal/server/middleware/auth.go	internal/server/middleware/auth.go
@@ -3289,6 +3300,7 @@ added	-	internal/server/plugin/market_settings_test.go
 edited	internal/server/plugin/market_test.go	internal/server/plugin/market_test.go
 edited	internal/server/plugin/outbound.go	internal/server/plugin/outbound.go
 edited	internal/server/plugin/pack.go	internal/server/plugin/pack.go
+edited	internal/server/plugin/pack_test.go	internal/server/plugin/pack_test.go
 edited	internal/server/plugin/package.go	internal/server/plugin/package.go
 edited	internal/server/plugin/protected_fields.go	internal/server/plugin/protected_fields.go
 edited	internal/server/plugin/protected_fields_test.go	internal/server/plugin/protected_fields_test.go
@@ -3992,17 +4004,29 @@ added	-	plugins/catalog/wivre.quota/manifest.json
 added	-	plugins/catalog/wivre.quota/ui/quota.html
 added	-	plugins/catalog/wivre.quota/ui/quota.js
 edited	plugins/community/day-card/README.md	plugins/community/day-card/README.md
+edited	plugins/community/day-card/manifest.json	plugins/community/day-card/manifest.json
 edited	plugins/community/jev-guard/README.md	plugins/community/jev-guard/README.md
+edited	plugins/community/jev-guard/manifest.json	plugins/community/jev-guard/manifest.json
+edited	plugins/community/jev-guard/ui/guard/app.js	plugins/community/jev-guard/ui/guard/app.js
 edited	plugins/community/model-catalog-check/README.md	plugins/community/model-catalog-check/README.md
+edited	plugins/community/model-catalog-check/manifest.json	plugins/community/model-catalog-check/manifest.json
+edited	plugins/community/model-catalog-check/ui/app.js	plugins/community/model-catalog-check/ui/app.js
 edited	plugins/community/request-live/README.md	plugins/community/request-live/README.md
+edited	plugins/community/request-live/manifest.json	plugins/community/request-live/manifest.json
 edited	plugins/community/reset-watch/README.md	plugins/community/reset-watch/README.md
+edited	plugins/community/reset-watch/manifest.json	plugins/community/reset-watch/manifest.json
+edited	plugins/community/reset-watch/ui/resets/app.js	plugins/community/reset-watch/ui/resets/app.js
 added	-	plugins/examples/README.md
 edited	plugins/examples/dsh-session-trace/README.md	plugins/examples/dsh-session-trace/README.md
+edited	plugins/examples/dsh-session-trace/manifest.json	plugins/examples/dsh-session-trace/manifest.json
 edited	plugins/examples/event-log/README.md	plugins/examples/event-log/README.md
 edited	plugins/examples/event-log/manifest.json	plugins/examples/event-log/manifest.json
 edited	plugins/examples/event-log/ui/log/app.js	plugins/examples/event-log/ui/log/app.js
 edited	plugins/examples/failover-guard/README.md	plugins/examples/failover-guard/README.md
+edited	plugins/examples/failover-guard/manifest.json	plugins/examples/failover-guard/manifest.json
 edited	plugins/examples/model-catalog-check/README.md	plugins/examples/model-catalog-check/README.md
+edited	plugins/examples/model-catalog-check/manifest.json	plugins/examples/model-catalog-check/manifest.json
+edited	plugins/examples/model-catalog-check/ui/app.js	plugins/examples/model-catalog-check/ui/app.js
 edited	plugins/examples/notes/README.md	plugins/examples/notes/README.md
 edited	plugins/examples/notes/manifest.json	plugins/examples/notes/manifest.json
 edited	plugins/examples/notes/ui/notes/app.js	plugins/examples/notes/ui/notes/app.js
@@ -4012,8 +4036,12 @@ edited	plugins/examples/star-history/manifest.json	plugins/examples/star-history
 edited	plugins/examples/star-history/ui/stars/app.js	plugins/examples/star-history/ui/stars/app.js
 edited	plugins/examples/star-history/ui/stars/format.js	plugins/examples/star-history/ui/stars/format.js
 edited	plugins/examples/table-todos/README.md	plugins/examples/table-todos/README.md
+edited	plugins/examples/table-todos/manifest.json	plugins/examples/table-todos/manifest.json
 edited	plugins/examples/temperature-cap/README.md	plugins/examples/temperature-cap/README.md
+edited	plugins/examples/temperature-cap/manifest.json	plugins/examples/temperature-cap/manifest.json
 edited	plugins/examples/toolbar-notes/README.md	plugins/examples/toolbar-notes/README.md
+edited	plugins/examples/toolbar-notes/manifest.json	plugins/examples/toolbar-notes/manifest.json
+edited	plugins/examples/toolbar-notes/ui/notes.js	plugins/examples/toolbar-notes/ui/notes.js
 added	-	plugins/migration/axonhub-channels/README.md
 added	-	plugins/migration/axonhub-channels/browser.mjs
 added	-	plugins/migration/axonhub-channels/example.wivchannels

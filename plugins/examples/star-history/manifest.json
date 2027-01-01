@@ -4,7 +4,7 @@
   "name": "Star history",
   "version": "1.1.0",
   "description": "Show the star count for tinelese/wivre and a chart from star-history.com using two host requests.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [],
   "network": [

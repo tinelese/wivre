@@ -17,7 +17,7 @@ func TestUpgrade(t *testing.T) {
 		next.Version = "1.2.0"
 		next.Name = "Renamed"
 		next.Description = "updated"
-		next.AxonhubVersion = ">=1.0.0 <2.0.0"
+		next.WivreVersion = ">=1.0.0 <2.0.0"
 		page := next.UI.Pages[0]
 		page.Entry = "ui/other.html"
 		page.Title = mustTitle(t, `{"en":"Other"}`)
@@ -187,7 +187,7 @@ func sampleManifest(t *testing.T) objects.PluginManifest {
 		Name:                "Failover Guard",
 		Version:             "1.0.0",
 		Description:         "Notify and disable channels on failover storms",
-		AxonhubVersion:      "^1.0.0",
+		WivreVersion:        "^1.0.0",
 		PluginAPIVersion:    1,
 		PluginAPIVersionSet: true,
 		Permissions:         []string{"read_channels"},

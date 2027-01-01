@@ -18,7 +18,7 @@
       }
     });
 
-    const result = await axonhub.graphql('query { pluginKV(key: "summary") { value } }');
+    const result = await wivre.graphql('query { pluginKV(key: "summary") { value } }');
     if (result.errors?.length) throw new Error(result.errors[0].message);
     const value = result.data?.pluginKV?.value;
     if (!value) {

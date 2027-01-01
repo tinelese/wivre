@@ -141,7 +141,7 @@ Fields use camelCase. A field that is not open is rejected at install and is not
 | `name` | yes | Non-empty string |
 | `version` | yes | Semantic version |
 | `description` | no | String |
-| `axonhubVersion` | yes | npm-style version range. Prefer `^1.0.0`. A prerelease suffix on the running Wivre version is removed before the check, so `v1.0.0-beta9` satisfies `^1.0.0` |
+| `wivreVersion` | yes | npm-style version range. Prefer `^1.0.0`. A prerelease suffix on the running Wivre version is removed before the check, so `v1.0.0-beta9` satisfies `^1.0.0` |
 | `pluginApiVersion` | yes | `1` |
 | `permissions` | no | Names from the list below. Omitted means `[]` |
 | `network` | no | At most 32 rules. Omitted means `[]` |
@@ -491,7 +491,7 @@ export function onEvent(ctx, event) {
 }
 ```
 
-Pages call `pluginKVList(namespace, prefix, first, after)` through `axonhub.graphql`. Its result also has `entries` and `nextCursor`, but fields must be explicitly selected in GraphQL. GraphQL accepts `after: null` for the first page. `pluginKV` returns a complete entry or `null`, `setPluginKV` returns an entry, and `deletePluginKV` returns a boolean; unlike `ctx.kv.get`, `pluginKV` does not return just the value string.
+Pages call `pluginKVList(namespace, prefix, first, after)` through `wivre.graphql`. Its result also has `entries` and `nextCursor`, but fields must be explicitly selected in GraphQL. GraphQL accepts `after: null` for the first page. `pluginKV` returns a complete entry or `null`, `setPluginKV` returns an entry, and `deletePluginKV` returns a boolean; unlike `ctx.kv.get`, `pluginKV` does not return just the value string.
 
 ## Global toolbar actions
 
@@ -694,7 +694,7 @@ window.addEventListener("pagehide", () => {
 async function readFirstPage() {
   try {
     const init = await axonhub.ready();
-    const result = await axonhub.graphql(`query Notes($after: String) {
+    const result = await wivre.graphql(`query Notes($after: String) {
       pluginKVList(prefix: "note.", first: 20, after: $after) {
         entries { namespace key value updatedAt expiresAt }
         nextCursor

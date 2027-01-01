@@ -17,13 +17,13 @@ const {
   validImportKey,
 } = await import('./channel-import.ts');
 
-const fixture = readFileSync(new URL('../../../../../plugins/migration/axonhub-channels/example.wivchannels', import.meta.url), 'utf8');
+const fixture = readFileSync(new URL('../../../../tests/fixtures/example.wivchannels', import.meta.url), 'utf8');
 const example = JSON.parse(fixture).channels[0];
 const json = (...channels) => JSON.stringify({ format: 'wivre.channels', version: 1, channels });
 const wivre = (text, names) => parseChannelImport(text, 'wivchannels', names);
 const csv = (text, names) => parseChannelImport(text, 'csv', names);
 
-test('the AxonHub example migrates metadata, never credentials or enabled state', () => {
+test('the Wivre v1 example migrates metadata, never credentials or enabled state', () => {
   const { rows, issues } = wivre('\uFEFF' + fixture);
   assert.deepEqual(issues, []);
   assert.deepEqual(rows, [{ ...example, apiKey: '', line: 1 }]);
@@ -150,6 +150,7 @@ test('only ordinary unmasked keys can be submitted, and user data never enters G
   }
   const name = 'A "quoted" channel';
   const { query, variables } = channelImportBatch([valid, { ...valid, type: 'codex', name, apiKey: key, status: 'archived' }]);
+  assert.match(query, /row1: createChannel\(input: \$input1, archived: true\)/);
   assert.equal(query.includes(key), false);
   assert.equal(query.includes(name), false);
   assert.equal(variables.input1.name, name);

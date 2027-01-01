@@ -2,7 +2,7 @@
 // 关联文件:
 //   cmd/wivre-desktop/panel_channels_view.go
 //   cmd/wivre-desktop/panel_load.go
-//   internal/server/gql/axonhub.graphql
+//   internal/server/gql/wivre.graphql
 //   internal/server/orchestrator/tester.go
 // 遵循的 Rules:
 //   .agents/rules/go-general.md

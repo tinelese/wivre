@@ -148,7 +148,7 @@ async function refreshNotes() {
   const items = [];
   let after = null;
   do {
-    const result = await axonhub.graphql(NOTES_QUERY, { after });
+    const result = await wivre.graphql(NOTES_QUERY, { after });
     const message = graphqlMessage(result);
     if (message) {
       throw new Error(message);
@@ -253,7 +253,7 @@ async function saveNote() {
   writing = true;
   saveButton.disabled = true;
   try {
-    const result = await axonhub.graphql(SAVE_NOTE, {
+    const result = await wivre.graphql(SAVE_NOTE, {
       key: noteKey(),
       value: JSON.stringify(category ? { title, body, category } : { title, body }),
     });
@@ -279,7 +279,7 @@ async function deleteNote(key) {
   if (!canWrite) {
     return;
   }
-  const result = await axonhub.graphql(DELETE_NOTE, { key });
+  const result = await wivre.graphql(DELETE_NOTE, { key });
   const message = graphqlMessage(result);
   if (message) {
     throw new Error(message);
@@ -289,7 +289,7 @@ async function deleteNote(key) {
 }
 
 async function refreshChannels() {
-  const result = await axonhub.graphql(CHANNELS_QUERY);
+  const result = await wivre.graphql(CHANNELS_QUERY);
   channels.replaceChildren();
   if (graphqlCode(result) === "FORBIDDEN") {
     channelsHint.textContent = text.channelDenied;

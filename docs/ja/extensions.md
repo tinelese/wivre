@@ -14,7 +14,7 @@
 wivre-plugin init ./sample example.provider
 ```
 
-`sample/manifest.json` を開きます。練習では `example.provider` のままにします。配布前に小文字とドットを使った固有の ID を決めます。ホストはベースバージョンと `axonhubVersion` を照合します。このフィールド名はパッケージ仕様の一部です。
+`sample/manifest.json` を開きます。練習では `example.provider` のままにします。配布前に小文字とドットを使った固有の ID を決めます。ホストはベースバージョンと `wivreVersion` を照合します。このフィールド名はパッケージ仕様の一部です。
 
 ```json
 {
@@ -22,7 +22,7 @@ wivre-plugin init ./sample example.provider
   "id": "example.provider",
   "name": "My provider",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

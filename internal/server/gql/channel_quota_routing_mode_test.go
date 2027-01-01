@@ -34,7 +34,7 @@ func TestChannelQuotaRoutingModeGraphQLRoundTrip(t *testing.T) {
 		Settings: &objects.ChannelSettings{
 			QuotaRoutingMode: objects.QuotaRoutingModeRemoveOnExhausted,
 		},
-	})
+	}, false)
 	require.NoError(t, err)
 	require.Equal(t, objects.QuotaRoutingModeRemoveOnExhausted, created.Settings.QuotaRoutingMode)
 

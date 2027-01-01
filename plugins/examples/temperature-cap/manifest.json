@@ -4,7 +4,7 @@
   "name": "Temperature Cap",
   "version": "1.0.0",
   "description": "Sets each request's temperature from the maxTemperature setting.",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "hooks": {
     "request": {

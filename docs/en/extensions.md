@@ -14,7 +14,7 @@ For these commands, use a gateway that accepts `.wivplug` and check that `wivre-
 wivre-plugin init ./sample example.provider
 ```
 
-Open `sample/manifest.json`. Keep `example.provider` for this exercise. Before distributing, choose your own unique lowercase dotted ID. The host checks `axonhubVersion` against its base version. That field name is part of the package format.
+Open `sample/manifest.json`. Keep `example.provider` for this exercise. Before distributing, choose your own unique lowercase dotted ID. The host checks `wivreVersion` against its base version. That field name is part of the package format.
 
 ```json
 {
@@ -22,7 +22,7 @@ Open `sample/manifest.json`. Keep `example.provider` for this exercise. Before d
   "id": "example.provider",
   "name": "My provider",
   "version": "1.0.0",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "providers": [
     {

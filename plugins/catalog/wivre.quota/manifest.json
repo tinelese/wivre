@@ -4,7 +4,7 @@
   "name": "Quota overview",
   "description": "View reported provider availability and reset times without retrieving API keys.",
   "version": "1.0.1",
-  "axonhubVersion": "^1.0.0",
+  "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [
     "read_channels"

@@ -1,7 +1,7 @@
 // 职责: 覆盖 GraphQL 上逐 key 额度开关与额度 JSON 的可见性边界。
 // 关联文件:
 //
-//	internal/server/gql/axonhub.graphql
+//	internal/server/gql/wivre.graphql
 //	internal/server/biz/channel_apikey_quota.go
 //	internal/server/biz/provider_quota.go
 //	frontend/src/features/channels/data/schema.ts

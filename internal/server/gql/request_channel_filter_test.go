@@ -1,6 +1,6 @@
 // 职责: 验证请求列表 GraphQL 渠道筛选与重试状态筛选（QueryRequests），包括最终渠道与历史重试渠道、有无重试过滤、分页、项目隔离与 Schema 校验。
 // 关联文件:
-//   internal/server/gql/axonhub.graphql
+//   internal/server/gql/wivre.graphql
 //   internal/server/gql/axonhub.resolvers.go
 //   internal/server/biz/request_query.go
 //   frontend/src/features/requests/utils/request-filters.ts

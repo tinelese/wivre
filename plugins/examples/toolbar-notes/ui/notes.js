@@ -8,7 +8,7 @@
     document.documentElement.lang = init.locale;
     document.getElementById('label').textContent = zh ? '插件共享笔记' : 'Shared plugin notes';
     save.textContent = zh ? '保存' : 'Save';
-    const result = await axonhub.graphql('query { pluginKV(key: "scratchpad") { value } }');
+    const result = await wivre.graphql('query { pluginKV(key: "scratchpad") { value } }');
     if (result.errors?.length) throw new Error(result.errors[0].message);
     note.value = result.data?.pluginKV?.value ?? '';
     note.disabled = !init.canWriteKV;
@@ -19,7 +19,7 @@
     save.onclick = async () => {
       save.disabled = true;
       try {
-        const result = await axonhub.graphql('mutation Save($value: String!) { setPluginKV(key: "scratchpad", value: $value) { value } }', { value: note.value });
+        const result = await wivre.graphql('mutation Save($value: String!) { setPluginKV(key: "scratchpad", value: $value) { value } }', { value: note.value });
         if (result.errors?.length) throw new Error(result.errors[0].message);
         status.textContent = zh ? '已保存' : 'Saved';
       } catch (error) { status.textContent = error.message; }

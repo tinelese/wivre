@@ -69,7 +69,7 @@ func TestDeleteBuiltinDoesNotRemoveRow(t *testing.T) {
 			ID:                  "axonhub.webhook",
 			Name:                "Webhook",
 			Version:             "1.0.0",
-			AxonhubVersion:      "^1.0.0",
+			WivreVersion:        "^1.0.0",
 			PluginAPIVersion:    1,
 			PluginAPIVersionSet: true,
 		}).
