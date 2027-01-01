@@ -60,14 +60,27 @@ func (ch *Channel) AllowsStandaloneImage() bool {
 // AllowsStandaloneSearch keeps explicit opt-out authoritative even for old or
 // externally edited configurations that also carry the search-only flag.
 func (ch *Channel) AllowsStandaloneSearch() bool {
-	if ch == nil || ch.Channel == nil || ch.Type != channel.TypeCodex {
-		return true
-	}
-	if ch.Policies.EffectiveWebSearchPolicy() == objects.WebSearchPolicyOtherChannels {
+	if ch == nil || ch.Channel == nil || ch.RealtimeOnly() ||
+		ch.Policies.EffectiveWebSearchPolicy() == objects.WebSearchPolicyOtherChannels {
 		return false
 	}
-	if ch.IsCodexToolOnly() {
-		return ch.Settings.CodexSearchOnly
+	if ch.Type == channel.TypeCodex {
+		if ch.IsCodexToolOnly() {
+			return ch.Settings.CodexSearchOnly
+		}
+		return !ch.Policies.UsesMCPOnlyWebSearch()
 	}
-	return ch.IsCodexSearchOnly() || !ch.Policies.UsesMCPOnlyWebSearch()
+
+	// An ordinary channel needs a standalone search endpoint. An inline search
+	// tool on a generation request does not provide that protocol. Check the
+	// configured endpoints too when retry admission only has a fresh entity.
+	if ch.Outbounds != nil {
+		return ch.Outbounds[llm.APIFormatOpenAISearch.String()] != nil
+	}
+	for _, endpoint := range ch.ResolveEndpoints() {
+		if endpoint.APIFormat == llm.APIFormatOpenAISearch.String() {
+			return true
+		}
+	}
+	return false
 }

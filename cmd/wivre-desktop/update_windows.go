@@ -56,13 +56,35 @@ func validUpdatePath(path string) bool {
 	if !filepath.IsAbs(path) || len(filepath.VolumeName(path)) != 2 || filepath.Clean(path) != path || strings.Contains(path[2:], ":") {
 		return false
 	}
-	resolved, err := filepath.EvalSymlinks(path)
-	return err == nil && strings.EqualFold(resolved, path)
+	// Windows can spell the same directory using a short (8.3) name or its
+	// long name. Check the attributes of each component instead of comparing
+	// EvalSymlinks strings. Reparse points remain disallowed throughout.
+	for current := path; filepath.Dir(current) != current; current = filepath.Dir(current) {
+		base := filepath.Base(current)
+		if !filepath.IsLocal(base) || strings.TrimRight(base, " .") != base {
+			return false
+		}
+		name, err := windowsPath(current)
+		if err != nil {
+			return false
+		}
+		attrs, err := windows.GetFileAttributes(name)
+		if err != nil || attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 ||
+			(attrs&windows.FILE_ATTRIBUTE_DIRECTORY != 0) != (current != path) {
+			return false
+		}
+	}
+	return true
 }
 
 func updateSiblings(target, helper string) bool {
-	return validUpdatePath(target) && validUpdatePath(helper) && strings.EqualFold(filepath.Dir(target), filepath.Dir(helper)) &&
-		strings.EqualFold(filepath.Base(target), "Wivre.exe") && updateHelperName.MatchString(filepath.Base(helper))
+	if !validUpdatePath(target) || !validUpdatePath(helper) || !strings.EqualFold(filepath.Base(target), "Wivre.exe") ||
+		!updateHelperName.MatchString(filepath.Base(helper)) {
+		return false
+	}
+	a, err := os.Stat(filepath.Dir(target))
+	b, err2 := os.Stat(filepath.Dir(helper))
+	return err == nil && err2 == nil && os.SameFile(a, b)
 }
 
 // Keep the source open without write or delete sharing from verification

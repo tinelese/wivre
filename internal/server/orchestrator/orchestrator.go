@@ -376,6 +376,7 @@ func (processor *ChatCompletionOrchestrator) Process(ctx context.Context, reques
 		applyPassThroughRequestHeaders(outbound),
 		applyResponsesFrameMetadata(),
 		applyResponsesContinuationBody(outbound),
+		applyChannelServiceTier(outbound),
 	)
 	middlewares = append(middlewares, hooks.attemptStage(outbound)...)
 	middlewares = append(middlewares,

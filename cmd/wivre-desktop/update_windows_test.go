@@ -31,7 +31,7 @@ func TestWindowsDesktopUpdatePaths(t *testing.T) {
 	target := writeTestImage(t, dir, "Wivre.exe", "installed")
 	stage := writeTestImage(t, dir, ".wivre-update-123.exe", "staged")
 	if !updateSiblings(target.path, stage.path) {
-		t.Fatal("rejected the portable installation")
+		t.Fatalf("portable installation rejected: valid target %v, valid helper %v, helper name %v", validUpdatePath(target.path), validUpdatePath(stage.path), updateHelperName.MatchString(filepath.Base(stage.path)))
 	}
 	for _, image := range []updateImage{
 		writeTestImage(t, dir, "helper.exe", "other"),

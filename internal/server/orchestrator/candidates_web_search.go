@@ -9,8 +9,8 @@ import (
 )
 
 // WebSearchSelector prefers Codex channels that support the standalone
-// openai/search protocol. MCP-only channels are excluded unless explicitly
-// reserved for standalone search.
+// openai/search protocol. Otherwise keep eligible ordinary search routes in
+// their existing order. Never add channels outside the profile-filtered set.
 type WebSearchSelector struct {
 	wrapped CandidateSelector
 }
@@ -26,23 +26,27 @@ func (s *WebSearchSelector) Select(ctx context.Context, req *llm.Request) ([]*Ch
 	}
 	candidates = filterSearchOnlyCandidates(candidates, req, ctx)
 
-	if len(candidates) == 0 || req == nil || req.APIFormat != llm.APIFormatOpenAISearch {
+	if len(candidates) == 0 || req == nil || req.APIFormat != llm.APIFormatOpenAISearch ||
+		(req.RequestType != "" && req.RequestType != llm.RequestTypeSearch) {
 		return candidates, nil
 	}
 
+	// Never upgrade a generation-only model restriction to a search endpoint.
+	// Legacy selectors may leave the format unset until dispatch.
+	eligible := func(candidate *ChannelModelsCandidate) bool {
+		return candidate != nil &&
+			(candidate.APIFormat == "" || candidate.APIFormat == llm.APIFormatOpenAISearch.String()) &&
+			candidate.Channel.AllowsStandaloneSearch()
+	}
 	preferred := false
 	for _, candidate := range candidates {
-		if candidate != nil && candidate.Channel != nil && candidate.Channel.Type == channel.TypeCodex && candidate.Channel.AllowsStandaloneSearch() {
+		if candidate != nil && candidate.Channel != nil && candidate.Channel.Type == channel.TypeCodex && eligible(candidate) {
 			preferred = true
 			break
 		}
 	}
 	keep := func(candidate *ChannelModelsCandidate) bool {
-		codex := candidate != nil && candidate.Channel != nil && candidate.Channel.Type == channel.TypeCodex
-		if preferred {
-			return codex && candidate.Channel.AllowsStandaloneSearch()
-		}
-		return !codex || candidate.Channel.AllowsStandaloneSearch()
+		return eligible(candidate) && (!preferred || candidate.Channel.Type == channel.TypeCodex)
 	}
 	// Most requests already contain only eligible Codex candidates. Reuse that
 	// immutable slice; copy only when an exclusion is actually necessary.

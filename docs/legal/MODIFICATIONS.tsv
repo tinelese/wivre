@@ -3023,6 +3023,7 @@ edited	internal/server/orchestrator/candidates_stream_policy_test.go	internal/se
 edited	internal/server/orchestrator/candidates_tags_test.go	internal/server/orchestrator/candidates_tags_test.go
 edited	internal/server/orchestrator/candidates_tools_only_test.go	internal/server/orchestrator/candidates_tools_only_test.go
 edited	internal/server/orchestrator/candidates_web_search.go	internal/server/orchestrator/candidates_web_search.go
+added	-	internal/server/orchestrator/candidates_web_search_routes_test.go
 edited	internal/server/orchestrator/candidates_web_search_test.go	internal/server/orchestrator/candidates_web_search_test.go
 edited	internal/server/orchestrator/channel_help_test.go	internal/server/orchestrator/channel_help_test.go
 edited	internal/server/orchestrator/channel_limiter.go	internal/server/orchestrator/channel_limiter.go
@@ -3033,6 +3034,8 @@ edited	internal/server/orchestrator/channel_limiter_metrics_test.go	internal/ser
 edited	internal/server/orchestrator/channel_queue_error.go	internal/server/orchestrator/channel_queue_error.go
 edited	internal/server/orchestrator/channel_queue_error_test.go	internal/server/orchestrator/channel_queue_error_test.go
 edited	internal/server/orchestrator/channel_retryable_429_test.go	internal/server/orchestrator/channel_retryable_429_test.go
+added	-	internal/server/orchestrator/channel_service_tier.go
+added	-	internal/server/orchestrator/channel_service_tier_test.go
 edited	internal/server/orchestrator/checkpoint_agent_message_test.go	internal/server/orchestrator/checkpoint_agent_message_test.go
 edited	internal/server/orchestrator/checkpoint_canonical_recovery_test.go	internal/server/orchestrator/checkpoint_canonical_recovery_test.go
 edited	internal/server/orchestrator/checkpoint_delta_recovery_test.go	internal/server/orchestrator/checkpoint_delta_recovery_test.go
