@@ -129,6 +129,7 @@ moved and edited	cmd/axonhub-desktop/go.mod	cmd/wivre-desktop/go.mod
 moved	cmd/axonhub-desktop/go.sum	cmd/wivre-desktop/go.sum
 added	-	cmd/wivre-desktop/lan.go
 added	-	cmd/wivre-desktop/lan_other.go
+added	-	cmd/wivre-desktop/lan_test.go
 added	-	cmd/wivre-desktop/lan_windows.go
 added	-	cmd/wivre-desktop/lan_windows_test.go
 added	-	cmd/wivre-desktop/launcher.go

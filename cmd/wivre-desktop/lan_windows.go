@@ -1,13 +1,19 @@
 package main
 
 import (
+	"bytes"
+	"context"
 	"crypto/sha256"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strconv"
+	"strings"
+	"syscall"
+	"time"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
@@ -27,14 +33,35 @@ type shellExecuteInfo struct {
 	process                       windows.Handle
 }
 
-func firewallArguments(program string, enable bool, port int) []string {
-	hash := sha256.Sum256([]byte(program))
-	name := fmt.Sprintf("name=Wivre.LocalAPI.%x", hash[:8])
+func firewallName(program string) string {
+	hash := sha256.Sum256([]byte(strings.ToLower(filepath.Clean(program))))
+	return fmt.Sprintf("Wivre.LocalAPI.%x", hash[:8])
+}
+
+func firewallArguments(program string, enable bool, port int, existing bool) []string {
+	name := "name=" + firewallName(program)
 	args := []string{"advfirewall", "firewall"}
 	if !enable {
 		return append(args, "delete", "rule", name, "dir=in", "program="+program)
 	}
-	return append(args, "add", "rule", name, "dir=in", "action=allow", "protocol=TCP", "localport="+strconv.Itoa(port), "program="+program, "profile=private", "remoteip=LocalSubnet", "enable=yes")
+	if existing {
+		args = append(args, "set", "rule", name, "dir=in", "program="+program, "new")
+	} else {
+		args = append(args, "add", "rule", name, "dir=in", "program="+program)
+	}
+	return append(args, "action=allow", "protocol=TCP", "localport="+strconv.Itoa(port), "profile=private", "remoteip=LocalSubnet", "enable=yes")
+}
+
+// Query only this executable's named rule, without elevation. Avoid a second
+// copy if the user grants access again or changes the configured port.
+func firewallRuleExists(client, program string) bool {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	name := firewallName(program)
+	cmd := exec.CommandContext(ctx, client, "advfirewall", "firewall", "show", "rule", "name="+name, "dir=in")
+	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
+	output, err := cmd.Output()
+	return err == nil && bytes.Contains(bytes.ReplaceAll(output, []byte{0}, nil), []byte(name))
 }
 
 func updateFirewall(enable bool, port int) error {
@@ -49,12 +76,14 @@ func updateFirewall(enable bool, port int) error {
 	if err != nil {
 		return err
 	}
-	cmd := windows.ComposeCommandLine(firewallArguments(program, enable, port))
+	client := filepath.Join(dir, "netsh.exe")
+	existing := enable && firewallRuleExists(client, program)
+	cmd := windows.ComposeCommandLine(firewallArguments(program, enable, port, existing))
 	params, err := windows.UTF16PtrFromString(cmd)
 	if err != nil {
 		return err
 	}
-	file, err := windows.UTF16PtrFromString(filepath.Join(dir, "netsh.exe"))
+	file, err := windows.UTF16PtrFromString(client)
 	if err != nil {
 		return err
 	}

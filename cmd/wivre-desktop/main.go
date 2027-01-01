@@ -159,8 +159,8 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 						// Returning an error from OnStart makes fx exit the
 						// process. Report it on started instead, so the panel
 						// can open settings and the port can be changed.
-						if !listenHostAllowed(srv.Config.Host) {
-							started <- desktopStart{err: fmt.Errorf("desktop server must listen on a loopback address or %s, not %q", desktopLANHost, srv.Config.Host)}
+						if !loopbackHost(panelHost(srv.Config.Host)) {
+							started <- desktopStart{err: fmt.Errorf("desktop server needs a loopback address, got %q", srv.Config.Host)}
 							return nil
 						}
 						if srv.Config.Port <= 0 || srv.Config.Port > 65535 {
@@ -185,9 +185,6 @@ func startServer(preferredLanguage, secretPath string) (desktopServer, *serverSt
 							started <- desktopStart{err: err}
 							return nil
 						}
-						// Older desktop configs used a wildcard to share the entire server.
-						// Never bind management or login to a LAN interface.
-						srv.Config.Host = panelHost(srv.Config.Host)
 						var shareable *server.Server
 						if !auth.AllowNoAuth && !srv.Config.HTTPS.Enabled {
 							shareable = srv
@@ -312,48 +309,24 @@ func clearWivreEnv() {
 // listener. The embedded Gin engine also exposes Run, which uses an unrelated
 // address and bypasses the configured HTTP server and its base path.
 func bindDesktopServer(ctx context.Context, srv *server.Server, onFailure func(error)) (string, error) {
-	addr := net.JoinHostPort(panelHost(srv.Config.Host), strconv.Itoa(srv.Config.Port))
+	srv.Config.Host = panelHost(srv.Config.Host)
+	if !loopbackHost(srv.Config.Host) {
+		return "", fmt.Errorf("desktop server needs a loopback address, got %q", srv.Config.Host)
+	}
+	addr := net.JoinHostPort(srv.Config.Host, strconv.Itoa(srv.Config.Port))
 	if err := srv.Start(ctx, onFailure); err != nil {
 		return "", fmt.Errorf("start desktop gateway on %s: %w", addr, err)
 	}
 	return addr, nil
 }
 
-// lanHost reports whether host is the every-interface address the LAN
-// setting writes.
-func lanHost(host string) bool {
-	return host == desktopLANHost
-}
-
-// listenHostAllowed accepts loopback, and every interface once the user
-// turned LAN access on in settings. Any other host in config.yml is
-// refused, so an edited file cannot expose the server by accident.
-func listenHostAllowed(host string) bool {
-	return loopbackHost(host) || lanHost(host)
-}
-
-// panelHost is the host the panel dials: loopback when the server
-// listens on every interface, the configured loopback host otherwise.
+// Old versions used 0.0.0.0 to share the entire server. Accept that file
+// during upgrades, but always bind the workspace to a loopback address.
 func panelHost(host string) string {
-	if lanHost(host) {
+	if host == desktopLANHost {
 		return desktopHost
 	}
 	return host
-}
-
-// lanAddress is this machine's first private IPv4 address, or "" when it
-// has none.
-func lanAddress(addrs []net.Addr) string {
-	for _, addr := range addrs {
-		ipNet, ok := addr.(*net.IPNet)
-		if !ok {
-			continue
-		}
-		if ip := ipNet.IP.To4(); ip != nil && ip.IsPrivate() {
-			return ip.String()
-		}
-	}
-	return ""
 }
 
 func loopbackHost(host string) bool {
