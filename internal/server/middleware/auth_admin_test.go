@@ -59,7 +59,7 @@ func setupAdminGraphqlAuth(t *testing.T) adminGraphqlAuthFixture {
 	require.NoError(t, err)
 
 	mustKey := func(name string, keyType apikey.Type) string {
-		value, err := biz.GenerateAPIKey("ah")
+		value, err := biz.GenerateAPIKey("wv")
 		require.NoError(t, err)
 
 		client.APIKey.Create().
@@ -79,7 +79,7 @@ func setupAdminGraphqlAuth(t *testing.T) adminGraphqlAuthFixture {
 		ProjectCache: xcache.NewFromConfig[xcache.Entry[ent.Project]](cacheCfg),
 	}
 	apiKeySvc := biz.NewAPIKeyService(biz.APIKeyServiceParams{
-		CacheConfig: cacheCfg, Ent: client, ProjectService: projectSvc, KeyPrefix: "ah",
+		CacheConfig: cacheCfg, Ent: client, ProjectService: projectSvc, KeyPrefix: "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 	userSvc := biz.NewUserService(biz.UserServiceParams{

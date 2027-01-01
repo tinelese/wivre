@@ -34,7 +34,7 @@ make build
 
 ## 面向读者翻译
 
-八种语言的指南应覆盖相同任务、示例和链接。操作名称以当前界面为准，产品名、命令、路径、模型 ID 和 API 字段保留原文，例如 `wivreVersion` 和 `window.axonhub`。同步更新七种界面语言。
+八种语言的指南应覆盖相同任务、示例和链接。操作名称以当前界面为准，产品名、命令、路径、模型 ID 和 API 字段保留原文，例如 `wivreVersion` 和 `window.wivre`。同步更新七种界面语言。
 
 [Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
 

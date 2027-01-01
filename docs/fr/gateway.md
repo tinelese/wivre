@@ -29,13 +29,13 @@ Menu des fournisseurs · [Ordinateur](../assets/zh-editor-providers-1320.png) ·
 
 ## Importer des canaux
 
-Dans la liste des canaux, ouvrez **Import groupé**, sous **Plus** sur mobile. Commencez par le modèle `.wivchannels` de Wivre. Ce format refuse les identifiants d’accès. Si vous avez déjà un CSV, passez au modèle CSV. Séparez les modèles par `|` et laissez la colonne de la clé vide pour la renseigner plus tard.
+Ouvrez **Canaux → Import groupé**. Sur téléphone, ouvrez d’abord **Plus**. Le modèle `.wivchannels` en clair contient uniquement les paramètres. En CSV, séparez les modèles par `|` et laissez la colonne des clés vide si vous partagez le fichier.
 
 Dans le navigateur, téléchargez le modèle et sélectionnez un fichier UTF-8 ou collez les données. Dans l’application Android, copiez le modèle et collez le texte rempli. Chaque import accepte jusqu’à 1 000 canaux et 5 Mio.
 
-Pour migrer depuis AxonHub, le propriétaire installe [l’extension d’export](../../plugins/migration/axonhub-channels/README.md) sur **l’instance AxonHub d’origine**, lui accorde `read_channels` et l’active. Dans **Export to Wivre**, vérifiez et sélectionnez les canaux, puis téléchargez le fichier `.wivchannels`. Seuls les paramètres non sensibles, comme les URL, les modèles, les étiquettes et les poids, sont transférés. Les identifiants d’accès, le routage, la facturation et les journaux sont exclus. Le fichier est en clair. Vérifiez les noms et les adresses internes avant de le partager.
+Pour transférer les identifiants, choisissez le fichier `.wivchannels` chiffré et entrez le code conservé séparément. Seul le propriétaire peut le faire via HTTPS ou en local. L’aperçu regroupe les canaux par état et masque les clés d’API et les jetons OAuth. Vérifiez chaque destination et confirmez l’activation uniquement si les canaux actifs peuvent recevoir du trafic immédiatement.
 
-Dans l’aperçu, corrigez les doublons de noms, y compris ceux des canaux archivés, puis vérifiez chaque destination avant de saisir les clés. L’import crée uniquement de nouveaux canaux, tous **désactivés** quel que soit leur état d’origine. En cas d’interruption, vérifiez les canaux déjà créés avant de réessayer. Configurez l’authentification et testez chaque canal avant de l’activer.
+L’import chiffré préserve les états actif, inactif et archivé. Un doublon, même dans les archives, bloque tout le fichier. L’import en clair conserve les archives et désactive les autres canaux. Après une interruption, vérifiez la liste avant de réessayer. Protégez la sauvegarde initiale. Si les deux instances renouvellent la même session OAuth, reconnectez-vous sur la cible si nécessaire.
 
 [Aperçu de l’importation](../assets/channel-import.png)
 

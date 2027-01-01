@@ -30,7 +30,7 @@ Enable the extension, trigger a subscribed event in a disposable gateway and ope
 manifest.json
 plugin.js           onEvent，写入 KV
 lib/record.js
-ui/log/index.html   bridge 相对路径是 ../../_axonhub/bridge.js
+ui/log/index.html   bridge 相对路径是 ../../_wivre/bridge.js
 ui/log/app.js
 ui/log/format.js
 ui/log/style.css

@@ -27,7 +27,7 @@ The owner’s **Backup & restore** export is useful for moving selected categori
 1. Use a new OS user, directory, port or database. Keep the copy isolated from production clients, scheduled jobs and outbound integrations.
 2. **Inspect `db.dsn` and `log.file.path` in the copy before startup.** Desktop configurations can contain absolute paths to the old profile. With default SQLite settings you can place a consistent `wivre.db` and matching `owner.secret` in an empty target profile and let Desktop regenerate defaults. Reapply custom settings separately. For an external database point to an isolated database copy.
 3. Start the original version on the copy. Confirm identity, owner access, projects, key permissions, channels, installed extensions, usage totals and one stored response. Test a write to a disposable project and check that it appears only in the copy.
-4. Test the new version on another copy. Earlier Wivre histories can be upgraded on first open. Direct opening of an AxonHub database is unsupported. If Wivre refuses the file, retain it and start with an empty Wivre profile.
+4. Test the new version on another copy. Earlier Wivre histories can be upgraded on first open. Direct opening of another gateway’s database is unsupported. If Wivre refuses the file, retain it and start with an empty Wivre profile.
 5. At cutover, stop writes, take the final snapshot, repeat the checks and redirect one client first. Record the point after which the new installation accepted writes.
 
 ## Roll back
@@ -51,3 +51,13 @@ Review `wivre help agent-recovery` before applying any changes. This operation c
 ## Rebuild the application
 
 A public [tagged source snapshot](https://github.com/tinelese/wivre/releases) includes the signed offline [catalog](internal/server/plugin/catalog/registry.json). No private repository or signing key is needed to rebuild. Follow [BUILDING.md](BUILDING.md) and [MODIFICATIONS.md](MODIFICATIONS.md). Source archives contain no instance data. The names in [PREVIEW.json](PREVIEW.json) identify historical artifacts only.
+
+## Beta 31 source preview
+
+Keep the complete Beta 30 program and its data together until verification is complete. A sealed channel transfer is a selective import, not a full database backup.
+
+1. Stop new traffic and finish live responses, remote compaction and agent runs. Resume new sessions on the new gateway. Session-bound encrypted references and recovery envelopes from earlier versions use a different context.
+2. Use a separate Wivre profile. Supply overrides as `WIVRE_*` and refresh GraphQL IDs from a new query. Update dashboards and integrations that read metric names or send gateway-specific headers. Do not run a mixed-version cluster against one database.
+3. Review plugin status. An incompatible package remains listed with its configuration but cannot execute. Update it from the original publisher, review its permissions and confirm operation before removing any old snapshot. Uninstalling can delete plugin data.
+4. For channel-only transfers, use **Channels → Bulk import** on localhost or HTTPS. The owner must supply the encrypted file and its separate transfer code. Confirm target URLs, groups and model IDs. Duplicate names prevent the entire encrypted import. Keep the original gateway idle while testing OAuth refresh on the new gateway.
+5. To roll back, restore the untouched copy with its original application. Avoid overwriting any records created after the upgrade.

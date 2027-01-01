@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/) принимает `request.completed` через `onEvent`. Каждое событие доставляется не более одного раза и не содержит тел запроса и ответа. Храните состояние запроса в `ctx.state`, постоянные данные в `ctx.kv`. Для регулярной работы используйте [задания по расписанию](../../plugins/examples/model-catalog-check/).
 
-[Notes](../../plugins/examples/notes/) загружает `../../_axonhub/bridge.js` из `ui/notes/index.html`. Используйте относительные пути и один раз вызовите `await window.axonhub.ready()`. Для GraphQL на странице нужны права и пользователя, и расширения. В `network` укажите только нужные адреса HTTPS. Выбирайте управляемые таблицы. Право `sql` открывает все привилегии учётной записи шлюза в базе данных.
+[Notes](../../plugins/examples/notes/) загружает `../../_wivre/bridge.js` из `ui/notes/index.html`. Используйте относительные пути и один раз вызовите `await window.wivre.ready()`. Для GraphQL на странице нужны права и пользователя, и расширения. В `network` укажите только нужные адреса HTTPS. Выбирайте управляемые таблицы. Право `sql` открывает все привилегии учётной записи шлюза в базе данных.
 
 ## Ограничения и ошибки
 

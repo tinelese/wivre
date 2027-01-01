@@ -297,8 +297,8 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.realtime.limits.channel", 8)
 	v.SetDefault("server.realtime.limits.connections_per_minute", 20)
 	v.SetDefault("server.sse_keep_alive.interval", "15s")
-	v.SetDefault("server.trace.thread_header", "AH-Thread-Id")
-	v.SetDefault("server.trace.trace_header", "AH-Trace-Id")
+	v.SetDefault("server.trace.thread_header", "X-Wivre-Thread-Id")
+	v.SetDefault("server.trace.trace_header", "X-Wivre-Trace-Id")
 	v.SetDefault("server.trace.extra_trace_headers", []string{})
 	v.SetDefault("server.trace.response_trace_headers", []string{})
 	v.SetDefault("server.trace.extra_trace_body_fields", []string{})
@@ -342,7 +342,7 @@ func setDefaults(v *viper.Viper) {
 	v.SetDefault("server.cors.allow_credentials", false)
 	v.SetDefault("server.cors.max_age", "30m")
 	v.SetDefault("server.api.auth.allow_no_auth", false)
-	v.SetDefault("server.api.auth.key_prefix", "ah")
+	v.SetDefault("server.api.auth.key_prefix", "wv")
 
 	// Database defaults
 	v.SetDefault("db.dialect", "sqlite3")

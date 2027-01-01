@@ -271,7 +271,7 @@
   "apiKeyUsage.form.title": "使用量を確認",
   "apiKeyUsage.form.description": "有効にしたWivre APIキーを使用して、そのキーの使用量のみを確認します。",
   "apiKeyUsage.form.label": "API キー",
-  "apiKeyUsage.form.placeholder": "ah-...",
+  "apiKeyUsage.form.placeholder": "wv-...",
   "apiKeyUsage.form.submit": "利用状況を表示",
   "apiKeyUsage.form.privacy": "キーは、Authorizationヘッダー内にのみ送信されます。このキーはメモリに保持されており、URLに追加されたり、ブラウザのストレージに保存されることはありません。再読み込みを行うと、このキーは消去されます。",
   "apiKeyUsage.form.connected": "認証済みのキーで、末尾が{{suffix}}である",

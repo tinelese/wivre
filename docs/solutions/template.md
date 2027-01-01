@@ -99,7 +99,7 @@
 
 从 API 使用方、控制台用户、运维/管理员和系统维护者角度写。不要只写功能列表。
 
-AxonHub 常见角色：
+Wivre 常见角色：
 
 - **API 使用方**：通过 OpenAI / Anthropic 兼容接口调用模型的客户端或 SDK。
 - **控制台用户**：在 `frontend/` 中配置 channel、API key、模型、用量等资源的操作者。

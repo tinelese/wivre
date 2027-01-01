@@ -183,7 +183,7 @@ func TestApiKeyProfileTemplate_LoadTemplate(t *testing.T) {
 
 	apiKey, err := client.APIKey.Create().
 		SetName("test-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(testUser.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypeUser).

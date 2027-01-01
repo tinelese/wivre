@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/) écoute `request.completed` avec `onEvent`. Chaque événement est transmis au plus une fois, sans le corps de la requête ni de la réponse. Utilisez `ctx.state` pour la requête en cours, `ctx.kv` pour les données persistantes et les [tâches planifiées](../../plugins/examples/model-catalog-check/) pour les opérations périodiques.
 
-[Notes](../../plugins/examples/notes/) charge `../../_axonhub/bridge.js` depuis `ui/notes/index.html`. Gardez les chemins relatifs et appelez `await window.axonhub.ready()` une fois. Les opérations GraphQL de la page exigent les droits de l’utilisateur et de l’extension. Limitez `network` aux destinations HTTPS nécessaires. Privilégiez les tables gérées. Le droit `sql` donne tous les privilèges du compte de base de données de la passerelle.
+[Notes](../../plugins/examples/notes/) charge `../../_wivre/bridge.js` depuis `ui/notes/index.html`. Gardez les chemins relatifs et appelez `await window.wivre.ready()` une fois. Les opérations GraphQL de la page exigent les droits de l’utilisateur et de l’extension. Limitez `network` aux destinations HTTPS nécessaires. Privilégiez les tables gérées. Le droit `sql` donne tous les privilèges du compte de base de données de la passerelle.
 
 ## Limites et erreurs
 

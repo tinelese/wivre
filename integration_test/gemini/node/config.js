@@ -46,11 +46,11 @@ class TestConfig {
     const headers = {};
 
     if (!this.disableTrace && this.traceId) {
-      headers['AH-Trace-Id'] = this.traceId;
+      headers['X-Wivre-Trace-Id'] = this.traceId;
     }
 
     if (!this.disableThread && this.threadId) {
-      headers['AH-Thread-Id'] = this.threadId;
+      headers['X-Wivre-Thread-Id'] = this.threadId;
     }
 
     return headers;

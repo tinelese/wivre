@@ -10,8 +10,8 @@
 
 import { expect, test, type Page } from '@playwright/test';
 
-const secret = 'ah-browser-secret';
-const otherSecret = 'ah-other-browser-secret';
+const secret = 'wv-browser-secret';
+const otherSecret = 'wv-other-browser-secret';
 
 async function mockPublicSystem(page: Page) {
   await page.route('**/admin/system/status', (route) => route.fulfill({ json: { isInitialized: true } }));

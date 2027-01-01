@@ -151,7 +151,7 @@ location /v1/realtime {
 
 容器不需要新增端口。负载均衡必须支持 Upgrade，现有 HTTP 健康检查只能检测进程存活，不能作为 Realtime 配置成功证据。
 
-复用现有 OpenTelemetry Provider 导出 `axonhub_realtime_active_sessions`、建连/拒绝/上游失败事件计数、会话时长、首次输出延迟及分模态 Token。请求与用量页面展示确认的费用；日志只含渠道、网关密钥记录 ID、时长和关闭状态，不包含长期凭证、原始媒体、Base64 或对话文本。
+复用现有 OpenTelemetry Provider 导出 `wivre_realtime_active_sessions`、建连/拒绝/上游失败事件计数、会话时长、首次输出延迟及分模态 Token。请求与用量页面展示确认的费用；日志只含渠道、网关密钥记录 ID、时长和关闭状态，不包含长期凭证、原始媒体、Base64 或对话文本。
 
 ## 测试并回滚
 

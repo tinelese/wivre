@@ -2,7 +2,7 @@
 
 [Backup and recovery](docs/en/operations.md) · [简体中文](docs/zh/operations.md) · [Version boundaries](WIVRE-STATUS.md)
 
-**Start with a copy.** A Wivre gateway may upgrade its own historical records on first open. It refuses an AxonHub database. Use one SQLite writer, keep the matching configuration and external objects, and preserve an untouched pre-upgrade snapshot.
+**Start with a copy.** A Wivre gateway may upgrade its own historical records on first open. It refuses another gateway’s database. Use one SQLite writer, keep the matching configuration and external objects, and preserve an untouched pre-upgrade snapshot.
 
 In **Storage & cleanup**, set capture and retention separately from compression. Balanced is a starting point. Compare new writes under your workload before changing it. Reusable SQLite pages count toward the file and may not shrink after cleanup. The [offline copy tool](scripts/wivre/storage-copy.py) is for an isolated Linux copy with libzstd. It does not migrate a foreign database.
 
@@ -16,7 +16,7 @@ A [412-turn synthetic screen-heavy replay](https://github.com/tinelese/wivre/act
 
 ## Beta26 的数据库边界
 
-Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检查 Wivre 插件注册来源字段。选到 AxonHub 旧库时请保留原件，另选空目录。不要手工加字段绕过检查。Wivre 的离线副本工具也执行这项检查。
+Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检查 Wivre 插件注册来源字段。选到 其他网关的旧库时请保留原件，另选空目录。不要手工加字段绕过检查。Wivre 的离线副本工具也执行这项检查。
 
 升级前请按[恢复步骤](RECOVERY.md)保留一致快照、同版本程序、配置和外部对象。先用副本启动 Beta26。已有 Beta23 的历史清单和旧内联响应按每页 16 条转换，保留项目、时间戳、引用与用量，复用原分块。中断后可再次启动，已经转换的页可以重复校验。新记录直接写入 Wivre 格式，取消了每 15 秒扫描旧记录的后台任务。旧程序无法读取新格式，请勿让两个版本共用写入中的数据库。回退时用旧程序打开另一份升级前快照，并对账升级后的增量。
 

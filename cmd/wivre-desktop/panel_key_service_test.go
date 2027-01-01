@@ -21,7 +21,7 @@ func TestArchivedDesktopKeyStaysReservedUntilRestored(t *testing.T) {
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},
 		Ent:            h.db,
 		ProjectService: h.account.projects,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(keys.Stop)
 

@@ -51,13 +51,13 @@
 
 **Beta 30** · [安裝套件與 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [版本變更](CHANGELOG.md) · [驗證範圍](WIVRE-STATUS.md)
 
-[從 AxonHub 移轉渠道](plugins/migration/axonhub-channels/README.md) · [公開外掛與開發指南](https://github.com/tinelese/wivre-plugins/blob/main/README.zh-CN.md)
+[匯入通道](docs/zh-TW/gateway.md) · [公開外掛與開發指南](https://github.com/tinelese/wivre-plugins/blob/main/README.zh-CN.md)
 
 離線閱讀時，請完整解壓縮手冊 `wivre-manual-1.0.0-beta30.zip`，再開啟 `index.html`。
 
 > **安裝前請核對版本與校驗值。** 本頁適用於 `v1.0.0-beta30`。請使用同一版本的 `SHA256SUMS` 驗證下載的檔案。桌面版與 CLI 尚無正式的發行者簽章，macOS 應用程式尚未通過 Apple 公證。Android 使用偵錯憑證，每個測試版各有獨立的資料目錄。
 
-> **升級前請先[備份程式與資料](docs/zh-TW/operations.md)。** 開啟舊版 Wivre 資料庫時，程式可能會升級資料庫。全新安裝時，請使用空白的資料目錄。Wivre 會拒絕開啟 AxonHub 資料庫。
+> **升級前請先[備份程式與資料](docs/zh-TW/operations.md)。** 開啟舊版 Wivre 資料庫時，程式可能會升級資料庫。全新安裝時，請使用空白的資料目錄。Wivre 會拒絕開啟其他閘道的資料庫。
 
 ## 在本機啟動閘道
 

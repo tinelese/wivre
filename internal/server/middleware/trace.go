@@ -26,7 +26,7 @@ func traceHeaderName(config tracing.Config) string {
 		return config.TraceHeader
 	}
 
-	return "AH-Trace-Id"
+	return "X-Wivre-Trace-Id"
 }
 
 // getTraceIDFromHeader extracts the trace ID from the request headers.

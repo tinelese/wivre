@@ -2,7 +2,7 @@
 
 > Community example · 社区示例。请先审查源码和权限。此示例未自动加入 Wivre 市场。参见[扩展开发指南](../../../docs/zh/extensions.md)与[签名发布](../../../docs/zh/publishing.md)。
 
-AxonHub 顶栏插件。点击右上角的活动图标，在弹窗里看 Codex、Antigravity、Claude 的额度重置和重置卡。
+Wivre 顶栏插件。点击右上角的活动图标，在弹窗里看 Codex、Antigravity、Claude 的额度重置和重置卡。
 
 数据来自 [AIHOT 重置监控](https://aihot.news/resets) 使用的公开接口，接入方式见 [Agent 接入 · REST API](https://aihot.news/agent?tab=api)：
 

@@ -135,7 +135,7 @@ View detailed load balancing decision process by setting the environment variabl
 
 ```bash
 # Set environment variable
-export AXONHUB_DEBUG_LOAD_BALANCER_ENABLED=true
+export WIVRE_DEBUG_LOAD_BALANCER_ENABLED=true
 ```
 
 ### View Decision Logs

@@ -223,7 +223,7 @@ Wivre supports **function tools** (custom function calling) through the Gemini A
 
 ## Best Practices
 
-1. **Use Tracing Headers**: Include `AH-Trace-Id` and `AH-Thread-Id` headers for better observability
+1. **Use Tracing Headers**: Include `X-Wivre-Trace-Id` and `X-Wivre-Thread-Id` headers for better observability
 2. **Model Selection**: Specify the target model explicitly in your requests
 3. **Error Handling**: Implement proper error handling for API responses
 4. **Streaming**: Use streaming for better user experience with long responses

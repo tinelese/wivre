@@ -63,7 +63,7 @@ wivre config validate --config ./config.yml
 wivre version --check --json
 ```
 
-`config validate` checks local settings without connecting to the database. `preview` masks known credentials and connection strings. Review any remaining private data before sharing. `WIVRE_*` variables take precedence over legacy `AXONHUB_*` overrides and the file. On Unix, `wivre reload` requires a loaded file and `server.pid_file`. It signals a reload of IP access rules only. Restart for other changes.
+`config validate` checks local settings without connecting to the database. `preview` masks known credentials and connection strings. Review any remaining private data before sharing. `WIVRE_*` variables override the configuration file. On Unix, `wivre reload` requires a loaded file and `server.pid_file`. It signals a reload of IP access rules only. Restart for other changes.
 
 ## Managed install
 

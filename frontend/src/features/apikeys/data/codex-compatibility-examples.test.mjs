@@ -25,8 +25,8 @@ function loadDataModule(relativePath) {
 const { buildCodexCompatibilityExamples } = await loadDataModule('features/apikeys/data/codex-compatibility-examples.ts');
 
 test('codexCompatibility separates config.toml, auth.json, and shell env with standalone copy payloads', () => {
-  const apiKey = 'ah-secret-key-1234';
-  const maskedApiKey = 'ah-...1234';
+  const apiKey = 'wv-secret-key-1234';
+  const maskedApiKey = 'wv-...1234';
   const examples = buildCodexCompatibilityExamples({
     serverURL: 'http://localhost:8090',
     apiKey,
@@ -67,7 +67,7 @@ const spyKey = '__codexCompatDialogTestSpy';
 function createInitialSpyState() {
   return {
     codexCompatibilityEnabled: true,
-    apiKey: 'ah-secret-key-1234',
+    apiKey: 'wv-secret-key-1234',
     capturedButtons: [],
     clipboardCopies: [],
     hookCopies: [],
@@ -289,7 +289,7 @@ const { renderToStaticMarkup } = await import('react-dom/server');
 const { ApiKeysViewDialog } = await import('../components/apikeys-view-dialog.tsx');
 
 test('ApiKeysViewDialog Codex tab renders three destinations with independent copy buttons that copy distinct payloads', async () => {
-  const apiKey = 'ah-secret-key-1234';
+  const apiKey = 'wv-secret-key-1234';
   const expected = buildCodexCompatibilityExamples({
     serverURL: 'http://localhost:8090',
     apiKey,

@@ -215,7 +215,7 @@
   "channels.messages.statusUpdateSuccess": "渠道状态已更新为 {{status}}",
   "channels.messages.archiveSuccess": "渠道归档成功",
   "channels.messages.testSuccess": "渠道测试成功（耗时 {{latency}} 秒）",
-  "channels.messages.bulkImportSuccess": "成功导入 {{created}} 条渠道",
+  "channels.messages.bulkImportSuccess": "已导入 {{created}} 个渠道",
   "channels.messages.bulkImportPartialError": "成功导入 {{created}} 条渠道，{{failed}} 条失败",
   "channels.messages.orderingUpdateSuccess": "已更新 {{updated}} 个渠道的权重。",
   "channels.messages.bulkArchiveSuccess": "已成功归档 {{count}} 条渠道",
@@ -1538,5 +1538,7 @@
   "channels.transfer.secure": "请使用 HTTPS 或打开本机网关恢复加密文件。",
   "channels.transfer.invalid": "无法打开迁移文件。请核对迁移码、文件格式和渠道配置。",
   "channels.transfer.conflict": "存在重名，请一并检查已归档的渠道并重新选择。",
-  "channels.transfer.interrupted": "暂时无法确认结果。请先检查渠道列表再重试。"
+  "channels.transfer.interrupted": "暂时无法确认结果。请先检查渠道列表再重试。",
+  "channels.transfer.serviceAccount": "服务账号",
+  "channels.transfer.noAuth": "无凭据"
 }

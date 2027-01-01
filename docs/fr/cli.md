@@ -63,7 +63,7 @@ wivre config validate --config ./config.yml
 wivre version --check --json
 ```
 
-`config validate` contrôle la configuration sans ouvrir la base. `preview` masque les identifiants connus et les chaînes de connexion. Vérifiez les autres données privées avant tout partage. `WIVRE_*` prime sur les anciennes variables `AXONHUB_*` et le fichier. Sous Unix, `wivre reload` nécessite un fichier chargé et `server.pid_file`. Seules les règles d’accès IP sont rechargées. Les autres changements nécessitent un redémarrage.
+`config validate` contrôle la configuration sans ouvrir la base. `preview` masque les identifiants connus et les chaînes de connexion. Vérifiez les autres données privées avant tout partage. Les variables `WIVRE_*` ont priorité sur le fichier de configuration. Sous Unix, `wivre reload` nécessite un fichier chargé et `server.pid_file`. Seules les règles d’accès IP sont rechargées. Les autres changements nécessitent un redémarrage.
 
 ## Installation par script
 

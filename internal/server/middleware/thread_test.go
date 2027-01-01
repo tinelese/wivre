@@ -84,9 +84,9 @@ func TestWithThreadID_Success(t *testing.T) {
 		c.JSON(200, gin.H{"thread_id": thread.ThreadID, "id": thread.ID})
 	})
 
-	// Test with AH-Thread-Id header
+	// Test with X-Wivre-Thread-Id header
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Thread-Id", "thread-test-123")
+	req.Header.Set("X-Wivre-Thread-Id", "thread-test-123")
 
 	w := httptest.NewRecorder()
 
@@ -110,7 +110,7 @@ func TestWithThreadID_NoHeader(t *testing.T) {
 		c.JSON(200, gin.H{"has_thread": ok})
 	})
 
-	// Test without AH-Thread-Id header
+	// Test without X-Wivre-Thread-Id header
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
 	w := httptest.NewRecorder()
 
@@ -133,9 +133,9 @@ func TestWithThreadID_NoProjectID(t *testing.T) {
 		c.JSON(200, gin.H{"has_thread": ok})
 	})
 
-	// Test with AH-Thread-Id header but no project ID in context
+	// Test with X-Wivre-Thread-Id header but no project ID in context
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Thread-Id", "thread-test-123")
+	req.Header.Set("X-Wivre-Thread-Id", "thread-test-123")
 
 	w := httptest.NewRecorder()
 
@@ -181,7 +181,7 @@ func TestWithThreadID_Idempotent(t *testing.T) {
 
 	// First request
 	req1 := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req1.Header.Set("Ah-Thread-Id", threadID)
+	req1.Header.Set("X-Wivre-Thread-Id", threadID)
 
 	w1 := httptest.NewRecorder()
 	router.ServeHTTP(w1, req1)
@@ -192,7 +192,7 @@ func TestWithThreadID_Idempotent(t *testing.T) {
 
 	// Second request with same thread ID
 	req2 := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req2.Header.Set("Ah-Thread-Id", threadID)
+	req2.Header.Set("X-Wivre-Thread-Id", threadID)
 
 	w2 := httptest.NewRecorder()
 	router.ServeHTTP(w2, req2)

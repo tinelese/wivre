@@ -37,9 +37,9 @@ func TestCodexRoutes_CallerIntersection(t *testing.T) {
 	require.NoError(t, h.system.SetModelSettings(h.ctx, biz.SystemModelSettings{QueryAllChannelModels: true}))
 	require.NoError(t, h.system.SetCodexCompatibilitySettings(h.ctx, biz.CodexCompatibilitySettings{Enabled: true, ChannelID: &h.source.ID}))
 	for _, tc := range []struct{ key, model, expected string }{
-		{"ah-first", "A", `{"extension":true,"models":[{"slug":"A"}]}`},
-		{"ah-second", "B", `{"extension":true,"models":[{"slug":"B","visibility":"hide","details":{"future":3}}]}`},
-		{"ah-empty", "local-only", `{"extension":true,"models":[]}`},
+		{"wv-first", "A", `{"extension":true,"models":[{"slug":"A"}]}`},
+		{"wv-second", "B", `{"extension":true,"models":[{"slug":"B","visibility":"hide","details":{"future":3}}]}`},
+		{"wv-empty", "local-only", `{"extension":true,"models":[]}`},
 	} {
 		h.db.APIKey.Create().SetName(tc.key).SetKey(tc.key).SetType(apikey.TypeUser).SetUserID(h.key.UserID).SetProjectID(h.key.ProjectID).SetProfiles(&objects.APIKeyProfiles{ActiveProfile: "only", Profiles: []objects.APIKeyProfile{{Name: "only", ModelIDs: []string{tc.model}}}}).SaveX(h.ctx)
 		result := h.request("GET", "/codex/models?client_version=0.162.1", tc.key)

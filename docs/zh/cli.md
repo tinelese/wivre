@@ -63,7 +63,7 @@ wivre config validate --config ./config.yml
 wivre version --check --json
 ```
 
-`config validate` 在本地检查配置，不连接数据库。`preview` 遮盖已知凭据和连接串，分享前仍需检查其他隐私信息。`WIVRE_*` 优先于旧的 `AXONHUB_*` 覆盖项和配置文件。在 Unix 上，`wivre reload` 要求已加载配置文件且设置了 `server.pid_file`。它只通知网关重载 IP 访问规则。其他变更需要重启。
+`config validate` 在本地检查配置，不连接数据库。`preview` 遮盖已知凭据和连接串，分享前仍需检查其他隐私信息。`WIVRE_*` 的优先级高于配置文件。在 Unix 上，`wivre reload` 要求已加载配置文件且设置了 `server.pid_file`。它只通知网关重载 IP 访问规则。其他变更需要重启。
 
 ## 使用安装脚本
 

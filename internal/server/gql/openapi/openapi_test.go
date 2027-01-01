@@ -71,7 +71,7 @@ func setupOpenAPI(t *testing.T, serviceAccountScopes []string) (*mutationResolve
 		Save(setupCtx)
 	require.NoError(t, err)
 
-	saKey, err := biz.GenerateAPIKey("ah")
+	saKey, err := biz.GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	sa, err := client.APIKey.Create().
@@ -86,7 +86,7 @@ func setupOpenAPI(t *testing.T, serviceAccountScopes []string) (*mutationResolve
 	// Resolve project edge so withAPIKeyPrincipal-equivalent doesn't trip up.
 	sa.Edges.Project = proj
 
-	targetKeyValue, err := biz.GenerateAPIKey("ah")
+	targetKeyValue, err := biz.GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	target, err := client.APIKey.Create().
@@ -131,7 +131,7 @@ func setupOpenAPI(t *testing.T, serviceAccountScopes []string) (*mutationResolve
 		Save(setupCtx)
 	require.NoError(t, err)
 
-	otherKeyValue, err := biz.GenerateAPIKey("ah")
+	otherKeyValue, err := biz.GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	otherKey, err := client.APIKey.Create().
@@ -154,7 +154,7 @@ func setupOpenAPI(t *testing.T, serviceAccountScopes []string) (*mutationResolve
 		CacheConfig:    cacheCfg,
 		Ent:            client,
 		ProjectService: projectSvc,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 
@@ -805,7 +805,7 @@ func newOpenAPIGraphqlHandler(t *testing.T) *GraphqlHandler {
 		CacheConfig:    cacheCfg,
 		Ent:            client,
 		ProjectService: projectSvc,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 

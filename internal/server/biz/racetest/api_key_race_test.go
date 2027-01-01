@@ -93,7 +93,7 @@ func runAPIKeyNameRace(t *testing.T, dialect, dsn string) {
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},
 		Ent:            client,
 		ProjectService: &biz.ProjectService{ProjectCache: xcache.NewFromConfig[xcache.Entry[ent.Project]](xcache.Config{Mode: xcache.ModeMemory})},
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	defer apiKeyService.Stop()
 
@@ -186,7 +186,7 @@ func seedOwnerAPIKey(t *testing.T, client *ent.Client, setupCtx context.Context)
 		Save(setupCtx)
 	require.NoError(t, err)
 
-	key, err := biz.GenerateAPIKey("ah")
+	key, err := biz.GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	owner, err := client.APIKey.Create().

@@ -193,8 +193,8 @@ func main() {
     )
     httpReq.Header.Set("Authorization", "Bearer YOUR_WIVRE_PROJECT_KEY")
     httpReq.Header.Set("Content-Type", "application/json")
-    httpReq.Header.Set("AH-Trace-Id", "trace-example-123")
-    httpReq.Header.Set("AH-Thread-Id", "thread-example-abc")
+    httpReq.Header.Set("X-Wivre-Trace-Id", "trace-example-123")
+    httpReq.Header.Set("X-Wivre-Thread-Id", "thread-example-abc")
 
     client := &http.Client{}
     resp, err := client.Do(httpReq)
@@ -217,7 +217,7 @@ func main() {
 
 ## Best Practices
 
-1. **Use Tracing Headers**: Include `AH-Trace-Id` and `AH-Thread-Id` headers for better observability
+1. **Use Tracing Headers**: Include `X-Wivre-Trace-Id` and `X-Wivre-Thread-Id` headers for better observability
 2. **Limit Results**: Use `top_n` to limit results and improve performance
 3. **Return Documents**: Set `return_documents: true` only when you need the document text in the response
 4. **Model Selection**: Choose the appropriate reranker model for your use case and language

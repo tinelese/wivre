@@ -37,7 +37,7 @@ import (
 func TestOpenAIHandlers_CreateDecisions_usesOfflineUpstreamAndPreservesClientShape(t *testing.T) {
 	const clientBody = `{"model":"gpt-6-luna","input":"synthetic prompt","questions":[{"type":"choice","name":"route","instructions":"Choose the route.","choices":[{"value":true}]}],"x_beta":{"keep":true}}`
 	const upstreamBody = `{"model":"provider-model","answers":[{"type":"choice","name":"route","choice":true}],"usage":{"input_tokens":120,"output_tokens":999},"x_beta":{"preserve":true}}`
-	const clientKey = "ah-test-decisions-route-key"
+	const clientKey = "wv-test-decisions-route-key"
 	const providerKey = "provider-test-decisions-key"
 
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -70,7 +70,7 @@ func TestOpenAIHandlers_CreateDecisions_usesOfflineUpstreamAndPreservesClientSha
 
 	channelService, requestService, systemService, usageLogService := setupSpeechAPITestServices(t, client)
 	projectService := biz.NewProjectService(biz.ProjectServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client})
-	apiKeyService := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client, ProjectService: projectService, KeyPrefix: "ah"})
+	apiKeyService := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client, ProjectService: projectService, KeyPrefix: "wv"})
 	t.Cleanup(apiKeyService.Stop)
 	authService := biz.NewAuthService(biz.AuthServiceParams{APIKeyService: apiKeyService, Ent: client})
 	promptService := biz.NewPromptService(biz.PromptServiceParams{Ent: client})
@@ -123,7 +123,7 @@ func newDecisionsOfflineHarness(t *testing.T, upstreamBody string, withTrace boo
 	require.NoError(t, err)
 	projectRow, err := client.Project.Create().SetName("decisions-offline-extension-project").SetDescription("offline route extension test").SetStatus(project.StatusActive).Save(ctx)
 	require.NoError(t, err)
-	apiKey := "ah-test-decisions-route-extension-key"
+	apiKey := "wv-test-decisions-route-extension-key"
 	_, err = client.APIKey.Create().SetName("decisions-offline-extension-key").SetKey(apiKey).SetUserID(owner.ID).SetProjectID(projectRow.ID).SetType(apikey.TypeUser).SetStatus(apikey.StatusEnabled).Save(ctx)
 	require.NoError(t, err)
 	channelRow, err := client.Channel.Create().SetType(channel.TypeOpenai).SetName("decisions-offline-extension-channel").SetBaseURL(upstream.URL).SetCredentials(objects.ChannelCredentials{APIKey: "provider-key"}).SetSupportedModels([]string{"gpt-6-luna"}).SetDefaultTestModel("gpt-6-luna").SetStatus(channel.StatusEnabled).Save(ctx)
@@ -150,14 +150,14 @@ func newDecisionsOfflineHarness(t *testing.T, upstreamBody string, withTrace boo
 		WithChannelSelector(&decisionsAPITestSelector{candidates: []*orchestrator.ChannelModelsCandidate{{Channel: &biz.Channel{Channel: channelRow, Outbound: outbound}, Models: []biz.ChannelModelEntry{{RequestModel: "gpt-6-luna", ActualModel: "gpt-6-luna"}}}}})
 	handlers := &OpenAIHandlers{DecisionsHandlers: NewChatCompletionHandlers(orchestratorInstance)}
 	projectService := biz.NewProjectService(biz.ProjectServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client})
-	apiKeyService := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client, ProjectService: projectService, KeyPrefix: "ah"})
+	apiKeyService := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client, ProjectService: projectService, KeyPrefix: "wv"})
 	t.Cleanup(apiKeyService.Stop)
 	authService := biz.NewAuthService(biz.AuthServiceParams{APIKeyService: apiKeyService, Ent: client})
 	router := gin.New()
 	router.Use(middleware.WithEntClient(client), middleware.WithAPIKeyConfig(authService, nil))
 	if withTrace {
 		traceService := biz.NewTraceService(biz.TraceServiceParams{RequestService: requestService, Ent: client})
-		router.Use(middleware.WithTrace(tracing.Config{ResponseTraceHeaders: []string{"AH-Trace-Id"}}, traceService))
+		router.Use(middleware.WithTrace(tracing.Config{ResponseTraceHeaders: []string{"X-Wivre-Trace-Id"}}, traceService))
 	}
 	router.POST("/v1/decisions", handlers.CreateDecision)
 
@@ -204,13 +204,13 @@ func TestOpenAIHandlers_CreateDecisions_persistsTraceHeaderAndRedactedImageSpan(
 	body := `{"model":"gpt-6-luna","input":[{"type":"message","role":"user","content":[{"type":"input_text","text":"choose"},{"type":"input_image","image_url":"data:image/png;base64,secret"}]}],"questions":[{"type":"choice","name":"route","instructions":"Choose the route.","choices":[{"value":"yes"}]}]}`
 	req := httptest.NewRequest(http.MethodPost, "/v1/decisions", strings.NewReader(body))
 	req.Header.Set("Authorization", "Bearer "+harness.apiKey)
-	req.Header.Set("Ah-Trace-Id", traceID)
+	req.Header.Set("X-Wivre-Trace-Id", traceID)
 	req.Header.Set("Content-Type", "application/json")
 	response := httptest.NewRecorder()
 	harness.router.ServeHTTP(response, req)
 
 	require.Equal(t, http.StatusOK, response.Code)
-	require.Equal(t, traceID, response.Header().Get("Ah-Trace-Id"))
+	require.Equal(t, traceID, response.Header().Get("X-Wivre-Trace-Id"))
 	ctx := authz.WithTestBypass(ent.NewContext(context.Background(), harness.client))
 	var traceRows []*ent.Trace
 	traceRows, err := harness.client.Trace.Query().All(ctx)

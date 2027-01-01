@@ -17,7 +17,10 @@ import zipfile
 from urllib.parse import unquote, urlsplit
 
 from deployment_version import IMAGE_VERSION
-from wivre_version import BETA, VERSION
+from wivre_version import VERSION
+
+# Downloads point to the public version while the offline manual follows the candidate.
+PUBLISHED_BETA = int(IMAGE_VERSION.split("beta")[-1])
 
 ROOT = Path(__file__).resolve().parents[3]
 SAMPLES = ("quota-preset", "temperature-cap", "dsh-session-trace", "event-log", "notes",
@@ -67,7 +70,7 @@ def check_links(pages):
         for link in LINK.findall(source):
             parsed = urlsplit(link)
             if parsed.scheme:
-                if (link.startswith(("https://github.com/looplj/axonhub/", PROJECT + "-recovery"))
+                if (link.startswith(PROJECT + "-recovery")
                         or "hub.docker.com/r/looplj" in link):
                     errors.append(f"{doc} links to a previous distribution at {link}")
                 continue
@@ -118,11 +121,11 @@ def verify_readmes(primary):
         prose = FENCE.sub("", body)
         assert FENCE.findall(body) == examples and "```" not in prose, f"{name} differs from CLI or Docker examples"
         assert prose.count('<h1 align="center">Wivre</h1>') == 1, name
-        assert f"`v{VERSION}`" in prose and f"**Beta {BETA}**" in prose and "/releases/latest" not in prose, name
+        assert f"`v{IMAGE_VERSION}`" in prose and f"**Beta {PUBLISHED_BETA}**" in prose and "/releases/latest" not in prose, name
         assert all(term in prose for term in ("Anthropic", "Chat Completions", "GHCR", "Docker Compose",
                                                "macOS", "Windows", "Linux", "`isInitialized`", "`false`",
-                                               "SQLite", "PostgreSQL", "Kubernetes", "AxonHub", "LLM", "HTTPS",
-                                               f"`wivre-manual-{VERSION}.zip`", "`index.html`", "`request_count`",
+                                               "SQLite", "PostgreSQL", "Kubernetes", "LLM", "HTTPS",
+                                               f"`wivre-manual-{IMAGE_VERSION}.zip`", "`index.html`", "`request_count`",
                                                "`WIVRE_URL`", "`WIVRE_API_KEY`", "`MODEL_ID`", *endpoints)), name
         picker = re.search(r'<p align="center" class="languages">(.*?)</p>', prose, re.S)
         assert picker and LINK.findall(picker[1]) == list(READMES.values()), f"{name} language switch"
@@ -163,7 +166,7 @@ def verify_readmes(primary):
         assert "render.com/deploy" not in body and 'class="deploy"' not in body, name
         assert "-p 127.0.0.1:8090:8090" in body and f"ghcr.io/tinelese/wivre:{IMAGE_VERSION}" in body, name
         assert all(s in notices[0].casefold() for s in (signature, debug, "macos", "android", "sha256sums")), name
-        assert backup in notices[1].casefold() and "AxonHub" in notices[1], name
+        assert backup in notices[1].casefold() and "Wivre" in notices[1], name
         assert billing in notices[2].casefold(), name
         live = CHART.findall(prose)
         assert len(live) == 1 and not re.sub(r"<[^>]*>", "", live[0]).strip(), name
@@ -233,7 +236,7 @@ def verify_manual():
                 errors.append(f"{file} identifiers missing {ref[1]-inline} extra {inline-ref[1]}")
             if titles != ref[2]:
                 errors.append(f"{file} heading hierarchy differs")
-            if name == "install" and f"wivre-desktop-setup-{VERSION}-amd64.exe" not in body:
+            if name == "install" and f"wivre-desktop-setup-{IMAGE_VERSION}-amd64.exe" not in body:
                 errors.append(f"{file} outdated Windows installer")
             if name == "deploy" and f"ghcr.io/tinelese/wivre:{IMAGE_VERSION}" not in body:
                 errors.append(f"{file} outdated GHCR image")
@@ -311,9 +314,7 @@ def verify_examples(tool, primary):
 
 def offline_files():
     pages = guides() | {Path(p) for p in TOP} | {EXAMPLES / "README.md"} | set(EXAMPLES.glob("*/README.md"))
-    migration = Path("plugins/migration/axonhub-channels")
-    pages.add(migration / "README.md")
-    files = pages | set(readme_assets()) | {migration / "example.wivchannels",
+    files = pages | set(readme_assets()) | {Path("frontend/tests/fixtures/example.wivchannels"),
                                            Path("internal/server/plugin/uisdk/bridge.d.ts")}
     files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
                                     "deploy/compose.yaml", "docker-compose.yml",

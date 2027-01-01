@@ -8,7 +8,7 @@ Use an isolated gateway with a disposable channel. This example **disables the c
 
 > 此示例已使用修订后的接口，统一 ctx 在前，请求 hooks 使用显式 enabled 和范围列表，对象返回为 replace、数组为 JSON Patch；参见 [开发指南](../../../docs/zh/development/plugins.md)。pluginApiVersion 保持 1。
 
-这个目录是一个可以安装的事件插件，对应当前已经开放的 JS 运行时：`onEvent`、`ctx.counter`、`ctx.axonhub.channels.disable`、`ctx.webhook.send`、`ctx.log`。要先确认事件能在页面上看到，用 [Event Log](../event-log/README.md)。
+这个目录是一个可以安装的事件插件，对应当前已经开放的 JS 运行时：`onEvent`、`ctx.counter`、`ctx.wivre.channels.disable`、`ctx.webhook.send`、`ctx.log`。要先确认事件能在页面上看到，用 [Event Log](../event-log/README.md)。
 
 请求钩子的 `onRequest` 见 [Temperature Cap](../temperature-cap/README.md)，这里不声明 `hooks`，也没有 `onRequest` / `onAttempt`。页面示例仍是 [Notes](../notes/README.md)。
 

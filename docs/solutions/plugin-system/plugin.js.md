@@ -69,14 +69,14 @@ pass-through 只可能覆盖 onRequest 除 model 外的改写，onAttempt 在其
 | `ctx.config` | 按 manifest schema 保存的本插件配置；页面拿到的是去掉 secret 的单独配置视图 |
 | `ctx.log.info/warn/error` | 记录插件日志，不应记录密钥或完整请求内容 |
 | `ctx.kv.get/set/delete/list` | 插件持久数据；事件与请求插件共用，按本次安装 ID 隔离 |
-| `ctx.sql.query/exec` | `sql` 授权提供 AxonHub 主数据库应用账号的全部 SQL 权限，语句可在运行时生成。 |
+| `ctx.sql.query/exec` | `sql` 授权提供 Wivre 主数据库应用账号的全部 SQL 权限，语句可在运行时生成。 |
 | `ctx.fetch` | 宿主代发的外部请求，只到达已授权的路径或正则。见 [出站请求](#出站请求)。`onEvent`、`onRequest`、`onAttempt` 都可 `await` |
 | `ctx.request` | 请求钩子的请求元数据：`projectId`、`apiKeyId`、客户端 `model`、`requestType`、`apiFormat`；playground 的 `apiKeyId` 为 null |
 | `ctx.attempt` | `onAttempt` 的当前渠道、实际模型和上游格式 |
 | `ctx.state` | 请求钩子之间共享的、按请求和插件隔离的 JSON 状态；未来响应钩子沿用 |
 | `ctx.reject` | `onRequest` 的主动拒绝入口 |
 
-事件处置还使用 `ctx.counter`、`ctx.webhook.send` 和 `ctx.axonhub` 下的渠道、请求元数据接口。JS 调用签名统一定义如下，事件发布和处置流程见 [JS 处置](events.md#7-js-处置)。这里的 TypeScript 仅描述接口，交付脚本仍是 JavaScript。
+事件处置还使用 `ctx.counter`、`ctx.webhook.send` 和 `ctx.wivre` 下的渠道、请求元数据接口。JS 调用签名统一定义如下，事件发布和处置流程见 [JS 处置](events.md#7-js-处置)。这里的 TypeScript 仅描述接口，交付脚本仍是 JavaScript。
 
 状态分三类：
 
@@ -190,7 +190,7 @@ interface Channels {
     options?: { reason?: string }): void;
 }
 interface EventActions {
-  axonhub: {
+  wivre: {
     channels: Channels;
     requests: { get(id: ID): RequestInfo | null };
   };
@@ -208,7 +208,7 @@ interface EventActions {
 
 ### 出站请求
 
-`ctx.fetch` 由宿主发出 HTTP，脚本里没有全局 `fetch`。页面不直接连接外部主机，浏览器侧走 [axonhub.fetch](ui-bridge.md#1-sdk-契约)，用同一份已授权规则。CSP 的 `connect-src` 保持 `'none'`。`ctx.models` 本轮不提供。
+`ctx.fetch` 由宿主发出 HTTP，脚本里没有全局 `fetch`。页面不直接连接外部主机，浏览器侧走 [wivre.fetch](ui-bridge.md#1-sdk-契约)，用同一份已授权规则。CSP 的 `connect-src` 保持 `'none'`。`ctx.models` 本轮不提供。
 
 登记在 manifest 的 `network`，Owner 授予的子集写在 `granted_network`。比较时去掉 query 和 fragment，只看 scheme、host、port、path。query 可以出现在实际请求上，但不参与授权。
 

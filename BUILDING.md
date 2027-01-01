@@ -40,7 +40,7 @@ Generated Ent and GraphQL files are included in the source. If their inputs chan
 
 ### Plugin packages
 
-The [extension sources](plugins/README.md) use the Wivre v1 container by default. The [tooling workflow](.github/workflows/tooling.yml) rebuilds the four current packages and the [AxonHub channel exporter](plugins/migration/axonhub-channels/README.md). The bundled index includes rollback packages under `legacy/`. The [public registry](https://github.com/tinelese/wivre-plugins/tree/main/packages) has a separate signature covering its own list of versions. Compare individual package digests when checking a release against the public catalog.
+The [extension sources](plugins/README.md) use the Wivre v1 container. The [tooling workflow](.github/workflows/tooling.yml) rebuilds five versions of four plugins. Compare their digests with the signed index in the [public catalog](https://github.com/tinelese/wivre-plugins/tree/main/packages). The embedded catalog uses the same index, signature and key.
 
 ### Windows and macOS packages
 
@@ -166,7 +166,7 @@ The evaluation runner uses `/usr/local/share/wivre-ci` for `go`, `node`, `java27
 
 ### Reference revisions
 
-The hosted migration jobs check out Wivre Beta23 at `b442edccdbf44ec32d3638875872ca6e2af83c4b`. They verify the source revision and clean tree before building. A dedicated runner needs the same clean checkout at `$RUNNER_TEMP/source-baseline`. The storage replay adds one shared test file only after verification. The AxonHub tree is used for source attribution. Wivre rejects its databases before automatic schema changes. Use an empty profile or a separate Wivre backup.
+The hosted migration jobs check out Wivre Beta23 at `b442edccdbf44ec32d3638875872ca6e2af83c4b`. They verify the source revision and clean tree before building. A dedicated runner needs the same clean checkout at `$RUNNER_TEMP/source-baseline`. The storage replay adds one shared test file only after verification. The upstream source tree is used only for the change register. Use an empty profile or a separate Wivre backup.
 
 For the independent registry comparison, export just the three registry files and five release packages from the plugin commit named in `scripts/wivre/acceptance/catalog-revision.txt` to `/usr/local/share/wivre-ci/registry-<commit>`. The runner needs read-only access. The `tools` phase never signs a trusted release. Its preview key is removed in the same step. Independently check package hashes, descriptions, timestamps and URLs before signing the index on the trusted publisher's machine.
 

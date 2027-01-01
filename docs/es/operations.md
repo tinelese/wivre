@@ -4,7 +4,7 @@
 
 # Copias de seguridad y recuperación
 
-**Antes de actualizar, conserva juntos el programa anterior y una copia coherente de sus datos.** Al abrir la base por primera vez, Wivre puede convertir registros de versiones anteriores de Wivre. Las bases de AxonHub se rechazan. Para empezar de cero, usa un perfil vacío.
+**Antes de actualizar, conserva juntos el programa anterior y una copia coherente de sus datos.** Al abrir la base por primera vez, Wivre puede convertir registros de versiones anteriores de Wivre. Las bases de otras pasarelas se rechazan. Para empezar de cero, usa un perfil vacío.
 
 ## Qué debes conservar
 

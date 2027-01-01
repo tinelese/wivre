@@ -56,7 +56,7 @@ Pour vérifier un paquet téléchargé, remplacez `SHA256` par l’empreinte de 
 wivre-plugin verify ./example.provider-1.0.0.wivplug SHA256
 ```
 
-Wivre importe aussi les anciennes archives ZIP `.axplugin`. Pour un ancien hôte, exécutez `wivre-plugin pack-legacy ./sample ./example.provider-1.0.0.axplugin` et vérifiez que l’hôte prend en charge les API utilisées.
+Seuls les fichiers `.wivplug` sont acceptés. Mettez à jour les extensions incompatibles auprès de leur éditeur d’origine et examinez les autorisations avant de les activer.
 
 ### Transfert privé hors ligne
 

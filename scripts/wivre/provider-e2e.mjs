@@ -447,8 +447,8 @@ try {
       headers: {
         Authorization: 'Bearer ' + key.key,
         'Content-Type': 'application/json',
-        'AH-Trace-Id': 'wivre-stream-' + serial,
-        'AH-Thread-Id': 'wivre-market-thread',
+        'X-Wivre-Trace-Id': 'wivre-stream-' + serial,
+        'X-Wivre-Thread-Id': 'wivre-market-thread',
       },
       body: JSON.stringify({
         model: p.models[0],

@@ -171,7 +171,7 @@ func newRealtimeHTTPFixtureOptions(t *testing.T, maxDuration time.Duration, tran
 	storage := &biz.DataStorageService{AbstractService: &biz.AbstractService{}, SystemService: system, Cache: xcache.NewFromConfig[ent.DataStorage](cache)}
 	requests := biz.NewRequestService(db, cache, system, usage, storage, biz.NewLiveStreamRegistry())
 	projects := biz.NewProjectService(biz.ProjectServiceParams{CacheConfig: cache, Ent: db})
-	keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: cache, Ent: db, ProjectService: projects, KeyPrefix: "ah"})
+	keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: cache, Ent: db, ProjectService: projects, KeyPrefix: "wv"})
 	t.Cleanup(keys.Stop)
 	auth := biz.NewAuthService(biz.AuthServiceParams{SystemService: system, APIKeyService: keys, Ent: db})
 	models := biz.NewModelService(biz.ModelServiceParams{ModelCache: biz.NewModelCacheService(biz.ModelCacheServiceParams{Ent: db}), ChannelService: channels, SystemService: system, Ent: db})

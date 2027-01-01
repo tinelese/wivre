@@ -4,7 +4,7 @@
 
 # Sauvegarde et restauration
 
-**Avant une mise à jour, conservez ensemble l’ancien programme et une copie cohérente de ses données.** À la première ouverture, Wivre peut convertir les enregistrements des versions antérieures de Wivre. Les bases AxonHub sont refusées. Pour une nouvelle installation, utilisez un profil vide.
+**Avant une mise à jour, conservez ensemble l’ancien programme et une copie cohérente de ses données.** À la première ouverture, Wivre peut convertir les enregistrements des versions antérieures de Wivre. Les bases d’autres passerelles sont refusées. Pour une nouvelle installation, utilisez un profil vide.
 
 ## Éléments à conserver
 

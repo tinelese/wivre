@@ -63,7 +63,7 @@ wivre config validate --config ./config.yml
 wivre version --check --json
 ```
 
-`config validate` 在本機檢查設定，不連線至資料庫。`preview` 會遮蔽已知憑證與連線字串，分享前仍需檢查其他私人資訊。`WIVRE_*` 優先於舊版 `AXONHUB_*` 及設定檔。在 Unix 上，`wivre reload` 需要已載入的設定檔及 `server.pid_file`，僅通知閘道重新載入 IP 存取規則。其他變更須重新啟動。
+`config validate` 在本機檢查設定，不連線至資料庫。`preview` 會遮蔽已知憑證與連線字串，分享前仍需檢查其他私人資訊。`WIVRE_*` 的優先順序高於設定檔。在 Unix 上，`wivre reload` 需要已載入的設定檔及 `server.pid_file`，僅通知閘道重新載入 IP 存取規則。其他變更須重新啟動。
 
 ## 使用安裝指令碼
 

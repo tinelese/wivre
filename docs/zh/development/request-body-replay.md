@@ -14,12 +14,12 @@
 
 ```sh
 go test ./internal/server/biz -run '^TestRequestBodyPayloadReplay' -count=1 -v
-AXONHUB_TEST_PAYLOAD_REPLAY_FILE=/absolute/path/agent.jsonl \
-AXONHUB_TEST_PAYLOAD_PG_DSN='postgres://postgres@127.0.0.1:5432/axonhub_payload_test?sslmode=disable' \
+WIVRE_TEST_PAYLOAD_REPLAY_FILE=/absolute/path/agent.jsonl \
+WIVRE_TEST_PAYLOAD_PG_DSN='postgres://postgres@127.0.0.1:5432/wivre_payload_test?sslmode=disable' \
 go test ./internal/server/biz -run '^TestRequestBodyPayloadReplayFile$' -count=3 -v
 ```
 
-JSONL 每行只有 `request_body` 和 `execution_body`，值均为原始 JSON 对象。按时间顺序为每个请求选择一次已保存的执行，保留原始字节，不要解析后重新序列化采集内容。测试仅输出指标和文件 SHA-256，不输出正文。PostgreSQL 仅允许回环地址上的专用 `axonhub_payload_test` 数据库，并创建、删除独立 schema。未指定 PostgreSQL DSN 时，使用 `synchronous=FULL` 的临时持久化 SQLite 库。
+JSONL 每行只有 `request_body` 和 `execution_body`，值均为原始 JSON 对象。按时间顺序为每个请求选择一次已保存的执行，保留原始字节，不要解析后重新序列化采集内容。测试仅输出指标和文件 SHA-256，不输出正文。PostgreSQL 仅允许回环地址上的专用 `wivre_payload_test` 数据库，并创建、删除独立 schema。未指定 PostgreSQL DSN 时，使用 `synchronous=FULL` 的临时持久化 SQLite 库。
 
 与原实现比较时，将本测试复制到 `e24549302eee4efe25ba06092712ef023a032f24` 的独立 detached checkout，使用相同输入和数据库配置。完整正文对照组仅在该临时 checkout 中关闭 `CreateRequest`、`CreateRequestExecution` 的两处 `PrepareChunkedRequestBody` 赋值，继续走原有内联持久化路径。这只是测量改动，不新增产品开关。各方案顺序运行，每次使用新 schema。
 

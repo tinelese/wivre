@@ -261,9 +261,9 @@ var blockedHeaders = map[string]bool{
 	"User-Agent": true,
 
 	// Wivre's internal headers are excluded from default inbound auto-merge.
-	// Client-defined trace/thread headers using non-Ah prefixes remain eligible for pass-through.
-	"Ah-Trace-Id":  true,
-	"Ah-Thread-Id": true,
+	// Private request metadata must stay inside the gateway.
+	"X-Wivre-Trace-Id":  true,
+	"X-Wivre-Thread-Id": true,
 
 	// X-Initiator is used by specific channels (e.g. Copilot) for billing control.
 	// Block from auto-merge so it is only forwarded by the channel that explicitly needs it.
@@ -277,6 +277,9 @@ var blockedHeaderPrefixes = []string{
 	"Tailscale-",
 	"Cf-",
 	"Cdn-",
+	"X-Wivre-",
+	"Wivre-",
+	// Never send private trace fields from older clients to a provider.
 	"Ah-",
 }
 

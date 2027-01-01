@@ -271,7 +271,7 @@
   "apiKeyUsage.form.title": "Проверьте использование",
   "apiKeyUsage.form.description": "Используйте включенный ключ API Wivre, чтобы видеть только собственное использование.",
   "apiKeyUsage.form.label": "Ключ API",
-  "apiKeyUsage.form.placeholder": "ah-...",
+  "apiKeyUsage.form.placeholder": "wv-...",
   "apiKeyUsage.form.submit": "Просмотр использования",
   "apiKeyUsage.form.privacy": "Ключ клиента передается только в заголовке Authorization. Он хранится в памяти, никогда не сохраняется в URL-адресе или в браузерном хранилище. Переход на страницу снова создает этот ключ.",
   "apiKeyUsage.form.connected": "Аутентифицированный ключ имеет конец в {{suffix}}",

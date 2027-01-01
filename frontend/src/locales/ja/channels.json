@@ -224,7 +224,7 @@
   "channels.messages.statusUpdateSuccess": "チャンネルの状態が{{status}}に更新されました",
   "channels.messages.archiveSuccess": "チャンネルを成功的にアーカイブ",
   "channels.messages.testSuccess": "チャンネルテストが成功しました。（遅延：{{latency}}秒）",
-  "channels.messages.bulkImportSuccess": "{{created}}チャンネルを正常にインポートしました。",
+  "channels.messages.bulkImportSuccess": "インポートしたチャネル · {{created}} 件",
   "channels.messages.bulkImportPartialError": "{{created}}チャンネルがインポートされましたが、{{failed}}件は失敗しました。",
   "channels.messages.orderingUpdateSuccess": "{{updated}}チャンネルの重みが更新されました。",
   "channels.messages.bulkArchiveSuccess": "{{count}} チャンネルのアーカイブに成功しました",
@@ -1538,5 +1538,7 @@
   "channels.transfer.secure": "HTTPS またはローカルゲートウェイで復元してください。",
   "channels.transfer.invalid": "ファイルを開けません。コード、形式と設定を確認してください。",
   "channels.transfer.conflict": "同名のチャンネルがあります。アーカイブも確認して再選択してください。",
-  "channels.transfer.interrupted": "結果を確認できません。再試行前に一覧を確認してください。"
+  "channels.transfer.interrupted": "結果を確認できません。再試行前に一覧を確認してください。",
+  "channels.transfer.serviceAccount": "サービス アカウント",
+  "channels.transfer.noAuth": "認証情報なし"
 }

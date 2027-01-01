@@ -38,7 +38,7 @@ onRequest 修改路由前的统一请求，onAttempt 修改已有 provider 转�
 
 ## 3. User Stories
 
-1. 作为系统 Owner，我希望安装一个插件后就能添加它声明的上游，而不用为这个上游发一版 AxonHub。
+1. 作为系统 Owner，我希望安装一个插件后就能添加它声明的上游，而不用为这个上游发一版 Wivre。
 2. 作为系统 Owner，我希望插件改写请求时不能把渠道密钥送到 base URL 以外的主机。
 3. 作为插件作者，我希望只实现统一请求到上游 HTTP 的转换，以便重试、计费和故障转移不用重写。
 
@@ -55,7 +55,7 @@ onRequest 修改路由前的统一请求，onAttempt 修改已有 provider 转�
 
 ## 5. 接入
 
-manifest 增加字段，开放时并入 [manifest.md](manifest.md)。开放后 `schemaVersion` 和 `pluginApiVersion` 仍是 1：旧插件没有这个字段，旧版本 AxonHub 会拒绝带这个字段的包。
+manifest 增加字段，开放时并入 [manifest.md](manifest.md)。开放后 `schemaVersion` 和 `pluginApiVersion` 仍是 1：旧插件没有这个字段，旧版本 Wivre 会拒绝带这个字段的包。
 
 ```json
 "providers": [

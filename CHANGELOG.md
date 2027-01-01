@@ -2,11 +2,17 @@
 
 [Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](RECOVERY.md) · [简体中文](docs/zh/index.md)
 
+## 1.0.0-beta31 · Source preview
+
+- Import encrypted channel files as the owner. Preview enabled, disabled and archived channels together, then confirm before routing traffic. Plain channel templates preserve archives.
+- Install native `.wivplug` packages. Plugin authors should use `wivreVersion`, `window.wivre`, `ctx.wivre` and `_wivre/bridge.js`. Replace incompatible packages from their original publisher.
+- Use `WIVRE_*` settings and refresh client IDs after upgrading. Save a full backup first and finish active sessions before switching gateway versions. [Upgrade notes](RECOVERY.md)
+
 ## 1.0.0-beta30
 
 - Search providers by name, alias or host. Choose a direct service, relay, subscription or custom gateway. Edit system routing in place. Verify all available standalone tools with a single action. Each provider call may be billed.
 - Review model pricing from New API and Sub2API catalogs when available. Missing, ambiguous or restricted prices stay unset. Reference prices are labeled separately.
-- Preview Wivre channel files or CSV and configure imported channels before enabling them. The [AxonHub exporter](plugins/migration/axonhub-channels/README.md) leaves credentials on the source gateway.
+- Preview Wivre channel files or CSV and configure imported channels before enabling them. Beta 30 supports settings-only transfer files.
 - Open LAN controls from the local workspace home. Sharing starts off. New view transitions respect reduced motion.
 - Use [Wivre plugin packages](docs/en/extensions.md), opt into sealed offline transfers and build localized pages with the extended SDK. Existing ZIP plugins remain readable.
 
@@ -62,11 +68,11 @@ The channel editor brings connection and model selection together. Gateway usage
 - Android versionCode and macOS CFBundleVersion advance to 1010 for upgrades from the beta9 build 1009.
 
 
-Internal evaluation snapshot based on AxonHub 6a11623f. Wivre adds shared desktop and web navigation, mobile request and channel cards, an Android HTTPS manager, three lossless storage preferences, a backup-copy tool, signed plugin catalogs and declarative channel presets. See [validation notes](WIVRE-STATUS.md).
+Internal evaluation snapshot based on upstream snapshot 6a11623f. Wivre adds shared desktop and web navigation, mobile request and channel cards, an Android HTTPS manager, three lossless storage preferences, a backup-copy tool, signed plugin catalogs and declarative channel presets. See [validation notes](WIVRE-STATUS.md).
 
 The analytics page now reports filtered request outcomes separately from usage log entries. It identifies the timezones for selection and daily grouping, the currency and the number of priced records. Unpriced records leave gaps in cost charts. A recorded zero remains a valid price. Mobile pagination shows the visible row count or selection count.
 
-## Inherited AxonHub history
+## Inherited project history
 
 The historical entries below describe the source project before Wivre diverged.
 

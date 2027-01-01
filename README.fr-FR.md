@@ -51,13 +51,13 @@ La console est disponible en français, anglais, chinois simplifié, coréen, ja
 
 **Beta 30** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
 
-[Migrer les canaux depuis AxonHub](plugins/migration/axonhub-channels/README.md) · [Extensions publiques et guides de développement](https://github.com/tinelese/wivre-plugins/blob/main/README.fr-FR.md)
+[Importer des canaux](docs/fr/gateway.md) · [Extensions publiques et guides de développement](https://github.com/tinelese/wivre-plugins/blob/main/README.fr-FR.md)
 
 Pour lire le guide hors ligne, extrayez intégralement l’archive `wivre-manual-1.0.0-beta30.zip`, puis ouvrez `index.html`.
 
 > **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta30`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
 
-> **Avant toute mise à jour, [sauvegardez l’application et ses données](docs/fr/operations.md).** L’ouverture d’une base de données d’une ancienne version de Wivre peut entraîner sa mise à niveau. Pour une nouvelle installation, utilisez un profil vierge. Wivre refuse les bases de données AxonHub.
+> **Avant toute mise à jour, [sauvegardez l’application et ses données](docs/fr/operations.md).** L’ouverture d’une base de données d’une ancienne version de Wivre peut entraîner sa mise à niveau. Pour une nouvelle installation, utilisez un profil vierge. Wivre refuse les bases de données d’autres passerelles.
 
 ## Démarrer la passerelle en local
 

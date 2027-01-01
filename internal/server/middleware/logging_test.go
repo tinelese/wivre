@@ -22,7 +22,7 @@ func TestWithTracing(t *testing.T) {
 	// Create a Gin engine and router
 	engine := gin.New()
 	engine.Use(WithLoggingTracing(tracing.Config{
-		TraceHeader: "AH-Trace-Id",
+		TraceHeader: "X-Wivre-Trace-Id",
 	}))
 
 	// Add a dummy handler to complete the middleware chain
@@ -47,14 +47,14 @@ func TestWithTracingExistingHeader(t *testing.T) {
 
 	// Create a test request with an existing trace ID header
 	req, _ := http.NewRequest(http.MethodGet, "/", nil)
-	req.Header.Set("Ah-Trace-Id", "at-existing-trace-id")
+	req.Header.Set("X-Wivre-Trace-Id", "at-existing-trace-id")
 
 	w := httptest.NewRecorder()
 
 	// Create a Gin engine and router
 	engine := gin.New()
 	engine.Use(WithLoggingTracing(tracing.Config{
-		TraceHeader: "AH-Trace-Id",
+		TraceHeader: "X-Wivre-Trace-Id",
 	}))
 
 	// Add a dummy handler to complete the middleware chain

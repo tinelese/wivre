@@ -97,7 +97,7 @@ func TestWithTrace_ClaudeCodeDisabled(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:            "AH-Trace-Id",
+		TraceHeader:            "X-Wivre-Trace-Id",
 		ClaudeCodeTraceEnabled: false,
 	}
 
@@ -251,7 +251,7 @@ func TestWithTrace_ClaudeCodePreservesExistingTraceHeader(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:            "AH-Trace-Id",
+		TraceHeader:            "X-Wivre-Trace-Id",
 		ClaudeCodeTraceEnabled: true,
 	}
 
@@ -315,7 +315,7 @@ func TestWithTrace_ClaudeCodePreservesExistingTraceHeader(t *testing.T) {
 	expectedBody = body
 
 	req := httptest.NewRequest(http.MethodPost, "/anthropic/v1/messages", bytes.NewReader(body))
-	req.Header.Set("Ah-Trace-Id", existingTraceID)
+	req.Header.Set("X-Wivre-Trace-Id", existingTraceID)
 
 	w := httptest.NewRecorder()
 
@@ -331,7 +331,7 @@ func TestWithTrace_OpenCodeDisabled(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
+		TraceHeader:          "X-Wivre-Trace-Id",
 		OpenCodeTraceEnabled: false,
 	}
 
@@ -425,7 +425,7 @@ func TestWithTrace_OpenCodeHeaderSetsTrace(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
+		TraceHeader:          "X-Wivre-Trace-Id",
 		OpenCodeTraceEnabled: true,
 	}
 
@@ -485,7 +485,7 @@ func TestWithTrace_OpenCodeHeaderHasLowerPriorityThanPrimaryTraceHeader(t *testi
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
+		TraceHeader:          "X-Wivre-Trace-Id",
 		OpenCodeTraceEnabled: true,
 	}
 
@@ -520,7 +520,7 @@ func TestWithTrace_OpenCodeHeaderHasLowerPriorityThanPrimaryTraceHeader(t *testi
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader([]byte("{}")))
-	req.Header.Set("Ah-Trace-Id", "primary-trace-789")
+	req.Header.Set("X-Wivre-Trace-Id", "primary-trace-789")
 	req.Header.Set("X-Session-Affinity", "opencode-session-456")
 
 	w := httptest.NewRecorder()
@@ -534,7 +534,7 @@ func TestWithTrace_CodexDisabled(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:       "AH-Trace-Id",
+		TraceHeader:       "X-Wivre-Trace-Id",
 		CodexTraceEnabled: false,
 	}
 
@@ -584,7 +584,7 @@ func TestWithTrace_CodexHeaderSetsTrace(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:       "AH-Trace-Id",
+		TraceHeader:       "X-Wivre-Trace-Id",
 		CodexTraceEnabled: true,
 	}
 
@@ -642,7 +642,7 @@ func TestWithTrace_CodexTurnMetadataSetsTrace(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:       "AH-Trace-Id",
+		TraceHeader:       "X-Wivre-Trace-Id",
 		CodexTraceEnabled: true,
 	}
 
@@ -702,7 +702,7 @@ func TestWithTrace_CodexHeaderHasPriorityOverTurnMetadata(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:       "AH-Trace-Id",
+		TraceHeader:       "X-Wivre-Trace-Id",
 		CodexTraceEnabled: true,
 	}
 
@@ -763,7 +763,7 @@ func TestWithTrace_CodexTurnMetadataInvalidOrMissingSessionDoesNotSetTrace(t *te
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:       "AH-Trace-Id",
+		TraceHeader:       "X-Wivre-Trace-Id",
 		CodexTraceEnabled: true,
 	}
 
@@ -837,7 +837,7 @@ func TestWithTrace_CodexSessionMissingDoesNotSetTrace(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:       "AH-Trace-Id",
+		TraceHeader:       "X-Wivre-Trace-Id",
 		CodexTraceEnabled: true,
 	}
 
@@ -917,9 +917,9 @@ func TestWithTraceID_Success(t *testing.T) {
 		c.JSON(200, gin.H{"trace_id": trace.TraceID, "id": trace.ID})
 	})
 
-	// Test with AH-Trace-Id header
+	// Test with X-Wivre-Trace-Id header
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Trace-Id", "trace-test-123")
+	req.Header.Set("X-Wivre-Trace-Id", "trace-test-123")
 
 	w := httptest.NewRecorder()
 
@@ -976,9 +976,9 @@ func TestWithTraceID_WithThread(t *testing.T) {
 		c.JSON(200, gin.H{"trace_id": trace.TraceID, "thread_id": trace.ThreadID})
 	})
 
-	// Test with AH-Trace-Id header
+	// Test with X-Wivre-Trace-Id header
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Trace-Id", "trace-with-thread-123")
+	req.Header.Set("X-Wivre-Trace-Id", "trace-with-thread-123")
 
 	w := httptest.NewRecorder()
 
@@ -1005,7 +1005,7 @@ func TestWithTraceID_NoHeader(t *testing.T) {
 		c.JSON(200, gin.H{"has_trace": ok})
 	})
 
-	// Test without AH-Trace-Id header
+	// Test without X-Wivre-Trace-Id header
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
 	w := httptest.NewRecorder()
 
@@ -1030,9 +1030,9 @@ func TestWithTraceID_NoProjectID(t *testing.T) {
 		c.JSON(200, gin.H{"has_trace": ok})
 	})
 
-	// Test with AH-Trace-Id header but no project ID in context
+	// Test with X-Wivre-Trace-Id header but no project ID in context
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Trace-Id", "trace-test-123")
+	req.Header.Set("X-Wivre-Trace-Id", "trace-test-123")
 
 	w := httptest.NewRecorder()
 
@@ -1078,7 +1078,7 @@ func TestWithTraceID_Idempotent(t *testing.T) {
 
 	// First request
 	req1 := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req1.Header.Set("Ah-Trace-Id", traceID)
+	req1.Header.Set("X-Wivre-Trace-Id", traceID)
 
 	w1 := httptest.NewRecorder()
 	router.ServeHTTP(w1, req1)
@@ -1089,7 +1089,7 @@ func TestWithTraceID_Idempotent(t *testing.T) {
 
 	// Second request with same trace ID
 	req2 := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req2.Header.Set("Ah-Trace-Id", traceID)
+	req2.Header.Set("X-Wivre-Trace-Id", traceID)
 
 	w2 := httptest.NewRecorder()
 	router.ServeHTTP(w2, req2)
@@ -1228,7 +1228,7 @@ func TestWithTrace_ExtraTraceBodyFields_Priority(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
+		TraceHeader:          "X-Wivre-Trace-Id",
 		ExtraTraceBodyFields: []string{"trace_id"},
 	}
 
@@ -1270,7 +1270,7 @@ func TestWithTrace_ExtraTraceBodyFields_Priority(t *testing.T) {
 	require.NoError(t, err)
 
 	req := httptest.NewRequest(http.MethodPost, "/test", bytes.NewReader(body))
-	req.Header.Set("Ah-Trace-Id", "header-trace-789")
+	req.Header.Set("X-Wivre-Trace-Id", "header-trace-789")
 
 	w := httptest.NewRecorder()
 
@@ -1323,7 +1323,7 @@ func TestWithTrace_ExtraTraceBodyFields_InvalidJSON(t *testing.T) {
 
 func TestWithTrace_DoesNotPersistLoggingTraceWithoutExplicitSource(t *testing.T) {
 	config := tracing.Config{
-		ResponseTraceHeaders: []string{"AH-Trace-Id", "X-Oneapi-Request-Id", "  "},
+		ResponseTraceHeaders: []string{"X-Wivre-Trace-Id", "X-Oneapi-Request-Id", "  "},
 	}
 
 	router, client, traceService := setupTestTraceMiddleware(t)
@@ -1356,7 +1356,7 @@ func TestWithTrace_DoesNotPersistLoggingTraceWithoutExplicitSource(t *testing.T)
 		loggingTraceID, _ = tracing.GetTraceID(c.Request.Context())
 
 		// A logging-only trace ID must not be exposed as a persisted trace alias.
-		require.Empty(t, c.Writer.Header().Get("Ah-Trace-Id"))
+		require.Empty(t, c.Writer.Header().Get("X-Wivre-Trace-Id"))
 		c.Header("Content-Type", "text/event-stream")
 		_, err := c.Writer.WriteString("data: complete\n\n")
 		require.NoError(t, err)
@@ -1368,7 +1368,7 @@ func TestWithTrace_DoesNotPersistLoggingTraceWithoutExplicitSource(t *testing.T)
 	require.Equal(t, http.StatusOK, w.Code)
 	require.False(t, hasPersistedTrace)
 	require.Regexp(t, `^at-`, loggingTraceID)
-	require.Empty(t, w.Header().Get("Ah-Trace-Id"))
+	require.Empty(t, w.Header().Get("X-Wivre-Trace-Id"))
 	require.Empty(t, w.Header().Get("X-Oneapi-Request-Id"))
 
 	traceCount, err := client.Trace.Query().Count(ctx)
@@ -1378,9 +1378,9 @@ func TestWithTrace_DoesNotPersistLoggingTraceWithoutExplicitSource(t *testing.T)
 
 func TestWithTrace_UsesExtraHeaderForResponseAlias(t *testing.T) {
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
+		TraceHeader:          "X-Wivre-Trace-Id",
 		ExtraTraceHeaders:    []string{"X-Oneapi-Request-Id"},
-		ResponseTraceHeaders: []string{"AH-Trace-Id", "X-Oneapi-Request-Id"},
+		ResponseTraceHeaders: []string{"X-Wivre-Trace-Id", "X-Oneapi-Request-Id"},
 	}
 
 	router, client, traceService := setupTestTraceMiddleware(t)
@@ -1417,7 +1417,7 @@ func TestWithTrace_UsesExtraHeaderForResponseAlias(t *testing.T) {
 	router.ServeHTTP(w, req)
 
 	require.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, "new-api-trace-123", w.Header().Get("Ah-Trace-Id"))
+	require.Equal(t, "new-api-trace-123", w.Header().Get("X-Wivre-Trace-Id"))
 	require.Equal(t, "new-api-trace-123", w.Header().Get("X-Oneapi-Request-Id"))
 
 	storedTrace, err := client.Trace.Query().Only(ctx)
@@ -1427,8 +1427,8 @@ func TestWithTrace_UsesExtraHeaderForResponseAlias(t *testing.T) {
 
 func TestWithTrace_WritesResponseAliasesForExplicitTraceWithoutProject(t *testing.T) {
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
-		ResponseTraceHeaders: []string{"AH-Trace-Id", "X-Oneapi-Request-Id"},
+		TraceHeader:          "X-Wivre-Trace-Id",
+		ResponseTraceHeaders: []string{"X-Wivre-Trace-Id", "X-Oneapi-Request-Id"},
 	}
 
 	router := gin.New()
@@ -1441,19 +1441,19 @@ func TestWithTrace_WritesResponseAliasesForExplicitTraceWithoutProject(t *testin
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Trace-Id", "client-trace-123")
+	req.Header.Set("X-Wivre-Trace-Id", "client-trace-123")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
 	require.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, "client-trace-123", w.Header().Get("Ah-Trace-Id"))
+	require.Equal(t, "client-trace-123", w.Header().Get("X-Wivre-Trace-Id"))
 	require.Equal(t, "client-trace-123", w.Header().Get("X-Oneapi-Request-Id"))
 }
 
 func TestWithTrace_SkipsPersistedTraceForEmbeddingEndpoint(t *testing.T) {
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
-		ResponseTraceHeaders: []string{"AH-Trace-Id"},
+		TraceHeader:          "X-Wivre-Trace-Id",
+		ResponseTraceHeaders: []string{"X-Wivre-Trace-Id"},
 	}
 
 	router, client, traceService := setupTestTraceMiddleware(t)
@@ -1488,13 +1488,13 @@ func TestWithTrace_SkipsPersistedTraceForEmbeddingEndpoint(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/embeddings", bytes.NewReader([]byte(`{"model":"text-embedding-3-small","input":"hello"}`)))
-	req.Header.Set("Ah-Trace-Id", "client-trace-123")
+	req.Header.Set("X-Wivre-Trace-Id", "client-trace-123")
 	w := httptest.NewRecorder()
 
 	router.ServeHTTP(w, req)
 
 	require.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, "client-trace-123", w.Header().Get("Ah-Trace-Id"))
+	require.Equal(t, "client-trace-123", w.Header().Get("X-Wivre-Trace-Id"))
 	traceCount, err := client.Trace.Query().Count(ctx)
 	require.NoError(t, err)
 	require.Zero(t, traceCount, "embedding requests must not create persisted traces")
@@ -1502,7 +1502,7 @@ func TestWithTrace_SkipsPersistedTraceForEmbeddingEndpoint(t *testing.T) {
 
 func TestWithTrace_PersistsTraceForChatEndpoint(t *testing.T) {
 	config := tracing.Config{
-		TraceHeader: "AH-Trace-Id",
+		TraceHeader: "X-Wivre-Trace-Id",
 	}
 
 	router, client, traceService := setupTestTraceMiddleware(t)
@@ -1534,7 +1534,7 @@ func TestWithTrace_PersistsTraceForChatEndpoint(t *testing.T) {
 	})
 
 	req := httptest.NewRequest(http.MethodPost, "/v1/chat/completions", bytes.NewReader([]byte(`{"model":"gpt-4o","messages":[{"role":"user","content":"hi"}]}`)))
-	req.Header.Set("Ah-Trace-Id", "client-trace-123")
+	req.Header.Set("X-Wivre-Trace-Id", "client-trace-123")
 	w := httptest.NewRecorder()
 
 	router.ServeHTTP(w, req)
@@ -1566,8 +1566,8 @@ func TestIsNonMessageEndpoint(t *testing.T) {
 
 func TestWithTrace_WritesResponseAliasesWhenTracePersistenceFails(t *testing.T) {
 	config := tracing.Config{
-		TraceHeader:          "AH-Trace-Id",
-		ResponseTraceHeaders: []string{"AH-Trace-Id", "X-Oneapi-Request-Id"},
+		TraceHeader:          "X-Wivre-Trace-Id",
+		ResponseTraceHeaders: []string{"X-Wivre-Trace-Id", "X-Oneapi-Request-Id"},
 	}
 
 	router := gin.New()
@@ -1587,11 +1587,11 @@ func TestWithTrace_WritesResponseAliasesWhenTracePersistenceFails(t *testing.T) 
 	})
 
 	req := httptest.NewRequest(http.MethodGet, "/test", nil)
-	req.Header.Set("Ah-Trace-Id", "client-trace-123")
+	req.Header.Set("X-Wivre-Trace-Id", "client-trace-123")
 	w := httptest.NewRecorder()
 	router.ServeHTTP(w, req)
 
 	require.Equal(t, http.StatusOK, w.Code)
-	require.Equal(t, "client-trace-123", w.Header().Get("Ah-Trace-Id"))
+	require.Equal(t, "client-trace-123", w.Header().Get("X-Wivre-Trace-Id"))
 	require.Equal(t, "client-trace-123", w.Header().Get("X-Oneapi-Request-Id"))
 }

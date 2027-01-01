@@ -63,7 +63,7 @@ wivre config validate --config ./config.yml
 wivre version --check --json
 ```
 
-`config validate`는 데이터베이스에 접속하지 않고 설정을 검사합니다. `preview`는 알려진 인증 정보와 연결 문자열을 가립니다. 공유 전 다른 개인정보도 확인하세요. `WIVRE_*`가 기존 `AXONHUB_*` 및 설정 파일보다 우선합니다. Unix의 `wivre reload`에는 읽어 온 설정 파일과 `server.pid_file`이 필요합니다. IP 접근 규칙만 다시 읽으므로 다른 변경 사항은 재시작해야 합니다.
+`config validate`는 데이터베이스에 접속하지 않고 설정을 검사합니다. `preview`는 알려진 인증 정보와 연결 문자열을 가립니다. 공유 전 다른 개인정보도 확인하세요. `WIVRE_*` 환경 변수가 설정 파일보다 우선합니다. Unix의 `wivre reload`에는 읽어 온 설정 파일과 `server.pid_file`이 필요합니다. IP 접근 규칙만 다시 읽으므로 다른 변경 사항은 재시작해야 합니다.
 
 ## 설치 스크립트
 

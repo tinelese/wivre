@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/) は `onEvent` で `request.completed` を受け取ります。イベントにリクエストやレスポンスの本文は含まれず、配信は最大 1 回です。リクエスト内の状態は `ctx.state`、永続データは `ctx.kv` に保存します。定期処理には[スケジュールタスク](../../plugins/examples/model-catalog-check/)を使います。
 
-[Notes](../../plugins/examples/notes/) は `ui/notes/index.html` から `../../_axonhub/bridge.js` を読み込みます。相対パスを保ち、`await window.axonhub.ready()` を一度呼び出します。ページの GraphQL 操作にはユーザーと拡張機能の両方の権限が必要です。`network` は必要な HTTPS 宛先だけに限定します。管理テーブルを優先してください。`sql` はゲートウェイのデータベースアカウントが持つ全権限を与えます。
+[Notes](../../plugins/examples/notes/) は `ui/notes/index.html` から `../../_wivre/bridge.js` を読み込みます。相対パスを保ち、`await window.wivre.ready()` を一度呼び出します。ページの GraphQL 操作にはユーザーと拡張機能の両方の権限が必要です。`network` は必要な HTTPS 宛先だけに限定します。管理テーブルを優先してください。`sql` はゲートウェイのデータベースアカウントが持つ全権限を与えます。
 
 ## 制限とエラー時の動作
 

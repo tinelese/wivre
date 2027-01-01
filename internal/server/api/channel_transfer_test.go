@@ -77,6 +77,11 @@ func TestChannelTransferOwnerPreviewAndAtomicRestore(t *testing.T) {
 	require.Equal(t, 0, db.Channel.Query().CountX(ctx))
 	require.Zero(t, preview.Created)
 	require.Len(t, preview.Rows, 3)
+	require.Equal(t, 2, preview.Rows[0].KeyCount)
+	require.False(t, preview.Rows[0].HasOAuth)
+	require.True(t, preview.Rows[1].HasOAuth)
+	require.Zero(t, preview.Rows[1].KeyCount)
+	require.Equal(t, 2, preview.Rows[2].KeyCount)
 	require.Len(t, preview.Revision, 64)
 	input.Confirm = preview.Revision
 	conflict := db.Channel.Create().SetName("Ｐortable archived").SetType(channel.TypeOpenai).

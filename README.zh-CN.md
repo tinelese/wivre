@@ -51,13 +51,13 @@
 
 **Beta 30** · [安装包与 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [更新记录](CHANGELOG.md) · [验证范围](WIVRE-STATUS.md)
 
-[从 AxonHub 迁移渠道](plugins/migration/axonhub-channels/README.md) · [公开插件与开发指南](https://github.com/tinelese/wivre-plugins/blob/main/README.zh-CN.md)
+[导入渠道](docs/zh/gateway.md) · [公开插件与开发指南](https://github.com/tinelese/wivre-plugins/blob/main/README.zh-CN.md)
 
 离线阅读时，完整解压手册 `wivre-manual-1.0.0-beta30.zip`，再打开 `index.html`。
 
 > **安装前请核对版本和校验值。** 本页适用于 `v1.0.0-beta30`。请用同一版本的 `SHA256SUMS` 校验下载文件。桌面端和 CLI 尚无正式的发布者签名，macOS 应用尚未通过 Apple 公证。Android 使用调试证书，每个测试版都有独立的数据目录。
 
-> **升级前请[备份程序和数据](docs/zh/operations.md)。** 打开旧版 Wivre 数据库时，程序可能会升级数据库。全新安装请使用空白的数据目录。Wivre 会拒绝打开 AxonHub 数据库。
+> **升级前请[备份程序和数据](docs/zh/operations.md)。** 打开旧版 Wivre 数据库时，程序可能会升级数据库。全新安装请使用空白的数据目录。Wivre 会拒绝打开其他网关的数据库。
 
 ## 在本机启动网关
 

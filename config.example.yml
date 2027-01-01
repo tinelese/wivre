@@ -39,8 +39,8 @@ server:
     enabled: false               # Send API-compatible heartbeats while an SSE stream is idle (env: WIVRE_SERVER_SSE_KEEP_ALIVE_ENABLED)
     interval: "15s"              # Idle duration between heartbeats (env: WIVRE_SERVER_SSE_KEEP_ALIVE_INTERVAL)
   trace:
-    thread_header: "AH-Thread-Id" # Thread ID header name (env: WIVRE_SERVER_TRACE_THREAD_HEADER)
-    trace_header: "AH-Trace-Id" # Trace ID header name (env: WIVRE_SERVER_TRACE_TRACE_HEADER)
+    thread_header: "X-Wivre-Thread-Id" # Thread ID header name (env: WIVRE_SERVER_TRACE_THREAD_HEADER)
+    trace_header: "X-Wivre-Trace-Id" # Trace ID header name (env: WIVRE_SERVER_TRACE_TRACE_HEADER)
     extra_trace_headers: [] # Extra trace headers (env: WIVRE_SERVER_TRACE_EXTRA_TRACE_HEADERS)
     response_trace_headers: [] # Response headers for the resolved trace ID (env: WIVRE_SERVER_TRACE_RESPONSE_TRACE_HEADERS)
     extra_trace_body_fields: [] # Extra trace body fields (env: WIVRE_SERVER_TRACE_EXTRA_TRACE_BODY_FIELDS)
@@ -79,8 +79,8 @@ server:
       - "X-API-Key"
       - "X-Goog-Api-Key"
       - "X-Project-ID"
-      - "AH-Thread-Id"
-      - "AH-Trace-Id"
+      - "X-Wivre-Thread-Id"
+      - "X-Wivre-Trace-Id"
       # Add any other headers your frontend sends
     exposed_headers: []         # Exposed headers (env: WIVRE_SERVER_CORS_EXPOSED_HEADERS)
     allow_credentials: true     # Allow credentials (env: WIVRE_SERVER_CORS_ALLOW_CREDENTIALS)
@@ -88,8 +88,8 @@ server:
   api:
     auth:
       allow_no_auth: false       # Allow requests without API key (env: WIVRE_SERVER_API_AUTH_ALLOW_NO_AUTH)
-      key_prefix: "ah"           # API key prefix (env: WIVRE_SERVER_API_AUTH_KEY_PREFIX)
-                                 # Default: "ah"
+      key_prefix: "wv"           # API key prefix (env: WIVRE_SERVER_API_AUTH_KEY_PREFIX)
+                                 # Default: "wv"
                                  # Examples: "sk" generates "sk-<64hex>", "myapp" generates "myapp-<64hex>"
 
   # IP Access Control - Whitelist mode

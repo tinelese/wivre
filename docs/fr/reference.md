@@ -34,7 +34,7 @@ Pour une série en UTC, indiquez `bucket=hour` ou `bucket=day` et les deux borne
 
 ## Diagnostiquer un appel en échec
 
-Dans **Requests**, recherchez l’heure, le modèle et l’ID de trace. Comparez le format entrant à chaque tentative vers le fournisseur. Pour `30000`, consultez la cause enregistrée avant de réessayer. Le message générique seul ne permet pas d’identifier le champ en cause. Les en-têtes de corrélation par défaut sont `AH-Thread-Id`, `AH-Trace-Id` et `AH-Request-Id`. Utilisez des identifiants opaques et masquez les données sensibles avant de partager un rapport.
+Dans **Requests**, recherchez l’heure, le modèle et l’ID de trace. Comparez le format entrant à chaque tentative vers le fournisseur. Pour `30000`, consultez la cause enregistrée avant de réessayer. Le message générique seul ne permet pas d’identifier le champ en cause. Les en-têtes de corrélation par défaut sont `X-Wivre-Thread-Id`, `X-Wivre-Trace-Id` et `X-Wivre-Request-Id`. Utilisez des identifiants opaques et masquez les données sensibles avant de partager un rapport.
 
 ---
 

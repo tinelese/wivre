@@ -53,7 +53,7 @@ function buildModel({ modelID, developer, name, card, reasoningEfforts }) {
 }
 
 function buildConfig(models) {
-  return buildPiModelsConfig({ baseUrl: 'http://localhost:8090/wivre/v1', apiKey: 'ah-test', models });
+  return buildPiModelsConfig({ baseUrl: 'http://localhost:8090/wivre/v1', apiKey: 'wv-test', models });
 }
 
 test('pi thinking levels follow the unified Wivre vocabulary', () => {
@@ -148,7 +148,7 @@ test('provider config carries the key, the /v1 endpoint and only chat models', (
   const provider = buildConfig(models).providers.wivre;
 
   assert.equal(provider.api, 'openai-completions');
-  assert.equal(provider.apiKey, 'ah-test');
+  assert.equal(provider.apiKey, 'wv-test');
   assert.equal(provider.baseUrl, 'http://localhost:8090/wivre/v1');
   assert.deepEqual(
     provider.models.map((model) => model.id),

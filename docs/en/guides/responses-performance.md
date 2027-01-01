@@ -352,7 +352,7 @@ separate, and the requested service tier is not substituted for actual accountin
 ## Claude Code identity version
 
 The fallback Claude Code identity is 2.1.263. A validated
-`AXONHUB_CLAUDE_CODE_VERSION=2.1.263` environment variable pins the gateway's
+`WIVRE_CLAUDE_CODE_VERSION=2.1.263` environment variable pins the gateway's
 generated identity and bypasses automatic version discovery. An authentic client
 User-Agent remains preserved; existing channel header overrides still take
 precedence. Invalid version values are ignored. Without a pin, asynchronous
@@ -402,8 +402,8 @@ checkpoint. The gateway does not possess provider decryption keys.
 Compatibility remains the default: saved authenticated summaries remain usable,
 and new text summaries are generated only when earlier paths cannot continue.
 Ancestor recovery is lazy, each completed result is retained, and logs distinguish
-native migration (`X-Axonhub-Native-Compaction-Migration`) from text fallback
-(`X-Axonhub-Remote-Compaction-Cache`, `recovery_kind=text_summary`). Internal markers
+native migration (`X-Wivre-Native-Compaction-Migration`) from text fallback
+(`X-Wivre-Remote-Compaction-Cache`, `recovery_kind=text_summary`). Internal markers
 are not sent upstream. Text summarization is lossy; no synthetic test can prove
 unchanged answer quality. Cancellation stops pending generation and releases
 waiting callers; already completed checkpoints get a bounded persistence window.

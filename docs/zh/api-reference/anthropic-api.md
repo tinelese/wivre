@@ -194,7 +194,7 @@ OpenAI 请求转换到 Claude Haiku 5.5 时，`reasoning.effort: none` 映射为
 
 ## 最佳实践
 
-1. **使用追踪头部**：包含 `AH-Trace-Id` 和 `AH-Thread-Id` 头部以获得更好的可观测性
+1. **使用追踪头部**：包含 `X-Wivre-Trace-Id` 和 `X-Wivre-Thread-Id` 头部以获得更好的可观测性
 2. **模型选择**：在请求中明确指定目标模型
 3. **错误处理**：为 API 响应实现适当的错误处理
 4. **流式处理**：对于长响应使用流式处理以获得更好的用户体验

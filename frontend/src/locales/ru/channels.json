@@ -224,7 +224,7 @@
   "channels.messages.statusUpdateSuccess": "Статус канала изменен на {{status}}",
   "channels.messages.archiveSuccess": "Канал успешно архивирован",
   "channels.messages.testSuccess": "Тест канала успешно завершён (задержка {{latency}}s)",
-  "channels.messages.bulkImportSuccess": "Успешно импортированы каналы с номером {{created}}.",
+  "channels.messages.bulkImportSuccess": "Импортировано каналов · {{created}}",
   "channels.messages.bulkImportPartialError": "Импортировано {{created}} каналов; {{failed}} каналов не удалось импортировать.",
   "channels.messages.orderingUpdateSuccess": "Обновлены значения весов для каналов, обозначенных как {{updated}}.",
   "channels.messages.bulkArchiveSuccess": "Успешно архивировано {{count}} канала.",
@@ -1538,5 +1538,7 @@
   "channels.transfer.secure": "Используйте HTTPS или откройте локальный шлюз.",
   "channels.transfer.invalid": "Не удалось открыть файл. Проверьте код, формат и настройки.",
   "channels.transfer.conflict": "Имя уже используется. Проверьте и архивные каналы, затем выберите снова.",
-  "channels.transfer.interrupted": "Результат не подтверждён. Проверьте список перед повторным импортом."
+  "channels.transfer.interrupted": "Результат не подтверждён. Проверьте список перед повторным импортом.",
+  "channels.transfer.serviceAccount": "Сервисный аккаунт",
+  "channels.transfer.noAuth": "Нет учётных данных"
 }

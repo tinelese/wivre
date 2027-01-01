@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/)는 `onEvent`로 `request.completed`를 수신합니다. 이벤트는 요청과 응답 본문을 제외하고 최대 한 번 전달됩니다. 요청 단위 상태는 `ctx.state`에, 영구 데이터는 `ctx.kv`에 저장하세요. 반복 작업에는 [예약 작업](../../plugins/examples/model-catalog-check/)을 사용하세요.
 
-[Notes](../../plugins/examples/notes/)는 `ui/notes/index.html`에서 `../../_axonhub/bridge.js`를 불러옵니다. 상대 경로를 유지하고 `await window.axonhub.ready()`를 한 번 호출하세요. 페이지의 GraphQL 작업에는 사용자와 확장 기능 양쪽 권한이 필요합니다. `network`에는 꼭 필요한 HTTPS 주소만 허용하세요. 관리형 테이블을 우선 사용하세요. `sql`은 게이트웨이 데이터베이스 계정의 모든 권한을 부여합니다.
+[Notes](../../plugins/examples/notes/)는 `ui/notes/index.html`에서 `../../_wivre/bridge.js`를 불러옵니다. 상대 경로를 유지하고 `await window.wivre.ready()`를 한 번 호출하세요. 페이지의 GraphQL 작업에는 사용자와 확장 기능 양쪽 권한이 필요합니다. `network`에는 꼭 필요한 HTTPS 주소만 허용하세요. 관리형 테이블을 우선 사용하세요. `sql`은 게이트웨이 데이터베이스 계정의 모든 권한을 부여합니다.
 
 ## 제한 및 오류 처리
 

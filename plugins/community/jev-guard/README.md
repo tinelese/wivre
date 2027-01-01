@@ -2,7 +2,7 @@
 
 > Community example · 社区示例。请先审查源码和权限。此示例未自动加入 Wivre 市场。参见[扩展开发指南](../../../docs/zh/extensions.md)与[签名发布](../../../docs/zh/publishing.md)。
 
-AxonHub 插件。在 `onRequest(ctx, request)` 里调用 [Jev](https://docs.typesafe.ai/primitives/noul)（TypeSafe 的 System One 判别模型），按配置里的分类判断这段文本。判断发生在配额、模型权限、模型映射和选路之前，拦截不会打到上游。
+Wivre 插件。在 `onRequest(ctx, request)` 里调用 [Jev](https://docs.typesafe.ai/primitives/noul)（TypeSafe 的 System One 判别模型），按配置里的分类判断这段文本。判断发生在配额、模型权限、模型映射和选路之前，拦截不会打到上游。
 
 钩子声明是 `hooks.request: { enabled, requestTypes }`，范围覆盖全部请求类型。放行不返回对象，宿主保留原请求；返回对象会按 replace 整份替换。拦截用 `ctx.reject(403, message)`。
 

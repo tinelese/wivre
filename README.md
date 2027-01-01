@@ -51,13 +51,13 @@ The console supports English, Simplified Chinese, Korean, Japanese, Spanish, Rus
 
 **Beta 30** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
 
-[Move channels from AxonHub](plugins/migration/axonhub-channels/README.md) · [Public plugins and development guides](https://github.com/tinelese/wivre-plugins)
+[Import channels](docs/en/gateway.md) · [Public plugins and development guides](https://github.com/tinelese/wivre-plugins)
 
 For offline reading, extract the entire archive `wivre-manual-1.0.0-beta30.zip` and open `index.html`.
 
 > **Before installing.** This guide targets `v1.0.0-beta30`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
 
-> **Before upgrading.** [Back up the application and its data](docs/en/operations.md). Opening an older Wivre database can upgrade it. Use an empty profile for a fresh installation. Wivre rejects AxonHub databases.
+> **Before upgrading.** [Back up the application and its data](docs/en/operations.md). Opening an older Wivre database can upgrade it. Use an empty profile for a fresh installation. Wivre rejects third-party gateway databases.
 
 ## Start a local gateway
 

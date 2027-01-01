@@ -35,7 +35,7 @@
 
 ## 2. 目标
 
-1. **运行时** 支持 Owner 上传 `.wivplug`、兼容的旧版 `.axplugin` 或从签名目录安装插件。新插件默认停用，Owner 按清单完成配置和授权后启用。变更同步见[安装与同步](#安装与同步)。
+1. **运行时** 支持 Owner 上传 `.wivplug` 或从签名目录安装插件。新插件默认停用，Owner 按清单完成配置和授权后启用。变更同步见[安装与同步](#安装与同步)。
 2. **事件、请求、页面**：见各篇目标。
 3. **KV**：JS 插件用 `ctx.kv` 读写只属于自己的键。重启后和多实例之间是同一份数据。
 
@@ -125,7 +125,7 @@ plugin
 - deleted_at：SoftDeleteMixin，未删除为 0
 ```
 
-- 内置插件的行只存 `plugin_id` 和 `enabled`，其余列为空。注册、默认启用和 WebHook 迁移见 [builtin-plugins.md](builtin-plugins.md)，当前不实现。`axonhub.webhook` 只作为保留 id，上传的包不能使用。
+- 内置插件的行只存 `plugin_id` 和 `enabled`，其余列为空。注册、默认启用和 WebHook 迁移见 [builtin-plugins.md](builtin-plugins.md)，当前不实现。`wivre.webhook` 只作为保留 id，上传的包不能使用。
 - 同一来源同一 `plugin_id` 的版本变更保留安装 ID。市场拒绝用不同内容替换同版本包。已启用的插件新增授权、事件、钩子或 UI 入口时，先由 Owner 确认，确认前旧版本照常运行，见[安装与同步](#安装与同步)。
 - `config` 按 manifest 的 [`configSchema`](manifest.md#configschema) 校验，secret 字段的掩码规则也在那里。
 - Policy：Query 为 `OwnerRule` + `UserReadScopeRule(read_plugins)`；Mutation 为 `OwnerRule` + `UserWriteScopeRule(write_plugins)`，安装、升级、启停、删除、授权在 resolver 里另外要求 Owner。管理器用 `authz.WithSystemBypass(ctx, "plugin-manager")` 读。
@@ -143,7 +143,7 @@ plugin
 
 Wivre 使用 `.wivplug` v1。命令 `wivre-plugin pack DIRECTORY FILE.wivplug` 按规范路径排序，逐文件压缩或原样保存，在文件末尾附加前面全部字节的 SHA-256。容器定义见 [format.go](../../../internal/server/plugin/wivplug/format.go)。打包工具、安装解析器和页面资源加载器共用格式检查。
 
-旧版 `.axplugin` ZIP 可继续导入。需要为旧宿主输出 ZIP 时用 `wivre-plugin pack-legacy DIRECTORY FILE.axplugin`，并单独核对目标宿主的 API 支持。改扩展名无法转换格式。两种包都使用 `schemaVersion: 1`、`pluginApiVersion: 1` 和兼容字段 `wivreVersion`。新建项目可按[开发扩展](../../zh/extensions.md)练习。
+只能上传原生 `.wivplug`。开发者应更新清单和页面接口后重新打包。改名不能转换格式。
 
 ```text
 manifest.json
@@ -215,7 +215,7 @@ wivre-plugin unseal ./private.wivplug ./restored.wivplug ../private.pass
 | 市场索引 | 在线来源只接受 HTTPS。仅跟随 GitHub 及 githubusercontent.com 域名范围内的 HTTPS 重定向。超时 15 s，响应最大 1 MiB。已验签的索引在内存中缓存 5 分钟，读取缓存时仍检查有效期 |
 | 市场包下载 | 在线包使用索引同主机或 GitHub 的 HTTPS 地址，不含查询参数或片段。超时 15 s，大小适用包上限，SHA-256 必须与签名索引一致 |
 | 出站 `network`                                      | 最多 32 条。精确 URL 含 scheme、host、path；正则全文最长 256 字符，用 Go `regexp` 全匹配                                                |
-| `ctx.fetch` / `axonhub.fetch`                      | 只匹配已授权规则的 scheme、host、port、path；query 不参与匹配。不跟随重定向。请求体 ≤ 1 MiB，响应体 ≤ 2 MiB，均为 UTF-8。时间用所在钩子或 Bridge 调用的剩余预算 |
+| `ctx.fetch` / `wivre.fetch`                      | 只匹配已授权规则的 scheme、host、port、path；query 不参与匹配。不跟随重定向。请求体 ≤ 1 MiB，响应体 ≤ 2 MiB，均为 UTF-8。时间用所在钩子或 Bridge 调用的剩余预算 |
 
 VM 复用：事件和请求钩子的每次 JS 调用都从该插件的池子借一个 VM。调用结束后，先按 [异步调用收尾](plugin.js.md#异步调用收尾) 关闭本次调用并清理任务，再释放参数引用、归还可复用的 VM。被 `Runtime.Interrupt` 中断的 VM 直接丢弃，下次按需新建。模块级变量会跨调用、跨请求保留，只能放常量和缓存。需要跨钩子保留的请求数据放 `ctx.state`，由宿主保存，下次调用时再交给 JS。
 
@@ -294,7 +294,7 @@ System(webhook_notifier_config) 仍由现有 WebhookNotifier 读取。内置插�
 
 ```text
 上传：
-1. Owner 在「插件 → 上传插件包」上传未密封的 .wivplug 或兼容的 .axplugin
+1. Owner 在「插件 → 上传插件包」上传未密封的 .wivplug
    → installPlugin(file: Upload!, grantedPermissions: [String!], grantedNetwork: [String!])
 2. ParsePackage 按内容识别包并校验清单、资源、模块依赖及命名导出，拒绝密封包
 3. 新装：写入 plugins，enabled=false → 通知管理器刷新
@@ -326,7 +326,7 @@ System(webhook_notifier_config) 仍由现有 WebhookNotifier 读取。内置插�
 - 某实例编译或 UI 解压失败：该实例状态 error，其他实例不受影响。状态只反映当前实例，见妥协 3
 ```
 
-插件变更（安装、升级、启停、删除、改配置）写库成功后，当前实例立即 ForceRefresh，并通过 notifier 广播：`two-level` 时走 Redis `axonhub:cache:plugins`，其他实例收到后立即刷新；memory 模式下通知只到本进程。管理器用 `live.NewCache`，另外每 30 秒比较一次未删除行的 `count(*)` 和 `max(updated_at)` 兜底，覆盖 memory 模式下的其他实例和 Redis 漏掉的消息，做法与渠道缓存相同。被软删除的行不再计入 `max(updated_at)`，只比它发现不了别的实例删除插件，所以要带上行数。
+插件变更（安装、升级、启停、删除、改配置）写库成功后，当前实例立即 ForceRefresh，并通过 notifier 广播：`two-level` 时走 Redis `wivre:cache:plugins`，其他实例收到后立即刷新；memory 模式下通知只到本进程。管理器用 `live.NewCache`，另外每 30 秒比较一次未删除行的 `count(*)` 和 `max(updated_at)` 兜底，覆盖 memory 模式下的其他实例和 Redis 漏掉的消息，做法与渠道缓存相同。被软删除的行不再计入 `max(updated_at)`，只比它发现不了别的实例删除插件，所以要带上行数。
 
 刷新是增量的，只为需要加载或重建的插件读包：
 
@@ -503,7 +503,7 @@ MySQL 的 `max_allowed_packet` 至少要 8 MiB，才能写入 5 MiB 的包。8.0
 | T-13 | [请求钩子](request.md#4-钩子) | 已完成 | T-11 | 未发布 API 1：ctx-first、显式 enabled、RequestType/APIFormat 独立匹配、对象 replace/数组 JSON Patch、上游 JSON onAttempt、内部字段保留、raw 阶段过载和 body 改写不跨重试残留（不深拷贝统一请求）。同步事件签名、manifest 展示/升级确认、示例及回归测试 |
 | T-14 | [插件市场](#市场)                              | 已完成 | T-01, T-03                   | `market.go`、社区插件索引、市场页；有条目时 sha256 不一致不写库。示例插件不注册                                                                                                                                                                                                                                                                                                                                                                     |
 | T-15 | [迁移、E2E 与开发者文档](#6-验收)              | 部分完成 | T-07, T-09, T-12, T-13, T-14, T-16 | `docs/zh/development/plugins.md`、`docs/en/development/plugins.md` 与 `plugins/examples/temperature-cap` 已落地。`make migration-test-all-dbs` 与 `make e2e-test` 这次不做                                                                                                                                                                                                                                                                                                         |
-| T-16 | [出站请求](plugin.js.md#出站请求)              | 已完成 | T-07, T-11                   | `network` 与 `granted_network`；精确路径与正则；`ctx.fetch` 与 `axonhub.fetch` 都由宿主代发；不跟随重定向；CSP `connect-src` 保持 `'none'`。不实现 `ctx.models` |
+| T-16 | [出站请求](plugin.js.md#出站请求)              | 已完成 | T-07, T-11                   | `network` 与 `granted_network`；精确路径与正则；`ctx.fetch` 与 `wivre.fetch` 都由宿主代发；不跟随重定向；CSP `connect-src` 保持 `'none'`。不实现 `ctx.models` |
 
 | T-17 | [全局工具栏操作插槽](slots.md) | 已完成 | T-07, T-16 | `ui.actions`、`app.header.actions`、点击打开插件 Dialog；actions-only 后端测试、4 项独立浏览器测试通过；toolbar-notes 示例。不实现 panel 或渠道菜单 |
 

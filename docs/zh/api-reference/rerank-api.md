@@ -193,8 +193,8 @@ func main() {
     )
     httpReq.Header.Set("Authorization", "Bearer YOUR_WIVRE_PROJECT_KEY")
     httpReq.Header.Set("Content-Type", "application/json")
-    httpReq.Header.Set("AH-Trace-Id", "trace-example-123")
-    httpReq.Header.Set("AH-Thread-Id", "thread-example-abc")
+    httpReq.Header.Set("X-Wivre-Trace-Id", "trace-example-123")
+    httpReq.Header.Set("X-Wivre-Thread-Id", "thread-example-abc")
 
     client := &http.Client{}
     resp, err := client.Do(httpReq)
@@ -217,7 +217,7 @@ func main() {
 
 ## 最佳实践
 
-1. **使用追踪头**：添加 `AH-Trace-Id` 和 `AH-Thread-Id` 头以获得更好的可观测性
+1. **使用追踪头**：添加 `X-Wivre-Trace-Id` 和 `X-Wivre-Thread-Id` 头以获得更好的可观测性
 2. **限制结果数量**：使用 `top_n` 限制结果数量以提高性能
 3. **返回文档**：仅在需要响应中包含文档文本时设置 `return_documents: true`
 4. **模型选择**：根据您的用例和语言选择合适的重排序模型

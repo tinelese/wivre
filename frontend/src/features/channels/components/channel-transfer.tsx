@@ -31,6 +31,7 @@ const response = z.object({
   created: z.number().int().nonnegative(),
   rows: z.array(z.object({
     name: z.string(), type: z.string(), baseURL: z.string(), status: channelStatusSchema,
+    keyCount: z.number().int().nonnegative(), hasOAuth: z.boolean(), hasServiceAccount: z.boolean(),
     supportedModels: z.array(z.string()), defaultTestModel: z.string(),
     tags: z.array(z.string()), orderingWeight: z.number(),
   }).strict()).min(1).max(1000),
@@ -124,7 +125,16 @@ export function ChannelTransfer({ file, onBack, onClose }: {
                 <summary className='bg-muted/40 cursor-pointer rounded-t-xl px-3 py-2.5 font-medium'>{t('channels.status.' + status)} · {rows.length}</summary>
                 {rows.map(row => (
                   <div key={row.name} className='space-y-1 px-3 py-2.5'>
-                    <p><strong>{row.name}</strong> · {row.type}</p>
+                    <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
+                      <p><strong>{row.name}</strong> · {row.type}</p>
+                      <span className='text-muted-foreground text-xs' data-testid='transfer-auth'>
+                        {[
+                          row.keyCount > 0 && t('channels.dialogs.bulkImport.fieldLabels.apiKey') + ' × ' + row.keyCount,
+                          row.hasOAuth && 'OAuth',
+                          row.hasServiceAccount && t('channels.transfer.serviceAccount'),
+                        ].filter(Boolean).join(' · ') || t('channels.transfer.noAuth')}
+                      </span>
+                    </div>
                     <p dir='ltr' className='text-muted-foreground font-mono text-xs'>{row.baseURL}</p>
                     <details>
                       <summary className='cursor-pointer py-1 text-xs'>{t('channels.dialogs.bulkImport.fieldLabels.supportedModels')} · {row.supportedModels.length}</summary>

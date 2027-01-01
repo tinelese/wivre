@@ -12,10 +12,10 @@ import (
 // WithThread extracts the configured thread ID and stores its identity in the
 // request context. The stored thread has only ID, ProjectID, and ThreadID.
 func WithThread(config tracing.Config, threadService *biz.ThreadService) gin.HandlerFunc {
-	// Use the configured thread header name, or default to "AH-Thread-Id"
+	// Use the configured thread header name, or default to "X-Wivre-Thread-Id"
 	threadHeader := config.ThreadHeader
 	if threadHeader == "" {
-		threadHeader = "AH-Thread-Id"
+		threadHeader = "X-Wivre-Thread-Id"
 	}
 
 	return func(c *gin.Context) {

@@ -56,7 +56,7 @@ wivre-plugin pack ./sample ./example.provider-1.0.0.wivplug
 wivre-plugin verify ./example.provider-1.0.0.wivplug SHA256
 ```
 
-Wivre 仍可匯入舊版 `.axplugin` ZIP 套件。若要為舊版主程式打包，請執行 `wivre-plugin pack-legacy ./sample ./example.provider-1.0.0.axplugin`，並確認主程式支援所用的 API。
+僅接受 `.wivplug`。已安裝的外掛若不相容，請向原發布者取得新版本，啟用前核對權限的變動。
 
 ### 私下離線傳送套件
 

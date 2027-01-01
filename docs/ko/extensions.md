@@ -56,7 +56,7 @@ wivre-plugin pack ./sample ./example.provider-1.0.0.wivplug
 wivre-plugin verify ./example.provider-1.0.0.wivplug SHA256
 ```
 
-기존 `.axplugin` ZIP 파일도 가져올 수 있습니다. 이전 호스트용으로 패키징하려면 `wivre-plugin pack-legacy ./sample ./example.provider-1.0.0.axplugin`을 실행하고 해당 호스트가 필요한 API를 지원하는지 확인하세요.
+`.wivplug` 파일만 지원합니다. 호환되지 않는 플러그인은 원래 게시자에게서 업데이트하고 권한 변경을 확인한 뒤 활성화하세요.
 
 ### 비공개 패키지를 오프라인으로 전달하기
 

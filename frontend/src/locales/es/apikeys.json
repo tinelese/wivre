@@ -271,7 +271,7 @@
   "apiKeyUsage.form.title": "Comprueba tu uso",
   "apiKeyUsage.form.description": "Utilice una clave API de Wivre habilitada para poder ver únicamente el uso que realiza esa clave.",
   "apiKeyUsage.form.label": "Clave API",
-  "apiKeyUsage.form.placeholder": "ah-...",
+  "apiKeyUsage.form.placeholder": "wv-...",
   "apiKeyUsage.form.submit": "Ver el uso",
   "apiKeyUsage.form.privacy": "La clave se envía únicamente en el encabezado “Authorization”. Se almacena en la memoria, y nunca se agrega al URL ni se guarda en el almacenamiento del navegador. Al volver a cargar la página, esa clave se elimina.",
   "apiKeyUsage.form.connected": "La clave autenticada termina en {{suffix}}",

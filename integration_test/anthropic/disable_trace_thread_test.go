@@ -88,12 +88,12 @@ func TestDisableTraceOnly(t *testing.T) {
 		t.Errorf("Expected 1 header, got: %v", headers)
 	}
 
-	if _, exists := headers["AH-Trace-Id"]; exists {
-		t.Error("Expected AH-Trace-Id header to be absent")
+	if _, exists := headers["X-Wivre-Trace-Id"]; exists {
+		t.Error("Expected X-Wivre-Trace-Id header to be absent")
 	}
 
-	if _, exists := headers["AH-Thread-Id"]; !exists {
-		t.Error("Expected AH-Thread-Id header to be present")
+	if _, exists := headers["X-Wivre-Thread-Id"]; !exists {
+		t.Error("Expected X-Wivre-Thread-Id header to be present")
 	}
 }
 
@@ -133,11 +133,11 @@ func TestDisableThreadOnly(t *testing.T) {
 		t.Errorf("Expected 1 header, got: %v", headers)
 	}
 
-	if _, exists := headers["AH-Thread-Id"]; exists {
-		t.Error("Expected AH-Thread-Id header to be absent")
+	if _, exists := headers["X-Wivre-Thread-Id"]; exists {
+		t.Error("Expected X-Wivre-Thread-Id header to be absent")
 	}
 
-	if _, exists := headers["AH-Trace-Id"]; !exists {
-		t.Error("Expected AH-Trace-Id header to be present")
+	if _, exists := headers["X-Wivre-Trace-Id"]; !exists {
+		t.Error("Expected X-Wivre-Trace-Id header to be present")
 	}
 }

@@ -65,7 +65,7 @@ type responsesAPIContextKey struct{}
 // WithSessionID sets the session ID in the context.
 // This is essential for features that require cross-request state, such as:
 // 1. Prompt Caching: Providers like Anthropic use session/trace IDs to optimize cache hits.
-// 2. Tracing: It allows linking the transformation pipeline with the unified tracing system (AH-Trace-Id).
+// 2. Tracing: It allows linking the transformation pipeline with the unified tracing system (X-Wivre-Trace-Id).
 func WithSessionID(ctx context.Context, sessionID string) context.Context {
 	return context.WithValue(ctx, sessionContextKey{}, sessionID)
 }

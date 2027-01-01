@@ -224,7 +224,7 @@
   "channels.messages.statusUpdateSuccess": "Le statut du canal a été mis à jour pour {{status}}",
   "channels.messages.archiveSuccess": "Canal archivé avec succès",
   "channels.messages.testSuccess": "Test de canal réussi (latence de {{latency}} secondes).",
-  "channels.messages.bulkImportSuccess": "Les canaux {{created}} ont été importés avec succès.",
+  "channels.messages.bulkImportSuccess": "Canaux importés · {{created}}",
   "channels.messages.bulkImportPartialError": "Des canaux importés le jour {{created}}… Il y a {{failed}} canaux qui ont échoué.",
   "channels.messages.orderingUpdateSuccess": "Mise à jour des poids pour {{updated}} canaux.",
   "channels.messages.bulkArchiveSuccess": "{{count}} canal a été archivé avec succès.",
@@ -1538,5 +1538,7 @@
   "channels.transfer.secure": "Utilisez HTTPS ou ouvrez la passerelle locale.",
   "channels.transfer.invalid": "Impossible d’ouvrir le fichier. Vérifiez le code, le format et les réglages.",
   "channels.transfer.conflict": "Nom déjà utilisé. Vérifiez aussi les canaux archivés et refaites votre sélection.",
-  "channels.transfer.interrupted": "Importation non confirmée. Vérifiez la liste avant de réessayer."
+  "channels.transfer.interrupted": "Importation non confirmée. Vérifiez la liste avant de réessayer.",
+  "channels.transfer.serviceAccount": "Compte de service",
+  "channels.transfer.noAuth": "Aucun identifiant"
 }

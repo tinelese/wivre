@@ -2,19 +2,19 @@
 
 > Community example · 社区示例。请先审查源码和权限。此示例未自动加入 Wivre 市场。参见[扩展开发指南](../../../docs/zh/extensions.md)与[签名发布](../../../docs/zh/publishing.md)。
 
-移植自 [magpie 的 day-card](https://github.com/magpie-community/plugins/tree/main/packages/day-card)。页面仍是一张 AI 账单小票：纸色、墨色、撕边、等宽字体、背景图案和四张风景都沿用原来的绘制。按钮尺寸和背景菜单也按原页面排，只是颜色改接 AxonHub 的主题变量。小票本身不随明暗主题变色。副标题是「经 AxonHub 路由」。移植说明写在这里和源码注释里，不印在小票上。
+移植自 [magpie 的 day-card](https://github.com/magpie-community/plugins/tree/main/packages/day-card)。页面仍是一张 AI 账单小票：纸色、墨色、撕边、等宽字体、背景图案和四张风景都沿用原来的绘制。按钮尺寸和背景菜单也按原页面排，只是颜色改接 Wivre 的主题变量。小票本身不随明暗主题变色。副标题是「经 Wivre 路由」。移植说明写在这里和源码注释里，不印在小票上。
 
 头部可以在每日、每周、每月之间切换。周按 ISO 自然周，从周一 00:00 到周日 24:00；月就是日历月。切换后导航、日期菜单和小票上的连续使用、对比均值都会跟着换单位。
 
 周期旁的下拉菜单决定小票按什么分组，费用从高到低排列：
 
 - **API KEY / 模型**（默认）：每把 Key 下面列出它调用的模型。未挂到 Key 上的用量合成一行「未关联 API KEY」。
-- **供应商 / 模型**：按 AxonHub 渠道列出费用和模型。同一家供应商配置了多个渠道时，每个渠道单列一行。
+- **供应商 / 模型**：按 Wivre 渠道列出费用和模型。同一家供应商配置了多个渠道时，每个渠道单列一行。
 - **模型**：同一模型在所有 Key 和渠道上的费用合并为一行。
 
 ## 数据都在服务端加总
 
-页面不拉取 usage log，也不自己把 token 和费用加起来。AxonHub 的用量分析已经按维度 `GROUP BY`：
+页面不拉取 usage log，也不自己把 token 和费用加起来。Wivre 的用量分析已经按维度 `GROUP BY`：
 
 - `analyticsOverview`：所选周期的请求数、输入、缓存、输出和费用
 - `analyticsDailyStats`：最近 400 个日历日，用来算连续天数、对比日均，以及日期菜单；周/月的连续周期和菜单数字由这些日数据在页面里折叠

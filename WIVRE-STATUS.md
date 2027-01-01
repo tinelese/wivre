@@ -10,7 +10,7 @@ The browser checks run against disposable gateways. They read back disabled chan
 
 The [Windows desktop run](https://github.com/tinelese/wivre/actions/runs/53131389540) and [Android API 35](https://github.com/tinelese/wivre/actions/runs/53131381572) and [API 37 emulators](https://github.com/tinelese/wivre/actions/runs/53131385643) cover device controls. Open [LAN access](docs/en/install.md) from the local workspace on a trusted network. Firewall consent and Wi-Fi reachability depend on the actual device and network.
 
-The [public catalog](https://github.com/tinelese/wivre-plugins) has four current packages. The signed offline index also retains older versions for rollback. The [migration plugin](plugins/migration/axonhub-channels/README.md) uses the AxonHub ZIP format. Its browser fixture exercises the legacy frame contract with synthetic data. Verify support on your source instance before moving channels.
+Beta 30 included a settings-only migration tool as a separate attachment. The current source tree accepts encrypted channel transfers and uses a native signed plugin catalog.
 
 The following sections describe earlier builds and their original verification scope.
 
@@ -56,7 +56,7 @@ The [Beta 26 report](docs/beta26/verification.json) and [measurements](STORAGE.m
 
 [离线预览](docs/beta26/index.html) · [界面与操作](WIVRE-DESIGN.md) · [安装与恢复](RECOVERY.md) · [性能和存储](STORAGE.md) · [供应商扩展](docs/zh/development/plugins.md#读取供应商配额) · [校验清单](docs/beta26/SHA256SUMS) · [核验记录](docs/beta26/verification.json)
 
-候选提交为 [d4cd6620ef](https://github.com/tinelese/wivre/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)。8 组制品中有 17 个评审文件和 4 份 Android 构建记录，均已按 SHA-256 校验。GitHub 制品预计保留到 2027-01-30。退出托盘和网关后先保留全套备份，在独立目录中试用。旧 AxonHub 库不能用作 Wivre 的启动库。
+候选提交为 [d4cd6620ef](https://github.com/tinelese/wivre/tree/d4cd6620ef611efa49630bbc33d9d0b823c15f19)。8 组制品中有 17 个评审文件和 4 份 Android 构建记录，均已按 SHA-256 校验。GitHub 制品预计保留到 2027-01-30。退出托盘和网关后先保留全套备份，在独立目录中试用。其他网关的旧库不能用作 Wivre 的启动库。
 
 ### 安装器和桌面
 
@@ -106,7 +106,7 @@ Windows 从 Beta23 升级的[首次目录测量](https://github.com/tinelese/wiv
 
 [界面与操作](WIVRE-DESIGN.md) · [升级和恢复](RECOVERY.md) · [存储测量](STORAGE.md) · [供应商扩展](docs/zh/development/plugins.md#读取供应商配额) · [SHA-256](docs/beta25/SHA256SUMS) · [核验记录](docs/beta25/verification.json)
 
-候选源码为 [cdf59306e7](https://github.com/tinelese/wivre/tree/cdf59306e7d6fa20ce241109f45147ce1fa21b39)。同一轮构建包含 8 组制品、17 个下载文件和 4 份 Android 构建记录，均按 SHA-256 核对过。GitHub 制品预计保留到 2027-01-29。安装前请完全退出网关和托盘，在独立副本上验证新版，保留旧程序和升级前快照。Wivre 不再打开原 AxonHub 数据库。
+候选源码为 [cdf59306e7](https://github.com/tinelese/wivre/tree/cdf59306e7d6fa20ce241109f45147ce1fa21b39)。同一轮构建包含 8 组制品、17 个下载文件和 4 份 Android 构建记录，均按 SHA-256 核对过。GitHub 制品预计保留到 2027-01-29。安装前请完全退出网关和托盘，在独立副本上验证新版，保留旧程序和升级前快照。Wivre 不再打开其他网关的数据库。
 
 ### Wivre 后端改动入口
 
@@ -286,7 +286,7 @@ API 35 原始密度下切换平板时，默认模拟器渲染进程崩溃。改�
 
 ## Beta9 历史评审范围
 
-以下是 beta9 的历史记录，不代表 beta10 验收。该独立快照源码基于 [AxonHub 6a11623f](https://github.com/StarTrai1/axonhub/commit/6a11623f8f9b77339b3a3f7154dc701bec9448fe)。原有版权和许可说明见 [NOTICE](https://github.com/tinelese/wivre/blob/main/NOTICE) 与 [修改清单](https://github.com/tinelese/wivre/blob/main/MODIFICATIONS.md)。产品源码和已签名的插件快照可从[公开主仓库](https://github.com/tinelese/wivre)取得，独立的目录维护仓库保留为私有。仅手动启动验证，换机及旧版迁移请参考[恢复说明](https://github.com/tinelese/wivre/blob/main/RECOVERY.md)。
+以下是 beta9 的历史记录，不代表 beta10 验收。该独立快照源码基于 [原始代码快照](NOTICE)。原有版权和许可说明见 [NOTICE](https://github.com/tinelese/wivre/blob/main/NOTICE) 与 [修改清单](https://github.com/tinelese/wivre/blob/main/MODIFICATIONS.md)。产品源码和已签名的插件快照可从[公开主仓库](https://github.com/tinelese/wivre)取得，独立的目录维护仓库保留为私有。仅手动启动验证，换机及旧版迁移请参考[恢复说明](https://github.com/tinelese/wivre/blob/main/RECOVERY.md)。
 
 ## 可评审的内容
 
@@ -309,7 +309,7 @@ API 35 原始密度下切换平板时，默认模拟器渲染进程崩溃。改�
 - [大字号、键盘和对比度](https://github.com/tinelese/wivre/actions/runs/52007829997)覆盖中英文 38 个视图、446 次可见焦点移动和 3,536 个背景采样位置。
 - [Web 和构建工具](https://github.com/tinelese/wivre/actions/runs/52005952246)通过 634 个 Web 单测、类型检查、10 个存储用例和 1 个静态资源测试。[后端](https://github.com/tinelese/wivre/actions/runs/52005510307)记录 106 个 Go 包通过结果。[生成一致性](https://github.com/tinelese/wivre/actions/runs/52005510279)覆盖 Ent、GraphQL 和插件打包工具。
 - [33,000 条完整网关数据迁移](https://github.com/tinelese/wivre/actions/runs/52007826397)和[五轮串行性能对照](https://github.com/tinelese/wivre/actions/runs/52007826479)使用合成内容和回环供应商。[容器](https://github.com/tinelese/wivre/actions/runs/52005952208)验证只读根目录与普通用户下重建后的实例身份。
-- [生成变更清单](https://github.com/tinelese/wivre/actions/runs/52008702058)在固定 AxonHub 基线下复核新增的可再生成工具。此次安装包对应的旧构建来源另见[换目录演练记录](https://github.com/tinelese/wivre/blob/main/PREVIEW.md)。
+- [生成变更清单](https://github.com/tinelese/wivre/actions/runs/52008702058)在固定的上游基线下复核新增的可再生成工具。此次安装包对应的旧构建来源另见[换目录演练记录](https://github.com/tinelese/wivre/blob/main/PREVIEW.md)。
 
 ## 统计口径
 

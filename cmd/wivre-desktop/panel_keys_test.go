@@ -24,9 +24,9 @@ func TestLoadPanelKeysReadsEveryProject(t *testing.T) {
 			t.Error(err)
 		}
 		_, _ = w.Write([]byte(`{"data":{"apiKeys":{"edges":[
-			{"node":{"id":"k1","name":"CI","key":"ah-0123456789abcdef","type":"service_account","status":"disabled","project":{"id":"p2","name":"Team"}}},
+			{"node":{"id":"k1","name":"CI","key":"wv-0123456789abcdef","type":"service_account","status":"disabled","project":{"id":"p2","name":"Team"}}},
 			{"node":null},
-			{"node":{"id":"k2","name":"Wivre Desktop","key":"ah-fedcba9876543210","type":"user","status":"enabled","project":{"id":"p1","name":"Wivre Desktop"}}}
+			{"node":{"id":"k2","name":"Wivre Desktop","key":"wv-fedcba9876543210","type":"user","status":"enabled","project":{"id":"p1","name":"Wivre Desktop"}}}
 		]}}}`))
 	}))
 	defer server.Close()
@@ -42,8 +42,8 @@ func TestLoadPanelKeysReadsEveryProject(t *testing.T) {
 		t.Fatalf("operation = %q", posted.OperationName)
 	}
 	want := []panelKey{
-		{ID: "k1", Name: "CI", Secret: "ah-0123456789abcdef", Type: "service_account", ProjectID: "p2", ProjectName: "Team"},
-		{ID: "k2", Name: "Wivre Desktop", Secret: "ah-fedcba9876543210", Type: "user", Enabled: true, ProjectID: "p1", ProjectName: "Wivre Desktop"},
+		{ID: "k1", Name: "CI", Secret: "wv-0123456789abcdef", Type: "service_account", ProjectID: "p2", ProjectName: "Team"},
+		{ID: "k2", Name: "Wivre Desktop", Secret: "wv-fedcba9876543210", Type: "user", Enabled: true, ProjectID: "p1", ProjectName: "Wivre Desktop"},
 	}
 	if len(keys) != len(want) {
 		t.Fatalf("keys = %#v", keys)
@@ -56,7 +56,7 @@ func TestLoadPanelKeysReadsEveryProject(t *testing.T) {
 }
 
 func TestLoadPanelKeysErrorOmitsSecret(t *testing.T) {
-	const secret = "ah-super-secret-key"
+	const secret = "wv-super-secret-key"
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		_, _ = w.Write([]byte(`{"errors":[{"message":"boom ` + secret + `"}]}`))
 	}))
@@ -72,7 +72,7 @@ func TestMaskKey(t *testing.T) {
 	tests := map[string]string{
 		"":                    keyMaskDots,
 		"short-key":           keyMaskDots,
-		"ah-0123456789abcdef": "ah-012" + keyMaskDots + "cdef",
+		"wv-0123456789abcdef": "wv-012" + keyMaskDots + "cdef",
 	}
 	for secret, want := range tests {
 		if got := maskKey(secret); got != want {
@@ -131,10 +131,10 @@ func TestLoadPanelKeysReadsTheNextPage(t *testing.T) {
 		after, _ := posted.Variables["after"].(string)
 		cursors = append(cursors, after)
 		if after == "" {
-			_, _ = w.Write([]byte(`{"data":{"apiKeys":{"edges":[{"node":{"id":"k1","name":"A","key":"ah-0123456789abcdef","status":"enabled","project":{"id":"p","name":"P"}}}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}`))
+			_, _ = w.Write([]byte(`{"data":{"apiKeys":{"edges":[{"node":{"id":"k1","name":"A","key":"wv-0123456789abcdef","status":"enabled","project":{"id":"p","name":"P"}}}],"pageInfo":{"hasNextPage":true,"endCursor":"c1"}}}}`))
 			return
 		}
-		_, _ = w.Write([]byte(`{"data":{"apiKeys":{"edges":[{"node":{"id":"k2","name":"B","key":"ah-fedcba9876543210","status":"disabled","project":{"id":"p","name":"P"}}}],"pageInfo":{"hasNextPage":false}}}}`))
+		_, _ = w.Write([]byte(`{"data":{"apiKeys":{"edges":[{"node":{"id":"k2","name":"B","key":"wv-fedcba9876543210","status":"disabled","project":{"id":"p","name":"P"}}}],"pageInfo":{"hasNextPage":false}}}}`))
 	}))
 	defer server.Close()
 

@@ -49,13 +49,13 @@ func newResponsesWebSocketAuthFixture(t *testing.T) *responsesWebSocketAuthFixtu
 	ctx = contexts.WithUser(ctx, owner)
 	proj, err := client.Project.Create().SetName("WebSocket auth test").SetStatus(project.StatusActive).Save(ctx)
 	require.NoError(t, err)
-	key, err := client.APIKey.Create().SetKey("ah-websocket-test-only").SetName("WebSocket auth test").
+	key, err := client.APIKey.Create().SetKey("wv-websocket-test-only").SetName("WebSocket auth test").
 		SetUser(owner).SetProject(proj).SetType(apikey.TypeServiceAccount).SetStatus(apikey.StatusEnabled).
 		SetProfiles(&objects.APIKeyProfiles{ActiveProfile: "original", Profiles: []objects.APIKeyProfile{{Name: "original"}}}).Save(ctx)
 	require.NoError(t, err)
 	cache := xcache.Config{Mode: xcache.ModeMemory}
 	projects := biz.NewProjectService(biz.ProjectServiceParams{Ent: client, CacheConfig: cache})
-	keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{Ent: client, CacheConfig: cache, ProjectService: projects, KeyPrefix: "ah"})
+	keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{Ent: client, CacheConfig: cache, ProjectService: projects, KeyPrefix: "wv"})
 	t.Cleanup(keys.Stop)
 	return &responsesWebSocketAuthFixture{
 		ctx: ctx, auth: &biz.AuthService{APIKeyService: keys, AllowNoAuth: true},

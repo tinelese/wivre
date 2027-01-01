@@ -271,7 +271,7 @@
   "apiKeyUsage.form.title": "Check your usage",
   "apiKeyUsage.form.description": "Use an enabled Wivre API key to see only its own usage.",
   "apiKeyUsage.form.label": "API key",
-  "apiKeyUsage.form.placeholder": "ah-...",
+  "apiKeyUsage.form.placeholder": "wv-...",
   "apiKeyUsage.form.submit": "View usage",
   "apiKeyUsage.form.privacy": "Your key is sent only in the Authorization header. It is kept in memory, never added to the URL or saved in browser storage. Reloading clears it.",
   "apiKeyUsage.form.connected": "Authenticated key ending in {{suffix}}",

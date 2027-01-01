@@ -20,7 +20,7 @@ Requests include failures. Token and price totals rely on usage records, which m
 ### Why is a balance missing?
 Check whether the provider has an account endpoint, whether collection is enabled and whether the account is eligible. [Extension queries](../quota.md) contact the upstream on demand. A failed read leaves the amount unknown.
 
-### Can I point Wivre at an AxonHub database?
+### Can I point Wivre at another gateway’s database?
 Use a new Wivre database. Preserve the original installation. [Recovery](../../../RECOVERY.md) explains why a Wivre upgrade also requires a snapshot.
 
 ### Where do I report a problem?

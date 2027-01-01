@@ -103,8 +103,8 @@ func main() {
     embedding, err := client.Embeddings.New(context.TODO(), openai.EmbeddingNewParams{
         Input: openai.Union[string](openai.String("Hello, world!")),
         Model: openai.String("text-embedding-3-small"),
-        option.WithHeader("AH-Trace-Id", "trace-example-123"),
-        option.WithHeader("AH-Thread-Id", "thread-example-abc"),
+        option.WithHeader("X-Wivre-Trace-Id", "trace-example-123"),
+        option.WithHeader("X-Wivre-Thread-Id", "thread-example-abc"),
     })
     if err != nil {
         log.Fatal(err)
@@ -159,7 +159,7 @@ The API keys are managed through Wivre's API Key management system.
 
 ## Best Practices
 
-1. **Use Tracing Headers**: Include `AH-Trace-Id` and `AH-Thread-Id` headers for better observability
+1. **Use Tracing Headers**: Include `X-Wivre-Trace-Id` and `X-Wivre-Thread-Id` headers for better observability
 2. **Batch Requests**: When embedding multiple texts, send them in a single request for better performance
 3. **Choose Appropriate Dimensions**: Use the `dimensions` parameter to reduce embedding size if full dimensionality isn't needed
 4. **Select Proper Encoding**: Use `base64` encoding if you need to transmit embeddings over the network to reduce payload size

@@ -950,7 +950,7 @@ func FormatStreamError(ctx context.Context, err error) any {
 }
 
 // streamErrorRequestID returns the upstream request id when present, otherwise the
-// gateway request id stored in ctx (the value echoed in the AH-Request-Id header).
+// gateway request id stored in ctx (the value echoed in the X-Wivre-Request-Id header).
 func streamErrorRequestID(ctx context.Context, requestID string) string {
 	if requestID != "" || ctx == nil {
 		return requestID

@@ -4,7 +4,7 @@
 
 # Backup and recovery
 
-**Before an upgrade, keep the old program and a consistent copy of its data together.** Wivre can upgrade earlier Wivre records when it first opens a database. It refuses AxonHub databases. Use an empty Wivre profile for a fresh start.
+**Before an upgrade, keep the old program and a consistent copy of its data together.** Wivre can upgrade earlier Wivre records when it first opens a database. It refuses third-party gateway databases. Use an empty Wivre profile for a fresh start.
 
 ## What to keep
 

@@ -8,7 +8,7 @@
 
 ## 1. SDK 契约
 
-`bridge.js` 提供全局 `window.axonhub`。页面和 `plugin.js` 都可以 async/await。外部 URL 不由浏览器直接请求：页面调用 `fetch`，宿主按已授权规则代发，CSP 的 `connect-src` 保持 `'none'`。下面的 JSONValue/JSONObject 沿用 [JS 公共类型](plugin.js.md#公共类型与调用规则)。
+`bridge.js` 提供全局 `window.wivre`。页面和 `plugin.js` 都可以 async/await。外部 URL 不由浏览器直接请求：页面调用 `fetch`，宿主按已授权规则代发，CSP 的 `connect-src` 保持 `'none'`。下面的 JSONValue/JSONObject 沿用 [JS 公共类型](plugin.js.md#公共类型与调用规则)。
 
 ```ts
 interface ThemeState {
@@ -39,7 +39,7 @@ interface GraphQLResult<T> {
   extensions?: JSONObject;
 }
 interface BridgeError extends Error {
-  name: "AxonhubBridgeError";
+  name: "WivreBridgeError";
   code: "INVALID_ARGUMENT" | "NOT_READY" | "UNAUTHENTICATED"
     | "FORBIDDEN" | "NOT_FOUND" | "CONFLICT" | "RATE_LIMITED" | "TIMEOUT"
     | "DISPOSED" | "NETWORK_ERROR" | "INTERNAL";
@@ -59,7 +59,7 @@ interface PluginTable {
   upsert(options: { conflict: string[]; row: JSONObject }): Promise<PluginTableRow>;
   delete(id: number | string): Promise<boolean>;
 }
-interface AxonhubBridge {
+interface WivreBridge {
   tables: { open(name: string): PluginTable };
   ready(): Promise<Readonly<UIInit>>;
   onInit(handler: (init: Readonly<UIInit>) => void): () => void;
@@ -92,18 +92,18 @@ interface AxonhubBridge {
 - 不自动重试 graphql（可能含 mutation）或其他动作。页面卸载、重试、切换语言时销毁旧会话；独立页面切换 project 也重新创建 PluginFrame，让 init、请求头和配置视图保持一致。全局操作不使用当前项目，选中项目变化不重建它。
 
 ```js
-axonhub.onTheme(({ theme }) => {
+wivre.onTheme(({ theme }) => {
   document.documentElement.dataset.theme = theme;
 });
 
 async function load() {
-  const init = await axonhub.ready();
+  const init = await wivre.ready();
   const result = await wivre.graphql(
     "query ReadSetting($key: String!) { pluginKV(key: $key) { value } }",
     { key: "settings" }
   );
   if (result.errors?.length) {
-    await axonhub.toast(result.errors[0].message, { kind: "error" });
+    await wivre.toast(result.errors[0].message, { kind: "error" });
     return;
   }
   // 不存在时 pluginKV 为 null；存在时 value 为字符串。
@@ -120,7 +120,7 @@ load().catch(error => {
 宿主与 SDK 使用结构化 postMessage 对象，不通过拼接 JS 执行。消息协议为：
 
 ```ts
-type Envelope = { protocol: "axonhub.plugin-ui"; version: 1 };
+type Envelope = { protocol: "wivre.plugin-ui"; version: 1 };
 type Hello = Envelope & { type: "hello" };
 type Init = Envelope & { type: "init"; sessionId: string; payload: UIInit };
 type Call = Envelope & {

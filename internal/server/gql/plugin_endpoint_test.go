@@ -436,7 +436,7 @@ func newPluginEndpointFixture(t *testing.T, name string, catalogHTTP ...*http.Cl
 		SetName("plugin-endpoint-" + suffix).
 		SetStatus(project.StatusActive).
 		SaveX(setupCtx)
-	serviceKey, err := biz.GenerateAPIKey("ah")
+	serviceKey, err := biz.GenerateAPIKey("wv")
 	require.NoError(t, err)
 	db.APIKey.Create().
 		SetName("service-" + suffix).
@@ -462,7 +462,7 @@ func newPluginEndpointFixture(t *testing.T, name string, catalogHTTP ...*http.Cl
 		ProjectCache: xcache.NewFromConfig[xcache.Entry[ent.Project]](cacheCfg),
 	}
 	apiKeySvc := biz.NewAPIKeyService(biz.APIKeyServiceParams{
-		CacheConfig: cacheCfg, Ent: db, ProjectService: projectSvc, KeyPrefix: "ah",
+		CacheConfig: cacheCfg, Ent: db, ProjectService: projectSvc, KeyPrefix: "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 	systemSvc := biz.NewSystemService(biz.SystemServiceParams{CacheConfig: cacheCfg, Ent: db})

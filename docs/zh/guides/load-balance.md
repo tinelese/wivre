@@ -132,7 +132,7 @@ response = client.chat.completions.create(
 
 ```bash
 # 设置环境变量
-export AXONHUB_DEBUG_LOAD_BALANCER_ENABLED=true
+export WIVRE_DEBUG_LOAD_BALANCER_ENABLED=true
 ```
 
 ```bash

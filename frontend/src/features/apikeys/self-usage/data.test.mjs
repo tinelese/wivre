@@ -63,7 +63,7 @@ test('usage fetch sends only the Bearer credential and chart parameters', async 
   const range = usageRangeForPreset('24h', now);
   const controller = new AbortController();
 
-  const result = await fetchAPIKeyUsage('ah-secret-value', range, controller.signal, fetcher);
+  const result = await fetchAPIKeyUsage('wv-secret-value', range, controller.signal, fetcher);
 
   assert.deepEqual(result, responseBody);
   assert.equal(calls.length, 1);
@@ -73,8 +73,8 @@ test('usage fetch sends only the Bearer credential and chart parameters', async 
   assert.equal(parsed.searchParams.get('start_time'), range.startTime);
   assert.equal(parsed.searchParams.get('end_time'), range.endTime);
   assert.equal(parsed.searchParams.get('bucket'), 'hour');
-  assert.equal(url.includes('ah-secret-value'), false);
-  assert.equal(options.headers.Authorization, 'Bearer ah-secret-value');
+  assert.equal(url.includes('wv-secret-value'), false);
+  assert.equal(options.headers.Authorization, 'Bearer wv-secret-value');
   assert.equal(options.headers['X-Project-ID'], undefined);
   assert.equal(options.credentials, 'omit');
   assert.equal(options.cache, 'no-store');

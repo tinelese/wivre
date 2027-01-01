@@ -271,7 +271,7 @@
   "apiKeyUsage.form.title": "查询用量",
   "apiKeyUsage.form.description": "使用已启用的 Wivre API Key，仅查看该 Key 自身的用量。",
   "apiKeyUsage.form.label": "API Key",
-  "apiKeyUsage.form.placeholder": "ah-...",
+  "apiKeyUsage.form.placeholder": "wv-...",
   "apiKeyUsage.form.submit": "查看用量",
   "apiKeyUsage.form.privacy": "API Key 仅通过 Authorization 请求头发送，只保存在内存中，不会加入 URL 或保存到浏览器存储中。刷新页面后即会清除。",
   "apiKeyUsage.form.connected": "已认证尾号为 {{suffix}} 的 Key",

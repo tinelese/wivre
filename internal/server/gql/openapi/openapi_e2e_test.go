@@ -102,7 +102,7 @@ func setupE2E(t *testing.T) e2eEnv {
 		SetStatus(project.StatusActive).SaveX(ctx)
 
 	mustKey := func(name string, projID int, typ apikey.Type, scopeList []string, profiles *objects.APIKeyProfiles) *ent.APIKey {
-		val, err := biz.GenerateAPIKey("ah")
+		val, err := biz.GenerateAPIKey("wv")
 		require.NoError(t, err)
 		b := client.APIKey.Create().
 			SetName(name).SetKey(val).SetUserID(owner.ID).SetProjectID(projID).
@@ -153,7 +153,7 @@ func setupE2E(t *testing.T) e2eEnv {
 		ProjectCache: xcache.NewFromConfig[xcache.Entry[ent.Project]](cacheCfg),
 	}
 	apiKeySvc := biz.NewAPIKeyService(biz.APIKeyServiceParams{
-		CacheConfig: cacheCfg, Ent: client, ProjectService: projectSvc, KeyPrefix: "ah",
+		CacheConfig: cacheCfg, Ent: client, ProjectService: projectSvc, KeyPrefix: "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 	tmplSvc := biz.NewAPIKeyProfileTemplateService(biz.APIKeyProfileTemplateServiceParams{Ent: client})

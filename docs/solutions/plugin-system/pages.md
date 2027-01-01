@@ -8,13 +8,13 @@
 
 ### 现状
 
-- 前端没有 iframe 桥接，也没有 `postMessage`。后端没有 CSP。access token 在 localStorage `axonhub_access_token`。GraphQL 走 `frontend/src/gql/graphql.ts` 的 `graphqlRequest`，端点 `POST /admin/graphql`。
+- 前端没有 iframe 桥接，也没有 `postMessage`。后端没有 CSP。access token 在 localStorage `wivre_access_token`。GraphQL 走 `frontend/src/gql/graphql.ts` 的 `graphqlRequest`，端点 `POST /admin/graphql`。
 - Ent privacy（`internal/scopes/rule*.go`）全部从 context 里的 `*ent.User` 读 `IsOwner`、`Scopes`、`Edges.Roles`、`Edges.ProjectUsers`。管理端 GraphQL 由 `gql.NewGraphqlHandlers` 创建，已有 `apiKeyReadOnly`：`AroundOperations` 拒绝非 Query。没有复杂度限制。`Channel.credentials` 的 resolver 要求 `write_channels`。
 - 有几个 mutation 不按 scope 授权，只认 context 里的用户本人：`me.graphql` 的 `updateMe`、`updateMyPassword`（OIDC-only 用户不需要旧密码，见 `me.resolvers.go`）、`unlinkOIDCIdentity`，以及 `ChannelOverrideTemplate` 的增删改（schema 用 `UserOwnedMutationRule`）。
 - 认证布局在 `frontend/src/routes/_authenticated/route.tsx`。侧栏项来自 `frontend/src/config/nav-items.ts`，再由 `sidebar.ts` 的 `useSidebarData` 按 `config/route-permission.ts` 过滤。动态路由的现成写法是 `routes/_authenticated/project/threads/$threadId.tsx`。
 - `internal/scopes/scopes.go` 没有插件相关的 scope。
 
-普通路由组件需要参与前端构建。使用 iframe 时，页面资源随 `.wivplug` 一起分发，无须重新构建 Wivre 前端。旧版 `.axplugin` 也按相同的[页面资源规则](#6-资源与桥接)加载。
+普通路由组件需要参与前端构建。使用 iframe 时，页面资源随 `.wivplug` 一起分发，无须重新构建 Wivre 前端。详见[页面资源规则](#6-资源与桥接)。
 
 ## 2. 目标
 
@@ -26,7 +26,7 @@
 ### 非目标
 
 - 操作插槽由 [slots.md](slots.md) 单独定义。
-- 浏览器直连外部 URL。页面用 `axonhub.fetch` 请宿主代发，目标必须匹配已授权的路径或正则，见 [出站请求](plugin.js.md#出站请求)。CSP 的 `connect-src` 保持 `'none'`。
+- 浏览器直连外部 URL。页面用 `wivre.fetch` 请宿主代发，目标必须匹配已授权的路径或正则，见 [出站请求](plugin.js.md#出站请求)。CSP 的 `connect-src` 保持 `'none'`。
 - 按 mutation 细分插件权限。授予 `write_channels` 就是授予渠道的全部写能力，见 [妥协 1](#10-风险与妥协)。
 - 把用户 token 交给 iframe；向页面传入请求体。
 - 用插件页面替换 dashboard、渠道、请求这些内置页面。
@@ -96,7 +96,7 @@ Plugin 主体记录真实用户 ID 用于身份和归属；context 中的用户�
    Referrer-Policy: no-referrer
    Access-Control-Allow-Origin: *
    不设置 Access-Control-Allow-Credentials；只对 token 保护的 UI 资源路由启用，见下文 CORS 契约
-4. 页面加载 /admin/plugin-ui/<token>/_axonhub/bridge.js，axonhub.ready() 发 hello
+4. 页面加载 /admin/plugin-ui/<token>/_wivre/bridge.js，wivre.ready() 发 hello
 5. 宿主只接受 event.source === iframe.contentWindow 的消息
    回 init{theme, colorScheme, tokens, locale, projectId, page, panel: null, action: null, slot: null, context: {}, config, canWriteKV}
    tokens 是宿主已计算的样式变量，规则见 [UI Bridge](ui-bridge.md#1-sdk-契约)
@@ -140,13 +140,13 @@ HTML 使用相对路径，浏览器按入口 URL 解析，自动保留插件资�
   <body>
     <img src="../assets/logo.svg" alt="Logo">
     <main id="app"></main>
-    <script crossorigin="anonymous" src="../../_axonhub/bridge.js"></script>
+    <script crossorigin="anonymous" src="../../_wivre/bridge.js"></script>
     <script type="module" crossorigin="anonymous" src="./app.js"></script>
   </body>
 </html>
 ```
 
-宿主先加载 bridge，`app.js` 再注册页面逻辑并调用 `axonhub.ready()` 完成握手。`_axonhub/bridge.js` 由宿主提供，不需要放进插件包。
+宿主先加载 bridge，`app.js` 再注册页面逻辑并调用 `wivre.ready()` 完成握手。`_wivre/bridge.js` 由宿主提供，不需要放进插件包。
 
 `app.js` 可以使用 `import { render } from './shared.js'` 和 `import('./details.js')`。这些请求均按下文的匿名 CORS 契约加载；动态 import 不等同于页面直接使用 fetch 调用业务 API。
 
@@ -157,12 +157,12 @@ HTML 使用相对路径，浏览器按入口 URL 解析，自动保留插件资�
 | `./app.js` | `/admin/plugin-ui/<token>/ui/overview/app.js` |
 | `./style.css` | `/admin/plugin-ui/<token>/ui/overview/style.css` |
 | `../assets/logo.svg` | `/admin/plugin-ui/<token>/ui/assets/logo.svg` |
-| `../../_axonhub/bridge.js` | `/admin/plugin-ui/<token>/_axonhub/bridge.js` |
+| `../../_wivre/bridge.js` | `/admin/plugin-ui/<token>/_wivre/bridge.js` |
 
 路径规则：
 
 - 不使用 `/assets/logo.svg` 这类以 `/` 开头的站点根路径，否则会丢掉插件路径和 token。外部 CDN 不在资源授权范围内。
-- bridge 的相对路径取决于入口深度：`ui/index.html` 使用 `../_axonhub/bridge.js`；上面的 `ui/overview/index.html` 使用 `../../_axonhub/bridge.js`。
+- bridge 的相对路径取决于入口深度：`ui/index.html` 使用 `../_wivre/bridge.js`；上面的 `ui/overview/index.html` 使用 `../../_wivre/bridge.js`。
 - CSS 的 `url(...)` 相对于 CSS 文件所在目录。例如上述 `style.css` 可用 `url('../assets/font.woff2')` 引用字体。
 - JS 模块的相对 `import` 相对于该模块 URL；HTML 的资源引用相对于页面 URL。不能把两种基准混用。相对路径只解决 URL 定位，资源仍须满足 sandbox、CSP 和宿主校验。
 - 交付构建后的静态文件。打包工具应生成相对资源 URL，例如 Vite 配置 `base: './'`；构建产物必须保留这里的目录对应关系和 bridge 引用。检查最终 HTML、CSS、JS，不依赖开发服务器的根路径。
@@ -174,7 +174,7 @@ UI token 的资源读取范围：
 
 - HTML 只允许 token 绑定的 entry，签发时校验它属于 manifest 声明的页面。
 - 允许同一插件、同一 `package_sha256` 的包中 `ui/` 下的 `.js`、`.css`、`.svg`、`.png`、`.woff2` 静态资源，供页面加载脚本、样式、图片和字体。包作者应将 `ui/` 视为可交给页面的公开资源目录，不放后端代码或密钥。
-- 额外允许宿主提供的 `/_axonhub/bridge.js`，不能由包内文件覆盖。
+- 额外允许宿主提供的 `/_wivre/bridge.js`，不能由包内文件覆盖。
 - 不允许读取 `manifest.json`、根目录的 `plugin.js`、其他后端模块、未绑定的 HTML 或其他插件包。路径解码并校验后按包内规范路径查找，拒绝目录穿越和逃出 `ui/` 的请求。
 - 所有资源（含 bridge）均校验签名、有效期、插件启用状态及当前包的 sha256；升级后旧包 token 失效。资源按扩展名白名单返回明确的 MIME，保留 `nosniff`。
 
@@ -188,7 +188,7 @@ UI token 的资源读取范围：
 - **响应**：该路由固定返回 `Access-Control-Allow-Origin: *`，不反射请求 Origin，也不使用 `Access-Control-Allow-Origin: null`。不返回 `Access-Control-Allow-Credentials` 或 Set-Cookie；不开放 Authorization 等自定义请求头。固定通配符不需要增加 `Vary: Origin`，保留其他已有 Vary 值。成功、条件响应（若返回 304）及错误响应均保留相同 CORS 头，错误响应不能包含受保护的资源内容。
 - **鉴权**：URL token 是资源访问凭据；CORS 不替代签名、有效期、启用状态、包版本和路径范围校验。所有读取（含 HEAD、条件请求）均先鉴权，不能因有 Cookie、用户 JWT 或 `Origin: null` 而放行无效 token。持有有效 token 的调用方可匿名读取其范围内的静态资源，因此包内 UI 文件不得包含密钥。
 - **加载方式**：示例使用 `crossorigin="anonymous"`，Vite 产物的模块脚本和 modulepreload 也使用匿名模式；禁止 `crossorigin="use-credentials"`。不向模块请求附加 Cookie、HTTP 身份认证或用户 Bearer token，不需要 SDK 在 JS 中拼接认证头。
-- **隔离保持**：iframe 和响应 CSP 同为 `sandbox allow-scripts allow-forms allow-downloads`，iframe 另有 `allow="clipboard-write"`。不增加 `allow-same-origin`，不授予 `clipboard-read`，不放宽 `connect-src 'none'` 和 `form-action 'none'`。响应头的 sandbox 与 iframe 取交集，少写 `allow-downloads` 时下载仍会被拦。页面要访问已登记的外部 URL 时，调用 `axonhub.fetch`，由宿主代发；浏览器不直接连接该 URL，因此不需要放宽 `connect-src`。这套静态资源 CORS 不能挂到整个 `/admin`，也不能应用到主 GraphQL 或插件 GraphQL 端点；数据访问继续由父页面 Bridge 代理。CORS 不改变 SDK 的 source/session 校验。
+- **隔离保持**：iframe 和响应 CSP 同为 `sandbox allow-scripts allow-forms allow-downloads`，iframe 另有 `allow="clipboard-write"`。不增加 `allow-same-origin`，不授予 `clipboard-read`，不放宽 `connect-src 'none'` 和 `form-action 'none'`。响应头的 sandbox 与 iframe 取交集，少写 `allow-downloads` 时下载仍会被拦。页面要访问已登记的外部 URL 时，调用 `wivre.fetch`，由宿主代发；浏览器不直接连接该 URL，因此不需要放宽 `connect-src`。这套静态资源 CORS 不能挂到整个 `/admin`，也不能应用到主 GraphQL 或插件 GraphQL 端点；数据访问继续由父页面 Bridge 代理。CORS 不改变 SDK 的 source/session 校验。
 - **响应类型**：JS 模块及其依赖返回 `Content-Type: text/javascript`，CSS 返回 `text/css`，字体返回 `font/woff2`，保留 `nosniff`。缺失的 JS 返回真实 404，不能用 HTML 入口兜底，否则模块会因 MIME 不匹配失败。
 
 `navigate` 只允许站内路径。`toast` 走宿主的通知。主题变化用 `onTheme` 再推一次。
@@ -197,10 +197,10 @@ UI token 的资源读取范围：
 
 #### `internal/server/plugin/ui.go`
 - 用 `SystemKeySecretKey` 签发和校验绑定 entry 的 token。签发时校验 plugin 存在、已启用、entry 是 manifest 声明的某个 page entry 或 action.effect.entry；读取资源时按上文分别校验 HTML、静态资源和宿主 bridge。
-- 路径校验、包版本校验与 MIME 白名单；按 UI 资源 CORS 契约返回响应头，从版本临时目录流式读取，传输期间持有资源引用，目录丢失时触发重建。嵌入 `/_axonhub/bridge.js`。
+- 路径校验、包版本校验与 MIME 白名单；按 UI 资源 CORS 契约返回响应头，从版本临时目录流式读取，传输期间持有资源引用，目录丢失时触发重建。嵌入 `/_wivre/bridge.js`。
 
 #### `internal/server/plugin/uisdk/bridge.js`
-- `axonhub.ready`、`onInit`、`graphql`、`navigate`、`toast`、`onTheme`。
+- `wivre.ready`、`onInit`、`graphql`、`navigate`、`toast`、`onTheme`。
 
 #### `internal/server/routes.go`
 - `unSecureAdminGroup`：`GET/HEAD /admin/plugin-ui/:token/*path`。token 是凭据，不走用户 JWT；CORS 只绑定这条资源路由，不能借用允许凭据的全局策略。
@@ -318,7 +318,7 @@ extend type Mutation {
 1. 妥协：页面的写权限按 scope 整类授予，不细分到 mutation
    - 原因：scope 只有 read / write 两档，按 mutation 细分要为插件单独设计一套权限
    - 影响：授予 write_channels 后，页面能执行全部渠道 mutation，并能读取凭证明文。
-     页面不能自己联网。已经授权的出站规则上，页面可以通过 `axonhub.fetch` 把读到的数据发给对应路径，授权对话框列出这些 URL。
+     页面不能自己联网。已经授权的出站规则上，页面可以通过 `wivre.fetch` 把读到的数据发给对应路径，授权对话框列出这些 URL。
    - 升级触发：出现需要写权限、但不应接触凭证的插件，或要开放给不可信第三方
    - 后续方向：增加插件专用的细分权限（例如只允许启停渠道），或改为插件动作 onAction
 

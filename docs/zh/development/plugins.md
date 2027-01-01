@@ -10,7 +10,7 @@
 - **页面与操作**通过 `ui.pages` 声明侧栏入口，通过 `ui.actions` 声明工具栏弹窗。[页面 SDK](#页面桥接-api) 支持查询能力版本、跟随主题和可见性、显示多语文本、导出本地文件和关闭弹窗。
 - **插件存储**支持 `ctx.kv` 和 `window.wivre.kv` 共享本次安装的记录。结构化数据可使用[托管数据表](#托管数据表)。
 - **定时任务**可以在后台执行检查，并在侧栏入口和工具栏上显示角标。
-- **宿主代发的请求。** `plugin.js` 里用 `ctx.fetch`，页面里用 `axonhub.fetch`。目标必须匹配已授予的 `network` 规则。
+- **宿主代发的请求。** `plugin.js` 里用 `ctx.fetch`，页面里用 `wivre.fetch`。目标必须匹配已授予的 `network` 规则。
 
 `onRequest` 可以修改 `model`。随后的模型权限检查和模型映射按新模型执行。两个请求钩子都保持 `stream` 与输入一致。`onAttempt` 还要保持当次输入的 `model` 不变。
 
@@ -105,7 +105,7 @@ export function onEvent(ctx, event) {
 
 ## 包结构
 
-`.wivplug` 使用 Wivre v1 包格式，逐个文件压缩或原样保存，并校验容器内容的 SHA-256 摘要。签名目录将整包摘要与发布者关联。旧版 `.axplugin` ZIP 包仍能安装。两种格式使用相同的源文件布局。
+`.wivplug` 使用 Wivre v1 包格式，逐个文件压缩或原样保存，并校验容器内容的 SHA-256 摘要。签名目录将整包摘要与发布者关联。
 
 ```text
 manifest.json
@@ -122,11 +122,11 @@ ui/**              html、js、css、svg、png、woff2
 Wivre 作者工具和签名目录见 [插件开发与发布](../../../plugins/README.md)。从仓库根目录运行以下命令。只加载你信任的包。
 
 ```bash
-go run ./cmd/wivre-plugin validate plugins/wivre/deepseek
-go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
+go run ./cmd/wivre-plugin validate plugins/catalog/wivre.deepseek
+go run ./cmd/wivre-plugin pack plugins/catalog/wivre.deepseek /tmp/deepseek.wivplug
 ```
 
-使用 `wivre-plugin pack-legacy DIRECTORY FILE.axplugin` 可为旧宿主生成 ZIP 包，还需单独检查该宿主是否支持插件用到的接口。[离线私下传输](../extensions.md)时可用 `wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE` 在本地封装，安装或发布前用相同参数顺序执行 `unseal`。口令文件应单独保管。公开目录使用普通包。
+[离线私下传输](../extensions.md)时可用 `wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE` 在本地封装，安装或发布前用相同参数顺序执行 `unseal`。口令文件应单独保管。公开目录使用普通包。
 
 ## manifest.json
 
@@ -137,7 +137,7 @@ go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
 | 字段 | 必填 | 规则 |
 | --- | --- | --- |
 | `schemaVersion` | 是 | `1` |
-| `id` | 是 | `^[a-z0-9]+(\.[a-z0-9-]+)+$`，最长 64 个字符。安装后不可改。`axonhub.webhook` 是保留 id |
+| `id` | 是 | `^[a-z0-9]+(\.[a-z0-9-]+)+$`，最长 64 个字符。安装后不可改。`wivre.webhook` 是保留 id |
 | `name` | 是 | 非空字符串 |
 | `version` | 是 | 语义化版本 |
 | `description` | 否 | 字符串 |
@@ -156,7 +156,7 @@ go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
 
 插件可以申请 `read_channels`、`read_requests`、`read_dashboard`、`read_api_keys`、`read_projects`、`read_settings`、`write_channels`、`webhook`、`tables` 和 `sql`。出站 URL 写在 `network`。`read_plugins` 和 `write_plugins` 属于当前登录账号的权限。KV 无需在清单中申请权限。
 
-一条 `network` 规则要么是精确的 `https` URL，要么是 `{ "regex": "^https://api\\.example\\.com/v1/items/[0-9]+$" }`。精确 URL 必须带 path，不能有 userinfo、query 或 fragment，并且只匹配这条 path。正则对去掉 query 和 fragment 后的 URL 做全匹配，最长 256 个字符。实际请求仍可以带 query。宿主不跟随重定向；301、302、303、307、308 会使 `ctx.fetch` 和 `axonhub.fetch` 以 `INVALID_STATE` 拒绝 Promise。
+一条 `network` 规则要么是精确的 `https` URL，要么是 `{ "regex": "^https://api\\.example\\.com/v1/items/[0-9]+$" }`。精确 URL 必须带 path，不能有 userinfo、query 或 fragment，并且只匹配这条 path。正则对去掉 query 和 fragment 后的 URL 做全匹配，最长 256 个字符。实际请求仍可以带 query。宿主不跟随重定向；301、302、303、307、308 会使 `ctx.fetch` 和 `wivre.fetch` 以 `INVALID_STATE` 拒绝 Promise。
 
 `configSchema.type` 为 `object`。每个属性的类型是 `string`、`integer`、`number`、`boolean` 或 `array`，可以带 `enum`、`minimum`、`maximum`、`default`、`title`、`description` 和 `format: "secret"`。`array` 必须写 `"items": {"type": "string"}`，表示字符串列表（例如 `{"type": "array", "items": {"type": "string"}, "default": ["gpt-4o"]}`），不支持 `enum` 和 `format`；设置表单会显示为可增删的列表。`configSchema.required` 列出插件必需的属性名。新安装的插件默认停用；停用时可以只保存部分配置，但启用、保存已启用插件的配置、升级已启用插件时，每个必填字段都要有值或默认值（空字符串和空数组视为缺失），否则失败。未声明的字段会被拒绝。`ctx.config` 是已保存的配置，包含 secret 原文。Owner 还没保存的字段不会出现，脚本里要自己使用 schema 的默认值。设置表单会显示这些默认值。GraphQL 和页面拿到已保存 secret 时是 `******`；把这个掩码原样提交回去，已保存的值保持不变。
 
@@ -309,7 +309,7 @@ const page = usage.list({
 - 托管表只需 `tables` 授权。动态 `sql` 仍是主数据库授权。托管接口限制参数大小、
   返回量、写入速率和执行时间。
 
-插件页面使用 `window.axonhub.tables.open("daily_usage")` 打开同一张托管表。
+插件页面使用 `window.wivre.tables.open("daily_usage")` 打开同一张托管表。
 方法名、参数和返回数据与 `ctx.tables` 一致，页面读写方法返回 Promise。
 插件需要获得 `tables` 授权，当前用户需要 `write_plugins` 或 Owner 权限。
 [待办清单示例](../../../plugins/examples/table-todos/README.md) 在页面上演示了这些操作。
@@ -393,7 +393,7 @@ SQL 使用当前数据库方言及原生参数占位符。每次调用最多执�
 ```js
 export function resolveSessionTrace(ctx, request) {
   const sessionId = request.headers["x-deepseek-harness-session-id"]?.[0]?.trim()
-  if (sessionId) return { context: { axonhub: { traceId: sessionId } } }
+  if (sessionId) return { context: { wivre: { traceId: sessionId } } }
 }
 ```
 
@@ -402,7 +402,7 @@ export function resolveSessionTrace(ctx, request) {
 返回 `undefined` 表示继续，也可以返回包含下列字段的对象。
 
 - `headers` 可包含 `set`（头名映射到非空字符串数组）和 `remove`（头名数组）。头名大小写不敏感，宿主先删除再替换，并保护凭证、转发和传输相关请求头。后续 handler 可读取修改后的值。
-- `context` 把命名空间映射到 JSON 对象。插件可以在自己的插件 ID 下写任意 JSON 字段，也可以在 `axonhub` 下提供 `threadId`、`traceId` 候选值。宿主去掉 ID 的首尾空白，限制为 255 字节并拒绝控制字符。插件自己的命名空间按字段合并，后写的值整体替换前值。宿主对每个 ID 采用首个非空候选值。显式追踪头优先，trace 的内置客户端识别也优先于候选值。之后的中间件和 LLM 钩子可以通过 `ctx.requestContext` 读取已提交的数据。
+- `context` 把命名空间映射到 JSON 对象。插件可以在自己的插件 ID 下写任意 JSON 字段，也可以在 `wivre` 下提供 `threadId`、`traceId` 候选值。宿主去掉 ID 的首尾空白，限制为 255 字节并拒绝控制字符。插件自己的命名空间按字段合并，后写的值整体替换前值。宿主对每个 ID 采用首个非空候选值。显式追踪头优先，trace 的内置客户端识别也优先于候选值。之后的中间件和 LLM 钩子可以通过 `ctx.requestContext` 读取已提交的数据。
 
 宿主在应用前校验每次返回。单次结果和累积 context 各有 64 KiB 限制。整条链共享 25 ms 预算，包括等待 VM。抛错、Promise 拒绝、非法返回或超时会丢弃本次修改，预算耗尽后用已生效的修改继续处理请求。插件可以调用 `ctx.reject(status, message)` 结束请求，宿主返回 400、403 或 429 的网关 JSON 错误。中间件 handler 的 `ctx.state` 随本次调用结束而释放，跨钩子传递的数据通过返回的 `context` 提交。
 
@@ -432,9 +432,9 @@ export function resolveSessionTrace(ctx, request) {
 
 - `ctx.counter.add(key, windowSeconds)` 固定加 1，并返回窗口内的计数。`ctx.counter.get` 只读。同一插件、同一 key、同一窗口是一个计数器。`memory` 缓存下按实例计数；配置了 Redis 时各实例共享。
 - `ctx.webhook.send(targetName, payload)` 按已有 WebHook 目标名发送，不接受 URL。需要已授予 `webhook`。字符串 `payload.message` 会填进模板的 Message。
-- `ctx.axonhub.channels.get(id)` 返回 `{ id, name, type, baseUrl, status }` 或 `null`。`channels.list({ limit, afterId })` 按 ID 升序返回 `{ items, nextAfterId }`。第一页省略 `afterId`，遇到 `nextAfterId: null` 时结束。`limit` 取 1–100，默认 100。两个方法都需要 `read_channels`。
-- `ctx.axonhub.requests.get(id)` 需要 `read_requests`，返回 `{ id, projectId, apiKeyId, channelId, model, apiFormat, status, createdAt }` 或 `null`。API Key ID 和渠道 ID 可能为空，结果不含请求体或响应体。
-- `ctx.axonhub.channels.enable(id, options?)` 和 `disable(id, options?)` 可更改渠道状态。`enableCredential(id, fingerprint, options?)` 和 `disableCredential(id, fingerprint, options?)` 按事件提供的唯一指纹操作凭据，不支持特殊值 `oauth`。四个方法均需 `write_channels`，可通过 `options.reason` 填写不含敏感内容的操作说明。停用凭据时还可用 `options.expiresAt` 指定未来的 RFC 3339 时间。
+- `ctx.wivre.channels.get(id)` 返回 `{ id, name, type, baseUrl, status }` 或 `null`。`channels.list({ limit, afterId })` 按 ID 升序返回 `{ items, nextAfterId }`。第一页省略 `afterId`，遇到 `nextAfterId: null` 时结束。`limit` 取 1–100，默认 100。两个方法都需要 `read_channels`。
+- `ctx.wivre.requests.get(id)` 需要 `read_requests`，返回 `{ id, projectId, apiKeyId, channelId, model, apiFormat, status, createdAt }` 或 `null`。API Key ID 和渠道 ID 可能为空，结果不含请求体或响应体。
+- `ctx.wivre.channels.enable(id, options?)` 和 `disable(id, options?)` 可更改渠道状态。`enableCredential(id, fingerprint, options?)` 和 `disableCredential(id, fingerprint, options?)` 按事件提供的唯一指纹操作凭据，不支持特殊值 `oauth`。四个方法均需 `write_channels`，可通过 `options.reason` 填写不含敏感内容的操作说明。停用凭据时还可用 `options.expiresAt` 指定未来的 RFC 3339 时间。
 
 模块级变量会在 VM 复用后保留，超时后 VM 也可能被丢掉。这里只放常量和可以重建的缓存。一次请求内的数据放 `ctx.state`。重启后还要在的数据放 `ctx.kv`。
 
@@ -513,9 +513,9 @@ export function onEvent(ctx, event) {
 
 每个页面是认证布局主区域里的 iframe。侧栏入口在「插件」分组。路由是 `/plugins/<插件 id>/pages/<key>`。iframe 读不到宿主的 cookie 和 `localStorage`。
 
-资源 URL 相对于引用它的文件。以 `/` 开头的路径会丢掉插件资源 token。`bridge.js` 由宿主提供，不要放进包里。`ui/notes/index.html` 里写成 `../../_axonhub/bridge.js`。`ui/index.html` 里写成 `../_axonhub/bridge.js`。CSS 的 `url(...)` 相对于 CSS 文件。交付的构建产物使用相对 URL（Vite 配置 `base: './'`）。
+资源 URL 相对于引用它的文件。以 `/` 开头的路径会丢掉插件资源 token。`bridge.js` 由宿主提供，不要放进包里。`ui/notes/index.html` 里写成 `../../_wivre/bridge.js`。`ui/index.html` 里写成 `../_wivre/bridge.js`。CSS 的 `url(...)` 相对于 CSS 文件。交付的构建产物使用相对 URL（Vite 配置 `base: './'`）。
 
-Wivre 页面使用 `window.wivre`，旧名称 `window.axonhub` 指向同一个桥接对象，共享同一个 v1 会话。脚本仍从相对路径 `_axonhub/bridge.js` 加载。需要编辑器补全时，把 [bridge.d.ts](../../../internal/server/plugin/uisdk/bridge.d.ts) 纳入 TypeScript 项目，放在插件打包目录之外。
+Wivre 页面使用 `window.wivre`。脚本从相对路径 `_wivre/bridge.js` 加载。需要编辑器补全时，把 [bridge.d.ts](../../../internal/server/plugin/uisdk/bridge.d.ts) 纳入 TypeScript 项目，放在插件打包目录之外。
 
 宿主代理 `graphql` 时取插件授权与当前用户权限的交集。`fetch` 与 `ctx.fetch` 使用相同的 `network` 授权。页面 CSP 保持 `connect-src 'none'`，浏览器不能自行发起外部连接。
 
@@ -605,9 +605,9 @@ type InitSnapshot = ThemeSnapshot & {
 <button id="save" disabled>Save</button>
 <button id="export" hidden>Export</button>
 <output id="status"></output>
-<script src="../_axonhub/bridge.js"></script>
+<script src="../_wivre/bridge.js"></script>
 <script type="module">
-const sdk = window.wivre ?? window.axonhub;
+const sdk = window.wivre;
 const note = document.querySelector("#note");
 const save = document.querySelector("#save");
 const download = document.querySelector("#export");
@@ -655,7 +655,7 @@ start().catch(report);
 
 `graphql`、`navigate`、`toast` 和 `fetch` 在握手完成前自动等待 ready。握手超时为 10 秒；发送后的桥接调用超时为 15 秒。`navigate` 的成功只表示宿主接受了导航，不保证目标页面已加载；若导航销毁当前 iframe，未完成调用可能以 `DISPOSED` 结束。
 
-桥接失败时 Promise reject 一个 `Error`，`name` 为 `AxonhubBridgeError`，有 `code` 和 `message`，可能有数字 `status`。status 是宿主接口的 HTTP 状态，不是 fetch 目标响应里的 result.status。错误消息供展示，分支判断使用 code。
+桥接失败时 Promise reject 一个 `Error`，`name` 为 `WivreBridgeError`，有 `code` 和 `message`，可能有数字 `status`。status 是宿主接口的 HTTP 状态，不是 fetch 目标响应里的 result.status。错误消息供展示，分支判断使用 code。
 
 | `code` | 含义 |
 | --- | --- |
@@ -673,11 +673,11 @@ start().catch(report);
 GraphQL 的 HTTP 请求成功时，即使响应包含 `errors`，Promise 仍 resolve；必须检查 `result.errors`，按需读取 `errors[].extensions.code`，并决定是否使用部分 data。这与 `catch` 捕获的桥接错误是两个层次。
 
 ```js
-const axonhub = window.axonhub;
-const stopInit = axonhub.onInit((init) => {
+const wivre = window.wivre;
+const stopInit = wivre.onInit((init) => {
   document.documentElement.lang = init.locale;
 });
-const stopTheme = axonhub.onTheme(({ theme }) => {
+const stopTheme = wivre.onTheme(({ theme }) => {
   document.documentElement.dataset.theme = theme;
 });
 window.addEventListener("pagehide", () => {
@@ -687,7 +687,7 @@ window.addEventListener("pagehide", () => {
 
 async function readFirstPage() {
   try {
-    const init = await axonhub.ready();
+    const init = await wivre.ready();
     const result = await wivre.graphql(`query Notes($after: String) {
       pluginKVList(prefix: "note.", first: 20, after: $after) {
         entries { namespace key value updatedAt expiresAt }
@@ -789,7 +789,7 @@ input:focus-visible {
 
 Owner 启用插件时，授予的是 `permissions` 的子集和 `network` 的子集。宿主 API 和页面 GraphQL 检查的是这份授权。给一个已启用的插件新增权限、出站规则、事件、钩子或页面时，Owner 确认后，新包才会替换旧包。
 
-`write_*` 会在授权对话框里高亮，因为页面可以执行该 scope 下的 mutation。授予 `write_channels` 后，只要当前用户也有这个权限，页面就能执行渠道 mutation，并读取凭证明文，包括修改渠道地址。页面仍然不能自己开连接。数据只能经已经授予的 `axonhub.fetch` 规则发出。
+`write_*` 会在授权对话框里高亮，因为页面可以执行该 scope 下的 mutation。授予 `write_channels` 后，只要当前用户也有这个权限，页面就能执行渠道 mutation，并读取凭证明文，包括修改渠道地址。页面仍然不能自己开连接。数据只能经已经授予的 `wivre.fetch` 规则发出。
 
 ## 发布
 
@@ -801,8 +801,8 @@ Owner 启用插件时，授予的是 `permissions` 的子集和 `network` 的子
 | --- | --- |
 | [Notes](../../../plugins/examples/notes/README.md) | 页面、`configSchema`、插件 GraphQL，以及本插件的 KV |
 | [Event Log](../../../plugins/examples/event-log/README.md) | `onEvent` 把一条短记录写入 KV，并在页面上列出 |
-| [Failover Guard](../../../plugins/examples/failover-guard/README.md) | `onEvent` 使用 `ctx.counter`、`ctx.axonhub.channels.disable` 和 `ctx.webhook.send` |
-| [Star 历史](../../../plugins/examples/star-history/README.md) | 页面通过 `axonhub.fetch` 访问已授予的 `network` 规则 |
+| [Failover Guard](../../../plugins/examples/failover-guard/README.md) | `onEvent` 使用 `ctx.counter`、`ctx.wivre.channels.disable` 和 `ctx.webhook.send` |
+| [Star 历史](../../../plugins/examples/star-history/README.md) | 页面通过 `wivre.fetch` 访问已授予的 `network` 规则 |
 | [Temperature Cap](../../../plugins/examples/temperature-cap/README.md) | `onRequest` 按配置返回带 `temperature` 的完整请求 |
 | [模型目录检查](../../../plugins/examples/model-catalog-check/README.md) | 定时任务使用 GraphQL 检查目录，并用顶部角标显示待复核数量 |
 | [DeepSeek Harness Session Trace](../../../plugins/examples/dsh-session-trace/README.md) | 用服务端中间件根据会话请求头提供 trace ID |

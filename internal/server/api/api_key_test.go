@@ -67,7 +67,7 @@ func setupAPIKeyUsageTest(t *testing.T) usageTestEnv {
 		SaveX(ctx)
 
 	createKey := func(name string, keyType apikey.Type, status apikey.Status) *ent.APIKey {
-		key, err := biz.GenerateAPIKey("ah")
+		key, err := biz.GenerateAPIKey("wv")
 		require.NoError(t, err)
 
 		return client.APIKey.Create().
@@ -176,7 +176,7 @@ func setupAPIKeyUsageTest(t *testing.T) usageTestEnv {
 		CacheConfig:    cacheCfg,
 		Ent:            client,
 		ProjectService: projectSvc,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 

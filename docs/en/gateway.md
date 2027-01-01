@@ -29,13 +29,13 @@ Provider menu · [Desktop](../assets/zh-editor-providers-1320.png) · [Phone](..
 
 ## Import channels
 
-Open **Bulk Import** in the channel list, under **More** on a phone. Start with Wivre’s `.wivchannels` template. This format rejects credentials. If you already use CSV, switch to its template, separate models with `|` and leave the key column empty to enter keys later.
+Open **Channels → Bulk import**. On a phone, open **More** first. The plain `.wivchannels` template holds settings only. For CSV, separate model IDs with `|`. Leave the key column empty if the file will be shared.
 
 In a browser, download the template, then choose a UTF-8 file or paste the data. In the Android app, copy the template and paste the completed text. Each import accepts up to 1,000 channels and 5 MiB.
 
-To move from AxonHub, the owner installs the [channel exporter](../../plugins/migration/axonhub-channels/README.md) on the **source AxonHub** instance. Grant `read_channels`, enable the plugin, then open **Export to Wivre**, review channels and download a `.wivchannels` file. Only non-sensitive settings such as URLs, models, tags and weights transfer. Credentials, routing, billing and logs stay behind. Review the plaintext export for internal addresses and private names before sharing.
+For credentials, choose an encrypted `.wivchannels` file and enter its separate transfer code. The owner must use HTTPS or localhost. The preview groups channels by status and hides API keys and OAuth tokens. Check every destination before confirming. Only approve activation when the enabled group should receive traffic immediately.
 
-Preview the import. Resolve duplicate names, including archived channels, and check every destination before adding keys. Wivre only creates new channels. All start **disabled** regardless of the source status. If interrupted, check which channels were created before retrying. Finish authentication and test each channel before enabling it.
+Encrypted imports preserve enabled, disabled and archived states. A name conflict, including an archived name, stops the whole file. Plain imports preserve archives and create all other channels disabled. After an interruption, check the list before retrying. Keep the original backup private. If both gateways refresh the same OAuth session, sign in again on the target if required.
 
 [Import preview](../assets/channel-import.png)
 

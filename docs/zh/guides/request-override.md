@@ -403,7 +403,7 @@ Wivre 支持以下重写操作：
   {
     "op": "set",
     "path": "X-Request-Source",
-    "value": "axonhub-gateway"
+    "value": "wivre-gateway"
   },
   {
     "op": "set",

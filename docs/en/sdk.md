@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/) listens for `request.completed` via `onEvent`. Events omit request and response bodies and arrive at most once. Keep request-local data in `ctx.state` and persistent values in `ctx.kv`. Use [scheduled tasks](../../plugins/examples/model-catalog-check/) for periodic work.
 
-[Notes](../../plugins/examples/notes/) loads `../../_axonhub/bridge.js` from `ui/notes/index.html`. Keep paths relative. Call `await window.axonhub.ready()` once. Page GraphQL requires both the user’s and the extension’s grants. Only allow the exact HTTPS targets needed for `network`. Prefer managed tables. The `sql` grant exposes every privilege of the gateway’s database account.
+[Notes](../../plugins/examples/notes/) loads `../../_wivre/bridge.js` from `ui/notes/index.html`. Keep paths relative. Call `await window.wivre.ready()` once. Page GraphQL requires both the user’s and the extension’s grants. Only allow the exact HTTPS targets needed for `network`. Prefer managed tables. The `sql` grant exposes every privilege of the gateway’s database account.
 
 ## Limits and failures
 

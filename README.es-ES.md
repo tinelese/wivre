@@ -51,13 +51,13 @@ La consola está disponible en español, inglés, chino simplificado, coreano, j
 
 **Beta 30** · [Paquetes y SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Cambios](CHANGELOG.md) · [Alcance de las pruebas](WIVRE-STATUS.md)
 
-[Migrar canales de AxonHub](plugins/migration/axonhub-channels/README.md) · [Complementos públicos y guías de desarrollo](https://github.com/tinelese/wivre-plugins/blob/main/README.es-ES.md)
+[Importar canales](docs/es/gateway.md) · [Complementos públicos y guías de desarrollo](https://github.com/tinelese/wivre-plugins/blob/main/README.es-ES.md)
 
 Para leer sin conexión, extrae todo el archivo `wivre-manual-1.0.0-beta30.zip` y abre `index.html`.
 
 > **Antes de instalar.** Esta guía corresponde a `v1.0.0-beta30`. Comprueba las descargas con el archivo `SHA256SUMS` de la misma versión. Los paquetes de escritorio y de la CLI no llevan la firma de producción del editor. La aplicación para macOS no está notarizada por Apple. En Android se usa un certificado de depuración y un perfil independiente para cada beta.
 
-> **Antes de actualizar, [haz una copia de seguridad de la aplicación y sus datos](docs/es/operations.md).** Al abrir una base de datos de una versión anterior de Wivre, el programa puede actualizarla. Para una instalación nueva, usa un perfil vacío. Wivre rechaza las bases de datos de AxonHub.
+> **Antes de actualizar, [haz una copia de seguridad de la aplicación y sus datos](docs/es/operations.md).** Al abrir una base de datos de una versión anterior de Wivre, el programa puede actualizarla. Para una instalación nueva, usa un perfil vacío. Wivre rechaza las bases de datos de otras pasarelas.
 
 ## Inicia la pasarela en local
 

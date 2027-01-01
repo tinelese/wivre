@@ -1080,8 +1080,8 @@ try {
       headers: {
         Authorization: 'Bearer ' + key,
         'Content-Type': 'application/json',
-        'AH-Thread-Id': 'studio-thread-01',
-        'AH-Trace-Id': 'studio-trace-01',
+        'X-Wivre-Thread-Id': 'studio-thread-01',
+        'X-Wivre-Trace-Id': 'studio-trace-01',
       },
       body: JSON.stringify({ model: 'deepseek-chat', messages: [{ role: 'user', content: 'Hello' }] }),
       signal: AbortSignal.timeout(14000),

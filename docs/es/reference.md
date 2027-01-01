@@ -34,7 +34,7 @@ Para una serie en UTC usa `bucket=hour` o `bucket=day` con ambos extremos en RFC
 
 ## Diagnosticar una llamada fallida
 
-Busca la hora, el modelo y el ID de traza en **Requests**. Compara el formato de entrada con cada intento al proveedor. Si aparece `30000`, consulta la causa registrada antes de reintentar. El mensaje genérico no identifica el campo afectado. Las cabeceras de correlación predeterminadas son `AH-Thread-Id`, `AH-Trace-Id` y `AH-Request-Id`. Usa identificadores opacos y elimina los datos sensibles antes de compartir el informe.
+Busca la hora, el modelo y el ID de traza en **Requests**. Compara el formato de entrada con cada intento al proveedor. Si aparece `30000`, consulta la causa registrada antes de reintentar. El mensaje genérico no identifica el campo afectado. Las cabeceras de correlación predeterminadas son `X-Wivre-Thread-Id`, `X-Wivre-Trace-Id` y `X-Wivre-Request-Id`. Usa identificadores opacos y elimina los datos sensibles antes de compartir el informe.
 
 ---
 

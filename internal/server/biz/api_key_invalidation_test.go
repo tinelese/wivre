@@ -25,7 +25,7 @@ func TestAPIKeyServiceInvalidatesLocalCacheAfterCommit(t *testing.T) {
 			require.NoError(t, err)
 			proj, err := client.Project.Create().SetName("Cache invalidation").SetStatus(project.StatusActive).Save(ctx)
 			require.NoError(t, err)
-			key, err := client.APIKey.Create().SetKey("ah-invalidation-test-only").SetName("Cache invalidation").
+			key, err := client.APIKey.Create().SetKey("wv-invalidation-test-only").SetName("Cache invalidation").
 				SetUser(owner).SetProject(proj).SetType(apikey.TypeServiceAccount).SetStatus(apikey.StatusEnabled).Save(ctx)
 			require.NoError(t, err)
 			auth := &AuthService{APIKeyService: service}

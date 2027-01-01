@@ -6,9 +6,9 @@ A thread groups a conversation. A trace groups related calls within it. Each cal
 
 | Header | Use |
 |---|---|
-| `AH-Thread-Id` | Reuse one opaque ID for a session. |
-| `AH-Trace-Id` | Reuse one ID for the calls belonging to the same task. Start a new ID for another task. |
-| `AH-Request-Id` | Identify an individual request in correlated logs. |
+| `X-Wivre-Thread-Id` | Reuse one opaque ID for a session. |
+| `X-Wivre-Trace-Id` | Reuse one ID for the calls belonging to the same task. Start a new ID for another task. |
+| `X-Wivre-Request-Id` | Identify an individual request in correlated logs. |
 
 ### Example
 
@@ -18,8 +18,8 @@ Provide a Wivre project key and replace `MODEL_ID` with a model available to tha
 curl -fsS http://127.0.0.1:8090/v1/chat/completions \
   -H "Authorization: Bearer $WIVRE_API_KEY" \
   -H 'Content-Type: application/json' \
-  -H 'AH-Thread-Id: demo-session-01' \
-  -H 'AH-Trace-Id: demo-turn-01' \
+  -H 'X-Wivre-Thread-Id: demo-session-01' \
+  -H 'X-Wivre-Trace-Id: demo-turn-01' \
   --data '{"model":"MODEL_ID","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
@@ -32,12 +32,12 @@ The following optional fragment accepts an extra inbound trace header and sends 
 ```yaml
 server:
   trace:
-    thread_header: AH-Thread-Id
-    trace_header: AH-Trace-Id
+    thread_header: X-Wivre-Thread-Id
+    trace_header: X-Wivre-Trace-Id
     extra_trace_headers:
       - Sentry-Trace
     response_trace_headers:
-      - AH-Trace-Id
+      - X-Wivre-Trace-Id
 ```
 
 Use IDs without user names or secrets. If IDs differ, check your reverse proxy for renamed or dropped headers. Recording request and response bodies is a separate [storage choice](../operations.md). Use the minimum necessary capture and retention period.

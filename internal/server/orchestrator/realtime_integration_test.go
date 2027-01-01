@@ -90,7 +90,7 @@ func TestRealtimeCheckRevalidatesCurrentChannelTags(t *testing.T) {
 	system := newTestSystemService(db)
 	cache := xcache.Config{Mode: xcache.ModeMemory}
 	projects := biz.NewProjectService(biz.ProjectServiceParams{CacheConfig: cache, Ent: db})
-	keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: cache, Ent: db, ProjectService: projects, KeyPrefix: "ah"})
+	keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: cache, Ent: db, ProjectService: projects, KeyPrefix: "wv"})
 	t.Cleanup(keys.Stop)
 	auth := biz.NewAuthService(biz.AuthServiceParams{SystemService: system, APIKeyService: keys, Ent: db})
 	key.Edges.Project = project
@@ -147,7 +147,7 @@ func TestRealtimeNativeMultipleTurnsAccountingAndFunctionIDs(t *testing.T) {
 			}
 			cache := xcache.Config{Mode: xcache.ModeMemory}
 			projects := biz.NewProjectService(biz.ProjectServiceParams{CacheConfig: cache, Ent: db})
-			keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: cache, Ent: db, ProjectService: projects, KeyPrefix: "ah"})
+			keys := biz.NewAPIKeyService(biz.APIKeyServiceParams{CacheConfig: cache, Ent: db, ProjectService: projects, KeyPrefix: "wv"})
 			t.Cleanup(keys.Stop)
 			auth := biz.NewAuthService(biz.AuthServiceParams{SystemService: system, APIKeyService: keys, Ent: db})
 			service := &RealtimeService{Channels: channels, Usage: usage, Requests: requests, Auth: auth}

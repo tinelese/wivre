@@ -98,18 +98,18 @@ Go 类型是 `internal/objects/plugin.go` 的 `PluginManifest`。插件能看到
 
 ### 版本兼容
 
-**`wivreVersion`** 声明插件能在哪些 AxonHub 版本上运行，写法参考 npm 的 `engines.node`：
+**`wivreVersion`** 声明插件能在哪些 Wivre 版本上运行，写法参考 npm 的 `engines.node`：
 
 - 范围语法同 node-semver：`^1.0.0`、`~1.2.0`、`>=1.0.0 <2.0.0`、`1.x`、`||`。Go 端用仓库已有的 `Masterminds/semver/v3`，语法基本一致。推荐写 `^`。
 - 不满足时拒绝安装。npm 默认只警告，这里不跟：插件调用当前版本没有的宿主 API，只会在运行时出错。
-- 比较前去掉 AxonHub 版本的预发布后缀，`v1.0.0-beta9` 按 `1.0.0` 比较。semver 默认不让预发布版本满足 `^1.0.0`，不去掉的话现在的 beta 版都装不上插件。版本来自 `internal/build.Version`：发布构建由 goreleaser 写入，其他构建读内嵌的 `internal/build/VERSION`。
+- 比较前去掉 Wivre 版本的预发布后缀，`v1.0.0-beta9` 按 `1.0.0` 比较。semver 默认不让预发布版本满足 `^1.0.0`，不去掉的话现在的 beta 版都装不上插件。版本来自 `internal/build.Version`：发布构建由 goreleaser 写入，其他构建读内嵌的 `internal/build/VERSION`。
 - 市场索引里的 `wivreVersion` 用同一套比较。
 
-**`pluginApiVersion`** 声明插件按第几代插件接口编写。插件接口指 `ctx` 上的宿主 API、`onEvent` / `onRequest` / `onAttempt` 的参数与返回格式、页面桥接的 `axonhub.*`。
+**`pluginApiVersion`** 声明插件按第几代插件接口编写。插件接口指 `ctx` 上的宿主 API、`onEvent` / `onRequest` / `onAttempt` 的参数与返回格式、页面桥接的 `wivre.*`。
 
-- AxonHub 在代码里声明支持的代，当前只有 `1`。不在支持列表里就拒绝安装，错误为 `plugin API version N is not supported`。
+- Wivre 在代码里声明支持的代，当前只有 `1`。不在支持列表里就拒绝安装，错误为 `plugin API version N is not supported`。
 - 插件接口有不兼容变化时加一代。新增宿主 API、新增可选字段不算不兼容。
-- 单独设这一项，是因为 AxonHub 的版本号跟着网关功能走，插件接口可能在 1.x 的小版本里变化，`wivreVersion` 挡不住，作者写的不封顶范围更挡不住。
+- 单独设这一项，是因为 Wivre 的版本号跟着网关功能走，插件接口可能在 1.x 的小版本里变化，`wivreVersion` 挡不住，作者写的不封顶范围更挡不住。
 
 ### hooks
 
@@ -146,7 +146,7 @@ request 对象只允许 enabled、requestTypes；attempt 只允许 enabled、api
 
 1. JSON 能解析为 `PluginManifest`，[字段表](#3-字段) 里已开放字段的规则全部满足。对固定结构逐层校验字段白名单，未知字段拒绝并报告完整字段路径，不能使用 Go JSON 解码默认的静默忽略行为。
 2. 已知但未开放字段按字段表的规则拒绝，优先返回对应的专用错误，不当作普通未知字段。例如 `hooks.requset` 返回未知字段错误，`hooks.response` 返回 `response hooks are not enabled`。
-3. `wivreVersion`、`pluginApiVersion` 与当前 AxonHub 兼容。
+3. `wivreVersion`、`pluginApiVersion` 与当前 Wivre 兼容。
 
 固定结构包括 manifest 根对象、hooks、hooks.request、hooks.attempt、ui、pages/actions 条目、action.effect，以及 configSchema 的受支持关键字和每个属性的 schema。`title` 对象的语言键、`configSchema.properties` 中的属性名属于动态映射，按各自的值类型与规则校验，不能套用固定字段名单。actions/effect 已有结构白名单；未来开放 providers 时再增加对应结构，当前不提前定义未开放结构。
 
@@ -166,7 +166,7 @@ request 对象只允许 enabled、requestTypes；attempt 只允许 enabled、api
 | `read_channels`、`read_requests`、`read_dashboard`、`read_api_keys`、`read_projects`、`read_settings` | `internal/scopes` | 宿主 API 读接口；页面 GraphQL 上限                                                                                                                      | T-01   |
 | `write_channels`                                                                                      | `internal/scopes` | 宿主 API 的渠道和凭证启停；进入页面 GraphQL 上限，页面因此能执行全部渠道 mutation 并读取凭证明文。授权对话框高亮，见 [pages.md](pages.md#10-风险与妥协) | T-01   |
 | `webhook`                                                                                             | 插件专用          | `ctx.webhook.send` 使用已配置的 WebHook 目标                                                                                                            | T-01   |
-| `sql` | 插件专用 | `ctx.sql.query`、`ctx.sql.exec` 使用 AxonHub 主数据库应用账号的完整 SQL 权限 | 已开放 |
+| `sql` | 插件专用 | `ctx.sql.query`、`ctx.sql.exec` 使用 Wivre 主数据库应用账号的完整 SQL 权限 | 已开放 |
 | `fetch`                                                                                               | 插件专用          | 出现即拒绝：`fetch is not enabled`。出站目标写在 `network`，不使用这个权限名                                                                             | 未排期 |
 
 - manifest 的 `permissions` 只声明插件想要什么。Owner 启用时勾选，勾选项必须是声明的子集，写入 `plugins.granted_permissions`。宿主 API 和页面 GraphQL 查的是这一列。`network` 另存为 `granted_network`，规则相同：勾选项必须是声明的子集，未提交时取旧授权与新声明的交集。

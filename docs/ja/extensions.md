@@ -56,7 +56,7 @@ wivre-plugin pack ./sample ./example.provider-1.0.0.wivplug
 wivre-plugin verify ./example.provider-1.0.0.wivplug SHA256
 ```
 
-既存の `.axplugin` 形式の ZIP も読み込めます。旧ホスト向けには `wivre-plugin pack-legacy ./sample ./example.provider-1.0.0.axplugin` を使い、利用する API にホストが対応しているか確認してください。
+`.wivplug` のみ受け付けます。非対応のプラグインは元の発行元から更新し、有効にする前に権限の変更を確認してください。
 
 ### 非公開パッケージをオフラインで渡す
 

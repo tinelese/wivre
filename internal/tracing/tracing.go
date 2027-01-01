@@ -11,15 +11,15 @@ import (
 
 type Config struct {
 	// ThreadHeader is the header name for thread ID.
-	// Default to "AH-Thread-Id".
+	// Default to "X-Wivre-Thread-Id".
 	ThreadHeader string `conf:"thread_header" yaml:"thread_header" json:"thread_header"`
 
 	// TraceHeader is the header name for trace ID.
-	// Default to "AH-Trace-Id".
+	// Default to "X-Wivre-Trace-Id".
 	TraceHeader string `conf:"trace_header" yaml:"trace_header" json:"trace_header"`
 
 	// RequestHeader is the header name for request ID.
-	// Default to "AH-Request-Id".
+	// Default to "X-Wivre-Request-Id".
 	RequestHeader string `conf:"request_header" yaml:"request_header" json:"request_header"`
 
 	// ExtraTraceHeaders is the extra header names for trace ID.

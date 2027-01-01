@@ -6,9 +6,9 @@
 
 | 请求头 | 用途 |
 |---|---|
-| `AH-Thread-Id` | 同一会话沿用一个不含业务信息的 ID。 |
-| `AH-Trace-Id` | 同一个任务的多次调用使用同一 ID。新任务换新 ID。 |
-| `AH-Request-Id` | 在日志中关联单次请求。 |
+| `X-Wivre-Thread-Id` | 同一会话沿用一个不含业务信息的 ID。 |
+| `X-Wivre-Trace-Id` | 同一个任务的多次调用使用同一 ID。新任务换新 ID。 |
+| `X-Wivre-Request-Id` | 在日志中关联单次请求。 |
 
 ### 示例
 
@@ -18,8 +18,8 @@
 curl -fsS http://127.0.0.1:8090/v1/chat/completions \
   -H "Authorization: Bearer $WIVRE_API_KEY" \
   -H 'Content-Type: application/json' \
-  -H 'AH-Thread-Id: demo-session-01' \
-  -H 'AH-Trace-Id: demo-turn-01' \
+  -H 'X-Wivre-Thread-Id: demo-session-01' \
+  -H 'X-Wivre-Trace-Id: demo-turn-01' \
   --data '{"model":"MODEL_ID","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
@@ -32,12 +32,12 @@ curl -fsS http://127.0.0.1:8090/v1/chat/completions \
 ```yaml
 server:
   trace:
-    thread_header: AH-Thread-Id
-    trace_header: AH-Trace-Id
+    thread_header: X-Wivre-Thread-Id
+    trace_header: X-Wivre-Trace-Id
     extra_trace_headers:
       - Sentry-Trace
     response_trace_headers:
-      - AH-Trace-Id
+      - X-Wivre-Trace-Id
 ```
 
 ID 中不要包含用户姓名或密钥。ID 异常时，检查反向代理是否改名或移除了请求头。请求和响应正文是否保存由[存储设置](../operations.md)独立控制。按需要选择记录范围和保留时间。

@@ -162,6 +162,10 @@ export async function exerciseChannelImport(page, base, output, gql) {
       const rendered = document.body.innerText + JSON.stringify(localStorage) + JSON.stringify(sessionStorage);
       return needles.every(value => !rendered.includes(value));
     }, [transfer.code, transfer.document.sealed, 'test-access', 'test-renew', 'test-fixture']));
+    await expect(transferControl('enabled').getByTestId('transfer-auth')).toContainText('× 2');
+    await expect(transferControl('archived').getByTestId('transfer-auth')).toContainText('× 2');
+    await expect(transferControl('disabled').getByTestId('transfer-auth')).toHaveText('OAuth');
+    await expect(page.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 14000 });
     await page.screenshot({ path: join(output, 'channel-transfer.png'), animations: 'disabled' });
     await page.setViewportSize({ width: 320, height: 740 });
     await expect(transferControl('submit')).toBeInViewport({ ratio: 0.96 });

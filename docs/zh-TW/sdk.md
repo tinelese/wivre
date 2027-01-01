@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/) 透過 `onEvent` 接收 `request.completed`。事件不含請求及回應本文，最多傳送一次。單次請求的狀態放在 `ctx.state`，需保留的資料放在 `ctx.kv`。定期工作請用[排程任務](../../plugins/examples/model-catalog-check/)。
 
-[Notes](../../plugins/examples/notes/) 從 `ui/notes/index.html` 載入 `../../_axonhub/bridge.js`。請使用相對路徑，呼叫一次 `await window.axonhub.ready()`。頁面上的 GraphQL 操作須同時取得使用者與擴充功能的授權。`network` 只允許必要的 HTTPS 位址。優先使用代管資料表，`sql` 會開放閘道資料庫帳號的所有權限。
+[Notes](../../plugins/examples/notes/) 從 `ui/notes/index.html` 載入 `../../_wivre/bridge.js`。請使用相對路徑，呼叫一次 `await window.wivre.ready()`。頁面上的 GraphQL 操作須同時取得使用者與擴充功能的授權。`network` 只允許必要的 HTTPS 位址。優先使用代管資料表，`sql` 會開放閘道資料庫帳號的所有權限。
 
 ## 限制與錯誤處理
 

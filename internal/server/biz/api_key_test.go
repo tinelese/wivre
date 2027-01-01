@@ -25,14 +25,14 @@ import (
 )
 
 func TestGenerateAPIKey(t *testing.T) {
-	apiKey, err := GenerateAPIKey("ah")
+	apiKey, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 	require.NotEmpty(t, apiKey)
 	require.True(t, len(apiKey) > 3)
-	require.Equal(t, "ah-", apiKey[:3])
+	require.Equal(t, "wv-", apiKey[:3])
 
 	// Test that multiple calls produce different keys
-	apiKey2, err := GenerateAPIKey("ah")
+	apiKey2, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 	require.NotEqual(t, apiKey, apiKey2)
 }
@@ -50,7 +50,7 @@ func setupTestAPIKeyService(t *testing.T, cacheConfig xcache.Config) (*APIKeySer
 		CacheConfig:    cacheConfig,
 		Ent:            client,
 		ProjectService: projectService,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 
 	return apiKeyService, client
@@ -93,7 +93,7 @@ func TestAPIKeyService_GetAPIKey(t *testing.T) {
 	require.NoError(t, err)
 
 	// Generate API key
-	apiKeyString, err := GenerateAPIKey("ah")
+	apiKeyString, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	// Create API key in database
@@ -209,7 +209,7 @@ func TestAPIKeyService_GetAPIKey_WithDifferentCaches(t *testing.T) {
 			require.NoError(t, err)
 
 			// Generate and create API key
-			apiKeyString, err := GenerateAPIKey("ah")
+			apiKeyString, err := GenerateAPIKey("wv")
 			require.NoError(t, err)
 
 			apiKey, err := client.APIKey.Create().
@@ -1079,7 +1079,7 @@ func TestAPIKeyService_CreateAPIKey_Type(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.True(t, len(userAPIKey.Key) > 3)
-		require.Equal(t, "ah-", userAPIKey.Key[:3])
+		require.Equal(t, "wv-", userAPIKey.Key[:3])
 
 		serviceAPIKey, err := apiKeyService.CreateAPIKey(ctxWithUser, ent.CreateAPIKeyInput{
 			Name:      "Service Key for format check",
@@ -1088,7 +1088,7 @@ func TestAPIKeyService_CreateAPIKey_Type(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.True(t, len(serviceAPIKey.Key) > 3)
-		require.Equal(t, "ah-", serviceAPIKey.Key[:3])
+		require.Equal(t, "wv-", serviceAPIKey.Key[:3])
 		require.NotEqual(t, userAPIKey.Key, serviceAPIKey.Key)
 	})
 }
@@ -1211,7 +1211,7 @@ func TestAPIKeyService_CreateLLMAPIKey(t *testing.T) {
 		Save(setupCtx)
 	require.NoError(t, err)
 
-	serviceKey, err := GenerateAPIKey("ah")
+	serviceKey, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	ownerAPIKey, err := client.APIKey.Create().
@@ -1250,7 +1250,7 @@ func TestAPIKeyService_CreateLLMAPIKey(t *testing.T) {
 		// Create an API key without ScopeWriteAPIKeys
 		unauthorizedKey, err := client.APIKey.Create().
 			SetName("Unauthorized").
-			SetKey("ah-test-unauthorized").
+			SetKey("wv-test-unauthorized").
 			SetUserID(ownerUser.ID).
 			SetProjectID(ownerProject.ID).
 			SetType(apikey.TypeUser).
@@ -1297,7 +1297,7 @@ func TestAPIKeyService_NameUniqueness(t *testing.T) {
 		Save(setupCtx)
 	require.NoError(t, err)
 
-	serviceKey, err := GenerateAPIKey("ah")
+	serviceKey, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	ownerAPIKey, err := client.APIKey.Create().
@@ -1322,7 +1322,7 @@ func TestAPIKeyService_NameUniqueness(t *testing.T) {
 
 		_, err = client.APIKey.Create().
 			SetName("shared-name").
-			SetKey("ah-other-creator").
+			SetKey("wv-other-creator").
 			SetUserID(otherUser.ID).
 			SetProjectID(ownerProject.ID).
 			SetType(apikey.TypePersonal).
@@ -1339,7 +1339,7 @@ func TestAPIKeyService_NameUniqueness(t *testing.T) {
 			Save(setupCtx)
 		require.NoError(t, err)
 
-		otherKeyValue, err := GenerateAPIKey("ah")
+		otherKeyValue, err := GenerateAPIKey("wv")
 		require.NoError(t, err)
 		otherKey, err := client.APIKey.Create().
 			SetName("Other service account").
@@ -1371,7 +1371,7 @@ func TestAPIKeyService_NameUniqueness(t *testing.T) {
 
 		_, err = client.APIKey.Create().
 			SetName("private-personal-name").
-			SetKey("ah-private-personal-name").
+			SetKey("wv-private-personal-name").
 			SetUserID(otherUser.ID).
 			SetProjectID(ownerProject.ID).
 			SetType(apikey.TypePersonal).
@@ -1460,7 +1460,7 @@ func TestAPIKeyService_NameUniquenessForProjectOwner(t *testing.T) {
 	for _, name := range []string{"codex-high", "renamed"} {
 		_, err = client.APIKey.Create().
 			SetName(name).
-			SetKey("ah-foreign-" + name).
+			SetKey("wv-foreign-" + name).
 			SetUserID(otherUser.ID).
 			SetProjectID(project.ID).
 			SetType(apikey.TypePersonal).
@@ -1517,7 +1517,7 @@ func TestAPIKeyService_NameUniquenessForProjectOwner(t *testing.T) {
 
 	foreignKey, err := client.APIKey.Create().
 		SetName("foreign-original").
-		SetKey("ah-foreign-original").
+		SetKey("wv-foreign-original").
 		SetUserID(otherUser.ID).
 		SetProjectID(project.ID).
 		SetType(apikey.TypePersonal).
@@ -1719,7 +1719,7 @@ func TestAPIKeyService_RotateAPIKey(t *testing.T) {
 		// project owner must not be able to rotate it into a usable key.
 		escalated, err := client.APIKey.Create().
 			SetName("Escalated Service Key").
-			SetKey("ah-escalated-rotate").
+			SetKey("wv-escalated-rotate").
 			SetUserID(ownerUser.ID).
 			SetProjectID(testProject.ID).
 			SetType(apikey.TypeServiceAccount).
@@ -1897,7 +1897,7 @@ func TestAPIKeyService_UpdateAPIKeyProfiles_PersonalKeyGuard(t *testing.T) {
 
 	apiKey, err := client.APIKey.Create().
 		SetName("personal-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(creator.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypePersonal).

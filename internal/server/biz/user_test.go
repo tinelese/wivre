@@ -45,7 +45,7 @@ func setupTestUserAPIKeyService(t *testing.T, userService *UserService, client *
 		CacheConfig:    cacheConfig,
 		Ent:            client,
 		ProjectService: projectService,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeyService.Stop)
 	userService.apiKeyService = apiKeyService
@@ -1265,7 +1265,7 @@ func TestUpdateUserStatusDeactivatedDisablesOnlyPersonalAPIKeys(t *testing.T) {
 	require.NoError(t, err)
 
 	personalKey, err := client.APIKey.Create().
-		SetKey("ah-deactivate-personal-key").
+		SetKey("wv-deactivate-personal-key").
 		SetName("Deactivate Personal Key").
 		SetType(apikey.TypePersonal).
 		SetUser(testUser).
@@ -1274,7 +1274,7 @@ func TestUpdateUserStatusDeactivatedDisablesOnlyPersonalAPIKeys(t *testing.T) {
 	require.NoError(t, err)
 
 	userKey, err := client.APIKey.Create().
-		SetKey("ah-deactivate-user-key").
+		SetKey("wv-deactivate-user-key").
 		SetName("Deactivate User Key").
 		SetType(apikey.TypeUser).
 		SetUser(testUser).
@@ -1283,7 +1283,7 @@ func TestUpdateUserStatusDeactivatedDisablesOnlyPersonalAPIKeys(t *testing.T) {
 	require.NoError(t, err)
 
 	serviceKey, err := client.APIKey.Create().
-		SetKey("ah-deactivate-service-key").
+		SetKey("wv-deactivate-service-key").
 		SetName("Deactivate Service Key").
 		SetType(apikey.TypeServiceAccount).
 		SetUser(testUser).
@@ -1863,7 +1863,7 @@ func TestDeleteUserArchivesOnlyPersonalAPIKeysAndInvalidatesCache(t *testing.T) 
 	require.NoError(t, err)
 
 	targetKey, err := client.APIKey.Create().
-		SetKey("ah-target-key").
+		SetKey("wv-target-key").
 		SetName("Target Key").
 		SetType(apikey.TypePersonal).
 		SetUser(targetUser).
@@ -1872,7 +1872,7 @@ func TestDeleteUserArchivesOnlyPersonalAPIKeysAndInvalidatesCache(t *testing.T) 
 	require.NoError(t, err)
 
 	disabledPersonalKey, err := client.APIKey.Create().
-		SetKey("ah-target-disabled-personal-key").
+		SetKey("wv-target-disabled-personal-key").
 		SetName("Target Disabled Personal Key").
 		SetType(apikey.TypePersonal).
 		SetStatus(apikey.StatusDisabled).
@@ -1882,7 +1882,7 @@ func TestDeleteUserArchivesOnlyPersonalAPIKeysAndInvalidatesCache(t *testing.T) 
 	require.NoError(t, err)
 
 	targetUserKey, err := client.APIKey.Create().
-		SetKey("ah-target-user-key").
+		SetKey("wv-target-user-key").
 		SetName("Target User Key").
 		SetType(apikey.TypeUser).
 		SetUser(targetUser).
@@ -1891,7 +1891,7 @@ func TestDeleteUserArchivesOnlyPersonalAPIKeysAndInvalidatesCache(t *testing.T) 
 	require.NoError(t, err)
 
 	targetServiceKey, err := client.APIKey.Create().
-		SetKey("ah-target-service-key").
+		SetKey("wv-target-service-key").
 		SetName("Target Service Key").
 		SetType(apikey.TypeServiceAccount).
 		SetUser(targetUser).
@@ -1900,7 +1900,7 @@ func TestDeleteUserArchivesOnlyPersonalAPIKeysAndInvalidatesCache(t *testing.T) 
 	require.NoError(t, err)
 
 	otherKey, err := client.APIKey.Create().
-		SetKey("ah-other-key").
+		SetKey("wv-other-key").
 		SetName("Other Key").
 		SetUser(otherUser).
 		SetProject(project).

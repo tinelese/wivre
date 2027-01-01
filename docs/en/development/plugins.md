@@ -10,7 +10,7 @@ See [Build an extension](../extensions.md) for a first package, [Provider quotas
 - **Pages and actions** use `ui.pages` for sidebar entries and `ui.actions` for toolbar dialogs. The [page SDK](#page-bridge-api) supports capability checks, theme and visibility updates, translated text, local exports and dialog dismissal.
 - **Plugin storage** shares installation KV between `ctx.kv` and `window.wivre.kv`. Use [managed tables](#managed-tables) for structured data.
 - **Scheduled tasks** can run background checks and set badges on page and toolbar entries.
-- **Host-proxied fetch.** `ctx.fetch` in `plugin.js` and `axonhub.fetch` in a page send HTTP through the host. The URL must match a granted `network` rule.
+- **Host-proxied fetch.** `ctx.fetch` in `plugin.js` and `wivre.fetch` in a page send HTTP through the host. The URL must match a granted `network` rule.
 
 `onRequest` may change `model`. The model permission check and model mapping that follow use the new model. Both request hooks leave `stream` equal to the input. `onAttempt` also leaves `model` equal to the input for that attempt.
 
@@ -105,7 +105,7 @@ These names are rejected or absent. They have no author API in this version:
 
 ## Package layout
 
-A `.wivplug` package uses the Wivre v1 container. It stores or compresses each file individually and checks a SHA-256 digest of the container contents. Signed catalogs bind the complete package digest to the publisher. The same source layout works for legacy `.axplugin` ZIPs.
+A `.wivplug` package uses the Wivre v1 container. It stores or compresses each file individually and checks a SHA-256 digest of the container contents. Signed catalogs bind the complete package digest to the publisher.
 
 ```text
 manifest.json
@@ -122,11 +122,11 @@ A page-only plugin omits `plugin.js`. Page scripts run in the browser. They are 
 See the [Wivre plugin SDK](../../../plugins/README.md) for a signed catalog walkthrough. Run these commands at the repository root. Only load trusted packages.
 
 ```bash
-go run ./cmd/wivre-plugin validate plugins/wivre/deepseek
-go run ./cmd/wivre-plugin pack plugins/wivre/deepseek /tmp/deepseek.wivplug
+go run ./cmd/wivre-plugin validate plugins/catalog/wivre.deepseek
+go run ./cmd/wivre-plugin pack plugins/catalog/wivre.deepseek /tmp/deepseek.wivplug
 ```
 
-For older hosts, `wivre-plugin pack-legacy DIRECTORY FILE.axplugin` creates a ZIP. Check the APIs your plugin uses separately. For [private offline transfer](../extensions.md), seal the package locally with `wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE`. Use `unseal` with the same argument order before installation or publication. Keep the passphrase file separate. Public catalogs use ordinary packages.
+For [private offline transfer](../extensions.md), seal the package locally with `wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE`. Use `unseal` with the same argument order before installation or publication. Keep the passphrase file separate. Public catalogs use ordinary packages.
 
 ## manifest.json
 
@@ -137,7 +137,7 @@ Fields use camelCase. A field that is not open is rejected at install and is not
 | Field | Required | Rule |
 | --- | --- | --- |
 | `schemaVersion` | yes | `1` |
-| `id` | yes | `^[a-z0-9]+(\.[a-z0-9-]+)+$`, at most 64 characters. Immutable after install. `axonhub.webhook` is reserved |
+| `id` | yes | `^[a-z0-9]+(\.[a-z0-9-]+)+$`, at most 64 characters. Immutable after install. `wivre.webhook` is reserved |
 | `name` | yes | Non-empty string |
 | `version` | yes | Semantic version |
 | `description` | no | String |
@@ -156,7 +156,7 @@ Fields use camelCase. A field that is not open is rejected at install and is not
 
 Plugins can request `read_channels`, `read_requests`, `read_dashboard`, `read_api_keys`, `read_projects`, `read_settings`, `write_channels`, `webhook`, `tables` and `sql`. Outbound URLs go in `network`. The user scopes `read_plugins` and `write_plugins` belong to the signed-in account. KV requires no manifest permission.
 
-A `network` entry is either an exact `https` URL or `{ "regex": "^https://api\\.example\\.com/v1/items/[0-9]+$" }`. An exact URL includes a path and no userinfo, query, or fragment, and it matches that path only. A regex is a full match, at most 256 characters, against the URL with query and fragment removed. The request may still carry a query. Redirects are not followed: statuses 301, 302, 303, 307, and 308 reject both `ctx.fetch` and `axonhub.fetch` Promises with `INVALID_STATE`.
+A `network` entry is either an exact `https` URL or `{ "regex": "^https://api\\.example\\.com/v1/items/[0-9]+$" }`. An exact URL includes a path and no userinfo, query, or fragment, and it matches that path only. A regex is a full match, at most 256 characters, against the URL with query and fragment removed. The request may still carry a query. Redirects are not followed: statuses 301, 302, 303, 307, and 308 reject both `ctx.fetch` and `wivre.fetch` Promises with `INVALID_STATE`.
 
 `configSchema.type` is `object`. Each property is `string`, `integer`, `number`, `boolean`, or `array`, and may set `enum`, `minimum`, `maximum`, `default`, `title`, `description`, and `format: "secret"`. An `array` property must set `"items": {"type": "string"}` and holds a list of strings (for example `{"type": "array", "items": {"type": "string"}, "default": ["gpt-4o"]}`); it does not accept `enum` or `format`. The settings form shows it as a list with add and remove buttons. `configSchema.required` lists property names the plugin needs. A new install starts disabled; the owner can save partial config while it is disabled, but enabling it, saving config while it is enabled, or upgrading it while it is enabled fails until every required field has a value or a default (an empty string or an empty array counts as missing). Unknown fields are rejected. `ctx.config` is the saved object, including secret text. A field the owner has not saved is absent, so apply the schema default in the script. The settings form shows those defaults. GraphQL and the page receive `******` for a stored secret; sending that mask back leaves the stored value unchanged.
 
@@ -317,7 +317,7 @@ const page = usage.list({
   full-database access. The managed API bounds argument size, result size, write
   rate and execution time.
 
-Plugin pages can open the same managed table with `window.axonhub.tables.open("daily_usage")`.
+Plugin pages can open the same managed table with `window.wivre.tables.open("daily_usage")`.
 Method names, arguments, and result values match `ctx.tables`, with each page operation returning a Promise.
 The plugin must have the `tables` grant, and the caller must be an Owner or have `write_plugins`.
 See the [to-do list example](../../../plugins/examples/table-todos/README.md) for the page flow.
@@ -399,7 +399,7 @@ Use the database dialect and its native placeholders. Calls have a 10-second dea
 ```js
 export function resolveSessionTrace(ctx, request) {
   const sessionId = request.headers["x-deepseek-harness-session-id"]?.[0]?.trim()
-  if (sessionId) return { context: { axonhub: { traceId: sessionId } } }
+  if (sessionId) return { context: { wivre: { traceId: sessionId } } }
 }
 ```
 
@@ -408,7 +408,7 @@ Enabled handlers run in plugin priority order, then in manifest order within eac
 Return `undefined` to continue, or an object with either of these fields:
 
 - `headers` accepts `set` (header names to non-empty string arrays) and `remove` (an array of names). Names are case-insensitive. The host applies removals before replacements and protects credential, forwarding, and transport headers. Later handlers see the updated values.
-- `context` maps namespaces to JSON objects. Write arbitrary JSON fields under your plugin ID, or supply `threadId` and `traceId` candidates under `axonhub`. IDs are trimmed, limited to 255 bytes, and cannot contain control characters. Your namespace merges by field, with later writes replacing the entire field. The host keeps the first non-empty candidate for each ID. Thread and trace resolution prefer explicit headers, and trace resolution also checks built-in client detection before the candidate. Later server handlers and LLM hooks can read the committed metadata through `ctx.requestContext` when present.
+- `context` maps namespaces to JSON objects. Write arbitrary JSON fields under your plugin ID, or supply `threadId` and `traceId` candidates under `wivre`. IDs are trimmed, limited to 255 bytes, and cannot contain control characters. Your namespace merges by field, with later writes replacing the entire field. The host keeps the first non-empty candidate for each ID. Thread and trace resolution prefer explicit headers, and trace resolution also checks built-in client detection before the candidate. Later server handlers and LLM hooks can read the committed metadata through `ctx.requestContext` when present.
 
 The host validates each result before applying it. Each result and the accumulated context have a 64 KiB limit. All handlers share a 25 ms budget, including VM acquisition. A throw, a rejected promise, an invalid result, or a timeout discards that handler's changes. When the budget expires, the request proceeds with the changes already applied. Call `ctx.reject(status, message)` with 400, 403, or 429 to terminate the request with a gateway JSON error. Handler-local `ctx.state` is discarded when the handler returns. Use the returned `context` to pass data to later hooks.
 
@@ -438,9 +438,9 @@ The following APIs are exclusive to `onEvent`.
 
 - `ctx.counter.add(key, windowSeconds)` increments by one and returns the window count. `ctx.counter.get` reads it. The same plugin, key, and window are one counter. With a memory cache the count is per instance; with Redis the instances share it.
 - `ctx.webhook.send(targetName, payload)` sends to an existing webhook target name. It does not take a URL. This requires the `webhook` grant. A string `payload.message` fills the template message.
-- `ctx.axonhub.channels.get(id)` returns `{ id, name, type, baseUrl, status }` or `null`. `channels.list({ limit, afterId })` returns `{ items, nextAfterId }` in ascending ID order. Omit `afterId` for the first page and stop at `nextAfterId: null`. The limit defaults to 100 and accepts 1–100. Both methods require `read_channels`.
-- `ctx.axonhub.requests.get(id)` requires `read_requests` and returns `{ id, projectId, apiKeyId, channelId, model, apiFormat, status, createdAt }` or `null`. The API key and channel IDs can be null. Bodies are excluded.
-- `ctx.axonhub.channels.enable(id, options?)` and `disable(id, options?)` change channel status. `enableCredential(id, fingerprint, options?)` and `disableCredential(id, fingerprint, options?)` use a unique event fingerprint. The special `oauth` fingerprint is unsupported. These four methods require `write_channels`. Use `options.reason` for an audit note without sensitive data. Credential disable also accepts a future RFC 3339 `options.expiresAt`.
+- `ctx.wivre.channels.get(id)` returns `{ id, name, type, baseUrl, status }` or `null`. `channels.list({ limit, afterId })` returns `{ items, nextAfterId }` in ascending ID order. Omit `afterId` for the first page and stop at `nextAfterId: null`. The limit defaults to 100 and accepts 1–100. Both methods require `read_channels`.
+- `ctx.wivre.requests.get(id)` requires `read_requests` and returns `{ id, projectId, apiKeyId, channelId, model, apiFormat, status, createdAt }` or `null`. The API key and channel IDs can be null. Bodies are excluded.
+- `ctx.wivre.channels.enable(id, options?)` and `disable(id, options?)` change channel status. `enableCredential(id, fingerprint, options?)` and `disableCredential(id, fingerprint, options?)` use a unique event fingerprint. The special `oauth` fingerprint is unsupported. These four methods require `write_channels`. Use `options.reason` for an audit note without sensitive data. Credential disable also accepts a future RFC 3339 `options.expiresAt`.
 
 Module-level variables survive VM reuse, and a VM can also be discarded after a timeout. Use them for constants and caches you can rebuild. Per-request data goes in `ctx.state`. Data that must survive a restart goes in `ctx.kv`.
 
@@ -519,9 +519,9 @@ Adding an action requires upgrade preview confirmation for enabled plugins. See 
 
 Each page is an iframe in the authenticated layout. The sidebar entry is under **Plugins**. The route is `/plugins/<plugin id>/pages/<key>`. The iframe cannot read the host cookie or `localStorage`.
 
-Write asset URLs relative to the file that contains them. A path that starts with `/` drops the plugin resource token. The host serves `bridge.js`; do not put it in the package. From `ui/notes/index.html` the script URL is `../../_axonhub/bridge.js`. From `ui/index.html` it is `../_axonhub/bridge.js`. CSS `url(...)` is relative to the CSS file. Ship built files with relative URLs (`base: './'` in Vite).
+Write asset URLs relative to the file that contains them. A path that starts with `/` drops the plugin resource token. The host serves `bridge.js`; do not put it in the package. From `ui/notes/index.html` the script URL is `../../_wivre/bridge.js`. From `ui/index.html` it is `../_wivre/bridge.js`. CSS `url(...)` is relative to the CSS file. Ship built files with relative URLs (`base: './'` in Vite).
 
-Use `window.wivre` in Wivre pages. The compatible `window.axonhub` name points to the same bridge, with one v1 session. Keep the relative `_axonhub/bridge.js` path. For editor completion, include [bridge.d.ts](../../../internal/server/plugin/uisdk/bridge.d.ts) in your TypeScript project outside the package.
+Use `window.wivre` in Wivre pages. Keep the relative `_wivre/bridge.js` path. For editor completion, include [bridge.d.ts](../../../internal/server/plugin/uisdk/bridge.d.ts) in your TypeScript project outside the package.
 
 The host proxies `graphql` using the intersection of the plugin grant and the signed-in user's permissions. The `fetch` method uses the granted `network` rules shared with `ctx.fetch`. Browser connections remain blocked by `connect-src 'none'`.
 
@@ -611,9 +611,9 @@ The following `ui/index.html` edits one **shared installation note**. The export
 <button id="save" disabled>Save</button>
 <button id="export" hidden>Export</button>
 <output id="status"></output>
-<script src="../_axonhub/bridge.js"></script>
+<script src="../_wivre/bridge.js"></script>
 <script type="module">
-const sdk = window.wivre ?? window.axonhub;
+const sdk = window.wivre;
 const note = document.querySelector("#note");
 const save = document.querySelector("#save");
 const download = document.querySelector("#export");
@@ -661,7 +661,7 @@ For `fetch`, init is `{ method?, headers?, body? }`: method must be uppercase `G
 
 `graphql`, `navigate`, `toast`, and `fetch` automatically wait for ready before sending a call. The handshake times out after 10 seconds; a sent bridge call times out after 15 seconds. Successful `navigate` only means the host accepted navigation, not that the destination loaded. If navigation destroys the iframe, pending calls may end with `DISPOSED`.
 
-A bridge failure rejects the Promise with an `Error` named `AxonhubBridgeError`, carrying `code`, `message`, and optionally a numeric `status`. Status is the host endpoint's HTTP status, not the fetch target's result.status. Display the message if needed, but branch on code.
+A bridge failure rejects the Promise with an `Error` named `WivreBridgeError`, carrying `code`, `message`, and optionally a numeric `status`. Status is the host endpoint's HTTP status, not the fetch target's result.status. Display the message if needed, but branch on code.
 
 | `code` | Meaning |
 | --- | --- |
@@ -679,11 +679,11 @@ A bridge failure rejects the Promise with an `Error` named `AxonhubBridgeError`,
 When a GraphQL HTTP request succeeds, the Promise resolves even if its response contains `errors`. Check `result.errors`, inspect `errors[].extensions.code` as needed, and decide whether to use partial data. These are separate from bridge failures caught by `catch`.
 
 ```js
-const axonhub = window.axonhub;
-const stopInit = axonhub.onInit((init) => {
+const wivre = window.wivre;
+const stopInit = wivre.onInit((init) => {
   document.documentElement.lang = init.locale;
 });
-const stopTheme = axonhub.onTheme(({ theme }) => {
+const stopTheme = wivre.onTheme(({ theme }) => {
   document.documentElement.dataset.theme = theme;
 });
 window.addEventListener("pagehide", () => {
@@ -693,7 +693,7 @@ window.addEventListener("pagehide", () => {
 
 async function readFirstPage() {
   try {
-    const init = await axonhub.ready();
+    const init = await wivre.ready();
     const result = await wivre.graphql(`query Notes($after: String) {
       pluginKVList(prefix: "note.", first: 20, after: $after) {
         entries { namespace key value updatedAt expiresAt }
@@ -795,7 +795,7 @@ Empty values and values containing control characters, `;`, `{}`, `<>`, or `\` a
 
 The owner enables a plugin with a subset of `permissions` and a subset of `network`. Host APIs and page GraphQL check that granted set. Adding a permission, network rule, event, hook, or page to an enabled plugin asks the owner to confirm before the new package replaces the old one.
 
-`write_*` grants are highlighted because the page can run the mutations in that scope. `write_channels` lets the page run channel mutations and read credential plaintext when the signed-in user also has that permission, including changing a channel URL. The page still cannot open its own connection. It can send data only through an already granted `axonhub.fetch` rule.
+`write_*` grants are highlighted because the page can run the mutations in that scope. `write_channels` lets the page run channel mutations and read credential plaintext when the signed-in user also has that permission, including changing a channel URL. The page still cannot open its own connection. It can send data only through an already granted `wivre.fetch` rule.
 
 ## Publishing
 
@@ -807,8 +807,8 @@ The bundled signed catalog works offline until its stated expiry. Configure `WIV
 | --- | --- |
 | [Notes](../../../plugins/examples/notes/README.md) | A page, `configSchema`, plugin GraphQL, and this plugin's KV |
 | [Event Log](../../../plugins/examples/event-log/README.md) | `onEvent` appending a short record to KV and listing it on a page |
-| [Failover Guard](../../../plugins/examples/failover-guard/README.md) | `onEvent` with `ctx.counter`, `ctx.axonhub.channels.disable`, and `ctx.webhook.send` |
-| [Star history](../../../plugins/examples/star-history/README.md) | A page calling `axonhub.fetch` against granted `network` rules |
+| [Failover Guard](../../../plugins/examples/failover-guard/README.md) | `onEvent` with `ctx.counter`, `ctx.wivre.channels.disable`, and `ctx.webhook.send` |
+| [Star history](../../../plugins/examples/star-history/README.md) | A page calling `wivre.fetch` against granted `network` rules |
 | [Temperature Cap](../../../plugins/examples/temperature-cap/README.md) | `onRequest` returning the request with `temperature` set from config |
 | [Model catalog check](../../../plugins/examples/model-catalog-check/README.md) | A scheduled task using GraphQL and a toolbar badge to surface model catalog changes |
 | [DeepSeek Harness Session Trace](../../../plugins/examples/dsh-session-trace/README.md) | Server middleware supplying a trace ID from a client session header |

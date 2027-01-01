@@ -56,7 +56,7 @@ For a downloaded package, replace `SHA256` below with the publisher’s trusted 
 wivre-plugin verify ./example.provider-1.0.0.wivplug SHA256
 ```
 
-Wivre also opens existing `.axplugin` ZIP files. To build one for an older host, use `wivre-plugin pack-legacy ./sample ./example.provider-1.0.0.axplugin`. Check that the host supports the APIs you use.
+Only `.wivplug` packages are accepted. Update incompatible installations from the original publisher. Review new permissions before enabling a replacement.
 
 ### Private offline transfers
 

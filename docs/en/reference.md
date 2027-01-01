@@ -34,7 +34,7 @@ For a UTC time series use `bucket=hour` or `bucket=day` with both RFC 3339 bound
 
 ## Diagnose a failed call
 
-Look up the time, model and trace ID in **Requests**. Compare the inbound format with each upstream attempt. For `30000`, inspect the recorded cause before retrying. A generic message alone cannot identify a bad field. The default correlation headers are `AH-Thread-Id`, `AH-Trace-Id` and `AH-Request-Id`. Use opaque IDs and redact sensitive information before sharing a report.
+Look up the time, model and trace ID in **Requests**. Compare the inbound format with each upstream attempt. For `30000`, inspect the recorded cause before retrying. A generic message alone cannot identify a bad field. The default correlation headers are `X-Wivre-Thread-Id`, `X-Wivre-Trace-Id` and `X-Wivre-Request-Id`. Use opaque IDs and redact sensitive information before sharing a report.
 
 ---
 

@@ -17,7 +17,7 @@ Older GitHub Actions artifacts have limited retention. Their names, original che
 
 [Build d4cd6620ef](https://github.com/tinelese/wivre/actions/runs/52864680220) · [Checksums](docs/beta26/SHA256SUMS) · [Evidence](docs/beta26/verification.json) · [Installation video](docs/beta26/setup-flow.mp4) · [Screenshots](WIVRE-DESIGN.md) · [Verification](WIVRE-STATUS.md)
 
-Back up the application, credentials, configuration, external objects and complete data directory before upgrading. Test a separate copy. Wivre converts Beta23 history and updates indexes when necessary. To roll back, open a separate pre-upgrade snapshot with the old binary. Wivre rejects AxonHub databases. Switching the desktop database preserves the old database without transferring its contents.
+Back up the application, credentials, configuration, external objects and complete data directory before upgrading. Test a separate copy. Wivre converts Beta23 history and updates indexes when necessary. To roll back, open a separate pre-upgrade snapshot with the old binary. Wivre rejects databases from other gateways. Switching the desktop database preserves the old database without transferring its contents.
 
 The channel editor keeps connection and model choices together. In a native Responses WebSocket channel, enable **Reuse verified image history** only when the upstream supports `previous_response_id`. For Codex, select the WebSocket preference. The gateway can reuse an exact, verified image prefix on the same connection. Changed or ambiguous history retains the original payload.
 
@@ -33,7 +33,7 @@ Windows Server showed background transmission. The local Windows 11 Acrylic effe
 
 [Candidate cdf59306e7](https://github.com/tinelese/wivre/actions/runs/52728060357) · [Download hashes](docs/beta25/SHA256SUMS) · [Measurements](docs/beta25/verification.json) · [Installer recording](docs/beta25/setup-flow.mp4) · [Gallery](WIVRE-DESIGN.md) · [Verification by platform](WIVRE-STATUS.md)
 
-Back up the application, data directory, settings and external objects together. Open a separate copy first. The gateway converts Wivre Beta23 history and rejects databases belonging to AxonHub. To roll back, use a separate copy of the original snapshot. Beta24 local budgets no longer affect routing. See [recovery](RECOVERY.md).
+Back up the application, data directory, settings and external objects together. Open a separate copy first. The gateway converts Wivre Beta23 history and rejects databases belonging to other gateways. To roll back, use a separate copy of the original snapshot. Beta24 local budgets no longer affect routing. See [recovery](RECOVERY.md).
 
 The five sections of the channel editor retain draft changes and leave existing credentials untouched when changing other fields. The gateway looks up known model prices automatically and leaves unmatched models unpriced. A [provider extension](docs/en/development/plugins.md#query-a-provider-balance) can describe a read-only balance endpoint. The tests use a loopback HTTPS provider. A narrowly matched Responses 400 error is eligible for a single replay before output if full history and the retry policy allow it. The exact upstream rejection has not been reproduced with a live account.
 

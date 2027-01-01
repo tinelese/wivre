@@ -112,7 +112,7 @@ func setupTestAuthService(t *testing.T, cacheConfig xcache.Config) (*AuthService
 		CacheConfig:    cacheConfig,
 		Ent:            client,
 		ProjectService: projectService,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	userService.apiKeyService = apiKeyService
 
@@ -417,7 +417,7 @@ func TestAuthService_AuthenticateAPIKey(t *testing.T) {
 	require.NoError(t, err)
 
 	// Generate API key
-	apiKeyString, err := GenerateAPIKey("ah")
+	apiKeyString, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	// Create API key in database
@@ -666,7 +666,7 @@ func TestAuthService_CacheExpiration(t *testing.T) {
 	require.NoError(t, err)
 
 	// Generate API key
-	apiKeyString, err := GenerateAPIKey("ah")
+	apiKeyString, err := GenerateAPIKey("wv")
 	require.NoError(t, err)
 
 	apiKey, err := client.APIKey.Create().

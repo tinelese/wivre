@@ -12,16 +12,16 @@ import (
 // WithLoggingTracing save the trace ID and request ID to the request context.
 // So the logger can log the trace ID and request ID in the next logs.
 func WithLoggingTracing(config tracing.Config) gin.HandlerFunc {
-	// Use the configured trace header name, or default to "AH-Trace-Id"
+	// Use the configured trace header name, or default to "X-Wivre-Trace-Id"
 	traceHeader := config.TraceHeader
 	if traceHeader == "" {
-		traceHeader = "AH-Trace-Id"
+		traceHeader = "X-Wivre-Trace-Id"
 	}
 
-	// Use the configured request header name, or default to "AH-Request-Id"
+	// Use the configured request header name, or default to "X-Wivre-Request-Id"
 	requestHeader := config.RequestHeader
 	if requestHeader == "" {
-		requestHeader = "AH-Request-Id"
+		requestHeader = "X-Wivre-Request-Id"
 	}
 
 	return func(c *gin.Context) {

@@ -114,7 +114,7 @@ WebHook 改为订阅者、以及把上表 4 个旧事件搬上总线，见 [buil
    const n = ctx.counter.add(`failover:${ch.id}:${event.subject.model}`, 300);
    if (n === ctx.config.threshold) {
      ctx.webhook.send(ctx.config.target, { message: `${ch.name} 5 分钟内故障转移 ${n} 次` });
-     ctx.axonhub.channels.disable(ch.id, { reason: "failover threshold" });
+     ctx.wivre.channels.disable(ch.id, { reason: "failover threshold" });
    }
 5. disable 先查 granted_permissions 里有 write_channels，再查写限流，
    然后 WithSystemBypass(ctx, "plugin:acme.failover-guard") 调 UpdateChannelStatus。
@@ -126,8 +126,8 @@ WebHook 改为订阅者、以及把上表 4 个旧事件搬上总线，见 [buil
 
 `hostapi.go` 按 [宿主 API 签名](plugin.js.md#公共类型与调用规则) 注入；渠道管理与 WebHook 发送只在事件调用开放：
 
-- `ctx.axonhub.channels.{get,list,disable,enable,disableCredential,enableCredential}`
-- `ctx.axonhub.requests.get`，只返回元数据
+- `ctx.wivre.channels.{get,list,disable,enable,disableCredential,enableCredential}`
+- `ctx.wivre.requests.get`，只返回元数据
 - `ctx.webhook.send`，需要权限 `webhook`
 - `ctx.counter.{add,get}`、`ctx.kv.{get,set,delete,list}`、`ctx.log.{info,warn,error}`
 

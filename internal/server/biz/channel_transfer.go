@@ -49,9 +49,7 @@ type ChannelTransferRequest struct {
 	Confirm string `json:"confirm,omitempty"`
 }
 
-// Public preview data is projected into this type. Never return an Ent
-// channel or raw deserialization error from this endpoint.
-type TransferPreviewRow struct {
+type transferMetadata struct {
 	Name             string         `json:"name"`
 	Type             channel.Type   `json:"type"`
 	BaseURL          string         `json:"baseURL"`
@@ -62,8 +60,17 @@ type TransferPreviewRow struct {
 	OrderingWeight   int            `json:"orderingWeight"`
 }
 
+// TransferPreviewRow carries only metadata and server-derived counts.
+// These fields are never accepted from the input file.
+type TransferPreviewRow struct {
+	transferMetadata
+	KeyCount          int  `json:"keyCount"`
+	HasOAuth          bool `json:"hasOAuth"`
+	HasServiceAccount bool `json:"hasServiceAccount"`
+}
+
 type transferChannel struct {
-	TransferPreviewRow
+	transferMetadata
 	Credentials objects.ChannelCredentials `json:"credentials"`
 }
 
@@ -202,7 +209,12 @@ func (svc *ChannelService) TransferChannels(ctx context.Context, req ChannelTran
 		if row.Tags == nil {
 			row.Tags = []string{}
 		}
-		result.Rows = append(result.Rows, row.TransferPreviewRow)
+		result.Rows = append(result.Rows, TransferPreviewRow{
+			transferMetadata:  row.transferMetadata,
+			KeyCount:          len(row.Credentials.GetAllAPIKeys()),
+			HasOAuth:          row.Credentials.IsOAuth(),
+			HasServiceAccount: row.Credentials.GCP != nil || len(row.Credentials.VertexServiceAccounts) > 0,
+		})
 	}
 	check := func(ctx context.Context) error {
 		existing, err := svc.entFromContext(ctx).Channel.Query().Select(channel.FieldName).Strings(ctx)

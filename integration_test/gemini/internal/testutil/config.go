@@ -149,12 +149,12 @@ func (c *Config) GetHeaders() map[string]string {
 
 	// Only add trace ID header if not disabled and trace ID exists
 	if !c.DisableTrace && c.TraceID != "" {
-		headers["AH-Trace-Id"] = c.TraceID
+		headers["X-Wivre-Trace-Id"] = c.TraceID
 	}
 
 	// Only add thread ID header if not disabled and thread ID exists
 	if !c.DisableThread && c.ThreadID != "" {
-		headers["AH-Thread-Id"] = c.ThreadID
+		headers["X-Wivre-Thread-Id"] = c.ThreadID
 	}
 
 	return headers

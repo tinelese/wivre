@@ -224,7 +224,7 @@
   "channels.messages.statusUpdateSuccess": "Channel status updated to {{status}}",
   "channels.messages.archiveSuccess": "Channel archived successfully",
   "channels.messages.testSuccess": "Channel test successful ({{latency}}s latency)",
-  "channels.messages.bulkImportSuccess": "Successfully imported {{created}} channels",
+  "channels.messages.bulkImportSuccess": "Channels imported · {{created}}",
   "channels.messages.bulkImportPartialError": "Imported {{created}} channels, {{failed}} failed",
   "channels.messages.orderingUpdateSuccess": "Updated weights for {{updated}} channels.",
   "channels.messages.bulkArchiveSuccess": "Successfully archived {{count}} channels",
@@ -1538,5 +1538,7 @@
   "channels.transfer.secure": "Use HTTPS or open the local gateway to restore a protected file.",
   "channels.transfer.invalid": "Could not open the file. Check the code, file format and channel settings.",
   "channels.transfer.conflict": "A name is already used. Check archived channels too and prepare another selection.",
-  "channels.transfer.interrupted": "The import could not be confirmed. Check the channel list before trying again."
+  "channels.transfer.interrupted": "The import could not be confirmed. Check the channel list before trying again.",
+  "channels.transfer.serviceAccount": "Service account",
+  "channels.transfer.noAuth": "No credentials"
 }

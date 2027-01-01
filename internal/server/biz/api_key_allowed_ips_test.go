@@ -33,7 +33,7 @@ func newAllowedIPsTestCase(t *testing.T) (*APIKeyService, *ent.Client, context.C
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},
 		Ent:            client,
 		ProjectService: projectService,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeyService.Stop)
 

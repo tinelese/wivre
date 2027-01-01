@@ -189,7 +189,7 @@ func TestLoadTemplate_HappyPath(t *testing.T) {
 
 	apiKey, err := client.APIKey.Create().
 		SetName("test-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(testUser.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypeUser).
@@ -263,7 +263,7 @@ func TestUpdateTemplatePublishesToLinkedAndUnchangedLegacyProfiles(t *testing.T)
 	createKey := func(name string, profile objects.APIKeyProfile) *ent.APIKey {
 		key, createErr := client.APIKey.Create().
 			SetName(name).
-			SetKey(fmt.Sprintf("ah-%s-%d", name, time.Now().UnixNano())).
+			SetKey(fmt.Sprintf("wv-%s-%d", name, time.Now().UnixNano())).
 			SetProjectID(projectEntity.ID).
 			SetType(apikey.TypeUser).
 			SetProfiles(&objects.APIKeyProfiles{ActiveProfile: profile.Name, Profiles: []objects.APIKeyProfile{profile}}).
@@ -407,7 +407,7 @@ func TestLoadTemplate_NameConflict(t *testing.T) {
 
 	apiKey, err := client.APIKey.Create().
 		SetName("test-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(testUser.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypeUser).
@@ -502,7 +502,7 @@ func TestLoadTemplate_MultipleConflicts(t *testing.T) {
 
 	apiKey, err := client.APIKey.Create().
 		SetName("test-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(testUser.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypeUser).
@@ -576,7 +576,7 @@ func TestLoadTemplate_TemplateNotFound(t *testing.T) {
 	// Create API key
 	apiKey, err := client.APIKey.Create().
 		SetName("test-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(testUser.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypeUser).
@@ -664,7 +664,7 @@ func TestLoadTemplate_DifferentProject(t *testing.T) {
 	// Create API key in project 1
 	apiKey, err := client.APIKey.Create().
 		SetName("test-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(testUser.ID).
 		SetProjectID(project1.ID).
 		SetType(apikey.TypeUser).
@@ -732,7 +732,7 @@ func TestLoadTemplate_PersonalKeyGuard(t *testing.T) {
 
 	apiKey, err := client.APIKey.Create().
 		SetName("personal-api-key").
-		SetKey(fmt.Sprintf("ah-test-%d", time.Now().UnixNano())).
+		SetKey(fmt.Sprintf("wv-test-%d", time.Now().UnixNano())).
 		SetUserID(creator.ID).
 		SetProjectID(testProject.ID).
 		SetType(apikey.TypePersonal).

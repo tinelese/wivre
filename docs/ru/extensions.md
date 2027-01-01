@@ -56,7 +56,7 @@ wivre-plugin pack ./sample ./example.provider-1.0.0.wivplug
 wivre-plugin verify ./example.provider-1.0.0.wivplug SHA256
 ```
 
-Wivre также импортирует старые ZIP-архивы `.axplugin`. Для старой версии хоста выполните `wivre-plugin pack-legacy ./sample ./example.provider-1.0.0.axplugin` и проверьте поддержку нужных API.
+Поддерживаются только пакеты `.wivplug`. Обновляйте несовместимые плагины из исходного источника и проверяйте права перед включением.
 
 ### Передача закрытого пакета без сети
 

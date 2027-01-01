@@ -21,9 +21,9 @@ These commands check the package structure and declared exports. They can load s
 
 - Use `.wivplug` for Wivre. Public marketplace packages have no passphrase. Verify a downloaded file with `wivre-plugin verify FILE SHA256` using the digest from a trusted publisher.
 - For a [private offline transfer](../docs/en/extensions.md), use `wivre-plugin passgen` to create a private passphrase file, then `seal` the package. Send the passphrase separately. The recipient verifies the sealed file and runs `unseal` locally. Upload or publish only the restored package.
-- Wivre can still install legacy `.axplugin` ZIP files. Use `wivre-plugin pack-legacy DIRECTORY FILE.axplugin` when an older host needs that format. Check its API support separately. The names `wivreVersion`, `ctx.axonhub` and `window.axonhub` remain part of the API.
+- Set `wivreVersion` in the manifest. Use `_wivre/bridge.js` and `window.wivre` for pages. Check the [SDK guide](../docs/en/sdk.md) before migrating an existing extension.
 
-To migrate channels, install the [channel exporter](migration/axonhub-channels/README.md) on the source AxonHub instance. Import its `.wivchannels` file in [Wivre](../docs/en/gateway.md), check destinations and add credentials separately. Imported channels start disabled.
+See the [channel import guide](../docs/en/gateway.md) for settings-only templates and owner-controlled encrypted transfers.
 
 ## Find an example
 

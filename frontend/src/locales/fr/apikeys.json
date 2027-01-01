@@ -271,7 +271,7 @@
   "apiKeyUsage.form.title": "Vérifiez votre utilisation",
   "apiKeyUsage.form.description": "Utilisez une clé API de Wivre activée pour voir uniquement les données liées à son propre utilisation.",
   "apiKeyUsage.form.label": "Clé API",
-  "apiKeyUsage.form.placeholder": "ah-...",
+  "apiKeyUsage.form.placeholder": "wv-...",
   "apiKeyUsage.form.submit": "Voir l'utilisation",
   "apiKeyUsage.form.privacy": "Votre clé est uniquement transmise dans le header d’autorisation. Elle est stockée dans la mémoire du serveur, et ne fait jamais l’objet d’une modification dans l’URL ou dans les données de stockage du navigateur. Le redémarrage du site efface cette clé.",
   "apiKeyUsage.form.connected": "La clé authentifiée se termine par {{suffix}}",

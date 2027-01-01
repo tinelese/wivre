@@ -57,7 +57,7 @@ func TestAdminGraphqlServiceAccount(t *testing.T) {
 		SaveX(setupCtx)
 
 	mustKey := func(name string, keyScopes []string) string {
-		value, err := biz.GenerateAPIKey("ah")
+		value, err := biz.GenerateAPIKey("wv")
 		require.NoError(t, err)
 
 		db.APIKey.Create().
@@ -106,7 +106,7 @@ func TestAdminGraphqlServiceAccount(t *testing.T) {
 		ProjectCache: xcache.NewFromConfig[xcache.Entry[ent.Project]](cacheCfg),
 	}
 	apiKeySvc := biz.NewAPIKeyService(biz.APIKeyServiceParams{
-		CacheConfig: cacheCfg, Ent: db, ProjectService: projectSvc, KeyPrefix: "ah",
+		CacheConfig: cacheCfg, Ent: db, ProjectService: projectSvc, KeyPrefix: "wv",
 	})
 	t.Cleanup(apiKeySvc.Stop)
 	systemSvc := biz.NewSystemService(biz.SystemServiceParams{CacheConfig: cacheCfg, Ent: db})

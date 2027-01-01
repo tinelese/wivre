@@ -29,13 +29,13 @@ Menú de proveedores · [Escritorio](../assets/zh-editor-providers-1320.png) · 
 
 ## Importar canales
 
-Abre **Importación por lotes** en la lista de canales o desde **Más** en el móvil. Empieza con la plantilla `.wivchannels` de Wivre. Este formato rechaza las credenciales. Si ya tienes un CSV, cambia a su plantilla, separa los modelos con `|` y deja vacía la columna de la clave para añadirla después.
+Abre **Canales → Importación masiva**. En el móvil abre primero **Más**. La plantilla `.wivchannels` sin cifrar solo contiene ajustes. En CSV, separa los modelos con `|` y deja vacía la columna de claves si vas a compartir el archivo.
 
 En el navegador, descarga la plantilla y elige un archivo UTF-8 o pega los datos. En la aplicación de Android, copia la plantilla y pega el texto completado. El límite es de 1000 canales y 5 MiB por operación.
 
-Para migrar desde AxonHub, el propietario instala el [complemento de exportación](../../plugins/migration/axonhub-channels/README.md) en la **instancia de origen de AxonHub**, concede `read_channels` y lo activa. En **Export to Wivre**, revisa y selecciona los canales y descarga el archivo `.wivchannels`. Solo se transfieren ajustes no sensibles, como URL, modelos, etiquetas y pesos. Se excluyen credenciales, enrutamiento, facturación y registros. El archivo es de texto sin cifrar. Revisa los nombres y las direcciones internas antes de compartirlo.
+Para trasladar credenciales, elige el archivo `.wivchannels` cifrado e introduce el código guardado por separado. Solo el propietario puede hacerlo por HTTPS o en el equipo local. La vista previa agrupa los canales por estado y oculta las claves de API y los tokens de OAuth. Comprueba cada destino y confirma la activación solo si los canales activos pueden recibir tráfico de inmediato.
 
-En la vista previa, resuelve los nombres duplicados, incluidos los de canales archivados, y comprueba cada destino antes de añadir claves. La importación solo crea canales nuevos, todos **desactivados**, independientemente del estado original. Si se interrumpe, comprueba cuáles se han creado antes de reintentarlo. Completa la autenticación y prueba cada canal antes de activarlo.
+La importación cifrada conserva los canales activos, inactivos y archivados. Un nombre repetido, incluso en el archivo, bloquea toda la operación. La importación sin cifrar conserva los archivados y desactiva los demás. Si se interrumpe, revisa la lista antes de reintentar. Protege la copia original. Si ambas instancias renuevan la misma sesión de OAuth, puede que tengas que volver a iniciar sesión en el destino.
 
 [Vista previa de la importación](../assets/channel-import.png)
 

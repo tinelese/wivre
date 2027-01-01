@@ -104,7 +104,7 @@ func TestOpenAIHandlers_CreateDecisions_authenticatedRoutePersistsMetadata(t *te
 		SetStatus(project.StatusActive).
 		Save(setupCtx)
 	require.NoError(t, err)
-	apiKeyValue, err := biz.GenerateAPIKey("ah")
+	apiKeyValue, err := biz.GenerateAPIKey("wv")
 	require.NoError(t, err)
 	_, err = client.APIKey.Create().
 		SetName("decisions-route-key").
@@ -165,7 +165,7 @@ func TestOpenAIHandlers_CreateDecisions_authenticatedRoutePersistsMetadata(t *te
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},
 		Ent:            client,
 		ProjectService: projectService,
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeyService.Stop)
 	authService := biz.NewAuthService(biz.AuthServiceParams{APIKeyService: apiKeyService, Ent: client})
@@ -199,7 +199,7 @@ func TestOpenAIHandlers_CreateDecisions_unauthenticatedRouteIsRejected(t *testin
 		CacheConfig:    xcache.Config{Mode: xcache.ModeMemory},
 		Ent:            client,
 		ProjectService: biz.NewProjectService(biz.ProjectServiceParams{CacheConfig: xcache.Config{Mode: xcache.ModeMemory}, Ent: client}),
-		KeyPrefix:      "ah",
+		KeyPrefix:      "wv",
 	})
 	t.Cleanup(apiKeyService.Stop)
 	authService := biz.NewAuthService(biz.AuthServiceParams{APIKeyService: apiKeyService, Ent: client})

@@ -2,7 +2,7 @@ import { test, expect, type Locator, type Page } from '@playwright/test'
 import { gotoAndEnsureAuth, waitForGraphQLOperation } from './auth.utils'
 
 /**
- * Regression test for looplj/wivre#2485.
+ * Regression coverage for scheduled channel prices.
  *
  * The daily-time picker popup used to be an absolutely positioned descendant of the price
  * dialog's scroll containers. With the price card sitting at the bottom of the scrollable

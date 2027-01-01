@@ -42,7 +42,7 @@ func Seal(plain, passphrase []byte) ([]byte, error) {
 }
 
 // Unseal authenticates the complete envelope before parsing any inner bytes.
-// Nested envelopes and legacy ZIP payloads are rejected.
+// Only plain Wivre packages can be sealed.
 func Unseal(data, passphrase []byte) ([]byte, error) {
 	const offset = len(sealedHeader) + saltBytes
 	if !bytes.HasPrefix(data, []byte(sealedHeader)) || len(data) < offset+12+16 || len(data) > MaxSealedBytes {

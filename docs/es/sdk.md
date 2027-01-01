@@ -38,7 +38,7 @@ wivre-plugin test ./plugins/examples/temperature-cap
 
 [Event Log](../../plugins/examples/event-log/) escucha `request.completed` mediante `onEvent`. Los eventos se entregan como máximo una vez y omiten los cuerpos de la solicitud y la respuesta. Usa `ctx.state` para cada solicitud, `ctx.kv` para datos persistentes y [tareas programadas](../../plugins/examples/model-catalog-check/) para procesos periódicos.
 
-[Notes](../../plugins/examples/notes/) carga `../../_axonhub/bridge.js` desde `ui/notes/index.html`. Usa rutas relativas y llama una vez a `await window.axonhub.ready()`. Las operaciones GraphQL de la página requieren permisos del usuario y de la extensión. Limita `network` a los destinos HTTPS necesarios. Prioriza las tablas gestionadas. El permiso `sql` concede todos los privilegios de la cuenta de base de datos de la pasarela.
+[Notes](../../plugins/examples/notes/) carga `../../_wivre/bridge.js` desde `ui/notes/index.html`. Usa rutas relativas y llama una vez a `await window.wivre.ready()`. Las operaciones GraphQL de la página requieren permisos del usuario y de la extensión. Limita `network` a los destinos HTTPS necesarios. Prioriza las tablas gestionadas. El permiso `sql` concede todos los privilegios de la cuenta de base de datos de la pasarela.
 
 ## Límites y errores
 
