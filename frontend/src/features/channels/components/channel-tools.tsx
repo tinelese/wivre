@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Ban, Check, CircleHelp, Globe, Image as ImageIcon, ImagePlus, LoaderCircle, Search, X } from 'lucide-react';
+import { Ban, Check, ChevronDown, CircleHelp, Globe, Image as ImageIcon, ImagePlus, LoaderCircle, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { instanceKey } from '@/lib/app-path';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -104,7 +104,7 @@ function ToolIcon({ info }: { info: ChannelToolInfo }) {
   );
 }
 
-function ToolRow({ info, checking, sharedPolicy }: { info: ChannelToolInfo; checking: boolean; sharedPolicy: boolean }) {
+function ToolRow({ info, checking, sharedPolicy, expanded }: { expanded: boolean; info: ChannelToolInfo; checking: boolean; sharedPolicy: boolean }) {
   const { t, i18n } = useTranslation();
   const state = checking ? 'checking' : info.state;
   const Mark = { confirmed: Check, failed: X, disabled: Ban, checking: LoaderCircle, unknown: null }[state];
@@ -113,13 +113,13 @@ function ToolRow({ info, checking, sharedPolicy }: { info: ChannelToolInfo; chec
     <tr data-tool={info.tool} data-tool-state={state} data-source={info.source}>
       <th scope='row'>
         {t(toolNames[info.tool])}
-        {info.configuredFormats.length > 0 && (
+        {expanded && info.configuredFormats.length > 0 && (
           <small>{t('channels.standaloneTools.configuredFormats')} · <code>{info.configuredFormats.join(', ')}</code></small>
         )}
-        {info.customFormats.length > 0 && (
+        {expanded && info.customFormats.length > 0 && (
           <small>{t('channels.standaloneTools.customFormats')} · <code>{info.customFormats.join(', ')}</code></small>
         )}
-        {info.source === 'probe' && !hasFormat && <small><code>{info.format}</code></small>}
+        {expanded && info.source === 'probe' && !hasFormat && <small><code>{info.format}</code></small>}
       </th>
       <td>
         <strong>
@@ -128,12 +128,12 @@ function ToolRow({ info, checking, sharedPolicy }: { info: ChannelToolInfo; chec
         </strong>
         {!checking && info.source === 'probe' && (
           <>
-            <small>
-              <time dateTime={info.observedAt}>
+            {(expanded || state === 'failed') && <small>
+              {expanded && <time dateTime={info.observedAt}>
                 {new Date(info.observedAt).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}
-              </time>
-              {info.statusCode !== null && <span> · HTTP {info.statusCode}</span>}
-            </small>
+              </time>}
+              {info.statusCode !== null && <span>{expanded && ' · '}HTTP {info.statusCode}</span>}
+            </small>}
             {info.reason && <small>{t('probe.' + info.reason, { defaultValue: t('probe.error') })}</small>}
           </>
         )}
@@ -146,6 +146,7 @@ function ToolRow({ info, checking, sharedPolicy }: { info: ChannelToolInfo; chec
 function ChannelToolDetails({ channel, userID }: { channel: Channel; userID?: string }) {
   const { t } = useTranslation();
   const notice = useId();
+  const [expanded, setExpanded] = useState(false);
   const [selection, setSelection] = useState('');
   const { tools, save, model, models } = useChannelTools(channel, userID, selection);
   const controller = useRef<AbortController | null>(null);
@@ -192,12 +193,16 @@ function ChannelToolDetails({ channel, userID }: { channel: Channel; userID?: st
   return (
     <section className='channel-tool-details' data-testid='channel-tool-details' aria-label={t('channels.standaloneTools.title')}>
       <div className='channel-tool-heading'>
-        <h3>{t('channels.standaloneTools.title')}</h3>
+        <h3>{channel.name}</h3>
         <span role='status' data-testid='tool-progress'>
           {current
             ? t('channels.standaloneTools.progress', { completed, total })
             : completed > 0 && t('channels.standaloneTools.verifiedCount', { verified, total })}
         </span>
+        <button type='button' className='channel-tool-more' aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+          data-testid='tool-detail-toggle'>
+          {t('channels.dialogs.bulkTest.detailsColumn')}<ChevronDown aria-hidden size={13} />
+        </button>
       </div>
       {canVerify && (
         <>
@@ -224,17 +229,17 @@ function ChannelToolDetails({ channel, userID }: { channel: Channel; userID?: st
       {!userID && total > 0 && <p>{t(reasonNames.noPermission)}</p>}
       {userID && !model && total > 0 && <p>{t('channels.standaloneTools.noModels')}</p>}
       <table aria-busy={Boolean(current)} aria-label={t('channels.standaloneTools.title')}>
-        <thead>
+        <thead className='sr-only'>
           <tr>
             <th scope='col'>{t('channels.standaloneTools.tool')}</th>
             <th scope='col'>{t('common.columns.status')}</th>
           </tr>
         </thead>
         <tbody>
-          {tools.map(info => <ToolRow key={info.tool} info={info} checking={current === info.tool} sharedPolicy={Boolean(sharedPolicy)} />)}
+          {tools.map(info => <ToolRow key={info.tool} info={info} expanded={expanded} checking={current === info.tool} sharedPolicy={Boolean(sharedPolicy)} />)}
         </tbody>
       </table>
-      {completed > 0 && <p>{t('channels.standaloneTools.retention')}</p>}
+      {expanded && completed > 0 && <p>{t('channels.standaloneTools.retention')}</p>}
     </section>
   );
 }
@@ -263,7 +268,6 @@ export function ChannelToolsCell({ channel }: { channel: Channel }) {
         </button>
       </PopoverTrigger>
       <PopoverContent className='channel-tool-popover' aria-label={t('channels.standaloneTools.title')}>
-        <h2>{channel.name}</h2>
         <ChannelToolsPanel channel={channel} />
       </PopoverContent>
     </Popover>

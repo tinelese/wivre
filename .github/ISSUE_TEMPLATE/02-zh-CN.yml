@@ -1,0 +1,58 @@
+name: "简体中文 · Wivre"
+description: "报告故障、提出需求或咨询使用问题。"
+body:
+  - type: markdown
+    attributes:
+      value: "此表单公开可见。请删去凭据、请求正文、用户数据和内部地址。安全问题请按[私密报告指引](https://github.com/tinelese/wivre/blob/main/SECURITY.md)提交。"
+  - type: dropdown
+    id: topic
+    attributes:
+      label: "问题类型"
+      options:
+        - "故障"
+        - "功能建议"
+        - "性能或交互优化"
+        - "使用咨询"
+        - "文档或翻译"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "涉及功能"
+      options:
+        - "渠道配置或导入"
+        - "模型价格或路由"
+        - "插件"
+        - "安装、局域网或更新"
+        - "其他"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "版本、平台与部署方式"
+      description: "请填写 Wivre 具体版本、系统或浏览器和安装方式。涉及中转时请注明产品和版本，省略地址。"
+    validations:
+      required: false
+  - type: textarea
+    id: scenario
+    attributes:
+      label: "复现步骤或使用场景"
+      description: "请用模拟数据描述最小示例。建议类问题请说明当前做法和想完成的任务。"
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "实际和预期结果"
+      description: "如有报错，保留脱敏后的原文。如为建议，请说明如何确认达到预期。"
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "简体中文 · 隐私检查"
+      options:
+        - label: "我已从内容及附件中移除密钥、个人资料和其他私密数据。"
+          required: true

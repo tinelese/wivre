@@ -1,0 +1,58 @@
+name: "English · Wivre"
+description: "Report a bug, request a feature or ask for help."
+body:
+  - type: markdown
+    attributes:
+      value: "This form is public. Remove credentials, request bodies, user data and private URLs. For a security concern, follow the [private reporting instructions](https://github.com/tinelese/wivre/blob/main/SECURITY.md)."
+  - type: dropdown
+    id: topic
+    attributes:
+      label: "Topic"
+      options:
+        - "Bug"
+        - "Feature request"
+        - "Performance or UX"
+        - "Question"
+        - "Documentation or translation"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Area"
+      options:
+        - "Channel setup or import"
+        - "Model prices or routing"
+        - "Plugins"
+        - "Installation, LAN or updates"
+        - "Other"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Version, platform and deployment"
+      description: "Include the exact Wivre version, OS or browser and installation method. For a relay, include its product and version, without its address."
+    validations:
+      required: false
+  - type: textarea
+    id: scenario
+    attributes:
+      label: "Steps or use case"
+      description: "Describe the smallest example with synthetic data. For a suggestion, explain the task and how you do it today."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Observed and expected results"
+      description: "Include the exact redacted message if relevant. For a proposal, explain how to confirm it works."
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "English · Privacy"
+      options:
+        - label: "I removed secrets and personal or private data from this report and all attachments."
+          required: true

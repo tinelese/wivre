@@ -434,8 +434,8 @@ integration() {
     check sdk-bridge node --test internal/server/plugin/uisdk/bridge.test.mjs || :
     check sdk-browser env PLAYWRIGHT_CHANNEL=chrome node --test frontend/tests/plugin-actions/browser.test.mjs || :
     check export-unit node --test plugins/migration/axonhub-channels/export.test.mjs || :
-    check export-pack "$OUT/wivre-plugin" pack-legacy plugins/migration/axonhub-channels "$OUT/axonhub-channels.axplugin" || :
-    check export-browser node plugins/migration/axonhub-channels/browser.mjs "$OUT/axonhub-channels.axplugin" || :
+    check export-pack "$OUT/wivre-plugin" pack-legacy plugins/migration/axonhub-channels "$OUT/wivre.axonhub-channels-1.0.0.axplugin" || :
+    check export-browser node plugins/migration/axonhub-channels/browser.mjs "$OUT/wivre.axonhub-channels-1.0.0.axplugin" || :
     mkdir -p "$OUT/evidence"
     check mock-provider node scripts/wivre/provider-e2e.mjs "$OUT/wivre" --minimal-fields --verify-ui="$OUT/evidence" || :
     check sample node scripts/wivre/compare-gateway.mjs "$OUT/wivre" --quick || :
@@ -444,7 +444,7 @@ integration() {
     check browser node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/screen" --extended || :
     # Synthetic, pre-consent screenshots only. Never publish login state or full page logs.
     mkdir -p "$OUT/evidence"
-    for image in "$OUT"/screen/{price-automatic,price-picker-*,channel-oauth-*,channel-quota,manual-*-en-*}.png; do
+    for image in "$OUT"/screen/{channel-import,channel-routing-*,price-automatic,price-picker-*,channel-oauth-*,channel-quota,manual-*-en-*}.png; do
         if [[ -s "$image" ]]; then cp "$image" "$OUT/evidence/"; fi
     done
     check accessibility node scripts/wivre/browser-smoke.mjs "$OUT/wivre" "$OUT/accessibility" --audit --separate-workspace || :

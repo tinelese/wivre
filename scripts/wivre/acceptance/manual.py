@@ -306,7 +306,9 @@ def verify_examples(tool, primary):
 
 def offline_files():
     pages = guides() | {Path(p) for p in TOP} | {EXAMPLES / "README.md"} | set(EXAMPLES.glob("*/README.md"))
-    files = pages | set(readme_assets())
+    migration = Path("plugins/migration/axonhub-channels")
+    pages.add(migration / "README.md")
+    files = pages | set(readme_assets()) | {migration / "example.wivchannels"}
     files.update(Path(p) for p in ("frontend/public/wivre-icon.png", "frontend/public/wivre-mark.png",
                                     "deploy/compose.yaml", "docker-compose.yml",
                                     "deploy/nginx.conf", "deploy/wivre-loopback.service", "config.example.yml",

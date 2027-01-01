@@ -335,8 +335,21 @@ func (s MarketSource) read(ctx context.Context, m *Manager, rawURL string, limit
 		return m.fetchMarket(ctx, rawURL, limit)
 	}
 	prefix := strings.TrimSuffix(MarketIndexURL, "registry.json")
+	// Preserve the original source identity across the move to packages/.
+	// Only the embedded snapshot may resolve the two fixed package folders.
 	name, ok := strings.CutPrefix(rawURL, prefix)
-	if !ok || name == "" || strings.ContainsAny(name, "/\\") {
+	if !ok {
+		return nil, errors.New("invalid bundled package location")
+	}
+	switch {
+	case name == "registry.json" || name == "registry.json.sig":
+	case strings.HasPrefix(name, "packages/") && strings.HasSuffix(name, ".wivplug") && strings.Count(name, "/") == 1:
+		name = strings.TrimPrefix(name, "packages/")
+	case strings.HasPrefix(name, "legacy/") && strings.HasSuffix(name, ".axplugin") && strings.Count(name, "/") == 1:
+	default:
+		return nil, errors.New("invalid bundled package location")
+	}
+	if strings.ContainsAny(name, "\\?#%") {
 		return nil, errors.New("invalid bundled package location")
 	}
 	b, err := bundledCatalog.ReadFile("catalog/" + name)
