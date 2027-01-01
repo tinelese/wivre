@@ -12,6 +12,8 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/stretchr/testify/require"
+
+	"github.com/tinelese/wivre/internal/authz"
 )
 
 func TestRealtimeStrictAuthorizationBeforeUpgrade(t *testing.T) {
@@ -37,6 +39,11 @@ func TestRealtimeStrictAuthorizationBeforeUpgrade(t *testing.T) {
 
 func TestSharedListenerRequiresExplicitKeyEvenWithLocalNoAuth(t *testing.T) {
 	fixture := setupAdminGraphqlAuth(t)
+	// Only the local, unshared control request may use the owner's no-auth key.
+	ctx := authz.WithTestBypass(t.Context())
+	count, err := fixture.client.User.Update().SetIsOwner(true).Save(ctx)
+	require.NoError(t, err)
+	require.Equal(t, 1, count)
 	fixture.auth.AllowNoAuth = true
 	router := gin.New()
 	router.Use(WithEntClient(fixture.client))
@@ -59,6 +66,8 @@ func TestSharedListenerRequiresExplicitKeyEvenWithLocalNoAuth(t *testing.T) {
 		req.Header.Set("Authorization", tc.header)
 		rec := httptest.NewRecorder()
 		router.ServeHTTP(rec, req)
-		require.Equal(t, tc.status, rec.Code)
+		if tc.status != rec.Code {
+			t.Fatalf("shared=%t, credential present=%t: got HTTP %d, want %d", tc.shared, tc.header != "", rec.Code, tc.status)
+		}
 	}
 }
