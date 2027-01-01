@@ -15,6 +15,7 @@ import { DataTableViewOptions } from './data-table-view-options';
 interface DataTableToolbarProps<TData> {
   table: Table<TData>;
   isFiltered?: boolean;
+  compact?: boolean;
   selectedCount?: number;
   selectedTypeTab?: string;
   showErrorOnly?: boolean;
@@ -27,6 +28,7 @@ interface DataTableToolbarProps<TData> {
 export function DataTableToolbar<TData>({
   table,
   isFiltered: externalIsFiltered,
+  compact,
   showErrorOnly,
   selectedTypeTab, statusChoices, providers, onClearFilters,
 }: DataTableToolbarProps<TData>) {
@@ -50,7 +52,7 @@ export function DataTableToolbar<TData>({
             <Input
               type='search'
               aria-label={t('channels.filters.filterByName')}
-              placeholder={t('channels.filters.filterByName')}
+              placeholder={t(compact ? 'search.placeholder' : 'channels.filters.filterByName')}
               value={(table.getColumn('name')?.getFilterValue() as string) ?? ''}
               onChange={event => table.getColumn('name')?.setFilterValue(event.target.value)}
             />

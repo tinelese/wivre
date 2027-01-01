@@ -878,16 +878,40 @@ try {
           const centerY = outer.y + list.clientTop + list.clientHeight / 2;
           const options = [...element.querySelectorAll('button, a')];
           return Math.abs(inner.x + inner.width / 2 - centerX) <= 2 &&
-            (list.scrollHeight > list.clientHeight + 2 || Math.abs(inner.y + inner.height / 2 - centerY) <= 2) &&
+            list.scrollHeight <= list.clientHeight + 2 && Math.abs(inner.y + inner.height / 2 - centerY) <= 2 &&
             getComputedStyle(element.querySelector('h2')).textAlign === 'center' &&
             list.scrollWidth <= list.clientWidth + 1 && options.every(button => {
               const area = button.getBoundingClientRect();
-              return area.height >= 40 && area.x >= outer.x && area.right <= outer.right + 1;
+              return area.height >= 40 && area.x >= outer.x && area.right <= outer.right + 1 &&
+                area.y >= outer.y && area.bottom <= outer.bottom + 1 && area.bottom <= window.innerHeight;
             });
         })).toBe(true);
         await shot('channel-first-' + width);
       }
+      const archivedTitle = 'Archived setup fixture';
+      const { createChannel: archivedSetup } = await gql(
+        'mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}',
+        { input: { name: archivedTitle, type: 'openai', baseURL: localProvider,
+          credentials: { apiKeys: [mockKey] }, supportedModels: ['first-archived'] } },
+      );
+      try {
+        const { updateChannelStatus } = await gql(
+          'mutation($id:ID!){updateChannelStatus(id:$id,status:archived){status}}', { id: archivedSetup.id });
+        assert.equal(updateChannelStatus.status, 'archived');
+        await visit('/channels');
+        await expect(page.getByTestId('archived-channels')).toBeVisible();
+        await expect(first).toHaveCount(0);
+        await page.getByTestId('view-archived-channels').click();
+        await expect(page.getByTestId('channel-cards').getByRole('article', { name: archivedTitle })).toBeVisible();
+        const { node } = await gql('query($id:ID!){node(id:$id){... on Channel{status}}}', { id: archivedSetup.id });
+        assert.equal(node.status, 'archived');
+      } finally {
+        await gql('mutation($ids:[ID!]!){bulkDeleteChannels(ids:$ids)}', { ids: [archivedSetup.id] });
+      }
       await page.setViewportSize(initial);
+      await visit('/channels');
+      await expect(first).toBeVisible();
+      console.log('PASS both first-run choices fit and archive-only lists open without restoring a channel');
       await first.getByRole('button').click();
     } else {
       await page.getByTestId('add-channel-button').click();

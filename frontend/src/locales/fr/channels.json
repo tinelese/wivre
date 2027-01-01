@@ -1639,5 +1639,7 @@
   "channels.editor.fetchPath": "Le chemin des modèles a changé. Saisissez une clé pour ce chemin ou vérifiez et enregistrez la nouvelle adresse avant de continuer.",
   "channels.editor.fetchFailed": "Impossible de charger les modèles. Vérifiez l’adresse, le proxy et les identifiants.",
   "channels.editor.fetchHttp": "Le fournisseur a répondu HTTP {{status}} lors du chargement des modèles.",
-  "channels.editor.responsesTransport": "Transport Responses"
+  "channels.editor.responsesTransport": "Transport Responses",
+  "channels.setup.archivesOnly": "Tous les canaux sont archivés",
+  "channels.setup.viewArchived": "Voir les canaux archivés"
 }

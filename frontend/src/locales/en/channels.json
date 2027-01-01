@@ -1639,5 +1639,7 @@
   "channels.editor.fetchPath": "The model URL changed. Enter a key for this path or check and save the new address before fetching.",
   "channels.editor.fetchFailed": "Couldn’t fetch models. Check the address, proxy and credentials.",
   "channels.editor.fetchHttp": "The provider returned HTTP {{status}} when listing models.",
-  "channels.editor.responsesTransport": "Responses transport"
+  "channels.editor.responsesTransport": "Responses transport",
+  "channels.setup.archivesOnly": "All channels are archived",
+  "channels.setup.viewArchived": "View archived channels"
 }

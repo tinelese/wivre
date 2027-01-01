@@ -608,3 +608,15 @@
 @container channel-rows (min-width: 34rem) {
   .wivre-channel-options[data-market='true'] { grid-template-columns: 1fr 1fr; }
 }
+@container channel-rows (width < 34rem) {
+  .wivre-channel-welcome h2 { font-size: 1.16rem; line-height: 1.35; }
+  .wivre-channel-options { gap: .75rem; margin-block-start: .75rem; }
+  .wivre-channel-options > div {
+    gap: .25rem; padding: 0; border: 0; border-radius: 0; background: transparent;
+  }
+  .wivre-channel-options > div + div { padding-block-start: .75rem; border-block-start: 1px solid var(--border); }
+  .wivre-channel-options p {
+    max-inline-size: 38ch; margin: 0 auto .2rem; font-size: .83rem; line-height: 1.35;
+  }
+  .wivre-channel-options :is(button, a) { min-height: 44px; }
+}

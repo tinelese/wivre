@@ -1544,7 +1544,7 @@ async function showChannel(page: Page, name: string) {
   const table = page.locator('[data-testid="channel-cards"]')
   await table.waitFor({ state: 'visible', timeout: 15000 })
   await includeDisabledChannels(page)
-  await page.getByPlaceholder(/^(Search by name|按名称筛选)$/).fill(name)
+  await page.getByRole('searchbox', { name: /^(Search by name|按名称筛选)$/ }).fill(name)
   const row = table.locator('article').filter({ hasText: name })
   await expect(row).toBeVisible({ timeout: 15000 })
   return row

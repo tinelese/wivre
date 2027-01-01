@@ -35,7 +35,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { ServerSidePagination } from '@/components/server-side-pagination';
 import { useChannels } from '../context/channels-context';
-import { useBulkEnableChannels, useBulkDisableChannels, type ChannelListColumnVisibility } from '../data/channels';
+import { useBulkEnableChannels, useChannelTypes, useBulkDisableChannels, type ChannelListColumnVisibility } from '../data/channels';
 import { Channel, ChannelConnection } from '../data/schema';
 import { ChannelExpandedRow } from './channel-expanded-row';
 import { DataTableToolbar } from './data-table-toolbar';
@@ -49,15 +49,30 @@ declare module '@tanstack/react-table' {
   }
 }
 
-function ChannelSetup({ add }: { add: () => void }) {
+function ChannelSetup({ add, viewArchived }: { add: () => void; viewArchived: () => void }) {
   const { t } = useTranslation();
   const { checkRouteAccess } = useRoutePermissions();
-  const focused = useLocation({ select: (location) => 'channel' in location.search && !!location.search.channel });
-  if (focused) return <>{t('wivre.noMatch')}</>;
+  // Only the unfiltered, empty list needs an archive lookup. Reuse the
+  // per-type counts so this screen never loads channel keys or model lists.
+  const { data: archives, isPending, isError } = useChannelTypes(['archived']);
+  if (isPending) return <span role='status'>{t('common.loading')}</span>;
+  if (archives?.some(channel => channel.count > 0)) {
+    return (
+      <section className='wivre-channel-welcome' data-testid='archived-channels' aria-labelledby='archived-channels-title'>
+        <h2 id='archived-channels-title'>{t('channels.setup.archivesOnly')}</h2>
+        <div className='mt-4 flex flex-wrap justify-center gap-2'>
+          <Button onClick={viewArchived} data-testid='view-archived-channels'>
+            <IconArchive aria-hidden />{t('channels.setup.viewArchived')}
+          </Button>
+          <Button variant='outline' onClick={add}><Plus aria-hidden />{t('channels.addChannel')}</Button>
+        </div>
+      </section>
+    );
+  }
   const market = checkRouteAccess('/plugins').hasAccess;
   return (
     <section className='wivre-channel-welcome' data-testid='first-channel' aria-labelledby='first-channel-title'>
-      <h2 id='first-channel-title'>{t('wivre.channelsEmpty')}</h2>
+      <h2 id='first-channel-title'>{t(isError ? 'channels.addChannel' : 'wivre.channelsEmpty')}</h2>
       <div className='wivre-channel-options' data-market={market}>
         <div>
           <h3>{t('wivre.direct')}</h3>
@@ -145,6 +160,7 @@ export function ChannelsTable({
   const { t } = useTranslation();
   const { user, channelPermissions } = usePermissions();
   const canWrite = channelPermissions.canWrite && allowEdits !== false;
+  const focused = useLocation({ select: (location) => 'channel' in location.search && !!location.search.channel });
 
   const { setSelectedChannels, setResetRowSelection, setOpen, selectedChannels, skipStatusConfirmation } = useChannels();
   const bulkEnableChannels = useBulkEnableChannels();
@@ -425,6 +441,7 @@ export function ChannelsTable({
       <DataTableToolbar
         table={table}
         isFiltered={isFiltered}
+        compact={dimensions.width < 420}
         selectedCount={selectedCount}
         selectedTypeTab={selectedTypeTab}
         showErrorOnly={showErrorOnly}
@@ -530,8 +547,8 @@ export function ChannelsTable({
                 );
               }) : (
                 <div className='grid gap-3 p-4 text-center text-sm'>
-                  {canWrite && totalCount === 0 && !pageInfo?.hasPreviousPage && !isFiltered && selectedTypeTab === 'all' && !showErrorOnly
-                    ? <ChannelSetup add={() => setOpen('add')} />
+                  {canWrite && totalCount === 0 && !focused && !pageInfo?.hasPreviousPage && !isFiltered && selectedTypeTab === 'all' && !showErrorOnly
+                    ? <ChannelSetup add={() => setOpen('add')} viewArchived={() => onStatusFilterChange(['archived'])} />
                     : t('wivre.noMatch')}
                 </div>
               )}

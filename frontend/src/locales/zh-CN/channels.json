@@ -1639,5 +1639,7 @@
   "channels.editor.fetchPath": "模型地址的路径已更改。请为新路径填写密钥，或核对并保存新地址后再获取。",
   "channels.editor.fetchFailed": "未能获取模型。请检查地址、代理和凭据。",
   "channels.editor.fetchHttp": "获取模型时，供应商返回了 HTTP {{status}}。",
-  "channels.editor.responsesTransport": "Responses 传输"
+  "channels.editor.responsesTransport": "Responses 传输",
+  "channels.setup.archivesOnly": "所有渠道已归档",
+  "channels.setup.viewArchived": "查看归档渠道"
 }

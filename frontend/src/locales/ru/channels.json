@@ -1639,5 +1639,7 @@
   "channels.editor.fetchPath": "Путь к моделям изменился. Введите ключ для этого пути или проверьте и сохраните новый адрес перед запросом.",
   "channels.editor.fetchFailed": "Не удалось получить модели. Проверьте адрес, прокси и учётные данные.",
   "channels.editor.fetchHttp": "При запросе моделей провайдер вернул HTTP {{status}}.",
-  "channels.editor.responsesTransport": "Транспорт Responses"
+  "channels.editor.responsesTransport": "Транспорт Responses",
+  "channels.setup.archivesOnly": "Все каналы в архиве",
+  "channels.setup.viewArchived": "Открыть архив"
 }

@@ -1639,5 +1639,7 @@
   "channels.editor.fetchPath": "モデル一覧のパスが変わりました。新しいパス用のキーを入力するか、接続先を確認して保存してから取得してください。",
   "channels.editor.fetchFailed": "モデルを取得できませんでした。アドレス、プロキシ、認証情報を確認してください。",
   "channels.editor.fetchHttp": "モデル一覧の取得時にプロバイダーが HTTP {{status}} を返しました。",
-  "channels.editor.responsesTransport": "Responses の通信方式"
+  "channels.editor.responsesTransport": "Responses の通信方式",
+  "channels.setup.archivesOnly": "すべてのチャネルがアーカイブ済みです",
+  "channels.setup.viewArchived": "アーカイブ済みのチャネルを表示"
 }
