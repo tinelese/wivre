@@ -8,7 +8,7 @@
   flex-direction: column;
   width: min(95vw, 68rem);
   max-width: none;
-  height: min(92dvh, 42rem);
+  height: min(92dvh, 40rem);
   max-height: calc(100dvh - 1.5rem);
   min-width: 0;
   gap: 0;
@@ -23,6 +23,10 @@
 .wivre-editor :is(button, select, summary):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: 2px;
+}
+/* Put keyboard focus on the control edge so its highlighted border stays a single stroke. */
+.wivre-editor :is([data-slot='select-trigger'], button[role='combobox'], .wivre-provider-choice):focus-visible {
+  outline-offset: -2px;
 }
 .wivre-editor :is([data-slot='dialog-title'], h3):focus { outline: none; }
 .wivre-editor :is([data-slot='dialog-title'], h3):focus-visible {
