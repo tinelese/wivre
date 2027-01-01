@@ -63,7 +63,7 @@ func TestHookGenerationReleasedOnEarlyPipelineFailure(t *testing.T) {
 
 func TestRequestHookSpeechTransportProtectionIsAtomic(t *testing.T) {
 	m := newTestManager(t, newPluginDB(t))
-	installed := installUI(t, m, uiZip(t, func(t *testing.T, manifest map[string]any) {
+	installed := installUI(t, m, uiArchive(t, func(t *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.speech"
 		hooksOf(t, manifest)["request"] = map[string]any{"enabled": true, "requestTypes": []string{"speech"}}
 	}, map[string]string{"ui/page.html": "<html></html>", "plugin.js": `

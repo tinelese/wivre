@@ -40,7 +40,7 @@ export interface InitSnapshot extends FrameSnapshot {
 }
 
 export interface BridgeError extends Error {
-  name: "AxonhubBridgeError";
+  name: "WivreBridgeError";
   code: "INVALID_ARGUMENT" | "NOT_READY" | "UNSUPPORTED" | "UNAUTHENTICATED" | "FORBIDDEN" | "CONFLICT" |
     "NOT_FOUND" | "RATE_LIMITED" | "TIMEOUT" | "DISPOSED" | "NETWORK_ERROR" | "INVALID_STATE" | "INTERNAL";
   status?: number;
@@ -127,6 +127,5 @@ export interface Bridge {
 declare global {
   interface Window {
     readonly wivre: Bridge;
-    readonly axonhub: Bridge;
   }
 }

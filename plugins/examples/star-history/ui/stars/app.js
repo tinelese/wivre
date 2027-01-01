@@ -1,6 +1,6 @@
 import { chartURL, copyFor, excerpt, formatCount, svgDataURL } from "./format.js";
 
-const axonhub = window.axonhub;
+const wivre = window.wivre;
 
 const REPO_URL = "https://api.github.com/repos/tinelese/wivre";
 const REPO_ACCEPT = "application/vnd.github+json";
@@ -18,7 +18,7 @@ let locale = "en";
 let chartTheme = "light";
 let chartToken = 0;
 
-if (!axonhub) {
+if (!wivre) {
   applyCopy();
   status.textContent = "Wivre could not load the page bridge.";
 } else {
@@ -27,13 +27,13 @@ if (!axonhub) {
 
 async function load() {
   setStatus(text.loading, true);
-  const init = await axonhub.ready();
+  const init = await wivre.ready();
   locale = init.locale || "en";
   document.documentElement.lang = locale;
   text = copyFor(document.documentElement.lang);
   applyCopy();
   chartTheme = themeName(init);
-  axonhub.onTheme((next) => {
+  wivre.onTheme((next) => {
     const theme = themeName(next);
     if (theme === chartTheme) {
       return;
@@ -110,7 +110,7 @@ function themeName(state) {
 }
 
 async function readBody(url, accept, name) {
-  const result = await axonhub.fetch(url, {
+  const result = await wivre.fetch(url, {
     method: "GET",
     headers: {
       Accept: accept,

@@ -150,7 +150,7 @@ function deliver(env, data, source = env.window.parent, eventOrigin = origin) {
 
 function initMessage(sessionId = "sess-1") {
   return {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "init",
     sessionId,
@@ -159,7 +159,7 @@ function initMessage(sessionId = "sess-1") {
 }
 
 async function handshake(env, sessionId = "sess-1", overrides = {}) {
-  const pending = env.window.axonhub.ready();
+  const pending = env.window.wivre.ready();
   deliver(env, { ...initMessage(sessionId), payload: { ...initPayload, ...overrides } });
   return pending;
 }
@@ -174,7 +174,7 @@ function json(value) {
 
 function reply(id, body, sessionId = "sess-1") {
   return {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "reply",
     sessionId,
@@ -186,7 +186,7 @@ function reply(id, body, sessionId = "sess-1") {
 test("v1 aliases negotiate only implemented features, independently of grants", async () => {
   const env = setup();
   const sdk = env.window.wivre;
-  assert.equal(sdk, env.window.axonhub);
+  assert.equal(sdk, env.window.wivre);
   assert.equal(sdk.supports("graphql"), false);
   const pending = sdk.getCapabilities();
   const init = await handshake(env, "sess-1", {
@@ -222,7 +222,7 @@ test("legacy hosts keep v1 methods, and dialog close requires a negotiated actio
   const legacy = setup();
   const old = await handshake(legacy, "sess-1", action);
   assert.equal(old.pluginId, null);
-  for (const name of ["graphql", "fetch", "navigate", "toast"]) assert.equal(legacy.window.axonhub.supports(name), true);
+  for (const name of ["graphql", "fetch", "navigate", "toast"]) assert.equal(legacy.window.wivre.supports(name), true);
   await assert.rejects(legacy.window.wivre.closeDialog(), { code: "UNSUPPORTED" });
   const env = setup();
   const sdk = env.window.wivre;
@@ -279,7 +279,7 @@ test("context follows visibility and accepted themes without leaking configurati
   assert.equal(late.visible, true);
   assert.equal(seen.length, 3);
   env.window.dispatchEvent({ type: "pagehide" });
-  env.window.__axonhubDispose();
+  env.window.__wivreDispose();
   assert.equal(disposed, 1);
   assert.equal(sdk.supports("theme"), false);
   await assert.rejects(sdk.getContext(), { code: "DISPOSED" });
@@ -299,20 +299,20 @@ test("nested subscriptions deliver once and a listener can cancel a queued notif
   await Promise.resolve();
   assert.equal(initial, 1);
   assert.equal(themes, 1);
-  env.window.__axonhubDispose();
+  env.window.__wivreDispose();
   assert.equal(cancelled, 0);
 });
 
 test("duplicate ready sends one hello and returns the same promise", async () => {
   const env = setup();
-  const first = env.window.axonhub.ready();
-  const second = env.window.axonhub.ready();
+  const first = env.window.wivre.ready();
+  const second = env.window.wivre.ready();
   assert.equal(first, second);
   const hellos = env.sent.filter((message) => message.data.type === "hello");
   assert.equal(hellos.length, 1);
   assert.equal(hellos[0].origin, origin);
   assert.deepEqual(json(hellos[0].data), {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "hello",
   });
@@ -322,13 +322,13 @@ test("duplicate ready sends one hello and returns the same promise", async () =>
   assert.equal(init.page, "main");
   assert.equal(init.theme, "dark");
   assert.equal(env.sent.filter((message) => message.data.type === "hello").length, 1);
-  assert.equal(env.window.axonhub.ready(), first);
+  assert.equal(env.window.wivre.ready(), first);
 });
 
 test("late onInit receives the cached init and unsubscribe stops later calls", async () => {
   const env = setup();
   let early = 0;
-  const removeEarly = env.window.axonhub.onInit(() => {
+  const removeEarly = env.window.wivre.onInit(() => {
     early += 1;
   });
   removeEarly();
@@ -336,7 +336,7 @@ test("late onInit receives the cached init and unsubscribe stops later calls", a
   assert.equal(early, 0);
 
   let late = null;
-  const removeLate = env.window.axonhub.onInit((init) => {
+  const removeLate = env.window.wivre.onInit((init) => {
     late = init;
   });
   assert.equal(late, null);
@@ -354,21 +354,21 @@ test("onTheme delivers the current theme once and skips unchanged updates", asyn
   const env = setup();
   const seen = [];
   await handshake(env);
-  const remove = env.window.axonhub.onTheme((theme) => {
+  const remove = env.window.wivre.onTheme((theme) => {
     seen.push(`${theme.theme}:${theme.colorScheme}`);
   });
   await Promise.resolve();
   assert.deepEqual(seen, ["dark:zinc"]);
 
   deliver(env, {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "theme",
     sessionId: "sess-1",
     payload: { theme: "dark", colorScheme: "zinc" },
   });
   deliver(env, {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "theme",
     sessionId: "sess-1",
@@ -377,7 +377,7 @@ test("onTheme delivers the current theme once and skips unchanged updates", asyn
   assert.deepEqual(seen, ["dark:zinc", "light:zinc"]);
   remove();
   deliver(env, {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "theme",
     sessionId: "sess-1",
@@ -399,9 +399,9 @@ test("theme tokens are written onto the document element and unsafe values are d
     "--sidebar": "#000000",
     "--background-evil": "red",
   };
-  const pending = env.window.axonhub.ready();
+  const pending = env.window.wivre.ready();
   deliver(env, {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "init",
     sessionId: "sess-1",
@@ -421,14 +421,14 @@ test("theme tokens are written onto the document element and unsafe values are d
   assert.equal(env.style.values.get("color-scheme"), "dark");
 
   const seen = [];
-  env.window.axonhub.onTheme((theme) => {
+  env.window.wivre.onTheme((theme) => {
     seen.push(theme.tokens["--background"]);
   });
   await Promise.resolve();
   assert.deepEqual(seen, [tokens["--background"]]);
 
   deliver(env, {
-    protocol: "axonhub.plugin-ui",
+    protocol: "wivre.plugin-ui",
     version: 1,
     type: "theme",
     sessionId: "sess-1",
@@ -472,7 +472,7 @@ test("concurrent calls match replies by id, including a finished id", async () =
 test("wrong source, wrong origin, and wrong session are ignored", async () => {
   const env = setup();
   let settled = false;
-  const pending = env.window.axonhub.ready();
+  const pending = env.window.wivre.ready();
   pending.then(() => {
     settled = true;
   }, () => {
@@ -481,7 +481,7 @@ test("wrong source, wrong origin, and wrong session are ignored", async () => {
   deliver(env, initMessage(), { postMessage() {} }, origin);
   deliver(env, initMessage(), env.window.parent, "https://evil.test");
   deliver(env, {
-    protocol: "axonhub.other",
+    protocol: "wivre.other",
     version: 1,
     type: "init",
     sessionId: "sess-1",
@@ -511,16 +511,16 @@ test("wrong source, wrong origin, and wrong session are ignored", async () => {
 
 test("ready and call timeouts reject TIMEOUT and ignore a late reply", async () => {
   const readyEnv = setup();
-  const ready = readyEnv.window.axonhub.ready();
+  const ready = readyEnv.window.wivre.ready();
   const readyRejected = assert.rejects(ready, (error) => {
-    assert.equal(error.name, "AxonhubBridgeError");
+    assert.equal(error.name, "WivreBridgeError");
     assert.equal(error.code, "TIMEOUT");
     return true;
   });
   readyEnv.advance(10000);
   await readyRejected;
   assert.equal(readyEnv.sent.filter((message) => message.data.type === "hello").length, 1);
-  readyEnv.window.axonhub.ready();
+  readyEnv.window.wivre.ready();
   assert.equal(readyEnv.sent.filter((message) => message.data.type === "hello").length, 1);
 
   const env = setup();
@@ -544,14 +544,14 @@ test("dispose and pagehide reject pending calls with DISPOSED", async () => {
   await handshake(env);
   const pending = env.window.wivre.graphql("query { a }");
   const id = calls(env).at(-1).data.id;
-  env.window.__axonhubDispose();
+  env.window.__wivreDispose();
   await assert.rejects(pending, (error) => {
     assert.equal(error.code, "DISPOSED");
     return true;
   });
   deliver(env, reply(id, { ok: true, result: { data: { a: 1 } } }));
   await assert.rejects(env.window.wivre.graphql("query { b }"), (error) => error.code === "DISPOSED");
-  assert.equal((await env.window.axonhub.ready()).page, "main");
+  assert.equal((await env.window.wivre.ready()).page, "main");
 
   const hidden = setup();
   const waiting = hidden.window.wivre.graphql("query { a }");
@@ -575,7 +575,7 @@ test("graphql keeps partial data and errors and does not retry", async () => {
   assert.deepEqual(json(await pending), envelope);
   assert.equal(calls(env).length, 1);
 
-  const cleared = env.window.axonhub.navigate("/plugins/acme");
+  const cleared = env.window.wivre.navigate("/plugins/acme");
   deliver(env, reply(calls(env).at(-1).data.id, { ok: true, result: null }));
   assert.equal(await cleared, undefined);
 });
@@ -716,7 +716,7 @@ test("local text and JSON downloads require activation and never send file conte
   assert.equal(second.blob.type, "application/json;charset=utf-8");
   assert.deepEqual(JSON.parse(await second.blob.text()), [item, item]);
   assert.equal(env.sent.length, 1);
-  env.window.__axonhubDispose();
+  env.window.__wivreDispose();
   assert.equal(env.blobs.size, 0);
   await assert.rejects(files.saveText("note.txt", "a"), { code: "DISPOSED" });
   const unsupported = setup();
@@ -729,7 +729,7 @@ test("local text and JSON downloads require activation and never send file conte
 test("managed table methods forward JSON arguments and return the operation result", async () => {
   const env = setup();
   await handshake(env);
-  const table = env.window.axonhub.tables.open("todos");
+  const table = env.window.wivre.tables.open("todos");
   const row = { id: "9007199254740993", title: "Check quotas", done: false };
   const draft = { title: row.title, done: row.done };
   const options = {
@@ -762,7 +762,7 @@ test("managed table methods forward JSON arguments and return the operation resu
 
 test("managed tables reject invalid names and report table error codes", async () => {
   const env = setup();
-  const tables = env.window.axonhub.tables;
+  const tables = env.window.wivre.tables;
   assert.throws(() => tables.open("todos.invalid"), { code: "INVALID_ARGUMENT" });
   assert.equal(calls(env).length, 0);
   await handshake(env);
@@ -780,7 +780,7 @@ test("managed tables reject invalid names and report table error codes", async (
     deliver(env, reply(id, { ok: true, result: { errors: [{ message: "table error", extensions: { code: hostCode } }] } }));
     await assert.rejects(pending, {
       code,
-      name: "AxonhubBridgeError",
+      name: "WivreBridgeError",
       message: code === "INTERNAL" ? "Internal error" : "table error",
     });
   }
@@ -807,7 +807,7 @@ test("host reply status and code map without exposing server internals", async (
     const error = await pending.then(() => {
       throw new Error("expected rejection");
     }, (caught) => caught);
-    assert.equal(error.name, "AxonhubBridgeError");
+    assert.equal(error.name, "WivreBridgeError");
     assert.equal(error.code, code);
     assert.equal(error.status, status);
     assert.equal(error.message.includes("password"), false);
@@ -827,18 +827,18 @@ test("fetch validates arguments, posts to the parent, and resolves a non-2xx res
   };
   await handshake(env);
   const before = calls(env).length;
-  await assert.rejects(env.window.axonhub.fetch(""), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.fetch("https://example.com/v1", null), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.fetch("https://example.com/v1", { method: "get" }), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.fetch("https://example.com/v1", { headers: { accept: 1 } }), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.fetch("https://example.com/v1", { headers: ["accept"] }), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.fetch("https://example.com/v1", { body: { text: "no" } }), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.fetch(""), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.fetch("https://example.com/v1", null), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.fetch("https://example.com/v1", { method: "get" }), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.fetch("https://example.com/v1", { headers: { accept: 1 } }), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.fetch("https://example.com/v1", { headers: ["accept"] }), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.fetch("https://example.com/v1", { body: { text: "no" } }), (error) => error.code === "INVALID_ARGUMENT");
   const browserFetch = env.window.fetch;
   assert.equal(calls(env).length, before);
   assert.equal(browserFetches, 0);
-  assert.notEqual(env.window.axonhub.fetch, browserFetch);
+  assert.notEqual(env.window.wivre.fetch, browserFetch);
 
-  const pending = env.window.axonhub.fetch("https://example.com/v1/check", {
+  const pending = env.window.wivre.fetch("https://example.com/v1/check", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: "{}",
@@ -858,7 +858,7 @@ test("fetch validates arguments, posts to the parent, and resolves a non-2xx res
   assert.deepEqual(json(await pending), { status: 403, headers: { "content-type": "text/plain" }, body: "no" });
   assert.equal(browserFetches, 0);
 
-  const forbidden = env.window.axonhub.fetch("https://evil.example/");
+  const forbidden = env.window.wivre.fetch("https://evil.example/");
   deliver(env, reply(calls(env).at(-1).data.id, {
     ok: false,
     error: { code: "FORBIDDEN", message: "target not granted", status: 403 },
@@ -870,14 +870,14 @@ test("navigate and toast validate arguments before sending", async () => {
   const env = setup();
   await handshake(env);
   const before = calls(env).length;
-  await assert.rejects(env.window.axonhub.navigate("//evil.test"), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.navigate("/a\\b"), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.navigate("/a\u0001b"), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.navigate("plugins"), (error) => error.code === "INVALID_ARGUMENT");
-  await assert.rejects(env.window.axonhub.toast("  "), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.navigate("//evil.test"), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.navigate("/a\\b"), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.navigate("/a\u0001b"), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.navigate("plugins"), (error) => error.code === "INVALID_ARGUMENT");
+  await assert.rejects(env.window.wivre.toast("  "), (error) => error.code === "INVALID_ARGUMENT");
   assert.equal(calls(env).length, before);
 
-  const pending = env.window.axonhub.toast("Saved");
+  const pending = env.window.wivre.toast("Saved");
   const sent = calls(env).at(-1).data;
   assert.equal(sent.method, "toast");
   assert.deepEqual(json(sent.params), { message: "Saved", kind: "info" });

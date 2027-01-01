@@ -779,14 +779,28 @@ func decodeTitleLanguages(data []byte) ([]pluginTitleLang, error) {
 	return langs, nil
 }
 
-// UnmarshalJSON decodes a manifest with an explicit field whitelist.
+// UnmarshalJSON also reads stored installation metadata. Obsolete records
+// without a Wivre compatibility range are inert. Retain known settings and
+// permissions so owners can inspect, replace or remove them in place.
 func (m *PluginManifest) UnmarshalJSON(data []byte) error {
+	return m.decodeManifest(data, false)
+}
+
+// DecodePackageManifest always requires a closed set of fields for uploads.
+func (m *PluginManifest) DecodePackageManifest(data []byte) error {
+	return m.decodeManifest(data, true)
+}
+
+func (m *PluginManifest) decodeManifest(data []byte, incoming bool) error {
+	*m = PluginManifest{}
 	obj, err := decodeObject(data, "")
 	if err != nil {
 		return err
 	}
-	if err := rejectUnknownFields(obj, manifestFieldNames, ""); err != nil {
-		return err
+	if _, current := obj["wivreVersion"]; current || incoming {
+		if err := rejectUnknownFields(obj, manifestFieldNames, ""); err != nil {
+			return err
+		}
 	}
 	if raw, ok := obj["schemaVersion"]; ok {
 		value, err := decodeJSONInt(raw, "schemaVersion")

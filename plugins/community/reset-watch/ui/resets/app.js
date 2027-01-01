@@ -30,7 +30,7 @@ import {
   userAgent,
 } from "./format.js";
 
-const axonhub = window.axonhub;
+const wivre = window.wivre;
 const lead = document.querySelector("#lead");
 const clock = document.querySelector("#clock");
 const refresh = document.querySelector("#refresh");
@@ -56,8 +56,8 @@ let original = false;
 let persistNote = "";
 const memory = new Map();
 
-if (!axonhub) {
-  status.textContent = "AxonHub bridge did not load";
+if (!wivre) {
+  status.textContent = "Wivre bridge did not load";
 } else {
   refresh.addEventListener("click", () => {
     load(current, true).catch(showFailure);
@@ -66,7 +66,7 @@ if (!axonhub) {
 }
 
 async function boot() {
-  const init = await axonhub.ready();
+  const init = await wivre.ready();
   locale = init.locale || "en";
   text = copyFor(locale);
   canWrite = init.canWriteKV === true;
@@ -114,7 +114,7 @@ async function load(productId, manual) {
   const plan = nextFetch(state, now);
   if (!plan.fetch) {
     setBusy(false, "");
-    if (manual && plan.reason === "fresh") axonhub.toast(text.stillFresh).catch(() => {});
+    if (manual && plan.reason === "fresh") wivre.toast(text.stillFresh).catch(() => {});
     renderState(state, plan.reason === "retry" ? plan.retryAt : 0);
     return;
   }
@@ -122,7 +122,7 @@ async function load(productId, manual) {
   try {
     const headers = { Accept: "application/json", "User-Agent": userAgent(actor) };
     if (state.body && state.meta.etag) headers["If-None-Match"] = state.meta.etag;
-    const result = await axonhub.fetch(endpoint(productId), { method: "GET", headers });
+    const result = await wivre.fetch(endpoint(productId), { method: "GET", headers });
     decision = interpretResponse({
       status: result?.status,
       headers: result?.headers,
@@ -429,9 +429,9 @@ function copyButton(label, url) {
 async function copyLink(url) {
   try {
     await navigator.clipboard.writeText(url);
-    await axonhub.toast(text.copied, { kind: "success" });
+    await wivre.toast(text.copied, { kind: "success" });
   } catch {
-    await axonhub.toast(url);
+    await wivre.toast(url);
   }
 }
 

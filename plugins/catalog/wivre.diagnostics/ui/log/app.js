@@ -1,6 +1,6 @@
 import { copyFor, formatWhen, keepFrom, localizedDetail, parseRecord } from "./format.js";
 
-const axonhub = window.axonhub;
+const wivre = window.wivre;
 
 const LIST_QUERY = `query EventLog($after: String) {
   pluginKVList(prefix: "event.", first: 100, after: $after) {
@@ -28,7 +28,7 @@ let keep = 20;
 let canWrite = false;
 let busy = false;
 
-if (!axonhub) {
+if (!wivre) {
   status.textContent = "The Wivre plugin bridge did not load.";
 } else {
   refreshButton.addEventListener("click", () => {
@@ -42,7 +42,7 @@ if (!axonhub) {
 
 async function load() {
   status.textContent = copyFor("en").loading;
-  const init = await axonhub.ready();
+  const init = await wivre.ready();
   locale = init.locale || "en";
   text = copyFor(locale);
   document.documentElement.lang = locale;
@@ -147,7 +147,7 @@ async function clearLog() {
       throw new Error(seqMessage);
     }
     await refresh();
-    await axonhub.toast(text.cleared, { kind: "success" });
+    await wivre.toast(text.cleared, { kind: "success" });
   } finally {
     busy = false;
     clearButton.disabled = false;

@@ -194,7 +194,7 @@ export function storageKeys(productId) {
 
 export function userAgent(actorId) {
   const actor = String(actorId || "").trim() || "session";
-  return `aihot-api/2.0.0 aihot-actor/${actor} axonhub-reset-watch/0.1.0`;
+  return `aihot-api/2.0.0 aihot-actor/${actor} wivre-reset-watch/0.1.0`;
 }
 
 export function byteLength(value) {

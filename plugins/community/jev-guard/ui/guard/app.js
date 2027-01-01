@@ -1,6 +1,6 @@
 import { copyFor, formatWhen, headingProbability, parseRecord, percent, reasonText, recordScores, viewPolicy } from "./format.js";
 
-const axonhub = window.axonhub;
+const wivre = window.wivre;
 
 const LIST_QUERY = `query JevGuard($after: String) {
   pluginKVList(prefix: "d.", first: 100, after: $after) {
@@ -29,8 +29,8 @@ let threshold = 0.7;
 let canWrite = false;
 let busy = false;
 
-if (!axonhub) {
-  status.textContent = "AxonHub bridge did not load";
+if (!wivre) {
+  status.textContent = "Wivre bridge did not load";
 } else {
   refreshButton.addEventListener("click", () => {
     refresh().catch(showStatus);
@@ -43,7 +43,7 @@ if (!axonhub) {
 
 async function load() {
   status.textContent = copyFor("en").loading;
-  const init = await axonhub.ready();
+  const init = await wivre.ready();
   locale = init.locale || "en";
   text = copyFor(locale);
   document.documentElement.lang = locale;
@@ -176,7 +176,7 @@ async function removeRecord(key) {
   try {
     await deleteKey(key);
     await refresh();
-    await axonhub.toast(text.removed, { kind: "success" });
+    await wivre.toast(text.removed, { kind: "success" });
   } finally {
     busy = false;
   }
@@ -195,7 +195,7 @@ async function clearLog() {
     }
     await deleteKey("seq");
     await refresh();
-    await axonhub.toast(text.cleared, { kind: "success" });
+    await wivre.toast(text.cleared, { kind: "success" });
   } finally {
     busy = false;
     clearButton.disabled = false;

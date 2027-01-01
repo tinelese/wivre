@@ -91,8 +91,8 @@ async function run(work) {
 }
 
 async function start() {
-  if (!window.axonhub) throw new Error(messages.bridge);
-  const { locale, canWriteKV } = await window.axonhub.ready();
+  if (!window.wivre) throw new Error(messages.bridge);
+  const { locale, canWriteKV } = await window.wivre.ready();
   messages = locale?.startsWith("zh") ? copy.zh : copy.en;
   document.documentElement.lang = locale?.startsWith("zh") ? "zh-CN" : "en";
   document.title = messages.title;
@@ -107,7 +107,7 @@ async function start() {
     return;
   }
 
-  todos = window.axonhub.tables.open("todos");
+  todos = window.wivre.tables.open("todos");
   form.hidden = false;
   form.addEventListener("submit", (event) => {
     event.preventDefault();

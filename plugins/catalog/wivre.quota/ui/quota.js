@@ -104,7 +104,7 @@
   const status = document.getElementById("status");
   let locale = "en";
   try {
-    const init = await window.axonhub.ready();
+    const init = await window.wivre.ready();
     locale = init.locale || "en";
   } catch {
     status.textContent = "The Wivre plugin bridge did not load.";

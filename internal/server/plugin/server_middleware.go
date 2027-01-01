@@ -318,7 +318,7 @@ func (s serverMiddlewareContext) merge(pluginID string, changes map[string]map[s
 		next.namespaces = make(map[string]map[string]json.RawMessage, len(changes))
 	}
 	for namespace, fields := range changes {
-		if (namespace != "axonhub" && namespace != pluginID) || fields == nil {
+		if (namespace != "wivre" && namespace != pluginID) || fields == nil {
 			return s, fmt.Errorf("invalid server middleware context namespace %q", namespace)
 		}
 		if len(fields) == 0 {
@@ -327,7 +327,7 @@ func (s serverMiddlewareContext) merge(pluginID string, changes map[string]map[s
 		values := make(map[string]json.RawMessage, len(fields)+len(next.namespaces[namespace]))
 		maps.Copy(values, next.namespaces[namespace])
 		for name, raw := range fields {
-			if namespace == "axonhub" {
+			if namespace == "wivre" {
 				id, err := next.setIdentity(name, raw)
 				if err != nil {
 					return s, err
@@ -365,15 +365,15 @@ func (s *serverMiddlewareContext) setIdentity(name string, raw json.RawMessage) 
 	case "traceId":
 		target = &s.metadata.TraceID
 	default:
-		return "", fmt.Errorf("unknown axonhub request context field %q", name)
+		return "", fmt.Errorf("unknown wivre request context field %q", name)
 	}
 	var value string
 	if len(raw) == 0 || raw[0] != '"' || json.Unmarshal(raw, &value) != nil {
-		return "", fmt.Errorf("axonhub request context %s must be a string", name)
+		return "", fmt.Errorf("wivre request context %s must be a string", name)
 	}
 	value = strings.TrimSpace(value)
 	if len(value) > serverMiddlewareIdentityLimit || strings.ContainsFunc(value, unicode.IsControl) {
-		return "", fmt.Errorf("axonhub request context %s must be at most 255 bytes and contain no control characters", name)
+		return "", fmt.Errorf("wivre request context %s must be at most 255 bytes and contain no control characters", name)
 	}
 	if *target != "" || value == "" {
 		return "", nil

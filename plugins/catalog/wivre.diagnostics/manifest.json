@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "wivre.diagnostics",
   "name": "Request diagnostics",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "description": "Recent request outcomes and token counts. No prompt or response bodies.",
   "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,

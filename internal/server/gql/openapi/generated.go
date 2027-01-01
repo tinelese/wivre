@@ -15,8 +15,8 @@ import (
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/99designs/gqlgen/graphql/introspection"
-	"github.com/tinelese/wivre/internal/objects"
 	"github.com/shopspring/decimal"
+	"github.com/tinelese/wivre/internal/objects"
 	gqlparser "github.com/vektah/gqlparser/v2"
 	"github.com/vektah/gqlparser/v2/ast"
 )
@@ -596,7 +596,7 @@ func (ec *executionContext) field_Mutation_createLLMAPIKey_args(ctx context.Cont
 func (ec *executionContext) field_Mutation_loadApiKeyProfileTemplate_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNLoadApiKeyProfileTemplateInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐLoadAPIKeyProfileTemplateInput)
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNLoadApiKeyProfileTemplateInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐLoadAPIKeyProfileTemplateInput)
 	if err != nil {
 		return nil, err
 	}
@@ -607,7 +607,7 @@ func (ec *executionContext) field_Mutation_loadApiKeyProfileTemplate_args(ctx co
 func (ec *executionContext) field_Mutation_updateAPIKeyProfiles_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID)
 	if err != nil {
 		return nil, err
 	}
@@ -617,7 +617,7 @@ func (ec *executionContext) field_Mutation_updateAPIKeyProfiles_args(ctx context
 		return nil, err
 	}
 	args["name"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateAPIKeyProfilesInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfiles)
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "input", ec.unmarshalNUpdateAPIKeyProfilesInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfiles)
 	if err != nil {
 		return nil, err
 	}
@@ -639,7 +639,7 @@ func (ec *executionContext) field_Query___type_args(ctx context.Context, rawArgs
 func (ec *executionContext) field_Query_apiKeyQuotaUsages_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "apiKeyId", ec.unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "apiKeyId", ec.unmarshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID)
 	if err != nil {
 		return nil, err
 	}
@@ -660,7 +660,7 @@ func (ec *executionContext) field_Query_apiKeyQuotaUsages_args(ctx context.Conte
 func (ec *executionContext) field_Query_apiKey_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID)
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id", ec.unmarshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID)
 	if err != nil {
 		return nil, err
 	}
@@ -740,7 +740,7 @@ func (ec *executionContext) _APIKey_id(ctx context.Context, field graphql.Collec
 			return obj.ID, nil
 		},
 		nil,
-		ec.marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID,
+		ec.marshalNID2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID,
 		true,
 		true,
 	)
@@ -856,7 +856,7 @@ func (ec *executionContext) _APIKey_profiles(ctx context.Context, field graphql.
 			return obj.Profiles, nil
 		},
 		nil,
-		ec.marshalOAPIKeyProfiles2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfiles,
+		ec.marshalOAPIKeyProfiles2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfiles,
 		true,
 		false,
 	)
@@ -920,7 +920,7 @@ func (ec *executionContext) _APIKeyProfile_modelMappings(ctx context.Context, fi
 			return obj.ModelMappings, nil
 		},
 		nil,
-		ec.marshalOModelMapping2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMappingᚄ,
+		ec.marshalOModelMapping2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMappingᚄ,
 		true,
 		false,
 	)
@@ -1013,7 +1013,7 @@ func (ec *executionContext) _APIKeyProfile_channelTagsMatchMode(ctx context.Cont
 			return obj.ChannelTagsMatchMode, nil
 		},
 		nil,
-		ec.marshalOChannelTagsMatchMode2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐChannelTagsMatchMode,
+		ec.marshalOChannelTagsMatchMode2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelTagsMatchMode,
 		true,
 		false,
 	)
@@ -1071,7 +1071,7 @@ func (ec *executionContext) _APIKeyProfile_quota(ctx context.Context, field grap
 			return obj.Quota, nil
 		},
 		nil,
-		ec.marshalOAPIKeyQuota2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuota,
+		ec.marshalOAPIKeyQuota2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuota,
 		true,
 		false,
 	)
@@ -1197,7 +1197,7 @@ func (ec *executionContext) _APIKeyProfileQuotaUsage_quota(ctx context.Context, 
 			return obj.Quota, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuota2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuota,
+		ec.marshalNAPIKeyQuota2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuota,
 		true,
 		true,
 	)
@@ -1236,7 +1236,7 @@ func (ec *executionContext) _APIKeyProfileQuotaUsage_window(ctx context.Context,
 			return obj.Window, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuotaWindow2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaWindow,
+		ec.marshalNAPIKeyQuotaWindow2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaWindow,
 		true,
 		true,
 	)
@@ -1271,7 +1271,7 @@ func (ec *executionContext) _APIKeyProfileQuotaUsage_usage(ctx context.Context, 
 			return obj.Usage, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuotaUsage2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaUsage,
+		ec.marshalNAPIKeyQuotaUsage2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaUsage,
 		true,
 		true,
 	)
@@ -1337,7 +1337,7 @@ func (ec *executionContext) _APIKeyProfiles_profiles(ctx context.Context, field 
 			return obj.Profiles, nil
 		},
 		nil,
-		ec.marshalOAPIKeyProfile2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfileᚄ,
+		ec.marshalOAPIKeyProfile2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfileᚄ,
 		true,
 		false,
 	)
@@ -1473,7 +1473,7 @@ func (ec *executionContext) _APIKeyQuota_period(ctx context.Context, field graph
 			return obj.Period, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuotaPeriod2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod,
+		ec.marshalNAPIKeyQuotaPeriod2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod,
 		true,
 		true,
 	)
@@ -1510,7 +1510,7 @@ func (ec *executionContext) _APIKeyQuotaCalendarDuration_unit(ctx context.Contex
 			return obj.Unit, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit,
+		ec.marshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit,
 		true,
 		true,
 	)
@@ -1568,7 +1568,7 @@ func (ec *executionContext) _APIKeyQuotaPastDuration_unit(ctx context.Context, f
 			return obj.Unit, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit,
+		ec.marshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit,
 		true,
 		true,
 	)
@@ -1597,7 +1597,7 @@ func (ec *executionContext) _APIKeyQuotaPeriod_type(ctx context.Context, field g
 			return obj.Type, nil
 		},
 		nil,
-		ec.marshalNAPIKeyQuotaPeriodType2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType,
+		ec.marshalNAPIKeyQuotaPeriodType2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType,
 		true,
 		true,
 	)
@@ -1626,7 +1626,7 @@ func (ec *executionContext) _APIKeyQuotaPeriod_pastDuration(ctx context.Context,
 			return obj.PastDuration, nil
 		},
 		nil,
-		ec.marshalOAPIKeyQuotaPastDuration2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration,
+		ec.marshalOAPIKeyQuotaPastDuration2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration,
 		true,
 		false,
 	)
@@ -1661,7 +1661,7 @@ func (ec *executionContext) _APIKeyQuotaPeriod_calendarDuration(ctx context.Cont
 			return obj.CalendarDuration, nil
 		},
 		nil,
-		ec.marshalOAPIKeyQuotaCalendarDuration2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration,
+		ec.marshalOAPIKeyQuotaCalendarDuration2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration,
 		true,
 		false,
 	)
@@ -1898,7 +1898,7 @@ func (ec *executionContext) _Mutation_createLLMAPIKey(ctx context.Context, field
 			return ec.resolvers.Mutation().CreateLLMAPIKey(ctx, fc.Args["name"].(string))
 		},
 		nil,
-		ec.marshalNAPIKey2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
+		ec.marshalNAPIKey2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
 		true,
 		true,
 	)
@@ -1951,7 +1951,7 @@ func (ec *executionContext) _Mutation_updateAPIKeyProfiles(ctx context.Context, 
 			return ec.resolvers.Mutation().UpdateAPIKeyProfiles(ctx, fc.Args["id"].(*objects.GUID), fc.Args["name"].(*string), fc.Args["input"].(objects.APIKeyProfiles))
 		},
 		nil,
-		ec.marshalNAPIKey2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
+		ec.marshalNAPIKey2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
 		true,
 		true,
 	)
@@ -2004,7 +2004,7 @@ func (ec *executionContext) _Mutation_loadApiKeyProfileTemplate(ctx context.Cont
 			return ec.resolvers.Mutation().LoadAPIKeyProfileTemplate(ctx, fc.Args["input"].(LoadAPIKeyProfileTemplateInput))
 		},
 		nil,
-		ec.marshalNAPIKey2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
+		ec.marshalNAPIKey2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
 		true,
 		true,
 	)
@@ -2057,7 +2057,7 @@ func (ec *executionContext) _Query_apiKey(ctx context.Context, field graphql.Col
 			return ec.resolvers.Query().APIKey(ctx, fc.Args["id"].(*objects.GUID), fc.Args["key"].(*string), fc.Args["name"].(*string))
 		},
 		nil,
-		ec.marshalNAPIKey2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
+		ec.marshalNAPIKey2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey,
 		true,
 		true,
 	)
@@ -2110,7 +2110,7 @@ func (ec *executionContext) _Query_apiKeyQuotaUsages(ctx context.Context, field 
 			return ec.resolvers.Query().APIKeyQuotaUsages(ctx, fc.Args["apiKeyId"].(*objects.GUID), fc.Args["key"].(*string), fc.Args["name"].(*string))
 		},
 		nil,
-		ec.marshalNAPIKeyProfileQuotaUsage2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsageᚄ,
+		ec.marshalNAPIKeyProfileQuotaUsage2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsageᚄ,
 		true,
 		true,
 	)
@@ -3727,7 +3727,7 @@ func (ec *executionContext) unmarshalInputAPIKeyProfileInput(ctx context.Context
 			it.Name = data
 		case "modelMappings":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("modelMappings"))
-			data, err := ec.unmarshalOModelMappingInput2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMappingᚄ(ctx, v)
+			data, err := ec.unmarshalOModelMappingInput2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMappingᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3748,7 +3748,7 @@ func (ec *executionContext) unmarshalInputAPIKeyProfileInput(ctx context.Context
 			it.ChannelTags = data
 		case "channelTagsMatchMode":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("channelTagsMatchMode"))
-			data, err := ec.unmarshalOChannelTagsMatchMode2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐChannelTagsMatchMode(ctx, v)
+			data, err := ec.unmarshalOChannelTagsMatchMode2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelTagsMatchMode(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3762,7 +3762,7 @@ func (ec *executionContext) unmarshalInputAPIKeyProfileInput(ctx context.Context
 			it.ModelIDs = data
 		case "quota":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("quota"))
-			data, err := ec.unmarshalOAPIKeyQuotaInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuota(ctx, v)
+			data, err := ec.unmarshalOAPIKeyQuotaInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuota(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3803,7 +3803,7 @@ func (ec *executionContext) unmarshalInputAPIKeyQuotaCalendarDurationInput(ctx c
 		switch k {
 		case "unit":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unit"))
-			data, err := ec.unmarshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit(ctx, v)
+			data, err := ec.unmarshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3851,7 +3851,7 @@ func (ec *executionContext) unmarshalInputAPIKeyQuotaInput(ctx context.Context, 
 			it.Cost = data
 		case "period":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("period"))
-			data, err := ec.unmarshalNAPIKeyQuotaPeriodInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod(ctx, v)
+			data, err := ec.unmarshalNAPIKeyQuotaPeriodInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3885,7 +3885,7 @@ func (ec *executionContext) unmarshalInputAPIKeyQuotaPastDurationInput(ctx conte
 			it.Value = data
 		case "unit":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("unit"))
-			data, err := ec.unmarshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit(ctx, v)
+			data, err := ec.unmarshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3912,21 +3912,21 @@ func (ec *executionContext) unmarshalInputAPIKeyQuotaPeriodInput(ctx context.Con
 		switch k {
 		case "type":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("type"))
-			data, err := ec.unmarshalNAPIKeyQuotaPeriodType2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType(ctx, v)
+			data, err := ec.unmarshalNAPIKeyQuotaPeriodType2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.Type = data
 		case "pastDuration":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("pastDuration"))
-			data, err := ec.unmarshalOAPIKeyQuotaPastDurationInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration(ctx, v)
+			data, err := ec.unmarshalOAPIKeyQuotaPastDurationInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration(ctx, v)
 			if err != nil {
 				return it, err
 			}
 			it.PastDuration = data
 		case "calendarDuration":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("calendarDuration"))
-			data, err := ec.unmarshalOAPIKeyQuotaCalendarDurationInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration(ctx, v)
+			data, err := ec.unmarshalOAPIKeyQuotaCalendarDurationInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3953,7 +3953,7 @@ func (ec *executionContext) unmarshalInputLoadApiKeyProfileTemplateInput(ctx con
 		switch k {
 		case "templateID":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("templateID"))
-			data, err := ec.unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx, v)
+			data, err := ec.unmarshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -3967,7 +3967,7 @@ func (ec *executionContext) unmarshalInputLoadApiKeyProfileTemplateInput(ctx con
 			it.TemplateName = data
 		case "apiKeyID":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("apiKeyID"))
-			data, err := ec.unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx, v)
+			data, err := ec.unmarshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -4042,7 +4042,7 @@ func (ec *executionContext) unmarshalInputUpdateAPIKeyProfilesInput(ctx context.
 			it.ActiveProfile = data
 		case "profiles":
 			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("profiles"))
-			data, err := ec.unmarshalNAPIKeyProfileInput2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfileᚄ(ctx, v)
+			data, err := ec.unmarshalNAPIKeyProfileInput2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfileᚄ(ctx, v)
 			if err != nil {
 				return it, err
 			}
@@ -5058,11 +5058,11 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
-func (ec *executionContext) marshalNAPIKey2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey(ctx context.Context, sel ast.SelectionSet, v APIKey) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKey2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey(ctx context.Context, sel ast.SelectionSet, v APIKey) graphql.Marshaler {
 	return ec._APIKey(ctx, sel, &v)
 }
 
-func (ec *executionContext) marshalNAPIKey2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey(ctx context.Context, sel ast.SelectionSet, v *APIKey) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKey2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKey(ctx context.Context, sel ast.SelectionSet, v *APIKey) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -5072,23 +5072,23 @@ func (ec *executionContext) marshalNAPIKey2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋ
 	return ec._APIKey(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAPIKeyProfile2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfile(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyProfile) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyProfile2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfile(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyProfile) graphql.Marshaler {
 	return ec._APIKeyProfile(ctx, sel, &v)
 }
 
-func (ec *executionContext) unmarshalNAPIKeyProfileInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfile(ctx context.Context, v any) (objects.APIKeyProfile, error) {
+func (ec *executionContext) unmarshalNAPIKeyProfileInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfile(ctx context.Context, v any) (objects.APIKeyProfile, error) {
 	res, err := ec.unmarshalInputAPIKeyProfileInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNAPIKeyProfileInput2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfileᚄ(ctx context.Context, v any) ([]objects.APIKeyProfile, error) {
+func (ec *executionContext) unmarshalNAPIKeyProfileInput2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfileᚄ(ctx context.Context, v any) ([]objects.APIKeyProfile, error) {
 	var vSlice []any
 	vSlice = graphql.CoerceList(v)
 	var err error
 	res := make([]objects.APIKeyProfile, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNAPIKeyProfileInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfile(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNAPIKeyProfileInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfile(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}
@@ -5096,7 +5096,7 @@ func (ec *executionContext) unmarshalNAPIKeyProfileInput2ᚕgithubᚗcomᚋloopl
 	return res, nil
 }
 
-func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚕᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsageᚄ(ctx context.Context, sel ast.SelectionSet, v []*APIKeyProfileQuotaUsage) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚕᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsageᚄ(ctx context.Context, sel ast.SelectionSet, v []*APIKeyProfileQuotaUsage) graphql.Marshaler {
 	ret := make(graphql.Array, len(v))
 	var wg sync.WaitGroup
 	isLen1 := len(v) == 1
@@ -5120,7 +5120,7 @@ func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚕᚖgithubᚗcom�
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAPIKeyProfileQuotaUsage2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsage(ctx, sel, v[i])
+			ret[i] = ec.marshalNAPIKeyProfileQuotaUsage2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsage(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -5140,7 +5140,7 @@ func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚕᚖgithubᚗcom�
 	return ret
 }
 
-func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsage(ctx context.Context, sel ast.SelectionSet, v *APIKeyProfileQuotaUsage) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyProfileQuotaUsage(ctx context.Context, sel ast.SelectionSet, v *APIKeyProfileQuotaUsage) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -5150,7 +5150,7 @@ func (ec *executionContext) marshalNAPIKeyProfileQuotaUsage2ᚖgithubᚗcomᚋlo
 	return ec._APIKeyProfileQuotaUsage(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAPIKeyQuota2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuota(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuota) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuota2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuota(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuota) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -5160,13 +5160,13 @@ func (ec *executionContext) marshalNAPIKeyQuota2ᚖgithubᚗcomᚋloopljᚋaxonh
 	return ec._APIKeyQuota(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit(ctx context.Context, v any) (objects.APIKeyQuotaCalendarDurationUnit, error) {
+func (ec *executionContext) unmarshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit(ctx context.Context, v any) (objects.APIKeyQuotaCalendarDurationUnit, error) {
 	tmp, err := graphql.UnmarshalString(v)
 	res := objects.APIKeyQuotaCalendarDurationUnit(tmp)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaCalendarDurationUnit) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDurationUnit(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaCalendarDurationUnit) graphql.Marshaler {
 	_ = sel
 	res := graphql.MarshalString(string(v))
 	if res == graphql.Null {
@@ -5177,13 +5177,13 @@ func (ec *executionContext) marshalNAPIKeyQuotaCalendarDurationUnit2githubᚗcom
 	return res
 }
 
-func (ec *executionContext) unmarshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit(ctx context.Context, v any) (objects.APIKeyQuotaPastDurationUnit, error) {
+func (ec *executionContext) unmarshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit(ctx context.Context, v any) (objects.APIKeyQuotaPastDurationUnit, error) {
 	tmp, err := graphql.UnmarshalString(v)
 	res := objects.APIKeyQuotaPastDurationUnit(tmp)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaPastDurationUnit) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDurationUnit(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaPastDurationUnit) graphql.Marshaler {
 	_ = sel
 	res := graphql.MarshalString(string(v))
 	if res == graphql.Null {
@@ -5194,22 +5194,22 @@ func (ec *executionContext) marshalNAPIKeyQuotaPastDurationUnit2githubᚗcomᚋl
 	return res
 }
 
-func (ec *executionContext) marshalNAPIKeyQuotaPeriod2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaPeriod) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuotaPeriod2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaPeriod) graphql.Marshaler {
 	return ec._APIKeyQuotaPeriod(ctx, sel, &v)
 }
 
-func (ec *executionContext) unmarshalNAPIKeyQuotaPeriodInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod(ctx context.Context, v any) (objects.APIKeyQuotaPeriod, error) {
+func (ec *executionContext) unmarshalNAPIKeyQuotaPeriodInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriod(ctx context.Context, v any) (objects.APIKeyQuotaPeriod, error) {
 	res, err := ec.unmarshalInputAPIKeyQuotaPeriodInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalNAPIKeyQuotaPeriodType2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType(ctx context.Context, v any) (objects.APIKeyQuotaPeriodType, error) {
+func (ec *executionContext) unmarshalNAPIKeyQuotaPeriodType2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType(ctx context.Context, v any) (objects.APIKeyQuotaPeriodType, error) {
 	tmp, err := graphql.UnmarshalString(v)
 	res := objects.APIKeyQuotaPeriodType(tmp)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNAPIKeyQuotaPeriodType2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaPeriodType) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuotaPeriodType2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPeriodType(ctx context.Context, sel ast.SelectionSet, v objects.APIKeyQuotaPeriodType) graphql.Marshaler {
 	_ = sel
 	res := graphql.MarshalString(string(v))
 	if res == graphql.Null {
@@ -5220,7 +5220,7 @@ func (ec *executionContext) marshalNAPIKeyQuotaPeriodType2githubᚗcomᚋlooplj�
 	return res
 }
 
-func (ec *executionContext) marshalNAPIKeyQuotaUsage2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaUsage(ctx context.Context, sel ast.SelectionSet, v *APIKeyQuotaUsage) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuotaUsage2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaUsage(ctx context.Context, sel ast.SelectionSet, v *APIKeyQuotaUsage) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -5230,7 +5230,7 @@ func (ec *executionContext) marshalNAPIKeyQuotaUsage2ᚖgithubᚗcomᚋloopljᚋ
 	return ec._APIKeyQuotaUsage(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalNAPIKeyQuotaWindow2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaWindow(ctx context.Context, sel ast.SelectionSet, v *APIKeyQuotaWindow) graphql.Marshaler {
+func (ec *executionContext) marshalNAPIKeyQuotaWindow2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐAPIKeyQuotaWindow(ctx context.Context, sel ast.SelectionSet, v *APIKeyQuotaWindow) graphql.Marshaler {
 	if v == nil {
 		if !graphql.HasFieldError(ctx, graphql.GetFieldContext(ctx)) {
 			graphql.AddErrorf(ctx, "the requested element is null which the schema does not allow")
@@ -5272,13 +5272,13 @@ func (ec *executionContext) marshalNDecimal2githubᚗcomᚋshopspringᚋdecimal�
 	return res
 }
 
-func (ec *executionContext) unmarshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx context.Context, v any) (objects.GUID, error) {
+func (ec *executionContext) unmarshalNID2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID(ctx context.Context, v any) (objects.GUID, error) {
 	var res objects.GUID
 	err := res.UnmarshalGQL(v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNID2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx context.Context, sel ast.SelectionSet, v objects.GUID) graphql.Marshaler {
+func (ec *executionContext) marshalNID2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID(ctx context.Context, sel ast.SelectionSet, v objects.GUID) graphql.Marshaler {
 	return v
 }
 
@@ -5314,16 +5314,16 @@ func (ec *executionContext) marshalNInt2int64(ctx context.Context, sel ast.Selec
 	return res
 }
 
-func (ec *executionContext) unmarshalNLoadApiKeyProfileTemplateInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋserverᚋgqlᚋopenapiᚐLoadAPIKeyProfileTemplateInput(ctx context.Context, v any) (LoadAPIKeyProfileTemplateInput, error) {
+func (ec *executionContext) unmarshalNLoadApiKeyProfileTemplateInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋserverᚋgqlᚋopenapiᚐLoadAPIKeyProfileTemplateInput(ctx context.Context, v any) (LoadAPIKeyProfileTemplateInput, error) {
 	res, err := ec.unmarshalInputLoadApiKeyProfileTemplateInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalNModelMapping2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMapping(ctx context.Context, sel ast.SelectionSet, v objects.ModelMapping) graphql.Marshaler {
+func (ec *executionContext) marshalNModelMapping2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMapping(ctx context.Context, sel ast.SelectionSet, v objects.ModelMapping) graphql.Marshaler {
 	return ec._ModelMapping(ctx, sel, &v)
 }
 
-func (ec *executionContext) unmarshalNModelMappingInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMapping(ctx context.Context, v any) (objects.ModelMapping, error) {
+func (ec *executionContext) unmarshalNModelMappingInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMapping(ctx context.Context, v any) (objects.ModelMapping, error) {
 	res, err := ec.unmarshalInputModelMappingInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
@@ -5344,7 +5344,7 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 	return res
 }
 
-func (ec *executionContext) unmarshalNUpdateAPIKeyProfilesInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfiles(ctx context.Context, v any) (objects.APIKeyProfiles, error) {
+func (ec *executionContext) unmarshalNUpdateAPIKeyProfilesInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfiles(ctx context.Context, v any) (objects.APIKeyProfiles, error) {
 	res, err := ec.unmarshalInputUpdateAPIKeyProfilesInput(ctx, v)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
@@ -5602,7 +5602,7 @@ func (ec *executionContext) marshalN__TypeKind2string(ctx context.Context, sel a
 	return res
 }
 
-func (ec *executionContext) marshalOAPIKeyProfile2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfileᚄ(ctx context.Context, sel ast.SelectionSet, v []objects.APIKeyProfile) graphql.Marshaler {
+func (ec *executionContext) marshalOAPIKeyProfile2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfileᚄ(ctx context.Context, sel ast.SelectionSet, v []objects.APIKeyProfile) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -5629,7 +5629,7 @@ func (ec *executionContext) marshalOAPIKeyProfile2ᚕgithubᚗcomᚋloopljᚋaxo
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNAPIKeyProfile2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfile(ctx, sel, v[i])
+			ret[i] = ec.marshalNAPIKeyProfile2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfile(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -5649,28 +5649,28 @@ func (ec *executionContext) marshalOAPIKeyProfile2ᚕgithubᚗcomᚋloopljᚋaxo
 	return ret
 }
 
-func (ec *executionContext) marshalOAPIKeyProfiles2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyProfiles(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyProfiles) graphql.Marshaler {
+func (ec *executionContext) marshalOAPIKeyProfiles2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyProfiles(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyProfiles) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._APIKeyProfiles(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOAPIKeyQuota2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuota(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuota) graphql.Marshaler {
+func (ec *executionContext) marshalOAPIKeyQuota2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuota(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuota) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._APIKeyQuota(ctx, sel, v)
 }
 
-func (ec *executionContext) marshalOAPIKeyQuotaCalendarDuration2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuotaCalendarDuration) graphql.Marshaler {
+func (ec *executionContext) marshalOAPIKeyQuotaCalendarDuration2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuotaCalendarDuration) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._APIKeyQuotaCalendarDuration(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOAPIKeyQuotaCalendarDurationInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration(ctx context.Context, v any) (*objects.APIKeyQuotaCalendarDuration, error) {
+func (ec *executionContext) unmarshalOAPIKeyQuotaCalendarDurationInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaCalendarDuration(ctx context.Context, v any) (*objects.APIKeyQuotaCalendarDuration, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -5678,7 +5678,7 @@ func (ec *executionContext) unmarshalOAPIKeyQuotaCalendarDurationInput2ᚖgithub
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) unmarshalOAPIKeyQuotaInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuota(ctx context.Context, v any) (*objects.APIKeyQuota, error) {
+func (ec *executionContext) unmarshalOAPIKeyQuotaInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuota(ctx context.Context, v any) (*objects.APIKeyQuota, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -5686,14 +5686,14 @@ func (ec *executionContext) unmarshalOAPIKeyQuotaInput2ᚖgithubᚗcomᚋlooplj�
 	return &res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOAPIKeyQuotaPastDuration2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuotaPastDuration) graphql.Marshaler {
+func (ec *executionContext) marshalOAPIKeyQuotaPastDuration2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration(ctx context.Context, sel ast.SelectionSet, v *objects.APIKeyQuotaPastDuration) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
 	return ec._APIKeyQuotaPastDuration(ctx, sel, v)
 }
 
-func (ec *executionContext) unmarshalOAPIKeyQuotaPastDurationInput2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration(ctx context.Context, v any) (*objects.APIKeyQuotaPastDuration, error) {
+func (ec *executionContext) unmarshalOAPIKeyQuotaPastDurationInput2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐAPIKeyQuotaPastDuration(ctx context.Context, v any) (*objects.APIKeyQuotaPastDuration, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -5731,13 +5731,13 @@ func (ec *executionContext) marshalOBoolean2ᚖbool(ctx context.Context, sel ast
 	return res
 }
 
-func (ec *executionContext) unmarshalOChannelTagsMatchMode2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐChannelTagsMatchMode(ctx context.Context, v any) (objects.ChannelTagsMatchMode, error) {
+func (ec *executionContext) unmarshalOChannelTagsMatchMode2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelTagsMatchMode(ctx context.Context, v any) (objects.ChannelTagsMatchMode, error) {
 	tmp, err := graphql.UnmarshalString(v)
 	res := objects.ChannelTagsMatchMode(tmp)
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOChannelTagsMatchMode2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐChannelTagsMatchMode(ctx context.Context, sel ast.SelectionSet, v objects.ChannelTagsMatchMode) graphql.Marshaler {
+func (ec *executionContext) marshalOChannelTagsMatchMode2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐChannelTagsMatchMode(ctx context.Context, sel ast.SelectionSet, v objects.ChannelTagsMatchMode) graphql.Marshaler {
 	_ = sel
 	_ = ctx
 	res := graphql.MarshalString(string(v))
@@ -5780,7 +5780,7 @@ func (ec *executionContext) marshalODecimalInput2ᚖgithubᚗcomᚋshopspringᚋ
 	return res
 }
 
-func (ec *executionContext) unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx context.Context, v any) (*objects.GUID, error) {
+func (ec *executionContext) unmarshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID(ctx context.Context, v any) (*objects.GUID, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -5789,7 +5789,7 @@ func (ec *executionContext) unmarshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋin
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
-func (ec *executionContext) marshalOID2ᚖgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐGUID(ctx context.Context, sel ast.SelectionSet, v *objects.GUID) graphql.Marshaler {
+func (ec *executionContext) marshalOID2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐGUID(ctx context.Context, sel ast.SelectionSet, v *objects.GUID) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -5850,7 +5850,7 @@ func (ec *executionContext) marshalOInt2ᚖint64(ctx context.Context, sel ast.Se
 	return res
 }
 
-func (ec *executionContext) marshalOModelMapping2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMappingᚄ(ctx context.Context, sel ast.SelectionSet, v []objects.ModelMapping) graphql.Marshaler {
+func (ec *executionContext) marshalOModelMapping2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMappingᚄ(ctx context.Context, sel ast.SelectionSet, v []objects.ModelMapping) graphql.Marshaler {
 	if v == nil {
 		return graphql.Null
 	}
@@ -5877,7 +5877,7 @@ func (ec *executionContext) marshalOModelMapping2ᚕgithubᚗcomᚋloopljᚋaxon
 			if !isLen1 {
 				defer wg.Done()
 			}
-			ret[i] = ec.marshalNModelMapping2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMapping(ctx, sel, v[i])
+			ret[i] = ec.marshalNModelMapping2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMapping(ctx, sel, v[i])
 		}
 		if isLen1 {
 			f(i)
@@ -5897,7 +5897,7 @@ func (ec *executionContext) marshalOModelMapping2ᚕgithubᚗcomᚋloopljᚋaxon
 	return ret
 }
 
-func (ec *executionContext) unmarshalOModelMappingInput2ᚕgithubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMappingᚄ(ctx context.Context, v any) ([]objects.ModelMapping, error) {
+func (ec *executionContext) unmarshalOModelMappingInput2ᚕgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMappingᚄ(ctx context.Context, v any) ([]objects.ModelMapping, error) {
 	if v == nil {
 		return nil, nil
 	}
@@ -5907,7 +5907,7 @@ func (ec *executionContext) unmarshalOModelMappingInput2ᚕgithubᚗcomᚋlooplj
 	res := make([]objects.ModelMapping, len(vSlice))
 	for i := range vSlice {
 		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
-		res[i], err = ec.unmarshalNModelMappingInput2githubᚗcomᚋloopljᚋaxonhubᚋinternalᚋobjectsᚐModelMapping(ctx, vSlice[i])
+		res[i], err = ec.unmarshalNModelMappingInput2githubᚗcomᚋtineleseᚋwivreᚋinternalᚋobjectsᚐModelMapping(ctx, vSlice[i])
 		if err != nil {
 			return nil, err
 		}

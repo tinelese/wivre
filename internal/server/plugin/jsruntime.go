@@ -330,7 +330,7 @@ func compileContents(contents *packageContents) (*moejs.Module, error) {
 	return prog.module, nil
 }
 
-// compilePackageModule compiles a ZIP that contains plugin.js.
+// compilePackageModule compiles a package that contains plugin.js.
 // A package without plugin.js returns a nil module.
 func compilePackageModule(data []byte) (*moejs.Module, error) {
 	contents, err := readPackage(data)

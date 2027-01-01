@@ -36,7 +36,7 @@ func TestCatalogPublisherChangeRequiresExplicitMigration(t *testing.T) {
 	previous.VerificationKey = base64.RawStdEncoding.EncodeToString(oldPublicKey)
 	require.NotEqual(t, current.identity(), previous.identity())
 	const id = "wivre.deepseek"
-	pkg, err := bundledCatalog.ReadFile("catalog/legacy/" + id + "-1.0.0.axplugin")
+	pkg, err := bundledCatalog.ReadFile("catalog/" + id + "-2.0.0.wivplug")
 	require.NoError(t, err)
 	_, err = m.installFromSource(ctx, pkg, nil, nil, previous.identity())
 	require.NoError(t, err)
@@ -54,8 +54,8 @@ func TestCatalogPublisherChangeRequiresExplicitMigration(t *testing.T) {
 	require.NotNil(t, offer)
 	require.True(t, offer.SourceConflict)
 	require.NotNil(t, offer.InstalledVersion)
-	require.Equal(t, "1.0.0", *offer.InstalledVersion)
-	require.Contains(t, offer.Versions, "1.1.0")
+	require.Equal(t, "2.0.0", *offer.InstalledVersion)
+	require.Contains(t, offer.Versions, "2.1.0")
 	for i, version := range offer.Versions {
 		_, _, err := m.InstallPinned(ctx, current.ID, id, version, offer.VersionDigests[i], nil, nil)
 		require.ErrorContains(t, err, "bound to another source")
@@ -64,6 +64,6 @@ func TestCatalogPublisherChangeRequiresExplicitMigration(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, rows, 1)
 	require.Equal(t, previous.identity(), rows[id].RegistryIdentity)
-	require.Equal(t, "1.0.0", rows[id].Version)
+	require.Equal(t, "2.0.0", rows[id].Version)
 	require.Equal(t, sha256Hex(pkg), rows[id].PackageSHA256)
 }

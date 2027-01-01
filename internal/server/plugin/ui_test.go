@@ -30,7 +30,7 @@ func TestPluginUI(t *testing.T) {
 		otherHTML = "<html>other-entry</html>"
 		txtBody   = "SECRET_TXT_CONTENT"
 	)
-	installed := installUI(t, manager, uiZip(t, func(t *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(t *testing.T, manifest map[string]any) {
 		page0(t, manifest)["entry"] = entry
 	}, map[string]string{
 		entry:                   htmlBody,
@@ -83,7 +83,7 @@ func TestPluginUI(t *testing.T) {
 			{path: "/ui/assets/logo.svg", mime: "image/svg+xml", body: svgBody},
 			{path: "/ui/assets/pixel.png", mime: "image/png", body: pngBody},
 			{path: "/ui/assets/font.woff2", mime: "font/woff2", body: woffBody},
-			{path: "/_axonhub/bridge.js", mime: "text/javascript", body: string(bridge)},
+			{path: "/_wivre/bridge.js", mime: "text/javascript", body: string(bridge)},
 		}
 		for _, tc := range cases {
 			response := request(http.MethodGet, token, tc.path, "null")
@@ -248,7 +248,7 @@ func TestPluginUI(t *testing.T) {
 	})
 
 	t.Run("upgrade rejects the previous token", func(t *testing.T) {
-		upgraded := installUI(t, manager, uiZip(t, func(t *testing.T, manifest map[string]any) {
+		upgraded := installUI(t, manager, uiArchive(t, func(t *testing.T, manifest map[string]any) {
 			manifest["version"] = "1.2.0"
 			page0(t, manifest)["entry"] = entry
 		}, map[string]string{

@@ -26,7 +26,7 @@ func TestPluginAPIKeyQuotaUsagesAuthorizedProfile(t *testing.T) {
 	fx.db.UsageLog.Create().SetRequestID(req.ID).SetProjectID(key.ProjectID).SetAPIKeyID(key.ID).SetModelID("quota-model").SetPromptTokens(111).SetTotalTokens(111).SaveX(fx.setupCtx)
 	otherProject := fx.db.Project.Create().SetName("other-quota-project").SaveX(fx.setupCtx)
 	otherKey := fx.db.APIKey.Create().SetName("other-quota-key").SetKey("other-quota-key-secret").SetUserID(key.UserID).SetProjectID(otherProject.ID).SetType(apikey.TypeServiceAccount).SetProfiles(profiles).SaveX(fx.setupCtx)
-	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointZip(t, "acme.quota", []string{"read_api_keys"}, true), nil, nil)
+	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointArchive(t, "acme.quota", []string{"read_api_keys"}, true), nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, installed.Plugin.ID, []string{"read_api_keys"}, nil))
 	post := func(token string, id int) (map[string]any, string) {

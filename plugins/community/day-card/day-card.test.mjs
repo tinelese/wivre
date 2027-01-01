@@ -41,9 +41,9 @@ test("asks the server for aggregates, not usage rows", () => {
     assert.equal(source.includes("edges"), false);
     assert.equal(/\bfetch\(|XMLHttpRequest|WebSocket/.test(source), false);
   }
-  assert.deepEqual(V.modelFilter("apiKey", "12"), { apiKeyIDs: ["gid://axonhub/APIKey/12"] });
-  assert.deepEqual(V.modelFilter("apiKey", "gid://axonhub/APIKey/12"), { apiKeyIDs: ["gid://axonhub/APIKey/12"] });
-  assert.deepEqual(V.modelFilter("channel", "12"), { channelIDs: ["gid://axonhub/Channel/12"] });
+  assert.deepEqual(V.modelFilter("apiKey", "12"), { apiKeyIDs: ["gid://wivre/APIKey/12"] });
+  assert.deepEqual(V.modelFilter("apiKey", "gid://wivre/APIKey/12"), { apiKeyIDs: ["gid://wivre/APIKey/12"] });
+  assert.deepEqual(V.modelFilter("channel", "12"), { channelIDs: ["gid://wivre/Channel/12"] });
   assert.equal(V.modelFilter("channel", ""), null);
   assert.equal(V.modelFilter("model", "12"), null);
 });
@@ -108,16 +108,16 @@ test("API keys become the receipt's agents, with models already aggregated", () 
   assert.equal(day.agents.some((agent) => agent.id === ""), true);
   const card = V.card(day, "en", {}, now);
   assert.equal(card.title, "DAILY AI STATEMENT");
-  assert.equal(card.tagline, "Routed through AxonHub.");
+  assert.equal(card.tagline, "Routed through Wivre.");
   assert.equal(card.agentHead[0], "API KEY / MODEL");
   assert.equal(card.total, "$12.35");
   assert.deepEqual(card.agents.map((agent) => agent.name), ["CLAUDE", "CODEX", "NO API KEY"]);
   assert.deepEqual(card.agents[0].models.map((model) => model.name), ["CLAUDE-HAIKU-4-5", "CLAUDE-OPUS-4-1"]);
-  assert.equal(card.footer[0][1], "AxonHub");
+  assert.equal(card.footer[0][1], "Wivre");
   assert.equal(card.tokens[0].value, "2.00M");
   assert.equal(card.tokens.at(-1).value, "29%");
   assert.equal(card.note, "2 requests without a price");
-  assert.equal(V.card(day, "zh", {}, now).tagline, "经 AxonHub 路由");
+  assert.equal(V.card(day, "zh", {}, now).tagline, "经 Wivre 路由");
 });
 
 test("streak, average and currency stay on the receipt", () => {
@@ -133,7 +133,7 @@ test("streak, average and currency stay on the receipt", () => {
   assert.equal(V.versus({ cost: 12.345 }, { cost: 2.5, tokens: 1 }), "4.9×");
   assert.equal(V.money(12.345, "CNY"), "¥12.35");
   assert.equal(V.money(0.004, "USD"), "<$0.01");
-  assert.equal(V.fileName("2026-11-09"), "axonhub 2026-11-09");
+  assert.equal(V.fileName("2026-11-09"), "wivre 2026-11-09");
 });
 
 test("a calendar day in the analytics timezone", () => {
@@ -151,7 +151,7 @@ test("every language has every word, and the port note stays off the card", () =
   for (const t of Object.values(V.TEXT)) {
     assert.deepEqual(Object.keys(t).sort(), keys);
     assert.equal(/移植|ported|portiert|magpie/i.test(t.tagline + t.footer.flat().join("")), false);
-    assert.equal(t.footer[0][1], "AxonHub");
+    assert.equal(t.footer[0][1], "Wivre");
   }
   for (const match of read("index.html").matchAll(/data-t(?:-label)?="([^"]+)"/g)) assert.ok(keys.includes(match[1]));
   assert.deepEqual(
@@ -177,9 +177,9 @@ test("weeks start on Monday and months follow the calendar", () => {
   assert.equal(V.shiftPeriod("2026-01-15", "month", -1), "2025-12-01");
   assert.equal(V.shiftPeriod("2026-12-31", "week", -1), "2026-12-21");
   assert.equal(V.periodKey("2026-12-06", "month"), "2026-12");
-  assert.equal(V.fileName("2026-12-06"), "axonhub 2026-12-06");
-  assert.equal(V.fileName("2026-12-06", "week"), "axonhub 2026-W49");
-  assert.equal(V.fileName("2026-12-06", "month"), "axonhub 2026-12");
+  assert.equal(V.fileName("2026-12-06"), "wivre 2026-12-06");
+  assert.equal(V.fileName("2026-12-06", "week"), "wivre 2026-W49");
+  assert.equal(V.fileName("2026-12-06", "month"), "wivre 2026-12");
 });
 
 test("week and month labels stay readable across months and years", () => {

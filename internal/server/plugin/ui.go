@@ -24,7 +24,7 @@ import (
 const (
 	uiTokenTTL       = time.Hour
 	uiTokenMACPrefix = "plugin-ui|"
-	pluginUIBridge   = "_axonhub/bridge.js"
+	pluginUIBridge   = "_wivre/bridge.js"
 	// allow-forms is required for the submit event to fire in a sandboxed
 	// frame; form-action 'none' keeps forms from navigating anywhere, so pages
 	// still have no network path besides the bridge. allow-downloads lets a

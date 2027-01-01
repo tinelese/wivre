@@ -43,7 +43,7 @@ func TestAdminGraphQLProtectsCredentialsAndRoleAssignments(t *testing.T) {
 
 func TestSystemSettingsAreNotExposedAsGraphQLEntities(t *testing.T) {
 	fx := newPluginEndpointFixture(t, "internal_system_settings")
-	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointZip(t, "acme.settings", []string{"read_settings"}, true), nil, nil)
+	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointArchive(t, "acme.settings", []string{"read_settings"}, true), nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, installed.Plugin.ID, []string{"read_settings"}, nil))
 	secret := fx.db.System.Query().Where(system.KeyEQ(biz.SystemKeySecretKey)).OnlyX(fx.setupCtx)
@@ -85,7 +85,7 @@ func TestSystemSettingsAreNotExposedAsGraphQLEntities(t *testing.T) {
 func TestSettingsReadAuthorizationIgnoresCacheState(t *testing.T) {
 	fx := newPluginEndpointFixture(t, "settings_read_authz")
 	fx.db.System.Create().SetKey(biz.SystemKeySecuritySettings).SetValue(`{"blocked_ips":["203.0.113.77"]}`).SaveX(fx.setupCtx)
-	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointZip(t, "acme.settings", []string{"read_settings", "write_channels"}, true), nil, nil)
+	installed, err := fx.manager.Install(fx.setupCtx, pluginEndpointArchive(t, "acme.settings", []string{"read_settings", "write_channels"}, true), nil, nil)
 	require.NoError(t, err)
 
 	const security = `{ securitySettings { blockedIPs } }`

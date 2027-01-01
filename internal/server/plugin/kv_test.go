@@ -19,7 +19,7 @@ func TestKVSetGetDeleteList(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	manifestID := installed.PluginID
 	installationID := installed.ID
 
@@ -91,7 +91,7 @@ func TestKVValidation(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	manifestID := installed.PluginID
 	installationID := installed.ID
 
@@ -131,7 +131,7 @@ func TestKVListPagination(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	for i := range 101 {
 		_, err := manager.KVSet(ctx, installed.PluginID, installed.ID, "", kvKey(i), "v", 0)
 		require.NoError(t, err)
@@ -173,7 +173,7 @@ func TestKVExpiredReadPreservesConcurrentSave(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	now := time.Now()
 	manager.kvNow = func() time.Time { return now }
 	_, err := manager.KVSet(ctx, installed.PluginID, installed.ID, "", "key", "expired", time.Second)
@@ -206,7 +206,7 @@ func TestKVDeleteExpiry(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	now := time.Date(2026, 11, 6, 12, 0, 0, 0, time.UTC)
 	manager.kvNow = func() time.Time { return now }
 	for _, key := range []string{"expired", "live"} {
@@ -234,7 +234,7 @@ func TestKVExpiry(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	manifestID := installed.PluginID
 	installationID := installed.ID
 
@@ -278,7 +278,7 @@ func TestKVSurvivesDisableAndRestart(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	_, err := manager.KVSet(ctx, installed.PluginID, installed.ID, "", "cursor", "42", 0)
 	require.NoError(t, err)
 	require.NoError(t, manager.Enable(ctx, installed.ID, nil, nil))
@@ -301,8 +301,8 @@ func TestKVInstallationIsolation(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	first := installUI(t, manager, uiZip(t, nil, nil))
-	second := installUI(t, manager, otherUIZip(t))
+	first := installUI(t, manager, uiArchive(t, nil, nil))
+	second := installUI(t, manager, otherUIArchive(t))
 
 	_, err := manager.KVSet(ctx, first.PluginID, first.ID, "", "cursor", "alpha", 0)
 	require.NoError(t, err)
@@ -331,8 +331,8 @@ func TestKVDeletePlugin(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
-	other := installUI(t, manager, otherUIZip(t))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
+	other := installUI(t, manager, otherUIArchive(t))
 	_, err := manager.KVSet(ctx, installed.PluginID, installed.ID, "", "cursor", "gone", 0)
 	require.NoError(t, err)
 	_, err = manager.KVSet(ctx, installed.PluginID, installed.ID, "custom", "cursor", "also-gone", 0)
@@ -365,18 +365,18 @@ func TestKVLateWriteIsolation(t *testing.T) {
 	paused := newTestManager(t, client)
 	ctx := pluginCtx()
 
-	original := installUI(t, writer, uiZip(t, nil, nil))
+	original := installUI(t, writer, uiArchive(t, nil, nil))
 	_, err := writer.KVSet(ctx, original.PluginID, original.ID, "", "cursor", "old", 0)
 	require.NoError(t, err)
 
-	disabled := installUI(t, writer, otherUIZip(t))
+	disabled := installUI(t, writer, otherUIArchive(t))
 	require.NoError(t, writer.Enable(ctx, disabled.ID, nil, nil))
 	_, err = writer.KVSet(ctx, disabled.PluginID, disabled.ID, "", "cursor", "kept", 0)
 	require.NoError(t, err)
 	require.NoError(t, writer.Disable(ctx, disabled.ID))
 
 	require.NoError(t, writer.Delete(ctx, original.ID))
-	reinstalled := installUI(t, writer, uiZip(t, nil, map[string]string{"ui/page.html": "<html>reinstall</html>"}))
+	reinstalled := installUI(t, writer, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>reinstall</html>"}))
 	require.NotEqual(t, original.ID, reinstalled.ID)
 	_, err = writer.KVSet(ctx, reinstalled.PluginID, reinstalled.ID, "", "cursor", "new", 0)
 	require.NoError(t, err)
@@ -402,7 +402,7 @@ func TestKVJoinsCallerTransaction(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 
 	tx, err := client.Tx(ctx)
 	require.NoError(t, err)
@@ -451,9 +451,9 @@ func kvKey(index int) string {
 	return fmt.Sprintf("k%03d", index)
 }
 
-func otherUIZip(t *testing.T) []byte {
+func otherUIArchive(t *testing.T) []byte {
 	t.Helper()
-	return uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	return uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.other-tool"
 		manifest["name"] = "Other"
 	}, map[string]string{"ui/page.html": "<html>other</html>"})

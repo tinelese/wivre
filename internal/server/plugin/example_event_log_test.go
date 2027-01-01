@@ -44,7 +44,7 @@ func TestExampleEventLogPackage(t *testing.T) {
 	require.NoError(t, err)
 
 	html := string(files["ui/log/index.html"])
-	require.Contains(t, html, `src="../../_axonhub/bridge.js"`)
+	require.Contains(t, html, `src="../../_wivre/bridge.js"`)
 	require.Contains(t, html, `crossorigin="anonymous"`)
 	require.NotContains(t, html, `src="/`)
 	require.Contains(t, string(files["ui/log/app.js"]), `from "./format.js"`)

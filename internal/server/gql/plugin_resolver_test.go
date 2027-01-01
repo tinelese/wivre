@@ -1,7 +1,6 @@
 package gql
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/ed25519"
@@ -27,6 +26,8 @@ import (
 	entplugin "github.com/tinelese/wivre/internal/ent/plugin"
 	"github.com/tinelese/wivre/internal/pkg/xcache"
 	"github.com/tinelese/wivre/internal/server/plugin"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 const pluginSelection = `
@@ -154,7 +155,7 @@ func TestPluginGraphQL(t *testing.T) {
 		require.NoError(t, err)
 		require.NoError(t, writer.WriteField("operations", string(operations)))
 		require.NoError(t, writer.WriteField("map", `{"0":["variables.file"]}`))
-		part, err := writer.CreateFormFile("0", "guard.axplugin")
+		part, err := writer.CreateFormFile("0", "guard.wivplug")
 		require.NoError(t, err)
 		_, err = part.Write(content)
 		require.NoError(t, err)
@@ -195,11 +196,11 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Contains(t, errorText(denied), "owner access required")
 	denied, _ = post(deletePluginMutation, map[string]any{"id": fakeID})
 	require.Contains(t, errorText(denied), "owner access required")
-	denied, _ = install(uiPluginZip(t, "1.0.0", []string{"read_channels"}), nil)
+	denied, _ = install(uiPluginArchive(t, "1.0.0", []string{"read_channels"}), nil)
 	require.Contains(t, errorText(denied), "owner access required")
 
 	current = writer
-	denied, _ = install(uiPluginZip(t, "1.0.0", []string{"read_channels"}), nil)
+	denied, _ = install(uiPluginArchive(t, "1.0.0", []string{"read_channels"}), nil)
 	require.Contains(t, errorText(denied), "owner access required")
 	denied, _ = post(enablePluginMutation, map[string]any{"id": fakeID, "grantedPermissions": []string{"read_channels"}})
 	require.Contains(t, errorText(denied), "owner access required")
@@ -211,12 +212,12 @@ func TestPluginGraphQL(t *testing.T) {
 	require.NotContains(t, errorText(denied), "owner access required")
 	require.NotContains(t, errorText(denied), "read_plugins")
 
-	firstZip := uiPluginZip(t, "1.0.0", []string{"read_channels"}, map[string]any{
+	firstArchive := uiPluginArchive(t, "1.0.0", []string{"read_channels"}, map[string]any{
 		"request": map[string]any{"enabled": true, "requestTypes": []string{"chat", "completion"}},
 		"attempt": map[string]any{"enabled": false},
 	})
 	current = owner
-	installed, raw := install(firstZip, nil)
+	installed, raw := install(firstArchive, nil)
 	installData := mustData(installed, raw)["installPlugin"].(map[string]any)
 	require.Nil(t, installData["upgradePreview"])
 	created := installData["plugin"].(map[string]any)
@@ -249,7 +250,7 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Equal(t, float64(0), statuses[0].(map[string]any)["protectedDrops"])
 
 	current = reader
-	denied, _ = install(uiPluginZip(t, "9.9.9", []string{"read_channels"}), nil)
+	denied, _ = install(uiPluginArchive(t, "9.9.9", []string{"read_channels"}), nil)
 	require.Contains(t, errorText(denied), "owner access required")
 	denied, _ = post(enablePluginMutation, map[string]any{"id": pluginID, "grantedPermissions": []string{"read_channels"}})
 	require.Contains(t, errorText(denied), "owner access required")
@@ -260,7 +261,7 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Equal(t, "1.0.0", stored().Version)
 
 	current = writer
-	denied, _ = install(uiPluginZip(t, "9.9.9", []string{"read_channels"}), nil)
+	denied, _ = install(uiPluginArchive(t, "9.9.9", []string{"read_channels"}), nil)
 	require.Contains(t, errorText(denied), "owner access required")
 	denied, _ = post(enablePluginMutation, map[string]any{"id": pluginID, "grantedPermissions": []string{"read_channels"}})
 	require.Contains(t, errorText(denied), "owner access required")
@@ -306,8 +307,8 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Equal(t, []any{"read_channels"}, enabledPlugin["grantedPermissions"])
 	require.Equal(t, expectedHooks, enabledPlugin["manifestHooks"])
 
-	nextZip := uiPluginZip(t, "1.1.0", []string{"read_channels", "write_channels"})
-	previewed, raw := install(nextZip, nil)
+	nextArchive := uiPluginArchive(t, "1.1.0", []string{"read_channels", "write_channels"})
+	previewed, raw := install(nextArchive, nil)
 	previewData := mustData(previewed, raw)["installPlugin"].(map[string]any)
 	preview := previewData["upgradePreview"].(map[string]any)
 	require.Equal(t, "1.0.0", preview["currentVersion"])
@@ -321,7 +322,7 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Equal(t, "1.0.0", stored().Version)
 	require.NotContains(t, stored().Manifest.Permissions, "write_channels")
 
-	confirmed, raw := install(nextZip, []string{"read_channels", "write_channels"})
+	confirmed, raw := install(nextArchive, []string{"read_channels", "write_channels"})
 	confirmedData := mustData(confirmed, raw)["installPlugin"].(map[string]any)
 	require.Nil(t, confirmedData["upgradePreview"])
 	require.Equal(t, "1.1.0", confirmedData["plugin"].(map[string]any)["version"])
@@ -331,7 +332,7 @@ func TestPluginGraphQL(t *testing.T) {
 	require.Equal(t, secret, stored().Config["token"])
 }
 
-func uiPluginZip(t *testing.T, version string, permissions []string, hooks ...map[string]any) []byte {
+func uiPluginArchive(t *testing.T, version string, permissions []string, hooks ...map[string]any) []byte {
 	t.Helper()
 	encoded, err := json.Marshal(permissions)
 	require.NoError(t, err)
@@ -354,14 +355,9 @@ func uiPluginZip(t *testing.T, version string, permissions []string, hooks ...ma
 	  "ui": {"pages": [{"key": "main", "entry": "ui/page.html", "title": "Overview"}]}
 	}`, version, encoded)
 
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
+	payloads := map[string][]byte{}
 	write := func(name, content string) {
-		t.Helper()
-		entry, err := writer.Create(name)
-		require.NoError(t, err)
-		_, err = io.WriteString(entry, content)
-		require.NoError(t, err)
+		payloads[name] = []byte(content)
 	}
 	if len(hooks) > 0 {
 		var fields map[string]any
@@ -375,8 +371,9 @@ export function onAttempt(ctx, body) { return body; }`)
 	}
 	write("manifest.json", manifest)
 	write("ui/page.html", "<html>ui</html>")
-	require.NoError(t, writer.Close())
-	return buf.Bytes()
+	pkgBytes, err := wivplug.Encode(payloads)
+	require.NoError(t, err)
+	return pkgBytes
 }
 
 const pluginMarketQuery = `query PluginMarket {
@@ -426,7 +423,7 @@ func TestPluginMarket(t *testing.T) {
 	    "description": "Notify and disable channels on failover storms",
 	    "versions": [{
 	      "version": "1.2.0",
-	      "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/failover-guard-1.2.0.axplugin",
+	      "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/failover-guard-1.2.0.wivplug",
 	      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
 	      "wivreVersion": "^1.0.0"
 	    }]

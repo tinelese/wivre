@@ -271,7 +271,7 @@ const COPY = {
     graphSample: (loaded, total, aggregated = 0) => `流量图基于已加载的 ${loaded} 条请求${Number.isInteger(total) ? `（窗口共 ${total} 条）` : ""}${aggregated ? `，聚合显示其中 ${aggregated} 条路径` : ""}。`,
     noLivePaths: "当前没有进行中的路径。关闭「仅看实时」可查看窗口内的历史。",
     loadFailed: "请求列表没有加载。",
-    bridgeMissing: "AxonHub bridge 没有加载。",
+    bridgeMissing: "Wivre bridge 没有加载。",
   },
   en: {
     title: "Live requests",
@@ -400,7 +400,7 @@ const COPY = {
     graphSample: (loaded, total, aggregated = 0) => `The flow graph uses ${loaded} loaded requests${Number.isInteger(total) ? ` (${total} in window)` : ""}${aggregated ? `, aggregating ${aggregated} paths` : ""}.`,
     noLivePaths: "No paths in flight. Turn off Live only to see the window history.",
     loadFailed: "The request list could not be loaded.",
-    bridgeMissing: "AxonHub bridge did not load.",
+    bridgeMissing: "Wivre bridge did not load.",
   },
 };
 
@@ -567,7 +567,7 @@ let stopTheme = () => {};
 applyStaticCopy();
 wireControls();
 
-const bridge = window.axonhub;
+const bridge = window.wivre;
 if (!bridge || typeof bridge.ready !== "function") {
   statusEl.hidden = false;
   statusEl.textContent = text.bridgeMissing;
@@ -1908,7 +1908,7 @@ function paintLog(view) {
 // Without read_channels the row only knows the channel id. Label it instead
 // of printing the raw gid.
 function logChannelName(name) {
-  return /^gid:\/\/axonhub\/Channel\/\d+$/.test(String(name)) ? channelDisplayName(name, "") : name;
+  return /^gid:\/\/wivre\/Channel\/\d+$/.test(String(name)) ? channelDisplayName(name, "") : name;
 }
 
 function cell(content, className) {
@@ -1926,7 +1926,7 @@ function restartAnimation(el, className) {
 }
 
 // ---------------------------------------------------------------------------
-// Six-column flow view: client -> requested model -> API key -> AxonHub ->
+// Six-column flow view: client -> requested model -> API key -> Wivre ->
 // channel -> served model. One continuous line per complete path, colored by
 // the requested model. The data side (polling, merging, lifecycle) is above;
 // this layer only reads latestRequests / historyCache / lingering / stale.
@@ -2357,7 +2357,7 @@ function hubCard(model, height) {
   mark.innerHTML = HUB_ICON;
   const name = document.createElement("span");
   name.className = "node-name";
-  name.textContent = "AxonHub";
+  name.textContent = "Wivre";
   head.append(mark, name);
   card.append(head);
   const parts = [];
@@ -2573,7 +2573,7 @@ function pathNames(path) {
     clientLabel({ id: path.client, name: path.clientName }, locale),
     path.reqModel || text.unknownModel,
     path.keyId === NO_KEY ? text.noKey : (path.keyName || text.unknownKey),
-    "AxonHub",
+    "Wivre",
     channelDisplayName(path.channel, path.channelName),
     path.exeModel || text.unknownModel,
   ];

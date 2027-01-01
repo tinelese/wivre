@@ -33,7 +33,7 @@ export function onEvent(ctx, event) {
   const n = ctx.counter.add("failover:" + ch.id + ":" + event.subject.model, 300);
   if (n === ctx.config.threshold) {
     ctx.webhook.send(ctx.config.target, { message: ch.name + " failover " + n });
-    ctx.axonhub.channels.disable(ch.id, { reason: "failover threshold" });
+    ctx.wivre.channels.disable(ch.id, { reason: "failover threshold" });
   }
   ctx.kv.set("n", String(n));
 }
@@ -154,7 +154,7 @@ func TestEventPermissionDeniedHasNoSideEffect(t *testing.T) {
 	installed := installEventPlugin(t, manager, "acme.denied", []string{"request.failover"}, []string{"write_channels"}, `
 export function onEvent(ctx, event) {
   try {
-    ctx.axonhub.channels.disable(event.subject.channel.id, { reason: "nope" });
+    ctx.wivre.channels.disable(event.subject.channel.id, { reason: "nope" });
     ctx.kv.set("result", "wrote");
   } catch (e) {
     ctx.kv.set("result", e.name + ":" + e.code);
@@ -200,12 +200,12 @@ func TestCredentialDisablePublishesPluginOrigin(t *testing.T) {
 	installed := installEventPlugin(t, manager, "acme.cred", []string{"request.failover"}, []string{"write_channels"}, fmt.Sprintf(`
 export function onEvent(ctx, event) {
   try {
-    ctx.axonhub.channels.disableCredential(1, "oauth");
+    ctx.wivre.channels.disableCredential(1, "oauth");
     ctx.kv.set("oauth", "wrote");
   } catch (e) {
     ctx.kv.set("oauth", e.code);
   }
-  ctx.axonhub.channels.disableCredential(event.subject.channel.id, "%s", { reason: "plugin action" });
+  ctx.wivre.channels.disableCredential(event.subject.channel.id, "%s", { reason: "plugin action" });
   ctx.kv.set("done", "yes");
 }
 `, fingerprint))
@@ -259,7 +259,7 @@ func TestCredentialDisableTakesOverAQuotaOwnedRecord(t *testing.T) {
 	installed := installEventPlugin(t, manager, "acme.takeover", []string{"request.failover"}, []string{"write_channels"}, fmt.Sprintf(`
 export function onEvent(ctx, event) {
   const runs = ctx.counter.add("runs", 300);
-  ctx.axonhub.channels.disableCredential(event.subject.channel.id, "%s", { reason: "plugin policy" });
+  ctx.wivre.channels.disableCredential(event.subject.channel.id, "%s", { reason: "plugin policy" });
   ctx.kv.set("once", "done");
   ctx.kv.set("runs", String(runs));
 }
@@ -294,7 +294,7 @@ func TestInstallRejectsClosedEventsWithoutWrite(t *testing.T) {
 	manager := newTestManager(t, client)
 	for _, name := range []string{"channel.auto_disabled", "provider.quota.warning", "provider.quota.exhausted"} {
 		t.Run(name, func(t *testing.T) {
-			raw := eventZip(t, "acme.closed", []string{name}, nil, "export function onEvent() {}")
+			raw := eventArchive(t, "acme.closed", []string{name}, nil, "export function onEvent() {}")
 			_, err := manager.Install(pluginCtx(), raw, nil, nil)
 			require.ErrorContains(t, err, name)
 			require.ErrorContains(t, err, "is not enabled")
@@ -303,14 +303,14 @@ func TestInstallRejectsClosedEventsWithoutWrite(t *testing.T) {
 	}
 
 	t.Run("plugin.js required", func(t *testing.T) {
-		raw := eventZip(t, "acme.closed", []string{"request.failover"}, nil, "")
+		raw := eventArchive(t, "acme.closed", []string{"request.failover"}, nil, "")
 		_, err := manager.Install(pluginCtx(), raw, nil, nil)
 		require.ErrorContains(t, err, "plugin.js is required")
 		require.Zero(t, pluginCount(t, client))
 	})
 
 	t.Run("async onEvent can be installed", func(t *testing.T) {
-		raw := eventZip(t, "acme.closed", []string{"request.failover"}, nil, "export async function onEvent() { return 1 }")
+		raw := eventArchive(t, "acme.closed", []string{"request.failover"}, nil, "export async function onEvent() { return 1 }")
 		installed, err := manager.Install(pluginCtx(), raw, nil, nil)
 		require.NoError(t, err)
 		require.NotNil(t, installed.Plugin)
@@ -318,7 +318,7 @@ func TestInstallRejectsClosedEventsWithoutWrite(t *testing.T) {
 
 	t.Run("top-level await", func(t *testing.T) {
 		before := pluginCount(t, client)
-		raw := eventZip(t, "acme.closed", []string{"request.failover"}, nil, "await Promise.resolve(1)\nexport function onEvent() {}")
+		raw := eventArchive(t, "acme.closed", []string{"request.failover"}, nil, "await Promise.resolve(1)\nexport function onEvent() {}")
 		_, err := manager.Install(pluginCtx(), raw, nil, nil)
 		require.ErrorContains(t, err, "top-level await is not allowed")
 		require.Equal(t, before, pluginCount(t, client))
@@ -467,7 +467,7 @@ func createEventChannel(t *testing.T, client *ent.Client, name string, keys []st
 
 func installEventPlugin(t *testing.T, manager *Manager, id string, eventNames, permissions []string, source string) *ent.Plugin {
 	t.Helper()
-	installed := installUI(t, manager, eventZip(t, id, eventNames, permissions, source))
+	installed := installUI(t, manager, eventArchive(t, id, eventNames, permissions, source))
 	if permissions == nil {
 		require.NoError(t, manager.Enable(pluginCtx(), installed.ID, nil, nil))
 		current := manager.Current().ByID(installed.ID)
@@ -477,9 +477,9 @@ func installEventPlugin(t *testing.T, manager *Manager, id string, eventNames, p
 	return installed
 }
 
-func eventZip(t *testing.T, id string, eventNames, permissions []string, source string) []byte {
+func eventArchive(t *testing.T, id string, eventNames, permissions []string, source string) []byte {
 	t.Helper()
-	return uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	return uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = id
 		manifest["name"] = id
 		manifest["events"] = stringSliceAny(eventNames)

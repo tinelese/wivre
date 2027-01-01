@@ -695,7 +695,7 @@ test("the list note counts the history page, not extra old in-flight rows", () =
 test("format and page sources stay inside the plugin boundary", () => {
   const formatSource = readFileSync(new URL("./ui/live/format.js", import.meta.url), "utf8");
   assert.equal(formatSource.includes("document"), false);
-  assert.equal(formatSource.includes("axonhub"), false);
+  assert.equal(formatSource.includes("wivre"), false);
   assert.equal(formatSource.includes("Date.now"), false);
   assert.equal(/new Date\(\s*\)/.test(formatSource), false);
 
@@ -710,7 +710,7 @@ test("format and page sources stay inside the plugin boundary", () => {
 
   const querySource = readFileSync(new URL("./ui/live/query.js", import.meta.url), "utf8");
   assert.equal(querySource.includes("document"), false);
-  assert.equal(querySource.includes("window.axonhub"), false);
+  assert.equal(querySource.includes("window.wivre"), false);
   assert.equal(querySource.includes("Date.now"), false);
   assert.equal(/new Date\(\s*\)/.test(querySource), false);
 
@@ -841,12 +841,12 @@ test("the busy refresh cadence is used for in-flight work and never slower than 
 });
 
 test("saved parameters are keyed per user and every stored value is clamped", () => {
-  assert.equal(prefsKeyFor("gid://axonhub/user/42"), "prefs.live.u42");
-  assert.equal(prefsKeyFor("gid://axonhub/user/1"), "prefs.live.u1");
+  assert.equal(prefsKeyFor("gid://wivre/user/42"), "prefs.live.u42");
+  assert.equal(prefsKeyFor("gid://wivre/user/1"), "prefs.live.u1");
   assert.equal(prefsKeyFor(7), "prefs.live.u7");
   assert.equal(prefsKeyFor(null), "prefs.live");
   assert.equal(prefsKeyFor(undefined), "prefs.live");
-  assert.equal(prefsKeyFor("gid://axonhub/user/"), "prefs.live");
+  assert.equal(prefsKeyFor("gid://wivre/user/"), "prefs.live");
   assert.equal(prefsKeyFor("nobody"), "prefs.live");
   assert.equal(prefsKeyFor(0), "prefs.live");
 
@@ -985,7 +985,7 @@ test("plugin KV queries use the bridge contract and stay inside the key charset"
 
   assert.match(meQuery(), /me \{ id \}/);
 
-  assert.equal(meIdOf({ data: { me: { id: "gid://axonhub/user/3" } } }), "gid://axonhub/user/3");
+  assert.equal(meIdOf({ data: { me: { id: "gid://wivre/user/3" } } }), "gid://wivre/user/3");
   assert.equal(meIdOf({ data: { me: null } }), null);
   assert.equal(meIdOf({ data: null, errors: [{ message: "Forbidden" }] }), null);
   assert.equal(meIdOf(null), null);
@@ -1631,7 +1631,7 @@ test("the real load path runs against a mock bridge without a runtime ReferenceE
       return { data: {} };
     },
   };
-  globalThis.window = { axonhub: bridge, addEventListener() {} };
+  globalThis.window = { wivre: bridge, addEventListener() {} };
   globalThis.document = documentStub;
   try {
     const url = new URL("./ui/live/app.js", import.meta.url);
@@ -1730,7 +1730,7 @@ test("saved parameters are restored before the first poll and written back throu
     onTheme: () => () => {},
     graphql: async (query, vars) => {
       calls.push({ query, vars });
-      if (query.includes("LiveMe")) return { data: { me: { id: "gid://axonhub/user/5" } } };
+      if (query.includes("LiveMe")) return { data: { me: { id: "gid://wivre/user/5" } } };
       if (query.includes("LivePluginKV")) return { data: { pluginKV: { key: "prefs.live.u5", value: JSON.stringify(stored) } } };
       if (query.includes("LiveSetPluginKV")) return { data: { setPluginKV: { key: "prefs.live.u5" } } };
       if (query.includes("LiveStats")) {
@@ -1762,7 +1762,7 @@ test("saved parameters are restored before the first poll and written back throu
       return { data: {} };
     },
   };
-  globalThis.window = { axonhub: bridge, addEventListener() {} };
+  globalThis.window = { wivre: bridge, addEventListener() {} };
   globalThis.document = documentStub;
   try {
     const url = new URL("./ui/live/app.js", import.meta.url);
@@ -1859,7 +1859,7 @@ test("usage logs aggregate the latest rows and tolerate absent usage and zero tr
     assert.equal(normalize({ id: "a", usageLogs }).traceID, null);
   }
   const node = {
-    id: "a", traceID: "gid://axonhub/Trace/0", modelID: "requested-model",
+    id: "a", traceID: "gid://wivre/Trace/0", modelID: "requested-model",
     usageLogs: { edges: [
       { node: { modelID: "actual-latest", totalCost: 0.2, totalTokens: 30, promptTokens: 20, completionTokens: 10, promptCachedTokens: 0 } },
       { node: { modelID: "actual-earlier", totalCost: 0.1, totalTokens: 15, promptTokens: 12, completionTokens: 3, promptCachedTokens: null } },
@@ -1876,7 +1876,7 @@ test("usage logs aggregate the latest rows and tolerate absent usage and zero tr
   assert.equal(normalized.usage.completionTokens, 13);
   assert.equal(normalized.usage.promptCachedTokens, 0);
   assert.equal(normalize(node).traceID, null);
-  assert.equal(normalize({ traceID: "gid://axonhub/Trace/10" }).traceID, "gid://axonhub/Trace/10");
+  assert.equal(normalize({ traceID: "gid://wivre/Trace/10" }).traceID, "gid://wivre/Trace/10");
   assert.equal(mapRequest({ id: "a", usageLogs: { edges: [{ node: { modelID: "free", totalCost: null } }] } }).usage.totalCost, null);
   assert.match(historyQuery(true), /usageLogs\(first: 5, orderBy: \{ field: CREATED_AT, direction: DESC \}\)/);
   assert.match(inflightQuery(false), /traceID/);
@@ -1901,7 +1901,7 @@ test("idIn batches map unordered results by id and distinguish missing from unre
 });
 
 test("fifty request lookups use one constant selection shape instead of fifty aliases", () => {
-  const ids = Array.from({ length: 50 }, (_, index) => `gid://axonhub/Request/${index + 1}`);
+  const ids = Array.from({ length: 50 }, (_, index) => `gid://wivre/Request/${index + 1}`);
   const oldShape = ids.map((id, index) => `r${index}: node(id: "${id}") { id status }`).join(" ");
   assert.equal((oldShape.match(/r\d+: node/g) || []).length, 50);
   for (const build of [executionsQuery, requestStateQuery]) {
@@ -2026,7 +2026,7 @@ async function dataHarness(graphql) {
     },
     createElement: element, createElementNS: element,
   });
-  globalThis.window = { axonhub: { graphql }, addEventListener() {} };
+  globalThis.window = { wivre: { graphql }, addEventListener() {} };
   let source = readFileSync(new URL("./ui/live/app.js", import.meta.url), "utf8");
   for (const file of ["format.js", "icons.js", "query.js", "flowview.js", "pathmodel.js"]) {
     source = source.replace(`"./${file}"`, JSON.stringify(new URL(`./ui/live/${file}`, import.meta.url).href));
@@ -2219,7 +2219,7 @@ test("history paging holds a fixed filter per scan, stops at 2000, and retries t
 test("trace and usage metadata do not change the four-column view model", () => {
   const now = new Date();
   const base = [request({ id: "a", createdAt: now.toISOString(), status: "completed" })];
-  const enriched = base.map((item) => ({ ...item, traceID: "gid://axonhub/Trace/1",
+  const enriched = base.map((item) => ({ ...item, traceID: "gid://wivre/Trace/1",
     usage: { modelID: "actual", totalCost: 2, totalTokens: 80 } }));
   assert.deepEqual(stage(enriched, { now }), stage(base, { now }));
 });
@@ -2326,7 +2326,7 @@ test("fifty failed backfills stay visible as stale paths while execution lookups
 test("terminal transitions replace old attempts before preview and never restore the old answering channel", async () => {
   for (const failFinal of [false, true]) {
     const at = new Date().toISOString();
-    const live = { id: "gid://axonhub/Request/1", createdAt: at, updatedAt: at, status: "processing", channelID: "old" };
+    const live = { id: "gid://wivre/Request/1", createdAt: at, updatedAt: at, status: "processing", channelID: "old" };
     const done = { ...live, updatedAt: new Date(Date.now() + 2000).toISOString(), status: "completed", channelID: "final" };
     let finished = false;
     const queries = [];
@@ -2366,10 +2366,10 @@ test("terminal transitions replace old attempts before preview and never restore
 test("visible and selected long requests linger even when their fresh terminal row is outside latest N", async () => {
   for (const selected of [false, true]) {
     const now = Date.now();
-    const old = { id: "gid://axonhub/Request/1", createdAt: new Date(now - 60 * 60 * 1000).toISOString(),
+    const old = { id: "gid://wivre/Request/1", createdAt: new Date(now - 60 * 60 * 1000).toISOString(),
       updatedAt: new Date(now - 1000).toISOString(), status: "processing", channelID: "old" };
     const done = { ...old, updatedAt: new Date(now).toISOString(), status: "completed", channelID: "final" };
-    const recent = Array.from({ length: 25 }, (_, i) => ({ id: `gid://axonhub/Request/${124 - i}`,
+    const recent = Array.from({ length: 25 }, (_, i) => ({ id: `gid://wivre/Request/${124 - i}`,
       createdAt: new Date(now - i * 1000).toISOString(), updatedAt: new Date(now - i * 1000).toISOString(), status: "completed" }));
     const otherLive = selected ? recent.slice(0, 12).map((item) => ({ ...item, status: "processing" })) : [];
     let finished = false;
@@ -2412,12 +2412,12 @@ test("visible and selected long requests linger even when their fresh terminal r
 
 test("latest N membership follows numeric GUID order across digit widths and beyond safe integers", () => {
   const createdAt = "2026-06-01T12:00:00.123456Z";
-  const rows = Array.from({ length: 40 }, (_, i) => ({ id: `gid://axonhub/Request/${71 + i}`, createdAt, status: "completed" }));
+  const rows = Array.from({ length: 40 }, (_, i) => ({ id: `gid://wivre/Request/${71 + i}`, createdAt, status: "completed" }));
   const cached = mergeHistory([], rows, { since: "2026-06-01T00:00:00Z" });
-  const expected = Array.from({ length: 25 }, (_, i) => `gid://axonhub/Request/${110 - i}`);
+  const expected = Array.from({ length: 25 }, (_, i) => `gid://wivre/Request/${110 - i}`);
   assert.deepEqual(cached.slice(0, 25).map((item) => item.id), expected);
   const huge = ["9007199254740993", "9007199254740992", "10000000000000000", "9999999999999999"];
-  const sorted = mergeHistory([], huge.map((id, i) => ({ id: `gid://axonhub/Request/${id}`,
+  const sorted = mergeHistory([], huge.map((id, i) => ({ id: `gid://wivre/Request/${id}`,
     createdAt: `2026-06-01T12:00:0${i}.123456Z` })), { since: "2026-06-01T00:00:00Z" });
   assert.deepEqual(sorted.map((item) => item.id.split("/").at(-1)),
     ["10000000000000000", "9999999999999999", "9007199254740993", "9007199254740992"]);
@@ -2448,7 +2448,7 @@ test("inflight and history copies preserve usage even when the live copy has no 
 
 test("unresolved and expired backfills retain history cache rows without resurrecting live animation", async () => {
   const now = new Date().toISOString();
-  const live = { id: "gid://axonhub/Request/1", createdAt: now, updatedAt: now, status: "processing", channelID: "old" };
+  const live = { id: "gid://wivre/Request/1", createdAt: now, updatedAt: now, status: "processing", channelID: "old" };
   let phase = "live";
   let lookups = 0;
   const harness = await dataHarness(async (query) => {
@@ -2558,7 +2558,7 @@ test("empty snapshots never establish a browser-clock checkpoint", async () => {
   const harness = await dataHarness(async (query, vars) => {
     if (query.includes("LiveHistory")) {
       calls.push({ query, vars });
-      return connectionResponse(empty ? [] : [{ id: "gid://axonhub/Request/1", createdAt: serverAt, updatedAt: serverAt, status: "completed" }]);
+      return connectionResponse(empty ? [] : [{ id: "gid://wivre/Request/1", createdAt: serverAt, updatedAt: serverAt, status: "completed" }]);
     }
     return connectionResponse([]);
   });
@@ -2580,7 +2580,7 @@ test("empty snapshots never establish a browser-clock checkpoint", async () => {
 
 test("inflight has no execution snapshot and independent lookup failures keep the original fallback", async () => {
   const now = new Date().toISOString();
-  const live = { id: "gid://axonhub/Request/1", createdAt: now, updatedAt: now, status: "processing", channelID: "channel" };
+  const live = { id: "gid://wivre/Request/1", createdAt: now, updatedAt: now, status: "processing", channelID: "channel" };
   let fail = true;
   const harness = await dataHarness(async (query) => {
     if (query.includes("LiveInFlight")) {
@@ -2642,7 +2642,7 @@ test("a changed parent invalidates cached attempts and a terminal parent rejects
 
 test("the rendered latest-N member set matches the old server page before and after a delta", async () => {
   const at = new Date().toISOString().replace(/(\.\d{3})Z$/, (_, part) => `${part}456Z`);
-  const rows = Array.from({ length: 40 }, (_, i) => ({ id: `gid://axonhub/Request/${110 - i}`,
+  const rows = Array.from({ length: 40 }, (_, i) => ({ id: `gid://wivre/Request/${110 - i}`,
     createdAt: at, updatedAt: at, status: "completed" }));
   let delta = null;
   const harness = await dataHarness(async (query) => {
@@ -2653,7 +2653,7 @@ test("the rendered latest-N member set matches the old server page before and af
     harness.set({ limit: 25 });
     await harness.cycle();
     assert.deepEqual(harness.state().view.log.map((item) => item.id).sort(), rows.slice(0, 25).map((item) => item.id).sort());
-    delta = [{ ...rows[0], id: "gid://axonhub/Request/111" }, { ...rows[0], id: "gid://axonhub/Request/70" }];
+    delta = [{ ...rows[0], id: "gid://wivre/Request/111" }, { ...rows[0], id: "gid://wivre/Request/70" }];
     await harness.cycle();
     const oldServerPage = [delta[0], ...rows].slice(0, 25);
     assert.deepEqual(harness.state().view.log.map((item) => item.id).sort(), oldServerPage.map((item) => item.id).sort());
@@ -2663,10 +2663,10 @@ test("the rendered latest-N member set matches the old server page before and af
 test("a visible stale long request still lingers when completion arrives by delta or state backfill", async () => {
   for (const source of ["delta", "state"]) {
     const now = Date.now();
-    const old = { id: "gid://axonhub/Request/1", createdAt: new Date(now - 3600_000).toISOString(),
+    const old = { id: "gid://wivre/Request/1", createdAt: new Date(now - 3600_000).toISOString(),
       updatedAt: new Date(now - 1000).toISOString(), status: "processing", channelID: "old" };
     const done = { ...old, updatedAt: new Date(now + 1000).toISOString(), status: "completed", channelID: "final" };
-    const recent = Array.from({ length: 25 }, (_, i) => ({ id: `gid://axonhub/Request/${100 + i}`,
+    const recent = Array.from({ length: 25 }, (_, i) => ({ id: `gid://wivre/Request/${100 + i}`,
       createdAt: new Date(now - i * 1000).toISOString(), updatedAt: new Date(now).toISOString(), status: "completed" }));
     let phase = "live";
     const harness = await dataHarness(async (query) => {
@@ -2723,10 +2723,10 @@ for (const selected of [false, true]) {
   for (const failFinal of [false, true]) {
     test(`slow ${failFinal ? "failed" : "successful"} final lookup starts linger at commit for ${selected ? "selected" : "visible"} long requests`, async (t) => {
       const now = Date.now();
-      const long = { id: "gid://axonhub/Request/1", createdAt: new Date(now - 3600_000).toISOString(),
+      const long = { id: "gid://wivre/Request/1", createdAt: new Date(now - 3600_000).toISOString(),
         updatedAt: new Date(now - 1000).toISOString(), status: "processing", channelID: "old" };
       const done = { ...long, updatedAt: new Date(now).toISOString(), status: "completed", channelID: "final" };
-      const recent = Array.from({ length: 25 }, (_, i) => ({ id: `gid://axonhub/Request/${200 - i}`,
+      const recent = Array.from({ length: 25 }, (_, i) => ({ id: `gid://wivre/Request/${200 - i}`,
         createdAt: new Date(now - i * 1000).toISOString(), updatedAt: new Date(now - i * 1000).toISOString(), status: "completed" }));
       const otherLive = selected ? recent.slice(0, 12).map((item) => ({ ...item, status: "processing" })) : [];
       let finished = false;
@@ -2788,7 +2788,7 @@ for (const selected of [false, true]) {
 
 test("one thousand out-of-window completions drain through real load cycles across sixty-second gaps", async (t) => {
   const now = Date.now();
-  const live = Array.from({ length: 1000 }, (_, i) => ({ id: `gid://axonhub/Request/${1000 - i}`,
+  const live = Array.from({ length: 1000 }, (_, i) => ({ id: `gid://wivre/Request/${1000 - i}`,
     createdAt: new Date(now - 3 * 3600_000 - i).toISOString(), updatedAt: new Date(now).toISOString(), status: "processing", channelID: "c" }));
   let finished = false;
   let terminalCalls = 0;
@@ -3104,7 +3104,7 @@ test("a transient failure after permission fallback is failed rather than fatal"
 for (const path of ["state", "independent", "final-lookup-failed"]) {
   test(`latest live plus older failed attempt falls back to the terminal parent through ${path}`, async () => {
     const now = Date.now();
-    const live = { id: "gid://axonhub/Request/1", createdAt: new Date(now - 3600_000).toISOString(),
+    const live = { id: "gid://wivre/Request/1", createdAt: new Date(now - 3600_000).toISOString(),
       updatedAt: new Date(now - 1000).toISOString(), status: "processing", channelID: "final" };
     const done = { ...live, updatedAt: new Date(now + 1000).toISOString(), status: "completed", channelID: "final" };
     const executions = { totalCount: 12, edges: [
@@ -3408,15 +3408,15 @@ test("aging buckets separate live, recent completions and older history", () => 
 test("trace ids group conversations without entering the aggregation key", () => {
   const { now, at } = pathClock();
   const paths = buildPaths([
-    request({ id: "a", createdAt: at(-3000), status: "processing", traceID: "gid://axonhub/Trace/1" }),
-    request({ id: "b", createdAt: at(-2000), status: "processing", traceID: "gid://axonhub/Trace/2" }),
-    request({ id: "c", createdAt: at(-1000), status: "processing", traceID: "gid://axonhub/Trace/1" }),
+    request({ id: "a", createdAt: at(-3000), status: "processing", traceID: "gid://wivre/Trace/1" }),
+    request({ id: "b", createdAt: at(-2000), status: "processing", traceID: "gid://wivre/Trace/2" }),
+    request({ id: "c", createdAt: at(-1000), status: "processing", traceID: "gid://wivre/Trace/1" }),
     request({ id: "d", createdAt: at(-500), status: "processing", traceID: null }),
-    request({ id: "e", createdAt: at(-400), status: "processing", traceID: "gid://axonhub/Trace/0" }),
+    request({ id: "e", createdAt: at(-400), status: "processing", traceID: "gid://wivre/Trace/0" }),
   ], { now });
   assert.equal(paths.length, 1);
   assert.equal(paths[0].traceCount, 2);
-  assert.deepEqual(paths[0].traces, ["gid://axonhub/Trace/1", "gid://axonhub/Trace/2"]);
+  assert.deepEqual(paths[0].traces, ["gid://wivre/Trace/1", "gid://wivre/Trace/2"]);
   assert.equal(paths[0].key.includes("Trace"), false);
   assert.equal(paths[0].requests.length, 5);
 });
@@ -3665,8 +3665,8 @@ test("attempt order keeps sub-millisecond precision and numeric GUID ties", () =
     status: "processing",
     modelID: "m",
     executions: [
-      { id: "gid://axonhub/RequestExecution/10", createdAt: "2026-06-01T13:00:00.123900Z", status: "completed", modelID: "m-new", channel: { id: "c-new", name: "New" } },
-      { id: "gid://axonhub/RequestExecution/9", createdAt: "2026-06-01T13:00:00.123100Z", status: "failed", modelID: "m-old", channel: { id: "c-old", name: "Old" } },
+      { id: "gid://wivre/RequestExecution/10", createdAt: "2026-06-01T13:00:00.123900Z", status: "completed", modelID: "m-new", channel: { id: "c-new", name: "New" } },
+      { id: "gid://wivre/RequestExecution/9", createdAt: "2026-06-01T13:00:00.123100Z", status: "failed", modelID: "m-old", channel: { id: "c-old", name: "Old" } },
     ],
   })], { now });
   assert.equal(precision.channel, "c-new");
@@ -3680,8 +3680,8 @@ test("attempt order keeps sub-millisecond precision and numeric GUID ties", () =
     status: "processing",
     modelID: "m",
     executions: [
-      { id: "gid://axonhub/RequestExecution/9", createdAt: "2026-06-01T13:00:00.500000Z", status: "failed", modelID: "m-old", channel: { id: "c-old", name: "Old" } },
-      { id: "gid://axonhub/RequestExecution/10", createdAt: "2026-06-01T13:00:00.500000Z", status: "completed", modelID: "m-new", channel: { id: "c-new", name: "New" } },
+      { id: "gid://wivre/RequestExecution/9", createdAt: "2026-06-01T13:00:00.500000Z", status: "failed", modelID: "m-old", channel: { id: "c-old", name: "Old" } },
+      { id: "gid://wivre/RequestExecution/10", createdAt: "2026-06-01T13:00:00.500000Z", status: "completed", modelID: "m-new", channel: { id: "c-new", name: "New" } },
     ],
   })], { now });
   assert.equal(tied.channel, "c-new");
@@ -4462,7 +4462,7 @@ test("channel cards and log rows never print a raw channel gid", async () => {
   const iso = (offset) => new Date(now + offset).toISOString();
   const rows = [{
     id: "r1", createdAt: iso(-60000), updatedAt: iso(-30000), status: "completed", modelID: "glm-5.3",
-    userAgent: "ZCode/1", apiKey: { id: "ka", name: "jw", status: "enabled", type: "user" }, channelID: "gid://axonhub/Channel/97",
+    userAgent: "ZCode/1", apiKey: { id: "ka", name: "jw", status: "enabled", type: "user" }, channelID: "gid://wivre/Channel/97",
   }];
   const harness = await dataHarness(async (query) => {
     if (query.includes("channel { id name }")) return { data: null, errors: [{ message: "Forbidden", extensions: { code: "FORBIDDEN" } }] };
@@ -4472,7 +4472,7 @@ test("channel cards and log rows never print a raw channel gid", async () => {
   try {
     await harness.cycle();
     const channel = harness.state().flow.flow.columns.channels[0];
-    assert.equal(channel.rawId, "gid://axonhub/Channel/97");
+    assert.equal(channel.rawId, "gid://wivre/Channel/97");
     const texts = [];
     const walk = (el) => {
       if (!el) return;
@@ -4530,7 +4530,7 @@ test("a cache-only request selected from a focused log gets its attempts in the 
   const now = Date.now();
   const iso = (offset) => new Date(now + offset).toISOString();
   const rows = Array.from({ length: 30 }, (_, index) => ({
-    id: `gid://axonhub/Request/${200 - index}`, createdAt: iso(-index * 10000 - 1000), updatedAt: iso(-index * 10000),
+    id: `gid://wivre/Request/${200 - index}`, createdAt: iso(-index * 10000 - 1000), updatedAt: iso(-index * 10000),
     status: "completed", modelID: "glm-5.3", userAgent: "ZCode/1",
     apiKey: { id: "ka", name: "jw", status: "enabled", type: "user" }, channelID: "c1", channel: { id: "c1", name: "Parent" },
   }));
@@ -4744,9 +4744,9 @@ test("sub-millisecond timestamps, out-of-order usage and the final channel agree
     id: "req", createdAt: `${ms}.000Z`, updatedAt: `${ms}.500Z`, status: "completed", modelID: "m", userAgent: "ZCode/1",
     channel: { id: "parent", name: "Parent" },
     executions: [
-      { id: "gid://axonhub/RequestExecution/2", createdAt: `${ms}.123100Z`, status: "failed", modelID: "m", channel: { id: "a", name: "Old-A" } },
-      { id: "gid://axonhub/RequestExecution/1", createdAt: `${ms}.123900Z`, status: "completed", modelID: "m", channel: { id: "b", name: "New-B" } },
-      { id: "gid://axonhub/RequestExecution/9", createdAt: `${ms}.050000Z`, status: "failed", modelID: "m", channel: { id: "a", name: "Old-A" } },
+      { id: "gid://wivre/RequestExecution/2", createdAt: `${ms}.123100Z`, status: "failed", modelID: "m", channel: { id: "a", name: "Old-A" } },
+      { id: "gid://wivre/RequestExecution/1", createdAt: `${ms}.123900Z`, status: "completed", modelID: "m", channel: { id: "b", name: "New-B" } },
+      { id: "gid://wivre/RequestExecution/9", createdAt: `${ms}.050000Z`, status: "failed", modelID: "m", channel: { id: "a", name: "Old-A" } },
     ],
   };
   const [path] = buildPaths([request], { now: new Date(`${ms}.900Z`) });
@@ -4815,7 +4815,7 @@ test("the recent threshold is disabled outside live topology and the focused log
   const now = Date.now();
   const iso = (offset) => new Date(now + offset).toISOString();
   const history = Array.from({ length: 230 }, (_, index) => ({
-    id: `gid://axonhub/Request/${index + 1}`, createdAt: iso(-index * 1000 - 500), updatedAt: iso(-index * 1000),
+    id: `gid://wivre/Request/${index + 1}`, createdAt: iso(-index * 1000 - 500), updatedAt: iso(-index * 1000),
     status: "completed", modelID: "glm-5.3", userAgent: "ZCode/1",
   }));
   const harness = await dataHarness(async (query, vars) => {
@@ -4871,7 +4871,7 @@ test("a cache-only selection moved by its lookup leaves the path focus and keeps
   const now = Date.now();
   const iso = (offset) => new Date(now + offset).toISOString();
   const rows = Array.from({ length: 30 }, (_, index) => ({
-    id: `gid://axonhub/Request/${300 - index}`, createdAt: iso(-index * 10000 - 1000), updatedAt: iso(-index * 10000),
+    id: `gid://wivre/Request/${300 - index}`, createdAt: iso(-index * 10000 - 1000), updatedAt: iso(-index * 10000),
     status: "completed", modelID: "glm-5.3", userAgent: "ZCode/1",
     apiKey: { id: "ka", name: "jw", status: "enabled", type: "user" }, channelID: "c1", channel: { id: "c1", name: "Shared" },
   }));
@@ -5496,7 +5496,7 @@ test("card subtitles wrap at separators, keep names single-line and give the hub
   const stamp = new Date().toISOString();
   const rows = Array.from({ length: 6 }, (_, index) => ({
     id: `wrap-${index}`, createdAt: stamp, updatedAt: stamp, status: index ? "completed" : "failed", modelID: "glm-5.3",
-    userAgent: "ZCode/1", traceID: `gid://axonhub/Trace/${index + 1}`, apiKey: { id: "k", name: "MacZcode" },
+    userAgent: "ZCode/1", traceID: `gid://wivre/Trace/${index + 1}`, apiKey: { id: "k", name: "MacZcode" },
     channelID: "c", channel: { id: "c", name: "A very long channel remark name" },
   }));
   const harness = await dataHarness(async (query) => {
@@ -5570,7 +5570,7 @@ test("the rolling 24-hour window and the 500, 1000 and no-limit row options", as
   // and the window selection queries with a rolling 24-hour boundary.
   const stamp = Date.now();
   const rows = Array.from({ length: 2300 }, (_, index) => ({
-    id: `gid://axonhub/Request/${5000 - index}`, createdAt: new Date(stamp - index * 1000).toISOString(),
+    id: `gid://wivre/Request/${5000 - index}`, createdAt: new Date(stamp - index * 1000).toISOString(),
     updatedAt: new Date(stamp - index * 1000).toISOString(), status: "completed", userAgent: "codex/1",
   }));
   const calls = [];
@@ -5624,7 +5624,7 @@ test("the request list pages 250 loaded rows client-side and follows the selecti
 
   const stamp = Date.now();
   const rows = Array.from({ length: 250 }, (_, index) => ({
-    id: `gid://axonhub/Request/${1000 - index}`, createdAt: new Date(stamp - index * 1000).toISOString(),
+    id: `gid://wivre/Request/${1000 - index}`, createdAt: new Date(stamp - index * 1000).toISOString(),
     updatedAt: new Date(stamp - index * 1000).toISOString(), status: "completed", modelID: "glm-5.3",
     userAgent: index % 2 ? "codex/1" : "ZCode/1",
   }));
@@ -5638,7 +5638,7 @@ test("the request list pages 250 loaded rows client-side and follows the selecti
     }
     if (query.includes("LiveExecutions") || query.includes("LiveRequestState")) {
       // Answer lookups so a selected row is not mistaken for a deleted one.
-      const ids = new Set([...query.matchAll(/"(gid:\/\/axonhub\/Request\/\d+)"/g)].map((match) => match[1]));
+      const ids = new Set([...query.matchAll(/"(gid:\/\/wivre\/Request\/\d+)"/g)].map((match) => match[1]));
       return connectionResponse(rows.filter((row) => ids.has(row.id)).map((row) => ({ ...row, executions: { edges: [] } })));
     }
     return connectionResponse([]);

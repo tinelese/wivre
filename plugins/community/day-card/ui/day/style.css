@@ -1,4 +1,4 @@
-/* 移植自 magpie day-card。控件尺寸、菜单和滑杆与原页面一致；颜色改接 AxonHub 主题变量。小票本身在画布上，纸色和墨色固定。 */
+/* 移植自 magpie day-card。控件尺寸、菜单和滑杆与原页面一致；颜色改接 Wivre 主题变量。小票本身在画布上，纸色和墨色固定。 */
 :root {
   --bg: var(--background, #fff);
   --card: var(--card, #f6f6f7);

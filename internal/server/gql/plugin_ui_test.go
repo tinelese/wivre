@@ -1,11 +1,9 @@
 package gql
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
-	"io"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -24,6 +22,8 @@ import (
 	"github.com/tinelese/wivre/internal/pkg/xcache"
 	"github.com/tinelese/wivre/internal/server/biz"
 	"github.com/tinelese/wivre/internal/server/plugin"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 func TestPluginUIEntries(t *testing.T) {
@@ -41,7 +41,7 @@ func TestPluginUIEntries(t *testing.T) {
 	require.NotContains(t, raw, "read_channels")
 
 	fx.current = fx.owner
-	installed, raw := fx.install(t, pluginUIPagesZip(t))
+	installed, raw := fx.install(t, pluginUIPagesArchive(t))
 	created := fx.mustData(t, installed, raw)["installPlugin"].(map[string]any)["plugin"].(map[string]any)
 	require.Equal(t, false, created["enabled"])
 	pluginRowID := created["id"].(string)
@@ -88,7 +88,7 @@ func TestPluginUISession(t *testing.T) {
 	const secret = "s3cret-value"
 
 	fx.current = fx.owner
-	installed, raw := fx.install(t, pluginUIPagesZip(t))
+	installed, raw := fx.install(t, pluginUIPagesArchive(t))
 	pluginRowID := fx.mustData(t, installed, raw)["installPlugin"].(map[string]any)["plugin"].(map[string]any)["id"].(string)
 
 	fx.current = fx.member
@@ -328,7 +328,7 @@ func newPluginUIFixture(t *testing.T, name string) *pluginUIFixture {
 		require.NoError(t, err)
 		require.NoError(t, writer.WriteField("operations", string(operations)))
 		require.NoError(t, writer.WriteField("map", `{"0":["variables.file"]}`))
-		part, err := writer.CreateFormFile("0", "guard.axplugin")
+		part, err := writer.CreateFormFile("0", "guard.wivplug")
 		require.NoError(t, err)
 		_, err = part.Write(content)
 		require.NoError(t, err)
@@ -341,7 +341,7 @@ func newPluginUIFixture(t *testing.T, name string) *pluginUIFixture {
 	return fx
 }
 
-func pluginUIPagesZip(t *testing.T) []byte {
+func pluginUIPagesArchive(t *testing.T) []byte {
 	t.Helper()
 	manifest := `{
 	  "schemaVersion": 1,
@@ -364,18 +364,14 @@ func pluginUIPagesZip(t *testing.T) []byte {
 	    {"key": "stats", "entry": "ui/stats.html", "title": {"en": "Stats", "zh-CN": "统计"}}
 	  ]}
 	}`
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
+	payloads := map[string][]byte{}
 	write := func(name, content string) {
-		t.Helper()
-		entry, err := writer.Create(name)
-		require.NoError(t, err)
-		_, err = io.WriteString(entry, content)
-		require.NoError(t, err)
+		payloads[name] = []byte(content)
 	}
 	write("manifest.json", manifest)
 	write("ui/page.html", "<html>ui</html>")
 	write("ui/stats.html", "<html>stats</html>")
-	require.NoError(t, writer.Close())
-	return buf.Bytes()
+	pkgBytes, err := wivplug.Encode(payloads)
+	require.NoError(t, err)
+	return pkgBytes
 }

@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  var PROTOCOL = "axonhub.plugin-ui";
+  var PROTOCOL = "wivre.plugin-ui";
   var VERSION = 1;
   var READY_TIMEOUT_MS = 10000;
   var CALL_TIMEOUT_MS = 15000;
@@ -83,7 +83,7 @@
   function bridgeError(code, status) {
     var mapped = Object.prototype.hasOwnProperty.call(MESSAGES, code) ? code : "INTERNAL";
     var error = new Error(MESSAGES[mapped]);
-    error.name = "AxonhubBridgeError";
+    error.name = "WivreBridgeError";
     error.code = mapped;
     if (typeof status === "number") {
       error.status = status;
@@ -1058,7 +1058,7 @@
     document.addEventListener("visibilitychange", refreshContext);
   }
 
-  window.wivre = window.axonhub = {
+  window.wivre = {
     ready: ready,
     onInit: onInit,
     onTheme: onTheme,
@@ -1077,5 +1077,5 @@
     toast: toast,
     fetch: fetch
   };
-  window.__axonhubDispose = dispose;
+  window.__wivreDispose = dispose;
 })();

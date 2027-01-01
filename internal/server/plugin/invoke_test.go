@@ -555,7 +555,7 @@ export function onEvent(ctx, op) {
 
 func installJS(t *testing.T, manager *Manager, id, source string) *ent.Plugin {
 	t.Helper()
-	installed := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = id
 		manifest["name"] = id
 	}, map[string]string{
@@ -720,7 +720,7 @@ func TestRetiredResourceKeepsNewModulePool(t *testing.T) {
 	defer old.Release()
 	_, err := invokeCall(t, manager, installed.ID, nil, nil, nil, time.Second)
 	require.NoError(t, err)
-	_, err = manager.Install(pluginCtx(), uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	_, err = manager.Install(pluginCtx(), uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.upgradepool"
 		manifest["version"] = "2.0.0"
 	}, map[string]string{

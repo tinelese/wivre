@@ -43,7 +43,7 @@ func TestManagerRefreshAfterCommit(t *testing.T) {
 	require.NoError(t, err)
 	defer tx.Rollback()
 	txCtx := ent.NewContext(ent.NewTxContext(ctx, tx), tx.Client())
-	result, err := manager.Install(txCtx, uiZip(t, nil, nil), nil, nil)
+	result, err := manager.Install(txCtx, uiArchive(t, nil, nil), nil, nil)
 	require.NoError(t, err)
 	require.Nil(t, manager.Current().ByID(result.Plugin.ID))
 	require.NoError(t, tx.Commit())
@@ -58,7 +58,7 @@ func TestManagerStopWaitsForExtraction(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	require.NoError(t, client.Plugin.UpdateOneID(installed.ID).SetEnabled(true).Exec(ctx))
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -109,14 +109,14 @@ func TestManagerInstallDisabled(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 
-	_, err := manager.Install(ctx, []byte("not a zip"), &[]string{"read_channels"}, nil)
+	_, err := manager.Install(ctx, []byte("not a bundle"), &[]string{"read_channels"}, nil)
 	require.Error(t, err)
 	count, err := client.Plugin.Query().Count(ctx)
 	require.NoError(t, err)
 	require.Zero(t, count)
 
-	reserved := uiZip(t, func(_ *testing.T, manifest map[string]any) {
-		manifest["id"] = "axonhub.webhook"
+	reserved := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
+		manifest["id"] = "wivre.webhook"
 	}, nil)
 	_, err = manager.Install(ctx, reserved, nil, nil)
 	require.ErrorContains(t, err, "reserved")
@@ -125,7 +125,7 @@ func TestManagerInstallDisabled(t *testing.T) {
 	require.Zero(t, count)
 
 	submitted := []string{"read_channels", "webhook"}
-	result, err := manager.Install(ctx, uiZip(t, nil, nil), &submitted, nil)
+	result, err := manager.Install(ctx, uiArchive(t, nil, nil), &submitted, nil)
 	require.NoError(t, err)
 	require.Nil(t, result.Preview)
 	require.NotNil(t, result.Plugin)
@@ -154,7 +154,7 @@ func TestManagerEnableAndRefresh(t *testing.T) {
 	ctx := pluginCtx()
 	html := "<html>v1</html>"
 
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": html}))
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": html}))
 	require.Zero(t, manager.PackageReads())
 
 	err := manager.Enable(ctx, installed.ID, []string{"write_channels"}, nil)
@@ -187,7 +187,7 @@ func TestManagerDisableAndSettings(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 	html := "<html>kept</html>"
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": html}))
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": html}))
 	require.NoError(t, manager.Enable(ctx, installed.ID, []string{"read_channels"}, nil))
 	reads := manager.PackageReads()
 	dir := manager.Current().ByID(installed.ID).ResourceDir()
@@ -229,7 +229,7 @@ func TestManagerEnableRequiresConfig(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["configSchema"].(map[string]any)["required"] = []any{"token", "threshold"}
 	}, nil))
 
@@ -261,14 +261,14 @@ func TestManagerEnableRequiresConfig(t *testing.T) {
 	require.Equal(t, "s3cret", manager.Current().ByID(installed.ID).Config["token"])
 
 	// A new version that requires config the enabled plugin lacks is refused until it is disabled.
-	nextZip := uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	nextArchive := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = "1.2.0"
 		manifest["configSchema"].(map[string]any)["required"] = []any{"token", "target"}
 	}, nil)
-	_, err = manager.Install(ctx, nextZip, nil, nil)
+	_, err = manager.Install(ctx, nextArchive, nil, nil)
 	require.ErrorContains(t, err, "required config fields are missing: target")
 	require.NoError(t, manager.Disable(ctx, installed.ID))
-	result, err := manager.Install(ctx, nextZip, nil, nil)
+	result, err := manager.Install(ctx, nextArchive, nil, nil)
 	require.NoError(t, err)
 	require.False(t, result.Plugin.Enabled)
 	require.Equal(t, "1.2.0", result.Plugin.Version)
@@ -279,7 +279,7 @@ func TestManagerConfigValidation(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	require.ErrorContains(t, manager.UpdateSettings(ctx, installed.ID, 100, nil), "object")
 	require.ErrorContains(t, manager.UpdateSettings(ctx, installed.ID, 100, map[string]any{"threshold": 1.5}), "integer")
 	require.ErrorContains(t, manager.UpdateSettings(ctx, installed.ID, 100, map[string]any{"missing": true}), "not declared")
@@ -288,7 +288,7 @@ func TestManagerConfigValidation(t *testing.T) {
 	require.ErrorContains(t, manager.UpdateSettings(ctx, installed.ID, 100, huge), "64 KiB")
 	require.Empty(t, manager.Current().ByID(installed.ID).Config)
 
-	emptySchema := uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	emptySchema := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.empty-schema"
 		manifest["name"] = "Empty Schema"
 		delete(manifest, "configSchema")
@@ -306,8 +306,8 @@ func TestManagerUpgradeVersion(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 
-	first := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>v1</html>"}))
-	second := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	first := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>v1</html>"}))
+	second := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.other-tool"
 		manifest["name"] = "Other"
 	}, map[string]string{"ui/page.html": "<html>other</html>"}))
@@ -320,7 +320,7 @@ func TestManagerUpgradeVersion(t *testing.T) {
 	require.Equal(t, first.ID, plugins[0].ID)
 	require.Equal(t, second.ID, plugins[1].ID)
 
-	result, err := manager.Install(ctx, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	result, err := manager.Install(ctx, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = "1.2.0"
 		manifest["name"] = "Failover Guard 2"
 	}, map[string]string{"ui/page.html": "<html>v2</html>"}), nil, nil)
@@ -352,10 +352,10 @@ func TestManagerUpgradePreview(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>old</html>"}))
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>old</html>"}))
 	require.NoError(t, manager.Enable(ctx, installed.ID, []string{"read_channels", "webhook"}, nil))
 
-	next := uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	next := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = "1.1.0"
 		manifest["permissions"] = []any{"read_channels", "webhook", "write_channels"}
 	}, map[string]string{"ui/page.html": "<html>new</html>"})
@@ -391,11 +391,11 @@ func TestManagerUpgradePreview(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "<html>new</html>", string(body))
 
-	disabled := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	disabled := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.other-tool"
 		manifest["name"] = "Other"
 	}, map[string]string{"ui/page.html": "<html>other</html>"}))
-	direct, err := manager.Install(ctx, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	direct, err := manager.Install(ctx, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.other-tool"
 		manifest["name"] = "Other"
 		manifest["version"] = "2.0.0"
@@ -415,14 +415,14 @@ func TestManagerNetworkGrant(t *testing.T) {
 	const exact = "https://example.com/v1/check"
 	const added = "https://example.com/v1/added"
 
-	installed := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["network"] = []any{exact}
 	}, map[string]string{"ui/page.html": "<html>net</html>"}))
 	require.Empty(t, installed.GrantedNetwork)
 	require.Empty(t, installed.GrantedPermissions)
 
 	explicit := []string{exact}
-	created, err := manager.Install(ctx, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	created, err := manager.Install(ctx, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.net-explicit"
 		manifest["name"] = "Explicit"
 		manifest["network"] = []any{exact}
@@ -434,7 +434,7 @@ func TestManagerNetworkGrant(t *testing.T) {
 	outside := []string{"https://evil.example/nope"}
 	before, err := client.Plugin.Query().Count(ctx)
 	require.NoError(t, err)
-	_, err = manager.Install(ctx, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	_, err = manager.Install(ctx, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.net-rejected"
 		manifest["name"] = "Rejected"
 		manifest["network"] = []any{exact}
@@ -448,7 +448,7 @@ func TestManagerNetworkGrant(t *testing.T) {
 	require.NoError(t, manager.Enable(ctx, installed.ID, []string{"read_channels"}, []string{exact}))
 	require.Equal(t, []string{exact}, manager.Current().ByID(installed.ID).GrantedNetwork)
 
-	next := uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	next := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = "1.1.0"
 		manifest["network"] = []any{exact, added}
 	}, map[string]string{"ui/page.html": "<html>new</html>"})
@@ -483,7 +483,7 @@ func TestManagerNetworkGrant(t *testing.T) {
 	require.Equal(t, "1.1.0", row.Version)
 
 	require.NoError(t, manager.Disable(ctx, installed.ID))
-	direct, err := manager.Install(ctx, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	direct, err := manager.Install(ctx, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = "2.0.0"
 		manifest["network"] = []any{exact}
 	}, map[string]string{"ui/page.html": "<html>direct</html>"}), nil, nil)
@@ -500,7 +500,7 @@ func TestManagerSecretDowngrade(t *testing.T) {
 	ctx := pluginCtx()
 	const secret = "top-secret-token-value"
 
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>secret</html>"}))
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>secret</html>"}))
 	require.NoError(t, manager.Enable(ctx, installed.ID, nil, nil))
 	require.NoError(t, manager.UpdateSettings(ctx, installed.ID, 100, map[string]any{
 		"token":     secret,
@@ -508,7 +508,7 @@ func TestManagerSecretDowngrade(t *testing.T) {
 	}))
 	reads := manager.PackageReads()
 
-	_, err := manager.Install(ctx, uiZip(t, func(t *testing.T, manifest map[string]any) {
+	_, err := manager.Install(ctx, uiArchive(t, func(t *testing.T, manifest map[string]any) {
 		manifest["version"] = "1.3.0"
 		token := propertiesOf(t, manifest)["token"].(map[string]any)
 		delete(token, "format")
@@ -532,7 +532,7 @@ func TestManagerDelete(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	require.NoError(t, manager.Enable(ctx, installed.ID, []string{"read_channels"}, nil))
 	require.NoError(t, manager.UpdateSettings(ctx, installed.ID, 12, map[string]any{"threshold": 9, "token": "old-token"}))
 	dir := manager.Current().ByID(installed.ID).ResourceDir()
@@ -548,7 +548,7 @@ func TestManagerDelete(t *testing.T) {
 	require.Empty(t, deleted.Package)
 	require.NotEmpty(t, deleted.PackageSha256)
 
-	again := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>reinstall</html>"}))
+	again := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>reinstall</html>"}))
 	require.NotEqual(t, installed.ID, again.ID)
 	require.False(t, again.Enabled)
 	require.Empty(t, again.GrantedPermissions)
@@ -565,8 +565,8 @@ func TestManagerTwoInstances(t *testing.T) {
 	require.NotEqual(t, managerA.tempRoot, managerB.tempRoot)
 	require.NotEqual(t, pointerString(managerA.notifier), pointerString(managerB.notifier))
 
-	first := installUI(t, managerA, uiZip(t, nil, map[string]string{"ui/page.html": "<html>a</html>"}))
-	second := installUI(t, managerA, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	first := installUI(t, managerA, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>a</html>"}))
+	second := installUI(t, managerA, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.other-tool"
 		manifest["name"] = "Other"
 	}, map[string]string{"ui/page.html": "<html>b</html>"}))
@@ -608,7 +608,7 @@ func TestManagerInFlightGeneration(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>old</html>"}))
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>old</html>"}))
 	require.NoError(t, manager.Enable(ctx, installed.ID, nil, nil))
 
 	old := manager.Current()
@@ -618,7 +618,7 @@ func TestManagerInFlightGeneration(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "<html>old</html>", string(body))
 
-	_, err = manager.Install(ctx, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	_, err = manager.Install(ctx, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = "1.2.0"
 	}, map[string]string{"ui/page.html": "<html>new</html>"}), nil, nil)
 	require.NoError(t, err)
@@ -653,7 +653,7 @@ func TestManagerRebuildTempDir(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 	html := "<html>rebuild</html>"
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": html}))
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": html}))
 	require.NoError(t, manager.Enable(ctx, installed.ID, nil, nil))
 	dir := manager.Current().ByID(installed.ID).ResourceDir()
 	require.NoError(t, os.RemoveAll(dir))
@@ -676,17 +676,17 @@ func TestManagerExtractFailure(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 	html := "<html>ok</html>"
-	healthy := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": html}))
+	healthy := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": html}))
 	require.NoError(t, manager.Enable(ctx, healthy.ID, nil, nil))
 
 	manager.extract = func([]byte, string) ([]string, error) {
 		return nil, errors.New("disk full")
 	}
-	brokenZip := uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	brokenArchive := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.other-tool"
 		manifest["name"] = "Other"
 	}, map[string]string{"ui/page.html": "<html>broken</html>"})
-	broken := installUI(t, manager, brokenZip)
+	broken := installUI(t, manager, brokenArchive)
 	reads := manager.PackageReads()
 	require.NoError(t, manager.Enable(ctx, broken.ID, nil, nil))
 	require.Equal(t, reads+1, manager.PackageReads())
@@ -716,7 +716,7 @@ func TestManagerUIOnlyNoVM(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, map[string]string{
+	installed := installUI(t, manager, uiArchive(t, nil, map[string]string{
 		"ui/page.html": "<html>ui</html>",
 		"ui/app.js":    "console.log('browser')",
 	}))
@@ -743,13 +743,13 @@ func TestManagerJSCompileReuse(t *testing.T) {
 		return compilePackageModule(data)
 	}
 
-	uiPlugin := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>ui</html>"}))
+	uiPlugin := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>ui</html>"}))
 	require.NoError(t, manager.Enable(ctx, uiPlugin.ID, nil, nil))
 	require.Equal(t, 0, compiles)
 	require.Nil(t, manager.Current().ByID(uiPlugin.ID).resource.compiledModule())
 	manager.compileModule = nil
 
-	jsPlugin := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	jsPlugin := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.js-tool"
 		manifest["name"] = "JS Tool"
 	}, map[string]string{
@@ -794,13 +794,13 @@ func TestManagerJSCompileFailure(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	healthy := installUI(t, manager, uiZip(t, nil, map[string]string{"ui/page.html": "<html>ok</html>"}))
+	healthy := installUI(t, manager, uiArchive(t, nil, map[string]string{"ui/page.html": "<html>ok</html>"}))
 	require.NoError(t, manager.Enable(ctx, healthy.ID, nil, nil))
 
 	manager.compileModule = func([]byte) (*moejs.Module, error) {
 		return nil, errors.New("compile failed")
 	}
-	broken := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	broken := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.js-broken"
 		manifest["name"] = "Broken"
 	}, map[string]string{
@@ -857,9 +857,9 @@ func pluginCtx() context.Context {
 	return authz.WithSystemBypass(context.Background(), "plugin-manager-test")
 }
 
-func installUI(t *testing.T, manager *Manager, zip []byte) *ent.Plugin {
+func installUI(t *testing.T, manager *Manager, bundle []byte) *ent.Plugin {
 	t.Helper()
-	result, err := manager.Install(pluginCtx(), zip, nil, nil)
+	result, err := manager.Install(pluginCtx(), bundle, nil, nil)
 	require.NoError(t, err)
 	require.NotNil(t, result)
 	require.Nil(t, result.Preview)
@@ -868,7 +868,7 @@ func installUI(t *testing.T, manager *Manager, zip []byte) *ent.Plugin {
 	return result.Plugin
 }
 
-func uiZip(t *testing.T, mutate func(*testing.T, map[string]any), files map[string]string) []byte {
+func uiArchive(t *testing.T, mutate func(*testing.T, map[string]any), files map[string]string) []byte {
 	t.Helper()
 	manifest := validManifestJSON
 	if mutate != nil {
@@ -880,7 +880,7 @@ func uiZip(t *testing.T, mutate func(*testing.T, map[string]any), files map[stri
 	copied := make(map[string]string, len(files)+1)
 	maps.Copy(copied, files)
 	copied["manifest.json"] = manifest
-	return mustZip(t, copied)
+	return mustArchive(t, copied)
 }
 
 func configNumber(t *testing.T, value any) float64 {

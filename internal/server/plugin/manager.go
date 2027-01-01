@@ -43,8 +43,8 @@ import (
 
 const (
 	pluginBypassReason = "plugin-manager"
-	pluginCacheName    = "axonhub:plugins:scoped-hooks"
-	pluginRedisChannel = "axonhub:cache:plugins"
+	pluginCacheName    = "wivre:plugins:scoped-hooks"
+	pluginRedisChannel = "wivre:cache:plugins"
 
 	// errDatabasePacketTooLarge is returned when the database rejects the package blob.
 	errDatabasePacketTooLarge = "插件包超过数据库允许的单次写入大小（max_allowed_packet）"
@@ -116,7 +116,7 @@ type UpgradePreview struct {
 }
 
 // InstallResult is a new or upgraded row, or a preview that left the current row running.
-// Plugin.Package is always empty; the ZIP stays in the database column only.
+// Plugin.Package is always empty; the package stays in the database column only.
 type InstallResult struct {
 	Plugin  *ent.Plugin
 	Preview *UpgradePreview
@@ -568,12 +568,12 @@ func (m *Manager) RuntimeStatuses() []RuntimeStatusEntry {
 // submittedNetwork == nil converges the previous network grant with the new manifest.
 // A new install has no previous grant, so that result is empty. A non-nil network
 // slice is the full new grant and must be a subset of manifest.network.
-func (m *Manager) Install(ctx context.Context, zip []byte, submitted *[]string, submittedNetwork *[]string) (*InstallResult, error) {
-	return m.installFromSource(ctx, zip, submitted, submittedNetwork, "")
+func (m *Manager) Install(ctx context.Context, bundle []byte, submitted *[]string, submittedNetwork *[]string) (*InstallResult, error) {
+	return m.installFromSource(ctx, bundle, submitted, submittedNetwork, "")
 }
 
-func (m *Manager) installFromSource(ctx context.Context, zip []byte, submitted, submittedNetwork *[]string, identity string) (*InstallResult, error) {
-	pkg, err := ParsePackage(zip)
+func (m *Manager) installFromSource(ctx context.Context, bundle []byte, submitted, submittedNetwork *[]string, identity string) (*InstallResult, error) {
+	pkg, err := ParsePackage(bundle)
 	if err != nil {
 		return nil, err
 	}
@@ -584,15 +584,15 @@ func (m *Manager) installFromSource(ctx context.Context, zip []byte, submitted, 
 		return nil, err
 	}
 	if len(rows) == 0 {
-		return m.insertPlugin(ctx, zip, pkg, submittedNetwork, identity)
+		return m.insertPlugin(ctx, bundle, pkg, submittedNetwork, identity)
 	}
 	if len(rows) > 1 {
 		return nil, fmt.Errorf("plugin %q has more than one active row", pkg.Manifest.ID)
 	}
-	return m.upgradePlugin(ctx, rows[0], zip, pkg, submitted, submittedNetwork, identity)
+	return m.upgradePlugin(ctx, rows[0], bundle, pkg, submitted, submittedNetwork, identity)
 }
 
-func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, submittedNetwork *[]string, identity string) (*InstallResult, error) {
+func (m *Manager) insertPlugin(ctx context.Context, bundle []byte, pkg *Package, submittedNetwork *[]string, identity string) (*InstallResult, error) {
 	network := []string{}
 	if submittedNetwork != nil {
 		normalized, err := networkSubset(*submittedNetwork, pkg.Manifest.NetworkGrants())
@@ -609,7 +609,7 @@ func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, su
 			SetVersion(pkg.Manifest.Version).
 			SetDescription(pkg.Manifest.Description).
 			SetManifest(pkg.Manifest).
-			SetPackage(zip).
+			SetPackage(bundle).
 			SetPackageSha256(pkg.SHA256).
 			SetRegistryIdentity(identity).
 			SetEnabled(false).
@@ -638,7 +638,7 @@ func (m *Manager) insertPlugin(ctx context.Context, zip []byte, pkg *Package, su
 	return &InstallResult{Plugin: saved}, nil
 }
 
-func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, zip []byte, pkg *Package, submitted *[]string, submittedNetwork *[]string, identity string) (*InstallResult, error) {
+func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, bundle []byte, pkg *Package, submitted *[]string, submittedNetwork *[]string, identity string) (*InstallResult, error) {
 	var (
 		saved   *ent.Plugin
 		preview *UpgradePreview
@@ -683,7 +683,7 @@ func (m *Manager) upgradePlugin(ctx context.Context, current pluginRecord, zip [
 			SetVersion(pkg.Manifest.Version).
 			SetDescription(pkg.Manifest.Description).
 			SetManifest(pkg.Manifest).
-			SetPackage(zip).
+			SetPackage(bundle).
 			SetPackageSha256(pkg.SHA256).
 			SetRegistryIdentity(identity).
 			SetGrantedPermissions(plan.Granted).
@@ -726,6 +726,9 @@ func (m *Manager) Enable(ctx context.Context, id int, granted []string, grantedN
 		row, err := m.oneRecord(txCtx, id)
 		if err != nil {
 			return err
+		}
+		if row.Manifest.WivreVersion == "" && row.PackageSHA256 != "" {
+			return errors.New("install a compatible Wivre package before enabling this plugin")
 		}
 		if err := checkConfigForEnable(row.Manifest.ConfigSchema, row.Config); err != nil {
 			return err
@@ -1021,6 +1024,9 @@ func (m *Manager) buildGeneration(ctx context.Context, current *Generation) (*Ge
 }
 
 func (m *Manager) resourceFor(ctx context.Context, row pluginRecord, prev *LoadedPlugin) (*pluginResource, error) {
+	if row.Manifest.WivreVersion == "" && row.PackageSHA256 != "" {
+		return nil, errors.New("install a compatible Wivre package to resume this plugin")
+	}
 	if !validSHA(row.PackageSHA256) {
 		return nil, errors.New("package sha256 is not lowercase hex")
 	}

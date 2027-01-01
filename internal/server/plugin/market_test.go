@@ -25,14 +25,14 @@ func TestMarket(t *testing.T) {
 	ctx := pluginCtx()
 
 	t.Run("sha256 mismatch does not insert", func(t *testing.T) {
-		zip := marketZip(t, "1.2.0", nil)
-		pkgURL := marketPackageURL("guard-1.2.0.axplugin")
+		bundle := marketArchive(t, "1.2.0", nil)
+		pkgURL := marketPackageURL("guard-1.2.0.wivplug")
 		index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
 			marketVersionSpec("1.2.0", pkgURL, sha256Hex([]byte("not-the-package")), "^1.0.0"),
 		))
 		manager, db, hits := newMarket(t, map[string]marketRoute{
-			marketIndexPath(t):                        {body: index},
-			marketPackagePath("guard-1.2.0.axplugin"): {body: zip},
+			marketIndexPath(t):                       {body: index},
+			marketPackagePath("guard-1.2.0.wivplug"): {body: bundle},
 		})
 
 		_, _, err := manager.InstallFromMarket(ctx, "acme.failover-guard", "9.9.9", nil, nil)
@@ -41,31 +41,31 @@ func TestMarket(t *testing.T) {
 
 		_, _, err = manager.InstallFromMarket(ctx, "acme.failover-guard", "1.2.0", nil, nil)
 		require.ErrorContains(t, err, "sha256")
-		require.Equal(t, 1, hits.get(marketPackagePath("guard-1.2.0.axplugin")))
+		require.Equal(t, 1, hits.get(marketPackagePath("guard-1.2.0.wivplug")))
 		require.Zero(t, countPlugins(t, db))
 	})
 
 	t.Run("matching sha256 matches a direct install", func(t *testing.T) {
-		zip := marketZip(t, "1.2.0", nil)
-		pkgURL := marketPackageURL("guard-1.2.0.axplugin")
+		bundle := marketArchive(t, "1.2.0", nil)
+		pkgURL := marketPackageURL("guard-1.2.0.wivplug")
 		index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-			marketVersionSpec("1.2.0", pkgURL, sha256Hex(zip), "^1.0.0"),
+			marketVersionSpec("1.2.0", pkgURL, sha256Hex(bundle), "^1.0.0"),
 		))
 		manager, db, _ := newMarket(t, map[string]marketRoute{
-			marketIndexPath(t):                        {body: index},
-			marketPackagePath("guard-1.2.0.axplugin"): {body: zip},
+			marketIndexPath(t):                       {body: index},
+			marketPackagePath("guard-1.2.0.wivplug"): {body: bundle},
 		})
 		result, body, err := manager.InstallFromMarket(ctx, "acme.failover-guard", "1.2.0", nil, nil)
 		require.NoError(t, err)
 		require.Nil(t, result.Preview)
-		require.Equal(t, zip, body)
+		require.Equal(t, bundle, body)
 
 		// newPluginDB derives the shared SQLite DSN from t.Name(). Use an
 		// independent database to compare installs without crossing publishers.
 		directDB := enttest.NewEntClient(t, "sqlite3", "file:market_direct_compare?mode=memory&cache=shared&_fk=0")
 		t.Cleanup(func() { require.NoError(t, directDB.Close()) })
 		directManager := newTestManager(t, directDB)
-		direct, err := directManager.Install(ctx, zip, nil, nil)
+		direct, err := directManager.Install(ctx, bundle, nil, nil)
 		require.NoError(t, err)
 		require.Nil(t, direct.Preview)
 
@@ -94,28 +94,28 @@ func TestMarket(t *testing.T) {
 			return spec
 		}
 		index := marketIndex(t,
-			map[string]any{"name": "Missing id", "versions": []any{compatible("1.0.0", "missing-id.axplugin")}},
+			map[string]any{"name": "Missing id", "versions": []any{compatible("1.0.0", "missing-id.wivplug")}},
 			map[string]any{
 				"id":          "acme.failover-guard",
 				"name":        "Failover Guard",
 				"description": "Notify and disable channels",
 				"homepage":    "https://example.com/ignored",
 				"versions": []any{
-					map[string]any{"version": "0.1.0", "url": marketPackageURL("missing-sha.axplugin")},
-					compatible("1.2.0", "guard-1.2.0.axplugin"),
-					compatible("1.9.0", "guard-1.9.0.axplugin"),
-					compatible("1.10.0", "guard-1.10.0.axplugin"),
-					marketVersionSpec("3.0.0", marketPackageURL("guard-3.0.0.axplugin"), sha, ">=9.0.0"),
-					marketVersionSpec("1.5.0", "http://downloads.example.com/packages/guard-1.5.0.axplugin", sha, "^1.0.0"),
-					marketVersionSpec("nope", marketPackageURL("guard-nope.axplugin"), "ZZ", "^1.0.0"),
+					map[string]any{"version": "0.1.0", "url": marketPackageURL("missing-sha.wivplug")},
+					compatible("1.2.0", "guard-1.2.0.wivplug"),
+					compatible("1.9.0", "guard-1.9.0.wivplug"),
+					compatible("1.10.0", "guard-1.10.0.wivplug"),
+					marketVersionSpec("3.0.0", marketPackageURL("guard-3.0.0.wivplug"), sha, ">=9.0.0"),
+					marketVersionSpec("1.5.0", "http://downloads.example.com/packages/guard-1.5.0.wivplug", sha, "^1.0.0"),
+					marketVersionSpec("nope", marketPackageURL("guard-nope.wivplug"), "ZZ", "^1.0.0"),
 				},
 			},
 			map[string]any{"id": "acme.bad-shape", "name": "Bad", "versions": map[string]any{"version": "1.0.0"}},
 			marketPlugin("acme.future", "Future", "Later",
-				marketVersionSpec("1.0.0", marketPackageURL("future.axplugin"), sha, ">=9.0.0"),
+				marketVersionSpec("1.0.0", marketPackageURL("future.wivplug"), sha, ">=9.0.0"),
 			),
 			marketPlugin("acme.notes", "Notes", "Take notes",
-				compatible("0.3.0", "notes.axplugin"),
+				compatible("0.3.0", "notes.wivplug"),
 			),
 		)
 		manager, _, hits := newMarket(t, map[string]marketRoute{
@@ -133,20 +133,20 @@ func TestMarket(t *testing.T) {
 		require.Nil(t, entries[0].UpdateFrom)
 		require.Equal(t, "acme.notes", entries[1].ID)
 		require.Equal(t, "0.3.0", entries[1].Version)
-		require.Zero(t, hits.get("dial:http://downloads.example.com/packages/guard-1.5.0.axplugin"))
+		require.Zero(t, hits.get("dial:http://downloads.example.com/packages/guard-1.5.0.wivplug"))
 	})
 
 	t.Run("installs an older compatible version", func(t *testing.T) {
-		oldZip := marketZip(t, "1.0.0", nil)
-		newZip := marketZip(t, "1.2.0", nil)
+		oldArchive := marketArchive(t, "1.0.0", nil)
+		newArchive := marketArchive(t, "1.2.0", nil)
 		index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-			marketVersionSpec("1.0.0", marketPackageURL("old.axplugin"), sha256Hex(oldZip), "^1.0.0"),
-			marketVersionSpec("1.2.0", marketPackageURL("new.axplugin"), sha256Hex(newZip), "^1.0.0"),
+			marketVersionSpec("1.0.0", marketPackageURL("old.wivplug"), sha256Hex(oldArchive), "^1.0.0"),
+			marketVersionSpec("1.2.0", marketPackageURL("new.wivplug"), sha256Hex(newArchive), "^1.0.0"),
 		))
 		manager, db, hits := newMarket(t, map[string]marketRoute{
-			marketIndexPath(t):                {body: index},
-			marketPackagePath("old.axplugin"): {body: oldZip},
-			marketPackagePath("new.axplugin"): {body: newZip},
+			marketIndexPath(t):               {body: index},
+			marketPackagePath("old.wivplug"): {body: oldArchive},
+			marketPackagePath("new.wivplug"): {body: newArchive},
 		})
 		entries, err := manager.MarketCatalog(ctx)
 		require.NoError(t, err)
@@ -157,18 +157,18 @@ func TestMarket(t *testing.T) {
 		require.Nil(t, result.Preview)
 		require.Equal(t, "1.0.0", result.Plugin.Version)
 		require.Equal(t, "1.0.0", onlyPlugin(t, db).Version)
-		require.Equal(t, 1, hits.get(marketPackagePath("old.axplugin")))
-		require.Zero(t, hits.get(marketPackagePath("new.axplugin")))
+		require.Equal(t, 1, hits.get(marketPackagePath("old.wivplug")))
+		require.Zero(t, hits.get(marketPackagePath("new.wivplug")))
 	})
 
 	t.Run("updateFrom follows the installed version", func(t *testing.T) {
 		index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-			marketVersionSpec("1.2.0", marketPackageURL("guard.axplugin"), sha256Hex([]byte("unused")), "^1.0.0"),
+			marketVersionSpec("1.2.0", marketPackageURL("guard.wivplug"), sha256Hex([]byte("unused")), "^1.0.0"),
 		))
 		manager, db, _ := newMarket(t, map[string]marketRoute{
 			marketIndexPath(t): {body: index},
 		})
-		installed := installUI(t, manager, marketZip(t, "1.0.0", nil))
+		installed := installUI(t, manager, marketArchive(t, "1.0.0", nil))
 
 		entries, err := manager.MarketCatalog(ctx)
 		require.NoError(t, err)
@@ -176,14 +176,14 @@ func TestMarket(t *testing.T) {
 		require.Equal(t, "1.0.0", *entries[0].InstalledVersion)
 		require.Equal(t, "1.0.0", *entries[0].UpdateFrom)
 
-		_, err = manager.Install(ctx, marketZip(t, "1.2.0", nil), nil, nil)
+		_, err = manager.Install(ctx, marketArchive(t, "1.2.0", nil), nil, nil)
 		require.NoError(t, err)
 		entries, err = manager.MarketCatalog(ctx)
 		require.NoError(t, err)
 		require.Equal(t, "1.2.0", *entries[0].InstalledVersion)
 		require.Nil(t, entries[0].UpdateFrom)
 
-		_, err = manager.Install(ctx, marketZip(t, "2.0.0", nil), nil, nil)
+		_, err = manager.Install(ctx, marketArchive(t, "2.0.0", nil), nil, nil)
 		require.NoError(t, err)
 		entries, err = manager.MarketCatalog(ctx)
 		require.NoError(t, err)
@@ -206,75 +206,75 @@ func TestMarket(t *testing.T) {
 
 	t.Run("redirect and non-https do not write", func(t *testing.T) {
 		t.Run("github release asset redirect", func(t *testing.T) {
-			zip := marketZip(t, "1.2.0", nil)
-			pkgURL := "https://github.com/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin"
-			assetURL := "https://release-assets.githubusercontent.com/github-production-release-asset/guard.axplugin"
+			bundle := marketArchive(t, "1.2.0", nil)
+			pkgURL := "https://github.com/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.wivplug"
+			assetURL := "https://release-assets.githubusercontent.com/github-production-release-asset/guard.wivplug"
 			index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-				marketVersionSpec("1.2.0", pkgURL, sha256Hex(zip), "^1.0.0"),
+				marketVersionSpec("1.2.0", pkgURL, sha256Hex(bundle), "^1.0.0"),
 			))
 			manager, db, hits := newMarket(t, map[string]marketRoute{
 				marketIndexPath(t): {body: index},
-				"/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin": {
+				"/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.wivplug": {
 					redirect: assetURL,
 				},
-				"/github-production-release-asset/guard.axplugin": {body: zip},
+				"/github-production-release-asset/guard.wivplug": {body: bundle},
 			})
 			_, _, err := manager.InstallFromMarket(ctx, "acme.failover-guard", "1.2.0", nil, nil)
 			require.NoError(t, err)
-			require.Equal(t, 1, hits.get("/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin"))
-			require.Equal(t, 1, hits.get("/github-production-release-asset/guard.axplugin"))
+			require.Equal(t, 1, hits.get("/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.wivplug"))
+			require.Equal(t, 1, hits.get("/github-production-release-asset/guard.wivplug"))
 			require.Equal(t, 1, countPlugins(t, db))
 		})
 
 		t.Run("github redirect off github", func(t *testing.T) {
-			zip := marketZip(t, "1.2.0", nil)
-			pkgURL := "https://github.com/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin"
-			evilURL := "https://downloads.example.com" + marketPackagePath("evil.axplugin")
+			bundle := marketArchive(t, "1.2.0", nil)
+			pkgURL := "https://github.com/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.wivplug"
+			evilURL := "https://downloads.example.com" + marketPackagePath("evil.wivplug")
 			index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-				marketVersionSpec("1.2.0", pkgURL, sha256Hex(zip), "^1.0.0"),
+				marketVersionSpec("1.2.0", pkgURL, sha256Hex(bundle), "^1.0.0"),
 			))
 			manager, db, hits := newMarket(t, map[string]marketRoute{
 				marketIndexPath(t): {body: index},
-				"/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin": {
+				"/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.wivplug": {
 					redirect: evilURL,
 				},
-				marketPackagePath("evil.axplugin"): {body: zip},
+				marketPackagePath("evil.wivplug"): {body: bundle},
 			})
 			_, _, err := manager.InstallFromMarket(ctx, "acme.failover-guard", "1.2.0", nil, nil)
 			require.ErrorContains(t, err, "redirect")
-			require.Equal(t, 1, hits.get("/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.axplugin"))
-			require.Zero(t, hits.get(marketPackagePath("evil.axplugin")))
+			require.Equal(t, 1, hits.get("/tinelese/wivre-jev-guard/releases/download/v1.2.0/guard.wivplug"))
+			require.Zero(t, hits.get(marketPackagePath("evil.wivplug")))
 			require.Zero(t, countPlugins(t, db))
 		})
 
 		t.Run("redirect", func(t *testing.T) {
-			zip := marketZip(t, "1.2.0", nil)
-			pkgURL := marketPackageURL("guard.axplugin")
-			evilURL := "https://downloads.example.com" + marketPackagePath("evil.axplugin")
+			bundle := marketArchive(t, "1.2.0", nil)
+			pkgURL := marketPackageURL("guard.wivplug")
+			evilURL := "https://downloads.example.com" + marketPackagePath("evil.wivplug")
 			index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-				marketVersionSpec("1.2.0", pkgURL, sha256Hex(zip), "^1.0.0"),
+				marketVersionSpec("1.2.0", pkgURL, sha256Hex(bundle), "^1.0.0"),
 			))
 			manager, db, hits := newMarket(t, map[string]marketRoute{
-				marketIndexPath(t):                  {body: index},
-				marketPackagePath("guard.axplugin"): {redirect: evilURL},
-				marketPackagePath("evil.axplugin"):  {body: zip},
+				marketIndexPath(t):                 {body: index},
+				marketPackagePath("guard.wivplug"): {redirect: evilURL},
+				marketPackagePath("evil.wivplug"):  {body: bundle},
 			})
 			_, _, err := manager.InstallFromMarket(ctx, "acme.failover-guard", "1.2.0", nil, nil)
 			require.ErrorContains(t, err, "redirect")
-			require.Equal(t, 1, hits.get(marketPackagePath("guard.axplugin")))
-			require.Zero(t, hits.get(marketPackagePath("evil.axplugin")))
+			require.Equal(t, 1, hits.get(marketPackagePath("guard.wivplug")))
+			require.Zero(t, hits.get(marketPackagePath("evil.wivplug")))
 			require.Zero(t, countPlugins(t, db))
 		})
 
 		t.Run("non-https", func(t *testing.T) {
-			httpURL := "http://downloads.example.com/packages/guard.axplugin"
+			httpURL := "http://downloads.example.com/packages/guard.wivplug"
 			sha := sha256Hex([]byte("unused"))
 			index := marketIndex(t,
 				marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
 					marketVersionSpec("1.2.0", httpURL, sha, "^1.0.0"),
 				),
 				marketPlugin("acme.notes", "Notes", "Take notes",
-					marketVersionSpec("0.3.0", marketPackageURL("notes.axplugin"), sha, "^1.0.0"),
+					marketVersionSpec("0.3.0", marketPackageURL("notes.wivplug"), sha, "^1.0.0"),
 				),
 			)
 			manager, db, hits := newMarket(t, map[string]marketRoute{
@@ -295,7 +295,7 @@ func TestMarket(t *testing.T) {
 	t.Run("catalog fetch failure does not block local install", func(t *testing.T) {
 		indexPath := marketIndexPath(t)
 		good := marketIndex(t, marketPlugin("acme.notes", "Notes", "Take notes",
-			marketVersionSpec("0.3.0", marketPackageURL("notes.axplugin"), sha256Hex([]byte("unused")), "^1.0.0"),
+			marketVersionSpec("0.3.0", marketPackageURL("notes.wivplug"), sha256Hex([]byte("unused")), "^1.0.0"),
 		))
 		manager, db, state := newMarket(t, map[string]marketRoute{
 			indexPath: {status: http.StatusInternalServerError, body: []byte("unavailable")},
@@ -304,7 +304,7 @@ func TestMarket(t *testing.T) {
 		require.ErrorContains(t, err, "status 500")
 		require.Equal(t, 1, state.get(indexPath))
 
-		installed, err := manager.Install(ctx, marketZip(t, "1.0.0", nil), nil, nil)
+		installed, err := manager.Install(ctx, marketArchive(t, "1.0.0", nil), nil, nil)
 		require.NoError(t, err)
 		require.Nil(t, installed.Preview)
 		require.Equal(t, "1.0.0", onlyPlugin(t, db).Version)
@@ -319,7 +319,7 @@ func TestMarket(t *testing.T) {
 	t.Run("caches a successful index for five minutes", func(t *testing.T) {
 		indexPath := marketIndexPath(t)
 		index := marketIndex(t, marketPlugin("acme.notes", "Notes", "Take notes",
-			marketVersionSpec("0.3.0", marketPackageURL("notes.axplugin"), sha256Hex([]byte("unused")), "^1.0.0"),
+			marketVersionSpec("0.3.0", marketPackageURL("notes.wivplug"), sha256Hex([]byte("unused")), "^1.0.0"),
 		))
 		manager, _, state := newMarket(t, map[string]marketRoute{
 			indexPath: {body: index},
@@ -376,7 +376,7 @@ func TestMarket(t *testing.T) {
 	t.Run("does not cache a malformed index", func(t *testing.T) {
 		indexPath := marketIndexPath(t)
 		good := marketIndex(t, marketPlugin("acme.notes", "Notes", "Take notes",
-			marketVersionSpec("0.3.0", marketPackageURL("notes.axplugin"), sha256Hex([]byte("unused")), "^1.0.0"),
+			marketVersionSpec("0.3.0", marketPackageURL("notes.wivplug"), sha256Hex([]byte("unused")), "^1.0.0"),
 		))
 		manager, _, state := newMarket(t, map[string]marketRoute{
 			indexPath: {body: []byte(`{"schemaVersion":2,"plugins":[]}`)},
@@ -393,20 +393,20 @@ func TestMarket(t *testing.T) {
 	})
 
 	t.Run("manifest identity mismatch does not write", func(t *testing.T) {
-		zip := marketZip(t, "1.0.0", nil)
-		sha := sha256Hex(zip)
+		bundle := marketArchive(t, "1.0.0", nil)
+		sha := sha256Hex(bundle)
 		index := marketIndex(t,
 			marketPlugin("acme.notes", "Notes", "Take notes",
-				marketVersionSpec("1.0.0", marketPackageURL("notes.axplugin"), sha, "^1.0.0"),
+				marketVersionSpec("1.0.0", marketPackageURL("notes.wivplug"), sha, "^1.0.0"),
 			),
 			marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-				marketVersionSpec("1.2.0", marketPackageURL("guard.axplugin"), sha, "^1.0.0"),
+				marketVersionSpec("1.2.0", marketPackageURL("guard.wivplug"), sha, "^1.0.0"),
 			),
 		)
 		manager, db, _ := newMarket(t, map[string]marketRoute{
-			marketIndexPath(t):                  {body: index},
-			marketPackagePath("notes.axplugin"): {body: zip},
-			marketPackagePath("guard.axplugin"): {body: zip},
+			marketIndexPath(t):                 {body: index},
+			marketPackagePath("notes.wivplug"): {body: bundle},
+			marketPackagePath("guard.wivplug"): {body: bundle},
 		})
 
 		_, _, err := manager.InstallFromMarket(ctx, "acme.notes", "1.0.0", nil, nil)
@@ -419,17 +419,17 @@ func TestMarket(t *testing.T) {
 	})
 
 	t.Run("enabled upgrade asks before writing a new permission", func(t *testing.T) {
-		oldZip := marketZip(t, "1.0.0", nil)
-		newZip := marketZip(t, "1.1.0", []any{"read_channels", "webhook", "write_channels"})
-		pkgPath := marketPackagePath("guard-1.1.0.axplugin")
+		oldArchive := marketArchive(t, "1.0.0", nil)
+		newArchive := marketArchive(t, "1.1.0", []any{"read_channels", "webhook", "write_channels"})
+		pkgPath := marketPackagePath("guard-1.1.0.wivplug")
 		index := marketIndex(t, marketPlugin("acme.failover-guard", "Failover Guard", "Notify",
-			marketVersionSpec("1.1.0", marketPackageURL("guard-1.1.0.axplugin"), sha256Hex(newZip), "^1.0.0"),
+			marketVersionSpec("1.1.0", marketPackageURL("guard-1.1.0.wivplug"), sha256Hex(newArchive), "^1.0.0"),
 		))
 		manager, db, hits := newMarket(t, map[string]marketRoute{
 			marketIndexPath(t): {body: index},
-			pkgPath:            {body: newZip},
+			pkgPath:            {body: newArchive},
 		})
-		initial, err := manager.installFromSource(ctx, oldZip, nil, nil, manager.marketSources[0].identity())
+		initial, err := manager.installFromSource(ctx, oldArchive, nil, nil, manager.marketSources[0].identity())
 		require.NoError(t, err)
 		installed := initial.Plugin
 		require.NoError(t, manager.Enable(ctx, installed.ID, []string{"read_channels", "webhook"}, nil))
@@ -594,9 +594,9 @@ func marketVersionSpec(version, rawURL, sha, axon string) map[string]any {
 	}
 }
 
-func marketZip(t *testing.T, version string, permissions []any) []byte {
+func marketArchive(t *testing.T, version string, permissions []any) []byte {
 	t.Helper()
-	return uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	return uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["version"] = version
 		if permissions != nil {
 			manifest["permissions"] = permissions

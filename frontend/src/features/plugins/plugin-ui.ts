@@ -1,4 +1,4 @@
-export const PLUGIN_UI_PROTOCOL = 'axonhub.plugin-ui';
+export const PLUGIN_UI_PROTOCOL = 'wivre.plugin-ui';
 export const PLUGIN_UI_VERSION = 1;
 
 // Only advertise methods the current frame can dispatch. These versions

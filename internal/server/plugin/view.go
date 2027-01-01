@@ -158,7 +158,7 @@ func (m *Manager) RuntimeStatusViews() []*RuntimeStatusView {
 // Package bytes on the ent row are ignored. During an upgrade preview, manifest
 // permissions come from the uploaded package so the grant dialog can list the
 // new declaration. The stored row is unchanged.
-func (m *Manager) PresentInstall(result *InstallResult, zip []byte) (*InstallView, error) {
+func (m *Manager) PresentInstall(result *InstallResult, bundle []byte) (*InstallView, error) {
 	if result == nil {
 		return &InstallView{}, nil
 	}
@@ -168,7 +168,7 @@ func (m *Manager) PresentInstall(result *InstallResult, zip []byte) (*InstallVie
 	}
 	installed := m.presentRecord(recordFromEntity(result.Plugin), m.statusByID())
 	if result.Preview != nil {
-		pkg, err := ParsePackage(zip)
+		pkg, err := ParsePackage(bundle)
 		if err != nil {
 			return nil, err
 		}

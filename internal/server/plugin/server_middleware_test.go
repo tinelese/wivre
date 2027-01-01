@@ -35,11 +35,11 @@ export function badNamespace() {
 }
 export function badHeader() {
   return { headers: { remove: ["Authorization"] },
-    context: { axonhub: { traceId: "leaked" } } };
+    context: { wivre: { traceId: "leaked" } } };
 }
 export function badValue() {
   return { headers: { set: { "x-null": [null] } },
-    context: { axonhub: { traceId: "leaked" } } };
+    context: { wivre: { traceId: "leaked" } } };
 }
 export function detect(ctx, request) {
   if (request.headers.authorization || request.headers.cookie ||
@@ -47,12 +47,12 @@ export function detect(ctx, request) {
       request.projectId !== 11 || request.apiKeyId !== 17 ||
       request.method !== "POST" || request.path !== "/v1/chat/completions") throw new Error("invalid HTTP snapshot");
   return { headers: { set: { "X-Client": ["dsh", "v2"] }, remove: ["x-remove"] },
-    context: { axonhub: { traceId: " t-1 " }, "example.detect": { client: "initial", keep: true } } };
+    context: { wivre: { traceId: " t-1 " }, "example.detect": { client: "initial", keep: true } } };
 }
 export function amend(ctx, request) {
   if (request.headers["x-client"]?.[1] !== "v2" || request.headers["x-remove"] ||
       ctx.requestContext["example.detect"].client !== "initial") throw new Error("missing middleware updates");
-  return { context: { axonhub: { traceId: "later", threadId: " thread-1 " },
+  return { context: { wivre: { traceId: "later", threadId: " thread-1 " },
     "example.detect": { client: { family: "dsh", claims: ["a", null] } } } };
 }
 export function onRequest(ctx, req) {
@@ -89,7 +89,7 @@ export function observe(ctx) {
 	metadata := contexts.GetPluginRequestContext(got.Context())
 	require.Equal(t, "t-1", metadata.TraceID)
 	require.Equal(t, "thread-1", metadata.ThreadID)
-	require.JSONEq(t, `{"axonhub":{"traceId":"t-1","threadId":"thread-1"},"example.detect":{"client":{"family":"dsh","claims":["a",null]},"keep":true}}`, string(metadata.JSON))
+	require.JSONEq(t, `{"wivre":{"traceId":"t-1","threadId":"thread-1"},"example.detect":{"client":{"family":"dsh","claims":["a",null]},"keep":true}}`, string(metadata.JSON))
 	require.Empty(t, contexts.GetPluginRequestContext(req.Context()).JSON)
 	require.NoError(t, got.Context().Err())
 
@@ -223,9 +223,9 @@ func TestServerMiddlewareRefresh(t *testing.T) {
 	m := newTestManager(t, db)
 	require.Nil(t, m.serverMiddleware.Load())
 	first := installServerMiddleware(t, m, "example.first", []string{"trace"}, false,
-		`export function trace() { return { context: { axonhub: { traceId: "first" } } }; }`)
+		`export function trace() { return { context: { wivre: { traceId: "first" } } }; }`)
 	second := installServerMiddleware(t, m, "example.second", []string{"trace"}, false,
-		`export function trace() { return { context: { axonhub: { traceId: "second" } } }; }`)
+		`export function trace() { return { context: { wivre: { traceId: "second" } } }; }`)
 	run := func(manager *Manager) string {
 		req, rejection := manager.RunServerMiddleware(httptest.NewRequest(http.MethodGet, "/", nil))
 		require.Nil(t, rejection)
@@ -246,10 +246,10 @@ func TestServerMiddlewareRefresh(t *testing.T) {
 		require.Equal(t, packageReads, m.PackageReads())
 		require.Equal(t, "second", run(m))
 
-		upgraded := mustZip(t, map[string]string{
+		upgraded := mustArchive(t, map[string]string{
 			"manifest.json": strings.Replace(serverMiddlewareManifest("example.second", []string{"trace"}, false),
 				`"version":"1.0.0"`, `"version":"1.1.0"`, 1),
-			"plugin.js": `export function trace() { return { context: { axonhub: { traceId: "upgraded" } } }; }`,
+			"plugin.js": `export function trace() { return { context: { wivre: { traceId: "upgraded" } } }; }`,
 		})
 		result, err := m.Install(pluginCtx(), upgraded, nil, nil)
 		require.NoError(t, err)
@@ -263,7 +263,7 @@ func TestServerMiddlewareRefresh(t *testing.T) {
 
 		invoked, err := m.Invoke(t.Context(), InvokeRequest{InstallationID: first, Export: "trace", Generation: old})
 		require.NoError(t, err)
-		require.JSONEq(t, `{"context":{"axonhub":{"traceId":"first"}}}`, string(invoked.Value))
+		require.JSONEq(t, `{"context":{"wivre":{"traceId":"first"}}}`, string(invoked.Value))
 	})
 
 	require.NoError(t, m.Enable(pluginCtx(), first, nil, nil))
@@ -288,11 +288,11 @@ func TestServerMiddlewareManifestValidation(t *testing.T) {
 			if test.source != "" {
 				files["plugin.js"] = test.source
 			}
-			_, err := ParsePackage(mustZip(t, files))
+			_, err := ParsePackage(mustArchive(t, files))
 			require.ErrorContains(t, err, test.wantErr)
 		})
 	}
-	archive := mustZip(t, map[string]string{
+	archive := mustArchive(t, map[string]string{
 		"manifest.json": serverMiddlewareManifest("example.validate", []string{"run"}, false),
 		"plugin.js":     "export async function run() {}",
 	})
@@ -323,7 +323,7 @@ func BenchmarkServerMiddleware(b *testing.B) {
 				archive := zipFiles(b, map[string]string{
 					"manifest.json": serverMiddlewareManifest("example.bench", test.handlers, false),
 					"plugin.js": `
-export function trace(_ctx, request) { return { context: { axonhub: { traceId: request.headers["x-dsh-session"][0] } } }; }
+export function trace(_ctx, request) { return { context: { wivre: { traceId: request.headers["x-dsh-session"][0] } } }; }
 export function first() {}
 export function last() {}
 `,
@@ -351,7 +351,7 @@ export function last() {}
 
 func installServerMiddleware(t *testing.T, m *Manager, id string, handlers []string, llmHooks bool, source string) int {
 	t.Helper()
-	archive := mustZip(t, map[string]string{
+	archive := mustArchive(t, map[string]string{
 		"manifest.json": serverMiddlewareManifest(id, handlers, llmHooks),
 		"plugin.js":     source,
 	})

@@ -2,8 +2,6 @@
 package main
 
 import (
-	"archive/zip"
-	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -11,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -32,7 +29,6 @@ wivre-plugin init DIRECTORY PLUGIN-ID
 wivre-plugin validate|test DIRECTORY
 wivre-plugin dev DIRECTORY
 wivre-plugin pack DIRECTORY FILE.wivplug
-wivre-plugin pack-legacy DIRECTORY FILE.axplugin
 wivre-plugin passgen NEW-PASSPHRASE-FILE
 wivre-plugin seal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE
 wivre-plugin unseal INPUT.wivplug OUTPUT.wivplug PASSPHRASE-FILE
@@ -93,23 +89,17 @@ func run(args []string) error {
 			return err
 		}
 		return os.WriteFile(filepath.Join(args[1], "manifest.json"), append(b, '\n'), 0644)
-	case "validate", "test", "pack", "pack-legacy", "dev":
-		packing := args[0] == "pack" || args[0] == "pack-legacy"
+	case "validate", "test", "pack", "dev":
+		packing := args[0] == "pack"
 		if (packing && len(args) != 3) || (!packing && len(args) != 2) {
 			return errors.New(help)
 		}
-		buildPackage := archive
-		if args[0] == "pack-legacy" {
-			if filepath.Ext(args[2]) != ".axplugin" {
-				return errors.New("expected a .axplugin output path")
-			}
-			buildPackage = archiveLegacy
-		} else if packing && filepath.Ext(args[2]) != wivplug.Extension {
-			return errors.New("expected a .wivplug output path (use pack-legacy for .axplugin)")
+		if packing && filepath.Ext(args[2]) != wivplug.Extension {
+			return errors.New("expected a .wivplug output path")
 		}
 		last := ""
 		for {
-			data, err := buildPackage(args[1])
+			data, err := archive(args[1])
 			if err == nil {
 				var pkg *plugin.Package
 				pkg, err = plugin.ParsePackage(data)
@@ -225,72 +215,6 @@ func archive(root string) ([]byte, error) {
 	return data, nil
 }
 
-// archiveLegacy retains the original ZIP layout and ordering for explicit
-// compatibility exports and reproducible recovery of signed releases.
-func archiveLegacy(root string) ([]byte, error) {
-	var buf bytes.Buffer
-	w := zip.NewWriter(&buf)
-	count, total := 0, int64(0)
-	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		if d.IsDir() {
-			if path != root && (strings.HasPrefix(d.Name(), ".") || d.Name() == "node_modules") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		name, err := filepath.Rel(root, path)
-		if err != nil {
-			return err
-		}
-		name = filepath.ToSlash(name)
-		if !d.Type().IsRegular() {
-			return fmt.Errorf("unsupported file %s", name)
-		}
-		if name != "manifest.json" && name != "plugin.js" && !strings.HasPrefix(name, "ui/") && !(strings.HasPrefix(name, "lib/") && strings.HasSuffix(name, ".js")) {
-			return nil
-		}
-		if strings.HasPrefix(d.Name(), ".") {
-			return fmt.Errorf("hidden resource %s", name)
-		}
-		count++
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		total += info.Size()
-		if info.Size() > plugin.MaxPackageFileBytes || count > plugin.MaxPackageFiles || total > plugin.MaxUncompressedBytes {
-			return errors.New("package limit exceeded")
-		}
-		dst, err := w.Create(name)
-		if err != nil {
-			return err
-		}
-		src, err := os.Open(path)
-		if err != nil {
-			return err
-		}
-		defer src.Close()
-		n, err := io.Copy(dst, io.LimitReader(src, info.Size()+1))
-		if err != nil {
-			return err
-		}
-		if n != info.Size() {
-			return errors.New("resource changed while packing")
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	if err := w.Close(); err != nil {
-		return nil, err
-	}
-	return buf.Bytes(), nil
-}
-
 type entry struct {
 	ID          string              `json:"id"`
 	Name        string              `json:"name"`
@@ -319,11 +243,7 @@ func publish(out, base, keyFile string, paths []string) error {
 			return err
 		}
 		m := pkg.Manifest
-		extension := ".axplugin"
-		if wivplug.HasMagic(data) {
-			extension = wivplug.Extension
-		}
-		name := m.ID + "-" + m.Version + extension
+		name := m.ID + "-" + m.Version + wivplug.Extension
 		if filepath.Base(name) != name || strings.ContainsAny(name, "\\?#") {
 			return errors.New("invalid package filename")
 		}

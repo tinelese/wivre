@@ -39,6 +39,21 @@ const validManifestJSON = `{
   }
 }`
 
+func TestStoredManifestWithoutTargetIsInert(t *testing.T) {
+	data := []byte(strings.Replace(validManifestJSON, "wivreVersion", "retiredRuntime", 1))
+	var stored objects.PluginManifest
+	require.NoError(t, json.Unmarshal(data, &stored))
+	require.Empty(t, stored.WivreVersion)
+	require.NotEmpty(t, stored.ConfigSchema.Properties)
+	require.Equal(t, []string{"read_channels", "webhook"}, stored.Permissions)
+	require.Error(t, ValidateCurrentManifest(&stored))
+	_, err := ParseManifest(data, "1.0.0")
+	require.ErrorContains(t, err, "retiredRuntime")
+	require.NoError(t, json.Unmarshal([]byte(validManifestJSON), &stored))
+	require.NoError(t, json.Unmarshal(data, &stored))
+	require.Empty(t, stored.WivreVersion)
+}
+
 func TestManifest(t *testing.T) {
 	t.Run("accepts opened fields", func(t *testing.T) {
 		manifest, err := ParseManifest([]byte(validManifestJSON), "v1.0.0-beta9")
@@ -253,9 +268,9 @@ func TestManifest(t *testing.T) {
 		{
 			name: "reserved builtin id",
 			mutate: func(_ *testing.T, manifest map[string]any) {
-				manifest["id"] = "axonhub.webhook"
+				manifest["id"] = "wivre.webhook"
 			},
-			want: `plugin id "axonhub.webhook" is reserved`,
+			want: `plugin id "wivre.webhook" is reserved`,
 		},
 		{
 			name: "name empty",

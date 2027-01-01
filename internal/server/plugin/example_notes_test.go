@@ -1,8 +1,6 @@
 package plugin
 
 import (
-	"archive/zip"
-	"bytes"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -43,7 +41,7 @@ func TestExampleNotesPackage(t *testing.T) {
 	require.NoError(t, err)
 
 	html := string(files["ui/notes/index.html"])
-	require.Contains(t, html, `src="../../_axonhub/bridge.js"`)
+	require.Contains(t, html, `src="../../_wivre/bridge.js"`)
 	require.Contains(t, html, `crossorigin="anonymous"`)
 	require.NotContains(t, html, `src="/`)
 	require.Contains(t, string(files["ui/notes/app.js"]), `from "./format.js"`)
@@ -89,14 +87,5 @@ func packExampleDirectory(t *testing.T, root string) []byte {
 
 func zipExampleFiles(t *testing.T, files map[string][]byte) []byte {
 	t.Helper()
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
-	for name, content := range files {
-		entry, err := writer.Create(name)
-		require.NoError(t, err)
-		_, err = entry.Write(content)
-		require.NoError(t, err)
-	}
-	require.NoError(t, writer.Close())
-	return buf.Bytes()
+	return mustArchiveBytes(t, files)
 }

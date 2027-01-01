@@ -15,9 +15,4 @@ done
 "$tool" publish "$work/preview" https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages \
     "$work/disposable/registry.key" "$work"/*.wivplug
 cp "$work/preview/"*.wivplug "$work/preview/registry.json" "$dest/"
-legacy="$dest/wivre.axonhub-channels-1.1.0.axplugin"
-"$tool" pack-legacy plugins/migration/axonhub-channels "$legacy"
-"$tool" verify "$legacy" "$(sha256sum "$legacy" | cut -d' ' -f1)"
-node --test plugins/migration/axonhub-channels/export.test.mjs
-(cd "$dest" && sha256sum registry.json *.wivplug *.axplugin >SHA256SUMS)
-node plugins/migration/axonhub-channels/fixture.mjs "$dest/synthetic-transfer.json"
+(cd "$dest" && sha256sum registry.json *.wivplug > SHA256SUMS)

@@ -100,7 +100,7 @@ func TestPackDirectorySkipsUnusedFiles(t *testing.T) {
 		"ui/.DS_Store":                   "junk",
 		".DS_Store":                      "junk",
 		".git/config":                    "git\n",
-		".gitignore":                     "*.axplugin\n",
+		".gitignore":                     "*.wivplug\n",
 		".claude/commands/review.md":     "review\n",
 		"node_modules/left-pad/index.js": "module.exports = 1\n",
 		"docs/guide.md":                  "guide\n",

@@ -9,8 +9,6 @@
 package gql
 
 import (
-	"archive/zip"
-	"bytes"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -23,6 +21,8 @@ import (
 
 	"github.com/tinelese/wivre/internal/ent/pluginstorage"
 	"github.com/tinelese/wivre/internal/objects"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 func TestPluginTaskGraphqlFullSQLGrant(t *testing.T) {
@@ -193,14 +193,11 @@ func TestPluginTaskGraphQLAndBadges(t *testing.T) {
 
 func zipPluginTaskFixture(t *testing.T, files map[string]string) []byte {
 	t.Helper()
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
-	for name, contents := range files {
-		entry, err := writer.Create(name)
-		require.NoError(t, err)
-		_, err = io.WriteString(entry, contents)
-		require.NoError(t, err)
+	payloads := map[string][]byte{}
+	for name, content := range files {
+		payloads[name] = []byte(content)
 	}
-	require.NoError(t, writer.Close())
-	return buf.Bytes()
+	pkgBytes, err := wivplug.Encode(payloads)
+	require.NoError(t, err)
+	return pkgBytes
 }

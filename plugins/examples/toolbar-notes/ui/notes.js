@@ -3,7 +3,7 @@
   const save = document.getElementById('save');
   const status = document.getElementById('status');
   try {
-    const init = await axonhub.ready();
+    const init = await wivre.ready();
     const zh = init.locale.startsWith('zh');
     document.documentElement.lang = init.locale;
     document.getElementById('label').textContent = zh ? '插件共享笔记' : 'Shared plugin notes';

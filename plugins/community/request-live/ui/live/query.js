@@ -206,7 +206,7 @@ export function requestStateQuery(ids, withChannel) {
   return lookupQuery("LiveRequestState", ids, withChannel, true);
 }
 
-// Counts are their own request. AxonHub rejects first: 0, so every count uses
+// Counts are their own request. Wivre rejects first: 0, so every count uses
 // a valid first: 1 page and reads only totalCount.
 export function statsQuery() {
   return `query LiveStats($since: Time!) {
@@ -547,8 +547,8 @@ export function mergeHistory(previous, changes, { since, deletedIds = [], budget
 }
 
 function historyNewestFirst(left, right) {
-  const leftId = String(left.id || "").match(/^gid:\/\/axonhub\/Request\/(\d+)$/);
-  const rightId = String(right.id || "").match(/^gid:\/\/axonhub\/Request\/(\d+)$/);
+  const leftId = String(left.id || "").match(/^gid:\/\/wivre\/Request\/(\d+)$/);
+  const rightId = String(right.id || "").match(/^gid:\/\/wivre\/Request\/(\d+)$/);
   // rc.5's CREATED_AT connection is ordered by numeric request id, not by the
   // millisecond precision of Date or the lexical representation of a GUID.
   if (leftId && rightId) {

@@ -27,7 +27,8 @@ import (
 )
 
 const (
-	MarketIndexURL          = "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/registry.json"
+	catalogRoot             = "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/"
+	MarketIndexURL          = catalogRoot + "packages/registry.json"
 	marketRegistryPublicKey = "eso5rn4JYggiG7O9cxfJvG/rLU8LIlpOjjMFEq5DaCc"
 	marketIndexMaxBytes     = 1 << 20
 	marketIndexTTL          = 5 * time.Minute
@@ -109,7 +110,13 @@ type MarketSource struct {
 }
 
 func (s MarketSource) identity() string {
-	return sha256Hex([]byte(s.ID + "\x00" + s.IndexURL + "\x00" + s.VerificationKey))
+	index := s.IndexURL
+	// The built-in publisher has a stable identity independent of its
+	// distribution subdirectory. Remote sources always bind to the exact URL.
+	if s.Bundled && s.IndexURL == MarketIndexURL {
+		index = catalogRoot + "registry.json"
+	}
+	return sha256Hex([]byte(s.ID + "\x00" + index + "\x00" + s.VerificationKey))
 }
 
 func marketSources() ([]MarketSource, error) {
@@ -335,17 +342,13 @@ func (s MarketSource) read(ctx context.Context, m *Manager, rawURL string, limit
 		return m.fetchMarket(ctx, rawURL, limit)
 	}
 	prefix := strings.TrimSuffix(MarketIndexURL, "registry.json")
-	// Preserve the original source identity across the move to packages/.
-	// Only the embedded snapshot may resolve the two fixed package folders.
 	name, ok := strings.CutPrefix(rawURL, prefix)
 	if !ok {
 		return nil, errors.New("invalid bundled package location")
 	}
 	switch {
 	case name == "registry.json" || name == "registry.json.sig":
-	case strings.HasPrefix(name, "packages/") && strings.HasSuffix(name, ".wivplug") && strings.Count(name, "/") == 1:
-		name = strings.TrimPrefix(name, "packages/")
-	case strings.HasPrefix(name, "legacy/") && strings.HasSuffix(name, ".axplugin") && strings.Count(name, "/") == 1:
+	case strings.HasSuffix(name, ".wivplug") && !strings.Contains(name, "/"):
 	default:
 		return nil, errors.New("invalid bundled package location")
 	}

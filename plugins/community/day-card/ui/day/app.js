@@ -7,7 +7,7 @@ const $ = (id) => document.getElementById(id);
 const HISTORY_DAYS = 400;
 const SHOWN_GROUPS = 8;
 
-const bridge = window.axonhub;
+const bridge = window.wivre;
 let lang = "en";
 let timeZone = "UTC";
 let currency = "USD";

@@ -20,7 +20,7 @@ const (
 	counterWindowMax    = 24 * 60 * 60
 	counterWideAfter    = 60
 	counterWideBucket   = 10
-	pluginCounterPrefix = "axonhub:plugin:cnt:"
+	pluginCounterPrefix = "wivre:plugin:cnt:"
 	pluginActionReason  = "plugin action"
 	channelListDefault  = 100
 	channelListMax      = 100

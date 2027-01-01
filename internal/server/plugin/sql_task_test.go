@@ -40,7 +40,7 @@ export function test(ctx) {
   }
 }
 `
-	installed := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.sql-test"
 		manifest["permissions"] = []string{"sql"}
 	}, map[string]string{"plugin.js": source, "ui/page.html": "<html></html>"}))
@@ -81,7 +81,7 @@ export function onTask(ctx, run) {
   ctx.kv.set("result", String(ctx.sql.query("SELECT COUNT(*) FROM plugin_scheduled_test").rows[0][0]));
 }
 `
-	installed := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.schedule-test"
 		manifest["permissions"] = []string{"sql"}
 		manifest["tasks"] = map[string]objects.PluginTaskSpec{
@@ -170,7 +170,7 @@ func TestPluginTaskRunSurvivesUpgrade(t *testing.T) {
 	ctx := pluginCtx()
 	versionPackage := func(version string) []byte {
 		t.Helper()
-		return uiZip(t, func(_ *testing.T, manifest map[string]any) {
+		return uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 			manifest["id"] = "acme.task-upgrade"
 			manifest["version"] = version
 			manifest["tasks"] = map[string]objects.PluginTaskSpec{

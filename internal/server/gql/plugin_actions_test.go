@@ -1,30 +1,25 @@
 package gql
 
 import (
-	"archive/zip"
-	"bytes"
 	"encoding/json"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 // Keep all endpoint fixtures identical except for the UI contribution kind.
 func asActionsOnly(t *testing.T, source []byte) []byte {
 	t.Helper()
-	reader, err := zip.NewReader(bytes.NewReader(source), int64(len(source)))
+	sourceFiles, err := wivplug.Open(source)
 	require.NoError(t, err)
-	var out bytes.Buffer
-	writer := zip.NewWriter(&out)
-	for _, file := range reader.File {
-		stream, err := file.Open()
+	updated := map[string][]byte{}
+	for _, file := range sourceFiles {
+		body, err := file.Bytes()
 		require.NoError(t, err)
-		body, err := io.ReadAll(stream)
-		require.NoError(t, err)
-		require.NoError(t, stream.Close())
 		if file.Name == "manifest.json" {
 			var m map[string]any
 			require.NoError(t, json.Unmarshal(body, &m))
@@ -38,13 +33,11 @@ func asActionsOnly(t *testing.T, source []byte) []byte {
 			body, err = json.Marshal(m)
 			require.NoError(t, err)
 		}
-		entry, err := writer.Create(file.Name)
-		require.NoError(t, err)
-		_, err = entry.Write(body)
-		require.NoError(t, err)
+		updated[file.Name] = body
 	}
-	require.NoError(t, writer.Close())
-	return out.Bytes()
+	data, err := wivplug.Encode(updated)
+	require.NoError(t, err)
+	return data
 }
 
 func TestPluginActionsOnlyEndpoints(t *testing.T) {
@@ -53,7 +46,7 @@ func TestPluginActionsOnlyEndpoints(t *testing.T) {
 	t.Cleanup(server.Close)
 	fx.manager.SetOutboundTransport(server.Client().Transport)
 	target := server.URL + "/v1/check"
-	installed, err := fx.manager.Install(fx.setupCtx, asActionsOnly(t, pluginFetchZip(t, "acme.actions", []any{target})), nil, nil)
+	installed, err := fx.manager.Install(fx.setupCtx, asActionsOnly(t, pluginFetchArchive(t, "acme.actions", []any{target})), nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, installed.Plugin.ID, nil, []string{target}))
 	code, payload, raw := fx.postPlugin(fx.ownerToken, "acme.actions", `mutation { setPluginKV(key:"hello",value:"world") { value } }`)
@@ -81,7 +74,7 @@ func TestPluginActionsOnlyEndpoints(t *testing.T) {
 func TestPluginActionsCatalogAndSession(t *testing.T) {
 	fx := newPluginUIFixture(t, "plugin_actions_catalog")
 	fx.current = fx.owner
-	installed, raw := fx.install(t, asActionsOnly(t, pluginUIPagesZip(t)))
+	installed, raw := fx.install(t, asActionsOnly(t, pluginUIPagesArchive(t)))
 	id := fx.mustData(t, installed, raw)["installPlugin"].(map[string]any)["plugin"].(map[string]any)["id"].(string)
 	enabled, raw := fx.post(t, enablePluginMutation, map[string]any{"id": id, "grantedPermissions": []string{"read_channels"}})
 	fx.mustData(t, enabled, raw)

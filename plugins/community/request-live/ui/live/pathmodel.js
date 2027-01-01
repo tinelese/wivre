@@ -1,5 +1,5 @@
 // Pure path model for the six-column live view:
-// client -> request model -> API key -> AxonHub -> channel -> executed model.
+// client -> request model -> API key -> Wivre -> channel -> executed model.
 // Every request becomes one complete path; requests sharing a path aggregate
 // into one record. The layer is additive: the four-column stage in format.js
 // keeps working until the render layer switches over.

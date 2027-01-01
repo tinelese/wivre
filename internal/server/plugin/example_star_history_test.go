@@ -42,13 +42,13 @@ func TestExampleStarHistoryPackage(t *testing.T) {
 	require.NoError(t, err)
 
 	html := string(files["ui/stars/index.html"])
-	require.Contains(t, html, `src="../../_axonhub/bridge.js"`)
+	require.Contains(t, html, `src="../../_wivre/bridge.js"`)
 	require.Contains(t, html, `crossorigin="anonymous"`)
 	require.NotContains(t, html, `src="/`)
 	require.NotContains(t, html, `href="/`)
 	app := string(files["ui/stars/app.js"])
 	require.Contains(t, app, `from "./format.js"`)
-	require.Contains(t, app, "axonhub.fetch")
+	require.Contains(t, app, "wivre.fetch")
 	assertNoDirectNetwork(t, app)
 	assertNoDirectNetwork(t, string(files["ui/stars/format.js"]))
 	require.NotContains(t, app, "Authorization")
@@ -107,7 +107,7 @@ func assertExampleStarHistoryPackage(t *testing.T, raw []byte) {
 
 func assertNoDirectNetwork(t *testing.T, source string) {
 	t.Helper()
-	stripped := strings.ReplaceAll(source, "axonhub.fetch", "")
+	stripped := strings.ReplaceAll(source, "wivre.fetch", "")
 	compact := strings.Map(func(r rune) rune {
 		switch r {
 		case ' ', '\n', '\t', '\r':

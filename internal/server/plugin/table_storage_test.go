@@ -33,9 +33,9 @@ func TestManagedPluginTablesLifecycle(t *testing.T) {
 
 func TestManagedPluginTablesExternalDatabases(t *testing.T) {
 	for _, db := range []struct{ name, driver, dialect, env string }{
-		{"Postgres", "pgx", dialect.Postgres, "AXONHUB_TEST_PLUGIN_TABLE_POSTGRES_DSN"},
-		{"MySQL", "mysql", dialect.MySQL, "AXONHUB_TEST_PLUGIN_TABLE_MYSQL_DSN"},
-		{"TiDB", "mysql", dialect.MySQL, "AXONHUB_TEST_PLUGIN_TABLE_TIDB_DSN"},
+		{"Postgres", "pgx", dialect.Postgres, "WIVRE_TEST_PLUGIN_TABLE_POSTGRES_DSN"},
+		{"MySQL", "mysql", dialect.MySQL, "WIVRE_TEST_PLUGIN_TABLE_MYSQL_DSN"},
+		{"TiDB", "mysql", dialect.MySQL, "WIVRE_TEST_PLUGIN_TABLE_TIDB_DSN"},
 	} {
 		t.Run(db.name, func(t *testing.T) {
 			dsn := os.Getenv(db.env)
@@ -78,7 +78,7 @@ export function run(ctx, args) {
 }
 `
 	makePackage := func(id, version string, extra bool) []byte {
-		return uiZip(t, func(_ *testing.T, manifest map[string]any) {
+		return uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 			manifest["id"] = id
 			manifest["version"] = version
 			manifest["permissions"] = []string{permTables}
@@ -200,7 +200,7 @@ func TestManagedPluginTablesResumeAfterDDL(t *testing.T) {
 	tables := map[string]objects.PluginTableSpec{
 		"usage": {Columns: map[string]objects.PluginTableColumn{"amount": {Type: "integer"}}},
 	}
-	archive := uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	archive := uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = "acme.resume"
 		manifest["permissions"] = []string{permTables}
 		manifest["tables"] = tables

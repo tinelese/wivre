@@ -72,11 +72,11 @@ func (h *hostCall) attachEventAPI(ctxObj *moejs.Object) error {
 	if err := defineHostFn(h.rt, requests, "get", 1, h.requestGet); err != nil {
 		return err
 	}
-	axonhub := realm.NewObject()
-	if err := defineValue(h.rt, axonhub, "channels", engine.ObjectValue(channels)); err != nil {
+	wivre := realm.NewObject()
+	if err := defineValue(h.rt, wivre, "channels", engine.ObjectValue(channels)); err != nil {
 		return err
 	}
-	if err := defineValue(h.rt, axonhub, "requests", engine.ObjectValue(requests)); err != nil {
+	if err := defineValue(h.rt, wivre, "requests", engine.ObjectValue(requests)); err != nil {
 		return err
 	}
 
@@ -87,7 +87,7 @@ func (h *hostCall) attachEventAPI(ctxObj *moejs.Object) error {
 	if err := defineValue(h.rt, ctxObj, "counter", engine.ObjectValue(counter)); err != nil {
 		return err
 	}
-	if err := defineValue(h.rt, ctxObj, "axonhub", engine.ObjectValue(axonhub)); err != nil {
+	if err := defineValue(h.rt, ctxObj, "wivre", engine.ObjectValue(wivre)); err != nil {
 		return err
 	}
 	return defineValue(h.rt, ctxObj, "webhook", engine.ObjectValue(webhook))

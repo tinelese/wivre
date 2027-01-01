@@ -222,7 +222,7 @@ func installGrantedJS(t *testing.T, manager *Manager, id, source string, network
 	for i, rule := range network {
 		rules[i] = rule
 	}
-	installed := installUI(t, manager, uiZip(t, func(_ *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(_ *testing.T, manifest map[string]any) {
 		manifest["id"] = id
 		manifest["name"] = id
 		manifest["network"] = rules

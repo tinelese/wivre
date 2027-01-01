@@ -40,7 +40,6 @@ const (
 var ErrSealed = errors.New("private Wivre package: use wivre-plugin unseal before installation or publishing")
 
 // HasMagic recognizes the format family even if the version is unsupported.
-// A recognized header must never be retried as a legacy ZIP.
 func HasMagic(data []byte) bool {
 	return bytes.HasPrefix(data, []byte(magic))
 }

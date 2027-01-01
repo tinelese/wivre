@@ -44,7 +44,7 @@ test("network rule matches only the three full calendars", () => {
 
 test("user agent identifies this plugin and is not a browser", () => {
   const agent = userAgent("11111111-2222-4333-8444-555555555555");
-  assert.match(agent, /^aihot-api\/2\.0\.0 aihot-actor\/11111111-2222-4333-8444-555555555555 axonhub-reset-watch\/0\.1\.0$/);
+  assert.match(agent, /^aihot-api\/2\.0\.0 aihot-actor\/11111111-2222-4333-8444-555555555555 wivre-reset-watch\/0\.1\.0$/);
   assert.equal(/mozilla|chrome|safari/i.test(agent), false);
 });
 

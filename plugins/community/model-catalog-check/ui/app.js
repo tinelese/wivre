@@ -2,7 +2,7 @@
   const status = document.getElementById("status");
   const openModels = document.getElementById("open-models");
   try {
-    const { locale } = await axonhub.ready();
+    const { locale } = await wivre.ready();
     const zh = locale.startsWith("zh");
     document.documentElement.lang = locale;
     status.textContent = zh ? "正在读取检查结果…" : "Loading the last check…";
@@ -13,7 +13,7 @@
     openModels.disabled = false;
     openModels.addEventListener("click", async () => {
       try {
-        await axonhub.navigate("/models");
+        await wivre.navigate("/models");
       } catch (error) {
         status.textContent = error.message;
       }

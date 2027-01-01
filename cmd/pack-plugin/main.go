@@ -71,7 +71,7 @@ func run(args []string, stdout io.Writer) error {
 		return errors.New("output must be outside the plugin directory")
 	}
 	if filepath.Ext(output) != ".wivplug" {
-		return errors.New("expected a .wivplug output path (use wivre-plugin pack-legacy for .axplugin)")
+		return errors.New("expected a .wivplug output path")
 	}
 	data, skipped, err := packDirectory(root)
 	if err != nil {

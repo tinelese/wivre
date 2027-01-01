@@ -1,7 +1,6 @@
 package main
 
 import (
-	"bytes"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -96,30 +95,26 @@ func TestPackagingExcludesUnrelatedFiles(t *testing.T) {
 	require.ErrorContains(t, err, "hidden resource")
 }
 
-func TestExplicitLegacyAndMultipleVersions(t *testing.T) {
+func TestNativePackagesAndMultipleVersions(t *testing.T) {
 	dir := t.TempDir()
 	root := filepath.Join(dir, "plugin")
 	keys := filepath.Join(dir, "keys")
 	out := filepath.Join(dir, "registry")
-	old := filepath.Join(dir, "old.axplugin")
+	old := filepath.Join(dir, "old.bin")
 	current := filepath.Join(dir, "current.wivplug")
 	require.NoError(t, run([]string{"init", root, "example.mixed"}))
 	require.NoError(t, run([]string{"keygen", keys}))
 
-	require.ErrorContains(t, run([]string{"pack", root, old}), "pack-legacy")
-	require.ErrorContains(t, run([]string{"pack-legacy", root, current}), ".axplugin")
-	require.NoError(t, run([]string{"pack-legacy", root, old}))
-	legacy, err := os.ReadFile(old)
-	require.NoError(t, err)
-	require.True(t, bytes.HasPrefix(legacy, []byte("PK")))
-	legacySHA := fmt.Sprintf("%x", sha256.Sum256(legacy))
-	require.NoError(t, run([]string{"verify", old, legacySHA}))
-
-	// A filename cannot relabel an existing package. Verification and
-	// publication use its bytes even when the input was renamed.
+	require.ErrorContains(t, run([]string{"pack", root, old}), ".wivplug")
 	renamed := filepath.Join(dir, "old.wivplug")
-	require.NoError(t, os.Rename(old, renamed))
-	require.NoError(t, run([]string{"verify", renamed, legacySHA}))
+	require.NoError(t, os.WriteFile(renamed, []byte("PK\x03\x04"), 0600))
+	require.Error(t, run([]string{"verify", renamed, fmt.Sprintf("%x", sha256.Sum256([]byte("PK\x03\x04")))}))
+	require.NoError(t, os.Remove(renamed))
+	require.NoError(t, run([]string{"pack", root, renamed}))
+	first, err := os.ReadFile(renamed)
+	require.NoError(t, err)
+	firstSHA := fmt.Sprintf("%x", sha256.Sum256(first))
+	require.NoError(t, run([]string{"verify", renamed, firstSHA}))
 	duplicate := filepath.Join(dir, "duplicate.wivplug")
 	require.NoError(t, run([]string{"pack", root, duplicate}))
 	publish := []string{"publish", out, "https://registry.example.org/packages", filepath.Join(keys, "registry.key")}
@@ -150,8 +145,8 @@ func TestExplicitLegacyAndMultipleVersions(t *testing.T) {
 	versions := index.Plugins[0].Versions
 	require.Len(t, versions, 2)
 	require.Equal(t, "1.0.0", versions[0]["version"])
-	require.Equal(t, legacySHA, versions[0]["sha256"])
-	require.Equal(t, "https://registry.example.org/packages/example.mixed-1.0.0.axplugin", versions[0]["url"])
+	require.Equal(t, firstSHA, versions[0]["sha256"])
+	require.Equal(t, "https://registry.example.org/packages/example.mixed-1.0.0.wivplug", versions[0]["url"])
 	require.Equal(t, "1.10.0", versions[1]["version"])
 	require.Equal(t, fmt.Sprintf("%x", sha256.Sum256(packed)), versions[1]["sha256"])
 	require.Equal(t, "https://registry.example.org/packages/example.mixed-1.10.0.wivplug", versions[1]["url"])

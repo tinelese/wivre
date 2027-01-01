@@ -1,12 +1,10 @@
 package gql
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -33,6 +31,8 @@ import (
 	"github.com/tinelese/wivre/internal/server/middleware"
 	"github.com/tinelese/wivre/internal/server/plugin"
 	"github.com/tinelese/wivre/llm/httpclient"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 const (
@@ -289,7 +289,7 @@ func TestPluginUITableOperations(t *testing.T) {
 	install := func(id string) int {
 		t.Helper()
 		columns := map[string]objects.PluginTableColumn{"title": {Type: "string", MaxLength: 120}, "done": {Type: "boolean"}}
-		bundle := pluginEndpointZip(t, id, []string{"tables"}, true, map[string]objects.PluginTableSpec{
+		bundle := pluginEndpointArchive(t, id, []string{"tables"}, true, map[string]objects.PluginTableSpec{
 			"todos": {Columns: columns, Indexes: []objects.PluginTableIndex{{Columns: []string{"title"}, Unique: true}}},
 		})
 		result, err := fx.manager.Install(ctx, bundle, nil, nil)
@@ -517,7 +517,7 @@ func newPluginEndpointFixture(t *testing.T, name string, catalogHTTP ...*http.Cl
 	}
 	install := func(id string, permissions []string, withPage bool) *ent.Plugin {
 		t.Helper()
-		result, err := manager.Install(setupCtx, pluginEndpointZip(t, id, permissions, withPage), nil, nil)
+		result, err := manager.Install(setupCtx, pluginEndpointArchive(t, id, permissions, withPage), nil, nil)
 		require.NoError(t, err)
 		return result.Plugin
 	}
@@ -619,7 +619,7 @@ func mutationRootNames(schema interface{ Schema() *ast.Schema }) []string {
 	return names
 }
 
-func pluginEndpointZip(t *testing.T, id string, permissions []string, withPage bool, tables ...map[string]objects.PluginTableSpec) []byte {
+func pluginEndpointArchive(t *testing.T, id string, permissions []string, withPage bool, tables ...map[string]objects.PluginTableSpec) []byte {
 	t.Helper()
 	encoded, err := json.Marshal(permissions)
 	require.NoError(t, err)
@@ -645,21 +645,17 @@ func pluginEndpointZip(t *testing.T, id string, permissions []string, withPage b
   "permissions": %s%s%s
 }`, id, encoded, ui, tableFields)
 
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
+	payloads := map[string][]byte{}
 	write := func(name, content string) {
-		t.Helper()
-		entry, err := writer.Create(name)
-		require.NoError(t, err)
-		_, err = io.WriteString(entry, content)
-		require.NoError(t, err)
+		payloads[name] = []byte(content)
 	}
 	write("manifest.json", manifest)
 	if withPage {
 		write("ui/page.html", "<html>ui</html>")
 	}
-	require.NoError(t, writer.Close())
-	return buf.Bytes()
+	pkgBytes, err := wivplug.Encode(payloads)
+	require.NoError(t, err)
+	return pkgBytes
 }
 
 // pluginMutationFieldSnapshot is every Mutation root field. A new mutation

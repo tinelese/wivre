@@ -189,7 +189,7 @@ func (t *pluginTableRows) decodeRow(raw []byte, complete bool) (map[string]any, 
 	row := make(map[string]any, len(input))
 	for column, raw := range input {
 		if column == "id" {
-			return nil, tableArgumentError("id is assigned by AxonHub")
+			return nil, tableArgumentError("id is assigned by Wivre")
 		}
 		value, err := t.bindValue(column, raw)
 		if err != nil {

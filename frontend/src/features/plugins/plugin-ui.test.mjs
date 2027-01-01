@@ -121,7 +121,7 @@ test('theme resolution and plugin HTTP errors stay stable', () => {
   assert.equal(ui.resolvePluginTheme('system', true), 'dark');
   assert.equal(ui.resolvePluginTheme('system', false), 'light');
   assert.equal(ui.resolvePluginTheme('light', true), 'light');
-  assert.equal(ui.pluginProjectId('gid://axonhub/Project/12'), 12);
+  assert.equal(ui.pluginProjectId('gid://wivre/Project/12'), 12);
   assert.equal(ui.pluginProjectId(null), null);
   assert.deepEqual(ui.pluginHTTPBridgeError(401), { code: 'UNAUTHENTICATED', message: 'Unauthenticated', status: 401 });
   assert.deepEqual(ui.pluginHTTPBridgeError(403), { code: 'FORBIDDEN', message: 'Forbidden', status: 403 });

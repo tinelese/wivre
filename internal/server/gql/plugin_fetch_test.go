@@ -1,7 +1,6 @@
 package gql
 
 import (
-	"archive/zip"
 	"bytes"
 	"encoding/json"
 	"fmt"
@@ -15,6 +14,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 func TestPluginFetchEndpoint(t *testing.T) {
@@ -28,7 +29,7 @@ func TestPluginFetchEndpoint(t *testing.T) {
 	require.NoError(t, err)
 	exact := server.URL + "/v1/check"
 	regex := "^https://" + regexp.QuoteMeta(parsed.Host) + `/v1/items/[0-9]+$`
-	installed, err := fx.manager.Install(fx.setupCtx, pluginFetchZip(t, "acme.fetch", []any{
+	installed, err := fx.manager.Install(fx.setupCtx, pluginFetchArchive(t, "acme.fetch", []any{
 		exact,
 		map[string]string{"regex": regex},
 	}), nil, nil)
@@ -116,7 +117,7 @@ func TestPluginFetchBodyLimits(t *testing.T) {
 	t.Cleanup(server.Close)
 	fx.manager.SetOutboundTransport(server.Client().Transport)
 	exact := server.URL + "/body"
-	installed, err := fx.manager.Install(fx.setupCtx, pluginFetchZip(t, "acme.fetch-body", []any{exact}), nil, nil)
+	installed, err := fx.manager.Install(fx.setupCtx, pluginFetchArchive(t, "acme.fetch-body", []any{exact}), nil, nil)
 	require.NoError(t, err)
 	require.NoError(t, fx.manager.Enable(fx.setupCtx, installed.Plugin.ID, nil, []string{exact}))
 
@@ -167,7 +168,7 @@ func (fx *pluginEndpointFixture) postFetch(token, pluginID string, body any, coo
 	return recorder.Code, payload, raw
 }
 
-func pluginFetchZip(t *testing.T, id string, network []any) []byte {
+func pluginFetchArchive(t *testing.T, id string, network []any) []byte {
 	t.Helper()
 	encoded, err := json.Marshal(network)
 	require.NoError(t, err)
@@ -183,19 +184,15 @@ func pluginFetchZip(t *testing.T, id string, network []any) []byte {
   "network": %s,
   "ui": {"pages": [{"key": "main", "entry": "ui/page.html", "title": "Fetch"}]}
 }`, id, encoded)
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
+	payloads := map[string][]byte{}
 	write := func(name, content string) {
-		t.Helper()
-		entry, err := writer.Create(name)
-		require.NoError(t, err)
-		_, err = io.WriteString(entry, content)
-		require.NoError(t, err)
+		payloads[name] = []byte(content)
 	}
 	write("manifest.json", manifest)
 	write("ui/page.html", "<html>fetch</html>")
-	require.NoError(t, writer.Close())
-	return buf.Bytes()
+	pkgBytes, err := wivplug.Encode(payloads)
+	require.NoError(t, err)
+	return pkgBytes
 }
 
 type fetchUpstream struct {

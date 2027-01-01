@@ -124,7 +124,7 @@ func TestValidateExports(t *testing.T) {
 }
 
 func TestPluginTopLevelTimeout(t *testing.T) {
-	raw := mustZip(t, map[string]string{
+	raw := mustArchive(t, map[string]string{
 		"manifest.json": manifestWithoutUI(t),
 		"plugin.js":     "for (;;) {}\nexport function onEvent() {}\n",
 	})

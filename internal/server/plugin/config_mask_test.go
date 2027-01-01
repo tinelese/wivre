@@ -75,7 +75,7 @@ func TestUpdateSettingsKeepsMaskedSecret(t *testing.T) {
 	client := newPluginDB(t)
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 
 	require.NoError(t, manager.UpdateSettings(ctx, installed.ID, 12, map[string]any{
 		"token":     "s3cret-value",

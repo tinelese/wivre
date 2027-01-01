@@ -20,7 +20,7 @@ export function onEvent(ctx, event) {
     return;
   }
 
-  ctx.axonhub.channels.disable(channel.id, { reason: "failover threshold" });
+  ctx.wivre.channels.disable(channel.id, { reason: "failover threshold" });
 
   const target = ctx.config.target;
   if (typeof target !== "string" || target.trim() === "") {

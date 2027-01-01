@@ -1,6 +1,6 @@
 import { categoriesFrom, copyFor, formatTime, headingFrom, maxNotesFrom, noteKey, parseNote } from "./format.js";
 
-const axonhub = window.axonhub;
+const wivre = window.wivre;
 
 const NOTES_QUERY = `query Notes($after: String) {
   pluginKVList(prefix: "note.", first: 100, after: $after) {
@@ -69,11 +69,11 @@ let categories = [];
 let activeCategory = "";
 let noteItems = [];
 
-if (!axonhub) {
+if (!wivre) {
   status.textContent = "Wivre could not load the page bridge.";
 } else {
   openChannels.addEventListener("click", () => {
-    axonhub.navigate("/channels").catch(showStatus);
+    wivre.navigate("/channels").catch(showStatus);
   });
 
   form.addEventListener("submit", (event) => {
@@ -86,7 +86,7 @@ if (!axonhub) {
 
 async function load() {
   status.textContent = copyFor("en").loading;
-  const init = await axonhub.ready();
+  const init = await wivre.ready();
   locale = init.locale || "en";
   text = copyFor(locale);
   document.documentElement.lang = locale;
@@ -247,7 +247,7 @@ async function saveNote() {
   }
   const current = noteItems.length;
   if (current >= limit) {
-    await axonhub.toast(text.limit, { kind: "warning" });
+    await wivre.toast(text.limit, { kind: "warning" });
     return;
   }
   writing = true;
@@ -268,7 +268,7 @@ async function saveNote() {
       activeCategory = "";
     }
     await refreshNotes();
-    await axonhub.toast(text.saved, { kind: "success" });
+    await wivre.toast(text.saved, { kind: "success" });
   } finally {
     writing = false;
     saveButton.disabled = !canWrite;
@@ -285,7 +285,7 @@ async function deleteNote(key) {
     throw new Error(message);
   }
   await refreshNotes();
-  await axonhub.toast(text.deleted, { kind: "success" });
+  await wivre.toast(text.deleted, { kind: "success" });
 }
 
 async function refreshChannels() {

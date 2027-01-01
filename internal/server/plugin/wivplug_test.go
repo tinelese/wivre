@@ -27,7 +27,7 @@ func assertPackedFiles(t *testing.T, data []byte, want map[string][]byte) {
 	}
 }
 
-func TestWivrePackageAndLegacyCompatibility(t *testing.T) {
+func TestWivrePackageUIAndStaticImports(t *testing.T) {
 	source := map[string][]byte{
 		"manifest.json":    []byte(validManifestJSON),
 		"plugin.js":        []byte("import { label } from './ui/helper.js'; export const value = label;"),
@@ -35,39 +35,34 @@ func TestWivrePackageAndLegacyCompatibility(t *testing.T) {
 		"ui/helper.js":     []byte("export const label = 'Wivre'"),
 		"ui/nested/资源.dat": {0x00, 0x80, 0xff},
 	}
-	current, err := wivplug.Encode(source)
+	data, err := wivplug.Encode(source)
 	require.NoError(t, err)
-	legacy := mustZipBytes(t, source)
-	for label, data := range map[string][]byte{"Wivre": current, "legacy ZIP": legacy} {
-		t.Run(label, func(t *testing.T) {
-			contents, err := readPackage(data)
-			require.NoError(t, err)
-			require.NotContains(t, contents.sources, "ui/helper.js")
-			require.NotContains(t, contents.sources, "ui/page.html")
-			_, err = compileContents(contents)
-			require.NoError(t, err)
-			require.Equal(t, source["ui/helper.js"], contents.sources["ui/helper.js"])
-			require.NotContains(t, contents.sources, "ui/page.html")
+	contents, err := readPackage(data)
+	require.NoError(t, err)
+	require.NotContains(t, contents.sources, "ui/helper.js")
+	require.NotContains(t, contents.sources, "ui/page.html")
+	_, err = compileContents(contents)
+	require.NoError(t, err)
+	require.Equal(t, source["ui/helper.js"], contents.sources["ui/helper.js"])
+	require.NotContains(t, contents.sources, "ui/page.html")
 
-			pkg, err := ParsePackage(data)
-			require.NoError(t, err)
-			require.Equal(t, "acme.failover-guard", pkg.Manifest.ID)
-			require.Equal(t, fmt.Sprintf("%x", sha256.Sum256(data)), pkg.SHA256)
-			require.Len(t, pkg.Files, len(source))
+	pkg, err := ParsePackage(data)
+	require.NoError(t, err)
+	require.Equal(t, "acme.failover-guard", pkg.Manifest.ID)
+	require.Equal(t, fmt.Sprintf("%x", sha256.Sum256(data)), pkg.SHA256)
+	require.Len(t, pkg.Files, len(source))
 
-			dest := t.TempDir()
-			files, err := ExtractPackageUI(data, dest)
-			require.NoError(t, err)
-			require.Equal(t, []string{"ui/helper.js", "ui/nested/资源.dat", "ui/page.html"}, files)
-			for _, name := range files {
-				got, err := os.ReadFile(filepath.Join(dest, name))
-				require.NoError(t, err)
-				require.Equal(t, source[name], got)
-			}
-			require.NoFileExists(t, filepath.Join(dest, "plugin.js"))
-			require.NoFileExists(t, filepath.Join(dest, "manifest.json"))
-		})
+	dest := t.TempDir()
+	files, err := ExtractPackageUI(data, dest)
+	require.NoError(t, err)
+	require.Equal(t, []string{"ui/helper.js", "ui/nested/资源.dat", "ui/page.html"}, files)
+	for _, name := range files {
+		got, err := os.ReadFile(filepath.Join(dest, name))
+		require.NoError(t, err)
+		require.Equal(t, source[name], got)
 	}
+	require.NoFileExists(t, filepath.Join(dest, "plugin.js"))
+	require.NoFileExists(t, filepath.Join(dest, "manifest.json"))
 }
 
 func TestWivrePackageRejectsInvalidContent(t *testing.T) {
@@ -85,9 +80,9 @@ func TestWivrePackageRejectsInvalidContent(t *testing.T) {
 	_, err = ParsePackage([]byte("WIVPLUG\x01\x01"))
 	require.ErrorIs(t, err, wivplug.ErrSealed)
 
-	// A malformed Wivre header cannot fall back to a valid appended ZIP.
-	legacy := mustZip(t, map[string]string{"manifest.json": manifestWithoutUI(t)})
-	_, err = ParsePackage(append([]byte("WIVPLUG\x02\x00"), legacy...))
+	// A malformed Wivre header cannot fall back to a valid appended package.
+	appended := mustArchive(t, map[string]string{"manifest.json": manifestWithoutUI(t)})
+	_, err = ParsePackage(append([]byte("WIVPLUG\x02\x00"), appended...))
 	require.ErrorContains(t, err, "unsupported Wivre")
 	data[len(data)-1] ^= 1
 	dest := filepath.Join(t.TempDir(), "output")
@@ -103,21 +98,21 @@ func TestWivrePackageUIConfined(t *testing.T) {
 	source := map[string][]byte{"manifest.json": []byte(validManifestJSON), "ui/page.html": []byte("new page")}
 	data, err := wivplug.Encode(source)
 	require.NoError(t, err)
-	for _, archive := range [][]byte{data, mustZipBytes(t, source)} {
+	{
 		dest, other := t.TempDir(), t.TempDir()
 		require.NoError(t, os.Symlink(other, filepath.Join(dest, "ui")))
-		_, err := ExtractPackageUI(archive, dest)
+		_, err := ExtractPackageUI(data, dest)
 		require.Error(t, err)
 		require.NoFileExists(t, filepath.Join(other, "page.html"))
 	}
 }
 
-// This exercises the signed index, legacy upgrade, database and a fresh
+// This exercises the signed index, version upgrade, database and a fresh
 // manager. Only the installed plaintext package should survive a restart.
 func TestWivrePackageSignedMarketUpgradeAndReload(t *testing.T) {
 	const id = "acme.failover-guard"
 	ctx := pluginCtx()
-	old := marketZip(t, "1.0.0", nil)
+	old := marketArchive(t, "1.0.0", nil)
 	page := bytes.Repeat([]byte("<html>Wivre 1.1</html>\n"), 500)
 	next, err := wivplug.Encode(map[string][]byte{
 		"manifest.json": mutateManifest(t, func(_ *testing.T, m map[string]any) {
@@ -129,13 +124,13 @@ func TestWivrePackageSignedMarketUpgradeAndReload(t *testing.T) {
 	private, err := wivplug.Seal(next, []byte("test-only transfer secret"))
 	require.NoError(t, err)
 	index := marketIndex(t, marketPlugin(id, "Failover Guard", "Notify",
-		marketVersionSpec("1.0.0", marketPackageURL("old.axplugin"), sha256Hex(old), "^1.0.0"),
+		marketVersionSpec("1.0.0", marketPackageURL("old.wivplug"), sha256Hex(old), "^1.0.0"),
 		marketVersionSpec("1.1.0", marketPackageURL("next.wivplug"), sha256Hex(next), "^1.0.0"),
 		marketVersionSpec("1.2.0", marketPackageURL("private.wivplug"), sha256Hex(private), "^1.0.0"),
 	))
 	manager, db, server := newMarket(t, map[string]marketRoute{
 		marketIndexPath(t):                   {body: index},
-		marketPackagePath("old.axplugin"):    {body: old},
+		marketPackagePath("old.wivplug"):     {body: old},
 		marketPackagePath("next.wivplug"):    {body: old},
 		marketPackagePath("private.wivplug"): {body: private},
 	})

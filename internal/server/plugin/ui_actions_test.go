@@ -75,7 +75,7 @@ func TestUIActionsPackageAndUpgrade(t *testing.T) {
 	require.NoError(t, os.WriteFile(filepath.Join(root, "manifest.json"), raw, 0o644))
 	_, _, err := PackDirectory(root)
 	require.ErrorContains(t, err, "ui action entry")
-	_, err = ParsePackage(mustZip(t, map[string]string{"manifest.json": string(raw)}))
+	_, err = ParsePackage(mustArchive(t, map[string]string{"manifest.json": string(raw)}))
 	require.ErrorContains(t, err, "entry")
 	require.NoError(t, os.WriteFile(filepath.Join(root, "ui/page.html"), []byte("<html>action</html>"), 0o644))
 	packed, _, err := PackDirectory(root)
@@ -85,10 +85,10 @@ func TestUIActionsPackageAndUpgrade(t *testing.T) {
 	require.Len(t, pkg.Manifest.UI.Actions, 1)
 
 	manager := newTestManager(t, newPluginDB(t))
-	old := installUI(t, manager, uiZip(t, nil, nil))
+	old := installUI(t, manager, uiArchive(t, nil, nil))
 	require.NoError(t, manager.Enable(pluginCtx(), old.ID, nil, nil))
 	upgraded := actionManifest(t, func(m map[string]any) { m["version"] = "1.1.0" })
-	result, err := manager.Install(pluginCtx(), mustZip(t, map[string]string{"manifest.json": string(upgraded), "ui/page.html": "<html>action</html>"}), nil, nil)
+	result, err := manager.Install(pluginCtx(), mustArchive(t, map[string]string{"manifest.json": string(upgraded), "ui/page.html": "<html>action</html>"}), nil, nil)
 	require.NoError(t, err)
 	require.NotNil(t, result.Preview)
 	require.Equal(t, []string{"inspect"}, result.Preview.Actions)
@@ -98,7 +98,7 @@ func TestUIActionsPackageAndUpgrade(t *testing.T) {
 
 func TestUIActionsResourcesAndCatalog(t *testing.T) {
 	manager := newTestManager(t, newPluginDB(t))
-	installed := installUI(t, manager, mustZip(t, map[string]string{"manifest.json": string(actionManifest(t, nil)), "ui/page.html": "<html>action</html>", "ui/other.html": "other"}))
+	installed := installUI(t, manager, mustArchive(t, map[string]string{"manifest.json": string(actionManifest(t, nil)), "ui/page.html": "<html>action</html>", "ui/other.html": "other"}))
 	require.Empty(t, manager.UIEntries().Actions)
 	require.NoError(t, manager.Enable(pluginCtx(), installed.ID, nil, nil))
 	entries := manager.UIEntries()

@@ -3,7 +3,7 @@
   "id": "wivre.alerts",
   "name": "Failover alerts",
   "description": "Notify a configured webhook target on channel failover. Never changes channel state.",
-  "version": "1.0.1",
+  "version": "2.0.0",
   "wivreVersion": "^1.0.0",
   "pluginApiVersion": 1,
   "permissions": [

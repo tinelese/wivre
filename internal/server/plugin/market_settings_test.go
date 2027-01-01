@@ -8,7 +8,7 @@ import (
 
 func TestMarketSourceSettings(t *testing.T) {
 	ctx := pluginCtx()
-	index := marketIndex(t, marketPlugin("acme.failover-guard", "Guard", "Notify", marketVersionSpec("1.2.0", marketPackageURL("test.axplugin"), sha256Hex([]byte("example")), "^1.0.0")))
+	index := marketIndex(t, marketPlugin("acme.failover-guard", "Guard", "Notify", marketVersionSpec("1.2.0", marketPackageURL("test.wivplug"), sha256Hex([]byte("example")), "^1.0.0")))
 	m, db, _ := newMarket(t, map[string]marketRoute{"/team/registry.json": {body: index}})
 	cfg, err := m.MarketSettings(ctx)
 	require.NoError(t, err)

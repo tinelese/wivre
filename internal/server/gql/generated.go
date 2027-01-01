@@ -1235,7 +1235,7 @@ type ComplexityRoot struct {
 		CompleteSystemModelSettingOnboarding  func(childComplexity int, input CompleteSystemModelSettingOnboardingInput) int
 		CreateAPIKey                          func(childComplexity int, input ent.CreateAPIKeyInput) int
 		CreateAPIKeyProfileTemplate           func(childComplexity int, input ent.CreateAPIKeyProfileTemplateInput, profile objects.APIKeyProfile) int
-		CreateChannel                         func(childComplexity int, input ent.CreateChannelInput) int
+		CreateChannel                         func(childComplexity int, input ent.CreateChannelInput, archived bool) int
 		CreateChannelOverrideTemplate         func(childComplexity int, input ent.CreateChannelOverrideTemplateInput) int
 		CreateDataStorage                     func(childComplexity int, input ent.CreateDataStorageInput) int
 		CreateModel                           func(childComplexity int, input ent.CreateModelInput, editedPrices []*biz.ManualPriceEdit) int
@@ -1497,7 +1497,6 @@ type ComplexityRoot struct {
 	}
 
 	PluginMarketEntry struct {
-		AxonhubVersion   func(childComplexity int) int
 		Description      func(childComplexity int) int
 		ID               func(childComplexity int) int
 		InstalledVersion func(childComplexity int) int
@@ -1510,6 +1509,7 @@ type ComplexityRoot struct {
 		Version          func(childComplexity int) int
 		VersionDigests   func(childComplexity int) int
 		Versions         func(childComplexity int) int
+		WivreVersion     func(childComplexity int) int
 	}
 
 	PluginProvider struct {
@@ -2719,7 +2719,7 @@ type ModelResolver interface {
 	CatalogPrices(ctx context.Context, obj *ent.Model) ([]*biz.CatalogImportLocalPrice, error)
 }
 type MutationResolver interface {
-	CreateChannel(ctx context.Context, input ent.CreateChannelInput) (*ent.Channel, error)
+	CreateChannel(ctx context.Context, input ent.CreateChannelInput, archived bool) (*ent.Channel, error)
 	DuplicateChannel(ctx context.Context, sourceID objects.GUID, input ent.CreateChannelInput, expectedSourceUpdatedAt *time.Time) (*ent.Channel, error)
 	BulkCreateChannels(ctx context.Context, input biz.BulkCreateChannelsInput) ([]*ent.Channel, error)
 	UpdateChannel(ctx context.Context, id objects.GUID, input ent.UpdateChannelInput, expectedUpdatedAt *time.Time) (*ent.Channel, error)
@@ -7734,7 +7734,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.complexity.Mutation.CreateChannel(childComplexity, args["input"].(ent.CreateChannelInput)), true
+		return e.complexity.Mutation.CreateChannel(childComplexity, args["input"].(ent.CreateChannelInput), args["archived"].(bool)), true
 	case "Mutation.createChannelOverrideTemplate":
 		if e.complexity.Mutation.CreateChannelOverrideTemplate == nil {
 			break
@@ -9459,12 +9459,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.complexity.PluginManifestRequestHook.RequestTypes(childComplexity), true
 
-	case "PluginMarketEntry.axonhubVersion":
-		if e.complexity.PluginMarketEntry.AxonhubVersion == nil {
-			break
-		}
-
-		return e.complexity.PluginMarketEntry.AxonhubVersion(childComplexity), true
 	case "PluginMarketEntry.description":
 		if e.complexity.PluginMarketEntry.Description == nil {
 			break
@@ -9537,6 +9531,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.complexity.PluginMarketEntry.Versions(childComplexity), true
+	case "PluginMarketEntry.wivreVersion":
+		if e.complexity.PluginMarketEntry.WivreVersion == nil {
+			break
+		}
+
+		return e.complexity.PluginMarketEntry.WivreVersion(childComplexity), true
 
 	case "PluginProvider.baseURL":
 		if e.complexity.PluginProvider.BaseURL == nil {
@@ -14857,7 +14857,7 @@ func (ec *executionContext) introspectType(name string) (*introspection.Type, er
 	return introspection.WrapTypeFromDef(ec.Schema(), ec.Schema().Types[name]), nil
 }
 
-//go:embed "axonhub.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql"
+//go:embed "wivre.graphql" "ent.graphql" "dashboard.graphql" "scopes.graphql" "me.graphql" "system.graphql" "filter.graphql" "model.graphql" "backup.graphql" "channel_probe.graphql" "prompt.graphql" "prompt_protection_rule.graphql" "price.graphql" "cost.graphql" "analytics.graphql" "plugin.graphql"
 var sourcesFS embed.FS
 
 func sourceData(filename string) string {
@@ -14869,7 +14869,7 @@ func sourceData(filename string) string {
 }
 
 var sources = []*ast.Source{
-	{Name: "axonhub.graphql", Input: sourceData("axonhub.graphql"), BuiltIn: false},
+	{Name: "wivre.graphql", Input: sourceData("wivre.graphql"), BuiltIn: false},
 	{Name: "ent.graphql", Input: sourceData("ent.graphql"), BuiltIn: false},
 	{Name: "dashboard.graphql", Input: sourceData("dashboard.graphql"), BuiltIn: false},
 	{Name: "scopes.graphql", Input: sourceData("scopes.graphql"), BuiltIn: false},
@@ -15602,6 +15602,11 @@ func (ec *executionContext) field_Mutation_createChannel_args(ctx context.Contex
 		return nil, err
 	}
 	args["input"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "archived", ec.unmarshalNBoolean2bool)
+	if err != nil {
+		return nil, err
+	}
+	args["archived"] = arg1
 	return args, nil
 }
 
@@ -40495,7 +40500,7 @@ func (ec *executionContext) _Mutation_createChannel(ctx context.Context, field g
 		ec.fieldContext_Mutation_createChannel,
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.resolvers.Mutation().CreateChannel(ctx, fc.Args["input"].(ent.CreateChannelInput))
+			return ec.resolvers.Mutation().CreateChannel(ctx, fc.Args["input"].(ent.CreateChannelInput), fc.Args["archived"].(bool))
 		},
 		nil,
 		ec.marshalNChannel2ᚖgithubᚗcomᚋtineleseᚋwivreᚋinternalᚋentᚐChannel,
@@ -51443,14 +51448,14 @@ func (ec *executionContext) fieldContext_PluginMarketEntry_version(_ context.Con
 	return fc, nil
 }
 
-func (ec *executionContext) _PluginMarketEntry_axonhubVersion(ctx context.Context, field graphql.CollectedField, obj *plugin.MarketEntry) (ret graphql.Marshaler) {
+func (ec *executionContext) _PluginMarketEntry_wivreVersion(ctx context.Context, field graphql.CollectedField, obj *plugin.MarketEntry) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
 		ec.OperationContext,
 		field,
-		ec.fieldContext_PluginMarketEntry_axonhubVersion,
+		ec.fieldContext_PluginMarketEntry_wivreVersion,
 		func(ctx context.Context) (any, error) {
-			return obj.AxonhubVersion, nil
+			return obj.WivreVersion, nil
 		},
 		nil,
 		ec.marshalNString2string,
@@ -51459,7 +51464,7 @@ func (ec *executionContext) _PluginMarketEntry_axonhubVersion(ctx context.Contex
 	)
 }
 
-func (ec *executionContext) fieldContext_PluginMarketEntry_axonhubVersion(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+func (ec *executionContext) fieldContext_PluginMarketEntry_wivreVersion(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	fc = &graphql.FieldContext{
 		Object:     "PluginMarketEntry",
 		Field:      field,
@@ -61886,8 +61891,8 @@ func (ec *executionContext) fieldContext_Query_pluginMarket(_ context.Context, f
 				return ec.fieldContext_PluginMarketEntry_description(ctx, field)
 			case "version":
 				return ec.fieldContext_PluginMarketEntry_version(ctx, field)
-			case "axonhubVersion":
-				return ec.fieldContext_PluginMarketEntry_axonhubVersion(ctx, field)
+			case "wivreVersion":
+				return ec.fieldContext_PluginMarketEntry_wivreVersion(ctx, field)
 			case "installedVersion":
 				return ec.fieldContext_PluginMarketEntry_installedVersion(ctx, field)
 			case "updateFrom":
@@ -118399,8 +118404,8 @@ func (ec *executionContext) _PluginMarketEntry(ctx context.Context, sel ast.Sele
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
-		case "axonhubVersion":
-			out.Values[i] = ec._PluginMarketEntry_axonhubVersion(ctx, field, obj)
+		case "wivreVersion":
+			out.Values[i] = ec._PluginMarketEntry_wivreVersion(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

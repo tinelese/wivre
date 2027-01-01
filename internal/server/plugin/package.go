@@ -1,7 +1,6 @@
 package plugin
 
 import (
-	"archive/zip"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -33,7 +32,7 @@ const (
 
 var windowsDrivePattern = regexp.MustCompile(`^[A-Za-z]:`)
 
-// Package is a validated .wivplug or legacy .axplugin archive.
+// Package is a validated .wivplug archive.
 type Package struct {
 	Manifest objects.PluginManifest
 	SHA256   string
@@ -100,57 +99,6 @@ func ParsePackage(data []byte) (*Package, error) {
 	}, nil
 }
 
-func inspectZipEntry(file *zip.File) (string, bool, error) {
-	if file.Mode()&os.ModeSymlink != 0 {
-		return "", false, fmt.Errorf("file %q is a symlink", file.Name)
-	}
-	name := file.Name
-	if name == "" {
-		return "", false, errors.New("plugin package contains an empty file path")
-	}
-	if strings.Contains(name, "\\") || strings.ContainsRune(name, 0) {
-		return "", false, fmt.Errorf("file path %q is not allowed", name)
-	}
-	if strings.HasPrefix(name, "/") || path.IsAbs(name) || windowsDrivePattern.MatchString(name) {
-		return "", false, fmt.Errorf("file path %q is absolute", name)
-	}
-	if slices.Contains(strings.Split(name, "/"), "..") {
-		return "", false, fmt.Errorf("file path %q escapes the archive", name)
-	}
-	cleaned := path.Clean(name)
-	if cleaned == "." || cleaned == ".." || strings.HasPrefix(cleaned, "../") {
-		return "", false, fmt.Errorf("file path %q escapes the archive", name)
-	}
-	isDir := file.FileInfo().IsDir() || strings.HasSuffix(name, "/")
-	if cleaned == "manifest.json" && isDir {
-		return "", false, errors.New("manifest.json must be a file")
-	}
-	return cleaned, isDir, nil
-}
-
-func readPackageEntry(file packageEntry, name string, keep bool) ([]byte, int, error) {
-	reader, err := file.Open()
-	if err != nil {
-		return nil, 0, fmt.Errorf("read file %q: %w", name, err)
-	}
-	defer reader.Close()
-
-	limited := io.LimitReader(reader, MaxPackageFileBytes+1)
-	if !keep {
-		n, err := io.Copy(io.Discard, limited)
-		if err != nil {
-			return nil, 0, fmt.Errorf("read file %q: %w", name, err)
-		}
-		return nil, int(n), nil
-	}
-	var buf bytes.Buffer
-	n, err := io.Copy(&buf, limited)
-	if err != nil {
-		return nil, 0, fmt.Errorf("read file %q: %w", name, err)
-	}
-	return buf.Bytes(), int(n), nil
-}
-
 // ExtractPackageUI streams ui/ files from a package into dest.
 // Files are expanded individually and closed before opening the next one.
 // Root plugin.js is checked as the backend entry and is not written.
@@ -169,11 +117,10 @@ func ExtractPackageUI(data []byte, dest string) ([]string, error) {
 // packageContents is one validated container before allow-list and manifest checks.
 // sources keeps non-UI file bytes. UI bytes are read only when plugin.js imports them.
 type packageContents struct {
-	assets  map[string]packageEntry
+	assets  map[string]wivplug.File
 	sources map[string][]byte
 	files   []string
 	uiFiles []string
-	dirs    []string
 }
 
 func (c *packageContents) hasPluginJS() bool {
@@ -182,11 +129,6 @@ func (c *packageContents) hasPluginJS() bool {
 	}
 	_, ok := c.sources[pluginEntry]
 	return ok
-}
-
-// packageEntry is implemented by *zip.File and wivplug.File.
-type packageEntry interface {
-	Open() (io.ReadCloser, error)
 }
 
 // UI files are expanded and cached only if plugin.js imports them.
@@ -201,7 +143,7 @@ func (c *packageContents) lookupSource(name string) ([]byte, bool, error) {
 	if !ok {
 		return nil, false, nil
 	}
-	content, _, err := readPackageEntry(file, name, true)
+	content, err := file.Bytes()
 	if err != nil {
 		return nil, false, err
 	}
@@ -209,12 +151,15 @@ func (c *packageContents) lookupSource(name string) ([]byte, bool, error) {
 	return content, true, nil
 }
 
-func readWivrePackage(data []byte) (*packageContents, error) {
+func readPackage(data []byte) (*packageContents, error) {
+	if len(data) == 0 {
+		return nil, errors.New("plugin package is empty")
+	}
 	files, err := wivplug.Open(data)
 	if err != nil {
 		return nil, err
 	}
-	contents := &packageContents{sources: map[string][]byte{}, assets: map[string]packageEntry{}}
+	contents := &packageContents{sources: map[string][]byte{}, assets: map[string]wivplug.File{}}
 	for _, file := range files {
 		contents.files = append(contents.files, file.Name)
 		if strings.HasPrefix(file.Name, "ui/") {
@@ -231,120 +176,21 @@ func readWivrePackage(data []byte) (*packageContents, error) {
 	return contents, nil
 }
 
-func readPackage(data []byte) (*packageContents, error) {
-	if len(data) == 0 {
-		return nil, errors.New("plugin package is empty")
-	}
-	if wivplug.HasMagic(data) {
-		return readWivrePackage(data)
-	}
-	if len(data) > MaxPackageBytes {
-		return nil, errors.New("plugin package exceeds 5 MiB")
-	}
-
-	if !bytes.HasPrefix(data, []byte("PK")) {
-		return nil, errors.New("expected a Wivre plugin package or legacy ZIP")
-	}
-	reader, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		return nil, fmt.Errorf("plugin package is not a valid zip: %w", err)
-	}
-	if len(reader.File) > MaxPackageFiles {
-		return nil, fmt.Errorf("plugin package exceeds %d files", MaxPackageFiles)
-	}
-
-	seen := make(map[string]struct{}, len(reader.File))
-	contents := &packageContents{sources: map[string][]byte{}, assets: map[string]packageEntry{}}
-	var uncompressed uint64
-	for _, file := range reader.File {
-		cleaned, isDir, err := inspectZipEntry(file)
-		if err != nil {
-			return nil, err
-		}
-		if _, dup := seen[cleaned]; dup {
-			return nil, fmt.Errorf("duplicate file %q", cleaned)
-		}
-		seen[cleaned] = struct{}{}
-		if isDir {
-			contents.dirs = append(contents.dirs, cleaned)
-			continue
-		}
-		if file.UncompressedSize64 > MaxPackageFileBytes {
-			return nil, fmt.Errorf("file %q exceeds 5 MiB", cleaned)
-		}
-		if cleaned == pluginEntry && file.UncompressedSize64 > uint64(MaxPluginJSBytes) {
-			return nil, errors.New("plugin.js exceeds 1 MiB")
-		}
-		if file.UncompressedSize64 > 0 && uncompressed > MaxUncompressedBytes-file.UncompressedSize64 {
-			return nil, errors.New("plugin package uncompressed size exceeds 20 MiB")
-		}
-
-		keep := !strings.HasPrefix(cleaned, "ui/")
-		content, readBytes, err := readPackageEntry(file, cleaned, keep)
-		if err != nil {
-			return nil, err
-		}
-		if readBytes < 0 {
-			return nil, errors.New("plugin package entry has a negative size")
-		}
-		if readBytes > MaxPackageFileBytes {
-			return nil, fmt.Errorf("file %q exceeds 5 MiB", cleaned)
-		}
-		if cleaned == pluginEntry && readBytes > MaxPluginJSBytes {
-			return nil, errors.New("plugin.js exceeds 1 MiB")
-		}
-		if uncompressed > MaxUncompressedBytes-uint64(readBytes) {
-			return nil, errors.New("plugin package uncompressed size exceeds 20 MiB")
-		}
-		uncompressed += uint64(readBytes)
-		contents.files = append(contents.files, cleaned)
-		if strings.HasPrefix(cleaned, "ui/") {
-			contents.uiFiles = append(contents.uiFiles, cleaned)
-			contents.assets[cleaned] = file
-			continue
-		}
-		contents.sources[cleaned] = content
-	}
-	return contents, nil
-}
-
 // rejectDisallowed allows manifest.json, ui/**, and the static import closure.
 func rejectDisallowed(contents *packageContents, closure map[string]struct{}) error {
 	if contents == nil {
 		return errors.New("plugin package is empty")
 	}
-	allowed := make(map[string]struct{}, len(contents.files))
 	for _, name := range contents.files {
 		if name == "manifest.json" || strings.HasPrefix(name, "ui/") {
-			allowed[name] = struct{}{}
 			continue
 		}
 		if _, ok := closure[name]; ok {
-			allowed[name] = struct{}{}
 			continue
 		}
 		return fmt.Errorf("file %q is not allowed in a plugin package", name)
 	}
-	for _, dir := range contents.dirs {
-		if dirAllowed(dir, allowed) {
-			continue
-		}
-		return fmt.Errorf("file %q is not allowed in a plugin package", dir)
-	}
 	return nil
-}
-
-func dirAllowed(dir string, allowed map[string]struct{}) bool {
-	if dir == "ui" || strings.HasPrefix(dir, "ui/") {
-		return true
-	}
-	prefix := dir + "/"
-	for name := range allowed {
-		if strings.HasPrefix(name, prefix) {
-			return true
-		}
-	}
-	return false
 }
 
 func (c *packageContents) writeUI(dest string) ([]string, error) {
@@ -359,21 +205,10 @@ func (c *packageContents) writeUI(dest string) ([]string, error) {
 	if err := root.Chmod(".", 0o700); err != nil {
 		return nil, fmt.Errorf("set plugin directory permissions: %w", err)
 	}
-	for _, dir := range c.dirs {
-		if dir != "ui" && !strings.HasPrefix(dir, "ui/") {
-			continue
-		}
-		if err := root.MkdirAll(dir, 0o700); err != nil {
-			return nil, err
-		}
-		if err := root.Chmod(dir, 0o700); err != nil {
-			return nil, err
-		}
-	}
 	written := make([]string, 0, len(c.uiFiles))
 	for _, name := range c.uiFiles {
-		file := c.assets[name]
-		if file == nil {
+		file, ok := c.assets[name]
+		if !ok {
 			return nil, fmt.Errorf("file %q is not in the plugin package", name)
 		}
 		if err := writeUIFile(root, file, name); err != nil {
@@ -385,7 +220,7 @@ func (c *packageContents) writeUI(dest string) ([]string, error) {
 	return written, nil
 }
 
-func writeUIFile(root *os.Root, file packageEntry, name string) error {
+func writeUIFile(root *os.Root, file wivplug.File, name string) error {
 	parent := path.Dir(name)
 	if err := root.MkdirAll(parent, 0o700); err != nil {
 		return fmt.Errorf("create directory for %q: %w", name, err)

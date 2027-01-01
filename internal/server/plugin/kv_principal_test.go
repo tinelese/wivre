@@ -14,7 +14,7 @@ import (
 func TestPluginPrincipalKV(t *testing.T) {
 	db := newPluginDB(t)
 	manager := newTestManager(t, db)
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	for _, u := range []*ent.User{{ID: 1, IsOwner: true}, {ID: 2, Scopes: []string{"write_plugins"}}, {ID: 3}} {
 		parent := contexts.WithUser(authz.NewUserContext(context.Background(), u.ID), u)
 		delegated, err := authz.DelegatePlugin(parent, installed.ID, nil)

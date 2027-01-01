@@ -1,8 +1,6 @@
 package plugin
 
 import (
-	"archive/zip"
-	"bytes"
 	"context"
 	"encoding/json"
 	"strings"
@@ -13,6 +11,8 @@ import (
 
 	"github.com/tinelese/wivre/internal/ent/enttest"
 	"github.com/tinelese/wivre/internal/pkg/xcache"
+
+	"github.com/tinelese/wivre/internal/server/plugin/wivplug"
 )
 
 // BenchmarkHook measures one onRequest that changes a single field on a 100 KiB
@@ -107,14 +107,11 @@ func mustJSON(b *testing.B, value any) []byte {
 
 func zipFiles(b *testing.B, files map[string]string) []byte {
 	b.Helper()
-	var buf bytes.Buffer
-	writer := zip.NewWriter(&buf)
+	payloads := map[string][]byte{}
 	for name, content := range files {
-		entry, err := writer.Create(name)
-		require.NoError(b, err)
-		_, err = entry.Write([]byte(content))
-		require.NoError(b, err)
+		payloads[name] = []byte(content)
 	}
-	require.NoError(b, writer.Close())
-	return buf.Bytes()
+	pkgBytes, err := wivplug.Encode(payloads)
+	require.NoError(b, err)
+	return pkgBytes
 }

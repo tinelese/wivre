@@ -880,7 +880,7 @@ tr.selected, tr.selected:hover {
 
 tr.fresh { animation: rise .4s ease-out; }
 
-/* Page bar under the request list, modeled on the AxonHub data table
+/* Page bar under the request list, modeled on the Wivre data table
    pagination: a muted range on the left; rows-per-page, the page number and
    outline icon buttons on the right. First/last hide on narrow screens. */
 .pager {

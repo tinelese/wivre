@@ -1,4 +1,4 @@
-// Package plugin parses .wivplug and legacy .axplugin archives and validates manifest.json.
+// Package plugin parses .wivplug archives and validates manifest.json.
 // Parsing never writes the database. Installation is a later task.
 package plugin
 
@@ -79,7 +79,7 @@ var supportedPluginAPIVersions = map[int]struct{}{
 // ReservedPluginIDs are builtin plugin ids. Uploaded packages cannot use them.
 // A later builtin registry may add ids during init.
 var ReservedPluginIDs = map[string]struct{}{
-	"axonhub.webhook": {},
+	"wivre.webhook": {},
 }
 
 // ManifestDiff is the set of permissions, network rules, events, hooks, and
@@ -112,7 +112,7 @@ type UpgradePlan struct {
 // ParseManifest decodes manifest JSON and validates it against wivreVersion.
 func ParseManifest(data []byte, wivreVersion string) (*objects.PluginManifest, error) {
 	var manifest objects.PluginManifest
-	if err := json.Unmarshal(data, &manifest); err != nil {
+	if err := manifest.DecodePackageManifest(data); err != nil {
 		return nil, err
 	}
 	if err := ValidateManifest(&manifest, wivreVersion); err != nil {
@@ -122,7 +122,7 @@ func ParseManifest(data []byte, wivreVersion string) (*objects.PluginManifest, e
 }
 
 // ValidateManifest checks closed fields, shape, the reserved id set, plugin API
-// version, wivreVersion against the injected AxonHub version, and permissions.
+// version, wivreVersion against the injected Wivre version, and permissions.
 func ValidateManifest(manifest *objects.PluginManifest, wivreVersion string) error {
 	if manifest == nil {
 		return errors.New("manifest is required")
@@ -154,7 +154,7 @@ func ValidateManifest(manifest *objects.PluginManifest, wivreVersion string) err
 	return validatePluginTables(manifest.Tables, manifest.Permissions)
 }
 
-// ValidateCurrentManifest validates a manifest against the running AxonHub version.
+// ValidateCurrentManifest validates a manifest against the running Wivre version.
 func ValidateCurrentManifest(manifest *objects.PluginManifest) error {
 	return ValidateManifest(manifest, build.Version)
 }
@@ -408,7 +408,7 @@ func checkWivreVersion(constraint, runtime string) error {
 		return err
 	}
 	if !parsed.Check(runtimeVersion) {
-		return fmt.Errorf("axonhub version %s does not satisfy %s", runtime, constraint)
+		return fmt.Errorf("wivre version %s does not satisfy %s", runtime, constraint)
 	}
 	return nil
 }
@@ -416,12 +416,12 @@ func checkWivreVersion(constraint, runtime string) error {
 func normalizeWivreVersion(raw string) (*semver.Version, error) {
 	parsed, err := semver.NewVersion(strings.TrimSpace(raw))
 	if err != nil {
-		return nil, fmt.Errorf("invalid AxonHub version %q", raw)
+		return nil, fmt.Errorf("invalid Wivre version %q", raw)
 	}
 	// Prerelease builds must still match ranges such as ^1.0.0.
 	normalized, err := semver.NewVersion(fmt.Sprintf("%d.%d.%d", parsed.Major(), parsed.Minor(), parsed.Patch()))
 	if err != nil {
-		return nil, fmt.Errorf("invalid AxonHub version %q", raw)
+		return nil, fmt.Errorf("invalid Wivre version %q", raw)
 	}
 	return normalized, nil
 }

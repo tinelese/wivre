@@ -50,7 +50,7 @@ func TestDeleteBuiltinDoesNotRemoveRow(t *testing.T) {
 	manager := newTestManager(t, client)
 	ctx := pluginCtx()
 
-	installed := installUI(t, manager, uiZip(t, nil, nil))
+	installed := installUI(t, manager, uiArchive(t, nil, nil))
 	manager.RegisterBuiltin(testBuiltin{id: installed.PluginID})
 	err := manager.Delete(ctx, installed.ID)
 	require.ErrorContains(t, err, "built in")
@@ -62,11 +62,11 @@ func TestDeleteBuiltinDoesNotRemoveRow(t *testing.T) {
 	require.False(t, manager.Current().ByID(installed.ID).Enabled)
 
 	reserved, err := client.Plugin.Create().
-		SetPluginID("axonhub.webhook").
+		SetPluginID("wivre.webhook").
 		SetManifest(objects.PluginManifest{
 			SchemaVersion:       1,
 			SchemaVersionSet:    true,
-			ID:                  "axonhub.webhook",
+			ID:                  "wivre.webhook",
 			Name:                "Webhook",
 			Version:             "1.0.0",
 			WivreVersion:        "^1.0.0",

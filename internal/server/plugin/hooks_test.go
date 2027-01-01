@@ -312,7 +312,7 @@ export function onAttempt() { return new Promise(() => {}); }
 
 func installHook(t *testing.T, manager *Manager, id string, request, attempt bool, source string) *ent.Plugin {
 	t.Helper()
-	installed := installUI(t, manager, uiZip(t, func(t *testing.T, manifest map[string]any) {
+	installed := installUI(t, manager, uiArchive(t, func(t *testing.T, manifest map[string]any) {
 		manifest["id"] = id
 		manifest["name"] = id
 		hooksOf(t, manifest)["request"] = map[string]any{"enabled": request, "requestTypes": []string{"chat"}}

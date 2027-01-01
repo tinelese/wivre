@@ -30,7 +30,7 @@ func TestPluginTokenStatsActualQuery(t *testing.T) {
 	req := fx.db.Request.Create().SetProjectID(project.ID).SetModelID("test-model").SetRequestBody([]byte(`{}`)).SetStream(false).SetStatus(request.StatusCompleted).SaveX(fx.setupCtx)
 	usage := fx.db.UsageLog.Create().SetRequestID(req.ID).SetProjectID(project.ID).SetModelID("test-model").SetPromptTokens(123).SetCompletionTokens(0).SetTotalTokens(123).SaveX(fx.setupCtx)
 	install := func(id string, grants []string) int {
-		result, err := fx.manager.Install(fx.setupCtx, pluginEndpointZip(t, id, []string{"read_dashboard"}, true), nil, nil)
+		result, err := fx.manager.Install(fx.setupCtx, pluginEndpointArchive(t, id, []string{"read_dashboard"}, true), nil, nil)
 		require.NoError(t, err)
 		require.NoError(t, fx.manager.Enable(fx.setupCtx, result.Plugin.ID, grants, nil))
 		return result.Plugin.ID

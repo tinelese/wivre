@@ -5,8 +5,8 @@ package openapi
 import (
 	"time"
 
-	"github.com/tinelese/wivre/internal/objects"
 	"github.com/shopspring/decimal"
+	"github.com/tinelese/wivre/internal/objects"
 )
 
 type APIKey struct {
