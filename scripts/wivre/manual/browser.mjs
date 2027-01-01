@@ -49,7 +49,7 @@ async function checkReadme(file, locale, theme) {
   assert.deepEqual(await picker.allTextContents(), languageNames, file);
   assert.deepEqual(await picker.evaluateAll(links => links.map(a => a.getAttribute('href'))), locales.map(readmePage), file);
   assert.equal(await home.locator('.languages [aria-current="true"]').getAttribute('href'), readmePage(locale), file);
-  for (const block of ['languages','actions','deploy']) {
+  for (const block of ['languages','actions']) {
     const aligned = await home.locator('p.'+block).evaluate(p => getComputedStyle(p).textAlign);
     assert.equal(aligned, 'center', file + ' ' + block);
   }
@@ -57,14 +57,13 @@ async function checkReadme(file, locale, theme) {
   assert.equal(await page.locator('a.directory-link').getAttribute('href'), 'docs/index.html', file);
   assert.equal(await home.locator('h2').count(), 8, file);
   assert.equal(await home.locator('blockquote p').count(), 3, file);
-  assert.equal(await home.locator('pre code').count(), 3, file);
+  assert.equal(await home.locator('pre code').count(), 4, file);
   assert.deepEqual(await home.locator('table').evaluateAll(tables => tables.map(t => t.tBodies[0].rows.length)),
     [4, 3, 4], file + ' platforms, client addresses and references');
   assert.equal(await home.locator('a[href="docs/'+locale+'/index.html"]').count(), 1, file);
   assert.equal(await home.locator('a[href^="https://www.star-history.com/"]').count(), 1, file);
-  assert.equal(await home.locator('a[href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"] img').count(), 1, file);
-  assert.equal(await home.locator('a[href="deploy/compose.yaml"] img').count(), 1, file);
-  assert.equal(await home.locator('a[href="render.yaml"]').count(), 1, file);
+  assert.equal(await home.locator('p.deploy, a[href*="render.com/"]').count(), 0, file);
+  assert.ok(await home.locator('a[href="deploy/compose.yaml"]').count() >= 1, file);
   assert.equal(await home.locator('a[href="deploy/helm/README.html"]').count(), 1, file);
   const current = await home.locator('p[align="center"] > picture img').evaluateAll(images => images.map(image => image.currentSrc));
   assert.deepEqual(current, showcase.map(topic => location('docs/assets/showcase-'+locale+'-'+topic+'-'+theme+'.png')), file);

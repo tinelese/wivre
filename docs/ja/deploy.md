@@ -6,14 +6,6 @@
 
 Wivre のコンテナイメージは [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre) で `linux/amd64` と `linux/arm64` 向けに配布します。試用にはバージョンタグを使い、同一構成を再現するときはマルチアーキテクチャのインデックスダイジェストを固定します。ベータ版の公開で `latest` は変わりません。
 
-## Render にデプロイする
-
-[Render のデプロイ画面](https://render.com/deploy?repo=https://github.com/tinelese/wivre)で Web サービスと PostgreSQL のプランを確認し、デプロイを承認します。Render はデフォルトブランチの [render.yaml](../../render.yaml) を使ってビルドします。自動再デプロイは無効で、データベースには内部ネットワークからのみ接続できます。
-
-Render の Web サービスで **Environment** を開き、自動生成された `WIVRE_SETUP_CODE` をコピーします。Wivre の初期設定画面でこのコードを入力し、オーナーアカウントを作成します。コードは他人に教えず、オーナーのパスワードは別に設定してください。Compose の場合は、この変数を指定したときだけ入力欄が表示されます。
-
-[無料プラン](https://render.com/docs/free)は試用向けです。データベースは 30 日で期限が切れるため、事前にバックアップまたはアップグレードしてください。Web サービスは利用がないとスリープする場合があり、再デプロイするとローカルファイルへの変更は失われます。
-
 ## SQLite で始める
 
 Docker と Compose v2 があるホストで、専用ディレクトリに [compose.yaml](../../deploy/compose.yaml) を保存してから以下を実行します。管理画面、ヘルスチェック、永続化用の名前付きボリュームが設定済みです。
@@ -30,6 +22,20 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 ```
 
 ホスト側の公開先はループバックだけです。コンテナ内では `65532:65532` で起動し、`0.0.0.0:8090` で待ち受け、`/data` に書き込みます。既存の `wivre_data` を参照するには Compose のプロジェクト名を維持します。停止には `docker compose down` を使い、ボリュームは残してください。SQLite の書き込み元は 1 インスタンスに限定します。
+
+## Docker CLI
+
+Compose を使わずに起動する場合は、代わりに次のコマンドを実行します。データベースは専用のボリューム `wivre_standalone` に保存されます。コンテナは `docker stop wivre` で停止し、`docker start wivre` で再開できます。
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ## オフラインでインストールする
 

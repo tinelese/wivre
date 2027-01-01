@@ -231,17 +231,16 @@ def main():
         with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as archive:
             portable = root / "Portable"
             portable.mkdir()
-            for name in ("Wivre.exe", "icon.png", "tray-template.png", "tray.png", ".mygo-files"):
-                with archive.open(name) as src, (portable / name).open("xb") as dest:
-                    shutil.copyfileobj(src, dest)
+            require(archive.namelist() == ["Wivre.exe"], "Unexpected portable files")
+            with archive.open("Wivre.exe") as src, (portable / "Wivre.exe").open("xb") as dest:
+                shutil.copyfileobj(src, dest)
         require(not target.exists(), "Installation directory must be new")
         # NSIS requires an unquoted /D= argument at the very end.
         command = subprocess.list2cmdline([str(installer), "/S"]) + " /D=" + str(target)
         subprocess.run(command, check=True, timeout=130)
         require((target / "Uninstall.exe").is_file(), "Missing uninstaller")
-        for name in ("Wivre.exe", "icon.png", "tray-template.png", "tray.png"):
-            require(digest(portable / name) == digest(target / name), "Installer mismatch " + name)
-        passed("Per-user NSIS installation matches the portable executable and resources")
+        require(digest(portable / "Wivre.exe") == digest(app), "Installer executable mismatch")
+        passed("Per-user NSIS installation matches the single-file portable executable")
         second = portable / "Wivre.exe"
     else:
         profile = home / "Library" / "Application Support" / "Wivre"

@@ -24,13 +24,6 @@
   <a href="docs/zh/extensions.md">开发扩展</a>
 </p>
 
-<p align="center" class="deploy">
-  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="在 Render 上用 Docker 部署 Wivre" height="40"></a>
-  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="打开本机 Docker Compose 配置文件 compose.yaml" height="40"></a>
-</p>
-
-<p align="center"><small>Render 会按默认分支的 <a href="render.yaml">render.yaml</a> 部署。请先核对 Web 服务和 PostgreSQL 套餐再确认，服务可能收费。在本机运行可选 Docker Compose。 · <a href="docs/zh/deploy.md">查看初始化码的取法</a></small></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-zh-overview-dark.png">
@@ -82,6 +75,20 @@ docker compose exec wivre wivre doctor --json
 SQLite 数据保存在 `wivre_data` 卷中。请沿用同一个 Compose 项目名，并确保只有一个实例写入。用 `docker compose down` 停止服务并保留数据卷。
 
 [GHCR 镜像](https://github.com/tinelese/wivre/pkgs/container/wivre) 支持 `linux/amd64` 和 `linux/arm64`。[离线安装](docs/zh/deploy.md#离线安装)时，请使用同一版本发布的容器归档和 Compose 文件。
+
+### Docker CLI
+
+也可以直接用 Docker 运行，和 Compose 任选一种。下面的命令会把数据库保存在独立卷 `wivre_standalone` 中。用 `docker stop wivre` 停止容器，用 `docker start wivre` 重新启动。
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ### 命令行
 

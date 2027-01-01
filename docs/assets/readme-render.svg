@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 154 40" width="154" height="40" role="img" aria-labelledby="title">
-  <title id="title">Docker → Render</title>
-  <rect x=".5" y=".5" width="153" height="39" rx="9" fill="#164ea0" stroke="#4586df"/>
-  <g fill="#fff" font-family="system-ui, sans-serif" font-size="13" font-weight="600" text-anchor="middle">
-    <text x="35" y="24.5" textLength="47" lengthAdjust="spacingAndGlyphs">Docker</text>
-    <text x="119" y="24.5" textLength="47" lengthAdjust="spacingAndGlyphs">Render</text>
-  </g>
-  <path d="M67 20h18m-6-6 6 6-6 6" fill="none" stroke="#c3e7ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>

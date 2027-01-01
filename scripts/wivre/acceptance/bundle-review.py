@@ -237,11 +237,11 @@ desktop = "wivre-desktop-" + version
 for suffix in ["*.deb", "*.rpm", "*.tar.gz", "install.sh"]:
     copy(one(linux, suffix), kit)
 copy(one(windows, "*setup*.exe"), kit)
-win_assets = [
-    windows / f
-    for f in ["Wivre.exe", "icon.png", "tray.png", "tray-template.png", ".mygo-files"]
-]
-write_zip(kit / (desktop + "-windows-amd64-portable.zip"), windows, win_assets)
+# Tray images are embedded by Go. The PE contains its own application icon.
+portable = kit / (desktop + "-windows-amd64-portable.zip")
+write_zip(portable, windows, [windows / "Wivre.exe"])
+with ZipFile(portable) as archive:
+    require(archive.namelist() == ["Wivre.exe"], "Unexpected portable files")
 write_zip(kit / (desktop + "-macos-universal.zip"), mac, (mac / "Wivre.app").rglob("*"))
 write_tar(
     kit / ("wivre-" + version + "-linux-amd64.tar.gz"),

@@ -6,14 +6,6 @@
 
 Wivre 映像檔發佈於 [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre)，支援 `linux/amd64` 與 `linux/arm64`。試用時可指定版本標籤。若需重現相同部署，請固定多架構索引的摘要。Beta 版不會變更 `latest`。
 
-## 部署至 Render
-
-[開啟 Render 部署頁面](https://render.com/deploy?repo=https://github.com/tinelese/wivre)，檢閱 Web 服務與 PostgreSQL 方案後再確認部署。Render 會使用預設分支的 [render.yaml](../../render.yaml) 建置。範本已關閉自動重新部署，資料庫只接受內部網路連線。
-
-在 Render 的 Web 服務頁面開啟 **Environment**，複製自動產生的 `WIVRE_SETUP_CODE`。在 Wivre 初次設定畫面輸入初始化碼，再建立擁有者帳號。請妥善保管初始化碼，另設擁有者密碼。使用 Compose 時，只有自行設定此變數才會出現這個欄位。
-
-[免費方案](https://render.com/docs/free)適合試用。資料庫會在 30 天後到期，請提前備份或升級。Web 服務閒置時可能會休眠，重新部署後不會保留本機檔案的變更。
-
 ## 使用 SQLite 部署
 
 將 [compose.yaml](../../deploy/compose.yaml) 存入專用目錄。在裝有 Docker 與 Compose v2 的主機上切換至該目錄，執行以下指令。設定已包含管理介面、健康檢查及具名的持久化磁碟區。
@@ -30,6 +22,20 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 ```
 
 主機只綁定回送位址。容器內 Wivre 監聽 `0.0.0.0:8090`，使用 `65532:65532` 身分執行並寫入 `/data`。請維持 Compose 專案名稱，讓 `wivre_data` 繼續指向原磁碟區。以 `docker compose down` 停止並保留磁碟區。SQLite 僅允許一個執行個體寫入。
+
+## Docker CLI
+
+也可以直接使用 Docker，與 Compose 擇一即可。以下指令會將資料庫儲存在獨立的磁碟區 `wivre_standalone`。使用 `docker stop wivre` 停止容器，使用 `docker start wivre` 重新啟動。
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ## 離線安裝
 

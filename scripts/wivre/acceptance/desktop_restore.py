@@ -41,9 +41,9 @@ def install(kit, apps, home, label):
         require((directory / "Uninstall.exe").is_file(), "Missing NSIS uninstaller")
         app = directory / "Wivre.exe"
         with zipfile.ZipFile(next(kit.glob("*portable.zip"))) as z:
-            for name in ("Wivre.exe", "icon.png", "tray-template.png", "tray.png"):
-                with z.open(name) as src:
-                    require(digest(directory / name) == stream_digest(src), "Installed file differs from portable package")
+            # Older kits also contain sidecar icons.
+            with z.open("Wivre.exe") as src:
+                require(digest(app) == stream_digest(src), "Installed file differs from portable package")
     elif sys.platform == "darwin":
         incoming = apps / label
         incoming.mkdir()

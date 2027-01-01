@@ -6,14 +6,6 @@
 
 Las imágenes de Wivre para `linux/amd64` y `linux/arm64` se publican en [GitHub Container Registry](https://github.com/tinelese/wivre/pkgs/container/wivre). Para probarlas, usa una etiqueta de versión. Para reproducir el despliegue, fija el digest del índice multiplataforma. Las betas dejan `latest` intacta.
 
-## Desplegar en Render
-
-[Abre el formulario de Render](https://render.com/deploy?repo=https://github.com/tinelese/wivre), revisa los planes del servicio web y de PostgreSQL y aprueba el despliegue. Render compila la rama predeterminada siguiendo [render.yaml](../../render.yaml). Los despliegues automáticos están desactivados y la base de datos solo acepta conexiones internas.
-
-En la pestaña **Environment** del servicio web en Render, copia el valor generado para `WIVRE_SETUP_CODE`. Introdúcelo en la configuración inicial de Wivre para crear la cuenta del propietario. Guarda el código en privado y elige otra contraseña para la cuenta. Con Compose, el campo solo aparece si defines esa variable.
-
-El [plan gratuito](https://render.com/docs/free) sirve para hacer pruebas. La base de datos caduca a los 30 días. Haz una copia de seguridad o cambia de plan antes de esa fecha. El servicio web puede suspenderse por inactividad. Al volver a desplegarlo se pierden los cambios en los archivos locales.
-
 ## Empezar con SQLite
 
 Guarda [compose.yaml](../../deploy/compose.yaml) en un directorio propio del servidor con Docker y Compose v2. Ejecuta allí estos comandos. La configuración incluye la consola, una comprobación de estado y un volumen persistente con nombre.
@@ -30,6 +22,20 @@ ssh -N -L 8090:127.0.0.1:8090 user@gateway.example.org
 ```
 
 El puerto del host solo escucha en la interfaz local. Dentro del contenedor, Wivre escucha en `0.0.0.0:8090`, se ejecuta como `65532:65532` y escribe en `/data`. Conserva el nombre del proyecto de Compose para reutilizar el volumen `wivre_data`. Detén el servicio con `docker compose down` y conserva los volúmenes. Usa un único escritor para SQLite.
+
+## Docker CLI
+
+Si prefieres prescindir de Compose, ejecuta estos comandos en su lugar. Docker guarda la base de datos en un volumen aparte llamado `wivre_standalone`. Usa `docker stop wivre` para detener el contenedor y `docker start wivre` para volver a iniciarlo.
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ## Instalación sin conexión
 

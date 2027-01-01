@@ -24,13 +24,6 @@
   <a href="docs/ko/extensions.md">확장 기능 개발</a>
 </p>
 
-<p align="center" class="deploy">
-  <a href="https://render.com/deploy?repo=https://github.com/tinelese/wivre"><img src="docs/assets/readme-render.svg" alt="Docker로 Wivre를 Render에 배포" height="40"></a>
-  <a href="deploy/compose.yaml"><img src="docs/assets/readme-compose.svg" alt="로컬 Docker Compose용 compose.yaml 열기" height="40"></a>
-</p>
-
-<p align="center"><small>Render는 기본 브랜치의 <a href="render.yaml">render.yaml</a>을 사용합니다. 웹 서비스와 PostgreSQL 요금제를 검토한 뒤 배포를 승인하세요. 요금이 부과될 수 있습니다. 로컬에서 실행하려면 Docker Compose를 사용하세요. · <a href="docs/ko/deploy.md">초기 설정 코드 찾기</a></small></p>
-
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/showcase-ko-overview-dark.png">
@@ -82,6 +75,20 @@ docker compose exec wivre wivre doctor --json
 SQLite 데이터는 `wivre_data` 볼륨에 저장됩니다. Compose 프로젝트 이름을 유지하고 한 인스턴스에서만 데이터를 쓰도록 하세요. `docker compose down`으로 서비스를 중지하면 볼륨은 그대로 유지됩니다.
 
 [GHCR 이미지](https://github.com/tinelese/wivre/pkgs/container/wivre)는 `linux/amd64`와 `linux/arm64`를 지원합니다. [오프라인으로 설치](docs/ko/deploy.md#오프라인-설치)할 때는 같은 릴리스의 컨테이너 아카이브와 Compose 파일을 사용하세요.
+
+### Docker CLI
+
+Compose 없이 Docker를 직접 사용하려면 위 명령 대신 아래 명령을 실행하세요. 데이터베이스는 별도 볼륨 `wivre_standalone`에 저장됩니다. 컨테이너를 중지하려면 `docker stop wivre`를, 다시 시작하려면 `docker start wivre`를 실행하세요.
+
+```sh
+docker run -d --name wivre --restart unless-stopped \
+  -p 127.0.0.1:8090:8090 -v wivre_standalone:/data \
+  -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
+  -e WIVRE_DB_DIALECT=sqlite3 \
+  -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
+  ghcr.io/tinelese/wivre:1.0.0-beta28
+docker exec wivre wivre doctor --json
+```
 
 ### 명령줄
 
