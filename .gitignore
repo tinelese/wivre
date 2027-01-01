@@ -132,6 +132,7 @@ dumps
 .gocache
 
 config.yml
+!.github/ISSUE_TEMPLATE/config.yml
 internal/server/static/dist/*
 !internal/server/static/dist/.gitkeep
 *.b64
@@ -214,7 +215,7 @@ superpowers/**
 *.key
 *.pem
 
-!internal/server/plugin/catalog/*.axplugin
+!internal/server/plugin/catalog/legacy/*.axplugin
 
 # Preserve shipped notices and the standalone utility.
 !frontend/NOTICE

@@ -153,7 +153,12 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   await expect(details.locator('tr[data-tool-state="unknown"]')).toHaveCount(4);
   await details.getByTestId('tool-model').selectOption('gpt-image-1');
   await expect(details.locator('tr[data-source="probe"]')).toHaveCount(4);
+  await expect(details.locator('time')).toHaveCount(0);
   await page.screenshot({ path:join(dest,'channel-tool-observations.png'), animations:'disabled' });
+  const toggle = details.getByTestId('tool-detail-toggle');
+  await toggle.click();
+  await expect(details.locator('time')).toHaveCount(4);
+  await toggle.click();
   await page.keyboard.press('Escape');
   await expect(details).toBeHidden();
 
@@ -165,7 +170,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     await expect.poll(() => details.evaluate(root => {
       const popover = root.closest('[data-slot="popover-content"]');
       const bounds = popover.getBoundingClientRect();
-      return bounds.left >= 0 && bounds.right <= innerWidth + 1 &&
+      return bounds.left >= 0 && bounds.right <= innerWidth + 1 && popover.scrollHeight <= popover.clientHeight + 1 &&
         [popover, root, ...root.querySelectorAll('th,td,button')].every(el => el.scrollWidth <= el.clientWidth + 1);
     })).toBe(true);
     await page.screenshot({ path:join(dest, 'channel-tools-' + width + '.png'), animations:'disabled' });

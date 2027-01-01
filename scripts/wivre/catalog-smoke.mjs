@@ -33,35 +33,39 @@ let watch;
 try {
   const index = validateSignature(catalog);
   assert.equal(index.plugins.length, 4);
-  if (independent) {
-    assert.deepEqual(validateSignature(independent), index);
-    for (const name of readdirSync(catalog)) assert.equal(digest(join(catalog, name)), digest(join(independent, name)));
-    console.log('PASS separate registry matches bundled snapshot byte for byte');
-  }
+  const online = independent && validateSignature(join(independent, 'packages'));
   const packages = new Map();
   for (const entry of index.plugins) {
     for (const v of entry.versions) {
-      const name = entry.id + '-' + v.version + '.axplugin';
-      const file = join(catalog, name);
-      assert.equal(v.url, 'https://raw.githubusercontent.com/tinelese/wivre-plugins/main/' + name);
+      const legacy = v.url.endsWith('.axplugin');
+      const name = entry.id + '-' + v.version + (legacy ? '.axplugin' : '.wivplug');
+      const folder = legacy ? 'legacy' : 'packages';
+      const file = join(catalog, legacy ? 'legacy' : '', name);
+      assert.equal(v.url, 'https://raw.githubusercontent.com/tinelese/wivre-plugins/main/' + folder + '/' + name);
       assert.equal(digest(file), v.sha256);
       assert.equal(run('verify', file, v.sha256), [entry.id, v.version, v.sha256].join(' '));
+      if (independent) {
+        assert.equal(digest(join(independent,folder,name)), v.sha256);
+        if (!legacy) assert.deepEqual(online.plugins.find(p => p.id === entry.id).versions, [v]);
+      }
       packages.set(name, v.sha256);
     }
   }
-  assert.equal(packages.size, 5);
-  for (const folder of readdirSync(source)) {
-    const path = join(source, folder);
-    if (!statSync(path).isDirectory()) continue;
-    const info = JSON.parse(readFileSync(join(path, 'manifest.json'), 'utf8'));
-    const name = info.id + '-' + info.version + '.axplugin';
-    const output = join(dir, name);
-    run('pack-legacy', path, output);
-    assert.equal(digest(output), packages.get(name), 'different package bytes for ' + name);
-    packages.delete(name);
+  assert.equal(packages.size, 9);
+  for (const [root, legacy] of [[source,true],[join(source,'../catalog'),false]]) {
+    for (const folder of readdirSync(root)) {
+      const path = join(root, folder);
+      if (!statSync(path).isDirectory()) continue;
+      const info = JSON.parse(readFileSync(join(path,'manifest.json'), 'utf8'));
+      const name = info.id + '-' + info.version + (legacy ? '.axplugin' : '.wivplug');
+      const output = join(dir,name);
+      run(legacy ? 'pack-legacy' : 'pack', path, output);
+      assert.equal(digest(output),packages.get(name),'different package bytes for ' + name);
+      packages.delete(name);
+    }
   }
-  assert.equal(packages.size, 0);
-  console.log('PASS four plugins, five reproducible archives, SHA-256 and Ed25519');
+  assert.equal(packages.size,0);
+  console.log('PASS four Wivre plugins, five archived versions, SHA-256 and Ed25519');
   const sample = join(dir, 'provider'),
     keys = join(dir, 'keys'),
     out = join(dir, 'out');

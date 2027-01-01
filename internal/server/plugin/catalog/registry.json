@@ -1,6 +1,6 @@
 {
-  "expires": "2027-03-26T07:39:53Z",
-  "generatedAt": "2026-12-26T07:39:53Z",
+  "expires": "2027-04-01T10:56:18Z",
+  "generatedAt": "2027-01-01T10:56:18Z",
   "plugins": [
     {
       "id": "wivre.alerts",
@@ -10,8 +10,14 @@
         {
           "axonhubVersion": "^1.0.0",
           "sha256": "10872e1470a621d4addf8034bcc2e618f0e9c9177a6cad7aaf9adaaa8fb4f11d",
-          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/wivre.alerts-1.0.0.axplugin",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/legacy/wivre.alerts-1.0.0.axplugin",
           "version": "1.0.0"
+        },
+        {
+          "axonhubVersion": "^1.0.0",
+          "sha256": "fd8192f524c0d283882f6bee86ae59f42e99842ac87e1b3c61a49b9bc6662c01",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/wivre.alerts-1.0.1.wivplug",
+          "version": "1.0.1"
         }
       ]
     },
@@ -23,14 +29,20 @@
         {
           "axonhubVersion": "^1.0.0",
           "sha256": "abd3e2070ba6d1907a08583a89d6d321b0c2653b53186d42f7df58df334f8f1d",
-          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/wivre.deepseek-1.0.0.axplugin",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/legacy/wivre.deepseek-1.0.0.axplugin",
           "version": "1.0.0"
         },
         {
           "axonhubVersion": "^1.0.0",
           "sha256": "76e46eb3eae71118c9e68eb8abf0aeb076091b9edbd925ab661fcfe902178b34",
-          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/wivre.deepseek-1.1.0.axplugin",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/legacy/wivre.deepseek-1.1.0.axplugin",
           "version": "1.1.0"
+        },
+        {
+          "axonhubVersion": "^1.0.0",
+          "sha256": "431b67793f61292eb393bf1bba1b82a7e733f3645fc88b7000cbac79de759ac6",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/wivre.deepseek-1.1.1.wivplug",
+          "version": "1.1.1"
         }
       ]
     },
@@ -42,8 +54,14 @@
         {
           "axonhubVersion": "^1.0.0",
           "sha256": "848a97ca7617b8236cc4d049e7431ce64f5633260b86582d29ab0e76c705d18d",
-          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/wivre.diagnostics-1.0.0.axplugin",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/legacy/wivre.diagnostics-1.0.0.axplugin",
           "version": "1.0.0"
+        },
+        {
+          "axonhubVersion": "^1.0.0",
+          "sha256": "173f65c79bdc7b1ab73d477bef13829d0eb694a48fae3dcd05c858d0287f07b2",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/wivre.diagnostics-1.0.1.wivplug",
+          "version": "1.0.1"
         }
       ]
     },
@@ -55,8 +73,14 @@
         {
           "axonhubVersion": "^1.0.0",
           "sha256": "23a3567a196807a34c5df942c086d6abc0f9cfc141cb382e7c75ccef21224be0",
-          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/wivre.quota-1.0.0.axplugin",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/legacy/wivre.quota-1.0.0.axplugin",
           "version": "1.0.0"
+        },
+        {
+          "axonhubVersion": "^1.0.0",
+          "sha256": "5d3e8163e3d6b5110c61e36488fbfd28a8c9c46a7bdfd5d718095cb4a95f77e7",
+          "url": "https://raw.githubusercontent.com/tinelese/wivre-plugins/main/packages/wivre.quota-1.0.1.wivplug",
+          "version": "1.0.1"
         }
       ]
     }

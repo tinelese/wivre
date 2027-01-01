@@ -1,0 +1,58 @@
+name: "Français · Wivre"
+description: "Signalez un problème, proposez une fonctionnalité ou demandez de l’aide."
+body:
+  - type: markdown
+    attributes:
+      value: "Ce formulaire est public. Retirez les identifiants, le contenu des requêtes, les données des utilisateurs et les URL privées. Pour une question de sécurité, suivez la [procédure de signalement privé](https://github.com/tinelese/wivre/blob/main/SECURITY.md)."
+  - type: dropdown
+    id: topic
+    attributes:
+      label: "Sujet"
+      options:
+        - "Anomalie"
+        - "Nouvelle fonctionnalité"
+        - "Performances ou ergonomie"
+        - "Question"
+        - "Documentation ou traduction"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: "Fonction concernée"
+      options:
+        - "Configuration ou importation de canaux"
+        - "Tarifs ou routage"
+        - "Extensions"
+        - "Installation, réseau local ou mises à jour"
+        - "Autre"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: "Version, plateforme et installation"
+      description: "Précisez la version de Wivre, le système ou navigateur et le mode d’installation. En cas de relais, indiquez son nom et sa version sans fournir son adresse."
+    validations:
+      required: false
+  - type: textarea
+    id: scenario
+    attributes:
+      label: "Étapes de reproduction ou cas d’usage"
+      description: "Donnez un exemple minimal avec des données fictives. Pour une proposition, précisez votre objectif et votre méthode actuelle."
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: "Résultats observés et attendus"
+      description: "Joignez le message d’erreur expurgé si nécessaire. Pour une proposition, expliquez comment vérifier le résultat."
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: "Français · Confidentialité"
+      options:
+        - label: "J’ai retiré les secrets et les données personnelles ou privées du rapport et des pièces jointes."
+          required: true

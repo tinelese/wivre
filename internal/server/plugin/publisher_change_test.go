@@ -36,7 +36,7 @@ func TestCatalogPublisherChangeRequiresExplicitMigration(t *testing.T) {
 	previous.VerificationKey = base64.RawStdEncoding.EncodeToString(oldPublicKey)
 	require.NotEqual(t, current.identity(), previous.identity())
 	const id = "wivre.deepseek"
-	pkg, err := bundledCatalog.ReadFile("catalog/" + id + "-1.0.0.axplugin")
+	pkg, err := bundledCatalog.ReadFile("catalog/legacy/" + id + "-1.0.0.axplugin")
 	require.NoError(t, err)
 	_, err = m.installFromSource(ctx, pkg, nil, nil, previous.identity())
 	require.NoError(t, err)

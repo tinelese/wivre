@@ -141,6 +141,7 @@ required = {
     "gallery",
     "plugin-unit",
     "pack-beta9",
+    "sdk-bridge", "sdk-browser", "export-unit", "export-pack", "export-browser",
     "registry",
     "catalog-digests",
     "android-build",
@@ -194,7 +195,7 @@ Wivre {version} 会在首次启动时检查并升级 Wivre Beta23 和 Beta24 的
 - Linux 安装、重装和卸载保留测试资料。实际打开本机桌面工作区和隔离的 HTTPS 子路径，核对实例标识与绑定地址。
 - 浏览器完成 {metrics["total"]} 次检查，覆盖初次设置、市场、渠道预设、请求、故障恢复、统计和存储。见[场景清单](gallery/evidence/browser.json)与[路由对照](gallery/evidence/routes.tsv)。
 - 自动无障碍检查覆盖 {metrics["axeViews"]} 个视图，报告 {metrics["automatedViolations"]} 项违规，{metrics["viewsNeedingReview"]} 个视图仍需人工复核。截图使用合成数据和回环服务。
-- 签名插件目录与五个包均已核对。模拟供应商实测安装、启用、流式顺序、用量、升级与回退。渠道编辑后使用原凭据完成回环推理。配额扩展在设置和工具栏读取模拟供应商的余额，并识别零余额和失败状态。没有连接计费上游。
+- 签名插件目录、四个新版包与五个历史包均已核对。模拟供应商实测安装、启用、流式顺序、用量、升级与回退。渠道编辑后使用原凭据完成回环推理。配额扩展在设置和工具栏读取模拟供应商的余额，并识别零余额和失败状态。没有连接计费上游。
 - Android 单元测试通过 {tests} 项，检查调试签名和未签名发行包对齐。Windows 对照安装程序和便携包，macOS 验证通用应用的两个架构。
 
 ## 复核与恢复
@@ -228,8 +229,13 @@ copy(Path("scripts/wivre/acceptance/catalog-files.sha256"), info / "evidence")
 for name in ["registry.pub", "registry.json", "registry.json.sig"]:
     copy(catalog / name, info / "catalog")
 for pkg in sorted((root / "packages").glob("*.axplugin")):
-    require(digest(pkg) == digest(catalog / pkg.name), f"Changed package {pkg.name}")
+    require(digest(pkg) == digest(catalog / "legacy" / pkg.name), f"Changed package {pkg.name}")
+    copy(pkg, info / "catalog/legacy")
+for pkg in sorted(catalog.glob("*.wivplug")):
     copy(pkg, info / "catalog")
+exporter = "wivre.axonhub-channels-1.0.0.axplugin"
+copy(root / exporter, kit)
+copy(root / exporter, info / "plugins/migration")
 linux = root / "linux-amd64"
 windows = root / "windows-amd64"
 mac = root / "darwin-universal"
@@ -285,7 +291,7 @@ groups = {
         or file.name == desktop + "-windows-amd64-portable.zip"
     ),
     "macos": [desktop + "-macos-universal.zip"],
-    "review": ["wivre-review-" + version + ".zip"],
+    "review": ["wivre-review-" + version + ".zip", exporter],
 }
 for abi in ["arm64-v8a", "x86_64", "armeabi-v7a", "x86"]:
     groups["android-" + abi] = [

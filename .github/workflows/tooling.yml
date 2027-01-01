@@ -46,6 +46,23 @@ jobs:
           name: generated-bindings
           path: ${{ runner.temp }}/bindings.patch
           retention-days: 3
+      - name: Check the seven localized issue forms
+        run: |
+          ruby -ryaml - .github/ISSUE_TEMPLATE/*.yml <<'RUBY'
+          forms = ARGV.reject { |f| f.end_with?("/config.yml") }
+          abort "Expected seven issue forms" unless forms.length == 7
+          ARGV.each do |file|
+            template = YAML.safe_load_file(file)
+            if file.end_with?("/config.yml")
+              template.fetch("contact_links").each { |link| link.fetch("url") }
+              next
+            end
+            template.fetch("name")
+            template.fetch("description")
+            ids = template.fetch("body").filter_map { |field| field["id"] }
+            abort "Incomplete issue form #{file}" unless ids == %w[topic area environment scenario result privacy]
+          end
+          RUBY
       - name: Check and build the packaging CLI
         run: |
           go test -count=1 ./cmd/wivre-plugin ./internal/server/plugin/wivplug/...
