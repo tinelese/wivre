@@ -38,6 +38,10 @@ The server executable is `./wivre`. The packaging target uses the `nomsgpack` bu
 
 Generated Ent and GraphQL files are included in the source. If their inputs change, run `make generate` before testing, review the diff, and run the client and server builds again. The source snapshot supplies the embedded catalog including its original signatures. There is no need for the registry private key to rebuild.
 
+### Plugin packages
+
+The [extension sources](plugins/README.md) use the Wivre v1 container by default. The [tooling workflow](.github/workflows/tooling.yml) rebuilds the four current packages and the [AxonHub channel exporter](plugins/migration/axonhub-channels/README.md). The bundled index includes rollback packages under `legacy/`. The [public registry](https://github.com/tinelese/wivre-plugins/tree/main/packages) has a separate signature covering its own list of versions. Compare individual package digests when checking a release against the public catalog.
+
 ### Windows and macOS packages
 
 Build from the desktop module after packing the frontend. Keep the executable and matching resources together. On Debian or Ubuntu install `nsis python3-pil gcc-mingw-w64-i686-posix` and prepend the absolute path of `scripts/wivre/windows` to PATH. The Unicode NSIS process loads x86 plug-ins even for the x64 application.

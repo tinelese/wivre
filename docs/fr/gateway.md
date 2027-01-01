@@ -19,6 +19,8 @@ Un **canal** regroupe l’adresse, les identifiants et les modèles du fournisse
 
 Lors de la modification ou de la copie, ouvrez le menu en haut à gauche pour rechercher et changer de fournisseur dans l’éditeur. Échap ferme la liste et conserve le brouillon. Les comptes déjà autorisés gardent leur fournisseur.
 
+[Fournisseurs sur ordinateur](../assets/zh-editor-directory-1320.png) · [Catalogue sur mobile](../assets/zh-editor-directory-390.png) · [Passerelle personnalisée](../assets/zh-editor-gateway.png)
+
 Menu des fournisseurs · [Ordinateur](../assets/zh-editor-providers-1320.png) · [Téléphone](../assets/zh-editor-providers-390.png)
 
 2. Vérifiez la destination avant de charger les modèles. Les clés enregistrées sont masquées. Saisissez les nouvelles à raison d’une par ligne pour les ajouter à la liste. Vous pouvez annuler une suppression avant d’enregistrer. Le remplacement de toutes les clés demande confirmation. Si vous changez de destination, saisissez les identifiants correspondants.
@@ -34,6 +36,8 @@ Dans le navigateur, téléchargez le modèle et sélectionnez un fichier UTF-8 o
 Pour migrer depuis AxonHub, le propriétaire installe [l’extension d’export](../../plugins/migration/axonhub-channels/README.md) sur **l’instance AxonHub d’origine**, lui accorde `read_channels` et l’active. Dans **Export to Wivre**, vérifiez et sélectionnez les canaux, puis téléchargez le fichier `.wivchannels`. Seuls les paramètres non sensibles, comme les URL, les modèles, les étiquettes et les poids, sont transférés. Les identifiants d’accès, le routage, la facturation et les journaux sont exclus. Le fichier est en clair. Vérifiez les noms et les adresses internes avant de le partager.
 
 Dans l’aperçu, corrigez les doublons de noms, y compris ceux des canaux archivés, puis vérifiez chaque destination avant de saisir les clés. L’import crée uniquement de nouveaux canaux, tous **désactivés** quel que soit leur état d’origine. En cas d’interruption, vérifiez les canaux déjà créés avant de réessayer. Configurez l’authentification et testez chaque canal avant de l’activer.
+
+[Aperçu de l’importation](../assets/channel-import.png)
 
 ## Lire et modifier la liste des canaux
 
@@ -58,11 +62,13 @@ Wivre ignore les modèles dont les tarifs varient selon le groupe, l’heure ou 
 
 [Vérification des outils](../assets/channel-tool-observations.png) · [Limite de requêtes simultanées proposée](../assets/probe-concurrency.png) · [Tarifs des modèles](../assets/probe-prices.png)
 
-*Les anciennes versions affichent un bouton par outil. Chaque clic envoie une requête qui peut être facturée.*
+[Vérification sur mobile](../assets/channel-tools-320.png) · [Catalogue de modèles désactivé](../assets/probe-plaza-disabled.png)
 
 ## Comment Wivre choisit un canal
 
 Dans la liste des canaux, ouvrez **Outils → Équilibrage de la charge du système**. Sur mobile, passez par **Plus**. La boîte de dialogue affiche la stratégie par défaut et l’option de réutilisation du canal précédent. Vous pouvez enregistrer si vous avez le droit de modifier les paramètres système. Annuler ne change aucun réglage. La liste conserve ses filtres et sa page.
+
+[Équilibrage sur ordinateur](../assets/channel-routing-1440.png) · [Équilibrage sur mobile](../assets/channel-routing-320.png)
 
 Wivre vérifie d’abord les autorisations, le modèle, les fonctionnalités et le quota. À disponibilité égale, il suit l’ordre **Prioritaire**, **Standard**, puis **Secours**. La réutilisation se limite au niveau disponible le plus élevé. Pour les autres canaux, le plus petit numéro de priorité de l’association passe en premier. Le poids ne modifie pas le niveau.
 

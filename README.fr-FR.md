@@ -51,6 +51,8 @@ La console est disponible en français, anglais, chinois simplifié, coréen, ja
 
 **Beta 30** · [Paquets et SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Historique des modifications](CHANGELOG.md) · [Périmètre des vérifications](WIVRE-STATUS.md)
 
+[Migrer les canaux depuis AxonHub](plugins/migration/axonhub-channels/README.md) · [Extensions publiques et guides de développement](https://github.com/tinelese/wivre-plugins/blob/main/README.fr-FR.md)
+
 Pour lire le guide hors ligne, extrayez intégralement l’archive `wivre-manual-1.0.0-beta30.zip`, puis ouvrez `index.html`.
 
 > **Avant l’installation.** Ce guide concerne la version `v1.0.0-beta30`. Vérifiez les fichiers téléchargés à l’aide du fichier `SHA256SUMS` de la même version. Les paquets de l’application de bureau et de la CLI ne portent pas la signature de production de l’éditeur. La version macOS n’a pas fait l’objet d’une notarisation par Apple. Sur Android, chaque bêta dispose de son propre profil et utilise un certificat de débogage.
@@ -117,7 +119,7 @@ Dans **Fournisseurs**, ajoutez un compte et choisissez un mode d’authentificat
 
 <p align="center">
   Le canal associe un compte chez le fournisseur aux modèles accessibles avec ce compte. Conservez les identifiants du fournisseur dans le canal uniquement.<br>
-  Les deux coches vertes indiquent que le fournisseur simulé a réussi à générer et à modifier une image.<br>
+  Les quatre coches vertes confirment que le fournisseur simulé a réussi les deux recherches, la génération et la retouche d’images.<br>
   <a href="docs/assets/showcase-fr-channels-light.png">Taille réelle · Thème clair</a> · <a href="docs/assets/showcase-fr-channels-dark.png">Taille réelle · Thème sombre</a>
 </p>
 

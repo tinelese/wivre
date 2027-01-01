@@ -51,6 +51,8 @@ The console supports English, Simplified Chinese, Korean, Japanese, Spanish, Rus
 
 **Beta 30** · [Packages and SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [Changes](CHANGELOG.md) · [Verification scope](WIVRE-STATUS.md)
 
+[Move channels from AxonHub](plugins/migration/axonhub-channels/README.md) · [Public plugins and development guides](https://github.com/tinelese/wivre-plugins)
+
 For offline reading, extract the entire archive `wivre-manual-1.0.0-beta30.zip` and open `index.html`.
 
 > **Before installing.** This guide targets `v1.0.0-beta30`. Verify downloads against `SHA256SUMS` from the same release. Desktop and CLI packages have no production publisher signature. The macOS app is not notarized. Android uses a debug certificate and a separate profile for each beta.
@@ -117,7 +119,7 @@ Open **Providers**, add an account and choose an authentication method the provi
 
 <p align="center">
   A channel pairs a provider account with the models it can serve. Keep the provider credentials here.<br>
-  The two green checks show that the simulated provider generated and edited an image successfully.<br>
+  Four green checks show the simulator returned usable results for both searches and both image operations.<br>
   <a href="docs/assets/showcase-en-channels-light.png">Full size · Light</a> · <a href="docs/assets/showcase-en-channels-dark.png">Full size · Dark</a>
 </p>
 

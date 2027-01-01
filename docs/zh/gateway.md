@@ -19,6 +19,8 @@
 
 编辑或复制渠道时，点左上角的供应商名称即可原位搜索和切换。按 Esc 收起列表，保留草稿。已授权的账号不能切换供应商。
 
+[供应商目录 · 桌面](../assets/zh-editor-directory-1320.png) · [目录 · 手机](../assets/zh-editor-directory-390.png) · [自定义网关](../assets/zh-editor-gateway.png)
+
 供应商下拉框 · [桌面](../assets/zh-editor-providers-1320.png) · [手机](../assets/zh-editor-providers-390.png)
 
 2. 获取模型前先核对目标地址。已存密钥默认遮盖，新密钥每行一个，默认追加。移除后可以在保存前撤销。全部替换需要再次确认。切换目标地址后，请重新填写该地址的凭据。
@@ -34,6 +36,8 @@
 从 AxonHub 迁移时，由所有者在**原 AxonHub 实例**安装[渠道导出插件](../../plugins/migration/axonhub-channels/README.md)，授予 `read_channels` 并启用。打开「导出到 Wivre」，预览并勾选渠道，下载 `.wivchannels` 文件。只迁移地址、模型、标签、权重等非敏感配置，不含凭据、路由、账单或日志。文件以明文保存，分享前请检查内部地址及名称。
 
 预览时先解决重名问题，已归档的渠道也算在内。逐一核对目标地址再填密钥。导入只新建渠道，原状态仅供对照，新渠道一律**停用**。如导入中断，先核对已创建的渠道再重试。补齐认证信息并逐条测试后，再手动启用。
+
+[导入预览](../assets/channel-import.png)
 
 ## 查看和修改渠道
 
@@ -58,11 +62,13 @@
 
 [主动验证](../assets/channel-tool-observations.png) · [并发建议](../assets/probe-concurrency.png) · [模型报价](../assets/probe-prices.png)
 
-*旧版界面按工具分别显示验证按钮，每次点击只验证一项，也可能收费。*
+[手机端一键验证](../assets/channel-tools-320.png) · [模型广场未开放](../assets/probe-plaza-disabled.png)
 
 ## 请求会走哪条渠道
 
 在渠道列表打开「渠道工具 → 系统负载均衡策略」，手机端从「更多」进入。在弹窗中查看系统默认策略和是否复用上一个渠道。有系统设置编辑权限时可直接保存，取消则不写入。返回列表后，筛选条件和页码保留。
+
+[负载均衡 · 桌面](../assets/channel-routing-1440.png) · [负载均衡 · 手机](../assets/channel-routing-320.png)
 
 先检查权限、模型、能力和配额。可用情况相同时，按**首选、标准、兜底**依次选择。开启复用时，只在最高可用层寻找之前的渠道。其余按关联优先级从小到大排列。权重不会改变层级。
 

@@ -51,6 +51,8 @@
 
 **Beta 30** · [安裝套件與 SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [版本變更](CHANGELOG.md) · [驗證範圍](WIVRE-STATUS.md)
 
+[從 AxonHub 移轉渠道](plugins/migration/axonhub-channels/README.md) · [公開外掛與開發指南](https://github.com/tinelese/wivre-plugins/blob/main/README.zh-CN.md)
+
 離線閱讀時，請完整解壓縮手冊 `wivre-manual-1.0.0-beta30.zip`，再開啟 `index.html`。
 
 > **安裝前請核對版本與校驗值。** 本頁適用於 `v1.0.0-beta30`。請使用同一版本的 `SHA256SUMS` 驗證下載的檔案。桌面版與 CLI 尚無正式的發行者簽章，macOS 應用程式尚未通過 Apple 公證。Android 使用偵錯憑證，每個測試版各有獨立的資料目錄。
@@ -117,7 +119,7 @@ wivre serve
 
 <p align="center">
   管道會將供應商帳號與該帳號可用的模型配對。請將供應商憑證保留在管道中。<br>
-  兩個綠色勾號表示模擬供應商已成功產生和編輯圖片。<br>
+  四個綠色勾號表示模擬供應商的網路搜尋、Alpha 搜尋、圖片生成和編輯均已通過驗證。<br>
   <a href="docs/assets/showcase-zh-TW-channels-light.png">檢視淺色原圖</a> · <a href="docs/assets/showcase-zh-TW-channels-dark.png">檢視深色原圖</a>
 </p>
 

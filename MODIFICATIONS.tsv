@@ -260,7 +260,11 @@ edited	deploy/upgrade.sh	deploy/upgrade.sh
 added	-	deploy/wivre-loopback.service
 added	-	deploy/wivre.service
 edited	docker-compose.yml	docker-compose.yml
+added	-	docs/assets/channel-import.png
+added	-	docs/assets/channel-routing-1440.png
+added	-	docs/assets/channel-routing-320.png
 added	-	docs/assets/channel-tool-observations.png
+added	-	docs/assets/channel-tools-320.png
 added	-	docs/assets/gateway-overview-dark.png
 added	-	docs/assets/gateway-overview-light.png
 added	-	docs/assets/gateway-usage-dark.png
@@ -270,6 +274,7 @@ added	-	docs/assets/installer-progress.png
 added	-	docs/assets/installer-surface-Goldenrod.png
 added	-	docs/assets/installer-surface-SteelBlue.png
 added	-	docs/assets/probe-concurrency.png
+added	-	docs/assets/probe-plaza-disabled.png
 added	-	docs/assets/probe-prices.png
 added	-	docs/assets/showcase-en-channels-dark.png
 added	-	docs/assets/showcase-en-channels-light.png
@@ -319,6 +324,9 @@ added	-	docs/assets/showcase-zh-overview-dark.png
 added	-	docs/assets/showcase-zh-overview-light.png
 added	-	docs/assets/showcase-zh-usage-dark.png
 added	-	docs/assets/showcase-zh-usage-light.png
+added	-	docs/assets/zh-editor-directory-1320.png
+added	-	docs/assets/zh-editor-directory-390.png
+added	-	docs/assets/zh-editor-gateway.png
 added	-	docs/assets/zh-editor-providers-1320.png
 added	-	docs/assets/zh-editor-providers-390.png
 added	-	docs/beta13/device-workspace.png
