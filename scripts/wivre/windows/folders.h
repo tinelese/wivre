@@ -41,7 +41,7 @@ static HRESULT pickDirectory(HWND owner,HWND edit,WCHAR target[MAX_PATH]) {
     if (SUCCEEDED(hr)) hr=IFileOpenDialog_SetOptions(dialog,options |
         FOS_PICKFOLDERS|FOS_FORCEFILESYSTEM|FOS_PATHMUSTEXIST|FOS_NOCHANGEDIR|FOS_DONTADDTORECENT);
     if (SUCCEEDED(hr)) {
-        IFileOpenDialog_SetTitle(dialog,tr(L"Choose the installation folder",L"选择安装目录"));
+        IFileOpenDialog_SetTitle(dialog,tr(SETUP_CHOOSE_FOLDER));
         initialFolder(dialog,edit);
         hr=IFileOpenDialog_Show(dialog,owner);
     }
@@ -82,8 +82,8 @@ static void chooseFolder(HWND page) {
     } else {
         if (FAILED(hr) && hr!=HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
             MessageBoxW(owner,hr==HRESULT_FROM_WIN32(ERROR_FILENAME_EXCED_RANGE) ?
-                tr(L"Choose a shorter installation path.",L"请选择更短的安装路径。") :
-                tr(L"Could not open this folder. Enter a path in the installer.",L"无法打开此文件夹。请在安装程序中输入路径。"),
+                tr(SETUP_PATH_TOO_LONG) :
+                tr(SETUP_FOLDER_ERROR),
                 L"Wivre Desktop",MB_OK|MB_ICONWARNING);
         }
         SetFocus(GetDlgItem(page,1001));

@@ -176,5 +176,6 @@
   "shell_no_public_release_on_this_track": "Aún no se ha hecho ningún lanzamiento público de esta canción.",
   "shell_update_available": "Actualización disponible  ",
   "shell_no_newer_release_available": "No hay versión más reciente disponible.",
-  "shell_releases": "Versiones"
+  "shell_releases": "Versiones",
+  "mygo.desktopShortcut": "Crear un acceso directo en el escritorio"
 }

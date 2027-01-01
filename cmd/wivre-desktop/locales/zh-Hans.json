@@ -176,5 +176,6 @@
   "shell_no_public_release_on_this_track": "尚无对应的公开版本。",
   "shell_update_available": "发现新版本 ",
   "shell_no_newer_release_available": "暂无更新。",
-  "shell_releases": "发布页"
+  "shell_releases": "发布页",
+  "mygo.desktopShortcut": "创建桌面快捷方式"
 }

@@ -176,5 +176,6 @@
   "shell_no_public_release_on_this_track": "No public release on this track yet.",
   "shell_update_available": "Update available  ",
   "shell_no_newer_release_available": "No newer release available.",
-  "shell_releases": "Releases"
+  "shell_releases": "Releases",
+  "mygo.desktopShortcut": "Create a desktop shortcut"
 }

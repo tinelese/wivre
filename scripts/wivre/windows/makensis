@@ -10,8 +10,9 @@ from PIL import Image
 
 script = Path(sys.argv[-1]).resolve()
 source = script.read_text(encoding="utf-8-sig")
-if '!insertmacro MUI_LANGUAGE "SimpChinese"' not in source:
-    raise SystemExit("Chinese setup strings must ship with the application")
+for locale in ("English", "SimpChinese", "Korean", "Japanese", "Spanish", "Russian", "French"):
+    if f'!insertmacro MUI_LANGUAGE "{locale}"' not in source:
+        raise SystemExit(f"Missing {locale} setup language in the application catalog")
 anchor = '!include "MUI2.nsh"'
 if script.name != "installer.nsi" or source.count(anchor) != 1 or "Wivre" not in source:
     raise SystemExit("Unexpected mygo installer template")
@@ -72,11 +73,33 @@ source += r"""
   StrCpy $LANGUAGE 1033
   StrCmp $0 4 0 +2
     StrCpy $LANGUAGE 2052
+  StrCmp $0 18 0 +2
+    StrCpy $LANGUAGE 1042
+  StrCmp $0 17 0 +2
+    StrCpy $LANGUAGE 1041
+  StrCmp $0 10 0 +2
+    StrCpy $LANGUAGE 1034
+  StrCmp $0 25 0 +2
+    StrCpy $LANGUAGE 1049
+  StrCmp $0 12 0 +2
+    StrCpy $LANGUAGE 1036
   !ifdef WIVRE_FIXTURE
     ; The fixture only, never present in the distributed package.
     ReadEnvStr $0 WIVRE_FIXTURE_LANGUAGE
+    StrCmp $0 "en" 0 +2
+      StrCpy $LANGUAGE 1033
     StrCmp $0 "zh" 0 +2
       StrCpy $LANGUAGE 2052
+    StrCmp $0 "ko" 0 +2
+      StrCpy $LANGUAGE 1042
+    StrCmp $0 "ja" 0 +2
+      StrCpy $LANGUAGE 1041
+    StrCmp $0 "es" 0 +2
+      StrCpy $LANGUAGE 1034
+    StrCmp $0 "ru" 0 +2
+      StrCpy $LANGUAGE 1049
+    StrCmp $0 "fr" 0 +2
+      StrCpy $LANGUAGE 1036
   !endif
 !macroend
 
@@ -88,15 +111,39 @@ Function un.onInit
 FunctionEnd
 LangString WivreLaunch 1033 "Open Wivre Desktop"
 LangString WivreLaunch 2052 "启动 Wivre Desktop"
-
+LangString WivreLaunch 1042 "Wivre Desktop 실행"
+LangString WivreLaunch 1041 "Wivre Desktop を起動"
+LangString WivreLaunch 1034 "Abrir Wivre Desktop"
+LangString WivreLaunch 1049 "Запустить Wivre Desktop"
+LangString WivreLaunch 1036 "Ouvrir Wivre Desktop"
 LangString WivreReady 1033 "Wivre Desktop is ready"
 LangString WivreReady 2052 "Wivre Desktop 已就绪"
+LangString WivreReady 1042 "Wivre Desktop 설치 완료"
+LangString WivreReady 1041 "Wivre Desktop の準備ができました"
+LangString WivreReady 1034 "Wivre Desktop está listo"
+LangString WivreReady 1049 "Wivre Desktop готов к работе"
+LangString WivreReady 1036 "Wivre Desktop est prêt"
 LangString WivreDone 1033 "Open Wivre to start a local gateway or connect to another one."
 LangString WivreDone 2052 "打开 Wivre 后，即可在本机启动网关或连接已有网关。"
+LangString WivreDone 1042 "Wivre를 열어 로컬 게이트웨이를 시작하거나 기존 게이트웨이에 연결하세요."
+LangString WivreDone 1041 "Wivre を開き、ローカルゲートウェイを起動するか既存のゲートウェイに接続してください。"
+LangString WivreDone 1034 "Abre Wivre para iniciar una pasarela local o conectarte a una existente."
+LangString WivreDone 1049 "Откройте Wivre, чтобы запустить локальный шлюз или подключиться к существующему."
+LangString WivreDone 1036 "Ouvrez Wivre pour démarrer une passerelle locale ou vous connecter à une passerelle existante."
 LangString WivrePath 1033 "Install location"
 LangString WivrePath 2052 "安装位置"
+LangString WivrePath 1042 "설치 위치"
+LangString WivrePath 1041 "インストール先"
+LangString WivrePath 1034 "Ubicación de instalación"
+LangString WivrePath 1049 "Папка установки"
+LangString WivrePath 1036 "Dossier d’installation"
 LangString WivreGuide 1033 "Only your Windows account will use this installation."
 LangString WivreGuide 2052 "仅为当前 Windows 账户安装。"
+LangString WivreGuide 1042 "현재 Windows 계정에만 설치됩니다."
+LangString WivreGuide 1041 "現在の Windows アカウントのみにインストールします。"
+LangString WivreGuide 1034 "Solo tu cuenta de Windows usará esta instalación."
+LangString WivreGuide 1049 "Установка только для текущей учётной записи Windows."
+LangString WivreGuide 1036 "Installation réservée à votre compte Windows."
 
 !macro WivreWindow
   ShowWindow $mui.Line.Standard 0

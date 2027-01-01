@@ -176,5 +176,6 @@
   "shell_no_public_release_on_this_track": "Пока этот трек не выпущен для публики.",
   "shell_update_available": "Доступно обновление  ",
   "shell_no_newer_release_available": "Новые версии отсутствуют.",
-  "shell_releases": "Релизы"
+  "shell_releases": "Релизы",
+  "mygo.desktopShortcut": "Создать ярлык на рабочем столе"
 }

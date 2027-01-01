@@ -176,5 +176,6 @@
   "shell_no_public_release_on_this_track": "이 곡에 대한 공개된 정보는 아직 없습니다.",
   "shell_update_available": "업데이트 사용 가능  ",
   "shell_no_newer_release_available": "최신 릴리스가 없습니다.",
-  "shell_releases": "릴리스"
+  "shell_releases": "릴리스",
+  "mygo.desktopShortcut": "바탕 화면에 바로 가기 만들기"
 }

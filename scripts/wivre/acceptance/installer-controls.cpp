@@ -41,14 +41,23 @@ int main(int argc,char **argv) {
     bool folder=std::atoi(argv[3])!=0, ok=false;
     ComPtr<IUIAutomation> client;
     if (SUCCEEDED(CoCreateInstance(CLSID_CUIAutomation,nullptr,CLSCTX_INPROC_SERVER,IID_PPV_ARGS(&client)))) {
-        bool zh=(ULONG_PTR)GetPropW(folder ? GetWindow(root,GW_OWNER) : root,L"WivreLang")==2052;
+        struct Labels { const WCHAR *path, *minimize, *close; };
+        Labels expected{L"Install location", L"Minimize", L"Close"};
+        switch ((ULONG_PTR)GetPropW(folder ? GetWindow(root,GW_OWNER) : root,L"WivreLang")) {
+        case 2052: expected={L"安装位置",L"最小化",L"关闭"}; break;
+        case 1042: expected={L"설치 위치",L"최소화",L"닫기"}; break;
+        case 1041: expected={L"インストール先",L"最小化",L"閉じる"}; break;
+        case 1034: expected={L"Ubicación de instalación",L"Minimizar",L"Cerrar"}; break;
+        case 1049: expected={L"Папка установки",L"Свернуть",L"Закрыть"}; break;
+        case 1036: expected={L"Dossier d’installation",L"Réduire",L"Fermer"}; break;
+        }
         if (folder) {
             ok=GetWindow(root,GW_OWNER)!=nullptr && !IsWindowEnabled(GetWindow(root,GW_OWNER));
         } else {
-            ok=check(client.Get(),page,1019,UIA_EditControlTypeId,zh ? L"安装位置" : L"Install location");
+            ok=check(client.Get(),page,1019,UIA_EditControlTypeId,expected.path);
             ok &= check(client.Get(),page,1001,UIA_ButtonControlTypeId);
-            ok &= check(client.Get(),root,4910,UIA_ButtonControlTypeId,zh ? L"最小化" : L"Minimize");
-            ok &= check(client.Get(),root,4911,UIA_ButtonControlTypeId,zh ? L"关闭" : L"Close");
+            ok &= check(client.Get(),root,4910,UIA_ButtonControlTypeId,expected.minimize);
+            ok &= check(client.Get(),root,4911,UIA_ButtonControlTypeId,expected.close);
         }
         ok &= check(client.Get(),root,1,UIA_ButtonControlTypeId);
         ok &= check(client.Get(),root,2,UIA_ButtonControlTypeId);
