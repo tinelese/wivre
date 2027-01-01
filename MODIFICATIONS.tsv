@@ -2057,6 +2057,8 @@ edited	internal/server/base_path.go	internal/server/base_path.go
 edited	internal/server/base_path_test.go	internal/server/base_path_test.go
 edited	internal/server/biz/abstract.go	internal/server/biz/abstract.go
 edited	internal/server/biz/abstract_test.go	internal/server/biz/abstract_test.go
+added	-	internal/server/biz/active_channel_probe.go
+added	-	internal/server/biz/active_channel_probe_test.go
 edited	internal/server/biz/api_key.go	internal/server/biz/api_key.go
 edited	internal/server/biz/api_key_allowed_ips_test.go	internal/server/biz/api_key_allowed_ips_test.go
 edited	internal/server/biz/api_key_internal.go	internal/server/biz/api_key_internal.go

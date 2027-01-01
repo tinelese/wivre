@@ -1,246 +1,465 @@
 package biz
 
 import (
-	"bytes"
 	"context"
-	"encoding/base64"
-	"encoding/json"
-	"errors"
-	"image"
-	"image/color"
-	"image/png"
-	"io"
-	"net/http"
-	"net/url"
-	"slices"
+	"fmt"
 	"strings"
+	"sync"
 	"time"
 
-	"github.com/samber/lo"
+	"entgo.io/ent/dialect"
+	"go.uber.org/fx"
+
+	entsql "entgo.io/ent/dialect/sql"
 
 	"github.com/tinelese/wivre/internal/authz"
 	"github.com/tinelese/wivre/internal/ent"
 	"github.com/tinelese/wivre/internal/ent/channel"
-	"github.com/tinelese/wivre/internal/objects"
+	"github.com/tinelese/wivre/internal/ent/channelprobe"
+	"github.com/tinelese/wivre/internal/log"
+	"github.com/tinelese/wivre/internal/pkg/xtime"
 	"github.com/tinelese/wivre/internal/scopes"
-	"github.com/tinelese/wivre/llm"
-	"github.com/tinelese/wivre/llm/httpclient"
+	"github.com/tinelese/wivre/internal/server/gql/qb"
+	"github.com/tinelese/wivre/internal/server/scheduler"
 )
 
-// Probes target one saved channel. Clients never supply an upstream address,
-// an arbitrary request body, or a credential. KeyIndex is a slot, not a secret.
-type ChannelProbeInput struct {
-	ChannelID string    `json:"channelID"`
-	Revision  time.Time `json:"revision"`
-	Kind      string    `json:"kind"`
-	Model     string    `json:"model"`
-	KeyIndex  int       `json:"keyIndex"`
+// ChannelProbePoint represents a single probe data point for a channel.
+type ChannelProbePoint struct {
+	Timestamp             int64    `json:"timestamp"`
+	TotalRequestCount     int      `json:"total_request_count"`
+	SuccessRequestCount   int      `json:"success_request_count"`
+	AvgTokensPerSecond    *float64 `json:"avg_tokens_per_second,omitempty"`
+	AvgTimeToFirstTokenMs *float64 `json:"avg_time_to_first_token_ms,omitempty"`
 }
 
-type ChannelProbeResult struct {
-	Success    bool   `json:"success"`
-	StatusCode int    `json:"statusCode,omitempty"`
-	Reason     string `json:"reason,omitempty"`
-	Declared   int    `json:"declared,omitempty"`
-	Observed   int    `json:"observed,omitempty"`
-	Requests   int    `json:"requests,omitempty"`
+// ChannelProbeData represents probe data for a single channel.
+type ChannelProbeData struct {
+	ChannelID int                  `json:"channel_id"`
+	Points    []*ChannelProbePoint `json:"points"`
 }
 
-func (svc *ChannelService) ProbeChannel(ctx context.Context, id int, in ChannelProbeInput) (ChannelProbeResult, error) {
-	if err := authz.RequireScope(ctx, scopes.ScopeWriteChannels); err != nil {
-		return ChannelProbeResult{}, err
+// ChannelProbeServiceParams contains dependencies for ChannelProbeService.
+type ChannelProbeServiceParams struct {
+	fx.In
+
+	Ent           *ent.Client
+	SystemService *SystemService
+}
+
+// ChannelProbeService handles channel probe operations.
+type ChannelProbeService struct {
+	*AbstractService
+
+	SystemService     *SystemService
+	mu                sync.Mutex
+	lastExecutionTime time.Time
+}
+
+// NewChannelProbeService creates a new ChannelProbeService.
+func NewChannelProbeService(params ChannelProbeServiceParams) *ChannelProbeService {
+	svc := &ChannelProbeService{
+		AbstractService: &AbstractService{
+			db: params.Ent,
+		},
+		SystemService:     params.SystemService,
+		lastExecutionTime: time.Time{},
 	}
-	db := svc.entFromContext(ctx)
-	entity, err := authz.RunAsHost(ctx, db, "channel-probe", func(host context.Context) (*ent.Channel, error) {
-		return db.Channel.Get(host, id)
+
+	return svc
+}
+
+func (svc *ChannelProbeService) RegisterScheduledTasks(ctx context.Context, s *scheduler.Scheduler) error {
+	return s.Register(ctx, scheduler.TaskSpec{
+		Name:        "channel-probe",
+		Description: "Collect channel performance metrics every minute",
+		CronExpr:    "* * * * *",
+		Timezone:    "UTC",
+	}, svc.runProbePeriodically)
+}
+
+// shouldRunProbe determines if a probe should be executed based on frequency, current time, and last execution time.
+// It returns true if the current aligned time is different from the last execution time.
+// This is a pure function that does not depend on any external state.
+func shouldRunProbe(frequency ProbeFrequency, now time.Time, lastExecution time.Time) bool {
+	intervalMinutes := getIntervalMinutesFromFrequency(frequency)
+	alignedTime := now.Truncate(time.Duration(intervalMinutes) * time.Minute)
+
+	return !lastExecution.Equal(alignedTime)
+}
+
+// getIntervalMinutesFromFrequency returns the interval in minutes based on the probe frequency.
+func getIntervalMinutesFromFrequency(frequency ProbeFrequency) int {
+	switch frequency {
+	case ProbeFrequency1Min:
+		return 1
+	case ProbeFrequency5Min:
+		return 5
+	case ProbeFrequency30Min:
+		return 30
+	case ProbeFrequency1Hour:
+		return 60
+	default:
+		return 1
+	}
+}
+
+type channelProbeStats struct {
+	total                 int
+	success               int
+	avgTokensPerSecond    *float64
+	avgTimeToFirstTokenMs *float64
+}
+
+// computeAllChannelProbeStats computes probe stats for all channels in a single batch query.
+// Uses CTE with ROW_NUMBER to get only successful execution per request, includes all token types,
+// and applies different TPS formulas for streaming vs non-streaming.
+func (svc *ChannelProbeService) computeAllChannelProbeStats(
+	ctx context.Context,
+	channelIDs []int,
+	startTime time.Time,
+	endTime time.Time,
+) (map[int]*channelProbeStats, error) {
+	if len(channelIDs) == 0 {
+		return nil, nil
+	}
+
+	// Use raw SQL query with CTE pattern (same as Task 1 FastestChannels)
+	type probeResult struct {
+		ChannelID              int   `json:"channel_id"`
+		TotalCount             int   `json:"total_count"`
+		SuccessCount           int   `json:"success_count"`
+		TotalTokens            int64 `json:"total_tokens"`
+		EffectiveLatencyMs     int64 `json:"effective_latency_ms"`
+		TotalFirstTokenLatency int64 `json:"total_first_token_latency"`
+		RequestCount           int   `json:"request_count"`
+		StreamingRequestCount  int   `json:"streaming_request_count"`
+	}
+
+	dbDriver := svc.db.Driver()
+	sqlDB, ok := dbDriver.(*entsql.Driver)
+	if !ok {
+		return nil, fmt.Errorf("failed to get underlying SQL driver")
+	}
+
+	// Detect dialect to use appropriate placeholder syntax
+	// PostgreSQL uses $1, $2, etc. while SQLite uses ? placeholders
+	dialectName := sqlDB.Dialect()
+	useDollarPlaceholders := dialectName == dialect.Postgres
+
+	// Build args slice for parameterized query
+	startUTC := startTime.UTC()
+	endUTC := endTime.UTC()
+	args := make([]any, 0, len(channelIDs)+3)
+	if useDollarPlaceholders {
+		args = append(args, startUTC, endUTC)
+	} else {
+		// For ? placeholders, the usage_logs start bound appears before the
+		// outer request_executions time window in the SQL text.
+		args = append(args, startUTC, startUTC, endUTC)
+	}
+
+	// Build channel ID filter with dialect-aware parameterized placeholders
+	// Note: PostgreSQL placeholders start at $3 because $1 and $2 are reserved
+	// for startTime and endTime timestamps.
+	channelIDFilter := ""
+	if len(channelIDs) > 0 {
+		placeholders := make([]string, len(channelIDs))
+		for i, id := range channelIDs {
+			if useDollarPlaceholders {
+				placeholders[i] = fmt.Sprintf("$%d", i+3) // $3, $4, etc. for PostgreSQL (offset by 2 for timestamps)
+			} else {
+				placeholders[i] = "?" // ? for SQLite
+			}
+			args = append(args, id)
+		}
+		channelIDFilter = fmt.Sprintf("AND se.channel_id IN (%s)", strings.Join(placeholders, ","))
+	}
+
+	// The bundled SQLite driver is far newer than 3.25, so window functions are
+	// available. ROW_NUMBER avoids the correlated MAX(id) scan that made these
+	// aggregates roughly three times slower on SQLite.
+	queryMode := qb.ThroughputModeRowNumber
+
+	query := qb.BuildProbeStatsQuery(useDollarPlaceholders, channelIDFilter, queryMode)
+
+	rows, err := sqlDB.DB().QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("failed to query channel probe stats: %w", err)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	result := make(map[int]*channelProbeStats)
+	for rows.Next() {
+		var r probeResult
+		if err := rows.Scan(
+			&r.ChannelID,
+			&r.TotalCount,
+			&r.SuccessCount,
+			&r.TotalTokens,
+			&r.EffectiveLatencyMs,
+			&r.TotalFirstTokenLatency,
+			&r.RequestCount,
+			&r.StreamingRequestCount,
+		); err != nil {
+			return nil, fmt.Errorf("failed to scan probe result: %w", err)
+		}
+
+		stats := &channelProbeStats{
+			total:   r.TotalCount,
+			success: r.SuccessCount,
+		}
+
+		// Calculate avg tokens per second using effective latency
+		// For streaming: tokens / ((latency - first_token_latency) / 1000)
+		// For non-streaming: tokens / (latency / 1000)
+		if r.TotalTokens > 0 && r.EffectiveLatencyMs > 0 {
+			tps := float64(r.TotalTokens) / (float64(r.EffectiveLatencyMs) / 1000.0)
+			stats.avgTokensPerSecond = &tps
+		}
+
+		// Calculate avg time to first token (only for streaming requests)
+		if r.TotalFirstTokenLatency > 0 && r.StreamingRequestCount > 0 {
+			avgTTFT := float64(r.TotalFirstTokenLatency) / float64(r.StreamingRequestCount)
+			stats.avgTimeToFirstTokenMs = &avgTTFT
+		}
+
+		result[r.ChannelID] = stats
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("error iterating probe results: %w", err)
+	}
+
+	return result, nil
+}
+
+// runProbe executes the probe task.
+func (svc *ChannelProbeService) runProbe(ctx context.Context) {
+	// Check if probe is enabled
+	setting := svc.SystemService.ChannelSettingOrDefault(ctx)
+	if !setting.Probe.Enabled {
+		log.Debug(ctx, "Channel probe is disabled, skipping")
+		return
+	}
+
+	intervalMinutes := setting.Probe.GetIntervalMinutes()
+	now := xtime.UTCNow()
+	// Align current time to interval boundary
+	alignedTime := now.Truncate(time.Duration(intervalMinutes) * time.Minute)
+	timestamp := alignedTime.Unix()
+
+	// Check if we should execute based on last execution time
+	svc.mu.Lock()
+
+	lastExecution := svc.lastExecutionTime
+	if !lastExecution.IsZero() && !shouldRunProbe(setting.Probe.Frequency, now, lastExecution) {
+		// Already executed for this interval
+		svc.mu.Unlock()
+		log.Debug(ctx, "Skipping probe, already executed for this interval",
+			log.Int64("timestamp", timestamp),
+		)
+
+		return
+	}
+	// Update last execution time
+	svc.lastExecutionTime = alignedTime
+	svc.mu.Unlock()
+
+	ctx = ent.NewContext(ctx, svc.db)
+
+	log.Debug(ctx, "Starting channel probe",
+		log.Int("interval_minutes", intervalMinutes),
+		log.Int64("timestamp", timestamp),
+	)
+
+	// Get all enabled channels
+	channels, err := svc.db.Channel.Query().
+		Where(channel.StatusEQ(channel.StatusEnabled)).
+		Select(channel.FieldID).
+		All(ctx)
+	if err != nil {
+		log.Error(ctx, "Failed to query enabled channels", log.Cause(err))
+		return
+	}
+
+	if len(channels) == 0 {
+		log.Debug(ctx, "No enabled channels to probe")
+		return
+	}
+
+	// Calculate time range based on frequency
+	startTime := alignedTime.Add(-time.Duration(intervalMinutes) * time.Minute)
+
+	// Extract channel IDs for batch query
+	channelIDs := make([]int, len(channels))
+	for i, ch := range channels {
+		channelIDs[i] = ch.ID
+	}
+
+	// Batch compute all channel stats in 3 queries instead of N*4 queries
+	allStats, err := svc.computeAllChannelProbeStats(ctx, channelIDs, startTime, alignedTime)
+	if err != nil {
+		log.Error(ctx, "Failed to compute channel probe stats", log.Cause(err))
+		return
+	}
+
+	// Collect probe data for each channel
+	var probes []*ent.ChannelProbeCreate
+
+	for _, ch := range channels {
+		stats, ok := allStats[ch.ID]
+		if !ok || stats.total == 0 {
+			continue
+		}
+
+		probes = append(probes, svc.db.ChannelProbe.Create().
+			SetChannelID(ch.ID).
+			SetTotalRequestCount(stats.total).
+			SetSuccessRequestCount(stats.success).
+			SetNillableAvgTokensPerSecond(stats.avgTokensPerSecond).
+			SetNillableAvgTimeToFirstTokenMs(stats.avgTimeToFirstTokenMs).
+			SetTimestamp(timestamp),
+		)
+	}
+
+	if len(probes) == 0 {
+		log.Debug(ctx, "No probe data to store (all channels have 0 requests)")
+		return
+	}
+
+	// Bulk create probes
+	if err := svc.db.ChannelProbe.CreateBulk(probes...).Exec(ctx); err != nil {
+		log.Error(ctx, "Failed to create channel probes", log.Cause(err))
+		return
+	}
+
+	log.Debug(ctx, "Channel probe completed",
+		log.Int("channels_probed", len(probes)),
+		log.Int64("timestamp", timestamp),
+	)
+}
+
+// generateTimestamps generates a slice of Unix timestamps from startTime to endTime
+// with the given interval in minutes.
+func generateTimestamps(setting ChannelProbeSetting, currentTime time.Time) []int64 {
+	intervalMinutes := setting.GetIntervalMinutes()
+	rangeMinutes := setting.GetQueryRangeMinutes()
+	endTime := currentTime.Truncate(time.Duration(intervalMinutes) * time.Minute)
+	startTime := endTime.Add(-time.Duration(rangeMinutes) * time.Minute)
+
+	var timestamps []int64
+	for t := startTime.Unix(); t <= endTime.Unix(); t += int64(intervalMinutes * 60) {
+		timestamps = append(timestamps, t)
+	}
+
+	return timestamps
+}
+
+// QueryChannelProbes queries probe data for multiple channels with time range alignment.
+func (svc *ChannelProbeService) QueryChannelProbes(ctx context.Context, channelIDs []int) ([]*ChannelProbeData, error) {
+	setting, err := authz.RunWithScopeDecision(ctx, scopes.ScopeReadChannels, func(ctx context.Context) (*SystemChannelSettings, error) {
+		return svc.SystemService.ChannelSettingOrDefault(ctx), nil
 	})
 	if err != nil {
-		return ChannelProbeResult{}, err
+		return nil, err
 	}
-	if !in.Revision.Equal(entity.UpdatedAt) {
-		return ChannelProbeResult{}, ErrChannelUpdatedConcurrently
-	}
-	if entity.Status != channel.StatusEnabled || (entity.Settings != nil && entity.Settings.Realtime != nil && entity.Settings.Realtime.Enabled) {
-		return ChannelProbeResult{Reason: "disabled"}, nil
-	}
-	if in.Model == "" || !slices.Contains(entity.SupportedModels, in.Model) {
-		return ChannelProbeResult{Reason: "model"}, nil
-	}
-	keys := entity.Credentials.GetAllAPIKeys()
-	key := ""
-	if in.Kind == "concurrency" {
-		if in.KeyIndex < 0 || in.KeyIndex >= len(keys) || !slices.Contains(entity.Credentials.GetEnabledAPIKeys(entity.DisabledAPIKeys), keys[in.KeyIndex]) || entity.Credentials.IsOAuth() || entity.Type == channel.TypeGeminiVertex {
-			return ChannelProbeResult{Reason: "key"}, nil
-		}
-		key = keys[in.KeyIndex]
-	}
-	ch, err := svc.buildChannelWithOutbounds(entity, key)
-	if err != nil {
-		return ChannelProbeResult{Reason: "configuration"}, nil
-	}
-	defer svc.cleanupSwappedChannels([]*Channel{ch})
-	if in.Kind == "concurrency" {
-		return probeConcurrency(ctx, ch, in.Model), nil
-	}
-	probe := newToolProbe(in.Kind, in.Model)
-	if probe == nil || !ch.AllowsWorkload(probe, false) || (in.Kind == "search" && !ch.AllowsStandaloneSearch()) {
-		return ChannelProbeResult{Reason: "disabled"}, nil
-	}
-	format := probe.APIFormat.String()
-	out := ch.Outbounds[format]
-	if out == nil && probe.Image != nil {
-		for _, alias := range []string{"modelscope/image_generation", "gemini/contents", "gemini/interactions"} {
-			if ch.Outbounds[alias] != nil {
-				out = ch.Outbounds[alias]
-				break
-			}
-		}
-	}
-	if out == nil {
-		out, err = svc.buildNonDefaultEndpointOutbound(entity, ch, objects.ChannelEndpoint{APIFormat: format, Transport: objects.ChannelEndpointTransportHTTP})
-		if err != nil || out == nil {
-			return ChannelProbeResult{Reason: "configuration"}, nil
-		}
-		if closer, ok := out.(stoppableOutbound); ok {
-			defer closer.Stop()
-		}
-	}
-	req, err := out.TransformRequest(ctx, probe)
-	if err != nil || req == nil {
-		return ChannelProbeResult{Reason: "configuration"}, nil
-	}
-	resp, err := sendProbe(ctx, ch, req, 24<<20)
-	if err != nil {
-		return ChannelProbeResult{Reason: "network"}, nil
-	}
-	result := ChannelProbeResult{StatusCode: resp.StatusCode}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		result.Reason = "rejected"
-		return result, nil
-	}
-	answer, err := out.TransformResponse(ctx, resp)
-	if err == nil && answer != nil {
-		switch in.Kind {
-		case "search":
-			result.Success = answer.Search != nil && validSearchResult(answer.Search.Raw)
-		case "alpha_search":
-			result.Success = answer.AlphaSearch != nil && validSearchResult(answer.AlphaSearch.Body)
-		case "image_generation", "image_edit":
-			result.Success = validProbeImage(answer.Image)
-		}
-	}
-	if !result.Success {
-		result.Reason = "unexpected"
-	}
-	return result, nil
-}
+	rangeMinutes := setting.Probe.GetQueryRangeMinutes()
+	intervalMinutes := setting.Probe.GetIntervalMinutes()
+	now := xtime.UTCNow()
+	// Align end time to interval boundary
+	endTime := now.Truncate(time.Duration(intervalMinutes) * time.Minute)
+	startTime := endTime.Add(-time.Duration(rangeMinutes) * time.Minute)
 
-func newToolProbe(kind, model string) *llm.Request {
-	req := &llm.Request{Model: model, Stream: lo.ToPtr(false)}
-	switch kind {
-	case "search", "alpha_search":
-		raw, _ := json.Marshal(map[string]any{"model": model, "commands": map[string]any{"search_query": []map[string]string{{"q": "IANA example domains"}}}})
-		req.RawRequest = &httpclient.Request{Body: raw, Headers: http.Header{"Content-Type": {"application/json"}}}
-		if kind == "search" {
-			req.RequestType, req.APIFormat = llm.RequestTypeSearch, llm.APIFormatOpenAISearch
-			req.Search = &llm.SearchRequest{Raw: raw}
-		} else {
-			req.RequestType, req.APIFormat = llm.RequestTypeAlphaSearch, llm.APIFormatOpenAIAlphaSearch
-			req.AlphaSearch = &llm.AlphaSearchRequest{Body: raw}
-		}
-	case "image_generation", "image_edit":
-		req.RequestType, req.APIFormat = llm.RequestTypeImage, llm.APIFormatOpenAIImageGeneration
-		req.Image = &llm.ImageRequest{ModelSpecified: true, N: lo.ToPtr(int64(1)), Prompt: "A small blue dot centered on a white background."}
-		if kind == "image_edit" {
-			req.APIFormat = llm.APIFormatOpenAIImageEdit
-			req.Image.Prompt = "Add a small blue dot in the center."
-			blank := image.NewPaletted(image.Rect(0, 0, 256, 256), color.Palette{color.White, color.Black})
-			var buf bytes.Buffer
-			if png.Encode(&buf, blank) != nil {
-				return nil
-			}
-			req.Image.Images = [][]byte{buf.Bytes()}
-		}
-	default:
-		return nil
-	}
-	return req
-}
-
-// A 2xx alone can be a login page, an ordinary chat reply or a provider error.
-func validSearchResult(body []byte) bool {
-	var response struct {
-		Error   any             `json:"error"`
-		Status  string          `json:"status"`
-		Output  json.RawMessage `json:"output"`
-		Results []struct {
-			URL   string `json:"url"`
-			Title string `json:"title"`
-			Text  string `json:"text"`
-		} `json:"results"`
-	}
-	if json.Unmarshal(body, &response) != nil || response.Error != nil || (response.Status != "" && response.Status != "completed" && response.Status != "success") {
-		return false
-	}
-	for _, item := range response.Results {
-		if strings.TrimSpace(item.URL+item.Title+item.Text) != "" {
-			return true
-		}
-	}
-	var text string
-	if json.Unmarshal(response.Output, &text) == nil {
-		return strings.TrimSpace(text) != "" && response.Results != nil
-	}
-	var items []struct {
-		Type   string `json:"type"`
-		Status string `json:"status"`
-	}
-	if json.Unmarshal(response.Output, &items) != nil {
-		return false
-	}
-	for _, item := range items {
-		if item.Type == "web_search_call" && item.Status == "completed" {
-			return true
-		}
-	}
-	return false
-}
-
-func validProbeImage(img *llm.ImageResponse) bool {
-	if img == nil {
-		return false
-	}
-	for _, item := range img.Data {
-		if u, err := url.Parse(item.URL); err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Hostname() != "" {
-			return true
-		}
-		var header [64]byte
-		n, _ := io.ReadFull(base64.NewDecoder(base64.StdEncoding, strings.NewReader(item.B64JSON)), header[:])
-		if n >= 12 && strings.HasPrefix(http.DetectContentType(header[:n]), "image/") {
-			return true
-		}
-	}
-	return false
-}
-
-func sendProbe(ctx context.Context, ch *Channel, req *httpclient.Request, limit int64) (*httpclient.Response, error) {
-	client := ch.HTTPClient.WithRejectRedirects()
-	raw, err := client.BuildHttpRequest(ctx, req)
+	// Query all probes for the given channels in the time range
+	probes, err := svc.db.ChannelProbe.Query().
+		Where(
+			channelprobe.ChannelIDIn(channelIDs...),
+			channelprobe.TimestampGTE(startTime.Unix()),
+			channelprobe.TimestampLTE(endTime.Unix()),
+		).
+		Order(ent.Asc(channelprobe.FieldTimestamp)).
+		All(ctx)
 	if err != nil {
 		return nil, err
 	}
-	resp, err := client.GetNativeClient().Do(raw)
+
+	// Build a map of channel_id -> timestamp -> probe
+	probeMap := make(map[int]map[int64]*ent.ChannelProbe)
+	for _, p := range probes {
+		if probeMap[p.ChannelID] == nil {
+			probeMap[p.ChannelID] = make(map[int64]*ent.ChannelProbe)
+		}
+
+		probeMap[p.ChannelID][p.Timestamp] = p
+	}
+
+	// Generate all expected timestamps
+	timestamps := generateTimestamps(setting.Probe, now)
+
+	// Build result with aligned data (fill missing points with 0)
+	result := make([]*ChannelProbeData, 0, len(channelIDs))
+	for _, channelID := range channelIDs {
+		points := make([]*ChannelProbePoint, 0, len(timestamps))
+		channelProbes := probeMap[channelID]
+
+		for _, ts := range timestamps {
+			if p, ok := channelProbes[ts]; ok {
+				points = append(points, &ChannelProbePoint{
+					Timestamp:             ts,
+					TotalRequestCount:     p.TotalRequestCount,
+					SuccessRequestCount:   p.SuccessRequestCount,
+					AvgTokensPerSecond:    p.AvgTokensPerSecond,
+					AvgTimeToFirstTokenMs: p.AvgTimeToFirstTokenMs,
+				})
+			} else {
+				// Fill missing point with 0
+				points = append(points, &ChannelProbePoint{
+					Timestamp:           ts,
+					TotalRequestCount:   0,
+					SuccessRequestCount: 0,
+				})
+			}
+		}
+
+		result = append(result, &ChannelProbeData{
+			ChannelID: channelID,
+			Points:    points,
+		})
+	}
+
+	return result, nil
+}
+
+// RunProbeNow manually triggers the probe task.
+func (svc *ChannelProbeService) RunProbeNow(ctx context.Context) {
+	svc.runProbe(ctx)
+}
+
+// GetProbesByChannelID returns probe data for a single channel.
+func (svc *ChannelProbeService) GetProbesByChannelID(ctx context.Context, channelID int) ([]*ChannelProbePoint, error) {
+	data, err := svc.QueryChannelProbes(ctx, []int{channelID})
 	if err != nil {
 		return nil, err
 	}
-	defer resp.Body.Close()
-	result := &httpclient.Response{Request: req, StatusCode: resp.StatusCode, Headers: resp.Header, RawResponse: resp}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		return result, nil
+
+	if len(data) == 0 {
+		return []*ChannelProbePoint{}, nil
 	}
-	result.Body, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
-	if err != nil || int64(len(result.Body)) > limit {
-		return nil, errors.New("invalid probe response length")
+
+	return data[0].Points, nil
+}
+
+// GetChannelProbeDataInput is the input for batch query.
+type GetChannelProbeDataInput struct {
+	ChannelIDs []int `json:"channel_ids"`
+}
+
+// BatchQueryChannelProbes is an alias for QueryChannelProbes for GraphQL.
+func (svc *ChannelProbeService) BatchQueryChannelProbes(ctx context.Context, input GetChannelProbeDataInput) ([]*ChannelProbeData, error) {
+	if len(input.ChannelIDs) == 0 {
+		return []*ChannelProbeData{}, nil
 	}
-	return result, nil
+
+	return svc.QueryChannelProbes(ctx, input.ChannelIDs)
 }
