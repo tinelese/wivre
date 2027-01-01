@@ -193,8 +193,15 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
     await item('editor-add-transforms').click();
     await byID('transforms-0-from').fill('xhigh');
     await byID('transforms-0-to').fill('high');
+    step = 'verify image limit and pruning fields';
+    await expect(byID('transforms-0-from')).toHaveValue('xhigh');
+    await expect(byID('transforms-0-to')).toHaveValue('high');
+    await expect(byID('image-batch')).toBeDisabled();
     await byID('max-images').fill('8');
+    await expect(byID('max-images')).toHaveValue('8');
+    await expect(byID('image-batch')).toBeEditable();
     await byID('image-batch').fill('2');
+    await expect(byID('image-batch')).toHaveValue('2');
     step = 'save bounded request and queue limits';
     await selectTab('routing');
     for (const [field, value] of Object.entries(limits)) await item('channel-limit-' + field).fill(String(value));
@@ -259,7 +266,8 @@ export async function verifyEditorRoundtrip({ page, visit, gql, dest, mockKey, l
     // before handing control back and omit Playwright's submitted values.
     await page.goto('about:blank').catch(() => page.close().catch(() => {}));
     const line = String(error?.stack ?? '').match(/editor-roundtrip[.]mjs:(\d+):\d+/)?.[1];
-    throw Error('Editor round trip failed during ' + step + (line ? ' at line ' + line : ''));
+    const category = error?.name === 'TimeoutError' ? 'timeout' : error?.name === 'AssertionError' ? 'assertion' : 'operation';
+    throw Error('Editor round trip failed during ' + step + (line ? ' at line ' + line : '') + ' (' + category + ')');
   } finally {
     page.off('console', watch);
     await page.unroute('**/*', guard).catch(() => {});

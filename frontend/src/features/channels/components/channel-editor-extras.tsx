@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type KeyboardEvent } from 'react';
+import { useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowRight, ChevronDown, Lightbulb, Plus, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from '@/hooks/use-debounce';
@@ -112,10 +112,16 @@ function MappingRows({ rows, onChange, models, error, dialogContent }: {
   const source = t(models ? 'channels.editor.clientModel' : 'channels.editor.clientEffort');
   const target = t(models ? 'channels.editor.upstreamModel' : 'channels.editor.upstreamEffort');
 
-  function focusRow(index: number) {
+  // Restore focus immediately after the new row mounts. A delayed callback
+  // must never steal focus from another field the user has already selected.
+  const focusAfterEdit = useRef<number | null>(null);
+  useLayoutEffect(() => {
+    const index = focusAfterEdit.current;
+    focusAfterEdit.current = null;
+    if (index === null) return;
     const id = index < 0 ? 'channel-' + page + '-add' : mappingInputId(page, index, 'from');
-    requestAnimationFrame(() => document.getElementById(id)?.focus());
-  }
+    document.getElementById(id)?.focus();
+  }, [rows.length, page]);
 
   return (
     <div className='wivre-extra-mappings'>
@@ -127,8 +133,8 @@ function MappingRows({ rows, onChange, models, error, dialogContent }: {
         <Button type='button' variant='outline' size='sm' id={'channel-' + page + '-add'}
           data-testid={'editor-add-' + page} disabled={models?.length === 0}
           onClick={() => {
+            focusAfterEdit.current = rows.length;
             onChange([...rows, { from: '', to: '' }]);
-            focusRow(rows.length);
           }}>
           <Plus size={15} aria-hidden />{t('channels.dialogs.settings.modelMapping.addMappingButton')}
         </Button>
@@ -187,8 +193,8 @@ function MappingRows({ rows, onChange, models, error, dialogContent }: {
             </div>
             <button className='wivre-extra-remove' type='button' aria-label={t('channels.editor.removeMapping', { index: index + 1 })}
               title={t('common.buttons.remove')} onClick={() => {
+                focusAfterEdit.current = Math.min(index, rows.length - 2);
                 onChange(rows.filter((_, i) => i !== index));
-                focusRow(Math.min(index, rows.length - 2));
               }}>
               <X size={16} aria-hidden />
             </button>
@@ -322,14 +328,14 @@ export function EditorTransforms({ draft, onChange, defaultMaxImages }: Props & 
         onChange={reasoningEffortMapping => setOptions({ reasoningEffortMapping })} />
       <div className='wivre-extra-rule'>
         {imageFields.map(({ key, id }) => {
-          if (key === 'imagePruneBatchSize' && !max) return null;
+          const waitForLimit = key === 'imagePruneBatchSize' && !max;
           const invalid = error?.id === id;
           return (
             <div className='wivre-extra-field' key={key}>
               <label htmlFor={id}>{t('channels.dialogs.fields.transformOptions.' + key + '.label')}</label>
-              <Input id={id} inputMode='numeric' autoComplete='off' value={options[key]}
+              <Input id={id} inputMode='numeric' autoComplete='off' value={options[key]} disabled={waitForLimit}
                 aria-invalid={invalid} aria-describedby={invalid ? id + '-message' : undefined}
-                placeholder={key === 'maxImages' && !defaultMaxImages
+                placeholder={waitForLimit ? '—' : key === 'maxImages' && !defaultMaxImages
                   ? t('channels.dialogs.fields.transformOptions.maxImages.placeholder')
                   : t('channels.editor.autoBatch', { count: key === 'maxImages' ? defaultMaxImages : Math.max(1, Math.floor((max ?? 1) / 4)) })}
                 onChange={event => setOptions({ [key]: event.target.value })} />
