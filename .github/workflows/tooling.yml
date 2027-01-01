@@ -58,3 +58,38 @@ jobs:
             ${{ runner.temp }}/wivre-plugin
             ${{ runner.temp }}/wivre-plugin.sha256
           retention-days: 3
+
+  desktop-catalog:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository == 'tinelese/wivre' &&
+      github.repository_id == '1512096884' &&
+      github.ref == 'refs/heads/main' &&
+      github.actor_id == '345235920' &&
+      github.actor == 'tinelese' &&
+      github.triggering_actor == 'tinelese'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: cmd/wivre-desktop/go.mod
+          cache-dependency-path: |
+            go.sum
+            llm/go.sum
+            cmd/wivre-desktop/go.sum
+      - name: Generate the desktop language catalog
+        run: go -C cmd/wivre-desktop tool mygo generate
+      - name: Retain the generated source for review
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-catalog-${{ github.sha }}
+          path: cmd/wivre-desktop/locales/catalog_gen.go
+          retention-days: 3
+          if-no-files-found: error
+          overwrite: true
+      - name: Require current desktop language bindings
+        run: git diff --exit-code --stat -- cmd/wivre-desktop

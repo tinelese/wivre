@@ -543,7 +543,11 @@ candidate_part() {
         esac
     fi
     ((failed == 0)) || return 1
-    git diff --exit-code --quiet && git diff --cached --exit-code --quiet || return 1
+    if ! git diff --quiet || ! git diff --cached --quiet; then
+        echo "::error::The $part build changed tracked source files. Refresh the generated files before packaging."
+        git diff --stat HEAD
+        return 1
+    fi
     python3 -B scripts/wivre/candidate_parts.py pack "$part" "$OUT" "$transfer"
 }
 
