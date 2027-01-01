@@ -1,4 +1,4 @@
-// Package plugin parses .axplugin archives and validates manifest.json.
+// Package plugin parses .wivplug and legacy .axplugin archives and validates manifest.json.
 // Parsing never writes the database. Installation is a later task.
 package plugin
 

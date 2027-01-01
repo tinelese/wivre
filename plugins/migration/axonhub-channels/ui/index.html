@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Export to Wivre</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="caption">AxonHub → Wivre</p>
+        <h1 data-label="heading">Export channels</h1>
+        <p data-label="purpose"></p>
+        <p data-label="privacy"></p>
+      </header>
+      <div class="tools">
+        <button id="read" data-label="read" disabled>Review channels</button>
+        <button id="next" data-label="next" hidden></button>
+        <span id="progress" role="status">Connecting to AxonHub… / 正在连接 AxonHub…</span>
+      </div>
+      <section id="preview" hidden>
+        <div class="tools">
+          <label><input id="all" type="checkbox"> <span data-label="all"></span></label>
+          <span id="count" aria-live="polite"></span>
+          <button id="inspect" data-label="inspect" disabled></button>
+          <button class="primary" id="save" data-label="save" disabled></button>
+        </div>
+        <p id="result" role="status"></p>
+        <label id="source" hidden>
+          <span data-label="fallback"></span>
+          <textarea id="json" rows="6" readonly spellcheck="false"></textarea>
+        </label>
+        <p data-label="limits"></p>
+        <ul id="rows"></ul>
+      </section>
+    </main>
+    <script crossorigin="anonymous" src="../_axonhub/bridge.js"></script>
+    <script type="module" crossorigin="anonymous" src="./app.js"></script>
+  </body>
+</html>

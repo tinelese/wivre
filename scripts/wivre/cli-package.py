@@ -190,7 +190,7 @@ def exercise(archive, ext, sums, test):
     check(tool, "validate", example)
     check(tool, "test", example)
     source = test / "examples/quota-preset"
-    package_path = test / "example.axplugin"
+    package_path = test / "example.wivplug"
     check(tool, "pack", source, package_path)
     check(tool, "verify", package_path, digest(package_path))
     keys = test / "publisher"

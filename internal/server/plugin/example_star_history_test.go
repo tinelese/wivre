@@ -1,10 +1,7 @@
 package plugin
 
 import (
-	"archive/zip"
-	"bytes"
 	"encoding/json"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -69,17 +66,7 @@ func TestExampleStarHistoryPackage(t *testing.T) {
 
 	raw := zipExampleFiles(t, files)
 	packed := packExampleDirectory(t, root)
-	reader, err := zip.NewReader(bytes.NewReader(packed), int64(len(packed)))
-	require.NoError(t, err)
-	require.Len(t, reader.File, len(files))
-	for _, file := range reader.File {
-		content, err := file.Open()
-		require.NoError(t, err)
-		got, err := io.ReadAll(content)
-		require.NoError(t, content.Close())
-		require.NoError(t, err)
-		require.Equal(t, files[file.Name], got, file.Name)
-	}
+	assertPackedFiles(t, packed, files)
 
 	assertExampleStarHistoryPackage(t, raw)
 	assertExampleStarHistoryPackage(t, packed)

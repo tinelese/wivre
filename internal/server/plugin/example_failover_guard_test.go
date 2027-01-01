@@ -1,9 +1,6 @@
 package plugin
 
 import (
-	"archive/zip"
-	"bytes"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -51,17 +48,7 @@ func TestExampleFailoverGuardPackage(t *testing.T) {
 
 	packed := packExampleDirectory(t, root)
 	assertExampleFailoverGuardPackage(t, packed)
-	reader, err := zip.NewReader(bytes.NewReader(packed), int64(len(packed)))
-	require.NoError(t, err)
-	require.Len(t, reader.File, len(files))
-	for _, file := range reader.File {
-		content, err := file.Open()
-		require.NoError(t, err)
-		got, err := io.ReadAll(content)
-		require.NoError(t, content.Close())
-		require.NoError(t, err)
-		require.Equal(t, files[file.Name], got, file.Name)
-	}
+	assertPackedFiles(t, packed, files)
 }
 
 func assertExampleFailoverGuardPackage(t *testing.T, raw []byte) {

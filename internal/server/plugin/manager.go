@@ -1112,7 +1112,7 @@ func (m *Manager) publishResource(resource *pluginResource, data []byte) error {
 	extract := m.extract
 	if extract == nil {
 		extract = func(_ []byte, dest string) ([]string, error) {
-			return writePreparedUI(data, dest, contents.uiFiles, contents.dirs)
+			return contents.writeUI(dest)
 		}
 	}
 	files, err := extract(data, staging)

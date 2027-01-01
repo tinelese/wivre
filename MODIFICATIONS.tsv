@@ -110,7 +110,11 @@ added	-	android/gradle/wrapper/gradle-wrapper.properties
 added	-	android/gradlew
 added	-	android/gradlew.bat
 added	-	android/settings.gradle
+edited	cmd/pack-plugin/archive.go	cmd/pack-plugin/archive.go
 edited	cmd/pack-plugin/go.mod	cmd/pack-plugin/go.mod
+edited	cmd/pack-plugin/go.sum	cmd/pack-plugin/go.sum
+edited	cmd/pack-plugin/main.go	cmd/pack-plugin/main.go
+edited	cmd/pack-plugin/main_test.go	cmd/pack-plugin/main_test.go
 edited	cmd/schema/go.mod	cmd/schema/go.mod
 edited	cmd/schema/main.go	cmd/schema/main.go
 added	-	cmd/wivre-android/main_android.go
@@ -186,6 +190,7 @@ added	-	cmd/wivre-desktop/workspace_chrome.go
 added	-	cmd/wivre-desktop/workspace_test.go
 added	-	cmd/wivre-plugin/main.go
 added	-	cmd/wivre-plugin/main_test.go
+added	-	cmd/wivre-plugin/transfer.go
 moved and edited	cmd/axonhub/agent_recovery.go	cmd/wivre/agent_recovery.go
 moved and edited	cmd/axonhub/agent_recovery_test.go	cmd/wivre/agent_recovery_test.go
 added	-	cmd/wivre/cli.go
@@ -3193,7 +3198,11 @@ edited	internal/server/plugin/counter_redis_test.go	internal/server/plugin/count
 edited	internal/server/plugin/counter_test.go	internal/server/plugin/counter_test.go
 edited	internal/server/plugin/dispatcher.go	internal/server/plugin/dispatcher.go
 edited	internal/server/plugin/event_host_test.go	internal/server/plugin/event_host_test.go
+edited	internal/server/plugin/example_event_log_test.go	internal/server/plugin/example_event_log_test.go
+edited	internal/server/plugin/example_failover_guard_test.go	internal/server/plugin/example_failover_guard_test.go
+edited	internal/server/plugin/example_notes_test.go	internal/server/plugin/example_notes_test.go
 edited	internal/server/plugin/example_star_history_test.go	internal/server/plugin/example_star_history_test.go
+edited	internal/server/plugin/example_temperature_cap_test.go	internal/server/plugin/example_temperature_cap_test.go
 edited	internal/server/plugin/fetch_async_test.go	internal/server/plugin/fetch_async_test.go
 edited	internal/server/plugin/fx_module.go	internal/server/plugin/fx_module.go
 edited	internal/server/plugin/hook_bench_test.go	internal/server/plugin/hook_bench_test.go
@@ -3225,6 +3234,7 @@ added	-	internal/server/plugin/market_settings.go
 added	-	internal/server/plugin/market_settings_test.go
 edited	internal/server/plugin/market_test.go	internal/server/plugin/market_test.go
 edited	internal/server/plugin/outbound.go	internal/server/plugin/outbound.go
+edited	internal/server/plugin/pack.go	internal/server/plugin/pack.go
 edited	internal/server/plugin/package.go	internal/server/plugin/package.go
 edited	internal/server/plugin/protected_fields.go	internal/server/plugin/protected_fields.go
 edited	internal/server/plugin/protected_fields_test.go	internal/server/plugin/protected_fields_test.go
@@ -3248,6 +3258,13 @@ edited	internal/server/plugin/ui_catalog.go	internal/server/plugin/ui_catalog.go
 edited	internal/server/plugin/upgrade_test.go	internal/server/plugin/upgrade_test.go
 edited	internal/server/plugin/view.go	internal/server/plugin/view.go
 edited	internal/server/plugin/view_test.go	internal/server/plugin/view_test.go
+added	-	internal/server/plugin/wivplug/format.go
+added	-	internal/server/plugin/wivplug/format_test.go
+added	-	internal/server/plugin/wivplug/lz.go
+added	-	internal/server/plugin/wivplug/packdir/pack.go
+added	-	internal/server/plugin/wivplug/seal.go
+added	-	internal/server/plugin/wivplug/seal_test.go
+added	-	internal/server/plugin/wivplug_test.go
 added	-	internal/server/plugin/wivre_quota_manifest_test.go
 edited	internal/server/pprof.go	internal/server/pprof.go
 edited	internal/server/realtime/dial.go	internal/server/realtime/dial.go
@@ -3904,6 +3921,19 @@ edited	llm/transformer/zenmux/zenmux_test.go	llm/transformer/zenmux/zenmux_test.
 edited	llm/vertex/executor.go	llm/vertex/executor.go
 edited	llm/vertex/executor_test.go	llm/vertex/executor_test.go
 edited	plugins/README.md	plugins/README.md
+added	-	plugins/catalog/wivre.alerts/manifest.json
+added	-	plugins/catalog/wivre.alerts/plugin.js
+added	-	plugins/catalog/wivre.deepseek/manifest.json
+added	-	plugins/catalog/wivre.diagnostics/lib/record.js
+added	-	plugins/catalog/wivre.diagnostics/manifest.json
+added	-	plugins/catalog/wivre.diagnostics/plugin.js
+added	-	plugins/catalog/wivre.diagnostics/ui/log/app.js
+added	-	plugins/catalog/wivre.diagnostics/ui/log/format.js
+added	-	plugins/catalog/wivre.diagnostics/ui/log/index.html
+added	-	plugins/catalog/wivre.diagnostics/ui/log/style.css
+added	-	plugins/catalog/wivre.quota/manifest.json
+added	-	plugins/catalog/wivre.quota/ui/quota.html
+added	-	plugins/catalog/wivre.quota/ui/quota.js
 edited	plugins/community/day-card/README.md	plugins/community/day-card/README.md
 edited	plugins/community/jev-guard/README.md	plugins/community/jev-guard/README.md
 edited	plugins/community/model-catalog-check/README.md	plugins/community/model-catalog-check/README.md
@@ -3927,6 +3957,15 @@ edited	plugins/examples/star-history/ui/stars/format.js	plugins/examples/star-hi
 edited	plugins/examples/table-todos/README.md	plugins/examples/table-todos/README.md
 edited	plugins/examples/temperature-cap/README.md	plugins/examples/temperature-cap/README.md
 edited	plugins/examples/toolbar-notes/README.md	plugins/examples/toolbar-notes/README.md
+added	-	plugins/migration/axonhub-channels/README.md
+added	-	plugins/migration/axonhub-channels/browser.mjs
+added	-	plugins/migration/axonhub-channels/example.wivchannels
+added	-	plugins/migration/axonhub-channels/export.test.mjs
+added	-	plugins/migration/axonhub-channels/manifest.json
+added	-	plugins/migration/axonhub-channels/ui/app.js
+added	-	plugins/migration/axonhub-channels/ui/export.js
+added	-	plugins/migration/axonhub-channels/ui/index.html
+added	-	plugins/migration/axonhub-channels/ui/style.css
 omitted	plugins/registry.json	-
 added	-	plugins/wivre/alerts/manifest.json
 added	-	plugins/wivre/alerts/plugin.js
@@ -4013,6 +4052,7 @@ added	-	scripts/wivre/acceptance/localized-controls.mjs
 added	-	scripts/wivre/acceptance/manual.py
 added	-	scripts/wivre/acceptance/native-packages.py
 added	-	scripts/wivre/acceptance/pack-beta9.py
+added	-	scripts/wivre/acceptance/plugin-delivery.sh
 added	-	scripts/wivre/acceptance/prepare-android-fixture.sh
 added	-	scripts/wivre/acceptance/preview.mjs
 added	-	scripts/wivre/acceptance/public-files.py

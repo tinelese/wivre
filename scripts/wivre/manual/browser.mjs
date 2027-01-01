@@ -165,7 +165,7 @@ try {
     if (width < 900) await page.locator('details.small summary').click();
     await page.locator('nav:visible a[href="publishing.html"]').click();
     await page.waitForURL(location('docs/ru/publishing.html'));
-    assert((await page.locator('article').innerText()).includes('example.provider-1.1.0.axplugin'));
+    assert((await page.locator('article').innerText()).includes('example.provider-1.1.0.wivplug'));
   }
   const missing = checkedAnchors.filter(([,target,fragment]) => !headings.get(target)?.has(fragment));
   errors.push(...missing.map(([file,url,id]) => file+' → '+url+'#'+id));
