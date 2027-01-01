@@ -194,15 +194,12 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
     const more = !['connection', 'models'].includes(key);
     if ((await advanced.getAttribute('aria-expanded') === 'true') !== more) await advanced.click();
     await expect(advanced).toHaveAttribute('aria-expanded', String(more));
-    if (key === 'models') {
-      await control('focus-models').click();
-      await expect(editor.locator('#channel-panel-models h3').first()).toBeFocused();
-    }
+    await expect(control('focus-models')).toHaveCount(0);
     const group = editor.locator('#channel-panel-' + key);
     await expect(group.locator('[data-editor-section]:visible')).toHaveCount(2);
     await expect(editor.locator('[data-editor-section]:visible')).toHaveCount(more ? 10 : 4);
     const title = group.locator('h3').first();
-    if (key === 'connection' || key === 'runtime' || key === 'reliability') {
+    if (key !== 'routing') {
       await title.evaluate((el, key) => {
         const fields = el.closest('.wivre-editor-fields');
         fields.scrollTop = key === 'connection' ? 0 : fields.scrollTop + el.getBoundingClientRect().top - fields.getBoundingClientRect().top - 12;
@@ -218,7 +215,28 @@ async function editChannel({ page, capture, visit, gql, channelID, mockKey, layo
       await jump(key);
       if (key === 'routing') await expect(control('key-strategy')).toHaveCount(0);
       if (key === 'connection') {
-        const providerName = editor.getByTestId('choose-provider').locator('strong');
+        const picker = editor.getByTestId('choose-provider');
+        const providerName = picker.locator('strong');
+        const [buttonBox, editorBox, titleBox] = await Promise.all([
+          picker.boundingBox(), editor.boundingBox(), editor.locator('[data-slot=dialog-title]').boundingBox(),
+        ]);
+        assert.ok(buttonBox && editorBox && titleBox && buttonBox.x - editorBox.x < 52 &&
+          buttonBox.y - editorBox.y < 52 && buttonBox.x < titleBox.x, 'provider must be at upper left');
+        await picker.click();
+        const menu = editor.locator('.wivre-providers');
+        const search = editor.getByTestId('provider-search');
+        await expect(menu).toBeInViewport({ratio:.96});
+        await expect(search).toBeFocused();
+        await expect(control('name-input')).toBeVisible();
+        await expect(control('name-input')).toHaveValue('设计工作室');
+        await expect(control('saved-key')).toHaveCount(0);
+        if (width === 1320 || width === 390) await capture('editor-providers-' + width);
+        await search.fill('DeepSeek');
+        await expect(menu.getByTestId('provider-deepseek')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toBeHidden();
+        await expect(picker).toBeFocused();
+        await expect(control('name-input')).toHaveValue('设计工作室');
         assert.ok(await providerName.evaluate(el => el.scrollWidth <= el.clientWidth+1), 'provider clipped at ' + width);
         const [left, right] = await Promise.all([control('name-input').boundingBox(), editor.getByTestId('api-format-select').boundingBox()]);
         assert.ok(left && right && Math.abs(left.height - right.height) <= 1 && left.height >= 44, 'inconsistent fields at ' + width);
