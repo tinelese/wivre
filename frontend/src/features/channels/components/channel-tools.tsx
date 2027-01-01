@@ -1,6 +1,6 @@
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { AudioLines, Ban, Check, ChevronDown, CircleHelp, Clock3, Clapperboard, Globe, Image as ImageIcon, ImagePlus, Languages, ListChecks, LoaderCircle, Mic, Network, Play, ScanImage, Search, ShieldCheck, X } from 'lucide-react';
+import { AudioLines, Ban, Check, ChevronDown, CircleHelp, Clock3, Clapperboard, Globe, Image as ImageIcon, ImagePlus, Languages, ListChecks, LoaderCircle, Mic, Network, Play, Search, ShieldCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { instanceKey } from '@/lib/app-path';
 import { usePermissions } from '@/hooks/usePermissions';
@@ -24,7 +24,7 @@ import './channel-tools.css';
 
 const icons = {
   search: Globe, alpha_search: Search, image_generation: ImageIcon, image_edit: ImagePlus,
-  embeddings: Network, moderations: ShieldCheck, decisions: ListChecks, image_variation: ScanImage, video: Clapperboard,
+  embeddings: Network, moderations: ShieldCheck, decisions: ListChecks, image_variation: ImageIcon, video: Clapperboard,
   audio_speech: AudioLines, audio_transcriptions: Mic, audio_translations: Languages,
 };
 const toolNames: Record<ChannelTool, string> = {
