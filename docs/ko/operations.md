@@ -1,4 +1,4 @@
-**[Wivre](../../README.ko-KR.md)**  /  [Wivre 사용 가이드](index.md)  /  06
+**[Wivre](README.md)**  /  [Wivre 사용 가이드](index.md)  /  06
 
 [English](../en/operations.md) · [简体中文](../zh/operations.md) · [日本語](../ja/operations.md) · **한국어** · [Español](../es/operations.md) · [繁體中文](../zh-TW/operations.md) · [Français](../fr/operations.md) · [Русский](../ru/operations.md)
 
@@ -32,7 +32,7 @@
 
 **저장소 및 정리** · Balanced부터 시작하세요. 기록 범위, 보관 기간, 압축은 각각 설정하며 압축 변경은 새 쓰기부터 적용됩니다. 정리 전에 예상 범위를 확인하세요. SQLite 파일 크기에는 재사용 가능한 페이지도 포함되므로 정리 후 크기가 같을 수 있습니다.
 
-**오류 `30000`** · 추적 ID와 시각으로 요청을 찾으세요. 실패한 시도, API 형식, 모델과 필드를 확인한 뒤 재시도하세요. 코드만으로는 원인을 알 수 없습니다. 민감한 내용을 제거한 재현 절차, 버전 및 플랫폼은 [Issues](https://github.com/tinelese/wivre/issues/new/choose)에 남기고 보안 문제는 [비공개로 신고](../../SECURITY.md)하세요.
+**오류 `30000`** · 추적 ID와 시각으로 요청을 찾으세요. 실패한 시도, API 형식, 모델과 필드를 확인한 뒤 재시도하세요. 코드만으로는 원인을 알 수 없습니다. 민감한 내용을 제거한 재현 절차, 버전 및 플랫폼은 [Issues](https://github.com/tinelese/wivre/issues/new/choose)에 남기고 보안 문제는 [비공개로 신고](../../.github/SECURITY.md)하세요.
 
 ---
 

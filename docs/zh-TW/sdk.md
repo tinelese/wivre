@@ -1,4 +1,4 @@
-**[Wivre](../../README.zh-TW.md)**  /  [Wivre 使用指南](index.md)  /  08
+**[Wivre](README.md)**  /  [Wivre 使用指南](index.md)  /  08
 
 [English](../en/sdk.md) · [简体中文](../zh/sdk.md) · [日本語](../ja/sdk.md) · [한국어](../ko/sdk.md) · [Español](../es/sdk.md) · **繁體中文** · [Français](../fr/sdk.md) · [Русский](../ru/sdk.md)
 

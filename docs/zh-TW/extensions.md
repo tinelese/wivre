@@ -1,4 +1,4 @@
-**[Wivre](../../README.zh-TW.md)**  /  [Wivre 使用指南](index.md)  /  07
+**[Wivre](README.md)**  /  [Wivre 使用指南](index.md)  /  07
 
 [English](../en/extensions.md) · [简体中文](../zh/extensions.md) · [日本語](../ja/extensions.md) · [한국어](../ko/extensions.md) · [Español](../es/extensions.md) · **繁體中文** · [Français](../fr/extensions.md) · [Русский](../ru/extensions.md)
 

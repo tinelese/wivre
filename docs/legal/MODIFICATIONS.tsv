@@ -1,6 +1,7 @@
 change	Upstream source	Wivre source
 edited	.agent/rules/ent-graphql.md	.agent/rules/ent-graphql.md
 edited	.air.toml	.air.toml
+added	-	.claude/CLAUDE.md
 edited	.dockerignore	.dockerignore
 added	-	.github/ISSUE_TEMPLATE/01-en.yml
 added	-	.github/ISSUE_TEMPLATE/02-zh-CN.yml
@@ -14,6 +15,7 @@ added	-	.github/ISSUE_TEMPLATE/config.yml
 omitted	.github/ISSUE_TEMPLATE/feature_request.yml	-
 omitted	.github/ISSUE_TEMPLATE/optimization.yml	-
 omitted	.github/ISSUE_TEMPLATE/questions.yml	-
+added	-	.github/SECURITY.md
 added	-	.github/actionlint.yaml
 omitted	.github/dependabot.yml	-
 added	-	.github/workflows/bounded.yml
@@ -48,30 +50,16 @@ edited	.mockery.yml	.mockery.yml
 omitted	.trae/rules/all.md	-
 omitted	.windsurf/rules/all.md	-
 edited	AGENTS.md	AGENTS.md
-added	-	BUILDING.md
-edited	CHANGELOG.md	CHANGELOG.md
+omitted	CHANGELOG.md	-
+omitted	CLAUDE.md	-
 edited	Dockerfile	Dockerfile
-added	-	MODIFICATIONS.md
-added	-	MODIFICATIONS.tsv
 edited	Makefile	Makefile
 edited	NOTICE	NOTICE
-added	-	PREVIEW.SHA256SUMS
-added	-	PREVIEW.json
-added	-	PREVIEW.md
-edited	README.en-US.md	README.en-US.md
-added	-	README.es-ES.md
-added	-	README.fr-FR.md
-edited	README.ja-JP.md	README.ja-JP.md
-added	-	README.ko-KR.md
+omitted	PERMISSION_UI_PLAN.md	-
+omitted	README.en-US.md	-
+omitted	README.ja-JP.md	-
 edited	README.md	README.md
-added	-	README.ru-RU.md
-added	-	README.zh-CN.md
-added	-	README.zh-TW.md
-added	-	RECOVERY.md
-edited	SECURITY.md	SECURITY.md
-added	-	STORAGE.md
-added	-	WIVRE-DESIGN.md
-added	-	WIVRE-STATUS.md
+omitted	SECURITY.md	-
 added	-	android/.gitignore
 added	-	android/README.md
 added	-	android/app/build.gradle
@@ -816,6 +804,9 @@ added	-	docs/beta26/zh-usage-390.png
 added	-	docs/beta26/zh-usage-dates-390.png
 added	-	docs/beta26/zh-usage-model-1320.png
 added	-	docs/beta26/zh-usage-model-390.png
+added	-	docs/design/PERMISSION_UI_PLAN.md
+added	-	docs/design/WIVRE-DESIGN.md
+added	-	docs/development/BUILDING.md
 added	-	docs/en/advanced.md
 edited	docs/en/api-reference/anthropic-api.md	docs/en/api-reference/anthropic-api.md
 edited	docs/en/api-reference/decisions-api.md	docs/en/api-reference/decisions-api.md
@@ -867,6 +858,7 @@ added	-	docs/en/publishing.md
 added	-	docs/en/quota.md
 added	-	docs/en/reference.md
 added	-	docs/en/sdk.md
+added	-	docs/es/README.md
 added	-	docs/es/cli.md
 added	-	docs/es/clients.md
 added	-	docs/es/deploy.md
@@ -880,6 +872,7 @@ added	-	docs/es/publishing.md
 added	-	docs/es/quota.md
 added	-	docs/es/reference.md
 added	-	docs/es/sdk.md
+added	-	docs/fr/README.md
 added	-	docs/fr/cli.md
 added	-	docs/fr/clients.md
 added	-	docs/fr/deploy.md
@@ -894,6 +887,7 @@ added	-	docs/fr/quota.md
 added	-	docs/fr/reference.md
 added	-	docs/fr/sdk.md
 added	-	docs/index.md
+added	-	docs/ja/README.md
 added	-	docs/ja/cli.md
 added	-	docs/ja/clients.md
 added	-	docs/ja/deploy.md
@@ -907,6 +901,7 @@ added	-	docs/ja/publishing.md
 added	-	docs/ja/quota.md
 added	-	docs/ja/reference.md
 added	-	docs/ja/sdk.md
+added	-	docs/ko/README.md
 added	-	docs/ko/cli.md
 added	-	docs/ko/clients.md
 added	-	docs/ko/deploy.md
@@ -920,6 +915,16 @@ added	-	docs/ko/publishing.md
 added	-	docs/ko/quota.md
 added	-	docs/ko/reference.md
 added	-	docs/ko/sdk.md
+added	-	docs/legal/MODIFICATIONS.md
+added	-	docs/legal/MODIFICATIONS.tsv
+added	-	docs/operations/RECOVERY.md
+added	-	docs/operations/STORAGE.md
+added	-	docs/releases/CHANGELOG.md
+added	-	docs/releases/PREVIEW.SHA256SUMS
+added	-	docs/releases/PREVIEW.json
+added	-	docs/releases/PREVIEW.md
+added	-	docs/releases/WIVRE-STATUS.md
+added	-	docs/ru/README.md
 added	-	docs/ru/cli.md
 added	-	docs/ru/clients.md
 added	-	docs/ru/deploy.md
@@ -968,6 +973,7 @@ added	-	docs/workspace/workspace-personal-mobile.png
 added	-	docs/workspace/workspace-settings-codex-desktop.png
 added	-	docs/workspace/workspace-settings-storage-desktop.png
 added	-	docs/workspace/workspace-tools-personal-zh.png
+added	-	docs/zh-TW/README.md
 added	-	docs/zh-TW/cli.md
 added	-	docs/zh-TW/clients.md
 added	-	docs/zh-TW/deploy.md
@@ -981,6 +987,7 @@ added	-	docs/zh-TW/publishing.md
 added	-	docs/zh-TW/quota.md
 added	-	docs/zh-TW/reference.md
 added	-	docs/zh-TW/sdk.md
+added	-	docs/zh/README.md
 added	-	docs/zh/advanced.md
 edited	docs/zh/api-reference/anthropic-api.md	docs/zh/api-reference/anthropic-api.md
 edited	docs/zh/api-reference/decisions-api.md	docs/zh/api-reference/decisions-api.md

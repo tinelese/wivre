@@ -62,7 +62,9 @@ RUN apk add --no-cache ca-certificates tzdata \
     && mkdir -p /data /etc/wivre \
     && chown 65532:65532 /data && chmod 700 /data
 COPY --from=backend-builder --chmod=0555 /build/wivre /app/wivre
-COPY LICENSE NOTICE MODIFICATIONS.md MODIFICATIONS.tsv BUILDING.md /app/licenses/
+COPY LICENSE NOTICE /app/licenses/
+COPY docs/legal/MODIFICATIONS.md docs/legal/MODIFICATIONS.tsv /app/licenses/docs/legal/
+COPY docs/development/BUILDING.md /app/licenses/docs/development/
 COPY frontend/NOTICE frontend/THIRD-PARTY-NOTICES.md /app/licenses/frontend/
 COPY llm/LICENSE llm/COPYING /app/licenses/llm/
 COPY llm/bedrock/NOTICE /app/licenses/llm/bedrock/NOTICE

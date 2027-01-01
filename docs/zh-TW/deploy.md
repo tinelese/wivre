@@ -1,4 +1,4 @@
-**[Wivre](../../README.zh-TW.md)**  /  [Wivre 使用指南](index.md)  /  03
+**[Wivre](README.md)**  /  [Wivre 使用指南](index.md)  /  03
 
 [English](../en/deploy.md) · [简体中文](../zh/deploy.md) · [日本語](../ja/deploy.md) · [한국어](../ko/deploy.md) · [Español](../es/deploy.md) · **繁體中文** · [Français](../fr/deploy.md) · [Русский](../ru/deploy.md)
 

@@ -7,4 +7,4 @@
 3. Open a pull request against `tinelese/wivre:main`. Include a minimal example, the previous and expected behavior, evidence and any migration or rollback steps. For UI work include both themes and a narrow viewport.
 4. Maintainers run the relevant [verification jobs](../../../.github/workflows/) on reviewed source. Release jobs require an owner dispatch. Keep any unverified platform claims explicit.
 
-Use [private reporting](../../../SECURITY.md) for sensitive issues.
+Use [private reporting](../../../.github/SECURITY.md) for sensitive issues.

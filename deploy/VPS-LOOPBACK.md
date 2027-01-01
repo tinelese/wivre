@@ -1,6 +1,6 @@
 # Wivre on a Linux server
 
-[CLI guide](../docs/en/cli.md) · [Docker and Kubernetes](../docs/en/deploy.md) · [Recovery](../RECOVERY.md)
+[CLI guide](../docs/en/cli.md) · [Docker and Kubernetes](../docs/en/deploy.md) · [Recovery](../docs/operations/RECOVERY.md)
 
 The [systemd unit](wivre-loopback.service) runs one SQLite gateway on `127.0.0.1:18090`. Use it for private access over SSH. Choose a free local forwarding port if Wivre Desktop is already running.
 
@@ -37,4 +37,4 @@ Open <http://127.0.0.1:18091/> and set up the owner. Use `wivre status --url htt
 
 ## Upgrade
 
-Stop incoming requests and run `sudo systemctl stop wivre.service`. Take a [consistent backup](../RECOVERY.md) and retain the old version directory. Install the new binary in its own version directory, change the `current` symlink and start the service. Verify health, owner access, history and one client. A rollback also requires the old database snapshot.
+Stop incoming requests and run `sudo systemctl stop wivre.service`. Take a [consistent backup](../docs/operations/RECOVERY.md) and retain the old version directory. Install the new binary in its own version directory, change the `current` symlink and start the service. Verify health, owner access, history and one client. A rollback also requires the old database snapshot.

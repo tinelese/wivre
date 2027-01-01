@@ -1,4 +1,4 @@
-**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  04
+**[Wivre](README.md)**  /  [Guía de Wivre](index.md)  /  04
 
 [English](../en/clients.md) · [简体中文](../zh/clients.md) · [日本語](../ja/clients.md) · [한국어](../ko/clients.md) · **Español** · [繁體中文](../zh-TW/clients.md) · [Français](../fr/clients.md) · [Русский](../ru/clients.md)
 

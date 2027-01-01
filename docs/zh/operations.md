@@ -1,4 +1,4 @@
-**[Wivre](../../README.zh-CN.md)**  /  [Wivre 使用指南](index.md)  /  06
+**[Wivre](README.md)**  /  [Wivre 使用指南](index.md)  /  06
 
 [English](../en/operations.md) · **简体中文** · [日本語](../ja/operations.md) · [한국어](../ko/operations.md) · [Español](../es/operations.md) · [繁體中文](../zh-TW/operations.md) · [Français](../fr/operations.md) · [Русский](../ru/operations.md)
 
@@ -32,7 +32,7 @@
 
 **存储与清理** · 建议先用平衡档。采集范围、保留期限、压缩偏好分别设置，切换压缩偏好只影响新增写入。清理前先看预估范围。SQLite 的可复用页已计入主文件，清理后文件大小可能不变。
 
-**错误 `30000`** · 根据跟踪 ID 和时间找到请求。先检查失败的尝试、API 格式、模型和字段再重试。单凭错误码无法确定原因。可在 [Issues](https://github.com/tinelese/wivre/issues/new/choose) 提交脱敏复现步骤、版本和平台。安全问题请[私下报告](../../SECURITY.md)。
+**错误 `30000`** · 根据跟踪 ID 和时间找到请求。先检查失败的尝试、API 格式、模型和字段再重试。单凭错误码无法确定原因。可在 [Issues](https://github.com/tinelese/wivre/issues/new/choose) 提交脱敏复现步骤、版本和平台。安全问题请[私下报告](../../.github/SECURITY.md)。
 
 ---
 

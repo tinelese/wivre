@@ -1,4 +1,4 @@
-**[Wivre](../../README.fr-FR.md)**  /  [Guide de Wivre](index.md)  /  06
+**[Wivre](README.md)**  /  [Guide de Wivre](index.md)  /  06
 
 [English](../en/operations.md) · [简体中文](../zh/operations.md) · [日本語](../ja/operations.md) · [한국어](../ko/operations.md) · [Español](../es/operations.md) · [繁體中文](../zh-TW/operations.md) · **Français** · [Русский](../ru/operations.md)
 
@@ -32,7 +32,7 @@ Sur **ordinateur**, quittez aussi l’application depuis la zone de notification
 
 **Stockage et nettoyage** · Commencez par Balanced. La collecte, la rétention et la compression se règlent séparément. Le changement de compression concerne les nouvelles écritures. Vérifiez l’estimation avant le nettoyage. Les pages réutilisables de SQLite comptent déjà dans le fichier, dont la taille peut rester inchangée.
 
-**Erreur `30000`** · Retrouvez la requête à partir de l’identifiant de trace et de l’heure. Vérifiez la tentative en échec, le format d’API, le modèle et les champs avant de réessayer. Le code seul ne suffit pas à déterminer la cause. Déposez dans [Issues](https://github.com/tinelese/wivre/issues/new/choose) des étapes de reproduction expurgées, la version et la plateforme. Signalez les problèmes de sécurité [en privé](../../SECURITY.md).
+**Erreur `30000`** · Retrouvez la requête à partir de l’identifiant de trace et de l’heure. Vérifiez la tentative en échec, le format d’API, le modèle et les champs avant de réessayer. Le code seul ne suffit pas à déterminer la cause. Déposez dans [Issues](https://github.com/tinelese/wivre/issues/new/choose) des étapes de reproduction expurgées, la version et la plateforme. Signalez les problèmes de sécurité [en privé](../../.github/SECURITY.md).
 
 ---
 

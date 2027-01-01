@@ -1,14 +1,14 @@
-**[Wivre](../../README.ko-KR.md)**  /  [Wivre 사용 가이드](index.md)  /  12
+**[Wivre](README.md)**  /  [Wivre 사용 가이드](index.md)  /  12
 
 [English](../en/development.md) · [简体中文](../zh/development.md) · [日本語](../ja/development.md) · **한국어** · [Español](../es/development.md) · [繁體中文](../zh-TW/development.md) · [Français](../fr/development.md) · [Русский](../ru/development.md)
 
 # Wivre 개발에 참여하기
 
-먼저 재현 가능한 작은 예제를 준비하세요. 공급자 프리셋과 요청 훅은 [확장 기능 가이드](extensions.md)를 참고하세요. 게이트웨이를 변경할 때는 클라이언트 형식, 가상 데이터로 만든 최소 요청과 예상 결과를 함께 제출하세요. 보안 문제는 [비공개로 신고](../../SECURITY.md)하세요.
+먼저 재현 가능한 작은 예제를 준비하세요. 공급자 프리셋과 요청 훅은 [확장 기능 가이드](extensions.md)를 참고하세요. 게이트웨이를 변경할 때는 클라이언트 형식, 가상 데이터로 만든 최소 요청과 예상 결과를 함께 제출하세요. 보안 문제는 [비공개로 신고](../../.github/SECURITY.md)하세요.
 
 ## 소스에서 빌드
 
-네이티브 의존성은 [빌드 가이드](../../BUILDING.md)를 참고하세요. 게이트웨이의 GitHub Actions 환경은 Go 1.27.5, Node.js 26.15.1, pnpm 12.31.0을 사용합니다. Git, Make, C 컴파일러가 있는 Linux에서 새로 받은 소스로 시작하세요.
+네이티브 의존성은 [빌드 가이드](../development/BUILDING.md)를 참고하세요. 게이트웨이의 GitHub Actions 환경은 Go 1.27.5, Node.js 26.15.1, pnpm 12.31.0을 사용합니다. Git, Make, C 컴파일러가 있는 Linux에서 새로 받은 소스로 시작하세요.
 
 ```sh
 git clone https://github.com/tinelese/wivre.git
@@ -36,7 +36,7 @@ make build
 
 8개 언어의 가이드에 동일한 작업, 예제, 링크를 제공하세요. 메뉴 이름은 해당 화면에 맞추고 제품명, 명령어, 경로, 모델 ID, `wivreVersion` 및 `window.wivre` 같은 API 필드는 원문을 유지하세요. 7개 언어의 인터페이스 문구를 함께 업데이트하세요.
 
-[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
+[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../legal/MODIFICATIONS.md)
 
 ---
 

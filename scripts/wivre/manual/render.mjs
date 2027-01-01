@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 const tmp = process.env.RUNNER_TEMP;
 const root = join(tmp, 'book');
 const { marked } = createRequire(join(tmp, 'manual-tools/package.json'))('marked');
-const { locales, chapters, version, readmes, englishMirror } = JSON.parse(readFileSync(join(tmp, 'chapters.json')));
+const { locales, chapters, version, readmes } = JSON.parse(readFileSync(join(tmp, 'chapters.json')));
 const lang = { en: 'English', zh: '简体中文', ja: '日本語', ko: '한국어', es: 'Español', 'zh-TW': '繁體中文', fr: 'Français', ru: 'Русский' };
 const toc = { en: 'Contents', zh: '目录', ja: '目次', ko: '목차', es: 'Índice', 'zh-TW': '目錄', fr: 'Sommaire', ru: 'Содержание' };
 const overview = { en: 'About Wivre', zh: '认识 Wivre', ja: 'Wivre について', ko: 'Wivre 소개',
@@ -33,7 +33,7 @@ function heading({ tokens, depth }) {
 function render(path) {
   const dir = dirname(path);
   const base = relative(dir, '.') || '.';
-  const readme = path === englishMirror ? 'en' : locales.find(l => path === readmes[l]);
+  const readme = locales.find(l => path === readmes[l]);
   const locale = readme || locales.find(l => path.startsWith('docs/' + l + '/')) || 'en';
   const selected = chapters.findIndex(k => file(locale, k) === path);
   const source = content(path);

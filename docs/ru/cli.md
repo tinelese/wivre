@@ -1,4 +1,4 @@
-**[Wivre](../../README.ru-RU.md)**  /  [Руководство по Wivre](index.md)  /  02
+**[Wivre](README.md)**  /  [Руководство по Wivre](index.md)  /  02
 
 [English](../en/cli.md) · [简体中文](../zh/cli.md) · [日本語](../ja/cli.md) · [한국어](../ko/cli.md) · [Español](../es/cli.md) · [繁體中文](../zh-TW/cli.md) · [Français](../fr/cli.md) · **Русский**
 

@@ -11,7 +11,7 @@ Wivre modifications, 2026
 Source snapshot repository: StarTrai1/axonhub
 In the change register, <upstream> stands for the original axonhub path component.
 Based on the AxonHub snapshot at 6a11623f8f9b77339b3a3f7154dc701bec9448fe.
-See MODIFICATIONS.md for the Wivre change register.
+See docs/legal/MODIFICATIONS.md for the Wivre change register.
 Changes include the project namespace, branding, administration interface,
 desktop gateway selection, Android management client, storage policies,
 signed plugin catalogs, developer tooling, test fixtures and documentation.

@@ -1,4 +1,4 @@
-**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  06
+**[Wivre](README.md)**  /  [Wivre ガイド](index.md)  /  06
 
 [English](../en/operations.md) · [简体中文](../zh/operations.md) · **日本語** · [한국어](../ko/operations.md) · [Español](../es/operations.md) · [繁體中文](../zh-TW/operations.md) · [Français](../fr/operations.md) · [Русский](../ru/operations.md)
 
@@ -32,7 +32,7 @@
 
 **ストレージとクリーンアップ** · まずは Balanced を選びます。記録範囲、保持期間、圧縮は独立した設定です。圧縮設定の変更は新規書き込みに反映されます。削除前に見積もりを確認してください。SQLite の再利用可能ページもファイルサイズに含まれるため、削除後もサイズが変わらない場合があります。
 
-**エラー `30000`** · トレース ID と時刻でリクエストを特定し、失敗した試行、API 形式、モデル、各フィールドを確認してから再試行します。コードだけでは原因を特定できません。機密情報を除いた再現手順、バージョン、環境を [Issues](https://github.com/tinelese/wivre/issues/new/choose) に記載してください。セキュリティに関する報告は[非公開の窓口](../../SECURITY.md)へお願いします。
+**エラー `30000`** · トレース ID と時刻でリクエストを特定し、失敗した試行、API 形式、モデル、各フィールドを確認してから再試行します。コードだけでは原因を特定できません。機密情報を除いた再現手順、バージョン、環境を [Issues](https://github.com/tinelese/wivre/issues/new/choose) に記載してください。セキュリティに関する報告は[非公開の窓口](../../.github/SECURITY.md)へお願いします。
 
 ---
 

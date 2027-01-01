@@ -1,4 +1,4 @@
-**[Wivre](../../README.fr-FR.md)**  /  [Guide de Wivre](index.md)  /  11
+**[Wivre](README.md)**  /  [Guide de Wivre](index.md)  /  11
 
 [English](../en/reference.md) · [简体中文](../zh/reference.md) · [日本語](../ja/reference.md) · [한국어](../ko/reference.md) · [Español](../es/reference.md) · [繁體中文](../zh-TW/reference.md) · **Français** · [Русский](../ru/reference.md)
 

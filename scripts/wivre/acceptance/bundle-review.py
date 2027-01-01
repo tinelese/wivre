@@ -167,7 +167,7 @@ kit.mkdir()
 info = root / "review"
 info.mkdir()
 copy_manual(info, commit)
-for document in ["MODIFICATIONS.tsv", "scripts/wivre/storage-copy.py"]:
+for document in ["docs/legal/MODIFICATIONS.tsv", "scripts/wivre/storage-copy.py"]:
     copy(Path(document), info, document)
 for item in sorted((root / "gallery").rglob("*")):
     if item.is_file():
@@ -188,7 +188,7 @@ Extract the whole archive before opening the gallery. The interface tests used s
 
 ## 安装前
 
-Wivre {version} 会在首次启动时检查并升级 Wivre Beta23 和 Beta24 的本机历史。请先保留一致备份，按[恢复指南](RECOVERY.md)操作。升级后不要用旧程序打开新库。Wivre 不再打开 第三方网关 数据库。Android 调试包独立安装，发行包仍需正式签名。文档中的旧版链接用于历史对照，本包对应的版本、文件和摘要以本页与 evidence 目录为准。
+Wivre {version} 会在首次启动时检查并升级 Wivre Beta23 和 Beta24 的本机历史。请先保留一致备份，按[恢复指南](docs/operations/RECOVERY.md)操作。升级后不要用旧程序打开新库。Wivre 不再打开 第三方网关 数据库。Android 调试包独立安装，发行包仍需正式签名。文档中的旧版链接用于历史对照，本包对应的版本、文件和摘要以本页与 evidence 目录为准。
 
 ## 已随本次构建验证
 
@@ -202,7 +202,7 @@ Wivre {version} 会在首次启动时检查并升级 Wivre Beta23 和 Beta24 的
 
 下载目录的 SHA256SUMS 包含各平台产物和本评审压缩包。详见[各项耗时与程序摘要](evidence/build.json)、[组件清单](evidence/components.tsv)和 licenses 目录。请用对应运行记录核对摘要。另行执行的设备、原生系统和迁移演练可从[工作流]({repo}/actions)查询。
 
-此包为预览版本，未签署正式发行凭据。先在新目录试用。详见[恢复指南](RECOVERY.md)与[存储说明](STORAGE.md)。随附 scripts/wivre/storage-copy.py 仅用于已有一致备份的受控副本。请妥善保管原库、外部对象及私钥。
+此包为预览版本，未签署正式发行凭据。先在新目录试用。详见[恢复指南](docs/operations/RECOVERY.md)与[存储说明](docs/operations/STORAGE.md)。随附 scripts/wivre/storage-copy.py 仅用于已有一致备份的受控副本。请妥善保管原库、外部对象及私钥。
 """, encoding="utf-8")
 for notice in [
     "LICENSE",

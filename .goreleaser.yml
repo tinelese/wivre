@@ -72,16 +72,16 @@ archives:
     files:
       - LICENSE
       - NOTICE
-      - MODIFICATIONS.md
-      - MODIFICATIONS.tsv
+      - docs/legal/MODIFICATIONS.md
+      - docs/legal/MODIFICATIONS.tsv
       - frontend/NOTICE
       - frontend/THIRD-PARTY-NOTICES.md
       - llm/LICENSE
       - llm/COPYING
       - llm/bedrock/NOTICE
-      - BUILDING.md
-      - STORAGE.md
-      - CHANGELOG.md
+      - docs/development/BUILDING.md
+      - docs/operations/STORAGE.md
+      - docs/releases/CHANGELOG.md
       - src: deploy/install.sh
         dst: install.sh
       - src: deploy/start.sh

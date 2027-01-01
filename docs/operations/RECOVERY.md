@@ -1,6 +1,6 @@
 # Recover a Wivre gateway
 
-[Guide in eight languages](docs/index.md) · [简体中文](docs/zh/operations.md) · [Storage measurements](STORAGE.md)
+[Guide in eight languages](../index.md) · [简体中文](../zh/operations.md) · [Storage measurements](STORAGE.md)
 
 **The rollback unit is a version of Wivre, a consistent database snapshot and the corresponding files.** Keep that set untouched. Rehearse on copies.
 
@@ -36,7 +36,7 @@ Stop the new process and preserve its data. Restore the old binary or image and 
 
 Local sharing starts off on a new launch. After a restore, verify the management listener on loopback before re-enabling the local API. A Windows private network rule persists until removed.
 
-For a signed extension, preserve its catalog ID, URL, verification key and matching package bytes. Switching package versions cannot undo a database migration. [Rehearse a catalog rollback](docs/en/publishing.md) before relying on it.
+For a signed extension, preserve its catalog ID, URL, verification key and matching package bytes. Switching package versions cannot undo a database migration. [Rehearse a catalog rollback](../en/publishing.md) before relying on it.
 
 ### Agent message bundles
 
@@ -50,7 +50,7 @@ Review `wivre help agent-recovery` before applying any changes. This operation c
 
 ## Rebuild the application
 
-A public [tagged source snapshot](https://github.com/tinelese/wivre/releases) includes the signed offline [catalog](internal/server/plugin/catalog/registry.json). No private repository or signing key is needed to rebuild. Follow [BUILDING.md](BUILDING.md) and [MODIFICATIONS.md](MODIFICATIONS.md). Source archives contain no instance data. The names in [PREVIEW.json](PREVIEW.json) identify historical artifacts only.
+A public [tagged source snapshot](https://github.com/tinelese/wivre/releases) includes the signed offline [catalog](../../internal/server/plugin/catalog/registry.json). No private repository or signing key is needed to rebuild. Follow [BUILDING.md](../development/BUILDING.md) and [MODIFICATIONS.md](../legal/MODIFICATIONS.md). Source archives contain no instance data. The names in [PREVIEW.json](../releases/PREVIEW.json) identify historical artifacts only.
 
 ## Beta 31 source preview
 

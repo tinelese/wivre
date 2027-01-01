@@ -32,7 +32,7 @@ For **Desktop**, exit the tray app as well as the window. Copy the entire profil
 
 **Storage & cleanup** · Start with Balanced. Capture, retention and compression are independent. Changing compression affects new writes. Review the cleanup estimate first. Reusable SQLite pages already count toward the database file and may stay allocated after cleanup.
 
-**Error `30000`** · Find the request by trace ID and time. Inspect the failed attempt, API format, model and fields before retrying. The code alone cannot identify the cause. Share a redacted reproduction with the version and platform in [Issues](https://github.com/tinelese/wivre/issues/new/choose). Report security concerns [privately](../../SECURITY.md).
+**Error `30000`** · Find the request by trace ID and time. Inspect the failed attempt, API format, model and fields before retrying. The code alone cannot identify the cause. Share a redacted reproduction with the version and platform in [Issues](https://github.com/tinelese/wivre/issues/new/choose). Report security concerns [privately](../../.github/SECURITY.md).
 
 ---
 

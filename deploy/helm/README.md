@@ -1,6 +1,6 @@
 # Wivre on Kubernetes
 
-[Deployment guide](../../docs/en/deploy.md) · [Chart values](values.yaml) · [Database recovery](../../RECOVERY.md)
+[Deployment guide](../../docs/en/deploy.md) · [Chart values](values.yaml) · [Database recovery](../../docs/operations/RECOVERY.md)
 
 The chart uses `ghcr.io/tinelese/wivre` and the version in [Chart.yaml](Chart.yaml). Keep a single writer for SQLite. Set `wivre.image.digest` to the full multi-platform `sha256:…` digest for a reproducible install.
 

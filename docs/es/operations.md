@@ -1,4 +1,4 @@
-**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  06
+**[Wivre](README.md)**  /  [Guía de Wivre](index.md)  /  06
 
 [English](../en/operations.md) · [简体中文](../zh/operations.md) · [日本語](../ja/operations.md) · [한국어](../ko/operations.md) · **Español** · [繁體中文](../zh-TW/operations.md) · [Français](../fr/operations.md) · [Русский](../ru/operations.md)
 
@@ -32,7 +32,7 @@ En **escritorio**, sal también de la aplicación desde la bandeja. Copia el per
 
 **Almacenamiento y limpieza** · Empieza con Balanced. La captura, la retención y la compresión son independientes. Cambiar la compresión afecta a las escrituras nuevas. Revisa la estimación antes de limpiar. Las páginas reutilizables de SQLite ya cuentan en el tamaño del archivo y pueden seguir ocupando espacio.
 
-**Error `30000`** · Localiza la solicitud por el ID de traza y la hora. Antes de reintentar, revisa el intento fallido, el formato de la API, el modelo y los campos. El código por sí solo no identifica la causa. Envía pasos de reproducción sin datos sensibles, versión y plataforma a [Issues](https://github.com/tinelese/wivre/issues/new/choose). Informa de problemas de seguridad [en privado](../../SECURITY.md).
+**Error `30000`** · Localiza la solicitud por el ID de traza y la hora. Antes de reintentar, revisa el intento fallido, el formato de la API, el modelo y los campos. El código por sí solo no identifica la causa. Envía pasos de reproducción sin datos sensibles, versión y plataforma a [Issues](https://github.com/tinelese/wivre/issues/new/choose). Informa de problemas de seguridad [en privado](../../.github/SECURITY.md).
 
 ---
 

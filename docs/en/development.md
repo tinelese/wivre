@@ -4,11 +4,11 @@
 
 # Contributing to Wivre
 
-Start with a reproducible example. For provider presets and request hooks, use the [extension guide](extensions.md). For a gateway change, include the client format, a minimal synthetic request and the expected result. Use the [private reporting channel](../../SECURITY.md) for security issues.
+Start with a reproducible example. For provider presets and request hooks, use the [extension guide](extensions.md). For a gateway change, include the client format, a minimal synthetic request and the expected result. Use the [private reporting channel](../../.github/SECURITY.md) for security issues.
 
 ## Build from source
 
-Use the [build guide](../../BUILDING.md) for native dependencies. GitHub Actions uses Go 1.27.5, Node.js 26.15.1 and pnpm 12.31.0 for the gateway. On Linux, with Git, Make and a C compiler available, start at a clean checkout.
+Use the [build guide](../development/BUILDING.md) for native dependencies. GitHub Actions uses Go 1.27.5, Node.js 26.15.1 and pnpm 12.31.0 for the gateway. On Linux, with Git, Make and a C compiler available, start at a clean checkout.
 
 ```sh
 git clone https://github.com/tinelese/wivre.git
@@ -36,7 +36,7 @@ The root, `llm/` and `cmd/wivre-desktop/` are separate Go modules. Run Go comman
 
 Keep the same tasks, examples and links across all eight guides. Use the labels visible in the selected interface. Preserve product names, commands, paths, model IDs and API fields such as `wivreVersion` and `window.wivre`. Update all seven interface languages together.
 
-[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
+[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../legal/MODIFICATIONS.md)
 
 ---
 

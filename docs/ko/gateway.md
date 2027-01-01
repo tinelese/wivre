@@ -1,4 +1,4 @@
-**[Wivre](../../README.ko-KR.md)**  /  [Wivre 사용 가이드](index.md)  /  05
+**[Wivre](README.md)**  /  [Wivre 사용 가이드](index.md)  /  05
 
 [English](../en/gateway.md) · [简体中文](../zh/gateway.md) · [日本語](../ja/gateway.md) · **한국어** · [Español](../es/gateway.md) · [繁體中文](../zh-TW/gateway.md) · [Français](../fr/gateway.md) · [Русский](../ru/gateway.md)
 

@@ -1,12 +1,12 @@
 # Wivre releases
 
-[Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](RECOVERY.md) · [简体中文](docs/zh/index.md)
+[Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](../operations/RECOVERY.md) · [简体中文](../zh/index.md)
 
 ## 1.0.0-beta31 · Source preview
 
 - Import encrypted channel files as the owner. Preview enabled, disabled and archived channels together, then confirm before routing traffic. Plain channel templates preserve archives.
 - Install native `.wivplug` packages. Plugin authors should use `wivreVersion`, `window.wivre`, `ctx.wivre` and `_wivre/bridge.js`. Replace incompatible packages from their original publisher.
-- Use `WIVRE_*` settings and refresh client IDs after upgrading. Save a full backup first and finish active sessions before switching gateway versions. [Upgrade notes](RECOVERY.md)
+- Use `WIVRE_*` settings and refresh client IDs after upgrading. Save a full backup first and finish active sessions before switching gateway versions. [Upgrade notes](../operations/RECOVERY.md)
 
 ## 1.0.0-beta30
 
@@ -14,38 +14,38 @@
 - Review model pricing from New API and Sub2API catalogs when available. Missing, ambiguous or restricted prices stay unset. Reference prices are labeled separately.
 - Preview Wivre channel files or CSV and configure imported channels before enabling them. Beta 30 supports settings-only transfer files.
 - Open LAN controls from the local workspace home. Sharing starts off. New view transitions respect reduced motion.
-- Use [Wivre plugin packages](docs/en/extensions.md), opt into sealed offline transfers and build localized pages with the extended SDK. Existing ZIP plugins remain readable.
+- Use [Wivre plugin packages](../en/extensions.md), opt into sealed offline transfers and build localized pages with the extended SDK. Existing ZIP plugins remain readable.
 
 ## 1.0.0-beta29
 
-- Owners can verify and save custom signed catalogs alongside the bundled market or replace it. See [publishing](docs/en/publishing.md).
+- Owners can verify and save custom signed catalogs alongside the bundled market or replace it. See [publishing](../en/publishing.md).
 - Korean, Japanese, Spanish, Russian and French join English and Simplified Chinese in the console, desktop and Android apps.
-- The channel editor opens an upper-left provider list in place. The model-count shortcut has been removed. Standalone tools now use [explicit provider checks](docs/en/gateway.md).
+- The channel editor opens an upper-left provider list in place. The model-count shortcut has been removed. Standalone tools now use [explicit provider checks](../en/gateway.md).
 - Select a saved key and model to measure request overlap or read a declared concurrency limit. Fetch catalog quotes for selected models and review missing prices before saving.
 - Desktop and Android can share authenticated inference on a private subnet until stopped. Sharing starts off. The Windows portable ZIP contains only the executable.
-- The [Docker guide](docs/en/deploy.md) includes both Compose and direct container commands. The hosted deployment shortcut has been removed.
+- The [Docker guide](../en/deploy.md) includes both Compose and direct container commands. The hosted deployment shortcut has been removed.
 
 ## 1.0.0-beta28
 
 - The channel editor searches providers and shows saved keys with their values masked. New keys append by default. Replacement requires confirmation, and saved changes are checked for conflicting edits. Edit weights and remarks directly in the channel list. Drag columns or use the arrow buttons to save a preferred order.
 - **Endpoints** shows protocols. Standalone search and image tools have separate states based on recent calls. Checking the history sends no extra provider requests.
-- Routing now checks availability before tier and association priority. Weights apply within a group according to the selected strategy. Round robin ignores weights. [See the selection order](docs/en/gateway.md).
+- Routing now checks availability before tier and association priority. Weights apply within a group according to the selected strategy. Round robin ignores weights. [See the selection order](../en/gateway.md).
 - Codex and Claude Code quota reserves verify each configured window before forwarding a covered request. A request that waited for a slot must pass the check again. Missing current usage pauses that route. In-flight calls and reporting delays can still reduce the balance.
 - Gateway usage shares one date range across totals, trends and rankings. Expand request statuses and switch measures without losing the current view. Partial prices are labeled.
 - The Windows installer uses the native folder picker, clips the background separately and respects system transparency, contrast and motion settings.
-- [Eight complete READMEs](docs/index.md) include light and dark screenshots, a Docker Compose configuration and a Render deployment option. Render generates a private code for creating the first owner.
+- [Eight complete READMEs](../index.md) include light and dark screenshots, a Docker Compose configuration and a Render deployment option. Render generates a private code for creating the first owner.
 
 ## 1.0.0-beta27
 
 - The **Version & updates** settings, desktop panel, CLI, help and source links now use the official [Wivre repository](https://github.com/tinelese/wivre). Empty release channels and failed checks have distinct outcomes.
-- One `wivre` binary starts the gateway and provides terminal commands for configuration, health, model discovery, prompts, usage and updates. The [CLI archives](docs/en/cli.md) include `wivre-plugin` on six native targets.
-- Container deployment uses [GHCR](docs/en/deploy.md), persistent storage and a non-root gateway. Compose supports SQLite and PostgreSQL. Helm covers bundled or external PostgreSQL and a single SQLite writer.
-- The [eight-language guide](docs/index.md) covers setup, clients, pricing, provider quotas, extension development, publishing and recovery.
-- Android backup export uses the system picker and verifies the saved file. The browser prompts you to check the download. [Back up and rehearse](docs/en/operations.md) before replacing an installation.
+- One `wivre` binary starts the gateway and provides terminal commands for configuration, health, model discovery, prompts, usage and updates. The [CLI archives](../en/cli.md) include `wivre-plugin` on six native targets.
+- Container deployment uses [GHCR](../en/deploy.md), persistent storage and a non-root gateway. Compose supports SQLite and PostgreSQL. Helm covers bundled or external PostgreSQL and a single SQLite writer.
+- The [eight-language guide](../index.md) covers setup, clients, pricing, provider quotas, extension development, publishing and recovery.
+- Android backup export uses the system picker and verifies the saved file. The browser prompts you to check the download. [Back up and rehearse](../en/operations.md) before replacing an installation.
 
 ## 1.0.0-beta26
 
-The channel editor brings connection and model selection together. Gateway usage consolidates analytics. The Windows setup includes a folder picker and motion preferences. Storage and continuation changes are documented with [measured limits](STORAGE.md) and [test results](docs/beta26/verification.json).
+The channel editor brings connection and model selection together. Gateway usage consolidates analytics. The Windows setup includes a folder picker and motion preferences. Storage and continuation changes are documented with [measured limits](../operations/STORAGE.md) and [test results](../beta26/verification.json).
 
 [Earlier Wivre packages and evidence](PREVIEW.md)
 

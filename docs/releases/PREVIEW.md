@@ -1,12 +1,12 @@
 # Wivre preview archive
 
-[Get the current beta](https://github.com/tinelese/wivre/releases) · [Choose a package](docs/en/install.md) · [Verify a backup](RECOVERY.md) · [简体中文](docs/zh/index.md)
+[Get the current beta](https://github.com/tinelese/wivre/releases) · [Choose a package](../en/install.md) · [Verify a backup](../operations/RECOVERY.md) · [简体中文](../zh/index.md)
 
-Each prerelease lists its own archives, signing status and SHA-256 manifest. CLI archives include both executables and an embedded console. Use [GHCR](docs/en/deploy.md) for a container deployment. See [verification scope](WIVRE-STATUS.md) for platform limits.
+Each prerelease lists its own archives, signing status and SHA-256 manifest. CLI archives include both executables and an embedded console. Use [GHCR](../en/deploy.md) for a container deployment. See [verification scope](WIVRE-STATUS.md) for platform limits.
 
 ## Historical evidence
 
-[Beta 26](docs/beta26/verification.json) · [Checksums](docs/beta26/SHA256SUMS) · [Storage and latency](STORAGE.md)
+[Beta 26](../beta26/verification.json) · [Checksums](../beta26/SHA256SUMS) · [Storage and latency](../operations/STORAGE.md)
 
 Older GitHub Actions artifacts have limited retention. Their names, original checksums and links below are preserved for provenance. Use current release assets for a new installation.
 
@@ -15,7 +15,7 @@ Older GitHub Actions artifacts have limited retention. Their names, original che
 
 ## Beta26 candidate
 
-[Build d4cd6620ef](https://github.com/tinelese/wivre/actions/runs/52864680220) · [Checksums](docs/beta26/SHA256SUMS) · [Evidence](docs/beta26/verification.json) · [Installation video](docs/beta26/setup-flow.mp4) · [Screenshots](WIVRE-DESIGN.md) · [Verification](WIVRE-STATUS.md)
+[Build d4cd6620ef](https://github.com/tinelese/wivre/actions/runs/52864680220) · [Checksums](../beta26/SHA256SUMS) · [Evidence](../beta26/verification.json) · [Installation video](../beta26/setup-flow.mp4) · [Screenshots](../design/WIVRE-DESIGN.md) · [Verification](WIVRE-STATUS.md)
 
 Back up the application, credentials, configuration, external objects and complete data directory before upgrading. Test a separate copy. Wivre converts Beta23 history and updates indexes when necessary. To roll back, open a separate pre-upgrade snapshot with the old binary. Wivre rejects databases from other gateways. Switching the desktop database preserves the old database without transferring its contents.
 
@@ -31,11 +31,11 @@ Windows Server showed background transmission. The local Windows 11 Acrylic effe
 
 ## Beta25 candidate
 
-[Candidate cdf59306e7](https://github.com/tinelese/wivre/actions/runs/52728060357) · [Download hashes](docs/beta25/SHA256SUMS) · [Measurements](docs/beta25/verification.json) · [Installer recording](docs/beta25/setup-flow.mp4) · [Gallery](WIVRE-DESIGN.md) · [Verification by platform](WIVRE-STATUS.md)
+[Candidate cdf59306e7](https://github.com/tinelese/wivre/actions/runs/52728060357) · [Download hashes](../beta25/SHA256SUMS) · [Measurements](../beta25/verification.json) · [Installer recording](../beta25/setup-flow.mp4) · [Gallery](../design/WIVRE-DESIGN.md) · [Verification by platform](WIVRE-STATUS.md)
 
-Back up the application, data directory, settings and external objects together. Open a separate copy first. The gateway converts Wivre Beta23 history and rejects databases belonging to other gateways. To roll back, use a separate copy of the original snapshot. Beta24 local budgets no longer affect routing. See [recovery](RECOVERY.md).
+Back up the application, data directory, settings and external objects together. Open a separate copy first. The gateway converts Wivre Beta23 history and rejects databases belonging to other gateways. To roll back, use a separate copy of the original snapshot. Beta24 local budgets no longer affect routing. See [recovery](../operations/RECOVERY.md).
 
-The five sections of the channel editor retain draft changes and leave existing credentials untouched when changing other fields. The gateway looks up known model prices automatically and leaves unmatched models unpriced. A [provider extension](docs/en/development/plugins.md#query-a-provider-balance) can describe a read-only balance endpoint. The tests use a loopback HTTPS provider. A narrowly matched Responses 400 error is eligible for a single replay before output if full history and the retry policy allow it. The exact upstream rejection has not been reproduced with a live account.
+The five sections of the channel editor retain draft changes and leave existing credentials untouched when changing other fields. The gateway looks up known model prices automatically and leaves unmatched models unpriced. A [provider extension](../en/development/plugins.md#query-a-provider-balance) can describe a read-only balance endpoint. The tests use a loopback HTTPS provider. A narrowly matched Responses 400 error is eligible for a single replay before output if full history and the retry policy allow it. The exact upstream rejection has not been reproduced with a live account.
 
 The [Windows test](https://github.com/tinelese/wivre/actions/runs/52731176400) covers the installed package, folder selection, desktop dragging and restoration. The [animation fixture](https://github.com/tinelese/wivre/actions/runs/52727422248) tracks light and shadow while progress is stationary. Windows Server uses the opaque fallback. Windows 11 desktop transparency still needs a physical check.
 
@@ -45,13 +45,13 @@ Earlier results follow.
 
 ## Beta23 candidate
 
-[Candidate b442edccdb](https://github.com/tinelese/wivre/actions/runs/52652277371) · [SHA-256 manifest](docs/beta23/SHA256SUMS) · [Verified measurements](docs/beta23/verification.json) · [Installer and workspace gallery](WIVRE-DESIGN.md) · [Downloads and verification](WIVRE-STATUS.md)
+[Candidate b442edccdb](https://github.com/tinelese/wivre/actions/runs/52652277371) · [SHA-256 manifest](../beta23/SHA256SUMS) · [Verified measurements](../beta23/verification.json) · [Installer and workspace gallery](../design/WIVRE-DESIGN.md) · [Downloads and verification](WIVRE-STATUS.md)
 
 The installer follows Windows contrast settings while retaining the folder picker, selected path and keyboard navigation. Native UI Automation checks cover four controls on the first page and nine in the picker. The [rendering fixture](https://github.com/tinelese/wivre/actions/runs/52644163177) also covers Chinese strings, enlarged text, motion preferences and installation details. The Chinese strings were exercised on an English Windows runner. The storage menu, switches and keyboard focus are also checked under Chromium forced colors. Expanded model details distinguish reasoning support, the default reasoning setting, an unreported price and a zero price.
 
 The [sidebar test](https://github.com/tinelese/wivre/actions/runs/52659924533) ran the verified candidate with a project named Wivre Desktop. Across six changes and 186 Chromium samples the label retained its position and its opacity changed monotonically. The brand remained stable at each tested width.
 
-The candidate passed both type checks, 635 web unit tests, 188 browser checks, 63 workspace views and 45 touch cases. The text scaling audit covered 102 views. All five desktop hosts updated Beta22 to Beta23, restarted and verified independent restoration. Tests used synthetic profiles. The [Beta22 large-database run](https://github.com/tinelese/wivre/actions/runs/52638611254) read back all 33,000 synthetic request and reply pairs. A separate Beta23 rehearsal checked pause, resume and rollback with 18 pairs. See [storage and performance](STORAGE.md) for the gateway comparison and scope.
+The candidate passed both type checks, 635 web unit tests, 188 browser checks, 63 workspace views and 45 touch cases. The text scaling audit covered 102 views. All five desktop hosts updated Beta22 to Beta23, restarted and verified independent restoration. Tests used synthetic profiles. The [Beta22 large-database run](https://github.com/tinelese/wivre/actions/runs/52638611254) read back all 33,000 synthetic request and reply pairs. A separate Beta23 rehearsal checked pause, resume and rollback with 18 pairs. See [storage and performance](../operations/STORAGE.md) for the gateway comparison and scope.
 
 Android debug betas use distinct package names. Keep the previous installation to keep its data. For a separate upgrade rehearsal, each hosted emulator signed both release builds with one disposable key. API 24, 35 and 37.2 exercised an in-place replacement, retained settings and gateway identity, brief background checks and manual restart. No signed release APK or signing key was uploaded. Release signing, OEM power management, interactive screen-reader use, notarization and production migration remain outside these checks.
 
@@ -59,7 +59,7 @@ Android debug betas use distinct package names. Keep the previous installation t
 
 ## Beta22 candidate
 
-[Candidate d308fe438e](https://github.com/tinelese/wivre/actions/runs/52614594217) · [SHA-256 manifest](docs/beta22/SHA256SUMS) · [Installer and workspace gallery](WIVRE-DESIGN.md) · [Downloads and verification](WIVRE-STATUS.md)
+[Candidate d308fe438e](https://github.com/tinelese/wivre/actions/runs/52614594217) · [SHA-256 manifest](../beta22/SHA256SUMS) · [Installer and workspace gallery](../design/WIVRE-DESIGN.md) · [Downloads and verification](WIVRE-STATUS.md)
 
 Choose a feature in a full phone dock and tap the shortcut you want to replace. The new feature keeps the same position. Cancelling leaves all three shortcuts in place. The sidebar and desktop toolbar use the same permission-filtered catalog as All features.
 
@@ -71,7 +71,7 @@ The installer follows the Windows UI language and message font. Chinese language
 
 ## Beta21 candidate
 
-[Candidate db36daa4b7](https://github.com/tinelese/wivre/actions/runs/52599716339) · [SHA-256 manifest](docs/beta21/SHA256SUMS) · [Install screens, navigation and settings](https://github.com/tinelese/wivre/blob/dcbafc38014f64d2505af5ee1ef3d69188ac36a2/WIVRE-DESIGN.md) · [Downloads and scope](WIVRE-STATUS.md)
+[Candidate db36daa4b7](https://github.com/tinelese/wivre/actions/runs/52599716339) · [SHA-256 manifest](../beta21/SHA256SUMS) · [Install screens, navigation and settings](https://github.com/tinelese/wivre/blob/dcbafc38014f64d2505af5ee1ef3d69188ac36a2/WIVRE-DESIGN.md) · [Downloads and scope](WIVRE-STATUS.md)
 
 Windows setup and its folder picker follow the Windows UI language and message font. Chinese UI languages select Simplified Chinese. Other locales use English. The release candidate was exercised on an English Windows runner. A [separate rendering fixture](https://github.com/tinelese/wivre/actions/runs/52589763024) covered the Chinese panels and app-in-use responses.
 
@@ -83,7 +83,7 @@ The browser suite recorded 188 checks, 59 workspace views and 45 touch cases. A 
 
 ## Beta20 candidate
 
-[Build ae3e64acb5](https://github.com/tinelese/wivre/actions/runs/52492925056) · [Checksums](docs/beta20/SHA256SUMS) · [UI captures and workspace guide](WIVRE-DESIGN.md)
+[Build ae3e64acb5](https://github.com/tinelese/wivre/actions/runs/52492925056) · [Checksums](../beta20/SHA256SUMS) · [UI captures and workspace guide](../design/WIVRE-DESIGN.md)
 
 Five desktop environments rehearsed upgrade from Beta19 with a synthetic profile and restored a separate backup copy. The Windows test ran the distributed installer and checked button styling and title-bar dragging. Android API 24 and 35 tested the exact debug APKs. Beta20 Android debug installs alongside Beta19 with a separate sandbox. The release APKs remain unsigned. These runs do not establish OEM launcher behavior, battery life, Android in-place upgrade or production provider compatibility.
 
@@ -93,7 +93,7 @@ The Beta20 review archive includes the matching build evidence and package diges
 
 ## Beta19 candidate
 
-[Build b85e313](https://github.com/tinelese/wivre/actions/runs/52481747039) · [Workspace and Android screenshots](WIVRE-DESIGN.md)
+[Build b85e313](https://github.com/tinelese/wivre/actions/runs/52481747039) · [Workspace and Android screenshots](../design/WIVRE-DESIGN.md)
 
 The Windows, macOS and Linux tests used the Beta18 profile rehearsal with an isolated backup. Android debug packages install separately. Release APKs are unsigned. Use each artifact’s SHA256SUMS for this candidate. PREVIEW.json and PREVIEW.SHA256SUMS describe the archived Beta9 build.
 
@@ -143,7 +143,7 @@ A separate 10 GiB synthetic SQLite continuation test is recorded in [GitHub Acti
 
 The downloadable package is [artifact 17935685517](https://github.com/tinelese/wivre/actions/runs/52005553850/artifacts/17935685517) from source commit [`b89579796d`](https://github.com/tinelese/wivre/tree/b89579796d14f20aef05293d768dcb338fe1d9be). GitHub sign-in is required. Its ZIP SHA-256 is `de11230ac755ef7979c1e95047fa0f7856b069e9360196571eb64c5ff2730958`. The artifact is scheduled to expire at **2027-01-25 20:58 UTC**. Save an offline copy if you need it past that date.
 
-The original artifact contains eleven files. Compare its `SHA256SUMS` with [the tracked package manifest](https://github.com/tinelese/wivre/blob/main/PREVIEW.SHA256SUMS), then run `sha256sum -c SHA256SUMS` inside `1.0.0-beta9`. On macOS, use `shasum -a 256 -c SHA256SUMS`. Windows users can check each file with `Get-FileHash -Algorithm SHA256`.
+The original artifact contains eleven files. Compare its `SHA256SUMS` with [the tracked package manifest](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.SHA256SUMS), then run `sha256sum -c SHA256SUMS` inside `1.0.0-beta9`. On macOS, use `shasum -a 256 -c SHA256SUMS`. Windows users can check each file with `Get-FileHash -Algorithm SHA256`.
 
 ## Choose a package
 
@@ -162,29 +162,29 @@ The exact source commit and run are listed for every record. The earlier history
 
 |Check|Source|GitHub run|Saved record|
 |---|---|---|---|
-|同一批安装包与界面验收|b89579796d|[52005553850](https://github.com/tinelese/wivre/actions/runs/52005553850)|[Desktop-Evidence/browser.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Windows 安装与便携版|b89579796d|[52007823198](https://github.com/tinelese/wivre/actions/runs/52007823198)|[Windows/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Apple 芯片通用包|b89579796d|[52007823173](https://github.com/tinelese/wivre/actions/runs/52007823173)|[macOS-Apple/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Intel 通用包|b89579796d|[52007823286](https://github.com/tinelese/wivre/actions/runs/52007823286)|[macOS-Intel/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Windows 替换构建与换目录恢复|a006be6569|[52009925596](https://github.com/tinelese/wivre/actions/runs/52009925596)|[Restore-Windows/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Linux 替换构建与换目录恢复|a006be6569|[52009937579](https://github.com/tinelese/wivre/actions/runs/52009937579)|[Restore-Linux/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Apple 芯片 替换构建与换目录恢复|a006be6569|[52009933772](https://github.com/tinelese/wivre/actions/runs/52009933772)|[Restore-Apple/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Intel Mac 替换构建与换目录恢复|a006be6569|[52009929528](https://github.com/tinelese/wivre/actions/runs/52009929528)|[Restore-Intel/native.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Android API 24|b89579796d|[52007829999](https://github.com/tinelese/wivre/actions/runs/52007829999)|[Android-24/debug/android.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Android API 30|b89579796d|[52007830003](https://github.com/tinelese/wivre/actions/runs/52007830003)|[Android-30/debug/android.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Android API 35|b89579796d|[52007833407](https://github.com/tinelese/wivre/actions/runs/52007833407)|[Android-35/debug/android.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Android API 36|b89579796d|[52007833434](https://github.com/tinelese/wivre/actions/runs/52007833434)|[Android-36/debug/android.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Android API 37.0|b89579796d|[52007833410](https://github.com/tinelese/wivre/actions/runs/52007833410)|[Android-37.0/debug/android.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Android API 37.2|b89579796d|[52007836658](https://github.com/tinelese/wivre/actions/runs/52007836658)|[Android-37.2/debug/android.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Web 单测与类型检查|b89579796d|[52005952246](https://github.com/tinelese/wivre/actions/runs/52005952246)|[Frontend/web-unit.txt](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|Go 各模块及离线用例|b89579796d|[52005510307](https://github.com/tinelese/wivre/actions/runs/52005510307)|[Backend/results.tsv](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|串行回环性能对照|b89579796d|[52007826479](https://github.com/tinelese/wivre/actions/runs/52007826479)|[Serial/serial.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|容器保存实例资料|b89579796d|[52005952208](https://github.com/tinelese/wivre/actions/runs/52005952208)|[Container/container.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|前期完整表结构历史样本|3b774dea32|[51931154047](https://github.com/tinelese/wivre/actions/runs/51931154047)|[History/storage-scale.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|前期 10 GiB 合成表续跑|ff55b8ddcc|[51936348146](https://github.com/tinelese/wivre/actions/runs/51936348146)|[Storage-volume/storage-volume.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|小规模迁移和回退|b89579796d|[52007826416](https://github.com/tinelese/wivre/actions/runs/52007826416)|[Recovery-18/readback.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|10 GiB 完整网关迁移及回退|b89579796d|[52007826397](https://github.com/tinelese/wivre/actions/runs/52007826397)|[Full-recovery/readback.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
-|大字号、键盘和对比度检查|b89579796d|[52007829997](https://github.com/tinelese/wivre/actions/runs/52007829997)|[Reading/reading.json](https://github.com/tinelese/wivre/blob/main/PREVIEW.json)|
+|同一批安装包与界面验收|b89579796d|[52005553850](https://github.com/tinelese/wivre/actions/runs/52005553850)|[Desktop-Evidence/browser.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Windows 安装与便携版|b89579796d|[52007823198](https://github.com/tinelese/wivre/actions/runs/52007823198)|[Windows/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Apple 芯片通用包|b89579796d|[52007823173](https://github.com/tinelese/wivre/actions/runs/52007823173)|[macOS-Apple/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Intel 通用包|b89579796d|[52007823286](https://github.com/tinelese/wivre/actions/runs/52007823286)|[macOS-Intel/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Windows 替换构建与换目录恢复|a006be6569|[52009925596](https://github.com/tinelese/wivre/actions/runs/52009925596)|[Restore-Windows/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Linux 替换构建与换目录恢复|a006be6569|[52009937579](https://github.com/tinelese/wivre/actions/runs/52009937579)|[Restore-Linux/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Apple 芯片 替换构建与换目录恢复|a006be6569|[52009933772](https://github.com/tinelese/wivre/actions/runs/52009933772)|[Restore-Apple/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Intel Mac 替换构建与换目录恢复|a006be6569|[52009929528](https://github.com/tinelese/wivre/actions/runs/52009929528)|[Restore-Intel/native.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Android API 24|b89579796d|[52007829999](https://github.com/tinelese/wivre/actions/runs/52007829999)|[Android-24/debug/android.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Android API 30|b89579796d|[52007830003](https://github.com/tinelese/wivre/actions/runs/52007830003)|[Android-30/debug/android.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Android API 35|b89579796d|[52007833407](https://github.com/tinelese/wivre/actions/runs/52007833407)|[Android-35/debug/android.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Android API 36|b89579796d|[52007833434](https://github.com/tinelese/wivre/actions/runs/52007833434)|[Android-36/debug/android.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Android API 37.0|b89579796d|[52007833410](https://github.com/tinelese/wivre/actions/runs/52007833410)|[Android-37.0/debug/android.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Android API 37.2|b89579796d|[52007836658](https://github.com/tinelese/wivre/actions/runs/52007836658)|[Android-37.2/debug/android.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Web 单测与类型检查|b89579796d|[52005952246](https://github.com/tinelese/wivre/actions/runs/52005952246)|[Frontend/web-unit.txt](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|Go 各模块及离线用例|b89579796d|[52005510307](https://github.com/tinelese/wivre/actions/runs/52005510307)|[Backend/results.tsv](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|串行回环性能对照|b89579796d|[52007826479](https://github.com/tinelese/wivre/actions/runs/52007826479)|[Serial/serial.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|容器保存实例资料|b89579796d|[52005952208](https://github.com/tinelese/wivre/actions/runs/52005952208)|[Container/container.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|前期完整表结构历史样本|3b774dea32|[51931154047](https://github.com/tinelese/wivre/actions/runs/51931154047)|[History/storage-scale.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|前期 10 GiB 合成表续跑|ff55b8ddcc|[51936348146](https://github.com/tinelese/wivre/actions/runs/51936348146)|[Storage-volume/storage-volume.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|小规模迁移和回退|b89579796d|[52007826416](https://github.com/tinelese/wivre/actions/runs/52007826416)|[Recovery-18/readback.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|10 GiB 完整网关迁移及回退|b89579796d|[52007826397](https://github.com/tinelese/wivre/actions/runs/52007826397)|[Full-recovery/readback.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
+|大字号、键盘和对比度检查|b89579796d|[52007829997](https://github.com/tinelese/wivre/actions/runs/52007829997)|[Reading/reading.json](https://github.com/tinelese/wivre/blob/main/docs/releases/PREVIEW.json)|
 
 The candidate passed 182 browser checks across setup, provider channels, streaming, accounting, tracing, plugin lifecycle, mobile request flows and offline state. The web suite passed 634 tests and the backend modules reported 106 passing Go package groups. The accessibility review covered 38 Chinese and English views at normal and doubled text scale. It recorded 446 visible keyboard stops and checked 3,536 background samples. No tested view overflowed horizontally.
 

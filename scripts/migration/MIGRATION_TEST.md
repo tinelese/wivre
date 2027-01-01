@@ -1,6 +1,6 @@
 # Wivre storage verification
 
-[Build guide](../../BUILDING.md) · [Recovery](../../RECOVERY.md) · [Measurements](../../STORAGE.md) · [Actions](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
+[Build guide](../../docs/development/BUILDING.md) · [Recovery](../../docs/operations/RECOVERY.md) · [Measurements](../../docs/operations/STORAGE.md) · [Actions](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
 
 These are rehearsals on disposable data. Keep production databases, backups and credentials outside the runner. Wivre rejects another gateway’s database at startup.
 

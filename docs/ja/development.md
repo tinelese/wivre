@@ -1,14 +1,14 @@
-**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  12
+**[Wivre](README.md)**  /  [Wivre ガイド](index.md)  /  12
 
 [English](../en/development.md) · [简体中文](../zh/development.md) · **日本語** · [한국어](../ko/development.md) · [Español](../es/development.md) · [繁體中文](../zh-TW/development.md) · [Français](../fr/development.md) · [Русский](../ru/development.md)
 
 # Wivre の開発に参加する
 
-まず再現できる小さな例を用意します。プロバイダーのプリセットやリクエストフックには[拡張機能ガイド](extensions.md)を利用してください。ゲートウェイを変更するときはクライアントの形式、架空のデータを使った最小リクエスト、期待する結果を添えます。セキュリティの問題は[非公開で報告](../../SECURITY.md)してください。
+まず再現できる小さな例を用意します。プロバイダーのプリセットやリクエストフックには[拡張機能ガイド](extensions.md)を利用してください。ゲートウェイを変更するときはクライアントの形式、架空のデータを使った最小リクエスト、期待する結果を添えます。セキュリティの問題は[非公開で報告](../../.github/SECURITY.md)してください。
 
 ## ソースからビルドする
 
-ネイティブ依存関係は[ビルドガイド](../../BUILDING.md)を参照してください。ゲートウェイの GitHub Actions では Go 1.27.5、Node.js 26.15.1、pnpm 12.31.0 を使います。Git、Make、C コンパイラのある Linux 環境で新しい作業ツリーを用意します。
+ネイティブ依存関係は[ビルドガイド](../development/BUILDING.md)を参照してください。ゲートウェイの GitHub Actions では Go 1.27.5、Node.js 26.15.1、pnpm 12.31.0 を使います。Git、Make、C コンパイラのある Linux 環境で新しい作業ツリーを用意します。
 
 ```sh
 git clone https://github.com/tinelese/wivre.git
@@ -36,7 +36,7 @@ make build
 
 8 言語のガイドで手順、例、リンクをそろえ、操作名は各画面の表示に合わせます。製品名、コマンド、パス、モデル ID、`wivreVersion` や `window.wivre` などの API フィールドは変更しません。画面の文言は 7 言語を同時に更新します。
 
-[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
+[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../legal/MODIFICATIONS.md)
 
 ---
 

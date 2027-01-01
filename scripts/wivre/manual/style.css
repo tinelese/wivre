@@ -73,14 +73,12 @@ img { max-width:100%;height:auto }
 article img { display:block; border-radius:.8rem; margin:1.7rem auto }
 picture img { border:1px solid var(--line) }
 .readme [align="center"] { text-align:center; text-wrap:balance }
-.readme p:first-child img { margin:.25rem auto 1rem }
+.readme h1 img { display:inline-block; vertical-align:middle; margin:0 .12em .14em 0; width:1.12em; border-radius:0 }
 .readme .languages { display:block; line-height:2; margin:.8rem auto }
 .readme .languages a { display:inline-block; margin-inline:.14rem; padding-block:.1rem }
 .readme .actions a { display:inline-block; margin-inline:.23rem; padding-block:.28rem }
 .readme p:has(> picture) { margin-bottom:.55rem }
 .readme picture img { margin-bottom:0 }
-.readme p:has(> picture) + p { margin-top:.5rem; color:var(--muted); font-size:.92rem }
-.readme p:has(> picture) + p a { display:inline-block; padding-block:.3rem }
 blockquote { margin:1.6rem 0; padding:.15rem 1.15rem; background:var(--tint); border-inline-start:.22rem solid var(--accent) }
 ul,ol { padding-inline-start:1.45em }
 li { padding-inline-start:.2em; margin-bottom:.55em }
@@ -114,13 +112,13 @@ td:first-child { min-width:6.4rem }
   article img { border-radius:.45rem }
   .readme .languages a { padding-block:.38rem }
   .readme .actions a { padding-block:.42rem }
-  :is(.directory,.readme) :is(table,tbody) { display:block }
-  :is(.directory,.readme) thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
-  :is(.directory,.readme) tr { display:flex; align-items:baseline; flex-wrap:wrap; gap:.2rem .9rem; padding:.65rem .25rem; border-top:1px solid var(--line) }
-  :is(.directory,.readme) tr:first-child { border-top:0 }
-  :is(.directory,.readme) td { border:none; padding:0; min-width:0 }
-  :is(.directory,.readme) td:first-child { flex:1 1 100%; font-weight:650; font-size:1.07rem }
-  :is(.directory,.readme) td a { display:inline-block; padding:.42rem 0 }
+  .directory :is(table,tbody) { display:block }
+  .directory thead { position:absolute; clip-path:inset(50%); width:1px; height:1px; overflow:hidden }
+  .directory tr { display:flex; align-items:baseline; flex-wrap:wrap; gap:.2rem .9rem; padding:.65rem .25rem; border-top:1px solid var(--line) }
+  .directory tr:first-child { border-top:0 }
+  .directory td { border:none; padding:0; min-width:0 }
+  .directory td:first-child { flex:1 1 100%; font-weight:650; font-size:1.07rem }
+  .directory td a { display:inline-block; padding:.42rem 0 }
 }
 @media print {
   :root { color-scheme:light; font-size:11pt; --paper:white; --ink:black; --muted:#333; --line:#ccc; --brand:#511; --code:#eee }

@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Fixes are prioritized for the current `main` branch and the latest published release. Earlier releases may receive fixes when the issue is severe and a patch can be applied safely. Beta binaries carry the [signing status](docs/en/install.md) of their specific release.
+Fixes are prioritized for the current `main` branch and the latest published release. Earlier releases may receive fixes when the issue is severe and a patch can be applied safely. Beta binaries carry the [signing status](../docs/en/install.md) of their specific release.
 
 ## Private reports
 

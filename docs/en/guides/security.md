@@ -8,4 +8,4 @@
 - **Providers** · Verify destinations before saving credentials. Review request body capture, retention and [extension permissions](../sdk.md). Treat backups as sensitive.
 - **Upgrades** · Match the download to its SHA-256 entry, read the [signing notes](../install.md) and [restore a copy](../operations.md) before switching.
 
-[Report privately](../../../SECURITY.md)
+[Report privately](../../../.github/SECURITY.md)

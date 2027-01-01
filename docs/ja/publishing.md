@@ -1,4 +1,4 @@
-**[Wivre](../../README.ja-JP.md)**  /  [Wivre ガイド](index.md)  /  10
+**[Wivre](README.md)**  /  [Wivre ガイド](index.md)  /  10
 
 [English](../en/publishing.md) · [简体中文](../zh/publishing.md) · **日本語** · [한국어](../ko/publishing.md) · [Español](../es/publishing.md) · [繁體中文](../zh-TW/publishing.md) · [Français](../fr/publishing.md) · [Русский](../ru/publishing.md)
 

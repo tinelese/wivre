@@ -1,10 +1,10 @@
 # Wivre storage and migration
 
-[Backup and recovery](docs/en/operations.md) · [简体中文](docs/zh/operations.md) · [Version boundaries](WIVRE-STATUS.md)
+[Backup and recovery](../en/operations.md) · [简体中文](../zh/operations.md) · [Version boundaries](../releases/WIVRE-STATUS.md)
 
 **Start with a copy.** A Wivre gateway may upgrade its own historical records on first open. It refuses another gateway’s database. Use one SQLite writer, keep the matching configuration and external objects, and preserve an untouched pre-upgrade snapshot.
 
-In **Storage & cleanup**, set capture and retention separately from compression. Balanced is a starting point. Compare new writes under your workload before changing it. Reusable SQLite pages count toward the file and may not shrink after cleanup. The [offline copy tool](scripts/wivre/storage-copy.py) is for an isolated Linux copy with libzstd. It does not migrate a foreign database.
+In **Storage & cleanup**, set capture and retention separately from compression. Balanced is a starting point. Compare new writes under your workload before changing it. Reusable SQLite pages count toward the file and may not shrink after cleanup. The [offline copy tool](../../scripts/wivre/storage-copy.py) is for an isolated Linux copy with libzstd. It does not migrate a foreign database.
 
 ## Interpreting the measurements
 
@@ -98,7 +98,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 |2|139–275|1,234,321|169,303,437 → 676,293|293.22 → 136.16|394.13 → 191.63|
 |3|276–412|1,860,113|255,149,622 → 676,281|471.87 → 244.25|622.75 → 338.77|
 
-区间统计包含每张图片首次插入的成本。第 1 轮无图请求计入完整会话，分段表从第 2 轮开始。图片随历史累积，验证和保存原文仍会消耗处理时间。原帖报告的单次请求超过 84 MB。上面这组 384 像素样本的最大输入为 1,877,521 B，未复制其原始图片、账号、代理和时长。Wivre 仍保留 [HTTP 64 MiB 上限](llm/httpclient/utils.go)和 [WebSocket 128 MiB 消息上限](internal/server/api/responses_websocket.go)。上游增量传输不会帮助超限的客户端请求通过入口。
+区间统计包含每张图片首次插入的成本。第 1 轮无图请求计入完整会话，分段表从第 2 轮开始。图片随历史累积，验证和保存原文仍会消耗处理时间。原帖报告的单次请求超过 84 MB。上面这组 384 像素样本的最大输入为 1,877,521 B，未复制其原始图片、账号、代理和时长。Wivre 仍保留 [HTTP 64 MiB 上限](../../llm/httpclient/utils.go)和 [WebSocket 128 MiB 消息上限](../../internal/server/api/responses_websocket.go)。上游增量传输不会帮助超限的客户端请求通过入口。
 
 ### 把输入放大到约 6.85 GB
 
@@ -377,7 +377,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 ### 最小复核
 
-1. 在 GitHub Actions 的 Hosted 工作流选择 `replay`。下载结果，核对 `loop.json`、`loop-db.json`、`media.json`、`owners.json` 和 `block-sweep.json`，以及 [测试请求生成器](internal/server/api/wivre_media_replay_test.go)。另见 [独立进程重开归档](internal/server/orchestrator/wivre_history_restore_test.go)、`cold.json` 和 `history-pages.json`。
+1. 在 GitHub Actions 的 Hosted 工作流选择 `replay`。下载结果，核对 `loop.json`、`loop-db.json`、`media.json`、`owners.json` 和 `block-sweep.json`，以及 [测试请求生成器](../../internal/server/api/wivre_media_replay_test.go)。另见 [独立进程重开归档](../../internal/server/orchestrator/wivre_history_restore_test.go)、`cold.json` 和 `history-pages.json`。
 2. 先对齐输入摘要、轮数、实际输出和回读结果，再比较带首轮的 TCP 字节、P50、P95、分配量和数据库增长。单独跑 `storage-lab` 可检查不同写入档位和查询计划。
 3. 在同一提交选择 `replay-volume`、`replay-client`、`replay-archive` 和 `replay-boundary` 四个阶段，分别核对大图、同版客户端、归档和重连边界。人工复核用 `loop.json`、`clients-screen.json`、`archives-screen.json`、`limits.json` 和 `limits-cold.json`。
 4. 真实渠道只需在同一账号、模型、工具、固定上下文和网络下，交替比较完整发送与 WebSocket。记录失败、额外重试、首字、总耗时和供应商返回的缓存字段。避免把本地路由亲和误记成上游命中。真实调用可能产生费用。
@@ -422,7 +422,7 @@ Wivre 现在只接受新库和可识别的 Wivre 数据目录。启动前会检�
 
 </details>
 
-普通回复只计编码和封装，不含 SQL。流式回复含 64 至 768 个事件，检查终态写入、重新读取和逐条还原。对话和混合请求包括分块、事务和重建。SQLite 新增页、整库和编码字段各自统计，不能相加或用来预测生产库。5 次结果都可核对，原始数值未剔除慢样本。[第1次](https://github.com/tinelese/wivre/actions/runs/52864777247) · [第2次](https://github.com/tinelese/wivre/actions/runs/52865366182) · [第3次](https://github.com/tinelese/wivre/actions/runs/52865371660) · [第4次](https://github.com/tinelese/wivre/actions/runs/52866415402) · [第5次](https://github.com/tinelese/wivre/actions/runs/52866420955)。另见[原始计量和分组明细](docs/beta26/verification.json)。
+普通回复只计编码和封装，不含 SQL。流式回复含 64 至 768 个事件，检查终态写入、重新读取和逐条还原。对话和混合请求包括分块、事务和重建。SQLite 新增页、整库和编码字段各自统计，不能相加或用来预测生产库。5 次结果都可核对，原始数值未剔除慢样本。[第1次](https://github.com/tinelese/wivre/actions/runs/52864777247) · [第2次](https://github.com/tinelese/wivre/actions/runs/52865366182) · [第3次](https://github.com/tinelese/wivre/actions/runs/52865371660) · [第4次](https://github.com/tinelese/wivre/actions/runs/52866415402) · [第5次](https://github.com/tinelese/wivre/actions/runs/52866420955)。另见[原始计量和分组明细](../beta26/verification.json)。
 
 <details>
 <summary>逐项核对变化幅度和出现回退的次数</summary>
@@ -576,7 +576,7 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 
 ## Beta9 完整网关大库迁移与回退
 
-[Beta9 复核记录](PREVIEW.md#synthetic-migration)使用公开 beta9 构建和其中的 SQLite 复制工具，在固定旧网关上合成 33,000 条请求。主文件从 11,001,188,352 B 变为 3,975,892,992 B，逐条核对 33,000 条请求和响应，分页读回共 1,650 批。源库摘要不变，另从预迁移快照演练独立回退和一次新请求。结果只适用于该合成 SQLite 样本。外部对象、日志、真实供应商凭据和业务流量没有参与。
+[Beta9 复核记录](../releases/PREVIEW.md#synthetic-migration)使用公开 beta9 构建和其中的 SQLite 复制工具，在固定旧网关上合成 33,000 条请求。主文件从 11,001,188,352 B 变为 3,975,892,992 B，逐条核对 33,000 条请求和响应，分页读回共 1,650 批。源库摘要不变，另从预迁移快照演练独立回退和一次新请求。结果只适用于该合成 SQLite 样本。外部对象、日志、真实供应商凭据和业务流量没有参与。
 
 演练只使用合成数据，没有恢复旧 VPS 的业务数据库。按提供商暂停规定，已暂停 VPS 的文件不能由用户或支持团队导出。
 
@@ -646,7 +646,7 @@ node scripts/wivre/compare-gateway.mjs /path/to/wivre /path/to/wivre-beta23 --re
 |[Beta22](https://github.com/tinelese/wivre/actions/runs/52638617011)|291.76 → 294.14|+1.27%（−0.63% 至 +1.59%）|4.758 → 4.633|−0.065（−0.471 至 +0.045）|5/5|
 |[Beta23](https://github.com/tinelese/wivre/actions/runs/52655125801)|459.77 → 457.14|+0.19%（−1.68% 至 +1.94%）|2.667 → 2.708|+0.015（−0.152 至 +0.144）|5/5|
 
-每组的标准为吞吐下降不超过 5%，p95 增量不超过 5 ms。两版都核对 Chat、历史消息、Responses、Messages、Gemini、文本流、工具流和用量。数据来自单路回环请求与合成上游，不能推算并发容量、外网性能或实际供应商耗时。查看[原始统计与核对结果](docs/beta23/verification.json)。
+每组的标准为吞吐下降不超过 5%，p95 增量不超过 5 ms。两版都核对 Chat、历史消息、Responses、Messages、Gemini、文本流、工具流和用量。数据来自单路回环请求与合成上游，不能推算并发容量、外网性能或实际供应商耗时。查看[原始统计与核对结果](../beta23/verification.json)。
 
 ## 早期串行 API 对照
 

@@ -29,8 +29,8 @@ Enter the HTTPS root with any deployment prefix, without `/v1`. Check the identi
 
 ## Back up before switching versions
 
-As owner, open **Settings → Backup & restore** and choose what to export. Use a private destination outside the app. Supported WebViews open the Android [document picker](https://developer.android.com/training/data-storage/shared/documents-files) and confirm a successful save only after reading the file back. A cancelled, incomplete or unverified file cannot replace the original. Test restoration in isolation before uninstalling or clearing data. An export can contain credentials and omits some instance state. See [Recovery](../RECOVERY.md).
+As owner, open **Settings → Backup & restore** and choose what to export. Use a private destination outside the app. Supported WebViews open the Android [document picker](https://developer.android.com/training/data-storage/shared/documents-files) and confirm a successful save only after reading the file back. A cancelled, incomplete or unverified file cannot replace the original. Test restoration in isolation before uninstalling or clearing data. An export can contain credentials and omits some instance state. See [Recovery](../docs/operations/RECOVERY.md).
 
 The WebView disables general file and content access. On supported versions, the active gateway’s backup page uses [origin-scoped messages](https://developer.android.com/develop/ui/views/layout/webapps/native-api-access-jsbridge) for export. The system picker chooses the destination. The page receives progress acknowledgements and the result. The restore picker grants access only to the chosen document.
 
-[Build and emulator checks](../BUILDING.md) · [Historical screenshots](../WIVRE-DESIGN.md) · [Verification boundaries](../WIVRE-STATUS.md)
+[Build and emulator checks](../docs/development/BUILDING.md) · [Historical screenshots](../docs/design/WIVRE-DESIGN.md) · [Verification boundaries](../docs/releases/WIVRE-STATUS.md)

@@ -23,7 +23,7 @@ curl -fsS http://127.0.0.1:8090/v1/chat/completions \
   --data '{"model":"MODEL_ID","messages":[{"role":"user","content":"Hello"}]}'
 ```
 
-Find the request in **Requests**. Compare attempts, routing, first output and total time. Reusing a trace can help keep related requests on one destination. Upstream cache reuse also depends on the provider, account and prompt prefix. [Read the measurements](../../../STORAGE.md).
+Find the request in **Requests**. Compare attempts, routing, first output and total time. Reusing a trace can help keep related requests on one destination. Upstream cache reuse also depends on the provider, account and prompt prefix. [Read the measurements](../../operations/STORAGE.md).
 
 ### Custom headers
 

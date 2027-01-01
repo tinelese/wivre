@@ -12,7 +12,7 @@ import tempfile
 BASELINE = "6a11623f8f9b77339b3a3f7154dc701bec9448fe"
 TREE_SHA256 = "7c9df0da41c1daa40b7ca34cac9077da72e545428c71b686322eddfcf9ce55a6"
 ROOT = Path(__file__).resolve().parents[2]
-REGISTER = "MODIFICATIONS.tsv"
+REGISTER = "docs/legal/MODIFICATIONS.tsv"
 UPSTREAM = (ROOT / "NOTICE").read_text().splitlines()[0].lower()
 EXCLUDED = (".agent/summary/", "scripts/codex-probes/")
 
@@ -102,11 +102,11 @@ def main():
             if dest.exists() and dest.read_bytes() != git(ROOT, "show", ":" + REGISTER):
                 parser.error("Save or stage local register edits before regenerating")
             with tempfile.TemporaryDirectory(dir=ROOT) as tmp:
-                draft = Path(tmp) / REGISTER
+                draft = Path(tmp) / dest.name
                 draft.write_bytes(data)
                 draft.replace(dest)
     elif REGISTER not in staged or git(ROOT, "show", ":" + REGISTER) != data:
-        parser.error("Staged MODIFICATIONS.tsv is stale. Regenerate with --write and stage it.")
+        parser.error("Staged docs/legal/MODIFICATIONS.tsv is stale. Regenerate with --write and stage it.")
     print(json.dumps({
         "baseline": BASELINE, "treeSHA256": TREE_SHA256, "sourceFiles": len(original),
         "stagedFiles": len(staged), "changes": counts, "registerSHA256": hashlib.sha256(data).hexdigest(),

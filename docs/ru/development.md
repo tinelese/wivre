@@ -1,14 +1,14 @@
-**[Wivre](../../README.ru-RU.md)**  /  [Руководство по Wivre](index.md)  /  12
+**[Wivre](README.md)**  /  [Руководство по Wivre](index.md)  /  12
 
 [English](../en/development.md) · [简体中文](../zh/development.md) · [日本語](../ja/development.md) · [한국어](../ko/development.md) · [Español](../es/development.md) · [繁體中文](../zh-TW/development.md) · [Français](../fr/development.md) · **Русский**
 
 # Участие в разработке Wivre
 
-Начните с воспроизводимого примера. Для настройки провайдеров и обработчиков запросов см. [руководство по расширениям](extensions.md). При изменении шлюза укажите формат клиента, минимальный запрос с вымышленными данными и ожидаемый результат. О проблемах безопасности сообщайте [конфиденциально](../../SECURITY.md).
+Начните с воспроизводимого примера. Для настройки провайдеров и обработчиков запросов см. [руководство по расширениям](extensions.md). При изменении шлюза укажите формат клиента, минимальный запрос с вымышленными данными и ожидаемый результат. О проблемах безопасности сообщайте [конфиденциально](../../.github/SECURITY.md).
 
 ## Сборка из исходного кода
 
-Системные зависимости описаны в [инструкции по сборке](../../BUILDING.md). Для сборки шлюза в GitHub Actions используются Go 1.27.5, Node.js 26.15.1 и pnpm 12.31.0. Начните с чистой копии репозитория в Linux с Git, Make и компилятором C.
+Системные зависимости описаны в [инструкции по сборке](../development/BUILDING.md). Для сборки шлюза в GitHub Actions используются Go 1.27.5, Node.js 26.15.1 и pnpm 12.31.0. Начните с чистой копии репозитория в Linux с Git, Make и компилятором C.
 
 ```sh
 git clone https://github.com/tinelese/wivre.git
@@ -36,7 +36,7 @@ make build
 
 Во всех восьми руководствах сохраняйте одинаковые задачи, примеры и ссылки. Сверяйте названия элементов с интерфейсом. Не переводите имена продуктов, команды, пути, ID моделей и поля API, включая `wivreVersion` и `window.wivre`. Обновляйте сразу все семь языков интерфейса.
 
-[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
+[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../legal/MODIFICATIONS.md)
 
 ---
 

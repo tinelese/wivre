@@ -1,6 +1,6 @@
 # Wivre maintenance tools
 
-[Build and release](../BUILDING.md) · [Storage verification](migration/MIGRATION_TEST.md) · [Extension development](../docs/en/extensions.md) · [Manual](../docs/index.md)
+[Build and release](../docs/development/BUILDING.md) · [Storage verification](migration/MIGRATION_TEST.md) · [Extension development](../docs/en/extensions.md) · [Manual](../docs/index.md)
 
 Use [GitHub Actions](https://github.com/tinelese/wivre/actions) for tests and release builds. For operating a gateway, start with the [CLI](../docs/en/cli.md) or [Docker](../docs/en/deploy.md). Use synthetic accounts and isolated data for verification.
 
@@ -20,7 +20,7 @@ Use [GitHub Actions](https://github.com/tinelese/wivre/actions) for tests and re
 ## Work with data
 
 - [Version and engine checks](migration/MIGRATION_TEST.md) run in hosted jobs. Their baseline is a frozen Wivre revision.
-- [SQLite copy](wivre/storage-copy.py) works from a stopped, consistent source into a separate destination. Read [the recovery procedure](../RECOVERY.md) before choosing any tool. The older [pruning script](cleanup-sqlite.sh) deletes history and rejects chunked storage.
+- [SQLite copy](wivre/storage-copy.py) works from a stopped, consistent source into a separate destination. Read [the recovery procedure](../docs/operations/RECOVERY.md) before choosing any tool. The older [pruning script](cleanup-sqlite.sh) deletes history and rejects chunked storage.
 - [Log filtering](utils/filter-load-balance-logs.sh) is for existing load-balancing logs. Inspect the output for private data before sharing.
 - [Browser fixtures](e2e/) manage test-only files and services. Keep them separate from a live profile.
 - [Catalog maintenance](sync/) can call external services and update tracked data. Review the source and generated diff independently from a release.

@@ -1,4 +1,4 @@
-**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  01
+**[Wivre](README.md)**  /  [Guía de Wivre](index.md)  /  01
 
 [English](../en/install.md) · [简体中文](../zh/install.md) · [日本語](../ja/install.md) · [한국어](../ko/install.md) · **Español** · [繁體中文](../zh-TW/install.md) · [Français](../fr/install.md) · [Русский](../ru/install.md)
 

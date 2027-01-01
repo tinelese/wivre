@@ -9,7 +9,7 @@ Wivre is independently maintained from the credited upstream snapshot at `6a1162
 - The plugin catalog, SDK, provider manifests, administration entry points, installation checks and bundled examples have changed. The distribution includes a signed catalog snapshot, the Wivre package format and an optional offline transfer envelope. Owner-only encrypted channel imports restore credentials and source states in a transaction. Owners can add signed HTTPS catalogs or turn off the bundled source. Existing installations keep their original publisher identity.
 - Upstream workflows, private settings, demo-only chat and reset templates and obsolete catalog or logo files are excluded. Documentation, smoke checks and test fixtures are included to reproduce the review.
 
-Refer to [NOTICE](NOTICE), [LICENSE](LICENSE), [frontend/NOTICE](frontend/NOTICE), [web notices](frontend/THIRD-PARTY-NOTICES.md), [llm/LICENSE](llm/LICENSE), [llm/COPYING](llm/COPYING) and [llm/bedrock/NOTICE](llm/bedrock/NOTICE). The project owner has authorized distribution of the supplied Wivre artwork with Wivre packages and container images.
+Refer to [NOTICE](../../NOTICE), [LICENSE](../../LICENSE), [frontend/NOTICE](../../frontend/NOTICE), [web notices](../../frontend/THIRD-PARTY-NOTICES.md), [llm/LICENSE](../../llm/LICENSE), [llm/COPYING](../../llm/COPYING) and [llm/bedrock/NOTICE](../../llm/bedrock/NOTICE). The project owner has authorized distribution of the supplied Wivre artwork with Wivre packages and container images.
 
 ## Regenerating the register
 
@@ -27,7 +27,7 @@ The tool compares paths, object IDs and executable modes with Wivre's Git index.
 
 ```sh
 python3 scripts/wivre/source-changes.py --baseline ../wivre-baseline.git --write
-git add MODIFICATIONS.tsv
+git add docs/legal/MODIFICATIONS.tsv
 python3 scripts/wivre/source-changes.py --baseline ../wivre-baseline.git
 git diff --cached --stat
 ```

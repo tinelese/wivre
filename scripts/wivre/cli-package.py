@@ -63,7 +63,7 @@ def build(work, target, version, commit, console):
             deps = command("go", "version", "-m", binary)
             assert "github.com/wtj-0527/go-sse\tv0.0.0-20260811060543-0bb36b8ea0cd" in deps
         binary.chmod(0o755)
-    files = ["LICENSE", "NOTICE", "MODIFICATIONS.md", "MODIFICATIONS.tsv", "BUILDING.md",
+    files = ["LICENSE", "NOTICE", "docs/legal/MODIFICATIONS.md", "docs/legal/MODIFICATIONS.tsv", "docs/development/BUILDING.md",
              "frontend/NOTICE", "frontend/THIRD-PARTY-NOTICES.md", "llm/LICENSE", "llm/COPYING",
              "llm/bedrock/NOTICE", "config.example.yml"]
     if target.startswith("linux-"):
@@ -103,7 +103,7 @@ Open <http://127.0.0.1:8090/> on this machine. In a second terminal in the same 
 `{run} doctor`. Use Ctrl+C to stop. For subsequent starts, run `{run} serve` from the original
 working directory. Keep `config.yml` and `wivre.db` together.
 
-[Command reference]({url}/docs/en/cli.md) · [Extension guide]({url}/docs/en/extensions.md) · [Recovery]({url}/RECOVERY.md)
+[Command reference]({url}/docs/en/cli.md) · [Extension guide]({url}/docs/en/extensions.md) · [Recovery]({url}/docs/operations/RECOVERY.md)
 
 [English]({url}/docs/en/index.md) · [简体中文]({url}/docs/zh/index.md) · [日本語]({url}/docs/ja/index.md) · [한국어]({url}/docs/ko/index.md) · [Español]({url}/docs/es/index.md) · [繁體中文]({url}/docs/zh-TW/index.md) · [Français]({url}/docs/fr/index.md) · [Русский]({url}/docs/ru/index.md)
 """, encoding="utf-8")

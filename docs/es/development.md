@@ -1,14 +1,14 @@
-**[Wivre](../../README.es-ES.md)**  /  [Guía de Wivre](index.md)  /  12
+**[Wivre](README.md)**  /  [Guía de Wivre](index.md)  /  12
 
 [English](../en/development.md) · [简体中文](../zh/development.md) · [日本語](../ja/development.md) · [한국어](../ko/development.md) · **Español** · [繁體中文](../zh-TW/development.md) · [Français](../fr/development.md) · [Русский](../ru/development.md)
 
 # Contribuir a Wivre
 
-Empieza por un ejemplo reproducible. Para preajustes de proveedor y hooks de solicitud, consulta la [guía de extensiones](extensions.md). Si cambias la pasarela, incluye el formato del cliente, una solicitud mínima con datos ficticios y el resultado esperado. Comunica problemas de seguridad [en privado](../../SECURITY.md).
+Empieza por un ejemplo reproducible. Para preajustes de proveedor y hooks de solicitud, consulta la [guía de extensiones](extensions.md). Si cambias la pasarela, incluye el formato del cliente, una solicitud mínima con datos ficticios y el resultado esperado. Comunica problemas de seguridad [en privado](../../.github/SECURITY.md).
 
 ## Compilar desde el código fuente
 
-Consulta las dependencias nativas en la [guía de compilación](../../BUILDING.md). GitHub Actions usa Go 1.27.5, Node.js 26.15.1 y pnpm 12.31.0 para la pasarela. En Linux, con Git, Make y un compilador de C, parte de una copia limpia.
+Consulta las dependencias nativas en la [guía de compilación](../development/BUILDING.md). GitHub Actions usa Go 1.27.5, Node.js 26.15.1 y pnpm 12.31.0 para la pasarela. En Linux, con Git, Make y un compilador de C, parte de una copia limpia.
 
 ```sh
 git clone https://github.com/tinelese/wivre.git
@@ -36,7 +36,7 @@ La raíz, `llm/` y `cmd/wivre-desktop/` son módulos Go independientes. Ejecuta 
 
 Mantén las mismas tareas, ejemplos y enlaces en las ocho guías. Usa los nombres de los controles de cada idioma. Conserva productos, comandos, rutas, ID de modelo y campos de API como `wivreVersion` y `window.wivre`. Actualiza los siete idiomas de la interfaz a la vez.
 
-[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../../MODIFICATIONS.md)
+[Issues](https://github.com/tinelese/wivre/issues/new/choose) · [Pull requests](https://github.com/tinelese/wivre/pulls) · [LICENSE](../../LICENSE) · [NOTICE](../../NOTICE) · [MODIFICATIONS](../legal/MODIFICATIONS.md)
 
 ---
 

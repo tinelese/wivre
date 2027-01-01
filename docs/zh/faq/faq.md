@@ -21,7 +21,7 @@
 确认供应商是否开放账户查询、采集是否启用、账号是否符合条件。[扩展查询](../quota.md)只在主动点击后请求上游。查询失败表示读数未知。
 
 ### 能直接打开 其他网关的数据库吗？
-请保留原实例，使用新建的 Wivre 数据库。即使是 Wivre 旧版升级，也要先保留一致快照，详见[恢复指南](../../../RECOVERY.md)。
+请保留原实例，使用新建的 Wivre 数据库。即使是 Wivre 旧版升级，也要先保留一致快照，详见[恢复指南](../../operations/RECOVERY.md)。
 
 ### 如何反馈问题？
-在 [Issues](https://github.com/tinelese/wivre/issues/new/choose) 提供平台、版本、带时区的时间、复现步骤和脱敏结果。安全问题请[私密报告](../../../SECURITY.md)。
+在 [Issues](https://github.com/tinelese/wivre/issues/new/choose) 提供平台、版本、带时区的时间、复现步骤和脱敏结果。安全问题请[私密报告](../../../.github/SECURITY.md)。

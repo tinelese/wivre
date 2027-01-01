@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/tinelese/wivre-plugins/issues/new/choose
     about: Report catalog, signature or individual plugin issues in the plugin repository.
   - name: Report a security concern privately
-    url: https://github.com/tinelese/wivre/blob/main/SECURITY.md
+    url: https://github.com/tinelese/wivre/blob/main/.github/SECURITY.md
     about: Follow the private reporting instructions. Do not include keys or private traffic in public issues.
