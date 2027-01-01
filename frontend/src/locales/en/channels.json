@@ -524,7 +524,7 @@
   "channels.dialogs.fields.transformOptions.forceArrayStop.description": "Always send stop sequences as an array",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.label": "Replace developer role with system",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.description": "Replace developer role with system before sending requests for channels that do not support the developer role",
-  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "reasoning_effort mapping",
+  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Reasoning effort",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.description": "Remap reasoning_effort before sending to the upstream. Each entry replaces the source value with the target value; unmatched values pass through. e.g. from \"xhigh\" to \"max\" for non-standard OpenAI-compatible channels that only accept max",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.fromPlaceholder": "source effort (e.g. xhigh)",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.toPlaceholder": "target effort (e.g. max)",
@@ -1295,7 +1295,7 @@
   "channels.editor.selectNew": "Select all new",
   "channels.editor.bulkModels": "Bulk edit",
   "channels.editor.reviewModels": "Add {{add}}, remove {{remove}}",
-  "channels.editor.modelCount": "{{count}} models",
+  "channels.editor.modelCount": "Models · {{count}}",
   "channels.editor.showSaved": "Show saved key",
   "channels.editor.replaceKey": "New key to replace the saved key",
   "channels.editor.replaceHint": "Leave blank to keep the saved key. Enter one replacement per line.",
@@ -1581,7 +1581,7 @@
   "channels.transfer.interrupted": "The import could not be confirmed. Check the channel list before trying again.",
   "channels.transfer.serviceAccount": "Service account",
   "channels.transfer.noAuth": "No credentials",
-  "channels.editor.tabConnect": "Connection",
+  "channels.editor.tabConnect": "Connect",
   "channels.editor.tabRouting": "Routing & limits",
   "channels.editor.tabModels": "Model rules",
   "channels.editor.tabTransport": "Network & retries",
@@ -1629,5 +1629,9 @@
   "channels.editor.limits.unbounded": "The queue has no size limit. Requests wait for a slot until the wait limit expires. Blank or 0 means no timeout.",
   "channels.editor.limits.bounded": "A full queue or an expired wait returns HTTP 429. Blank or 0 means no timeout.",
   "channels.editor.limits.invalid": "Enter a nonnegative whole number within range, or leave the field blank.",
-  "channels.editor.limits.needsConcurrency": "Set concurrency above 0 before limiting the queue size."
+  "channels.editor.limits.needsConcurrency": "Set concurrency above 0 before limiting the queue size.",
+  "probe.groupHint": "Prices differ. Choose your key’s billing group to check its current public rates. Any private discount still needs confirmation.",
+  "probe.chooseGroup": "Billing group",
+  "probe.requestGroup": "Get group prices",
+  "probe.agreedOnly": "Only use matching rates ({{count}})"
 }

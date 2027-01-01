@@ -74,6 +74,7 @@ const createPriceFormSchema = (t: (key: string) => string) =>
           modelId: z.string().min(1, { message: t('price.validation.modelRequired') }),
           // Draft-only attribution. Never send it with the saved channel price.
           origin: z.enum([...providerPriceSources, 'reference']).optional(),
+          priceGroup: z.string().optional(),
           price: z.object({
             items: z.array(
               z.object({
@@ -552,6 +553,7 @@ function mergeItemsWithProviderCost(
 const PriceCard = memo(function PriceCard({
   availableModels,
   origin,
+  priceGroup,
   control,
   t,
   priceIndex,
@@ -568,6 +570,7 @@ const PriceCard = memo(function PriceCard({
 }: {
   availableModels: string[];
   origin?: PriceDraft['origin'];
+  priceGroup?: string;
   control: Control<PriceFormData>;
   t: TFunction;
   priceIndex: number;
@@ -590,6 +593,7 @@ const PriceCard = memo(function PriceCard({
         {origin && (
           <p className='text-muted-foreground mb-2 text-xs' data-testid='quote-source' data-source={origin}>
             {t(quoteSourceText[origin])}
+            {priceGroup && <bdi className='ms-2 font-medium [overflow-wrap:anywhere]' data-testid='quote-group-origin'>{priceGroup}</bdi>}
           </p>
         )}
         <div className='grid grid-cols-1 gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,3fr)_auto] md:gap-x-4 md:gap-y-3'>
@@ -751,7 +755,7 @@ export function ChannelsModelPriceDialog() {
   // signature, so the memoized arrays keep their references and every PriceCard memo holds.
   const availableModelsCache = useRef<{ key: string; value: string[][] }>({ key: '', value: [] });
   const availableModelsByIndex = useMemo(() => {
-    const key = `${(watchedPrices || []).map((p) => p?.modelId || '').join('\u0000')}\u0001${supportedModels.join('\u0000')}`;
+    const key = `${(watchedPrices || []).map((p) => p?.modelId || '').join('^@')}^A${supportedModels.join('^@')}`;
     if (availableModelsCache.current.key === key) return availableModelsCache.current.value;
     const value = buildAvailableModelsByIndex(watchedPrices || [], supportedModels);
     availableModelsCache.current = { key, value };
@@ -866,9 +870,10 @@ export function ChannelsModelPriceDialog() {
       setExchangeRate(Number(exchange));
     }
     pendingScrollToNewCardRef.current = true;
-    append(next.map<PriceFormData['prices'][number]>(({ modelId, price, origin }) => ({
+    append(next.map<PriceFormData['prices'][number]>(({ modelId, price, origin, priceGroup }) => ({
       modelId,
       origin,
+      priceGroup,
       price: price ? mapPriceToForm(price) : {
         items: [
           { itemCode: 'prompt_tokens', pricing: { mode: 'usage_per_unit', usagePerUnit: '' } },
@@ -1474,6 +1479,7 @@ export function ChannelsModelPriceDialog() {
                       <PriceCard
                         availableModels={availableModelsByIndex[index] || supportedModels}
                         origin={field.modelId === watchedPrices?.[index]?.modelId ? field.origin : undefined}
+                    priceGroup={field.priceGroup}
                         control={control}
                         t={t}
                         priceIndex={index}

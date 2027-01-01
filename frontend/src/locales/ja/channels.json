@@ -524,7 +524,7 @@
   "channels.dialogs.fields.transformOptions.forceArrayStop.description": "常に、停止シーケンスを配列として送信してください",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.label": "開発者の役割をシステムに置き換えます",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.description": "デベロッパー役割を置き換えてから、デベロッパー役割をサポートしていないチャンネルのリクエストを送信してください。",
-  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "reasoning_effort のマッピング",
+  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "推論レベルの変換",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.description": "送信する前に、reasoning_effortを再マッピングします。各エントリでは、ソース値がターゲット値に置き換えられます。一致しない値はそのまま通過します。例えば、「xhigh」から「max」へ変更される場合があります。これは、標準的なOpenAI互換性を持たないチャンネルで、maxのみを受け入れる場合です。",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.fromPlaceholder": "ソースの努力 (例えば xhigh)",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.toPlaceholder": "ターゲットエネルギー (例えばマックス)",
@@ -1629,5 +1629,9 @@
   "channels.editor.limits.unbounded": "待ち行列の長さは無制限です。空きが出るまで待機します。待ち時間が空欄または 0 の場合はタイムアウトしません。",
   "channels.editor.limits.bounded": "待ち行列が満杯になるか待ち時間を超えると HTTP 429 を返します。待ち時間が空欄または 0 の場合はタイムアウトしません。",
   "channels.editor.limits.invalid": "範囲内の 0 以上の整数を入力するか、空欄にしてください。",
-  "channels.editor.limits.needsConcurrency": "待ち行列の長さを制限するには、最大同時実行数を 1 以上にしてください。"
+  "channels.editor.limits.needsConcurrency": "待ち行列の長さを制限するには、最大同時実行数を 1 以上にしてください。",
+  "probe.groupHint": "料金が異なります。キーの課金グループを選び、最新の公開料金を取得してください。個別割引は別途ご確認ください。",
+  "probe.chooseGroup": "課金グループ",
+  "probe.requestGroup": "グループ料金を取得",
+  "probe.agreedOnly": "一致した料金だけ使用（{{count}}）"
 }

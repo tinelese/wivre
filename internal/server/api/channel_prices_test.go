@@ -81,7 +81,10 @@ func TestChannelPricesOnlyUsesSavedChannel(t *testing.T) {
 	group := func(key string) *httptest.ResponseRecorder {
 		return call(strings.Replace(body, `"models"`, `"group":"`+key+`","models"`, 1), read, write)
 	}
-	require.JSONEq(t, answer.Body.String(), group("new_api:public").Body.String())
+	liveGroup := group("new_api:public")
+	require.Equal(t, http.StatusOK, liveGroup.Code)
+	require.JSONEq(t, strings.Replace(answer.Body.String(), `"source":"new_api"`,
+		`"source":"new_api","group":{"id":"new_api:public","name":"public","rate":"0.5"}`, 1), liveGroup.Body.String())
 	staleGroup := group("new_api:gone")
 	require.Equal(t, http.StatusOK, staleGroup.Code)
 	require.Contains(t, staleGroup.Body.String(), `"reason":"ambiguous"`)

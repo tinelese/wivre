@@ -30,6 +30,7 @@ export type PriceDraft = {
   modelId: string;
   price: ModelPrice | null;
   origin?: keyof typeof quoteSourceText;
+  priceGroup?: string;
 };
 
 // Keep per-million prices in decimal notation, including very small cache

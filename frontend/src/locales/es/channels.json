@@ -524,7 +524,7 @@
   "channels.dialogs.fields.transformOptions.forceArrayStop.description": "Siempre se deben enviar las secuencias de detención como un array",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.label": "Reemplazar el rol de desarrollador con sistema",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.description": "Reemplace el rol de “desarrollador” por “sistema”, antes de enviar solicitudes para canales que no soporten el rol de desarrollador.",
-  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Asignación de reasoning_effort",
+  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Esfuerzo de razonamiento",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.description": "Se realiza una redefinición del valor de reasoning_effort antes de enviarlo al canal ascendente. Cada entrada reemplaza el valor de origen por el valor objetivo; los valores no coincidentes pasan sin cambios. Por ejemplo, se cambia “xhigh” a “max” en los canales que no son compatibles con OpenAI, y que solo aceptan el valor “max”.",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.fromPlaceholder": "Esfuerzo de la fuente (por ejemplo, xhigh)",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.toPlaceholder": "Esfuerzo objetivo (por ejemplo, máximo)",
@@ -1629,5 +1629,9 @@
   "channels.editor.limits.unbounded": "La cola no tiene límite de tamaño. Las solicitudes esperan un turno. Deja la espera en blanco o en 0 para que no caduque.",
   "channels.editor.limits.bounded": "Si la cola está llena o se agota la espera, se devuelve HTTP 429. En blanco o 0 indica que la espera no caduca.",
   "channels.editor.limits.invalid": "Introduce un entero no negativo dentro del intervalo permitido o deja el campo en blanco.",
-  "channels.editor.limits.needsConcurrency": "Para limitar el tamaño de la cola, fija el máximo de solicitudes simultáneas por encima de 0."
+  "channels.editor.limits.needsConcurrency": "Para limitar el tamaño de la cola, fija el máximo de solicitudes simultáneas por encima de 0.",
+  "probe.groupHint": "Las tarifas varían. Elige el grupo de la clave para consultar sus precios públicos actuales. Comprueba los descuentos privados aparte.",
+  "probe.chooseGroup": "Grupo de facturación",
+  "probe.requestGroup": "Consultar tarifas",
+  "probe.agreedOnly": "Usar solo precios coincidentes ({{count}})"
 }

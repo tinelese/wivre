@@ -3,7 +3,7 @@ import { Input } from '@/components/ui/input';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { Channel } from '../data/schema';
-import { quoteFailure, requestChannelPrices } from '../data/channel-price-quote';
+import { groupLabel, quoteFailure, requestChannelPrices, type PriceGroup } from '../data/channel-price-quote';
 import {
   providerPriceDrafts, quoteReasonText, referencePriceDraft, validQuoteRate,
   type PriceDraft, type QuoteReason,
@@ -22,7 +22,13 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
   const [query, setQuery] = useState('');
   const [rate, setRate] = useState(confirmedRate);
   const active = useRef<AbortController | null>(null);
-  const [status, setStatus] = useState<{ model?: string; reason: QuoteReason | 'checking' }>();
+  const [status, setStatus] = useState<{
+    model?: string;
+    reason: QuoteReason | 'checking';
+    groups?: PriceGroup[];
+    selected?: string;
+    agreed?: PriceDraft[];
+  }>();
   useEffect(() => () => active.current?.abort(), []);
   const checking = status?.reason === 'checking';
   const needsConversion = Boolean(currency && currency !== 'USD');
@@ -41,17 +47,30 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
   const visible = filter ? links.filter(row => [row.modelID, row.referenceModel, row.provider]
     .some(value => value?.toLowerCase().includes(filter))) : links;
   const missing = visible.map(link => link.modelID).filter(id => !overrides.has(id));
-  const quote = async (model?: string) => {
+  const quote = async (model?: string, group?: PriceGroup) => {
     if (!canQuote || active.current || !missing.length) return;
     const ids = model ? [model] : missing;
     const controller = new AbortController();
     active.current = controller;
     setStatus({ model, reason: 'checking' });
     try {
-      const result = await requestChannelPrices(channel, ids, controller.signal);
+      const result = await requestChannelPrices(channel, ids, controller.signal, group?.id);
       if (controller.signal.aborted) return;
       const rows = providerPriceDrafts(ids, result.models, overrides, exchange);
       const reason = result.reason ?? 'no_match';
+      // Never infer the key's group or choose a cheaper group by position.
+      // Offer a partial import for unambiguous models without another request.
+      if (result.groups?.length && (!group || !rows.length)) {
+        setStatus({ model, reason, groups: result.groups, agreed: rows });
+        return;
+      }
+      if (group && rows.length) {
+        if (result.group?.id !== group.id) {
+          setStatus({ model, reason: 'changed' });
+          return;
+        }
+        for (const row of rows) row.priceGroup = groupLabel(result.group);
+      }
       if (!rows.length) {
         setStatus({ model, reason });
         return;
@@ -67,10 +86,33 @@ export function AutomaticPriceList({ channel, overrides, currency, confirmedRate
 
   const feedback = (model?: string) => {
     if (!status || status.model !== model || status.reason === 'checking') return null;
+    const groups = status.groups;
+    const choice = groups?.find(group => group.id === status.selected);
+    const agreed = status.agreed;
     return (
-      <p className='basis-full text-sm [overflow-wrap:anywhere]' role='status' data-testid='quote-status' data-reason={status.reason}>
-        {t(quoteReasonText[status.reason])}
-      </p>
+      <div className='min-w-0 basis-full text-sm [overflow-wrap:anywhere]'>
+        <p role='status' data-testid='quote-status' data-reason={status.reason}>
+          {t(groups?.length ? 'probe.groupHint' : quoteReasonText[status.reason])}
+        </p>
+        {!!groups?.length && (
+          <div className='mt-2 flex min-w-0 flex-wrap items-center gap-2'>
+            <select data-testid='quote-group' aria-label={t('probe.chooseGroup')}
+              className='border-input bg-background min-h-10 min-w-0 max-w-full flex-1 basis-48 rounded-lg border px-2'
+              value={status.selected ?? ''} onChange={event => setStatus({ ...status, selected: event.target.value })}>
+              <option value='' disabled>{t('probe.chooseGroup')}</option>
+              {groups.map(group => <option key={group.id} value={group.id}>{groupLabel(group)}</option>)}
+            </select>
+            <Button type='button' variant='outline' data-testid='quote-apply-group' className='h-auto min-h-10 whitespace-normal'
+              disabled={!choice || !canQuote} onClick={() => void quote(model, choice)}>
+              {t('probe.requestGroup')}
+            </Button>
+            {!!agreed?.length && <Button type='button' variant='ghost' className='h-auto min-h-10 whitespace-normal'
+              data-testid='quote-no-group' onClick={() => onDraft(agreed, 'ambiguous', needsConversion ? exchange : undefined)}>
+              {t('probe.agreedOnly', { count: agreed.length })}
+            </Button>}
+          </div>
+        )}
+      </div>
     );
   };
 

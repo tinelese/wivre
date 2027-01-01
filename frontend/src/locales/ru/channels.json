@@ -524,7 +524,7 @@
   "channels.dialogs.fields.transformOptions.forceArrayStop.description": "Всегда отправляйте последовательности остановок в виде массива",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.label": "Заменить роль разработчика на систему",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.description": "Необходимо заменить роль разработчика на системную роль перед отправкой запросов на каналы, которые не поддерживают роль разработчика.",
-  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Сопоставление reasoning_effort",
+  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Уровень рассуждения",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.description": "Необходимо перераспределить значение параметра reasoning_effort перед его отправкой в upstream-сервис. Каждый элемент заменяется на соответствующее значение целевого канала; несоответствующие значения остаются без изменений. Например, значение “xhigh” заменяется на “max” для нестандартных каналов OpenAI, которые принимают только значение “max”.",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.fromPlaceholder": "усилия источника (например, xhigh)",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.toPlaceholder": "целевое усилие (например, макс.)",
@@ -1629,5 +1629,9 @@
   "channels.editor.limits.unbounded": "Длина очереди не ограничена. Запросы ждут свободного места. Для ожидания без ограничения времени оставьте поле пустым или укажите 0.",
   "channels.editor.limits.bounded": "При заполнении очереди или истечении времени ожидания возвращается HTTP 429. Пустое поле или 0 снимает ограничение времени.",
   "channels.editor.limits.invalid": "Введите целое неотрицательное число в допустимом диапазоне или оставьте поле пустым.",
-  "channels.editor.limits.needsConcurrency": "Чтобы ограничить длину очереди, укажите число одновременных запросов больше 0."
+  "channels.editor.limits.needsConcurrency": "Чтобы ограничить длину очереди, укажите число одновременных запросов больше 0.",
+  "probe.groupHint": "Цены различаются. Выберите группу ключа для запроса текущих публичных цен. Личные скидки проверьте отдельно.",
+  "probe.chooseGroup": "Группа тарификации",
+  "probe.requestGroup": "Запросить цены группы",
+  "probe.agreedOnly": "Только совпадающие цены ({{count}})"
 }

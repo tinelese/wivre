@@ -28,6 +28,7 @@ type ChannelPriceQuote struct {
 	Reason string               `json:"reason,omitempty"`
 	Models []ChannelQuotedModel `json:"models"`
 	Groups []ChannelPriceGroup  `json:"groups,omitempty"`
+	Group  *ChannelPriceGroup   `json:"group,omitempty"`
 }
 
 type ChannelQuotedModel struct {
@@ -156,6 +157,14 @@ func (svc *ChannelService) previewProviderPrices(ctx context.Context, ch *ent.Ch
 		result.Models = append(result.Models, ChannelQuotedModel{
 			ModelIdentify: ModelIdentify{ID: id, Pricing: price}, Source: source,
 		})
+	}
+	if group != "" && len(result.Models) > 0 {
+		for _, selected := range public.groups {
+			if selected.ID == group {
+				result.Group = &selected
+				break
+			}
+		}
 	}
 	if result.Reason == "ambiguous" || (group != "" && len(result.Models) == 0) {
 		result.Groups = public.groups

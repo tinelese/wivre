@@ -106,13 +106,14 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
   assert.equal((await getSettings()).status, 'disabled');
   assert.deepEqual((await getSettings()).channelModelPrices ?? [], []);
   await prices.getByTestId('price-automatic').click();
-  const requestQuote = async (channelID, models, button = prices.getByTestId('probe-price')) => {
+  const requestQuote = async (channelID, models, button = prices.getByTestId('probe-price'), group) => {
     const ready = page.waitForResponse(r => r.url().endsWith('/admin/channel-prices') && r.request().method() === 'POST');
     await button.click();
     const response = await ready;
     assert.equal(response.status(), 200);
     const request = response.request().postDataJSON();
-    assert.deepEqual(Object.keys(request).sort(), ['channelID', 'models', 'revision']);
+    assert.deepEqual(Object.keys(request).sort(), group ? ['channelID', 'group', 'models', 'revision'] : ['channelID', 'models', 'revision']);
+    assert.equal(request.group, group);
     assert.equal(request.channelID, channelID);
     assert.ok(Number.isFinite(Date.parse(request.revision)));
     assert.deepEqual(request.models.toSorted(), models.toSorted());
@@ -176,6 +177,10 @@ async function verifyRelayQuotes({page, visit, gql, mockKey, prices, requestQuot
     if (mode === 'auth_required') return reply(403, {});
     if (req.url === '/api/v1/model-plaza') {
       if (mode === 'plaza_disabled') return reply(404, {code:404, message:'Model plaza is not enabled'});
+      if (mode === 'plaza_groups') return reply(200, {code:0, data:{groups:[1,2].map(id => ({
+        id, name:'Studio', rate_multiplier:id === 1 ? 1 : 0.75,
+        models:[{name:ids[1], pricing:{billing_mode:'token', input_price:'0.000001', output_price:'0.000004'}}],
+      }))}});
       if (mode === 'sub2api') return reply(200, {code:0, data:{groups:[{
         rate_multiplier:0.5,
         models:[{name:ids[0], pricing:{billing_mode:'token', input_price:'0.000001', output_price:'0.000004'}}],
@@ -222,6 +227,27 @@ async function verifyRelayQuotes({page, visit, gql, mockKey, prices, requestQuot
       }
     }
     assert.ok(signedList);
+    const groups = prices.getByTestId('quote-group');
+    const apply = prices.getByTestId('quote-apply-group');
+    for (const [provider, selection, label, input, output] of [
+      ['ambiguous', 'new_api:vip', 'vip · ×0.25', '0.625', '3.75'],
+      ['plaza_groups', 'sub2api:2', 'Studio #2 · ×0.75', '0.75', '3'],
+    ]) {
+      mode = provider;
+      if (mode === 'plaza_groups') await requestQuote(row.id, [ids[1]], single);
+      await expect(groups).toHaveValue('');
+      await expect(apply).toBeDisabled();
+      await groups.selectOption(selection);
+      await expect(apply).toBeEnabled();
+      await page.screenshot({path:join(dest,'price-groups-' + mode + '.png'), animations:'disabled'});
+      const fresh = await requestQuote(row.id, [ids[1]], apply, selection);
+      assert.equal(fresh.group.id, selection);
+      await expect(prices.getByTestId('quote-group-origin')).toHaveText(label);
+      await expect(prices.getByTestId('price-per-unit-prompt_tokens')).toHaveValue(input);
+      await expect(prices.getByTestId('price-per-unit-completion_tokens')).toHaveValue(output);
+      await prices.getByRole('button', {name:'Cancel', exact:true}).click();
+      await open();
+    }
     await prices.getByTestId('quote-reference').click();
     await expect(prices.getByTestId('quote-source')).toHaveAttribute('data-source', 'reference');
     await prices.getByTestId('price-automatic').click();

@@ -524,7 +524,7 @@
   "channels.dialogs.fields.transformOptions.forceArrayStop.description": "Envoyez toujours les séquences d’arrêt sous forme d’tableau",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.label": "Remplacer le rôle de développeur par système",
   "channels.dialogs.fields.transformOptions.replaceDeveloperRoleWithSystem.description": "Utilisé pour les canaux qui ne supportent pas le rôle développeur. Avant d'envoyer une requête, remplacez le rôle développeur par le rôle système.",
-  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Correspondance de reasoning_effort",
+  "channels.dialogs.fields.transformOptions.reasoningEffortMapping.label": "Effort de raisonnement",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.description": "Réécrire la valeur de reasoning_effort avant de l’envoyer vers le flux supérieur. Chaque entrée remplace la valeur source par la valeur cible ; les valeurs non correspondantes sont ignorées. Par exemple, pour les canaux non standard compatibles avec OpenAI, on passe de “xhigh” à “max”.",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.fromPlaceholder": "Effort de la source (par exemple xhigh)",
   "channels.dialogs.fields.transformOptions.reasoningEffortMapping.toPlaceholder": "Effort cible (par exemple max)",
@@ -1629,5 +1629,9 @@
   "channels.editor.limits.unbounded": "La file est sans limite de taille. Les requêtes attendent une place. Laissez le délai vide ou à 0 pour une attente illimitée.",
   "channels.editor.limits.bounded": "Une file pleine ou un délai dépassé renvoie HTTP 429. Laissez le délai vide ou à 0 pour une attente illimitée.",
   "channels.editor.limits.invalid": "Saisissez un entier positif ou nul dans la plage autorisée, ou laissez le champ vide.",
-  "channels.editor.limits.needsConcurrency": "Pour limiter la taille de la file, fixez le nombre de requêtes simultanées à une valeur supérieure à 0."
+  "channels.editor.limits.needsConcurrency": "Pour limiter la taille de la file, fixez le nombre de requêtes simultanées à une valeur supérieure à 0.",
+  "probe.groupHint": "Les tarifs varient. Choisissez le groupe de votre clé pour consulter ses tarifs publics à jour. Vérifiez séparément les remises privées.",
+  "probe.chooseGroup": "Groupe de facturation",
+  "probe.requestGroup": "Charger les tarifs",
+  "probe.agreedOnly": "Appliquer les tarifs identiques ({{count}})"
 }
