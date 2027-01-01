@@ -17,4 +17,8 @@ func prepareDesktopUpdate(context.Context, *release.WindowsDesktopUpdate) (func(
 	return nil, errors.New("in-place update unavailable")
 }
 
+func markDesktopDataUse() error { return nil }
+
+func discardPreparingUpdate(*release.WindowsDesktopUpdate) {}
+
 func (s *shell) desktopUpdateStarted() {}

@@ -177,6 +177,7 @@
   "shell_update_downloading": "Téléchargement et vérification…",
   "shell_update_install_restart": "Installer et redémarrer",
   "shell_update_failed": "Échec de la mise à jour. Vérifiez la connexion, l’espace disque et les droits sur le dossier.",
+  "shell_update_recovery": "La passerelle locale n’a pas démarré. L’ancien exécutable a été conservé. Vérifiez la base de données avant de restaurer la sauvegarde correspondante.",
   "shell_update_restarting": "Installation et redémarrage…",
   "shell_update_available": "Mise à jour disponible  ",
   "shell_no_newer_release_available": "Vous utilisez la dernière version.",

@@ -239,7 +239,7 @@ func matchesDesktopResource(path, tag string) bool {
 	return true
 }
 
-// Pass only a private, inherited readiness event. No shell, script, public
+// Pass only private, inherited startup events. No shell, script, public
 // IPC endpoint, remote command line or filesystem control file is used.
 func launchDesktopImage(ctx context.Context, img updateImage, args ...string) (io.WriteCloser, error) {
 	event, err := windows.CreateEvent(nil, 0, 0, nil)
@@ -250,9 +250,28 @@ func launchDesktopImage(ctx context.Context, img updateImage, args ...string) (i
 	if err = windows.SetHandleInformation(event, windows.HANDLE_FLAG_INHERIT, windows.HANDLE_FLAG_INHERIT); err != nil {
 		return nil, err
 	}
-	cmd := exec.Command(img.path, append(args, strconv.FormatUint(uint64(event), 10))...)
+	// A new desktop may migrate the database before it opens a workspace.
+	// Record that boundary separately from a usable startup or offline UI.
+	var opened, offline windows.Handle
+	encoded := strconv.FormatUint(uint64(event), 10)
+	inherited := []syscall.Handle{syscall.Handle(event)}
+	if len(args) == 2 && args[0] == "--local" && args[1] == updateResumed {
+		for _, handle := range []*windows.Handle{&opened, &offline} {
+			*handle, err = windows.CreateEvent(nil, 1, 0, nil)
+			if err != nil {
+				return nil, err
+			}
+			defer windows.CloseHandle(*handle)
+			if err = windows.SetHandleInformation(*handle, windows.HANDLE_FLAG_INHERIT, windows.HANDLE_FLAG_INHERIT); err != nil {
+				return nil, err
+			}
+			inherited = append(inherited, syscall.Handle(*handle))
+			encoded += "," + strconv.FormatUint(uint64(*handle), 10)
+		}
+	}
+	cmd := exec.Command(img.path, append(args, encoded)...)
 	cmd.Dir = filepath.Dir(img.path)
-	cmd.SysProcAttr = &syscall.SysProcAttr{AdditionalInheritedHandles: []syscall.Handle{syscall.Handle(event)}}
+	cmd.SysProcAttr = &syscall.SysProcAttr{AdditionalInheritedHandles: inherited}
 	pin, err := img.verified()
 	if err != nil {
 		return nil, err
@@ -279,8 +298,12 @@ func launchDesktopImage(ctx context.Context, img updateImage, args ...string) (i
 		return nil, errUpdatePending
 	}
 	defer windows.CloseHandle(process)
+	events := []windows.Handle{event, process}
+	if offline != 0 {
+		events = append(events, offline)
+	}
 	for ctx.Err() == nil {
-		status, err := windows.WaitForMultipleObjects([]windows.Handle{event, process}, false, 200)
+		status, err := windows.WaitForMultipleObjects(events, false, 200)
 		if err != nil {
 			break
 		}
@@ -289,7 +312,17 @@ func launchDesktopImage(ctx context.Context, img updateImage, args ...string) (i
 			return input, nil
 		case windows.WAIT_OBJECT_0 + 1:
 			_ = input.Close()
+			if opened != 0 {
+				state, waitErr := windows.WaitForSingleObject(opened, 0)
+				if waitErr != nil || state != uint32(windows.WAIT_TIMEOUT) {
+					// The database may now be newer than the previous program.
+					return nil, errUpdatePending
+				}
+			}
 			return nil, errors.New("desktop process exited before startup")
+		case windows.WAIT_OBJECT_0 + 2:
+			_ = input.Close()
+			return nil, errUpdatePending
 		}
 	}
 	_ = input.Close()
@@ -313,13 +346,18 @@ func prepareDesktopUpdate(ctx context.Context, ready *release.WindowsDesktopUpda
 	if err != nil || !updateSiblings(target, ready.Path) || !release.IsNewerVersion(build.Version, ready.Tag) {
 		return nil, errors.New("unexpected staged desktop update")
 	}
+	caller := ctx
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 	input, err := launchDesktopImage(ctx, updateImage{ready.Path, ready.SHA256}, updateHelper, ready.Tag, hex.EncodeToString(ready.SHA256[:]))
 	if err != nil {
 		return nil, err
 	}
+	// Closing the desktop may stop its UI queue before the handoff callback.
+	// Always close an uncommitted approval pipe when that happens.
+	stop := context.AfterFunc(caller, func() { _ = input.Close() })
 	return func(apply bool) error {
+		stop()
 		defer input.Close()
 		if !apply {
 			return nil
@@ -422,8 +460,8 @@ func activateDesktopImage(path string, backup, next updateImage, start func(upda
 	return false, errors.Join(err, start(original, updateRestored))
 }
 
-// Acknowledge only after the new process has a working tray and settings
-// panel. Clean up exactly the helper that launched us after it exits.
+// Acknowledge only after the local gateway has started. If it entered
+// offline settings, tell the helper to retain the previous executable.
 func (s *shell) desktopUpdateStarted() {
 	if len(os.Args) != 4 || os.Args[1] != "--local" || (os.Args[2] != updateResumed && os.Args[2] != updateRestored) {
 		return
@@ -436,7 +474,11 @@ func (s *shell) desktopUpdateStarted() {
 	}
 	target, targetErr := desktopUpdateTarget()
 	info, statErr := os.Lstat(helper)
-	if targetErr != nil || statErr != nil || !updateSiblings(target, helper) || signalDesktopReady(event) != nil {
+	if targetErr != nil || statErr != nil || !updateSiblings(target, helper) {
+		_ = windows.CloseHandle(parent)
+		return
+	}
+	if err := s.acknowledgeDesktopStart(mode, event); err != nil {
 		_ = windows.CloseHandle(parent)
 		return
 	}

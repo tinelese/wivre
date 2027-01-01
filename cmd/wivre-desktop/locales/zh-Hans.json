@@ -177,6 +177,7 @@
   "shell_update_downloading": "正在下载并校验…",
   "shell_update_install_restart": "安装并重启",
   "shell_update_failed": "更新失败。请检查网络、磁盘空间和目录权限后重试。",
+  "shell_update_recovery": "本机网关未能启动，已保留旧程序。请先核对数据库，回退时使用与旧程序配套的备份。",
   "shell_update_restarting": "正在安装并重启…",
   "shell_update_available": "发现新版本 ",
   "shell_no_newer_release_available": "暂无更新。",

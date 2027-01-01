@@ -77,6 +77,7 @@ func TestDesktopUpdateStateAndCancel(t *testing.T) {
 		{ready: ready},
 		{ready: ready, installing: true},
 		{downloadFailed: true},
+		{recovery: true},
 	} {
 		msg := u.message()
 		if msg == "" || seen[msg] || strings.HasPrefix(msg, "shell_") {

@@ -31,7 +31,7 @@ const (
 // build owns its own TestMain. No production flag, server or UI is needed.
 func TestMain(m *testing.M) {
 	mode := os.Getenv(lifecycleEnv)
-	if mode != "confirm" && mode != "exit" && mode != "cancel" {
+	if mode != "confirm" && mode != "exit" && mode != "cancel" && mode != "offline" && mode != "after-open" {
 		os.Exit(m.Run())
 	}
 	dir, err := os.Getwd()
@@ -105,7 +105,12 @@ func runLifecycleChild(mode, exe string) error {
 			return err
 		}
 		if mode == "cancel" {
-			return nil // Close the approval pipe without writing a commit.
+			_ = pipe.Close()
+			removeStagedImage(img)
+			if _, err := os.Stat(img.path); !errors.Is(err, os.ErrNotExist) {
+				return errors.New("staged executable remained after cancellation")
+			}
+			return nil
 		}
 		_, err = pipe.Write([]byte{1})
 		return err // Exiting here releases the live Wivre.exe image.
@@ -124,6 +129,15 @@ func runLifecycleChild(mode, exe string) error {
 			return fmt.Errorf("helper accepted an unconfirmed update in %s", mode)
 		}
 		if mode == "cancel" {
+			return os.WriteFile("finished", []byte(mode), 0o600)
+		}
+		if mode == "offline" || mode == "after-open" {
+			if !errors.Is(err, errUpdatePending) {
+				return err
+			}
+			if mode == "offline" {
+				return nil // The running desktop confirms the offline UI.
+			}
 			return os.WriteFile("finished", []byte(mode), 0o600)
 		}
 		// The production helper returns the failed start even after a
@@ -159,7 +173,17 @@ func lifecycleRestart(mode, exe string) error {
 			// Deliberately exit without signaling readiness.
 			os.Exit(23)
 		}
-		(&shell{}).desktopUpdateStarted()
+		if err := markDesktopDataUse(); err != nil {
+			return err
+		}
+		if mode == "after-open" {
+			os.Exit(24)
+		}
+		s := &shell{offline: mode == "offline"}
+		s.desktopUpdateStarted()
+		if s.updateCheck.recovery != s.offline {
+			return errors.New("unexpected startup state")
+		}
 	case updateRestored:
 		if mode != "exit" {
 			return errors.New("unexpected rollback")
@@ -178,7 +202,7 @@ func lifecycleRestart(mode, exe string) error {
 	if status, err := windows.WaitForSingleObject(parent, 10000); err != nil || status != windows.WAIT_OBJECT_0 {
 		return errors.New("helper did not finish after acknowledgement")
 	}
-	if mode == "confirm" {
+	if mode == "confirm" || mode == "offline" {
 		deadline := time.Now().Add(5 * time.Second)
 		for {
 			if _, err := os.Stat(helper); errors.Is(err, os.ErrNotExist) {
@@ -226,7 +250,7 @@ func lifecycleCopy(t *testing.T, dir, name string) updateImage {
 }
 
 func TestWindowsDesktopUpdateLifecycle(t *testing.T) {
-	for _, mode := range []string{"confirm", "exit", "cancel"} {
+	for _, mode := range []string{"confirm", "exit", "cancel", "after-open", "offline"} {
 		t.Run(mode, func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), lifecycleDir)
 			if err := os.MkdirAll(filepath.Join(dir, "data"), 0o700); err != nil {
@@ -310,6 +334,20 @@ func TestWindowsDesktopUpdateLifecycle(t *testing.T) {
 					t.Fatalf("unexpected final contents at %s: %v", img.path, err)
 				}
 				_ = f.Close()
+			}
+			if mode == "after-open" || mode == "offline" {
+				backups, err := filepath.Glob(filepath.Join(dir, ".wivre-restore-*.tmp"))
+				if err != nil || len(backups) != 1 {
+					t.Fatalf("missing pre-update program: %v, %v", backups, err)
+				}
+				retained, err := (updateImage{backups[0], original.sum}).verified()
+				if err != nil {
+					t.Fatal(err)
+				}
+				_ = retained.Close()
+				if err := os.Remove(backups[0]); err != nil {
+					t.Fatal(err)
+				}
 			}
 			if files, err := filepath.Glob(filepath.Join(dir, ".wivre-*.tmp")); err != nil || len(files) != 0 {
 				t.Fatalf("unfinished update files: %v, %v", files, err)

@@ -139,7 +139,7 @@ func (s *shell) watchChrome() {
 type desktopUpdate struct {
 	checking, failed, openFailed            bool
 	downloading, downloadFailed, installing bool
-	includeBeta                             bool
+	includeBeta, recovery                   bool
 	result                                  *release.Result
 	ready                                   *release.WindowsDesktopUpdate
 	cancel                                  context.CancelFunc
@@ -149,6 +149,8 @@ func (u desktopUpdate) busy() bool { return u.checking || u.downloading || u.ins
 
 func (u desktopUpdate) message() string {
 	switch {
+	case u.recovery:
+		return desktopText("shell_update_recovery")
 	case u.installing:
 		return desktopText("shell_update_restarting")
 	case u.downloading:
@@ -196,7 +198,9 @@ func (s *shell) cancelDesktopUpdate() {
 	if u.cancel != nil {
 		u.cancel()
 	}
-	if u.ready != nil && !u.installing {
+	if u.installing && u.cancel != nil && u.ready != nil {
+		discardPreparingUpdate(u.ready)
+	} else if u.ready != nil && !u.installing {
 		_ = os.Remove(u.ready.Path)
 	}
 	s.updateCheck = desktopUpdate{}
@@ -310,7 +314,7 @@ func (s *shell) updatesCard(c *ui.Context, p panelPalette) {
 		u := s.updateCheck
 		if text := u.message(); text != "" {
 			ink := p.soft
-			if u.failed || u.downloadFailed || u.openFailed {
+			if u.failed || u.recovery || u.downloadFailed || u.openFailed {
 				ink = p.dangerText
 			}
 			ui.Text(c, text).FontSize(12).TextColor(ink).MaxLines(4)

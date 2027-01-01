@@ -177,6 +177,7 @@
   "shell_update_downloading": "Downloading and verifying…",
   "shell_update_install_restart": "Install and restart",
   "shell_update_failed": "Update failed. Check your connection, disk space and folder permissions, then try again.",
+  "shell_update_recovery": "The local gateway did not start. The previous executable was kept. Check the database before restoring the matching backup.",
   "shell_update_restarting": "Installing and restarting…",
   "shell_update_available": "Update available  ",
   "shell_no_newer_release_available": "No newer release available.",

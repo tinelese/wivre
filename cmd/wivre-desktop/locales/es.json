@@ -177,6 +177,7 @@
   "shell_update_downloading": "Descargando y verificando…",
   "shell_update_install_restart": "Instalar y reiniciar",
   "shell_update_failed": "La actualización falló. Comprueba la conexión, el espacio en disco y los permisos de la carpeta.",
+  "shell_update_recovery": "La pasarela local no se inició. Se conservó el ejecutable anterior. Comprueba la base de datos antes de restaurar la copia de esa versión.",
   "shell_update_restarting": "Instalando y reiniciando…",
   "shell_update_available": "Actualización disponible  ",
   "shell_no_newer_release_available": "Ya tienes la última versión.",

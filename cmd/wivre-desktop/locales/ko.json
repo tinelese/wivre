@@ -177,6 +177,7 @@
   "shell_update_downloading": "다운로드 및 검증 중…",
   "shell_update_install_restart": "설치 후 다시 시작",
   "shell_update_failed": "업데이트하지 못했습니다. 네트워크, 디스크 공간, 폴더 권한을 확인하고 다시 시도하세요.",
+  "shell_update_recovery": "로컬 게이트웨이를 시작하지 못했습니다. 이전 실행 파일을 보관했습니다. 데이터베이스를 확인하고 이전 버전과 일치하는 백업을 복원하세요.",
   "shell_update_restarting": "설치 및 다시 시작 중…",
   "shell_update_available": "새 버전  ",
   "shell_no_newer_release_available": "최신 버전을 사용 중입니다.",

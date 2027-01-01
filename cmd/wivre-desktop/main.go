@@ -85,7 +85,9 @@ func startDesktop(launcher *mygo.Window) error {
 		shell.cancelDesktopUpdate()
 	})
 
-	if err := openDesktop(shell, dir, configPath); err != nil {
+	if err := markDesktopDataUse(); err != nil {
+		shell.startOffline(err)
+	} else if err := openDesktop(shell, dir, configPath); err != nil {
 		log.Warn(context.Background(), "desktop starts in settings", log.Cause(err))
 		shell.startOffline(err)
 	}

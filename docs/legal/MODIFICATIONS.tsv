@@ -188,6 +188,7 @@ added	-	cmd/wivre-desktop/tray_acceptance_test.go
 added	-	cmd/wivre-desktop/tray_engines_test.go
 added	-	cmd/wivre-desktop/update_lifecycle_windows_test.go
 added	-	cmd/wivre-desktop/update_other.go
+added	-	cmd/wivre-desktop/update_recovery_windows.go
 added	-	cmd/wivre-desktop/update_windows.go
 added	-	cmd/wivre-desktop/update_windows_test.go
 moved and edited	cmd/<upstream>-desktop/updates.go	cmd/wivre-desktop/updates.go

@@ -177,6 +177,7 @@
   "shell_update_downloading": "ダウンロードして検証中…",
   "shell_update_install_restart": "インストールして再起動",
   "shell_update_failed": "更新に失敗しました。ネットワーク、空き容量、フォルダーの権限を確認して再試行してください。",
+  "shell_update_recovery": "ローカルゲートウェイを起動できませんでした。旧版の実行ファイルは保持されています。データベースを確認し、旧版に対応するバックアップを復元してください。",
   "shell_update_restarting": "インストールして再起動中…",
   "shell_update_available": "新しいバージョン  ",
   "shell_no_newer_release_available": "最新バージョンを使用しています。",
