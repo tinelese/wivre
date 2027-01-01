@@ -23,7 +23,8 @@ import { useProvidersData } from '@/features/models/data/providers';
 import { type ProviderModel, type ProvidersData } from '@/features/models/data/providers.schema';
 import { useGeneralSettings } from '@/features/system/data/system';
 import { useChannels } from '../context/channels-context';
-import { useChannelModelPrices, useSaveChannelModelPrices } from '../data/channels';
+import { missingProviderPrices } from '../data/provider-prices';
+import { useChannelModelPrices, useSaveChannelModelPrices, useFetchModels } from '../data/channels';
 import { isValidDefaultExchangeRate, resolveDefaultExchangeRate } from '../utils/default-exchange-rate';
 import {
   PricingMode,
@@ -686,6 +687,7 @@ export function ChannelsModelPriceDialog() {
   useEffect(() => { setCustom(false); }, [isOpen, currentRow?.id]);
   const { data: currentPrices, isLoading, isError: pricesFailed } = useChannelModelPrices(isOpen ? currentRow?.id || '' : '');
   const savePrices = useSaveChannelModelPrices();
+  const providerCatalog = useFetchModels();
   const [dialogContent, setDialogContent] = useState<HTMLDivElement | null>(null);
 
   const formSchema = useMemo(() => createPriceFormSchema(t), [t]);
@@ -827,6 +829,33 @@ export function ChannelsModelPriceDialog() {
   useEffect(() => {
     importSessionRef.current = { channelId: currentRow?.id ?? '', open: isOpen };
   }, [currentRow, isOpen]);
+
+  const quote = (models: string[]) => {
+    if (!currentRow || !isOpen || providerCatalog.isPending || settings?.currencyCode !== 'USD') return;
+    const session = importSessionRef.current;
+    providerCatalog.mutate({ channelType: currentRow.type, channelID: currentRow.id, baseURL: currentRow.baseURL }, {
+      onSuccess: result => {
+        if (!session.open || session !== importSessionRef.current) return;
+        if (result.error || result.fallback || result.fallbackReason || result.codexCatalogSkippedReason) {
+          toast.error(t('probe.priceNone'));
+          return;
+        }
+        const overrides = new Set(getValues('prices').map(row => row.modelId));
+        const next = missingProviderPrices(models, result.models, overrides);
+        if (!next.length) {
+          toast.info(t('probe.priceNone'));
+          return;
+        }
+        pendingScrollToNewCardRef.current = true;
+        append(next.map(({ modelId, price }) => ({ modelId, price: mapPriceToForm(price) })));
+        setCustom(true);
+        toast.success(t('probe.priceSuccess', { count: next.length }));
+      },
+      onError: () => {
+        if (session === importSessionRef.current) toast.error(t('probe.error'));
+      },
+    });
+  };
 
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -1245,6 +1274,7 @@ export function ChannelsModelPriceDialog() {
         {pricesFailed && <p role='alert'>{t('price.auto.failed')}</p>}
         {!custom && currentRow && currentPrices && (
           <AutomaticPriceList channel={currentRow.id} currency={settings?.currencyCode}
+            onQuote={quote} checking={providerCatalog.isPending}
             overrides={new Set((watchedPrices ?? []).map(item => item?.modelId ?? ''))}
             onCustomize={link => {
               setCustom(true);

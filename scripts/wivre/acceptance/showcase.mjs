@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { imageSamples, verifyStandaloneTools } from './standalone-tools.mjs';
+import { probeTools, verifyStandaloneTools } from './standalone-tools.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
@@ -82,7 +82,6 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
       }
       await page.evaluate(() => localStorage.setItem('wivre:/studio:channels-table-column-visibility',
         JSON.stringify({tags:false,proxy:false,createdAt:false,provider:false,tools:true,remark:true,health:true,orderingWeight:true,supportedModels:true,endpointProtocols:true})));
-      if (tools) await imageSamples(base, key, 'gpt-image-1-mini');
       const views = tools ? [['channels', '/channels', 816]] : [['overview', '/', 772], ['usage', '/analytics', 860]];
       for (const [view, path, height] of views) {
         await page.setViewportSize({ width: 1440, height });
@@ -97,6 +96,7 @@ export async function captureShowcase({ page, base, output, visit, gql, mockKey,
           await expect(page.getByTestId('channel-cards').locator('article')).toHaveCount(4);
           await expect(page.getByTestId('channel-cards')).toContainText('DeepSeek · ' + labels[3]);
           const imageRow = page.getByTestId('channel-cards').getByRole('article', { name: 'OpenAI · ' + labels[2], exact: true });
+          await probeTools(page, imageRow.getByTestId('channel-row-tools'), 'gpt-image-1-mini', ['image_generation', 'image_edit']);
           await expect(imageRow.locator('[data-tool-state="confirmed"]')).toHaveCount(2);
           await expect(page.getByTestId('channel-cards').locator('[data-tool-summary="unknown"]')).toHaveCount(3);
           await imageRow.getByTestId('channel-details-toggle').click();

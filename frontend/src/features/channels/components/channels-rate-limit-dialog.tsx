@@ -12,6 +12,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Form, FormField, FormItem, FormLabel, FormMessage, FormControl, FormDescription } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { ConcurrencyCheck } from './concurrency-check';
 import { useUpdateChannel } from '../data/channels';
 import { Channel } from '../data/schema';
 import { mergeChannelSettingsForUpdate } from '../utils/merge';
@@ -126,6 +127,7 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
 
       await updateChannel.mutateAsync({
         id: currentRow.id,
+        expectedUpdatedAt: currentRow.updatedAt,
         input: {
           settings: nextSettings,
         },
@@ -186,6 +188,11 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
               <CardDescription>{t('channels.dialogs.rateLimit.config.description')}</CardDescription>
             </CardHeader>
             <CardContent className='space-y-4'>
+              {open && <ConcurrencyCheck key={currentRow.id + currentRow.updatedAt} channel={currentRow} fill={(count, automatic) => {
+                if (automatic && (form.getValues('maxConcurrent') || form.getFieldState('maxConcurrent').isDirty)) return false;
+                form.setValue('maxConcurrent', count, { shouldDirty: true, shouldValidate: true });
+                return true;
+              }} />}
               <Form {...form}>
                 <form className='space-y-4'>
                   {renderNumericField(

@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect } from '../../../frontend/node_modules/@playwright/test/index.mjs';
 
@@ -18,17 +17,22 @@ async function send(base, key, path, body, expected = 200) {
   }
 }
 
-export async function imageSamples(base, key, model) {
-  await send(base, key, '/v1/images/generations', { model, prompt: 'local sample', n: 1 });
-  const edit = new FormData();
-  edit.append('model',model);
-  edit.append('prompt','local sample');
-  edit.append('image',new Blob([readFileSync(new URL('../../../frontend/public/wivre-mark.png', import.meta.url))], { type:'image/png' }),'mark.png');
-  await send(base, key, '/v1/images/edits', edit);
+export async function probeTools(page, button, model, tools) {
+  await button.click();
+  const details = page.getByTestId('channel-tool-details');
+  await details.getByTestId('tool-model').selectOption(model);
+  for (const tool of tools) {
+    const response = page.waitForResponse(res => res.url().endsWith('/admin/channel-probes'));
+    await details.getByTestId('verify-' + tool).click();
+    const result = await response;
+    assert.equal(result.status(), 200, tool);
+    assert.equal((await result.json()).success, true, tool);
+    await expect(details.locator('li[data-tool="' + tool + '"]')).toHaveAttribute('data-tool-state', 'confirmed');
+  }
+  await page.keyboard.press('Escape');
+  await expect(details).toBeHidden();
 }
 
-// Use real request and execution records from an isolated gateway. The
-// only provider is browser-smoke's loopback fixture. Count all tool calls.
 export async function verifyStandaloneTools({ page, base, dest, visit, gql, key, mockKey, localProvider, standaloneCalls }) {
   assert.equal(new URL(localProvider).hostname, '127.0.0.1');
   const start = standaloneCalls.length;
@@ -48,57 +52,32 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   }
   const button = (name) => page.getByTestId('channel-cards').getByRole('article', {name, exact: true}).getByTestId('channel-row-tools');
   const state = (name, tool) => button(name).locator('[data-tool="'+tool+'"]');
-  const refresh = async () => {
-    const response = page.waitForResponse((res) => res.url().endsWith('/admin/graphql') &&
-      res.request().postData()?.includes('query ChannelToolHistory') &&
-      res.request().postData()?.includes(ids[1]), { timeout: 16000 });
-    await visit('/channels');
-    const result = await (await response).json();
-    if (result.errors) throw Error('ChannelToolHistory: '+result.errors[0].message.slice(0,200));
-    for (const id of ids) {
-      const row = result.data.channels.edges.find(({node})=>node.id===id)?.node;
-      assert.ok(row, 'Missing channel for tool history');
-      for (const format of ['search','alpha_search','image_generation','image_edit']) {
-        const record = row[format].edges[0]?.node;
-        if (record) {
-          assert.equal(record.channelID, id);
-          console.log('Tool result', format, record.format, record.request.format, record.status, record.request.status,
-            record.responseStatusCode, record.request.source, record.request.channelID === id, record.request.createdAt, row.updatedAt);
-        }
-      }
-    }
-    await expect(button(images)).toBeVisible();
-  };
-  await refresh();
+  await visit('/channels');
   await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
   await button(images).click();
   await expect(page.getByTestId('channel-tool-details').locator('li[data-tool-state="unknown"]')).toHaveCount(4);
   await page.keyboard.press('Escape');
   assert.deepEqual(standaloneCalls.slice(start), []);
-  await send(base, key, '/v1/alpha/search', { model: 'search-fixture', commands: { search_query: [{ q: 'local sample' }] } });
-  await imageSamples(base, key, 'gpt-image-1');
-  await refresh();
-  await expect(state(search,'search')).toHaveAttribute('data-tool-state','confirmed');
+  // Ordinary activity is deliberately not used as verification evidence.
+  await send(base, key, '/v1/images/generations', {model:'gpt-image-1',prompt:'local sample',n:1});
+  await visit('/channels');
+  await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
+  await probeTools(page, button(search), 'search-fixture', ['search']);
   await expect(state(search,'alpha_search')).toHaveAttribute('data-tool-state','unknown');
-  await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','confirmed');
-  await expect(state(images,'image_edit')).toHaveAttribute('data-tool-state','confirmed');
+  await probeTools(page, button(search), 'search-fixture', ['alpha_search']);
+  await probeTools(page, button(images), 'gpt-image-1', ['image_generation', 'image_edit']);
   await expect(state(images,'search')).toHaveAttribute('data-tool-state','unknown');
   await button(images).click();
-  const details = page.getByTestId('channel-tool-details').filter({ hasText:'gpt-image-1' });
-  await expect(details).toBeVisible();
-  await expect(details.locator('li[data-source="execution"]')).toHaveCount(2);
-  await details.getByRole('button').click();
-  await expect(details.locator('ul')).toHaveAttribute('aria-busy','false');
+  await expect(page.getByTestId('channel-tool-details').locator('li[data-source="probe"]')).toHaveCount(2);
   await page.screenshot({ path:join(dest,'channel-tool-observations.png'), animations:'disabled' });
   await page.keyboard.press('Escape');
   await send(base, key, '/v1/images/generations',{model:'gpt-image-1',prompt:'fixture-unavailable'},400);
-  await refresh();
-  await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','failed');
-  await expect(state(images,'image_edit')).toHaveAttribute('data-tool-state','confirmed');
+  await visit('/channels');
+  await expect(state(images,'image_generation')).toHaveAttribute('data-tool-state','confirmed');
   await gql('mutation($id:ID!){updateChannel(id:$id,input:{remark:"revised"}){id}}',{id:ids[1]});
-  await refresh();
+  await visit('/channels');
   await expect(button(images).locator('[data-tool-summary="unknown"]')).toBeVisible();
   await expect(state(search,'search')).toHaveAttribute('data-tool-state','confirmed');
-  assert.deepEqual(standaloneCalls.slice(start),['/v1/alpha/search','/v1/images/generations','/v1/images/edits','/v1/images/generations']);
-  console.log('PASS real standalone tool history, independent states, latest failure, revision reset and no active probing');
+  assert.deepEqual(standaloneCalls.slice(start),['/v1/images/generations','/v1/alpha/search','/v1/alpha/search','/v1/images/generations','/v1/images/edits','/v1/images/generations']);
+  console.log('PASS explicit tool probes, isolated model and channel, no history dependence, reset after edits');
 }

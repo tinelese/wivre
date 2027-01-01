@@ -1148,13 +1148,16 @@ edited	frontend/src/features/channels/components/channels-endpoints-dialog.tsx	f
 edited	frontend/src/features/channels/components/channels-model-price-dialog.tsx	frontend/src/features/channels/components/channels-model-price-dialog.tsx
 edited	frontend/src/features/channels/components/channels-primary-buttons.tsx	frontend/src/features/channels/components/channels-primary-buttons.tsx
 edited	frontend/src/features/channels/components/channels-proxy-dialog.tsx	frontend/src/features/channels/components/channels-proxy-dialog.tsx
+edited	frontend/src/features/channels/components/channels-rate-limit-dialog.tsx	frontend/src/features/channels/components/channels-rate-limit-dialog.tsx
 edited	frontend/src/features/channels/components/channels-table.tsx	frontend/src/features/channels/components/channels-table.tsx
 edited	frontend/src/features/channels/components/channels-test-dialog.tsx	frontend/src/features/channels/components/channels-test-dialog.tsx
 edited	frontend/src/features/channels/components/channels-test-history-drawer.tsx	frontend/src/features/channels/components/channels-test-history-drawer.tsx
 edited	frontend/src/features/channels/components/channels-type-tabs.tsx	frontend/src/features/channels/components/channels-type-tabs.tsx
+added	-	frontend/src/features/channels/components/concurrency-check.tsx
 edited	frontend/src/features/channels/components/data-table-toolbar.tsx	frontend/src/features/channels/components/data-table-toolbar.tsx
 edited	frontend/src/features/channels/components/data-table-view-options.tsx	frontend/src/features/channels/components/data-table-view-options.tsx
 edited	frontend/src/features/channels/context/channels-context.tsx	frontend/src/features/channels/context/channels-context.tsx
+added	-	frontend/src/features/channels/data/active-probes.ts
 edited	frontend/src/features/channels/data/auto-disable.test.mjs	frontend/src/features/channels/data/auto-disable.test.mjs
 added	-	frontend/src/features/channels/data/automatic-prices.ts
 added	-	frontend/src/features/channels/data/channel-key-edits.test.mjs
@@ -1164,6 +1167,8 @@ added	-	frontend/src/features/channels/data/channel-tools.ts
 edited	frontend/src/features/channels/data/channels-columns-quota.test.mjs	frontend/src/features/channels/data/channels-columns-quota.test.mjs
 edited	frontend/src/features/channels/data/channels.ts	frontend/src/features/channels/data/channels.ts
 edited	frontend/src/features/channels/data/config_channels.ts	frontend/src/features/channels/data/config_channels.ts
+added	-	frontend/src/features/channels/data/provider-prices.test.mjs
+added	-	frontend/src/features/channels/data/provider-prices.ts
 edited	frontend/src/features/channels/data/schema.ts	frontend/src/features/channels/data/schema.ts
 edited	frontend/src/features/channels/hooks/use-oauth-flow.ts	frontend/src/features/channels/hooks/use-oauth-flow.ts
 edited	frontend/src/features/channels/index.tsx	frontend/src/features/channels/index.tsx

@@ -1698,7 +1698,7 @@ export function buildQueryChannelsQuery(columnVisibility?: ChannelListColumnVisi
           ? 'executions(first: 1, orderBy: { field: CREATED_AT, direction: DESC }) { edges { node { requestedServiceTier reportedServiceTier } } }'
           : '',
         isChannelColumnVisible(columnVisibility, 'health') ? CHANNEL_QUERY_HEALTH_SELECTION : CHANNEL_QUERY_ROUTING_STATUS_SELECTION,
-        isChannelColumnVisible(columnVisibility, 'supportedModels') ? CHANNEL_QUERY_SUPPORTED_MODELS_SELECTION : '',
+        isChannelColumnVisible(columnVisibility, 'supportedModels') || isChannelColumnVisible(columnVisibility, 'tools') ? CHANNEL_QUERY_SUPPORTED_MODELS_SELECTION : '',
         isChannelColumnVisible(columnVisibility, 'tags') ? CHANNEL_QUERY_TAGS_SELECTION : '',
         isChannelColumnVisible(columnVisibility, 'proxy') ? CHANNEL_QUERY_PROXY_SELECTION : '',
         isChannelColumnVisible(columnVisibility, 'endpointProtocols') || isChannelColumnVisible(columnVisibility, 'tools')

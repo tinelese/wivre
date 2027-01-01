@@ -27,66 +27,12 @@ export function isSuccessfulProtocolProbe(result: DetectedChannelEndpoint): bool
 
 type ToolChannel = Pick<Channel, 'id' | 'updatedAt' | 'type' | 'status' | 'settings' | 'policies' | 'defaultEndpoints' | 'endpoints'>;
 
-export const TOOL_HISTORY_DAYS = 7;
-export const TOOL_BATCH_SIZE = 100;
-const historyMs = TOOL_HISTORY_DAYS * 86_400_000;
-
-// Ent loads named connections in batches. Filter before taking the latest
-// attempt so tests, chat and another tool cannot crowd out the observation.
-// In particular, ModelScope uses one wire format for both image operations.
-const historyFields = CHANNEL_TOOLS.map((tool) => `
-  ${tool}: executions(first: 1, orderBy: {field: CREATED_AT, direction: DESC}, where: {
-    createdAtGTE: $since, statusIn: [completed, failed], formatIn: ${JSON.stringify(formatsByTool[tool])}
-    hasRequestWith: [{sourceIn: [api, playground], statusIn: [completed, failed], format: "openai/${tool}", createdAtGTE: $since}]
-  }) {
-    edges { node { ...ToolExecution } }
-  }`).join('\n');
-
-export const CHANNEL_TOOL_HISTORY_QUERY = `
-  query ChannelToolHistory($ids: [ID!]!, $first: Int!, $since: Time!) {
-    channels(first: $first, where: {idIn: $ids}) {
-      edges {
-        node {
-          id
-          updatedAt
-          ${historyFields}
-        }
-      }
-    }
-  }
-  fragment ToolExecution on RequestExecution {
-    channelID
-    createdAt
-    format
-    modelID
-    status
-    responseStatusCode
-    request { channelID createdAt source status format }
-  }
-`;
-
-interface Execution {
-  channelID: string | null;
-  createdAt: string;
-  format: string;
-  modelID: string;
-  status: string;
-  responseStatusCode: number | null;
-  request: { channelID: string | null; createdAt: string; source: string; status: string; format: string };
-}
-
-type Connection<T> = { edges: Array<{ node: T | null } | null> | null };
-type ToolHistoryRow = { id: string; updatedAt: string } & Record<ChannelTool, Connection<Execution>>;
-
-export interface ToolHistoryResponse {
-  channels: Connection<ToolHistoryRow>;
-}
-
 type DisabledReason = 'channelDisabled' | 'realtime' | 'memoryOnly' | 'routedElsewhere' | 'mcpOnly' | 'dedicated';
-export type UnknownReason = 'unverified' | 'noPermission' | 'loading' | 'historyUnavailable' | 'configChanged';
+export type UnknownReason = 'unverified' | 'noPermission' | 'configChanged';
 type ToolObservation = {
   state: 'confirmed' | 'failed';
-  source: 'execution';
+  source: 'probe';
+  reason?: string;
   modelID: string;
   format: string;
   observedAt: string;
@@ -123,85 +69,16 @@ function disabledReason(channel: ToolChannel, tool: ChannelTool): DisabledReason
   }
 }
 
-export function channelToolBatches(channels: readonly ToolChannel[]) {
-  const revisions = new Map<string, string>();
-  for (const channel of channels) {
-    if (channel.id && CHANNEL_TOOLS.some((tool) => !disabledReason(channel, tool))) {
-      revisions.set(channel.id, channel.updatedAt);
-    }
-  }
-  const ids = Array.from(revisions.keys()).sort();
-  const batches = [];
-  for (let start = 0; start < ids.length; start += TOOL_BATCH_SIZE) {
-    const batch = ids.slice(start, start + TOOL_BATCH_SIZE);
-    batches.push({ ids: batch, revisions: batch.map((id) => revisions.get(id)) });
-  }
-  return batches;
-}
-
-export function toolHistoryVariables(ids: readonly string[], now: number) {
-  return { ids, first: ids.length, since: new Date(now - historyMs).toISOString() };
-}
-
 export interface Observations {
   id: string;
   updatedAt: string;
   tools: Partial<Record<ChannelTool, ToolObservation>>;
 }
 
-function observe(tool: ChannelTool, channelID: string, execution: Execution, revision: number, now: number): ToolObservation | undefined {
-  const { request, format, modelID, responseStatusCode } = execution;
-  if (execution.channelID !== channelID || !request || request.format !== `openai/${tool}`) return;
-  if (request.source !== 'api' && request.source !== 'playground') return;
-  if (!formatsByTool[tool].includes(format) || !modelID?.trim()) return;
-  if (execution.status !== 'completed' && execution.status !== 'failed') return;
-  if (request.status !== 'completed' && request.status !== 'failed') return;
-  // On retry the final request can belong to another channel. Its success
-  // cannot verify this execution. A local failure still belongs to this row.
-  if (execution.status === 'completed' && request.channelID !== channelID) return;
-  const started = Date.parse(request.createdAt);
-  const when = Date.parse(execution.createdAt);
-  if (!Number.isFinite(started) || !Number.isFinite(when)) return;
-  if (started <= revision || started < now - historyMs || when < started || when > now) return;
-  // Wivre records the HTTP code on errors. A completed execution ordinarily
-  // has an explicit null here, so both terminal statuses are essential.
-  if (responseStatusCode !== null && !Number.isInteger(responseStatusCode)) return;
-  const ok = execution.status === 'completed' && request.status === 'completed' &&
-    (responseStatusCode === null || (responseStatusCode >= 200 && responseStatusCode < 300));
-  return {
-    state: ok ? 'confirmed' : 'failed',
-    source: 'execution',
-    modelID,
-    format,
-    observedAt: execution.createdAt,
-    statusCode: responseStatusCode,
-  };
-}
-
-export function collectToolObservations(response: ToolHistoryResponse, now: number): Map<string, Observations> {
-  const result = new Map<string, Observations>();
-  for (const edge of response?.channels?.edges ?? []) {
-    const row = edge?.node;
-    if (!row?.id) continue;
-    const revision = Date.parse(row.updatedAt);
-    if (!Number.isFinite(revision)) continue;
-    const tools: Observations['tools'] = {};
-    for (const tool of CHANNEL_TOOLS) {
-      const execution = row[tool]?.edges?.[0]?.node;
-      if (!execution) continue;
-      const observation = observe(tool, row.id, execution, revision, now);
-      if (observation) tools[tool] = observation;
-    }
-    result.set(row.id, { id: row.id, updatedAt: row.updatedAt, tools });
-  }
-  return result;
-}
-
 export function describeChannelTools(
   channel: ToolChannel,
   row: Observations | undefined,
-  unknown: UnknownReason,
-  now: number
+  unknown: UnknownReason
 ): ChannelToolInfo[] {
   const defaults = new Set((channel.defaultEndpoints ?? []).map((ep) => ep.apiFormat));
   const overrides = new Set((channel.endpoints ?? []).map((ep) => ep.apiFormat));
@@ -219,7 +96,8 @@ export function describeChannelTools(
       return { ...info, state: 'unknown', source: 'none', reason: 'configChanged' };
     }
     const observation = row?.tools[tool];
-    if (observation && Date.parse(observation.observedAt) >= now - historyMs && Date.parse(observation.observedAt) <= now) {
+    if (observation?.source === 'probe' && observation.format === 'openai/' + tool && observation.modelID &&
+      Number.isFinite(Date.parse(observation.observedAt)) && ['confirmed', 'failed'].includes(observation.state)) {
       return { ...info, ...observation };
     }
     return { ...info, state: 'unknown', source: 'none', reason: 'unverified' };
