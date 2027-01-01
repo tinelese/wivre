@@ -89,8 +89,10 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
   ghcr.io/tinelese/wivre:1.0.0-beta28
-docker exec wivre wivre doctor --json
+docker inspect -f '{{.State.Health.Status}}' wivre
 ```
+
+如果狀態為 `starting`，請稍候再執行最後一行。看到 `healthy` 後執行 `docker exec wivre wivre doctor --json` 檢查閘道。
 
 ### 命令列
 

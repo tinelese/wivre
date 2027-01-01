@@ -89,8 +89,10 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
   ghcr.io/tinelese/wivre:1.0.0-beta28
-docker exec wivre wivre doctor --json
+docker inspect -f '{{.State.Health.Status}}' wivre
 ```
+
+Если отображается `starting`, немного подождите и повторите последнюю команду. Когда появится `healthy`, проверьте шлюз командой `docker exec wivre wivre doctor --json`.
 
 ### Командная строка
 

@@ -4023,6 +4023,7 @@ added	-	scripts/wivre/acceptance/routes.py
 added	-	scripts/wivre/acceptance/run-android-device.sh
 added	-	scripts/wivre/acceptance/showcase.mjs
 added	-	scripts/wivre/acceptance/sidebar.mjs
+added	-	scripts/wivre/acceptance/standalone-container.sh
 added	-	scripts/wivre/acceptance/standalone-tools.mjs
 added	-	scripts/wivre/acceptance/storage-engines.sh
 added	-	scripts/wivre/acceptance/storage-report.py
