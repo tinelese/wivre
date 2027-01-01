@@ -44,7 +44,7 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
     const { createChannel: channel } = await gql(
       'mutation($input:CreateChannelInput!){createChannel(input:$input){id status}}', {
         input: { name, type, baseURL: localProvider, credentials: { apiKeys: [mockKey] },
-          supportedModels: [model], defaultTestModel: model },
+          supportedModels: name === images ? [model, 'another-image-model'] : [model], defaultTestModel: model },
       });
     ids.push(channel.id);
     if (channel.status !== 'enabled')
@@ -68,6 +68,10 @@ export async function verifyStandaloneTools({ page, base, dest, visit, gql, key,
   await probeTools(page, button(images), 'gpt-image-1', ['image_generation', 'image_edit']);
   await expect(state(images,'search')).toHaveAttribute('data-tool-state','unknown');
   await button(images).click();
+  await expect(page.getByTestId('channel-tool-details').locator('li[data-source="probe"]')).toHaveCount(2);
+  await page.getByTestId('tool-model').selectOption('another-image-model');
+  await expect(page.getByTestId('channel-tool-details').locator('li[data-tool-state="unknown"]')).toHaveCount(4);
+  await page.getByTestId('tool-model').selectOption('gpt-image-1');
   await expect(page.getByTestId('channel-tool-details').locator('li[data-source="probe"]')).toHaveCount(2);
   await page.screenshot({ path:join(dest,'channel-tool-observations.png'), animations:'disabled' });
   await page.keyboard.press('Escape');

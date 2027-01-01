@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { z } from 'zod';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -78,6 +78,7 @@ function normalize(value: number | '' | null | undefined): number | null {
 export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Props) {
   const { t } = useTranslation();
   const updateChannel = useUpdateChannel();
+  const automaticCount = useRef<number | null>(null);
 
   const form = useForm<RateLimitFormValues>({
     resolver: zodResolver(rateLimitFormSchema),
@@ -87,6 +88,7 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
 
   useEffect(() => {
     if (open) {
+      automaticCount.current = null;
       form.reset(valuesFromChannel(currentRow));
     }
   }, [open, currentRow, form]);
@@ -154,6 +156,7 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
               value={field.value === '' || field.value == null ? '' : field.value}
               onChange={(e) => {
                 const val = e.target.value;
+                if (name === 'maxConcurrent') automaticCount.current = null;
                 field.onChange(val === '' ? '' : parseInt(val, 10));
               }}
             />
@@ -188,11 +191,25 @@ export function ChannelsRateLimitDialog({ open, onOpenChange, currentRow }: Prop
               <CardDescription>{t('channels.dialogs.rateLimit.config.description')}</CardDescription>
             </CardHeader>
             <CardContent className='space-y-4'>
-              {open && <ConcurrencyCheck key={currentRow.id + currentRow.updatedAt} channel={currentRow} fill={(count, automatic) => {
-                if (automatic && (form.getValues('maxConcurrent') || form.getFieldState('maxConcurrent').isDirty)) return false;
-                form.setValue('maxConcurrent', count, { shouldDirty: true, shouldValidate: true });
-                return true;
-              }} />}
+              {open && (
+                <ConcurrencyCheck
+                  key={currentRow.id + currentRow.updatedAt}
+                  channel={currentRow}
+                  currentValue={normalize(watchedMaxConcurrent)}
+                  clearAutomatic={() => {
+                    if (automaticCount.current !== null && form.getValues('maxConcurrent') === automaticCount.current) {
+                      form.resetField('maxConcurrent');
+                    }
+                    automaticCount.current = null;
+                  }}
+                  fill={(count, automatic) => {
+                    if (automatic && (normalize(form.getValues('maxConcurrent')) !== null || form.getFieldState('maxConcurrent').isDirty)) return false;
+                    automaticCount.current = automatic ? count : null;
+                    form.setValue('maxConcurrent', count, { shouldDirty: true, shouldValidate: true });
+                    return true;
+                  }}
+                />
+              )}
               <Form {...form}>
                 <form className='space-y-4'>
                   {renderNumericField(
