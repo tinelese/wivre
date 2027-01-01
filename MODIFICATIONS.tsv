@@ -3956,6 +3956,7 @@ added	-	scripts/wivre/acceptance/android-release-update.py
 added	-	scripts/wivre/acceptance/android-smoke.py
 added	-	scripts/wivre/acceptance/android_backup.py
 added	-	scripts/wivre/acceptance/android_device.py
+added	-	scripts/wivre/acceptance/android_lan.py
 added	-	scripts/wivre/acceptance/android_layout.py
 added	-	scripts/wivre/acceptance/android_local.py
 added	-	scripts/wivre/acceptance/android_pixels.py
