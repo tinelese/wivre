@@ -62,6 +62,8 @@
     <string name="choose_gateway">Choose a gateway</string>
     <string name="remote_label">Remote gateway</string>
     <string name="remote_help">Connect to your own or your team’s Wivre gateway over HTTPS.</string>
+    <string name="lan_copy">Copy · %1$s</string>
+    <string name="lan_copied">LAN address copied</string>
     <string name="lan_enable">Enable LAN access</string>
     <string name="lan_disable">Stop LAN access</string>
     <string name="lan_title">Share the API on this network?</string>

@@ -62,6 +62,8 @@
     <string name="choose_gateway">Elegir pasarela</string>
     <string name="remote_label">Pasarela remota</string>
     <string name="remote_help">Conéctate a tu pasarela de Wivre o a la de tu equipo mediante HTTPS.</string>
+    <string name="lan_copy">Copiar · %1$s</string>
+    <string name="lan_copied">Dirección de red local copiada</string>
     <string name="lan_enable">Activar acceso por LAN</string>
     <string name="lan_disable">Desactivar acceso por LAN</string>
     <string name="lan_title">¿Compartir la API en esta red?</string>

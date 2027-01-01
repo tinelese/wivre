@@ -62,6 +62,8 @@
     <string name="choose_gateway">选择网关</string>
     <string name="remote_label">远程网关</string>
     <string name="remote_help">使用 HTTPS 地址连接已部署的个人或团队网关。</string>
+    <string name="lan_copy">复制 · %1$s</string>
+    <string name="lan_copied">已复制局域网地址</string>
     <string name="lan_enable">开启局域网访问</string>
     <string name="lan_disable">关闭局域网访问</string>
     <string name="lan_title">在当前网络共享 API？</string>

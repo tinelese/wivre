@@ -62,6 +62,8 @@
     <string name="choose_gateway">ゲートウェイを選択</string>
     <string name="remote_label">リモートゲートウェイ</string>
     <string name="remote_help">自分またはチームの Wivre ゲートウェイに HTTPS で接続します。</string>
+    <string name="lan_copy">コピー · %1$s</string>
+    <string name="lan_copied">LAN アドレスをコピーしました</string>
     <string name="lan_enable">LAN アクセスを有効にする</string>
     <string name="lan_disable">LAN アクセスを停止</string>
     <string name="lan_title">このネットワークで API を共有しますか？</string>

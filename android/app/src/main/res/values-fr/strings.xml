@@ -62,6 +62,8 @@
     <string name="choose_gateway">Choisir une passerelle</string>
     <string name="remote_label">Passerelle distante</string>
     <string name="remote_help">Connectez-vous en HTTPS à votre passerelle Wivre ou à celle de votre équipe.</string>
+    <string name="lan_copy">Copier · %1$s</string>
+    <string name="lan_copied">Adresse du réseau local copiée</string>
     <string name="lan_enable">Activer l’accès au réseau local</string>
     <string name="lan_disable">Désactiver l’accès au réseau local</string>
     <string name="lan_title">Partager l’API sur ce réseau ?</string>
