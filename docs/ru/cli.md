@@ -71,7 +71,7 @@ wivre version --check --json
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
+| `bash ./deploy/install.sh v1.0.0-beta29` | `.\deploy\install.ps1 v1.0.0-beta29` |
 
 Без сети укажите в `WIVRE_ARTIFACT_DIR` папку с исходным архивом CLI и файлом `SHA256SUMS` того же выпуска. Задайте версию явно. Используйте `start`, `stop` и `restart` из той же папки. Перед `upgrade` остановите экземпляр и создайте [резервную копию](operations.md). Во всех командах сохраняйте те же переменные каталогов.
 

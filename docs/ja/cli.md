@@ -71,7 +71,7 @@ CLI をスクリプトで管理する場合は、展開先でバージョンを�
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
+| `bash ./deploy/install.sh v1.0.0-beta29` | `.\deploy\install.ps1 v1.0.0-beta29` |
 
 オフラインでは CLI の元のアーカイブと同じリリースの `SHA256SUMS` を置いたフォルダを `WIVRE_ARTIFACT_DIR` に指定します。バージョンは明示します。同じ場所の `start`、`stop`、`restart` で管理します。`upgrade` の前に停止して[バックアップ](operations.md)し、全手順で同じディレクトリ変数を使います。
 

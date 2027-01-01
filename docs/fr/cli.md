@@ -71,7 +71,7 @@ Pour gérer la CLI par script, exécutez dans le dossier extrait la commande de 
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta28` | `.\deploy\install.ps1 v1.0.0-beta28` |
+| `bash ./deploy/install.sh v1.0.0-beta29` | `.\deploy\install.ps1 v1.0.0-beta29` |
 
 Hors ligne, faites pointer `WIVRE_ARTIFACT_DIR` vers le dossier contenant l’archive d’origine de la CLI et le fichier `SHA256SUMS` de la même version. Précisez la version. Utilisez `start`, `stop` et `restart` du même dossier. Arrêtez l’instance et faites une [sauvegarde](operations.md) avant `upgrade`. Conservez les mêmes variables de répertoire.
 

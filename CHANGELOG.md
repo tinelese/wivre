@@ -2,7 +2,7 @@
 
 [Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](RECOVERY.md) · [简体中文](docs/zh/index.md)
 
-## 1.0.0-beta29 · candidate
+## 1.0.0-beta29
 
 - Owners can verify and save custom signed catalogs alongside the bundled market or replace it. See [publishing](docs/en/publishing.md).
 - Korean, Japanese, Spanish, Russian and French join English and Simplified Chinese in the console, desktop and Android apps.

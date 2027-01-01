@@ -1,10 +1,8 @@
-**[Wivre](../../README.es-ES.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/actions/workflows/hosted.yml)
+**[Wivre](../../README.es-ES.md)**  /  [v1.0.0-beta29](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29)
 
 [English](../en/index.md) · [简体中文](../zh/index.md) · [日本語](../ja/index.md) · [한국어](../ko/index.md) · **Español** · [繁體中文](../zh-TW/index.md) · [Français](../fr/index.md) · [Русский](../ru/index.md)
 
 # Guía de Wivre
-
-Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Docker y los comandos de instalación del servidor siguen usando Beta 28. Los nuevos controles requieren Beta 29.
 
 Wivre conecta tus herramientas de IA con los proveedores que elijas. Configura cada proveedor una vez, crea una clave por cliente y sigue el recorrido de cada solicitud hasta conocer su duración y el coste registrado.
 

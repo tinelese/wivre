@@ -4,8 +4,6 @@
 
 # 桌面端与 Android
 
-Beta 29 目前为候选版。公开下载、Docker 示例和服务器安装命令仍指向已发布的 Beta 28。下文新增的操作需要 Beta 29。
-
 前往 [GitHub Releases](https://github.com/tinelese/wivre/releases) 按系统下载。无桌面环境的服务器请选[命令行](cli.md)包。桌面启动器和 CLI 都可以独立启动网关。
 
 ## 选哪个包

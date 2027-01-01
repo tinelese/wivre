@@ -9,7 +9,7 @@
   </picture>
 </p>
 
-The [browser fixture](https://github.com/tinelese/wivre/actions/runs/53095954560) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show two separate checks for image generation and editing. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
+The [browser fixture](https://github.com/tinelese/wivre/actions/runs/53099718925) records three requests to a simulated provider for the overview and usage pages. The channel screenshots show two separate checks for image generation and editing. Use the overview to open failed requests or copy a client endpoint. Open **Gateway usage** to compare activity, token counts, performance and costs. A single date range applies to the summary, trends and rankings. The initial range is 30 days.
 
 | Task | Where to begin |
 |---|---|

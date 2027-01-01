@@ -25,6 +25,7 @@ start_container() {
 }
 
 check_instance() {
+    set -e
     local state
     for _ in {1..120}; do
         state=$(docker inspect -f '{{.State.Health.Status}}' "$cid")

@@ -40,8 +40,6 @@ Accede a las API de OpenAI, Anthropic y Gemini desde una misma pasarela. Configu
 
 La consola está disponible en español, inglés, chino simplificado, coreano, japonés, ruso y francés. Las capturas muestran datos de ejemplo.
 
-Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Docker y los comandos de instalación del servidor siguen usando Beta 28. Los nuevos controles requieren Beta 29.
-
 ## Dónde ejecutar Wivre
 
 | Plataforma | Primeros pasos |
@@ -51,9 +49,9 @@ Beta 29 es una versión candidata. Las descargas públicas, los ejemplos de Dock
 | **Terminal** | [CLI para Linux, macOS y Windows](docs/es/cli.md) · Inicia el servicio o consulta una pasarela desde un script. |
 | **Servidor** | [Docker Compose](deploy/compose.yaml) · [PostgreSQL](docker-compose.yml) · [Kubernetes](deploy/helm/) · [systemd](deploy/VPS-LOOPBACK.md) |
 
-**Beta 29** · [Paquetes y SHA-256](https://github.com/tinelese/wivre/releases) · [Cambios](CHANGELOG.md) · [Alcance de las pruebas](WIVRE-STATUS.md)
+**Beta 29** · [Paquetes y SHA-256](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta29) · [Cambios](CHANGELOG.md) · [Alcance de las pruebas](WIVRE-STATUS.md)
 
-Para leer sin conexión, extrae todo el archivo de la versión candidata `wivre-manual-1.0.0-beta29.zip` y abre `index.html`.
+Para leer sin conexión, extrae todo el archivo `wivre-manual-1.0.0-beta29.zip` y abre `index.html`.
 
 > **Antes de instalar.** Esta guía corresponde a `v1.0.0-beta29`. Comprueba las descargas con el archivo `SHA256SUMS` de la misma versión. Los paquetes de escritorio y de la CLI no llevan la firma de producción del editor. La aplicación para macOS no está notarizada por Apple. En Android se usa un certificado de depuración y un perfil independiente para cada beta.
 
@@ -88,7 +86,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta28
+  ghcr.io/tinelese/wivre:1.0.0-beta29
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 
