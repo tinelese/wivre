@@ -147,7 +147,8 @@ export function ExecutionHistory({ requestId, projectId, firstPage, initialId }:
   initialId?: string;
 }) {
   const { t } = useTranslation();
-  const [failedOnly, setFailedOnly] = useState(false);
+  const [filter, setFilter] = useState<boolean>();
+  const failedOnly = filter ?? (!!initialId && !firstPage.data?.edges.some(({ node }) => node.id === initialId));
   const [cursors, setCursors] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string>();
   const panelId = useId();
@@ -159,7 +160,7 @@ export function ExecutionHistory({ requestId, projectId, firstPage, initialId }:
   }, { projectId, summaryOnly: true, enabled: otherPage });
   const query = otherPage ? page : firstPage;
   const attempts = query.data?.edges ?? [];
-  const target = selectedId ?? (otherPage ? undefined : initialId);
+  const target = selectedId ?? (!cursors.length && filter == null ? initialId : undefined);
   const selected = attempts.find(({ node }) => node.id === target)?.node ?? attempts[0]?.node;
   const cursor = query.data?.pageInfo.endCursor;
   const next = query.data?.pageInfo.hasNextPage && cursor;
@@ -175,7 +176,7 @@ export function ExecutionHistory({ requestId, projectId, firstPage, initialId }:
       <div className='wivre-detail-toolbar'>
         <div className='wivre-detail-actions'>
           <Button size='sm' variant={failedOnly ? 'secondary' : 'outline'} aria-pressed={failedOnly}
-            data-testid='request-failed-executions' onClick={() => { setFailedOnly(!failedOnly); move([]); }}>
+            data-testid='request-failed-executions' onClick={() => { setFilter(!failedOnly); move([]); }}>
             <AlertCircle aria-hidden />{t('requests.detail.failedOnly')}
           </Button>
           <Button size='icon' variant='outline' aria-label={t('common.refresh')} title={t('common.refresh')}

@@ -1449,7 +1449,9 @@ try {
       await expect(page.getByTestId('request-quick-preview')).toBeVisible();
       await page.getByTestId('open-full-request').click();
       await page.waitForURL(/\/project\/requests\/[^/?]+/);
-      await page.getByRole('tab', { name: /Executions/ }).click();
+      const attemptsTab = page.getByRole('tab', { name: /Executions/ });
+      await expect(attemptsTab).toHaveAttribute('aria-selected', 'true');
+      await attemptsTab.click();
       const execution = page.getByRole('tabpanel', { name: /Executions/ });
       await expect(execution).toContainText('Studio test', { timeout: 16000 });
       await expect(execution).toContainText('400', { timeout: 16000 });

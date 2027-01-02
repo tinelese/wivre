@@ -74,13 +74,14 @@ export async function reviewRequestList(page, shot) {
     if (width >= 1024) {
       const headers = table.locator('thead th');
       await expect(headers.first()).toBeVisible();
-      const columns = cells => cells.evaluateAll(nodes => nodes.map(node => {
-        const { x, width } = node.getBoundingClientRect();
-        return [node.dataset.field, Math.round(x), Math.round(width)];
-      }));
-      const heading = await columns(headers);
+      // Capture the header and both rows in one frame during a sidebar resize.
+      const [heading, ...records] = await table.locator('tr').evaluateAll(list => list.map(row =>
+        [...row.cells].map(cell => {
+          const { x, width } = cell.getBoundingClientRect();
+          return [cell.dataset.field, Math.round(x), Math.round(width)];
+        })));
       assert.deepEqual(heading.map(col => col[0]).sort(), ['channel', 'cost', 'createdAt', 'details', 'duration', 'id', 'modelID', 'tokens']);
-      for (const row of await rows.all()) assert.deepEqual(await columns(row.locator('td')), heading);
+      for (const record of records) assert.deepEqual(record, heading);
     } else if (width < 768) {
       await expect(table.locator('thead')).toBeHidden();
       await expect(rows.first().locator('[data-field=tokens] .request-log-mobile-label')).toBeVisible();
@@ -114,6 +115,27 @@ const drawerControls = '[data-slot=sheet-header] > *, [data-slot=sheet-close], .
 const detailRegions = '.wivre-record-header, .wivre-record-overview, .wivre-record-inspector, .wivre-record-tabs, .wivre-payload-body, .wivre-detail-toolbar';
 const detailControls = '.wivre-record-header > *, .wivre-record-tabs button, [data-testid=request-disclosure], .wivre-detail-toolbar button, .wivre-conversation-controls :is(button,input)';
 
+async function reviewCaptionInset(page, drawer, shot) {
+  // Exercise the desktop host's inset contract in the packaged browser.
+  const previous = await page.evaluate(() => {
+    const style = document.documentElement.style;
+    const old = style.getPropertyValue('--wivre-right');
+    style.setProperty('--wivre-right', '138px');
+    return old;
+  });
+  try {
+    const close = drawer.locator('[data-slot=sheet-close]');
+    await expect(close).toHaveCount(1);
+    await expect.poll(() => drawer.evaluate(root => {
+      const controls = root.querySelectorAll('[data-slot=sheet-close], [data-slot=sheet-header] button');
+      return [...controls].every(el => el.getBoundingClientRect().top >= 56) && root.getBoundingClientRect().bottom <= innerHeight + 1;
+    }), { message: 'Preview actions must clear the native caption buttons' }).toBe(true);
+    await shot('request-review-caption-inset-1280');
+  } finally {
+    await page.evaluate(old => document.documentElement.style.setProperty('--wivre-right', old), previous);
+  }
+}
+
 export async function reviewCompletedRequest({ page, shot, gql, privateValues }) {
   const drawer = page.getByTestId('request-quick-preview');
   const id = await drawer.getAttribute('data-request-id');
@@ -131,6 +153,7 @@ export async function reviewCompletedRequest({ page, shot, gql, privateValues })
     await checkLayout(drawer, 'preview ' + width, drawerRegions, drawerControls);
     await expect(drawer.getByTestId('download-request-body')).toBeInViewport({ ratio: 0.95 });
     await shot('request-review-preview-' + width);
+    if (width === 1280) await reviewCaptionInset(page, drawer, shot);
   }
   const search = conversation.getByRole('searchbox');
   await search.fill('missing-from-this-conversation');
@@ -140,6 +163,8 @@ export async function reviewCompletedRequest({ page, shot, gql, privateValues })
   assert.deepEqual(await download(page, drawer.getByTestId('download-request-body'), prefix + '-body.json', privateValues), node.requestBody);
   await search.clear();
   await expect(messages.first()).toContainText('Hello');
+  await conversation.getByRole('button', { name: 'Raw JSON', exact: true }).click();
+  await expect(drawer.locator('.wivre-peek-scroll')).toContainText('deepseek-chat');
   await drawer.getByRole('tab', { name: 'Response', exact: true }).click();
   await expect(drawer.locator('.wivre-response-flow')).toContainText('Hello Wivre');
   await checkLayout(drawer, 'response preview', drawerRegions, drawerControls);
@@ -227,7 +252,7 @@ async function reviewPersonalSidebar(page, visit) {
   const links = page.locator('.wivre-shortcuts nav [data-destination]');
   await expect(links.first()).toHaveAttribute('data-destination', '/');
   await page.getByTestId('area-sidebar').click();
-  await page.locator('.nav-chosen li').first().getByRole('button').nth(1).click();
+  await page.locator('.nav-chosen li').first().getByRole('button', { name: /^Move down / }).click();
   await expect(links.nth(1)).toHaveAttribute('data-destination', '/');
   await page.reload();
   await expect(links.nth(1)).toHaveAttribute('data-destination', '/');

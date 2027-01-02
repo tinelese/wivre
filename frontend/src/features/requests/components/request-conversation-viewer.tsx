@@ -13,7 +13,9 @@ import { useDebounce } from '@/hooks/use-debounce';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { conversationText, parseRequestConversation, type ConversationData, type ConversationMessage } from '../utils/request-conversation';
+import {
+  conversationAttachment, conversationText, parseRequestConversation, type ConversationData, type ConversationMessage, type ConversationTool,
+} from '../utils/request-conversation';
 import { useRequestBodyActions } from '../utils/request-conversation-export';
 import './request-viewer.css';
 
@@ -68,15 +70,15 @@ function matches(message: ConversationMessage, query: string, options: DisplayOp
 type TextOptions = { query: string; expanded: boolean };
 
 function TextBlock({ text, expanded, query, code }: TextOptions & { text: string; code?: boolean }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const match = query ? text.toLowerCase().indexOf(query) : -1;
   // Bound the actual DOM text, including a window around a search hit.
   // Clipping a multi-megabyte string with CSS still makes the browser lay it out.
   const start = expanded || open ? 0 : Math.max(0, match - 160);
-  const preview = text.slice(start, start + Math.max(1000, query.length + 320));
+  const preview = text.slice(start, start + Math.max(1000, match >= 0 ? query.length + 320 : 0));
   const limit = preview.split('\n', 13).slice(0, 12).join('\n').length;
-  const end = expanded || open ? text.length : Math.min(text.length, Math.max(start + limit, match + query.length));
+  const end = expanded || open ? text.length : Math.min(text.length, Math.max(start + limit, match >= 0 ? match + query.length : 0));
   const truncated = start > 0 || end < text.length;
   return (
     <div className='wivre-conversation-text'>
@@ -90,7 +92,7 @@ function TextBlock({ text, expanded, query, code }: TextOptions & { text: string
       {!expanded && (truncated || open) && (
         <button type='button' aria-expanded={open} onClick={() => setOpen(!open)} className='wivre-conversation-link'>
           {open ? t('requests.conversation.collapse') :
-            t('requests.conversation.expandAllChars', { count: text.length.toLocaleString(i18n.language) })}
+            t('requests.conversation.expandAllChars', { count: text.length })}
           <ChevronDown aria-hidden className={cn('size-4', open && 'rotate-180')} />
         </button>
       )}
@@ -105,20 +107,14 @@ function Part({ value, ...options }: TextOptions & { value: unknown }) {
     const part = value as Record<string, unknown>;
     const text = part.text ?? part.refusal;
     if (typeof text === 'string' && text.trim()) return <TextBlock text={text} {...options} />;
-    const type = typeof part.type === 'string' ? part.type : '';
-    if (hasDiscardedMedia(part)) {
-      return <span className='wivre-conversation-attachment'><File aria-hidden />{t('common.media.base64Discarded')}</span>;
-    }
-    const file = part.source ?? part.inlineData ?? part.inline_data ?? part.fileData ?? part.file_data ?? part;
-    const media = typeof file === 'object' && file !== null ? file as Record<string, unknown> : part;
-    const mime = media.mimeType ?? media.mime_type ?? media.media_type;
-    if (part.image_url || part.input_audio || file !== part || /^(input_|output_)?(image|audio|video|file|document)(_url)?$/.test(type)) {
-      const Icon = type.includes('image') || String(mime).startsWith('image/') ? Image : File;
+    const attachment = conversationAttachment(part);
+    if (attachment) {
+      const Icon = attachment.image ? Image : File;
       // Do not fetch external media or render data URLs in a text log.
-      const name = part.filename ?? part.name ?? mime;
       return (
         <span className='wivre-conversation-attachment'>
-          <Icon aria-hidden />{typeof name === 'string' ? name : type || t('requests.conversation.attachment')}
+          <Icon aria-hidden />
+          {hasDiscardedMedia(part) ? t('common.media.base64Discarded') : attachment.label || t('requests.conversation.attachment')}
         </span>
       );
     }
@@ -141,6 +137,7 @@ function Message({ message, options, expanded, query, raw, onRaw, calls, results
   const { copyBody } = useRequestBodyActions();
   const { role, content, contentParts, reasoning, toolCalls, toolCallId } = message;
   const source = toolCallId ? calls.get(toolCallId) : undefined;
+  const rawText = useMemo(() => raw ? conversationText(message.raw) : '', [raw, message.raw]);
   const searchHit = (text: string) => !!query && text.toLowerCase().includes(query);
   return (
     <article className='wivre-conversation-message' data-message-index={message.index}>
@@ -163,7 +160,7 @@ function Message({ message, options, expanded, query, raw, onRaw, calls, results
           </Button>
         </div>
       </header>
-      {raw ? <TextBlock text={conversationText(message.raw)} code expanded={expanded} query={query} /> : (
+      {raw ? <TextBlock text={rawText} code expanded={expanded} query={query} /> : (
         <div className='wivre-conversation-content'>
           {toolCallId && <code className='text-muted-foreground text-xs'>{toolCallId}</code>}
           {reasoning && options.reasoning && (
@@ -206,6 +203,21 @@ function Message({ message, options, expanded, query, raw, onRaw, calls, results
   );
 }
 
+function ToolDefinition({ tool }: { tool: ConversationTool }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className='ps-3' onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary><code>{tool.name}</code></summary>
+      {open && (
+        <>
+          {tool.description && <p className='mb-1 text-sm whitespace-pre-wrap'>{tool.description}</p>}
+          <TextBlock text={conversationText(tool.parameters)} query='' expanded={false} code />
+        </>
+      )}
+    </details>
+  );
+}
+
 function ConversationIndex({ data, visible, jump }: {
   data: ConversationData;
   visible: ConversationMessage[];
@@ -240,13 +252,7 @@ function ConversationIndex({ data, visible, jump }: {
       {data.tools.length > 0 && (
         <details>
           <summary>{t('requests.conversation.statTools')} · {fmt(data.tools.length)}</summary>
-          {data.tools.map((tool, index) => (
-            <details key={index} className='ps-3'>
-              <summary><code>{tool.name}</code></summary>
-              {tool.description && <p className='mb-1 text-sm whitespace-pre-wrap'>{tool.description}</p>}
-              <TextBlock text={conversationText(tool.parameters)} query='' expanded={false} code />
-            </details>
-          ))}
+          {data.tools.map((tool, index) => <ToolDefinition key={index} tool={tool} />)}
         </details>
       )}
       <h3>{t('requests.conversation.jump')}</h3>
@@ -300,7 +306,7 @@ function Conversation({ data, className, viewAction }: { data: ConversationData;
     getScrollElement: () => scroller.current,
     estimateSize: () => 176,
     overscan: 4,
-    getItemKey: useCallback((i: number) => visible[i].index, [visible]),
+    getItemKey: useCallback((i: number) => visible[i]?.index ?? i, [visible]),
   });
   useEffect(() => {
     if (scroller.current) scroller.current.scrollTop = 0;
@@ -399,7 +405,7 @@ function Conversation({ data, className, viewAction }: { data: ConversationData;
             return (
               <div key={message.index} ref={virtualizer.measureElement} data-index={item.index}
                 className='absolute inset-x-0 top-0' style={{ transform: 'translateY(' + item.start + 'px)' }}>
-                <Message message={message} options={options} expanded={expanded} query={query}
+                <Message key={String(expanded)} message={message} options={options} expanded={expanded} query={query}
                   raw={rawIndex === message.index} onRaw={() => setRawIndex(rawIndex === message.index ? undefined : message.index)}
                   calls={calls} results={results} jump={jump} />
               </div>

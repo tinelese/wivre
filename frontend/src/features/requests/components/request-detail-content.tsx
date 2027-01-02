@@ -120,10 +120,11 @@ function UsageSummary({ usage }: { usage: UsageLog }) {
   );
 }
 
-function FailureNotice({ request, failed, quota, onLocate }: {
+function FailureNotice({ request, failed, quota, locating, onLocate }: {
   request: Request;
   failed?: RequestExecution;
   quota: boolean;
+  locating: boolean;
   onLocate: () => void;
 }) {
   const { t } = useTranslation();
@@ -151,10 +152,10 @@ function FailureNotice({ request, failed, quota, onLocate }: {
             {failed.responseStatusCode != null && failed.responseStatusCode > 0 && <code>HTTP {failed.responseStatusCode}</code>}
           </p>
         )}
-        {!quota && !failed && !showCode && <p>{t('requests.detail.failureInResponse')}</p>}
+        {!locating && !quota && !failed && !showCode && <p>{t('requests.detail.failureInResponse')}</p>}
       </div>
-      <Button variant='outline' size='sm' onClick={onLocate}>
-        <ArrowDown aria-hidden />{t(useExecution ? 'requests.detail.locateFailure' : 'requests.detail.inspectResponse')}
+      <Button variant='outline' size='sm' disabled={locating} onClick={onLocate}>
+        <ArrowDown aria-hidden />{t(locating ? 'common.loading' : useExecution ? 'requests.detail.locateFailure' : 'requests.detail.inspectResponse')}
       </Button>
     </aside>
   );
@@ -186,8 +187,16 @@ function RequestReport({ request, projectId, isPreviewStreaming }: {
   }, [request.status, requestId, queryClient]);
 
   const latest = executions.data?.edges[0]?.node;
-  const failed = executions.data?.edges.find(({ node }) => node.status === 'failed')?.node;
+  const recentFailure = executions.data?.edges.find(({ node }) => node.status === 'failed')?.node;
   const quota = request.status === 'failed' && request.responseBody?.error?.type === 'quota_routing_error';
+  // A late cancellation can push the last failed attempt off the newest page.
+  // Ask for a filtered page only when that first page cannot answer the question.
+  const searchOlder = request.status === 'failed' && !quota && !recentFailure && !!executions.data?.pageInfo.hasNextPage;
+  const older = useRequestExecutions(requestId, { ...executionPage, where: { status: 'failed' } }, {
+    projectId, summaryOnly: true, enabled: searchOlder,
+  });
+  const failed = recentFailure ?? (searchOlder ? older.data?.edges[0]?.node : undefined);
+  const locating = !quota && (executions.isLoading || (searchOlder && older.isLoading));
   const failureTab = quota || (!latest && !executions.isLoading) ? 'response' : 'executions';
   const defaultTab = request.status === 'failed' ? failureTab : 'request';
   const active = manualTab ?? defaultTab;
@@ -221,7 +230,9 @@ function RequestReport({ request, projectId, isPreviewStreaming }: {
           <div><dt>{t('requests.columns.latency')}</dt><dd>{duration(request.metricsLatencyMs)}</dd></div>
           <div><dt>{t('requests.columns.firstTokenLatency')}</dt><dd>{duration(request.metricsFirstTokenLatencyMs)}</dd></div>
         </dl>
-        {request.status === 'failed' && <FailureNotice request={request} quota={quota} failed={failed} onLocate={locate} />}
+        {request.status === 'failed' && (
+          <FailureNotice request={request} quota={quota} failed={failed} locating={locating} onLocate={locate} />
+        )}
         {usageLog && <UsageSummary usage={usageLog} />}
         {usage.isError && <DetailLoadError retry={() => void usage.refetch()} busy={usage.isFetching} />}
       </section>

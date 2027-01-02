@@ -123,6 +123,7 @@ function Preview({
     <SheetContent
       side='right'
       data-testid='request-quick-preview'
+      data-native-titlebar={(window as Window & { __WIVRE_VIEW__?: boolean }).__WIVRE_VIEW__ || undefined}
       data-request-id={currentId}
       data-body-id={request?.id}
       className='wivre-request-peek'
@@ -191,18 +192,25 @@ function PreviewSkeleton() {
   );
 }
 
+// The storage resolver returns {} for a body which was never saved.
+function hasBody(value: unknown) {
+  return value != null && (typeof value !== 'object' || Object.keys(value).length > 0);
+}
+
 function PreviewPayload({ request, tab, setTab }: { request: Request; tab: string; setTab: (tab: string) => void }) {
   const { t } = useTranslation();
   const { copyBody, downloadBody } = useRequestBodyActions();
   const [curl, setCurl] = useState<string | null | undefined>();
   const [chunksOpen, setChunksOpen] = useState(false);
   const [raw, setRaw] = useState(false);
-  const { requestBody, format, responseBody, responseChunks } = request;
+  const { format, responseBody, responseChunks } = request;
+  const requestBody = hasBody(request.requestBody) ? request.requestBody : undefined;
   const conversation = useMemo(() => parseRequestConversation(requestBody, format), [requestBody, format]);
   const isRequest = tab === 'request';
   const hasChunks = !!responseChunks?.length;
-  const chunksOnly = hasChunks && (responseBody == null || (typeof responseBody === 'object' && !Object.keys(responseBody).length));
-  const response = chunksOnly ? responseChunks : responseBody;
+  const hasResponse = hasBody(responseBody);
+  const chunksOnly = hasChunks && !hasResponse;
+  const response = hasResponse ? responseBody : chunksOnly ? responseChunks : undefined;
   const payload = isRequest ? requestBody : response;
   const kind = isRequest ? 'request-body' : chunksOnly ? 'response-chunks' : 'response-body';
   const label = t(isRequest ? 'requests.columns.requestBody' : chunksOnly ? 'requests.columns.responseChunks' : 'requests.columns.responseBody');

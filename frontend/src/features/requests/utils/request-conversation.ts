@@ -78,10 +78,28 @@ function textOf(part: unknown): string {
   return asString(part.text) || asString(part.refusal);
 }
 
+// Only provider media parts are attachments. A tool can legitimately return
+// structured data with a "source" field, which must remain readable JSON.
+export function conversationAttachment(part: unknown): { image: boolean; label: string } | undefined {
+  if (!isRecord(part)) return undefined;
+  const type = asString(part.type);
+  const embedded = part.inlineData ?? part.inline_data ?? part.fileData ?? part.file_data;
+  if (!part.image_url && !part.input_audio && !embedded && !/^(input_|output_)?(image|audio|video|file|document)(_url)?$/.test(type)) {
+    return undefined;
+  }
+  const media = isRecord(embedded) ? embedded : isRecord(part.source) ? part.source : part;
+  const mime = asString(media.mimeType ?? media.mime_type ?? media.media_type);
+  return {
+    image: type.includes('image') || !!part.image_url || mime.startsWith('image/'),
+    label: asString(part.filename ?? part.name) || mime || type,
+  };
+}
+
 function visibleContent(content: unknown): Pick<ConversationMessage, 'content' | 'contentParts'> {
   if (typeof content === 'string') return { content };
   const parts = asList(content).filter((part) => part != null && part !== '');
-  return { content: parts.map(textOf).filter(Boolean).join('\n'), contentParts: parts.length ? parts : undefined };
+  const values = parts.map((part) => textOf(part) || (conversationAttachment(part) ? '' : conversationText(part)));
+  return { content: values.filter(Boolean).join('\n'), contentParts: parts.length ? parts : undefined };
 }
 
 function reasoningText(part: Fields) {
@@ -104,7 +122,7 @@ function appendTurn(messages: ConversationMessage[], raw: unknown, role: string,
   const reasoning: string[] = [];
   const calls: ConversationToolCall[] = [];
   const initialReasoning = metadata?.reasoning_content ?? metadata?.reasoning_text ?? metadata?.reasoning ?? metadata?.thinking;
-  if (typeof initialReasoning === 'string') reasoning.push(initialReasoning);
+  if (typeof initialReasoning === 'string' && initialReasoning) reasoning.push(initialReasoning);
   for (const call of asList(metadata?.tool_calls ?? metadata?.function_call)) {
     if (isRecord(call)) calls.push(toolCall(call));
   }
@@ -149,7 +167,7 @@ function appendTurn(messages: ConversationMessage[], raw: unknown, role: string,
       if (text) reasoning.push(text);
       // A sealed thought has no displayable text. Preserve the type and let
       // the reader inspect the exact item via its raw JSON if needed.
-      else parts.push({ type });
+      else parts.push({ type: type || 'thought' });
     } else {
       parts.push(part);
     }
@@ -172,7 +190,7 @@ function appendInput(messages: ConversationMessage[], input: unknown) {
     const content = isBlock ? item : item.content ?? item.parts ?? (message && !item.text ? undefined : item);
     // Native context records (e.g. compaction, additional_tools) have no
     // user-authored text. Avoid inventing an empty user message for them.
-    const fallbackRole = message || type.startsWith('input_') || type === 'text' ? 'user' : 'system';
+    const fallbackRole = message || type.startsWith('input_') || type === 'text' || conversationAttachment(item) ? 'user' : 'system';
     appendTurn(messages, item, assistant ? 'assistant' : role || fallbackRole, content, item);
   }
 }

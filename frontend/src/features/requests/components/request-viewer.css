@@ -1,17 +1,22 @@
 /* The built-in SheetClose owns its grid cell, even with large text and safe-area insets. */
 .wivre-request-peek[data-slot=sheet-content] {
+  /* Desktop caption buttons and the native drag region sit above the WebView. */
+  --peek-caption: min(56px, max(var(--wivre-left, var(--mygo-titlebar-inset-left, 0px)),
+    var(--wivre-right, var(--mygo-titlebar-inset-right, 0px))));
+  top: var(--peek-caption);
   display: grid;
   grid-template-columns: minmax(0, 1fr) max(44px, 2.75rem);
   grid-template-rows: auto minmax(0, 1fr);
   gap: 0;
   width: min(100vw, clamp(42rem, 58vw, 60rem));
   max-width: 100%;
-  height: 100dvh;
+  height: calc(100dvh - var(--peek-caption));
   padding: max(.32rem, env(safe-area-inset-top)) max(.38rem, env(safe-area-inset-right))
     env(safe-area-inset-bottom) max(.38rem, env(safe-area-inset-left));
   overflow: hidden;
   container: request-peek / inline-size;
 }
+.wivre-request-peek[data-native-titlebar=true] { --peek-caption: 56px; }
 .wivre-request-peek > [data-slot=sheet-header] {
   grid-area: 1 / 1;
   display: flex;
@@ -250,6 +255,7 @@
   gap: 1rem;
   padding: clamp(1rem, 3vw, 1.45rem);
 }
+.wivre-peek-curl[data-native-titlebar=true] { max-height: calc(100dvh - 8rem); }
 .wivre-peek-curl [data-slot=dialog-header] { padding-inline-end: 2.65rem; }
 .wivre-peek-curl > div { min-width: 0; overflow-wrap: anywhere; }
 .wivre-peek-curl > div:last-of-type { flex-shrink: 0; }
@@ -267,6 +273,10 @@
   .wivre-peek-actions [data-slot=button].wivre-outline { padding-inline: 0; }
   .wivre-peek-actions [data-slot=button].wivre-outline span { display: none; }
   .wivre-peek-scroll { padding-inline: .55rem; }
+}
+@container request-peek (min-width: 22rem) and (max-width: 29rem) {
+  .wivre-peek-actions:lang(zh) [data-slot=button].wivre-outline { padding-inline: .56rem; }
+  .wivre-peek-actions:lang(zh) [data-slot=button].wivre-outline span { display: inline; }
 }
 @container conversation (max-width: 30rem) {
   .wivre-conversation-controls { gap: .1rem; padding: .24rem .2rem; }

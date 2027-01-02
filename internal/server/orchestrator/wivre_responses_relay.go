@@ -130,6 +130,14 @@ func wivreRelayCanReplay(request *httpclient.Request) bool {
 
 func (m *wivreRelayMiddleware) OnOutboundRawRequest(ctx context.Context, request *httpclient.Request) (*httpclient.Request, error) {
 	state := m.outbound.state
+	clean, err := withoutRelayToolPreludes(request)
+	if err != nil {
+		return nil, err
+	}
+	if clean != request {
+		request = clean
+		state.RawProviderRequest = clean
+	}
 	attempt := state.wivreRelay
 	if attempt == nil || !attempt.pending {
 		return request, nil

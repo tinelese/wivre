@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useId, useRef, useState, type ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { AudioLines, Ban, Check, ChevronDown, CircleHelp, Clock3, Clapperboard, Globe, Image as ImageIcon, ImagePlus, Languages, ListChecks, LoaderCircle, Mic, Network, Play, Search, ShieldCheck, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -151,7 +151,6 @@ function ToolRow({ info, checking, sharedPolicy, expanded, onCheck, busy, includ
     <tr data-tool={info.tool} data-tool-state={state} data-source={info.source} data-included={included}>
       <th scope='row'>
         {t(toolNames[info.tool])}
-        {onCheck && !included && state !== 'disabled' && <small>{t('probe.scope.single')}</small>}
         {expanded && info.configuredFormats.length > 0 && (
           <small>{t('channels.standaloneTools.configuredFormats')} · <code>{info.configuredFormats.join(', ')}</code></small>
         )}
@@ -419,12 +418,19 @@ function ChannelToolDetails({ channel, userID, protocols, suggestions, locked, c
               </tr>
             </thead>
             <tbody>
-              {visible.map(info => <ToolRow key={info.tool} info={info} expanded={expanded} checking={current === info.tool}
-                sharedPolicy={!!sharedPolicy} busy={!!task.job} included={!!plan?.tools.includes(info)}
-                onCheck={canVerify ? () => {
-                  if (info.tool === 'video') setVideoConsent(model);
-                  else verify([info]);
-                } : undefined} />)}
+              {visible.map((info, index) => (
+                <Fragment key={info.tool}>
+                  {canVerify && (plan.scope === 'common' ? index === CHANNEL_TOOLS.length : info.tool === 'video') && (
+                    <tr className='channel-tool-divider'><th colSpan={3}>{t('probe.scope.single')}</th></tr>
+                  )}
+                  <ToolRow info={info} expanded={expanded} checking={current === info.tool}
+                    sharedPolicy={!!sharedPolicy} busy={!!task.job} included={!!plan?.tools.includes(info)}
+                    onCheck={canVerify ? () => {
+                      if (info.tool === 'video') setVideoConsent(model);
+                      else verify([info]);
+                    } : undefined} />
+                </Fragment>
+              ))}
             </tbody>
           </table>
           {!task.job && suggestions?.(tools)}

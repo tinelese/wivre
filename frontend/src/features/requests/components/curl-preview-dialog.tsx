@@ -17,13 +17,14 @@ interface CurlPreviewDialogProps {
 const previewLimit = 16 * 1024;
 
 export function CurlPreviewDialog({ open, onOpenChange, curlCommand, title }: CurlPreviewDialogProps) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const { copyBody } = useRequestBodyActions();
   const [expanded, setExpanded] = useState(false);
   const nonStream = useMemo(() => open && curlCommand ? nonStreamingCurl(curlCommand) : null, [open, curlCommand]);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='wivre-peek-curl'>
+      <DialogContent className='wivre-peek-curl'
+        data-native-titlebar={(window as Window & { __WIVRE_VIEW__?: boolean }).__WIVRE_VIEW__ || undefined}>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2 text-start leading-snug'>
             <Terminal className='size-5 shrink-0' aria-hidden />{title || t('requests.dialogs.curlPreview.title')}
@@ -41,7 +42,7 @@ export function CurlPreviewDialog({ open, onOpenChange, curlCommand, title }: Cu
               {curlCommand.length > previewLimit && (
                 <button type='button' className='wivre-conversation-link' aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
                   {expanded ? t('requests.conversation.collapse') :
-                    t('requests.conversation.expandAllChars', { count: curlCommand.length.toLocaleString(i18n.language) })}
+                    t('requests.conversation.expandAllChars', { count: curlCommand.length })}
                 </button>
               )}
             </div>

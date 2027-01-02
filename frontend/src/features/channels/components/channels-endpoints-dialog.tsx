@@ -263,6 +263,11 @@ export function ChannelsEndpointsDialog({ channel, open, onOpenChange }: Props) 
       return;
     }
     const index = endpoints.findIndex(ep => ep.apiFormat === apiFormat);
+    if (editor.format && (endpoints[index]?.baseURL || undefined) === baseURL && (endpoints[index]?.path || undefined) === path) {
+      setError(null);
+      setEditor(null);
+      return;
+    }
     if (index !== -1 && !editor.format) {
       setError(t('channels.endpoints.duplicateError'));
       return;

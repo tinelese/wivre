@@ -207,7 +207,13 @@
 .channel-protocol-items > div strong { color: var(--foreground); }
 .channel-protocol-items > div > span { display: block; margin-block-start: .3rem; color: var(--muted-foreground); }
 .channel-protocol-items > div[data-passed='true'] > span { color: var(--wivre-ok); font-weight: 550; }
-.channel-protocol-results + button { margin-block-start: .65rem; }
+.channel-tool-details .channel-tool-divider th {
+  color: var(--muted-foreground);
+  font-size: .76rem;
+  font-weight: 500;
+  padding: .45rem .65rem;
+  background: color-mix(in srgb, var(--muted) 65%, transparent);
+}
 .channel-tool-details :is(.channel-tool-more, .channel-tool-secondary, .channel-check-cell button):focus-visible {
   outline: 2px solid var(--ring);
   outline-offset: -2px;

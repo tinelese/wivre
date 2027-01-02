@@ -3346,6 +3346,8 @@ edited	internal/server/orchestrator/responses_record_budget_test.go	internal/ser
 edited	internal/server/orchestrator/responses_recovery_error_test.go	internal/server/orchestrator/responses_recovery_error_test.go
 edited	internal/server/orchestrator/responses_relay_affinity_test.go	internal/server/orchestrator/responses_relay_affinity_test.go
 edited	internal/server/orchestrator/responses_relay_compaction_test.go	internal/server/orchestrator/responses_relay_compaction_test.go
+added	-	internal/server/orchestrator/responses_relay_prelude.go
+added	-	internal/server/orchestrator/responses_relay_prelude_test.go
 edited	internal/server/orchestrator/responses_relay_replay_test.go	internal/server/orchestrator/responses_relay_replay_test.go
 edited	internal/server/orchestrator/responses_resource_hub_test.go	internal/server/orchestrator/responses_resource_hub_test.go
 edited	internal/server/orchestrator/responses_resource_recovery_test.go	internal/server/orchestrator/responses_resource_recovery_test.go

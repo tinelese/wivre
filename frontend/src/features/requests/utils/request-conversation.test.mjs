@@ -108,3 +108,14 @@ test('Gemini and AI SDK split thinking, calls and multiple tool results from vis
   assert.equal(sdk.messages[0].content, 'Classic turn');
   assert.deepEqual(sdk.messages[1].contentParts, [false]);
 });
+
+test('structured tool results stay searchable without adding image data to message text', () => {
+  const result = { source: 'database', rows: [{ code: 'searchable' }] };
+  const { messages } = parseRequestConversation({ input: [
+    { type: 'function_call_output', call_id: 'a', output: result },
+    { type: 'custom_tool_call_output', call_id: 'b', output: [{ type: 'input_image', image_url: 'data:image/png;base64,QQ==' }] },
+  ] }, 'openai/responses-ws');
+  assert.deepEqual(JSON.parse(messages[0].content), result);
+  assert.equal(messages[1].content, '');
+  assert.equal(messages[1].contentParts[0].type, 'input_image');
+});

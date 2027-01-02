@@ -34,7 +34,7 @@ export function RequestJsonBody({ data, viewAction }: { data: unknown; viewActio
         </div>
       )}
       <div key={start} className='wivre-peek-scroll' role='region' aria-label={t('requests.detail.tabs.json')} tabIndex={0}>
-        <JsonViewer data={content} rootName='' expandDepth={0} hideArrayIndices globalStringExpanded={expanded} />
+        <JsonViewer key={String(expanded)} data={content} rootName='' expandDepth={expanded ? 'all' : 0} hideArrayIndices globalStringExpanded={expanded} />
       </div>
     </div>
   );

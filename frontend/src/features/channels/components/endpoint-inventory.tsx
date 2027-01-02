@@ -16,7 +16,6 @@ const sourceLabels = {
   builtin: 'channels.endpoints.defaultBadge',
   custom: 'channels.endpoints.inventory.custom',
   override: 'channels.endpoints.inventory.override',
-  realtime: 'channels.dialogs.fields.apiFormat.label',
 };
 
 export function EndpointInventory({ channel, rows = endpointInventory(channel), actions }: InventoryProps) {
@@ -32,7 +31,8 @@ export function EndpointInventory({ channel, rows = endpointInventory(channel), 
         const { endpoint, source, inactive } = row;
         const { apiFormat } = endpoint;
         const primary = source === 'realtime' || !inactive && !dedicated && apiFormat === primaryFormat;
-        const label = t('channels.dialogs.fields.apiFormat.formats.' + apiFormat, { defaultValue: apiFormat });
+        const label = apiFormat === 'openai/search' ? t('channels.standaloneTools.search')
+          : t('channels.dialogs.fields.apiFormat.formats.' + apiFormat, { defaultValue: apiFormat });
         const action = actions?.(row);
         return (
           <div key={apiFormat} className='endpoint-entry' data-source={source} data-format={apiFormat} data-inactive={inactive}>
