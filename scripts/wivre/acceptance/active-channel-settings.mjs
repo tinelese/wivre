@@ -49,6 +49,7 @@ export async function verifyActiveSettings({ page, visit, gql, localProvider, mo
           .find(node => node.getClientRects().length);
         if (!footer) return false;
         return section.scrollWidth <= section.clientWidth + 1 && time.getBoundingClientRect().height < 30 &&
+          section.querySelector('select.channel-check-model').clientWidth >= 190 &&
           [...section.querySelectorAll('select')].every(select => getComputedStyle(select).whiteSpace === 'nowrap') &&
           result.getBoundingClientRect().bottom <= footer.getBoundingClientRect().top + 1;
       })).toBe(true);

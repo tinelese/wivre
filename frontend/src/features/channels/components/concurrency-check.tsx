@@ -84,13 +84,13 @@ function ChannelMeasurement({ channel, fill, clearAutomatic, currentValue, kind 
       </time>}
     </header>
     <div className='channel-measurement-controls'>
-      <select aria-label={t('wivre.accessKey')} value={slot} disabled={!!active}
-        onChange={event => { changed(); setKeyIndex(Number(event.target.value)); }}>
-        {slots.map(index => <option key={index} value={index}>{t('probe.slot', { index: index + 1 })}</option>)}
-      </select>
       <select className='channel-check-model' aria-label={t('probe.model')} title={model} value={model} disabled={!!active}
         onChange={event => { changed(); setSelection(event.target.value); }}>
         {models.map(id => <option key={id} value={id}>{id}</option>)}
+      </select>
+      <select aria-label={t('wivre.accessKey')} value={slot} disabled={!!active}
+        onChange={event => { changed(); setKeyIndex(Number(event.target.value)); }}>
+        {slots.map(index => <option key={index} value={index}>{t('probe.slot', { index: index + 1 })}</option>)}
       </select>
       {cost ? <select aria-label={t('probe.billingSource')} value={relay ?? ''} disabled={!!active}
         onChange={event => { changed(); setProvider(event.target.value as BillingProvider); }}>

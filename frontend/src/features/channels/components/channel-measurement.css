@@ -31,7 +31,8 @@
 @container measure (max-width: 22rem) {
   .channel-measurement header { gap: .35rem; }
   .channel-measurement header h4 { font-size: .82rem; overflow-wrap: anywhere; }
-  .channel-measurement-controls { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); }
+  .channel-measurement-controls { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .channel-measurement-controls :is(select.channel-check-model, button) { grid-column: 1 / -1; }
   .channel-measurement-controls :is(button,select) { padding-inline: .4rem; font-size: .8rem; overflow-wrap: anywhere; }
   .channel-measurement-result dl { display: grid; gap: .2rem; }
   .channel-measurement-result dl > div {
