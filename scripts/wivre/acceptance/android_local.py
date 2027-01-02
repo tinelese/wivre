@@ -228,7 +228,11 @@ def exercise(device):
         infer(key, False)
         assert calls == [False, True, False]
         if modern:
-            device.wait_for("个人网关", attempts=20)
+            home = device.wait_for("个人网关", attempts=20)
+            if device.sdk == "35" and not tablet:
+                assert device.matches(home, lan_link), "Missing sharing action after gateway restart"
+                capture_regions(device, "device-reopened", ("个人网关", lan_link), prefix=True, nodes=home)
+                device.pass_check("restarted phone exposes both the workspace heading and disabled LAN action")
         stop()
         device.pass_check(("Chinese device language was used to initialize the owner" if modern else "English local bootstrap") +
                           ", explicit stop closes listener and restart preserves identity, channel and key")

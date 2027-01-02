@@ -30,6 +30,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowManager;
+import android.view.accessibility.AccessibilityEvent;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.HttpAuthHandler;
@@ -244,8 +245,21 @@ public final class MainActivity extends ComponentActivity {
         launchCover = null;
         workspaceBack.setEnabled(webView != null);
         cover.animate().cancel();
+        WebView revealed = fade ? webView : null;
+        int current = generation;
         Runnable remove = () -> {
             if (cover.getParent() instanceof ViewGroup) ((ViewGroup) cover.getParent()).removeView(cover);
+            if (revealed == null || revealed != webView) return;
+            // The page can finish while the native launch surface still owns focus.
+            // Reconnect to the actual workspace after the cover is gone, including
+            // the reduced-motion path. Never move an existing accessibility focus.
+            revealed.postOnAnimation(() -> {
+                if (revealed != webView || generation != current || launchCover != null
+                        || isFinishing() || isDestroyed() || !revealed.isAttachedToWindow() || !revealed.isShown()) return;
+                if (revealed.hasWindowFocus() && getCurrentFocus() == null) revealed.requestFocus();
+                revealed.invalidate();
+                revealed.sendAccessibilityEvent(AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED);
+            });
         };
         if (fade && animateLaunch()) {
             cover.animate().alpha(0f).setDuration(200).withEndAction(remove).start();
@@ -1096,6 +1110,7 @@ public final class MainActivity extends ComponentActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(2)));
 
         webView = new WebView(this);
+        webView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
         workspaceBack.setEnabled(true);
         if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE)) {
             WebViewCompat.setProfile(webView, profileName(instance));

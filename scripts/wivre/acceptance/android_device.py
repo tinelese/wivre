@@ -175,6 +175,20 @@ class Device:
             ) as exc:
                 reason = str(exc)[:150]
                 continue
+            if label == "个人网关":
+                app = [n for n in data if n.get("package") == self.package]
+                # Only structural data and known public labels. Never log node text,
+                # a UI hierarchy, paths, dynamic project details or credentials.
+                sample = {
+                    "nodes": len(app),
+                    "home": bool(self.matches(data, label)),
+                    "sharing": bool(self.matches(data, "局域网访问")),
+                    "views": [{"bounds": n.get("bounds"), "children": len(n),
+                               "focused": n.get("focused") == "true"}
+                              for n in app if n.get("class") == "android.webkit.WebView"],
+                }
+                with (self.out / "workspace-tree.jsonl").open("a") as history:
+                    history.write(json.dumps(sample) + "\n")
             if self.matches(data, label):
                 return data
             visible = sum(e.get("package") == self.package for e in data)

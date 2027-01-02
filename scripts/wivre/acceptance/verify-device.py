@@ -37,6 +37,8 @@ if sdk in {"35", "37"} and not tablet:
     expected.update({"debug/lan-running.png", "debug/lan-notice.png"})
     required_steps.add("LAN default off, cancel, enable, local API with project key, local-only management, explicit disconnect")
 if sdk == "35" and not tablet:
+    expected.add("debug/device-reopened.png")
+    required_steps.add("restarted phone exposes both the workspace heading and disabled LAN action")
     expected.update(f"debug/launcher-{lang}.png" for lang in ("ko", "ja", "es", "ru", "fr"))
     required_steps.add("localized native launcher in Japanese, Korean, Spanish, Russian and French")
     expected.update({"debug/launcher-grid.png", "debug/device-restore-file.png", "debug/device-restore-complete.png"})
@@ -105,6 +107,8 @@ if len({v["sha256"] for v in screens.values()}) != len(screens):
 # A nonuniform frame with expected text in its accessibility tree can
 # still have a large stale tile covering actual controls.
 scenes = {} if legacy else {"device-welcome": WORKSPACE_MODES, "device-workspace": CLIENT_TABS}
+if sdk == "35" and not tablet:
+    scenes["device-reopened"] = ("个人网关", "局域网访问 · 已关闭")
 if tablet:
     scenes.update({"tablet-workspace": TABLET_WORKSPACE, "tablet-workspace-wide": TABLET_WORKSPACE})
 paint_checks = {}
@@ -127,6 +131,14 @@ for scene, labels in scenes.items():
             paint_checks[scene] = ink
             if missing := [label for label, amount in ink.items() if amount < .012]:
                 raise ValueError("Missing or clipped text in " + scene + ": " + ", ".join(missing))
+            if scene == "device-reopened":
+                # On this light 420-dpi phone the central card has 12dp outer gutters.
+                # Stale WebView tiles can paint part of a second LAN icon in the gutter.
+                x, top, bottom = screen.width // 50, screen.height // 3, screen.height * 3 // 5
+                margins = [(0, top, x, bottom), (screen.width - x, top, screen.width, bottom)]
+                dark = sum(sum(screen.crop(box).convert("L").histogram()[:120]) for box in margins)
+                if dark > 10:
+                    raise ValueError(f"Stale or duplicated content in phone gutters ({dark} dark pixels)")
 report = {"image": os.environ["WIVRE_ANDROID_IMAGE"], "sdk": sdk, "form": "tablet" if tablet else "phone", "checks": summary, "appInfoRedPixels": red_pixels, "launcherIconRedPixels": tile_pixels, "screens": screens, "paintChecks": paint_checks}
 (root / "display.json").write_text(json.dumps(report, indent=2) + "\n")
 print("PASS", len(screens), "distinct Android screenshots with non-uniform content")

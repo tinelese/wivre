@@ -8,8 +8,9 @@ TABLET_HEADINGS = ('个人网关', '接入客户端', '发送第一条请求')
 TABLET_WORKSPACE = CLIENT_TABS + TABLET_HEADINGS
 
 
-def capture_regions(device, scene, labels, *, prefix=False):
-    nodes = device.ui()
+def capture_regions(device, scene, labels, *, prefix=False, nodes=None):
+    if nodes is None:
+        nodes = device.ui()
     regions = {}
     for label in labels:
         # Require one visual control per label. The mode card's accessible
