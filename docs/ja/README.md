@@ -3,7 +3,7 @@
 <p align="center"><strong>OpenAI、Anthropic、Gemini のクライアントをつなぐセルフホスト型 AI ゲートウェイ。</strong><br>複数の接続先を切り替え、リクエストの経路や再試行を追跡し、プロジェクトごとに費用を確認できます。</p>
 
 <p align="center" class="languages"><a href="../../README.md" lang="en">English</a> · <a href="../zh/README.md" lang="zh-CN">简体中文</a> · <a href="README.md" lang="ja" aria-current="true"><strong>日本語</strong></a> · <a href="../ko/README.md" lang="ko">한국어</a> · <a href="../es/README.md" lang="es">Español</a> · <a href="../zh-TW/README.md" lang="zh-TW">繁體中文</a> · <a href="../fr/README.md" lang="fr">Français</a> · <a href="../ru/README.md" lang="ru">Русский</a></p>
-<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30"><strong>Beta 30 をダウンロード</strong></a> &nbsp;·&nbsp; <a href="index.md">ガイド</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/ja/README.md">プラグイン</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=03-ja-JP.yml">問題を報告</a></p>
+<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31"><strong>Beta 31 をダウンロード</strong></a> &nbsp;·&nbsp; <a href="index.md">ガイド</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/ja/README.md">プラグイン</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=03-ja-JP.yml">問題を報告</a></p>
 
 <p align="center">
   <picture>
@@ -14,15 +14,15 @@
 
 ## Wivre をインストール
 
-**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-desktop-setup-1.0.0-beta30-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-desktop-1.0.0-beta30-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-desktop-1.0.0-beta30-linux-amd64.tar.gz) · [Android 版](install.md) · [CLI](cli.md)**
+**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-setup-1.0.0-beta31-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-linux-amd64.tar.gz) · [Android 版](install.md) · [CLI](cli.md)**
 
-[すべての配布物](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [インストール手順](install.md) · [オフラインガイド](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-manual-1.0.0-beta30.zip)
+[すべての配布物](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [インストール手順](install.md) · [オフラインガイド](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
 > 同じリリースの `SHA256SUMS` で照合してください。デスクトップ版と CLI は未署名、macOS 版は未公証です。Android 版はデバッグ署名です。更新前に[バックアップ](operations.md)を作成してください。
 
 ## Docker Compose で起動
 
-空のディレクトリに [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/compose.yaml) を保存し、その中で次のコマンドを実行します。
+空のディレクトリに [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/compose.yaml) を保存し、その中で次のコマンドを実行します。
 
 ```sh
 docker compose up -d --wait

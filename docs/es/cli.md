@@ -73,7 +73,7 @@ Para gestionar la CLI mediante scripts, ejecuta en la carpeta extraída el coman
 
 | Linux · macOS | Windows · PowerShell |
 |---|---|
-| `bash ./deploy/install.sh v1.0.0-beta30` | `.\deploy\install.ps1 v1.0.0-beta30` |
+| `bash ./deploy/install.sh v1.0.0-beta31` | `.\deploy\install.ps1 v1.0.0-beta31` |
 
 Sin conexión, apunta `WIVRE_ARTIFACT_DIR` a la carpeta del archivo original de la CLI y el `SHA256SUMS` de la misma versión. Indica la versión. Usa `start`, `stop` y `restart` del mismo directorio. Detén la instancia y haz una [copia de seguridad](operations.md) antes de ejecutar `upgrade`. Conserva las mismas variables de directorio.
 

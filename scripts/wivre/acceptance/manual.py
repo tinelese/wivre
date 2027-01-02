@@ -32,7 +32,9 @@ SHOWCASE = ("overview", "channels", "usage")
 CHANNEL_IMAGES = ("zh-editor-providers-1320", "zh-editor-providers-390", "channel-tool-observations",
                   "probe-concurrency", "probe-prices", "probe-plaza-disabled", "channel-tools-320",
                   "zh-editor-directory-1320", "zh-editor-directory-390", "zh-editor-gateway",
-                  "channel-import", "channel-transfer", "channel-routing-1440", "channel-routing-320")
+                  "channel-import", "channel-transfer", "channel-routing-1440", "channel-routing-320",
+                  "channel-first-1440", "channel-first-320", "editor-flow-checks", "editor-flow-models",
+                  "editor-flow-routing", "probe-charge", "price-groups-ambiguous", "probe-concurrency-320", "probe-charge-320")
 CHAPTERS = ("index", "install", "cli", "deploy", "clients", "gateway", "operations",
             "extensions", "sdk", "quota", "publishing", "reference", "development")
 TOP = (*READMES.values(), ".github/SECURITY.md", "docs/development/BUILDING.md",

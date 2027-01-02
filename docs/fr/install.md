@@ -8,7 +8,7 @@ Téléchargez le fichier adapté à votre système sur [GitHub Releases](https:/
 
 ## Choisir le bon fichier
 
-**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta30-amd64.exe` pour installer Wivre pour l’utilisateur actuel. Pour la version portable, extrayez le seul fichier `Wivre.exe` de l’archive se terminant par `windows-amd64-portable.zip`. Les icônes sont intégrées.
+**Windows x64** · Lancez `wivre-desktop-setup-1.0.0-beta31-amd64.exe` pour installer Wivre pour l’utilisateur actuel. Pour la version portable, extrayez le seul fichier `Wivre.exe` de l’archive se terminant par `windows-amd64-portable.zip`. Les icônes sont intégrées.
 
 **Browse** ouvre le sélecteur de dossiers de Windows. Si vous choisissez un dossier parent, le programme ajoute `Wivre` à la fin du chemin. Si le dossier porte déjà ce nom, il est utilisé tel quel. L’annulation conserve le chemin initial.
 
@@ -18,7 +18,7 @@ Les deux éditions enregistrent la base locale, les journaux et le cache du navi
 
 **Linux x64** · Installez le paquet de bureau `.deb` ou `.rpm` avec le gestionnaire de paquets du système, ou décompressez l’archive `wivre-desktop`. Lancez l’application depuis le menu ou avec la commande `wivre-desktop`.
 
-**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta30 utilise `io.github.tinelese.wivre.debug.beta30` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
+**Android 7.0 ou version ultérieure** · Installez le fichier `debug.apk` correspondant à l’ABI de votre appareil. La plupart des téléphones récents utilisent `arm64-v8a`. Les autres choix sont `armeabi-v7a`, `x86_64` et `x86`. Beta31 utilise `io.github.tinelese.wivre.debug.beta31` et stocke ses données séparément. Arrêtez l’ancienne passerelle depuis sa notification avant de lancer la nouvelle.
 
 ## Vérifier le téléchargement
 

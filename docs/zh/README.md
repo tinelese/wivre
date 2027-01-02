@@ -3,7 +3,7 @@
 <p align="center"><strong>自托管 AI 网关，连接 OpenAI、Anthropic 和 Gemini 客户端。</strong><br>统一管理上游渠道，追踪每次请求的路由和重试，按项目核对费用。</p>
 
 <p align="center" class="languages"><a href="../../README.md" lang="en">English</a> · <a href="README.md" lang="zh-CN" aria-current="true"><strong>简体中文</strong></a> · <a href="../ja/README.md" lang="ja">日本語</a> · <a href="../ko/README.md" lang="ko">한국어</a> · <a href="../es/README.md" lang="es">Español</a> · <a href="../zh-TW/README.md" lang="zh-TW">繁體中文</a> · <a href="../fr/README.md" lang="fr">Français</a> · <a href="../ru/README.md" lang="ru">Русский</a></p>
-<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30"><strong>下载 Beta 30</strong></a> &nbsp;·&nbsp; <a href="index.md">使用指南</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/zh/README.md">插件市场</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=02-zh-CN.yml">反馈问题</a></p>
+<p align="center" class="actions"><a href="https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31"><strong>下载 Beta 31</strong></a> &nbsp;·&nbsp; <a href="index.md">使用指南</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre-plugins/blob/main/docs/zh/README.md">插件市场</a> &nbsp;·&nbsp; <a href="https://github.com/tinelese/wivre/issues/new?template=02-zh-CN.yml">反馈问题</a></p>
 
 <p align="center">
   <picture>
@@ -14,15 +14,15 @@
 
 ## 安装 Wivre
 
-**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-desktop-setup-1.0.0-beta30-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-desktop-1.0.0-beta30-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-desktop-1.0.0-beta30-linux-amd64.tar.gz) · [Android 安装包](install.md) · [CLI](cli.md)**
+**[Windows x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-setup-1.0.0-beta31-amd64.exe) · [macOS](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-macos-universal.zip) · [Linux x64](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-desktop-1.0.0-beta31-linux-amd64.tar.gz) · [Android 安装包](install.md) · [CLI](cli.md)**
 
-[全部下载](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta30) · [安装指南](install.md) · [离线手册](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/wivre-manual-1.0.0-beta30.zip)
+[全部下载](https://github.com/tinelese/wivre/releases/tag/v1.0.0-beta31) · [安装指南](install.md) · [离线手册](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/wivre-manual-1.0.0-beta31.zip)
 
 > 用同版本的 `SHA256SUMS` 校验下载文件。桌面端与 CLI 未正式签名，macOS 未公证，Android 使用调试签名。升级前请[备份数据](operations.md)。
 
 ## 用 Docker Compose 启动
 
-将 [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta30/compose.yaml) 保存到空目录，在该目录执行以下命令。
+将 [compose.yaml](https://github.com/tinelese/wivre/releases/download/v1.0.0-beta31/compose.yaml) 保存到空目录，在该目录执行以下命令。
 
 ```sh
 docker compose up -d --wait

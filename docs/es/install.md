@@ -8,7 +8,7 @@ Descarga el archivo para tu sistema desde [GitHub Releases](https://github.com/t
 
 ## Elige el paquete
 
-**Windows x64** · Ejecuta `wivre-desktop-setup-1.0.0-beta30-amd64.exe` para instalarlo para el usuario actual. La versión portátil, cuyo nombre termina en `windows-amd64-portable.zip`, solo contiene `Wivre.exe`. Extráelo y ejecútalo. Los iconos están integrados.
+**Windows x64** · Ejecuta `wivre-desktop-setup-1.0.0-beta31-amd64.exe` para instalarlo para el usuario actual. La versión portátil, cuyo nombre termina en `windows-amd64-portable.zip`, solo contiene `Wivre.exe`. Extráelo y ejecútalo. Los iconos están integrados.
 
 **Browse** abre el selector de carpetas de Windows. Si eliges la carpeta principal, el instalador añade `Wivre` al final de la ruta. Si ya has elegido una carpeta con ese nombre, la usa tal cual. Al cancelar se conserva la ruta anterior.
 
@@ -18,7 +18,7 @@ Ambas ediciones guardan la base de datos local, los registros y la caché del na
 
 **Linux x64** · Instala el paquete de escritorio `.deb` o `.rpm` con el gestor de paquetes del sistema, o extrae el archivo comprimido de `wivre-desktop`. Inicia Wivre desde el menú de aplicaciones o con `wivre-desktop`.
 
-**Android 7.0 o posterior** · Instala el `debug.apk` correspondiente a la ABI de tu dispositivo. La mayoría de los móviles recientes usan `arm64-v8a`. También hay versiones para `armeabi-v7a`, `x86_64` y `x86`. Beta30 usa `io.github.tinelese.wivre.debug.beta30` y guarda sus datos por separado. Detén el servidor anterior desde la notificación antes de iniciar el nuevo.
+**Android 7.0 o posterior** · Instala el `debug.apk` correspondiente a la ABI de tu dispositivo. La mayoría de los móviles recientes usan `arm64-v8a`. También hay versiones para `armeabi-v7a`, `x86_64` y `x86`. Beta31 usa `io.github.tinelese.wivre.debug.beta31` y guarda sus datos por separado. Detén el servidor anterior desde la notificación antes de iniciar el nuevo.
 
 ## Verifica la descarga
 

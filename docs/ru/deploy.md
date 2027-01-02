@@ -33,7 +33,7 @@ docker run -d --name wivre --restart unless-stopped \
   -e WIVRE_SERVER_HOST=0.0.0.0 -e WIVRE_SERVER_PORT=8090 \
   -e WIVRE_DB_DIALECT=sqlite3 \
   -e 'WIVRE_DB_DSN=file:/data/wivre.db?cache=shared&_fk=1&_pragma=journal_mode(WAL)' \
-  ghcr.io/tinelese/wivre:1.0.0-beta30
+  ghcr.io/tinelese/wivre:1.0.0-beta31
 docker inspect -f '{{.State.Health.Status}}' wivre
 ```
 
@@ -44,7 +44,7 @@ docker inspect -f '{{.State.Health.Status}}' wivre
 Если на сервере нет доступа к GHCR, скачайте `compose.yaml`, `SHA256SUMS` и архив образа со [страницы одного и того же выпуска](https://github.com/tinelese/wivre/releases). Сверьте контрольные суммы архива и файла Compose перед переносом на сервер. Вместо `ARCH` подставьте `amd64` или `arm64` в зависимости от архитектуры хоста Docker. Для новой установки с SQLite выполните команды в каталоге с обоими файлами.
 
 ```sh
-docker load -i wivre-container-1.0.0-beta30-linux-ARCH.tar.gz
+docker load -i wivre-container-1.0.0-beta31-linux-ARCH.tar.gz
 docker compose up -d --pull never --wait
 docker compose exec wivre wivre doctor --json
 ```
@@ -67,7 +67,7 @@ docker compose -f docker-compose.yml exec wivre wivre doctor --json
 ## Фиксация версии и обновление
 
 ```sh
-docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta30
+docker buildx imagetools inspect ghcr.io/tinelese/wivre:1.0.0-beta31
 ```
 
 В файле `.env` проекта Compose укажите `WIVRE_IMAGE=ghcr.io/tinelese/wivre@DIGEST`. Вместо `DIGEST` вставьте всё значение поля `Digest` верхнего уровня с одним префиксом `sha256:`. Создайте резервную копию, загрузите образ и пересоздайте шлюз в том же проекте Compose. Проверьте вход владельца, список моделей и один старый запрос. Сохраните прежний дайджест вместе со снимком до обновления. См. раздел «[Резервное копирование и восстановление](operations.md)».

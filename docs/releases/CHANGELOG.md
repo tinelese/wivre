@@ -2,7 +2,13 @@
 
 [Packages](https://github.com/tinelese/wivre/releases) · [Upgrade and rollback](../operations/RECOVERY.md) · [简体中文](../zh/index.md)
 
-## 1.0.0-beta31 · Source preview
+## 1.0.0-beta31
+
+- Set a draft proxy and fetch models before saving. Choose Responses transport where the channel supports it. Review session affinity, limits, model mappings, request conversion, timeouts and retries in the [channel editor](../en/gateway.md).
+- Save a new channel disabled to check it first. Run one check or combine protocols and tools. Closing a panel keeps the job in the current browser tab. Video requires separate confirmation. Calls may incur charges.
+- Check one key with 1–10 parallel requests. Compare measured overlap with the declared limit. Look up a specific billing group or check the charge for one short request. Ambiguous results leave prices unchanged.
+- On Windows, the default workspace and WebView2 cache move to `data` beside `Wivre.exe`. Back up before the first manual upgrade. Later versions can be installed in place from the local workspace. [Windows setup](../en/install.md)
+- If the default port 8090 is occupied, an interactive CLI launch can use another port for one run. Explicit configuration and unattended commands keep their non-interactive behavior.
 
 - Import encrypted channel files as the owner. Preview enabled, disabled and archived channels together, then confirm before routing traffic. Plain channel templates preserve archives.
 - Install native `.wivplug` packages. Plugin authors should use `wivreVersion`, `window.wivre`, `ctx.wivre` and `_wivre/bridge.js`. Replace incompatible packages from their original publisher.

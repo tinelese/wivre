@@ -8,7 +8,7 @@ Download the file for your system from [GitHub Releases](https://github.com/tine
 
 ## Choose a package
 
-**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta30-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
+**Windows x64** · Run `wivre-desktop-setup-1.0.0-beta31-amd64.exe` to install for the current user. For the portable version, extract the single `Wivre.exe` from the archive ending in `windows-amd64-portable.zip`. Icons are embedded.
 
 **Browse** opens the Windows folder picker. Select a parent directory and Wivre adds a single `Wivre` subfolder. Selecting an existing folder of that name keeps the path. Cancel leaves the field unchanged.
 
@@ -18,7 +18,7 @@ Both editions use `data` beside `Wivre.exe` for the local database, logs and bro
 
 **Linux x64** · Use the desktop `.deb` or `.rpm` with your package manager, or extract the `wivre-desktop` tarball. Launch from the application menu or run `wivre-desktop`.
 
-**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta30 uses `io.github.tinelese.wivre.debug.beta30` with its own data. Stop the previous gateway from its notification before starting the new one.
+**Android 7.0+** · Match the device ABI. Most recent phones use `arm64-v8a`. The alternatives are `armeabi-v7a`, `x86_64` and `x86`. Install the matching `debug.apk`. Beta31 uses `io.github.tinelese.wivre.debug.beta31` with its own data. Stop the previous gateway from its notification before starting the new one.
 
 ## Verify the download
 

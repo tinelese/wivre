@@ -19,17 +19,23 @@ A **channel** holds the provider address, credentials and available models. A **
 
 When editing or copying a channel, open the provider menu in the upper left to search and switch in place. Esc closes it without losing your draft. Authorized accounts keep their provider.
 
+[First channel · desktop](../assets/channel-first-1440.png) · [Phone](../assets/channel-first-320.png)
+
 [Provider directory · desktop](../assets/zh-editor-directory-1320.png) · [Directory · phone](../assets/zh-editor-directory-390.png) · [Custom gateway](../assets/zh-editor-gateway.png)
 
 Provider menu · [Desktop](../assets/zh-editor-providers-1320.png) · [Phone](../assets/zh-editor-providers-390.png)
 
-2. Check the destination before fetching models. Existing keys stay masked and new keys are appended, one per line. You can undo a removal before saving. Replacing the entire set requires confirmation. Enter fresh credentials if the destination changes.
+2. Check the destination before fetching models. Existing keys stay masked and new keys are appended, one per line. You can undo a removal before saving. Replacing the entire set requires confirmation. Enter fresh credentials if the destination changes. On **Connect**, choose direct, environment or custom proxy before fetching models. The preview uses the current draft. A changed proxy for a plain HTTP service requires a fresh key or HTTPS.
 
 3. You can paste multiple model IDs separated by commas or line breaks. Confirm the selected models. Change routing, transport or retries only if needed. Save and inspect the first request. The attempt list shows which channel and upstream model actually handled it. **Sync Now** updates the saved model list immediately, even if you later cancel the edit.
 
+4. Set tier, weight, session affinity and limits in **Routing & limits**. Use **Model rules** for aliases and conversions. Choose WebSocket for compatible Responses channels in **Connect**. Set timeouts under **Network & retries**. Under **Verify**, choose **Save and open checks** to save a new channel disabled. Select each test yourself. Enable the channel when it is ready.
+
+[Routing and limits](../assets/editor-flow-routing.png) · [Model rules](../assets/editor-flow-models.png) · [Verify](../assets/editor-flow-checks.png)
+
 ## Import channels
 
-Open **Channels → Bulk import**. On a phone, open **More** first. The plain `.wivchannels` template holds settings only. For CSV, separate model IDs with `|`. Leave the key column empty if the file will be shared.
+Open **Channels → Bulk import**. On a phone, use the shortcut below the first-channel choices or open **More**. The plain `.wivchannels` template holds settings only. For CSV, separate model IDs with `|`. Leave the key column empty if the file will be shared.
 
 In a browser, download the template, then choose a UTF-8 file or paste the data. In the Android app, copy the template and paste the completed text. Each import accepts up to 1,000 channels and 5 MiB.
 
@@ -43,6 +49,8 @@ Encrypted imports preserve enabled, disabled and archived states. A name conflic
 
 Use the column menu to show or reorder fields. Double-click a weight or remark to edit it, or use the pencil. If another administrator has changed the channel, reload it before saving.
 
+If every channel is archived, **View archived channels** opens that filter without enabling any channel.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/showcase-en-channels-dark.png">
@@ -50,19 +58,23 @@ Use the column menu to show or reorder fields. Double-click a weight or remark t
   </picture>
 </p>
 
-**Endpoints** lists protocols. **Check protocols** sends real requests that may incur charges. Only successful HTTP 2xx results qualify for the draft. Review the changes before saving.
+**Run a check** · With permission to read and edit channels, you can check a saved channel while it is disabled or enabled. Archived channels are excluded. Only one check can run per channel at a time. Closing the panel lets it continue in the same browser tab. Reopen it for results or explicitly cancel. Keep the tab open. Requests already sent may incur charges.
 
-Tool checks require an enabled channel and permission to read and edit channels. In **Standalone tools**, select a model and choose **Verify all**. Wivre checks each allowed tool in sequence. It sends up to four real requests for web search, Alpha Search, image generation and image editing. Cancelling, switching models or closing the panel stops the remaining requests. **Requests already sent may incur charges.** Only a usable result counts as verified. This tab keeps completed results by model until the channel changes. A new check replaces that model’s results. Ordinary traffic does not affect them.
+**Protocols and tools** · Choose a model. Check one tool or run the visible set. The list starts with four common tools. Expand it for more. In the editor or **Endpoints**, the combined check can send three protocol requests and up to eleven tool requests. Review the count first. Add successful HTTP 2xx protocols and verified tools to the endpoint draft, then save. Video requires a separate confirmation. Acceptance only means the provider queued the 4-second 1280×720 job. You may be charged even if you close the panel.
 
-In the channel menu, open **Rate Limit → Check key concurrency**. Select a saved key and a text model. The check sends up to seven short, potentially billable requests in groups of 1, 2 and 4. A provider-declared maximum can fill an empty field for a single active key. Otherwise you may apply an observed value yourself. Overlapping requests can be queued upstream. HTTP 429 alone cannot establish a maximum. Save only after reviewing the limit for the entire channel.
+**Key concurrency** · Pick a saved key and a text model. Send one batch of 1–10 short requests (default 5) with no automatic retries. Compare successes, peak requests in flight and peak requests waiting for the first byte. Queuing can hide the upstream limit. HTTP 429 alone cannot establish it. A provider declaration may fill an empty limit for one usable key. Review any suggestion before saving it for the entire channel.
+
+**Check charge** · Keep the key idle and choose the billing source. One short model call may incur a charge. New API matches the request ID and model in the log. Sub2API estimates the difference only when one new request matches the token counts and the difference settles. Missing or ambiguous evidence leaves the charge unknown. One charge cannot establish separate input and output rates.
 
 In the channel menu, open **Model Price → Automatic links → Get provider prices** for one model or the filtered list. Wivre checks the saved channel’s New API public prices or Sub2API model plaza on demand. If the catalog is off or omits a model, the provider’s model list may supply a quote. Only an exact ID with both USD input and output rates can fill a blank draft. Custom rates remain unchanged.
 
-Wivre skips conflicting group rates, time-based prices and tiers. If there is no usable quote, use a library reference or enter your group’s verified rate. For other currencies, enter the value of one US dollar. Check the source, discounts and per-million-token rates before saving.
+When prices differ, select the key’s billing group and get its prices again. Time-based, tiered or still conflicting offers stay blank. If there is no quote, choose a library reference or enter your verified price. Check private discounts, the exchange rate for one US dollar and the rates per million tokens before saving.
 
 [Tool check](../assets/channel-tool-observations.png) · [Concurrency suggestion](../assets/probe-concurrency.png) · [Model prices](../assets/probe-prices.png)
 
 [Tool checks on a phone](../assets/channel-tools-320.png) · [Model plaza unavailable](../assets/probe-plaza-disabled.png)
+
+[Single-request charge](../assets/probe-charge.png) · [Group prices](../assets/price-groups-ambiguous.png) · [Concurrency on a phone](../assets/probe-concurrency-320.png) · [Charge on a phone](../assets/probe-charge-320.png)
 
 ## How Wivre picks a channel
 

@@ -2,6 +2,18 @@
 
 [Release history](https://github.com/tinelese/wivre/releases) · [Build workflows](../../.github/workflows/) · [Reproduce a check](../development/BUILDING.md) · [简体中文指南](../zh/index.md)
 
+## Beta 31
+
+[Editor and relay checks](https://github.com/tinelese/wivre/actions/runs/53222855487) · [Keyboard and touch controls](https://github.com/tinelese/wivre/actions/runs/53221126881) · [Windows updater processes](https://github.com/tinelese/wivre/actions/runs/53206409539) · [Plugin catalog](https://github.com/tinelese/wivre-plugins/actions/runs/53201846110)
+
+The [CLI package tests](https://github.com/tinelese/wivre/actions/runs/53218152610) drive a real terminal on Linux and macOS. They occupy 8090, reject an invalid number and a second occupied port, check cancellation, and connect to the newly chosen URL without rewriting the configuration.
+
+The browser exercises creation, cancellation and edits with a disposable gateway. A dedicated listener rejects even a connection while a disabled channel is being configured. The tests also cover an explicitly selected stored key, a proxy that refuses the connection, a same-host destination change and channel readback after reopening.
+
+A local relay supplies model prices and billing records. A batch of five measures overlap, including time to first byte. Provider queues, billing delays, private discounts and traffic from other clients can affect real results. No live account or provider charge is required for these checks.
+
+Windows process tests cover startup, early exit, cancellation and failure after the database may have opened. They do not simulate a future public release. Keep a copy of the program and a matching backup as described in [Recovery](../operations/RECOVERY.md).
+
 ## Beta 30
 
 [Channel walkthrough](../en/gateway.md) · [Desktop and mobile controls](https://github.com/tinelese/wivre/actions/runs/53133854464) · [Tool runs and catalog prices](https://github.com/tinelese/wivre/actions/runs/53132494088) · [Plugin and import checks](https://github.com/tinelese/wivre/actions/runs/53132242840)

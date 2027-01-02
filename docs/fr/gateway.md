@@ -19,17 +19,23 @@ Un **canal** regroupe l’adresse, les identifiants et les modèles du fournisse
 
 Lors de la modification ou de la copie, ouvrez le menu en haut à gauche pour rechercher et changer de fournisseur dans l’éditeur. Échap ferme la liste et conserve le brouillon. Les comptes déjà autorisés gardent leur fournisseur.
 
+[Premier canal · ordinateur](../assets/channel-first-1440.png) · [Mobile](../assets/channel-first-320.png)
+
 [Fournisseurs sur ordinateur](../assets/zh-editor-directory-1320.png) · [Catalogue sur mobile](../assets/zh-editor-directory-390.png) · [Passerelle personnalisée](../assets/zh-editor-gateway.png)
 
 Menu des fournisseurs · [Ordinateur](../assets/zh-editor-providers-1320.png) · [Téléphone](../assets/zh-editor-providers-390.png)
 
-2. Vérifiez la destination avant de charger les modèles. Les clés enregistrées sont masquées. Saisissez les nouvelles à raison d’une par ligne pour les ajouter à la liste. Vous pouvez annuler une suppression avant d’enregistrer. Le remplacement de toutes les clés demande confirmation. Si vous changez de destination, saisissez les identifiants correspondants.
+2. Vérifiez la destination avant de charger les modèles. Les clés enregistrées sont masquées. Saisissez les nouvelles à raison d’une par ligne pour les ajouter à la liste. Vous pouvez annuler une suppression avant d’enregistrer. Le remplacement de toutes les clés demande confirmation. Si vous changez de destination, saisissez les identifiants correspondants. Dans **Accès**, choisissez la connexion directe, le proxy d’environnement ou un proxy personnalisé avant de charger les modèles. La requête utilise le brouillon. Si le proxy change pour une adresse HTTP en clair, saisissez une nouvelle clé ou utilisez HTTPS.
 
 3. Vous pouvez coller plusieurs identifiants de modèles séparés par des virgules ou des retours à la ligne. Confirmez les modèles sélectionnés. Ajustez au besoin le routage, le transport ou les nouvelles tentatives. Enregistrez et consultez les tentatives de la première requête pour identifier le canal et le modèle utilisés. **Synchroniser** actualise immédiatement la liste enregistrée. Annuler la modification n’annule pas la synchronisation.
 
+4. Consultez l’affinité de session et réglez le niveau, le poids et les limites dans **Routage**. Définissez les alias et les conversions dans **Modèles**. Choisissez WebSocket dans **Accès** pour les canaux Responses compatibles et réglez les délais dans **Réseau**. Dans **Tests**, choisissez **Enregistrer et ouvrir les tests** pour laisser le canal désactivé. Lancez les vérifications voulues avant de l’activer.
+
+[Routage et limites](../assets/editor-flow-routing.png) · [Règles des modèles](../assets/editor-flow-models.png) · [Vérification](../assets/editor-flow-checks.png)
+
 ## Importer des canaux
 
-Ouvrez **Canaux → Import groupé**. Sur téléphone, ouvrez d’abord **Plus**. Le modèle `.wivchannels` en clair contient uniquement les paramètres. En CSV, séparez les modèles par `|` et laissez la colonne des clés vide si vous partagez le fichier.
+Ouvrez **Canaux → Import groupé**. Sur téléphone, utilisez le bouton en bas lors de la première configuration ou ouvrez **Plus**. Le modèle `.wivchannels` en clair contient uniquement les paramètres. En CSV, séparez les modèles par `|` et laissez la colonne des clés vide si vous partagez le fichier.
 
 Dans le navigateur, téléchargez le modèle et sélectionnez un fichier UTF-8 ou collez les données. Dans l’application Android, copiez le modèle et collez le texte rempli. Chaque import accepte jusqu’à 1 000 canaux et 5 Mio.
 
@@ -43,6 +49,8 @@ L’import chiffré préserve les états actif, inactif et archivé. Un doublon,
 
 Le menu des colonnes permet de choisir les champs visibles et leur ordre. Double-cliquez sur le poids ou la note pour les modifier, ou sélectionnez le crayon. Si un autre administrateur a modifié le canal, rechargez sa fiche avant d’enregistrer.
 
+Si tous les canaux sont archivés, **Voir les canaux archivés** ouvre le filtre sans réactiver de canal.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="../assets/showcase-fr-channels-dark.png">
@@ -50,19 +58,23 @@ Le menu des colonnes permet de choisir les champs visibles et leur ordre. Double
   </picture>
 </p>
 
-La colonne **Points d’accès** indique les protocoles. **Vérifier les protocoles** envoie des requêtes réelles qui peuvent être facturées. Seuls les résultats positifs avec un code HTTP 2xx rejoignent le brouillon. Vérifiez-les avant d’enregistrer.
+**Lancer une vérification** · Avec les droits de lecture et de modification, vous pouvez tester un canal enregistré, actif ou désactivé. Les canaux archivés sont exclus. Un seul test peut être en cours par canal. Si vous fermez le panneau, le test continue dans le même onglet. Gardez cet onglet ouvert et rouvrez le panneau pour suivre ou annuler le test. Les requêtes envoyées peuvent être facturées.
 
-La vérification nécessite un canal actif et les droits de lecture et de modification des canaux. Dans **Outils autonomes**, sélectionnez un modèle et cliquez sur **Tout vérifier**. Wivre vérifie successivement les outils autorisés de recherche sur le Web, Alpha Search, génération et retouche d’images, avec un maximum de quatre requêtes réelles. L’annulation, le changement de modèle ou la fermeture du panneau interrompt les envois restants. **Les requêtes déjà envoyées peuvent être facturées.** Seul un résultat exploitable valide l’outil. Cet onglet conserve les résultats par modèle jusqu’à la modification du canal. Une nouvelle vérification remplace ceux du modèle choisi. Le trafic courant ne modifie pas leur statut.
+**Protocoles et outils** · Choisissez un modèle et vérifiez un outil ou tous les outils visibles. Dépliez la liste pour voir les outils en plus des quatre principaux. Le test combiné de l’éditeur ou des **Points d’accès** envoie jusqu’à trois requêtes de protocole et onze requêtes d’outils. Vérifiez le nombre avant de lancer le test. Ajoutez au brouillon les protocoles validés par HTTP 2xx et les outils vérifiés, puis enregistrez. La vidéo exige une confirmation séparée. L’acceptation indique uniquement la réception de la tâche de 4 secondes en 1280×720. Elle peut être facturée même après fermeture du panneau.
 
-Dans le menu du canal, ouvrez **Limite de débit → Vérifier la simultanéité par clé** et choisissez une clé enregistrée et un modèle de texte. Jusqu’à 7 requêtes courtes sont envoyées par lots de 1, 2 et 4. Elles peuvent être facturées. Si une seule clé est active et que le fournisseur indique un plafond, le champ vide est rempli. Sinon, vous pouvez appliquer la valeur observée. Le fournisseur peut mettre les requêtes en attente. Un code HTTP 429 seul ne permet pas de déduire le plafond. La limite enregistrée vaut pour tout le canal.
+**Requêtes simultanées par clé** · Choisissez une clé enregistrée et un modèle de texte. Envoyez de 1 à 10 requêtes courtes en une fois (5 par défaut), sans nouvelle tentative automatique. Comparez les réussites, le pic de requêtes en cours et le pic en attente du premier octet. Le fournisseur peut mettre les requêtes en file d’attente. Un HTTP 429 ne détermine pas le plafond. Avec une seule clé active, le plafond déclaré peut remplir le champ vide. L’enregistrement s’applique à tout le canal.
+
+**Vérifier le coût** · Suspendez les autres usages de la clé et choisissez la source de facturation. Une courte requête peut être facturée. New API compare l’identifiant et le modèle au journal. Sub2API estime l’écart uniquement pour une seule nouvelle requête, si le nombre de jetons concorde et si l’écart se stabilise. En cas de doute, le coût reste inconnu. Un seul montant ne donne pas les deux tarifs d’entrée et de sortie.
 
 Dans le menu du canal, ouvrez **Tarif du modèle → Les liens automatiques → Obtenir les tarifs du fournisseur** pour un modèle ou la liste filtrée. Wivre consulte à la demande les tarifs publics de New API ou la place de marché des modèles Sub2API du canal enregistré. Si celle-ci est désactivée ou si un modèle manque, la liste des modèles du fournisseur peut encore fournir un tarif explicite. Wivre complète le brouillon uniquement si l’ID correspond exactement et si les tarifs d’entrée et de sortie en USD sont disponibles. Les tarifs personnalisés sont conservés.
 
-Wivre ignore les modèles dont les tarifs varient selon le groupe, l’heure ou le palier. Sans tarif exploitable, utilisez une référence de la bibliothèque ou saisissez le tarif confirmé pour votre groupe. Pour une autre devise, indiquez la valeur d’un dollar américain. Vérifiez la source, les remises et les prix par million de tokens avant d’enregistrer.
+Si les prix diffèrent, choisissez le groupe de facturation de la clé et relancez la recherche. Les tarifs horaires, par paliers ou encore contradictoires restent vides. Sans offre, choisissez la référence de la bibliothèque ou saisissez un tarif vérifié. Avant d’enregistrer, vérifiez les remises privées, le taux de change pour un dollar et les tarifs par million de jetons.
 
 [Vérification des outils](../assets/channel-tool-observations.png) · [Limite de requêtes simultanées proposée](../assets/probe-concurrency.png) · [Tarifs des modèles](../assets/probe-prices.png)
 
 [Vérification sur mobile](../assets/channel-tools-320.png) · [Catalogue de modèles désactivé](../assets/probe-plaza-disabled.png)
+
+[Coût d’une requête](../assets/probe-charge.png) · [Tarifs de groupe](../assets/price-groups-ambiguous.png) · [Requêtes simultanées sur mobile](../assets/probe-concurrency-320.png) · [Coût sur mobile](../assets/probe-charge-320.png)
 
 ## Comment Wivre choisit un canal
 
