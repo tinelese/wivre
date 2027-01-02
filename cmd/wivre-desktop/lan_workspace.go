@@ -124,8 +124,12 @@ func (s *shell) drawSharingDialog(c *ui.Context, url string, dismiss func()) {
 			}
 		})
 		ui.Scroll(c).Grow(1).MinHeight(0).Children(func() {
-			ui.Column(c).Gap(12).Children(func() {
-				card(c.Key("network"), p).Padding(12).Gap(7).Children(func() {
+			gap, inset := float32(12), float32(12)
+			if s.lanMessage != "" {
+				gap, inset = 6, 7
+			}
+			ui.Column(c).Gap(gap).Children(func() {
+				card(c.Key("network"), p).Padding(inset, 12).Gap(7).Children(func() {
 					s.sharingAddress(c, p, url)
 				})
 				if s.lanMessage != "" {

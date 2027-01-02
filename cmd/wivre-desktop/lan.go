@@ -84,7 +84,7 @@ func (s *shell) watchSharing() {
 						if ctx.Err() == nil {
 							s.stopSharing()
 							s.refreshLAN()
-							s.lanMessage = desktopText("shell_check_the_local_network_and_port")
+							s.reportSharingFailure()
 							s.invalidateSharingDialog()
 						}
 					})
@@ -95,6 +95,15 @@ func (s *shell) watchSharing() {
 	}()
 }
 
+// Without an adapter the address row already explains how to reconnect.
+// A port warning is only useful when a network is available.
+func (s *shell) reportSharingFailure() {
+	s.lanMessage = ""
+	if s.lanChoice != "" {
+		s.lanMessage = desktopText("shell_check_the_local_network_and_port")
+	}
+}
+
 func (s *shell) refreshLAN() {
 	s.setLANOptions(desktopNetworks())
 }
@@ -103,6 +112,7 @@ func (s *shell) setLANOptions(networks []string) {
 	s.lanOptions = networks
 	if !slices.Contains(s.lanOptions, s.lanChoice) {
 		s.stopSharing()
+		s.lanMessage = ""
 		s.lanChoice = ""
 		if len(s.lanOptions) > 0 {
 			s.lanChoice = s.lanOptions[0]
@@ -200,7 +210,7 @@ func (s *shell) setSharing(enable bool) {
 		selected := s.lanChoice
 		s.refreshLAN()
 		if selected == "" || selected != s.lanChoice || s.lanServer.StartLAN(selected) != nil {
-			s.lanMessage = desktopText("shell_check_the_local_network_and_port")
+			s.reportSharingFailure()
 		} else {
 			s.watchSharing()
 			s.publishLAN()

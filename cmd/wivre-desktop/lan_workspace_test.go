@@ -79,7 +79,7 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 		if !v.HasText(locales.LanTitle()) || !v.HasText(locales.LanNote()) {
 			t.Fatal("missing local sharing explanation")
 		}
-		if dir := os.Getenv("WIVRE_TRAY_EVIDENCE"); dir != "" {
+		if dir := os.Getenv("WIVRE_TRAY_EVIDENCE"); dir != "" && name != "" {
 			f, err := os.Create(filepath.Join(dir, "lan-"+name+".png"))
 			if err != nil {
 				t.Fatal(err)
@@ -135,13 +135,19 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	// This documentation-only address can never be a private interface.
 	// It disappears on refresh. The gateway must not guess another address.
 	s.setLANOptions([]string{"192.0.2.55/24"})
-	stale := screen("stale", "")
+	stale := screen("", "")
 	if err := stale.Click(locales.LanStart()); err != nil {
 		t.Fatal(err)
 	}
 	stale.Advance(300 * time.Millisecond)
-	if s.lanBaseURL() != "" || s.lanWatchCancel != nil || !stale.HasText(desktopText("shell_check_the_local_network_and_port")) {
-		t.Fatal("changed network did not require checking the address again")
+	warning := desktopText("shell_check_the_local_network_and_port")
+	if s.lanBaseURL() != "" || s.lanWatchCancel != nil || stale.HasText(warning) != (s.lanChoice != "") {
+		t.Fatal("changed network should show the applicable next step without sharing")
+	}
+	s.setLANOptions([]string{wifi})
+	s.reportSharingFailure()
+	if !screen("unavailable", "").HasText(warning) {
+		t.Fatal("missing network and port warning for an occupied address")
 	}
 	s.lanMessage = ""
 	s.prefs.Theme = themeDark
@@ -152,10 +158,17 @@ func exerciseWorkspaceSharingControls(t *testing.T) {
 	if err := on.Click(locales.LanDone()); err != nil || closed != 3 {
 		t.Fatalf("Done did not close dialog: %v", err)
 	}
+	if off.HasText(locales.LanFirewall()) {
+		s.lanMessage = desktopText("shell_windows_could_not_complete_the_change")
+		if !screen("firewall", shared).HasText(s.lanMessage) {
+			t.Fatal("missing firewall feedback")
+		}
+	}
 	s.setLANOptions(nil)
+	s.reportSharingFailure()
 	none := screen("empty", "")
-	if !none.HasText(locales.LanNoNetwork()) {
-		t.Fatal("missing explanation when disconnected")
+	if !none.HasText(locales.LanNoNetwork()) || none.HasText(warning) {
+		t.Fatal("when disconnected, only ask to reconnect and refresh")
 	}
 	before := s.lanChoice
 	if err := none.Click(locales.LanStart()); err != nil {
